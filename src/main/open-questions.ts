@@ -27,10 +27,9 @@ interface OpenQuestionsDeps {
   store: { getSetting: (key: string) => unknown; setSetting: (key: string, value: unknown) => void };
 }
 
-/** A session as far as its last read told: `asking` when the next one must read it again. */
+/** A session as far as its last read told. */
 interface Known {
   stamp: string;
-  asking: boolean;
   question: FoundQuestion | null;
 }
 
@@ -56,28 +55,19 @@ function candidates({ sessions }: OpenQuestionsDeps): Candidate[] {
   });
 }
 
-/** Reads a session again; a file that did not change keeps what was found in it. */
-async function readAgain({ transcripts }: OpenQuestionsDeps, state: SessionState, row: TranscriptRow, known: Known | undefined): Promise<Known> {
-  const { stamp = '', question: before = null } = known ?? {};
-  const read = await transcripts.openQuestion(row, state.startedAt ?? 0, stamp);
-  const question = read.question === undefined ? before : read.question;
-  return { stamp: read.stamp, asking: state.attention || !!question, question };
-}
-
-/** The question of one session, read only when what is known of it may have changed. */
-async function questionOf(deps: OpenQuestionsDeps, cache: Map<string, Known>, { state, row }: Candidate): Promise<FoundQuestion | null> {
+/** The question of one session; a transcript still at the stamp of the last read is not read again. */
+async function questionOf({ transcripts }: OpenQuestionsDeps, cache: Map<string, Known>, { state, row }: Candidate): Promise<FoundQuestion | null> {
   const key = keyOf(state);
   // It works and asks nothing.
   if (state.busy && !state.attention) {
     cache.delete(key);
     return null;
   }
-  const known = cache.get(key);
-  // A database is read whole, so only while it asks, once it stops and after it worked.
-  if (known?.stamp === '' && !known.asking && !state.attention) return known.question;
-  const next = await readAgain(deps, state, row, known);
-  cache.set(key, next);
-  return next.question;
+  const { stamp = '', question: before = null } = cache.get(key) ?? {};
+  const read = await transcripts.openQuestion(row, state.startedAt ?? 0, stamp);
+  const question = read.question === undefined ? before : read.question;
+  cache.set(key, { stamp: read.stamp, question });
+  return question;
 }
 
 function createOpenQuestions(deps: OpenQuestionsDeps) {

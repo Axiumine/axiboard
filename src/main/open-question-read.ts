@@ -49,12 +49,24 @@ function questionIn(items: ChatItem[], since: number): FoundQuestion | null {
 
 const openQuestionOf = (entries: unknown[], since: number): FoundQuestion | null => questionIn(itemsOf(entries), since);
 
+type DatabaseHarness = TranscriptHarness & Required<Pick<TranscriptHarness, 'readEntriesSince'>>;
+
+const inDatabase = (harness: TranscriptHarness): harness is DatabaseHarness => typeof harness.readEntriesSince === 'function';
+
+/** A database is read whole, when the mark of its messages is not `stamp`; with no mark, every time. */
+function fromDatabase(harness: DatabaseHarness, row: unknown, since: number, stamp: string): QuestionRead {
+  // Before the read, as for a file.
+  const now = harness.messagesStamp?.(fieldsIn(row)) ?? '';
+  if (now && now === stamp) return { stamp };
+  return { stamp: now, question: openQuestionOf(harness.readEntriesSince(row, 0).entries, since) };
+}
+
 /**
- * The open question of a session's transcript. A file is read only when it is
- * not the one of `stamp`, from its end; a CLI with a database has no stamp.
+ * The open question of a session's transcript. It is read only when it is not as
+ * it was at `stamp`; a file, from its end.
  */
 async function readOpenQuestion(harness: TranscriptHarness, row: unknown, since: number, stamp: string): Promise<QuestionRead> {
-  if (typeof harness.readEntriesSince === 'function') return { stamp: '', question: openQuestionOf(harness.readEntriesSince(row, 0).entries, since) };
+  if (inDatabase(harness)) return fromDatabase(harness, row, since, stamp);
   const file = harness.transcriptPath(row);
   // Before the read: what is written meanwhile is read the next time.
   const { size, mtimeMs } = await fs.promises.stat(file);

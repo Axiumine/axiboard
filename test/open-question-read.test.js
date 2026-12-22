@@ -107,6 +107,22 @@ test('a CLI with a database is asked for its entries, and no file is looked for'
   assert.deepEqual(await readOpenQuestion(harness, { sessionId: 'ses_1' }, AT, ''), { stamp: '', question: found() });
 });
 
+test('a database is not read again while the mark of its messages is the same', async () => {
+  let mark = '1:5';
+  let reads = 0;
+  const harness = {
+    messagesStamp: (row) => `${row.sessionId} ${mark}`,
+    readEntriesSince: () => { reads++; return { entries: [asks()], cursor: 1, reset: false }; },
+  };
+  const read = (stamp) => readOpenQuestion(harness, { sessionId: 'ses_1' }, AT, stamp);
+  const first = await read('');
+  assert.deepEqual(first, { stamp: 'ses_1 1:5', question: found() });
+  assert.deepEqual(await read(first.stamp), { stamp: first.stamp });
+  mark = '1:9';
+  assert.deepEqual(await read(first.stamp), { stamp: 'ses_1 1:9', question: found() });
+  assert.equal(reads, 2);
+});
+
 test('a transcript that is not there fails the read', async () => {
   const harness = { transcriptPath: () => path.join(os.tmpdir(), 'open-question-none', 'x.jsonl'), toViewerEntries: (list) => list };
   await assert.rejects(readOpenQuestion(harness, {}, AT, ''), /ENOENT/);

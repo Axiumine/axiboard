@@ -7,25 +7,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { OpenQuestion } from '../../../common/ipc/notifications-api';
-import { fieldsIn } from '../../../common/unknown-values';
 import { optionalApi } from '../../state/optional-api';
-import { useIpcEvent } from '../../state/useIpcEvent';
+import { useFeatureSwitch } from '../../state/useFeatureSwitch';
 import { formatDate } from '../../ui/utils';
 
 const POLL_MS = 5000;
 const GONE = 'Its session is not in Axiboard any more.';
-
-const turnedOn = (settings: unknown): boolean => fieldsIn(settings).showOpenQuestions !== false;
-
-/** "Open questions" (on unless turned off). Off until the setting is read, so that nothing is asked for before. */
-function useSwitch(): boolean {
-  const [on, setOn] = useState(false);
-  useIpcEvent(optionalApi()?.onGlobalSettingsChanged, ({ settings }) => setOn(turnedOn(settings)));
-  useEffect(() => {
-    void optionalApi()?.getSetting?.('global').then((saved) => setOn(turnedOn(saved)), () => setOn(true));
-  }, []);
-  return on;
-}
 
 /** The questions as main last gave them, read again every few seconds while `node` is in sight. */
 function useQuestions(node: { current: HTMLElement | null }): { items: readonly OpenQuestion[]; read: () => Promise<void> } {
@@ -82,13 +69,24 @@ function Questions({ onOpened }: Readonly<{ onOpened: () => void }>): ReactEleme
   const node = useRef<HTMLElement>(null);
   const { items, read } = useQuestions(node);
   const [problem, setProblem] = useState('');
+  // What went wrong is said for a moment: the list it was about has gone on.
+  useEffect(() => {
+    if (!problem) return undefined;
+    const timer = setTimeout(() => { setProblem(''); }, POLL_MS);
+    return () => { clearTimeout(timer); };
+  }, [problem]);
   const answer = async ({ sessionId }: OpenQuestion): Promise<void> => {
+    setProblem('');
     const opened = (await window.api.openQuestionSession(sessionId)).opened;
-    setProblem(opened ? '' : GONE);
-    if (opened) onOpened();
-    else await read();
+    if (opened) {
+      onOpened();
+      return;
+    }
+    setProblem(GONE);
+    await read();
   };
   const dismiss = async ({ callId }: OpenQuestion): Promise<void> => {
+    setProblem('');
     await window.api.dismissOpenQuestion(callId);
     await read();
   };
@@ -107,5 +105,5 @@ function Questions({ onOpened }: Readonly<{ onOpened: () => void }>): ReactEleme
 
 /** `onOpened` runs once Answer has opened a session. */
 export function OpenQuestions({ onOpened }: Readonly<{ onOpened: () => void }>): ReactElement | null {
-  return useSwitch() ? <Questions onOpened={onOpened} /> : null;
+  return useFeatureSwitch('showOpenQuestions') ? <Questions onOpened={onOpened} /> : null;
 }

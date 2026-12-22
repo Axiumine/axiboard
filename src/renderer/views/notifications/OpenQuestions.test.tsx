@@ -17,11 +17,12 @@ const question = (id: string, extra: Partial<OpenQuestion> = {}): OpenQuestion =
 let items: OpenQuestion[] = [];
 let settings: { showOpenQuestions?: boolean } | null = null;
 let settingsFail = false;
-let listeners: ((change: { settings: unknown }) => void)[] = [];
+type Change = { settings: unknown; changed: string[] };
+let listeners: ((change: Change) => void)[] = [];
 const onOpened = vi.fn();
 const api = {
   getSetting: vi.fn(() => (settingsFail ? Promise.reject(new Error('no')) : Promise.resolve(settings))),
-  onGlobalSettingsChanged: (listener: (change: { settings: unknown }) => void) => { listeners.push(listener); },
+  onGlobalSettingsChanged: (listener: (change: Change) => void) => { listeners.push(listener); },
   getOpenQuestions: vi.fn(() => Promise.resolve(items)),
   dismissOpenQuestion: vi.fn((callId: string) => { items = items.filter((one) => one.callId !== callId); return Promise.resolve(); }),
   openQuestionSession: vi.fn((sessionId: string) => Promise.resolve({ opened: sessionId !== 'gone' })),
@@ -32,7 +33,7 @@ const click = async (name: string) => { fireEvent.click(screen.getByRole('button
 /** The settings saved anew, as Settings tells every window. */
 const change = async (saved: unknown) => {
   act(() => {
-    for (const listener of listeners) listener({ settings: saved });
+    for (const listener of listeners) listener({ settings: saved, changed: ['showOpenQuestions'] });
   });
   await wait();
 };
@@ -77,6 +78,13 @@ test('each question shows its session, project, words and how many more', async 
   expect(second).not.toHaveTextContent('more');
 });
 
+test('an answer with no list leaves nothing to see', async () => {
+  items = [question('a')];
+  api.getOpenQuestions.mockImplementationOnce(() => Promise.resolve(JSON.parse('null')));
+  await show();
+  expect(section()).not.toBeVisible();
+});
+
 test('Answer opens the session and closes the center', async () => {
   items = [question('a')];
   await show();
@@ -93,6 +101,20 @@ test('a session that is gone says so and the list is read again', async () => {
   expect(screen.getByRole('alert')).toHaveTextContent('Its session is not in Axiboard any more.');
   expect(screen.queryByRole('listitem')).toBeNull();
   expect(onOpened).not.toHaveBeenCalled();
+});
+
+test('what went wrong goes after a moment, and at the next Dismiss', async () => {
+  items = [question('gone'), question('a')];
+  await show();
+  await click('Answer: Session gone');
+  expect(screen.getByRole('alert')).toBeVisible();
+  await click('Dismiss: Session a');
+  expect(screen.queryByRole('alert')).toBeNull();
+  await click('Answer: Session gone');
+  items = [];
+  await wait(5000);
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(section()).not.toBeVisible();
 });
 
 test('Dismiss takes the question out', async () => {
@@ -148,8 +170,11 @@ test('turned off, nothing is drawn or asked for, and turning it on reads at once
   expect(section()).toBeNull();
 });
 
-test('settings that cannot be read leave it on', async () => {
+test('settings that cannot be read leave it off, and nothing is asked for', async () => {
   settingsFail = true;
+  const said = vi.spyOn(console, 'error').mockImplementation(() => {});
   await show();
-  expect(api.getOpenQuestions).toHaveBeenCalledTimes(1);
+  expect(section()).toBeNull();
+  expect(api.getOpenQuestions).not.toHaveBeenCalled();
+  said.mockRestore();
 });

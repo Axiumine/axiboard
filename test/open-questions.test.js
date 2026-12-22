@@ -77,20 +77,13 @@ test('a file is asked about with the stamp of the last read, and what was found 
   assert.deepEqual(w.reads.map(([, , stamp]) => stamp), ['', '0', '1']);
 });
 
-test('a database is read again only while it asks or has a question', async () => {
+test('a stopped session is asked about every time, so a question with no signal is found', async () => {
   const w = world({ a: { runtime: 'opencode' } });
-  w.answers.a = { stamp: '', question: null };
-  await w.ids();
-  await w.ids();
-  assert.deepEqual(w.read(), ['a'], 'nothing waits: not read again');
-  w.live.set('a', { runtime: 'opencode', _titleAttention: true });
-  w.answers.a = { stamp: '', question: asked('q1') };
+  w.answers.a = { stamp: '1:1', question: null };
+  assert.deepEqual(await w.ids(), []);
+  w.answers.a = { stamp: '2:2', question: asked('q1') };
   assert.deepEqual(await w.ids(), ['a']);
-  w.live.set('a', { runtime: 'opencode' });
-  w.answers.a = { stamp: '', question: null };
-  assert.deepEqual(await w.ids(), [], 'once more when it stops asking');
-  await w.ids();
-  assert.deepEqual(w.read(), ['a', 'a']);
+  assert.deepEqual(w.reads.map(([, , stamp]) => stamp), ['', '1:1']);
 });
 
 test('a session that is closed is read afresh if it comes back', async () => {

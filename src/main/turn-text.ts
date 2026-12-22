@@ -31,6 +31,9 @@ export interface TurnTextDeps {
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms).unref(); });
 const isEntry = (value: unknown): value is Entry => !!value && typeof value === 'object';
 
+/** The last `count` messages of the entries of a transcript that was read, as read_session gives them. */
+export const messagesOf = (entries: unknown[], count: number, cli: string) => lastMessages(entries.filter(isEntry), count, cli);
+
 /** An entry of the conversation itself, not one the CLI adds or a subagent's. */
 function isSaid(entry: Entry): boolean {
   const { type, isMeta, isSidechain, isCompactSummary } = fieldsOf(entry);

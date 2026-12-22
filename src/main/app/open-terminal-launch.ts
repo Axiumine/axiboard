@@ -60,8 +60,10 @@ function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: Lau
   } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', messageIn(err)); }
 }
 
+type Start = Record<'sessionOptions' | 'asked', LaunchOptions | null | undefined> & { engine: LaunchEngine | undefined };
+
 /** A new session was started: what its window asked for it is kept, and what it continues (handoff/continuations.ts). */
-function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { sessionOptions, asked, engine }: { sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: LaunchEngine }): void {
+function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { sessionOptions, asked, engine }: Start): void {
   sessionLaunches.remember(sessionId, asked, cached, engine);
   continuations.started(sessionId, sessionOptions);
 }

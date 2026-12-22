@@ -664,6 +664,12 @@ contextBridge.exposeInMainWorld('api', {
   onActivityChanged: (callback) => {
     ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
   },
+  getHandoffs: () => ipcRenderer.invoke('get-handoffs'),
+  planHandoff: (sessionId) => ipcRenderer.invoke('plan-handoff', sessionId),
+  writeHandoff: (sessionId) => ipcRenderer.invoke('write-handoff', sessionId),
+  onHandoffsChanged: (callback) => {
+    ipcRenderer.on('handoffs-changed', () => callback());
+  },
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

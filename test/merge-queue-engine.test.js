@@ -19,7 +19,7 @@ const stderr = said => ({ stdout: '', stderr: `error: ${said}\n`, code: 1 });
 
 /** What git says in a clean worktree at commit `abc`; a test changes what it needs. */
 const GIT = { diff: '',
-  status: '', 'rev-parse --verify HEAD': 'abc\n', 'rev-parse --verify refs/remotes/origin/main': 'def\n',
+  status: '', 'rev-parse --path-format=absolute --git-common-dir': { code: 1 }, 'rev-parse --verify HEAD': 'abc\n', 'rev-parse --verify refs/remotes/origin/main': 'def\n',
   'rev-parse --verify refs/heads/main': 'def\n', 'rev-list': '0\n', fetch: '', merge: '',
 };
 
@@ -76,7 +76,7 @@ test('submit says who sends the commit, and reports the overlaps', async () => {
   assert.deepEqual((await engine.submit('/repo', WHO)).overlaps.map(row => row.files), [['a.txt']]);
   await engine.submit('/repo', { ...WHO, replaces: 'old', priority: 'high', after: ['a', 'b'] });
   const who = 'submit --session axiboard://session/s1 --owner me';
-  assert.deepEqual(commands(), ['status', who, 'status', `${who} --replaces old --priority high --after a --after b`]);
+  assert.deepEqual(commands(), ['status', who, 'status', `${who} --replaces old --priority high --after a --after b`, 'status']);
   assert.deepEqual(gitAsked.slice(0, 2), ['status --porcelain -z --no-renames', 'rev-parse --verify HEAD']);
 });
 

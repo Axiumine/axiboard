@@ -169,7 +169,7 @@ const LENS: Record<ReviewerRole, { name: string; looks: string[] }> = {
 };
 
 const DIFF_CUT =
-  'diff.patch ends with a "[diff cut" line: the change is bigger than the part the reviewers and you can read in it, and what is after the cut was never reviewed. Read the changed files in the worktree. APPROVE only if you have seen everything that changed; otherwise ESCALATE and say what was not seen. A cut diff never merges on its own.';
+  'diff.patch ends with a "[diff cut" line: the change is bigger than the part the reviewers and you can read in it, and what is after the cut was never reviewed. Read the changed files in the worktree, except those its list marks “no content”: do not open these. APPROVE only if you have seen everything that changed; otherwise ESCALATE and say what was not seen. A cut diff never merges on its own.';
 
 const DIFF_CUT_REVIEW =
   'diff.patch ends with a "[diff cut" line: it holds only the first part of the change. Read in the worktree every file of the list below that you do not see in full in the diff, except those marked “no content”: do not open these. Say in your summary what you could not review.';

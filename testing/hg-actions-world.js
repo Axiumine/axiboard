@@ -12,6 +12,7 @@ const srcPaths = require('./paths');
 const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-hgactions-'));
 fs.writeFileSync(path.join(root, 'hgrc'), '');
 process.env.HGRCPATH = path.join(root, 'hgrc');
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- the author of the commits the tests make, not a credential
 process.env.HGUSER = 'Test <test@example.com>';
 process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 

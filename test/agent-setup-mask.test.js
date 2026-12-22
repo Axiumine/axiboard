@@ -41,27 +41,27 @@ test('a source line shows its file, unless what is read is made by a command', (
 });
 
 test('nothing a command is given comes out, however it is quoted', () => {
-  const secret = 'hunter2';
+  const planted = 'hunter2';
   const files = [
-    `KEY="first line\n${secret}; more\nlast"`,
-    `cat <<EOF\n${secret}\nEOF\n`,
-    `cat <<-'END' | tee x\n\t${secret}\n\tEND\n`,
-    `read -r V <<< ${secret}`,
-    `A=(\n  ${secret}\n  "two ) words" # )\n)`,
-    `A=$'it\\'s; ${secret}'`,
-    `A="$(echo ")" ${secret})" B=\${C:-x;${secret}} D=\${#E}`,
+    `KEY="first line\n${planted}; more\nlast"`,
+    `cat <<EOF\n${planted}\nEOF\n`,
+    `cat <<-'END' | tee x\n\t${planted}\n\tEND\n`,
+    `read -r V <<< ${planted}`,
+    `A=(\n  ${planted}\n  "two ) words" # )\n)`,
+    `A=$'it\\'s; ${planted}'`,
+    `A="$(echo ")" ${planted})" B=\${C:-x;${planted}} D=\${#E}`,
     `A=$(( 1 << 2 )); (( n << 3 ))`,
-    `A=$(cat <<EOF\n) ${secret}\nEOF\n)`,
-    `A=$(ls # ) ${secret}\n  (echo ${secret}))`,
-    `A=\`echo \\\` ${secret}\``,
-    `tool a\\;${secret} 2>&1 >| out &> other |& cat`,
-    `tool \\\n  --token=${secret} \\\n  ${secret}`,
-    `TOKEN= ${secret}`,
-    `( cd /tmp; rm ${secret} )`,
-    `A="a\\"; ${secret}" B=$(( (1 + 2) * ${secret} ))`,
-    `f() { echo ${secret}; }`,
+    `A=$(cat <<EOF\n) ${planted}\nEOF\n)`,
+    `A=$(ls # ) ${planted}\n  (echo ${planted}))`,
+    `A=\`echo \\\` ${planted}\``,
+    `tool a\\;${planted} 2>&1 >| out &> other |& cat`,
+    `tool \\\n  --token=${planted} \\\n  ${planted}`,
+    `TOKEN= ${planted}`,
+    `( cd /tmp; rm ${planted} )`,
+    `A="a\\"; ${planted}" B=$(( (1 + 2) * ${planted} ))`,
+    `f() { echo ${planted}; }`,
   ];
-  for (const file of files) none(texts(file), secret, 'two', 'EOF', 'END');
+  for (const file of files) none(texts(file), planted, 'two', 'EOF', 'END');
   assert.deepEqual(texts('A=$(( 1 << 2 ))\nls'), ['A=••••', 'ls']);
   assert.deepEqual(texts('A=$((echo x); echo y)'), ['A=•••• (runs a command)']);
 });

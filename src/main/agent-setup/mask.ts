@@ -25,7 +25,7 @@ const KEY_WORD = /^[A-Za-z0-9+/=]*$/;
 /** What a short line of a key has and the name of a command seldom does. */
 const KEY_DATA = /^$|[A-Z=+]|.{16}/;
 /** A secret quoted as \"...\" or '\''...'\'' inside a quoted text, where redact() would take the backslash for the value. */
-const ESCAPED_SECRET = /((?:password|passwd|pwd|token|secret)["']?[ \t]?[=: ][ \t]?)(\\"|'\\'')(?:(?!\2)[^\n])*\2/gi;
+const ESCAPED_ASSIGNMENT = /((?:password|passwd|pwd|token|secret)["']?[ \t]?[=: ][ \t]?)(\\"|'\\'')(?:(?!\2)[^\n])*\2/gi;
 /** What a secret in quotes comes after, where redact() looks for a plain word: its name, for one as $'...'; Bearer, -p or -u name:. */
 const BEFORE_QUOTED = [/(?:password|passwd|pwd|token|secret)["']?[ \t]?[=: ][ \t]?(?=\$)/gi, /bearer[ \t]|(?<!\S)-p/gi, /(?<!\S)-u[ \t]?[^\s:"']+:/g];
 const QUOTED_VALUE = /\$?(["'])(?:\\.|(?!\1)[^\\\n])+\1/y;
@@ -44,7 +44,7 @@ const VALUE_PIECES = [/"(?:\\.|[^"\\])*"?/y, /'[^']*'?/y, /\$\([^)]*\)?/y, /`[^`
 /** A password by its name, in any case, as a connection string writes it too (Pwd=); then what it is given. */
 const PASSWORD = /(?:password|passwd|pwd)["']?[ \t]?(?:=|:(?=[ \t"']))[ \t]?/gi;
 const PASSWORD_VALUES = [/"[^"]*"|'[^']*'/y, /\$\([^()]*\)|[^\s"';]+/y];
-const EXPANDED = /^["']?\$(?:\w+|\{\w+\}|\([^()]*\))["']?$/;
+const EXPANDED = /^["']?\$(?:\w+|\{\w+}|\([^()]*\))["']?$/;
 const UUID = /\b[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\b/gi;
 /** The shape of a cloud secret key, which its slashes cut into harmless-looking pieces. */
 const SLASHED_KEY = /(?<![\w+/=])[A-Za-z0-9+/]{40}(?![\w+/=])/g;
@@ -58,7 +58,7 @@ const ANY_QUOTED = /(["'`])(?:\\.|(?!\1)[^\\])+\1/g;
 const ESCAPED_QUOTED = /'\\''(?:(?!'\\'')[\s\S])+'\\''/g;
 
 /** A variable by its name, quoted: not a value. */
-const VARIABLE = /^.\$\{?[A-Za-z_]\w*\}?.$/;
+const VARIABLE = /^.\$\{?[A-Za-z_]\w*}?.$/;
 
 const isMixed = (text: string): boolean => /[a-z]/i.test(text) && /\d/.test(text);
 /** Capitals, small letters and digits together: a generated text more often than a word. */
@@ -89,6 +89,7 @@ export function endOfPieces(text: string, from: number, pieces: readonly RegExp[
   for (;;) {
     const next = pieces.find(piece => {
       piece.lastIndex = at;
+      // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
       return piece.test(text);
     });
     if (!next) return at;
@@ -96,52 +97,40 @@ export function endOfPieces(text: string, from: number, pieces: readonly RegExp[
   }
 }
 
-/** NAME=value, whatever the value, becomes NAME=••••. */
-function maskAssignments(text: string): string {
+/** `text` with the value after each name `names` finds hidden, up to where `endOf` says it ends; `inside` a value already hidden. */
+function hideAfter(text: string, names: RegExp, endOf: (from: number, inside: boolean) => number | undefined): string {
   let out = '';
   let done = 0;
-  for (const { index, 0: name } of text.matchAll(ASSIGNED_NAME)) {
+  for (const { index, 0: name } of text.matchAll(names)) {
     const from = index + name.length;
-    // A name inside a value already hidden.
-    if (index < done) continue;
-    const end = endOfPieces(text, from, VALUE_PIECES);
-    if (end === from) continue;
+    const end = endOf(from, index < done);
+    if (end === undefined) continue;
     out += text.slice(done, from) + HIDDEN;
     done = end;
   }
   return out + text.slice(done);
 }
+
+/** Where the value of these pieces that starts at `from` ends, if there is one. */
+function valueEnd(text: string, from: number, pieces: readonly RegExp[]): number | undefined {
+  const end = endOfPieces(text, from, pieces);
+  return end === from ? undefined : end;
+}
+
+/** NAME=value, whatever the value, becomes NAME=••••. A name inside a value already hidden goes with it. */
+const maskAssignments = (text: string): string => hideAfter(text, ASSIGNED_NAME, (from, inside) => (inside ? undefined : valueEnd(text, from, VALUE_PIECES)));
 
 /** The quoted value after each place that `before` finds. */
-function maskQuotedAfter(text: string, before: RegExp): string {
-  let out = '';
-  let done = 0;
-  for (const { index, 0: name } of text.matchAll(before)) {
-    const from = index + name.length;
-    const end = endOfPieces(text, from, [QUOTED_VALUE]);
-    if (end === from) continue;
-    out += text.slice(done, from) + HIDDEN;
-    done = end;
-  }
-  return out + text.slice(done);
-}
+const maskQuotedAfter = (text: string, before: RegExp): string => hideAfter(text, before, from => valueEnd(text, from, [QUOTED_VALUE]));
 
 /** Unlike a shell, a connection string does not end a value at & or |. */
-function maskPasswords(text: string): string {
-  let out = '';
-  let done = 0;
-  for (const { index, 0: name } of text.matchAll(PASSWORD)) {
-    const from = index + name.length;
-    const value = PASSWORD_VALUES.map(piece => {
-      piece.lastIndex = from;
-      return piece.exec(text)?.[0];
-    }).find(found => found !== undefined);
-    if (index < done || value === undefined || EXPANDED.test(value)) continue;
-    out += text.slice(done, from) + HIDDEN;
-    done = from + value.length;
-  }
-  return out + text.slice(done);
-}
+const maskPasswords = (text: string): string => hideAfter(text, PASSWORD, (from, inside) => {
+  const value = PASSWORD_VALUES.map(piece => {
+    piece.lastIndex = from;
+    return piece.exec(text)?.[0];
+  }).find(found => found !== undefined);
+  return inside || value === undefined || EXPANDED.test(value) ? undefined : from + value.length;
+});
 
 const maskRun = (run: string): string => {
   // The name of an assignment already masked stays.
@@ -149,6 +138,7 @@ const maskRun = (run: string): string => {
   return run.length >= 24 || isMixed(run) ? HIDDEN : run;
 };
 
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
 const maskQuoted = (quoted: string, quote: string): string => (VARIABLE.test(quoted) ? quoted : `${quote}${HIDDEN}${quote}`);
 
 const maskRandom = (run: string): string => (isRandom(run) ? HIDDEN : run);
@@ -163,7 +153,7 @@ function maskRuns(text: string, command: boolean): string {
 /** A text that is a value as it stands, not code: what is found in it may take all that follows. */
 export function maskLiteral(text: string, command = false): string {
   // redact() has a mark of its own: one is enough here.
-  const plain = maskKeys(text).replace(ADDRESS, maskAddress).replace(ESCAPED_SECRET, `$1${HIDDEN}`);
+  const plain = maskKeys(text).replace(ADDRESS, maskAddress).replace(ESCAPED_ASSIGNMENT, `$1${HIDDEN}`);
   const placed = redact(BEFORE_QUOTED.reduce(maskQuotedAfter, plain)).replaceAll('***', HIDDEN);
   const known = maskAssignments(maskPasswords(placed))
     .replace(UUID, HIDDEN)
@@ -225,8 +215,10 @@ const wordsOf = (line: string): string[] => line.replace(/\\[rn]|["'`]/g, ' ').s
 
 /** A line of a key's body, its end marker or not beside it; `closed` when the next line has the marker. */
 function isKeyBody(line: string, closed: boolean): boolean {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   if (KEY_HEADER.test(line.trim())) return true;
   const [first = '', ...rest] = wordsOf(line.replace(END, ' '));
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   const data = closed || END.test(line) || KEY_DATA.test(first);
   return data && KEY_WORD.test(first) && rest.every(word => PUNCTUATION.test(word));
 }
@@ -248,6 +240,7 @@ export function pemLines(lines: readonly string[]): boolean[] {
   return lines.map((line, i) => {
     const body = inside && isKeyBody(line, END.test(lines[i + 1] ?? ''));
     const hidden = body || isMarker(line);
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
     inside = opensKey(line) || (body && !END.test(line));
     return hidden;
   });
@@ -259,6 +252,7 @@ export function maskScript(content: string): string[] {
   const pem = pemLines(lines);
   return lines.map((line, i) => {
     if (pem[i]) return HIDDEN;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
     const quoted = SPEAKS_OF_SECRETS.test(line) ? (masked: string): string => masked.replace(ESCAPED_QUOTED, `'\\''${HIDDEN}'\\''`).replace(ANY_QUOTED, `$1${HIDDEN}$1`) : undefined;
     return cut(maskText(line, quoted));
   });

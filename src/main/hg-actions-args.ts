@@ -25,6 +25,7 @@ export function safeArg(value: unknown, label: string): string {
   if (typeof value !== 'string' || value.length === 0) throw new Error(`${label}: a value is required`);
   if (value.includes('\0')) throw new Error(`${label}: must not contain a NUL byte`);
   if (value.startsWith('-')) throw new Error(`${label}: must not start with '-'`);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   if (CONTROL_RE.test(value)) throw new Error(`${label}: '${value}' is not a valid reference name`);
   return assertHgArg(value, label);
 }

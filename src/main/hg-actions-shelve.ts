@@ -45,6 +45,7 @@ const stashDrop: HgAction = async (ctx, params) => {
 
 /** The commit a shelve was made on, from the patch Mercurial keeps beside it. */
 async function shelveParent(ctx: HgCtx, name: string): Promise<string> {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the regexp has no repetition it can backtrack over; the rule fires on any test of a parameter
   const patch = await fs.promises.readFile(path.join(ctx.dir, '.hg', 'shelved', `${name}.patch`), 'utf8').catch(() => '');
   const parent = /^# Parent {2}([0-9a-f]{40})$/m.exec(patch)?.[1];
   if (!parent) throw new Error(`shelved change '${name}' not found`);

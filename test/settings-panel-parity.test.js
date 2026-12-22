@@ -50,6 +50,8 @@ const PANEL_IDS = {
   notificationsArchiveDays: 'sv-notifications-archive-days',
   notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
+  scheduleConditions: 'sv-schedule-conditions',
+  offerOtherCli: 'sv-offer-other-cli',
   chatAttachments: 'sv-chat-attachments',
   commandSuggestions: 'sv-command-suggestions',
   skillUsage: 'sv-skill-usage',

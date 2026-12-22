@@ -14,7 +14,7 @@ import { currentSidebarBridge } from './two-windows';
 
 /** The openers, and whether the main window takes the keyboard (a session to type in). */
 export const OPENERS: Readonly<Record<string, boolean>> = {
-  openSession: true, launchNewSession: true, launchTerminalSession: true, forkSession: true,
+  openSession: true, launchNewSession: true, launchTerminalSession: true, forkSession: true, showContinueDialog: true,
   selectProject: false, openPlan: false, openFileHere: false, showJsonlViewer: false,
   openSettingsViewer: false, openProcessViewer: false, showStatsPage: false,
 };

@@ -10,6 +10,7 @@ const fs = require('node:fs');
 const main = fs.readFileSync(srcPaths.file('src/main/app/open-terminal.ts'), 'utf8');
 const handlerStart = main.indexOf("ipcMain.handle('open-terminal'");
 const { createLaunchHelpers } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
+const { continuations } = require(srcPaths.file('src/main/handoff/continuations.ts'));
 
 function load({ recordFails = false, meta = {} } = {}) {
   const recorded = [];
@@ -76,6 +77,27 @@ test('an error while recording is logged and does not stop the session', () => {
   assert.doesNotThrow(() => context.recordLaunchLink('child', { startFresh: true, isPlainTerminal: false, sessionOptions: { launch: LAUNCH } }));
   assert.equal(errors.length, 1);
   assert.match(errors[0][0], /could not record the launch/);
+});
+
+test('what a new session continues is told once it has started, with the options it was started with', (t) => {
+  const started = [];
+  continuations.keepWith((id, options) => { started.push([id, options.continueFrom]); });
+  t.after(() => continuations.keepWith(() => {}));
+  const { context } = load();
+  context.recordLaunchLink('new', { startFresh: true, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } });
+  context.recordLaunchLink('none', { startFresh: true, isPlainTerminal: false, sessionOptions: undefined });
+  context.recordLaunchLink('resumed', { startFresh: false, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } });
+  context.recordLaunchLink('terminal', { startFresh: true, isPlainTerminal: true, sessionOptions: { continueFrom: 'old' } });
+  assert.deepEqual(started, [['new', 'old'], ['none', undefined]]);
+});
+
+test('a link that could not be kept is logged, and the session goes on', (t) => {
+  const logged = t.mock.method(console, 'error', () => {});
+  continuations.keepWith(() => { throw new Error('database is locked'); });
+  t.after(() => continuations.keepWith(() => {}));
+  const { context } = load();
+  assert.doesNotThrow(() => context.recordLaunchLink('new', { startFresh: true, isPlainTerminal: false, sessionOptions: { continueFrom: 'old' } }));
+  assert.deepEqual(logged.mock.calls[0].arguments.slice(1), ['database is locked']);
 });
 
 // A fork is filed under the id it is started with, in its source's project and track.

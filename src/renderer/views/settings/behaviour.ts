@@ -34,6 +34,8 @@ export const CONTROL_IDS: Record<string, string> = {
   notificationsNumber: 'sv-notifications-number', notificationsArchiveDays: 'sv-notifications-archive-days', notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
   skillUsage: 'sv-skill-usage',
+  scheduleConditions: 'sv-schedule-conditions',
+  offerOtherCli: 'sv-offer-other-cli',
   chatAttachments: 'sv-chat-attachments',
   commandSuggestions: 'sv-command-suggestions',
   questionCards: 'sv-question-cards',

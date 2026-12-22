@@ -212,6 +212,7 @@ export interface ListEnv {
   markUnread(sessionId: string): unknown;
   refreshSidebar(): unknown;
   showJsonlViewer(session: PSession): unknown;
+  showContinueDialog(sessionId: string): unknown;
   toggleSessionStar(session: PSession): unknown;
   renameSessionFlow(session: PSession): unknown;
   isDismissibleSession(sessionId: string): boolean;

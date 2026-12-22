@@ -7,6 +7,7 @@ import type { SidebarSession } from '../types';
 const env = vi.hoisted(() => ({
   showJsonlViewer: vi.fn(),
   showMovePopover: vi.fn(),
+  showContinueDialog: vi.fn(),
   showResumeSessionDialog: vi.fn(),
   dismissSession: vi.fn(),
   currentLaunchIndex: vi.fn(() => 'index'),
@@ -38,13 +39,15 @@ test('a stopped session menu: resume first, then rename, copy, messages, move, a
   const rename = vi.fn();
   const s = session();
   const items = sessionMoreMenuItems(s, { anchor, rename });
-  expect(labels(items)).toEqual(['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Move to project…', 'Launched by x']);
+  expect(labels(items)).toEqual(['Resume with config…', 'Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Launched by x']);
   expect(env.launchMenuItems).toHaveBeenCalledWith(s, 'index', env.selectSession);
   items[0]?.onClick?.();
   items[1]?.onClick?.();
   items[2]?.onClick?.();
   items[3]?.onClick?.();
   items[4]?.onClick?.();
+  items[5]?.onClick?.();
+  expect(env.showContinueDialog).toHaveBeenCalledWith(s);
   expect(env.showResumeSessionDialog).toHaveBeenCalledWith(s);
   expect(rename).toHaveBeenCalledOnce();
   expect(window.api.writeClipboard).toHaveBeenCalledWith('s1');
@@ -55,7 +58,7 @@ test('a stopped session menu: resume first, then rename, copy, messages, move, a
 test('a running session has no resume item', () => {
   running.ids.add('s1');
   const items = sessionMoreMenuItems(session(), { anchor: document.body, rename: vi.fn() });
-  expect(labels(items)).toEqual(['Rename session', 'Copy session ID', 'View messages', 'Move to project…', 'Launched by x']);
+  expect(labels(items)).toEqual(['Rename session', 'Copy session ID', 'View messages', 'Continue in…', 'Move to project…', 'Launched by x']);
 });
 
 test('a terminal session has no messages, move or resume', () => {

@@ -410,6 +410,8 @@ export interface GlobalSettingsValues {
   showContextUsage?: boolean;
   /** Absent from a computer without it. */
   skillUsage?: boolean;
+  scheduleConditions?: boolean;
+  offerOtherCli?: boolean;
   /** Absent from a computer without it. */
   chatAttachments?: boolean;
   commandSuggestions?: boolean;

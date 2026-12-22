@@ -81,7 +81,7 @@ export interface SplitMenuItem {
 export const SESSION_LAUNCH_SPECS_KEY = 'sessionLaunchSpecs.v1';
 export const SESSION_LAUNCH_SPECS_MAX = 200;
 // Options of one launch only: a split never repeats them.
-export const LAUNCH_SPEC_ONE_OFF = ['worktree', 'worktreeName', 'forkFrom', 'resumeExisting', 'scheduleId', 'unattended', 'initialPrompt', 'planItem', 'launch'];
+export const LAUNCH_SPEC_ONE_OFF = ['worktree', 'worktreeName', 'forkFrom', 'resumeExisting', 'scheduleId', 'unattended', 'initialPrompt', 'planItem', 'launch', 'continueFrom'];
 
 export const isLaunchSpecObject = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value);

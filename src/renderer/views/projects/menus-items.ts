@@ -282,6 +282,7 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
     session.type !== 'terminal' && cliCanFork(session.runtime) ? { label: 'Fork', icon: PICONS.fork(14), onClick: () => standIn('forkSessionInPlace', forkSessionInPlace)(session) } : null,
     session.type !== 'terminal' ? { label: unread ? 'Mark as read' : 'Mark as unread', icon: unread ? ICONS.markRead(14) : ICONS.markUnread(14), onClick: () => { if (unread) E.clearUnread(session.sessionId); else E.markUnread(session.sessionId); E.refreshSidebar(); } } : null,
     session.type !== 'terminal' ? { label: 'View messages', icon: PICONS.messages(14), onClick: () => E.showJsonlViewer(session) } : null,
+    session.type !== 'terminal' ? { label: 'Continue in…', icon: PICONS.rebase(14), onClick: () => E.showContinueDialog(session.sessionId) } : null,
   ].filter(Boolean);
   const stateActions: MenuEntry[] = [
     ...(E.splitMenuItems ? E.splitMenuItems(session) : []),

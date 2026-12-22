@@ -141,6 +141,17 @@ test('a launch in the options of a spec is dropped in every mode, without changi
   }
 });
 
+test('a spec cannot name a session to continue, which would give the new one that session to read', async () => {
+  const { launcher, opened } = setup();
+  for (const spec of [
+    { mode: 'new', projectPath: '/p/app', options: { model: 'opus', continueFrom: 'claude-1' } },
+    { mode: 'resume', sessionId: 'claude-1', options: { model: 'opus', continueFrom: 'codex-1' } },
+    { mode: 'fork', sessionId: 'claude-1', options: { model: 'opus', continueFrom: 'codex-1' } },
+  ]) await launcher.launch(spec);
+  assert.equal(opened.length, 3);
+  for (const [, , , options] of opened) assert.deepEqual([options.model, 'continueFrom' in options], ['opus', false]);
+});
+
 test('a trusted launch wins over one smuggled in the options, and reaches a fork', async () => {
   const { launcher, opened } = setup();
   await launcher.launch({ mode: 'fork', sessionId: 'claude-1', options: { launch: { launchedBy: 'evil' } } }, { launch: { launchedBy: 'p1', squadId: 's', squadName: 'n' } });

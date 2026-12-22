@@ -74,14 +74,24 @@ describe('ActivitySettingsGroup', () => {
     expect(confirm.ask).not.toHaveBeenCalled();
   });
 
-  test('with the index off the other three are disabled and say why', async () => {
+  test('with the index off the other five are disabled and say why', async () => {
     getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
     render(<ActivitySettingsGroup projectId="p1" />);
     await waitFor(() => expect(switchOf('Tokens and cost')).toBeDisabled());
     expect(switchOf('Index of the actions')).toBeEnabled();
+    expect(switchOf('Tool output size')).toBeDisabled();
     expect(switchOf('Activity tab')).toBeDisabled();
     expect(switchOf('Review of the harness')).toBeDisabled();
-    expect(screen.getAllByText(NEEDS_INDEX)).toHaveLength(3);
+    expect(switchOf('Project memory updates')).toBeDisabled();
+    expect(screen.getAllByText(NEEDS_INDEX)).toHaveLength(5);
+  });
+
+  test('the memory updates are off until turned on', async () => {
+    render(<ActivitySettingsGroup projectId="p1" />);
+    await waitFor(() => expect(switchOf('Project memory updates')).toBeEnabled());
+    expect(switchOf('Project memory updates')).not.toBeChecked();
+    fireEvent.click(switchOf('Project memory updates'));
+    await waitFor(() => expect(saveActivitySetting).toHaveBeenCalledWith('p1', 'memory', true));
   });
 
   test('a save that failed says why', async () => {

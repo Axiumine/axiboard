@@ -8,6 +8,8 @@
 // IPC member goes here, with its line in types.d.ts. Members that do more than
 // forward (a default, a cast) are written by hand in src/preload/index.ts.
 
+import { GITLAB_TABLE } from './api-table-gitlab';
+
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
 
 export interface IpcMember {
@@ -19,26 +21,7 @@ export interface IpcMember {
 export const API_TABLE = {
   getPlans: { kind: 'invoke', channel: 'get-plans', args: [] },
   getGithubStar: { kind: 'invoke', channel: 'get-github-star', args: [] },
-  getGitlabMergeRequests: { kind: 'invoke', channel: 'get-gitlab-merge-requests', args: ['id', 'folderPath', 'opts'] },
-  getGitlabMergeRequest: { kind: 'invoke', channel: 'get-gitlab-merge-request', args: ['id', 'folderPath', 'opts'] },
-  getGitlabMergeRequestCandidates: { kind: 'invoke', channel: 'get-gitlab-merge-request-candidates', args: ['id', 'folderPath', 'opts'] },
-  editGitlabMergeRequest: { kind: 'invoke', channel: 'edit-gitlab-merge-request', args: ['id', 'folderPath', 'opts'] },
-  getGitlabStatus: { kind: 'invoke', channel: 'get-gitlab-status', args: ['id', 'folderPath', 'opts'] },
-  getGitlabIssues: { kind: 'invoke', channel: 'get-gitlab-issues', args: ['id', 'folderPath', 'opts'] },
-  getGitlabIssue: { kind: 'invoke', channel: 'get-gitlab-issue', args: ['id', 'folderPath', 'opts'] },
-  getGitlabIssueCandidates: { kind: 'invoke', channel: 'get-gitlab-issue-candidates', args: ['id', 'folderPath', 'opts'] },
-  getGitlabIssueTemplates: { kind: 'invoke', channel: 'get-gitlab-issue-templates', args: ['id', 'folderPath', 'opts'] },
-  editGitlabIssue: { kind: 'invoke', channel: 'edit-gitlab-issue', args: ['id', 'folderPath', 'params'] },
-  getGitlabPipelines: { kind: 'invoke', channel: 'get-gitlab-pipelines', args: ['id', 'folderPath', 'opts'] },
-  getGitlabPipeline: { kind: 'invoke', channel: 'get-gitlab-pipeline', args: ['id', 'folderPath', 'opts'] },
-  getGitlabJob: { kind: 'invoke', channel: 'get-gitlab-job', args: ['id', 'folderPath', 'opts'] },
-  getGitlabJobLog: { kind: 'invoke', channel: 'get-gitlab-job-log', args: ['id', 'folderPath', 'opts'] },
-  getGitlabCiFile: { kind: 'invoke', channel: 'get-gitlab-ci-file', args: ['id', 'folderPath', 'opts'] },
-  getGitlabRunForm: { kind: 'invoke', channel: 'get-gitlab-run-form', args: ['id', 'folderPath', 'opts'] },
-  getGitlabPipelinesManage: { kind: 'invoke', channel: 'get-gitlab-pipelines-manage', args: ['id', 'folderPath', 'opts'] },
-  editGitlabPipelines: { kind: 'invoke', channel: 'edit-gitlab-pipelines', args: ['id', 'folderPath', 'params'] },
-  saveGitlabJobLog: { kind: 'invoke', channel: 'save-gitlab-job-log', args: ['id', 'folderPath', 'opts'] },
-  saveGitlabJobArtifacts: { kind: 'invoke', channel: 'save-gitlab-job-artifacts', args: ['id', 'folderPath', 'opts'] },
+  ...GITLAB_TABLE,
   getSidebarCounts: { kind: 'invoke', channel: 'get-sidebar-counts', args: [] },
   readPlan: { kind: 'invoke', channel: 'read-plan', args: ['filename', 'dir'] },
   savePlan: { kind: 'invoke', channel: 'save-plan', args: ['filePath', 'content'] },
@@ -312,6 +295,7 @@ export const API_TABLE = {
   deleteSchedule: { kind: 'invoke', channel: 'delete-schedule', args: ['id'] },
   resolveScheduleLaunch: { kind: 'invoke', channel: 'resolve-schedule-launch', args: ['id'] },
   getScheduleContext: { kind: 'invoke', channel: 'get-schedule-context', args: ['spec'] },
+  testScheduleCheck: { kind: 'invoke', channel: 'test-schedule-check', args: ['spec'] },
   onScheduleDue: { kind: 'on', channel: 'schedule-due', args: ['launch'] },
   createTrack: { kind: 'invoke', channel: 'create-track', args: ['projectId', 'spec'] },
   updateTrack: { kind: 'invoke', channel: 'update-track', args: ['id', 'patch'] },
@@ -470,6 +454,14 @@ export const API_TABLE = {
   reviewActivity: { kind: 'invoke', channel: 'review-activity', args: ['projectId'] },
   downloadHistory: { kind: 'invoke', channel: 'download-history', args: ['projectId', 'request'] },
   onActivityChanged: { kind: 'on', channel: 'activity-changed', args: ['projectId'] },
+  getActivityMemory: { kind: 'invoke', channel: 'get-activity-memory', args: ['projectId'] },
+  startMemoryUpdate: { kind: 'invoke', channel: 'start-memory-update', args: ['projectId'] },
+  restoreMemory: { kind: 'invoke', channel: 'restore-memory', args: ['projectId', 'name', 'hash'] },
+  // A session that continues another one (src/main/app/handoff-wiring.ts, src/common/ipc/handoff-answers.d.ts).
+  getHandoffs: { kind: 'invoke', channel: 'get-handoffs', args: [] },
+  planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
+  writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
+  onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },

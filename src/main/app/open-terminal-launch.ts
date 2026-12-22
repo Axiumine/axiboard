@@ -7,6 +7,7 @@
 // they run, so it may be declared after these are made.
 
 import type * as PathModule from 'path';
+import { continuations } from '../handoff/continuations';
 import { sessionLaunches } from './session-launches';
 import type { LaunchEngine } from './session-launch-store';
 import { messageIn } from '../../common/unknown-values';
@@ -59,6 +60,14 @@ function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: Lau
   } catch (err) { log.error('[session-launches] could not let go of the launches of ended sessions', messageIn(err)); }
 }
 
+type Start = Record<'sessionOptions' | 'asked', LaunchOptions | null | undefined> & { engine: LaunchEngine | undefined };
+
+/** A new session was started: what its window asked for it is kept, and what it continues (handoff/continuations.ts). */
+function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { sessionOptions, asked, engine }: Start): void {
+  sessionLaunches.remember(sessionId, asked, cached, engine);
+  continuations.started(sessionId, sessionOptions);
+}
+
 export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   /**
    * `launch` in a session's options says which session started it
@@ -89,7 +98,7 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   /** Record who launched a new session, and keep what its window asked for it, whole (`asked`, session-launches.ts), with the engine its process runs in. A failure is logged and the session still starts. */
   function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: LaunchEngine }): void {
     const { projects, log, getCachedSession } = get();
-    if (startFresh && !isPlainTerminal) sessionLaunches.remember(sessionId, asked, getCachedSession, engine);
+    if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
     if (!startFresh || isPlainTerminal || !sessionOptions?.launch) return;
     try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
   }

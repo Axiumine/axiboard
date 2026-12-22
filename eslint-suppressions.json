@@ -3046,10 +3046,10 @@
       "count": 14
     },
     "@typescript-eslint/no-require-imports": {
-      "count": 19
+      "count": 17
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -3073,7 +3073,7 @@
       "count": 2
     },
     "complexity": {
-      "count": 27
+      "count": 21
     },
     "max-lines": {
       "count": 1
@@ -3094,7 +3094,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 11
+      "count": 9
     },
     "sonarjs/different-types-comparison": {
       "count": 2

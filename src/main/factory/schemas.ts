@@ -76,7 +76,7 @@ const REVIEW_SCHEMA: AnswerSchema<ReviewOutput> = object({
   summary,
   findings: list(
     object({
-      where: text('path:line, or the page.'),
+      where: text('path:line, the line as the file in the worktree has it and never as diff.patch has it, or the page.'),
       problem: text('What is wrong and why it matters.'),
       fix: text('The change you want.'),
     }),

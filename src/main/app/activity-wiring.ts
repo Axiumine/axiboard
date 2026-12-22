@@ -29,6 +29,7 @@ import { onSessionFiled } from '../project-hooks';
 import type * as Projects from '../projects';
 import type { TranscriptReads } from '../transcript-reads';
 import '../remote-activity';
+import { wireHandoffs } from './handoff-wiring';
 
 /** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
 export interface ActivityWiringDeps {
@@ -37,7 +38,7 @@ export interface ActivityWiringDeps {
   indexer: { activity(scope?: 'found' | 'all'): unknown };
   launcher: ReviewDeps['launcher'];
   settingsFor: ReviewDeps['settingsFor'];
-  transcripts: Pick<TranscriptReads, 'action'>;
+  transcripts: Pick<TranscriptReads, 'action' | 'lastMessages'>;
   wrappers: Wrappers;
   dialog: Pick<Dialog, 'showSaveDialog'>;
   windowOf: (sender: IpcMainInvokeEvent['sender']) => BrowserWindow | null;
@@ -123,7 +124,10 @@ function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<
 }
 
 /** What becomes of the sessions: one gets its real id, and more of them may be of a project, the only ones that are read. */
-function followSessions({ addSink, projects }: ActivityWiringDeps, { store }: ActivityService, readAgain: () => void): void {
+function followSessions(ipcMain: IpcMainLike, deps: ActivityWiringDeps, { service, readAgain }: { service: ActivityService; readAgain: () => void }): void {
+  const { addSink, projects } = deps;
+  const { store } = service;
+  wireHandoffs(ipcMain, { ...deps, service });
   addSink((channel, [oldId, newId]) => {
     if (channel === 'session-detected') store.rekeyReview(String(oldId), String(newId));
   });
@@ -166,7 +170,7 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
       return canceled || !filePath ? null : filePath;
     },
   });
-  followSessions(deps, service, readAgain);
+  followSessions(ipcMain, deps, { service, readAgain });
 
   const tell = atMostEvery(TELL_MS, () => { emit(CHANGED, null); });
   return {

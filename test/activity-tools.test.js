@@ -128,6 +128,17 @@ test('read_activity: a session of its own, a span, and the signals with the ids 
   assert.equal(await app.refused('read_activity', { until: 'never' }), '"until" must be a time such as 2026-01-31T09:00:00Z.');
 });
 
+test('the size of the outputs: in the numbers, in the largest ones and in each action, when it is known', async () => {
+  const { app, store } = await setup();
+  assert.ok(!('largestOutputs' in await app.use('read_activity', {})));
+  commit(store, { sessionId: 'lead', projectPath: APP }, [{ kind: 'output', id: 'l2', at: at(1, 10, 1, 2), outputChars: 42 }]);
+  const answer = await app.use('read_activity', {});
+  assert.deepEqual(answer.largestOutputs.map(({ tool, outputChars }) => [tool, outputChars]), [['Read', 42]]);
+  assert.equal(answer.tools.find(({ tool }) => tool === 'Read').outputChars, 42);
+  const found = await app.use('search_actions', { tool: 'Read' });
+  assert.equal(found.actions[0].outputChars, 42);
+});
+
 test('read_activity: no cost or no signals when the project turned them off', async () => {
   const { app, service } = await setup();
   service.saveSetting('app', 'cost', 'off');
@@ -197,11 +208,47 @@ test('the read scope: a session given by the user is readable whatever the level
 });
 
 test('whether a review gave a session to another: only when there is an app to ask', () => {
-  const app = { activity: () => ({ service: { store: { reviewed: id => (id === 'reviewer' ? ['a', 'b'] : []) } } }) };
+  const store = { reviewed: id => (id === 'reviewer' ? ['a', 'b'] : []), continuedFrom: id => (id === 'continuing' ? ['c'] : []) };
+  const app = { activity: () => ({ service: { store } }) };
   assert.equal(isGivenBy(app, 'reviewer', 'a'), true);
   assert.equal(isGivenBy(app, 'reviewer', 'z'), false);
   assert.equal(isGivenBy(app, 'other', 'a'), false);
+  assert.equal(isGivenBy(app, 'continuing', 'c'), true);
+  assert.equal(isGivenBy(app, 'continuing', 'a'), false);
+  assert.equal(isGivenBy(app, 'c', 'continuing'), false);
   assert.equal(isGivenBy(undefined, 'reviewer', 'a'), false);
+});
+
+test('a session that continues another reads that one and no other, at the narrowest level', async () => {
+  const { app, service } = await setup();
+  service.store.addHandoff({ sessionId: 'lead', fromSessionId: 'neighbour', projectId: 'app', title: 'Before', at: at(1) });
+  assert.equal((await app.use('search_actions', { sessionId: 'neighbour' })).actions.length, 2);
+  assert.equal((await app.use('read_activity', { sessionId: 'neighbour' })).totals.actions, 2);
+  const unread = service.queries.search(['neighbour'], { sessionId: 'neighbour', limit: 1 }).actions[0].id;
+  assert.equal((await app.use('read_action', { id: unread })).sessionId, 'neighbour');
+  assert.match(await app.refused('search_actions', { sessionId: 'stranger' }), /not in your squad/);
+  assert.match(await app.refused('search_actions', { sessionId: 'neighbour' }, 'child'), /not in your squad/);
+});
+
+test('a session that changed id before it was continued is read as the one that was chosen, at every level', async () => {
+  for (const agentSessionsRead of ['squad', 'project']) {
+    const { app, world, service } = await setup({ agentSessionsRead });
+    world.messages.neighbour = [{ role: 'user', text: 'chosen' }];
+    world.messages.branch = [{ role: 'user', text: 'branched' }];
+    // As the app does at a /branch: the live state and the rows first, then the event.
+    world.live.set('branch', { ...world.live.get('neighbour'), sessionId: 'branch' });
+    world.live.delete('neighbour');
+    world.cached.set('branch', { ...world.cached.get('neighbour'), sessionId: 'branch' });
+    world.rows.set('branch', { ...world.rows.get('neighbour'), sessionId: 'branch' });
+    app.control.onLiveEvent('session-forked', ['neighbour', 'branch']);
+    service.store.addHandoff({ sessionId: 'lead', fromSessionId: 'neighbour', projectId: 'app', title: 'Before', at: at(1) });
+    const read = async sessionId => (await app.control.call('lead', 'read_session', { sessionId })).value;
+    assert.deepEqual(await read('neighbour'), world.messages.neighbour, agentSessionsRead);
+    assert.equal((await app.use('search_actions', { sessionId: 'neighbour' })).actions.length, 2, agentSessionsRead);
+    // A change after the link is followed, as the link follows it (activity/store.ts, changeHandoffId).
+    service.store.changeHandoffId('neighbour', 'branch');
+    assert.deepEqual(await read('neighbour'), world.messages.branch, agentSessionsRead);
+  }
 });
 
 test('the three tools are described for the agents that read them', () => {

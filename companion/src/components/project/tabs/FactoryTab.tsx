@@ -3,6 +3,7 @@
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
+import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { FactoryEnable } from '@/components/factory/FactoryEnable';
 import { FactoryJobsSection } from '@/components/factory/FactoryJobsSection';
 import { FactoryRunSection } from '@/components/factory/FactoryRunSection';
@@ -72,19 +73,22 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
   const state = query.data;
   const full = fullStateOf(offered, state);
   return (
-    <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-      {query.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
-      {query.error ? <Text style={styles.error}>{(query.error as Error).message}</Text> : null}
-      {full && !full.settings.enabled ? <FactoryEnable project={project} /> : null}
-      {full?.settings.enabled ? <Full project={project} state={full} now={now} active={active} view={view} onView={setView} form={form} onForm={setForm} /> : null}
-      {state && !full ? (
-        <>
-          <Text style={styles.empty}>{reducedText(true)}</Text>
-          <FactoryRunSectionReduced project={project} state={state} />
-          <FactoryJobsSection project={project} state={state} now={now} full={false} active={active} />
-        </>
-      ) : null}
-    </ScrollView>
+    <>
+      <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+        {query.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
+        {query.error ? <Text style={styles.error}>{(query.error as Error).message}</Text> : null}
+        {full && !full.settings.enabled ? <FactoryEnable project={project} /> : null}
+        {full?.settings.enabled ? <Full project={project} state={full} now={now} active={active} view={view} onView={setView} form={form} onForm={setForm} /> : null}
+        {state && !full ? (
+          <>
+            <Text style={styles.empty}>{reducedText(true)}</Text>
+            <FactoryRunSectionReduced project={project} state={state} />
+            <FactoryJobsSection project={project} state={state} now={now} full={false} active={active} />
+          </>
+        ) : null}
+      </ScrollView>
+      <ScreenKeyboardSpacer />
+    </>
   );
 }
 

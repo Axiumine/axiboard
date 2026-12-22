@@ -48,6 +48,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
 - Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
+- Axiboard Mobile and Axiboard Remote: when a session's id changes (a fork, or Codex getting its own), the chat reads the new conversation from its start instead of going on from where the old one was.
+- Axiboard Mobile: on Android the keyboard no longer covers the fields of a schedule, or the last lines of a file while you edit it.
+- Axiboard Mobile: on Android the keyboard no longer covers the settings, the consents and the OpenRouter key of the Factory tab.
+- Axiboard Mobile: a file of this phone opened again is read again, so it shows what another app wrote in it, and a save that finds such a change offers to reload the file as well as to write over it.
 
 ## [1.24.6] - 2026-12-22
 

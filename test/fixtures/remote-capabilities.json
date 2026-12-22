@@ -519,6 +519,10 @@
   "params": 3,
   "kind": "channel"
  },
+ "get-pull-request-file-diff": {
+  "params": 3,
+  "kind": "channel"
+ },
  "get-pull-request-files": {
   "params": 3,
   "kind": "channel"

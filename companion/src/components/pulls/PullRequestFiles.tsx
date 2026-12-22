@@ -7,8 +7,8 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { DiffLines } from '@/components/git/DiffLines';
 import { mono } from '@/components/git/diff-style';
 import { diffLines } from '@/git/model';
-import { FILE_TOOLS, fileLetter, fileRows, noPatchText, type PullRequestFile } from '@/pulls/model';
-import { setPullFileView, useCommitFiles, usePullFileView, usePullRequestFiles, type PullRef } from '@/pulls/queries';
+import { FILE_TOOLS, fileLetter, fileRows, needsTextDiff, noPatchText, type PullRequestFile } from '@/pulls/model';
+import { setPullFileView, useCommitFiles, usePullFileView, usePullRequestFiles, useTextDiff, type DiffOf, type PullRef } from '@/pulls/queries';
 import { colors, spacing } from '@/theme';
 
 // How far each level of the tree goes in, and how long a tool's name stays up.
@@ -34,6 +34,7 @@ export function PullRequestFiles({ projectId, folder, remote, number, headOid, v
       files={files.data?.files}
       truncated={!!files.data?.truncated}
       onRetry={() => files.refetch()}
+      diffOf={{ projectId, folder, remote, number, headOid }}
       viewed={viewed}
       onToggleViewed={onToggleViewed}
     />
@@ -50,14 +51,15 @@ export function CommitFiles({ pullRef, sha }: { pullRef: PullRef; sha: string })
       files={files.data?.files}
       truncated={!!files.data?.truncated}
       onRetry={() => files.refetch()}
+      diffOf={{ projectId: pullRef.projectId, folder: pullRef.folder, remote: pullRef.remote, sha }}
     />
   );
 }
 
 /** Files and their diffs, with Expand all, Collapse all, Tree and List (the names show on a long press). */
-export function FileList({ loading, error, files: list, truncated, onRetry, viewed, onToggleViewed }: {
+export function FileList({ loading, error, files: list, truncated, onRetry, diffOf, viewed, onToggleViewed }: {
   loading: boolean; error: string | null; files: PullRequestFile[] | undefined; truncated: boolean; onRetry: () => void;
-  viewed?: Viewed; onToggleViewed?: (file: PullRequestFile, on: boolean) => void;
+  diffOf: DiffOf; viewed?: Viewed; onToggleViewed?: (file: PullRequestFile, on: boolean) => void;
 }) {
   const view = usePullFileView((s) => s.view);
   // Every diff starts closed; folders start open, so every file is in sight.
@@ -128,6 +130,7 @@ export function FileList({ loading, error, files: list, truncated, onRetry, view
         <FileDiff
           key={`f:${row.key}`}
           file={row.item}
+          diffOf={diffOf}
           tree={view === 'tree'}
           depth={row.depth}
           open={opened.has(row.item.path)}
@@ -163,15 +166,14 @@ function ToolButton({ icon, label, selected, onPress, onHint }: {
   );
 }
 
-function FileDiff({ file, tree, depth, open, onToggle, viewed, onToggleViewed }: {
-  file: PullRequestFile; tree: boolean; depth: number; open: boolean; onToggle: () => void;
+function FileDiff({ file, diffOf, tree, depth, open, onToggle, viewed, onToggleViewed }: {
+  file: PullRequestFile; diffOf: DiffOf; tree: boolean; depth: number; open: boolean; onToggle: () => void;
   viewed?: 'VIEWED' | 'DISMISSED' | null; onToggleViewed?: (on: boolean) => void;
 }) {
   const name = file.path.split('/').pop() || file.path;
   const dir = file.path.slice(0, Math.max(0, file.path.length - name.length - 1));
   // In the tree the folders say where a file is; the list says it under the name.
   const where = [tree ? '' : dir, file.oldPath ? `from ${file.oldPath}` : ''].filter(Boolean).join('  ');
-  const lines = useMemo(() => (open && file.patch ? diffLines(file.patch) : []), [open, file.patch]);
   const isViewed = viewed === 'VIEWED';
   return (
     <View>
@@ -205,16 +207,44 @@ function FileDiff({ file, tree, depth, open, onToggle, viewed, onToggleViewed }:
         ) : null}
       </View>
       {open ? (
-        file.patch ? (
-          <ScrollView horizontal style={styles.diff} contentContainerStyle={styles.diffContent}>
-            <View>
-              <DiffLines lines={lines} filename={file.path} style={styles.line} />
-            </View>
-          </ScrollView>
-        ) : <Text style={styles.noPatch}>{noPatchText(file)}</Text>
+        file.patch ? <Patch patch={file.patch} filename={file.path} /> : <NoPatch file={file} diffOf={diffOf} />
       ) : null}
     </View>
   );
+}
+
+function Patch({ patch, filename }: { patch: string; filename: string }) {
+  const lines = useMemo(() => diffLines(patch), [patch]);
+  return (
+    <ScrollView horizontal style={styles.diff} contentContainerStyle={styles.diffContent}>
+      <View>
+        <DiffLines lines={lines} filename={filename} style={styles.line} />
+      </View>
+    </ScrollView>
+  );
+}
+
+/**
+ * An open file GitHub gave no patch for: the diff the computer makes of its
+ * text, or why there is none. With a computer too old to make it, why GitHub
+ * shows none.
+ */
+function NoPatch({ file, diffOf }: { file: PullRequestFile; diffOf: DiffOf }) {
+  const wanted = needsTextDiff(file);
+  const diff = useTextDiff(diffOf, file, wanted);
+  if (wanted && diff.supported) {
+    if (diff.data?.patch) return <Patch patch={diff.data.patch} filename={file.path} />;
+    if (diff.isFetching) return <Text style={styles.noPatch}>Reading the file from GitHub…</Text>;
+    if (diff.error) {
+      return (
+        <View style={styles.filesNote}>
+          <Text style={[styles.footerText, { color: colors.danger, flex: 1 }]}>{diff.error.message}</Text>
+          <Pressable onPress={() => diff.refetch()} accessibilityRole="button"><Text style={styles.link}>Try again</Text></Pressable>
+        </View>
+      );
+    }
+  }
+  return <Text style={styles.noPatch}>{noPatchText(file, diff.data)}</Text>;
 }
 
 const FILE_COLORS: Record<PullRequestFile['status'], string> = { added: colors.running, modified: colors.attention, deleted: colors.danger, renamed: colors.accent };

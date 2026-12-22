@@ -7,6 +7,7 @@ import { ImageManipulator, SaveFormat, type ImageRef } from 'expo-image-manipula
 import * as ImagePicker from 'expo-image-picker';
 
 import { request } from '@/store/connection';
+import { whilePicking } from '@/terminal/app-active';
 
 // Photos and files from the phone, for a session: picked here, saved on the
 // computer (save-session-attachment answers with the absolute path there),
@@ -96,7 +97,7 @@ export async function pickAttachments(source: AttachmentSource, limit: number = 
   if (limit <= 0) return [];
   if (source === 'file') {
     // Copied to the cache so expo-file-system can read it right away.
-    const result = await DocumentPicker.getDocumentAsync({ type: '*/*', multiple: limit > 1, copyToCacheDirectory: true });
+    const result = await whilePicking(() => DocumentPicker.getDocumentAsync({ type: '*/*', multiple: limit > 1, copyToCacheDirectory: true }));
     if (result.canceled) return [];
     return result.assets.slice(0, limit).map((asset) => ({ uri: asset.uri, name: asset.name, mimeType: asset.mimeType, size: asset.size }));
   }
@@ -107,13 +108,13 @@ export async function pickAttachments(source: AttachmentSource, limit: number = 
         ? 'Axiboard needs the camera to take a photo.'
         : 'Camera access is off for Axiboard. Turn it on in Settings to take a photo.');
     }
-    const result = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 });
+    const result = await whilePicking(() => ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 1 }));
     if (result.canceled) return [];
     return preparePhotos(result.assets.slice(0, 1));
   }
   // The system photo picker needs no permission for photos (only videos on
   // iOS do, and this picks images only).
-  const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: limit > 1, selectionLimit: limit, quality: 1 });
+  const result = await whilePicking(() => ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], allowsMultipleSelection: limit > 1, selectionLimit: limit, quality: 1 }));
   if (result.canceled) return [];
   return preparePhotos(result.assets.slice(0, limit));
 }

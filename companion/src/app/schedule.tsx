@@ -5,6 +5,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
 
+import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
 import { scheduleFields, scheduleSummary, type Schedule } from '@/projects/model';
 import { act, useProject } from '@/projects/queries';
 import { request, useConnection } from '@/store/connection';
@@ -96,6 +97,7 @@ export default function ScheduleScreen() {
         </View>
         <Text style={styles.hint}>Runs on the computer while Axiboard is open, with the options set for it there.</Text>
       </ScrollView>
+      <ScreenKeyboardSpacer />
     </KeyboardAvoidingView>
   );
 }

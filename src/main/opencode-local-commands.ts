@@ -29,8 +29,8 @@ import { fieldsOf, isRecord, isList } from '../common/unknown-values';
 
 type Config = Record<string, unknown>;
 type Origin = (name: string) => string;
-interface CommandInfo { name: string; description: string; source: string; origin: string; agent?: string }
-interface SkillInfo { id: string; description: string; source: string; origin: string }
+interface CommandInfo { name: string; description: string; source: string; origin: string; agent?: string; file?: string }
+interface SkillInfo { id: string; description: string; source: string; origin: string; file: string }
 
 const MAX_ENTRIES = 400;
 const MAX_SKILL_DEPTH = 6;
@@ -69,7 +69,7 @@ function commandFiles(dir: string, { source, origin, fsImpl }: { source: string;
       const text = readHead(full, fsImpl);
       if (text === null) continue;
       const { data, body } = readFrontmatter(text, { lenient: true });
-      out.push({ name, description: describe(data, body), source, origin: origin([...parts, d.name].join('/')), agent: typeof data.agent === 'string' ? data.agent : undefined });
+      out.push({ name, description: describe(data, body), source, origin: origin([...parts, d.name].join('/')), agent: typeof data.agent === 'string' ? data.agent : undefined, file: full });
     }
   };
   walk(dir, []);
@@ -97,8 +97,9 @@ function skillsIn(root: string, { source, origin, fsImpl }: { source: string; or
     if (d.name.startsWith('.') || d.name === 'node_modules') continue;
     if (d.isFile() && /\.md$/i.test(d.name)) {
       const id = safeName(d.name.replace(/\.md$/i, ''));
-      const text = id && readHead(path.join(root, d.name), fsImpl);
-      if (text) out.push(skillEntry(id, text, { source, origin: origin(d.name) }));
+      const file = path.join(root, d.name);
+      const text = id && readHead(file, fsImpl);
+      if (text) out.push(skillEntry(id, text, { source, origin: origin(d.name), file }));
     }
   }
   const walk = (at: string, depth: number): void => {
@@ -106,11 +107,12 @@ function skillsIn(root: string, { source, origin, fsImpl }: { source: string; or
     for (const d of listDir(at, fsImpl)) {
       if (!d.isDirectory() || d.name.startsWith('.') || d.name === 'node_modules') continue;
       const dir = path.join(at, d.name);
-      const text = readHead(path.join(dir, 'SKILL.md'), fsImpl);
+      const file = path.join(dir, 'SKILL.md');
+      const text = readHead(file, fsImpl);
       if (text !== null) {
         // A folder with SKILL.md is one skill: nothing below it is searched.
         const id = safeName(d.name);
-        if (id) out.push(skillEntry(id, text, { source, origin: origin(path.relative(root, dir)) }));
+        if (id) out.push(skillEntry(id, text, { source, origin: origin(path.relative(root, dir)), file }));
         continue;
       }
       walk(dir, depth + 1);
@@ -120,9 +122,9 @@ function skillsIn(root: string, { source, origin, fsImpl }: { source: string; or
   return out;
 }
 
-function skillEntry(id: string, text: string, { source, origin }: { source: string; origin: string }): SkillInfo {
+function skillEntry(id: string, text: string, { source, origin, file }: { source: string; origin: string; file: string }): SkillInfo {
   const { data, body } = readFrontmatter(text, { lenient: true });
-  return { id, description: describe(data, body), source, origin };
+  return { id, description: describe(data, body), source, origin, file };
 }
 
 /** Every command of the user's own for an OpenCode 2 session in `cwd`. */
@@ -177,12 +179,12 @@ export function scanOpencodeLocal({ cwd, home = os.homedir(), env = process.env,
       description: c.description,
       ...(c.agent ? { outputBehavior: `Runs with the ${c.agent} agent.` } : {}),
       source: c.source,
-      origin: c.origin,
+      origin: c.origin, ...(c.file ? { file: c.file } : {}),
     });
   }
   for (const s of skills.values()) {
     if (out.length >= MAX_ENTRIES) break;
-    out.push({ id: `opencode:skill:${slug(s.id)}`, cli: 'opencode', kind: 'skill', command: `@${s.id}`, name: s.id, description: s.description, source: s.source, origin: s.origin });
+    out.push({ id: `opencode:skill:${slug(s.id)}`, cli: 'opencode', kind: 'skill', command: `@${s.id}`, name: s.id, description: s.description, source: s.source, origin: s.origin, file: s.file });
   }
   // MCP servers: the project's over the user's.
   const servers = new Map<string, Record<string, unknown>>(); // name → its spec

@@ -17,6 +17,7 @@ import type { WtDialogHost, WtDialogProject } from './worktrees-dialogs';
 import { wtFormDialog } from './WtFormDialog';
 import { wtShownGroups } from './worktrees-list';
 import { wtActions } from './worktrees-tab';
+import { wtIsHg } from './worktrees-vcs';
 import type { WorktreeRepo } from './worktrees-list';
 
 /** What the create dialog needs besides the dialogs' host: the session start. */
@@ -61,7 +62,7 @@ export function wtCreateDialog(project: WtDialogProject, repo: WorktreeRepo | nu
   if (!repos.length) return null;
   const start = createStartRepo(repo, repos);
   const settings = state.settings || {};
-  const body = <CreateDialogBody repos={repos} current={start} settings={settings} homeDir={homeDir} />;
+  const body = <CreateDialogBody repos={repos} current={start} settings={settings} homeDir={homeDir} hg={wtIsHg(project.id)} />;
   const api: CreateApi = (name, ...args) => wtApi<ApiAnswer>(name, ...args);
   let handle: ReturnType<typeof wireCreateForm> | null = null;
   return wtWithDialog(project, () => wtFormDialog<CreateOutcome>({

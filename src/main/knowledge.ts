@@ -34,6 +34,7 @@ import fs from 'node:fs';
 import type { Dirent, Stats } from 'node:fs';
 import path from 'node:path';
 import childProcess from 'node:child_process';
+import { hgTracks, keepOutOfHg } from './local-ignore';
 import { fieldsIn, isList, isObject, isWhole, messageIn, present } from '../common/unknown-values';
 import type { GraphLaunch } from './main-types';
 import type { IngestOpts, ParsedTraces, TraceInput, TraceItem, TracesInput } from './knowledge-trace-types';
@@ -1613,13 +1614,13 @@ async function reconcileFolder(folderPath: string, known?: Map<string, FolderEnt
   const next = block ? `${rest.trimEnd() ? `${rest.trimEnd()}\n\n` : ''}${block}\n` : rest;
   if (next === text) { exclusionIssues.delete(folderPath); return { changed: false }; }
   const isRepo = fs.existsSync(path.join(folderPath, '.git'));
-  if (stat && isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) {
+  if (stat && ((isRepo && (await runGit(folderPath, ['ls-files', '--error-unmatch', '--', IGNORE_FILE])) != null) || (await hgTracks(folderPath, IGNORE_FILE)))) {
     if (inside.length) exclusionIssues.set(folderPath, { reason: 'tracked', inside }); else exclusionIssues.delete(folderPath);
     return { changed: false };
   }
   if (!next.trim()) fs.rmSync(file, { force: true });
   else fs.writeFileSync(file, next, 'utf8');
-  if (!stat && isRepo) await keepOutOfGit(folderPath).catch(() => {});
+  if (!stat) await Promise.all([isRepo ? keepOutOfGit(folderPath) : null, keepOutOfHg(folderPath, IGNORE_FILE)]).catch(() => {});
   exclusionIssues.delete(folderPath);
   return { changed: true };
 }
@@ -1636,7 +1637,6 @@ async function keepOutOfGit(repo: string) {
   fs.mkdirSync(path.dirname(exclude), { recursive: true });
   fs.writeFileSync(exclude, `${text}${text && !text.endsWith('\n') ? '\n' : ''}# codebase-memory-mcp rules, kept by Axiboard\n/${IGNORE_FILE}\n`, 'utf8');
 }
-
 /** Two folders of the tab where one holds the other, and the graph around could not leave the inner one out. */
 function overlapping(a: string, b: string): boolean {
   const ra = realOrResolved(a);

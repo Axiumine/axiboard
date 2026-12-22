@@ -37,6 +37,7 @@ interface RepeatingTimes {
   nextDueAt(schedule: Schedule, fromMs: number): number | null;
   missedRun(schedule: Schedule, nowMs: number): boolean;
   describeTiming(schedule: Schedule): string;
+  presetFromCron(cron: unknown): { every: string; atHour?: number | null; atMinute?: number | null; weekday?: number | null } | null | undefined;
 }
 
 const MINUTE_MS = 60 * 1000;
@@ -65,6 +66,9 @@ const minuteOf = (iso: string | null | undefined): number => Math.floor(Date.par
 const ran = (schedule: Timing, at: number): boolean => Date.parse(schedule.lastRunAt || '') >= at;
 
 const isOnce = (schedule: Schedule): schedule is Timing => schedule?.every === 'once';
+
+/** The preset an imported cron expression is, when it is one. */
+export const presetFromCron: RepeatingTimes['presetFromCron'] = (cron) => repeating().presetFromCron(cron);
 
 /** Does this schedule fire in the minute containing `date`? */
 export function dueThisMinute(schedule: Schedule, date: Date): boolean {

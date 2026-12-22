@@ -10,6 +10,7 @@
 import { gitViewFor, gitViewsFor } from '../../../../shared/src/git-views';
 import type { GitViewId } from '../../../../shared/src/git-views';
 import type { RepoForges } from '../../../../shared/src/remote/dto-issues';
+import { splitVcsId } from '../../../../shared/src/vcs-id';
 import type { RepoSelection, RepoTabRepo, RepoTabsProps } from '../../ui/RepoTabs';
 
 /** The services are read again when the tab is drawn after this long: the remotes are git's, and cheap to read. */
@@ -135,6 +136,8 @@ export async function readForges(projectId: string, { fresh = false }: { fresh?:
 
 /** The same, unless it was read a moment ago. */
 export function refreshForges(projectId: string): void {
+  // Mercurial repositories are on neither service: nothing to read.
+  if (splitVcsId(projectId).vcs === 'hg') return;
   const known = forges.get(projectId);
   if (!known || Date.now() - known.readAt >= FORGES_STALE_MS) void readForges(projectId);
 }

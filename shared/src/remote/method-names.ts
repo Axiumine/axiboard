@@ -123,6 +123,7 @@ const REMOTE_METHODS = [
   'get-project-icon',
   'get-project-plan',
   'get-project-tree',
+  'get-project-vcs',
   'get-project-worktrees',
   'get-projects',
   'get-projects-root',

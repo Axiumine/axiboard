@@ -72,6 +72,12 @@
       ],
       "calls": [
         {
+          "method": "getProjectVcs",
+          "args": [
+            "p1"
+          ]
+        },
+        {
           "method": "getActivitySettings",
           "args": [
             "p1"

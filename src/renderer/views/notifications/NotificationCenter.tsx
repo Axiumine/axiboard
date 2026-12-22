@@ -10,6 +10,7 @@ import type { UserNotification } from '../../../../shared/src/notifications-mode
 import { useValue } from '../../state/useStore';
 import { ConfirmDestructive } from '../../ui/FormDialog';
 import { NotificationRow } from './NotificationRow';
+import { OpenQuestions } from './OpenQuestions';
 import { openSent } from './dialogs';
 import type { CenterState, NotificationsStore } from './store';
 
@@ -84,7 +85,10 @@ export function NotificationCenter({ store, onOpened }: Readonly<{ store: Notifi
       <Boxes store={store} state={state} />
       <WholeBox store={store} state={state} />
       {state.problem ? <p className="notif-problem" role="alert">{state.problem}</p> : null}
-      <div className="notif-scroll"><List store={store} state={state} onOpened={onOpened} /></div>
+      <div className="notif-scroll">
+        <OpenQuestions onOpened={onOpened} />
+        <List store={store} state={state} onOpened={onOpened} />
+      </div>
       {question ? (
         <ConfirmDestructive
           message={deleteAllQuestion(question.box, question.count)}

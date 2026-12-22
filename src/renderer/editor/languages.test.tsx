@@ -178,6 +178,27 @@ describe('highlightCodeLines', () => {
     expect(plain).toHaveLength(2);
   });
 
+  test('a language of an add-on stays plain until it is loaded, which the first ask does', async () => {
+    const loads: Promise<boolean>[] = [];
+    expect(languages.highlightCodeLines('fun main() = 1', 'a.kt', (load) => loads.push(load))).toBeNull();
+    await expect(Promise.all(loads)).resolves.toEqual([true]);
+    expect(addons.loadedAddon('languages')).not.toBeNull();
+    expect(languages.highlightCodeLines('fun main() = 1', 'a.kt')?.[0]).toContain('<span');
+  });
+
+  test('an add-on that cannot be loaded is said in the console, and the code stays plain', async () => {
+    const said = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const page = globalThis.document;
+    vi.stubGlobal('document', undefined);
+    const loads: Promise<boolean>[] = [];
+    expect(languages.highlightCodeLines('<?php echo 1;', 'a.php', (load) => loads.push(load))).toBeNull();
+    vi.stubGlobal('document', page);
+    await expect(Promise.all(loads)).resolves.toEqual([false]);
+    expect(said).toHaveBeenCalled();
+    said.mockRestore();
+    vi.unstubAllGlobals();
+  });
+
   test('makes a language once, and colours with the app theme\'s classes besides the editor\'s when one is set', () => {
     const first = languages.highlightCodeLines('const a = 1;', 'a.js');
     expect(first?.[0]).not.toContain('sbt-');

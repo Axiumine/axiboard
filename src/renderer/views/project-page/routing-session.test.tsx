@@ -123,6 +123,15 @@ describe('applySessionStatus', () => {
     expect(maybe.applyWorktreeSessionCounts).not.toHaveBeenCalled();
   });
 
+  test('the Mercurial tab\'s Worktrees view counts them too, under the scoped id', () => {
+    call.projectTab.mockReturnValue('hg');
+    maybe.projectGitView.mockReturnValue('worktrees');
+    applySessionStatus(project);
+    const shown = { ...project, id: `hg:${project.id}` };
+    expect(maybe.projectGitView).toHaveBeenLastCalledWith(shown);
+    expect(maybe.applyWorktreeSessionCounts).toHaveBeenCalledWith(shown);
+  });
+
   test('a track card whose sessions moved is drawn again in place, or replaced when it stands alone', () => {
     call.projectTab.mockReturnValue('overview');
     const moved = card('t1', 'old');

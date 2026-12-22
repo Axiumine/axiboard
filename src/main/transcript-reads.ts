@@ -13,6 +13,7 @@ import type { ContextUsage } from '../../shared/src/remote/dto';
 import { messageOf } from '../common/unknown-values';
 import type { ActionText } from './activity/read-action';
 import { worker } from './app-paths';
+import type { QuestionRead } from './open-question-read';
 import type { RecentEntries, TranscriptRow } from './transcript-ops';
 import type { ConversationPart, TranscriptEntry, TranscriptRead } from './transcript-reader';
 
@@ -60,6 +61,7 @@ class TranscriptReads {
     recent: new Map<string, Promise<RecentEntries>>(),
     action: new Map<string, Promise<ActionText>>(),
     contextUsage: new Map<string, Promise<ContextUsage | null>>(),
+    openQuestion: new Map<string, Promise<QuestionRead>>(),
   };
 
   constructor({ timeoutMs = READ_TIMEOUT_MS, idleMs = IDLE_MS }: TranscriptReadsOptions = {}) {
@@ -105,6 +107,11 @@ class TranscriptReads {
   /** How many tokens the context holds now; null when the transcript does not say. */
   contextUsage(row: TranscriptRow): Promise<ContextUsage | null> {
     return this.#read(this.#shared.contextUsage, 'contextUsage', row);
+  }
+
+  /** The question the agent waits on, asked since `since`; a file still at `stamp` is not read again. */
+  openQuestion(row: TranscriptRow, since: number, stamp: string): Promise<QuestionRead> {
+    return this.#read(this.#shared.openQuestion, 'openQuestion', row, { since, stamp });
   }
 
   /**

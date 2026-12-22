@@ -82,6 +82,12 @@
           ]
         },
         {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionDetected",
           "args": [
             "[fn]"
@@ -444,6 +450,16 @@
         },
         {
           "method": "getCommandCatalogClis",
+          "args": []
+        },
+        {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
           "args": []
         },
         {

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { foldSegments } from './chat-find';
 import { ChatView } from './ChatView';
+import { partly } from '../../../../testing/stand-in';
 import { QuestionCardsContext } from './QuestionCard';
 
 let session: { cli: string; isShell: boolean; running: boolean; activity: 'attention' | 'idle' };
@@ -40,6 +41,8 @@ beforeEach(() => {
   session = { cli: 'Claude', isShell: false, running: true, activity: 'attention' };
   items = [ask()];
   openTerminal.mockClear();
+  // The view reads the switch of its Previous and Next prompt: off here (PromptNav.test.tsx has them).
+  window.api = partly<typeof window.api>({ getSetting: () => Promise.resolve({ promptNavigation: false }), onGlobalSettingsChanged: () => () => {} });
 });
 afterEach(() => {
   cleanup();
@@ -105,10 +108,11 @@ describe('the question card', () => {
 });
 
 describe('the question card in the Chat panel', () => {
-  test('it waits although the session was looked at, so nothing marks it as waiting', () => {
+  test('it waits although the session was looked at, so nothing marks it as waiting', async () => {
     session = { cli: 'Claude', isShell: false, running: true, activity: 'idle' };
+    Object.assign(window, { api: { getSetting: () => Promise.resolve(null), onGlobalSettingsChanged: () => {} } });
     render(<ChatPanel sessionId="s1" onOpenTerminal={openTerminal} />);
-    expect(screen.getByText('Waiting for your answer')).toBeInTheDocument();
+    expect(await screen.findByText('Waiting for your answer')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Answer in terminal' }));
     expect(openTerminal).toHaveBeenCalledTimes(1);
   });
@@ -116,15 +120,15 @@ describe('the question card in the Chat panel', () => {
 
 describe('Settings › Features › Show agent questions as cards', () => {
   const panel = async (saved: unknown) => {
-    let change: (event: { settings: unknown }) => void = () => {};
+    const listeners: ((event: { settings: unknown }) => void)[] = [];
     Object.assign(window, { api: {
       getSetting: vi.fn(() => Promise.resolve(saved)),
-      onGlobalSettingsChanged: vi.fn((callback: typeof change) => { change = callback; }),
+      onGlobalSettingsChanged: vi.fn((callback: (typeof listeners)[number]) => { listeners.push(callback); }),
     } });
     const onOpenTerminal = vi.fn();
     render(<ChatPanel sessionId="s1" onOpenTerminal={onOpenTerminal} />);
     await act(async () => { await Promise.resolve(); });
-    return { onOpenTerminal, change: (settings: unknown) => act(() => { change({ settings }); }) };
+    return { onOpenTerminal, change: (settings: unknown) => act(() => { for (const listener of listeners) listener({ settings }); }) };
   };
 
   test('on unless turned off, and it follows a change of the setting', async () => {

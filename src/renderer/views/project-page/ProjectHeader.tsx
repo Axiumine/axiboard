@@ -4,6 +4,7 @@
 // project's mark, name, status and actions, its folder chips, and the tab bar. The clicks go to
 // the page functions as they are when the user clicks (showProjectTab, openProjectTabWindow, the
 // menus and dialogs of the other modules).
+import { useEffect, useSyncExternalStore } from 'react';
 import type { MouseEvent, ReactElement, ReactNode } from 'react';
 import { Icon } from '../../ui/Icon';
 import { ICONS, PICONS } from '../../ui/icons';
@@ -16,6 +17,7 @@ import { HeaderStatusDot } from './HeaderStatusDot';
 import { htmlElements } from './html-elements';
 import { PROJECT_WINDOW_TAB_LABELS } from './project-window';
 import { own } from './shell-calls';
+import { refreshVcs, subscribeVcs, tabWithRepo, vcsKey, vcsOf } from './vcs-presence';
 import type { ShellProject, ShellSession } from './shell-state';
 
 export interface ProjectHeaderProps {
@@ -72,12 +74,32 @@ function SessionTab({ project, tabName, tabSession }: Readonly<Pick<ProjectHeade
 
 type TabButton = (name: string, className: string, title: string | undefined, children: ReactNode) => ReactElement;
 
-/** The tabs after Plan and Todos: the folder's files, Git with GitHub and GitLab, the software factory, the activity of the agents, the code graph, the preload and the settings. */
-function TailTabs({ tab, projectId }: Readonly<{ tab: TabButton; projectId: string }>): ReactElement {
+/** The Git and Mercurial tabs: each one only for a project that has a repository of its kind. */
+function VcsTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellProject }>): ReactElement {
+  useSyncExternalStore(subscribeVcs, () => vcsKey(project.id));
+  // The tab on screen may be of a repository the project turns out not to have: the page is drawn again.
+  useEffect(() => {
+    void refreshVcs(project).then(() => {
+      const tab = call.projectTab(project);
+      if (tabWithRepo(project.id, tab) !== tab) own.renderOverview();
+    });
+  });
+  const { git, hg } = vcsOf(project.id);
+  return (
+    <>
+      {git ? tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and for a repository on GitHub its pull requests, issues and Actions, for one on GitLab its merge requests, issues and pipelines', 'Git') : null}
+      {hg ? tab('hg', 'ws-tab', 'The Mercurial repositories: working changes and the commit graph with its actions (bookmark, merge, rebase, shelve and more)', 'Mercurial') : null}
+    </>
+  );
+}
+
+/** The tabs after Plan and Todos: the folder's files, Git and Mercurial, the software factory, the activity of the agents, the code graph, the preload and the settings. */
+function TailTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellProject }>): ReactElement {
+  const projectId = project.id;
   return (
     <>
       {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
-      {tab('git', 'ws-tab', 'Working changes, the commit graph with its actions (branch, merge, rebase, stash and more), the worktrees, and for a repository on GitHub its pull requests, issues and Actions, for one on GitLab its merge requests, issues and pipelines', 'Git')}
+      <VcsTabs tab={tab} project={project} />
       {tab('factory', 'ws-tab', 'Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose', <FactoryTabLabel projectId={projectId} />)}
       <ActivityTabEntry projectId={projectId} tab={tab} />
       {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
@@ -155,7 +177,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
         {showSessionTab ? <SessionTab project={project} tabName={tabName} tabSession={tabSession} /> : null}
         {tab('plan', 'ws-tab', 'The phases of the plan, with the sessions that worked on them', <>Plan <span className="ws-tab-meta" id="ws-tab-plan-meta"></span></>)}
         {tab('todos', 'ws-tab', 'The todos, with the sessions that worked on them', <>Todos <span className="ws-tab-meta" id="ws-tab-todos-meta"></span></>)}
-        <TailTabs tab={tab} projectId={project.id} />
+        <TailTabs tab={tab} project={project} />
       </ScrollingTabs>
     </div>
   );

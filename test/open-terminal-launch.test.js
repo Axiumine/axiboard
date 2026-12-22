@@ -10,7 +10,7 @@ const fs = require('node:fs');
 const main = fs.readFileSync(srcPaths.file('src/main/app/open-terminal.ts'), 'utf8');
 const handlerStart = main.indexOf("ipcMain.handle('open-terminal'");
 const { createLaunchHelpers } = require(srcPaths.file('src/main/app/open-terminal-launch.ts'));
-const { continuations } = require(srcPaths.file('src/main/handoff/continuations.ts'));
+const { continuations, createContinuations } = require(srcPaths.file('src/main/handoff/continuations.ts'));
 
 function load({ recordFails = false, meta = {} } = {}) {
   const recorded = [];
@@ -134,4 +134,13 @@ test('open-terminal drops the window\'s launch first and records the link after 
   const filing = body.indexOf('sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);');
   assert.ok(filing > 0 && filing < body.indexOf('projects.recordLaunchAssignment(sessionId, sessionOptions)'));
   assert.ok(filing > body.indexOf('const startFresh = shouldStartFresh('), 'the launch kept is taken by a start that is new in place of a resume, with its fork project settled after');
+});
+
+test('a start told of before anyone keeps the links is no failure, and one with no options is kept as empty', () => {
+  const own = createContinuations();
+  assert.doesNotThrow(() => own.started('early', { continueFrom: 'old' }));
+  const kept = [];
+  own.keepWith((id, options) => { kept.push([id, options]); });
+  own.started('new', null);
+  assert.deepEqual(kept, [['new', {}]]);
 });

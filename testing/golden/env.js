@@ -216,7 +216,10 @@ function query(/** @type {import('./types').CoreEnv} */ env, /** @type {Element 
   return root.querySelector(selector) || env.document.querySelector(selector);
 }
 
-/** Runs a dispatch: React's wraps it in act. @typedef {(fn: () => void) => void | Promise<void>} Wrap */
+/**
+ * Runs a dispatch: React's wraps it in act.
+ * @typedef {(fn: () => void) => void | Promise<void>} Wrap
+ */
 
 /** @returns {import('./types').Interactions} */
 function interactions(/** @type {import('./types').CoreEnv} */ env, /** @type {() => Element | Document} */ rootOf, /** @type {Wrap} */ wrap) {
@@ -292,7 +295,10 @@ function interactions(/** @type {import('./types').CoreEnv} */ env, /** @type {(
 /** @typedef {import('./types').EnvOptions} EnvOptions */
 
 /** An error of the window's realm (its Error, or an instance of one of its classes).
- * @param {Window & typeof globalThis} window @param {unknown} reason @returns {reason is Error} */
+ * @param {Window & typeof globalThis} window
+ * @param {unknown} reason
+ * @returns {reason is Error}
+ */
 function isWindowError(window, reason) {
   if (reason instanceof window.Error) return true;
   if (!reason) return false;
@@ -381,7 +387,9 @@ function createEnv(opts = {}) {
 
 /**
  * Adds html(), snapshot() and the interactions to an env, rooted at `rootOf()`; returns the same env.
- * @param {import('./types').CoreEnv} env @param {() => Element | Document} rootOf @param {Wrap} wrap
+ * @param {import('./types').CoreEnv} env
+ * @param {() => Element | Document} rootOf
+ * @param {Wrap} wrap
  * @returns {import('./types').Env}
  */
 function withView(env, rootOf, wrap) {

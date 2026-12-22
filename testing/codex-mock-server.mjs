@@ -22,7 +22,10 @@ const MODEL = 'mock-model';
  * @property {string} [reasoning] A reasoning in front of either.
  * @property {{ status: number, headers?: Record<string, string>, body: unknown }} [http] An error of the API.
  */
-/** A request the server got for a response. @typedef {{ url: string, body: unknown }} MockRequest */
+/**
+ * A request the server got for a response.
+ * @typedef {{ url: string, body: unknown }} MockRequest
+ */
 /** @typedef {{ steps: Step[], n: number, requests: MockRequest[] }} State */
 /** @typedef {import('node:http').ServerResponse} ServerResponse */
 

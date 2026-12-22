@@ -51,7 +51,7 @@ describe('parseGitView', () => {
 
 describe('PROJECT_TABS', () => {
   it('lists the tabs in the desktop order', () => {
-    expect(PROJECT_TABS.map((t) => t.label)).toEqual(['Overview', 'Sessions', 'Plan', 'Todos', 'Files', 'Git', 'Factory', 'Activity', 'Node Knowledge', 'Preload', 'Settings']);
+    expect(PROJECT_TABS.map((t) => t.label)).toEqual(['Overview', 'Sessions', 'Plan', 'Todos', 'Files', 'Git', 'Mercurial', 'Factory', 'Activity', 'Node Knowledge', 'Preload', 'Settings']);
   });
 });
 

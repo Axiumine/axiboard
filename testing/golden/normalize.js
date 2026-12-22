@@ -7,7 +7,10 @@
 const VOID = new Set(['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr']);
 
 /** @typedef {import('./types').NormalizeOptions} NormalizeOptions */
-/** What a form control or a <template> has besides an element's members. @typedef {Element & { style?: CSSStyleDeclaration, type?: string, checked?: boolean, value?: string, content?: DocumentFragment }} AnyElement */
+/**
+ * What a form control or a <template> has besides an element's members.
+ * @typedef {Element & { style?: CSSStyleDeclaration, type?: string, checked?: boolean, value?: string, content?: DocumentFragment }} AnyElement
+ */
 
 /** @returns {node is AnyElement} */
 const isElement = (/** @type {Node} */ node) => node.nodeType === 1;

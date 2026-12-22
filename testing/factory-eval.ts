@@ -94,11 +94,12 @@ function pointsAt(where: string, file: string, line: number): boolean {
   const at = where.indexOf(file);
   if (at < 0) return false;
   const rest = where.slice(at + file.length);
-  const first = /\d+/.exec(rest);
-  if (first === null) return false;
-  const to = /^-\d+/.exec(rest.slice(first.index + first[0].length));
-  const from = Number(first[0]);
-  return line >= from - LINE_SLACK && line <= (to === null ? from : -Number(to[0])) + LINE_SLACK;
+  const digit = rest.search(/\d/);
+  if (digit < 0) return false;
+  const from = Number.parseInt(rest.slice(digit), 10);
+  const after = rest.slice(digit + String(from).length);
+  const to = after.startsWith('-') ? Number.parseInt(after.slice(1), 10) || from : from;
+  return line >= from - LINE_SLACK && line <= to + LINE_SLACK;
 }
 
 const uses = (words: string[] | undefined, said: string): boolean => words === undefined || words.some((word) => said.toLowerCase().includes(word));

@@ -53,6 +53,9 @@ export interface WtUnpushed {
 }
 
 export interface WtChangesInfo {
+  /** A Mercurial share: its commits stay in the repository when it goes. */
+  hg?: boolean;
+  shelved?: number;
   branch?: string | null;
   head?: string | null;
   detached?: boolean;
@@ -96,6 +99,7 @@ export function wtUnpushedBase(unpushed: WtUnpushed | null | undefined): string 
  * is uncommitted, what is not pushed, and what removing it does to each.
  */
 export function wtChangesVerdict(info: WtChangesInfo): { safe: boolean; lines: string[] } {
+  if (info.hg) return hgVerdict(info);
   const lines: string[] = [];
   const files = info.changesTotal ?? (info.changes || []).length;
   const unpushed: WtUnpushed = info.unpushed || { kind: 'none', total: 0 };
@@ -121,6 +125,30 @@ export function wtChangesVerdict(info: WtChangesInfo): { safe: boolean; lines: s
   }
   if (info.behind) lines.push(`${wtPlural(info.behind, 'commit')} behind ${unpushed.base || 'its upstream'}.`);
   return { safe, lines };
+}
+
+const lostWithShare = (count: number, word: string): string =>
+  `${wtPlural(count, word)}: removing the worktree loses ${count === 1 ? 'it' : 'them'}.`;
+
+/** A share's commits are the repository's: they stay when it goes. */
+function commitsThatStay({ unpushed }: WtChangesInfo): string {
+  const count = unpushed?.total || 0;
+  if (!count) return '';
+  const where = unpushed?.kind === 'local' ? ['in', unpushed.base].join(' ') : 'pushed';
+  const stay = count === 1 ? 'It stays' : 'They stay';
+  return `${wtPlural(count, 'commit')} not ${where}. ${stay} in the repository after the worktree is removed.`;
+}
+
+/** A share's verdict: only what its own folder holds goes with it. */
+function hgVerdict(info: WtChangesInfo): { safe: boolean; lines: string[] } {
+  const files = info.changesTotal ?? (info.changes || []).length;
+  const risks = [
+    info.operation ? `A ${info.operation} is in progress here.` : '',
+    files ? lostWithShare(files, 'uncommitted file') : '',
+    info.shelved ? lostWithShare(info.shelved, 'shelved change') : '',
+  ].filter(Boolean);
+  const safe = !risks.length;
+  return { safe, lines: [...risks, safe ? 'Nothing uncommitted: removing it loses no work.' : '', commitsThatStay(info)].filter(Boolean) };
 }
 
 export function wtStatsText(stats: WtStats | null | undefined): string {

@@ -39,6 +39,8 @@ interface OverviewOptions {
   waitMs?: number;
   /** The one who asks can wait longer than `waitMs` for a repository known to need it: the window, not a phone. */
   patient?: boolean;
+  /** The program an error names, when it is not git. */
+  tool?: string;
 }
 
 interface Reading {
@@ -80,7 +82,7 @@ function startReading(reads: Reads, dir: string, read: Reader): Reading {
 }
 
 /** The answer of `read` for `dir`, or a rejection once its time has passed without one. */
-function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = false }: OverviewOptions): Promise<object> {
+function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = false, tool = 'git' }: OverviewOptions): Promise<object> {
   const reads = readsIn(dir);
   const needed = reads.tookMs * 2;
   const wait = patient ? Math.max(waitMs, needed) : waitMs;
@@ -91,7 +93,7 @@ function answerInTime(dir: string, { read, waitMs = OVERVIEW_WAIT_MS, patient = 
     timer = setTimeout(() => {
       if (reading.order > reads.answered) reads.late = reading;
       if (wait >= needed) reads.tookMs = 0;
-      reject(new Error(`git did not answer within ${Math.max(1, Math.round(wait / 1000))} s`));
+      reject(new Error(`${tool} did not answer within ${Math.max(1, Math.round(wait / 1000))} s`));
     }, wait);
   });
   return Promise.race([reading.answer, overdue]).finally(() => clearTimeout(timer));

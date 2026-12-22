@@ -103,6 +103,7 @@ function skillsIn(dir: string, { source, origin, rules, fsImpl }: { source: stri
       description: describe(data, body),
       source,
       origin: origin(d.name),
+      file,
     });
   }
   return out;
@@ -114,7 +115,8 @@ function promptsIn(dir: string, fsImpl: FsImpl): LocalEntry[] {
     if (!d.isFile() || !/\.md$/i.test(d.name)) continue;
     const base = safeName(d.name.replace(/\.md$/i, ''));
     if (!base) continue;
-    const text = readHead(path.join(dir, d.name), fsImpl);
+    const file = path.join(dir, d.name);
+    const text = readHead(file, fsImpl);
     if (text === null) continue;
     const { data, body } = readFrontmatter(text, { lenient: true });
     const hint = typeof data['argument-hint'] === 'string' ? data['argument-hint'].trim() : '';
@@ -128,6 +130,7 @@ function promptsIn(dir: string, fsImpl: FsImpl): LocalEntry[] {
       description: describe(data, body),
       source: 'user',
       origin: `~/.codex/prompts/${d.name}`,
+      file,
     });
   }
   return out;

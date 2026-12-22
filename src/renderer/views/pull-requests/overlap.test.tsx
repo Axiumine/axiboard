@@ -71,6 +71,21 @@ describe('the line', () => {
     expect(again.container.querySelector('details')?.open).toBe(true);
   });
 
+  test('the switch turned off takes it away at once, and a page painted again does not bring it back', async () => {
+    let change: (event: unknown) => void = () => {};
+    const fake = api(() => Promise.resolve(found(1)));
+    Object.assign(fake, { onGlobalSettingsChanged: (cb: (event: unknown) => void) => { change = cb; } });
+    const ask = fresh();
+    const first = await draw(ask);
+    act(() => { change({ settings: { overlappingPulls: true } }); });
+    expect(first.container.querySelector('details')).not.toBeNull();
+    act(() => { change({ settings: { overlappingPulls: false } }); });
+    expect(first.container.innerHTML).toBe('');
+    first.unmount();
+    fake.getOverlappingPulls.mockReturnValue(new Promise(() => {}));
+    expect(render(<PullOverlap projectId="p1" folder="/repo" ask={ask} />).container.innerHTML).toBe('');
+  });
+
   test.each([
     ['nothing shared', () => Promise.resolve(found(0, true))],
     ['a failure of GitHub', () => Promise.resolve({ error: 'Bad Gateway' })],

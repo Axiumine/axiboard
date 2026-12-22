@@ -449,6 +449,12 @@
           ]
         },
         {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getOverlappingPulls",
           "args": [
             "p1",

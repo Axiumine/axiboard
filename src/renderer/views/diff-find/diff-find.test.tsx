@@ -82,6 +82,16 @@ test('the press is left alone elsewhere: no diff as text, a diff off screen, ano
   expect(press(document.documentElement)).toBe(true);
 });
 
+test('with the focus on the list of files, the key is for the diff beside it', () => {
+  document.body.innerHTML = '<div class="git-changes off"><div class="git-diff-pane"><pre class="git-diff">other</pre></div></div>'
+    + '<div class="git-changes"><div class="git-file-row" tabindex="0">a.ts</div><div class="git-diff-pane" id="mine"><pre class="git-diff">a</pre></div></div>';
+  expect(press(q('.git-file-row'))).toBe(true);
+  expect(q('#mine').querySelector('.diff-find')).not.toBeNull();
+  // No diff as text beside it: the key is left alone.
+  q('#mine').innerHTML = '';
+  expect(press(q('.git-file-row'))).toBe(false);
+});
+
 test('on a Mac the key is Cmd+F, elsewhere Ctrl+F', () => {
   document.body.innerHTML = '<div class="git-diff-pane"><pre class="git-diff">a</pre></div>';
   const platform = vi.spyOn(window.navigator, 'platform', 'get');

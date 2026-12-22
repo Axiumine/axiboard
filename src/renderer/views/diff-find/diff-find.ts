@@ -24,11 +24,15 @@ function isFindPress(event: KeyboardEvent): boolean {
 
 const searchable = (area: Element): boolean => area.getClientRects().length > 0 && !!area.querySelector('pre.git-diff');
 
-/** The area the press is for: the one it was made in, or the one on screen when it was nowhere in particular. */
+/** The area of a press: the one it was made in, or the diff beside the list of files of the Changes view it was made in. */
+const areaAt = (target: Element): HTMLElement | null | undefined =>
+  target.closest<HTMLElement>(AREAS) ?? target.closest('.git-changes')?.querySelector<HTMLElement>('.git-diff-pane');
+
+/** The area the press is for: that of where it was made, or the one on screen when it was nowhere in particular. */
 function areaOf(event: KeyboardEvent): HTMLElement | undefined {
   const target = elementOf(event.target);
   const nowhere = !target || target === document.body || target === document.documentElement;
-  const areas = nowhere ? [...document.querySelectorAll<HTMLElement>(AREAS)] : [target.closest<HTMLElement>(AREAS)];
+  const areas = nowhere ? [...document.querySelectorAll<HTMLElement>(AREAS)] : [areaAt(target)];
   return areas.find((area): area is HTMLElement => !!area && searchable(area));
 }
 

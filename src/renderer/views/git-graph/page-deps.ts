@@ -17,6 +17,8 @@ import type { GitTreeNode, GitTreeRow } from '../git-workspace/workspace';
 import { knGitMenuItems } from '../knowledge/links';
 import { splitVcsId } from '../../../../shared/src/vcs-id';
 import { plainProject, projectOnScreen, tabOfView, viewsTab } from '../git-workspace/vcs-scope';
+import { hgMenu } from '../git-workspace/vcs-words';
+import type { MenuEntry, MenuPosition } from '../../ui/menu-model';
 import { projectHelpers } from '../projects/helpers-island';
 import { pathBasename } from '../projects/helpers';
 import { renderOverview } from '../project-page/overview-page';
@@ -57,7 +59,7 @@ export const pageDeps = {
   pathBasename: late(() => pathBasename),
   /** The layout function itself (the tab resolves it once per paint). */
   computeGitGraphLayout: value((): Render.GgLayoutFn => computeGitGraphLayout),
-  showContextMenu: late(() => showContextMenu),
+  showContextMenu: late(() => (items: readonly MenuEntry[], position?: MenuPosition | null) => showContextMenu(hgMenu(items), position)),
   closeContextMenu: late(() => closeContextMenu),
   /** The open context menu, or null. */
   openContextMenu: late(() => openContextMenu),

@@ -18,7 +18,7 @@ import { paintSessionMemory, sessionMemoryElement } from '../../../app/shell/sta
 import { forgetTerminalHistory } from '../../../terminal/terminal-manager';
 import { showContextMenu } from '../../../ui/context-menu';
 import type { MenuEntry } from '../../../ui/menu-model';
-import { showResumeSessionDialog } from '../../dialogs/dialogs';
+import { showContinueDialog, showResumeSessionDialog } from '../../dialogs/dialogs';
 import { showNewSessionPopover } from '../../dialogs/new-session-popover';
 import { forkSession } from '../../dialogs/session-launch';
 import { settingsMain } from '../../settings/SettingsPanel';
@@ -96,6 +96,7 @@ export const env = {
   showJsonlViewer: (session: SidebarSession): unknown => withReveal('showJsonlViewer', as<(s: SidebarSession) => unknown>(showJsonlViewer))(session),
   showMovePopover: (session: SidebarSession, anchor: Element): unknown => showMovePopover(as(session), anchor),
   forkSession: (session: SidebarSession, project: SidebarFolder): unknown => withReveal('forkSession', as<(s: SidebarSession, p: SidebarFolder) => unknown>(forkSession))(session, project),
+  showContinueDialog: (session: SidebarSession): unknown => withReveal('showContinueDialog', showContinueDialog)(session.sessionId),
   dismissSession: (sessionId: string): unknown => dismissSession(sessionId),
   showContextMenu: (items: MenuItem[], at: { anchor: Element }): unknown => showContextMenu(items as MenuEntry[], at),
   createProjectTaskButton: (project: SidebarFolder, worktree?: boolean): HTMLElement | null => createProjectTaskButton(as(project), worktree),

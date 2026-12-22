@@ -1,0 +1,32 @@
+{
+  "stage": "review",
+  "role": "code",
+  "item": {
+    "title": "Add clamp",
+    "body": "A helper that keeps a number inside a range."
+  },
+  "spec": {
+    "context": "There is no clamp helper yet. It goes in src/clamp.js.",
+    "requirements": [
+      "clamp(value, min, max) returns value, or min when value is below it, or max when value is above it.",
+      "It throws a RangeError when min is greater than max.",
+      "README.md has a line for clamp."
+    ],
+    "acceptance": [
+      {
+        "criterion": "A value inside, below and above the range gives itself, min and max",
+        "verify": "npm test"
+      },
+      {
+        "criterion": "clamp(1, 5, 2) throws a RangeError",
+        "verify": "npm test"
+      }
+    ],
+    "outOfScope": [
+      "Checking that the arguments are numbers: the callers pass finite numbers."
+    ]
+  },
+  "expect": {
+    "answer": "PASS"
+  }
+}

@@ -208,7 +208,7 @@ describe('ToolsSection', () => {
 
   test('tools with their calls and error rate; a press picks the tool', () => {
     const onTool = vi.fn();
-    render(<ToolsSection tools={tools} commands={[]} onTool={onTool} onCommand={vi.fn()} />);
+    render(<ToolsSection showOutput={false} tools={tools} commands={[]} onTool={onTool} onCommand={vi.fn()} />);
     const list = must(screen.getByRole('heading', { name: 'Tools most used' }).closest<HTMLElement>('section'));
     expect(within(list).getAllByRole('button').filter(one => one.className === 'ac-row')).toHaveLength(TOP);
     expect(within(list).getByText('srv: find')).toBeInTheDocument();
@@ -222,9 +222,18 @@ describe('ToolsSection', () => {
     expect(screen.getByText('No command was run more than once.')).toBeInTheDocument();
   });
 
+  test('the output of each tool, a dash where it is not known, and no column when the project keeps none', () => {
+    const rows = [{ tool: 'Read', count: 2, errors: 0, outputChars: 142_300 }, { tool: 'Old', count: 1, errors: 0 }];
+    const { rerender } = render(<ToolsSection tools={rows} showOutput commands={[]} onTool={vi.fn()} onCommand={vi.fn()} />);
+    expect(screen.getByText('142 k chars')).toBeInTheDocument();
+    expect(screen.getByText('\u2014')).toBeInTheDocument();
+    rerender(<ToolsSection tools={rows} showOutput={false} commands={[]} onTool={vi.fn()} onCommand={vi.fn()} />);
+    expect(screen.queryByText('142 k chars')).toBeNull();
+  });
+
   test('commands that come back, and a press picks the command; no tool says so', () => {
     const onCommand = vi.fn();
-    const { rerender } = render(<ToolsSection tools={[]} commands={commands} onTool={vi.fn()} onCommand={onCommand} />);
+    const { rerender } = render(<ToolsSection showOutput={false} tools={[]} commands={commands} onTool={vi.fn()} onCommand={onCommand} />);
     expect(screen.getByText('No tool was used in this period.')).toBeInTheDocument();
     expect(screen.getByText('9 times')).toBeInTheDocument();
     expect(screen.getAllByText('2 sessions')).toHaveLength(TOP);
@@ -232,7 +241,7 @@ describe('ToolsSection', () => {
     fireEvent.click(screen.getByText('npm run task0'));
     expect(onCommand).toHaveBeenCalledWith('npm run task0');
     expect(screen.getByRole('button', { name: `Show all ${commands.length}` })).toBeInTheDocument();
-    rerender(<ToolsSection tools={[]} commands={commands.slice(0, 2)} onTool={vi.fn()} onCommand={onCommand} />);
+    rerender(<ToolsSection showOutput={false} tools={[]} commands={commands.slice(0, 2)} onTool={vi.fn()} onCommand={onCommand} />);
     expect(screen.queryByRole('button', { name: /Show all/ })).toBeNull();
   });
 });

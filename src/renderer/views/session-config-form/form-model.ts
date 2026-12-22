@@ -17,6 +17,8 @@ export interface FormOptions {
   inherit?: boolean;
   /** Hide the settings only a new session reads. */
   resume?: boolean;
+  /** Keys of settings the caller does not offer. */
+  without?: readonly string[];
   /** Called with a copy of the changed settings after every edit. */
   onChange?: (saved: Values) => void;
 }
@@ -48,7 +50,7 @@ export class FormModel implements FormHandle {
 
   /** Throws what SessionConfig throws for overrides it does not accept. */
   constructor(options: FormOptions) {
-    const { runtime, defaults = {}, overrides = {}, inherit = false, resume = false, onChange = () => {} } = options;
+    const { runtime, defaults = {}, overrides = {}, inherit = false, resume = false, without = [], onChange = () => {} } = options;
     this.runtime = runtime;
     this.defaults = defaults;
     this.inherit = inherit;
@@ -56,7 +58,7 @@ export class FormModel implements FormHandle {
     this.saved = SessionConfig.normalizeOverrides(runtime, overrides);
     this.values = SessionConfig.resolveOptions(runtime, defaults, this.saved);
     this.initial = { ...this.values };
-    this.fields = SessionConfig.fieldsFor(runtime).filter(f => !f.hidden && !(resume && f.newOnly));
+    this.fields = SessionConfig.fieldsFor(runtime).filter(f => !f.hidden && !(resume && f.newOnly) && !without.includes(f.key));
     // Revealing them is one-way, so a field typed into can never be tucked away again.
     this.behindMore = new Set(SessionConfig.fieldsBehindMore(runtime, this.values));
     this.tucked = this.fields.filter(f => this.behindMore.has(f.key));

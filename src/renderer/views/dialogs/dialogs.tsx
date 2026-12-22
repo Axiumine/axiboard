@@ -8,10 +8,10 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { launchNewSession, launchOf, openSession } from '../../app/shell/open-session';
-import { mountIsland, unmountIsland } from '../../app/mount';
 import { launchSettingsOf } from '../../app/shell/launch-record';
 import { loadProjects } from '../../app/shell/projects';
-import { appendToPageBody } from '../../ui/overlay-target';
+import { openContinueDialog } from './continue-dialog';
+import { openInBody } from './open-in-body';
 import { shortProjectPath } from '../../ui/utils';
 import { useGlobalEvent } from '../sidebar/owner-document';
 import { FormModel } from '../session-config-form/form-model';
@@ -22,19 +22,6 @@ import { runtimeLabel } from './session-launch';
 import { present } from '../../../common/present';
 import { fieldsIn } from '../../../common/unknown-values';
 import { elementOf } from '../../ui/event-target';
-
-/** Put `element` in a div of the page's body (as the legacy dialogs appended their overlay); the returned function takes it away. */
-function openInBody(render: (close: () => void) => ReactElement): () => void {
-  const container = document.createElement('div');
-  // A container with no class: it stays in this page's body and brings nothing forward.
-  appendToPageBody(container);
-  const close = (): void => {
-    unmountIsland(container, { sync: true });
-    container.remove();
-  };
-  mountIsland(container, render(close), { sync: true });
-  return close;
-}
 
 /** The error text of a thrown value. */
 const messageOf = (error: unknown): string => String(fieldsIn(error).message);
@@ -143,6 +130,11 @@ export async function showResumeSessionDialog(
     />
   ));
 }
+
+// ---- Continue in another session ----
+
+/** "Continue in…" (continue-dialog.tsx), which starts the session as this window starts one. */
+export const showContinueDialog = (sessionId: string, cli?: string): Promise<void> => openContinueDialog(sessionId, launchNewSession, cli);
 
 // ---- Add folder ----
 

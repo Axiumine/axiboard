@@ -13,7 +13,7 @@ const at = (hour: number, minute = 0, second = 0): string => new Date(2026, 2, 2
 
 const action = (over: Partial<ActivityAction> = {}): ActivityAction => ({ id: 1, sessionId: 's1', agent: null, callId: 'c1', at: at(14, 3, 9), tool: 'Bash', target: 'npm test', state: 'ok', durationMs: 1500, ...over });
 const usage = (over: Partial<ActivityUsage> = {}): ActivityUsage => ({ model: 'model-a', input: 1200, output: 800, cacheRead: 50_000, cacheWrite: 2000, responses: 12, costUsd: 1.5, ...over });
-const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings => ({ index: true, cost: true, view: true, review: true, ...over });
+const settings = (over: Partial<ActivitySettings> = {}): ActivitySettings => ({ index: true, cost: true, output: true, view: true, review: true, ...over });
 
 describe('the periods', () => {
   it('reads a period, and opens on 30 days for anything else', () => {
@@ -240,12 +240,21 @@ describe('a review', () => {
 });
 
 describe('the settings', () => {
-  it('list the four switches of the desktop, in its order', () => {
-    expect(settingRows(settings()).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', true, false], ['cost', true, false], ['view', true, false], ['review', true, false]]);
+  it('list the switches of the desktop, in its order', () => {
+    expect(settingRows(settings()).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', true, false], ['cost', true, false], ['output', true, false], ['view', true, false], ['review', true, false]]);
   });
 
-  it('shut the other three while the index is off', () => {
-    expect(settingRows(settings({ index: false, review: false })).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', false, false], ['cost', true, true], ['view', true, true], ['review', false, true]]);
+  it('shut the other four while the index is off', () => {
+    expect(settingRows(settings({ index: false, review: false })).map(({ use, on, disabled }) => [use, on, disabled])).toEqual([['index', false, false], ['cost', true, true], ['output', true, true], ['view', true, true], ['review', false, true]]);
+  });
+
+  it('leave out the switch an older computer does not have', () => {
+    const older = { index: true, cost: true, view: true, review: true };
+    expect(settingRows(older).map(({ use }) => use)).toEqual(['index', 'cost', 'view', 'review']);
+  });
+
+  it('leave out the memory updates, which only the computer has buttons for', () => {
+    expect(settingRows(settings({ memory: true })).map(({ use }) => use)).toEqual(['index', 'cost', 'output', 'view', 'review']);
   });
 
   it('ask only before the index is turned off, which deletes what is kept', () => {

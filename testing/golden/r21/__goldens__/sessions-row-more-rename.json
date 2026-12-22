@@ -255,7 +255,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.session-more-btn> [Resume with config… | Rename session | Copy session ID | View messages | Move to project…]"
+        "menu anchor <button.session-more-btn> [Resume with config… | Rename session | Copy session ID | View messages | Continue in… | Move to project…]"
       ],
       "dialogs": [],
       "storage": {},

@@ -9,6 +9,7 @@
 // The pure functions are plain exports. currentLaunchIndex (made once for what is drawn at
 // once) and "Squad messages" read the page, so they come from createSessionLaunches over a
 // LaunchesEnv, looked up when used (never when the module loads).
+import { linkOf } from '../../state/handoffs';
 import { cleanDisplayName, escapeAttr, escapeHtml } from '../../ui/utils';
 import type { LaunchChip, LaunchGroup, LaunchIndex, LaunchMenuItem, PSession } from './types';
 import { alertOnTarget } from '../../ui/overlay-target';
@@ -45,12 +46,15 @@ export function buildLaunchIndex(sessions: Iterable<PSession, unknown, unknown>)
 /** A session's title as its row shows it, cut to fit a chip. */
 export function launchTitle(session: PSession): string {
   const title = cleanDisplayName(session.name || session.aiTitle || session.summary || session.firstPrompt) || 'New session';
-  return title.length > LAUNCH_TITLE_MAX ? title.slice(0, LAUNCH_TITLE_MAX - 1) + '…' : title;
+  return cutTitle(title);
 }
+
+const cutTitle = (title: string): string =>
+  (title.length > LAUNCH_TITLE_MAX ? title.slice(0, LAUNCH_TITLE_MAX - 1) + '…' : title);
 
 /**
  * What a session's chip says, { text, title }: who launched it and its name in
- * the squad, or how many it launched when nobody launched it; null otherwise.
+ * the squad; else the session it continues; else how many it launched; null otherwise.
  */
 export function launchChip(session: PSession, index: LaunchIndex): LaunchChip | null {
   const parent = index.parentOf(session.sessionId);
@@ -58,6 +62,8 @@ export function launchChip(session: PSession, index: LaunchIndex): LaunchChip | 
     const title = launchTitle(parent);
     return { text: `↳ ${title}` + (session.squadName ? ` · ${session.squadName}` : ''), title: `Launched by ${title}` };
   }
+  const previous = linkOf(session.sessionId);
+  if (previous) return { text: 'Continued', title: `Continued from ${previous.title}` };
   const count = index.childrenOf(session.sessionId).length;
   if (!count) return null;
   return { text: `⇢ ${count}`, title: `Started ${count} session${count === 1 ? '' : 's'}` };
@@ -112,9 +118,15 @@ export function createSessionLaunches(env: LaunchesEnv): SessionLaunches {
     else alertOnTarget(error);
   }
 
-  /** A session menu's items: open the session that launched it, those it launched, and its squad's messages. */
+  /** The session this one continues, the latest link that is still listed. */
+  const previousOf = (id: string): PSession | undefined =>
+    (linkOf(id)?.from ?? []).map((from) => env.sessionMap.get(from)).filter((found) => !!found).at(-1);
+
+  /** A session menu's items: open the one it continues, the session that launched it, those it launched, and its squad's messages. */
   function launchMenuItems(session: PSession, index: LaunchIndex, openSession: (session: PSession) => unknown): LaunchMenuItem[] {
     const items: LaunchMenuItem[] = [];
+    const previous = previousOf(session.sessionId);
+    if (previous) items.push({ label: 'Open previous session', hint: launchTitle(previous), onClick: () => openSession(previous) });
     const parent = index.parentOf(session.sessionId);
     if (parent) items.push({ label: 'Open launching session', hint: launchTitle(parent), onClick: () => openSession(parent) });
     const children = index.childrenOf(session.sessionId);

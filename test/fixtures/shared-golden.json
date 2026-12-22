@@ -11795,6 +11795,16 @@
       "folder": false
      },
      {
+      "key": "offerOtherCli",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Offer another CLI when a limit is reached",
+      "help": "A button in the status bar continues the session in front in another CLI.",
+      "default": true,
+      "folder": false
+     },
+     {
       "key": "chatAttachments",
       "tab": "features",
       "section": "Chat",
@@ -11938,6 +11948,16 @@
       "kind": "bool",
       "label": "Show context usage",
       "help": "Tokens in the context of each open session.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "offerOtherCli",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Offer another CLI when a limit is reached",
+      "help": "A button in the status bar continues the session in front in another CLI.",
       "default": true,
       "folder": false
      },
@@ -13350,6 +13370,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13404,6 +13425,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13458,6 +13480,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13512,6 +13535,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13566,6 +13590,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13620,6 +13645,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13674,6 +13700,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13728,6 +13755,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13782,6 +13810,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13836,6 +13865,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13890,6 +13920,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13944,6 +13975,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -13998,6 +14030,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -14052,6 +14085,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -14106,6 +14140,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,
@@ -14160,6 +14195,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "offerOtherCli": true,
        "chatAttachments": true,
        "commandSuggestions": true,
        "questionCards": true,

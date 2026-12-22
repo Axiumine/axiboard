@@ -408,6 +408,7 @@ export interface GlobalSettingsValues {
   notificationsDeleteDays?: number;
   /** Each absent from a computer without it. */
   showContextUsage?: boolean;
+  offerOtherCli?: boolean;
   /** Absent from a computer without it. */
   chatAttachments?: boolean;
   commandSuggestions?: boolean;

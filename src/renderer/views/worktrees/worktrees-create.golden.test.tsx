@@ -466,10 +466,7 @@ describe('wtCreateDialog over the React shell', () => {
       } else {
         installApi(calls, s.script);
         const host: WtCreateHost = {
-          tabState: () => {
-            const tab = { repositories: clone(s.repos), selectedRepos: s.selected, settings: s.settings, dialogOpen: false };
-            return tab;
-          },
+          tabState: () => ({ repositories: clone(s.repos), selectedRepos: s.selected, settings: s.settings, dialogOpen: false }),
           setNotice: (_p, notice) => { log.push({ notice }); },
           reload: () => { log.push({ reload: true }); return Promise.resolve(); },
           sessionsByWorktree: () => new Map(),

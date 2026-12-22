@@ -16,10 +16,13 @@ export function ReviewButton({ project }: Readonly<{ project: PProject }>): Reac
     setBusy(true);
     setError(null);
     try {
-      if (typeof api?.reviewActivity !== 'function') throw new Error(NOT_HERE);
-      const answer = await api.reviewActivity(project.id);
-      if (isAnswer(answer)) openStartedSession(answer.sessionId);
-      else setError(answerError(answer));
+      if (typeof api?.reviewActivity !== 'function') {
+        setError(NOT_HERE);
+      } else {
+        const answer = await api.reviewActivity(project.id);
+        if (isAnswer(answer)) openStartedSession(answer.sessionId);
+        else setError(answerError(answer));
+      }
     } catch (cause) {
       setError(errorText(cause));
     }

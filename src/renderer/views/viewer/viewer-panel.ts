@@ -1271,8 +1271,8 @@ export class ViewerPanel {
         // Once the frame loaded (its listener fires once).
         onLoad: (frame) => {
           if (version !== this._openVersion || !frame.contentWindow) return;
-          // The sandbox has an opaque origin, so postMessage needs '*'. The
-          // destination is this exact frame, and only deck bytes are shared.
+          // The sandbox has an opaque origin, so postMessage needs '*': to this exact frame, deck bytes only.
+          // nosemgrep: javascript.browser.security.wildcard-postmessage-configuration.wildcard-postmessage-configuration -- an opaque origin has no other target
           frame.contentWindow.postMessage({ type: 'axiboard-pptx', buffer: present(bytes, 'bytes of the deck').buffer }, '*', [present(bytes, 'bytes of the deck').buffer]);
           // The page around the slides in the app theme, now and when it changes.
           page().AppTheme?.frame(frame, 'pptx-preview.css');

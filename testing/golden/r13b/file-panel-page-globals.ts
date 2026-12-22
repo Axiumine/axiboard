@@ -7,10 +7,7 @@
 import { invoke } from '../read';
 
 type Rec = Record<string, unknown>;
-const g = (name: string): unknown => {
-  const value: unknown = Reflect.get(globalThis, name);
-  return value;
-};
+const g = (name: string): unknown => Reflect.get(globalThis, name);
 
 /** `actual` with the values read off the page's globals when used. */
 export function valuesFromGlobals(actual: Rec, names: readonly string[]): Rec {

@@ -91,7 +91,7 @@ const PRICES: Record<string, Price> = {
 
 /** A model by its name, also with the day it came out (claude-opus-4-5-20251101) or the size of its window ([1m]) after it. */
 function priceOf(model: string): Price | null {
-  const name = model.replace(/\[\w+\]$/, '').replace(/-\d{8}$/, '');
+  const name = model.replace(/\[\w+]$/, '').replace(/-\d{8}$/, '');
   const price: Price | undefined = Object.hasOwn(PRICES, name) ? PRICES[name] : undefined;
   return price ?? null;
 }

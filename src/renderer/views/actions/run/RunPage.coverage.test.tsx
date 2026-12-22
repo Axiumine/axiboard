@@ -11,6 +11,8 @@ import type { WindowApi } from '../../../../common/ipc/types';
 import { AM } from './format';
 import { Annotations, Artifacts, GraphBody, LinkTools, RunHead, RunPage, Usage, Waits, fitZoom } from './RunPage';
 import type { Annotation, AnnotationEntry, Artifact, JobInfo, RunAnswer, RunInfo } from './types';
+import { merged } from '../../../../../testing/merged';
+import type { Loose } from '../../../../../testing/merged';
 
 const NOW = new Date('2026-01-10T12:00:00Z');
 
@@ -21,16 +23,6 @@ const RUN: RunInfo = {
 const job = (id: number, name: string, patch: Partial<JobInfo> = {}): JobInfo => ({
   id, name, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T10:00:00Z', completedAt: '2026-01-10T10:02:00Z', labels: [], steps: [], ...patch,
 });
-/** `base` with `patch` laid over it, a property the patch gives as undefined being taken away (the strict options tell absent from undefined). */
-function merged<T extends object>(base: T, patch: { [K in keyof T]?: T[K] | undefined }): T {
-  const out = { ...base, ...patch };
-  for (const key of Object.keys(out)) {
-    const held: unknown = Reflect.get(out, key);
-    if (held === undefined) Reflect.deleteProperty(out, key);
-  }
-  return out;
-}
-type Loose<T> = { [K in keyof T]?: T[K] | undefined };
 const answerOf = (patch: Loose<RunAnswer> = {}, run: Loose<RunInfo> = {}): RunAnswer => merged<RunAnswer>({ run: merged(RUN, run), jobs: [job(10, 'build')] }, patch);
 const onAct = () => vi.fn();
 

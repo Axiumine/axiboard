@@ -31,7 +31,7 @@ describe('useActivitySettings', () => {
     getActivitySettings.mockResolvedValue({ ...ALL_ON, view: false });
     act(() => changes.fire('other'));
     await flush();
-    expect(getActivitySettings).toHaveBeenCalledTimes(1 + 0);
+    expect(getActivitySettings).toHaveBeenCalledTimes(1);
     act(() => changes.fire(null));
     await waitFor(() => expect(result.current.settings?.view).toBe(false));
     act(() => changes.fire('p1'));

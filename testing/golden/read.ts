@@ -50,8 +50,7 @@ export const isIterable = (value: unknown): value is Iterable<unknown, unknown, 
 export function callPage(target: object, name: string, ...args: unknown[]): unknown {
   const fn: unknown = Reflect.get(target, name);
   if (typeof fn !== 'function') throw new TypeError(`${name} is not a function`);
-  const result: unknown = Reflect.apply(fn, target, args);
-  return result;
+  return Reflect.apply(fn, target, args);
 }
 
 /** `value` itself, when it is a list (of this window or of the page). */
@@ -63,8 +62,7 @@ export function list(value: unknown): unknown[] {
 /** Calls `fn`, a function the page holds, with no `this`. */
 export function invoke(fn: unknown, ...args: unknown[]): unknown {
   if (typeof fn !== 'function') throw new TypeError(`not a function: ${String(fn)}`);
-  const result: unknown = Reflect.apply(fn, undefined, args);
-  return result;
+  return Reflect.apply(fn, undefined, args);
 }
 
 /** A Map or a Set of this window: what a golden writes as the list of its entries. */
@@ -72,14 +70,12 @@ export const isCollection = (value: unknown): value is Iterable<unknown, unknown
 
 /** A copy of `value` as JSON keeps it, null for what is not there. */
 export function copyOf(value: unknown): unknown {
-  const copy: unknown = JSON.parse(JSON.stringify(value ?? null));
-  return copy;
+  return JSON.parse(JSON.stringify(value ?? null));
 }
 
 /** What `code` gives in the page. */
 export function evaluate(page: Window & typeof globalThis, code: string): unknown {
-  const value: unknown = page.eval(code);
-  return value;
+  return page.eval(code);
 }
 
 /** The page's global function `name`, to call with no `this`; a scenario that names one the page lacks fails. */

@@ -17,11 +17,7 @@ const { ActivityQueries } = require(paths.file('src/main/activity/queries'));
 /** @typedef {import('../src/main/activity/events').UsageEvent} UsageEvent */
 
 /** Rows come out of node:sqlite with no prototype: this is what a test compares with. */
-const plain = (/** @type {unknown} */ value) => {
-  /** @type {unknown} */
-  const copy = JSON.parse(JSON.stringify(value));
-  return copy;
-};
+const plain = (/** @type {unknown} */ value) => /** @type {unknown} */ (JSON.parse(JSON.stringify(value)));
 
 /** An ISO time on a day of December 2026. */
 const at = (/** @type {number} */ day, hour = 10, minute = 0, second = 0) => new Date(Date.UTC(2026, 11, day, hour, minute, second)).toISOString();

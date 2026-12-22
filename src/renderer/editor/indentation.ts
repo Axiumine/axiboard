@@ -121,6 +121,13 @@ function leadingColumns(text: string, tabSize: number): number {
   return cols;
 }
 
+/** The spaces and tabs `text` starts with. */
+function leadingBlanks(text: string): string {
+  let end = 0;
+  while (text[end] === ' ' || text[end] === '\t') end++;
+  return text.slice(0, end);
+}
+
 /**
  * The changes that write every line's indentation with tabs, or with spaces,
  * of `size` columns (VS Code's Convert Indentation).
@@ -129,7 +136,7 @@ function convertIndentationChanges(state: EditorState, { insertSpaces, size }: I
   const changes: { from: number; to: number; insert: string }[] = [];
   for (let n = 1; n <= state.doc.lines; n++) {
     const line = state.doc.line(n);
-    const lead = present(/^[ \t]*/.exec(line.text), 'indent')[0];
+    const lead = leadingBlanks(line.text);
     if (!lead) continue;
     const cols = leadingColumns(lead, state.tabSize);
     const insert = insertSpaces ? ' '.repeat(cols) : '\t'.repeat(Math.floor(cols / size)) + ' '.repeat(cols % size);

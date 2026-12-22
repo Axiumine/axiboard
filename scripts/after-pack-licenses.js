@@ -159,12 +159,14 @@ async function fetchElectronLicenses({ platform, arch }, { download = options =>
 async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchElectronLicenses: fetchElectron = fetchElectronLicenses, archiveWait, log = console.log } = {}) {
   const platform = context.electronPlatformName;
   const { appOutDir } = context;
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- paths of the build itself (electron-builder's context, constants), no user input
   const resources = resourcesDir({ platform, appOutDir, productFilename: context.packager.appInfo.productFilename });
   const licenses = path.join(resources, 'licenses');
 
   /** @param {string} name */
   const generated = name => path.join(appDir, 'build', 'licenses', name);
   for (const name of [OUTPUTS.notices, OUTPUTS.packages]) {
+    // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- paths of the build itself (electron-builder's context, constants), no user input
     if (!fs.existsSync(generated(name))) throw new Error(`build/licenses/${name} is missing: npm run bundle makes it`);
   }
   /** @type {Set<string>} */

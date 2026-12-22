@@ -142,9 +142,7 @@ function createManageApp(/** @type {World} */ world = createWorld()) {
   async function use(/** @type {string} */ name, /** @type {object | undefined} */ args, /** @type {string | undefined} */ caller) {
     const result = await call(name, args, caller);
     if (!result.ok) throw new Error(`${name}: ${result.error}`);
-    /** @type {Record<string, unknown>} */
-    const value = JSON.parse(JSON.stringify('value' in result ? result.value : undefined));
-    return value;
+    return /** @type {Record<string, unknown>} */ (JSON.parse(JSON.stringify('value' in result ? result.value : undefined)));
   }
   return {
     world, control,

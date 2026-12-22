@@ -53,8 +53,7 @@ function isWhole(value: unknown): value is number {
 /** `value[name]` as reading it gives it: undefined where there is nothing, a TypeError on null and undefined. */
 function fieldOf(value: unknown, name: string): unknown {
   if (value === null || value === undefined) throw new TypeError(`Cannot read properties of ${String(value)} (reading '${name}')`);
-  const held: unknown = Reflect.get(Object(value), name);
-  return held;
+  return Reflect.get(Object(value), name);
 }
 
 /** The `message` of a thrown value, when it is a text; undefined where it has none. */

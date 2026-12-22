@@ -18,8 +18,7 @@ import type { AppThemeApi, AppThemesApi } from './types';
 /** What the blocking head script (theme-boot.js) put on window under `name` (AppTheme, AppThemes, AccentColor, AppFont), read now. */
 export function headScriptValue<T>(name: string): T | undefined;
 export function headScriptValue(name: string): unknown {
-  const value: unknown = Reflect.get(window, name);
-  return value;
+  return Reflect.get(window, name) as unknown;
 }
 
 /** The elements whose colours scripts set (what the INLINE observer painted). */

@@ -14,6 +14,7 @@ const REVISIONS_KEPT = 50;
 /**
  * @param {import('./db-fakes').SharedRows} [shared]
  *   the rows another fake keeps: its projects (planStore is set on them) and its plan links
+ * @returns {import('./db-fakes').MemoryPlanDb}
  */
 function makeMemoryPlanDb(shared = {}) {
   const projectRows = () => (shared.projects ? shared.projects() : []);
@@ -28,15 +29,10 @@ function makeMemoryPlanDb(shared = {}) {
     stores: new Map(),
   };
   /** @template T @param {T} value @returns {T} */
-  const copy = (value) => {
-    /** @type {T} */
-    const copied = JSON.parse(JSON.stringify(value));
-    return copied;
-  };
+  const copy = (value) => /** @type {T} */ (JSON.parse(JSON.stringify(value)));
   /** @type {Record<import('./db-fakes').PlanEntryKind, number>} */
   const kindOrder = { phase: 0, item: 1, todo: 2 };
-  /** @type {import('./db-fakes').MemoryPlanDb} */
-  const db = {
+  return {
     planRows: rows,
     getPlanDoc: (projectId) => { const doc = rows.docs.get(projectId); return doc ? { ...doc } : null; },
     savePlanDoc: (row) => {
@@ -104,7 +100,6 @@ function makeMemoryPlanDb(shared = {}) {
       }
     },
   };
-  return db;
 }
 
 module.exports = { makeMemoryPlanDb };

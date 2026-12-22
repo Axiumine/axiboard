@@ -218,11 +218,8 @@ test('a bridge that will not connect or reconcile is logged, and the start goes 
 });
 
 /** What launches a terminal, taken with only what the scenario gives it. */
-const openOf = (/** @type {Ctx} */ ctx) => {
-  /** @type {{ spawnSessionPty(file: string, args: string[], options: object, info: object, token?: string): unknown, launchedSessionError(result: unknown): unknown }} */
-  const open = ctx.first('register', 'app/open-terminal').args[1]();
-  return open;
-};
+const openOf = (/** @type {Ctx} */ ctx) => /** @type {{ spawnSessionPty(file: string, args: string[], options: object, info: object, token?: string): unknown, launchedSessionError(result: unknown): unknown }} */ (
+  ctx.first('register', 'app/open-terminal').args[1]());
 
 test('sessions run in herdr-core when it is there, and inside the app when it is off, missing or broken', async () => {
   const statusOf = (/** @type {Ctx} */ ctx) => ctx.first('register', 'ipc/terminals').args[1].terminalEngineStatus;

@@ -48,8 +48,7 @@ function requireEditorGlobal<K extends EditorGlobalName>(name: K): EditorGlobals
 function late<K extends Exclude<EditorGlobalName, 'cmEditorPrefs'>>(name: K): EditorGlobals[K];
 function late(name: Exclude<EditorGlobalName, 'cmEditorPrefs'>): (...args: unknown[]) => unknown {
   return (...args) => {
-    const result: unknown = Reflect.apply(requireEditorGlobal(name), undefined, args);
-    return result;
+    return Reflect.apply(requireEditorGlobal(name), undefined, args) as unknown;
   };
 }
 

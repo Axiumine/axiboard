@@ -9,7 +9,6 @@ export type AnyFn = (...args: never[]) => unknown;
 export function lazy<F extends AnyFn>(get: () => F): F;
 export function lazy(get: () => AnyFn): (...args: unknown[]) => unknown {
   return (...args) => {
-    const result: unknown = Reflect.apply(get(), undefined, args);
-    return result;
+    return Reflect.apply(get(), undefined, args) as unknown;
   };
 }

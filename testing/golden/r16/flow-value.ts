@@ -11,6 +11,5 @@ export function plainValue(value: unknown): unknown {
     if (isCollection(v)) return [...v];
     return v;
   });
-  const copy: unknown = JSON.parse(typeof text === 'string' ? text : 'null');
-  return copy;
+  return JSON.parse(typeof text === 'string' ? text : 'null');
 }

@@ -9,10 +9,11 @@
 // openRawTerminalSession is this module's: a chain those windows wrap.
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { answerOfStart, sayStartFailed } from '../../app/shell/answer-of-start';
+import { addToCachedProjects } from '../../app/shell/cached-projects';
 import { launchNewSession } from '../../app/shell/open-session';
 import { pollActiveSessions } from '../../app/shell/running';
 import { refreshSidebar } from '../../app/shell/sidebar-controls';
-import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
+import { openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
 import type { PendingSession } from '../../app/shell/state';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { createTerminalEntry, persistTerminalSession, showSession } from '../../terminal/terminal-manager';
@@ -189,14 +190,7 @@ export async function launchTerminalSession(project: LaunchProject, { show = tru
 
   // Inject into cached project data
   sessionMap().set(sessionId, session);
-  for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-    let proj = projList.find(p => p.projectPath === projectPath);
-    if (!proj) {
-      proj = { folder, projectPath, sessions: [] };
-      projList.unshift(proj);
-    }
-    proj.sessions.unshift(session);
-  }
+  addToCachedProjects(session, projectPath, folder);
   launchCalls.injectPendingIntoTree(session);
   launchCalls.refreshSidebar();
 

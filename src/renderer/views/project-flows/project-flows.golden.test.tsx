@@ -36,8 +36,7 @@ describe('project flows, TypeScript and React twin against the legacy goldens', 
         const held: unknown = Reflect.get(flows, fnName);
         if (typeof held !== 'function') throw new TypeError(`${fnName} is not a flow`);
         return (...args) => {
-          const out: unknown = Reflect.apply(held, undefined, args);
-          return out;
+          return Reflect.apply(held, undefined, args) as unknown;
         };
       };
 

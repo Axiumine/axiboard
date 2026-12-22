@@ -106,8 +106,7 @@ async function loadSessionsTabPage(golden, opts = {}) {
       row.innerHTML = '<span class="pane-title">Row</span><button class="pane-btn" type="button">x</button>';
       content.appendChild(row);
     }
-    /** @type {import('./types').RowLookup} */ const lookup = id => content.querySelector(`.pane-session[data-session-id="${id}"]`);
-    return lookup;
+    return /** @type {import('./types').RowLookup} */ (id => content.querySelector(`.pane-session[data-session-id="${id}"]`));
   };
 
   /** The tile layouts the Session tab saved. */

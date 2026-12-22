@@ -7,9 +7,9 @@ const { existsSync } = require('node:fs');
 const path = require('node:path');
 
 const REMOTE = path.join(__dirname, '../companion/desktop');
-const remote = existsSync(path.join(REMOTE, 'node_modules/@electron/osx-sign')) ? test : test.skip;
+const installed = existsSync(path.join(REMOTE, 'node_modules/@electron/osx-sign'));
 
-remote('Axiboard Remote signs and notarizes as Axiboard does, through the osx-sign of its own package', async () => {
+test('Axiboard Remote signs and notarizes as Axiboard does, through the osx-sign of its own package', { skip: !installed }, async () => {
   const wrapper = await import('../companion/desktop/scripts/sign-mac.mjs');
   const root = await import('../scripts/sign-mac.mjs');
   assert.equal(wrapper.artifactBuildCompleted, root.artifactBuildCompleted);

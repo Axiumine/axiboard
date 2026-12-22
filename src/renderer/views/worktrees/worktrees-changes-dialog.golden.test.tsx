@@ -13,9 +13,6 @@
 process.env.TZ = 'UTC';
 
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import path from 'node:path';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import * as twin from './worktrees-changes-dialog';
 import { pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import type { WtChangesProject } from './worktrees-changes-dialog';
@@ -23,13 +20,8 @@ import type { Worktree, WorktreeRepo } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import { first, must } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
+import { GOLDENS, hasLegacy, loadLegacyWorktrees, readLegacy } from '../../../../testing/worktrees-legacy';
 
-
-const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
-const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
-const hasLegacy = fs.existsSync(legacyOrClassic(LEGACY_DIR, 'project-worktrees-view.js')) && process.env.WORKTREES_GOLDENS_ONLY !== '1';
 
 interface LegacyDialog {
   wtChangesDialog(project: WtChangesProject, repo: WorktreeRepo, wt: Worktree): Promise<unknown>;
@@ -37,33 +29,9 @@ interface LegacyDialog {
   setHome(dir: string): void;
 }
 
-const read = (file: string) => fs.readFileSync(legacyOrClassic(LEGACY_DIR, file), 'utf8');
-
-function block(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  if (from < 0) throw new Error(`${start} not found`);
-  const to = source.indexOf(end, from);
-  return source.slice(from, to + end.length);
-}
-
 let legacy: LegacyDialog | null = null;
 
-function loadLegacy(): LegacyDialog {
-  for (const file of ['session-config.js', 'repo-colors.js', 'repo-selection.js']) window.eval(read(file));
-  const view = read('project-worktrees-view.js');
-  const projects = read('projects-view.js');
-  const program = [
-    read('utils.js'),
-    block(projects, 'const PICONS = {', '\n};\n'),
-    block(projects, 'function pathBasename(', '\n}\n'),
-    block(projects, 'function isPathInside(', '\n}\n'),
-    read('git-repo-tabs.js'),
-    view.slice(0, view.indexOf('// A worktree made outside the app')),
-    ';window.__legacyDialog = { wtChangesDialog, wtTabState, setHome: (dir) => { wtHomeDir = dir; } };',
-  ].join('\n');
-  window.eval(program);
-  return unchecked<LegacyDialog>(Reflect.get(window, '__legacyDialog')); // the global the eval'd script sets
-}
+const loadLegacy = (): LegacyDialog => unchecked<LegacyDialog>(loadLegacyWorktrees('{ wtChangesDialog, wtTabState, setHome: (dir) => { wtHomeDir = dir; } }', ['git-repo-tabs.js']));
 
 // --- Fixtures: made-up demo data ---
 
@@ -190,8 +158,8 @@ async function run(use: 'legacy' | 'twin', spec: Spec) {
 beforeAll(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(Date.UTC(2026, 0, 1, 15, 30));
-  window.eval(read('action-icons.js'));
-  window.eval(read('icons.js'));
+  window.eval(readLegacy('action-icons.js'));
+  window.eval(readLegacy('icons.js'));
   Reflect.set(window, 'fileIconHtml', (name: string) => `<i data-file-icon="${name}"></i>`);
   Reflect.set(window, 'gitDiffLines', (diff: string) => `<span data-lines="${diff.split('\n').length}"></span>`);
   // The twin reads them through the view's page seams.

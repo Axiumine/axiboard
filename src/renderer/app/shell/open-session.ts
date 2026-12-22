@@ -31,6 +31,7 @@ import { loadProjects } from './projects';
 import { showSession } from '../../terminal/terminal-manager';
 import { withReveal } from '../../views/sidebar/reveal';
 import { replaceable } from './replaceable';
+import { addToCachedProjects } from './cached-projects';
 import { answerOfStart, sayStartFailed } from './answer-of-start';
 import type { StartedTerminal } from './answer-of-start';
 import { launchOptionsOf, startedLaunch } from './launch-record';
@@ -67,14 +68,7 @@ function startFailed(sessionId: string, entry: StartedTerminal, result: OpenTerm
 function injectPending(session: AppSession & { projectPath: string }, folder: string): void {
   const { sessionId, projectPath } = session;
   sessionMap().set(sessionId, session);
-  for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
-    let proj = projList.find(p => p.projectPath === projectPath);
-    if (!proj) {
-      proj = { folder, projectPath, sessions: [] };
-      projList.unshift(proj);
-    }
-    proj.sessions.unshift(session);
-  }
+  addToCachedProjects(session, projectPath, folder);
   projectHelpers().injectPendingIntoTree(session);
 }
 
@@ -183,8 +177,7 @@ function shellProfiles(): Promise<ShellProfileName[]> {
 }
 
 export async function showTerminalHeader(session: AppSession): Promise<void> {
-  const displayName = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
-  el('terminalHeaderName').textContent = displayName;
+  el('terminalHeaderName').textContent = cleanDisplayName(session.name || session.aiTitle || session.summary || null);
   el('terminalHeaderId').textContent = session.sessionId;
   el('terminalHeader').style.display = '';
   updateTerminalHeader();

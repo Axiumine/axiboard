@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Sessions can put Axiboard in order: `update_sessions` renames, stars, archives and moves sessions, `update_project` renames or closes a project and adds, renames or closes its tracks, and `undo_change` takes such a change back. Each change is logged. A session changes only its own project, unless you let sessions read every project.
+
 ### Fixed
 
 - Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.

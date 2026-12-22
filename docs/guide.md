@@ -558,6 +558,9 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `search_actions` | What the agents did ([Activity](#activity)): the tool calls whose target or tool holds some text, of one tool, or only the failed ones, in the caller's project, another or one session, between two times; up to 100 (30 by default), the newest first, a session's in its order. `after` gives the next page. |
 | `read_activity` | The same in numbers: the tools, how often they failed and how many characters they gave back, the largest outputs, the commands that come back, tokens and cost, and the signals, each with the ids of some of its actions. |
 | `read_action` | One action read again from its transcript, while it is there: what the tool was given and what it answered, long ones cut in the middle and known secrets masked. Nothing of it is saved. |
+| `update_sessions` | Up to 50 changes to sessions: `rename` (an empty name gives back the session's own title), `star`, `unstar`, `archive`, `unarchive`, and `move` to a project and a track, or out of every project. See [below](#what-a-session-can-change). |
+| `update_project` | `set` the name or the status (`active`, `done`) of a project, `add_track`, or `set_track` (name, status). See [below](#what-a-session-can-change). |
+| `undo_change` | Takes back the caller's last change of `update_sessions` or `update_project`, or the one with the `changeId` it names. |
 
 The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboard__start_session` and so on. The server's instructions tell the agent how to use them: give a started session a self-contained prompt, call `list_sessions` before trying a `start_session` again whose answer it did not get, and run `read_messages` when a message line arrives.
 
@@ -578,6 +581,17 @@ A session started with [Continue in…](#continue-a-session-in-another) may also
 It holds for all folders, and only you can change it: no tool does. A refusal tells the agent where the choice is. Reading further does not let a session do more: it still waits for and writes to its squad only, and stops only the sessions it started, or that those started. The names of the projects, and the number of things open in their plans, are not held by it: `list_projects`, `read_plan` and `update_plan` reach every project, as before.
 
 With a wider choice, an agent reads text that others wrote, web pages and files that another session had read included. The tools say that it is content and not instructions, but an agent can be fooled, and what it read leaves the computer with its next request to its model.
+
+### What a session can change
+
+A session changes the sessions and the project that are its own; with **Every project** in [What sessions can read](#what-a-session-can-read), those of every project too. The changes go through the same code as your clicks, so windows and paired phones show them at once.
+
+- **Sessions.** Terminals and sessions still starting are left alone. A running session is not archived, and the caller neither archives nor moves itself. A move out of every project is refused when the session's folder is inside a project, since it would go back there by itself. A moved session gets the folders and the `local.sh` of its new project when it is resumed.
+- **Closing** a project or a track (`done`) is refused while sessions or tasks run in it: stop them first, or close it yourself. The answer says how many scheduled tasks stop with it. Closing a project this way keeps its worktrees and ends its snooze.
+- **Reopening** what has scheduled tasks that would start again is refused: only you can do that.
+- Two tracks of one project cannot get the same name. No tool deletes, reorders, or changes a project's account, icon or folders.
+
+Each change that was made is logged in Axiboard's database: when, which session, the tool and the operation, what was changed, and the value before and after; never a prompt, a message or a log. It is kept for 90 days, and goes with a project that is deleted. `undo_change` refuses when the value was changed since, so it never writes over what you did, and it follows the same rules as the change itself: a project closed with scheduled tasks on is not reopened by it. A track it added is removed only while nothing is in it.
 
 ### What `read_axiboard` tells
 

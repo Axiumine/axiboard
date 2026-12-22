@@ -4,7 +4,7 @@
 // intake follows them instead of asking again. They are precedents, never permissions: the rules that send a change to a person read
 // none of this. The intake of an issue is given only what was already said on issues: its words can end in a public comment.
 import type { FactoryJob, FactorySource } from '../../common/factory/types';
-import { isList } from '../../common/unknown-values';
+import { fieldsOf, isList } from '../../common/unknown-values';
 import type { EngineDeps } from './engine-types';
 
 const NOTE = 'decisions';
@@ -26,9 +26,11 @@ type Deps = Pick<EngineDeps, 'store' | 'files' | 'now'>;
 /** One line of at most TEXT_CHARS characters. */
 const short = (text: string): string => text.replace(/\s+/g, ' ').trim().slice(0, TEXT_CHARS);
 
+const isDecision = (one: unknown): one is Decision => typeof fieldsOf(one).text === 'string';
+
 function decisionsOf(deps: Pick<Deps, 'store'>, projectId: string): Decision[] {
   const kept = deps.store.note(projectId, NOTE);
-  return isList(kept) ? kept as Decision[] : [];
+  return isList(kept) ? kept.filter(isDecision) : [];
 }
 
 /** Keeps what a person answered, or why they rejected the job; the oldest go. */

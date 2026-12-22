@@ -160,13 +160,15 @@ function keepPauses(ctx: EngineCtx): void {
   }
 }
 
+const isKept = (one: unknown): one is [string, Pause] => isList(one) && typeof one[0] === 'string';
+
 /** Takes up the pauses an earlier run of the app left, once. */
 function restorePauses(ctx: EngineCtx): void {
   if (ctx.restored) return;
   ctx.restored = true;
   for (const projectId of ctx.deps.projectIds()) {
     const kept = ctx.deps.store.note(projectId, NOTE);
-    for (const [key, pause] of (isList(kept) ? kept : []) as [string, Pause][]) ctx.providerPauses.set(key, pause);
+    for (const [key, pause] of isList(kept) ? kept.filter(isKept) : []) ctx.providerPauses.set(key, pause);
   }
 }
 

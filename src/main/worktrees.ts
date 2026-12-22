@@ -25,7 +25,7 @@ import os from 'os';
 import path from 'path';
 import type { Readable } from 'stream';
 import { buildPtyEnv } from './pty-env';
-import { withEnvFiles } from './command-env-files';
+import { withEnvFiles, type EnvFilesDb } from './command-env-files';
 import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { codeOf, fieldsOf, isList } from '../common/unknown-values';
 import { normalizeSettings, postCreateOf } from './worktree-options';
@@ -51,7 +51,7 @@ interface ProjectFolder {
   branch?: string | null;
 }
 
-interface WorktreeDb {
+interface WorktreeDb extends EnvFilesDb {
   getProject(projectId: string): ProjectRow | null | undefined;
   listProjectFolders(projectId: string): ProjectFolder[];
   getSetting(key: string): unknown;

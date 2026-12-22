@@ -68,9 +68,9 @@ function isFile(file: string): boolean {
 }
 
 /** `command` for `shell`, after the files of the folder it runs in; alone when they cannot be read. */
-export function withEnvFiles(db: unknown, shell: string, command: string, where: { folder: string; mainPath: string | undefined }): string {
+export function withEnvFiles(db: EnvFilesDb, shell: string, command: string, where: { folder: string; mainPath: string | undefined }): string {
   try {
-    return `${envSourcePrefix(shell, commandEnvFiles(db as EnvFilesDb, where.folder, where.mainPath))}${command}`;
+    return `${envSourcePrefix(shell, commandEnvFiles(db, where.folder, where.mainPath))}${command}`;
   } catch (err) {
     console.warn('[env-files]', saidBy(err));
     return command;

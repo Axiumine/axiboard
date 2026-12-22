@@ -11,6 +11,7 @@ import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
+import { listeningPort } from '../listening-port';
 
 type Forward = (url: string, init: { method: string; headers: Record<string, string>; body: Uint8Array<ArrayBuffer>; signal: AbortSignal }) => Promise<Response>;
 
@@ -30,8 +31,8 @@ const MAX_BODY = 32 * 1024 * 1024;
 async function bodyOf(request: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
   const chunks: Buffer[] = [];
   let size = 0;
-  for await (const chunk of request) {
-    const piece = chunk as Buffer;
+  const pieces: AsyncIterable<Buffer> = request;
+  for await (const piece of pieces) {
     size += piece.length;
     if (size > MAX_BODY) throw new Error('The request is too big.');
     chunks.push(piece);
@@ -104,7 +105,7 @@ async function leaseKey(key: string, model: string, forward: Forward = fetch): P
     server.once('error', reject);
     server.listen(0, '127.0.0.1', resolve);
   });
-  const { port } = server.address() as { port: number };
+  const port = listeningPort(server);
   return {
     url: `http://127.0.0.1:${port}/${token}/v1`,
     token,

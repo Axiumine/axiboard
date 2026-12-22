@@ -60,6 +60,13 @@ test('Claude: an answer far from the end of a long transcript is still found', a
   assert.deepEqual(await readOf(t, 'claude', [answer(8, 0, 0), filler, filler, filler, filler]), { tokens: 8, window: null });
 });
 
+test('the count is looked for in the last megabytes only, not in the whole of a long transcript', async (t) => {
+  const filler = { type: 'user', message: { content: 'x'.repeat(1024 * 1024) } };
+  const behind = (megabytes) => readOf(t, 'claude', [answer(8, 0, 0), ...Array(megabytes).fill(filler), answer(0, 0, 0)]);
+  assert.deepEqual(await behind(2), { tokens: 8, window: null });
+  assert.equal(await behind(5), null);
+});
+
 const tokenCount = (last, window) => ({ type: 'event_msg', payload: { type: 'token_count', info: { last_token_usage: last, model_context_window: window } } });
 
 test('Codex: the last token count, with the window when the rollout says it', async (t) => {

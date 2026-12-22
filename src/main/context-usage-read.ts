@@ -19,6 +19,9 @@ interface ContextHarness {
 
 const COMPACTED: Found = { usage: null };
 
+/** How far back a count is looked for: a transcript that counts none is not read whole at every change. */
+const SEARCH_BYTES = 4 * 1024 * 1024;
+
 const countOf = (value: unknown): number => (typeof value === 'number' && value > 0 ? value : 0);
 
 /** The tokens of one request as a size; nothing when it counted none (an answer cut before it began). */
@@ -80,7 +83,8 @@ async function readContextUsage(harness: ContextHarness, row: { runtime?: string
   const file = harness.transcriptPath(row);
   if (!read || !file) return null;
   const last = (entries: unknown[]) => firstFound(entries.toReversed(), read);
-  const found = await readFromEnd<Found>(file, last, last, false);
+  const near = (entries: unknown[], bytes: number) => last(entries) ?? (bytes < SEARCH_BYTES ? undefined : { usage: null });
+  const found = await readFromEnd<Found>(file, near, last, false);
   return found?.usage ?? null;
 }
 

@@ -368,9 +368,9 @@ test('a base branch that is empty stays empty (automatic), and one that is set i
   assert.equal(folders['/c'].baseBranch, 'develop');
 });
 
-test('who runs each stage: the three providers, and never OpenCode for the build; a stage left out stays on Claude Code', () => {
+test('who runs each stage: the three providers, and OpenCode only where it is offered; a stage left out stays on Claude Code', () => {
   const given = { opencodeOffered: true, providers: { intake: 'codex', spec: 'opencode', build: 'opencode', review: 'claude', approve: 'gemini', extra: 'codex' } };
-  assert.deepEqual(normalizeFactorySettings(given).providers, { intake: 'codex', spec: 'opencode', review: 'claude' });
+  assert.deepEqual(normalizeFactorySettings(given).providers, { intake: 'codex', spec: 'opencode', build: 'opencode', review: 'claude' });
   assert.deepEqual(normalizeFactorySettings({ providers: { build: 'codex' } }).providers, { build: 'codex' });
   for (const providers of [{}, { build: 'opencode' }, { intake: 'nobody' }, 'codex', null, [], 3]) {
     assert.ok(!('providers' in normalizeFactorySettings({ providers })), JSON.stringify(providers));

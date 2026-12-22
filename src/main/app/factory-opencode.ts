@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// factory-opencode.ts: OpenCode as a provider of the factory's judges, put together from what the app has: the runner for
+// factory-opencode.ts: OpenCode as a provider of the factory's stages, put together from what the app has: the runner for
 // createAgentRunner (opencode-runner.ts), OpenRouter's model list (kept in the data folder) and the quota of the key, the key
 // itself (kept sealed by the app's secret box in its settings, passed to a run only in its environment, never sent back
 // to a page or a phone) and what the settings show of this computer (is OpenCode there, which version, is a key saved).
@@ -14,6 +14,8 @@ import type { ProviderStatus } from '../../common/factory/types';
 import type { FactoryAnswer, FactoryModels } from '../../common/ipc/factory-api';
 import type { StageRunner } from '../factory/agent-stage';
 import { scanFolder } from '../factory/opencode-folder';
+import { leaseKey } from '../factory/opencode-proxy';
+import type { Forward } from '../factory/opencode-proxy';
 import { runOpenCodeStage } from '../factory/opencode-runner';
 import { createOpenRouterKey } from '../factory/openrouter-key';
 import { createOpenRouterModels } from '../factory/openrouter-models';
@@ -33,6 +35,8 @@ interface OpenCodeServiceDeps {
   /** The app's secret box, got when it is first needed (a lazy require of electron where the app wires it). */
   secrets: () => SecretBox;
   fetch: ModelsDeps['fetch'];
+  /** How the builder's proxy reaches OpenRouter; the global fetch when left out. */
+  forward?: Forward;
   runShell: (spec: ShellRun) => Promise<ShellResult>;
   findBinary: (name: string, options: { pathEnv: string }) => string | null;
   env: NodeJS.ProcessEnv;
@@ -109,6 +113,7 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
     keyUnreadable: key.unreadable,
     inspect: (cwd, allowed) => scanFolder(cwd, allowed),
     scratch: SCRATCH,
+    lease: (secret) => leaseKey(secret, deps.forward),
     newId: () => deps.newId().replaceAll('-', '').slice(0, 26),
     now: clock,
     ...(deps.onLimit === undefined ? {} : { onLimit: deps.onLimit }),

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What each provider can do for a stage, in one place: the engine, the stage runner and the settings read this record where
-// they once compared provider names, so a provider that learns a new thing (an OpenCode builder, a graph server for Codex) is
+// they once compared provider names, so a provider that learns a new thing (a graph server for Codex) is
 // one line here. Pure: no I/O.
 import type { StageProvider } from './factory-types';
 
@@ -19,8 +19,8 @@ interface ProviderCapabilities {
 const CAPABILITIES: Readonly<Record<StageProvider, ProviderCapabilities>> = {
   claude: { resume: true, canCommit: true, graph: true, readOnlyJudge: true },
   codex: { resume: true, canCommit: true, graph: false, readOnlyJudge: true },
-  // OpenCode keeps a session for the repair round of one stage only; its builder waits for its own spike.
-  opencode: { resume: false, canCommit: false, graph: false, readOnlyJudge: true },
+  // OpenCode's builder keeps its conversation in a database of its job; a judge keeps none.
+  opencode: { resume: true, canCommit: true, graph: false, readOnlyJudge: true },
 };
 
 function capabilitiesOf(provider: StageProvider): ProviderCapabilities {

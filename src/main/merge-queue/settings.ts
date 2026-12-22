@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the settings table holds of a project's merge queue: `mergeQueue:<projectId>` (off unless it is turned on) and
-// `mergeQueueRead:<projectId>`, how far the events of the queue have been read. Both go with the project.
+// `mergeQueueRead:<projectId>`, how far the events of the queue have been read, and `mergeQueueSent:<projectId>`, the
+// entries of its sessions whose outcome is not told yet. All go with the project.
 
 import { fieldsOf } from '../../common/unknown-values';
 
@@ -40,6 +41,7 @@ export interface SettingsStore {
 
 const KEY = 'mergeQueue:';
 const CURSOR_KEY = 'mergeQueueRead:';
+const SENT_KEY = 'mergeQueueSent:';
 const LANDINGS: readonly Landing[] = ['direct', 'integration', 'approve'];
 
 const textsOf = (value: unknown): Record<string, string> =>
@@ -82,7 +84,23 @@ export function forgetCursor(store: SettingsStore, projectId: string): void {
   store.deleteSetting(CURSOR_KEY + projectId);
 }
 
+/** By entry id, the `name@squad` of the session to tell. */
+export function readSent(store: SettingsStore, projectId: string): Record<string, string> {
+  return textsOf(store.getSetting(SENT_KEY + projectId));
+}
+
+export function saveSent(store: SettingsStore, projectId: string, sent: Record<string, string>): void {
+  store.setSetting(SENT_KEY + projectId, sent);
+}
+
+export function forgetSent(store: SettingsStore, projectId: string, entryId: string): void {
+  const sent = readSent(store, projectId);
+  if (!Object.hasOwn(sent, entryId)) return;
+  saveSent(store, projectId, Object.fromEntries(Object.entries(sent).filter(([id]) => id !== entryId)));
+}
+
 export function forgetSettings(store: SettingsStore, projectId: string): void {
   store.deleteSetting(KEY + projectId);
   forgetCursor(store, projectId);
+  store.deleteSetting(SENT_KEY + projectId);
 }

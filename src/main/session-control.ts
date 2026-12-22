@@ -30,6 +30,7 @@ import { NOT_OPEN, TURNED_OFF } from './session-control-messages';
 import { ReadScope, isGivenBy, levelOf } from './manage/read-scope';
 import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
+import { wakeLine } from './squad-delivery';
 import type { Message } from './session-control-read';
 import { SessionReads, isOpenProject } from './session-control-read';
 import type { PlanReadOptions, PlanTools } from './session-control-tools';
@@ -152,7 +153,8 @@ const LEAD = 'lead';
 const ALL = 'all';
 const OWNER = 'owner';
 const PARENT = 'parent';
-const RESERVED_NAMES = [LEAD, ALL, OWNER, PARENT];
+// "queue" sends the merge queue's outcomes (merge-queue/outcomes.ts).
+const RESERVED_NAMES = [LEAD, ALL, OWNER, PARENT, 'queue'];
 const DEFAULT_CLI = 'claude';
 export const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
 
@@ -569,8 +571,6 @@ export function createSessionControl({
   }
 
   // --- Messages (design 8) ---
-
-  const wakeLine = (number: number, from: string): string => `axiboard: message ${String(number).padStart(4, '0')} from ${from}. Run the read_messages tool.`;
 
   /**
    * Where a message from the caller to `to` goes: { to, wakes }, the address it

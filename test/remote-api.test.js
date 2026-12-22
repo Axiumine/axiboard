@@ -5,6 +5,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { createRemoteApi } = require(srcPaths.file('remote-api'));
+const { DEVICE_ANSWER_BYTES } = require(srcPaths.file('remote-limits'));
 
 /** An API over a few fake handlers, recording how they were called. */
 function setup(handlers) {
@@ -384,11 +385,26 @@ test('a phone reads the Env tab\'s list, makes a local.sh and keeps it out of Gi
 test('a phone asks for the messages before a place in a conversation, up to 100 at a time', async () => {
   const { api, calls } = setup({ 'read-session-before': () => ({ entries: [], before: 0, earlier: 0 }) });
   assert.deepEqual(await api.call('read-session-before', ['s1', 40, 10]), { result: { entries: [], before: 0, earlier: 0 } });
-  assert.deepEqual(calls, [['read-session-before', null, 's1', 40, 10]]);
+  assert.deepEqual(calls, [['read-session-before', null, 's1', 40, 10, DEVICE_ANSWER_BYTES]]);
   assert.match((await api.call('read-session-before', ['s1', -1, 10])).error, /Wrong parameter 2/);
   assert.match((await api.call('read-session-before', ['s1', 40, 0])).error, /Wrong parameter 3/);
   assert.match((await api.call('read-session-before', ['s1', 40, 101])).error, /Wrong parameter 3/);
   assert.equal(calls.length, 1);
+});
+
+test('a conversation is read for a device with the size of its answers, which the device cannot choose', async () => {
+  const { api, calls } = setup({ 'read-session-tail': () => ({}), 'read-session-entries': () => ({}) });
+  assert.equal(DEVICE_ANSWER_BYTES, 4 * 1024 * 1024);
+  await api.call('read-session-tail', ['s1', 500]);
+  await api.call('read-session-entries', ['s1', 7]);
+  await api.call('read-session-entries', ['s1']);
+  assert.deepEqual(calls, [
+    ['read-session-tail', null, 's1', 500, DEVICE_ANSWER_BYTES],
+    ['read-session-entries', null, 's1', 7, DEVICE_ANSWER_BYTES],
+    ['read-session-entries', null, 's1', undefined, DEVICE_ANSWER_BYTES],
+  ]);
+  assert.match((await api.call('read-session-tail', ['s1', 500, 10 ** 9])).error, /Wrong parameters/);
+  assert.equal(calls.length, 3);
 });
 
 test("the Sessions tab's search in messages and previews take only what the window would send", async () => {

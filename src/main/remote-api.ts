@@ -10,6 +10,7 @@
 
 import { fieldsOf, isList } from '../common/unknown-values';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
+import { DEVICE_ANSWER_BYTES } from './remote-limits';
 
 // --- Parameter checks ---
 
@@ -22,6 +23,8 @@ interface MethodSpec {
   params: Check[];
   local: boolean;
   run: LocalMethod | null;
+  /** What the computer gives the handler after the phone's own parameters. */
+  added: unknown[];
 }
 
 const isString = (max = 4096): Check => v => typeof v === 'string' && v.length <= max;
@@ -41,13 +44,15 @@ const METHODS = new Map<string, MethodSpec>();
  * function given to createRemoteApi, called with the phone that asked first:
  * the ones that need to know who is calling (attaching a terminal). A module
  * that implements a method itself passes it as `run`, called the same way.
+ * `added` is what a handler gets after the phone's parameters, which the phone
+ * can neither see nor send.
  */
 export function allow(
   method: string,
   params: Check[] = [],
-  { channel = method, local = false, run = null }: { channel?: string; local?: boolean; run?: LocalMethod | null } = {},
+  { channel = method, local = false, run = null, added = [] }: { channel?: string; local?: boolean; run?: LocalMethod | null; added?: unknown[] } = {},
 ): void {
-  METHODS.set(method, { channel, params, local, run });
+  METHODS.set(method, { channel, params, local, run, added });
 }
 
 // Any CLI the desktop has registered, or a plain terminal.
@@ -79,11 +84,11 @@ allow('get-command-catalog-clis');
 allow('get-command-catalog', [isId, optional(fields({ cli: isId, runtime: isId }))]);
 allow('get-effective-settings', [optional(isPath)]);
 allow('get-session-last-message', [isId]);
-allow('read-session-entries', [isId, optional(isInt(0, Number.MAX_SAFE_INTEGER))]);
+allow('read-session-entries', [isId, optional(isInt(0, Number.MAX_SAFE_INTEGER))], { added: [DEVICE_ANSWER_BYTES] });
 // Only the last entries, for a first look at a long conversation.
-allow('read-session-tail', [isId, isInt(1, 5000)]);
+allow('read-session-tail', [isId, isInt(1, 5000)], { added: [DEVICE_ANSWER_BYTES] });
 // Then the messages before those, a few at a time.
-allow('read-session-before', [isId, isInt(0, Number.MAX_SAFE_INTEGER), isInt(1, 100)]);
+allow('read-session-before', [isId, isInt(0, Number.MAX_SAFE_INTEGER), isInt(1, 100)], { added: [DEVICE_ANSWER_BYTES] });
 allow('search', [isString(20), isString(500), optional(isBool)]);
 allow('search-session-ids', [isString(500), optional(arrayOf(isId, 5000))]);
 // The Sessions tab's "Search in messages": the first or last `n` messages, or
@@ -328,6 +333,9 @@ const EVENTS = new Set([
   'command-catalog-updated',
 ]);
 
+/** The phone's parameters, then what the computer adds, in its place also when the phone left some out. */
+const withAdded = ({ params, added }: MethodSpec, args: unknown[]): unknown[] => (added.length ? [...params.map((_check, i) => args[i]), ...added] : args);
+
 /** What the window's IPC registry holds for a channel (ipc-registry.js). */
 interface RemoteHandler {
   fn: LocalMethod;
@@ -362,7 +370,7 @@ export function createRemoteApi({ getHandler, localMethods = {} }: {
       if (!ok) return { error: `Wrong parameter ${i + 1} for ${method}` };
     }
     try {
-      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...args);
+      const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args));
       return { result: forPhone(method, result) };
     } catch (err) {
       return { error: String(fieldsOf(err).message || err) };

@@ -45,6 +45,12 @@
 //     few seconds, with the computer busy making the answers each time.
 //     Past 64 MiB it ends at once, so memory stays bounded. The output of a
 //     terminal has a limit of its own (terminal-fanout.ts).
+//   - A conversation: 4 MiB of it in one answer, half of what the window gets
+//     (transcript-reader.ts). A device gets an answer whole or not at all,
+//     and meanwhile nothing else reaches it: 8 MiB take more than the 15
+//     seconds the app gives its check of the connection (connection.ts) on
+//     a link under 4.5 Mbit/s, and it would give up on one that works. The
+//     rest is under the earlier messages.
 
 import type { Duplex } from 'stream';
 import type { WebSocket } from 'ws';
@@ -58,6 +64,8 @@ const REREAD_ONLY_BEHIND_BYTES = 1024 * 1024;
 const END_BEHIND_BYTES = 16 * 1024 * 1024;
 const END_BEHIND_STALLED_MS = 30_000;
 const END_ANYWAY_BYTES = 64 * 1024 * 1024;
+/** The most the entries of a conversation hold in one answer to a device. */
+export const DEVICE_ANSWER_BYTES = 4 * 1024 * 1024;
 const EVENTS_READ_AGAIN = new Set(['task-output']);
 
 interface Logger {

@@ -24,7 +24,7 @@ import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/mai
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
 import { watchPages } from './app/page-crash';
-import { createScheduleClock } from './app/schedule-clock';
+import { createSchedules } from './app/schedule-wiring';
 import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { AlertValues, CatalogScanner, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, TunnelsModule, VersionsFor, WebPagesSetup, DbModule, ElectronMain, HarnessesModule, KnowledgeModule, LaunchErrorOptions, MainSession, ProcessOwner, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule } from './main-types';
@@ -2037,13 +2037,10 @@ function sweepCodeGraphsLater() {
   }, 30_000).unref?.();
 }
 
-// The scheduled task ticker (app/schedule-clock.ts).
-function isSessionBusy(sessionId: string) {
-  const session = activeSessions.get(sessionId);
-  return !!session && !session.exited && !!session._cliBusy;
-}
-const scheduleClock = createScheduleClock({
-  projects: activity.scheduling, isBusy: isSessionBusy, emit, log, windowReady: () => !!mainWindow && !mainWindow.isDestroyed(),
+// The scheduled tasks: their clock and the checks of their conditions (app/schedule-wiring.ts).
+const scheduleClock = createSchedules({
+  activeSessions, addSink, db: dbModule, projects: activity.scheduling, emit, log, env: cleanPtyEnv,
+  windowReady: () => !!mainWindow && !mainWindow.isDestroyed(), notify: () => notifyRendererProjectsChanged(),
 });
 
 // The software factory (app/factory-wiring.ts): started with the app, stopped when it quits.

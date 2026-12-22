@@ -60,6 +60,16 @@ test('a folder that two projects have alike gets the files of neither', (t) => {
   assert.deepEqual(commandEnvFiles(db, dirs.repo), []);
 });
 
+test('the project whose own root the folder is comes before those that have it attached', (t) => {
+  const { dirs, db, projects, folders, files } = world(t, ['root', 'other']);
+  folders.push({ projectId: 'p2', path: dirs.root });
+  assert.deepEqual(commandEnvFiles(db, dirs.root), files('root'));
+  folders.push({ projectId: 'p1', path: dirs.other });
+  assert.deepEqual(commandEnvFiles(db, dirs.other), files('other'), 'the other way round');
+  projects.push({ id: 'p3', root: dirs.root });
+  assert.deepEqual(commandEnvFiles(db, dirs.root), [], 'two projects with that root');
+});
+
 test('the command goes after the files, for a POSIX shell only; what cannot be read is left out', (t) => {
   const { dirs, db, files } = world(t, ['root']);
   assert.equal(withEnvFiles(db, '/bin/sh', 'make', { folder: dirs.root }), `set -a; . '${files('root')[0]}'; set +a; make`);

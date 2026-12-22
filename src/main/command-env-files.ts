@@ -3,8 +3,8 @@
 // The local.sh files of a command the app runs for a folder outside a session: a task of tasks.json and a worktree's
 // post-create and pre-remove commands. The same files, in the same order, as a session started in that folder sources
 // (projects.envFilesFor): the project's, then those of the attached folders it is in, the innermost last. Only files that
-// exist. A command has no project of its own, so it is the one whose folder holds it most closely; a folder that two
-// projects hold alike gets none, rather than the variables of the wrong one.
+// exist. A command has no project of its own, so it is the one whose folder holds it most closely, and of two that hold it
+// alike the one whose root that folder is; if that leaves two, none, rather than the variables of the wrong one.
 
 import fs from 'fs';
 import path from 'path';
@@ -21,7 +21,7 @@ export interface EnvFilesDb {
   listAllProjectFolders(): Folder[];
 }
 
-interface Held { root: string; folders: Folder[] }
+interface Held { root: string; folders: Folder[]; own: boolean }
 
 /** The folders of `held` that `target` is in, outermost first. */
 function holding(folders: readonly Folder[], target: string): Folder[] {
@@ -41,9 +41,11 @@ function projectHolding(db: EnvFilesDb, target: string): Held | null {
     if (!found || found < depth) continue;
     if (found > depth) best = [];
     depth = found;
-    best.push({ root, folders });
+    const own = realOrResolved(root);
+    best.push({ root, folders, own: own.length === found && isInside(target, own) });
   }
-  const [only = null, ...others] = best;
+  const rooted = best.filter(held => held.own);
+  const [only = null, ...others] = rooted.length ? rooted : best;
   return others.length ? null : only;
 }
 

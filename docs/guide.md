@@ -383,7 +383,7 @@ The **Activity** tab of a project shows what its agents did: every tool call of 
 
 **Download the history.** The button under the switches, also in the tab's bar, writes one Markdown file that a person can read, with the parts you tick and the days you choose: the PRD, a summary, the signals, the reviews, and the sessions day by day with the first prompt, the files changed, the commands and, if you want it, the whole timeline. The PRD is put together without a model from what Axiboard has now: what you wrote in the brief, the plan as numbered requirements (done and open), the specs of the [software factory](#software-factory) and the open todos. Goals, users and what is out of scope are written nowhere in Axiboard, and it says so instead of making them up. The file holds commands, paths and prompts: read it before you share it.
 
-A duration goes from the call to its answer, so the wait for your permission is in it. A paired phone and Axiboard Remote have the same tab and switches; the history is downloaded on the computer. Agents can ask for the same things with [`search_actions`, `read_activity` and `read_action`](#the-tools).
+A duration goes from the call to its answer, so the wait for your permission is in it. A paired phone and Axiboard Remote have the same tab and switches, and the same choice of agents (with a computer that has it); they name a subagent by its type, and its task and model are read on the computer. The history is downloaded on the computer. Agents can ask for the same things with [`search_actions`, `read_activity` and `read_action`](#the-tools).
 
 ### Data
 

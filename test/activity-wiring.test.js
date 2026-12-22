@@ -264,6 +264,7 @@ test('a phone is refused what is not well formed, and the history, which stays o
   assert.equal(await refused('search-activity', ['p1', { limit: 201 }]), 'Wrong parameter 2 for search-activity');
   assert.equal(await refused('search-activity', ['p1', { after: 0 }]), 'Wrong parameter 2 for search-activity');
   assert.equal(await refused('search-activity', ['p1', { unknown: 1 }]), 'Wrong parameter 2 for search-activity');
+  assert.equal(await refused('search-activity', ['p1', { agentType: 3 }]), 'Wrong parameter 2 for search-activity');
   assert.equal(await refused('save-activity-setting', ['p1', 'nope', true]), 'Wrong parameter 2 for save-activity-setting');
   assert.equal(await refused('save-activity-setting', ['p1', 'cost', 'yes']), 'Wrong parameter 3 for save-activity-setting');
   assert.equal(await refused('download-history', ['p1', {}]), 'Not available remotely: download-history');

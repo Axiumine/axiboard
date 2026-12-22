@@ -55,26 +55,28 @@ async function page(projectId: string, search: ReturnType<typeof actionSearch>):
 }
 
 /** A session's timeline from its first action, a page at a time. */
-export function useTimeline(projectId: string, sessionId: string | null, errorsOnly: boolean) {
+export function useTimeline(projectId: string, sessionId: string | null, errorsOnly: boolean, agent: string) {
   const reading = useReading();
   return useInfiniteQuery({
-    queryKey: ['activity', projectId, 'timeline', sessionId, errorsOnly],
+    queryKey: ['activity', projectId, 'timeline', sessionId, errorsOnly, agent],
     initialPageParam: undefined as number | undefined,
-    queryFn: ({ pageParam }) => page(projectId, timelineSearch(sessionId ?? '', errorsOnly, pageParam)),
+    queryFn: ({ pageParam }) => page(projectId, timelineSearch(sessionId ?? '', errorsOnly, pageParam, agent)),
     getNextPageParam: nextAfter,
     enabled: reading && !!sessionId,
+    // Another filter of the same session shows the last one's actions until its own arrive, and the agents to choose from stay.
+    placeholderData: (before, last) => (last?.queryKey[1] === projectId && last.queryKey[3] === sessionId ? before : undefined),
   });
 }
 
 /** A search in the actions of the period, the newest first, a page at a time; blank words are the latest actions. */
-export function useActionSearch(projectId: string, { text, errorsOnly, signal, period, enabled }: { text: string; errorsOnly: boolean; signal: PickedSignal | null; period: ActivityPeriod; enabled: boolean }) {
+export function useActionSearch(projectId: string, { text, errorsOnly, agent, signal, period, enabled }: { text: string; errorsOnly: boolean; agent: string; signal: PickedSignal | null; period: ActivityPeriod; enabled: boolean }) {
   const reading = useReading();
   return useInfiniteQuery({
-    queryKey: ['activity', projectId, 'search', text, errorsOnly, signal, period],
+    queryKey: ['activity', projectId, 'search', text, errorsOnly, agent, signal, period],
     initialPageParam: undefined as number | undefined,
     queryFn: ({ pageParam }) => {
       const since = activityParams(projectId, period, Date.now())[1].since;
-      return page(projectId, actionSearch({ text, errorsOnly, signal, since, after: pageParam }));
+      return page(projectId, actionSearch({ text, errorsOnly, agent, signal, since, after: pageParam }));
     },
     getNextPageParam: nextAfter,
     enabled: reading && enabled,

@@ -12,6 +12,7 @@ import { colors, spacing } from '@/theme';
 import type { ActivitySession } from '@axiboard/shared/activity-types';
 import { Section } from '../project/Section';
 import { ActionLine } from './ActionLine';
+import { AgentFilter } from './AgentFilter';
 import { ActivityButton, Empty, Failure, Loading, Note, activityStyles } from './ActivityParts';
 
 /** The actions of a list of pages, a page at a time: the button that asks for the next one says it is asking. */
@@ -26,15 +27,17 @@ export function MoreButton({ query }: { query: { hasNextPage: boolean; isFetchin
 
 /**
  * One session's timeline, from its first action: the hour, the tool, its target, how it ended and how long it took, the subagent's
- * mark. Only the errors when asked; a way to open the conversation when the session is on the phone. "‹ Sessions" goes back.
+ * mark. Only the errors, or one agent's actions, when asked; a way to open the conversation when the session is on the phone. "‹ Sessions" goes back.
  */
 export function ActivityTimeline({ project, session, hasCost, onBack }: { project: Project; session: ActivitySession | null; hasCost: boolean; onBack: () => void }) {
   const [errorsOnly, setErrorsOnly] = useState(false);
+  const [agent, setAgent] = useState('');
   const openSession = useOpenSession();
   const sessionId = session?.sessionId ?? null;
-  const query = useTimeline(project.id, sessionId, errorsOnly);
+  const query = useTimeline(project.id, sessionId, errorsOnly, agent);
   const actions = actionsOf(query.data?.pages);
   const row = session ? sessionRow(session, hasCost) : null;
+  const nothing = errorsOnly ? 'No action of this session failed.' : 'No action was read for this session.';
   return (
     <View>
       <Pressable onPress={onBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back to the sessions">
@@ -48,10 +51,11 @@ export function ActivityTimeline({ project, session, hasCost, onBack }: { projec
         <SwitchRow label="Only the errors" value={errorsOnly} onChange={setErrorsOnly} />
       </Section>
       <Section title="Timeline">
+        <AgentFilter agents={query.data?.pages[0]?.agents} value={agent} onChange={setAgent} />
         {query.isLoading ? <Loading /> : null}
         <Failure error={query.error} />
         {actions.map((action) => <ActionLine key={action.id} action={action} />)}
-        {query.data && !actions.length ? <Empty>{errorsOnly ? 'No action of this session failed.' : 'No action was read for this session.'}</Empty> : null}
+        {query.data && !actions.length ? <Empty>{agent ? 'No action matches.' : nothing}</Empty> : null}
         <MoreButton query={query} />
         <Note>The tool, what it was aimed at and how it ended: never what it answered. ✓ done, ✗ failed, ⊘ stopped, … no result yet.</Note>
       </Section>

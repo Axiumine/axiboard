@@ -134,6 +134,8 @@ interface ContextExtras {
   role?: ReviewerRole;
   /** The diff the reviewers read was cut (the approver is told). */
   diffCut?: boolean;
+  /** Every changed file of a cut diff (the reviewers are told). */
+  cutFiles?: string[];
   /** Who runs the stage: only Claude Code is given the code graph, a run on another provider is told to use its own file tools. */
   provider?: StageProvider;
   /** The stage is the builder: the only one that keeps the code graph when the job's item is an issue. */
@@ -172,6 +174,11 @@ async function graphKey(deps: StageDeps, job: FactoryJob, extras: Pick<ContextEx
   return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
 }
 
+/** What a cut diff adds to a context: the flag of the approver, or the files a reviewer is told. */
+function cutOf({ diffCut, cutFiles }: ContextExtras): Pick<PromptContext, 'diffCut' | 'cutFiles'> {
+  return { ...(diffCut === true ? { diffCut } : {}), ...(cutFiles === undefined ? {} : { cutFiles }) };
+}
+
 /** The context of the prompts for a job: no key with an undefined value. */
 async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras = {}): Promise<PromptContext> {
   const folder = folderSettings(deps.settings(job.projectId), job);
@@ -189,7 +196,7 @@ async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextEx
     ...(extras.feedback?.length ? { feedback: extras.feedback } : {}),
     ...(extras.answers?.length ? { answers: extras.answers } : {}),
     ...(extras.role === undefined ? {} : { role: extras.role }),
-    ...(extras.diffCut === true ? { diffCut: true } : {}),
+    ...cutOf(extras),
   };
 }
 
@@ -274,5 +281,5 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan<T>,
   }
 }
 
-export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, numbered, promptContext, providerOf, runStage, worktreeOf };
+export { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, costOf, failedRunOf, folderSettings, numbered, promptContext, providerOf, runStage, worktreeOf };
 export type { FailedRun, RunHook, StageDeps, StagePlan, StageRun };

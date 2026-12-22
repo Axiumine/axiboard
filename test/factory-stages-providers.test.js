@@ -53,7 +53,7 @@ function setup({ answers = [], settings, noSleep = false } = {}) {
       return typeof answers === 'function' ? answers(spec) : queue.shift();
     },
     ...(noSleep ? {} : { sleep: async (ms) => { waits.push(ms); } }),
-    gitOps: { diff: async () => 'DIFF' },
+    gitOps: { diff: async () => 'DIFF', changes: async () => [] },
     settings: () => settings ?? defaultFactorySettings(),
     launchFor: async () => ({ launch: null, env: {} }),
     baseRef: async (j) => `origin/${j.baseBranch}`,

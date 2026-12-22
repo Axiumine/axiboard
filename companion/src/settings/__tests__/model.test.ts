@@ -75,7 +75,7 @@ describe('fieldsFor', () => {
 
   it('Notifications: which there are, then how long the list keeps them', () => {
     expect(fieldsFor('notifications').map((s) => [s.section, s.fields.map((f) => f.label)])).toEqual([
-      ['Notifications', ['Desktop Notifications', 'When a Session Needs You', 'When a Session Finishes', 'When an Agent Notifies You', 'Agent\'s Words in This Computer\'s Alerts', 'Agent\'s Words in the Phones\' Alerts']],
+      ['Notifications', ['Desktop Notifications', 'When a Session Needs You', 'When a Session Finishes', 'When a Working Session Is Quiet For (minutes)', 'When an Agent Notifies You', 'Agent\'s Words in This Computer\'s Alerts', 'Agent\'s Words in the Phones\' Alerts']],
       ['Notification Center', ['Number of Unread Notifications', 'Archive Read Notifications After (days)', 'Delete Archived Notifications After (days)']],
     ]);
   });

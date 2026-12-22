@@ -4,6 +4,7 @@
 // run the state is empty until that run's own work is over: then it is read, so
 // what the run did is never news, and what others do later always is. Reads and
 // writes of one task go one after the other.
+import type { ScheduleCheckAnswer } from '../../common/ipc/p3-answers';
 import type { CheckRow, createCheckStore } from './check-store';
 import { dayOf, freshHeads, MAX_STARTS_PER_DAY, mergeState, newsOf } from './condition';
 import type { Condition, FolderState, State } from './condition';
@@ -60,10 +61,7 @@ function quietText({ state }: Pick<CheckRow, 'state'>, failures: string[]): stri
 }
 
 /** What "Test check" answers: whether the task would start now, and why. */
-interface TestAnswer {
-  starts: boolean;
-  lines: string[];
-}
+type TestAnswer = Required<Pick<ScheduleCheckAnswer, 'starts' | 'lines'>>;
 
 const no = (why: string): TestAnswer => ({ starts: false, lines: [`Would not start: ${why}`] });
 

@@ -9,6 +9,8 @@ test('the window draws the notification center', async () => {
     getNotifications: () => Promise.resolve({ items: [], counts: { unread: 0, read: 0, archived: 0 }, more: false }),
     onNotificationsChanged: () => () => undefined,
     getWindowOnTop: () => Promise.resolve(true),
+    getSetting: () => Promise.resolve(null),
+    onGlobalSettingsChanged: () => undefined,
   } });
   document.body.innerHTML = '<div id="notifications-window"></div>';
   await act(async () => { await import('./notifications'); });

@@ -235,14 +235,14 @@ export function OverviewCardHeader(props: OverviewCardHeaderProps) {
 
 /**
  * The children of a card's `.grid-card-footer`: the status span (the shell fills it), the time span (the page does) and
- * the session's context, which follows the card's session when it takes a new id (the footer is drawn once).
+ * the session's context. The footer is drawn once: `sessionId` says the id the card's session has now.
  */
-export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: string }>) {
+export function OverviewCardFooter({ sessionId }: Readonly<{ sessionId: () => string }>) {
   return (
     <>
       <span />
       <span />
-      <ContextMeter sessionId={sessionId} follow />
+      <ContextMeter sessionId={sessionId} />
     </>
   );
 }

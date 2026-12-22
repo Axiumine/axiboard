@@ -7,8 +7,8 @@ import type { ReactElement } from 'react';
 import { contextLevel, contextShare, contextText, contextTokens } from '../../../shared/src/context-usage-text';
 import { useSessionContext } from '../state/session-context';
 
-export function ContextMeter({ sessionId, className, follow }: Readonly<{ sessionId: string; className?: string; follow?: boolean }>): ReactElement | null {
-  const usage = useSessionContext(sessionId, follow);
+export function ContextMeter({ sessionId, className }: Readonly<{ sessionId: string | (() => string); className?: string }>): ReactElement | null {
+  const usage = useSessionContext(sessionId);
   if (!usage) return null;
   const share = contextShare(usage);
   const text = contextText(usage);

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A session's context bar and the values it reads (state/session-context.ts): nothing while unknown, only the number without
-// the size of the window, and each bar keeps to its own session through a re-key.
+// the size of the window, and each bar keeps to its own session through a re-key,
+// one drawn once included.
 import { act, render, screen } from '@testing-library/react';
 import { Profiler } from 'react';
 import { afterEach, describe, expect, test } from 'vitest';
@@ -68,26 +69,24 @@ describe('the context bar of a session', () => {
     expect(container.textContent).toBe('2k');
   });
 
-  test('a re-keyed session takes its value with it; a bar drawn once follows it, a row does not', () => {
+  test('a re-keyed session takes its value with it; a bar drawn once reads the id its session has then', () => {
+    let id = 'a';
     const row = render(<ContextMeter sessionId="a" />).container;
-    const card = render(<ContextMeter sessionId="a" follow />).container;
+    const card = render(<ContextMeter sessionId={() => id} />).container;
     say('a', unknownWindow(1000));
-    rekey('a', 'b');
-    rekey('b', 'c');
+    act(() => { rekeySessionContext('a', 'b'); id = 'b'; });
     expect([row.textContent, card.textContent]).toEqual(['', '1k']);
-    say('c', unknownWindow(2000));
+    say('b', unknownWindow(2000));
     expect(card.textContent).toBe('2k');
-    // The id a fork left, resumed: a session of its own again.
+    // The id a fork left, resumed: a session of its own again, and the fork's bar keeps to the fork.
     say('a', unknownWindow(5000));
-    expect([row.textContent, card.textContent]).toEqual(['5k', '5k']);
+    expect([row.textContent, card.textContent]).toEqual(['5k', '2k']);
   });
 
-  test('a re-key of a session without a value leaves the new id as it was, and going back does not loop', () => {
-    const { container } = render(<ContextMeter sessionId="c" follow />);
+  test('a re-key of a session without a value leaves the new id as it was', () => {
+    const { container } = render(<ContextMeter sessionId="d" />);
     say('d', unknownWindow(4000));
     rekey('c', 'd');
-    expect(container.textContent).toBe('4k');
-    rekey('d', 'c');
     expect(container.textContent).toBe('4k');
   });
 });

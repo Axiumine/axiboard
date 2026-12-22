@@ -8,24 +8,11 @@ import type { ContextUsage } from '../../../shared/src/remote/dto';
 import { ObservableMap } from './observable';
 
 const known = new ObservableMap<string, ContextUsage>();
-/** The id each re-keyed session has now, for a bar drawn once under an earlier one. */
-const moved = new Map<string, string>();
-
-function currentId(sessionId: string): string {
-  let id = sessionId;
-  for (let next = moved.get(id); next !== undefined; next = moved.get(id)) id = next;
-  return id;
-}
 
 /** `null`: not known any more (switched off, compacted, ended). */
 export function setSessionContext(sessionId: string, context: ContextUsage | null): void {
-  if (!context) {
-    known.delete(sessionId);
-    return;
-  }
-  // An old id that has a value of its own again (the transcript a fork left, resumed) is its own session.
-  moved.delete(sessionId);
-  known.set(sessionId, context);
+  if (context) known.set(sessionId, context);
+  else known.delete(sessionId);
 }
 
 /** What a snapshot says (get-session-states), unless an event already said something newer. */
@@ -35,22 +22,17 @@ export function seedSessionContext(sessionId: string, context: ContextUsage): vo
 
 /** A fork or a detection: main says nothing when the value is the same under the new id. */
 export function rekeySessionContext(oldId: string, newId: string): void {
-  moved.delete(newId);
-  moved.set(oldId, newId);
   const context = known.get(oldId);
-  if (!context) {
-    known.touch(); // a bar that follows may have a value under the new id already
-    return;
-  }
+  if (!context) return;
   known.delete(oldId);
   known.set(newId, context);
 }
 
 /**
- * The context of a session, drawn again when it changes. `follow`: for a bar
- * drawn once, which keeps reading the session under the ids it takes later.
+ * The context of a session, drawn again when it changes. A bar drawn once (an
+ * Overview card's) gives a function, asked each time for the id its session has then.
  */
-export function useSessionContext(sessionId: string, follow = false): ContextUsage | undefined {
-  const read = (): ContextUsage | undefined => known.get(follow ? currentId(sessionId) : sessionId);
+export function useSessionContext(sessionId: string | (() => string)): ContextUsage | undefined {
+  const read = (): ContextUsage | undefined => known.get(typeof sessionId === 'function' ? sessionId() : sessionId);
   return useSyncExternalStore((listener) => known.subscribe(listener), read, read);
 }

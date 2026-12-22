@@ -14,7 +14,7 @@ type Of<K extends ChatItem['kind']> = Extract<ChatItem, { kind: K }>;
 /** What the user wrote: a bubble on the right, its images above the text. */
 export function UserBubble({ item }: { item: Of<'user'> }) {
   return (
-    <div className="chat-row chat-user">
+    <div className="chat-row chat-user" data-prompt={item.id}>
       <div className="chat-bubble">
         {item.images ? <ImageTiles images={item.images} /> : null}
         {item.text ? <div className="chat-user-text">{item.text}</div> : null}
@@ -38,7 +38,7 @@ export function AssistantMessage({ item, sessionId }: { item: Of<'assistant'>; s
 /** A slash command as a centered chip, its output under it. */
 export function CommandChip({ item }: { item: Of<'command'> }) {
   return (
-    <div className="chat-row chat-command">
+    <div className="chat-row chat-command" data-prompt={item.id}>
       <span className="chat-chip">{item.text}</span>
       {item.output ? <pre className="chat-command-output">{item.output}</pre> : null}
     </div>

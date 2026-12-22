@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { ChatItem } from '../../../../shared/src/chat/transcript';
 import { foldSegments } from './chat-find';
 import { ChatView } from './ChatView';
+import { partly } from '../../../../testing/stand-in';
 import { QuestionCardsContext } from './QuestionCard';
 
 let session: { cli: string; isShell: boolean; running: boolean; activity: 'attention' | 'idle' };
@@ -40,6 +41,8 @@ beforeEach(() => {
   session = { cli: 'Claude', isShell: false, running: true, activity: 'attention' };
   items = [ask()];
   openTerminal.mockClear();
+  // The view reads the switch of its Previous and Next prompt: off here (PromptNav.test.tsx has them).
+  window.api = partly<typeof window.api>({ getSetting: () => Promise.resolve({ promptNavigation: false }), onGlobalSettingsChanged: () => () => {} });
 });
 afterEach(() => {
   cleanup();

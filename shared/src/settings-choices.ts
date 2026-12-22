@@ -58,6 +58,8 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'A question of the agent shows in the Chat with its options and its answer.', default: true, folder: false },
   { key: 'chatSyntaxHighlighting', tab: 'features', section: 'Chat', kind: 'bool', label: 'Syntax highlighting',
     help: 'Code blocks in the Chat on the computer take the colours of the editor.', default: true, folder: false },
+  { key: 'promptNavigation', tab: 'features', section: 'Chat', kind: 'bool', label: 'Prompt navigation',
+    help: 'Previous prompt, Next prompt and the list of your prompts in the Chat on the computer.', default: true, folder: false },
   { key: 'overlappingPulls', tab: 'features', section: 'Projects', kind: 'bool', label: 'Show overlapping pull requests',
     help: 'Reads the other open pull requests from GitHub.', default: true, folder: false },
 ];

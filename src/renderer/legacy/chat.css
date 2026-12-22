@@ -153,11 +153,11 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-question-hint, .chat-question-description { color: var(--axc-plain-7a7a90); font-size: 12px; }
 .chat-question-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .chat-question-option { display: flex; align-items: baseline; gap: 8px; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--axc-border-ffffff14); overflow-wrap: anywhere; }
-.chat-question-chosen { border-color: var(--axc-plain-5ec46a); background: var(--axc-plain-3ecf5a1f); }
+.chat-question-chosen { border-color: var(--axc-border-5ec46a); background: var(--axc-plain-3ecf5a1f); }
 .chat-question-number { color: var(--axc-plain-7a7a90); }
 .chat-question-choice { display: flex; flex: 1; flex-direction: column; }
 .chat-question-mark { color: var(--axc-plain-5ec46a); font-size: 12px; font-weight: 600; }
-.chat-question-written { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--axc-plain-5ec46a); background: var(--axc-plain-3ecf5a1f); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-question-written { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--axc-border-5ec46a); background: var(--axc-plain-3ecf5a1f); white-space: pre-wrap; overflow-wrap: anywhere; }
 .chat-question-actions { display: flex; }
 
 /* Generative UI */
@@ -179,6 +179,19 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
   background: var(--axc-plain-22222e); border: 1px solid var(--axc-border-ffffff24); color: var(--axc-plain-e0e0e0); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer;
 }
 .chat-jump:hover { background: var(--axc-plain-18181f); }
+
+/* Previous prompt, Next prompt and the Prompts list: a row of its own, so it covers no message. */
+.chat-prompt-bar { flex: none; display: flex; flex-wrap: wrap; gap: 6px; width: 100%; max-width: 800px; box-sizing: border-box; margin: 0 auto; padding: 6px 18px 0; }
+.chat-prompts {
+  position: fixed; z-index: 1001; width: 420px; max-width: calc(100% - 16px); border-radius: 8px; padding: 4px;
+  background: var(--axc-plain-22222e); border: 1px solid var(--axc-border-ffffff24); color: var(--axc-plain-e0e0e0);
+}
+.chat-prompts-list { max-height: min(50vh, 420px); overflow-y: auto; display: flex; flex-direction: column; }
+.chat-prompts-missing, .chat-prompts-none { padding: 6px 8px; font-size: 12px; color: var(--axc-plain-7a7a90); }
+.chat-prompt { display: flex; align-items: baseline; gap: 10px; flex: none; padding: 5px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; font-size: 12.5px; text-align: left; cursor: pointer; }
+.chat-prompt:hover, .chat-prompt:focus-visible { background: var(--axc-plain-ffffff14); }
+.chat-prompt-text { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.chat-prompt .chat-faint { flex: none; }
 
 /* Spinner, pulsing dot */
 .chat-spinner { flex: none; width: 12px; height: 12px; border-radius: 50%; border: 2px solid var(--axc-border-ffffff24); border-top-color: var(--axc-border-8088ff); animation: chat-spin 0.8s linear infinite; }
@@ -222,7 +235,7 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-suggestions { position: absolute; bottom: 100%; left: 0; right: 0; z-index: 5; box-sizing: border-box; max-width: 764px; max-height: 260px; margin: 0 auto; overflow-y: auto; border-radius: 10px; border: 1px solid var(--axc-border-ffffff24); background: var(--axc-plain-22222e); }
 .chat-suggestion { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 6px 12px; border: 0; background: none; font: inherit; font-size: 13px; text-align: left; cursor: pointer; color: var(--axc-plain-e0e0e0); }
 .chat-suggestion:hover, .chat-suggestion[aria-selected='true'] { background: var(--axc-plain-111118); }
-.chat-suggestion[aria-selected='true'] { box-shadow: inset 2px 0 var(--axc-border-8088ff); }
+.chat-suggestion[aria-selected='true'] { box-shadow: inset 2px 0 var(--axc-plain-8088ff); }
 .chat-suggestion-command { flex: none; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); }
 .chat-suggestion-args { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-a0a0b4); }
 .chat-suggestion-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-a0a0b4); }

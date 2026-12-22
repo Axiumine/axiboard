@@ -13,12 +13,14 @@ test('the shortcuts the app starts with', () => {
   expect(first(true)).toEqual({
     'new-untitled-file': 'Cmd+Shift+KeyN', new: 'Cmd+KeyN', 'new-menu': 'Cmd+Shift+KeyJ',
     'session-overview': 'Cmd+Shift+KeyG', 'previous-session': 'Cmd+Shift+BracketLeft', 'next-session': 'Cmd+Shift+BracketRight',
+    'previous-prompt': 'Cmd+Shift+Comma', 'next-prompt': 'Cmd+Shift+Period',
     commands: 'Cmd+Shift+KeyK', 'improve-prompt': 'Cmd+Shift+KeyB', 'command-palette': 'Cmd+Shift+KeyP',
   });
   // Ctrl+N is the programs' in a terminal: New has no keys off the Mac until the user gives it some.
   expect(first(false)).toEqual({
     'new-untitled-file': 'Ctrl+Shift+KeyN', 'new-menu': 'Ctrl+Shift+KeyJ',
     'session-overview': 'Ctrl+Shift+KeyG', 'previous-session': 'Ctrl+Shift+BracketLeft', 'next-session': 'Ctrl+Shift+BracketRight',
+    'previous-prompt': 'Ctrl+Shift+Comma', 'next-prompt': 'Ctrl+Shift+Period',
     commands: 'Ctrl+Shift+KeyK', 'improve-prompt': 'Ctrl+Shift+KeyB', 'command-palette': 'Ctrl+Shift+KeyP',
   });
 });

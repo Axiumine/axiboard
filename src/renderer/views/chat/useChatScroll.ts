@@ -24,6 +24,8 @@ function useFollow(scroller: Watched['scroller']) {
   // Where toBottom left the view: a scroll event found there is its own, not the user's.
   const put = useRef(-1);
   const [away, setAway] = useState(false);
+  // Where leave put the view.
+  const left = useRef(-1);
 
   const toBottom = useCallback((el: HTMLElement) => {
     el.scrollTop = el.scrollHeight;
@@ -32,24 +34,39 @@ function useFollow(scroller: Watched['scroller']) {
 
   const onScroll = useCallback(() => {
     const el = scroller.current;
-    if (!el) return;
+    // The event of leave() itself: near the bottom it would follow again.
+    if (!el || el.scrollTop === left.current) return;
+    left.current = -1;
     const distance = el.scrollHeight - el.scrollTop - el.clientHeight;
     // An image may have loaded between toBottom and this event: the bottom moved, the user did not.
     stick.current = distance < STICK || (stick.current && el.scrollTop === put.current);
     setAway(!stick.current && distance > AWAY);
   }, [scroller]);
 
+  // How many times the view was sent somewhere: what waits to move it gives way.
+  const moves = useRef(0);
   const jump = () => {
+    moves.current++;
     stick.current = true;
     const el = scroller.current;
     if (el && typeof el.scrollTo === 'function') el.scrollTo({ top: el.scrollHeight, behavior: 'smooth' });
   };
 
-  return { stick, away, toBottom, onScroll, jump };
+  /** To a place of the user's choice: no longer following, unless that place is the bottom. */
+  const leave = (el: HTMLElement, top: number) => {
+    moves.current++;
+    el.scrollTop = top;
+    put.current = -1;
+    left.current = el.scrollTop;
+    stick.current = el.scrollHeight - el.scrollTop - el.clientHeight <= 1;
+    setAway(!stick.current);
+  };
+
+  return { stick, away, toBottom, onScroll, jump, leave, moves };
 }
 
 export function useChatScroll({ scroller, content, rows, loading, loadingEarlier }: Watched) {
-  const { stick, away, toBottom, onScroll, jump } = useFollow(scroller);
+  const { stick, away, toBottom, onScroll, jump, leave, moves } = useFollow(scroller);
   // Where the view was when earlier messages were asked for: they come in above it.
   const anchor = useRef<{ height: number; top: number } | null>(null);
 
@@ -82,5 +99,7 @@ export function useChatScroll({ scroller, content, rows, loading, loadingEarlier
     if (el) anchor.current = { height: el.scrollHeight, top: el.scrollTop };
   }, [scroller]);
 
-  return { away, onScroll, hold, jump };
+  return { away, onScroll, hold, jump, leave, moves };
 }
+
+export type ChatScroll = ReturnType<typeof useChatScroll>;

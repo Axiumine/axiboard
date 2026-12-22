@@ -40,6 +40,8 @@ export const COMMANDS = list([
   { id: 'session-overview', group: 'Session', label: 'Session Overview', ...both('KeyG') },
   { id: 'previous-session', group: 'Session', label: 'Previous session', ...both('BracketLeft') },
   { id: 'next-session', group: 'Session', label: 'Next session', ...both('BracketRight') },
+  { id: 'previous-prompt', group: 'Session', label: 'Previous prompt', help: 'In the Chat: to your request before what is in view.', ...both('Comma') },
+  { id: 'next-prompt', group: 'Session', label: 'Next prompt', help: 'In the Chat: to your request after what is in view.', ...both('Period') },
   { id: 'commands', group: 'Session', label: 'Commands', ...both('KeyK') },
   { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyB') },
   { id: 'split-right', group: 'Session', label: 'Split right', ...none },

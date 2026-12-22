@@ -1961,6 +1961,9 @@ body { display: flex; flex-direction: column; }
 }
 /* The find bar of the terminal, the chat and the message viewer (ui/find/FindWidget): one row, no Replace toggle. */
 .find-widget.cm-find-bar { align-items: center; padding-left: 6px; }
+/* Find in a diff (views/diff-find): the bar stays at the top of what scrolls. */
+.diff-find { position: sticky; top: 0; height: 0; z-index: 20; }
+.diff-find > .diff-find-bar { top: 4px; right: 12px; max-width: calc(100% - 24px); }
 /* The matches on the scrollbar, as VS Code's overview ruler. */
 .cm-find-ruler { position: absolute; right: 0; width: 8px; pointer-events: none; z-index: 4; }
 .cm-find-ruler-mark { position: absolute; left: 1px; right: 1px; height: 2px; border-radius: 1px; background: var(--axc-plain-eaa5498c); }

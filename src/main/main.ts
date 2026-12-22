@@ -1789,7 +1789,7 @@ async function startTerminalEngine() {
 const hcAdopt = require('./app/hc-adopt').createHcAdopt(() => ({
   path, fs, process, PROJECTS_DIR, DEFAULT_HARNESS, readHead, encodeProjectPath, getHarness, getMeta, getCachedSession,
   createTerminalActivity, startTerminalActivitySweep, activeSessions, claimSessionId, wireSessionPty,
-  opencodeTools, knowledge, log, hcEngine, adoptMcpServer, accountWatch,
+  opencodeTools, knowledge, log, hcEngine, adoptMcpServer, accountWatch, emit,
 }));
 const { claimKnownClaudeId, recordedIds, adoptHcSessions } = hcAdopt;
 

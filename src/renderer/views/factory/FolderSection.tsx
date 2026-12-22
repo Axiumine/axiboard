@@ -76,6 +76,22 @@ function BuiltInPaths({ paths }: Readonly<{ paths: readonly string[] }>): ReactE
   );
 }
 
+/** The switches of the review of a folder; a folder that does not say has them on. */
+function ReviewSwitches({ draft, onChange }: Readonly<Pick<FolderProps, 'draft' | 'onChange'>>): ReactElement {
+  return (
+    <Field label={FIELD_TEXT.review.label} hint={FIELD_TEXT.review.hint}>
+      <label className="fx-check-field">
+        <input type="checkbox" checked={draft.leaveLockFilesOut !== false} onChange={event => onChange({ leaveLockFilesOut: event.target.checked })} />
+        <span>{SWITCH_TEXT.leaveLockFilesOut}</span>
+      </label>
+      <label className="fx-check-field">
+        <input type="checkbox" checked={draft.askOnTestRemoval !== false} onChange={event => onChange({ askOnTestRemoval: event.target.checked })} />
+        <span>{SWITCH_TEXT.askOnTestRemoval}</span>
+      </label>
+    </Field>
+  );
+}
+
 export function FolderSection({ projectId, folder, draft, view, onChange }: Readonly<FolderProps>): ReactElement {
   return (
     <section className="fx-folder">
@@ -113,12 +129,7 @@ export function FolderSection({ projectId, folder, draft, view, onChange }: Read
           <span>{SWITCH_TEXT.worktreeGraph}</span>
         </label>
       </Field>
-      <Field label={FIELD_TEXT.review.label} hint={FIELD_TEXT.review.hint}>
-        <label className="fx-check-field">
-          <input type="checkbox" checked={draft.leaveLockFilesOut !== false} onChange={event => onChange({ leaveLockFilesOut: event.target.checked })} />
-          <span>{SWITCH_TEXT.leaveLockFilesOut}</span>
-        </label>
-      </Field>
+      <ReviewSwitches draft={draft} onChange={onChange} />
       <Check projectId={projectId} folder={folder} />
     </section>
   );

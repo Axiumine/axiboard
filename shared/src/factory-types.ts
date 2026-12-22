@@ -246,6 +246,8 @@ export interface FolderSettings {
   worktreeGraph: boolean;
   /** The reviewers' diff lists lock files without their content. Left out (an older computer) is on. */
   leaveLockFilesOut?: boolean;
+  /** A job that removes test files goes to a person. Left out (an older computer) is on. */
+  askOnTestRemoval?: boolean;
 }
 
 export interface FactorySettings {

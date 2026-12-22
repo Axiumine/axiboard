@@ -89,6 +89,7 @@ const isFolderSettings: Check = fields({
   commitStyle: oneOf('conventional', 'free'),
   worktreeGraph: isBool,
   leaveLockFilesOut: isBool,
+  askOnTestRemoval: isBool,
 });
 
 /** The folders of the settings: absolute paths of the computer (the engine drops any other), each with its settings. */

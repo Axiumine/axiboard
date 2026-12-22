@@ -88,6 +88,7 @@ function Review({ draft, onChange }: { draft: FolderDraft; onChange: (patch: Par
   return (
     <FieldBlock label={FIELD_TEXT.review.label} hint={FIELD_TEXT.review.hint}>
       <SwitchRow label={SWITCH_TEXT.leaveLockFilesOut} value={draft.leaveLockFilesOut !== false} onChange={(leaveLockFilesOut) => onChange({ leaveLockFilesOut })} />
+      <SwitchRow label={SWITCH_TEXT.askOnTestRemoval} value={draft.askOnTestRemoval !== false} onChange={(askOnTestRemoval) => onChange({ askOnTestRemoval })} />
     </FieldBlock>
   );
 }

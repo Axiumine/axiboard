@@ -3,6 +3,8 @@
 // What a branch changed that a person must look at: files under the folder's
 // protected paths, and the rules every job escalates on whatever the approver says.
 import { isSecretName } from './secret-files';
+import { isTestFile } from './test-files';
+import type { FolderSettings } from './types';
 
 /**
  * A line of `git diff --name-status`: the status letter(s) and the path (the new one for a rename or a copy, which
@@ -241,14 +243,34 @@ const RULES: readonly Rule[] = [
   { reason: 'A file that may hold secrets changed (.env, keys, certificates, credentials).', matches: isSecretPath },
 ];
 
+/** The most removed test files a reason names. */
+const NAMED_TESTS = 5;
+
+/** The test files a branch deleted, or renamed to a path that is no test: nothing runs what they checked any more. */
+function removedTests(changes: readonly Change[]): string[] {
+  return changes.flatMap(({ status, path, from }) => {
+    if (status === 'D' && isTestFile(path)) return [path];
+    return status === 'R' && from !== undefined && isTestFile(from) && !isTestFile(path) ? [from] : [];
+  });
+}
+
+/** The reason that names the removed tests, none when the folder does not ask or none was removed. */
+function testReasons(changes: readonly Change[], folder: Pick<FolderSettings, 'askOnTestRemoval'>): string[] {
+  const removed = folder.askOnTestRemoval === false ? [] : removedTests(changes);
+  if (removed.length === 0) return [];
+  const more = removed.length > NAMED_TESTS ? ` and ${removed.length - NAMED_TESTS} more` : '';
+  return [`Test files were removed (${removed.slice(0, NAMED_TESTS).join(', ')}${more}).`];
+}
+
 /** The reasons a job must go to a person whatever the approver says, each once, in a fixed order. */
-function mandatoryEscalations(changes: readonly Change[], pkg: Facts): string[] {
-  return RULES.filter(
+function mandatoryEscalations(changes: readonly Change[], pkg: Facts, folder: Pick<FolderSettings, 'askOnTestRemoval'> = {}): string[] {
+  const reasons = RULES.filter(
     (rule) =>
       (rule.flag !== undefined && pkg[rule.flag] === true) ||
       rule.together?.(changes) === true ||
       changes.some((change) => pathsOf(change).some(rule.matches)),
   ).map((rule) => rule.reason);
+  return [...reasons, ...testReasons(changes, folder)];
 }
 
 export { matchesGlob, protectedChanges, mandatoryEscalations, pathsOf, isLockFile, isSecretPath };

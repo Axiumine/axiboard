@@ -189,3 +189,11 @@ test('the review diff leaves lock files out unless the folder says no, and the b
   fireEvent.click(box);
   expect(onChange).toHaveBeenCalledWith({ leaveLockFilesOut: false });
 });
+
+test('a job that removes tests asks unless the folder says no, and the box changes it', () => {
+  const { onChange } = setup({}, found());
+  const box = screen.getByLabelText<HTMLInputElement>('Ask me when tests are removed');
+  expect(box.checked).toBe(true);
+  fireEvent.click(box);
+  expect(onChange).toHaveBeenCalledWith({ askOnTestRemoval: false });
+});

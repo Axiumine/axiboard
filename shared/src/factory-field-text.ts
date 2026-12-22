@@ -43,7 +43,7 @@ const FIELD_TEXT = {
   },
   review: {
     label: 'Review',
-    hint: 'The reviewers get a list of every changed file and then the diff. A lock file left out of it cannot push code past the part they read; a change to one still goes to you.',
+    hint: 'The reviewers get a list of every changed file and then the diff. A lock file left out of it cannot push code past the part they read; a change to one still goes to you. A job that removes test files can ask you even when its approver agrees.',
   },
 } as const satisfies Record<string, FieldText>;
 
@@ -54,6 +54,7 @@ const SWITCH_TEXT = {
   anyHours: 'Any time',
   worktreeGraph: "Code graph of each job's worktree (uses disk space)",
   leaveLockFilesOut: 'Leave lock files out of the review diff',
+  askOnTestRemoval: 'Ask me when tests are removed',
 } as const;
 
 /** The two commit styles of a folder, as the form offers them. */

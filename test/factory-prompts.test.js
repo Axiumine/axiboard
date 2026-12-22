@@ -124,6 +124,14 @@ test('from round 2 the builder reads the gate log, the reviews and the feedback 
   assert.ok(!text.includes('run the setup'));
 });
 
+test('the builder finishes a merge the factory left open first, and takes another way when a failure came back', () => {
+  const some = prompts.buildPrompt(withContext({ conflict: ['src/a.ts'], repeated: 2 }));
+  includesAll(some, ['Finish the open merge first', '- src/a.ts', 'The same failure came back', 'the same reason 2 rounds in a row']);
+  assert.ok(prompts.buildPrompt(withContext({ conflict: [] })).includes('No file has a conflict any more'));
+  const none = prompts.buildPrompt(CONTEXT);
+  assert.ok(!none.includes('open merge') && !none.includes('came back'));
+});
+
 test('without a worktree the builder falls back to the repository folder', () => {
   const text = prompts.buildPrompt(withContext({ worktree: undefined }));
   assert.ok(text.includes('Worktree (checkout of the job branch): /repos/app'));
@@ -163,10 +171,16 @@ test('a reviewer is told about the feedback of the user', () => {
 test('the approver approves on evidence and escalates a real decision, not out of caution', () => {
   const text = prompts.approvePrompt(withContext({ round: 2, feedback: ['feedback-1.md'] }));
   includesAll(text, [
-    'APPROVE', 'ESCALATE', 'Spot-check', '/jobs/p1/7-add-filter/round-2/checks.md', '/jobs/p1/7-add-filter/round-2/diff.patch', 'every review',
+    'APPROVE', 'ESCALATE', 'Take each one as not done until you find the evidence', 'has met false', '/jobs/p1/7-add-filter/round-2/checks.md', '/jobs/p1/7-add-filter/round-2/diff.patch', 'every review',
     'scope of intake', 'money, access or identity', 'deploy, CI or hosting', 'migration', 'new dependency', 'product or business decision',
     'Do not escalate just to be safe', 'forHuman', 'kind', 'feedback-1.md', 'item.md',
   ]);
+});
+
+test('the intake is told what was assumed and what was decided before, each for what it is', () => {
+  const text = prompts.intakePrompt(withContext({ assumed: ['assumed-1.md'], precedents: ['decisions.md'] }));
+  includesAll(text, ['assumed-1.md', 'not the word of the user', 'decisions.md', 'a precedent and never a permission', 'give in assumed the answer you would go on with']);
+  assert.ok(!prompts.intakePrompt(CONTEXT).includes('never a permission'));
 });
 
 test('the approver without feedback has no feedback section', () => {

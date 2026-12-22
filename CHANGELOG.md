@@ -7,12 +7,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
+- Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
+- Software factory: the check command runs on the base branch before a build, once for each new commit. While it fails, new jobs wait instead of spending their rounds on it; Start anyway lets the job that repairs it through.
+- Software factory: before a job stops for you, a second opinion reads what happened and may run the stage again, give the builder one more round with a new way, or have the spec written again. Never for safety, an escalation or a spec to read; once for the same stop and twice at most for a job. The report lists these jobs under "Went on by itself". Recover by itself, in the settings, turns it off with the recoveries below.
+- Software factory: checks that fail run once more on the same commit before they cost a round, and the pull request says when only the second run passed; a failure that comes back makes the builder take another way, and the last round gets a stronger Claude model.
+- Software factory: while the provider of a stage has no quota left, another one takes its stages: Claude Code, or Codex when the project agreed to it.
+- Software factory: caps in dollars for a job and for a day, with a notice at 80%, and a cap on the pull requests the autopilot leaves waiting for you. All three are off until you set them.
+- Software factory: a question can have a deadline (Wait for an answer, off until you set it). It then says what the factory would go on with, and when the time is up the job goes on with that, only if the choice can be undone. The pull request says what was assumed, such a job is never merged alone, and an answer that comes late on the issue becomes feedback.
+- Software factory: the intake reads what you answered and why you rejected earlier jobs of the project, so it does not ask the same thing twice. They are precedents, never permissions; the intake of an issue reads only what was already said on issues.
+- Software factory: a pull request that waits for you is followed. Its failed checks, and the changes asked for by reviewers who can write to the repository, go back to the builder, three times at most. Follow pull requests, in the settings, turns it off.
+- Software factory: after a merge of its own, the factory watches the checks of the base branch; when the merge broke them it prepares a draft pull request that undoes it, tells you, and merges nothing.
+- Software factory: with the autopilot on, the factory can find work by itself: the checks of the base branch that fail on GitHub, and the high or critical Dependabot alerts that have a fix. Each becomes a marked todo, one of each kind at a time. Off until you turn them on.
+- Software factory: an item that is larger than one pull request can be split: the parts left out go to the todos, five at most, and the autopilot goes on with them (Split large items, off until you turn it on). The parts of an issue wait for your mark.
+- Software factory: once a week the factory can read what went wrong in its last jobs and propose up to three small changes as todos; none starts before you mark it (Propose lessons, off until you turn it on).
+- Software factory: the report says what the jobs of the last 30 days took: rounds, cost and how often you stepped in.
+- Software factory: a stage that says nothing for 30 minutes with no command running, or makes the same failing call six times in a row, is stopped and started again.
+- Software factory: a folder can have a screenshot command. It runs before the UX and UI review, and those reviewers open the pictures it leaves instead of judging from the code alone.
+- Software factory: a message can be sent to a builder at work, from its panel: it stops, reads it and goes on in the same round.
+- Software factory: a builder on Claude Code can run in Claude Code's sandbox, where it writes only in its worktree and in what a commit and the package managers need (Sandbox the builder, off until you turn it on; macOS and Linux).
+
 ### Changed
 
+- Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
+- Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
+- Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
+- Software factory: the pause after 3 failed jobs ends by itself after an hour, with one job at a time; two that end well end it, and one that fails doubles the wait. A pause you make stays until you end it.
+- Software factory: the approver takes each acceptance criterion as not met until it finds the evidence.
 - Worktrees, "Remove merged" also lists the branches merged with a squash or a rebase, and those whose pull request GitHub merged, and says how each is known. It checks each again right before removing it, and keeps one that got new commits meanwhile.
 
 ### Fixed
 
+- Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
 - Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
 
 ## [1.24.6] - 2026-12-22

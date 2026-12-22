@@ -44,7 +44,7 @@ test('the engine merges: it syncs with the base, gates again, pushes and merges 
   assert.ok(job.endedAt);
   assert.equal(job.worktree, undefined);
   assert.deepEqual(h.names('fetch'), [['fetch', '/repo', ['main']]]);
-  assert.deepEqual(h.names('merge'), [['merge', '/wt/job', 'origin/main']]);
+  assert.deepEqual(h.names('merge'), [['merge', '/wt/job', 'origin/main', { keep: true }]]);
   assert.deepEqual(h.names('runGate'), [['runGate', '001-job', 'merge']]);
   assert.equal(h.deps.files.read(h.P, '001-job', 'round-1/merge-checks.log'), 'all good\n');
   assert.deepEqual(h.names('push'), [['push', '/wt/job', 'job/001-job']]);
@@ -82,6 +82,8 @@ test('a merge that cannot go through waits for a person with the reason', async 
       name: 'checks fail after the sync',
       setup: (h) => {
         views(h, view('OPEN'));
+        // The two rounds a job gets for its merge are used up: with one left the builder gets the log.
+        h.deps.store.saveJob({ ...h.get('001-job'), recovery: { mergeRounds: 2 } });
         h.state.gate = () => ({ report: { pass: false, exitCode: 2, seconds: 1, commit: HEAD, protected: [], scriptsChanged: false, logTail: '' }, log: 'bad\n' });
       },
       question: 'The checks fail after merging main into the branch (exit code 2).',
@@ -99,8 +101,8 @@ test('a merge that cannot go through waits for a person with the reason', async 
   ];
   for (const { name, setup, question } of cases) {
     const h = rigWithMerge();
-    setup(h);
     h.job(MERGING);
+    setup(h);
     await h.settle();
     const job = h.get('001-job');
     assert.equal(job.stage, 'needs-human', name);
@@ -250,7 +252,7 @@ test('jobs stacked on a merged job move onto the base branch', async () => {
   assert.equal(child.parentJobId, undefined);
   assert.equal(child.stage, 'pr-ready');
   assert.deepEqual(h.names('editBase'), [['editBase', 'o/r', 8, 'main']]);
-  assert.deepEqual(h.names('merge'), [['merge', '/wt/child', 'origin/main']]);
+  assert.deepEqual(h.names('merge'), [['merge', '/wt/child', 'origin/main', { keep: true }]]);
   assert.deepEqual(h.names('push')[0], ['push', '/wt/child', 'job/002-job']);
   assert.equal(h.get('003-job').parentJobId, undefined, 'no pull request and no worktree: only the link goes');
   assert.notEqual(h.stage('004-job'), 'queued', 'a waiting job goes on once its parent is merged');

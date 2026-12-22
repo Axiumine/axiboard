@@ -3,6 +3,7 @@
 // The types of factory-wiring.ts: what main.ts hands over (its own state, by name) and the outside world the factory
 // reaches through (git, gh, the usage endpoint, the shell), which the tests replace.
 import type Database from 'better-sqlite3';
+import type { PowerSaveBlocker } from 'electron';
 import type { Sink } from '../broadcast';
 import type { ClaudeAccounts } from '../claude-accounts';
 import type { MachineReading } from '../factory/engine-types';
@@ -84,6 +85,8 @@ export interface FactoryIo {
   fetch: ModelsDeps['fetch'];
   /** The app's secret box, got when it is first used (app-secrets.ts: a lazy require of electron). */
   secrets: () => SecretBox;
+  /** What keeps the computer awake (factory-awake.ts: a lazy require of electron). */
+  powerSaveBlocker: () => Pick<PowerSaveBlocker, 'start' | 'stop'>;
   /** What the code graph asks of the disk. */
   statfs: GraphDeps['statfs'];
   exists: GraphDeps['exists'];

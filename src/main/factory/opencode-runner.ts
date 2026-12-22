@@ -126,6 +126,7 @@ async function runRound(context: Context, prompt: string, spent: number): Promis
     onStdout: (chunk) => {
       reader.push(chunk);
       log(chunk);
+      spec.onOutput?.(chunk);
       if (!overBudget && spent + reader.reading().costUsd > spec.maxBudgetUsd) {
         overBudget = true;
         stop?.();

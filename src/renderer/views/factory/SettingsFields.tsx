@@ -7,6 +7,7 @@ import type { FactorySettings, ProviderStatus } from '../../../common/factory/ty
 import {
   CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, FORM_TEXT, SWITCH_TEXT, automaticText, concurrencyHint, limitsText,
 } from '../../../../shared/src/factory-field-text';
+import { RULE_NUMBERS, RULE_ON, RULE_SWITCHES } from '../../../../shared/src/factory-rules';
 import { Field } from './Field';
 import { StageRows } from './StageRows';
 import { CONCURRENCY_WARNING } from '../../../../shared/src/factory-settings-draft';
@@ -82,6 +83,29 @@ export function LimitFields({ draft, onChange }: Readonly<FieldsProps>): ReactEl
           <span>{SWITCH_TEXT.runWithoutQuota}</span>
         </label>
       </Field>
+      <RuleFields draft={draft} onChange={onChange} />
+    </>
+  );
+}
+
+/** How far the factory goes by itself: a row for each rule of the shared table, the switches after the numbers. */
+function RuleFields({ draft, onChange }: Readonly<FieldsProps>): ReactElement {
+  const set = (patch: Partial<Draft['rules']>): void => onChange({ rules: { ...draft.rules, ...patch } });
+  return (
+    <>
+      {RULE_NUMBERS.map(({ key, label, hint, min, max, step }) => (
+        <Field key={key} label={label} hint={hint}>
+          <NumberBox label={label} value={draft.rules[key]} min={min} max={max} step={step} onChange={text => set({ [key]: text })} />
+        </Field>
+      ))}
+      {RULE_SWITCHES.map(({ key, label, hint }) => (
+        <Field key={key} label={label} hint={hint}>
+          <label className="fx-check-field">
+            <input type="checkbox" aria-label={label} checked={draft.rules[key]} onChange={event => set({ [key]: event.target.checked })} />
+            <span>{RULE_ON}</span>
+          </label>
+        </Field>
+      ))}
     </>
   );
 }

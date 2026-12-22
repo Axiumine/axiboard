@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { isLocalReady, localMergeHint, runCostText } from '@axiboard/shared/factory-board-model';
-import { DRAWER_ACTION_LABELS, MODE_OF, builtOnClaude, builtOnNote, drawerActions, factsOf, rejectedNote, type ComposerMode, type DrawerAction, type Fact } from '@axiboard/shared/factory-job-actions';
+import { MODE_OF, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, rejectedNote, type ComposerMode, type DrawerAction, type Fact } from '@axiboard/shared/factory-job-actions';
 import { FILE_NOTES, type FileAnswer } from '@axiboard/shared/factory-log-text';
 import { PROVIDER_LABELS } from '@axiboard/shared/factory-labels';
-import type { FactoryJobDto, FactoryRemoteAction } from '@axiboard/shared/remote/dto-factory';
+import type { FactoryJobDto, FactoryRemoteAction, FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { directRequest } from './jobs-model';
 
 // One job of the Factory tab as its screen draws it: where it is, what ran each stage, what the user can do to it, and its files.
@@ -38,14 +38,17 @@ export type JobDetail = {
   builtOn: string | null;
 };
 
-export function detailOf(job: FactoryJobDto): JobDetail {
+/** Whether the computer takes a message for a builder at work: one that has no rules in its settings is older than that, and refuses it. */
+export const takesMessages = (state: Pick<FactoryStateDto, 'settings'>): boolean => state.settings?.rules !== undefined;
+
+export function detailOf(job: FactoryJobDto, messages = false): JobDetail {
   return {
     title: job.title,
     rejected: rejectedNote(job),
     facts: factsOf(job),
     runs: runRows(job),
     merge: isLocalReady(job) ? localMergeHint(job) : null,
-    buttons: drawerActions(job).map((action) => ({ action, label: DRAWER_ACTION_LABELS[action], mode: MODE_OF[action] ?? null })),
+    buttons: drawerActions(job, { messages }).map((action) => ({ action, label: drawerLabel(job, action), mode: MODE_OF[action] ?? null })),
     sessionId: builtOnClaude(job) && job.builderSessionId ? job.builderSessionId : null,
     builtOn: builtOnNote(job),
   };

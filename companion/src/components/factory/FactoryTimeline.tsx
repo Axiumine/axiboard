@@ -12,6 +12,7 @@ import { chrome, colors, spacing } from '@/theme';
 import { NO_JOBS } from '@axiboard/shared/factory-board-model';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { Section } from '../project/Section';
+import { takesMessages } from '@/factory/job-model';
 import { FactoryJobDetail } from './FactoryJobDetail';
 
 const percent = (value: number): `${number}%` => `${value * 100}%`;
@@ -41,7 +42,7 @@ export function FactoryTimeline({ project, state, now, active = true }: { projec
   const beside = jobBesideList(area);
   // A slot gives way on a narrow screen, so the bars of the stages that were run always have room.
   const slot = slotWidth((job && beside ? area / 2 : area) - spacing.lg * 2, slots);
-  const detail = job ? <FactoryJobDetail projectId={project.id} job={job} watching={active} onBack={() => open(null)} /> : null;
+  const detail = job ? <FactoryJobDetail projectId={project.id} job={job} messages={takesMessages(state)} watching={active} onBack={() => open(null)} /> : null;
   if (detail && !beside) return detail;
   const chart = rows.length === 0 ? <Text style={styles.empty}>{NO_JOBS}</Text> : (
     <Section title="Stage times">

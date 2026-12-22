@@ -22,7 +22,7 @@ after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: 
 const SUMMARY = ['one', 'two', 'three'];
 const INTAKE = {
   decision: 'ACCEPT', risk: 'low', surfaces: ['ui'], rescoped: false, summary: SUMMARY, scope: 'Build the filter.',
-  why: 'Clear.', questions: [], dependsOn: [],
+  why: 'Clear.', questions: [], assumed: [], rest: [], dependsOn: [],
 };
 const SPEC = {
   title: 'Filter bar', summary: SUMMARY, context: 'src/filter.ts', requirements: ['It filters'],
@@ -78,7 +78,7 @@ function setup({ answers = [], settings, diff = 'DIFF TEXT' } = {}) {
       if (next instanceof Error || typeof next === 'string') throw next;
       return next;
     },
-    gitOps: { diff: async (...args) => { diffs.push(args); return diff; }, changes: async () => [] },
+    gitOps: { diff: async (...args) => { diffs.push(args); return diff; }, changes: async () => [], head: async () => 'a'.repeat(40) },
     settings: () => settings ?? defaultFactorySettings(),
     launchFor: async (projectId, cwd) => { launches.push([projectId, cwd]); return { launch: { shell: '/bin/zsh' }, env: { CLAUDE_CONFIG_DIR: '/cfg' } }; },
     baseRef: async (job) => `origin/${job.baseBranch}`,
@@ -195,7 +195,8 @@ test('an invalid structured answer throws the field that is wrong, with the cost
     [{ ...INTAKE, surfaces: ['ui', 'audio'] }, 'surfaces[1] must be one of ui, security (got "audio")'],
     [{ ...INTAKE, scope: 'x'.repeat(100) }, null],
   ];
-  const { stages } = setup({ answers: cases.map(([answer]) => ok(answer)) });
+  // An answer that does not fit is asked for twice: both are paid for.
+  const { stages } = setup({ answers: cases.flatMap(([answer, expected]) => (expected === null ? [ok(answer)] : [ok(answer), ok(answer)])) });
   for (const [, expected] of cases) {
     if (expected === null) {
       assert.equal((await stages.intake(makeJob())).output.scope.length, 100);
@@ -203,7 +204,7 @@ test('an invalid structured answer throws the field that is wrong, with the cost
     }
     const err = await rejection(stages.intake(makeJob()));
     assert.equal(err.message, `The intake stage gave an answer that is not valid: ${expected}.`);
-    assert.equal(err.costUsd, 0.5);
+    assert.equal(err.costUsd, 1);
   }
 });
 
@@ -413,7 +414,7 @@ test('a review that fails for another reason than a run still throws an Error wi
 });
 
 test('a review answer that is not valid throws the field', async () => {
-  const { stages } = setup({ answers: [ok({ ...REVIEW, verdict: 'MAYBE' })] });
+  const { stages } = setup({ answers: [ok({ ...REVIEW, verdict: 'MAYBE' }), ok({ ...REVIEW, verdict: 'MAYBE' })] });
   const err = await rejection(stages.review(makeJob({ reviewers: { code: 'sonnet' } })));
   assert.equal(err.message, 'The review-code stage gave an answer that is not valid: verdict must be one of PASS, CHANGES (got "MAYBE").');
 });

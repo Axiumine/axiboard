@@ -8,6 +8,7 @@ import type {
   BuildOutput,
   GateReport,
   IntakeOutput,
+  OpinionOutput,
   ReviewOutput,
   SpecOutput,
 } from '../../common/factory/outputs';
@@ -18,10 +19,13 @@ import type {
   FactoryLevel,
   FactorySettings,
   FactorySource,
+  FactoryStage,
   FactoryState,
   HumanAction,
+  HumanReason,
   QuotaView,
   ProviderStatus,
+  RecoveryMove,
   ReviewerRole,
   StageOutcome,
   StageProvider,
@@ -43,6 +47,27 @@ interface StageOpts {
   onKill?: (kill: () => void) => void;
   /** The builder's conversation, named by the provider once it starts (Codex): the engine saves it at once. */
   onSession?: (id: string) => void;
+  /** The provider that runs the stage in place of the settings' one, whose quota is used up (engine-fallback.ts). */
+  instead?: StageProvider;
+  /** What the caps of the job and of the day leave for the stage, in dollars. */
+  budgetUsd?: number;
+}
+
+/** The screenshots of a change for its UX and UI reviewers, as absolute paths, or why there are none. */
+interface Shots {
+  files: string[];
+  error?: string;
+}
+
+/** What the second opinion is told of a job that is about to stop. */
+interface StopFacts {
+  stage: FactoryStage;
+  reason: HumanReason;
+  question: string;
+  /** What the engine would do instead of asking a person. */
+  moves: readonly RecoveryMove[];
+  /** What was done after the stops before this one. */
+  earlier: string[];
 }
 
 /** One run of a stage: who ran it, on which model, and what it cost (an estimate when it is worked out from the tokens). */
@@ -71,6 +96,10 @@ interface BuildInput {
   /** The conversation: one the engine chose (Claude Code), the one to resume, or none yet (Codex names its own). */
   sessionId?: string;
   resume: boolean;
+  /** A merge is open in the worktree: the files that still have a conflict, for the builder to resolve first. */
+  conflict?: string[];
+  /** In how many rounds in a row the same failure came back (from 2). */
+  repeated?: number;
   feedback?: string;
   /** Who builds, and on which model; the settings say when it is not given. */
   agent?: { provider: StageProvider; model: string };
@@ -83,7 +112,7 @@ interface StageRunner {
   build(job: FactoryJob, input: BuildInput, opts?: StageOpts): Promise<StageResult<BuildOutput> & { sessionId: string | null }>;
   review(
     job: FactoryJob,
-    opts?: StageOpts,
+    opts?: StageOpts & { shots?: Shots },
   ): Promise<{
     outcome: StageOutcome;
     outputs: Partial<Record<ReviewerRole, ReviewOutput>>;
@@ -91,6 +120,7 @@ interface StageRunner {
     runs?: StageRunInfo[];
   }>;
   approve(job: FactoryJob, opts?: StageOpts): Promise<StageResult<ApproveOutput>>;
+  opinion(job: FactoryJob, stop: StopFacts, opts?: StageOpts): Promise<{ output: OpinionOutput; costUsd: number; runs?: StageRunInfo[] }>;
 }
 
 /** createSources of sources.ts. */
@@ -113,7 +143,7 @@ interface EngineDeps {
   /** owner/repo of the folder's origin, null without a GitHub remote (local mode). */
   repoOf: (folder: string) => Promise<string | null>;
   /** The check command in the job's worktree; `onKill` hears of the function that stops it. */
-  runGate: (job: FactoryJob, purpose: 'round' | 'merge', opts?: StageOpts) => Promise<{ report: GateReport; log: string }>;
+  runGate: (job: FactoryJob, purpose: 'round' | 'merge' | 'base', opts?: StageOpts) => Promise<{ report: GateReport; log: string }>;
   /** The usage window of the account a provider runs under (Claude Code when no provider is named). */
   quota: { check: (projectId: string, provider?: StageProvider) => Promise<QuotaView> };
   /** The providers other than Claude Code on this computer, as last read (it must not wait: it is read in the background). */
@@ -125,17 +155,21 @@ interface EngineDeps {
   /** The folders (absolute paths) of the project's repositories. */
   projectFolders: (projectId: string) => string[];
   /** projects.planTools().applyOps with by = 'factory'. */
-  planOps: (projectId: string, ops: unknown[]) => { ok: true } | { error: string };
+  planOps: (projectId: string, ops: unknown[]) => { ok: true; created: string[] } | { error: string };
   notify: (projectId: string, job: FactoryJob, kind: Notice, text: string) => void;
   /** A notice about the project, not about a job (merging alone was turned on). */
   notifyProject: (projectId: string, text: string) => void;
   /** 'factory-changed'. */
   emit: (projectId: string) => void;
+  /** How much is under way, over every project (steps that run, merges that wait for their checks): said each time it changes, so the computer stays awake while it is not 0. */
+  onRunning?: (steps: number) => void;
   openSession: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
   /** One headless run outside any job (Ask the factory, on Claude Code), in the project's shell profile and account. */
   runAgent: (projectId: string, spec: Omit<AgentStageSpec, 'env' | 'launch'>) => Promise<AgentStageResult>;
   /** The folder's setup command, run in a new worktree; `onKill` hears of the function that stops it. */
   setupWorktree: (job: FactoryJob, opts?: StageOpts) => Promise<{ ok: true } | { error: string }>;
+  /** Runs the screenshot command of the folder in the worktree of a job; null when the folder has none. */
+  takeShots: (job: FactoryJob, opts?: StageOpts) => Promise<Shots | null>;
   worktreesRoot: string;
   /** The code graph: a removed worktree's graphs go, and a folder may ask for a graph of each job's worktree (graph.ts). */
   graph?: Pick<FactoryGraph, 'forget' | 'indexWorktree'>;
@@ -214,9 +248,11 @@ export type {
   MachineReading,
   Notice,
   PreflightResult,
+  Shots,
   Sources,
   StageOpts,
   StageResult,
   StageRunInfo,
   StageRunner,
+  StopFacts,
 };

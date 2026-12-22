@@ -3,6 +3,7 @@
 // What a save changed of the numbers the user sent: the engine fits every number to its limits, and the form says which and to what.
 // It is worked out by comparing what was sent with what came back, so the limits live in one place only (the engine's).
 import type { FactorySettings } from './factory-types';
+import { RULE_NUMBERS } from './factory-rules';
 import { FIELD_NAMES } from './factory-settings-draft';
 
 type Patch = Partial<FactorySettings>;
@@ -24,6 +25,7 @@ const NUMBER_FIELDS: readonly NumberField[] = [
   { name: FIELD_NAMES.quotaPausePercent, sent: patch => patch.quotaPausePercent, stored: settings => settings.quotaPausePercent },
   { name: FIELD_NAMES.judgeUsd, sent: patch => patch.budgets?.judgeUsd, stored: settings => settings.budgets.judgeUsd },
   { name: FIELD_NAMES.buildUsd, sent: patch => patch.budgets?.buildUsd, stored: settings => settings.budgets.buildUsd },
+  ...RULE_NUMBERS.map(({ key, label }): NumberField => ({ name: label, sent: patch => patch.rules?.[key], stored: settings => settings.rules?.[key] })),
 ];
 
 /** The hours, which the engine turns into "any time" when they are not whole hours of the day. */

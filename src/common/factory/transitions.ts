@@ -29,7 +29,7 @@ const WAITING_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>([
 const FINAL_STAGES: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['merged', 'rejected', 'stopped']);
 
 /** What the transitions read of a job. */
-type JobState = Pick<FactoryJob, 'stage' | 'round' | 'roundLimit' | 'level' | 'humanReason' | 'resumeStage' | 'question'>;
+type JobState = Pick<FactoryJob, 'stage' | 'round' | 'roundLimit' | 'level' | 'humanReason' | 'resumeStage' | 'question' | 'waitsFor'>;
 
 interface Rounds {
   maxRounds: number;
@@ -54,11 +54,13 @@ const MOVES: Readonly<Record<FactoryStage, readonly FactoryStage[]>> = {
   intake: ['spec', 'needs-info', 'needs-human'],
   'needs-info': ['intake'],
   spec: ['build', 'needs-human'],
-  build: ['gate', 'needs-human'],
+  // Back to the queue: the base branch fails its own checks, before anything is built.
+  build: ['gate', 'queued', 'needs-human'],
   gate: ['review', 'build', 'needs-human'],
   review: ['approve', 'build', 'needs-human'],
-  approve: ['merging', 'pr-ready', 'needs-human'],
-  merging: ['needs-human'],
+  // Back to the builder: a criterion that is not met, a conflict with the base branch, checks that fail once it came in.
+  approve: ['merging', 'pr-ready', 'build', 'needs-human'],
+  merging: ['build', 'needs-human'],
   'pr-ready': ['build'],
   // A person's answer: feedback or the spec's approval build again, a retry runs the stage it failed in.
   'needs-human': [...RUNNING_STAGES],
@@ -107,6 +109,12 @@ function nextRound(job: JobState, reason: HumanReason, question: string): Transi
   return { stage: 'build', round: job.round + 1, roundLimit: job.roundLimit };
 }
 
+/** A round the engine gives by itself, past the budget when it is used up: the caller counts how many it gives. */
+function extraRound(job: Pick<FactoryJob, 'round' | 'roundLimit'>): { stage: 'build'; round: number; roundLimit: number } {
+  const round = job.round + 1;
+  return { stage: 'build', round, roundLimit: Math.max(job.roundLimit, round) };
+}
+
 function afterIntake(job: JobState, outcome: Extract<StageOutcome, { stage: 'intake' }>): Transition {
   if (outcome.decision === 'ACCEPT') return move(job, 'spec');
   if (outcome.decision === 'REJECT') return move(job, 'rejected');
@@ -132,12 +140,14 @@ function afterApprove(job: JobState, outcome: Extract<StageOutcome, { stage: 'ap
   if (outcome.decision === 'ESCALATE') {
     return needsHuman(job, 'escalation', outcome.question ?? 'The change needs a person to look at it.');
   }
+  const unmet = outcome.unmet ?? [];
+  if (unmet.length > 0) return nextRound(job, 'rounds', `Acceptance criteria are not met after the last round: ${unmet.join('; ')}.`);
   return move(job, job.level === 'merge' ? 'merging' : 'pr-ready');
 }
 
-function afterGate(job: JobState, pass: boolean): Transition {
-  if (pass) return move(job, 'review');
-  return nextRound(job, 'gate', 'The checks still fail after the last round.');
+function afterGate(job: JobState, outcome: Extract<StageOutcome, { stage: 'gate' }>): Transition {
+  if (outcome.pass) return move(job, 'review');
+  return nextRound(job, 'gate', outcome.why ?? 'The checks still fail after the last round.');
 }
 
 function afterReview(job: JobState, changes: readonly unknown[]): Transition {
@@ -147,6 +157,7 @@ function afterReview(job: JobState, changes: readonly unknown[]): Transition {
 
 function afterMerging(job: JobState, outcome: Extract<StageOutcome, { stage: 'merging' }>): Transition {
   if (outcome.ok) return move(job, 'merged');
+  if (outcome.again === true) return extraRound(job);
   return needsHuman(job, 'merge', outcome.error ?? 'The merge failed.');
 }
 
@@ -162,7 +173,7 @@ function afterOutcome(job: JobState, outcome: StageOutcome, ctx: Rounds): Transi
     case 'build':
       return afterBuild(job, outcome);
     case 'gate':
-      return afterGate(job, outcome.pass);
+      return afterGate(job, outcome);
     case 'review':
       return afterReview(job, outcome.changes);
     case 'approve':
@@ -199,6 +210,8 @@ function resume(job: JobState, stage: FactoryStage): Transition {
 
 /** A retry runs again the stage a job failed in, or the one it was stopped in. */
 function retry(job: JobState): Transition {
+  // A job held back by a base branch whose checks fail: the person starts it anyway.
+  if (job.stage === 'queued' && job.waitsFor === 'base') return move(job, job.resumeStage ?? 'build');
   const waitsOnError = job.stage === 'needs-human' && job.humanReason === 'error';
   if (!waitsOnError && job.stage !== 'stopped') return refuse(`Nothing to retry in ${job.stage}.`);
   if (job.resumeStage === undefined) return refuse('The job does not say which stage to run again.');
@@ -206,6 +219,8 @@ function retry(job: JobState): Transition {
 }
 
 function feedback(job: JobState, ctx: Rounds): Transition {
+  // Words for a builder at work: it stops, reads them and goes on with the same round.
+  if (job.stage === 'build') return { stage: 'build', round: job.round, roundLimit: job.roundLimit };
   if (job.stage !== 'needs-human' && job.stage !== 'pr-ready') {
     return refuse(`Feedback does not fit a job in ${job.stage}.`);
   }
@@ -265,4 +280,4 @@ function afterHuman(job: JobState, action: HumanAction, ctx: Rounds): Transition
   }
 }
 
-export { RUNNING_STAGES, WAITING_STAGES, FINAL_STAGES, canMove, afterOutcome, afterHuman, afterError };
+export { RUNNING_STAGES, WAITING_STAGES, FINAL_STAGES, canMove, afterOutcome, afterHuman, afterError, extraRound };

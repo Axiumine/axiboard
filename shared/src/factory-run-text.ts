@@ -27,13 +27,13 @@ interface RunFacts {
   paused: boolean;
   pausedWhy: string | undefined;
   quota: QuotaView | null;
-  waitingFor: 'resources' | undefined;
+  waitingFor: FactoryState['waitingFor'];
   resources: FactoryState['resources'];
 }
 
 /** A chip of the bar: why no new stage starts. `why` is the engine's own sentence (the breaker, Stop all), `title` the longer explanation. */
 interface RunChip {
-  key: 'paused' | 'quota' | 'machine';
+  key: 'paused' | 'quota' | 'machine' | 'budget';
   label: string;
   title?: string;
   why?: string;
@@ -45,6 +45,7 @@ function runChips(facts: RunFacts): RunChip[] {
   if (facts.paused) chips.push({ key: 'paused', label: 'Paused', ...(facts.pausedWhy === undefined ? {} : { title: facts.pausedWhy, why: facts.pausedWhy }) });
   if (facts.quota?.pausedBy) chips.push({ key: 'quota', label: PAUSED_BY[facts.quota.pausedBy] });
   if (facts.waitingFor === 'resources') chips.push({ key: 'machine', label: 'Waiting for CPU or memory', title: machineText(facts.resources) });
+  if (facts.waitingFor === 'budget') chips.push({ key: 'budget', label: 'Day cap reached', title: 'The jobs of today spent the cap of the day: the next stage starts tomorrow, or when you raise the cap.' });
   return chips;
 }
 

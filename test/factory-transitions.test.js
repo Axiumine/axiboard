@@ -183,7 +183,16 @@ test('feedback: needs-human and pr-ready build again with a new budget of rounds
   const expected = { stage: 'build', round: 4, roundLimit: 6 };
   assert.deepEqual(human('needs-human', { op: 'feedback', text: 'x' }, { round: 3 }), expected);
   assert.deepEqual(human('pr-ready', { op: 'feedback', text: 'x' }, { round: 3 }), expected);
-  assert.match(human('build', { op: 'feedback', text: 'x' }).refused, /Feedback does not fit a job in build/);
+  assert.match(human('review', { op: 'feedback', text: 'x' }).refused, /Feedback does not fit a job in review/);
+});
+
+test('feedback to a builder at work goes on with the same round, which costs none of the budget', () => {
+  assert.deepEqual(human('build', { op: 'feedback', text: 'x' }, { round: 2, roundLimit: 3 }), { stage: 'build', round: 2, roundLimit: 3 });
+});
+
+test('retry of a job held by its base branch starts the build, or the stage it was to go on with', () => {
+  assert.equal(human('queued', { op: 'retry' }, { waitsFor: 'base' }).stage, 'build');
+  assert.equal(human('queued', { op: 'retry' }, { waitsFor: 'base', resumeStage: 'spec' }).stage, 'spec');
 });
 
 test('approve-spec: only a spec waiting for review starts the build', () => {

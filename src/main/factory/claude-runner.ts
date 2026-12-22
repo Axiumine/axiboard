@@ -156,6 +156,7 @@ async function runClaudeStage(spec: ClaudeStageSpec, deps: ClaudeRunnerDeps): Pr
   const shell = await deps.run(shellRun(spec, deps, (chunk) => {
     live.push(chunk);
     log(chunk);
+    spec.onOutput?.(chunk);
   }));
   const fromStream = createResultReader();
   fromStream.push(shell.stdout);

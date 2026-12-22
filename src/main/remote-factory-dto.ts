@@ -22,6 +22,8 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   folder: ['folder'],
   stage: ['stage'],
   resumeStage: ['resumeStage'],
+  waitsFor: ['waitsFor'],
+  recovery: [],
   level: ['level'],
   round: ['round'],
   roundLimit: ['roundLimit'],
@@ -88,7 +90,9 @@ function pauseOf(pause: FactoryState['providerPause']): FactoryState['providerPa
 
 /** The report with no path in the why of a stopped job (it is the job's question). */
 function reportOf(report: FactoryState['report']): FactoryState['report'] {
-  return report === undefined ? undefined : { ...report, stopped: report.stopped.map((entry) => ({ ...entry, why: withoutPaths(entry.why) })) };
+  if (report === undefined) return undefined;
+  const plain = <T extends { why: string }>(entries: T[]): T[] => entries.map((entry) => ({ ...entry, why: withoutPaths(entry.why) }));
+  return { ...report, stopped: plain(report.stopped), ...(report.recovered === undefined ? {} : { recovered: plain(report.recovered) }) };
 }
 
 /** The settings with no path in the sentence the engine wrote for the pause (it can name the provider's own error). */
@@ -115,6 +119,7 @@ function toJobDto(job: FactoryJobView): FactoryJobDto {
     hasWorktree: job.worktree !== undefined,
     stage: job.stage,
     resumeStage: job.resumeStage,
+    waitsFor: job.waitsFor,
     level: job.level,
     round: job.round,
     roundLimit: job.roundLimit,
@@ -145,6 +150,7 @@ function toStateDto(state: FactoryState): FactoryStateDto {
     autonomy: settings.autonomy,
     paused: state.paused,
     waitingFor: state.waitingFor,
+    spentToday: state.spentToday,
     autopilot: settings.autopilot,
     running: state.running,
     concurrency: settings.concurrency,

@@ -3,7 +3,7 @@
 // claude-errors.ts: why a headless Claude Code run failed, read from the CLI's own words (its error result, its stream and its
 // stderr), the way codex-events.ts and opencode-events.ts do for the other providers: a used-up limit (`quota`), a missing or
 // expired login (`auth`), a rate limit of the API (`rate`) or a busy or failing service (`transient`). What the engine does with it
-// is the same for every provider: quota and auth pause the provider, rate and transient are tried once more. When the limit says
+// is the same for every provider: quota and auth pause the provider, rate and transient are tried again, twice at most. When the limit says
 // when it ends (an epoch in the text, a rejected limit event of the stream, a clock time such as "resets 3pm") that time comes too.
 // The model's own words are never read: only a result the CLI marks as an error, and stderr when there is no result.
 
@@ -86,7 +86,11 @@ function rejectedUntil(stdout: string): number | null {
   return until;
 }
 
-const CLOCK = /resets?(?: at)? (\d{1,2}):?(\d{0,2}) ?(am|pm)\b/i;
+/** "resets 3pm", "resets at 12:30 AM", "try again at 4:30 PM". */
+const CLOCK = /(?:resets?|try again)(?: at)? (\d{1,2}):?(\d{0,2}) ?(am|pm)\b/i;
+/** The day a text names before the clock: "resets Nov 12, 6pm". */
+const DAY = /resets? ([a-z]{3}) (\d{1,2})(?:,| at) /i;
+const MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 const ZONE = /^ ?\(([^)]+)\)/;
 
 /** The offset of a time zone from UTC now, in milliseconds (this computer's when no zone is named); null for a zone that does not exist. */
@@ -101,8 +105,25 @@ function offsetOf(zone: string | undefined, now: number): number | null {
   }
 }
 
-/** The hour and minute a text names, on a 24-hour clock, and the zone it says; null when it names none or an hour that does not exist. */
-function clockOf(text: string): { hour: number; minute: number; zone: string | undefined } | null {
+interface Clock {
+  hour: number;
+  minute: number;
+  zone: string | undefined;
+  /** The month (from 0) and the day, when the text names them. */
+  date?: { month: number; day: number };
+}
+
+/** The hour and minute a text names, on a 24-hour clock, with the day and the zone it says; null when it names none or an hour that does not exist. */
+function clockOf(text: string): Clock | null {
+  const day = DAY.exec(text);
+  const month = MONTHS.indexOf((day?.[1] ?? '').toLowerCase());
+  if (month < 0 || day === null) return timeOf(text);
+  const time = timeOf(text.replace(day[0], 'resets '));
+  return time === null ? null : { ...time, date: { month, day: Number(day[2]) } };
+}
+
+/** The time of `clockOf`, without the day. */
+function timeOf(text: string): Omit<Clock, 'date'> | null {
   const found = CLOCK.exec(text);
   if (found === null) return null;
   const hour = Number(found[1]);
@@ -118,8 +139,10 @@ function clockReset(text: string, now: number): number | null {
   const offset = clock === null ? null : offsetOf(clock.zone, now);
   if (clock === null || offset === null) return null;
   const wall = new Date(now + offset);
-  const at = Date.UTC(wall.getUTCFullYear(), wall.getUTCMonth(), wall.getUTCDate(), clock.hour, clock.minute) - offset;
-  return at > now ? at : at + DAY_MS;
+  const { month, day } = clock.date ?? { month: wall.getUTCMonth(), day: wall.getUTCDate() };
+  const at = Date.UTC(wall.getUTCFullYear(), month, day, clock.hour, clock.minute) - offset;
+  if (at > now) return at;
+  return clock.date === undefined ? at + DAY_MS : Date.UTC(wall.getUTCFullYear() + 1, month, day, clock.hour, clock.minute) - offset;
 }
 
 /** The epoch an old usage limit message ends with: "...limit reached|1766052000". */

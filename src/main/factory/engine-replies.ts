@@ -8,7 +8,8 @@ import { ACTION_LIMITS } from '../../common/factory/action-limits';
 import type { FactoryJob } from '../../common/factory/types';
 import { answerFromIssue } from './engine-actions';
 import type { EngineCtx } from './engine-core';
-import { guard, jobKey } from './engine-core';
+import { apply, guard, jobKey } from './engine-core';
+import { recovered } from './engine-rounds';
 import { questionComment } from './engine-text';
 
 const REPLY_MS = 60_000;
@@ -19,8 +20,15 @@ interface IssueComment {
   createdAt: string;
 }
 
-/** When the job started to wait for its answer: the question is posted just after. */
+/** The stages where an answer that comes late can still change what was built. */
+const LATE: ReadonlySet<string> = new Set(['pr-ready', 'needs-human']);
+
+/** Whether the job went on without an answer, and now waits for a person: an answer on the issue is feedback. */
+const takesLate = (job: FactoryJob): boolean => job.recovery?.assumed !== undefined && LATE.has(job.stage) && job.worktree !== undefined;
+
+/** When the job started to wait for its answer (the question is posted just after), or went on without one. */
 function waitingSince(job: FactoryJob): string {
+  if (job.stage !== 'needs-info') return String(job.recovery?.assumed?.at);
   const spans = job.stages ?? [];
   return spans.findLast((span) => span.stage === 'needs-info')?.startedAt ?? job.updatedAt;
 }
@@ -47,16 +55,19 @@ async function readReply(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   if (repo === null) return;
   const reply = await replyTo(ctx, job, repo);
   if (reply === '') return;
+  // The same comment is not feedback twice.
+  const assumed = job.recovery?.assumed;
+  if (assumed !== undefined) apply(ctx, job, { kind: 'late-answer', patch: recovered(ctx, job, { assumed: { ...assumed, at: ctx.deps.now().toISOString() } }), silent: true });
   const done = answerFromIssue(ctx, job, reply);
   if ('error' in done) ctx.deps.log(`factory: the reply on issue ${job.item.id} for ${job.id} was not taken: ${done.error}`);
 }
 
-/** The jobs of an issue that wait for an answer and were not looked at for a minute (they are marked as looked at now). */
+/** The jobs of an issue that wait for an answer, or went on without one, and were not looked at for a minute (they are marked as looked at now). */
 function repliesDue(ctx: EngineCtx, projectId: string): FactoryJob[] {
   const now = ctx.deps.now().getTime();
   const due = (job: FactoryJob): boolean => {
     const key = `reply\0${jobKey(job)}`;
-    if (job.stage !== 'needs-info' || job.item.source !== 'issue' || now - (ctx.reconciled.get(key) ?? 0) < REPLY_MS) return false;
+    if (!(job.stage === 'needs-info' || takesLate(job)) || job.item.source !== 'issue' || now - (ctx.reconciled.get(key) ?? 0) < REPLY_MS) return false;
     ctx.reconciled.set(key, now);
     return true;
   };

@@ -7,6 +7,7 @@ import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
 import {
   AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, defaultFactorySettings, defaultFolderSettings,
 } from '../../../shared/src/factory-settings';
+import { normalizeRules } from '../../../shared/src/factory-rules';
 import { builtInProtectedPaths, ownProtectedPaths } from './protected-paths';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
 
@@ -85,6 +86,7 @@ function normalizeFolder(raw: unknown): FolderSettings {
     worktreeGraph: given.worktreeGraph === true,
     leaveLockFilesOut: given.leaveLockFilesOut !== false,
     askOnTestRemoval: given.askOnTestRemoval !== false,
+    screenshotCommand: isText(given.screenshotCommand) ? given.screenshotCommand : '',
   };
 }
 
@@ -187,6 +189,13 @@ function normalizePause(given: Raw): Partial<FactorySettings> {
   return why === '' ? { paused: true } : { paused: true, pausedWhy: why };
 }
 
+/** What the breaker keeps of its own pause; anything else than its own shape is none. */
+function normalizeBreaker(raw: unknown): Pick<FactorySettings, 'breaker'> {
+  if (!isRecord(raw) || typeof raw.waitMinutes !== 'number') return {};
+  const passed = whole(raw.passed, [0, 99], 0);
+  return { breaker: { waitMinutes: whole(raw.waitMinutes, [1, 1440], 60), ...(isIso(raw.until) ? { until: raw.until } : {}), ...(passed > 0 ? { passed } : {}) } };
+}
+
 /** The consent timestamps, the default folder, the pause, the last look and the breaker's count: set only when the stored value is valid. */
 function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   const optional: Partial<FactorySettings> = {};
@@ -200,6 +209,7 @@ function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   Object.assign(optional, normalizePause(given));
   const failed = whole(given.failedInARow, [0, 99], 0);
   if (failed > 0) optional.failedInARow = failed;
+  Object.assign(optional, normalizeBreaker(given.breaker));
   return optional;
 }
 
@@ -227,6 +237,7 @@ export function normalizeFactorySettings(raw: unknown): FactorySettings {
     dailyJobs: whole(given.dailyJobs, [1, 50], base.dailyJobs),
     quotaPausePercent: whole(given.quotaPausePercent, [10, 100], base.quotaPausePercent),
     runWithoutQuota: given.runWithoutQuota === true,
+    rules: normalizeRules(given.rules),
     hours: normalizeHours(given.hours),
     models: normalizeModels(given.models, base.models),
     budgets: normalizeBudgets(given.budgets, base.budgets),

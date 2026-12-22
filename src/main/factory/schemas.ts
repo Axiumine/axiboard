@@ -4,7 +4,7 @@
 // (claude -p --json-schema). They mirror src/common/factory/outputs.d.ts: every
 // field is required, enums fix the verdicts, and nothing else is allowed.
 
-import type { ApproveOutput, BuildOutput, IntakeOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
+import type { ApproveOutput, BuildOutput, IntakeOutput, OpinionOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
 import type { AnswerSchema } from './stage-validate';
 
 type Schema = Record<string, unknown>;
@@ -34,6 +34,14 @@ const INTAKE_SCHEMA: AnswerSchema<IntakeOutput> = object({
   scope: text('ACCEPT: what will be built and what is left out, specific about behaviour. Empty otherwise.'),
   why: text('Two or three sentences on the decision, citing the code you looked at.'),
   questions: words('NEEDS-INFO: the fewest questions that unblock the work, each answerable in a line. Empty otherwise.'),
+  assumed: list(
+    object({
+      answer: text('The answer you would give, as a decision a builder can follow.'),
+      reversible: flag('True only when a later change can undo it at a small cost: no data, money, access, public name, message to people or format others rely on.'),
+    }),
+    'NEEDS-INFO: one entry per question, in the same order: what the factory would go on with if nobody answered. Empty otherwise.',
+  ),
+  rest: words('ACCEPT with a smaller scope: the parts of the item you left out that should still be built, each as one task that stands on its own and fits one pull request, in the order to build them, at most 5. Empty otherwise.'),
   dependsOn: words('Keys from the list of open work items that must be built before this one. Empty when none.'),
 });
 
@@ -104,4 +112,10 @@ const APPROVE_SCHEMA: AnswerSchema<ApproveOutput> = object({
   ),
 });
 
-export { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, REVIEW_SCHEMA, SPEC_SCHEMA };
+const OPINION_SCHEMA: AnswerSchema<OpinionOutput> = object({
+  move: choice(['retry', 'round', 'respec', 'person'], 'One of the moves the prompt lists.'),
+  why: text('The cause of the stop, in one or two sentences.'),
+  guidance: text('round and respec: what to do differently and where. Empty otherwise.'),
+});
+
+export { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, OPINION_SCHEMA, REVIEW_SCHEMA, SPEC_SCHEMA };

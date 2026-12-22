@@ -11,6 +11,7 @@ import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { Section } from '../project/Section';
+import { takesMessages } from '@/factory/job-model';
 import { FactoryJobDetail } from './FactoryJobDetail';
 import { FactoryBoardRow, FactoryInboxRow } from './FactoryJobRow';
 import { useJobWords } from './FactoryJobWords';
@@ -65,7 +66,7 @@ export function FactoryJobsSection({ project, state, now, full, active = true }:
   const job = jobById(state, openId);
   const list = <JobsList project={project} state={state} now={now} full={full} onOpen={open} />;
   if (!job) return list;
-  const detail = <FactoryJobDetail projectId={project.id} job={job} watching={active} onBack={() => open(null)} />;
+  const detail = <FactoryJobDetail projectId={project.id} job={job} messages={takesMessages(state)} watching={active} onBack={() => open(null)} />;
   return wide ? <View style={styles.beside}><View style={styles.pane}>{list}</View><View style={styles.pane}>{detail}</View></View> : detail;
 }
 

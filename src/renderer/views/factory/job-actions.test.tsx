@@ -24,12 +24,20 @@ describe('the buttons of the inbox', () => {
 
 describe('the buttons of a job\'s panel', () => {
   test.each([
-    [job({ stage: 'build' }), ['stop', 'reject']],
+    [job({ stage: 'build' }), ['stop', 'feedback', 'reject']],
+    [job({ stage: 'build', bare: true, hasWorktree: true }), ['stop', 'feedback', 'reject']],
+    [job({ stage: 'build', bare: true }), ['stop', 'reject']],
+    [job({ stage: 'review' }), ['stop', 'reject']],
     [job({ stage: 'needs-human', humanReason: 'error' }), ['stop', 'retry', 'feedback', 'reject']],
     [job({ stage: 'stopped', bare: true }), ['retry', 'reject']],
     [job({ stage: 'merged', bare: true }), []],
     [job({ stage: 'rejected', worktree: '/w' }), []],
   ])('%j offers %j', (one, expected) => expect(drawerActions(one)).toEqual(expected));
+
+  test('a computer that takes no message for a builder at work is not offered one', () => {
+    expect(drawerActions(job({ stage: 'build' }), { messages: false })).toEqual(['stop', 'reject']);
+    expect(drawerActions(job({ stage: 'pr-ready' }), { messages: false })).toContain('feedback');
+  });
 });
 
 describe('what a job waiting for the user says', () => {

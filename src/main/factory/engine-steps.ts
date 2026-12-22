@@ -5,9 +5,11 @@
 import fs from 'fs';
 import path from 'path';
 import { mandatoryEscalations } from '../../common/factory/escalation';
+import type { ApproveOutput } from '../../common/factory/outputs';
 import { routeReviewers } from '../../common/factory/route';
 import type { FactoryJob, FactoryLevel } from '../../common/factory/types';
 import { FINAL_STAGES } from '../../common/factory/transitions';
+import { checkBaseAhead } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
   apply,
@@ -26,9 +28,16 @@ import {
   treeOf,
 } from './engine-core';
 import { diffWasCut } from './diff-cut';
+import { writeDecisions } from './decisions';
 import { mergeNote } from './engine-cap';
+import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
+import type { StageRunner } from './engine-types';
+import { askedUntil } from './engine-questions';
+import { writeFindings } from './engine-rounds';
+import { addParts } from './engine-split';
 import { hasSubmodules } from './folder-detect';
+import { killGroup } from './kill-group';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
 import { publicText, questionComment } from './engine-text';
 
@@ -65,7 +74,8 @@ async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
 
 async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
-  const { output, outcome, costUsd } = await ctx.deps.stages.intake(job, killOpts(run));
+  writeDecisions(ctx.deps, job);
+  const { output, outcome, costUsd } = await ctx.deps.stages.intake(job, stageOpts(run, job));
   let t = outcomeMove(ctx, job, outcome);
   // A rejection keeps the intake's reason on the job, so the card and the drawer can say why.
   if (outcome.stage === 'intake' && outcome.decision === 'REJECT') {
@@ -78,6 +88,11 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
     reviewers: routeReviewers(output.risk, output.surfaces),
     dependsOn: output.dependsOn,
   };
+  if (t.stage === 'needs-info') {
+    const asked = askedUntil(ctx, job, t, output);
+    t = asked.t;
+    patch = { ...patch, ...asked.patch };
+  }
   const parents = t.stage === 'spec' ? parentsOf(ctx, job, output.dependsOn) : [];
   if (parents.length > 0) {
     const stacked = afterParents(ctx, job, parents, t);
@@ -86,6 +101,7 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
   }
   const next = await commit(run, job, { kind: 'intake', t, patch, cost: costUsd, data: { decision: output.decision } });
   if (next.stage === 'needs-info') await askOnIssue(ctx, next);
+  if (output.decision === 'ACCEPT') await addParts(ctx, next, output.rest);
 }
 
 /** A folder must pass its preflight before a job takes a worktree in it. */
@@ -202,10 +218,27 @@ async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   return saved;
 }
 
+/** The spec, and beside it (it only reads) the checks of the base branch, so the build does not wait for them later. */
+async function specBesideBase(run: Run, job: FactoryJob): Promise<Awaited<ReturnType<StageRunner['spec']>>> {
+  const group = killGroup();
+  killOpts(run).onKill?.(group.killAll);
+  const opts = { onKill: group.add };
+  const base = checkBaseAhead(run, job, { opts, stopped: group.killed });
+  try {
+    return await run.ctx.deps.stages.spec(job, { ...stageOpts(run, job), ...opts });
+  } catch (err) {
+    // A spec that failed leaves the job to a person: the checks have nobody to run for.
+    group.killAll();
+    throw err;
+  } finally {
+    await base;
+  }
+}
+
 async function specStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
   const ready = job.worktree === undefined || !setupDone(run.ctx, job) ? await createWorktree(run, job) : job;
-  const { outcome, output, costUsd } = await run.ctx.deps.stages.spec(ready, killOpts(run));
+  const { outcome, output, costUsd } = await specBesideBase(run, ready);
   const { touches } = output;
   // Where the spec leads depends on the level the job has now: a person may have lowered it while the spec was written.
   const level = currentJob(run.ctx, ready).level;
@@ -215,7 +248,10 @@ async function specStep(run: Run, job: FactoryJob): Promise<void> {
 
 async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
-  const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, killOpts(run));
+  const looked = job.reviewers.ux !== undefined || job.reviewers.ui !== undefined;
+  const shots = looked ? await run.ctx.deps.takeShots(job, killOpts(run)) : null;
+  if (outdated(run)) return;
+  const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, { ...stageOpts(run, job), ...(shots === null ? {} : { shots }) });
   const reviews = Object.fromEntries(Object.entries(outputs).map(([role, review]) => [role, review.verdict]));
   await commit(run, job, {
     kind: 'review',
@@ -261,10 +297,23 @@ async function approvedAt(ctx: EngineCtx, job: FactoryJob): Promise<{ level: Fac
   return approved.level === 'merge' && cut ? { level: 'pr', note: CUT_NOTE } : approved;
 }
 
+/** An approval that says a criterion is not met is no approval: the criteria go back to the builder, or to a person when no round is left. */
+async function sendUnmet(run: Run, job: FactoryJob, unmet: ApproveOutput['acceptance'], costUsd: number): Promise<void> {
+  const { ctx } = run;
+  writeFindings(ctx, job, 'approver', {
+    summary: 'The approver found acceptance criteria that are not met.',
+    findings: unmet.map(({ criterion, how }) => ({ where: criterion, problem: `Not met: ${how}`, fix: 'Meet the criterion, and give the evidence that shows it.' })),
+  });
+  const t = outcomeMove(ctx, job, { stage: 'approve', decision: 'APPROVE', unmet: unmet.map(({ criterion }) => criterion) });
+  await commit(run, job, { kind: 'approve', t, cost: costUsd, data: { decision: 'UNMET' } });
+}
+
 async function approveStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
   const { ctx } = run;
-  const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, killOpts(run));
+  const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, stageOpts(run, job));
+  const unmet = output.decision === 'APPROVE' ? output.acceptance.filter(({ met }) => !met) : [];
+  if (unmet.length > 0) return sendUnmet(run, job, unmet, costUsd);
   const reasons = output.decision === 'APPROVE' ? await mandatoryReasons(ctx, job) : [];
   const verdict =
     reasons.length === 0

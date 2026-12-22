@@ -40,7 +40,7 @@ test('a phone lists the work the factory could take, without the text stages rea
 test('a phone saves the settings of the form, and the engine answers with what it kept', async (t) => {
   const { api, calls } = setup(t);
   const patch = {
-    defaultFolder: '', folders: { '/home/me/repo': { checkCommand: 'npm test', setupCommand: '', baseBranch: 'main', protectedPaths: ['docs/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false, askOnTestRemoval: false } },
+    defaultFolder: '', folders: { '/home/me/repo': { checkCommand: 'npm test', setupCommand: '', baseBranch: 'main', protectedPaths: ['docs/**'], commitStyle: 'conventional', worktreeGraph: true, leaveLockFilesOut: false, askOnTestRemoval: false, screenshotCommand: 'npm run shots' } },
     issueLabel: 'factory', trustedBots: ['sentry[bot]'], concurrency: 2, maxConcurrency: 8, resources: { maxLoadPerCpu: 0.9, minFreeMemoryMb: 1024 }, gantt: false, maxRounds: 3, dailyJobs: 5,
     quotaPausePercent: 80, runWithoutQuota: false, hours: null, models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' },
     providers: { build: 'codex', review: 'claude' }, providerModels: { build: 'gpt-5.5' }, budgets: { judgeUsd: 2, buildUsd: 10 },

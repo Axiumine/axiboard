@@ -11,7 +11,7 @@
 // dialog shows around them (presets, descriptions, the CLI list, the session
 // settings state, the error) is React state.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import type { HarnessAnswer } from '../../../common/ipc/p3-answers';
 import { fieldsIn, present } from '../../../common/unknown-values';
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -19,6 +19,7 @@ import { appendToPageBody } from '../../ui/overlay-target';
 import { harnessLabel, shortProjectPath } from '../../ui/utils';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm';
+import { ScheduleConditionField, useScheduleCondition } from './ScheduleCondition';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { describeNextRun, describeTiming, nextDueAt, presets, weekdays } from './schedule-time-globals';
 import type { ScheduleTiming } from './schedule-time-globals';
@@ -91,6 +92,24 @@ interface DialogProps extends ScheduleDialogOptions {
   onClose: () => void;
 }
 
+interface ToggleProps {
+  readonly label: string;
+  readonly help: string;
+  readonly id: string;
+  readonly inputRef: RefObject<HTMLInputElement | null>;
+  readonly checked: boolean;
+}
+
+/** A row with a switch, read when saving. */
+function ToggleRow({ label, help, id, inputRef, checked }: ToggleProps): ReactElement {
+  return (
+    <div className="settings-field">
+      <div className="settings-field-info"><span className="settings-label">{label}</span><div className="settings-description">{help}</div></div>
+      <div className="settings-field-control"><label className="settings-toggle"><input ref={inputRef} type="checkbox" id={id} defaultChecked={checked} /><span className="settings-toggle-slider"></span></label></div>
+    </div>
+  );
+}
+
 function ScheduleDialog(props: DialogProps): ReactElement {
   const { schedule = null, projectId = null, trackId = null, cwd = null, project = null, draft = null, initialConfigs, onClose } = props;
   const editing = !!schedule;
@@ -113,6 +132,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   const configReady = useRef(false);
   const modeValue = useRef('defaults');
   const everyValue = useRef((schedule ?? draft)?.every || 'day');
+  const condition = useScheduleCondition(schedule);
   const closed = useRef(false);
   const started = useRef(false);
 
@@ -181,6 +201,9 @@ function ScheduleDialog(props: DialogProps): ReactElement {
 
   const setModeBoth = (next: string): void => { modeValue.current = next; setMode(next); };
 
+  const placeNow = () => (isProject ? { projectId: editing ? schedule.projectId : projectId, trackId: trackRef.current?.value || null } : { cwd: editing ? schedule.cwd : cwd });
+  const checkPlace = () => ({ ...placeNow(), cli: cliRef.current?.value || null, scheduleId: schedule?.id ?? null });
+
   async function refreshConfiguration(): Promise<void> {
     keepConfiguration();
     const version = ++configVersion.current;
@@ -191,10 +214,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
     setSaveDisabled(true);
     setDefaultsText('Loading folder defaults…');
     try {
-      const place = isProject
-        ? { projectId: editing ? schedule.projectId : projectId, trackId: trackRef.current?.value || null }
-        : { cwd: editing ? schedule.cwd : cwd };
-      const context = await window.api.getScheduleContext({ ...place, cli: cliRef.current?.value || null });
+      const context = await window.api.getScheduleContext({ ...placeNow(), cli: cliRef.current?.value || null });
       if (version !== configVersion.current || closed.current) return;
       if (context?.error) { setDefaultsText('Could not load session settings'); showError(context.error); return; }
       const defaults = await window.api.getEffectiveSettings(context.target.projectPath);
@@ -215,7 +235,8 @@ function ScheduleDialog(props: DialogProps): ReactElement {
       showError(messageOf(err));
     }
   }
-  const reloadConfiguration = (): void => { configRequest.current = refreshConfiguration(); };
+  // Another track or CLI may mean another folder: a test made before says nothing of it.
+  const reloadConfiguration = (): void => { condition.forget(); configRequest.current = refreshConfiguration(); };
 
   const currentTiming = (everyNow: string = everyValue.current): ScheduleTiming => readTiming(everyNow, cron, {
     minute: minuteRef.current?.value, time: timeRef.current?.value, weekday: weekdayRef.current?.value, runAt: runAtRef.current?.value,
@@ -253,6 +274,8 @@ function ScheduleDialog(props: DialogProps): ReactElement {
     if (closed.current || !configReady.current) return;
     try { keepConfiguration(); } catch (err) { showError(messageOf(err)); return; }
     const timing = currentTiming();
+    const wanted = condition.forSave(everyValue.current);
+    if (wanted.error !== undefined) { showError(wanted.error); return; }
     const patch: Record<string, unknown> = {
       name: nameRef.current?.value,
       prompt: promptRef.current?.value,
@@ -261,6 +284,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
       sessionConfig: configs,
       enabled: enabledRef.current?.checked,
       catchUp: catchUpRef.current?.checked,
+      ...wanted.patch,
     };
     if (isProject) patch.trackId = trackRef.current?.value || null;
     let result: Awaited<ReturnType<typeof window.api.createSchedule>>;
@@ -343,6 +367,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
             </div>
           </div>
         </div>
+        <ScheduleConditionField run={condition} every={every} place={checkPlace} />
         <div className="settings-field settings-field-wide">
           <div className="settings-field-info"><span className="settings-label">Prompt</span><div className="settings-description">{fromFile ? 'Imported from a schedule file. The file stays the source of truth; this prompt only points at it.' : 'Sent as the first message of each session it starts. It runs without any history, so say everything.'}</div></div>
           <div className="settings-field-control"><textarea ref={promptRef} className="settings-input sd-prompt" id="sd-prompt" rows={6} placeholder="What should the session do?" defaultValue={(schedule ?? draft)?.prompt || ''} /></div>
@@ -371,14 +396,8 @@ function ScheduleDialog(props: DialogProps): ReactElement {
           </div>
         </div>
         <div ref={fieldsRef} className="session-config-fields" id="sd-config-fields" hidden={fieldsHidden}></div>
-        <div className="settings-field">
-          <div className="settings-field-info"><span className="settings-label">On</span><div className="settings-description">Off keeps it here without firing</div></div>
-          <div className="settings-field-control"><label className="settings-toggle"><input ref={enabledRef} type="checkbox" id="sd-enabled" defaultChecked={schedule ? !!schedule.enabled : true} /><span className="settings-toggle-slider"></span></label></div>
-        </div>
-        <div className="settings-field">
-          <div className="settings-field-info"><span className="settings-label">Catch up on missed runs</span><div className="settings-description">If it was due while Axiboard was closed, run once at the next launch</div></div>
-          <div className="settings-field-control"><label className="settings-toggle"><input ref={catchUpRef} type="checkbox" id="sd-catchup" defaultChecked={!!schedule?.catchUp} /><span className="settings-toggle-slider"></span></label></div>
-        </div>
+        <ToggleRow label="On" help="Off keeps it here without firing" id="sd-enabled" inputRef={enabledRef} checked={schedule ? !!schedule.enabled : true} />
+        <ToggleRow label="Catch up on missed runs" help="If it was due while Axiboard was closed, run once at the next launch" id="sd-catchup" inputRef={catchUpRef} checked={!!schedule?.catchUp} />
         {editing && <div className="sd-runs mono">Last run: {scheduleLastRunLabel(schedule)} · Next run: <span id="sd-next">{when.next}</span></div>}
         <div className="sd-error" id="sd-error" hidden={error === null}>{error ?? ''}</div>
         <div className="new-session-actions">

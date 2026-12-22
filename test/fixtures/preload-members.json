@@ -467,6 +467,7 @@
   "stopTask": "function",
   "suggestWorktreePath": "function",
   "switchProjectWindowTab": "function",
+  "testScheduleCheck": "function",
   "toggleStar": "function",
   "trashProjectEntries": "function",
   "trustGitGraphRepoConfig": "function",

@@ -11,8 +11,8 @@ const { createScheduleClock } = require(srcPaths.file('src/main/app/schedule-clo
 function setup(t, { ready = true } = {}) {
   // At the start of a minute (second 0 of the clock), so that the first tick is a whole minute away.
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: 0 });
-  const state = { ready, due: [], missed: [], dueError: null, missedError: null, busyAsked: [], resolveError: null };
-  const seen = { events: [], lines: [] };
+  const state = { ready, due: [], missed: [], dueError: null, missedError: null, busyAsked: [], resolveError: null, gone: new Set(), paused: new Set(), checkError: null };
+  const seen = { events: [], lines: [], checks: [], started: [], answers: [] };
   const log = Object.fromEntries(['info', 'warn', 'error'].map((level) => [level, (...args) => seen.lines.push([level, ...args])]));
   const clock = createScheduleClock({
     projects: {
@@ -28,10 +28,21 @@ function setup(t, { ready = true } = {}) {
       },
       resolveScheduleLaunch: (id) => {
         if (state.resolveError === id) throw new Error('db locked');
-        return id === 'bad' ? { error: 'folder is gone' } : { schedule: { name: `schedule ${id}` }, id };
+        if (state.gone.has(id)) return { error: 'Schedule not found' };
+        // A task named c-… has a condition.
+        return id === 'bad' ? { error: 'folder is gone' } : { schedule: { name: `schedule ${id}`, condition: id.startsWith('c-') ? { commits: true } : null }, id };
       },
     },
     isBusy: (id) => id === 'busy',
+    pausedReason: (id) => (state.paused.has(id) ? 'conditions off' : null),
+    watch: {
+      check: (id) => {
+        seen.checks.push(id);
+        if (state.checkError) return Promise.reject(state.checkError);
+        return new Promise((resolve) => seen.answers.push(resolve));
+      },
+      started: (id, news) => seen.started.push([id, news]),
+    },
     emit: (channel, launch) => seen.events.push([channel, launch.id]),
     windowReady: () => state.ready,
     log,
@@ -165,4 +176,92 @@ test('a window that is gone is not there, though its page had loaded', (t) => {
   state.ready = true;
   clock.pageLoaded();
   assert.deepEqual(seen.events, [['schedule-due', 'a']]);
+});
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+/** The check in flight answers. */
+async function answer(seen, news) {
+  seen.answers.shift()(news);
+  await flush();
+}
+
+test('a task with a condition starts only when its check finds news, and the start is counted then', async (t) => {
+  const { clock, state, seen, tick } = setup(t);
+  clock.start();
+  state.due = ['c-a', 'b'];
+  tick(MINUTE);
+  assert.deepEqual(seen.events, [['schedule-due', 'b']], 'one without a condition goes at once');
+  assert.deepEqual(seen.checks, ['c-a']);
+  await answer(seen, null);
+  assert.equal(seen.events.length, 1);
+  assert.deepEqual(seen.started, []);
+  tick(MINUTE);
+  await answer(seen, 'new commits');
+  assert.deepEqual(seen.events.at(-1), ['schedule-due', 'c-a']);
+  assert.deepEqual(seen.started, [['c-a', 'new commits']]);
+});
+
+test('one check of a task is in flight at a time', async (t) => {
+  const { clock, state, seen, tick } = setup(t);
+  clock.start();
+  state.due = ['c-a'];
+  tick(MINUTE);
+  tick(MINUTE);
+  assert.deepEqual(seen.checks, ['c-a']);
+  await answer(seen, 'new commits');
+  assert.equal(seen.events.length, 1);
+  tick(MINUTE);
+  assert.deepEqual(seen.checks, ['c-a', 'c-a'], 'and the next one comes after it');
+});
+
+test('a task that is caught up at the opening is checked the same way', async (t) => {
+  const { clock, state, seen, tick } = setup(t);
+  clock.start();
+  state.missed = ['c-m'];
+  tick(20 * 1000);
+  assert.deepEqual(seen.events, []);
+  await answer(seen, 'new commits');
+  assert.deepEqual(seen.events, [['schedule-due', 'c-m']]);
+});
+
+test('a page that leaves during the check keeps the task, which is checked again when it is back', async (t) => {
+  const { clock, state, seen, tick } = setup(t);
+  clock.start();
+  state.due = ['c-a'];
+  tick(MINUTE);
+  clock.pageLeft();
+  await answer(seen, 'new commits');
+  assert.deepEqual([seen.events, seen.started], [[], []]);
+  clock.pageLoaded();
+  assert.deepEqual(seen.checks, ['c-a', 'c-a']);
+  await answer(seen, 'new commits');
+  assert.deepEqual(seen.events, [['schedule-due', 'c-a']]);
+});
+
+test('a task deleted or paused during its check does not start, and a paused one is not checked', async (t) => {
+  const { clock, state, seen, tick } = setup(t);
+  clock.start();
+  state.due = ['c-a', 'c-b'];
+  tick(MINUTE);
+  state.gone.add('c-a');
+  state.paused.add('c-b');
+  await answer(seen, 'new commits');
+  await answer(seen, 'new commits');
+  assert.deepEqual([seen.events, seen.started], [[], []]);
+  state.gone.clear();
+  state.due = ['c-b'];
+  tick(MINUTE);
+  assert.equal(seen.checks.length, 2);
+});
+
+test('a check that fails is logged, and the task is checked again at its next time', async (t) => {
+  const { clock, state, seen, tick } = setup(t);
+  clock.start();
+  state.checkError = new Error('broken');
+  state.due = ['c-a'];
+  tick(MINUTE);
+  await flush();
+  assert.ok(seen.lines.some(([level, text]) => level === 'error' && text === '[schedule] checking c-a failed'));
+  tick(MINUTE);
+  assert.equal(seen.checks.length, 2);
 });

@@ -23,7 +23,29 @@ export interface Schedule {
   sourceFile?: string | null;
   lastRunAt?: string | null;
   sessionConfig?: Record<string, Record<string, unknown>>;
+  /** What must have changed for a repeating task to start; null when it starts every time. */
+  condition?: ScheduleCondition | null;
+  /** The last check of the condition, and what it said. */
+  lastCheck?: { at: string; text: string } | null;
+  /** It has a condition and Settings › Features › Conditions is off: it does not start. */
+  conditionsOff?: boolean;
   [key: string]: unknown;
+}
+
+/** Any one of these being new starts the task. */
+export interface ScheduleCondition {
+  commits: boolean;
+  checks: boolean;
+  pulls: boolean;
+  /** A command whose output changes, or null. */
+  command: string | null;
+}
+
+/** What test-schedule-check answers. */
+export interface ScheduleCheckAnswer {
+  error?: string;
+  starts?: boolean;
+  lines?: string[];
 }
 
 /** What main sends when a schedule is due (and resolve-schedule-launch answers). */

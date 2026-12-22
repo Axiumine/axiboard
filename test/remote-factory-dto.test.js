@@ -43,7 +43,7 @@ test('the phone\'s job has the fields the desktop makes, and no other', () => {
 
 test('what a phone may not read stays out of its job', () => {
   const left = Object.entries(JOB_FIELDS).filter(([, made]) => made.length === 0).map(([key]) => key).sort();
-  assert.deepEqual(left, ['dependsOn', 'projectId', 'startedAt', 'surfaces', 'touches']);
+  assert.deepEqual(left, ['dependsOn', 'projectId', 'recovery', 'startedAt', 'surfaces', 'touches']);
 });
 
 test('the report and the quota are the same on both sides', () => {
@@ -58,7 +58,7 @@ test('the report and the quota are the same on both sides', () => {
 test('the state a phone reads has the keys of FactoryStateDto, and a job made from every field has them all', () => {
   const full = {
     id: 'j', projectId: 'p', seq: 1, item: { key: 'issue:1', source: 'issue', id: '1', title: 'T', body: 'B', url: 'https://x/1', provenance: { trusted: true } },
-    folder: '/f', stage: 'build', resumeStage: 'gate', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: { code: 'opus' }, reviews: { code: 'PASS' }, gate: 'PASS',
+    folder: '/f', stage: 'build', resumeStage: 'gate', waitsFor: 'checks', level: 'pr', round: 1, roundLimit: 3, risk: 'low', surfaces: [], reviewers: { code: 'opus' }, reviews: { code: 'PASS' }, gate: 'PASS',
     stages: [{ stage: 'build', startedAt: 'b' }], builderProvider: 'codex',
     baseBranch: 'main', branch: 'job/j', worktree: '/w', parentJobId: 'q', dependsOn: [], pr: { number: 4, url: 'https://x/pull/4' }, builderSessionId: 's',
     question: 'Q?', humanReason: 'error', error: 'failed in /w and /f', costUsd: 1, createdAt: 'a', startedAt: 'b', updatedAt: 'c', endedAt: 'd', active: true,

@@ -85,7 +85,7 @@ test('5: a stopped job with nothing to wait for goes straight back to its stage,
   await h.engine.act(h.P, '002-job', { op: 'stop' });
   assert.equal(h.get('002-job').resumeStage, 'queued');
   await h.engine.act(h.P, '002-job', { op: 'retry' });
-  assert.equal(h.stage('002-job'), 'queued');
+  assert.ok(['queued', 'intake'].includes(h.stage('002-job')), 'back to the queue, from which the next tick may already have taken it');
   assert.equal(h.get('002-job').resumeStage, undefined, 'a new job is a new job: intake');
   // A stopped job that is brought back to a stage that is not its spec or its build is not held.
   h.job({ seq: 3, stage: 'review', round: 1, ...TREE });

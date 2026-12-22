@@ -16,6 +16,7 @@ import { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, SPEC_SCHEMA } from './sche
 import { buildDocument, feedbackFor, latestFeedback } from './stage-build';
 import { itemFile } from './stage-item';
 import { runReview } from './stage-review';
+import type { Keeper } from './stage-review';
 import { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, numbered, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
 import type { RunHook, StageDeps, StagePlan } from './stage-run';
 
@@ -85,7 +86,7 @@ async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: 
   const agent = input.agent ?? stageProvider(settings, 'build', settings.models.build);
   const run = await runStage<BuildOutput>(deps, job, {
     name: 'build', log: 'build.log', mode: 'builder', cwd: worktreeOf(job),
-    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true })),
+    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true, ...(input.conflict === undefined ? {} : { conflict: input.conflict }) })),
     provider: agent.provider, model: agent.model, effort: 'high', schema: BUILD_SCHEMA,
     budgetUsd: settings.budgets.buildUsd, timeoutMs: BUILD_TIMEOUT_MS,
     ...sessionOf(input),
@@ -117,11 +118,12 @@ function createStageRunner(deps: StageDeps): {
   review: Hooked<{ outcome: StageOutcome; outputs: Partial<Record<ReviewerRole, ReviewOutput>>; costUsd: number; runs: StageRunInfo[] }>;
   approve: Hooked<StageResult<ApproveOutput>>;
 } {
+  const keeper: Keeper = new Map();
   return {
     intake: (job, hook = {}) => intake(deps, job, hook),
     spec: (job, hook = {}) => spec(deps, job, hook),
     build: (job, input, hook = {}) => build(deps, job, input, hook),
-    review: (job, hook = {}) => runReview(deps, job, hook),
+    review: (job, hook = {}) => runReview(deps, job, hook, keeper),
     approve: (job, hook = {}) => approve(deps, job, hook),
   };
 }

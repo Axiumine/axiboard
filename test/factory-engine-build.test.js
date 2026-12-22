@@ -36,7 +36,7 @@ test('the build resumes the builder session in the next round', async () => {
 
 test('a build the builder cannot do waits for a person', async () => {
   const h = createRig();
-  h.enable();
+  h.enable({ rules: { checkBase: false } });
   h.deps.stages.impl.build = async (job, input) => ({
     outcome: { stage: 'build', status: 'BLOCKED', blocked: 'The API is missing.' },
     output: { status: 'BLOCKED' },
@@ -93,7 +93,7 @@ test('a base branch that moved for other reasons, or did not move, is no safety 
 
 test('commit messages that break the rules, or a dirty tree, send the build back like a failed gate', async () => {
   const h = createRig();
-  h.enable({ folders: CONVENTIONAL });
+  h.enable({ folders: CONVENTIONAL, rules: { checkBase: false } });
   const messages = [['wip stuff', 'feat(x): fine'], ['feat(x): fine']];
   const clean = [false, true];
   h.deps.gitOps.commitMessages = async () => messages.shift();

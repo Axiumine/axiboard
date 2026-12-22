@@ -45,6 +45,13 @@ const SCHEMA = `
     seq INTEGER NOT NULL,
     PRIMARY KEY (projectId, itemKey)
   );
+  CREATE TABLE IF NOT EXISTS factory_notes (
+    projectId TEXT NOT NULL,
+    key TEXT NOT NULL,
+    data TEXT NOT NULL,
+    updatedAt TEXT NOT NULL,
+    PRIMARY KEY (projectId, key)
+  );
   CREATE TABLE IF NOT EXISTS factory_quota (
     key TEXT PRIMARY KEY,
     data TEXT NOT NULL,
@@ -89,9 +96,15 @@ function prepareAll(db: Database.Database) {
     `),
     marks: db.prepare<[string], { itemKey: string }>('SELECT itemKey FROM factory_marks WHERE projectId = ? ORDER BY itemKey'),
     mark: db.prepare<[string, string, string]>('INSERT OR REPLACE INTO factory_marks (projectId, itemKey, at) VALUES (?, ?, ?)'),
-    forget: ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'factory_known'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`)),
+    forget: ['factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'factory_known', 'factory_notes'].map(table => db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`)),
     unmark: db.prepare<[string, string]>('DELETE FROM factory_marks WHERE projectId = ? AND itemKey = ?'),
     quota: db.prepare<[string], { data: string }>('SELECT data FROM factory_quota WHERE key = ?'),
+    note: db.prepare<[string, string], { data: string }>('SELECT data FROM factory_notes WHERE projectId = ? AND key = ?'),
+    saveNote: db.prepare<[string, string, string, string]>(`
+      INSERT INTO factory_notes (projectId, key, data, updatedAt) VALUES (?, ?, ?, ?)
+      ON CONFLICT(projectId, key) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt
+    `),
+    dropNote: db.prepare<[string, string]>('DELETE FROM factory_notes WHERE projectId = ? AND key = ?'),
     saveQuota: db.prepare<[string, string, string]>(`
       INSERT INTO factory_quota (key, data, updatedAt) VALUES (?, ?, ?)
       ON CONFLICT(key) DO UPDATE SET data = excluded.data, updatedAt = excluded.updatedAt
@@ -214,6 +227,18 @@ export class FactoryStore {
 
   saveQuotaReading(key: string, reading: unknown): void {
     this.#stmts.saveQuota.run(key, JSON.stringify(reading), this.#now().toISOString());
+  }
+
+  /** What the engine noted for a project under `key` (what the checks said of its base branch, what a day cost), as it was saved; undefined when there is none. */
+  note(projectId: string, key: string): unknown {
+    const row = this.#stmts.note.get(projectId, key);
+    return row ? parse(row.data) : undefined;
+  }
+
+  /** Keeps a note of a project across restarts; null takes it away. */
+  saveNote(projectId: string, key: string, note: unknown): void {
+    if (note === null) this.#stmts.dropNote.run(projectId, key);
+    else this.#stmts.saveNote.run(projectId, key, JSON.stringify(note), this.#now().toISOString());
   }
 
   /** How many jobs left the queue (`startedAt`) at or after `iso`; a job that never left it is not counted. */

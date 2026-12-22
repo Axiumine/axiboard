@@ -4,7 +4,8 @@ import { describe, expect, it } from '@jest/globals';
 
 import { defaultFactorySettings } from '@axiboard/shared/factory-settings';
 import { draftOf } from '@axiboard/shared/factory-settings-draft';
-import { budgetSection, hoursSection, limitSections, switchRows } from '../settings-fields-model';
+import { RULE_NUMBERS, RULE_SWITCHES } from '@axiboard/shared/factory-rules';
+import { budgetSection, hoursSection, limitSections, ruleSections, ruleSwitches, switchRows } from '../settings-fields-model';
 
 const draft = (over = {}) => ({ ...draftOf(defaultFactorySettings(), [], []), ...over });
 
@@ -34,6 +35,14 @@ describe('limitSections', () => {
   it('warns above three jobs at once', () => {
     expect(limitSections(draft({ concurrency: '3' }))[0]?.warning).toBeNull();
     expect(limitSections(draft({ concurrency: '4' }))[0]?.warning).toBe('More jobs at once use more of your quota and of this computer');
+  });
+});
+
+describe('the rules of how far the factory goes by itself', () => {
+  it('are the rows of the shared table, with what the draft holds of each', () => {
+    expect(ruleSections(draft()).map(({ key, label }) => [key, label])).toEqual(RULE_NUMBERS.map(({ key, label }) => [key, label]));
+    expect(ruleSections(draft())[0]?.box).toMatchObject({ key: 'checksWaitMinutes', value: '120', title: '5 to 1440, whole numbers', decimal: false });
+    expect(ruleSwitches(draft()).map(({ key, value }) => [key, value])).toEqual(RULE_SWITCHES.map(({ key, base }) => [key, base]));
   });
 });
 

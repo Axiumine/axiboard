@@ -178,6 +178,18 @@ export interface WorkProvenance {
   trusted: boolean;
 }
 
+/** What the engine remembers of what it did by itself to get a job going again: every one is counted, so none goes on for ever. */
+export interface JobRecovery {
+  /** Rounds given to a conflict with another branch, or to checks that failed once the base branch came in. */
+  mergeRounds?: number;
+  /** The commit whose checks on GitHub the merge waits for, the head of the base branch it holds, and since when. */
+  awaiting?: { commit: string; base: string | null; since: string };
+  /** The commit of the base branch whose own checks fail: the job waits in the queue until the branch moves. */
+  redBase?: string;
+  /** A person started the job although the checks of the base branch fail. */
+  anyway?: boolean;
+}
+
 /** The verdicts of the reviewers of the current round. */
 export type ReviewState = 'pending' | 'PASS' | 'CHANGES';
 
@@ -220,6 +232,9 @@ export interface FactoryJob {
   /** What the user must answer or decide (needs-info, needs-human). */
   question?: string;
   humanReason?: HumanReason;
+  /** What a job waits for from outside the factory: the base branch, whose own checks fail (in the queue), or the checks of its pull request (at the merge). */
+  waitsFor?: 'base' | 'checks';
+  recovery?: JobRecovery;
   /** The last error, for a stage that failed to run. */
   error?: string;
   costUsd: number;
@@ -248,6 +263,12 @@ export interface FolderSettings {
   leaveLockFilesOut?: boolean;
   /** A job that removes test files goes to a person. Left out (an older computer) is on. */
   askOnTestRemoval?: boolean;
+}
+
+/** How far the factory goes by itself (factory-rules.ts says what each one is for). */
+export interface FactoryRules {
+  checksWaitMinutes: number;
+  checkBase: boolean;
 }
 
 export interface FactorySettings {
@@ -309,6 +330,8 @@ export interface FactorySettings {
    * when its cost passes it. Codex has no cap: its cost is not priced here (always $0), so a Codex run is held by its time limit.
    */
   budgets: { judgeUsd: number; buildUsd: number };
+  /** How far the factory goes by itself; the defaults hold for what is left out. An older desktop has none: the phone then shows none. */
+  rules?: FactoryRules;
 }
 
 /** What a stage run reports to the engine. */
@@ -316,10 +339,12 @@ export type StageOutcome =
   | { stage: 'intake'; decision: 'ACCEPT' | 'NEEDS-INFO' | 'REJECT'; question?: string }
   | { stage: 'spec' }
   | { stage: 'build'; status: 'READY' | 'BLOCKED'; blocked?: string }
-  | { stage: 'gate'; pass: boolean }
+  | { stage: 'gate'; pass: boolean; why?: string }
   | { stage: 'review'; changes: ReviewerRole[] }
-  | { stage: 'approve'; decision: 'APPROVE' | 'ESCALATE'; question?: string }
-  | { stage: 'merging'; ok: boolean; error?: string };
+  /** `unmet`: the acceptance criteria an approver who approves says are not met: the change goes back to the builder. */
+  | { stage: 'approve'; decision: 'APPROVE' | 'ESCALATE'; question?: string; unmet?: string[] }
+  /** `again`: the builder can put right what stopped the merge, and still has a round for it. */
+  | { stage: 'merging'; ok: boolean; error?: string; again?: boolean };
 
 /** What the user does to a job. */
 export type HumanAction =

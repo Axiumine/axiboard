@@ -7,6 +7,7 @@ import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
 import {
   AUTONOMY_SETTINGS, DEFAULT_MAX_CONCURRENCY, DEFAULT_RESOURCES, PROVIDER_STAGES, autonomyOf, defaultFactorySettings, defaultFolderSettings,
 } from '../../../shared/src/factory-settings';
+import { normalizeRules } from '../../../shared/src/factory-rules';
 import { builtInProtectedPaths, ownProtectedPaths } from './protected-paths';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ModelAlias, ProviderStage, StageProvider } from './types';
 
@@ -227,6 +228,7 @@ export function normalizeFactorySettings(raw: unknown): FactorySettings {
     dailyJobs: whole(given.dailyJobs, [1, 50], base.dailyJobs),
     quotaPausePercent: whole(given.quotaPausePercent, [10, 100], base.quotaPausePercent),
     runWithoutQuota: given.runWithoutQuota === true,
+    rules: normalizeRules(given.rules),
     hours: normalizeHours(given.hours),
     models: normalizeModels(given.models, base.models),
     budgets: normalizeBudgets(given.budgets, base.budgets),

@@ -4,6 +4,7 @@
 // the highest concurrency, the machine room): the desktop's engine and Factory tab, and the phone's, read the same ones.
 // Turning whatever was stored into complete settings (normalizeFactorySettings) is the engine's, in src/common/factory/settings.ts.
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { defaultRules } from './factory-rules';
 import type { FactoryAutonomy, FactoryLevel, FactorySettings, FolderSettings, ProviderStage } from './factory-types';
 
 /** The stages a provider and a model are chosen for, in the order the settings list them; review stands for every reviewer. */
@@ -87,6 +88,7 @@ function defaultFactorySettings(): FactorySettings {
     hours: null,
     models: { intake: 'opus', spec: 'opus', build: 'sonnet', approve: 'opus' },
     budgets: { judgeUsd: 2, buildUsd: 10 },
+    rules: defaultRules(),
   };
 }
 

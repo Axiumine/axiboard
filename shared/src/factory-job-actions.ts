@@ -11,6 +11,7 @@ import { LEVEL_LABELS, PROVIDER_LABELS, REASON_LABELS } from './factory-labels';
 interface JobAsk {
   stage: FactoryStage;
   humanReason?: HumanReason;
+  waitsFor?: 'base' | 'checks';
   question?: string;
   error?: string;
   worktree?: string;
@@ -50,12 +51,15 @@ function rowActions(job: JobAsk): RowAction[] {
 
 type DrawerAction = 'stop' | 'retry' | 'feedback' | 'reject';
 
-/** The buttons of a job's panel: stop what is open, retry a failure or a stop, feedback where there is a worktree, reject what is open or stopped. */
+/** Whether a job is held in the queue by a base branch whose checks fail: a person may start it all the same. */
+const heldByBase = (job: Pick<JobAsk, 'stage' | 'waitsFor'>): boolean => job.stage === 'queued' && job.waitsFor === 'base';
+
+/** The buttons of a job's panel: stop what is open, retry a failure or a stop (or start what a failing base branch holds), feedback where there is a worktree, reject what is open or stopped. */
 function drawerActions(job: JobAsk): DrawerAction[] {
   const open = !FINAL_STAGES.includes(job.stage);
   const actions: DrawerAction[] = [];
   if (open) actions.push('stop');
-  if ((job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped') actions.push('retry');
+  if ((job.stage === 'needs-human' && job.humanReason === 'error') || job.stage === 'stopped' || heldByBase(job)) actions.push('retry');
   if (canFeedback(job)) actions.push('feedback');
   if (open || job.stage === 'stopped') actions.push('reject');
   return actions;
@@ -85,6 +89,9 @@ const ROW_ACTION_LABELS: Readonly<Record<RowAction, string>> = {
 };
 
 const DRAWER_ACTION_LABELS: Readonly<Record<DrawerAction, string>> = { stop: 'Stop', retry: 'Retry', feedback: 'Feedback', reject: 'Reject' };
+
+/** The words of a button of the panel, for this job. */
+const drawerLabel = (job: Pick<JobAsk, 'stage' | 'waitsFor'>, action: DrawerAction): string => (action === 'retry' && heldByBase(job) ? 'Start anyway' : DRAWER_ACTION_LABELS[action]);
 
 /** The button that opens a job from the inbox. */
 const OPEN_LABEL = 'Open';
@@ -137,6 +144,6 @@ function factsOf(job: JobAsk & {
 }
 
 export {
-  COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, factsOf, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf,
+  COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf,
 };
 export type { ComposerMode, DrawerAction, Fact, JobAsk, RowAction, Words };

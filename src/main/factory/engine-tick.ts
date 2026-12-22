@@ -7,6 +7,7 @@ import { resourceLimits } from '../../common/factory/settings';
 import { afterError, canMove, RUNNING_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, FactorySettings, FactoryStage } from '../../common/factory/types';
 import { autopilot } from './autopilot';
+import { releaseBases } from './engine-base';
 import { buildStep, gateStep } from './engine-build';
 import type { EngineCtx, Run } from './engine-core';
 import {
@@ -20,8 +21,10 @@ import {
   moveTo,
   needsHuman,
   startOfDay,
+  tellRunning,
 } from './engine-core';
-import { mergingStep, reconcile, sweepStacked } from './engine-finish';
+import { reconcile, sweepStacked } from './engine-finish';
+import { checksLookedAt, mergingStep } from './engine-merge';
 import { readReplies, repliesDue } from './engine-replies';
 import { forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerOfStage, readProviderQuotas } from './engine-provider';
 import type { QuotaViews } from './engine-provider';
@@ -102,19 +105,31 @@ function startStep(ctx: EngineCtx, job: FactoryJob): void {
     runStep(run, job).finally(() => {
       ctx.inflight.delete(key);
       ctx.kills.delete(key);
+      tellRunning(ctx);
       // A job's `active` is whether a step is in flight: the tab and the phone read it again, or a stopped job stays "Active".
       ctx.deps.emit(job.projectId);
       ctx.wake();
     }),
   );
+  tellRunning(ctx);
 }
 
-/** Whether another job of the project is at the merge step now into the same base branch of the same folder: merges go one at a time, each on top of the one before. */
+/** Whether a merge is under way: its step runs, or it waits for the checks of its pull request. */
+const mergeUnderWay = (ctx: EngineCtx, other: FactoryJob, job: FactoryJob): boolean => ctx.inflight.has(jobKey(other)) || (other.waitsFor === 'checks' && job.waitsFor !== 'checks');
+
+/** Whether another job of the project is merging now into the same base branch of the same folder: merges go one at a time, each on top of the one before. */
 function mergeBusy(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJob): boolean {
   return (
     job.stage === 'merging' &&
-    holding.some((other) => other.id !== job.id && other.stage === 'merging' && other.folder === job.folder && other.baseBranch === job.baseBranch && ctx.inflight.has(jobKey(other)))
+    holding.some((other) => other.id !== job.id && other.stage === 'merging' && other.folder === job.folder && other.baseBranch === job.baseBranch && mergeUnderWay(ctx, other, job))
   );
+}
+
+/** Whether something other than a slot holds a job in a running stage back now: its own step, the quota, another merge, or checks on GitHub that were just looked at. */
+function heldNow(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJob, gates: Gates): boolean {
+  if (ctx.inflight.has(jobKey(job)) || mergeBusy(ctx, holding, job) || checksLookedAt(ctx, job)) return true;
+  const provider = providerOfStage(ctx.deps.store.settings(job.projectId), job.stage);
+  return AGENT_STAGES.has(job.stage) && providerBlocked(ctx, gates.quota, { provider, projectId: job.projectId });
 }
 
 /**
@@ -129,8 +144,7 @@ function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings
   const elsewhere = ctx.inflight.size - running;
   for (const job of holding) {
     if (running >= settings.concurrency) return;
-    const waitsForQuota = AGENT_STAGES.has(job.stage) && providerBlocked(ctx, gates.quota, { provider: providerOfStage(settings, job.stage), projectId });
-    if (ctx.inflight.has(jobKey(job)) || waitsForQuota || mergeBusy(ctx, holding, job)) continue;
+    if (heldNow(ctx, holding, job, gates)) continue;
     // The first stage always starts (a busy machine must not stop the factory for good); the next ones wait for room.
     if (running + elsewhere > 0 && gates.busy) {
       gates.held = true;
@@ -143,6 +157,8 @@ function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings
 
 /** A job that waits for other jobs (its parents, jobs on the same paths): it goes on when they allow it, and to a person when a parent ended. */
 function moveWaiting(ctx: EngineCtx, job: FactoryJob, slots: Slots): boolean {
+  // The base branch fails its checks: engine-base.ts says when it moved.
+  if (job.waitsFor === 'base') return false;
   const verdict = waitVerdict(ctx, job);
   if (verdict.kind === 'dependency') {
     const question = `The job this one waited for was ${verdict.parent.stage}: ${verdict.parent.item.title}.`;
@@ -175,8 +191,9 @@ function startedCount(jobs: FactoryJob[], now: Date): number {
 function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettings, gates: Gates): void {
   const jobs = ctx.deps.store.listJobs(projectId);
   const queued = jobs.filter((job) => job.stage === 'queued');
+  // A merge that waits, for its checks or for the merge before it, takes no slot from other work.
   const slots: Slots = {
-    free: settings.concurrency - jobs.filter((job) => RUNNING_STAGES.has(job.stage)).length,
+    free: settings.concurrency - jobs.filter((job) => RUNNING_STAGES.has(job.stage) && job.waitsFor !== 'checks' && !mergeBusy(ctx, jobs, job)).length,
     started: startedCount(jobs, ctx.deps.now()),
     dailyJobs: settings.dailyJobs,
     paused: providerBlocked(ctx, gates.quota, { provider: providerOfStage(settings, 'intake'), projectId }),
@@ -212,6 +229,13 @@ function isBusy(machine: MachineReading | undefined, settings: FactorySettings):
   return machine.load / Math.max(1, machine.cpus) > limits.maxLoadPerCpu || machine.freeMb < limits.minFreeMemoryMb;
 }
 
+/** A project that is off or paused keeps nothing of the machine, and its merges that wait for checks no longer keep the computer awake. */
+function rest(ctx: EngineCtx, projectId: string): void {
+  ctx.rooms.delete(projectId);
+  for (const key of ctx.awaiting) if (key.startsWith(`${projectId}\0`)) ctx.awaiting.delete(key);
+  tellRunning(ctx);
+}
+
 /** Keeps what the tick read of the machine; the tab shows that the factory waits for it, so it hears when that starts and when it ends. */
 function noteRoom(ctx: EngineCtx, projectId: string, gates: Gates, machine: MachineReading | undefined): void {
   const waited = ctx.rooms.get(projectId)?.waiting === true;
@@ -222,7 +246,7 @@ function noteRoom(ctx: EngineCtx, projectId: string, gates: Gates, machine: Mach
 async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   const { store } = ctx.deps;
   if (!store.settings(projectId).enabled || ctx.closed) {
-    ctx.rooms.delete(projectId);
+    rest(ctx, projectId);
     return;
   }
   await reconcile(ctx, projectId);
@@ -232,7 +256,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   // Read again: the user may have paused while the pull requests were being looked at.
   const settings = store.settings(projectId);
   if (settings.paused === true) {
-    ctx.rooms.delete(projectId);
+    rest(ctx, projectId);
     return;
   }
   await autopilot(ctx, projectId, settings);
@@ -243,11 +267,12 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   // Read again: the reads above took time, and a person may have paused, stopped everything or lowered the autonomy meanwhile.
   const live = store.settings(projectId);
   if (!live.enabled || live.paused === true) {
-    ctx.rooms.delete(projectId);
+    rest(ctx, projectId);
     return;
   }
   const machine = readMachine(ctx);
   const gates: Gates = { quota, busy: isBusy(machine, live), held: false };
+  await releaseBases(ctx, projectId);
   startSteps(ctx, projectId, live, gates);
   advanceQueue(ctx, projectId, live, gates);
   noteRoom(ctx, projectId, gates, machine);

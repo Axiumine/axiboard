@@ -80,8 +80,10 @@ interface StageRun<T> {
   run: StageRunInfo;
 }
 
-/** How long to wait before a run that hit a rate limit, or a passing fault of the provider, is tried again. */
-const RETRY_WAIT_MS: Partial<Record<AgentErrorKind, number>> = { rate: 60_000, transient: 20_000 };
+/** How long to wait before each new try of a run that hit a rate limit, or a passing fault of the provider. */
+const RETRY_WAITS_MS: Partial<Record<AgentErrorKind, readonly number[]>> = { rate: [60_000, 180_000], transient: [20_000, 60_000] };
+/** An answer that does not fit its schema is asked for once more, at once: the same run would not mend by waiting. */
+const INVALID_WAITS_MS: readonly number[] = [0];
 
 const JUDGE_TIMEOUT_MS = 20 * 60 * 1000;
 const BUILD_TIMEOUT_MS = 60 * 60 * 1000;
@@ -130,6 +132,7 @@ function numbered(names: string[], pattern: RegExp): string[] {
 /** What the prompts are told besides the job. */
 interface ContextExtras {
   feedback?: string[];
+  conflict?: string[];
   answers?: string[];
   role?: ReviewerRole;
   /** The diff the reviewers read was cut (the approver is told). */
@@ -194,6 +197,7 @@ async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextEx
     commitStyle: folder.commitStyle,
     openItems: deps.openItems(job.projectId, job.id),
     ...(extras.feedback?.length ? { feedback: extras.feedback } : {}),
+    ...(extras.conflict === undefined ? {} : { conflict: extras.conflict }),
     ...(extras.answers?.length ? { answers: extras.answers } : {}),
     ...(extras.role === undefined ? {} : { role: extras.role }),
     ...cutOf(extras),
@@ -215,16 +219,39 @@ function answerOf<T>(plan: StagePlan<T>, result: AgentStageResult): T {
   return output;
 }
 
-/** A run, and one more after a wait when it failed for a rate limit or a passing fault of the provider; both runs are paid for. */
-async function runOrRetry(deps: StageDeps, spec: AgentStageSpec, projectId: string): Promise<AgentStageResult> {
-  const first = await deps.runAgent(spec);
-  const wait = first.ok || first.errorKind === undefined ? undefined : RETRY_WAIT_MS[first.errorKind];
-  if (wait === undefined) return first;
-  await (deps.sleep ?? ((ms) => new Promise<void>((resolve) => { setTimeout(resolve, ms); })))(wait);
-  // The consent may have been taken back during the wait: the code does not go to a provider that has none now.
-  if (spec.provider !== 'claude' && deps.settings(projectId).providerConsents?.[spec.provider] === undefined) return first;
-  const second = await deps.runAgent(spec);
-  return { ...second, costUsd: first.costUsd + second.costUsd };
+/** The waits before the new tries a result calls for: none for a good one, or for a failure that would come again. */
+function waitsFor(result: AgentStageResult, schema: AnswerSchema<unknown>): readonly number[] {
+  if (!result.ok) return result.errorKind === undefined ? [] : RETRY_WAITS_MS[result.errorKind] ?? [];
+  return result.structured !== null && !fits(result.structured, schema) ? INVALID_WAITS_MS : [];
+}
+
+/** The spec of a new try: a builder whose first run started a conversation goes on with it (its id is taken). */
+function specAgain(spec: AgentStageSpec, { sessionId }: AgentStageResult): AgentStageSpec {
+  if (spec.mode !== 'builder' || sessionId === null) return spec;
+  const again = { ...spec, resume: sessionId };
+  delete again.sessionId;
+  return again;
+}
+
+const timer = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
+
+/**
+ * A run, and up to two more, after a wait that grows, when it failed for a rate limit or a passing fault of the provider, or one
+ * more when its answer is not valid; every run is paid for.
+ */
+async function runOrRetry(deps: StageDeps, first: AgentStageSpec, job: { projectId: string; schema: AnswerSchema<unknown>; stopped: () => boolean }): Promise<AgentStageResult> {
+  let spec = first;
+  let result = await deps.runAgent(spec);
+  let costUsd = result.costUsd;
+  for (let tried = 0, wait = waitsFor(result, job.schema).at(0); wait !== undefined; tried += 1, wait = waitsFor(result, job.schema).at(tried)) {
+    if (wait > 0) await (deps.sleep ?? timer)(wait);
+    // A person stopped the job during the wait, or took the consent back: the code does not go to a provider that has none now.
+    if (job.stopped() || (spec.provider !== 'claude' && deps.settings(job.projectId).providerConsents?.[spec.provider] === undefined)) break;
+    spec = specAgain(spec, result);
+    result = await deps.runAgent(spec);
+    costUsd += result.costUsd;
+  }
+  return { ...result, costUsd };
 }
 
 /** What the run record says of a run whose cost the provider does not report: that it is not measured, and the tokens when it read them. */
@@ -259,16 +286,17 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan<T>,
   const jobDir = deps.jobDir(job.projectId, job.id);
   const grant = await grantGraph(deps, job, plan, env);
   const { onKill } = hook;
+  let stopped = false;
   try {
     const spec: AgentStageSpec = {
       mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph: grant.graph, model: plan.model, effort: plan.effort, provider: plan.provider,
       jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
       ...plan.session, env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
       // A run that is stopped loses its token at once, before its process is gone.
-      ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { grant.revoke(); kill(); }) }),
+      ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { stopped = true; grant.revoke(); kill(); }) }),
       ...(hook.onSession === undefined ? {} : { onSession: hook.onSession }),
     };
-    const result = await runOrRetry(deps, spec, job.projectId);
+    const result = await runOrRetry(deps, spec, { projectId: job.projectId, schema: plan.schema, stopped: () => stopped });
     const output = answerOf(plan, result);
     const model = plan.model === '' ? 'default' : plan.model;
     const run: StageRunInfo = {

@@ -5,9 +5,11 @@
 import fs from 'fs';
 import path from 'path';
 import { mandatoryEscalations } from '../../common/factory/escalation';
+import type { ApproveOutput } from '../../common/factory/outputs';
 import { routeReviewers } from '../../common/factory/route';
 import type { FactoryJob, FactoryLevel } from '../../common/factory/types';
 import { FINAL_STAGES } from '../../common/factory/transitions';
+import { checkBaseAhead } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
   apply,
@@ -28,7 +30,10 @@ import {
 import { diffWasCut } from './diff-cut';
 import { mergeNote } from './engine-cap';
 import { alive } from './engine-guard';
+import type { StageRunner } from './engine-types';
+import { writeFindings } from './engine-rounds';
 import { hasSubmodules } from './folder-detect';
+import { killGroup } from './kill-group';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
 import { publicText, questionComment } from './engine-text';
 
@@ -202,10 +207,27 @@ async function createWorktree(run: Run, job: FactoryJob): Promise<FactoryJob> {
   return saved;
 }
 
+/** The spec, and beside it (it only reads) the checks of the base branch, so the build does not wait for them later. */
+async function specBesideBase(run: Run, job: FactoryJob): Promise<Awaited<ReturnType<StageRunner['spec']>>> {
+  const group = killGroup();
+  killOpts(run).onKill?.(group.killAll);
+  const opts = { onKill: group.add };
+  const base = checkBaseAhead(run, job, { opts, stopped: group.killed });
+  try {
+    return await run.ctx.deps.stages.spec(job, opts);
+  } catch (err) {
+    // A spec that failed leaves the job to a person: the checks have nobody to run for.
+    group.killAll();
+    throw err;
+  } finally {
+    await base;
+  }
+}
+
 async function specStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
   const ready = job.worktree === undefined || !setupDone(run.ctx, job) ? await createWorktree(run, job) : job;
-  const { outcome, output, costUsd } = await run.ctx.deps.stages.spec(ready, killOpts(run));
+  const { outcome, output, costUsd } = await specBesideBase(run, ready);
   const { touches } = output;
   // Where the spec leads depends on the level the job has now: a person may have lowered it while the spec was written.
   const level = currentJob(run.ctx, ready).level;
@@ -261,10 +283,23 @@ async function approvedAt(ctx: EngineCtx, job: FactoryJob): Promise<{ level: Fac
   return approved.level === 'merge' && cut ? { level: 'pr', note: CUT_NOTE } : approved;
 }
 
+/** An approval that says a criterion is not met is no approval: the criteria go back to the builder, or to a person when no round is left. */
+async function sendUnmet(run: Run, job: FactoryJob, unmet: ApproveOutput['acceptance'], costUsd: number): Promise<void> {
+  const { ctx } = run;
+  writeFindings(ctx, job, 'approver', {
+    summary: 'The approver found acceptance criteria that are not met.',
+    findings: unmet.map(({ criterion, how }) => ({ where: criterion, problem: `Not met: ${how}`, fix: 'Meet the criterion, and give the evidence that shows it.' })),
+  });
+  const t = outcomeMove(ctx, job, { stage: 'approve', decision: 'APPROVE', unmet: unmet.map(({ criterion }) => criterion) });
+  await commit(run, job, { kind: 'approve', t, cost: costUsd, data: { decision: 'UNMET' } });
+}
+
 async function approveStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
   const { ctx } = run;
   const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, killOpts(run));
+  const unmet = output.decision === 'APPROVE' ? output.acceptance.filter(({ met }) => !met) : [];
+  if (unmet.length > 0) return sendUnmet(run, job, unmet, costUsd);
   const reasons = output.decision === 'APPROVE' ? await mandatoryReasons(ctx, job) : [];
   const verdict =
     reasons.length === 0

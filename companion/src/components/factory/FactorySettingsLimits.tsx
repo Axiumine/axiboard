@@ -3,7 +3,7 @@
 import { StyleSheet, Text } from 'react-native';
 
 import { SwitchRow } from '@/components/form';
-import { budgetSection, hoursSection, limitSections, switchRows, type NumberKey, type SwitchKey } from '@/factory/settings-fields-model';
+import { budgetSection, hoursSection, limitSections, ruleSections, ruleSwitches, switchRows, type NumberKey, type SwitchKey } from '@/factory/settings-fields-model';
 import { colors } from '@/theme';
 import type { Draft } from '@axiboard/shared/factory-settings-draft';
 import { FieldBlock, NumberBox } from './FactorySettingsBox';
@@ -33,6 +33,21 @@ export function FactorySettingsLimits({ draft, onChange }: { draft: Draft; onCha
         </FieldBlock>
       ))}
       <Switch draft={draft} which="runWithoutQuota" onChange={onChange} />
+    </>
+  );
+}
+
+/** How far the factory goes by itself: the numbers, then the switches, as the desktop lists them. */
+export function FactorySettingsRules({ draft, onChange }: { draft: Draft; onChange: Change }) {
+  const set = (patch: Partial<Draft['rules']>) => onChange({ rules: { ...draft.rules, ...patch } });
+  return (
+    <>
+      {ruleSections(draft).map((rule) => (
+        <FieldBlock key={rule.key} label={rule.label} hint={rule.hint}>
+          <NumberBox box={rule.box} caption={undefined} onChange={(key, text) => set({ [key]: text })} />
+        </FieldBlock>
+      ))}
+      {ruleSwitches(draft).map((rule) => <SwitchRow key={rule.key} label={rule.label} help={rule.hint} value={rule.value} onChange={(on) => set({ [rule.key]: on })} />)}
     </>
   );
 }

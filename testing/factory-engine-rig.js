@@ -56,6 +56,14 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
   };
 }
 
+/** The answer of a stage with the list of acceptance criteria the schema asks for: a test that says nothing of them has none. */
+async function withAcceptance(/** @type {unknown} */ answer) {
+  /** @type {any} */
+  const result = await answer;
+  if (result?.output && !Array.isArray(result.output.acceptance)) return { ...result, output: { ...result.output, acceptance: [] } };
+  return result;
+}
+
 /** @returns {MemoryFiles} */
 function memoryFiles(/** @type {Map<string, string>} */ store) {
   const key = (/** @type {string} */ p, /** @type {string} */ j, /** @type {string} */ n) => `${p}/${j}/${n}`;
@@ -101,6 +109,8 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     remoteRefs: asyncRec('remoteRefs', { 'refs/heads/main': 'r1' }),
     isAncestor: asyncRec('isAncestor', false),
     merge: asyncRec('merge', { ok: true }),
+    openMerge: asyncRec('openMerge', null),
+    abortMerge: asyncRec('abortMerge', undefined),
     // A job's branch, asked in a repository, exists once a worktree was added for it; any other ref (a base, a tip in a worktree) is at HEAD.
     resolveRef: asyncRec('resolveRef', (/** @type {string} */ dir, /** @type {string} */ ref) => {
       if (ref.startsWith('refs/remotes/')) return 'r1'; // where the fake remote's branches are (remoteHead's answer)
@@ -129,13 +139,17 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     editBase: asyncRec('editBase', undefined),
     mergePr: asyncRec('mergePr', undefined),
     baseProtection: asyncRec('baseProtection', true),
+    prChecks: asyncRec('prChecks', { state: 'pass', commit: HEAD, failed: [] }),
+    commitChecks: asyncRec('commitChecks', { state: 'pass', commit: HEAD, failed: [] }),
+    failingChecks: asyncRec('failingChecks', []),
+    checkLog: asyncRec('checkLog', null),
     repoMeta: asyncRec('repoMeta', {}),
   };
   const files = memoryFiles(new Map());
   const impl = stageDefaults(0.5, files);
   const passed = (/** @type {import('./factory-rig').StageName} */ name) => (/** @type {FactoryJob} */ job, /** @type {unknown[]} */ ...rest) => {
     calls.push([`stage:${name}`, job.id]);
-    return stages.impl[name](job, ...rest);
+    return withAcceptance(stages.impl[name](job, ...rest));
   };
   /** @type {import('./factory-rig').EngineDeps['stages']} */
   const stages = { impl, intake: passed('intake'), spec: passed('spec'), build: passed('build'), review: passed('review'), approve: passed('approve') };

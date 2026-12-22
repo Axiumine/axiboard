@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
+- Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
+- Software factory: the check command runs on the base branch before a build, once for each new commit. While it fails, new jobs wait instead of spending their rounds on it; Start anyway lets the job that repairs it through.
+
+### Changed
+
+- Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
+- Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
+- Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
+
 ## [1.24.4] - 2026-12-22
 
 ### Added

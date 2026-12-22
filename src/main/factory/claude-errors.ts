@@ -3,7 +3,7 @@
 // claude-errors.ts: why a headless Claude Code run failed, read from the CLI's own words (its error result, its stream and its
 // stderr), the way codex-events.ts and opencode-events.ts do for the other providers: a used-up limit (`quota`), a missing or
 // expired login (`auth`), a rate limit of the API (`rate`) or a busy or failing service (`transient`). What the engine does with it
-// is the same for every provider: quota and auth pause the provider, rate and transient are tried once more. When the limit says
+// is the same for every provider: quota and auth pause the provider, rate and transient are tried again, twice at most. When the limit says
 // when it ends (an epoch in the text, a rejected limit event of the stream, a clock time such as "resets 3pm") that time comes too.
 // The model's own words are never read: only a result the CLI marks as an error, and stderr when there is no result.
 

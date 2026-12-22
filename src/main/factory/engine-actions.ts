@@ -9,6 +9,7 @@ import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
 import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
 import { baseBranchFor } from './engine-folders';
+import { recovered } from './engine-rounds';
 import { publicText } from './engine-text';
 import type { Done } from './engine-types';
 import { holdForOverlap, holdStopped } from './engine-wait';
@@ -247,7 +248,9 @@ async function afterReject(ctx: EngineCtx, job: FactoryJob): Promise<void> {
 /** The move of a person's action is made, then its words are recorded; when they cannot be, the job is as it was. */
 function actOn(ctx: EngineCtx, job: FactoryJob, action: HumanAction, t: Moved): void {
   const rejected = action.op === 'reject';
-  apply(ctx, job, { kind: 'human', t, data: { op: action.op }, drop: rejected ? ['worktree'] : [], silent: rejected });
+  // Started by a person although the checks of its base branch fail: it does not wait for them again.
+  const anyway = job.waitsFor === 'base' && action.op === 'retry' ? { patch: recovered(ctx, job, { anyway: true }) } : {};
+  apply(ctx, job, { kind: 'human', t, ...anyway, data: { op: action.op }, drop: rejected ? ['worktree'] : [], silent: rejected });
   try {
     recordText(ctx, job, action);
   } catch (err) {

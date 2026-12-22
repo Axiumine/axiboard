@@ -51,6 +51,8 @@ export type FactoryJobDto = {
   itemUrl?: string;
   stage: FactoryStageDto;
   resumeStage?: FactoryStageDto;
+  /** What the job waits for from outside the factory; an older desktop does not say. */
+  waitsFor?: 'base' | 'checks';
   level: FactoryLevelDto;
   round: number;
   roundLimit: number;

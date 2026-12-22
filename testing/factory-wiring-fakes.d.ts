@@ -60,6 +60,8 @@ export interface Over {
 export interface Seen {
   emitted: unknown[][];
   warned: unknown[][];
+  /** What was asked of the computer's sleep: the type of a block that started, the id of one that ended. */
+  awake: (string | number)[];
   sent: unknown[][];
   launched: ShellSpec[];
   applied: unknown[][];

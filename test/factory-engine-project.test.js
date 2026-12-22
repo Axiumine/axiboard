@@ -118,7 +118,7 @@ test('each job of a project with two git folders uses the base branch, the check
       runShell: async (spec) => { commands.push([spec.cwd, spec.args[1].split('; ').pop()]); return shellAnswer(spec); },
     },
   });
-  h.enable({ folders: {}, level: 'pr' });
+  h.enable({ rules: { checkBase: false }, folders: {}, level: 'pr' });
   // every builder commits a file; the one of the third job also moves the submodule to the newer commit of lib
   const build = h.deps.stages.impl.build;
   h.deps.stages.impl.build = async (job, input) => {

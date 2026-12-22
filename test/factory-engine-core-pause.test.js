@@ -196,7 +196,7 @@ test('a field that a move leaves without a value keeps what the job holds', () =
   h.job();
   const [job] = h.deps.store.listJobs(h.P);
   const t = { stage: job.stage, round: job.round, roundLimit: job.roundLimit, createdAt: undefined };
-  const next = apply({ deps: h.deps }, job, { kind: 'start', t, silent: true });
+  const next = apply({ deps: h.deps, awaiting: new Set() }, job, { kind: 'start', t, silent: true });
   assert.equal(next.createdAt, job.createdAt);
   h.cleanup();
 });

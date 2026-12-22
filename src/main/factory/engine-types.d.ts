@@ -71,6 +71,8 @@ interface BuildInput {
   /** The conversation: one the engine chose (Claude Code), the one to resume, or none yet (Codex names its own). */
   sessionId?: string;
   resume: boolean;
+  /** A merge is open in the worktree: the files that still have a conflict, for the builder to resolve first. */
+  conflict?: string[];
   feedback?: string;
   /** Who builds, and on which model; the settings say when it is not given. */
   agent?: { provider: StageProvider; model: string };
@@ -113,7 +115,7 @@ interface EngineDeps {
   /** owner/repo of the folder's origin, null without a GitHub remote (local mode). */
   repoOf: (folder: string) => Promise<string | null>;
   /** The check command in the job's worktree; `onKill` hears of the function that stops it. */
-  runGate: (job: FactoryJob, purpose: 'round' | 'merge', opts?: StageOpts) => Promise<{ report: GateReport; log: string }>;
+  runGate: (job: FactoryJob, purpose: 'round' | 'merge' | 'base', opts?: StageOpts) => Promise<{ report: GateReport; log: string }>;
   /** The usage window of the account a provider runs under (Claude Code when no provider is named). */
   quota: { check: (projectId: string, provider?: StageProvider) => Promise<QuotaView> };
   /** The providers other than Claude Code on this computer, as last read (it must not wait: it is read in the background). */
@@ -131,6 +133,8 @@ interface EngineDeps {
   notifyProject: (projectId: string, text: string) => void;
   /** 'factory-changed'. */
   emit: (projectId: string) => void;
+  /** How much is under way, over every project (steps that run, merges that wait for their checks): said each time it changes, so the computer stays awake while it is not 0. */
+  onRunning?: (steps: number) => void;
   openSession: (job: FactoryJob) => Promise<{ ok: true } | { error: string }>;
   /** One headless run outside any job (Ask the factory, on Claude Code), in the project's shell profile and account. */
   runAgent: (projectId: string, spec: Omit<AgentStageSpec, 'env' | 'launch'>) => Promise<AgentStageResult>;

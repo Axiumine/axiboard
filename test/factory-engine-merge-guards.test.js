@@ -193,6 +193,12 @@ test('a refusal of GitHub or git is a merge that needs the person, in words with
     h.job({ ...merging(1), item: h.item('todo:t1') });
     if (where === 'markReady') h.deps.github.prView = async (repo, number) => view(number, 'OPEN', { isDraft: true });
     await h.settle();
+    // A policy that prohibits the merge may be a check that did not start yet: it is asked again for ten minutes.
+    if (name === 'a protection with required reviews') {
+      assert.equal(h.stage('001-job'), 'merging', name);
+      h.clock.t += 11 * 60_000;
+      await h.settle();
+    }
     const job = h.get('001-job');
     assert.equal(job.stage, 'needs-human', name);
     assert.equal(job.humanReason, 'merge', name);

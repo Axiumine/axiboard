@@ -53,7 +53,7 @@ function setup({ answers = [], settings, noSleep = false } = {}) {
       return typeof answers === 'function' ? answers(spec) : queue.shift();
     },
     ...(noSleep ? {} : { sleep: async (ms) => { waits.push(ms); } }),
-    gitOps: { diff: async () => 'DIFF', changes: async () => [] },
+    gitOps: { diff: async () => 'DIFF', changes: async () => [], head: async () => 'a'.repeat(40) },
     settings: () => settings ?? defaultFactorySettings(),
     launchFor: async () => ({ launch: null, env: {} }),
     baseRef: async (j) => `origin/${j.baseBranch}`,
@@ -145,10 +145,19 @@ test('a failure carries its kind, the provider and the cost, for the engine to d
   const plain = setup({ answers: [failed('claude', 'boom')] });
   const claude = await plain.stages.intake(job()).then(() => null, (err) => err);
   assert.deepEqual([claude.errorKind, claude.provider], [undefined, 'claude']);
-  const invalid = setup({ answers: [ok('codex', { decision: 'MAYBE' }, { costUsd: 0.1 })], settings });
+  const invalid = setup({ answers: [ok('codex', { decision: 'MAYBE' }, { costUsd: 0.1 }), ok('codex', { decision: 'MAYBE' }, { costUsd: 0.1 })], settings });
   const bad = await invalid.stages.intake(job()).then(() => null, (err) => err);
   assert.match(bad.message, /not valid/);
-  assert.deepEqual([bad.provider, bad.costUsd], ['codex', 0.1]);
+  assert.deepEqual([bad.provider, bad.costUsd], ['codex', 0.2]);
+  assert.deepEqual([invalid.specs.length, invalid.waits], [2, []], 'an answer that does not fit is asked for once more, at once');
+});
+
+test('an answer that does not fit its schema is asked for again, and the second one counts', async () => {
+  const settings = consenting({ intake: 'codex' });
+  const { stages, specs, waits } = setup({ answers: [ok('codex', { decision: 'MAYBE' }, { costUsd: 0.1 }), ok('codex', INTAKE, { costUsd: 0.2 })], settings });
+  const result = await stages.intake(job());
+  assert.equal(result.output.decision, INTAKE.decision);
+  assert.deepEqual([specs.length, waits], [2, []]);
 });
 
 test('a rate limit, or a passing fault of the provider, is waited out and tried once more; both runs are paid for', async () => {
@@ -163,13 +172,14 @@ test('a rate limit, or a passing fault of the provider, is waited out and tried 
   }
 });
 
-test('a second failure ends the stage, with what the second one said; a quota, a login, a timeout or no kind is not tried again', async () => {
+test('a third failure ends the stage, with what the third one said; a quota, a login, a timeout or no kind is not tried again', async () => {
   const settings = consenting({ intake: 'codex' });
-  const twice = setup({ answers: [failed('codex', 'busy', { errorKind: 'rate' }), failed('codex', 'still busy', { errorKind: 'rate', costUsd: 0.5 })], settings });
-  const error = await twice.stages.intake(job()).then(() => null, (err) => err);
+  const thrice = setup({ answers: [failed('codex', 'busy', { errorKind: 'rate' }), failed('codex', 'busy', { errorKind: 'rate' }), failed('codex', 'still busy', { errorKind: 'rate', costUsd: 0.5 })], settings });
+  const error = await thrice.stages.intake(job()).then(() => null, (err) => err);
   assert.match(error.message, /still busy/);
-  assert.equal(error.costUsd, 0.75);
-  assert.equal(twice.specs.length, 2);
+  assert.equal(error.costUsd, 1);
+  assert.equal(thrice.specs.length, 3);
+  assert.deepEqual(thrice.waits, [60_000, 180_000], 'each wait is longer than the one before');
   for (const extra of [{ errorKind: 'quota' }, { errorKind: 'auth' }, { errorKind: 'timeout' }, { errorKind: 'other' }, {}]) {
     const once = setup({ answers: [failed('codex', 'no', extra)], settings });
     await once.stages.intake(job()).catch(() => null);

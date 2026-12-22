@@ -26,10 +26,10 @@ import type { EngineDeps, MachineReading, PreflightResult, StageOpts } from './e
 const PREFLIGHT_MS = 10 * 60 * 1000;
 
 /** The fields of a job a transition clears when it does not set them again. */
-const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt'] as const;
+const CLEARED = ['question', 'humanReason', 'resumeStage', 'error', 'endedAt', 'waitsFor'] as const;
 
 type Moved = Exclude<ReturnType<typeof afterHuman>, { refused: string }>;
-type Droppable = 'worktree' | 'branch' | 'parentJobId' | 'builderSessionId';
+type Droppable = 'worktree' | 'branch' | 'parentJobId' | 'builderSessionId' | 'waitsFor' | 'question';
 
 /** The views of a project's folders, and what they were read from (engine-folders.ts). */
 interface FolderViews {
@@ -66,6 +66,10 @@ interface EngineCtx {
   rooms: Map<string, { waiting: boolean; resources?: MachineReading }>;
   preflights: Map<string, { at: number; result: PreflightResult }>;
   reconciled: Map<string, number>;
+  /** The checks of a base branch that run now, by project, folder, branch and commit: a second job waits for them instead of running its own. */
+  baseRuns: Map<string, Promise<void>>;
+  /** The jobs whose merge waits for the checks on GitHub, by job key: the computer stays awake for them too. */
+  awaiting: Set<string>;
   /** The views of each project's folders (engine-folders.ts). */
   folders: Map<string, FolderViews>;
   /** Asks for a tick soon (the engine sets it once its ticker exists). */
@@ -117,6 +121,8 @@ function createCtx(deps: EngineDeps): EngineCtx {
     rooms: new Map(),
     preflights: new Map(),
     reconciled: new Map(),
+    baseRuns: new Map(),
+    awaiting: new Set(),
     folders: new Map(),
     wake: () => undefined,
   };
@@ -249,6 +255,13 @@ function spansAfter(current: FactoryJob, stage: FactoryStage, now: string): Stag
   return FINAL_STAGES.has(stage) ? spans : [...spans, { stage, startedAt: now }];
 }
 
+/** The wait for the checks of a pull request ends with the merge stage: a later merge counts its own time. */
+function endWait(job: FactoryJob): void {
+  if (job.recovery?.awaiting === undefined) return;
+  job.recovery = { ...job.recovery };
+  delete job.recovery.awaiting;
+}
+
 /** The job after `change`: the fields the move does not set again are cleared. */
 function changed(current: FactoryJob, change: Change, now: string): FactoryJob {
   const { t } = change;
@@ -259,6 +272,7 @@ function changed(current: FactoryJob, change: Change, now: string): FactoryJob {
   });
   if (t !== undefined && t.stage !== current.stage) next.stages = spansAfter(current, t.stage, now);
   if (t !== undefined && FINAL_STAGES.has(t.stage)) next.endedAt = now;
+  if (next.stage !== 'merging') endWait(next);
   return next;
 }
 
@@ -269,6 +283,7 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   if (current?.stage !== job.stage) throw new Abandoned();
   const next = changed(current, change, now().toISOString());
   store.saveJob(next);
+  if (next.stage !== 'merging' && ctx.awaiting.delete(jobKey(next))) tellRunning(ctx);
   store.addEvent(next.projectId, next.id, change.kind, {
     from: current.stage,
     to: next.stage,
@@ -278,6 +293,11 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   if (change.silent !== true) notice(ctx, current, next);
   trackBreaker(ctx.deps, current, next);
   return next;
+}
+
+/** Says how much is under way, over every project: the steps that run and the merges that wait for their checks. */
+function tellRunning(ctx: EngineCtx): void {
+  ctx.deps.onRunning?.(ctx.inflight.size + ctx.awaiting.size);
 }
 
 /** Kills the stage that runs for the job key, and drops what the run still reports. */
@@ -385,5 +405,6 @@ export {
   rounds,
   stackedParent,
   startOfDay,
+  tellRunning,
   treeOf,
 };

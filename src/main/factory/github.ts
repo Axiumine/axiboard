@@ -37,16 +37,10 @@
 
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { bool, num, str } from '../gql-read';
-
-/** What a gh run gives back whatever the exit code. */
-interface GhOutput {
-  stdout: string;
-  stderr: string;
-  code: number | null;
-}
-
-/** The gh runner of pull-requests.ts. */
-type RunGh = (args: string[], opts?: { input?: string | null; timeoutMs?: number; env?: Record<string, string> }) => Promise<GhOutput>;
+import { WRITE_MS, exec, failure, fields, list, login, notFound, number, ok, parse, reader, target } from './gh-call';
+import type { GhOutput, RunGh, Target } from './gh-call';
+import { checkLog, commitChecks, prChecks } from './github-checks';
+import type { Sleep } from './net-retry';
 
 interface DraftPrParams {
   base: string;
@@ -55,20 +49,6 @@ interface DraftPrParams {
   body: string;
 }
 
-interface Target {
-  /** The repository as gh takes it after -R. */
-  repo: string;
-  /** The owner of the repository. */
-  owner: string;
-  /** `repos/owner/name`, the start of every gh api path. */
-  apiBase: string;
-  /** `--hostname host` for gh api, or nothing for github.com. */
-  hostArgs: string[];
-}
-
-const READ_MS = 30_000;
-const WRITE_MS = 120_000;
-const NAME = /^[A-Za-z0-9._-]+$/;
 const LOGIN = /^[A-Za-z0-9._[\]-]+$/;
 const OID = /^[0-9a-f]{40}$/i;
 // At most 200 characters between `https://` and `/pull/`: a lazy `\S+?` from every `https://` runs to the end of a long answer each time.
@@ -79,18 +59,6 @@ const REPO_WRITE_ROLES = ['ADMIN', 'MAINTAIN', 'WRITE'];
 const UNKNOWN_EDIT = '9999-12-31T23:59:59Z';
 const PR_FIELDS = 'number,url,state,isDraft,headRefOid,baseRefName,mergeable,mergeCommit';
 
-function target(repo: string): Target {
-  const parts = repo.split('/');
-  if (parts.length < 2 || parts.length > 3 || !parts.every((p) => NAME.test(p) && p !== '.' && p !== '..')) throw new Error(`Not a repository: "${repo}" (use owner/repo or host/owner/repo).`);
-  const host = parts.length === 3 ? parts[0] : undefined;
-  return { repo, owner: String(parts.at(-2)), apiBase: `repos/${parts.slice(-2).join('/')}`, hostArgs: host === undefined ? [] : ['--hostname', host] };
-}
-
-function number(n: number): string {
-  if (!Number.isInteger(n) || n < 1) throw new Error(`Not an issue or pull request number: ${String(n)}.`);
-  return String(n);
-}
-
 function branchName(branch: string): string {
   if (!branch || branch.startsWith('-') || /[\s\p{Cc}]/u.test(branch)) throw new Error(`Not a branch name: "${branch}".`);
   return branch;
@@ -98,50 +66,6 @@ function branchName(branch: string): string {
 
 function branchPath(branch: string): string {
   return branchName(branch).split('/').map(encodeURIComponent).join('/');
-}
-
-function failure(args: string[], out: GhOutput): Error {
-  const detail = (out.stderr || out.stdout || '').trim() || `exit code ${String(out.code)}`;
-  return new Error(`gh ${args.slice(0, 2).join(' ')} failed: ${detail}`);
-}
-
-function notFound(out: GhOutput): boolean {
-  return /\b404\b/.test(out.stderr);
-}
-
-async function exec(run: RunGh, args: string[], opts: { input?: string; timeoutMs?: number } = {}): Promise<GhOutput> {
-  return run(args, { timeoutMs: READ_MS, ...opts });
-}
-
-/** Runs gh and gives its stdout; throws when gh fails. */
-async function ok(run: RunGh, args: string[], opts: { input?: string; timeoutMs?: number } = {}): Promise<string> {
-  const out = await exec(run, args, opts);
-  if (out.code !== 0) throw failure(args, out);
-  return out.stdout;
-}
-
-function parse(text: string, what: string): unknown {
-  try {
-    return JSON.parse(text);
-  } catch {
-    throw new Error(`gh gave no valid JSON for ${what}.`);
-  }
-}
-
-/** The fields of something that has to be in gh's answer: null or nothing there is an error, not an empty one. */
-function fields(value: unknown): Record<string, unknown> {
-  if (value === null || value === undefined) throw new TypeError('gh left out a part of its answer.');
-  return fieldsOf(value);
-}
-
-/** Something that has to be a list in gh's answer. */
-function list(value: unknown): unknown[] {
-  if (!isList(value)) throw new TypeError('gh gave no list where one was asked for.');
-  return value;
-}
-
-function login(user: unknown): string {
-  return str(fieldsOf(user).login);
 }
 
 /** The REST issue list also holds pull requests: those carry a `pull_request` key. */
@@ -321,23 +245,28 @@ async function repoMeta(run: RunGh, repo: string) {
   return { nameWithOwner: str(r.nameWithOwner), mergeCommitAllowed: bool(r.mergeCommitAllowed), canWrite: REPO_WRITE_ROLES.includes(String(r.viewerPermission)) };
 }
 
-export function createGithub(run: RunGh) {
+/** What the factory asks of GitHub over `run`; a question that the network fails is asked again after `sleep`, what changes something never is. */
+export function createGithub(run: RunGh, sleep?: Sleep) {
+  const read = reader(run, sleep);
   return {
-    listLabeledIssues: (repo: string, label: string) => listLabeledIssues(run, repo, label),
-    issue: (repo: string, n: number) => issue(run, repo, n),
-    issueComments: (repo: string, n: number) => issueComments(run, repo, n),
-    labelActor: (repo: string, n: number, label: string) => labelActor(run, repo, n, label),
-    canWrite: (repo: string, user: string) => canWrite(run, repo, user),
+    listLabeledIssues: (repo: string, label: string) => listLabeledIssues(read, repo, label),
+    issue: (repo: string, n: number) => issue(read, repo, n),
+    issueComments: (repo: string, n: number) => issueComments(read, repo, n),
+    labelActor: (repo: string, n: number, label: string) => labelActor(read, repo, n, label),
+    canWrite: (repo: string, user: string) => canWrite(read, repo, user),
     commentIssue: (repo: string, n: number, body: string) => commentIssue(run, repo, n, body),
     createDraftPr: (repo: string, params: DraftPrParams) => createDraftPr(run, repo, params),
-    findOpenPr: (repo: string, head: string) => findOpenPr(run, repo, head),
+    findOpenPr: (repo: string, head: string) => findOpenPr(read, repo, head),
     closePr: (repo: string, n: number) => closePr(run, repo, n),
-    prView: (repo: string, n: number) => prView(run, repo, n),
+    prView: (repo: string, n: number) => prView(read, repo, n),
+    prChecks: (repo: string, n: number) => prChecks(read, repo, n),
+    commitChecks: (repo: string, ref: string) => commitChecks(read, repo, ref),
+    checkLog: (repo: string, url: string) => checkLog(read, repo, url),
     markReady: (repo: string, n: number) => markReady(run, repo, n),
     editBase: (repo: string, n: number, base: string) => editBase(run, repo, n, base),
     mergePr: (repo: string, n: number, headOid: string) => mergePr(run, repo, n, headOid),
-    baseProtection: (repo: string, branch: string) => baseProtection(run, repo, branch),
-    failingChecks: (repo: string, branch: string) => failingChecks(run, repo, branch),
-    repoMeta: (repo: string) => repoMeta(run, repo),
+    baseProtection: (repo: string, branch: string) => baseProtection(read, repo, branch),
+    failingChecks: (repo: string, branch: string) => failingChecks(read, repo, branch),
+    repoMeta: (repo: string) => repoMeta(read, repo),
   };
 }

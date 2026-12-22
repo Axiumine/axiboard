@@ -4,10 +4,12 @@
 // messages in the folder's format, no push outside the job branch); the gate runs the folder's checks and, when they
 // pass on GitHub, the engine pushes the branch and opens the draft pull request. The builder never pushes. Every step can
 // run again after a crash or a stop: a session id, a worktree and a pull request are saved as soon as they exist.
+import type { BuildOutput } from '../../common/factory/outputs';
 import { attributionProblems, commitProblems } from '../../common/factory/attribution';
 import { checksFile } from '../../common/factory/stage-files';
 import type { FactoryJob, StageProvider } from '../../common/factory/types';
 import { stageProvider } from './agent-run';
+import { heldByRedBase } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
   apply,
@@ -50,13 +52,22 @@ async function buildProblems(ctx: EngineCtx, job: FactoryJob): Promise<string[]>
   const problems = messages.flatMap((message) =>
     commitProblems(message, style).map((problem) => `${subject(message)}: ${problem}`),
   );
+  // A merge whose result is no change at all leaves a clean tree: it is asked for by itself.
+  if ((await gitOps.openMerge(worktree)) !== null) return ['The merge that is open in the worktree is not finished: resolve what is left and commit it.', ...problems];
   return (await gitOps.isClean(worktree))
     ? problems
     : ['The working tree has changes that are not committed.', ...problems];
 }
 
+/** The acceptance criteria the builder itself says are not met: the work is not READY. */
+function unmetByBuilder(output: BuildOutput): string[] {
+  return output.acceptance.filter(({ met }) => !met).map(({ criterion, evidence }) => `An acceptance criterion is not met: ${criterion} (${evidence})`);
+}
+
+const UNMET = 'The builder says that acceptance criteria are still not met after the last round. Its answer is in build.md.';
+
 /** The problems as a failed round of the gate, so the builder reads them as it reads the checks. */
-async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[]): Promise<Verdict> {
+async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[], why?: string): Promise<Verdict> {
   const { deps } = ctx;
   const text = problems.join('\n');
   const report = {
@@ -70,7 +81,7 @@ async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[]):
   };
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.md`, checksFile(report, job.round));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.log`, `${text}\n`);
-  return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false }), patch: { gate: 'FAIL' } };
+  return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false, ...(why === undefined ? {} : { why }) }), patch: { gate: 'FAIL' } };
 }
 
 /** The branches and tags of the remote that point elsewhere than before (ref and commit), the job branch itself left out. */
@@ -108,9 +119,11 @@ async function offBranch(ctx: EngineCtx, job: FactoryJob): Promise<string | null
 }
 
 /** Looks at the work of a build that said READY; null when it can go to the gate. */
-async function inspect(ctx: EngineCtx, job: FactoryJob): Promise<Verdict | null> {
+async function inspect(ctx: EngineCtx, job: FactoryJob, output: BuildOutput): Promise<Verdict | null> {
   const problems = await buildProblems(ctx, job);
-  return problems.length === 0 ? null : failedRound(ctx, job, problems);
+  const unmet = unmetByBuilder(output);
+  if (problems.length + unmet.length === 0) return null;
+  return failedRound(ctx, job, [...problems, ...unmet], problems.length === 0 ? UNMET : undefined);
 }
 
 /** What a failed stage run says it cost. */
@@ -163,7 +176,10 @@ function saveThread(run: Run, session: BuilderSession): (id: string) => void {
 /** The builder's run, or what made it fail: the engine looks at the remote after either. */
 async function runBuilder(run: Run, session: BuilderSession): Promise<{ res: Built } | { failure: unknown }> {
   try {
-    const input = { ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }), resume: session.resume, agent: session.agent };
+    const conflict = await run.ctx.deps.gitOps.openMerge(treeOf(session.job));
+    const input = {
+      ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }), resume: session.resume, agent: session.agent, ...(conflict === null ? {} : { conflict }),
+    };
     return { res: await run.ctx.deps.stages.build(session.job, input, { ...killOpts(run), onSession: saveThread(run, session) }) };
   } catch (failure) {
     return { failure };
@@ -194,7 +210,7 @@ function builtPatch(session: BuilderSession, res: Built, verdict: Verdict | null
 async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { deps } = ctx;
-  if (await heldBeforeBuild(run, job)) return;
+  if (await heldBeforeBuild(run, job) || await heldByRedBase(run, job, killOpts(run))) return;
   const session = await beginSession(run, job);
   const onRemote = (await deps.repoOf(job.folder)) !== null;
   const before = onRemote ? await deps.gitOps.remoteRefs(job.folder) : undefined;
@@ -202,7 +218,7 @@ async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   if (before !== undefined && (await pushedOffBranch(ctx, job, before))) return reportPush(run, session.job, built);
   if ('failure' in built) throw built.failure;
   const { res } = built;
-  const verdict = res.output.status === 'READY' ? await inspect(ctx, job) : null;
+  const verdict = res.output.status === 'READY' ? await inspect(ctx, job, res.output) : null;
   await commit(run, session.job, {
     kind: 'build',
     t: verdict?.t ?? outcomeMove(ctx, job, res.outcome),

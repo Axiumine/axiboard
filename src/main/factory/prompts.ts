@@ -26,6 +26,8 @@ interface PromptContext {
   openItems: { key: string; title: string }[];
   /** File names in jobDir with the user's feedback. */
   feedback?: string[];
+  /** A merge is open in the worktree: the files that still have a conflict (none when only the commit is missing). */
+  conflict?: string[];
   /** File names in jobDir with the user's answers to the intake's questions. */
   answers?: string[];
   /** The lens of a reviewer. */
@@ -275,6 +277,17 @@ function specFeedback(ctx: PromptContext): string[] {
   );
 }
 
+/** What a builder does first when the engine left a merge open for it. */
+function conflictPart({ conflict }: PromptContext): string[] {
+  if (conflict === undefined) return [];
+  const files = conflict.length === 0 ? ['- No file has a conflict any more: only the commit of the merge is missing.'] : conflict.map((file) => `- ${file}`);
+  return [section('Finish the open merge first', [
+    'The factory merged another branch into this one and left the merge open in the worktree, because these files have conflicts:',
+    ...files,
+    'Resolve them keeping what both sides mean (git log and git show tell what the other branch changed and why), git add them and finish with git commit --no-edit. Do not abort the merge, and do not fetch, pull, rebase or reset. Only then do the rest of this round.',
+  ])];
+}
+
 function buildPrompt(ctx: PromptContext): string {
   const tree = ctx.worktree ?? ctx.folder;
   const again = ctx.round > 1;
@@ -290,6 +303,7 @@ function buildPrompt(ctx: PromptContext): string {
     'You build one software factory job: you change the code of the repository in the job branch so that it meets the spec, and the factory takes it from there.',
     section('Where you work', [...whereIs(ctx), `All code changes happen in the worktree ${tree}. Start every shell command with cd into it, and use absolute paths under it. Never edit anything in the main checkout: it belongs to the user and to other jobs.`]),
     section('Read first', [...bullets(first), ...(again ? bullets(later) : [])]),
+    ...conflictPart(ctx),
     ...graphPart(ctx),
     ...userFiles(ctx, 'Feedback from the user (it comes before the reviews and the spec wherever they disagree; read these files and the earlier rounds)', ctx.feedback),
     section('Build', [

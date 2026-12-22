@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { CONCURRENCY_WARNING_TEXT, FIELD_LIMITS, FIELD_TEXT, FORM_TEXT, SWITCH_TEXT, concurrencyHint, limitsText } from '@axiboard/shared/factory-field-text';
+import { RULE_NUMBERS, RULE_SWITCHES, type NumberRule, type SwitchRule } from '@axiboard/shared/factory-rules';
 import { DEFAULT_MAX_CONCURRENCY } from '@axiboard/shared/factory-settings';
 import { CONCURRENCY_WARNING, type Draft } from '@axiboard/shared/factory-settings-draft';
 
@@ -11,8 +12,8 @@ import { CONCURRENCY_WARNING, type Draft } from '@axiboard/shared/factory-settin
 export type NumberKey =
   | 'concurrency' | 'maxConcurrency' | 'maxLoadPerCpu' | 'minFreeMemoryMb' | 'maxRounds' | 'dailyJobs' | 'quotaPausePercent' | 'hoursFrom' | 'hoursTo' | 'judgeUsd' | 'buildUsd';
 
-export type NumberBoxView = {
-  key: NumberKey;
+export type NumberBoxView<K extends string = NumberKey> = {
+  key: K;
   /** What the box is called, for a screen reader and above it when it is one of several. */
   label: string;
   placeholder: string;
@@ -50,6 +51,22 @@ export function limitSections(draft: Draft): LimitSection[] {
     section('dailyJobs', FIELD_TEXT.dailyJobs.label, FIELD_TEXT.dailyJobs.hint, [box(draft, 'dailyJobs', FIELD_TEXT.dailyJobs.label, dailyJobs)]),
     section('quotaPausePercent', FIELD_TEXT.quotaPausePercent.label, FIELD_TEXT.quotaPausePercent.hint, [box(draft, 'quotaPausePercent', FIELD_TEXT.quotaPausePercent.label, quotaPausePercent)]),
   ];
+}
+
+export type RuleSection = { key: NumberRule; label: string; hint: string; box: NumberBoxView<NumberRule> };
+
+/** The rules of how far the factory goes by itself that are a number, in the order of the shared table. */
+export function ruleSections(draft: Draft): RuleSection[] {
+  return RULE_NUMBERS.map(({ key, label, hint, min, max, step }) => ({
+    key, label, hint, box: { key, label, placeholder: '', title: limitsText(min, max, step), decimal: !Number.isInteger(step), value: draft.rules[key] },
+  }));
+}
+
+export type RuleSwitchView = { key: SwitchRule; label: string; hint: string; value: boolean };
+
+/** The rules that are on or off. */
+export function ruleSwitches(draft: Draft): RuleSwitchView[] {
+  return RULE_SWITCHES.map(({ key, label, hint }) => ({ key, label, hint, value: draft.rules[key] }));
 }
 
 export type SwitchKey = 'runWithoutQuota' | 'gantt';

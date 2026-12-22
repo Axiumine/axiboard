@@ -11,7 +11,7 @@ import type { runClaudeStage } from './claude-runner';
 type ClaudeStageResult = Awaited<ReturnType<typeof runClaudeStage>>;
 
 /**
- * Why a run failed: quota and auth pause the provider instead of counting as a failed job; rate and transient are tried once more.
+ * Why a run failed: quota and auth pause the provider instead of counting as a failed job; rate and transient are tried again, twice at most.
  * Every runner says it, from the provider's own words (claude-errors.ts for Claude Code); a failure with no kind is a failed job.
  */
 export type AgentErrorKind = 'quota' | 'rate' | 'auth' | 'transient' | 'timeout' | 'other';

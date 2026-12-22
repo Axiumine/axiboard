@@ -149,6 +149,7 @@ test('a complete valid value is kept as it is', () => {
     hours: { from: 22, to: 6 },
     models: { intake: 'haiku', spec: 'sonnet', build: 'fable', approve: 'opus' },
     budgets: { judgeUsd: 3.5, buildUsd: 25 },
+    rules: { ...defaultFactorySettings().rules, checksWaitMinutes: 45, checkBase: false },
   };
   assert.deepEqual(normalizeFactorySettings(full), full);
 });

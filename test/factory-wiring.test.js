@@ -55,6 +55,8 @@ test('a todo goes through intake, spec, build, gate, review and approval to a re
   assert.match(fs.readFileSync(path.join(r.dataDir, 'factory', 'jobs', 'p1', job.id, 'intake.log'), 'utf8'), /"type":"result"/);
   assert.ok(r.seen.usage >= 1);
   assert.deepEqual(r.emitted.at(-1), ['factory-changed', 'p1']);
+  assert.equal(r.seen.awake[0], 'prevent-app-suspension', 'the computer stays awake while a stage runs');
+  await until(() => r.seen.awake.at(-1) === 7, 'the computer may sleep again');
   assert.deepEqual(r.sent.at(-1), [BUILDER, { kind: 'agent', title: 'Factory: Alpha', body: `Branch ready: ${job.item.title}` }, { always: false }]);
 });
 

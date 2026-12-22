@@ -41,6 +41,7 @@ import * as tabs from './tabs';
 import * as init from './init';
 import * as statusBar from './status-bar';
 import { followHandoffs } from '../../state/handoffs';
+import { followMenuClis } from '../../ui/utils';
 import { offerContinuationWith } from './limit-offer';
 import { showContinueDialog } from '../../views/dialogs/dialogs';
 
@@ -68,6 +69,7 @@ export function bootAppShell(): void {
   offerContinuationWith(showContinueDialog);
   step('init', init.startInit);
   step('status-bar', statusBar.startStatusBar);
+  step('menu-clis', followMenuClis);
   // Read before the projects are, the links are there when the list is first drawn.
   step('handoffs', () => followHandoffs(() => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); }));
 }

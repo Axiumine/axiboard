@@ -7,7 +7,7 @@
 import { chooseWithKeys } from '../../ui/menu-keys';
 import { closeContextMenu, openContextMenu } from '../../ui/context-menu';
 import { lastInWindow, overlayTarget } from '../../ui/overlay-target';
-import { LAUNCH_CLIS } from '../../ui/utils';
+import { menuClis } from '../../ui/utils';
 import { closeNewSessionPopover } from '../../views/dialogs/new-session-popover';
 import { currentFilesRoot, explorerNewEntry, filesState, selectedFolderOf } from '../../views/project-files/files-tab';
 import { E, type LaunchPlace } from '../../views/projects/list-env';
@@ -64,7 +64,7 @@ const ON_TAB: Record<string, ((project: PProject) => void) | undefined> = {
 
 /** The first row of the + menu. */
 function usualSession(): void {
-  const [first = 'claude'] = LAUNCH_CLIS;
+  const [first = 'claude'] = menuClis();
   startCli(first);
 }
 

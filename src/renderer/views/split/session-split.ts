@@ -32,7 +32,7 @@ import * as SessionConfig from '../../../../shared/src/session-config';
 import { launchNewSession } from '../../app/shell/open-session';
 import { openSessions, projectWindow, sessionMap } from '../../app/shell/state';
 import { ICONS } from '../../ui/icons';
-import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
+import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { showNewSessionDialog } from '../dialogs/dialogs';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { projectHelpers } from '../projects/helpers-island';
@@ -317,7 +317,7 @@ function splitTerminalItems(session: SplitSourceSession | null | undefined, star
  * every split menu and behind every Split button.
  */
 export function splitKindItems(session: SplitSourceSession | null | undefined, start: (kind: SplitKind) => unknown): SplitMenuItem[] {
-  const clis = launchClis();
+  const clis = menuClis();
   const label = (cli: string): string => harnessLabel(cli);
   const cliIcon = (cli: string): string => harnessIcon(cli, 14, cliIconClass(cli));
   const terminalIcon = ICONS.terminal(14);

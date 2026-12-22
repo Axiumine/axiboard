@@ -141,12 +141,24 @@ export function scheduleLastRunLabel(schedule: Schedule): string {
   return Number.isFinite(at) ? formatDate(new Date(at)) : 'never';
 }
 
-/** "Last check 10:15: nothing new", with the date when it was not today. */
-function lastCheckLabel({ at, text }: { at: string; text: string }): string {
+/** "10:15", with the date when it was not today. */
+function checkTime(at: string): string {
   const date = new Date(at);
   const time = date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   const day = date.toDateString() === new Date().toDateString() ? '' : `${date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, `;
-  return `Last check ${day}${time}: ${text}`;
+  return `${day}${time}`;
+}
+
+/** "Last check 10:15: nothing new". */
+const lastCheckLabel = ({ at, text }: { at: string; text: string }): string => `Last check ${checkTime(at)}: ${text}`;
+
+/** Why it did not start, check by check, the latest first. */
+function showSkips({ name, skips = [] }: Schedule): void {
+  const lines = skips.map(({ at, text, times }) => {
+    const many = times > 1 ? ' (' + String(times) + ' checks in a row)' : '';
+    return `${checkTime(at)}: ${text}${many}`;
+  });
+  alertOnTarget(`“${name}” did not start:\n\n${lines.join('\n')}`);
 }
 
 // --- Launching ---
@@ -212,6 +224,7 @@ export function scheduleMenuItems(schedules: Schedule[], place: SchedulePlace, p
         submenu: [
           { head: describeTiming(s) },
           ...(s.lastCheck && !s.conditionsOff ? [{ head: lastCheckLabel(s.lastCheck) }] : []),
+          ...(s.skips ? [{ label: 'Skipped starts…', icon: PICONS.clock(13), onClick: () => showSkips(s) }] : []),
           { label: 'Edit…', icon: PICONS.pencil(13), onClick: () => showScheduleDialog({ schedule: s, project }) },
           { label: 'Run now', icon: PICONS.play(13), onClick: () => runScheduleNow(s) },
           { label: s.enabled ? 'Turn off' : 'Turn on', icon: PICONS.check(13), onClick: () => toggleScheduleEnabled(s) },

@@ -153,3 +153,13 @@ test('the pages may ask for an agent', () => {
   assert.deepEqual(searchOf({ agentType: ' Explore ' }), { agentType: 'Explore' });
   assert.deepEqual(searchOf({ agentType: 3 }), {});
 });
+
+test('the subagents are counted from an index alone, so a long history does not hold the app up', (t) => {
+  const database = memoryDatabase();
+  const prepare = t.mock.method(database, 'prepare');
+  const { queries } = new ActivityService({ database, todosOf: () => [], progress: () => null, db: {} });
+  assert.deepEqual(queries.agents({ sessionIds: [] }), []);
+  const counting = prepare.mock.calls.map(({ arguments: [sql] }) => sql).find(sql => sql.includes('GROUP BY g.type'));
+  const plan = database.prepare(`EXPLAIN QUERY PLAN ${counting}`).all({ ids: '[]', since: '', until: '9' });
+  assert.match(plan.map(step => Object(step).detail).join('\n'), /activity_actions USING COVERING INDEX activity_actions_agents/);
+});

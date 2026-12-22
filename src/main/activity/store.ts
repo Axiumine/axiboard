@@ -50,6 +50,8 @@ const SCHEMA = `
   CREATE INDEX IF NOT EXISTS activity_actions_session ON activity_actions (sessionId, at);
   CREATE INDEX IF NOT EXISTS activity_actions_call ON activity_actions (fileId, callId);
   CREATE INDEX IF NOT EXISTS activity_actions_sum ON activity_actions (sessionId, tool, at, state, agent, gist);
+  -- The subagents are counted with every first page of a search, in the main process: from this index alone.
+  CREATE INDEX IF NOT EXISTS activity_actions_agents ON activity_actions (sessionId, at, agent, state) WHERE agent IS NOT NULL;
   CREATE TABLE IF NOT EXISTS activity_agents (
     sessionId TEXT NOT NULL,
     agent TEXT NOT NULL,

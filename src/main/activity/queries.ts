@@ -81,8 +81,9 @@ function prepareAll(db: Database.Database) {
       SELECT model, ${TOKENS}, SUM(responses) AS responses, CASE WHEN COUNT(*) = COUNT(costUsd) THEN SUM(costUsd) END AS costUsd
       FROM activity_usage WHERE ${IN_DAYS} GROUP BY model ORDER BY costUsd DESC, output DESC`),
     agents: db.prepare<[Record<string, unknown>], ActivityAgentCount>(`
-      SELECT ${TYPE} AS type, COUNT(*) AS count, SUM(state = 'error') AS errors
-      FROM activity_actions a WHERE ${IN_RANGE} AND agent IS NOT NULL GROUP BY 1 ORDER BY count DESC, type`),
+      SELECT g.type AS type, SUM(a.n) AS count, SUM(a.e) AS errors
+      FROM (SELECT sessionId, agent, COUNT(*) AS n, SUM(state = 'error') AS e FROM activity_actions WHERE ${IN_RANGE} AND agent IS NOT NULL GROUP BY sessionId, agent) a
+      LEFT JOIN activity_agents g USING (sessionId, agent) GROUP BY g.type ORDER BY count DESC, type`),
     agent: db.prepare<[string, string], ActivityAgent>('SELECT type, task, model FROM activity_agents WHERE sessionId = ? AND agent = ?'),
     usageBySession: db.prepare<[Record<string, unknown>], ActivityUsage & { sessionId: string }>(`
       SELECT sessionId, model, ${TOKENS}, SUM(responses) AS responses, CASE WHEN COUNT(*) = COUNT(costUsd) THEN SUM(costUsd) END AS costUsd

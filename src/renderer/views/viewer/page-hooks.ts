@@ -7,9 +7,11 @@
 // (views/files/file-panel-install.ts, views/viewer/install.ts) fill these hooks with the real
 // functions, and the viewers call a hook only when it is set: in the file window none is, as none of
 // the old bare names was defined there. Called when used, never at import.
+import type { EditorTabData } from './editor-tab-data';
+import type { FileEntryAnswer } from '../../../common/ipc/types';
 
-/** What a file action made (main's manageProjectEntry result): each explorer types its own, `never` takes any. */
-type FileActionResult = never;
+/** What a file action made (main's manageProjectEntry result). */
+type FileActionResult = FileEntryAnswer;
 
 export interface ViewerPageHooks {
   /** The project Files tab's refresh after a file action (project-files/files-tab.tsx). */
@@ -19,7 +21,7 @@ export interface ViewerPageHooks {
   /** Whether the browser may rename/trash an entry now (false while a diff of it is open). */
   canManageBrowserEntry?: (root: string, relativePath: string) => boolean;
   /** Reveal in the project's Files tab; the function that undoes it, or null (files-tab.tsx). */
-  projectTreeReveal?: (tab: { path: string; data?: unknown }) => (() => unknown) | null;
+  projectTreeReveal?: (tab: { path: string; data?: EditorTabData }) => (() => unknown) | null;
   /** The git tab's confirm dialog (git-workspace/workspace.ts). */
   gitChangesConfirm?: (options: { title: string; detail: string; confirm: string }) => Promise<boolean>;
   /** Write the pending drafts at once: false when one could not be kept (viewer-panel.ts). */

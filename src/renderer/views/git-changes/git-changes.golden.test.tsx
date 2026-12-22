@@ -13,9 +13,11 @@ process.env.TZ = 'UTC';
 import { test } from 'vitest';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { unchecked } from '../../../../testing/stand-in';
+import { golden } from '../../../../testing/golden-api';
+import { must } from '../../../../testing/must';
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r11/__goldens__');
 const missing: string = golden.missingDeps();
@@ -113,7 +115,7 @@ export function shot(view: View) {
 /** Open the Changes tab of PROJECT in a fresh body. */
 export async function openTab(view: View) {
   await view.run((win) => {
-    const doc = win.document as Document;
+    const doc = unchecked<Document>(win.document);
     const body = doc.createElement('div');
     body.id = 'r11-git-root';
     doc.body.appendChild(body);
@@ -121,7 +123,7 @@ export async function openTab(view: View) {
     win.selectedProject = () => PROJECT;
     win.projectTab = () => 'git';
     win.projectGitView = () => 'changes';
-    (win.renderProjectGitTab as (p: unknown, b: Element) => void)(PROJECT, body);
+    (unchecked<(p: unknown, b: Element) => void>(win.renderProjectGitTab))(PROJECT, body);
   });
   await view.settle();
 }
@@ -129,12 +131,12 @@ export async function openTab(view: View) {
 /** Click a file row (or one of its buttons) by its data-key, which holds a NUL that no CSS selector can name. */
 export async function clickRow(view: View, key: string, act?: string) {
   await view.run((win) => {
-    const doc = win.document as Document;
+    const doc = unchecked<Document>(win.document);
     const row = [...doc.querySelectorAll<HTMLElement>(`${ROOT} .git-file-row`)].find(el => el.dataset.key === key);
     if (!row) throw new Error(`no row ${JSON.stringify(key)}`);
     const target = act ? row.querySelector(`.git-row-act[data-act="${act}"]`) : row;
     if (!target) throw new Error(`no ${act} button on ${JSON.stringify(key)}`);
-    target.dispatchEvent(new (win.MouseEvent as typeof MouseEvent)('click', { bubbles: true, cancelable: true, button: 0 }));
+    target.dispatchEvent(new (unchecked<typeof MouseEvent>(win.MouseEvent))('click', { bubbles: true, cancelable: true, button: 0 }));
   });
   await view.settle();
 }
@@ -196,8 +198,8 @@ export function legacyGitChanges(results: Results) {
 const renderEntry = path.join(import.meta.dirname, 'render.tsx');
 for (const name of Object.keys(SCENARIOS)) {
   test(`git changes React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
-    const { renderGitChanges } = await import(/* @vite-ignore */ renderEntry);
-    const react = await renderGitChanges(golden, { results: SCENARIOS[name], time: NOW });
+    const { renderGitChanges } = unchecked<typeof import('./render.tsx')>(await import(/* @vite-ignore */ renderEntry));
+    const react = await renderGitChanges(golden, { results: must(SCENARIOS[name]), time: NOW });
     const out = await scenario(react, name);
     await react.unmount();
     golden.matchGolden(`git-changes-${name}`, out, { dir: GOLDENS });

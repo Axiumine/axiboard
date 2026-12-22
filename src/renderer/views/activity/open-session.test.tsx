@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({
   viewer: vi.fn(),
   dialog: vi.fn(),
   window: null as { projectId: string } | null,
-  run: vi.fn(),
+  run: vi.fn<(name: string, args: unknown[]) => void>(),
 }));
 vi.mock('../../app/shell/state', () => ({ openSessions: h.open, sessionMap: () => h.sessions, projectWindow: () => h.window }));
 vi.mock('../schedules/ScheduleDialog', () => ({ showScheduleDialog: h.dialog }));

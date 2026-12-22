@@ -4,6 +4,12 @@
 // back (and the ones it cannot), the mouse itself, and the setting that says how far back it goes. The openers it calls
 // are stand-ins; the history and the shell's state are the real ones.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { terminalEntry } from '../../../../testing/apptest-entry';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
+import type { NavEntry, NavHistory } from './nav-history';
+import type { WindowApi } from '../../../common/ipc/types';
 
 const mocks = vi.hoisted(() => ({
   navigation: new Map<string, { tab: string; sessionId?: string | null }>(),
@@ -44,8 +50,12 @@ vi.mock('../../views/projects/drawers-render', () => ({ selectProject: mocks.sel
 vi.mock('../../views/plans/controller', () => ({ currentPlan: mocks.currentPlan, openPlan: mocks.openPlan }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 
-type NavBack = NonNullable<ReturnType<typeof import('./nav-back').currentNavBack>>;
-type Settings = { navBackDepth?: unknown } | null | undefined;
+type Settings = Record<string, unknown> | null | undefined;
+
+/** What the back button keeps its history as (it hands it out as unknown): the model of nav-history.ts. */
+function isHistory(value: unknown): value is NavHistory {
+  return typeof value === 'object' && value !== null && 'snapshot' in value && 'record' in value && 'clear' in value && 'back' in value;
+}
 
 const SIDEBAR_RIGHT = 300;
 
@@ -57,18 +67,18 @@ function page(id: string): HTMLElement {
 }
 
 // The listeners each installed copy of the module puts on the window and the document: taken off after the test.
-const added: Array<{ target: EventTarget; type: string; listener: EventListenerOrEventListenerObject; options: AddEventListenerOptions | boolean | undefined }> = [];
+const added: Array<{ target: EventTarget; type: string; listener: EventListenerOrEventListenerObject | null; options: AddEventListenerOptions | boolean | undefined }> = [];
 const spies: Array<{ mockRestore(): void }> = [];
 
 function trackListeners(target: EventTarget): void {
   const original = target.addEventListener.bind(target);
   spies.push(vi.spyOn(target, 'addEventListener').mockImplementation((type, listener, options) => {
-    added.push({ target, type, listener: listener as EventListener, options });
+    added.push({ target, type, listener, options });
     original(type, listener, options);
   }));
 }
 
-let changed: ((payload: { settings?: { navBackDepth?: unknown }; changed?: string[] }) => void) | null = null;
+let changed: Parameters<WindowApi['onGlobalSettingsChanged']>[0] | null = null;
 let getSetting: () => Promise<Settings>;
 
 /** A fresh copy of the module and of the shell's state, as a page that has just loaded. */
@@ -89,7 +99,7 @@ function buildPage() {
     <button class="sidebar-tab" data-tab="sessions"></button>
     <button class="sidebar-tab" data-tab="projects"></button>
     <button class="sidebar-tab" data-tab="plans"></button>`;
-  page('sidebar').getBoundingClientRect = () => ({ right: SIDEBAR_RIGHT }) as DOMRect;
+  page('sidebar').getBoundingClientRect = () => partly<DOMRect>({ right: SIDEBAR_RIGHT });
 }
 
 const show = (id: string, on = true) => { page(id).style.display = on ? 'block' : 'none'; };
@@ -114,10 +124,10 @@ beforeEach(() => {
     mocks.restoreTerminalArea, mocks.showSession, mocks.showProjectHome, mocks.selectProject, mocks.openPlan]) fn.mockClear();
   changed = null;
   getSetting = () => Promise.resolve({ navBackDepth: 20 });
-  (window as unknown as { api: unknown }).api = {
+  setApi({
     getSetting: () => getSetting(),
-    onGlobalSettingsChanged: (callback: typeof changed) => { changed = callback; },
-  };
+    onGlobalSettingsChanged: (callback) => { changed = callback; return () => {}; },
+  });
 });
 
 afterEach(() => {
@@ -132,8 +142,9 @@ async function installed() {
   const { nav, state } = await load();
   nav.installNavBack();
   await settle();
-  const handle = nav.currentNavBack() as NavBack;
-  const history = handle.history as ReturnType<typeof import('./nav-history').createNavHistory>;
+  const handle = must(nav.currentNavBack(), 'the back button');
+  const history = handle.history;
+  if (!isHistory(history)) throw new Error('the back button has no history');
   return { nav, state, handle, history };
 }
 
@@ -155,10 +166,10 @@ describe('windows that have no back button', () => {
 describe('the screen on show, as it is recorded', () => {
   test('each screen has its key: a session, a project and its tab, a plan, a page of settings, the Task Manager, any other tab', async () => {
     const { state, handle, history } = await installed();
-    const visit = async (change: () => void) => { change(); handle.noteScreen(); await settle(); return history.snapshot().at(-1) as Record<string, unknown>; };
+    const visit = async (change: () => void) => { change(); handle.noteScreen(); await settle(); return must(history.snapshot().at(-1), 'the last screen'); };
 
     expect((await visit(() => {})).key).toBe('sessions:');
-    state.openSessions.set('s1', {} as never);
+    state.openSessions.set('s1', terminalEntry());
     state.app.activeSessionId = 's1';
     expect((await visit(() => {})).key).toBe('sessions:s1');
     state.app.activeSessionId = 'closed';
@@ -226,16 +237,16 @@ describe('the screen on show, as it is recorded', () => {
 
 describe('bringing a screen back', () => {
   /** The history holds `target`; the screen now on show is another one; back goes to the target. */
-  async function backTo(target: Record<string, unknown>, prepare: (state: Awaited<ReturnType<typeof load>>['state']) => void = () => {}) {
+  async function backTo(target: NavEntry, prepare: (state: Awaited<ReturnType<typeof load>>['state']) => void = () => {}) {
     const made = await installed();
     made.state.app.activeTab = 'stats';
     prepare(made.state);
     // The screen on show is the last one the history holds; the one to go back to is the one before it.
     made.handle.noteScreen();
     await settle();
-    const now = made.history.snapshot().at(-1) as never;
+    const now = must(made.history.snapshot().at(-1), 'the screen on show');
     made.history.clear();
-    made.history.record(target as never);
+    made.history.record(target);
     made.history.record(now);
     return { ...made, answer: await made.handle.goBack() };
   }
@@ -288,12 +299,12 @@ describe('bringing a screen back', () => {
 
   test('another tab is clicked first, and the one that is on show already is not', async () => {
     const clicked: string[] = [];
-    for (const button of document.querySelectorAll<HTMLElement>('.sidebar-tab')) button.addEventListener('click', () => clicked.push(button.dataset.tab as string));
+    for (const button of document.querySelectorAll<HTMLElement>('.sidebar-tab')) button.addEventListener('click', () => clicked.push(must(button.dataset.tab, 'the tab of the button')));
     await backTo({ key: 'projects:', tab: 'projects', projectId: null });
     expect(clicked).toEqual(['projects']);
     expect(mocks.showProjectHome).toHaveBeenCalledTimes(1);
     clicked.length = 0;
-    await backTo({ key: 'sessions:s1', tab: 'sessions', sessionId: 's1' }, (state) => { state.app.activeTab = 'sessions'; state.openSessions.set('s1', {} as never); });
+    await backTo({ key: 'sessions:s1', tab: 'sessions', sessionId: 's1' }, (state) => { state.app.activeTab = 'sessions'; state.openSessions.set('s1', terminalEntry()); });
     expect(clicked).toEqual([]);
     await backTo({ key: 'nothing', tab: 'unknown' });
     expect(clicked).toEqual([]);
@@ -305,7 +316,7 @@ describe('bringing a screen back', () => {
     expect(answer).toBe(true);
     expect(mocks.setProjectTab).toHaveBeenCalledWith('p1', 'files');
     expect(mocks.selectProject).toHaveBeenCalledWith('p1');
-    await backTo({ key: 'projects:p1:session:s1', tab: 'projects', projectId: 'p1', projectTab: 'session', sessionId: 's1' }, (state) => { state.openSessions.set('s1', {} as never); });
+    await backTo({ key: 'projects:p1:session:s1', tab: 'projects', projectId: 'p1', projectTab: 'session', sessionId: 's1' }, (state) => { state.openSessions.set('s1', terminalEntry()); });
     expect(mocks.navigation.get('p1')?.sessionId).toBe('s1');
     expect(mocks.setProjectTab).toHaveBeenLastCalledWith('p1', 'session');
   });
@@ -330,7 +341,7 @@ describe('bringing a screen back', () => {
 
   test('a screen that cannot come back is skipped for the one before it, and there is nowhere to go from the first', async () => {
     const { handle, history, state } = await installed();
-    state.openSessions.set('s1', {} as never);
+    state.openSessions.set('s1', terminalEntry());
     history.clear();
     history.record({ key: 'sessions:s1', tab: 'sessions', sessionId: 's1' });
     history.record({ key: 'sessions:gone', tab: 'sessions', sessionId: 'gone' });
@@ -390,7 +401,7 @@ describe('the setting', () => {
     expect(five.history.depth).toBe(5);
     expect(five.history.size).toBe(1);
 
-    getSetting = () => Promise.resolve({ other: true } as never);
+    getSetting = () => Promise.resolve({ other: true });
     const kept = await installed();
     expect(kept.history.depth).toBe(20);
     expect(kept.history.size).toBe(1);
@@ -422,11 +433,11 @@ describe('the setting', () => {
   });
 
   test('a page without the settings api still has the back button', async () => {
-    (window as unknown as { api: unknown }).api = {};
+    setApi({});
     const { nav } = await load();
     nav.installNavBack();
     expect(nav.currentNavBack()).not.toBeNull();
-    (window as unknown as { api: unknown }).api = undefined;
+    dropApi();
     const second = await load();
     second.nav.installNavBack();
     expect(second.nav.currentNavBack()).not.toBeNull();

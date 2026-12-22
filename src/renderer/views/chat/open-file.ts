@@ -25,7 +25,7 @@ function open(sessionId: string, target: FileTarget): void {
 export async function openFileRef(sessionId: string, ref: string, at: Position = { x: 20, y: 20 }): Promise<void> {
   let target: FileTarget | null | undefined;
   try {
-    const targets = (await window.api.resolveTerminalFiles([ref], fileContextOf(sessionId))) as (FileTarget | null | undefined)[] | null | undefined;
+    const targets = await window.api.resolveTerminalFiles([ref], fileContextOf(sessionId));
     target = targets?.[0];
   } catch {
     target = null;

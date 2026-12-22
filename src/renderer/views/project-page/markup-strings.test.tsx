@@ -21,9 +21,10 @@ vi.mock('../projects/helpers', () => ({ pathBasename: (path: string) => path.spl
 
 import { folderChipHtml, folderChipLabelHtml, projectWindowHeaderHtml, tabWithWindow } from './markup-strings';
 import type { ShellFolder, ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const { call, maybe } = bags;
-const project = { id: 'p1', name: 'Al<pha>' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Al<pha>' });
 const folder = (path: string, mode?: string): ShellFolder => (mode === undefined ? { path } : { path, mode });
 const parse = (html: string): HTMLElement => new DOMParser().parseFromString(html, 'text/html').body;
 
@@ -61,7 +62,7 @@ describe('folderChipHtml', () => {
   });
 
   test('a worktree has its own class, and a page without the repository link has no link', () => {
-    maybe.repoWebLinkHtml = undefined as never;
+    Reflect.set(maybe, 'repoWebLinkHtml', undefined);
     const chip = parse(folderChipHtml(project, folder('/demo/wt', 'worktree'))).querySelector('.ws-chip');
     expect(chip?.classList.contains('ws-chip--worktree')).toBe(true);
     expect(chip?.querySelector('.repo-link')).toBeNull();
@@ -89,7 +90,7 @@ describe('quotes in an attribute', () => {
     expect(chip?.querySelectorAll('[onmouseover]').length).toBe(0);
     mocks.model.mockReturnValue({ label: 'Overview', tabs: true, state: null });
     call.markHtml.mockReturnValue('');
-    const quoted = { id: 'p2', name: 'x" onmouseover="alert(1)' } as unknown as ShellProject;
+    const quoted = partly<ShellProject>({ id: 'p2', name: 'x" onmouseover="alert(1)' });
     const body = parse(projectWindowHeaderHtml(quoted, 'plan'));
     expect(body.querySelector('.ws-title')?.getAttribute('title')).toBe('x" onmouseover="alert(1)');
     expect(body.querySelector('.ws-title')?.hasAttribute('onmouseover')).toBe(false);

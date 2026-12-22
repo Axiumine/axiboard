@@ -20,6 +20,7 @@ vi.mock('./env', () => ({ env }));
 vi.mock('./model', () => ({ isSessionRunning: (id: string) => running.ids.has(id) }));
 
 import { sessionMoreMenuItems } from './menu';
+import { unchecked } from '../../../../../testing/stand-in';
 
 const session = (extra: Partial<SidebarSession> = {}): SidebarSession => ({ sessionId: 's1', ...extra });
 const labels = (items: { label?: string }[]) => items.map(item => item.label);
@@ -29,7 +30,7 @@ beforeEach(() => {
   running.ids.clear();
   env.isDismissibleSession = undefined;
   env.launchMenuItems.mockReturnValue([{ label: 'Launched by x' }]);
-  window.api = { writeClipboard: vi.fn() } as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>({ writeClipboard: vi.fn() });
 });
 
 test('a stopped session menu: resume first, then rename, copy, messages, move, and the launches', () => {

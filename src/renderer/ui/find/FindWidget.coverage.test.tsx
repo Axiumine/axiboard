@@ -5,6 +5,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { FindController, FindState } from './find-controller';
 import { FindWidget } from './FindWidget';
+import { first } from '../../../../testing/must';
 
 type Call = [string, ...unknown[]];
 
@@ -27,7 +28,7 @@ function recordingController(patch: Partial<FindState> = {}) {
 }
 
 const field = () => screen.getByRole<HTMLInputElement>('textbox', { name: 'Find' });
-const bar = () => document.querySelector('.find-widget') as HTMLElement;
+const bar = () => first(document, '.find-widget');
 
 function setPlatform(platform: string): void {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue(platform);

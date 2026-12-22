@@ -73,7 +73,7 @@ function yamlDiagnostics(state: EditorState): Diagnostic[] {
 const syntaxLinter = linter((view) => {
   const name = view.state.field(languageNameField, false);
   if (name === 'JSON') {
-    const context = view.state.facet(editorContext) as { file?: string; filename?: string };
+    const context = view.state.facet(editorContext);
     const file = context.file || context.filename || '';
     return jsonDiagnostics(view.state.doc.toString(), { jsonc: JSONC_FILE.test(file) });
   }

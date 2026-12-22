@@ -11,6 +11,7 @@ import { buildSearchRegExp } from '../../../../shared/src/text-search';
 import { NO_MATCHES } from './find-engine';
 import type { FindEngine, FindOption, FindStatus } from './find-engine';
 import { pushHistory, readHistory } from './find-history';
+import { messageOf } from '../../../common/unknown-values';
 
 export interface FindState {
   shown: boolean;
@@ -105,7 +106,7 @@ export function createFindController(engine: FindEngine, { delay = 0, historyKin
       buildSearchRegExp({ query, isRegex: options.isRegex, matchCase: options.matchCase });
     } catch (err) {
       unmark();
-      set({ status: NO_MATCHES, error: (err as Error).message });
+      set({ status: NO_MATCHES, error: messageOf(err) });
       return;
     }
     marked = true;

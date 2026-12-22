@@ -20,7 +20,9 @@ import { showAddProjectDialog, showNewSessionDialog, showResumeSessionDialog } f
 import { installDialogs } from '../../../../testing/page-names/views/dialogs/island';
 import { showNewSessionPopover } from './new-session-popover';
 import { forkSession, launchTerminalSession, openRawTerminalSession, resolveDefaultSessionOptions, runtimeLabel } from './session-launch';
-import type { LaunchProject, LaunchSession } from './session-launch';
+import type { LaunchSession } from './session-launch';
+import { golden } from '../../../../testing/golden-api';
+import { unchecked } from '../../../../testing/stand-in';
 
 // R23e: the launch helpers import the modules they call; the world's stubs on window stand for them.
 vi.mock('../../app/shell/state', async (actual) => (await import('../../../../testing/window-forward')).stateFromWindow(await actual()));
@@ -35,10 +37,9 @@ vi.mock('../session-window/session-window', async (actual) => ({ ...(await actua
 vi.mock('../projects/helpers-island', async (actual) => (await import('../../../../testing/window-forward')).projectHelpersFromWindow(await actual()));
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
 // R23a: icons.js is no longer a page script; testing/classic keeps it.
 const { legacyOrClassic } = require('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
-const { LEXICAL } = require('../../../../testing/golden/render-react.js');
+const { LEXICAL } = unchecked<{ LEXICAL: string[] }>(require('../../../../testing/golden/render-react.js'));
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r16/__goldens__');
 const skip = !!golden.missingDeps();
 const TIMEOUT = 60_000;
@@ -53,10 +54,10 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
         globals: world.globals(),
         lexical: [...LEXICAL, 'cachedAllProjects'],
       });
-      const win = env.window as Window & typeof globalThis;
+      const win = env.window;
       // The page's own scripts: the icons and the anchor of the popover, then the dialogs' names on the page (installDialogs, testing/page-names).
       win.eval(fs.readFileSync(legacyOrClassic(golden.legacyRoot(), 'icons.js'), 'utf8'));
-      (globalThis as unknown as Record<string, unknown>).ICONS = (win as unknown as Record<string, unknown>).ICONS;
+      Reflect.set(globalThis, 'ICONS', Reflect.get(win, 'ICONS'));
       const anchorHost = win.document.createElement('button');
       anchorHost.id = 'anchor';
       win.document.body.appendChild(anchorHost);
@@ -65,23 +66,23 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
 
       const steps: unknown[] = [];
       const outcomes: Promise<unknown>[] = [];
-      const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map(el => golden.normalizeHtml(el) as string);
+      const htmlOf = (selector: string) => [...env.document.querySelectorAll(selector)].map(el => golden.normalizeHtml(el));
 
       const run = (op: Op): unknown => {
         const rec = world.rec;
         switch (op.op) {
           case 'newSession':
-            return showNewSessionDialog(op.project as LaunchProject, op.runtime, { overrides: op.overrides, onStart: op.onStart ? (options: unknown) => rec('onStart', options) : undefined });
+            return showNewSessionDialog(op.project, op.runtime, { overrides: op.overrides, onStart: op.onStart ? (options: unknown) => rec('onStart', options) : undefined });
           case 'resume':
-            return showResumeSessionDialog(op.session as LaunchSession, op.resumeWith ? (session: unknown, options: unknown) => rec('resumeWith', session, options) : undefined);
+            return showResumeSessionDialog(unchecked<LaunchSession>(op.session), op.resumeWith ? (session: unknown, options: unknown) => rec('resumeWith', session, options) : undefined);
           case 'addProject': {
             const onAdded = op.onAdded === true ? (added: unknown) => rec('onAdded', added) : op.onAdded;
             return op.onAdded === undefined ? showAddProjectDialog() : showAddProjectDialog({ onAdded });
           }
-          case 'popover': return showNewSessionPopover(op.project as LaunchProject, placeAnchor(win, op));
-          case 'launchTerminal': return op.show === undefined ? launchTerminalSession(op.project as LaunchProject) : launchTerminalSession(op.project as LaunchProject, { show: op.show });
-          case 'openRaw': return op.noOptions ? openRawTerminalSession(op.session as LaunchSession) : openRawTerminalSession(op.session as LaunchSession, op.show === undefined ? {} : { show: op.show });
-          case 'fork': return forkSession(op.session as LaunchSession, op.project as LaunchProject);
+          case 'popover': return showNewSessionPopover(op.project, placeAnchor(win, op));
+          case 'launchTerminal': return op.show === undefined ? launchTerminalSession(op.project) : launchTerminalSession(op.project, { show: op.show });
+          case 'openRaw': return op.noOptions ? openRawTerminalSession(unchecked(op.session)) : openRawTerminalSession(unchecked(op.session), op.show === undefined ? {} : { show: op.show });
+          case 'fork': return forkSession(unchecked(op.session), op.project);
           case 'resolveDefaults': return resolveDefaultSessionOptions(op.project);
           case 'runtimeLabel': return runtimeLabel(op.runtime);
         }
@@ -92,17 +93,17 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
         call(op) {
           return env.run(() => { outcomes.push(outcomeOf(() => run(op))); });
         },
-        click: sel => env.click(sel),
-        input: (sel, value) => env.input(sel, value),
-        change: (sel, value) => env.change(sel, value),
-        keydown: (sel, key, mods) => env.keydown(sel, key, mods),
-        dispatch: (sel, type) => env.dispatch(sel, type, {}, 'MouseEvent'),
+        click: async sel => { await env.click(sel); },
+        input: async (sel, value) => { await env.input(sel, value); },
+        change: async (sel, value) => { await env.change(sel, value); },
+        keydown: async (sel, key, mods) => { await env.keydown(sel, key, mods); },
+        dispatch: async (sel, type) => { await env.dispatch(sel, type, {}, 'MouseEvent'); },
         tick: ms => env.tick(ms),
         settle: () => golden.settle(),
         setResult: (method, result) => env.fake.setResult(method, result),
-        removeGlobal: globalName => { (win as unknown as Record<string, unknown>)[globalName] = undefined; },
+        removeGlobal: globalName => { Reflect.set(win, globalName, undefined); },
         snap(label) {
-          const active = env.document.activeElement as HTMLElement | null;
+          const active = env.document.activeElement?.closest<HTMLElement>('*');
           steps.push(stepOf(label, {
             overlayHtml: htmlOf('.new-session-overlay'),
             addProjectHtml: htmlOf('.add-project-overlay'),
@@ -120,7 +121,7 @@ describe('session dialogs, TypeScript and React twin against the legacy goldens'
       steps.push({ label: 'end', calls: env.fake.take(), effects: world.effects.splice(0), world: world.state(), overlays: env.document.querySelectorAll('.new-session-overlay, .add-project-overlay, .new-session-popover').length });
       golden.matchGolden(`dialogs-${name}`, { steps, results }, { dir: GOLDENS });
       expect(true).toBe(true);
-      delete (globalThis as unknown as Record<string, unknown>).ICONS;
+      Reflect.deleteProperty(globalThis, 'ICONS');
       await env.unmount();
     });
   }

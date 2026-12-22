@@ -2,10 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Issues view is tied to when the page starts: the Pull Requests view's repositories and
 // remotes, the todos' Start menu, the web panel and the plan's sessions badge.
-import type { ReactElement } from 'react';
 import { expect, test, vi } from 'vitest';
 import { installIssuesIsland } from './island';
 import { pageDeps } from './page-deps';
+import { must } from '../../../../testing/must';
 
 const calls = vi.hoisted(() => ({
   prRepoPaths: vi.fn(() => ['/code/widgets']), prLoadRepositories: vi.fn(async () => {}), prSavedRemote: vi.fn(() => 'upstream'),
@@ -31,6 +31,6 @@ test('each need of the view goes to the module that has it', async () => {
   expect(calls.showStartItemMenu).toHaveBeenCalledWith(project, 'issues', 'a/b#1', 'go', anchor);
   pageDeps.openHere('https://x.test/', 'X');
   expect(calls.openWebPagePanel).toHaveBeenCalledWith({ url: 'https://x.test/', title: 'X' });
-  const badge = pageDeps.Badge({ links: [], itemText: 'a/b#1' }) as ReactElement;
-  expect(badge.props).toEqual({ data: { links: [] }, kind: 'issues', text: 'a/b#1' });
+  const badge = must(pageDeps.Badge({ links: [], itemText: 'a/b#1' }));
+  expect(badge.props).toEqual({ data: { links: [], trackerPath: '', planPath: '', todosPath: '' }, kind: 'issues', text: 'a/b#1' });
 });

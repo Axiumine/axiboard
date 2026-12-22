@@ -80,7 +80,7 @@ function Actions({ projectId, job }: Readonly<{ projectId: string; job: FactoryJ
 }
 
 /** Escape closes one layer: not the drawer when a dialog is open over it, nor while the user types in a field of it. */
-function closesDrawer(event: KeyboardEvent): boolean {
+function closesDrawer(event: Event & Partial<KeyboardEvent>): boolean {
   if (event.key !== 'Escape' || event.defaultPrevented) return false;
   const target = event.target instanceof Element ? event.target : null;
   if (target?.closest('input, textarea, select')) return false;
@@ -89,7 +89,7 @@ function closesDrawer(event: KeyboardEvent): boolean {
 
 export function JobDrawer({ projectId, job, onClose }: Readonly<JobDrawerProps>): ReactElement {
   useGlobalEvent('document', 'keydown', (event) => {
-    if (closesDrawer(event as KeyboardEvent)) onClose();
+    if (closesDrawer(event)) onClose();
   });
   return (
     <aside className="fx-drawer" aria-label={job.item.title}>

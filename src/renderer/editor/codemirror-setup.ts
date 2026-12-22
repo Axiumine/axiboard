@@ -90,7 +90,7 @@ export function createEditorApi(): EditorApi {
   // The editor's preferences (editor/prefs.ts), for Settings › Editor.
   const cmEditorPrefs = {
     names: () => [...PREFS.keys()],
-    label: (name: string) => (PREFS.has(name) ? PREFS.get(name)!.label : name),
+    label: (name: string) => PREFS.get(name)?.label ?? name,
     get: readPref,
     set: setPref,
     toggle: togglePref,

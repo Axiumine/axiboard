@@ -3,7 +3,10 @@
 // A world for the tests of src/renderer/terminal/terminal-manager.ts under vitest: xterm and its add-ons as fakes that
 // record what is done to them (the vitest config aliases each package to a stand-in that makes the page's global of its
 // name: testing/xterm/*), the page's elements the terminals live in, and window.api as a recorder.
+import type { IModes, Terminal } from '@xterm/xterm';
 import { vi } from 'vitest';
+import { unchecked } from './stand-in';
+import { callable } from './must';
 
 /** What the fakes were asked, in order: [what, ...arguments]. */
 export const log: unknown[][] = [];
@@ -18,6 +21,13 @@ export interface KeyEventLike {
   key: string; type: string; ctrlKey: boolean; altKey: boolean; metaKey: boolean; shiftKey: boolean; keyCode: number; isComposing: boolean;
   preventDefault(): void; _handled?: boolean;
 }
+
+export interface FakeLinkHandler { activate(event: unknown, uri: string): Promise<unknown>; hover(event: unknown, uri: string): unknown; leave(): void }
+export interface FakeLink { text: string; activate(event: unknown, text?: string): unknown }
+export interface FakeLinkProvider { provideLinks(y: number, callback: (links: FakeLink[] | undefined) => void): unknown }
+export interface FakeBuffer { viewportY: number; baseY: number; length: number; getLine(y: number): unknown; getNullCell?(): unknown }
+/** What the manager makes a terminal with, as far as a test reads it. */
+export type FakeOptions = Record<string, unknown> & { linkHandler?: FakeLinkHandler };
 
 export class FakeAddon {
   readonly name: string;
@@ -53,18 +63,18 @@ export class FakeSearchAddon extends FakeAddon {
 
 export class FakeTerminal {
   static readonly all: FakeTerminal[] = [];
-  readonly options: Record<string, unknown>;
+  readonly options: FakeOptions;
   addons: FakeAddon[] = [];
   osc = new Map<number, (payload: string) => boolean>();
   handlers: Record<'data' | 'resize' | 'title' | 'scroll', Handler[]> = { data: [], resize: [], title: [], scroll: [] };
-  linkProviders: unknown[] = [];
+  linkProviders: FakeLinkProvider[] = [];
   keyHandler: ((event: KeyEventLike) => boolean) | null = null;
   selection = '';
   written: string[] = [];
   element: HTMLElement | undefined;
-  buffer = { active: { viewportY: 0, baseY: 0, length: 0, getLine: (): unknown => undefined } };
+  buffer: { active: FakeBuffer } = { active: { viewportY: 0, baseY: 0, length: 0, getLine: (): unknown => undefined } };
   unicode = { activeVersion: '6' };
-  modes = { mouseTrackingMode: 'none' };
+  modes: { mouseTrackingMode: IModes['mouseTrackingMode'] } = { mouseTrackingMode: 'none' };
   pasted: string[] = [];
   cols = 80;
   rows: number;
@@ -75,7 +85,7 @@ export class FakeTerminal {
       return { dispose: () => { log.push(['osc.dispose', code]); } };
     },
   };
-  constructor(options: Record<string, unknown> = {}) {
+  constructor(options: FakeOptions = {}) {
     this.options = { ...options };
     this.rows = Number(options.rows ?? 24);
     FakeTerminal.all.push(this);
@@ -97,7 +107,7 @@ export class FakeTerminal {
   onResize(handler: (size: { cols: number; rows: number }) => void) { return this.on('resize', handler); }
   onTitleChange(handler: (title: string) => void) { return this.on('title', handler); }
   onScroll(handler: () => void) { return this.on('scroll', handler); }
-  registerLinkProvider(provider: unknown) {
+  registerLinkProvider(provider: FakeLinkProvider) {
     this.linkProviders.push(provider);
     return { dispose: () => { log.push(['linkProvider.dispose']); } };
   }
@@ -105,7 +115,7 @@ export class FakeTerminal {
   resize(cols: number, rows: number) {
     this.cols = cols;
     this.rows = rows;
-    for (const handler of this.handlers.resize) Reflect.apply(handler, undefined, [{ cols, rows }]);
+    for (const handler of this.handlers.resize) callable(handler)({ cols, rows });
   }
   focus() { log.push(['focus']); }
   selectAll() { log.push(['selectAll']); }
@@ -119,8 +129,8 @@ export class FakeTerminal {
     for (const addon of [...this.addons].reverse()) addon.dispose();
   }
   // Test drivers, not xterm's.
-  type(data: string) { for (const handler of this.handlers.data) Reflect.apply(handler, undefined, [data]); }
-  title(text: string) { for (const handler of this.handlers.title) Reflect.apply(handler, undefined, [text]); }
+  type(data: string) { for (const handler of this.handlers.data) callable(handler)(data); }
+  title(text: string) { for (const handler of this.handlers.title) callable(handler)(text); }
   /** A key through the custom handler: what it answered, whether it prevented the default, and whether the page's listeners are told. */
   key(init: Partial<KeyEventLike> & { key: string }) {
     let prevented = false;
@@ -157,9 +167,9 @@ export function installTerminalWorld({ platform = 'linux', results = {} }: { pla
   /** What a call of window.api's method `key` answers (every one is recorded). */
   const call = (key: string, args: unknown[]): unknown => {
     log.push([`api.${key}`, ...args]);
-    if (key === 'getPathForFile') return `/drop/${String(Reflect.get(Object(args[0]), 'name'))}`;
+    if (key === 'getPathForFile') return `/drop/${unchecked<{ name: string }>(args[0]).name}`;
     const result = results[key];
-    return Promise.resolve(typeof result === 'function' ? Reflect.apply(result, undefined, args) : result);
+    return Promise.resolve(typeof result === 'function' ? callable(result)(...args) : result);
   };
   const read = (key: string): unknown => (key in own ? own[key] : (...args: unknown[]) => call(key, args));
   Reflect.set(win, 'api', new Proxy(own, { get: (_target, key) => (typeof key === 'string' ? read(key) : undefined) }));
@@ -173,3 +183,6 @@ export function removeTerminalWorld(): void {
   document.body.innerHTML = '';
   vi.unstubAllGlobals();
 }
+
+/** A fake terminal as the code under test takes it: xterm's, of which the fake has what the manager calls. */
+export const xtermOf = (fake: FakeTerminal): Terminal => unchecked<Terminal>(fake);

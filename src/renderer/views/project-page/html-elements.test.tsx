@@ -3,12 +3,13 @@
 // html-elements.tsx: markup as React elements: attributes renamed as React wants them, styles as objects, text kept, the
 // painted elements handed to the theme, and props given to the elements at the top.
 import { render } from '@testing-library/react';
+import type { ReactNode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { first } from '../../../../testing/must';
+import { first, instance } from '../../../../testing/must';
 
 vi.mock('../../theme/react', () => ({
-  Painted: ({ tag, props, children }: { tag: string; props: Record<string, unknown>; children?: unknown }) => (
-    <i data-painted={tag} data-class={String(props.className)}>{children as never}</i>
+  Painted: ({ tag, props, children }: { tag: string; props: Record<string, unknown>; children?: ReactNode }) => (
+    <i data-painted={tag} data-class={String(props.className)}>{children}</i>
   ),
 }));
 
@@ -46,14 +47,14 @@ describe('htmlElements', () => {
     expect(label.dataset.id).toBe('7');
     expect(label.getAttribute('aria-label')).toBe('lab');
     expect(label.getAttribute('tabindex')).toBe('2');
-    const input = first(host, 'input') as HTMLInputElement;
+    const input = instance(first(host, 'input'), HTMLInputElement);
     expect(input.maxLength).toBe(9);
     expect(input.readOnly).toBe(true);
   });
 
   test('a boolean attribute is true by being there, and a style becomes an object', () => {
     const host = draw('<button disabled hidden style="margin-top: 3px; --gap: 1px">b</button>');
-    const button = first(host, 'button') as HTMLButtonElement;
+    const button = instance(first(host, 'button'), HTMLButtonElement);
     expect(button.disabled).toBe(true);
     expect(button.hidden).toBe(true);
     expect(button.style.marginTop).toBe('3px');

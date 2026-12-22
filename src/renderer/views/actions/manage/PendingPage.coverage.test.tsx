@@ -4,12 +4,12 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../../../testing/need-value';
+import { partly } from '../../../../../testing/stand-in';
+import type { WindowApi } from '../../../../common/ipc/types';
 import { ManageController } from './controller';
 import { ManageView } from './ManageView';
 import { COLUMNS_STORAGE_KEY, DEFAULT_COLUMNS } from './pending-model';
 import type { ManageHost, Notice, PendingAnswer, PendingJob } from './types';
-
-const win = window as unknown as { api?: Record<string, unknown> };
 
 function makeHost() {
   const log: string[] = [];
@@ -41,13 +41,13 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: NOW });
   calls = [];
   reply = () => answer([]);
-  win.api = { getActionsPending: (...args: unknown[]) => { calls.push(args); return Promise.resolve(reply()); } };
+  window.api = partly<WindowApi>({ getActionsPending: (...args: unknown[]) => { calls.push(args); return Promise.resolve(reply()); } });
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
   window.localStorage.clear();
-  delete win.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 async function open(next: () => unknown) {

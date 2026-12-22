@@ -7,6 +7,7 @@ import { call } from './shell-page';
 import { own } from './tabs-calls';
 import { more } from './tabs-page';
 import type { PSession } from './tabs-page';
+import { nodeOf } from '../../ui/event-target';
 
 export interface OpenPopover { element: HTMLElement; anchor: HTMLElement }
 
@@ -34,7 +35,8 @@ export function closeProjectPopover(): void {
 export function dismissProjectPopover(event: Event): void {
   const open = openPopover.get();
   if (!open) return;
-  if (open.element.contains(event.target as Node) || open.anchor.contains(event.target as Node)) return;
+  const pressed = nodeOf(event.target);
+  if (open.element.contains(pressed) || open.anchor.contains(pressed)) return;
   own.closeProjectPopover();
 }
 

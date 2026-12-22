@@ -15,6 +15,8 @@ import { loadRecentFiles, recentFilesByProject, recentFilesHtml } from '../../..
 import { bindAddedFilesCard, bindRecentFilesCard, renderSideCards } from '../../../../src/renderer/views/project-page/side-cards';
 import { buildCwdField, buildTrackSettingsRow, chooseProjectIcon, flashSaved, renderSettings, saveProjectIcon, shortPathLabel, showSavedFlash } from '../../../../src/renderer/views/project-page/settings';
 import { showStartItemMenu, startItemRows } from '../../../../src/renderer/views/project-page/start-menu';
+import { pageWindow } from '../../publish';
+import { keysOf } from '../../../must';
 
 
 /** The functions the second half defined, by their global names. */
@@ -43,8 +45,8 @@ export const PROJECT_TABS_GLOBALS: readonly string[] = [
   ...Object.keys(PROJECT_TABS_VALUES),
 ];
 
-export function installProjectTabs(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
-  for (const name of Object.keys(PROJECT_TABS_FUNCTIONS) as ProjectTabsFunctionName[]) {
+export function installProjectTabs(target: Record<string, unknown> = pageWindow()): void {
+  for (const name of keysOf(PROJECT_TABS_FUNCTIONS)) {
     target[name] = PROJECT_TABS_FUNCTIONS[name];
   }
   for (const [name, value] of Object.entries(PROJECT_TABS_VALUES)) {

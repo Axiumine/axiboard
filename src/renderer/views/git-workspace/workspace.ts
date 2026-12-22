@@ -10,6 +10,7 @@
 // puts them on a test page under their old names); the views they hand a body to and the states they
 // read are imported, called through pageDeps (the tests' seam,
 // testing/git-workspace-vm.js) when used.
+import { present } from '../../../common/present';
 import { editorGlobal } from '../../editor/factories';
 import { escapeHtml } from '../../ui/utils';
 import { isGitView } from '../../../../shared/src/git-views';
@@ -74,7 +75,7 @@ export function gitTabState(projectId: string): GitTabState {
       error: '',
     });
   }
-  return projectGitTabState.get(projectId)!;
+  return present(projectGitTabState.get(projectId), 'state of the Git tab');
 }
 
 // --- Views of the workspace ---
@@ -98,29 +99,29 @@ export function projectGitView(projectOrId: ProjectRef): GitViewId {
 /** The repository choice a view keeps (each view's own state object). */
 interface RepoState {
   selectedRepo?: string | null;
-  selectedRepos?: string[];
+  selectedRepos?: string[] | null;
 }
 
 /** A view of the workspace drawn into its body (each view keeps its own project and body types). */
-type DrawView = (project: never, body: never) => void;
+type DrawView = (project: Project, body: HTMLElement) => void;
 
 /**
  * What the workspace asks of the views it holds: each one's repository state and its draw. Called as
  * pageDeps.X(...) so a test can stand in for one (testing/git-workspace-vm.js), and so the import cycles between the views stay harmless.
  */
 export const pageDeps = {
-  gitGraphState: (projectId: string): RepoState => gitGraphState(projectId) as unknown as RepoState,
-  prTabState: (projectId: string): RepoState => prTabState(projectId) as unknown as RepoState,
-  wtTabState: (projectId: string): RepoState => wtTabState(projectId) as unknown as RepoState,
-  actTabState: (projectId: string): RepoState => actTabState(projectId) as unknown as RepoState,
+  gitGraphState: (projectId: string): RepoState => gitGraphState(projectId),
+  prTabState: (projectId: string): RepoState => prTabState(projectId),
+  wtTabState: (projectId: string): RepoState => wtTabState(projectId),
+  actTabState: (projectId: string): RepoState => actTabState(projectId),
   issuesTabState: (projectId: string): RepoState => issuesTabState(projectId),
   gitlabTabState: (projectId: string): RepoState => gitlabTabState(projectId),
-  renderProjectWorktreesTab: ((project: never, body: never) => renderProjectWorktreesTab(project as never, body as never)) as DrawView,
-  renderProjectPullRequestsTab: ((project: never, body: never) => renderProjectPullRequestsTab(project as never, body as never)) as DrawView,
-  renderProjectActionsTab: ((project: never, body: never) => renderProjectActionsTab(project, body)) as DrawView,
-  renderProjectIssuesTab: ((project: never, body: never) => renderProjectIssuesTab(project, body)) as DrawView,
+  renderProjectWorktreesTab: (project: Project, body: HTMLElement): void => renderProjectWorktreesTab(project, body),
+  renderProjectPullRequestsTab: (project: Project, body: HTMLElement): void => renderProjectPullRequestsTab(project, body),
+  renderProjectActionsTab: (project: Project, body: HTMLElement): void => renderProjectActionsTab(project, body),
+  renderProjectIssuesTab: (project: Project, body: HTMLElement): void => renderProjectIssuesTab(project, body),
   renderGitlabView: (project: Project, body: HTMLElement, view: GitlabView): void => renderGitlabView(project, body, view),
-  renderProjectGitGraphTab: ((project: never, body: never) => renderProjectGitGraphTab(project as never, body as never)) as DrawView,
+  renderProjectGitGraphTab: (project: Project, body: HTMLElement): void => renderProjectGitGraphTab(project, body),
 };
 
 /**
@@ -187,7 +188,7 @@ const GITLAB_VIEWS: Partial<Record<GitViewId, GitlabView>> = { 'gitlab-mrs': 'mr
 
 /** Draws a view into its element, by the module that owns it. */
 function drawView(project: Project, view: GitViewId, viewBody: HTMLElement): void {
-  const draw = (render: DrawView) => render(project as never, viewBody as never);
+  const draw = (render: DrawView) => render(project, viewBody);
   const gitlab = GITLAB_VIEWS[view];
   if (gitlab) pageDeps.renderGitlabView(project, viewBody, gitlab);
   else if (view === 'worktrees') draw(pageDeps.renderProjectWorktreesTab);
@@ -217,7 +218,7 @@ export function renderProjectGitWorkspace(project: Project, body: HTMLElement): 
   refreshForges(project.id);
   body.className = 'ws-body git-workspace-body';
   mountGitWorkspaceShell(body, { projectId: project.id, view, onPick: (next) => { if (next !== projectGitView(project)) go(next); }, onMove: go });
-  drawView(project, view, body.querySelector<HTMLElement>('#git-workspace-view')!);
+  drawView(project, view, present(body.querySelector<HTMLElement>('#git-workspace-view'), 'view of the Git workspace'));
 }
 
 // --- Diffs ---
@@ -246,7 +247,7 @@ export function gitDiffLines(diff: unknown, { filename = '' }: { filename?: stri
   }).join('');
 }
 
-type Highlighter = (text: string, filename: string) => unknown;
+type Highlighter = (text: string, filename: string) => string[] | null;
 
 /**
  * The code of a diff's hunks in the editors' colours: one HTML string per
@@ -257,17 +258,18 @@ type Highlighter = (text: string, filename: string) => unknown;
  * one the editors highlight.
  */
 function gitDiffCodeLines(lines: string[], filename: string): (string | null)[] | null {
-  const highlight = editorGlobal('cmHighlightLines') as Highlighter | null; // null: no editor bundle in this window
+  const highlight: Highlighter | null = editorGlobal('cmHighlightLines'); // null: no editor bundle in this window
   if (typeof highlight !== 'function') return null;
   const out: (string | null)[] = new Array<string | null>(lines.length).fill(null);
   let i = 0;
+  const at = (n: number): string => present(lines[n], 'line of the diff');
   while (i < lines.length) {
-    if (!lines[i]!.startsWith('@@')) { i++; continue; }
+    if (!at(i).startsWith('@@')) { i++; continue; }
     const before: number[] = [];
     const after: number[] = [];
     let j = i + 1;
-    for (; j < lines.length && !lines[j]!.startsWith('@@') && !lines[j]!.startsWith('diff --git '); j++) {
-      const kind = lines[j]![0];
+    for (; j < lines.length && !at(j).startsWith('@@') && !at(j).startsWith('diff --git '); j++) {
+      const kind = at(j)[0];
       if (kind === '-') before.push(j);
       else if (kind === '+') after.push(j);
       else if (kind === ' ' || lines[j] === '') { before.push(j); after.push(j); }
@@ -275,9 +277,9 @@ function gitDiffCodeLines(lines: string[], filename: string): (string | null)[] 
     // The new side last: a context line shows as it reads now.
     for (const rows of [before, after]) {
       if (!rows.length) continue;
-      const html = highlight(rows.map(r => lines[r]!.slice(1)).join('\n'), filename);
+      const html = highlight(rows.map(r => at(r).slice(1)).join('\n'), filename);
       if (!Array.isArray(html)) return null;
-      rows.forEach((r, k) => { out[r] = (html[k] as string | undefined) ?? ''; });
+      rows.forEach((r, k) => { out[r] = html[k] ?? ''; });
     }
     i = j;
   }
@@ -304,9 +306,11 @@ function gitSortTreeLevel<C>(nodes: GitTreeNode<C>[]): GitTreeNode<C>[] {
     if (node.kind !== 'folder') return node;
     let name = node.name;
     let children = gitSortTreeLevel(node.children);
-    while (children.length === 1 && children[0]!.kind === 'folder') {
-      name = `${name}/${children[0]!.name}`;
-      children = (children[0] as GitTreeFolder<C>).children;
+    while (children.length === 1) {
+      const only = present(children[0], 'only child');
+      if (only.kind !== 'folder') break;
+      name = `${name}/${only.name}`;
+      children = only.children;
     }
     return { kind: 'folder', name, children };
   });
@@ -321,10 +325,10 @@ function gitSortTreeLevel<C>(nodes: GitTreeNode<C>[]): GitTreeNode<C>[] {
 export function buildGitChangeTree<C extends { path?: unknown }>(changes: C[]): GitTreeNode<C>[] {
   const root = new Map<string, BuildNode<C>>();
   for (const change of changes) {
-    const parts = String(change.path || '').split('/').filter(Boolean);
+    const path = String(change.path || '');
+    const parts = path.split('/').filter(Boolean);
     let level = root;
-    for (let i = 0; i < parts.length - 1; i++) {
-      const part = parts[i]!;
+    for (const part of parts.slice(0, -1)) {
       let node = level.get(part);
       if (!node || node.kind !== 'folder') {
         node = { kind: 'folder', name: part, children: new Map() };
@@ -332,7 +336,7 @@ export function buildGitChangeTree<C extends { path?: unknown }>(changes: C[]): 
       }
       level = node.children;
     }
-    const fileName = (parts[parts.length - 1] || change.path) as string;
+    const fileName = parts.at(-1) || path;
     level.set(`\0${fileName}`, { kind: 'file', name: fileName, change });
   }
   const toArray = (map: Map<string, BuildNode<C>>): GitTreeNode<C>[] =>
@@ -380,7 +384,7 @@ export function gitChangesConfirm({ title, detail, confirm }: { title: string; d
       stopKey();
       resolve(value);
     }
-    const stopKey = listenOnBothWindows('document', 'keydown', (event) => onKey(event as KeyboardEvent), { capture: true });
+    const stopKey = listenOnBothWindows('document', 'keydown', onKey, { capture: true });
     const dialog = openGitChangesConfirmDialog({ title, detail, confirm, onAnswer: finish });
   });
 }

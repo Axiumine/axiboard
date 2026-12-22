@@ -5,7 +5,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActivityOverview } from '../../../../shared/src/activity-types';
 import { useIpcEvent } from '../../state/useIpcEvent';
-import { NOT_HERE, activityApi, answerError, errorText } from './api';
+import { NOT_HERE, activityApi, answerError, errorText, isAnswer } from './api';
 import { sinceOf } from './period';
 import type { Period } from './period';
 
@@ -44,7 +44,7 @@ export function useActivity(projectId: string, period: Period, isShown: () => bo
     }
     const since = sinceOf(period);
     api.getActivity(projectId, since === undefined ? undefined : { since }).then(
-      answer => { const error = answerError(answer); done(error === null ? { overview: answer as ActivityOverview, error } : { error }); },
+      answer => { done(isAnswer(answer) ? { overview: answer, error: null } : { error: answerError(answer) }); },
       (cause: unknown) => done({ error: errorText(cause) }),
     );
     return () => { live = false; };

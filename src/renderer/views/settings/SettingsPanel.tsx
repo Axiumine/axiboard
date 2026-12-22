@@ -23,27 +23,35 @@ import { reopenCoveredOverview } from '../overview/overview';
 import { hideProjectChrome } from '../project-page/routing';
 import { withReveal } from '../sidebar/reveal';
 import { REPOSITORY_URL } from '../../../common/repository';
+import { present } from '../../../common/present';
+import { isRecord } from '../../../common/unknown-values';
+import { headScriptValue } from '../../theme/paint';
 
+/** A change of the global settings made elsewhere. */
+type SettingsChange = { settings?: Settings | null; changed?: string[] | null };
 type PanelApi = {
-  getSetting(key: string): Promise<Settings | null>;
+  getSetting(key: string): Promise<unknown>;
   getEffectiveSettings(scope: null): Promise<Settings | null>;
   getHarnesses(): Promise<Harness[]>;
   getShellProfiles(): Promise<ShellProfile[]>;
-  onGlobalSettingsChanged?: (cb: (event: { settings?: Settings; changed?: string[] }) => void) => () => void;
-  onKnowledgeChanged?: (cb: (event: { reason?: string }) => void) => () => void;
+  onGlobalSettingsChanged?: (cb: (event: SettingsChange) => void) => () => void;
+  onKnowledgeChanged?: (cb: (event?: { reason?: string }) => void) => () => void;
   licenseDocuments?: { onShow(listener: () => void): unknown };
 };
-const api = (): PanelApi | undefined => (window as unknown as { api?: PanelApi }).api;
-
-/** theme-boot's accent (the head script's window.AccentColor). */
-type Globals = { AccentColor?: FormData['accent'] };
-const g = (): Globals => window as unknown as Globals;
+const api = (): PanelApi | undefined => window.api;
+const bridge = (): PanelApi => present(api(), 'window.api');
+/** The settings stored under `key`; none when nothing is, or what is there holds no fields. */
+const settingsAt = async (key: string): Promise<Settings> => {
+  const saved = await bridge().getSetting(key);
+  return isRecord(saved) ? saved : {};
+};
+const pageElement = (id: string): HTMLElement => present(document.getElementById(id), `#${id}`);
 
 /** The page: opened, closed, and drawn into #settings-viewer-body by a root of its own. */
 export class SettingsController {
   private openToken = 0;
-  readonly changes = createChangeFollower<{ settings?: Settings; changed?: string[] }>(cb => (api()?.onGlobalSettingsChanged ? api()!.onGlobalSettingsChanged!(cb) : () => {}));
-  readonly knowledgeChanges = createChangeFollower<{ reason?: string }>(cb => (api()?.onKnowledgeChanged ? api()!.onKnowledgeChanged!(cb) : () => {}));
+  readonly changes = createChangeFollower<SettingsChange>(cb => api()?.onGlobalSettingsChanged?.(cb) ?? (() => {}));
+  readonly knowledgeChanges = createChangeFollower<{ reason?: string } | undefined>(cb => api()?.onKnowledgeChanged?.(cb) ?? (() => {}));
   readonly licenses = new LicensesStore();
   private root: ReturnType<typeof createRoot> | null = null;
   private cleanup: (() => void) | null = null;
@@ -58,12 +66,12 @@ export class SettingsController {
     this.openToken++;
     this.changes.stop();
     this.knowledgeChanges.stop();
-    const viewer = document.getElementById('settings-viewer')!;
+    const viewer = pageElement('settings-viewer');
     viewer.style.display = 'none';
     if (reopenCoveredOverview()) return;
-    const terminalArea = document.getElementById('terminal-area')!;
-    const terminalHeader = document.getElementById('terminal-header')!;
-    const placeholder = document.getElementById('placeholder')!;
+    const terminalArea = pageElement('terminal-area');
+    const terminalHeader = pageElement('terminal-header');
+    const placeholder = pageElement('placeholder');
     const gridViewActive = localStorage.getItem('gridViewActive') === '1';
     const activeSessionId = sessionStorage.getItem('activeSessionId') || null;
     if (activeSessionId && openSessions.has(activeSessionId)) {
@@ -83,38 +91,39 @@ export class SettingsController {
     this.knowledgeChanges.stop();
     const isProject = scope === 'project';
     const settingsKey = isProject ? 'project:' + projectPath : 'global';
-    const current = (await api()!.getSetting(settingsKey)) || {};
-    const globalSettings = isProject ? ((await api()!.getSetting('global')) || {}) : {};
-    const appDefaults = (await api()!.getEffectiveSettings(null).catch(() => null)) || {};
+    const current = await settingsAt(settingsKey);
+    const globalSettings = isProject ? await settingsAt('global') : {};
+    const appDefaults = (await bridge().getEffectiveSettings(null).catch(() => null)) || {};
     if (superseded()) return;
 
-    const shortName = isProject ? shortProjectPath(projectPath!) : 'Global';
-    document.getElementById('settings-viewer-title')!.textContent = (isProject ? 'Folder Settings — ' : 'Global Settings — ') + shortName;
+    const shortName = isProject ? shortProjectPath(projectPath) : 'Global';
+    pageElement('settings-viewer-title').textContent = (isProject ? 'Folder Settings — ' : 'Global Settings — ') + shortName;
     hideProjectChrome();
     for (const id of ['placeholder', 'terminal-area', 'plan-viewer', 'stats-viewer', 'memory-viewer', 'jsonl-viewer', 'process-viewer']) {
-      document.getElementById(id)!.style.display = 'none';
+      pageElement(id).style.display = 'none';
     }
-    const viewer = document.getElementById('settings-viewer')!;
+    const viewer = pageElement('settings-viewer');
     viewer.dataset.scope = scope;
-    viewer.dataset.projectPath = isProject ? projectPath! : '';
+    viewer.dataset.projectPath = isProject ? present(projectPath, 'folder of the settings') : '';
     viewer.style.display = 'flex';
     noteScreen();
 
-    const harnesses = isProject ? [] : await api()!.getHarnesses().catch(() => [] as Harness[]);
+    const harnesses = isProject ? [] : await bridge().getHarnesses().catch((): Harness[] => []);
     let shellProfiles: ShellProfile[] = [];
-    try { shellProfiles = await api()!.getShellProfiles(); } catch { /* none */ }
+    try { shellProfiles = await bridge().getShellProfiles(); } catch { /* none */ }
     if (superseded()) return;
 
-    const data: FormData = { isProject, current, globalSettings, appDefaults, harnesses, shellProfiles, accent: g().AccentColor || null };
+    const data: FormData = { isProject, current, globalSettings, appDefaults, harnesses, shellProfiles, accent: headScriptValue<FormData['accent']>('AccentColor') || null };
     const stores = { knowledge: new KnowledgeStore(), improver: new ImproverStore() };
     const fields = new FieldState();
     // Drawn now, all of it, as the legacy innerHTML: the behaviour then works on it.
     this.cleanup?.();
     this.root?.unmount();
     this.body.replaceChildren();
-    this.root = createRoot(this.body);
+    const root = createRoot(this.body);
+    this.root = root;
     flushSync(() => {
-      this.root!.render(<SettingsForm key={token} data={data} repositoryUrl={REPOSITORY_URL} stores={stores} fields={fields} />);
+      root.render(<SettingsForm key={token} data={data} repositoryUrl={REPOSITORY_URL} stores={stores} fields={fields} />);
     });
     this.cleanup = bindPanel({
       body: this.body, data, settingsKey, projectPath, shortName, stores, fields,
@@ -153,7 +162,7 @@ export function settingsMain(): SettingsFunctions | null {
 }
 
 export function setupSettings(): SettingsController {
-  const made = new SettingsController(document.getElementById('settings-viewer-body')!);
+  const made = new SettingsController(pageElement('settings-viewer-body'));
   api()?.licenseDocuments?.onShow(made.licenses.open);
   const fns: SettingsFunctions = { openSettingsViewer: made.openSettingsViewer, closeSettingsViewer: made.closeSettingsViewer, openLicensesDialog: made.licenses.open };
   mainSettings = { ...fns, openSettingsViewer: withReveal('openSettingsViewer', fns.openSettingsViewer) };

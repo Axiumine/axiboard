@@ -23,6 +23,7 @@ vi.mock('./SessionRow', () => ({
 
 import { SessionsTree } from './SessionsTree';
 import { SidebarUi } from './ui-state';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let ui: SidebarUi;
 
@@ -58,7 +59,7 @@ describe('the lists', () => {
     const { container } = draw({ flat: listData('flat', 'flat', [rowData('a'), rowData('b')]) }, new Map([['a', a]]));
     const list = find(container, '#sessions-flat');
     expect(list.className).toBe('project-sessions flat-sessions');
-    expect([...list.querySelectorAll('.session-item')].map(el => [el.id, (el as HTMLElement).dataset.bound, (el as HTMLElement).dataset.generation])).toEqual([
+    expect([...list.querySelectorAll('.session-item')].map(el => [el.id, (unchecked<HTMLElement>(el)).dataset.bound, (unchecked<HTMLElement>(el)).dataset.generation])).toEqual([
       ['si-a', 'a', '3'], ['si-b', 'none', '3'],
     ]);
   });

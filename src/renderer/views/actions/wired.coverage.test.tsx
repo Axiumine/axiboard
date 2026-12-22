@@ -4,7 +4,10 @@
 // opened from the list and its sidebar, the workflow file of a run, the hooks of the pages, the host the Management
 // pages get, and the check that the tab is the one on screen.
 // Run: npx vitest run src/renderer/views/actions/wired.coverage.test.tsx
-import { must } from '../../../../testing/must';
+import { callsOf, first, must } from '../../../../testing/must';
+import { nth } from '../../../../testing/nth';
+import { partly } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -14,17 +17,17 @@ import { ActionsTabController, actTabState, resetActionsTabState } from './tab/c
 import type { Page } from './tab/types';
 import { ACTIONS_HOOKS, WiredActionsTab, activeBody, renderActionsPage } from './wired';
 import { PROJECT, SCENARIOS } from './wired-scenarios';
-import type { ManageController } from './manage/controller';
+import { kept } from './kept';
 
 const REPO = must(PROJECT.folders[0]).path;
 let kit: Kit;
 let controller: ActionsTabController | null = null;
 
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
-const q = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const q = (selector: string): HTMLElement => first(document, selector);
 const click = async (selector: string) => { fireEvent.click(q(selector)); await settle(); };
 /** The tab draws again (the next poll, a click elsewhere): what was read a moment ago shows. */
-const redraw = async () => { act(() => { (controller as ActionsTabController).bump(); }); await settle(); };
+const redraw = async () => { act(() => { must(controller, 'the controller').bump(); }); await settle(); };
 
 /** The tab on the canned answers of a scenario (with the changes the test makes), already drawn. */
 async function open(results: Record<string, unknown> = must(SCENARIOS.flow).results, mutate: (kit: Kit) => void = () => {}) {
@@ -36,10 +39,18 @@ async function open(results: Record<string, unknown> = must(SCENARIOS.flow).resu
   controller = ref.current;
   return view;
 }
-const here = (): { controller: ActionsTabController; data: NonNullable<ReturnType<ActionsTabController['current']>>['data'] } => {
-  const current = (controller as ActionsTabController).current() as NonNullable<ReturnType<ActionsTabController['current']>>;
-  return { controller: controller as ActionsTabController, data: current.data };
+const here = () => {
+  const ctl = must(controller, 'the controller');
+  return { controller: ctl, data: must(ctl.current(), 'the repository').data };
 };
+/** The event the hooks are given: they read none of it. */
+const noEvent = () => partly<React.MouseEvent>({});
+/** What a canned answer of the flow scenario gives when it is asked for nothing in particular. */
+async function flowAnswer(method: string): Promise<Record<string, unknown>> {
+  const call = must(SCENARIOS.flow).results[method];
+  if (typeof call !== 'function') throw new Error(`the flow scenario has no ${method}`);
+  return fieldsOf(await Reflect.apply(call, undefined, []));
+}
 
 beforeEach(() => { resetActionsTabState(); });
 afterEach(() => {
@@ -92,9 +103,9 @@ describe('a run from the list', () => {
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
     await redraw();
     expect(q('#act-main').textContent).toContain('Not found on GitHub');
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     await click('#act-main .act-empty [data-act="retry"]');
-    expect(kit.api.getActionsWorkflows.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsWorkflows).length).toBeGreaterThan(before);
   });
 
   test('a file with a warning shows it above the text', async () => {
@@ -115,7 +126,7 @@ describe('a run from the list', () => {
   });
 
   test('a workflow run by GitHub itself has no file to read', async () => {
-    const answer = await (must(SCENARIOS.flow).results.getActionsRun as () => Promise<Record<string, unknown>>)();
+    const answer = await flowAnswer('getActionsRun');
     await open({ ...must(SCENARIOS.flow).results, getActionsRun: { ...answer, workflow: { jobs: [], dynamic: true } } });
     await click('[data-act="open-run"][data-id="9001"]');
     await click('#act-side [data-act="run-tab"][data-tab="workflow"]');
@@ -127,10 +138,10 @@ describe('a run from the list', () => {
   test('the run is read again after a poll, and the page says where it stands', async () => {
     await open(must(SCENARIOS.active).results);
     await click('[data-act="open-run"][data-id="9002"]');
-    const before = kit.api.getActionsRun.mock.calls.length;
+    const before = callsOf(kit.api.getActionsRun).length;
     ACTIONS_HOOKS.load?.(here().controller, here().data.page, { quiet: true });
     await settle();
-    expect(kit.api.getActionsRun.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsRun).length).toBeGreaterThan(before);
     expect(here().data.extra.get('run-token')).toBe(1);
     // A page that is only being opened reads itself.
     ACTIONS_HOOKS.load?.(here().controller, here().data.page, { quiet: false });
@@ -140,21 +151,21 @@ describe('a run from the list', () => {
 
 describe('what the run page asks of the tab', () => {
   test('the menus of the page, the rate, the reading again, the dialogs and the notice', async () => {
-    const answer = await (must(SCENARIOS.flow).results.getActionsRun as () => Promise<Record<string, unknown>>)();
+    const answer = await flowAnswer('getActionsRun');
     await open({ ...must(SCENARIOS.flow).results, getActionsRun: { ...answer, rate: { remaining: 150, limit: 5000 }, attempts: 2, attempt: 1 } });
     await click('[data-act="open-run"][data-id="9001"]');
     expect(here().data.rate).toEqual({ remaining: 150, limit: 5000 });
     expect(q('#act-notice').textContent).toContain('almost used up');
     // The attempts menu goes to another attempt of the run, replacing the page.
     await click('#act-main [data-act="attempt-menu"]');
-    const attempts = kit.menus.at(-1) as Kit['menus'][number];
+    const attempts = nth(kit.menus, -1);
     expect(attempts.map((item) => item.label)).toEqual(['Latest #2', 'Attempt #1']);
     act(() => { must(attempts[1]).onClick?.(); });
     await settle();
     expect(here().data.page).toMatchObject({ kind: 'run', attempt: 1 });
     // Re-run: the tab's own dialog.
     await click('#act-main [data-act="rerun-menu"]');
-    const rerun = kit.menus.at(-1) as Kit['menus'][number];
+    const rerun = nth(kit.menus, -1);
     act(() => { must(rerun[0]).onClick?.(); });
     expect(document.querySelector('.gg-dialog-overlay')).not.toBeNull();
     expect(here().controller.state.dialogOpen).toBe(true);
@@ -167,9 +178,9 @@ describe('what the run page asks of the tab', () => {
     await open(must(SCENARIOS.error).results);
     await click('[data-act="open-run"][data-id="9001"]');
     expect(q('#act-main').textContent).toContain('Not found on GitHub');
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     await click('#act-main [data-act="retry"]');
-    expect(kit.api.getActionsWorkflows.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsWorkflows).length).toBeGreaterThan(before);
   });
 });
 
@@ -192,19 +203,19 @@ describe('the hooks', () => {
       return el;
     };
     const none = new ActionsTabController({ id: 'nobody' });
-    ACTIONS_HOOKS.click?.(none, target('run-tab'), {} as React.MouseEvent);
+    ACTIONS_HOOKS.click?.(none, target('run-tab'), noEvent());
     expect(data.page.kind).toBe('runs');
-    ACTIONS_HOOKS.click?.(ctl, target('run-tab'), {} as React.MouseEvent);
+    ACTIONS_HOOKS.click?.(ctl, target('run-tab'), noEvent());
     expect(data.page.kind).toBe('runs');
     ctl.go({ kind: 'run', runId: 900, attempt: null, tab: 'summary' });
-    ACTIONS_HOOKS.click?.(ctl, target('unknown'), {} as React.MouseEvent);
+    ACTIONS_HOOKS.click?.(ctl, target('unknown'), noEvent());
     expect(data.page.kind).toBe('run');
-    ACTIONS_HOOKS.click?.(ctl, target('run-tab'), {} as React.MouseEvent);
+    ACTIONS_HOOKS.click?.(ctl, target('run-tab'), noEvent());
     expect(data.page).toMatchObject({ kind: 'run', tab: 'summary' });
     // A job that is not read yet takes the run of the page it replaces.
-    ACTIONS_HOOKS.click?.(ctl, target('open-job', { id: '99' }), {} as React.MouseEvent);
+    ACTIONS_HOOKS.click?.(ctl, target('open-job', { id: '99' }), noEvent());
     expect(data.page).toMatchObject({ kind: 'job', runId: 900, jobId: 99 });
-    ACTIONS_HOOKS.click?.(ctl, target('open-job', { id: '98' }), {} as React.MouseEvent);
+    ACTIONS_HOOKS.click?.(ctl, target('open-job', { id: '98' }), noEvent());
     expect(data.page).toMatchObject({ kind: 'job', jobId: 98 });
   });
 
@@ -231,7 +242,7 @@ describe('the Management pages', () => {
     await click('[data-act="nav-caches"]');
     expect(kit.api.getActionsCaches).toHaveBeenCalled();
     const { controller: ctl, data } = here();
-    const manage = data.extra.get('manage') as ManageController;
+    const manage = must(kept(data.extra, 'manage'), 'the Management controller');
     const host = manage.host;
     expect(host.projectId).toBe(PROJECT.id);
     expect(host.repoPath).toBe(REPO);
@@ -248,9 +259,9 @@ describe('the Management pages', () => {
     host.refreshSoon();
     host.openRun({ kind: 'run', runId: 5, attempt: null, tab: 'summary' });
     expect(data.page).toMatchObject({ kind: 'run', runId: 5 });
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     host.retry();
-    expect(kit.api.getActionsWorkflows.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsWorkflows).length).toBeGreaterThan(before);
     host.openGitHubPage('attestations');
     expect(kit.web.at(-1)?.url).toContain('attestations');
     await settle();
@@ -260,9 +271,9 @@ describe('the Management pages', () => {
     await open();
     await click('[data-act="nav-runners"]');
     const { data } = here();
-    const host = (data.extra.get('manage') as ManageController).host;
+    const host = must(kept(data.extra, 'manage'), 'the Management controller').host;
     const openExternal = vi.fn();
-    (window as unknown as { api: Record<string, unknown> }).api.openExternal = openExternal;
+    window.api.openExternal = openExternal;
     host.openLink('link-view', { url: 'https://example.com/a', title: 'A page' });
     host.openLink('link-view', { url: 'https://example.com/b' });
     expect(kit.web.slice(-2)).toEqual([{ url: 'https://example.com/a', title: 'A page' }, { url: 'https://example.com/b', title: 'GitHub' }]);
@@ -278,7 +289,7 @@ describe('the Management pages', () => {
     data.repo = null;
     host.openLink('open-commit', { sha });
     expect(kit.web).toHaveLength(count);
-    delete (window as unknown as { api?: Record<string, unknown> }).api;
+    Reflect.deleteProperty(window, 'api');
     host.openLink('link-browser', { url: 'https://example.com/c' });
   });
 

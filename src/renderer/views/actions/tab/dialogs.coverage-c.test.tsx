@@ -2,7 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The menus of the Actions tab: the "…" of a run and of a workflow, and the menus that set one word of the search.
 // Run: npx vitest run src/renderer/views/actions/tab/dialogs.coverage-c.test.tsx
-import { callArg } from '../../../../../testing/must';
+import { callArg, callsOf, first, must } from '../../../../../testing/must';
+import { nth } from '../../../../../testing/nth';
+import { queryOf } from '../../../../../testing/test-dom';
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { installKit, readyController, REPO_PATH, ciWorkflow } from '../../../../../testing/actions-coverage-kit';
@@ -16,10 +18,10 @@ let kit: Kit;
 const RUN: Run = { id: 900, number: 42, title: 'Fix', workflow: 'CI', event: 'push', status: 'completed', conclusion: 'failure', actor: 'ada', triggeringActor: 'bob', url: 'https://github.com/acme/widgets/actions/runs/900' };
 const anchor = () => document.createElement('button');
 const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
-const menu = () => kit.menus.at(-1) as Kit['menus'][number];
+const menu = () => nth(kit.menus, -1);
 const pick = (label: string) => {
-  const item = menu().find((i) => i.label === label);
-  act(() => { (item as { onClick: () => void }).onClick(); });
+  const item = must(menu().find((i) => i.label === label), label);
+  act(() => { must(item.onClick, `the action of ${label}`)(); });
 };
 const showDialog = (ctl: ActionsTabController) => render(<>{ctl.dialog?.node}</>);
 
@@ -54,10 +56,10 @@ describe('the menu of a run', () => {
     pick('Open on GitHub here');
     expect(kit.web.at(-1)).toEqual({ url: RUN.url, title: 'CI #42' });
     const open = vi.fn();
-    (window as unknown as { api: Record<string, unknown> }).api.openExternal = open;
+    window.api.openExternal = open;
     pick('Open in the browser');
     expect(open).toHaveBeenCalledWith(RUN.url);
-    delete (window as unknown as { api: Record<string, unknown> }).api.openExternal;
+    Reflect.deleteProperty(window.api, 'openExternal');
     pick('Open in the browser');
   });
 
@@ -91,7 +93,7 @@ describe('the menu of a run', () => {
     pick('Approve and run');
     showDialog(ctl);
     expect(screen.getByText(/comes from a fork/)).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Approve and run' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Approve and run' }), -1));
     await waitFor(() => expect(ctl.dialog).toBeNull());
     expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'approve-fork', runId: 900 });
   });
@@ -159,7 +161,7 @@ describe('the menu of a workflow', () => {
     pick('Disable workflow');
     showDialog(ctl);
     expect(screen.getByText(/stops running on its triggers/)).toBeInTheDocument();
-    fireEvent.click(screen.getAllByRole('button', { name: 'Disable workflow' }).at(-1) as HTMLElement);
+    fireEvent.click(nth(screen.getAllByRole('button', { name: 'Disable workflow' }), -1));
     await waitFor(() => expect(ctl.dialog).toBeNull());
     expect(callArg(kit.api.editActions, 0, 2)).toEqual({ kind: 'disable', workflowId: 11 });
   });
@@ -212,7 +214,7 @@ describe('the menu of a workflow', () => {
 describe('the filter menus', () => {
   const open = async (ctl: ActionsTabController, key: string) => {
     await act(async () => { await actOpenFilterMenu(ctl, anchor(), key); });
-    return kit.filterMenus.at(-1) as HTMLElement;
+    return nth(kit.filterMenus, -1);
   };
   const options = (m: HTMLElement) => Array.from(m.querySelectorAll('.act-menu-option')).map((o) => o.getAttribute('data-value'));
 
@@ -237,7 +239,7 @@ describe('the filter menus', () => {
     expect(within(m).getByText('Filter by workflow')).toBeInTheDocument();
     expect(options(m)).toEqual(['CI', 'Deploy']);
     expect(m.querySelector('.pr-filter-reset')).toBeNull();
-    fireEvent.click(m.querySelector('[data-value="Deploy"]') as HTMLElement);
+    fireEvent.click(first(m, '[data-value="Deploy"]'));
     expect(data.query).toBe('workflow:Deploy');
     expect(data.pageNo).toBe(1);
     expect(kit.filterMenus).toHaveLength(0);
@@ -251,7 +253,7 @@ describe('the filter menus', () => {
     const m = await open(ctl, 'event');
     expect(options(m)).toContain('push');
     expect(m.querySelector('.act-menu-option.is-on')?.getAttribute('data-value')).toBe('push');
-    fireEvent.click(m.querySelector('[data-act="clear"]') as HTMLElement);
+    fireEvent.click(first(m, '[data-act="clear"]'));
     expect(data.query).toBe('');
     await settle();
     cleanup();
@@ -270,7 +272,7 @@ describe('the filter menus', () => {
     data.runs.set('||2', { data: null, error: null, errorCode: null, loading: false, loadedAt: 0, request: 0 });
     const m = await open(ctl, 'actor');
     expect(options(m)).toEqual(['ada', 'bob', 'cy']);
-    const box = m.querySelector('.act-menu-filter') as HTMLInputElement;
+    const box = queryOf(m, '.act-menu-filter', HTMLInputElement);
     fireEvent.input(box, { target: { value: 'zed' } });
     expect(options(m)).toEqual(['zed']);
     fireEvent.input(box, { target: { value: 'a' } });
@@ -291,7 +293,7 @@ describe('the filter menus', () => {
     const data = ctl.repoData(REPO_PATH);
     const m = await open(ctl, 'workflow');
     expect(m.querySelector('.pr-filter-empty')?.textContent).toBe('Nothing matches');
-    const box = m.querySelector('.act-menu-filter') as HTMLInputElement;
+    const box = queryOf(m, '.act-menu-filter', HTMLInputElement);
     fireEvent.input(box, { target: { value: 'x' } });
     fireEvent.keyDown(box, { key: 'Enter' });
     expect(data.query).toBe('');
@@ -311,13 +313,13 @@ describe('the filter menus', () => {
     const m = await open(ctl, 'branch');
     expect(options(m)).toEqual(['main', 'dev']);
     expect(kit.api.getActionsRefs).toHaveBeenCalledWith(ctl.project.id, REPO_PATH, { remote: 'upstream', query: null });
-    const box = m.querySelector('.act-menu-filter') as HTMLInputElement;
+    const box = queryOf(m, '.act-menu-filter', HTMLInputElement);
     kit.api.getActionsRefs.mockResolvedValue({ ok: true, branches: ['feature/x'], tags: [] });
     fireEvent.input(box, { target: { value: 'fea' } });
     fireEvent.input(box, { target: { value: 'feat' } });
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(options(m)).toEqual(['feat', 'feature/x']);
-    expect(kit.api.getActionsRefs.mock.calls.at(-1)?.[2]).toEqual({ remote: 'upstream', query: 'feat' });
+    expect(callsOf(kit.api.getActionsRefs).at(-1)?.[2]).toEqual({ remote: 'upstream', query: 'feat' });
     fireEvent.input(box, { target: { value: '' } });
     kit.api.getActionsRefs.mockResolvedValue({ ok: true });
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
@@ -333,7 +335,7 @@ describe('the filter menus', () => {
     const ctl = readyController();
     const m = await open(ctl, 'branch');
     expect(options(m)).toEqual([]);
-    const box = m.querySelector('.act-menu-filter') as HTMLInputElement;
+    const box = queryOf(m, '.act-menu-filter', HTMLInputElement);
     kit.api.getActionsRefs.mockResolvedValueOnce({ ok: true, branches: ['late'] });
     fireEvent.input(box, { target: { value: 'l' } });
     m.remove();
@@ -341,7 +343,7 @@ describe('the filter menus', () => {
     kit.api.getActionsRefs.mockResolvedValueOnce({ ok: false });
     const second = await open(ctl, 'branch');
     kit.api.getActionsRefs.mockResolvedValueOnce({ ok: false });
-    fireEvent.input(second.querySelector('.act-menu-filter') as HTMLInputElement, { target: { value: 'z' } });
+    fireEvent.input(queryOf(second, '.act-menu-filter', HTMLInputElement), { target: { value: 'z' } });
     await act(async () => { await vi.advanceTimersByTimeAsync(300); });
     expect(options(second)).toEqual([]);
   });
@@ -372,7 +374,7 @@ describe('the filter menus', () => {
     const ctl = readyController();
     const pending = act(async () => { await actOpenFilterMenu(ctl, anchor(), 'branch'); });
     await settle();
-    (kit.filterMenus.at(-1) as HTMLElement).remove();
+    nth(kit.filterMenus, -1).remove();
     release({ ok: true, branches: ['gone'] });
     await pending;
     expect(document.querySelector('[data-value="gone"]')).toBeNull();

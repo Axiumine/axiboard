@@ -19,62 +19,37 @@ import type { BrowserMessage, BrowserTreeHandlers } from './FilePanelBrowserTree
 import { FilePanelShell, HeaderControls, SessionSlot } from './FilePanelShell';
 import type { HeaderModel, SessionHost, ShellHooks, ShellModel } from './FilePanelShell';
 import { page } from './file-panel-page';
-import type { CurrentTab, DiffCurrent, FileCurrent, SessionState } from './file-panel-types';
-import type { EditorTab, EditorTabPanel, EditorTabs } from '../viewer/editor-tabs';
+import type { CurrentTab, DiffCurrent, SessionState } from './file-panel-types';
+import type { EditorTab as ViewerTab, EditorTabs as ViewerTabs } from '../viewer/editor-tabs';
+import type { ViewerPanel } from '../viewer/viewer-panel';
 import type { FileActionChange, FileEntry } from '../viewer/file-actions';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
+import type { FileReadAnswer, WindowApi } from '../../../common/ipc/types';
+import type { McpDiffData } from '../../../common/ipc/files-answers';
+import { present } from '../../../common/present';
+import { messageOf } from '../../../common/unknown-values';
+import type { FileSaveAnswer } from '../../../common/ipc/types';
+import { saidOr } from '../git-graph/view-values';
 
 // ── Types ──────────────────────────────────────────────────────────
 
 export type { SessionState };
 
-/** A file read for the panel, or the data of the CLI's openFile (which has no `ok`). */
-export interface PanelFileData {
-  ok?: boolean;
-  error?: string;
-  content?: string;
-  filePath?: string;
-  line?: number;
-  column?: number;
-  missing?: boolean;
-  code?: string;
-  [key: string]: unknown;
-}
+/** A file read for the panel, or the data of the CLI's openFile (which has no `ok`), with where to go in it. */
+export type PanelFileData = FileReadAnswer & Partial<Record<'line' | 'column', number | undefined>>;
 
 /** A tab of a session's files, with what the panel keeps on it. */
 type FileTab = EditorTab & { pending?: PanelFileData | null; loading?: Promise<void> | null };
 
-/** The viewer of a tab, as the panel drives it. */
-type FileViewer = EditorTabPanel & {
-  goToLocation(line: number, column?: number): void;
-  editorView?: { requestMeasure?: () => void; focus?: () => void; scrollDOM?: HTMLElement } | null;
-};
+/** A tab of the panel, and its tabs: the viewer of each is a ViewerPanel. */
+type EditorTab = ViewerTab<ViewerPanel>;
+type EditorTabs = ViewerTabs<ViewerPanel>;
 
-/** The members of window.api this file calls (window.api is typed loosely: see common/ipc/types.d.ts). */
-interface PanelApi {
-  platform: string;
-  mcpDiffResponse(sessionId: string, diffId: string, action: string, content: string | null): Promise<boolean | undefined> | boolean | undefined;
-  saveFileForPanel(filePath: string, content: string, options?: { create?: boolean; expectedVersion?: string }): Promise<{ ok?: boolean; error?: string; code?: string; version?: string }>;
-  readFileForPanel(filePath: string): Promise<PanelFileData>;
-  readProjectFile(root: string, relativePath: string): Promise<PanelFileData>;
-  listProjectDirectory(root: string, relativePath: string): Promise<{ ok?: boolean; error?: string; entries?: FileEntry[] }>;
-  getDraft?(filePath: string): { base?: string; content?: string } | null | undefined;
-  onMcpOpenDiff(callback: (sessionId: string, diffId: string, data: McpDiffData) => void): unknown;
-  onMcpOpenFile(callback: (sessionId: string, data: PanelFileData & { filePath: string }) => void): unknown;
-  onMcpCloseAllDiffs(callback: (sessionId: string) => void): unknown;
-  onMcpCloseTab(callback: (sessionId: string, diffId: string) => void): unknown;
-  onMcpDiffResolved(callback: (sessionId: string, diffId: string) => void): unknown;
-}
+/** window.api; a preload without drafts reads none. */
+type PanelApi = Omit<WindowApi, 'getDraft'> & Partial<Pick<WindowApi, 'getDraft'>>;
 
-interface McpDiffData {
-  tabName?: string;
-  oldFilePath: string;
-  oldContent: string;
-  newContent: string;
-}
-
-const api = (): PanelApi => window.api as unknown as PanelApi;
+const api = (): PanelApi => window.api;
 
 // ── Module state (the legacy file's top-level lets) ─────────────────
 
@@ -313,11 +288,11 @@ export async function handleDiffSave(): Promise<void> {
   const content = editedDiffText(tab);
   if (content == null) return;
 
-  let result: { ok?: boolean; error?: string };
-  try { result = await api().saveFileForPanel(tab.filePath, content); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  let result: FileSaveAnswer | null | undefined;
+  try { result = await api().saveFileForPanel(tab.filePath, content); } catch (err) { result = { ok: false, error: messageOf(err) }; }
   // A save that did not happen says so and why: the edited text stays in the diff.
-  if (!result.ok) {
-    alertOnTarget(result.error || 'Could not save the file.');
+  if (!result?.ok) {
+    alertOnTarget(result?.error || 'Could not save the file.');
     return;
   }
   const btn = diffToolbarEl?.querySelector<HTMLElement>('.fp-save-btn');
@@ -487,7 +462,7 @@ export function openFileTab(sessionId: string, data: PanelFileData & { filePath:
   } else if (!tab.panel?.isDirty()) {
     editors.fill(tab, data.content, data);
   } else if (data.line) {
-    (tab.panel as FileViewer).goToLocation(data.line, data.column);
+    tab.panel?.goToLocation(data.line, data.column);
   }
 
   if (currentSessionId === sessionId) {
@@ -512,7 +487,7 @@ function showingFile(state: SessionState, filePath: string): void {
 /** The session's file tabs, with those it had open when the app last closed. */
 function fileEditors(sessionId: string, state: SessionState): EditorTabs {
   if (state.editors) return state.editors;
-  const idNow = (): string | null => sessionIdForState(state, sessionId);
+  const idNow = (): string => String(sessionIdForState(state, sessionId));
   const host = newSessionHost();
   state.editorHost = host;
   const Tabs = page.editorTabs();
@@ -527,27 +502,27 @@ function fileEditors(sessionId: string, state: SessionState): EditorTabs {
       onSave: (filePath, content, options) => api().saveFileForPanel(filePath, content, options),
       onPopOut: () => { void state.editors?.openInWindow(tab); }, onClose: () => { void state.editors?.close(tab); },
       // Go to Definition into another file: in a tab of its own.
-      openFile: (filePath, at) => openFileInPanel(idNow() as string, filePath, at) as Promise<void | false | InstanceType<typeof Viewer>>,
-    }) as unknown as EditorTabPanel,
+      openFile: (filePath, at) => openFileInPanel(idNow(), filePath, at),
+    }),
     onSelect: (tab) => selectFileTab(state, tab as FileTab),
     projectName: (tab) => page.editorProjectName(tab.path),
     // A file of no project's folders is relative to the session's.
-    rootFor: (tab) => page.editorProjectRoot(tab.path)?.root || getProjectPathForSession(idNow() as string) || null,
+    rootFor: (tab) => page.editorProjectRoot(tab.path)?.root || getProjectPathForSession(idNow()) || null,
     treeReveal: (tab) => sessionTreeReveal(state, tab),
     onActivate: (tab) => {
       if (!tab || state.currentTab?.type === 'diff') return;
       showingFile(state, tab.path);
-      selectBrowserFile(idNow() as string, state, tab.path);
+      selectBrowserFile(idNow(), state, tab.path);
     },
     onRemove: (tab) => {
       if (state.selectedPath && page.projectEntryPath(state.projectPath, state.selectedPath) === tab.path) {
         state.selectedPath = '';
-        renderProjectBrowser(idNow() as string);
+        renderProjectBrowser(idNow());
       }
     },
     // The last file closed: the explorer stays, if it is open.
     onEmpty: () => {
-      if (state.currentTab?.type !== 'diff') closeEmptyPanel(idNow() as string, state);
+      if (state.currentTab?.type !== 'diff') closeEmptyPanel(idNow(), state);
     },
   });
   state.editors = editors;
@@ -621,7 +596,7 @@ function restoreFileTabs(sessionId: string, state: SessionState): void {
 async function loadFileTab(editors: EditorTabs, tab: FileTab, { quiet = false }: { quiet?: boolean } = {}): Promise<void> {
   let result: PanelFileData | null | undefined = tab.pending;
   if (!result) {
-    try { result = await api().readFileForPanel(tab.path); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+    try { result = await api().readFileForPanel(tab.path); } catch (err) { result = { ok: false, error: messageOf(err) }; }
   }
   if (!editors.tabs.includes(tab) || tab.loaded) return;
   // A newer read may have come while this one ran (openFileTab).
@@ -644,7 +619,7 @@ async function loadFileTab(editors: EditorTabs, tab: FileTab, { quiet = false }:
 
 /** A tab picked, or brought back after a restart: read when needed, then shown. */
 async function selectFileTab(state: SessionState, tab: FileTab, options?: { quiet?: boolean }): Promise<void> {
-  const editors = state.editors as EditorTabs;
+  const editors = present(state.editors, 'tabs of the session');
   if (state.currentTab?.type !== 'diff') showingFile(state, tab.path);
   if (!tab.loaded) {
     tab.loading ||= loadFileTab(editors, tab, options).finally(() => { tab.loading = null; });
@@ -657,11 +632,11 @@ async function selectFileTab(state: SessionState, tab: FileTab, options?: { quie
 
 function showFileTab(sessionId: string, state: SessionState): void {
   const editors = fileEditors(sessionId, state);
-  const tab = editors.find((state.currentTab as FileCurrent).filePath) as FileTab | null;
+  const tab: FileTab | null = state.currentTab?.type === 'file' ? editors.find(state.currentTab.filePath) : null;
   if (!tab) return;
   if (!tab.loaded) void selectFileTab(state, tab, { quiet: true });
   else if (editors.active !== tab) editors.activate(tab);
-  else (tab.panel as FileViewer | null)?.editorView?.requestMeasure?.();
+  else tab.panel?.editorView?.requestMeasure();
 }
 
 function destroyCurrentTab(state: SessionState): void {
@@ -674,7 +649,7 @@ function destroyCurrentTab(state: SessionState): void {
   delete diffBodyEl?._cmGotoLine;
 }
 
-export async function openFileInPanel(sessionId: string, filePath: string, location: { line?: number; column?: number } = {}): Promise<EditorTabPanel | null> {
+export async function openFileInPanel(sessionId: string, filePath: string, location: { line?: number; column?: number } = {}): Promise<ViewerPanel | null> {
   const state = getSessionState(sessionId);
   if (state.currentTab?.type === 'diff' && !state.currentTab.resolved) {
     alertOnTarget('Resolve or close the current diff before opening a file.');
@@ -692,14 +667,14 @@ export async function openFileInPanel(sessionId: string, filePath: string, locat
       showPanel(state);
       renderPanel(sessionId);
     }
-    const viewer = open.panel as FileViewer;
+    const viewer = present(open.panel, 'viewer of the open tab');
     if (location.line) viewer.goToLocation(location.line, location.column);
-    viewer.editorView?.focus?.();
-    return open.panel;
+    viewer.editorView?.focus();
+    return viewer;
   }
   const previousTab = state.currentTab;
   let result: PanelFileData | null | undefined;
-  try { result = await api().readFileForPanel(filePath); } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  try { result = await api().readFileForPanel(filePath); } catch (err) { result = { ok: false, error: messageOf(err) }; }
   const effectiveSessionId = sessionIdForState(state, sessionId);
   if (!effectiveSessionId || currentSessionId !== effectiveSessionId || state.fileOpenRequest !== request || state.currentTab !== previousTab) return null;
   const draft = result?.ok ? null : api().getDraft?.(filePath);
@@ -742,14 +717,14 @@ async function openProjectFile(sessionId: string, relativePath: string): Promise
   const effectiveSessionId = sessionIdForState(state, sessionId);
   if (!effectiveSessionId) return;
   if (await page.openUnsupportedFile(result, page.projectEntryPath(requestedRoot, relativePath), requestedRoot)) return;
-  if (!result.ok) {
+  if (!result?.ok) {
     state.selectedPath = '';
-    state.browserError = result.error || 'Unable to preview file';
+    state.browserError = result?.error || 'Unable to preview file';
     if (currentSessionId === effectiveSessionId) renderProjectBrowser(effectiveSessionId);
     return;
   }
 
-  openFileTab(effectiveSessionId, result as PanelFileData & { filePath: string });
+  openFileTab(effectiveSessionId, { ...result, filePath: present(result.filePath, 'path of the file read') });
 }
 
 export function closeAllDiffs(sessionId: string): void {
@@ -786,7 +761,7 @@ function showPanel(state: SessionState): void {
   shell.handleDisplay = 'block';
   paintShell();
   // The width is the element's own: the resize drag writes it too.
-  (filePanelEl as HTMLElement).style.width = (state.panelWidth || defaultPanelWidth()) + 'px';
+  present(filePanelEl, 'file panel').style.width = (state.panelWidth || defaultPanelWidth()) + 'px';
   refitActiveTerminal();
 }
 
@@ -795,7 +770,7 @@ function hidePanel(): void {
   shell.open = false;
   shell.handleDisplay = 'none';
   paintShell();
-  (filePanelEl as HTMLElement).style.width = '0';
+  present(filePanelEl, 'file panel').style.width = '0';
   refitActiveTerminal();
 }
 
@@ -880,7 +855,7 @@ function renderTabContent(sessionId: string, tab: CurrentTab | null): void {
 }
 
 function renderDiffContent(sessionId: string, tab: DiffCurrent): void {
-  const body = diffBodyEl as HTMLElement;
+  const body = present(diffBodyEl, 'diff body');
   body.replaceChildren();
 
   // Update diff toolbar info
@@ -980,7 +955,8 @@ function refreshProjectBrowser(): void {
 }
 
 export function getProjectPathForSession(sessionId: string): string {
-  return page.session(sessionId)?.projectPath || '';
+  const path = page.session(sessionId)?.projectPath;
+  return typeof path === 'string' ? path : '';
 }
 
 function syncProjectPath(sessionId: string, state: SessionState): void {
@@ -1069,15 +1045,15 @@ function loadProjectDirectory(sessionId: string, state: SessionState, relativePa
 
   api().listProjectDirectory(requestedRoot, relativePath).then(result => {
     if (state.projectPath !== requestedRoot || state.browserGeneration !== requestedGeneration) return;
-    if (result.ok) {
-      state.directoryCache.set(relativePath, result.entries || []);
+    if (result?.ok) {
+      state.directoryCache.set(relativePath, result.entries);
     } else {
-      state.browserError = result.error || 'Unable to list project files';
+      state.browserError = result?.error || 'Unable to list project files';
       state.expandedPaths.delete(relativePath);
     }
   }).catch((err: unknown) => {
     if (state.projectPath !== requestedRoot || state.browserGeneration !== requestedGeneration) return;
-    state.browserError = (err as Error | undefined)?.message || 'Unable to list project files';
+    state.browserError = saidOr(err, 'Unable to list project files');
     state.expandedPaths.delete(relativePath);
   }).finally(() => {
     if (state.projectPath !== requestedRoot || state.browserGeneration !== requestedGeneration) return;
@@ -1147,11 +1123,11 @@ function startPanelResize(e: MouseEvent): void {
   if (!handle) return;
   e.preventDefault();
   const startX = e.clientX;
-  const startWidth = (filePanelEl as HTMLElement).offsetWidth;
+  const startWidth = present(filePanelEl, 'file panel').offsetWidth;
 
   const onMouseMove = (move: MouseEvent): void => {
     // The panel is after the handle: it grows as the pointer goes left (ui/Splitter's math).
-    (filePanelEl as HTMLElement).style.width = dragSize(startWidth, startX, move.clientX, MIN_PANEL_WIDTH, 'end') + 'px';
+    present(filePanelEl, 'file panel').style.width = dragSize(startWidth, startX, move.clientX, MIN_PANEL_WIDTH, 'end') + 'px';
   };
 
   // What stops listening to the pointer once it is released.
@@ -1162,7 +1138,7 @@ function startPanelResize(e: MouseEvent): void {
     document.body.style.userSelect = '';
     for (const stop of stops) stop();
 
-    const w = (filePanelEl as HTMLElement).offsetWidth;
+    const w = present(filePanelEl, 'file panel').offsetWidth;
     localStorage.setItem(PANEL_WIDTH_KEY, String(w));
     if (currentSessionId) {
       const state = getSessionState(currentSessionId);
@@ -1176,7 +1152,7 @@ function startPanelResize(e: MouseEvent): void {
   document.body.style.cursor = 'col-resize';
   document.body.style.userSelect = 'none';
   stops.push(
-    listenOnBothWindows('document', 'mousemove', (event) => onMouseMove(event as MouseEvent)),
+    listenOnBothWindows('document', 'mousemove', onMouseMove),
     listenOnBothWindows('document', 'mouseup', () => onMouseUp()),
   );
 }

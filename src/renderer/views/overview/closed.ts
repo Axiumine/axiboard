@@ -71,23 +71,16 @@ import { overviewLeaveOutItems } from './panel';
 import { overviewCliOf } from './session-overview-model';
 import { ClosedCard, OlderCard } from './ClosedParts';
 import type { ClosedCardProps } from './ClosedParts';
+import { present } from '../../../common/present';
+import type { OverviewMenuItem, OverviewSession } from './overview';
 
 // ---- Types ----
-
-/** A closed session as the card knows it (the fields it reads). */
-interface ClosedSession {
-  sessionId: string;
-  modified?: string;
-  archived?: boolean;
-  messageCount?: number;
-  [key: string]: unknown;
-}
 
 /** A closed card of the model: the card of a session, or of the earlier ones of its slug too. */
 interface ClosedModelCard {
   id: string;
   kind?: undefined;
-  session: ClosedSession;
+  session: OverviewSession;
   sortTime?: number;
   earlier?: number;
   earlierIds?: string[];
@@ -104,16 +97,6 @@ type DrawnModelCard = ClosedModelCard | OlderModelCard;
 
 interface ClosedPrefs {
   group: { by: string };
-}
-
-interface MenuItem {
-  label?: string;
-  hint?: string;
-  icon?: string;
-  sep?: boolean;
-  splitItem?: boolean;
-  onClick?: () => unknown;
-  [key: string]: unknown;
 }
 
 /** A card while drawn: its element and the model's card. */
@@ -143,9 +126,7 @@ interface ClosedState {
 }
 
 /** The session's title (the project helpers' sessionTitle, read when called). */
-const sessionTitle = (session: ClosedSession): string => (projectHelpers().sessionTitle as (session: ClosedSession) => string)(session);
-/** openSession runs its chain (open-session.ts's hook, with the sidebar's reveal at its base). */
-const openSessionNow = (session: ClosedSession): unknown => openSession(session as unknown as Parameters<typeof openSession>[0]);
+const sessionTitle = (session: OverviewSession): string => projectHelpers().sessionTitle(session);
 
 // ---- Constants and state ----
 
@@ -188,13 +169,13 @@ export function overviewMessagesLabel(count: number): string {
 // ---- Previews ----
 
 /** The last message to show on a session's card, or null: none known, none yet, or kept from before its `modified` changed. */
-export function closedPreviewText(previews: Previews, session: ClosedSession): string | null {
+export function closedPreviewText(previews: Previews, session: OverviewSession): string | null {
   const kept = previews.get(session.sessionId);
   return kept && kept.modified === session.modified && kept.text ? kept.text : null;
 }
 
 /** Whether to ask for a session's preview: none kept for its `modified`, or "none yet" said long enough ago. */
-export function closedPreviewWanted(previews: Previews, session: ClosedSession, now: number): boolean {
+export function closedPreviewWanted(previews: Previews, session: OverviewSession, now: number): boolean {
   const kept = previews.get(session.sessionId);
   if (!kept || kept.modified !== session.modified) return true;
   return !kept.text && now - kept.at >= OVC_EMPTY_RETRY_MS;
@@ -219,7 +200,7 @@ export function keepClosedPreviews(
 }
 
 /** Ask for a closed card's preview with the next batch, unless one is kept or already asked for. */
-export function wantClosedPreview(session: ClosedSession): void {
+export function wantClosedPreview(session: OverviewSession): void {
   const id = session.sessionId;
   if (ovClosed.asking.has(id) || !own.closedPreviewWanted(ovClosed.previews, session, Date.now())) return;
   ovClosed.queue.set(id, session.modified);
@@ -236,9 +217,9 @@ export async function flushClosedPreviews(): Promise<void> {
   for (const { id } of asked) ovClosed.asking.add(id);
   for (let i = 0; i < asked.length; i += OVC_PREVIEW_BATCH) {
     const batch = asked.slice(i, i + OVC_PREVIEW_BATCH);
-    let answer: Record<string, unknown> | null = null;
+    let answer: Record<string, unknown> | null | undefined = null;
     try {
-      answer = (await api.getSessionPreviews(batch.map(item => item.id))) as Record<string, unknown> | null;
+      answer = await api.getSessionPreviews(batch.map(item => item.id));
     } catch (err) {
       // Kept as "none yet": asked again after OVC_EMPTY_RETRY_MS, when the card is in view.
       console.warn('[overview] Could not read session previews:', err);
@@ -253,7 +234,7 @@ export async function flushClosedPreviews(): Promise<void> {
 }
 
 /** The card shows the session's kept preview, or none: its view changes and it is rendered again. */
-export function fillClosedPreview(el: HTMLElement, session: ClosedSession): void {
+export function fillClosedPreview(el: HTMLElement, session: OverviewSession): void {
   const view = ovClosedViews.get(el);
   if (!view) return;
   view.preview = own.closedPreviewText(ovClosed.previews, session) || '';
@@ -262,7 +243,7 @@ export function fillClosedPreview(el: HTMLElement, session: ClosedSession): void
 
 export function onClosedCardsSeen(entries: IntersectionObserverEntry[]): void {
   for (const entry of entries) {
-    const id = (entry.target as HTMLElement).dataset.sessionId as string;
+    const id = String(entry.target.getAttribute('data-session-id'));
     if (!entry.isIntersecting) { ovClosed.inView.delete(id); continue; }
     ovClosed.inView.add(id);
     const drawn = ovClosed.cards.get(id);
@@ -293,18 +274,18 @@ export function drawOverviewClosedCard(card: DrawnModelCard, prefs: ClosedPrefs)
   const { el } = drawn;
   const session = card.session;
   el.classList.toggle('archived', !!session.archived);
-  const view = ovClosedViews.get(el) as ClosedCardProps;
+  const view = present(ovClosedViews.get(el), 'view of the closed card');
   view.cli = SessionViewModel.CLI_LABELS[overviewCliOf(session)];
   view.cliHidden = prefs.group.by === 'cli';
   view.preview = own.closedPreviewText(ovClosed.previews, session) || '';
-  view.count = (session.messageCount as number) > 0 ? own.overviewMessagesLabel(session.messageCount as number) : '';
-  view.time = formatDate(new Date(card.sortTime || Date.parse(session.modified as string)));
-  view.earlierHidden = !((card.earlier as number) > 0);
+  view.count = Number(session.messageCount) > 0 ? own.overviewMessagesLabel(Number(session.messageCount)) : '';
+  view.time = formatDate(new Date(card.sortTime || Date.parse(String(session.modified))));
+  view.earlierHidden = !(Number(card.earlier) > 0);
   view.earlier = own.overviewEarlierLabel(card.earlier);
   view.resumeDisabled = ovClosed.resuming.has(card.id);
   paintClosedCard(el, view);
   // The page writes the card's name and chips into the header React drew.
-  fillOverviewCardHeader(el, session as never, prefs as never);
+  fillOverviewCardHeader(el, session, prefs);
   // In view already (a render after its `modified` changed): ask again.
   if (ovClosed.inView.has(card.id)) own.wantClosedPreview(session);
   return el;
@@ -312,7 +293,7 @@ export function drawOverviewClosedCard(card: DrawnModelCard, prefs: ClosedPrefs)
 
 export function buildOverviewClosedCard(id: string): HTMLElement {
   const latest = (): ClosedModelCard | undefined => ovClosed.cards.get(id)?.card;
-  const sessionOf = (): ClosedSession | undefined => sessionMap().get(id) || latest()?.session;
+  const sessionOf = (): OverviewSession | undefined => sessionMap().get(id) || latest()?.session;
 
   const el = document.createElement('div');
   el.className = 'grid-card ov-card closed';
@@ -446,8 +427,9 @@ export function resumeOverviewSession(id: string): void {
   paintResume(id);
   overviewAdopt(id);
   Promise.resolve()
-    .then(() => openSessionNow(session))
-    .catch(err => console.warn(`[overview] Could not resume the session ${id}:`, err))
+    // Through its chain (open-session.ts's hook, with the sidebar's reveal at its base).
+    .then(() => openSession(session))
+    .catch((err: unknown) => console.warn(`[overview] Could not resume the session ${id}:`, err))
     .finally(() => {
       // Shown by now if it opened; not opened (an archived one left archived), it must not stay adopted.
       ovState.adopted.delete(id);
@@ -461,7 +443,7 @@ export function resumeOverviewSession(id: string): void {
  * own but its splits, and during a search "Leave out of this search", which
  * leaves out the earlier sessions the card stands for too.
  */
-export function overviewClosedMenuItems(session: ClosedSession | undefined): MenuItem[] {
+export function overviewClosedMenuItems(session: OverviewSession | undefined): OverviewMenuItem[] {
   const id = session?.sessionId;
   if (!id) return [];
   const earlierIds = ovClosed.cards.get(id)?.card.earlierIds || [];
@@ -469,16 +451,16 @@ export function overviewClosedMenuItems(session: ClosedSession | undefined): Men
     { label: 'Resume', icon: PICONS.play(13), onClick: () => own.resumeOverviewSession(id) },
     { sep: true },
     // A closed card cannot be docked beside the cards (dock.ts).
-    ...(sessionMenuItems(session as never) as unknown as MenuItem[]).filter(item => !item.splitItem),
-    ...(overviewLeaveOutItems([id, ...earlierIds]) as unknown as MenuItem[]),
+    ...sessionMenuItems(session).filter((item: OverviewMenuItem) => !item.splitItem),
+    ...overviewLeaveOutItems([id, ...earlierIds]),
   ];
 }
 
 /** "+n earlier": the other closed sessions of the card's slug, newest first, each resumed here. */
-export function overviewEarlierMenuItems(card: ClosedModelCard | undefined): MenuItem[] {
+export function overviewEarlierMenuItems(card: ClosedModelCard | undefined): OverviewMenuItem[] {
   return (card?.earlierIds || [])
     .map(id => sessionMap().get(id))
-    .filter((session): session is ClosedSession => !!session)
+    .filter(session => !!session)
     .map(session => ({
       label: sessionTitle(session),
       hint: formatDate(new Date(sessionEventTime(session))),

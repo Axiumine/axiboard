@@ -26,7 +26,7 @@ import { loadProjects } from './projects';
 import { followUpdates } from './update-notice';
 import { initFilePanel } from '../../views/files/file-panel';
 import { claudeAccounts, loadClaudeAccounts, sessionInFront, severalAccounts } from '../../state/claude-accounts';
-import type { ClaudeAccountsAnswer } from '../../state/claude-accounts';
+import type { UsageAnswer } from '../../../common/ipc/types';
 import { ramShare } from '../../../../shared/src/icon-figure';
 import * as UsageChart from '../../../../shared/src/usage-chart';
 import { processViewerMain } from '../../views/task-manager/island';
@@ -39,16 +39,6 @@ function openProcessViewer(): void {
   const viewer = processViewerMain();
   if (!viewer) throw new TypeError('openProcessViewer is not a function');
   viewer.open();
-}
-
-/** What the usage API gives for one CLI (the fields the gauge reads). */
-interface QuotaUsage {
-  limits?: QuotaRow[];
-  session?: number;
-  sessionReset?: string;
-  _error?: boolean;
-  _rateLimited?: boolean;
-  message?: string;
 }
 
 
@@ -94,8 +84,8 @@ export function sessionMemoryElement(sessionId: string): HTMLSpanElement {
 
 /** Show the last measurement in `el`; its parent knows whether to make room for it (has-ram). */
 export function paintSessionMemory(el: HTMLElement): void {
-  const bytes = app.sessionMemoryById.get(el.dataset.sessionId as string) as unknown as number;
-  const shown = Number.isFinite(bytes) && bytes > 0;
+  const bytes = app.sessionMemoryById.get(String(el.dataset.sessionId));
+  const shown = bytes !== undefined && Number.isFinite(bytes) && bytes > 0;
   el.hidden = !shown;
   el.parentElement?.classList.toggle('has-ram', shown);
   if (!shown) {
@@ -117,11 +107,11 @@ export async function refreshResourceStatus(): Promise<void> {
   if (showStatus) void refreshSidebarCounts();
   try {
     const usage = await window.api.getProcessUsage();
-    app.sessionMemoryById = UsageChart.sessionMemory(usage as Parameters<typeof UsageChart.sessionMemory>[0]) as unknown as typeof app.sessionMemoryById;
-    queryAllInPage('.session-ram[data-session-id]').forEach((el) => paintSessionMemory(el as HTMLElement));
+    app.sessionMemoryById = UsageChart.sessionMemory(usage);
+    queryAllInPage<HTMLElement>('.session-ram[data-session-id]').forEach(paintSessionMemory);
     if (!showStatus) return;
-    const status = UsageChart.resourceStatus(usage as Parameters<typeof UsageChart.resourceStatus>[0]);
-    setTabFigure('tasks', ramShare(usage as Parameters<typeof ramShare>[0]));
+    const status = UsageChart.resourceStatus(usage);
+    setTabFigure('tasks', ramShare(usage));
     // Each part in amber or red when it gets close to its limit.
     const parts = [[status.ram, status.ramLevel], [status.disk, status.diskLevel]].filter(([text]) => text);
     updateStatusBar({
@@ -144,10 +134,11 @@ export async function refreshResourceStatus(): Promise<void> {
 
 // shortQuotaLabel and the bars themselves: StatusBar.tsx.
 
-export function quotaRowsFor(usage: QuotaUsage | null | undefined, runtime: string): QuotaRow[] {
+export function quotaRowsFor(usage: UsageAnswer | null | undefined, runtime: string): QuotaRow[] {
   // Prefer the API's self-describing rows; fall back to the flat 5-hour keys.
-  const rows: QuotaRow[] = Array.isArray(usage?.limits) && usage!.limits!.length
-    ? usage!.limits!
+  const limits = usage?.limits;
+  const rows: QuotaRow[] = Array.isArray(limits) && limits.length
+    ? limits
     : (usage?.session !== undefined
       ? [{ kind: 'session', label: 'Current session', percent: usage.session, reset: usage.sessionReset }]
       : []);
@@ -161,12 +152,12 @@ export function quotaRowsFor(usage: QuotaUsage | null | undefined, runtime: stri
  */
 async function claudeQuota(): Promise<QuotaGroupView | null> {
   if (!severalAccounts()) {
-    const rows = quotaRowsFor(await (window.api.getUsage() as Promise<QuotaUsage>).catch(() => ({})), 'claude');
+    const rows = quotaRowsFor(await window.api.getUsage().catch(() => ({})), 'claude');
     return rows.length ? { runtime: 'claude', rows } : null;
   }
-  const { current, pending, accounts } = await window.api.getClaudeAccounts(app.activeSessionId) as ClaudeAccountsAnswer;
+  const { current, pending, accounts } = await window.api.getClaudeAccounts(app.activeSessionId);
   if (pending) return null;
-  const usage = await (window.api.getUsage(current) as Promise<QuotaUsage>).catch((err: Error) => ({ _error: true, message: err.message }) as QuotaUsage);
+  const usage = await window.api.getUsage(current).catch((err: Error): UsageAnswer => ({ _error: true, message: err.message }));
   const rows = quotaRowsFor(usage, 'claude');
   const failed = usage?._rateLimited ? 'The usage was asked for too often. It is read again in a few minutes.'
     : usage?._error ? 'The usage cannot be read. The sign-in may have expired: a session with this account renews it.' : undefined;
@@ -174,6 +165,9 @@ async function claudeQuota(): Promise<QuotaGroupView | null> {
   const account = accounts.find(item => item.id === current);
   return { runtime: 'claude', rows, account: { label: account?.label || current, dir: account?.dir || current, note: rows.length ? undefined : failed } };
 }
+
+/** Codex's usage as the preload is asked for it; one that answers with nothing counts as no figures. */
+const askCodexUsage = (): Promise<UsageAnswer> | undefined => window.api.getCodexUsage?.();
 
 // The last turn wins: the user may change session while an answer is on its way.
 let quotaTurn = 0;
@@ -187,7 +181,7 @@ export async function refreshQuotaGauge({ sessionOnly = false }: { sessionOnly?:
     // switched off must not cost the other its bars.
     const [claude, codexUsage] = await Promise.all([
       claudeQuota().catch(() => null),
-      sessionOnly ? null : (window.api.getCodexUsage?.() as Promise<QuotaUsage> | undefined)?.catch(() => ({})) ?? {},
+      sessionOnly ? null : askCodexUsage()?.catch(() => ({})) ?? {},
     ]);
     if (codexUsage) {
       const rows = quotaRowsFor(codexUsage, 'codex');
@@ -229,7 +223,7 @@ export function startStatusBar(): void {
 
   window.api.onStatusUpdate((text, type) => {
     if (activityTimer) clearTimeout(activityTimer);
-    updateStatusBar({ activity: { text: text as string, className: type === 'done' ? 'status-done' : '' } });
+    updateStatusBar({ activity: { text, className: type === 'done' ? 'status-done' : '' } });
     if (!text || type === 'done') {
       activityTimer = setTimeout(() => {
         updateStatusBar({ activity: { text: '', className: '' } });

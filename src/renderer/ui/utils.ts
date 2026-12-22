@@ -10,7 +10,7 @@ import { ICONS } from './icons';
 export interface ChoiceOption {
   value: string | null;
   label: string;
-  desc: string;
+  desc?: string;
 }
 
 type IconDraw = (size: number, cls: string) => string;
@@ -21,9 +21,9 @@ interface SessionConfigGlobal {
   CODEX_APPROVAL_POLICIES: ChoiceOption[];
 }
 
-const icons = (): Record<string, IconDraw> => ICONS as unknown as Record<string, IconDraw>;
+const icons = (): Record<string, IconDraw> => ICONS;
 
-const sessionConfig = (): SessionConfigGlobal => SessionConfig as unknown as SessionConfigGlobal;
+const sessionConfig = (): SessionConfigGlobal => SessionConfig;
 
 /**
  * Shorten a project path for display: its last two segments.
@@ -62,7 +62,7 @@ export function harnessLabel(id?: string | null): string {
 /** A CLI's mark; Claude's for anything unknown, as the lists always did. */
 export function harnessIcon(id?: string | null, size = 14, cls = ''): string {
   const all = icons();
-  const key = id as string;
+  const key = String(id);
   const draw = CLIS[key] && all[key] ? all[key] : all.claude;
   return draw(size, cls);
 }
@@ -117,7 +117,7 @@ export function formatDate(date: Date): string {
 
 export function escapeHtml(str: string | number | null | undefined): string {
   const div = document.createElement('div');
-  div.textContent = str as string | null;
+  div.textContent = String(str ?? '');
   return div.innerHTML;
 }
 
@@ -134,3 +134,6 @@ export function escapeAttr(str: unknown): string {
 export function shellEscape(path: string): string {
   return "'" + path.replace(/'/g, "'\\''") + "'";
 }
+
+/** A session's `modified` as `new Date` reads it: null is the epoch, none at all an invalid date. */
+export const timeOf = (modified: string | null | undefined): Date => new Date(modified === null ? 0 : String(modified));

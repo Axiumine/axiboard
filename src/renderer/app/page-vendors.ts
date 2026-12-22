@@ -116,8 +116,11 @@ export interface PageVendors {
   selectProject?: ProjectOpener;
 }
 
+/** What a test's world gives under the names the page had: the editor's, the parser, the sanitizer, the project switch. */
+type VendorWorld = PageEditor & { marked?: PageMarked; DOMPurify?: PageDomPurify; selectProject?: ProjectOpener };
+
 let installed: PageVendors = {};
-let source: (() => object) | null = null;
+let source: (() => VendorWorld) | null = null;
 
 /** The libraries this page has (the islands entry calls it once: app/install-page-vendors.ts). */
 export function setPageVendors(vendors: PageVendors): void {
@@ -132,27 +135,23 @@ export function bindPageVendors(from: (() => object) | null): void {
   source = from;
 }
 
-/** A name a test's world has, as the page had it. */
-function named<T>(name: string): T | null {
-  return ((source!() as Record<string, T | undefined>)[name]) ?? null;
-}
 
 /** The editor's API, or null when the page has none (a member can still be missing from a test's world). */
 export function pageEditor(): PageEditor | null {
-  return source ? (source() as PageEditor) : (installed.editor ?? null);
+  return source ? source() : (installed.editor ?? null);
 }
 
 /** The Markdown parser, or null when the page has none. */
 export function pageMarked(): PageMarked | null {
-  return source ? named<PageMarked>('marked') : (installed.marked ?? null);
+  return source ? (source().marked ?? null) : (installed.marked ?? null);
 }
 
 /** The HTML sanitizer, or null when the page has none. */
 export function pageDomPurify(): PageDomPurify | null {
-  return source ? named<PageDomPurify>('DOMPurify') : (installed.domPurify ?? null);
+  return source ? (source().DOMPurify ?? null) : (installed.domPurify ?? null);
 }
 
 /** The main window's project switch, or null in a window without it (a file window). */
 export function pageProjectOpener(): ProjectOpener | null {
-  return source ? named<ProjectOpener>('selectProject') : (installed.selectProject ?? null);
+  return source ? (source().selectProject ?? null) : (installed.selectProject ?? null);
 }

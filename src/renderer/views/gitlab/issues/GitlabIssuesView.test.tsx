@@ -9,6 +9,7 @@ import type { World } from '../../../../../testing/gitlab-issues-kit';
 import { GitlabController } from '../controller';
 import type { GitlabTarget } from '../model';
 import { GitlabIssuesView } from './GitlabIssuesView';
+import { first } from '../../../../../testing/must';
 
 let world: World;
 beforeEach(() => {
@@ -37,7 +38,7 @@ test('a click on an issue opens its page, and Issues goes back', async () => {
   const { container } = draw();
   await flush();
   world.api.getGitlabIssue.mockResolvedValue({ ok: true, issue: head({ title: 'The first' }), timeline: timeline() });
-  fireEvent.click(container.querySelector('[data-issue="1"] .pr-row') as HTMLElement);
+  fireEvent.click(first(container, '[data-issue="1"] .pr-row'));
   await flush();
   expect(container.querySelector('.iss-title')?.textContent).toContain('The first');
   fireEvent.click(screen.getByRole('button', { name: 'Issues' }));
@@ -48,7 +49,7 @@ test('a click on an issue opens its page, and Issues goes back', async () => {
 test('New issue opens the page to write one', async () => {
   const { container } = draw();
   await flush();
-  fireEvent.click(container.querySelector('#iss-new') as HTMLElement);
+  fireEvent.click(first(container, '#iss-new'));
   await flush();
   expect(container.querySelector('#iss-new-title')).not.toBeNull();
   expect(world.api.getGitlabIssueTemplates).toHaveBeenCalledWith('p1', PATH, { remote: 'origin' });
@@ -57,7 +58,7 @@ test('New issue opens the page to write one', async () => {
 test('another remote is another project: its issues are read, the page that was open is left', async () => {
   const { container, redraw } = draw();
   await flush();
-  fireEvent.click(container.querySelector('#iss-new') as HTMLElement);
+  fireEvent.click(first(container, '#iss-new'));
   await flush();
   world.api.getGitlabIssues.mockResolvedValue({ ok: true, items: [issue(9)], nextPage: null, openCount: 1, closedCount: 0, page: 1 });
   redraw(target({ remote: 'fork', path: 'ann/widgets' }));

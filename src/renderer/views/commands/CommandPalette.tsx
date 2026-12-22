@@ -13,6 +13,7 @@ import { createPortal } from 'react-dom';
 import { CommandPaletteController } from './controller';
 import { InstallersBody, InstallersTools } from './InstallersTab';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
+import { present } from '../../../common/present';
 import { app, attentionSessions, openSessions, sessionBusyState, sessionMap } from '../../app/shell/state';
 import { platformIsMac } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
@@ -25,7 +26,7 @@ import { pageBody } from '../../ui/overlay-target';
 
 const model = (): typeof CatalogModel => CatalogModel;
 type Icons = { pin(size: number): string; popOut(size: number): string };
-const icons = (): Icons => ICONS as unknown as Icons;
+const icons = (): Icons => ICONS;
 
 const CLOSE_ICON = (
   <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round"><path d="M3 3l6 6M9 3l-6 6" /></svg>
@@ -148,7 +149,7 @@ function CommandsBody({ catalog, version, palette, controller }: Readonly<{ cata
 }
 
 function PaletteBody({ palette, snap, controller }: { palette: Palette; snap: Snapshot; controller: CommandPaletteController }) {
-  const catalog = palette.catalog!;
+  const catalog = present(palette.catalog, 'catalog');
   const M = model();
   const isMac = controller.host.isMac();
   const version = catalog.version && (catalog.version.session || catalog.version.installed);
@@ -206,7 +207,8 @@ export function CommandPaletteView({ controller }: { controller: CommandPaletteC
       search.setSelectionRange(end, end);
     } else if (snap.focus === 'drop' && el.contains(activeElementInPage())) {
       // The legacy view drew the palette anew: what had the focus was gone.
-      (activeElementInPage() as HTMLElement).blur();
+      const active: (Element & { blur?(): void }) | null = activeElementInPage();
+      active?.blur?.();
     }
   }, [snap, controller, palette]);
 
@@ -222,17 +224,18 @@ export function CommandPaletteView({ controller }: { controller: CommandPaletteC
 }
 
 type IpcApi = {
-  onCliBusyState?: (listener: (sessionId: string, busy: boolean) => void) => unknown;
-  onTerminalNotification?: (listener: (sessionId: string, message: string, kind: string) => void) => unknown;
-  onCommandCatalogUpdated?: (listener: (info: { cli?: string } | null) => void) => unknown;
+  onCliBusyState?(listener: (sessionId: unknown, busy: unknown) => void): unknown;
+  onTerminalNotification?(listener: (sessionId: unknown, message: unknown, kind: unknown) => void): unknown;
+  onCommandCatalogUpdated?(listener: (info: { cli?: string } | null) => void): unknown;
   platform?: unknown;
 };
-const ipc = (): IpcApi => (window as unknown as { api: IpcApi }).api;
+const ipc = (): IpcApi => window.api;
 const unsubscribe = (off: unknown) => { if (typeof off === 'function') off(); };
 
 /** Newer docs were read: subscribed where the legacy view did, before the first catalog. */
 function onCatalogUpdated(controller: CommandPaletteController): unknown {
-  return ipc() && ipc().onCommandCatalogUpdated ? ipc().onCommandCatalogUpdated!((info) => { void controller.catalogUpdated(info); }) : undefined;
+  const api = ipc();
+  return api && api.onCommandCatalogUpdated ? api.onCommandCatalogUpdated((info) => { void controller.catalogUpdated(info); }) : undefined;
 }
 
 /** The Commands shortcut from anywhere; for either window. */
@@ -370,8 +373,8 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
     inWindow: false,
     isMac: () => platformIsMac(),
     activeSessionId: () => app.activeSessionId ?? null,
-    openSessions: () => openSessions as Map<string, TerminalEntry>,
-    sessionMap: () => sessionMap() as unknown as Map<string, Session>,
+    openSessions: () => openSessions,
+    sessionMap: () => sessionMap(),
     attention: () => attentionSessions,
     busy: () => sessionBusyState,
   });

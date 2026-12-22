@@ -3,7 +3,7 @@
 // The terminal manager's keys and fitting: what the key handler lets xterm do with Enter, Space, Ctrl+C and V, the shortcuts
 // that belong to the page, an input method's composition, and the OSC 52 clipboard payload. xterm is a fake.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { apiCalls, FakeTerminal, installTerminalWorld, removeTerminalWorld } from '../../../testing/terminal-world';
+import { apiCalls, FakeTerminal, installTerminalWorld, removeTerminalWorld, xtermOf } from '../../../testing/terminal-world';
 import { asked, askedOf, resetNeighbours, state } from '../../../testing/terminal-neighbours';
 import { need } from '../../../testing/need-value';
 
@@ -30,6 +30,9 @@ import {
   decodeOsc52Payload, fitAndScroll, isAtBottom, isImeComposing, safeFit, setupTerminalKeyBindings, shouldSendSpaceDirectly,
 } from './terminal-manager';
 import type { TerminalEntry } from './terminal-manager';
+import type { IBuffer, IBufferNamespace, Terminal } from '@xterm/xterm';
+import type { FitAddon } from '@xterm/addon-fit';
+import { partly } from '../../../testing/stand-in';
 
 let terminal: FakeTerminal;
 let container: HTMLElement;
@@ -43,7 +46,7 @@ function setup(platformName: string, options: { onFind?: () => void } | undefine
   terminal = new FakeTerminal();
   container = document.createElement('div');
   container.innerHTML = '<textarea class="xterm-helper-textarea"></textarea>';
-  setupTerminalKeyBindings(terminal as never, container, () => 's1', options);
+  setupTerminalKeyBindings(xtermOf(terminal), container, () => 's1', options);
 }
 
 beforeEach(() => {
@@ -87,20 +90,21 @@ describe('decodeOsc52Payload', () => {
 });
 
 describe('fitting', () => {
-  const entryOf = (fit: unknown, connected = true) => {
+  const entryOf = (fit: Partial<FitAddon>, connected = true) => {
     const resizes: unknown[][] = [];
     const scrolls: string[] = [];
     const t = { buffer: { active: { viewportY: 5, baseY: 5 } }, resize: (...a: unknown[]) => resizes.push(a), scrollToBottom: () => scrolls.push('bottom') };
     const element = document.createElement('div');
     if (connected) document.body.appendChild(element);
-    const entry = { terminal: t, element, fitAddon: fit } as unknown as TerminalEntry;
+    const terminal = partly<Terminal>({ buffer: partly<IBufferNamespace>({ active: partly<IBuffer>(t.buffer.active) }), resize: t.resize, scrollToBottom: t.scrollToBottom });
+    const entry = partly<TerminalEntry>({ terminal, element, fitAddon: partly<FitAddon>(fit) });
     return { entry, resizes, scrolls, t };
   };
 
   test('isAtBottom compares the viewport with the base', () => {
-    expect(isAtBottom({ buffer: { active: { viewportY: 3, baseY: 3 } } } as never)).toBe(true);
-    expect(isAtBottom({ buffer: { active: { viewportY: 4, baseY: 3 } } } as never)).toBe(true);
-    expect(isAtBottom({ buffer: { active: { viewportY: 2, baseY: 3 } } } as never)).toBe(false);
+    expect(isAtBottom({ buffer: { active: { viewportY: 3, baseY: 3 } } })).toBe(true);
+    expect(isAtBottom({ buffer: { active: { viewportY: 4, baseY: 3 } } })).toBe(true);
+    expect(isAtBottom({ buffer: { active: { viewportY: 2, baseY: 3 } } })).toBe(false);
   });
 
   test('safeFit resizes to the proposed size when it has more than one row, else asks the add-on to fit', () => {
@@ -289,7 +293,7 @@ describe('a container with no helper textarea', () => {
     setup('linux');
     const bare = document.createElement('div');
     const other = new FakeTerminal();
-    expect(() => setupTerminalKeyBindings(other as never, bare, () => 's2')).not.toThrow();
+    expect(() => setupTerminalKeyBindings(xtermOf(other), bare, () => 's2')).not.toThrow();
     expect(other.keyHandler).not.toBeNull();
   });
 });

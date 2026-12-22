@@ -10,6 +10,7 @@ import { ICONS, PICONS } from '../../ui/icons';
 import { showContextMenu } from '../../ui/context-menu';
 import { showPromptDialog } from '../../ui/prompt-dialog';
 import { viewerPageHooks } from './page-hooks';
+import { messageOf } from '../../../common/unknown-values';
 
 /** A change a file action made (main's manageProjectEntry result), or several moved at once. */
 export interface FileActionChange {
@@ -62,8 +63,8 @@ export function remapFileActionPath(value: string | null | undefined, change: Fi
   };
   const sources: [string, string | false | undefined][] = [
     // A move can land in another root (newProjectPath): a folder attached to the same project.
-    [projectEntryPath(change.projectPath as string, change.relativePath), change.newRelativePath && projectEntryPath(change.newProjectPath || change.projectPath as string, change.newRelativePath)],
-    [change.filePath as string, change.newFilePath],
+    [projectEntryPath(String(change.projectPath), change.relativePath), change.newRelativePath && projectEntryPath(change.newProjectPath || String(change.projectPath), change.newRelativePath)],
+    [String(change.filePath), change.newFilePath],
   ];
   for (const [from, to] of sources) {
     const key = normalize(from);
@@ -86,8 +87,8 @@ export function remapFileActionRelative(root: string, relativePath: string | nul
     const normalized = path.replace(/\\/g, '/');
     return window.api.platform === 'win32' ? normalized.toLowerCase() : normalized;
   };
-  if (!normalize(mapped as string).startsWith(normalize(base) + '/')) return null;
-  return (mapped as string).slice(base.length + 1);
+  if (!normalize(String(mapped)).startsWith(normalize(base) + '/')) return null;
+  return String(mapped).slice(base.length + 1);
 }
 
 // A preview read stays side-effect free; only user-initiated open flows call
@@ -98,7 +99,7 @@ export async function openUnsupportedFile(result: { code?: string } | null | und
     const opened = await window.api.openFileExternally(filePath, projectRoot);
     if (!opened?.ok) alertOnTarget(opened?.error || 'Could not open the file in its default application.');
   } catch (error) {
-    alertOnTarget((error as Error).message || 'Could not open the file in its default application.');
+    alertOnTarget(messageOf(error) || 'Could not open the file in its default application.');
   }
   return true;
 }
@@ -123,10 +124,10 @@ export function fileEntryMenuItems(root: string, entry: FileEntry, open?: () => 
       const result = await window.api.manageProjectEntry(root, entry.relativePath, action, name);
       if (!result?.ok) { alertOnTarget(result?.error || 'Could not complete the file action.'); return; }
       if (result.cancelled || (action !== 'rename' && action !== 'trash')) return;
-      if (viewerPageHooks.applyProjectFileAction) await viewerPageHooks.applyProjectFileAction(result as never);
-      if (viewerPageHooks.applyBrowserFileAction) await viewerPageHooks.applyBrowserFileAction(result as never);
+      if (viewerPageHooks.applyProjectFileAction) await viewerPageHooks.applyProjectFileAction(result);
+      if (viewerPageHooks.applyBrowserFileAction) await viewerPageHooks.applyBrowserFileAction(result);
     } catch (err) {
-      alertOnTarget((err as Error).message || 'Could not complete the file action.');
+      alertOnTarget(messageOf(err) || 'Could not complete the file action.');
     }
   };
   return [

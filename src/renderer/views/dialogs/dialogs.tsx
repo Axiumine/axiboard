@@ -19,6 +19,9 @@ import type { Values } from '../session-config-form/form-model';
 import { SessionConfigForm, nextFormUid } from '../session-config-form/SessionConfigForm';
 import type { LaunchProject, LaunchSession } from './session-launch';
 import { runtimeLabel } from './session-launch';
+import { present } from '../../../common/present';
+import { fieldsIn } from '../../../common/unknown-values';
+import { elementOf } from '../../ui/event-target';
 
 /** Put `element` in a div of the page's body (as the legacy dialogs appended their overlay); the returned function takes it away. */
 function openInBody(render: (close: () => void) => ReactElement): () => void {
@@ -34,7 +37,7 @@ function openInBody(render: (close: () => void) => ReactElement): () => void {
 }
 
 /** The error text of a thrown value. */
-const messageOf = (error: unknown): string => String((error as { message?: unknown } | null)?.message);
+const messageOf = (error: unknown): string => String(fieldsIn(error).message);
 
 // ---- New session and Resume session ----
 
@@ -67,10 +70,9 @@ function SessionDialog({ heading, action, model, uid, plainEnter, onSubmit, onCl
   const submitRef = useRef(submit);
   submitRef.current = submit;
 
-  useGlobalEvent('document', 'keydown', (event) => {
-    const e = event as KeyboardEvent;
+  useGlobalEvent('document', 'keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') latest.current.onClose();
-    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (plainEnter && !(e.target as Element).matches('input, textarea, select')))) submitRef.current();
+    if (e.key === 'Enter' && (e.metaKey || e.ctrlKey || (plainEnter && !elementOf(e.target)?.matches('input, textarea, select')))) submitRef.current();
   });
 
   return (
@@ -97,7 +99,7 @@ export interface NewSessionOptions {
 
 /** New session in `project` for a CLI, with the form of its settings. */
 export async function showNewSessionDialog(project: LaunchProject, runtime = 'claude', { overrides, onStart }: NewSessionOptions = {}): Promise<void> {
-  const effective = (await window.api.getEffectiveSettings(project.projectPath)) as Values | null | undefined;
+  const effective = await window.api.getEffectiveSettings(project.projectPath);
   const uid = nextFormUid();
   const model = new FormModel({ runtime, defaults: effective, overrides });
   openInBody(close => (
@@ -110,7 +112,7 @@ export async function showNewSessionDialog(project: LaunchProject, runtime = 'cl
       onClose={close}
       onSubmit={(options) => {
         if (onStart) onStart({ ...options, runtime });
-        else void launchNewSession(project as never, { ...options, runtime });
+        else void launchNewSession(project, { ...options, runtime });
       }}
     />
   ));
@@ -119,9 +121,9 @@ export async function showNewSessionDialog(project: LaunchProject, runtime = 'cl
 /** Resume with options: `resumeWith` gets the session and the ones picked. */
 export async function showResumeSessionDialog(
   session: LaunchSession & { name?: string | null; aiTitle?: string | null; summary?: string | null },
-  resumeWith: ((session: LaunchSession, options: Values) => unknown) | undefined = openSession as unknown as (session: LaunchSession, options: Values) => unknown,
+  resumeWith: ((session: LaunchSession, options: Values) => unknown) | undefined = openSession,
 ): Promise<void> {
-  const effective = (await window.api.getEffectiveSettings(session.projectPath)) as Values | null | undefined;
+  const effective = await window.api.getEffectiveSettings(session.projectPath);
   // Same form as New Session, for the CLI that wrote this session, so a codex
   // session shows and passes codex settings rather than Claude's.
   const runtime = session.runtime || 'claude';
@@ -162,13 +164,13 @@ function AddProjectDialog({ onAdded, onClose }: AddProjectDialogProps): ReactEle
   };
 
   async function addProject(): Promise<void> {
-    const projectPath = (pathInput.current as HTMLInputElement).value.trim();
+    const projectPath = present(pathInput.current, 'path field').value.trim();
     if (!projectPath) {
       showError('Please enter a folder path.');
       return;
     }
     setDisplay('none');
-    const result = (await window.api.addProject(projectPath)) as { error?: string; projectPath?: string };
+    const result = await window.api.addProject(projectPath);
     if (result.error) {
       showError(result.error);
       return;
@@ -183,8 +185,7 @@ function AddProjectDialog({ onAdded, onClose }: AddProjectDialogProps): ReactEle
   addRef.current = addProject;
 
   useLayoutEffect(() => { pathInput.current?.focus(); }, []);
-  useGlobalEvent('document', 'keydown', (event) => {
-    const e = event as KeyboardEvent;
+  useGlobalEvent('document', 'keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') latest.current.onClose();
     if (e.key === 'Enter') void addRef.current();
   });
@@ -198,7 +199,7 @@ function AddProjectDialog({ onAdded, onClose }: AddProjectDialogProps): ReactEle
           <input type="text" id="add-project-path" ref={pathInput} placeholder="/path/to/folder" autoComplete="off" spellCheck={false} />
           <button className="add-project-browse-btn" onClick={async () => {
             const folder = await window.api.browseFolder();
-            if (folder && pathInput.current) pathInput.current.value = String(folder);
+            if (folder && pathInput.current) pathInput.current.value = folder;
           }}>Browse</button>
         </div>
         <div className="add-project-error" id="add-project-error" style={display ? { display } : undefined}>{error}</div>

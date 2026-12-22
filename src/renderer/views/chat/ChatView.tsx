@@ -22,6 +22,7 @@ import { LoadEarlier } from './LoadEarlier';
 import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparator, UserBubble } from './MessageRows';
 import { PlanCard } from './PlanCard';
 import { ThinkingRow, ToolGroup, ToolRow } from './ToolRows';
+import { nodeOf } from '../../ui/event-target';
 
 // Within this of the bottom the view follows new messages; further than AWAY it offers the way back.
 const STICK = 80;
@@ -145,7 +146,7 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
       const root = view.current;
       if (!root || !root.getClientRects().length) return false;
       const panel = root.closest('.chat-panel') || root;
-      const target = event.target as Node | null;
+      const target = nodeOf(event.target);
       if (target && target !== document.body && target !== document.documentElement && !panel.contains(target)) return false;
       event.preventDefault();
       const focused = document.activeElement;

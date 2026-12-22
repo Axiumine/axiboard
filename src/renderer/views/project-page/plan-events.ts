@@ -8,10 +8,11 @@ import { own as shell } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
 import { own } from './tabs-calls';
 import { lexical, more } from './tabs-page';
+import { present } from '../../../common/present';
 
 /** A session ticked something, or a file changed on disk: refresh what shows it. */
 export function onProjectPlanChanged(projectId: unknown): void {
-  const id = projectId as string;
+  const id = String(projectId);
   const project = call.findTreeProject(id);
   if (!project) return;
   // The cached plan is kept: renderPlanTab refetches and only redraws when
@@ -26,7 +27,7 @@ export function onProjectPlanChanged(projectId: unknown): void {
     if (viewer && viewer.style.display !== 'none') {
       if (shell.editingInPage()) return;
       const tab = call.projectTab(project);
-      if (pageState.planTabs().has(tab)) call.renderPlanTab(project, viewer.querySelector<HTMLElement>('#ws-body')!, tab);
+      if (pageState.planTabs().has(tab)) call.renderPlanTab(project, present(viewer.querySelector<HTMLElement>('#ws-body'), 'page body'), tab);
       else shell.renderOverview();
     }
   });
@@ -37,7 +38,7 @@ export function onProjectPlanChanged(projectId: unknown): void {
  * the Plan and Todos tabs say which session, so the user can restart it with the new rules.
  */
 export function onProjectPlanStraggler(projectId: unknown, info: unknown): void {
-  const id = projectId as string;
+  const id = String(projectId);
   const project = call.findTreeProject(id);
   if (!project) return;
   const { file, sessionId } = (info || {}) as { file?: unknown; sessionId?: unknown };

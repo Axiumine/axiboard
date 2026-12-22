@@ -11,6 +11,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: string) => 
 import { must, nth } from '../../../../testing/test-dom';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelWorld } from './viewer-panel.scenarios';
+import { unchecked } from '../../../../testing/stand-in';
 
 type PanelModule = typeof import('./viewer-panel');
 
@@ -52,7 +53,7 @@ describe('the text size', () => {
     const { readViewerFontStep, setViewerFontStep, VIEWER_FONT_STEP_EVENT } = await load('Linux x86_64');
     expect(readViewerFontStep()).toBe(0);
     const heard: number[] = [];
-    window.addEventListener(VIEWER_FONT_STEP_EVENT, (event) => { heard.push((event as CustomEvent<number>).detail); });
+    window.addEventListener(VIEWER_FONT_STEP_EVENT, (event) => { heard.push((unchecked<CustomEvent<number>>(event)).detail); });
     setViewerFontStep(40);
     expect(localStorage.getItem('viewerFontStep')).toBe('12');
     expect(readViewerFontStep()).toBe(12);
@@ -194,7 +195,7 @@ describe('what main tells the panels', () => {
     world.api.setDraft.mockReturnValue({ ok: false });
     const held = closing();
     expect(held.defaultPrevented).toBe(true);
-    expect((held as unknown as { returnValue: unknown }).returnValue).toBe(false);
+    expect((unchecked<{ returnValue: unknown }>(held as unknown)).returnValue).toBe(false);
   });
 
   test('binds once, and works in a window that cannot hear main', async () => {

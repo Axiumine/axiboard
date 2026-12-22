@@ -8,6 +8,8 @@
 // matches, and in which order, is the shared model's, as on the phone.
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import { mountSettingsSearchResults } from './SearchResults';
+import { present } from '../../../common/present';
+import { elementOf } from '../../ui/event-target';
 
 /** How long the setting a result led to stays marked. */
 const SETTINGS_SEARCH_FOUND_MS = 2000;
@@ -34,11 +36,11 @@ export function settingsSearchResultsHtml(found: { titles: Entry[]; descriptions
 }
 
 /** An element's text on one line (a locked CLI toggle's own description, not why it is locked). */
-function searchText(el: Element | null): string {
+function searchText(el: HTMLElement | null): string {
   if (!el) return '';
-  const original = (el as HTMLElement).dataset.originalText;
+  const original = el.dataset.originalText;
   // A locked toggle keeps its own description, as HTML, in data-original-text.
-  const copy = original ? new DOMParser().parseFromString(original, 'text/html').body : (el.cloneNode(true) as HTMLElement);
+  const copy = original ? new DOMParser().parseFromString(original, 'text/html').body : el.ownerDocument.importNode(el, true);
   copy.querySelectorAll('br').forEach(br => br.replaceWith(' '));
   return (copy.textContent || '').replace(/\s+/g, ' ').trim();
 }
@@ -53,8 +55,8 @@ function searchEntries(form: HTMLElement): Entry[] {
     const section = (field.closest('.settings-section')?.querySelector('.settings-section-title')?.textContent || '').trim();
     return {
       field,
-      title: searchText(field.querySelector('.settings-label')),
-      description: searchText(field.querySelector('.settings-description')),
+      title: searchText(field.querySelector<HTMLElement>('.settings-label')),
+      description: searchText(field.querySelector<HTMLElement>('.settings-description')),
       where: SettingsModel.searchWhere(tabName, section),
     };
   }).filter((e): e is Entry => e !== null);
@@ -68,21 +70,21 @@ type Timed = HTMLElement & { _foundTimer?: ReturnType<typeof setTimeout> };
  * form). A result shows its setting again, in its tab, and marks it.
  */
 export function bindSettingsSearch(form: HTMLElement): () => void {
-  const input = form.querySelector<HTMLInputElement>('.settings-search-input')!;
-  const status = form.querySelector<HTMLElement>('.settings-search-status')!;
-  const results = form.querySelector<HTMLElement>('.settings-search-results')!;
-  const scroller = form.parentElement!;
+  const input = present(form.querySelector<HTMLInputElement>('.settings-search-input'), 'search box');
+  const status = present(form.querySelector<HTMLElement>('.settings-search-status'), 'search status');
+  const results = present(form.querySelector<HTMLElement>('.settings-search-results'), 'search results');
+  const scroller = present(form.parentElement, 'scroller of the settings');
   let found: Entry[] = [];
   let drawn = '';
   const buttons = () => [...results.querySelectorAll<HTMLElement>('.settings-search-result')];
 
   function update() {
     const query = input.value.trim();
-    const focused = buttons().indexOf(document.activeElement as HTMLElement);
+    const focused = buttons().findIndex(button => button === document.activeElement);
     const was = found[focused];
     form.classList.toggle('searching', !!query);
     results.hidden = !query;
-    const lists = SettingsModel.searchSettings(query ? searchEntries(form) : [], query) as unknown as { titles: Entry[]; descriptions: Entry[] } & Record<string, Entry[]>;
+    const lists: { titles: Entry[]; descriptions: Entry[] } & Record<string, Entry[] | undefined> = { ...SettingsModel.searchSettings<Entry>(query ? searchEntries(form) : [], query) };
     found = [...lists.titles, ...lists.descriptions];
     const say = SettingsModel.searchStatus(query, found.length);
     if (status.textContent !== say) status.textContent = say;
@@ -104,13 +106,13 @@ export function bindSettingsSearch(form: HTMLElement): () => void {
     clear();
     const pane = field.closest<HTMLElement>('.settings-pane');
     if (pane) {
-      const tab = form.querySelector<HTMLElement>(`.settings-tab[data-tab="${pane.dataset.tab}"]`)!;
+      const tab = present(form.querySelector<HTMLElement>(`.settings-tab[data-tab="${pane.dataset.tab}"]`), 'tab of the setting');
       tab.click();
       const own = tab.getBoundingClientRect();
-      const bar = tab.parentElement!.getBoundingClientRect();
-      tab.parentElement!.scrollLeft += Math.max(0, own.right - bar.right) + Math.min(0, own.left - bar.left);
+      const bar = present(tab.parentElement, 'tab bar').getBoundingClientRect();
+      present(tab.parentElement, 'tab bar').scrollLeft += Math.max(0, own.right - bar.right) + Math.min(0, own.left - bar.left);
     }
-    const head = form.querySelector<HTMLElement>('.settings-head')!.offsetHeight;
+    const head = present(form.querySelector<HTMLElement>('.settings-head'), 'head of the settings').offsetHeight;
     const box = field.getBoundingClientRect();
     const view = scroller.getBoundingClientRect();
     scroller.scrollTop += box.top - view.top - head - Math.max(0, (view.height - head - box.height) / 2);
@@ -127,18 +129,18 @@ export function bindSettingsSearch(form: HTMLElement): () => void {
     if (e.isComposing) return;
     if (e.key === 'Escape' && input.value) { e.preventDefault(); e.stopPropagation(); clear(); return; }
     if (!found.length) return;
-    if (e.key === 'Enter') { e.preventDefault(); show(found[0]!); }
-    if (e.key === 'ArrowDown') { e.preventDefault(); buttons()[0]!.focus(); }
+    if (e.key === 'Enter') { e.preventDefault(); show(present(found[0], 'first result')); }
+    if (e.key === 'ArrowDown') { e.preventDefault(); buttons()[0]?.focus(); }
   });
   results.addEventListener('click', (e) => {
-    const button = (e.target as Element).closest<HTMLElement>('.settings-search-result');
-    if (button) show(found[Number(button.dataset.index)]!);
+    const button = elementOf(e.target)?.closest<HTMLElement>('.settings-search-result');
+    if (button) show(present(found[Number(button.dataset.index)], 'result of the button'));
   });
   results.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); clear(); input.focus(); return; }
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const all = buttons();
-    const i = all.indexOf(document.activeElement as HTMLElement);
+    const i = all.findIndex(button => button === document.activeElement);
     const next = ({ ArrowDown: all[i + 1] || all[i], ArrowUp: all[i - 1] || input } as Record<string, HTMLElement | undefined>)[e.key];
     if (i < 0 || !next) return;
     e.preventDefault();

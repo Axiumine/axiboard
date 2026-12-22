@@ -4,6 +4,7 @@
 // starting and stopping, painting, the notice and the pages.
 // Run: npx vitest run src/renderer/views/actions/tab/controller.coverage-b.test.tsx
 import { describe, expect, test, vi } from 'vitest';
+import { byId } from '../../../../../testing/must';
 import { pageDeps } from '../page-deps';
 import { ActionsTabController } from './controller';
 import { REPO, controllerHarness, flush, project, repoInfo, started, workflow } from '../../../../../testing/actions-controller-harness';
@@ -93,7 +94,7 @@ describe('the controller: start and stop', () => {
     vi.useFakeTimers();
     const ctl = started();
     const tick = vi.fn();
-    ctl.state.timer = setTimeout(tick, 100) as unknown as NonNullable<typeof ctl.state.timer>;
+    Object.assign(ctl.state, { timer: setTimeout(tick, 100) });
     ctl.stop();
     vi.advanceTimersByTime(200);
     expect(tick).not.toHaveBeenCalled();
@@ -131,7 +132,7 @@ describe('the controller: painting', () => {
   test('a list that is being typed in is not repainted, unless forced', () => {
     const ctl = started();
     document.body.innerHTML = '<div id="act-main"><input id="act-query"><div id="act-runs-list"></div></div>';
-    (document.getElementById('act-query') as HTMLInputElement).focus();
+    byId('act-query').focus();
     const epoch = ctl.epoch;
     ctl.paintMain();
     expect(ctl.epoch).toBe(epoch);
@@ -143,11 +144,11 @@ describe('the controller: painting', () => {
     expect(ctl.epoch).toBe(epoch + 2);
     ctl.repoData(REPO).page = { kind: 'runs', workflowId: null };
     document.body.innerHTML = '<div id="act-main"></div><input id="act-query">';
-    (document.getElementById('act-query') as HTMLInputElement).focus();
+    byId('act-query').focus();
     ctl.paintMain();
     expect(ctl.epoch).toBe(epoch + 3);
     document.body.innerHTML = '<div id="act-main"><input id="act-query"></div>';
-    (document.getElementById('act-query') as HTMLInputElement).focus();
+    byId('act-query').focus();
     ctl.paintMain();
     expect(ctl.epoch).toBe(epoch + 4);
   });

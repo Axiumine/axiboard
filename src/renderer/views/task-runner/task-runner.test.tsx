@@ -23,6 +23,7 @@ import {
   updateProjectTaskButtons, updateTaskButton,
 } from './task-runner';
 import type { ProjectTask, TaskProject } from './task-runner';
+import { rectWith } from '../../../../testing/git-graph/kit';
 
 /** The value, or a failure that says it is missing. */
 function got<T>(value: T | null | undefined): T {
@@ -32,13 +33,12 @@ function got<T>(value: T | null | undefined): T {
 
 type Api = Record<'listTasksForProjects' | 'stopTask' | 'stopAllTasks', ReturnType<typeof vi.fn>>;
 const api: Api = { listTasksForProjects: vi.fn(), stopTask: vi.fn(), stopAllTasks: vi.fn() };
-const win = window as unknown as { api: Api };
 
 const project = (path: string, extra: Partial<TaskProject> = {}): TaskProject => ({ projectPath: path, tasks: [], ...extra });
 const running = { state: 'running', running: true };
 
 beforeEach(() => {
-  win.api = api;
+  Object.assign(window, { api });
   h.helpers = {};
   app.cachedProjects = [];
   app.cachedAllProjects = [];
@@ -57,11 +57,10 @@ afterEach(() => {
 
 describe('findProject', () => {
   it('looks in the cached projects, then in all of them, then in the folders the task api listed', () => {
-    app.cachedProjects = [project('/a')] as never;
-    app.cachedAllProjects = [project('/b')] as never;
+    Object.assign(app, { cachedProjects: [project('/a')], cachedAllProjects: [project('/b')] });
     tasksByPath.set('/c', { tasks: [{ label: 't' }], error: 'bad', hasTaskFile: true });
-    expect(findProject('/a')).toBe((app.cachedProjects as unknown as TaskProject[])[0]);
-    expect(findProject('/b')).toBe((app.cachedAllProjects as unknown as TaskProject[])[0]);
+    expect(findProject('/a')).toBe(app.cachedProjects[0]);
+    expect(findProject('/b')).toBe(app.cachedAllProjects[0]);
     expect(findProject('/c')).toEqual({ projectPath: '/c', tasks: [{ label: 't' }], taskError: 'bad', hasTaskFile: true });
     expect(findProject('/none')).toBeNull();
   });
@@ -131,7 +130,7 @@ describe('the task buttons', () => {
   });
 
   it('updates the buttons of a folder, and the ones of a union that holds it, then the indicators', () => {
-    app.cachedProjects = [project('/a', { tasks: [{ label: 'a', run: running }] })] as never;
+    Object.assign(app, { cachedProjects: [project('/a', { tasks: [{ label: 'a', run: running }] })] });
     const own = createProjectTaskButton(project('/a'));
     const other = createProjectTaskButton(project('/z'));
     const unionIn = createProjectTaskButton(project('/u', { projectPaths: ['/a', '/b'] }));
@@ -167,9 +166,9 @@ describe('the task buttons', () => {
 });
 
 /** An anchor with a place on the page. */
-function anchorAt(rect: Partial<DOMRect>): HTMLElement {
+function anchorAt(rect: Record<string, number>): HTMLElement {
   const anchor = document.createElement('button');
-  anchor.getBoundingClientRect = () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0, x: 0, y: 0, ...rect }) as DOMRect;
+  anchor.getBoundingClientRect = () => rectWith(rect);
   document.body.append(anchor);
   return anchor;
 }
@@ -268,8 +267,7 @@ describe('a run that changes while the popover is open', () => {
   it('gives the run to the task of each list and of the folder, and draws the project popover again', () => {
     const cached = project('/a', { tasks: [{ label: 'dev' }, { label: 'other' }] });
     const all = project('/a', { tasks: [{ label: 'dev' }] });
-    app.cachedProjects = [cached, project('/q')] as never;
-    app.cachedAllProjects = [all] as never;
+    Object.assign(app, { cachedProjects: [cached, project('/q')], cachedAllProjects: [all] });
     const listed: { tasks: ProjectTask[]; error: string | null; hasTaskFile: boolean } = { tasks: [{ label: 'dev' }], error: null, hasTaskFile: true };
     tasksByPath.set('/a', listed);
     open(cached);

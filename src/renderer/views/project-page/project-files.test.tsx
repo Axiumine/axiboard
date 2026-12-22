@@ -25,21 +25,24 @@ import {
   appendTodo, archivedCounts, fileContent, fileKey, loadProjectFiles, openProjectFileInEditor, planEntryId, planKindFor, rememberPlanFiles,
   toggleFileLine,
 } from './project-files';
-import type { PlanData } from './plan-model';
+import type { PlanData, PlanPhase } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', root: '/demo/alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', root: '/demo/alpha' });
 const api = { readMemory: vi.fn(), setPlanItem: vi.fn() };
-const win = window as unknown as { api: typeof api };
 const paths = { trackerPath: '/t', planPath: '/p', todosPath: '/d' };
 
+/** A phase whose list of items is not there, as main leaves it out of one it has none for. */
+const noItems: PlanPhase = { line: 5, title: 'Ship', done: false, ticked: 0, items: [] };
+Reflect.deleteProperty(noItems, 'items');
 const planData: PlanData = {
   ...paths,
   plan: {
     phases: [
       { id: 'ph1', line: 1, title: 'Build', headingDone: true, done: true, ticked: 1, items: [{ id: 'i1', line: 2, text: 'Compile', done: true }, { line: 3, text: 'Link', done: false }] },
       { id: 'ph2', line: 4, title: 'Gone', done: false, ticked: 0, items: [], archivedAt: '2026-01-01' },
-      { line: 5, title: 'Ship', done: false, ticked: 0, items: undefined as never },
+      noItems,
     ],
     done: 1, total: 3, next: null,
   },
@@ -53,7 +56,7 @@ beforeEach(() => {
   Object.assign(mocks.own, {
     fileKey, planKindFor, loadProjectFiles: vi.fn().mockResolvedValue(undefined), loadProjectPlan: vi.fn().mockResolvedValue(undefined),
   });
-  win.api = api;
+  window.api = partly<typeof window.api>(api);
   mocks.changePlan.mockResolvedValue(null);
 });
 

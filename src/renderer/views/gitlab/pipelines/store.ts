@@ -106,9 +106,10 @@ export class PipelinesStore {
   }
 
   /** One call to main for this folder and remote; a failure of the call itself is a failure result. */
-  async ask<T>(method: ApiMethod, opts: Record<string, unknown> = {}): Promise<Answer<T>> {
+  ask<T>(method: ApiMethod, opts?: Record<string, unknown>): Promise<Answer<T>>;
+  async ask(method: ApiMethod, opts: Record<string, unknown> = {}): Promise<object> {
     try {
-      const answer = await window.api[method](this.projectId, this.repoPath, { remote: this.remote, ...opts }) as Answer<T> | null;
+      const answer = await window.api[method](this.projectId, this.repoPath, { remote: this.remote, ...opts });
       return answer ?? { error: 'Main gave no answer.', code: 'glab-failed' };
     } catch (err) {
       return { error: messageOf(err), code: 'glab-failed' };

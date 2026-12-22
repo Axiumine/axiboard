@@ -5,7 +5,7 @@
 // group, a folder or a worktree shows is read from the page when the model is made, so a later
 // render of the same model (a collapse, a rename) draws what the last `renderProjects` saw, as the
 // elements it left on screen did.
-import { cleanDisplayName, cliCanFork, formatDate, harnessIcon, harnessLabel, shortProjectPath } from '../../../ui/utils';
+import { cleanDisplayName, cliCanFork, formatDate, harnessIcon, harnessLabel, shortProjectPath, timeOf } from '../../../ui/utils';
 import { ICONS } from '../../../ui/icons';
 import { propsOf } from '../../projects/html-nodes';
 import {
@@ -203,10 +203,10 @@ export function processProjectSessions(project: SidebarFolder, resort: boolean |
   const allItems: Item[] = [];
   for (const session of ungrouped) {
     const isRunning = isSessionRunning(session.sessionId);
-    allItems.push({ sortTime: new Date(session.modified as string).getTime(), pinned: !!session.starred, running: isRunning, element: { id: 'si-' + session.sessionId, kind: 'session', session, folderLabel: labelOf(session) } });
+    allItems.push({ sortTime: timeOf(session.modified).getTime(), pinned: !!session.starred, running: isRunning, element: { id: 'si-' + session.sessionId, kind: 'session', session, folderLabel: labelOf(session) } });
   }
   for (const [slug, sessions] of slugMap) {
-    const mostRecentTime = Math.max(...sessions.map(s => new Date(s.modified as string).getTime()));
+    const mostRecentTime = Math.max(...sessions.map(s => timeOf(s.modified).getTime()));
     const hasRunning = sessions.some(s => isSessionRunning(s.sessionId));
     const hasPinned = sessions.some(s => s.starred);
     const element: ItemElement = sessions.length === 1
@@ -252,8 +252,8 @@ export function sessionRow(session: SidebarSession, folderLabel = ''): SessionRo
   if (env.sessionBusyState.get(id)) classes.push('cli-busy');
   if (env.sessionSubagentState && env.sessionSubagentState.get(id)) classes.push('subagent-busy');
 
-  const timeStr = formatDate(new Date(session.modified as string));
-  const displayName = cleanDisplayName(session.name || session.aiTitle || session.summary) as string;
+  const timeStr = formatDate(timeOf(session.modified));
+  const displayName = cleanDisplayName(session.name || session.aiTitle || session.summary) ?? '';
   const starred = !!session.starred;
   const terminal = session.type === 'terminal';
 
@@ -308,9 +308,9 @@ export function sessionRow(session: SidebarSession, folderLabel = ''): SessionRo
 export function slugGroup(slug: string, sessions: SidebarSession[], labelOf: LabelOf = () => ''): SlugGroupData {
   const id = slugId(slug);
   const expanded = env.getExpandedSlugs().has(id);
-  const mostRecent = sessions.reduce((a, b) => (new Date(b.modified as string) > new Date(a.modified as string) ? b : a));
+  const mostRecent = sessions.reduce((a, b) => (timeOf(b.modified) > timeOf(a.modified) ? b : a));
   const name = cleanDisplayName(mostRecent.name || mostRecent.aiTitle || mostRecent.summary || slug) as string;
-  const timeText = formatDate(new Date(mostRecent.modified as string));
+  const timeText = formatDate(timeOf(mostRecent.modified));
   const hasRunning = sessions.some(s => env.activePtyIds.has(s.sessionId));
   const promotedSessions: SidebarSession[] = [];
   const restSessions: SidebarSession[] = [];
@@ -441,7 +441,7 @@ export function projectsModel(projectsIn: SidebarFolder[], resort: boolean | und
   for (const project of projects) {
     const match = project.projectPath.match(WORKTREE_PATTERN);
     if (match) {
-      const [parentPath, name] = match.slice(1) as [string, string]; // the pattern's two groups: the repository and the worktree
+      const [parentPath, name] = [String(match.at(1)), String(match.at(2))]; // the pattern's two groups
       let list = worktreeMap.get(parentPath);
       if (!list) { list = []; worktreeMap.set(parentPath, list); }
       list.push({ project, name });

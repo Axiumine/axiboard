@@ -14,11 +14,13 @@ import type { FileActionChange, FileEntry } from '../../src/renderer/views/viewe
 import type { ViewerPanel } from '../../src/renderer/views/viewer/viewer-panel';
 import { pageGlobal } from '../page-global';
 import type { ViewerPageHooks } from '../../src/renderer/views/viewer/page-hooks';
+import { unchecked } from '../stand-in';
 
 type Fn<A extends unknown[], R> = (...args: A) => R;
 
 /** The globals of the page, as window members. */
 interface PageMembers {
+  gitChangesConfirm: NonNullable<ViewerPageHooks['gitChangesConfirm']>;
   EditorTabs: typeof EditorTabs;
   ViewerPanel: typeof ViewerPanel;
   projectEntryPath: Fn<[string, string?], string>;
@@ -50,13 +52,13 @@ export interface DiffView {
 interface SessionLike { projectPath?: string }
 interface OpenSessionLike { session?: SessionLike; fitAddon?: { fit(): void } }
 
-const members = (): PageMembers => window as unknown as PageMembers;
+const members = (): PageMembers => unchecked<PageMembers>(window);
 
 /** A global function of the page; absent, it throws as the bare name did. */
 function member<K extends keyof PageMembers>(name: K): NonNullable<PageMembers[K]> {
   const value = members()[name];
   if (value === undefined) throw new ReferenceError(`${name} is not defined`);
-  return value as NonNullable<PageMembers[K]>;
+  return value;
 }
 
 export const page = {
@@ -65,9 +67,9 @@ export const page = {
     applyProjectFileAction: async (result) => { const fn = members().applyProjectFileAction; if (typeof fn === 'function') await fn(result); },
     projectTreeReveal: (tab) => page.projectTreeReveal(tab),
     gitChangesConfirm: (options) => {
-      const fn = (window as unknown as Record<string, unknown>).gitChangesConfirm;
+      const fn = members().gitChangesConfirm;
       if (typeof fn !== 'function') throw new ReferenceError('gitChangesConfirm is not defined');
-      return (fn as (o: typeof options) => Promise<boolean>)(options);
+      return fn(options);
     },
   }),
   editorTabs: (): typeof EditorTabs => member('EditorTabs'),
@@ -96,17 +98,17 @@ export const page = {
   /** The session as app.js knows it: open, listed or pending. */
   session(sessionId: string): SessionLike | null {
     let session: SessionLike | null | undefined = null;
-    const open = pageGlobal<Map<string, unknown>>('openSessions');
-    if (open) session = (open.get(sessionId) as OpenSessionLike | undefined)?.session;
-    const known = pageGlobal<Map<string, unknown>>('sessionMap');
-    if (!session && known) session = known.get(sessionId) as SessionLike | undefined;
-    const pending = pageGlobal<Map<string, unknown>>('pendingSessions');
-    if (!session && pending) session = (pending.get(sessionId) as OpenSessionLike | undefined)?.session;
+    const open = pageGlobal<Map<string, OpenSessionLike>>('openSessions');
+    if (open) session = open.get(sessionId)?.session;
+    const known = pageGlobal<Map<string, SessionLike>>('sessionMap');
+    if (!session && known) session = known.get(sessionId);
+    const pending = pageGlobal<Map<string, OpenSessionLike>>('pendingSessions');
+    if (!session && pending) session = pending.get(sessionId)?.session;
     return session || null;
   },
   /** The terminal of an open session, to refit. */
   terminalOf(sessionId: string): { fit(): void } | null {
-    const open = pageGlobal<Map<string, unknown>>('openSessions');
-    return open ? (open.get(sessionId) as OpenSessionLike | undefined)?.fitAddon || null : null;
+    const open = pageGlobal<Map<string, OpenSessionLike>>('openSessions');
+    return open ? open.get(sessionId)?.fitAddon || null : null;
   },
 };

@@ -31,9 +31,9 @@ const save = (): void => { fireEvent.click(screen.getByText('Save')); };
 describe('the rows', () => {
   test('there is one for each stage, review included, each with its provider on Claude Code', () => {
     setup();
-    for (const stage of ['intake', 'spec', 'build', 'review', 'approve']) {
+    for (const stage of ['intake', 'spec', 'build', 'review', 'approve'] satisfies (keyof typeof STAGE_HELP)[]) {
       expect(provider(stage).value).toBe('claude');
-      expect(document.getElementById(`fx-help-${stage}`)?.textContent).toBe(STAGE_HELP[stage as keyof typeof STAGE_HELP]);
+      expect(document.getElementById(`fx-help-${stage}`)?.textContent).toBe(STAGE_HELP[stage]);
     }
     expect(within(provider('spec')).getAllByRole('option').map(option => option.textContent)).toEqual(['Claude Code', 'Codex', 'OpenCode']);
   });

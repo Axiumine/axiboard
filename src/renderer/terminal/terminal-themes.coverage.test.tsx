@@ -5,14 +5,16 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { TerminalTheme } from './terminal-themes';
 
-const win = window as unknown as { AppTheme?: unknown };
+/** The test's window, kept: some tests stub the global away. */
+const win: object = window;
+
 const PALETTE: TerminalTheme = { background: '#000', foreground: '#fff' };
 
 beforeEach(() => {
   vi.resetModules();
 });
 afterEach(() => {
-  delete win.AppTheme;
+  Reflect.deleteProperty(win, 'AppTheme');
   vi.unstubAllGlobals();
 });
 
@@ -37,16 +39,16 @@ describe('without an app theme', () => {
 describe('with an app theme', () => {
   test('its palette is the terminal\'s, and the contrast is kept readable', async () => {
     const terminalPalette = vi.fn(() => PALETTE);
-    win.AppTheme = { terminalPalette, color: () => '' };
+    Reflect.set(win, 'AppTheme', { terminalPalette, color: () => '' });
     const themes = await load();
-    expect(themes.appTheme()).toBe(win.AppTheme);
+    expect(themes.appTheme()).toBe(Reflect.get(win, 'AppTheme'));
     expect(themes.appTerminalTheme()).toBe(PALETTE);
     expect(themes.getTerminalTheme()).toBe(PALETTE);
     expect(themes.terminalContrast()).toBe(4.5);
   });
 
   test('an app look with no palette of its own gives the default theme', async () => {
-    win.AppTheme = { terminalPalette: () => null, color: () => '' };
+    Reflect.set(win, 'AppTheme', { terminalPalette: () => null, color: () => '' });
     const themes = await load();
     expect(themes.getTerminalTheme()).toBe(themes.DEFAULT_TERMINAL_THEME);
     expect(themes.terminalContrast()).toBe(1);
@@ -56,10 +58,10 @@ describe('with an app theme', () => {
 describe('the theme terminals are made with', () => {
   test('is read when first asked, kept, and replaced by an app theme change', async () => {
     const terminalPalette = vi.fn(() => PALETTE);
-    win.AppTheme = { terminalPalette, color: () => '' };
+    Reflect.set(win, 'AppTheme', { terminalPalette, color: () => '' });
     const themes = await load();
     expect(themes.terminalTheme()).toBe(PALETTE);
-    win.AppTheme = { terminalPalette: () => ({ background: '#123' }), color: () => '' };
+    Reflect.set(win, 'AppTheme', { terminalPalette: () => ({ background: '#123' }), color: () => '' });
     expect(themes.terminalTheme()).toBe(PALETTE);
     const next: TerminalTheme = { background: '#abc' };
     expect(themes.setTerminalTheme(next)).toBe(next);

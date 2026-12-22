@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The KeymapService (R22b): groups, priority, the detached sidebar's window, the Escape stack.
 import { afterEach, describe, expect, it } from 'vitest';
+import { nth } from '../../../../testing/nth';
 import { keymapBindings, pushEscapeLayer, registerKeys, resetKeymapForTests, escapeLayers } from './keymap';
 
 function key(target: EventTarget, init: KeyboardEventInit): KeyboardEvent {
@@ -12,7 +13,7 @@ function key(target: EventTarget, init: KeyboardEventInit): KeyboardEvent {
 
 afterEach(() => {
   resetKeymapForTests();
-  delete (window as unknown as { sidebarBridge?: unknown }).sidebarBridge;
+  Reflect.deleteProperty(window, 'sidebarBridge');
 });
 
 describe('registerKeys', () => {
@@ -30,7 +31,7 @@ describe('registerKeys', () => {
     key(document.body, { key: 'x' });
     expect(heard).toEqual(['a', 'b', 'c']);
     expect(keymapBindings().find(g => g.group === 'keydown document bubble this')?.ids).toEqual(['a', 'b', 'c', 'd']);
-    stops[1]!();
+    nth(stops, 1)();
     heard.length = 0;
     key(document.body, { key: 'y' });
     expect(heard).toEqual(['b', 'c', 'd']);

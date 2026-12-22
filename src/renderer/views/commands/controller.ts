@@ -10,6 +10,7 @@
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import type { CommandCatalog, CommandDoc, CatalogSessionState } from '../../../../shared/src/command-catalog-model';
 import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
+import { nodeOf } from '../../ui/event-target';
 import { listenOnBothWindows, activeElementInPage } from '../sidebar/owner-document';
 import { ICONS } from '../../ui/icons';
 import { cleanDisplayName } from '../../ui/utils';
@@ -20,7 +21,7 @@ import { paletteKey } from './palette-keys';
 const ENTER_AFTER_MS = 80;
 const COMMAND_PALETTE_PIN_KEY = 'commandPalette.pinned';
 
-export type Session = { sessionId?: string; runtime?: string; type?: string; name?: string; aiTitle?: string; summary?: string; projectPath?: string };
+export type Session = { sessionId?: string; runtime?: string; type?: string; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
 /** `shadow`: the session is in a window of its own, and its terminal here is not the one the user sees. */
 export type TerminalEntry = { session?: Session; terminal?: { focus(): void }; shadow?: boolean };
 
@@ -45,7 +46,7 @@ interface CatalogApi {
   onCommandCatalogUpdated?: (listener: (info: { cli?: string } | null) => void) => unknown;
 }
 
-const api = (): CatalogApi => (window as unknown as { api: CatalogApi }).api;
+const api = (): CatalogApi => window.api;
 /** The shared catalog model (command-catalog-model.ts), as the phone uses it. */
 const model = (): typeof CatalogModel => CatalogModel;
 
@@ -259,10 +260,10 @@ export class CommandPaletteController {
   }
 
   /** A click outside: the palette closes, unless pinned, in a window of its own or asking in a dialog. */
-  outside(event: Event | { target: unknown }): void {
+  outside(event: { target: EventTarget | null }): void {
     const p = this.palette;
     if (!p || p.pinned || p.window || p.confirm?.expect) return;
-    const node = event.target as Node;
+    const node = nodeOf(event.target);
     if ([this.el, p.anchor ?? this.button].some(el => el?.contains(node))) return;
     this.close();
   }
@@ -292,7 +293,7 @@ export class CommandPaletteController {
     if (!p || !p.catalog || this.onInstallers()) return [];
     const M = model();
     return M.searchCommands(p.catalog.entries, p.query, {
-      tab: (p.query ? null : p.tab) as never,
+      tab: p.query ? null : p.tab,
       tabs: M.tabsFor(p.catalog).map((t) => t.id),
     });
   }
@@ -414,9 +415,9 @@ export class CommandPaletteController {
     if (action === 'copy') {
       if (!insertion) return;
       await api().writeClipboard(insertion.text.trimEnd());
-      const btn = this.el?.querySelector('[data-act="copy"]');
+      const btn = this.el?.querySelector<HTMLElement>('[data-act="copy"]');
       // The commands window (commands.html) has no file viewer, so no flash there, as before.
-      if (btn && !this.host.inWindow) flashButtonText(btn as HTMLElement, 'Copied');
+      if (btn && !this.host.inWindow) flashButtonText(btn, 'Copied');
       return;
     }
     if (!insertion || insertion.mode !== 'insert') return;

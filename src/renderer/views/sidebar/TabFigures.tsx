@@ -30,9 +30,13 @@ function TabFigures({ buttons }: Readonly<{ buttons: Buttons }>): ReactElement {
   return <>{buttons.map(([name, button]) => (texts[name] ? <TabFigure key={name} text={texts[name]} button={button} /> : null))}</>;
 }
 
+/** The tabs and the selector of their buttons (Object.entries, typed as the table's own names). */
+function tabButtons(): [TabFigureName, string][];
+function tabButtons(): unknown { return Object.entries(TAB_BUTTONS); }
+
 /** Draws the numbers in the strip and follows the ones the shell does not tell: the version, the accounts, a file the system opened. */
 export async function startTabFigures(): Promise<void> {
-  const buttons = (Object.entries(TAB_BUTTONS) as [TabFigureName, string][])
+  const buttons = tabButtons()
     .map(([name, selector]) => [name, queryInPage<HTMLElement>(selector)])
     .filter((entry): entry is Buttons[number] => !!entry[1]);
   if (!buttons.length) return;
@@ -41,7 +45,7 @@ export async function startTabFigures(): Promise<void> {
   claudeAccounts.subscribe(countAccounts);
   countAccounts();
   window.api.onOpenedFilesChanged(() => { void refreshSidebarCounts(); });
-  setTabFigure('settings', await window.api.getAppVersion() as string);
+  setTabFigure('settings', await window.api.getAppVersion());
 }
 
 /** Called by islands/index.tsx after the shell's install: the shell draws the icons first, as the page is parsed. */

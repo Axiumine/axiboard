@@ -7,10 +7,11 @@ import * as AppThemes from '../../../shared/src/app-themes';
 import type { CSSProperties } from 'react';
 import { need } from '../../../testing/need-value';
 import { currentPainter, headScriptValue, painterFor } from './paint';
+import { byName } from '../../../testing/must';
 
-const win = window as unknown as Record<string, unknown>;
+const win = byName(window);
 const theme = need(AppThemes.getAppTheme('dark-modern'), 'theme');
-const NO_STYLE = undefined as CSSProperties | undefined;
+const noStyle = (): CSSProperties | undefined => undefined;
 const recolor = AppThemes.createRecolor(theme);
 
 beforeEach(() => {
@@ -37,7 +38,7 @@ describe('the identity painter', () => {
     expect(painterFor(theme)).toBe(identity);
     const style = { color: '#e94560' };
     expect(identity.style(style)).toBe(style);
-    expect(identity.style(NO_STYLE)).toBeUndefined();
+    expect(identity.style(noStyle())).toBeUndefined();
     expect(identity.color('#e94560')).toBe('#e94560');
     expect(identity.markup('<svg fill="#e94560"></svg>')).toBe('<svg fill="#e94560"></svg>');
   });
@@ -52,7 +53,7 @@ describe('the theme\'s painter', () => {
 
   test('leaves alone a missing style, an empty one, empty values and what is no CSS property', () => {
     const painter = painterFor(theme);
-    expect(painter.style(NO_STYLE)).toBeUndefined();
+    expect(painter.style(noStyle())).toBeUndefined();
     const empty = {};
     expect(painter.style(empty)).toBe(empty);
     const blank = { color: '' };

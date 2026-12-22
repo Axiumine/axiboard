@@ -20,6 +20,7 @@ import { installOpenCtxMenuGlobal } from '../../../testing/page-names/ui/context
 import { GOLDENS, SCENARIOS, golden, installLayout, runScenario } from './context-menu.scenarios';
 import type { MenuApi } from './context-menu.scenarios';
 import { createRequire } from 'node:module';
+import { unchecked } from '../../../testing/stand-in';
 
 const LEGACY_DIR = path.join(import.meta.dirname, '../legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
@@ -45,7 +46,7 @@ function legacyApi(): MenuApi | null {
     ';window.__legacyCtx = { showContextMenu, closeContextMenu, open: () => openCtxMenu };',
   ].join('\n');
   window.eval(program);
-  return (window as unknown as { __legacyCtx: MenuApi }).__legacyCtx;
+  return unchecked(Reflect.get(window, '__legacyCtx'));
 }
 
 const twinApi: MenuApi = { showContextMenu: twin.showContextMenu, closeContextMenu: twin.closeContextMenu, open: twin.openContextMenu, closeOnMenu: twin.closeOnMenu };

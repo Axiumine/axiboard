@@ -6,7 +6,7 @@ import { api, resetTaskManagerPage, sessionOwner, usage } from './controller.sce
 
 vi.mock('./legacy', async () => {
   const scenarios = await import('./controller.scenarios');
-  return { ...scenarios.legacyModule, appGlobals: () => ({ ...scenarios.page.globals, sessionMap: new Map(), pendingSessions: new Map() }) };
+  return { ...scenarios.legacyModule, appGlobals: () => ({ ...scenarios.page.globals, sessionMap: new Map<string, never>(), pendingSessions: new Map<string, never>() }) };
 });
 vi.mock('../../ui/overlay-target', async () => (await import('./controller.scenarios')).overlayModule);
 const revealed = vi.hoisted(() => ({ names: [] as string[] }));

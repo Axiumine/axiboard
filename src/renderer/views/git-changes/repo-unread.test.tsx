@@ -10,6 +10,7 @@ import { tabState } from './changes-store';
 import { gitCommitReadTarget } from './commit-dialog';
 import { pageDeps } from './page-deps';
 import type { GitRepo } from './changes-model';
+import { first, must } from '../../../../testing/must';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const original = { ...pageDeps };
@@ -41,7 +42,7 @@ async function mount(): Promise<{ body: HTMLElement; id: string }> {
   return { body, id };
 }
 
-const retry = (body: HTMLElement): HTMLButtonElement => body.querySelector('.git-empty-state button') as HTMLButtonElement;
+const retry = (body: HTMLElement): HTMLButtonElement => must(body.querySelector<HTMLButtonElement>('.git-empty-state button'));
 
 beforeEach(() => {
   localStorage.clear();
@@ -57,7 +58,7 @@ test('a working repository is shown first, and the tab of one that was not read 
   const { body, id } = await mount();
   expect(tabState(id).selectedRepo).toBe('/work/shop');
   expect(body.querySelector('.git-branch')?.textContent).toBe('main');
-  fireEvent.click(body.querySelector('.git-repo-option') as HTMLElement);
+  fireEvent.click(first(body, '.git-repo-option'));
   expect(body.querySelector('.git-empty-title')?.textContent).toBe('Could not read this repository');
   expect(body.querySelector('.git-alert')?.textContent).toBe('git did not answer within 15 s');
   expect(body.querySelector('.git-tab-path')?.textContent).toBe('/work/drive');

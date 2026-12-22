@@ -27,17 +27,21 @@ import { PhasesView } from './PlanTab';
 import { moveOp } from './plan-actions';
 import type { PlanData, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
+import { pick } from '../../../../testing/dom-query';
+import type { WindowApi } from '../../../common/ipc/types';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha' });
 
-type Api = Record<string, (...args: unknown[]) => unknown>;
+type Methods = Partial<Pick<WindowApi, 'retryPlanMigration' | 'applyPlanOps'>>;
 
 /** window.api with these methods; every call is kept in `seen`. */
-function fakeApi(methods: Api): { seen: Array<[string, unknown[]]> } {
+function fakeApi({ retryPlanMigration, applyPlanOps }: Methods): { seen: Array<[string, unknown[]]> } {
   const seen: Array<[string, unknown[]]> = [];
-  const api: Api = {};
-  for (const [name, fn] of Object.entries(methods)) api[name] = (...args: unknown[]) => { seen.push([name, args]); return fn(...args); };
-  (window as unknown as { api: Api }).api = api;
+  window.api = partly<typeof window.api>({
+    ...(retryPlanMigration ? { retryPlanMigration: (...args: Parameters<typeof retryPlanMigration>) => { seen.push(['retryPlanMigration', args]); return retryPlanMigration(...args); } } : {}),
+    ...(applyPlanOps ? { applyPlanOps: (...args: Parameters<typeof applyPlanOps>) => { seen.push(['applyPlanOps', args]); return applyPlanOps(...args); } } : {}),
+  });
   return { seen };
 }
 
@@ -53,7 +57,7 @@ function newState(data: Partial<PlanData> | null = null): PlanTabState {
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 beforeEach(() => { calls.reload = 0; calls.alerts = []; });
-afterEach(() => { delete (window as unknown as { api?: Api }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('Plan banners', () => {
   test('nothing to say: nothing drawn', () => {
@@ -66,8 +70,8 @@ describe('Plan banners', () => {
     const { seen } = fakeApi({ retryPlanMigration: () => Promise.resolve({ ok: true, backupDir: '/demo/alpha/.axiboard-backup/plan-files-2026-01-01' }) });
     const state = newState({ store: 'files', migrationError: 'The copy of todos.md did not match.' });
     const view = render(<PlanBanners project={project} state={state} tab="plan" redraw={() => undefined} />);
-    expect(view.container.querySelector('#plan-migrate-banner')!.textContent).toContain('The copy of todos.md did not match.');
-    fireEvent.click(view.container.querySelector('#plan-migrate-retry')!);
+    expect(pick(view.container, '#plan-migrate-banner').textContent).toContain('The copy of todos.md did not match.');
+    fireEvent.click(pick(view.container, '#plan-migrate-retry'));
     await flush();
     expect(seen).toEqual([['retryPlanMigration', ['p1']]]);
     expect(calls.reload).toBe(1);
@@ -78,7 +82,7 @@ describe('Plan banners', () => {
     fakeApi({});
     const view = render(<PhasesView project={project} state={newState({ store: 'files', migrationError: 'x' })} redraw={() => undefined} />);
     expect(view.container.querySelector('#plan-phase-add')).toBeNull();
-    expect(view.container.querySelector('.ws-phases')!.textContent).toBe('No plan yet.');
+    expect(pick(view.container, '.ws-phases').textContent).toBe('No plan yet.');
   });
 
   test('the sessions that still write the old files are named, and the banner can be dismissed', () => {
@@ -87,10 +91,10 @@ describe('Plan banners', () => {
     state.writers = [{ file: 'plan-tracker.md', sessionId: 's1' }, { file: 'todos.md', sessionId: 'gone' }];
     let draws = 0;
     const view = render(<PlanBanners project={project} state={state} tab="plan" redraw={() => { draws += 1; }} />);
-    const text = view.container.querySelector('#plan-writers-banner')!.textContent;
+    const text = pick(view.container, '#plan-writers-banner').textContent;
     expect(text).toContain('Fix the login still writes plan-tracker.md.');
     expect(text).toContain('A session still writes todos.md.');
-    fireEvent.click(view.container.querySelector('#plan-writers-close')!);
+    fireEvent.click(pick(view.container, '#plan-writers-close'));
     expect(state.writers).toEqual([]);
     expect(draws).toBe(1);
   });
@@ -103,8 +107,8 @@ describe('Plan banners', () => {
     expect(onTodos.container.querySelector('#plan-undo-bar')).toBeNull();
     onTodos.unmount();
     const view = render(<PlanBanners project={project} state={state} tab="plan" redraw={() => undefined} />);
-    expect(view.container.querySelector('#plan-undo-bar')!.textContent).toContain('Deleted "The screens".');
-    fireEvent.click(view.container.querySelector('#plan-undo')!);
+    expect(pick(view.container, '#plan-undo-bar').textContent).toContain('Deleted "The screens".');
+    fireEvent.click(pick(view.container, '#plan-undo'));
     await flush();
     expect(seen).toEqual([['applyPlanOps', ['p1', [{ op: 'restore', id: 'e7' }]]]]);
     expect(state.undo).toBeNull();
@@ -117,20 +121,20 @@ describe('the Plan tab has no plan text', () => {
     fakeApi({});
     const view = render(<PhasesView project={project} state={newState({ store: 'db' })} redraw={() => undefined} />);
     expect([...view.container.querySelectorAll('button')].map(b => b.textContent)).not.toContain('Plan text');
-    expect(view.container.querySelector('.ws-card-title')!.textContent).toBe('Plan');
+    expect(pick(view.container, '.ws-card-title').textContent).toBe('Plan');
   });
 
   test('an empty plan says so, and what to do: ask a session, or + Phase', () => {
     fakeApi({});
     const view = render(<PhasesView project={project} state={newState({ store: 'db', hasPlan: false })} redraw={() => undefined} />);
-    expect(view.container.querySelector('.ws-phases')!.textContent).toBe('No plan yet. Ask a session for one: it adds the phases and their items into Axiboard, or add a phase with + Phase.');
+    expect(pick(view.container, '.ws-phases').textContent).toBe('No plan yet. Ask a session for one: it adds the phases and their items into Axiboard, or add a phase with + Phase.');
     expect(view.container.querySelector('#plan-phase-add')).not.toBeNull();
   });
 
   test('a read-only empty plan only says "No plan yet."', () => {
     fakeApi({});
     const view = render(<PhasesView project={project} state={newState({ store: 'files', migrationError: 'x' })} redraw={() => undefined} />);
-    expect(view.container.querySelector('.ws-phases')!.textContent).toBe('No plan yet.');
+    expect(pick(view.container, '.ws-phases').textContent).toBe('No plan yet.');
     expect(view.container.querySelector('#plan-phase-add')).toBeNull();
   });
 });
@@ -145,6 +149,6 @@ describe('moving an entry one place', () => {
   test('down: after the next one, nothing at the end', () => {
     expect(moveOp(list, 0, 1)).toEqual({ op: 'move', id: 'a', after: 'b' });
     expect(moveOp(list, 2, 1)).toBeNull();
-    expect(moveOp([{ line: 3 } as { id?: string }], 0, 1)).toBeNull();
+    expect(moveOp([{}], 0, 1)).toBeNull();
   });
 });

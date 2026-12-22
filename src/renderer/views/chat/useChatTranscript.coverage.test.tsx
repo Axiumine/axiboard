@@ -36,11 +36,11 @@ const settle = (fn: () => void) => act(async () => { fn(); await Promise.resolve
 beforeEach(() => {
   hub.reset();
   for (const fn of [api.readSessionTail, api.readSessionEntries, api.readSessionBefore]) fn.mockReset();
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
 });
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 type Focus = { id: string | null };

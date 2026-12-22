@@ -125,7 +125,7 @@ function score(entry: CommandDoc, q: string): number {
  * that order, so a shell's search lists the CLI's commands before slash
  * commands it cannot run. With no query, the entries in their own order.
  */
-function searchCommands(entries: readonly CommandDoc[], query: string, options?: { tab?: CatalogTab['id'] | null; limit?: number; tabs?: readonly CatalogTab['id'][] | null }): CommandDoc[] {
+function searchCommands(entries: readonly CommandDoc[], query: string, options?: { tab?: string | null; limit?: number; tabs?: readonly CatalogTab['id'][] | null }): CommandDoc[] {
   const { tab = null, limit = Infinity, tabs = null } = options || {};
   const list = (entries || []).filter((e) => !tab || tabOf(e) === tab);
   const q = bare(String(query || '').trim());
@@ -223,7 +223,7 @@ function insertionFor(entry: CommandDoc, options?: { target?: CommandCatalog['ta
  * the prompt that needs no argument, in a CLI's session that is idle.
  * `{ ok, reason }`, the reason saying why not.
  */
-function canRun(entry: CommandDoc, options?: { target?: CommandCatalog['target']; state?: CatalogSessionState }): { ok: boolean; reason?: string } {
+function canRun(entry: Pick<CommandDoc, 'kind' | 'argsRequired' | 'inputArgs'>, options?: { target?: CommandCatalog['target']; state?: CatalogSessionState }): { ok: boolean; reason?: string } {
   const { target = 'agent', state = 'idle' } = options || {};
   if (!entry || !PROMPT_KINDS.has(entry.kind) || target !== 'agent') return { ok: false, reason: 'Only commands typed at the prompt can run.' };
   if (entry.argsRequired) return { ok: false, reason: `Needs ${entry.inputArgs || 'an argument'}: insert it and add the rest.` };
@@ -252,7 +252,7 @@ function needsConfirm(entry: CommandDoc): string | null {
  * what is typed goes to its question, while it works a command waits for
  * the turn to end (a few run at once). Null when there is nothing to say.
  */
-function stateNotice(entry: CommandDoc, state: CatalogSessionState): string | null {
+function stateNotice(entry: Pick<CommandDoc, 'kind' | 'flags'>, state: CatalogSessionState): string | null {
   if (state === 'attention') return 'The CLI is waiting for your answer: what you insert goes to its question.';
   if (BUSY.has(state) && entry && PROMPT_KINDS.has(entry.kind)) {
     return (entry.flags || []).includes('runsWhileBusy') ? 'Runs at once, while the CLI works.' : 'Runs after the current turn.';

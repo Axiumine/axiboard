@@ -8,10 +8,11 @@ vi.mock('./tabs-page', () => ({ lexical: { filesListTtlMs: () => 1000 } }));
 import { loadRecentFiles, recentFileDir, recentFilesByProject, recentFilesHtml } from './recent-files';
 import type { RecentFile } from './recent-files';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
+import { nth } from '../../../../testing/nth';
 
-const project = { id: 'p1' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1' });
 const api = { listRecentProjectFiles: vi.fn() };
-const win = window as unknown as { api: typeof api };
 const file = (relativePath: string, name: string): RecentFile => ({ relativePath, name, added: Date.UTC(2026, 0, 2) });
 
 beforeEach(() => {
@@ -19,7 +20,7 @@ beforeEach(() => {
   vi.useFakeTimers();
   vi.setSystemTime(100_000);
   recentFilesByProject.clear();
-  win.api = api;
+  window.api = partly<typeof window.api>(api);
 });
 
 afterEach(() => {
@@ -95,7 +96,7 @@ describe('recentFilesHtml', () => {
     const root = new DOMParser().parseFromString(recentFilesHtml(project), 'text/html').body;
     const rows = root.querySelectorAll<HTMLElement>('.ws-recent-file');
     expect(rows).toHaveLength(2);
-    const [withDir, plain] = [...rows] as [HTMLElement, HTMLElement];
+    const [withDir, plain] = [nth(rows, 0), nth(rows, 1)];
     expect(withDir.dataset.rel).toBe('docs/a&b.md');
     expect(withDir.querySelector('.ws-recent-file-name')?.textContent).toBe('a&b.md');
     expect(withDir.querySelector('.ws-recent-file-dir')?.textContent).toBe('docs');

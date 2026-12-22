@@ -6,12 +6,12 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('showContextMenu'), own: spyBag('reloadPlanAndRender') };
+  return { own: spyBag('reloadPlanAndRender') };
 });
-const mocks = vi.hoisted(() => ({ alert: vi.fn(), changePlan: vi.fn() }));
+const mocks = vi.hoisted(() => ({ alert: vi.fn(), changePlan: vi.fn(), showContextMenu: vi.fn<(items: MenuItem[], at: { anchor: Element }) => void>() }));
 
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: mocks.alert }));
-vi.mock('./shell-page', () => ({ call: bags.call }));
+vi.mock('./shell-page', () => ({ call: { showContextMenu: mocks.showContextMenu } }));
 vi.mock('./tabs-calls', () => ({ own: bags.own }));
 vi.mock('./plan-model', async (original) => ({ ...(await original<object>()), changePlan: mocks.changePlan }));
 
@@ -19,22 +19,23 @@ import type { MenuItem } from '../../ui/context-menu';
 import { applyAndReload, deleteEntry, moveOp, showEntryMenu, showPlanMenu, undoDelete } from './plan-actions';
 import type { PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const { call, own } = bags;
-const project = { id: 'p1' } as unknown as ShellProject;
+const { own } = bags;
+const call = { showContextMenu: mocks.showContextMenu };
+const project = partly<ShellProject>({ id: 'p1' });
 const api = { exportPlanFiles: vi.fn(), openPlanBackup: vi.fn() };
-const win = window as unknown as { api: typeof api };
 let state: PlanTabState;
 
 const list = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, {}];
-const menu = (): MenuItem[] => must(call.showContextMenu.mock.calls.at(-1))[0] as MenuItem[];
+const menu = (): MenuItem[] => must(call.showContextMenu.mock.calls.at(-1))[0];
 const item = (label: string): MenuItem => must(menu().find(entry => entry.label === label), label);
 const click = (label: string): unknown => must(item(label).onClick)();
 const flush = (): Promise<void> => new Promise(resolve => { setTimeout(resolve, 0); });
 
 beforeEach(() => {
   vi.resetAllMocks();
-  win.api = api;
+  window.api = partly<typeof window.api>(api);
   state = { data: null, error: null, expanded: new Set(), showDone: false };
   mocks.changePlan.mockResolvedValue(null);
   own.reloadPlanAndRender.mockResolvedValue(undefined);

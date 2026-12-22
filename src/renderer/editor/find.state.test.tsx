@@ -3,6 +3,7 @@
 // The find bar's state in an editor: the query and its matches, the marks on the text and on the scrollbar, and what
 // the bar can ask an editor (its target).
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
 import { EditorState, StateEffect, Transaction } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import type { BlockInfo } from '@codemirror/view';
@@ -11,11 +12,12 @@ import {
   pushHistory, readHistory, searchState, setSearchQuery,
 } from './find';
 import { closeEditors, openEditor } from '../../../testing/editor/find-kit';
+import { partly } from '../../../testing/stand-in';
 
 const regexOf = (query: string, flags: { matchCase?: boolean } = { matchCase: true }) => editorRegExp({ query, isRegex: false, matchCase: !!flags.matchCase, wholeWord: false });
 
 beforeEach(() => {
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getClientRects = () => noRects();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 afterEach(() => {
@@ -112,7 +114,7 @@ describe('the marks on the text', () => {
 });
 
 /** A block of the layout at `top` px, as far as the ruler reads it. */
-const blockAt = (top: number) => ({ top }) as unknown as BlockInfo;
+const blockAt = (top: number) => partly<BlockInfo>({ top });
 
 describe('the marks on the scrollbar', () => {
   const ruler = (view: EditorView) => view.dom.querySelector<HTMLElement>('.cm-find-ruler');

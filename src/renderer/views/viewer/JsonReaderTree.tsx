@@ -8,6 +8,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { JsonReaderNode, JsonReaderState } from './json-reader';
+import { present } from '../../../common/present';
 
 // The top level opens its containers only while there are few of them.
 const AUTO_OPEN_CHILDREN = 20;
@@ -150,7 +151,7 @@ function objectChildren(node: ObjectNode, { path, depth, open, firstRender, coun
     // collide with another key's name.
     const childPath = `${path}/${encodeURIComponent(entry.key)}${nth ? `#${nth}` : ''}`;
     return (
-      <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: (totals.get(entry.key) as number) > 1 }}
+      <Node key={index} node={entry.value} field={{ name: entry.key, duplicate: Number(totals.get(entry.key)) > 1 }}
         path={childPath} depth={depth + 1} open={open} firstRender={firstRender} siblings={count} />
     );
   });
@@ -180,5 +181,5 @@ function Children(props: ChildrenProps): ReactElement {
 export function JsonReaderTree({ tree, state, firstRender }: {
   tree: JsonReaderNode; state: JsonReaderState; firstRender: boolean;
 }): ReactElement {
-  return <Node node={tree} field={null} path="" depth={0} open={state.open as Set<string>} firstRender={firstRender} siblings={1} />;
+  return <Node node={tree} field={null} path="" depth={0} open={present(state.open, 'open nodes')} firstRender={firstRender} siblings={1} />;
 }

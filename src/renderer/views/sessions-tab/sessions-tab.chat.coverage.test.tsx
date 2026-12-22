@@ -3,6 +3,7 @@
 // The chat view of a project's Sessions tab: its host loads once, follows the session in focus and lets go of it when Chat
 // goes away. The module keeps the host between calls, so each test loads a fresh copy of it.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { must } from '../../../../testing/must';
 
 vi.mock('../../terminal/terminal-manager', async () => (await import('./sessions-tab.scenarios')).factories.terminalManager());
 vi.mock('../../app/shell/sidebar-controls', async () => (await import('./sessions-tab.scenarios')).factories.sidebarControls());
@@ -34,7 +35,7 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-const area = (): HTMLElement => document.getElementById('terminal-area') as HTMLElement;
+const area = (): HTMLElement => must(document.getElementById('terminal-area'));
 
 function chatOn(): void {
   world.openSession('a');

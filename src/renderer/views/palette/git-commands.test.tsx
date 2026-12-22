@@ -3,17 +3,18 @@
 // The command palette's Git commands (git-commands.ts): the Git tab's views, and the actions on a repository of the project.
 import { beforeEach, expect, test, vi } from 'vitest';
 
-const h = vi.hoisted(() => ({ calls: [] as unknown[][], toasts: [] as string[] }));
+interface Ctx { refresh: () => void; onActionError?: (text: string) => void }
+const h = vi.hoisted(() => ({ calls: [] as unknown[][], toasts: [] as string[], ctxs: [] as Ctx[] }));
 vi.mock('../git-changes/commit-dialog', () => ({ gitCommitToast: (text: string) => { h.toasts.push(text); }, openCommitDialog: (...args: unknown[]) => { h.calls.push(['commit', ...args]); } }));
 vi.mock('../git-graph/data', () => ({ gitGraphRefreshAfterCommit: (id: string) => { h.calls.push(['refresh', id]); } }));
 vi.mock('../git-graph/dialogs/dialogs', () => ({
-  gitGraphShowCreateBranchDialog: (params: object) => { h.calls.push(['branch', params]); },
-  gitGraphShowPushBranchDialog: (params: object) => { h.calls.push(['push', params]); },
-  gitGraphShowStashPushDialog: (params: object) => { h.calls.push(['stash', params]); },
+  gitGraphShowCreateBranchDialog: (params: Ctx) => { h.ctxs.push(params); h.calls.push(['branch', params]); },
+  gitGraphShowPushBranchDialog: (params: Ctx) => { h.ctxs.push(params); h.calls.push(['push', params]); },
+  gitGraphShowStashPushDialog: (params: Ctx) => { h.ctxs.push(params); h.calls.push(['stash', params]); },
 }));
-vi.mock('../git-graph/menus/menus', () => ({ gitGraphRunImmediateAction: (ctx: object, action: string, params: object) => { h.calls.push(['immediate', ctx, action, params]); } }));
+vi.mock('../git-graph/menus/menus', () => ({ gitGraphRunImmediateAction: (ctx: Ctx, action: string, params: object) => { h.ctxs.push(ctx); h.calls.push(['immediate', ctx, action, params]); } }));
 vi.mock('../git-workspace/workspace', () => ({ setProjectGitView: (_project: unknown, view: string) => { h.calls.push(['view', view]); } }));
-vi.mock('../project-page/routing', () => ({ showProjectTab: (_project: unknown, tab: string) => { h.calls.push(['tab', tab]); } }));
+vi.mock('../project-page/routing', () => ({ showPageTab: (_project: unknown, tab: string) => { h.calls.push(['tab', tab]); } }));
 vi.mock('../worktrees/worktrees-create-dialog', () => ({ defaultCreateHost: 'host', wtCreateDialog: (...args: unknown[]) => { h.calls.push(['worktree', ...args.slice(1)]); } }));
 vi.mock('../worktrees/worktrees-actions', () => ({ wtHomeDir: () => '/home' }));
 vi.mock('../worktrees/worktrees-tab', () => ({ wtActions: () => ({ reload: () => { h.calls.push(['reload']); return Promise.resolve(); } }) }));
@@ -25,16 +26,16 @@ import { gitCommands } from './git-commands';
 const project = { id: 'p1', root: '/work/shop' };
 const REPOS = [{ path: '/work/shop', git: true, branch: 'main', head: 'abc123' }, { path: '/work/api', branch: 'dev' }, { path: '/work/notes', git: false }, { path: 7 }, { path: '/work/docs' }];
 const api = {
-  getProjectGitInfo: vi.fn(() => Promise.resolve({ ok: true, repositories: REPOS })),
+  getProjectGitInfo: vi.fn((): Promise<{ ok: boolean; repositories: unknown[] } | null> => Promise.resolve({ ok: true, repositories: REPOS })),
   runGitGraphAction: vi.fn((): Promise<{ ok?: boolean; error?: string }> => Promise.resolve({ ok: true })),
-  getGitGraphRemotes: vi.fn(() => Promise.resolve([{ name: 'origin' }])),
-  listWorktreeBranches: vi.fn(() => Promise.resolve({ local: ['main', 'feature', 3] })),
+  getGitGraphRemotes: vi.fn((): Promise<{ name: string }[] | null> => Promise.resolve([{ name: 'origin' }])),
+  listWorktreeBranches: vi.fn((): Promise<{ local?: unknown[] }> => Promise.resolve({ local: ['main', 'feature', 3] })),
 };
 const command = (label: string) => must(gitCommands(project).find(each => each.label === label));
 const choices = async (each: PaletteCommand) => must(each.choices)();
 const firstRepo = async (label: string) => must((await choices(command(label)))[0]);
 
-beforeEach(() => { h.calls = []; h.toasts = []; Object.assign(window, { api }); vi.clearAllMocks(); });
+beforeEach(() => { h.calls = []; h.toasts = []; h.ctxs = []; Object.assign(window, { api }); vi.clearAllMocks(); });
 
 test('the views of the Git tab', () => {
   const views = gitCommands(project).filter(each => each.id.startsWith('git-view:'));
@@ -47,7 +48,7 @@ test('the repositories are the second choice: the Git ones, by name, with their 
   expect(command('Commit…').run()).toBeUndefined();
   const repos = await choices(command('Commit…'));
   expect(repos.map(repo => [repo.label, repo.group, repo.transient])).toEqual([['shop', 'main', true], ['api', 'dev', true], ['docs', '', true]]);
-  api.getProjectGitInfo.mockResolvedValueOnce(null as never);
+  api.getProjectGitInfo.mockResolvedValueOnce(null);
   expect(await choices(command('Commit…'))).toEqual([]);
 });
 
@@ -56,7 +57,7 @@ test('Commit, a new branch and Stash open their dialogs on the repository; Push 
   await (await firstRepo('Create branch…')).run();
   await (await firstRepo('Stash…')).run();
   await (await firstRepo('Push…')).run();
-  api.getGitGraphRemotes.mockResolvedValueOnce(null as never);
+  api.getGitGraphRemotes.mockResolvedValueOnce(null);
   await (await firstRepo('Push…')).run();
   const [commit, branch, stash, push, pushNone] = h.calls;
   expect(commit).toEqual(['commit', { projectId: 'p1', repoPath: '/work/shop' }]);
@@ -64,7 +65,7 @@ test('Commit, a new branch and Stash open their dialogs on the repository; Push 
   expect(stash).toEqual(['stash', expect.objectContaining({ folderPath: '/work/shop' })]);
   expect(push).toEqual(['push', expect.objectContaining({ name: 'main', remotes: [{ name: 'origin' }] })]);
   expect(pushNone).toEqual(['push', expect.objectContaining({ remotes: [] })]);
-  (must(push)[1] as { refresh: () => void }).refresh();
+  must(h.ctxs[2]).refresh();
   expect(h.calls.at(-1)).toEqual(['refresh', 'p1']);
 });
 
@@ -87,12 +88,13 @@ test('Switch branch: the repository, then its other local branches, switched to 
   const branches = await choices(repo);
   expect(branches.map(branch => branch.label)).toEqual(['feature']);
   await must(branches[0]).run();
-  const [, ctx, action, params] = must(h.calls.find(call => call[0] === 'immediate'));
+  const [, , action, params] = must(h.calls.find(call => call[0] === 'immediate'));
   expect([action, params]).toEqual(['checkoutBranchImmediate', { name: 'feature' }]);
-  (ctx as { refresh: () => void; onActionError: (text: string) => void }).refresh();
-  (ctx as { onActionError: (text: string) => void }).onActionError('dirty tree');
+  const ctx = must(h.ctxs[0]);
+  ctx.refresh();
+  must(ctx.onActionError)('dirty tree');
   expect(h.toasts).toEqual(['dirty tree']);
-  api.listWorktreeBranches.mockResolvedValueOnce({} as never);
+  api.listWorktreeBranches.mockResolvedValueOnce({});
   expect(await choices(repo)).toEqual([]);
 });
 

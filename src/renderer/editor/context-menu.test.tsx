@@ -6,10 +6,12 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorSelection, EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { clearApi, setApi } from '../../../testing/editor/window-api';
+import { nth } from '../../../testing/nth';
 
 const doubles = vi.hoisted(() => ({
-  showEditorMenu: vi.fn(),
-  openSearch: vi.fn(),
+  showEditorMenu: vi.fn<(items: MenuItem[], position: unknown) => void>(),
+  openSearch: vi.fn<(view: EditorView, options?: { replace: boolean }) => void>(),
   openGotoLine: vi.fn(),
   openSymbolPicker: vi.fn(),
   goToDefinition: vi.fn(),
@@ -26,7 +28,7 @@ vi.mock('./lsp-hook', () => ({ goToDefinition: doubles.goToDefinition, renameSym
 vi.mock('./format', () => ({ formatDocument: doubles.formatDocument, formatSelection: doubles.formatSelection }));
 
 import { editorContextMenu, menuItems } from './context-menu';
-import { editorContext } from './prefs';
+import { PREFS, editorContext } from './prefs';
 import type { MenuEntry, MenuItem } from './menu';
 
 const views: EditorView[] = [];
@@ -80,7 +82,7 @@ afterEach(() => {
   document.body.replaceChildren();
   vi.restoreAllMocks();
   Reflect.deleteProperty(navigator, 'clipboard');
-  Reflect.deleteProperty(window, 'api');
+  clearApi();
 });
 
 describe('the entries', () => {
@@ -93,6 +95,16 @@ describe('the entries', () => {
       'Transform to Uppercase', 'Transform to Lowercase', 'Transform to Title Case',
       'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Vim Mode',
     ]);
+  });
+
+  test('a preference the editor does not have has no entry', () => {
+    const vim = PREFS.get('vim');
+    PREFS.delete('vim');
+    try {
+      expect(labels(menuItems(editorOn()))).not.toContain('Vim Mode');
+    } finally {
+      if (vim) PREFS.set('vim', vim);
+    }
   });
 
   test('of a read-only editor: no editing entry', () => {
@@ -210,11 +222,11 @@ describe('the clipboard', () => {
     entry(menuItems(view), 'Copy').run();
     expect(clipboard.writeText).toHaveBeenCalledWith('one\nthree');
     const writeClipboard = vi.fn(() => Promise.resolve());
-    (window as unknown as { api: unknown }).api = { writeClipboard };
+    setApi({ writeClipboard });
     entry(menuItems(view), 'Copy').run();
     expect(writeClipboard).toHaveBeenCalledWith('one\nthree');
     expect(clipboard.writeText).toHaveBeenCalledTimes(1);
-    (window as unknown as { api: unknown }).api = {};
+    setApi({});
     entry(menuItems(view), 'Copy').run();
     expect(clipboard.writeText).toHaveBeenCalledTimes(2);
   });
@@ -261,7 +273,7 @@ describe('a right-click', () => {
     expect(event.defaultPrevented).toBe(true);
     expect(view.state.selection.main.head).toBe(8);
     expect(doubles.showEditorMenu).toHaveBeenCalledTimes(1);
-    const [items, position] = doubles.showEditorMenu.mock.calls[0] as [MenuItem[], unknown];
+    const [items, position] = nth(doubles.showEditorMenu.mock.calls, 0);
     expect(position).toEqual({ x: 12, y: 34 });
     expect(labels(items)).toContain('Find');
   });

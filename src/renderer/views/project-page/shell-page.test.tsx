@@ -59,8 +59,7 @@ vi.mock('./side-cards', () => spies.table('renderSideCards'));
 
 import { PLAN_TABS } from '../projects/ui-state';
 import { call, maybe, state } from './shell-page';
-
-type Entry = [string, (...args: unknown[]) => unknown];
+import { forwardEntries } from '../../../../testing/project-page-forwards';
 
 describe('shell-page: the page state', () => {
   test('reads each value when it is asked for', () => {
@@ -72,7 +71,7 @@ describe('shell-page: the page state', () => {
 });
 
 describe('shell-page: call', () => {
-  const entries = Object.entries(call) as Entry[];
+  const entries = forwardEntries(call);
 
   test('has its entries', () => {
     expect(entries.length).toBeGreaterThan(50);
@@ -84,7 +83,7 @@ describe('shell-page: call', () => {
 });
 
 describe('shell-page: maybe', () => {
-  const entries = Object.entries(maybe) as Entry[];
+  const entries = forwardEntries(maybe);
 
   test('has its entries', () => {
     expect(entries.length).toBeGreaterThan(10);

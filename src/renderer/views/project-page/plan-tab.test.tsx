@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   selected: vi.fn(),
   tab: vi.fn(),
   editing: vi.fn(),
-  planMeta: vi.fn(),
+  planMeta: vi.fn<() => void>(),
   load: vi.fn(() => Promise.resolve()),
   signature: vi.fn(() => 'same'),
   planTabs: new Set(['plan', 'todos']),
@@ -42,8 +42,9 @@ import { useDraw } from './draw';
 import { reloadPlanAndRender, renderPhasesBody, renderPlanBody, renderPlanTab, renderTodosBody } from './plan-tab';
 import type { PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha' });
 const states = new Map<string, PlanTabState>();
 let state: PlanTabState;
 let body: HTMLElement;

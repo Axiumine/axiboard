@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { RemoteAccessController, RemoteAccessDialog, setupRemoteAccess } from './RemoteAccess';
 import type { Status } from './RemoteAccess';
+import { must } from '../../../../testing/must';
 
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const OFF: Status = { enabled: false, running: false, port: 8787, error: null, clients: [], paired: 0, tunnels: {} };
@@ -42,11 +43,11 @@ function page(withSwitch = true, withExpand = true): void {
   add('remote-access-devices-btn', 'remote-access-count');
   if (withExpand) add('sidebar-expand-btn');
 }
-const byId = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-const lastHandler = <T,>(mock: Mock): Handler<T> => {
-  const handler: unknown = mock.mock.lastCall?.at(0);
+const byId = (id: string): HTMLElement => must(document.getElementById(id));
+const lastHandler = <T,>(mock: Mock<(handler: Handler<T>) => unknown>): Handler<T> => {
+  const handler = mock.mock.lastCall?.[0];
   if (typeof handler !== 'function') throw new Error('no handler');
-  return handler as Handler<T>;
+  return handler;
 };
 
 beforeEach(() => {
@@ -57,7 +58,7 @@ beforeEach(() => {
   api.listRemoteDevices.mockResolvedValue([]);
   api.setRemoteAccessEnabled.mockImplementation((on) => Promise.resolve(on ? ON : OFF));
   api.startRemotePairing.mockResolvedValue(pairing());
-  window.api = api as unknown as typeof window.api;
+  Object.assign(window, { api });
 });
 
 afterEach(() => {

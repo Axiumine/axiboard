@@ -28,7 +28,7 @@ vi.mock('./files-tab', () => ({
   renderFilesTab: h.drawn,
 }));
 vi.mock('../project-page/shell-state', () => ({ projectViewerEl: () => h.viewer }));
-vi.mock('../project-page/routing', () => ({ showProjectTab: h.showTab }));
+vi.mock('../project-page/routing', () => ({ showProjectTab: h.showTab, showPageTab: h.showTab }));
 vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { project?: object } | null) => place?.project ?? null }));
 vi.mock('./search', async (original) => ({ ...await original<object>(), openFilesSearch: (...args: unknown[]) => { h.searched.push(args); } }));
@@ -50,6 +50,8 @@ import { must, pick, pickOf } from '../../../../testing/dom-query';
 import { goToFile } from './go-to-file';
 import { onQuickOpenShortcut, openCommandPalette } from './quick-open';
 import { installProjectFilesSearch } from './search-island';
+import { callsOf } from '../../../../testing/must';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
 
 const project = { id: 'p1' };
 const listProjectFileNames = vi.fn();
@@ -97,11 +99,11 @@ beforeEach(() => {
     { folder: '/work/shop', files: ['notes.md', 'src/view.ts'] },
     { folder: '/work/api', files: ['.env', 'lib/view.ts'] },
   ]);
-  (window as unknown as { api: unknown }).api = { platform: 'linux', listProjectFileNames };
+  setApi({ platform: 'linux', listProjectFileNames });
 });
 afterEach(() => {
   if (dialog()) fireEvent.keyDown(input(), { key: 'Escape' });
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('the shortcut', () => {
@@ -112,13 +114,13 @@ describe('the shortcut', () => {
     expect(message()).toBe('Reading the files…');
     expect(press().defaultPrevented).toBe(true);
     expect(document.querySelectorAll('.quick-open-overlay')).toHaveLength(1);
-    expect(listProjectFileNames.mock.calls).toEqual([[['/work/shop', '/work/api']]]);
+    expect(callsOf(listProjectFileNames)).toEqual([[['/work/shop', '/work/api']]]);
     await act(() => Promise.resolve());
     expect(message()).toBe('Type a part of a file’s name or path; ? for the prefixes.');
   });
 
   test('on a Mac it is Cmd+P, and Ctrl+P stays the editor’s', () => {
-    (window as unknown as { api: unknown }).api = { platform: 'darwin', listProjectFileNames };
+    setApi({ platform: 'darwin', listProjectFileNames });
     expect(press().defaultPrevented).toBe(false);
     expect(press({ ctrlKey: false, metaKey: true }).defaultPrevented).toBe(true);
   });
@@ -201,6 +203,14 @@ describe('closing', () => {
     expect(document.activeElement).toBe(before);
     await open();
     fireEvent.mouseDown(must(dialog()));
+    expect(dialog()).toBeNull();
+  });
+
+  test('it closes when nothing had the focus as it opened', async () => {
+    const none = vi.spyOn(document, 'activeElement', 'get').mockReturnValueOnce(null);
+    await open();
+    none.mockRestore();
+    fireEvent.keyDown(input(), { key: 'Escape' });
     expect(dialog()).toBeNull();
   });
 });

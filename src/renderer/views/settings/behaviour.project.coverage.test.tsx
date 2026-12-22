@@ -13,6 +13,8 @@ vi.mock('../../app/shell/projects', async () => (await import('./settings.scenar
 vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')).factories.agents());
 
 import { SettingsController } from './SettingsPanel';
+import { byId } from '../../../../testing/must';
+import { callsOf, must } from '../../../../testing/must';
 
 let api: Api;
 let controller: SettingsController | undefined;
@@ -29,7 +31,7 @@ async function open(scope = 'global', path?: string): Promise<SettingsController
 }
 const settle = (): Promise<void> => act(async () => { await flushAll(); });
 const box = (field: string): HTMLInputElement => qi(`.use-global-cb[data-field="${field}"]`);
-const patches = (): unknown[] => (api.patchSetting?.mock.calls ?? []).map((call): unknown => call[1]);
+const patches = (): unknown[] => (api.patchSetting ? callsOf(api.patchSetting) : []).map((call): unknown => call[1]);
 
 // Slow, not racy: each test draws the whole page, about 60 ms on an idle computer and more than five seconds with the whole
 // suite beside it on a loaded one. The first page is drawn here, as the file loads (drawOnce); the work is the same.
@@ -105,7 +107,7 @@ test('a control that left the page is passed over when another window changes it
   await open();
   q('#sv-worktree').remove();
   act(() => { on.settings({ settings: { worktree: true }, changed: ['worktree'] }); });
-  expect(q('#sv-worktree')).toBeNull();
+  expect(body().querySelector('#sv-worktree')).toBeNull();
 });
 
 test('opening the page again stops following for the one it replaces', async () => {
@@ -153,7 +155,7 @@ test('the templates folder: when main answers nothing, nothing opens', async () 
 test('the templates folder: if main fails the page goes on', async () => {
   api.listTemplates?.mockRejectedValue(new Error('no'));
   await open();
-  expect(q('#sv-open-templates')).not.toBeNull();
+  expect(body().querySelector('#sv-open-templates')).not.toBeNull();
 });
 
 const engines: [string, (given: Api) => void, string][] = [
@@ -181,7 +183,7 @@ test('the buttons: the source code opens the repository, Licenses… opens the d
   await settle();
   expect(api.licenseDocuments.list).toHaveBeenCalledTimes(1);
   q('#sv-close-btn').click();
-  expect((document.getElementById('settings-viewer') as HTMLElement).style.display).toBe('none');
+  expect(byId('settings-viewer').style.display).toBe('none');
   controller?.licenses.close();
 });
 
@@ -196,8 +198,8 @@ test('hiding a folder asks first, then removes it, goes back to the placeholder 
   q('#sv-remove-btn').click();
   await settle();
   expect(api.removeProject).toHaveBeenCalledWith('/home/u/demo');
-  expect((document.getElementById('settings-viewer') as HTMLElement).style.display).toBe('none');
-  expect((document.getElementById('placeholder') as HTMLElement).style.display).toBe('flex');
+  expect(byId('settings-viewer').style.display).toBe('none');
+  expect(byId('placeholder').style.display).toBe('flex');
   expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
 });
 
@@ -208,10 +210,10 @@ test('a folder hidden after another page was opened leaves the new page\'s liste
   api.removeProject?.mockReturnValueOnce(new Promise((resolve) => { release = resolve; }));
   q('#sv-remove-btn').click();
   await settle();
-  const offBefore = on.off.mock.calls.length;
-  await act(() => (controller as SettingsController).openSettingsViewer('global'));
+  const offBefore = callsOf(on.off).length;
+  await act(() => must(controller).openSettingsViewer('global'));
   await act(async () => { release(); await flushAll(); });
-  expect(on.off.mock.calls.length).toBeGreaterThanOrEqual(offBefore);
+  expect(callsOf(on.off).length).toBeGreaterThanOrEqual(offBefore);
   expect(stubs.loadProjects).toHaveBeenCalledTimes(1);
 });
 
@@ -248,7 +250,7 @@ test('the editor tab shows when the editor has preferences, and its switches fol
   await open();
   expect(q('#sv-tab-editor').hidden).toBe(false);
   flip(q('.sv-editor-pref[data-pref="vim"]'));
-  expect((w.cmEditorPrefs as { set: ReturnType<typeof vi.fn> }).set).toHaveBeenCalledWith('vim', true);
+  expect(must(w.cmEditorPrefs).set).toHaveBeenCalledWith('vim', true);
   state.minimap = false;
   listeners.forEach(l => l());
   expect(qi('.sv-editor-pref[data-pref="minimap"]').checked).toBe(false);

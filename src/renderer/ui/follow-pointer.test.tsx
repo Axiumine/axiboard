@@ -9,7 +9,7 @@ let handle: HTMLElement;
 const onMove = vi.fn();
 const onEnd = vi.fn();
 
-const pointer = (type: string, init: MouseEventInit = {}): PointerEvent => new MouseEvent(type, { bubbles: true, ...init }) as PointerEvent;
+const pointer = (type: string, init: MouseEventInit = {}): PointerEvent => new PointerEvent(type, { bubbles: true, ...init });
 
 beforeEach(() => {
   handle = document.createElement('div');

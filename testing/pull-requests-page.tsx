@@ -11,6 +11,8 @@
 import { pageDeps as actionsDeps } from '../src/renderer/views/actions/page-deps';
 import { pageDeps as prDeps, pageHas as prHas } from '../src/renderer/views/pull-requests/page-deps';
 import type { PrPageHas } from '../src/renderer/views/pull-requests/page-has';
+import { unchecked } from './stand-in';
+import { byName, callable } from './must';
 
 type Rec = Record<string, unknown>;
 type Fn = (...args: unknown[]) => unknown;
@@ -42,28 +44,32 @@ const ABSENT: Record<string, Fn> = {
   prCloseFilterMenu: () => undefined,
   // A page without the project helpers: the old by-name read gave undefined.
   selectedProject: () => undefined,
-  openWebPagePanel: (options) => { ((window as unknown as { api?: Rec }).api?.openExternal as Fn | undefined)?.((options as { url: string }).url); },
+  openWebPagePanel: (options) => {
+    const api: unknown = Reflect.get(window, 'api');
+    const open: unknown = typeof api === 'object' && api !== null ? Reflect.get(api, 'openExternal') : undefined;
+    if (open !== undefined) callable(open)(unchecked<{ url: string }>(options).url);
+  },
 };
 
 /** Points the seams of `seams` at the functions of the page, and the parts of the page at what the page has. */
 function point(page: () => Rec, seams: Seams): void {
   /** The page as it is now: a test may swap its window (the golden helpers do) between calls. */
-  const win = new Proxy({} as Rec, { get: (_target, name: string) => page()[name] });
+  const win = new Proxy<Rec>({}, { get: (_target, name: string) => page()[name] });
   let defaults = defaultsOf.get(seams.prDeps);
   if (!defaults) {
     defaults = { pr: { ...seams.prDeps }, actions: { ...seams.actionsDeps }, has: { ...seams.prHas } };
     defaultsOf.set(seams.prDeps, defaults);
   }
   const { pr: prDefaults, actions: actionsDefaults } = defaults;
-  (seams.prDeps as Rec).PICONS = (): Rec => ((win.PICONS ?? (globalThis as Rec).PICONS) as Rec | undefined) ?? {};
+  byName(seams.prDeps).PICONS = (): unknown => win.PICONS ?? byName(globalThis).PICONS ?? {};
   for (const name of PR_CALLS) {
-    const real = prDefaults[name] as Fn;
-    (seams.prDeps as Rec)[name] = (...args: unknown[]) => (typeof win[name] === 'function' ? (win[name] as Fn)(...args) : real(...args));
+    const real = callable(prDefaults[name]);
+    byName(seams.prDeps)[name] = (...args: unknown[]) => (typeof win[name] === 'function' ? callable(win[name])(...args) : real(...args));
   }
   for (const name of ACTIONS_CALLS) {
-    const real = actionsDefaults[name] as Fn;
-    (seams.actionsDeps as Rec)[name] = (...args: unknown[]) => (typeof win[name] === 'function'
-      ? (win[name] as Fn)(...args)
+    const real = callable(actionsDefaults[name]);
+    byName(seams.actionsDeps)[name] = (...args: unknown[]) => (typeof win[name] === 'function'
+      ? callable(win[name])(...args)
       : (ABSENT[name] ?? real)(...args));
   }
   const part = (name: keyof PrPageHas, has: () => boolean) => Object.defineProperty(seams.prHas, name, { get: has, set: () => {}, configurable: true, enumerable: true });
@@ -76,12 +82,12 @@ function point(page: () => Rec, seams: Seams): void {
 }
 
 /** Points the Pull Requests and Actions seams (the modules loaded now) at the page: the current global window unless given. */
-export function pointPageFrom(page: () => Rec = () => window as unknown as Rec): void {
+export function pointPageFrom(page: () => Rec = () => byName(window)): void {
   point(page, { prDeps, actionsDeps, prHas });
 }
 
 /** The same for the modules a test loads after vi.resetModules() (the seams of the fresh instances). */
-export async function pointFreshPageFrom(page: () => Rec = () => window as unknown as Rec): Promise<void> {
+export async function pointFreshPageFrom(page: () => Rec = () => byName(window)): Promise<void> {
   const [pr, actions] = await Promise.all([
     import('../src/renderer/views/pull-requests/page-deps'),
     import('../src/renderer/views/actions/page-deps'),

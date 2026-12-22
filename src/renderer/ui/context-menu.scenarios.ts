@@ -6,12 +6,13 @@
 // <ContextMenu>. jsdom lays nothing out, so menus, rows and anchors get fixed boxes.
 /// <reference types="node" />
 import path from 'node:path';
-import { createRequire } from 'node:module';
 import { vi } from 'vitest';
 import type { MenuEntry, MenuPosition } from './menu-model';
+import { golden } from '../../../testing/golden-api';
+import { must } from '../../../testing/must';
+import { nth } from '../../../testing/nth';
 
-const require = createRequire(import.meta.url);
-export const golden = require('../../../testing/golden/index.js');
+export { golden };
 
 export const GOLDENS = path.join(import.meta.dirname, '../../../testing/golden/rf2/__goldens__');
 
@@ -47,11 +48,12 @@ export function installLayout(view: { innerWidth: number; innerHeight: number } 
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const box = this.dataset.box;
     if (box) {
-      const [left, top, width, height] = box.split(',').map(Number) as [number, number, number, number];
+      const sides = box.split(',').map(Number);
+      const [left, top, width, height] = [nth(sides, 0), nth(sides, 1), nth(sides, 2), nth(sides, 3)];
       return { left, top, width, height, right: left + width, bottom: top + height, x: left, y: top, toJSON() { return this; } } as DOMRect;
     }
     if (this.classList.contains('ctx-item')) {
-      const menu = this.closest('.ctx-menu') as HTMLElement;
+      const menu = must(this.closest<HTMLElement>('.ctx-menu'));
       const index = [...menu.children].indexOf(this);
       const left = parseFloat(menu.style.left) || 0;
       const top = (parseFloat(menu.style.top) || 0) + 4 + index * 24;
@@ -92,7 +94,7 @@ function snap(api: MenuApi, note: string) {
   return {
     note,
     html: golden.normalizeHtml(document.body, { inner: true, ignoreAttrs: ['data-react-owned'] }),
-    open: api.open() ? api.open()!.className : null,
+    open: api.open() ? must(api.open()).className : null,
     calls: calls.splice(0),
   };
 }
@@ -124,7 +126,7 @@ const row = (label: string, inMenu = 'body') => [...document.querySelectorAll(`$
 export function runScenario(name: string, api: MenuApi): unknown[] {
   current = api;
   calls.length = 0;
-  try { return SCENARIOS[name]!(api); } finally { current = null; }
+  try { return must(SCENARIOS[name])(api); } finally { current = null; }
 }
 
 /** The scenarios: each returns the list of snapshots the golden holds. */
@@ -166,7 +168,7 @@ export const SCENARIOS: Record<string, (api: MenuApi) => unknown[]> = {
     fire(row('Open'), 'click');
     out.push(snap(api, 'item click closes and runs'));
     api.showContextMenu(demoItems(), { x: 10, y: 10 });
-    fire(row('Open in a window')!.querySelector('.ctx-side'), 'click');
+    fire(must(row('Open in a window')).querySelector('.ctx-side'), 'click');
     out.push(snap(api, 'side action closes and runs its own'));
     api.showContextMenu(demoItems(), { x: 10, y: 10 });
     fire(row('Pinned side'), 'click');
@@ -227,7 +229,7 @@ export const SCENARIOS: Record<string, (api: MenuApi) => unknown[]> = {
     api.showContextMenu(demoItems(), { x: 10, y: 10 });
     advance(1);
     let stopped = false;
-    const after = (e: Event) => { if ((e as KeyboardEvent).key === 'Escape') stopped = true; };
+    const after = (e: KeyboardEvent) => { if (e.key === 'Escape') stopped = true; };
     document.body.addEventListener('keydown', after);
     fire(document.body, 'keydown', { key: 'Escape' });
     document.body.removeEventListener('keydown', after);
@@ -239,14 +241,13 @@ export const SCENARIOS: Record<string, (api: MenuApi) => unknown[]> = {
   },
   'ctx-replace-and-popovers': (api) => {
     const out: unknown[] = [];
-    const w = window as unknown as Record<string, unknown>;
-    let unregister = (): void => { delete w.closeProjectPopover; delete w.closeTaskPopover; };
+    let unregister = (): void => { Reflect.deleteProperty(window, 'closeProjectPopover'); Reflect.deleteProperty(window, 'closeTaskPopover'); };
     if (api.closeOnMenu) {
       const stops = [api.closeOnMenu(record('closeProjectPopover')), api.closeOnMenu(record('closeTaskPopover'))];
       unregister = () => { for (const stop of stops) stop(); };
     } else {
-      w.closeProjectPopover = record('closeProjectPopover');
-      w.closeTaskPopover = record('closeTaskPopover');
+      Reflect.set(window, 'closeProjectPopover', record('closeProjectPopover'));
+      Reflect.set(window, 'closeTaskPopover', record('closeTaskPopover'));
     }
     api.showContextMenu([{ label: 'First' }], { x: 10, y: 10 });
     const second = api.showContextMenu([{ label: 'Second' }], { x: 30, y: 30 });
@@ -256,7 +257,7 @@ export const SCENARIOS: Record<string, (api: MenuApi) => unknown[]> = {
     out.push(snap(api, 'without popover functions'));
     second.remove();
     out.push(snap(api, 'remove() of an old menu'));
-    api.open()!.remove();
+    must(api.open()).remove();
     out.push(snap(api, 'remove() of the open one keeps openCtxMenu'));
     api.closeContextMenu();
     out.push(snap(api, 'closed'));

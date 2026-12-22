@@ -25,6 +25,7 @@ import { call, maybe, state as pageState } from './shell-page';
 import { own } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
 import type { ShellProject, ShellSession } from './shell-state';
+import { present } from '../../../common/present';
 
 interface PageProps {
   project: ShellProject;
@@ -81,10 +82,10 @@ export function renderOverview(): void {
   const inPlace = !(win && win.tab === 'note') && (IN_PLACE_TABS.has(tabName) || pageState.planTabs().has(tabName));
   const bodyKey = inPlace ? `tab:${project.id}:${tabName}` : `draw:${draws}`;
   mountIsland(viewer, <ProjectPage project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} running={running} state={state} tabsScroll={tabsScroll} windowHeader={windowHeader} bodyKey={bodyKey} draw={draws} />, { sync: true });
-  if (!win) paintFolderChipLabels(project, viewer.querySelector('.ws-chips') as HTMLElement);
+  if (!win) paintFolderChipLabels(project, present(viewer.querySelector('.ws-chips'), 'folder chips'));
   maybe.bindRepoWebLinks?.(viewer.querySelector('.ws-chips'));
 
-  const body = viewer.querySelector('#ws-body') as HTMLElement;
+  const body = present(viewer.querySelector<HTMLElement>('#ws-body'), 'page body');
   // The Session tab's content is the terminal area, laid out under the header by CSS.
   if (win && win.tab === 'note') call.renderNoteWindow(project, body);
   else if (tabName === 'session') body.replaceChildren();
@@ -124,11 +125,11 @@ export function renderOverviewBody(project: ShellProject, body: HTMLElement): vo
   const hint = !tracks.length && !project.sessions.length;
   // The cards: General, then the live tracks and the finished ones below (TrackCards).
   mountIsland(body, <OverviewBody hint={hint} cards={<TrackCards project={project} />} onNewTrack={() => { void call.promptNewTrack(project); }} />, { sync: true });
-  call.renderSideCards(project, body.querySelector('#ws-side') as HTMLElement);
+  call.renderSideCards(project, present(body.querySelector<HTMLElement>('#ws-side'), 'side cards'));
   call.loadProjectFiles(project).then(() => {
     if (call.selectedProject()?.id !== project.id || call.projectTab(project) !== 'overview') return;
     if (own.editingInPage()) return;
-    const side = projectViewerEl()!.querySelector<HTMLElement>('#ws-side');
+    const side = present(projectViewerEl(), 'project page').querySelector<HTMLElement>('#ws-side');
     if (side) call.renderSideCards(project, side);
   });
 }

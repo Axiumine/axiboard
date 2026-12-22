@@ -16,8 +16,10 @@ import type { AppTheme, Recolor } from '../../../shared/src/app-themes';
 import type { AppThemeApi, AppThemesApi } from './types';
 
 /** What the blocking head script (theme-boot.js) put on window under `name` (AppTheme, AppThemes, AccentColor, AppFont), read now. */
-export function headScriptValue<T>(name: string): T | undefined {
-  return (window as unknown as Record<string, unknown>)[name] as T | undefined;
+export function headScriptValue<T>(name: string): T | undefined;
+export function headScriptValue(name: string): unknown {
+  const value: unknown = Reflect.get(window, name);
+  return value;
 }
 
 /** The elements whose colours scripts set (what the INLINE observer painted). */
@@ -71,16 +73,18 @@ function createPainter(recolor: Recolor): Painter {
 
   function style<S extends CSSProperties | undefined>(input: S): S {
     if (!input) return input;
-    const entries = Object.entries(input as Styles).filter((entry): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '');
+    const entries = Object.entries(input).filter((entry: [string, unknown]): entry is [string, string] => typeof entry[1] === 'string' && entry[1] !== '');
     if (!entries.length) return input;
     const key = JSON.stringify(entries);
     let painted = styles.get(key);
     if (painted === undefined) {
       const el = scratchElement();
-      const declaration = el.style as unknown as Record<string, string> & CSSStyleDeclaration;
+      const declaration = el.style;
+      // A property by its camel case name, as React's style objects name it.
+      const read = (name: string): unknown => (name.startsWith('--') ? declaration.getPropertyValue(name) : Reflect.get(declaration, name));
       for (const [name, value] of entries) {
         if (name.startsWith('--')) declaration.setProperty(name, value);
-        else declaration[name] = value;
+        else Reflect.set(declaration, name, value);
       }
       const text = el.getAttribute('style') ?? '';
       const next = recolor.text(text);
@@ -88,12 +92,12 @@ function createPainter(recolor: Recolor): Painter {
       if (next !== text) {
         el.setAttribute('style', next);
         painted = {};
-        for (const [name] of entries) painted[name] = name.startsWith('--') ? declaration.getPropertyValue(name) : declaration[name];
+        for (const [name] of entries) painted[name] = read(name);
       }
       if (styles.size > 2000) styles.clear();
       styles.set(key, painted);
     }
-    return (painted ? { ...(input as Styles), ...painted } : input) as S;
+    return painted ? { ...input, ...painted } : input;
   }
 
   function markup(html: string): string {

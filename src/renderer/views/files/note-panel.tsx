@@ -24,6 +24,8 @@ import type { FilePanel, PanelOptions } from './page';
 import { followPointer } from '../../ui/follow-pointer';
 import { alertOnTarget, pageBody } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
+import { elementOf } from '../../ui/event-target';
+import type { FileReadAnswer } from '../../../common/ipc/types';
 
 const NOTE_FILE = 'note.md';
 const NOTE_AUTOSAVE_MS = 1000;
@@ -128,10 +130,10 @@ async function readProjectNote(project: NoteProject): Promise<NoteRead> {
   let created: { ok?: boolean; filePath?: string; error?: string } | null | undefined;
   try { created = await window.api.createProjectFile(project.id, NOTE_FILE); } catch (err) { created = { error: errorMessage(err) }; }
   if (!created?.ok || !created.filePath) return { ok: false, error: created?.error || 'Could not create note.md.' };
-  let read: { ok?: boolean; error?: string; content?: string } | null | undefined;
-  try { read = (await window.api.readFileForPanel(created.filePath)) as typeof read; } catch (err) { read = { ok: false, error: errorMessage(err) }; }
+  let read: FileReadAnswer | null | undefined;
+  try { read = await window.api.readFileForPanel(created.filePath); } catch (err) { read = { ok: false, error: errorMessage(err) }; }
   if (!read?.ok) return { ok: false, error: read?.error || 'Could not read note.md.' };
-  return { ok: true, filePath: created.filePath, content: read.content || '', read };
+  return { ok: true, filePath: created.filePath, content: typeof read.content === 'string' ? read.content : '', read };
 }
 
 function noteTitle(project: NoteProject): string {
@@ -278,7 +280,7 @@ function ensureNotePanel(): FloatingNote {
   const bar = panel.toolbar.el;
   bar.classList.add('note-float-bar');
   bar.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || (e.target as Element).closest('button, input, a')) return;
+    if (e.button !== 0 || elementOf(e.target)?.closest('button, input, a')) return;
     trackNotePointer(note, e, bar, (start, dx, dy) => ({ ...start, x: start.x + dx, y: start.y + dy }));
   });
   // A smaller window keeps the panel inside it, without forgetting where it was put.

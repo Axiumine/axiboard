@@ -5,12 +5,14 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { ClaudeSection } from './ClaudeSection';
 import { claudeAccounts } from '../../state/claude-accounts';
+import { instance } from '../../../../testing/must';
+import { reactHandler } from '../../../../testing/must';
 
 const DEFAULT = { id: 'default', label: '~/.claude', dir: '/home/u/.claude', signedIn: true };
 const WORK = { id: 'work', label: '~/.claude-work', dir: '/home/u/.claude-work', signedIn: false };
 
 type Api = Record<string, ReturnType<typeof vi.fn>>;
-const setApi = (api: unknown) => { (window as unknown as { api: unknown }).api = api; };
+const setApi = (api: unknown) => { Reflect.set(window, 'api', api); };
 
 function useApi(extra: Api = {}): Api {
   const api: Api = {
@@ -125,10 +127,7 @@ test('a change that arrives before Claude\'s settings were read has nothing to s
   const api = useApi({ getSideAnswers: vi.fn(() => new Promise(() => {})), setSideAnswers: vi.fn().mockRejectedValue(new Error('early')) });
   render(<ClaudeSection />);
   const input = box();
-  const key = Object.keys(input).find((name) => name.startsWith('__reactProps'));
-  const props = (input as unknown as Record<string, { onChange(event: unknown): void }>)[key ?? ''] as { onChange(event: unknown): void } | undefined;
-  if (!props) throw new Error('no props');
-  props.onChange({ target: { checked: true } });
+  reactHandler(input, 'onChange')({ target: { checked: true } });
   await waitFor(() => expect(api.setSideAnswers).toHaveBeenCalledWith(true));
   await waitFor(() => expect(box().disabled).toBe(true));
   expect(screen.queryByRole('alert')).toBeNull();
@@ -137,7 +136,7 @@ test('a change that arrives before Claude\'s settings were read has nothing to s
 test('in a tab that changes while still hidden, nothing is read until it shows', async () => {
   const api = useApi();
   const { container } = render(<div className="settings-pane" hidden><ClaudeSection /></div>);
-  const pane = container.firstElementChild as HTMLElement;
+  const pane = instance(container.firstElementChild, HTMLElement);
   pane.setAttribute('hidden', 'until-found');
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(api.getSideAnswers).not.toHaveBeenCalled();

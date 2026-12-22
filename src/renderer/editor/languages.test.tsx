@@ -5,10 +5,18 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorState, StateEffect } from '@codemirror/state';
 import { LanguageSupport } from '@codemirror/language';
+import type { Extension } from '@codemirror/state';
 import * as AppThemes from '../../../shared/src/app-themes';
 
 type LanguagesModule = typeof import('./languages');
-const win = window as unknown as { AppThemes?: unknown };
+/** The page's window, kept for the tests that stub the global one away. */
+const page = window;
+
+/** An extension a language makes: it is a LanguageSupport. */
+function supportOf(extension: Extension): LanguageSupport {
+  if (!(extension instanceof LanguageSupport)) throw new Error('the extension is not a LanguageSupport');
+  return extension;
+}
 
 let languages: LanguagesModule;
 let addons: typeof import('./addons');
@@ -18,7 +26,7 @@ beforeEach(async () => {
   addons = await import('./addons');
   languages = await import('./languages');
 });
-afterEach(() => { delete win.AppThemes; });
+afterEach(() => { delete page.AppThemes; });
 
 const entry = (name: string) => {
   const found = languages.CODE_LANGUAGES.find(l => l.name === name);
@@ -47,17 +55,17 @@ describe('the language of a file', () => {
   });
 
   test('getLanguageExt makes the file\'s language, Markdown for an unknown one', () => {
-    const ts = languages.getLanguageExt('a.ts') as LanguageSupport;
+    const ts = supportOf(languages.getLanguageExt('a.ts'));
     expect(ts).toBeInstanceOf(LanguageSupport);
     expect(ts.language.name).toBe('typescript');
-    const unknown = languages.getLanguageExt('a.nothing') as LanguageSupport;
+    const unknown = supportOf(languages.getLanguageExt('a.nothing'));
     expect(unknown.language.name).toBe('markdown');
-    expect((languages.getLanguageExt() as LanguageSupport).language.name).toBe('markdown');
+    expect(supportOf(languages.getLanguageExt()).language.name).toBe('markdown');
   });
 
   test('languageByName makes the language called so, Markdown for no such name', () => {
-    expect((languages.languageByName('Python') as LanguageSupport).language.name).toBe('python');
-    expect((languages.languageByName('No such language') as LanguageSupport).language.name).toBe('markdown');
+    expect(supportOf(languages.languageByName('Python')).language.name).toBe('python');
+    expect(supportOf(languages.languageByName('No such language')).language.name).toBe('markdown');
     expect(languages.LANGUAGE_NAMES).toEqual(languages.CODE_LANGUAGES.map(l => l.name));
   });
 });
@@ -173,7 +181,7 @@ describe('highlightCodeLines', () => {
   test('makes a language once, and colours with the app theme\'s classes besides the editor\'s when one is set', () => {
     const first = languages.highlightCodeLines('const a = 1;', 'a.js');
     expect(first?.[0]).not.toContain('sbt-');
-    win.AppThemes = AppThemes;
+    page.AppThemes = AppThemes;
     const themed = languages.highlightCodeLines('const a = 1;', 'b.js');
     expect(themed?.[0]).toContain('sbt-');
   });

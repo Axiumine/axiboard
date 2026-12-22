@@ -6,6 +6,7 @@ import type { ItemData, SessionRowData, SessionsListData, SessionsModel } from '
 import type { SidebarSession } from '../types';
 import { initialsOf, SidebarUi } from './ui-state';
 import type { RenameEntry } from './ui-state';
+import { unchecked } from '../../../../../testing/stand-in';
 
 /** The rename open on a row. */
 function renamingOf(ui: SidebarUi, sessionId: string): RenameEntry {
@@ -14,16 +15,16 @@ function renamingOf(ui: SidebarUi, sessionId: string): RenameEntry {
   return entry;
 }
 
-const row = (sessionId: string): SessionRowData => ({ kind: 'session', id: 'si-' + sessionId, sessionId } as SessionRowData);
-const slug = (id: string, expanded: boolean): ItemData => ({ kind: 'slug', id, expanded } as unknown as ItemData);
-const list = (key: string, visible: ItemData[] = [], older: ItemData[] = []): SessionsListData => ({ folderKey: key, visible, older } as SessionsListData);
+const row = (sessionId: string): SessionRowData => (unchecked<SessionRowData>({ kind: 'session', id: 'si-' + sessionId, sessionId }));
+const slug = (id: string, expanded: boolean): ItemData => (unchecked<ItemData>({ kind: 'slug', id, expanded }));
+const list = (key: string, visible: ItemData[] = [], older: ItemData[] = []): SessionsListData => (unchecked<SessionsListData>({ folderKey: key, visible, older }));
 
 function model(parts: Partial<SessionsModel> = {}): SessionsModel {
   return { folders: null, flat: null, sortedOrder: [], shown: [], ids: new Set(), keys: new Set(), ...parts };
 }
 
 const folder = (id: string, collapsed: boolean, items: ItemData[], worktrees: { id: string; collapsed: boolean; list: SessionsListData }[] = []) =>
-  ({ id, collapsed, list: list(id, items), worktrees }) as unknown as NonNullable<SessionsModel['folders']>[number];
+  unchecked<NonNullable<SessionsModel['folders']>[number]>(({ id, collapsed, list: list(id, items), worktrees }));
 
 describe('initialsOf', () => {
   test('headers, worktrees and slug groups start as the model says', () => {

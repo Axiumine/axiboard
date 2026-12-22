@@ -4,6 +4,8 @@ import { fireEvent, render, screen, waitFor, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { NeedsYou } from './NeedsYou';
 import { installApi, makeJob } from './factory.scenarios';
+import { must, callsOf } from '../../../../testing/must';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const factoryAction = vi.fn();
 const readFactoryJobFile = vi.fn();
@@ -94,7 +96,7 @@ describe('NeedsYou', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Why reject it?' }), { target: { value: 'Not needed' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     await waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
-    expect(factoryAction.mock.calls).toEqual([
+    expect(callsOf(factoryAction)).toEqual([
       ['p1', { op: 'job', jobId: 'human', action: { op: 'feedback', text: 'Use the other API' } }],
       ['p1', { op: 'job', jobId: 'human', action: { op: 'reject', reason: 'Not needed' } }],
     ]);
@@ -107,7 +109,7 @@ describe('NeedsYou', () => {
     rerender(<NeedsYou projectId="p1" jobs={[human({ humanReason: 'error' })]} onOpen={() => undefined} />);
     fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
     await waitFor(() => expect(factoryAction).toHaveBeenCalledTimes(2));
-    expect(factoryAction.mock.calls.map(call => (call[1] as { action: { op: string } }).action.op)).toEqual(['approve-spec', 'retry']);
+    expect(callsOf(factoryAction).map(call => fieldsOf(fieldsOf(call[1]).action).op)).toEqual(['approve-spec', 'retry']);
   });
 
   test('an error of the engine shows under the row and keeps the box open; the next try clears it', async () => {
@@ -174,7 +176,7 @@ describe('the spec of a job that waits for its approval', () => {
   const review = human({ humanReason: 'spec-review' });
 
   test('is read only when it is opened, shown as Markdown, and hides again', async () => {
-    (window as unknown as { marked?: unknown }).marked = { parse: () => '<h1>The spec</h1>' };
+    Object.assign(window, { marked: { parse: () => '<h1>The spec</h1>' } });
     const { container } = render(<NeedsYou projectId="p1" jobs={[review]} onOpen={() => undefined} />);
     expect(readFactoryJobFile).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Show the spec' }));
@@ -213,7 +215,7 @@ describe('the pull requests that are ready', () => {
     const { container } = render(<NeedsYou projectId="p1" jobs={[ready(), info]} onOpen={() => undefined} />);
     const parts = [...container.querySelectorAll('section')].map(section => section.getAttribute('aria-label'));
     expect(parts).toEqual(['Needs you', 'Pull requests ready']);
-    const row = container.querySelector('.fx-ready .fx-row') as HTMLElement;
+    const row = must(container.querySelector<HTMLElement>('.fx-ready .fx-row'));
     expect(row.querySelector('.fx-row-reason')?.textContent).toBe('Ready for review');
     expect(row.querySelector('.fx-row-question')?.textContent).toBe('Ready for your review and merge.');
     expect(within(row).getByRole('link', { name: 'Open PR' })).toHaveAttribute('href', 'https://example.test/pr/9');
@@ -236,7 +238,7 @@ describe('the pull requests that are ready', () => {
     fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Not wanted' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reject' }));
     await waitFor(() => expect(factoryAction).toHaveBeenCalledTimes(2));
-    expect(factoryAction.mock.calls).toEqual([
+    expect(callsOf(factoryAction)).toEqual([
       ['p1', { op: 'job', jobId: 'ready', action: { op: 'feedback', text: 'Rename it' } }],
       ['p1', { op: 'job', jobId: 'ready', action: { op: 'reject', reason: 'Not wanted' } }],
     ]);

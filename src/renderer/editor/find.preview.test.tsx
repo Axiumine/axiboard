@@ -3,9 +3,12 @@
 // The find bar over rendered text (a Markdown or JSON preview): the text nodes it reads, the marks it puts with the
 // CSS Custom Highlight API, the way it scrolls to a match, and what it cannot do (replace, go to line, save).
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
 import { createPreviewFind, domTarget } from './find';
 import { areaOf, count, part, press, type } from '../../../testing/editor/find-kit';
+import { instance } from '../../../testing/must';
 import { nth } from '../../../testing/nth';
+import { partly } from '../../../testing/stand-in';
 
 /** Stand-ins for the page's highlights: what is set under each name, and the ranges of each. */
 const highlights = new Map<string, { ranges: Range[] }>();
@@ -27,9 +30,9 @@ beforeEach(() => {
   root.innerHTML = '<h1>Title foo</h1><p>One <b>fo</b>o two</p><script>foo()</script><style>.foo {}</style><button>foo button</button><p>last Foo</p>';
   host.appendChild(root);
   document.body.appendChild(host);
-  root.scrollBy = vi.fn() as never;
+  root.scrollBy = vi.fn();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getClientRects = () => noRects();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -176,7 +179,7 @@ describe('seeding from the page', () => {
 
   test('a selection in the page is what the bar searches for', () => {
     const preview = createPreviewFind(host, root);
-    const text = root.querySelector('h1')?.firstChild as Text;
+    const text = instance(root.querySelector('h1')?.firstChild, Text);
     select(text, 0, 5);
     preview.open();
     expect(find().value).toBe('Title');
@@ -187,13 +190,13 @@ describe('seeding from the page', () => {
     const outside = document.createElement('p');
     outside.textContent = 'elsewhere';
     document.body.appendChild(outside);
-    select(outside.firstChild as Text, 0, 4);
+    select(instance(outside.firstChild, Text), 0, 4);
     preview.open();
     expect(find().value).toBe('');
     window.getSelection()?.removeAllRanges();
     preview.open();
     expect(find().value).toBe('');
-    vi.spyOn(window, 'getSelection').mockReturnValue({ rangeCount: 1, anchorNode: root.firstChild, toString: () => 'two\nlines' } as unknown as Selection);
+    vi.spyOn(window, 'getSelection').mockReturnValue(partly<Selection>({ rangeCount: 1, anchorNode: root.firstChild, toString: () => 'two\nlines' }));
     preview.open();
     expect(find().value).toBe('');
   });

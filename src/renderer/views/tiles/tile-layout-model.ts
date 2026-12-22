@@ -46,6 +46,11 @@ type MaybeNode = TileNode | null | undefined;
 /** What the store keeps of a layout. */
 interface StoredLayout { tree: TileNode; scope: string; updatedAt: number }
 type Loose = Record<string, unknown>;
+/** Any node's members, so that one is read from a leaf or a split without saying first which it is. */
+interface AnyMembers { session?: unknown; cards?: unknown; split?: unknown }
+
+const isObject = (value: unknown): value is Loose => !!value && typeof value === 'object';
+const sessionOf = (node: AnyMembers): unknown => node.session;
 
 export const TILE_RATIO_LIMITS = Object.freeze([0.15, 0.85] as const);
 export const TILE_CARDS = Object.freeze({ cards: true as const });
@@ -53,11 +58,11 @@ export const TILE_MAX_DEPTH = 64;
 export const TILE_EPSILON = 1e-6;
 
 export function tileIsSplit(node: unknown): node is TileSplit {
-  return !!node && typeof node === 'object' && typeof (node as Loose).split === 'string';
+  return isObject(node) && typeof node.split === 'string';
 }
 
 export function tileIsCards(node: unknown): node is TileCardsLeaf {
-  return !!node && typeof node === 'object' && (node as Loose).cards === true;
+  return isObject(node) && node.cards === true;
 }
 
 export function tileClampRatio(ratio: number): number {
@@ -74,7 +79,7 @@ export function tileCopy(node: TileNode): TileNode {
 export function tileHasSession(node: MaybeNode, id: unknown): boolean {
   if (!node) return false;
   if (tileIsSplit(node)) return tileHasSession(node.a, id) || tileHasSession(node.b, id);
-  return (node as Partial<TileSessionLeaf>).session === id;
+  return sessionOf(node) === id;
 }
 
 export function tileHasCards(node: MaybeNode): boolean {
@@ -113,14 +118,12 @@ export function tileReplaceLeaf(
   return match(node) ? make(parentSplit) : null;
 }
 
-const sessionOf = (node: TileNode): unknown => (node as Partial<TileSessionLeaf>).session;
-
 // Splits the pane `targetId`: the new session goes right of it (row) or below
 // it (col). `rect` is the pane's own rect. A target that is not in the tree, or
 // a new id that already is, changes nothing.
 export function splitTile(
   tree: MaybeNode,
-  targetId: unknown,
+  targetId: string,
   newId: string,
   { rect, direction = 'auto' }: { rect?: TileRect | null; direction?: string } = {},
 ): MaybeNode {
@@ -131,7 +134,7 @@ export function splitTile(
     parentSplit => ({
       split: tileSplitKind(rect, direction, parentSplit),
       ratio: 0.5,
-      a: { session: targetId as string },
+      a: { session: targetId },
       b: { session: newId },
     }),
     null,
@@ -168,14 +171,15 @@ export function removeTile(tree: MaybeNode, id: unknown): TileNode | null {
 // ---- Dropping a session on a pane (drag and drop) ----
 
 export const TILE_DROP_SIDES: readonly TileSide[] = Object.freeze(['left', 'right', 'up', 'down'] as const);
+const isDropSide = (side: unknown): side is TileSide => TILE_DROP_SIDES.some(known => known === side);
 
 // Puts session `id` on one side of `targetId`'s pane: the pane is halved, the
 // session on that half. A session already in the tree moves: it leaves its
 // place first, its sibling taking that space. A drop on itself, on an id the
 // tree does not hold, or on no side changes nothing.
-export function placeTile(tree: MaybeNode, targetId: unknown, id: string, side: unknown): TileNode | null {
+export function placeTile(tree: MaybeNode, targetId: string, id: string, side: unknown): TileNode | null {
   if (!tree) return null;
-  if (targetId === id || !TILE_DROP_SIDES.includes(side as TileSide) || !tileHasSession(tree, targetId)) return tileCopy(tree);
+  if (targetId === id || !isDropSide(side) || !tileHasSession(tree, targetId)) return tileCopy(tree);
   // Taking `id` out never takes `targetId` with it (they differ and the tree holds the target), so `rest` always holds the target.
   const rest = tileHasSession(tree, id) ? removeTile(tree, id) : tileCopy(tree);
   const first = side === 'left' || side === 'up';
@@ -185,8 +189,8 @@ export function placeTile(tree: MaybeNode, targetId: unknown, id: string, side: 
     () => ({
       split: side === 'left' || side === 'right' ? 'row' : 'col',
       ratio: 0.5,
-      a: { session: (first ? id : targetId) as string },
-      b: { session: (first ? targetId : id) as string },
+      a: { session: first ? id : targetId },
+      b: { session: first ? targetId : id },
     }),
     null,
   );
@@ -206,7 +210,7 @@ export function tileDropSide(rect: TileRect | null | undefined, point: TilePoint
 
 // The half of `rect` a drop on `side` covers, for the highlight.
 export function tileDropRect(rect: TileRect | null | undefined, side: unknown): TileRect | null {
-  if (!rect || !TILE_DROP_SIDES.includes(side as TileSide)) return null;
+  if (!rect || !isDropSide(side)) return null;
   const halfW = rect.width / 2;
   const halfH = rect.height / 2;
   if (side === 'left') return { x: rect.x, y: rect.y, width: halfW, height: rect.height };
@@ -217,10 +221,13 @@ export function tileDropRect(rect: TileRect | null | undefined, side: unknown): 
 
 // Gives a pane another id (a session that was re-keyed keeps its place).
 export function replaceTileId(tree: MaybeNode, oldId: unknown, newId: string): TileNode | null {
-  if (!tree) return null;
-  if (tileIsSplit(tree)) return { split: tree.split, ratio: tree.ratio, a: replaceTileId(tree.a, oldId, newId) as TileNode, b: replaceTileId(tree.b, oldId, newId) as TileNode };
+  return tree ? renamedTile(tree, oldId, newId) : null;
+}
+
+function renamedTile(tree: TileNode, oldId: unknown, newId: string): TileNode {
+  if (tileIsSplit(tree)) return { split: tree.split, ratio: tree.ratio, a: renamedTile(tree.a, oldId, newId), b: renamedTile(tree.b, oldId, newId) };
   if (tileIsCards(tree)) return { cards: true };
-  return { session: (sessionOf(tree) === oldId ? newId : sessionOf(tree)) as string };
+  return { session: tree.session === oldId ? newId : tree.session };
 }
 
 // A session that changed id keeps its place; when the tree holds the new id
@@ -237,8 +244,8 @@ export function graftTile(tree: MaybeNode, id: unknown, subtree: MaybeNode): Til
   if (!tree) return null;
   if (!subtree || !tileHasSession(tree, id) || !tileHasSession(subtree, id)) return tileCopy(tree);
   const incoming = new Set(tileIds(subtree));
-  const kept = pruneTiles(tree, sid => sid === id || !incoming.has(sid)) as TileNode;
-  return tileReplaceLeaf(kept, node => sessionOf(node) === id, () => tileCopy(subtree), null);
+  const kept = pruneTiles(tree, sid => sid === id || !incoming.has(sid));
+  return kept && tileReplaceLeaf(kept, node => sessionOf(node) === id, () => tileCopy(subtree), null);
 }
 
 // Sets the ratio of the split at `path`, held within TILE_RATIO_LIMITS. A path
@@ -267,7 +274,7 @@ export function tileRects(tree: MaybeNode, rect: TileRect): Map<string, TileRect
   const walk = (node: MaybeNode, r: TileRect): void => {
     if (!node) return;
     if (!tileIsSplit(node)) {
-      rects.set(tileIsCards(node) ? 'cards' : (sessionOf(node) as string), { x: r.x, y: r.y, width: r.width, height: r.height });
+      rects.set(tileIsCards(node) ? 'cards' : node.session, { x: r.x, y: r.y, width: r.width, height: r.height });
       return;
     }
     if (node.split === 'row') {
@@ -292,10 +299,9 @@ export function tileNeighbor(tree: MaybeNode, rect: TileRect, fromId: string, di
   const rects = tileRects(tree, rect);
   const from = rects.get(fromId);
   if (!from || fromId === 'cards') return null;
+  if (!isDropSide(dir)) return null;
   const horizontal = dir === 'left' || dir === 'right';
-  if (!horizontal && dir !== 'up' && dir !== 'down') return null;
-  const side = dir as TileSide;
-  const edge = { left: from.x, right: from.x + from.width, up: from.y, down: from.y + from.height }[side];
+  const edge = { left: from.x, right: from.x + from.width, up: from.y, down: from.y + from.height }[dir];
   let best: string | null = null;
   let bestOverlap = TILE_EPSILON;
   for (const [id, r] of rects) {
@@ -305,7 +311,7 @@ export function tileNeighbor(tree: MaybeNode, rect: TileRect, fromId: string, di
       right: r.x,
       up: r.y + r.height,
       down: r.y,
-    }[side];
+    }[dir];
     if (Math.abs(touching - edge) > TILE_EPSILON) continue;
     const overlap = horizontal
       ? Math.min(from.y + from.height, r.y + r.height) - Math.max(from.y, r.y)
@@ -322,7 +328,7 @@ export function tileNeighbor(tree: MaybeNode, rect: TileRect, fromId: string, di
 export function tileIds(tree: MaybeNode): string[] {
   if (!tree) return [];
   if (tileIsSplit(tree)) return [...tileIds(tree.a), ...tileIds(tree.b)];
-  return tileIsCards(tree) ? [] : [sessionOf(tree) as string];
+  return tileIsCards(tree) ? [] : [tree.session];
 }
 
 // Drops the session leaves `keep(id)` rejects; the cards leaf always stays.
@@ -330,7 +336,7 @@ export function tileIds(tree: MaybeNode): string[] {
 // is null; one that shrinks to the cards is the lone cards leaf.
 export function pruneTiles(tree: MaybeNode, keep: (id: string) => unknown): TileNode | null {
   if (!tree) return null;
-  if (!tileIsSplit(tree)) return tileIsCards(tree) || keep(sessionOf(tree) as string) ? tileCopy(tree) : null;
+  if (!tileIsSplit(tree)) return tileIsCards(tree) || keep(tree.session) ? tileCopy(tree) : null;
   const a = pruneTiles(tree.a, keep);
   const b = pruneTiles(tree.b, keep);
   if (!a) return b;
@@ -345,23 +351,22 @@ export function parseTileTree(value: unknown): TileNode | null {
   const seen = new Set<string>();
   let cards = 0;
   const read = (node: unknown, depth: number): TileNode | null => {
-    if (!node || typeof node !== 'object' || Array.isArray(node) || depth > TILE_MAX_DEPTH) return null;
-    const loose = node as Loose;
-    if ('split' in loose) {
-      if (loose.split !== 'row' && loose.split !== 'col') return null;
-      const { ratio } = loose;
+    if (!isObject(node) || Array.isArray(node) || depth > TILE_MAX_DEPTH) return null;
+    if ('split' in node) {
+      if (node.split !== 'row' && node.split !== 'col') return null;
+      const { ratio } = node;
       if (typeof ratio !== 'number' || !(ratio >= TILE_RATIO_LIMITS[0] && ratio <= TILE_RATIO_LIMITS[1])) return null;
-      const a = read(loose.a, depth + 1);
-      const b = a && read(loose.b, depth + 1);
-      return a && b ? { split: loose.split, ratio, a, b } : null;
+      const a = read(node.a, depth + 1);
+      const b = a && read(node.b, depth + 1);
+      return a && b ? { split: node.split, ratio, a, b } : null;
     }
-    if ('cards' in loose) {
-      if (loose.cards !== true || ++cards > 1) return null;
+    if ('cards' in node) {
+      if (node.cards !== true || ++cards > 1) return null;
       return { cards: true };
     }
-    if (typeof loose.session !== 'string' || !loose.session || seen.has(loose.session)) return null;
-    seen.add(loose.session);
-    return { session: loose.session };
+    if (typeof node.session !== 'string' || !node.session || seen.has(node.session)) return null;
+    seen.add(node.session);
+    return { session: node.session };
   };
   return read(value, 0);
 }
@@ -384,23 +389,32 @@ export function parseTileDock(value: unknown, keep?: ((id: string) => unknown) |
 // 'window:<id>'. The overview's dock is not kept here.
 export const TILE_LAYOUTS_KEY = 'tileLayouts.v1';
 
+const isId = (id: unknown): id is string => typeof id === 'string' && id !== '';
+
+// A saved layout when it is a good one: a tree of two sessions at least, and a scope.
+function storedLayout(value: unknown): StoredLayout | null {
+  if (!isObject(value)) return null;
+  const tree = parseTileTree(value.tree);
+  const { scope } = value;
+  if (!tree || tileIds(tree).length < 2 || !isId(scope)) return null;
+  return { tree, scope, updatedAt: Number(value.updatedAt) || 0 };
+}
+
 // A layout holds two sessions at least: a set, a re-key or a forget that leaves
 // it with fewer drops it. A session is in one layout per scope at most: a set
 // takes its sessions out of the scope's other layouts. Every call reads the
 // storage again (another window may have written it), and a storage that throws
 // or holds something unreadable counts as empty.
 export function createTileStore(storage: TileStorage): TileStore {
-  const isId = (id: unknown): id is string => typeof id === 'string' && id !== '';
   const read = (): Record<string, StoredLayout> => {
     let saved: unknown;
     try { saved = JSON.parse(storage.getItem(TILE_LAYOUTS_KEY) || 'null'); } catch { return {}; }
-    const layouts = saved && typeof saved === 'object' && (saved as Loose).layouts;
-    if (!layouts || typeof layouts !== 'object' || Array.isArray(layouts)) return {};
+    const layouts = isObject(saved) && saved.layouts;
+    if (!isObject(layouts) || Array.isArray(layouts)) return {};
     const valid: Record<string, StoredLayout> = {};
-    for (const [id, layout] of Object.entries(layouts as Record<string, Loose | null | undefined>)) {
-      const tree = parseTileTree(layout?.tree);
-      if (!tree || tileIds(tree).length < 2 || !isId(layout!.scope)) continue;
-      valid[id] = { tree, scope: layout!.scope, updatedAt: Number(layout!.updatedAt) || 0 };
+    for (const [id, value] of Object.entries(layouts)) {
+      const layout = storedLayout(value);
+      if (layout) valid[id] = layout;
     }
     return valid;
   };
@@ -442,7 +456,7 @@ export function createTileStore(storage: TileStorage): TileStore {
     },
     drop(layoutId) {
       const layouts = read();
-      if (!Object.prototype.hasOwnProperty.call(layouts, layoutId)) return;
+      if (!Object.hasOwn(layouts, layoutId)) return;
       delete layouts[layoutId];
       write(layouts);
     },

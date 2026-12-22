@@ -6,6 +6,7 @@ import { fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { issue, setUpWorld, tearDownWorld, NWO, PATH, PROJECT } from '../../../../testing/issues-kit';
 import { IssueRow } from './IssueRow';
+import { must } from '../../../../testing/must';
 
 const key = vi.hoisted(() => ({ useIssueFactoryKey: vi.fn((): string | null => null) }));
 vi.mock('../factory/issue-key', () => key);
@@ -20,7 +21,7 @@ describe('the Start button of an issue and the factory', () => {
   test('carries issue:<number> when the factory could build the issue, and the menu opens from that button', () => {
     key.useIssueFactoryKey.mockReturnValue('issue:6');
     const view = render(<IssueRow source={source} issue={issue(6)} links={[]} onOpen={vi.fn()} />);
-    const start = view.container.querySelector('.ws-item-start') as HTMLElement;
+    const start = must(view.container.querySelector<HTMLElement>('.ws-item-start'));
     expect(key.useIssueFactoryKey).toHaveBeenCalledWith(PROJECT.id, PATH, 6);
     expect(start.getAttribute('data-factory-key')).toBe('issue:6');
     fireEvent.click(start);
@@ -29,6 +30,6 @@ describe('the Start button of an issue and the factory', () => {
 
   test('carries nothing when it could not', () => {
     const view = render(<IssueRow source={source} issue={issue(6)} links={[]} onOpen={vi.fn()} />);
-    expect((view.container.querySelector('.ws-item-start') as HTMLElement).hasAttribute('data-factory-key')).toBe(false);
+    expect(must(view.container.querySelector<HTMLElement>('.ws-item-start')).hasAttribute('data-factory-key')).toBe(false);
   });
 });

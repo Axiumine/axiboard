@@ -72,7 +72,7 @@ export class TerminalRegistry {
 
   /** The session's terminal (openSessions), if it has one. */
   entry(id: string): TerminalEntry | undefined {
-    return (openSessions as unknown as Map<string, TerminalEntry>).get(id);
+    return openSessions.get(id);
   }
 
   /** The page's WebGL budget. */
@@ -171,8 +171,7 @@ export class TerminalRegistry {
   private entryOf(token: TerminalOwnership): TerminalEntry | undefined {
     const byId = this.entry(token.id);
     if (byId && byId.element === token.element) return byId;
-    const open = openSessions as unknown as Map<string, TerminalEntry>;
-    return [...open.values()].find(entry => entry.element === token.element);
+    return [...openSessions.values()].find(entry => entry.element === token.element);
   }
 }
 

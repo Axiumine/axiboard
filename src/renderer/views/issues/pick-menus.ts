@@ -7,28 +7,26 @@ import { PICONS } from '../../ui/icons';
 import { closeOpenSidePicker, openPrSidePicker } from '../pull-requests/side-picker';
 import type { PickItem } from '../pull-requests/side-picker';
 
-type Read = Parameters<typeof openPrSidePicker>[0]['read'];
-
 /** The labels or the people to choose from, with `current` ticked, read by `read`. A click on the button while it is open closes it. */
-export function openItemPicker({ side, anchor, current, done, read }: {
+export function openItemPicker<T extends PickItem>({ side, anchor, current, done, read }: {
   side: 'labels' | 'assignees';
   anchor: HTMLElement;
-  current: PickItem[];
+  current: T[];
   /** Gets what is chosen once the popover closes. */
-  done: (chosen: PickItem[]) => void;
-  read: Read;
+  done: (chosen: T[]) => void;
+  read: (query: string) => Promise<{ ok?: boolean; error?: string; items?: T[] }>;
 }): void {
   if (closeOpenSidePicker()) return;
   // Every label or person seen, so what is chosen comes back whole.
-  const seen = new Map<string, PickItem>(current.map(item => [item.id as string, item]));
+  const seen = new Map<string, T>(current.map(item => [String(item.id), item]));
   openPrSidePicker({
     side, anchor, current: new Map(seen),
     read: async (query) => {
       const result = await read(query);
-      for (const item of result.items || []) seen.set(item.id as string, item);
+      for (const item of result.items || []) seen.set(String(item.id), item);
       return result;
     },
-    onClose: (chosen) => { done([...chosen].map(id => seen.get(id)).filter((item): item is PickItem => !!item)); },
+    onClose: (chosen) => { done([...chosen].map(id => seen.get(id)).filter((item): item is T => !!item)); },
   });
 }
 

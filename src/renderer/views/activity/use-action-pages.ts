@@ -4,7 +4,7 @@
 // `round` goes up (the index was read again) what is shown is read again, as far as it goes, and replaced in one step.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ActivityAction, ActivityPage, ActivitySearch } from '../../../../shared/src/activity-types';
-import { NOT_HERE, activityApi, answerError, errorText } from './api';
+import { NOT_HERE, activityApi, answerError, errorText, isAnswer } from './api';
 
 /** How many actions a page asks for; the engine gives 500 at most. */
 export const PAGE = 100;
@@ -33,7 +33,7 @@ async function ask(projectId: string, search: ActivitySearch): Promise<ActivityP
   if (typeof api?.searchActivity !== 'function') return NOT_HERE;
   try {
     const answer = await api.searchActivity(projectId, search);
-    return answerError(answer) ?? (answer as ActivityPage);
+    return isAnswer(answer) ? answer : String(answerError(answer));
   } catch (cause) {
     return errorText(cause);
   }

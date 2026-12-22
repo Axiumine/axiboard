@@ -16,6 +16,7 @@ import { SEARCH_DEBOUNCE_MS, SearchSection } from './SearchSection';
 import { SessionsSection } from './SessionsSection';
 import { Timeline } from './Timeline';
 import type { ActionPages } from './use-action-pages';
+import { instance } from '../../../../testing/must';
 
 let restore: () => void;
 const writeClipboard = vi.fn();
@@ -135,14 +136,14 @@ describe('SessionsSection', () => {
 
   test('a row for each session: title, CLI, when, actions, errors, tokens and cost', () => {
     render(<SessionsSection projectId="p1" sessions={sessions} showCost open={[]} onToggle={vi.fn()} round={0} />);
-    const first = document.getElementById('ac-session-s1') as HTMLElement;
+    const first = must(document.getElementById('ac-session-s1'));
     expect(within(first).getByText('Fix the export')).toBeInTheDocument();
     expect(within(first).getByText('Claude Code')).toBeInTheDocument();
     expect(within(first).getByText('Dec 18, 10:00')).toBeInTheDocument();
     expect(within(first).getByText('12 actions')).toBeInTheDocument();
     expect(within(first).getByText('2 errors')).toHaveClass('is-error');
     expect(within(first).getByText('572 k tokens · $1.50')).toBeInTheDocument();
-    const second = document.getElementById('ac-session-s2') as HTMLElement;
+    const second = must(document.getElementById('ac-session-s2'));
     expect(within(second).getByText('1 action')).toBeInTheDocument();
     expect(within(second).getByText('0 errors')).not.toHaveClass('is-error');
     expect(second.querySelector('.ac-session-usage')?.textContent).toBe('');
@@ -253,7 +254,7 @@ describe('SearchSection', () => {
     act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
     expect(p.onFilter).toHaveBeenCalledTimes(1);
     rerender(<SearchSection {...p} filter={{ ...NO_FILTER, text: 'npm run build' }} />);
-    expect((input as HTMLInputElement).value).toBe('npm run build');
+    expect(instance(input, HTMLInputElement).value).toBe('npm run build');
     act(() => { vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS * 2); });
     expect(p.onFilter).toHaveBeenCalledTimes(1);
     await act(async () => { await Promise.resolve(); });

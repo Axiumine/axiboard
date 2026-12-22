@@ -25,14 +25,18 @@ import { openSession, unarchiveSession } from '../../app/shell/open-session';
 import { app, el, openSessions, sessionMap } from '../../app/shell/state';
 import { cliCanFork } from '../../ui/utils';
 import { showResumeSessionDialog } from '../dialogs/dialogs';
+import type { LaunchSession } from '../dialogs/session-launch';
 import { forkSessionInPlace } from '../projects/menus-items';
 import type { JsonlEntry } from '../transcript/entries';
 import { getJsonlSearch, isJsonlViewCurrent, openJsonlViewer, renderEntries, setBodyMessage } from '../transcript/viewer';
 import type { TranscriptSession } from '../transcript/viewer';
+import type { SessionReadAnswer } from '../../../common/ipc/types';
+import { present } from '../../../common/present';
+import { messageIn, saidBy } from '../../../common/unknown-values';
 
 export interface StoppedSession extends TranscriptSession {
   type?: string;
-  archived?: unknown;
+  archived?: number | boolean;
   runtime?: string;
 }
 
@@ -57,8 +61,15 @@ interface StoppedView {
   error: string;
 }
 
-interface TailReply { error?: string; entries?: JsonlEntry[]; before?: number; earlier?: number }
 interface OpenResult { error?: string }
+/** A transcript read that failed, as an answer: with the message of the failure, when it has one. */
+function readFailure(err: unknown): SessionReadAnswer {
+  const error = messageIn(err);
+  return error === undefined ? {} : { error };
+}
+
+// Every member of an entry is optional, so any value can be read as one (a string holds none); a null line cannot.
+const isEntry = (value: unknown): value is JsonlEntry => value !== null && value !== undefined;
 type ResumeOptions = Record<string, unknown>;
 
 /** What the viewer shows, or null when it shows no stopped session. A new one for each: what is still on its way for an older one is dropped. */
@@ -76,8 +87,12 @@ export function resetStoppedSession(): void {
   stoppedBound = false;
 }
 
-const stoppedEl = (id: string): HTMLElement => document.getElementById(id) as HTMLElement;
-const button = (id: string): HTMLButtonElement => stoppedEl(id) as HTMLButtonElement;
+const stoppedEl = (id: string): HTMLElement => present(document.getElementById(id), id);
+const button = (id: string): HTMLButtonElement => present(document.querySelector<HTMLButtonElement>(`#${id}`), id);
+// The dialog reads projectPath too, which a session of the lists has: a method takes this view's narrower shape.
+const resumeDialog: { show(session: StoppedSession, resume: typeof resumeStoppedSession): unknown } = {
+  show: (session: LaunchSession, resume) => showResumeSessionDialog(session, resume),
+};
 
 // ---- What a click does ----
 
@@ -86,7 +101,7 @@ export async function isSessionLive(sessionId: string): Promise<boolean> {
   const entry = openSessions.get(sessionId) as { closed?: boolean } | undefined;
   if (entry && !entry.closed) return true;
   try {
-    return ((await window.api.getActiveSessions()) as string[]).includes(sessionId);
+    return (await window.api.getActiveSessions()).includes(sessionId);
   } catch (err) {
     console.warn('[sessions] Could not ask which sessions run:', err);
     return !!app.activePtyIds.has(sessionId);
@@ -101,7 +116,7 @@ async function selectSessionNow(session: StoppedSession): Promise<void> {
   if (selection !== sessionSelection) return;
   if (opens) {
     stoppedShown.delete(session.sessionId);
-    await openSession(session as unknown as Parameters<typeof openSession>[0]);
+    await openSession(session);
   } else {
     await showStoppedSession(session);
   }
@@ -147,20 +162,21 @@ export async function showStoppedSession(session: StoppedSession): Promise<void>
   clearNotifications(session.sessionId);
   paintStoppedSession();
 
-  let result: TailReply;
+  let answer: SessionReadAnswer | null | undefined;
   try {
-    result = (await window.api.readSessionTail(session.sessionId, STOPPED_FIRST_ENTRIES)) as TailReply;
+    answer = await window.api.readSessionTail(session.sessionId, STOPPED_FIRST_ENTRIES);
   } catch (err) {
-    result = { error: (err as Error).message };
+    answer = readFailure(err);
   }
   if (!isStoppedViewCurrent(view)) return;
+  const result = present(answer, 'answer of the transcript');
   // One that never wrote its transcript has no messages; it can still be resumed.
   if (result.error && result.error !== 'Session not found in cache') {
     setBodyMessage('Error loading messages: ' + result.error);
     getJsonlSearch()?.refresh();
     return;
   }
-  view.entries = result.entries || [];
+  view.entries = (result.entries || []).filter(isEntry);
   view.before = result.before || 0;
   view.earlier = result.earlier || 0;
   renderEntries(view.entries);
@@ -188,7 +204,7 @@ export function syncStoppedSession(): void {
 
 /** The session as the lists have it now (renamed, taken out of the archive). */
 function stoppedSessionNow(): StoppedSession {
-  const view = stoppedView as StoppedView;
+  const view = present(stoppedView, 'stopped session');
   return (sessionMap().get(view.session.sessionId) as StoppedSession | undefined) || view.session;
 }
 
@@ -208,7 +224,7 @@ function paintStoppedSession(): void {
   options.hidden = running && !archived;
   options.disabled = resuming;
   const fork = button('stopped-fork');
-  fork.hidden = !cliCanFork(session.runtime as string | undefined);
+  fork.hidden = !cliCanFork(session.runtime);
   fork.disabled = resuming;
 }
 
@@ -220,14 +236,14 @@ export async function resumeStoppedSession(session: StoppedSession, options?: Re
   view.error = '';
   paintStoppedSession();
   try {
-    if (session.archived && !await unarchiveSession(session as unknown as Parameters<typeof unarchiveSession>[0])) return;
+    if (session.archived && !await unarchiveSession(session)) return;
     // Ends with showSession, which takes the viewer's place. A failure stays here, and is said here.
-    const result = await openSession(session as unknown as Parameters<typeof openSession>[0], options as Parameters<typeof openSession>[1], { showFailure: false }) as OpenResult | undefined;
+    const result = await openSession(session, options, { showFailure: false }) as OpenResult | undefined;
     if (result?.error) view.error = result.error;
     else stoppedShown.delete(session.sessionId);
   } catch (err) {
     console.warn(`[sessions] Could not resume the session ${session.sessionId}:`, err);
-    view.error = (err as Error).message;
+    view.error = saidBy(err);
   } finally {
     view.resuming = false;
     if (view === stoppedView) paintStoppedSession();
@@ -243,20 +259,21 @@ export async function loadEarlierMessages(count: number): Promise<void> {
   view.loading = true;
   view.error = '';
   paintStoppedSession();
-  let result: TailReply;
+  let answer: SessionReadAnswer | null | undefined;
   try {
-    result = (await window.api.readSessionBefore(view.session.sessionId, view.before, count)) as TailReply;
+    answer = await window.api.readSessionBefore(view.session.sessionId, view.before, count);
   } catch (err) {
-    result = { error: (err as Error).message };
+    answer = readFailure(err);
   }
   view.loading = false;
   if (!isStoppedViewCurrent(view)) return;
+  const result = present(answer, 'answer of the transcript');
   if (result.error) {
     view.error = result.error;
   } else {
-    view.entries = [...(result.entries as JsonlEntry[]), ...view.entries];
-    view.before = result.before as number;
-    view.earlier = result.earlier as number;
+    view.entries = [...present(result.entries, 'earlier entries').filter(isEntry), ...view.entries];
+    view.before = Number(result.before);
+    view.earlier = Number(result.earlier);
     view.choice = 0;
     // All of them again: a tool call now above may have its result further down.
     const fromBottom = el('jsonlViewerBody').scrollHeight - el('jsonlViewerBody').scrollTop;
@@ -292,16 +309,16 @@ function bindStoppedSession(): void {
   if (stoppedBound) return;
   stoppedBound = true;
   stoppedEl('stopped-resume').addEventListener('click', () => { if (stoppedView) void resumeStoppedSession(stoppedSessionNow()); });
-  stoppedEl('stopped-options').addEventListener('click', () => { if (stoppedView) showResumeSessionDialog(stoppedSessionNow() as unknown as Parameters<typeof showResumeSessionDialog>[0], resumeStoppedSession as unknown as Parameters<typeof showResumeSessionDialog>[1]); });
-  stoppedEl('stopped-fork').addEventListener('click', () => { if (stoppedView) forkSessionInPlace(stoppedSessionNow() as unknown as Parameters<typeof forkSessionInPlace>[0]); });
+  stoppedEl('stopped-options').addEventListener('click', () => { if (stoppedView) resumeDialog.show(stoppedSessionNow(), resumeStoppedSession); });
+  stoppedEl('stopped-fork').addEventListener('click', () => { if (stoppedView) forkSessionInPlace(stoppedSessionNow()); });
   el('jsonlViewerBody').addEventListener('scroll', paintLoadEarlier);
   bindLoadEarlier(stoppedEl('load-earlier-btn'));
 }
 
 function bindLoadEarlier(target: HTMLElement): void {
   const movePress = (event: MouseEvent): void => {
-    const { press, earlier } = stoppedView as StoppedView;
-    const held = press as Press;
+    const { press, earlier } = present(stoppedView, 'stopped session');
+    const held = present(press, 'press');
     held.up = held.from - event.clientY;
     held.count = earlierChoiceAt(earlierChoices(earlier), held.up);
     paintLoadEarlier();

@@ -29,6 +29,8 @@ import {
   archiveFolderSessions, archiveGroupSessions, archiveOlderSessions, folderOfSession, hideWorktree, stopOrDismiss, toggleArchive,
   toggleSessionStar,
 } from './actions';
+import { callsOf } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 const session = (sessionId: string, extra: Partial<SidebarSession> = {}): SidebarSession => ({ sessionId, ...extra });
 const folder = (projectPath: string, sessions: SidebarSession[]): SidebarFolder => ({ projectPath, sessions });
@@ -48,7 +50,7 @@ beforeEach(() => {
   env.sessionMap = new Map();
   env.isDismissibleSession = undefined;
   confirmOnTarget.mockReturnValue(true);
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
 });
 
 describe('archiveFolderSessions', () => {
@@ -61,7 +63,7 @@ describe('archiveFolderSessions', () => {
     expect(api.stopSession).toHaveBeenCalledTimes(1);
     expect(api.stopSession).toHaveBeenCalledWith('r');
     expect(api.archiveSession.mock.calls).toEqual([['r', 1], ['i', 1]]);
-    expect(env.forgetTerminalHistory.mock.calls).toEqual([['r'], ['i']]);
+    expect(callsOf(env.forgetTerminalHistory)).toEqual([['r'], ['i']]);
     expect(running.archived).toBe(1);
     expect(idle.archived).toBe(1);
     expect(env.pollActiveSessions).toHaveBeenCalledOnce();
@@ -126,7 +128,7 @@ describe('archiveGroupSessions', () => {
     await archiveGroupSessions(['missing', 'a', 'b', 'c']);
     expect(api.stopSession.mock.calls).toEqual([['b']]);
     expect(api.archiveSession.mock.calls).toEqual([['a', 1], ['b', 1]]);
-    expect(env.forgetTerminalHistory.mock.calls).toEqual([['a'], ['b']]);
+    expect(callsOf(env.forgetTerminalHistory)).toEqual([['a'], ['b']]);
     expect([a.archived, b.archived]).toEqual([1, 1]);
     expect(env.pollActiveSessions).toHaveBeenCalledOnce();
     expect(env.loadProjects).toHaveBeenCalledOnce();

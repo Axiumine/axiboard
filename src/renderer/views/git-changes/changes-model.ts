@@ -3,36 +3,11 @@
 // The Changes tab's data and the pure helpers of project-git-view.js: the
 // shape of the shared per-project state (legacy gitTabState), the lists by
 // side, the selection, and the compact folder tree.
+import type { EditorView } from '@codemirror/view';
 import type { ParsedDiff } from '../../../../shared/src/git-diff-model';
+import type { GitChange, GitRepo } from '../../../common/ipc/git-changes-answers';
 
-export interface GitChange {
-  path: string;
-  status: string;
-  indexStatus?: string;
-  worktreeStatus?: string;
-  oldPath?: string;
-}
-
-export interface GitCommit { subject: string; shortHash: string; author: string; date: string }
-
-export interface GitRepo {
-  path: string;
-  git: boolean;
-  branch?: string;
-  upstream?: string | null;
-  ahead: number | null;
-  behind: number | null;
-  head?: string;
-  detached?: boolean;
-  operation?: string | null;
-  commits: GitCommit[];
-  stats: { insertions: number; deletions: number };
-  changes: GitChange[];
-  /** Too many untracked files to list: each untracked folder is one change, its path ending in "/". */
-  untrackedFolded?: boolean;
-  /** Why the desktop could not read this repository; the fields above are then empty. */
-  error?: string;
-}
+export type { GitChange, GitRepo };
 
 export interface DiffEntry {
   diff?: string;
@@ -45,11 +20,17 @@ export interface DiffEntry {
 }
 
 /** A file in edit mode (project-git-view.js gitStartEdit); the editor itself stays legacy. */
-export interface EditSession {
+export interface GitEditSession {
   host: HTMLElement;
-  view: unknown;
-  [key: string]: unknown;
+  view: EditorView;
+  version: unknown;
+  saved: string;
+  busy: boolean;
+  filePath: string;
+  kept: string | null;
+  draftTimer: ReturnType<typeof setTimeout> | null;
 }
+export type EditSession = GitEditSession;
 
 /** The per-project state project-git-view.js keeps (gitTabState), shared with the other Git views. */
 export interface GitTabState {

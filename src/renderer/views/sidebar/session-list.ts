@@ -8,6 +8,7 @@
 import * as SessionViewModel from '../../../../shared/src/session-view-model';
 import type * as SessionViewModelType from '../../../../shared/src/session-view-model';
 import type { SidebarFolder, SidebarSession } from './types';
+import { timeOf } from '../../ui/utils';
 
 /** The status combo's choices ([value, label]); made from SessionViewModel when asked for. */
 export const sessionStatusFilters = (): SessionViewModelType.Choices<SessionViewModelType.StatusFilter> => SessionViewModel.STATUS_FILTERS;
@@ -50,12 +51,13 @@ export function sessionListChoices(kind: string): readonly (readonly [string, st
     pinned: sessionPinFilters,
     order: () => SESSION_ORDERS,
   };
-  return Object.hasOwn(choices, kind) ? choices[kind as ChoiceKind]() : [];
+  const found = Object.entries(choices).find(([name]) => name === kind);
+  return found ? found[1]() : [];
 }
 
 /** A saved choice, or the default when it is missing or no longer offered. */
 export function validSessionListChoice(kind: ChoiceKind, value: string | null): string {
-  return sessionListChoices(kind).some(([v]) => v === value) ? (value as string) : SESSION_LIST_DEFAULTS[kind];
+  return sessionListChoices(kind).find(([v]) => v === value)?.[0] ?? SESSION_LIST_DEFAULTS[kind];
 }
 
 interface PrefsStorage {
@@ -94,9 +96,13 @@ export interface SessionProbes {
   needsInput(id: string): boolean;
 }
 
+/** The status and pinned choices of the prefs, which the view model takes as its own unions (the overload says so). */
+function filtersOf(prefs: SessionListPrefs): { status: SessionViewModelType.StatusFilter; pinned: SessionViewModelType.PinFilter };
+function filtersOf(prefs: SessionListPrefs): object { return prefs; }
+
 /** The sessions that pass the status and pinned combos. `isRunning` and `needsInput` take a session id. */
 export function filterSessionsByPrefs(sessions: SidebarSession[], prefs: SessionListPrefs, probes: SessionProbes): SidebarSession[] {
-  return sessions.filter(s => SessionViewModel.passesStatusAndPin(s, prefs as { status: SessionViewModelType.StatusFilter; pinned: SessionViewModelType.PinFilter }, probes));
+  return sessions.filter(s => SessionViewModel.passesStatusAndPin(s, filtersOf(prefs), probes));
 }
 
 /** A sort of sessions or render items: `recent` is the time alone, `priority` puts running and pinned first. */
@@ -113,7 +119,7 @@ export function compareByOrder<T>(order: string, priorityOf: (item: T) => number
 export function sortSessionsByOrder(sessions: SidebarSession[], order: string, isRunning: (id: string) => boolean): SidebarSession[] {
   return [...sessions].sort(compareByOrder<SidebarSession>(order,
     s => SessionViewModel.priority(!!s.starred, isRunning(s.sessionId)),
-    s => new Date(s.modified as string).getTime()));
+    s => timeOf(s.modified).getTime()));
 }
 
 /** A row of the list as the ordering and the truncation see it. */

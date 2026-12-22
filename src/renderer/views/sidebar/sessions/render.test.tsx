@@ -37,10 +37,11 @@ vi.mock('./model', () => ({
 }));
 
 import { getSidebarSearchShown, renderFlatSessions, renderProjects, resetSidebarUi, setSidebarSearchShown, sidebarUi } from './render';
+import { unchecked } from '../../../../../testing/stand-in';
 
-const row = (sessionId: string): SessionRowData => ({ kind: 'session', id: 'si-' + sessionId, sessionId, active: false } as SessionRowData);
-const slug = (id: string, rows: SessionRowData[], expanded = false): ItemData => ({ kind: 'slug', id, expanded, ordered: rows } as unknown as ItemData);
-const listOf = (visible: ItemData[], older: ItemData[] = []): SessionsListData => ({ visible, older }) as SessionsListData;
+const row = (sessionId: string): SessionRowData => (unchecked<SessionRowData>({ kind: 'session', id: 'si-' + sessionId, sessionId, active: false }));
+const slug = (id: string, rows: SessionRowData[], expanded = false): ItemData => (unchecked<ItemData>({ kind: 'slug', id, expanded, ordered: rows }));
+const listOf = (visible: ItemData[], older: ItemData[] = []): SessionsListData => unchecked<SessionsListData>({ visible, older });
 
 function model(parts: Partial<SessionsModel> & { folders?: unknown; flat?: unknown } = {}): SessionsModel {
   return { folders: null, flat: null, sortedOrder: [{ projectPath: '/p', itemIds: ['si-a'] }], shown: [], ids: new Set(), keys: new Set(), ...parts };
@@ -130,7 +131,7 @@ describe('renderFlatSessions', () => {
 
   test('the folders of the model are walked too, with their worktrees', () => {
     const folder = { list: listOf([row('f1')], [row('f2')]), worktrees: [{ list: listOf([row('w1')], [row('w2')]) }] };
-    models.projectsModel.mockReturnValue(model({ folders: [folder] as never }));
+    models.projectsModel.mockReturnValue(model({ folders: unchecked<never>([folder]) }));
     renderProjects([]);
     expect([...treeProps().bound.keys()]).toEqual(['f1', 'f2', 'w1', 'w2']);
   });

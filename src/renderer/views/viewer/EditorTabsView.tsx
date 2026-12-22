@@ -16,7 +16,8 @@
 // file and never moves: its viewer (CodeMirror, frames) lives in it until the
 // tab goes.
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
-import type { EditorSyntax, EditorTab } from './editor-tabs';
+import type { EditorSyntax, EditorTab, EditorTabPanel } from './editor-tabs';
+import { htmlElement } from '../../ui/html-element';
 
 // What a tab says of its file's syntax check (a .env file's): a green check
 // when the syntax is valid, a yellow triangle with a black exclamation mark
@@ -48,8 +49,8 @@ export function EditorTabSyntax({ syntax }: { syntax: EditorSyntax }): ReactElem
 }
 
 /** A tab of the bar as it was when the bar was rendered. */
-export interface EditorTabRow {
-  tab: EditorTab;
+export interface EditorTabRow<P extends EditorTabPanel = EditorTabPanel> {
+  tab: EditorTab<P>;
   label: string;
   active: boolean;
   dirty: boolean;
@@ -64,33 +65,33 @@ export interface EditorTabRow {
 }
 
 /** A file's viewer slot in the body. */
-export interface EditorTabSlot {
-  tab: EditorTab;
+export interface EditorTabSlot<P extends EditorTabPanel = EditorTabPanel> {
+  tab: EditorTab<P>;
   /** Made once per slot: the slot's key. */
   key: number;
   hidden: boolean;
 }
 
-export interface EditorTabsModel {
+export interface EditorTabsModel<P extends EditorTabPanel = EditorTabPanel> {
   /** The EditorTabs' number (editor-tabs-N on its tabs). */
   id: number;
   /** The tabs of the bar; null before the first render (the bar has no hidden attribute yet). */
-  rows: EditorTabRow[] | null;
+  rows: EditorTabRow<P>[] | null;
   emptyHidden: boolean;
-  slots: EditorTabSlot[];
+  slots: EditorTabSlot<P>[];
 }
 
-export interface EditorTabsHandlers {
-  select(tab: EditorTab): void;
-  close(tab: EditorTab): void;
-  menu(tab: EditorTab, at: { x: number; y: number } | { anchor: HTMLElement }): void;
+export interface EditorTabsHandlers<P extends EditorTabPanel = EditorTabPanel> {
+  select(tab: EditorTab<P>): void;
+  close(tab: EditorTab<P>): void;
+  menu(tab: EditorTab<P>, at: { x: number; y: number } | { anchor: HTMLElement }): void;
   /** The elements EditorTabs keeps (el, bar, body, emptyEl). */
   part(name: 'el' | 'bar' | 'body' | 'emptyEl', element: HTMLElement | null): void;
   /** A slot's element, once it is in the page (never called with null). */
-  slot(tab: EditorTab, element: HTMLElement): void;
+  slot(tab: EditorTab<P>, element: HTMLElement): void;
 }
 
-function TabElement({ row, id, handlers }: { row: EditorTabRow; id: number; handlers: EditorTabsHandlers }): ReactElement {
+function TabElement<P extends EditorTabPanel>({ row, id, handlers }: { row: EditorTabRow<P>; id: number; handlers: EditorTabsHandlers<P> }): ReactElement {
   const { tab, label, active, dirty } = row;
   const className = `editor-tab editor-tabs-${id}${active ? ' active' : ''}${dirty ? ' dirty' : ''}${tab.pinned ? ' pinned' : ''}`;
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
@@ -103,14 +104,14 @@ function TabElement({ row, id, handlers }: { row: EditorTabRow; id: number; hand
     }
     if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); handlers.select(tab); }
     else if (event.key === 'Delete') { event.preventDefault(); handlers.close(tab); }
-    else if (event.key === 'ArrowLeft') { event.preventDefault(); (element.previousElementSibling as HTMLElement | null)?.focus(); }
-    else if (event.key === 'ArrowRight') { event.preventDefault(); (element.nextElementSibling as HTMLElement | null)?.focus(); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); htmlElement(element.previousElementSibling)?.focus(); }
+    else if (event.key === 'ArrowRight') { event.preventDefault(); htmlElement(element.nextElementSibling)?.focus(); }
   };
   return (
     <div
       className={className}
       role="tab"
-      aria-selected={String(active) as 'true' | 'false'}
+      aria-selected={active}
       tabIndex={0}
       title={dirty ? `${tab.path}\nUnsaved changes` : tab.path}
       onClick={() => handlers.select(tab)}
@@ -149,7 +150,7 @@ function TabElement({ row, id, handlers }: { row: EditorTabRow; id: number; hand
 }
 
 /** The editor tabs: the bar, the empty message and the viewers' slots. */
-export function EditorTabsView({ model, handlers }: { model: EditorTabsModel; handlers: EditorTabsHandlers }): ReactElement {
+export function EditorTabsView<P extends EditorTabPanel>({ model, handlers }: { model: EditorTabsModel<P>; handlers: EditorTabsHandlers<P> }): ReactElement {
   const { rows } = model;
   return (
     <div className="editor-tabs" ref={el => handlers.part('el', el)}>

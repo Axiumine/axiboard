@@ -6,7 +6,7 @@ import { formatRelative } from '../../pull-requests/commits-checks-helpers';
 
 /** gitGraphFormatRelative (git-graph-render.js) for an ISO date; "" for no or a bad one. */
 export function relative(iso: string | null | undefined, now: Date): string {
-  const date = new Date(iso as string);
+  const date = new Date(iso ?? '');
   if (!iso || Number.isNaN(date.getTime())) return '';
   return formatRelative(date, now);
 }

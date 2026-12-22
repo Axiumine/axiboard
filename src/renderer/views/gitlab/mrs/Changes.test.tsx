@@ -9,6 +9,7 @@ import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { Changes, noDiffWords } from './Changes';
 import * as controller from './mr-controller';
 import type { FileView } from './model';
+import { first } from '../../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -34,7 +35,7 @@ describe('the files', () => {
 
   test('a file opens to its diff, and closes', () => {
     const { container } = draw([file('a.go')]);
-    const line = container.querySelector('.pr-file-line') as HTMLElement;
+    const line = first(container, '.pr-file-line');
     fireEvent.click(line);
     expect(container.querySelector('.pr-file-diff [data-file="a.go"]')).not.toBeNull();
     expect(line.getAttribute('aria-expanded')).toBe('true');
@@ -61,7 +62,7 @@ describe('a diff that is not there', () => {
     const { container, ctx } = draw([file('big.go', { diff: '', tooLarge: true }), file('wide.go', { diff: '', collapsed: true })]);
     fireEvent.click(screen.getByRole('button', { name: 'Expand all' }));
     expect([...container.querySelectorAll('.pr-file-note span')].map(note => note.textContent)).toEqual(['This diff is too large for GitLab to send here.', 'GitLab left this diff out to keep the page small.']);
-    fireEvent.click(container.querySelector('.pr-file-note button') as HTMLElement);
+    fireEvent.click(first(container, '.pr-file-note button'));
     expect(world.api.openExternal).toHaveBeenCalledWith(`${ctx.head.url}/diffs`);
   });
 

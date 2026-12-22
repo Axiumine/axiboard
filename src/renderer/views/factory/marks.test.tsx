@@ -10,6 +10,7 @@ vi.mock('../../ui/overlay-target', () => alerts);
 import { installApi, restoreApi, stateOf } from './panels.scenarios';
 import { actOnFactory, useFactoryProject } from './marks';
 import { makeJob } from './factory.scenarios';
+import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   restoreApi();
@@ -45,7 +46,7 @@ describe('useFactoryProject', () => {
 
   test('stays null, and calls nothing, when window.api has no factory (old fakes)', async () => {
     const other = vi.fn();
-    installApi({ openExternal: other } as never);
+    installApi(unchecked({ openExternal: other }));
     render(<Probe id="p-none" />);
     await act(async () => { await Promise.resolve(); });
     expect(screen.getByText('none')).toBeTruthy();

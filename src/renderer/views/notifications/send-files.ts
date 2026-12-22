@@ -5,6 +5,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import type { PickedFile } from '../../../common/ipc/sent-api';
+import { present } from '../../../common/present';
 
 export interface SendFiles {
   files: readonly PickedFile[];
@@ -31,7 +32,7 @@ function useDrop(inside: RefObject<HTMLElement | null>, onDrop: (files: File[]) 
   const [dragging, setDragging] = useState(false);
   useEffect(() => {
     // The dialog is in its page by now.
-    const page = (inside.current as HTMLElement).ownerDocument;
+    const page = present(inside.current, 'dialog').ownerDocument;
     const heard = (handle: (event: DragEvent, dragged: DataTransfer) => void) => (event: DragEvent): void => {
       const dragged = filesIn(event);
       if (!dragged) return;

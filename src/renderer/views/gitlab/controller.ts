@@ -9,16 +9,23 @@ import type { GitlabTabState } from './model';
 import { pageDeps } from './page-deps';
 import type { GitlabProject, GitlabRepository } from './page-deps';
 import { readRepositories } from '../issues/read-repositories';
+import { messageIn } from '../../../common/unknown-values';
 
 /** Showing a view again reads the status once it is older than this, or when it was not ready. */
 export const STATUS_STALE_MS = 60_000;
 
+/** get-gitlab-status, whose answer is a GitlabStatus (the overload says so). */
+function statusOf(project: GitlabProject, path: string, remote: string | null): Promise<GitlabStatus>;
+function statusOf(project: GitlabProject, path: string, remote: string | null): Promise<unknown> {
+  return window.api.getGitlabStatus(project.id, path, remote ? { remote } : {});
+}
+
 /** The status main gives, or a failure when the call itself fails. */
 async function readStatus(project: GitlabProject, path: string, remote: string | null): Promise<GitlabStatus> {
   try {
-    return await window.api.getGitlabStatus(project.id, path, remote ? { remote } : {}) as GitlabStatus;
+    return await statusOf(project, path, remote);
   } catch (err) {
-    return { state: 'failed', error: (err as Error).message || 'The GitLab status could not be read.', code: 'glab-failed' };
+    return { state: 'failed', error: messageIn(err) || 'The GitLab status could not be read.', code: 'glab-failed' };
   }
 }
 

@@ -77,8 +77,8 @@ export function menuPlacement(
   view: Viewport,
 ): { left: number; top: number } {
   const { w, h } = size;
-  let left = position.x as number;
-  let top = position.y as number;
+  let left = Number(position.x);
+  let top = Number(position.y);
   const rect = position.anchorRect;
   if (rect) {
     left = rect.left;

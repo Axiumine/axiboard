@@ -28,7 +28,7 @@ function FlowShell(props: {
 
   // Escape, as legacy: a bubbling listener on the document whose event goes no further.
   useGlobalEvent('document', 'keydown', (event) => {
-    if ((event as KeyboardEvent).key === 'Escape') { event.stopPropagation(); latest.current(); }
+    if ('key' in event && event.key === 'Escape') { event.stopPropagation(); latest.current(); }
   });
 
   useLayoutEffect(() => {
@@ -51,7 +51,7 @@ function FlowShell(props: {
 }
 
 /** dialogListHtml's markup: a short list, capped at `max` lines. */
-function DialogList({ lines, max = 8 }: { lines: readonly string[]; max?: number }): ReactElement {
+function DialogList({ lines, max = 8 }: { lines: readonly (string | undefined)[]; max?: number }): ReactElement {
   const shown = lines.slice(0, max);
   const more = lines.length - shown.length;
   return (
@@ -169,7 +169,7 @@ export interface MarkDoneDialogProps {
   title: string;
   stopLines: readonly string[];
   busyNote: string;
-  scheduleNames: readonly string[];
+  scheduleNames: readonly (string | undefined)[];
   worktrees: readonly MarkDoneWorktree[];
   /** The worktrees' lines in the list: folder, branch, uncommitted changes. */
   worktreeLines: readonly string[];

@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import type { EditorTab, EditorTabsHandle, EditorTabsOptions, FilePanel, MenuItem, PanelOptions, StoredTab } from '../../src/renderer/views/files/page';
 import type { FilesProject } from '../../src/renderer/views/files/files-list';
+import { callsOf } from '../must';
 
 /** A panel of the editor that remembers how it was made and what it was asked. */
 export interface FakePanel extends FilePanel {
@@ -104,5 +105,5 @@ export type MockFilesPage = ReturnType<typeof makePage>;
 
 /** The first argument of each call a mock got. */
 export function firstArgs(mock: Mock): unknown[] {
-  return mock.mock.calls.map((call: unknown[]) => call[0]);
+  return callsOf(mock).map(call => call[0]);
 }

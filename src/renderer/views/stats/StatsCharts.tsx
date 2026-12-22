@@ -5,6 +5,7 @@
 // clock as the legacy view does (`new Date()`), in local time.
 import * as React from 'react';
 import type { Stats } from './types';
+import { present } from '../../../common/present';
 
 /** Messages per day, from either shape of dailyActivity. */
 export function dailyCounts(stats: Stats): Record<string, number> {
@@ -41,8 +42,8 @@ export function Heatmap({ counts }: { counts: Record<string, number> }): React.R
   }
   const monthLabels: React.ReactElement[] = [];
   let lastMonth = -1;
-  for (let w = 0; w < weekStarts.length; w++) {
-    const m = weekStarts[w]!.getMonth();
+  for (const [w, start] of weekStarts.entries()) {
+    const m = start.getMonth();
     if (m !== lastMonth) {
       monthLabels.push(<span key={w} className="heatmap-month-label" style={{ position: 'absolute', left: (w * COL_WIDTH) + 'px' }}>{MONTHS[m]}</span>);
       lastMonth = m;
@@ -131,8 +132,8 @@ export function DailyBarChart({ stats }: { stats: Stats }): React.ReactElement {
       <div className="daily-chart-title">Last 30 days</div>
       <div className="daily-chart">
         {days.map((day, i) => {
-          const tokens = tokenValues[i]!;
-          const msgs = msgValues[i]!;
+          const tokens = present(tokenValues[i], 'tokens of the day');
+          const msgs = present(msgValues[i], 'messages of the day');
           const pct = (tokens / maxTokens) * 100;
           const msgPct = (msgs / maxMsgs) * 100;
           const d = new Date(day);

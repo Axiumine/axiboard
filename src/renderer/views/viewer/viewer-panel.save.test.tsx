@@ -10,6 +10,7 @@ import { must } from '../../../../testing/test-dom';
 import { editorOf, installPanelWorld, makePanel, removePanelWorld } from './viewer-panel.scenarios';
 import type { PanelOptions, PanelWorld } from './viewer-panel.scenarios';
 import type { ViewerPanel } from './viewer-panel';
+import { callsOf } from '../../../../testing/must';
 
 let world: PanelWorld;
 
@@ -145,7 +146,7 @@ describe('the version of the file', () => {
     await panel._save();
     editorOf(panel).type('three');
     await panel._save();
-    expect(onSave.mock.calls).toEqual([
+    expect(callsOf(onSave)).toEqual([
       ['/repo/a.txt', 'one', { expectedVersion: 'v1' }],
       ['/repo/a.txt', 'two', { expectedVersion: 'v2' }],
       ['/repo/a.txt', 'three'],

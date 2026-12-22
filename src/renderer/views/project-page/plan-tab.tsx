@@ -12,6 +12,7 @@ import { projectViewerEl } from './shell-state';
 import type { ShellProject } from './shell-state';
 import { own } from './tabs-calls';
 import type { PlanTabState } from './plan-model';
+import { present } from '../../../common/present';
 
 /** The draws of the tabs, for what starts afresh at each (draw.tsx). */
 let draws = 0;
@@ -28,7 +29,7 @@ export function renderPlanTab(project: ShellProject, body: HTMLElement, tab: str
   const before = own.planSignature(state, tab);
   own.loadProjectPlan(project).then(() => {
     if (call.selectedProject()?.id !== project.id || call.projectTab(project) !== tab) return;
-    if (!projectViewerEl()!.contains(body)) return;
+    if (!present(projectViewerEl(), 'project page').contains(body)) return;
     // Redraw only when what the tab shows actually moved, so a field being
     // typed into survives a refresh that changed nothing. A field that is open
     // holds the redraw off entirely; the next refresh picks it up.

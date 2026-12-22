@@ -7,10 +7,12 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ctxOf, flush, head, makeCtl, menuEntry, menuOf, menuText, message, renderLive, setUpWorld, tearDownWorld, PATH } from '../../../../testing/issues-kit';
 import type { HeadExtra, Rig, World } from '../../../../testing/issues-kit';
 import { showContextMenu } from '../../ui/context-menu';
-import type { MenuItem } from '../../ui/menu-model';
+import type { MenuEntry, MenuItem } from '../../ui/menu-model';
 import { confirmDestructive } from '../../ui/form-dialog';
 import { IssueComment, REACTIONS } from './IssueComment';
 import type { Message } from './model';
+import { must } from '../../../../testing/must';
+import { exactly } from '../../../../testing/test-dom';
 
 vi.mock('../../ui/context-menu', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/context-menu')>(), showContextMenu: vi.fn() }));
 vi.mock('../../ui/form-dialog', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/form-dialog')>(), confirmDestructive: vi.fn() }));
@@ -25,7 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   tearDownWorld();
   vi.clearAllMocks();
-  delete (window as unknown as Record<string, unknown>).DOMPurify;
+  Reflect.deleteProperty(window, 'DOMPurify');
 });
 
 const comment = (extra: Partial<Message> = {}): Message => message('C1', { author: 'bob', body: 'A comment', ...extra });
@@ -33,12 +35,14 @@ const comment = (extra: Partial<Message> = {}): Message => message('C1', { autho
 function draw(target: Message, headExtra: HeadExtra = {}, detail = {}) {
   const ctx = ctxOf(rig.ctl, { head: headExtra, detail });
   const view = renderLive(rig.ctl, () => <IssueComment ctx={ctx} message={target} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
   return { ...view, ctx, pick, header: (): string => pick('.pr-msg-head').textContent };
 }
 
 /** The entries the last menu was shown with, by label. */
 const menu = (): MenuItem[] => menuOf(vi.mocked(showContextMenu));
+/** A row of a menu that is there: none of the falsy stand-ins a menu may hold. */
+const itemOf = (row: MenuEntry): MenuItem => must(row || null, 'the menu row');
 const entry = (label: string): MenuItem => menuEntry(vi.mocked(showContextMenu), label);
 const press = async (title: string): Promise<void> => { fireEvent.click(screen.getByRole('button', { name: title })); await flush(); };
 
@@ -71,7 +75,7 @@ describe('the header', () => {
 
 describe('the text', () => {
   test('is shown as GitHub renders it, and a link in it opens in the browser', () => {
-    (window as unknown as Record<string, unknown>).DOMPurify = DOMPurify(window);
+    Object.assign(window, { DOMPurify: DOMPurify(window) });
     const { pick } = draw(comment({ bodyHtml: '<p>See <a href="https://x.test/page">this</a></p>' }));
     const link = pick('.pr-msg-body a');
     fireEvent.click(link);
@@ -88,12 +92,12 @@ describe('the text', () => {
   });
 
   test('a hidden comment says why, and "Show it" shows it', () => {
-    const { pick, ctx } = draw(comment({ minimized: 'OFF_TOPIC' }));
+    const { pick, ctx, container } = draw(comment({ minimized: 'OFF_TOPIC' }));
     expect(pick('.pr-msg-hidden').textContent).toBe('This comment was hidden as OFF TOPIC. Show it');
-    expect(pick('.pr-msg-body')).toBeNull();
+    expect(container.querySelector('.pr-msg-body')).toBeNull();
     fireEvent.click(screen.getByText('Show it'));
     expect(ctx.detail.shown.has('C1')).toBe(true);
-    expect(pick('.pr-msg-hidden')).toBeNull();
+    expect(container.querySelector('.pr-msg-hidden')).toBeNull();
     expect(pick('.pr-msg-body').textContent).toBe('A comment');
   });
 });
@@ -122,7 +126,7 @@ describe('the reactions', () => {
 
   test('a click gives a reaction or takes it back', async () => {
     const { container } = draw(comment({ reactions }));
-    const [mine, other] = [...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')] as [HTMLButtonElement, HTMLButtonElement];
+    const [mine, other] = exactly(2, [...container.querySelectorAll<HTMLButtonElement>('.pr-reaction')]);
     fireEvent.click(other);
     await flush();
     expect(world.api.editIssue).toHaveBeenLastCalledWith('p1', PATH, { kind: 'react', subjectId: 'C1', content: 'EYES' });
@@ -159,7 +163,7 @@ describe('the More menu', () => {
     entry('Copy link').onClick?.();
     expect(world.api.writeClipboard).toHaveBeenCalledWith(comment().url);
     expect(entry('Delete').danger).toBe(true);
-    expect((entry('Hide').submenu as MenuItem[]).map(menuText)).toEqual(['Spam', 'Abuse', 'Off topic', 'Outdated', 'Duplicate', 'Resolved']);
+    expect(must(entry('Hide').submenu).map(item => menuText(itemOf(item)))).toEqual(['Spam', 'Abuse', 'Off topic', 'Outdated', 'Duplicate', 'Resolved']);
     act(() => { entry('Edit').onClick?.(); });
     expect(ctx.detail.editing).toBe('C1');
   });
@@ -167,7 +171,7 @@ describe('the More menu', () => {
   test('a reason hides the comment', async () => {
     draw(comment());
     await press('More');
-    (entry('Hide').submenu?.[2] as MenuItem).onClick?.();
+    itemOf(entry('Hide').submenu?.[2]).onClick?.();
     await flush();
     expect(world.api.editIssue).toHaveBeenCalledWith('p1', PATH, { kind: 'comment-hide', id: 'C1', reason: 'OFF_TOPIC' });
   });
@@ -208,12 +212,12 @@ describe('the More menu', () => {
 });
 
 describe('editing', () => {
-  const editor = (container: HTMLElement) => container.querySelector('.pr-editor') as HTMLElement;
+  const editor = (container: HTMLElement) => must(container.querySelector<HTMLElement>('.pr-editor'));
 
   test('a comment opens an editor with its text and "Update comment"', () => {
     const { container } = draw(comment(), {}, { editing: 'C1' });
     expect(editor(container).getAttribute('data-editor')).toBe('edit:C1');
-    expect((container.querySelector('textarea') as HTMLTextAreaElement).value).toBe('A comment');
+    expect(must(container.querySelector<HTMLTextAreaElement>('textarea')).value).toBe('A comment');
     expect(screen.getByRole('button', { name: 'Update comment' })).toBeInTheDocument();
     expect(container.querySelector('.pr-reactions')).toBeNull();
   });
@@ -226,7 +230,7 @@ describe('editing', () => {
 
   test('saving sends the text and ends the edit', async () => {
     const { ctx, container } = draw(comment(), {}, { editing: 'C1' });
-    fireEvent.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'New words' } });
+    fireEvent.change(must(container.querySelector<HTMLTextAreaElement>('textarea')), { target: { value: 'New words' } });
     await press('Update comment');
     expect(world.api.editIssue).toHaveBeenCalledWith('p1', PATH, { kind: 'comment-edit', type: 'issue', id: 'C1', body: 'New words' });
     expect(ctx.detail.editing).toBeNull();
@@ -251,14 +255,14 @@ describe('editing', () => {
 
   test('Cancel ends the edit', () => {
     const { ctx, container } = draw(comment(), {}, { editing: 'C1' });
-    fireEvent.click(container.querySelector('[data-editor-act="cancel"]') as HTMLElement);
+    fireEvent.click(must(container.querySelector<HTMLElement>('[data-editor-act="cancel"]')));
     expect(ctx.detail.editing).toBeNull();
     expect(container.querySelector('.pr-editor')).toBeNull();
   });
 
   test('the preview is asked of GitHub for the shown remote', async () => {
     const { container } = draw(comment(), {}, { editing: 'C1' });
-    fireEvent.click(container.querySelector('[data-mode="preview"]') as HTMLElement);
+    fireEvent.click(must(container.querySelector<HTMLElement>('[data-mode="preview"]')));
     await flush();
     expect(world.api.renderPullRequestMarkdown).toHaveBeenCalledWith('p1', PATH, { text: 'A comment' });
   });

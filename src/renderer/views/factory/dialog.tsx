@@ -8,6 +8,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { useGlobalEvent } from '../sidebar/owner-document';
+import { present } from '../../../common/present';
 
 /** Open a dialog in the page's body; `render` gets the function that closes it (it removes itself). */
 export function openDialog(render: (close: () => void) => ReactElement): void {
@@ -24,12 +25,17 @@ export function openDialog(render: (close: () => void) => ReactElement): void {
 const FIELDS = 'input:not([disabled]), textarea:not([disabled]), select:not([disabled])';
 const FOCUSABLE = `${FIELDS}, button:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])`;
 
+/** An event of 'keydown', read as the keyboard event it is. */
+type HeardKey = Event & Partial<KeyboardEvent>;
+
+const canFocus = (element: Element | null): element is HTMLElement => element !== null && 'focus' in element;
+
 /** Tab at the last control goes to the first, and Shift+Tab at the first to the last; from outside the dialog it comes in. */
-function keepTab(dialog: HTMLElement, event: KeyboardEvent): void {
+function keepTab(dialog: HTMLElement, event: HeardKey): void {
   // A dialog always has its Cancel button, so there is a first and a last.
   const controls = [...dialog.querySelectorAll<HTMLElement>(FOCUSABLE)];
-  const first = controls.at(0) as HTMLElement;
-  const last = controls.at(-1) as HTMLElement;
+  const first = present(controls.at(0), 'control of the dialog');
+  const last = present(controls.at(-1), 'control of the dialog');
   const active = dialog.ownerDocument.activeElement;
   if (!dialog.contains(active)) first.focus();
   else if (event.shiftKey && active === first) last.focus();
@@ -46,20 +52,20 @@ export function DialogFrame({ title, onClose, onSubmit, children }: Readonly<{
 }>): ReactElement {
   const dialog = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
-    const node = dialog.current as HTMLDivElement;
-    const opener = node.ownerDocument.activeElement as HTMLElement;
+    const node = present(dialog.current, 'dialog');
+    const opener = node.ownerDocument.activeElement;
     // The first field, else the first button (a dialog always has its Cancel).
-    ([...node.querySelectorAll<HTMLElement>(FIELDS), ...node.querySelectorAll<HTMLElement>('button:not([disabled])')].at(0) as HTMLElement).focus();
-    return () => { if (opener.isConnected) opener.focus(); };
+    present([...node.querySelectorAll<HTMLElement>(FIELDS), ...node.querySelectorAll<HTMLElement>('button:not([disabled])')].at(0), 'control of the dialog').focus();
+    return () => { if (canFocus(opener) && opener.isConnected) opener.focus(); };
   }, []);
   useGlobalEvent('document', 'keydown', (event) => {
-    const key = event as KeyboardEvent;
+    const key: HeardKey = event;
     if (key.key === 'Escape') {
       key.stopPropagation();
       key.preventDefault();
       onClose();
     } else if (key.key === 'Tab') {
-      keepTab(dialog.current as HTMLDivElement, key);
+      keepTab(present(dialog.current, 'dialog'), key);
     } else if (key.key === 'Enter' && (key.metaKey || key.ctrlKey)) {
       onSubmit();
     }

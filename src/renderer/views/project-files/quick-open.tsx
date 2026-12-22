@@ -27,7 +27,7 @@ import { openFilesSearch } from './search';
 import type { PaletteCommand } from '../palette/palette-commands';
 import { currentPlace } from '../../app/nav/current-place';
 import { projectOf } from '../../app/shortcuts/new-here';
-import { showProjectTab } from '../project-page/routing';
+import { showPageTab } from '../project-page/routing';
 import type { QuickOpenFile } from './quick-open-match';
 
 type TabProject = Parameters<typeof renderFilesTab>[0];
@@ -203,7 +203,7 @@ function QuickOpen({ files: source, commands, jumps, symbols, initial, onRun, on
 async function showFile(project: TabProject, body: HTMLElement | null, { folder, rel }: QuickOpenFile): Promise<void> {
   if (!body?.offsetParent) {
     filesUi(project).root = folder;
-    showProjectTab(project as never, 'files');
+    showPageTab(project, 'files');
   } else if (folder !== currentFilesRoot(project)) {
     filesUi(project).root = folder;
     await renderFilesTab(project, body);
@@ -236,13 +236,16 @@ function ownCommands(project: TabProject | null, body: HTMLElement | null): Pale
 
 let shown: HTMLElement | null = null;
 
+/** Whether `element` can take the focus back. By its members: an element of the sidebar's own window is of another class. */
+const takesFocus = (element: Element | null): element is Element & HTMLOrSVGElement => !!element && 'focus' in element;
+
 /**
  * The box of Go to File and of the command palette, over the page: the files of `project` (none without one) and the commands
  * for where the user is. `body` is its Files tab when it is on screen. `initial` '>' opens it on the commands.
  */
 export function openQuickOpen(project: TabProject | null, body: HTMLElement | null, initial = ''): void {
   if (shown) return;
-  const before = activeElementInPage() as HTMLElement | null;
+  const before = activeElementInPage();
   const overlay = document.createElement('div');
   overlay.className = 'quick-open-overlay';
   shown = placeOverlay(overlay);
@@ -250,7 +253,7 @@ export function openQuickOpen(project: TabProject | null, body: HTMLElement | nu
     shown = null;
     unmountIsland(overlay, { sync: true });
     overlay.remove();
-    before?.focus();
+    if (takesFocus(before)) before.focus();
   };
   overlay.addEventListener('mousedown', (event) => { if (event.target === overlay) { event.preventDefault(); close(); } });
   const files = project ? filesOf(project, body, close) : null;
@@ -280,7 +283,7 @@ const isQuickOpenKey = (e: KeyboardEvent): boolean => {
 export function onQuickOpenShortcut(e: KeyboardEvent): void {
   if (!isQuickOpenKey(e)) return;
   const body = filesBodyOnScreen();
-  const project = projectHelpers().selectedProject() as unknown as TabProject | null | undefined;
+  const project = projectHelpers().selectedProject();
   if (!body?.offsetParent || !project) return;
   e.preventDefault();
   e.stopPropagation();

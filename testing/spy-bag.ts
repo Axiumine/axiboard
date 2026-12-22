@@ -5,6 +5,7 @@
 // bag, and a test asserts what each call forwards. `vi.resetAllMocks()` clears every spy of every bag.
 import { vi } from 'vitest';
 import type { Mock } from 'vitest';
+import { unchecked } from './stand-in';
 
 export type SpyBag<K extends string = string> = Record<K, Mock>;
 
@@ -13,11 +14,10 @@ export type SpyBag<K extends string = string> = Record<K, Mock>;
  * are given, so reading one is a `Mock` for the compiler (an index signature would make each one possibly undefined). A
  * name not given still works at run time. A test may replace a property and `Reflect.deleteProperty` it to bring the spy back.
  */
-export function spyBag<K extends string>(...names: K[]): SpyBag<K>;
-export function spyBag(...names: string[]): Record<string, Mock> {
+export function spyBag<K extends string>(...names: K[]): SpyBag<K> {
   const bag: Record<string, Mock> = {};
   for (const name of names) Object.defineProperty(bag, name, { value: vi.fn(), writable: true, configurable: true, enumerable: true });
-  return new Proxy(bag, {
+  return unchecked<SpyBag<K>>(new Proxy(bag, {
     get(target, name) {
       if (typeof name !== 'string') return undefined;
       if (Object.hasOwn(target, name)) return Reflect.get(target, name);
@@ -25,5 +25,5 @@ export function spyBag(...names: string[]): Record<string, Mock> {
       Object.defineProperty(target, name, { value: spy, writable: true, configurable: true, enumerable: true });
       return spy;
     },
-  });
+  }));
 }

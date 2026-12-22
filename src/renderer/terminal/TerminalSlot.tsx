@@ -18,6 +18,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ReactNode } from 'react';
 import { terminalRegistry } from './registry';
 import type { TerminalOwnership } from './registry';
+import { present } from '../../common/present';
 
 export interface TerminalSlotProps {
   /** The session whose terminal the slot holds. */
@@ -45,7 +46,7 @@ export function TerminalSlot({ id, className, hidden = false, fit = true, claim,
 
   useLayoutEffect(() => {
     if (claimed && !(typeof trigger === 'number' && trigger > 0)) return;
-    const token = terminalRegistry.adopt(latest.current.id, host.current!, { fit: latest.current.fit });
+    const token = terminalRegistry.adopt(latest.current.id, present(host.current, 'slot element'), { fit: latest.current.fit });
     owner.current = token;
     return () => {
       terminalRegistry.release(token);

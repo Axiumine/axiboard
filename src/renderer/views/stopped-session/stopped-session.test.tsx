@@ -15,6 +15,7 @@ import {
   hideStoppedSession, resetStoppedSession, loadEarlierMessages, resumeStoppedSession, selectSession, showStoppedSession, stoppedSessionShown,
   syncStoppedSession, wrapSelectSession,
 } from './stopped-session';
+import type { SessionReadAnswer } from '../../../common/ipc/types';
 
 beforeEach(() => {
   resetPanelPage(resetStoppedSession);
@@ -133,6 +134,13 @@ describe('showStoppedSession', () => {
     api.readSessionTail.mockRejectedValue(new Error('no answer'));
     await showStoppedSession(stopped({ sessionId: 's2' }));
     expect(m.setBodyMessage).toHaveBeenLastCalledWith('Error loading messages: no answer');
+  });
+
+  test('a read that fails with no message shows no messages and says nothing', async () => {
+    api.readSessionTail.mockRejectedValue('offline');
+    await showStoppedSession(stopped());
+    expect(m.renderEntries).toHaveBeenCalledWith([]);
+    expect(m.setBodyMessage).not.toHaveBeenCalled();
   });
 
   test('an answer for a view that is no longer current is dropped', async () => {
@@ -310,7 +318,7 @@ describe('loadEarlierMessages', () => {
     await loadEarlierMessages(10);
     expect(api.readSessionBefore).not.toHaveBeenCalled();
     await shown();
-    let finish: (value: unknown) => void = () => {};
+    let finish: (value: SessionReadAnswer) => void = () => {};
     api.readSessionBefore.mockReturnValueOnce(new Promise((done) => { finish = done; }));
     const first = loadEarlierMessages(10);
     await loadEarlierMessages(10);

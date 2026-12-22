@@ -8,14 +8,12 @@ import { need } from '../../../testing/need-value';
 import { ContextMenu } from './ContextMenu';
 import type { MenuEntry, MenuPosition } from './menu-model';
 
-const g = globalThis as unknown as { sidebarBridge?: unknown };
-
 beforeEach(() => {
   vi.useFakeTimers();
 });
 afterEach(() => {
   cleanup();
-  delete g.sidebarBridge;
+  Reflect.deleteProperty(globalThis, 'sidebarBridge');
   vi.useRealTimers();
 });
 
@@ -162,7 +160,7 @@ describe('placement', () => {
 
   test('the menu of a window whose document has no view is placed by this page\'s window', () => {
     const doc = document.implementation.createHTMLDocument('sidebar');
-    g.sidebarBridge = { activeWindow: () => ({ document: doc }) };
+    Reflect.set(globalThis, 'sidebarBridge', { activeWindow: () => ({ document: doc }) });
     open([{ label: 'A', submenu: [{ label: 'B' }] }], { x: 12, y: 13 });
     const menu = need(doc.body.querySelector<HTMLElement>('.ctx-menu'), 'menu');
     expect([menu.style.left, menu.style.top]).toEqual(['12px', '13px']);

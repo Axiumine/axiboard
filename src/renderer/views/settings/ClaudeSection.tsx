@@ -9,10 +9,11 @@ import { useEffect, useRef, useState } from 'react';
 import { claudeAccounts, loadClaudeAccounts } from '../../state/claude-accounts';
 import { useValue } from '../../state/useStore';
 import { ClaudeFolderField, addClaudeFolder } from '../claude-account/ClaudeDirPicker';
+import type { SideAnswersAnswer } from '../../../common/ipc/settings-answers';
 
-type SideAnswers = { on: boolean; file: string; error?: string };
+type SideAnswers = SideAnswersAnswer;
 type Api = { getSideAnswers?(): Promise<SideAnswers>; setSideAnswers?(on: boolean): Promise<SideAnswers> };
-const api = (): Api | undefined => (window as unknown as { api?: Api }).api;
+const api = (): Api | undefined => window.api;
 
 /** The Claude accounts: a folder each, learned from the sessions or added here. */
 function ClaudeFolders(): React.ReactElement {
@@ -38,7 +39,7 @@ function ClaudeFolders(): React.ReactElement {
               {account.signedIn ? null : <span className="claude-account-note">not signed in</span>}
               {account.id === 'default' ? null : (
                 <button type="button" className="add-project-browse-btn" title="Stop using this folder; its files stay" onClick={() => run(async () => {
-                  const result = await window.api.forgetClaudeFolder(account.id) as { ok?: boolean; error?: string };
+                  const result = await window.api.forgetClaudeFolder(account.id);
                   if (!result?.ok) throw new Error(result?.error || 'The folder could not be forgotten.');
                   await loadClaudeAccounts();
                 })}>Forget</button>

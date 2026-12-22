@@ -4,14 +4,15 @@
 import { expect, test, vi } from 'vitest';
 import * as ScheduleTimeModule from '../../../common/schedule-time';
 import { describeNextRun, describeTiming, nextDueAt, presets, weekdays } from './schedule-time-globals';
+import { must } from '../../../../testing/must';
+import { narrowed } from '../../../common/narrow';
+import { fieldsOf, isList } from '../../../common/unknown-values';
 
-const api = ((ScheduleTimeModule as unknown as { default?: unknown }).default ?? ScheduleTimeModule) as {
-  PRESETS: { every: string; label: string }[];
-  WEEKDAYS: string[];
-};
+const module: { default?: unknown } = ScheduleTimeModule;
+const api = fieldsOf(module.default ?? module);
 
 test('the presets are the module\'s own list and the one-shot, and the weekdays are its own', () => {
-  expect(presets()).toEqual([...api.PRESETS, { every: 'once', label: 'Once' }]);
+  expect(presets()).toEqual([...narrowed(api.PRESETS, isList, 'the presets of the module'), { every: 'once', label: 'Once' }]);
   expect(presets().length).toBeGreaterThan(1);
   expect(weekdays()).toBe(api.WEEKDAYS);
   expect(weekdays()).toHaveLength(7);
@@ -21,8 +22,8 @@ test('the next due time of a daily schedule is the next 09:30 after now', () => 
   const from = Date.UTC(2026, 0, 5, 8, 0);
   const due = nextDueAt({ every: 'day', atHour: 9, atMinute: 30 }, from);
   expect(due).not.toBeNull();
-  expect(due as number).toBeGreaterThan(from);
-  expect((due as number) - from).toBeLessThanOrEqual(24 * 3600 * 1000);
+  expect(must(due)).toBeGreaterThan(from);
+  expect(must(due) - from).toBeLessThanOrEqual(24 * 3600 * 1000);
 });
 
 test('a schedule without a timing never comes due', () => {

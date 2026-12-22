@@ -6,6 +6,8 @@
 // back. While it is open its keys go to nothing else; opened or closed with the
 // mouse, a menu is as it always was.
 import { closeSubmenu } from './context-menu';
+import { present } from '../../common/present';
+import { htmlElement } from './html-element';
 
 const ROWS = '.ctx-item:not(.disabled), .popover-option';
 
@@ -17,15 +19,18 @@ function focusRow(row: HTMLElement | undefined): void {
 
 const rowsOf = (level: HTMLElement): HTMLElement[] => [...level.querySelectorAll<HTMLElement>(ROWS)];
 
+/** The element that has the focus, as one that takes it (closest('*') is the element itself). */
+const focused = (doc: Document): HTMLElement | null | undefined => htmlElement(doc.activeElement);
+
 class MenuKeys {
   private readonly doc: Document;
-  private readonly before: HTMLElement | null;
+  private readonly before: HTMLElement | null | undefined;
   private readonly menu: () => HTMLElement | null;
   private readonly close: () => void;
 
   constructor(doc: Document, menu: () => HTMLElement | null, close: () => void) {
     this.doc = doc;
-    this.before = doc.activeElement as HTMLElement | null;
+    this.before = focused(doc);
     this.menu = menu;
     this.close = close;
   }
@@ -46,17 +51,18 @@ class MenuKeys {
   }
 
   private top(): HTMLElement {
-    return this.levels().at(-1) as HTMLElement;
+    return present(this.levels().at(-1), 'open menu');
   }
 
   private move(to: (at: number, count: number) => number): void {
     const rows = rowsOf(this.top());
-    focusRow(rows[to(rows.indexOf(this.doc.activeElement as HTMLElement), rows.length)]);
+    const at = focused(this.doc);
+    focusRow(rows[to(rows.findIndex(row => row === at), rows.length)]);
   }
 
   private choose(): void {
     const depth = this.levels().length;
-    (this.doc.activeElement as HTMLElement).click();
+    present(focused(this.doc), 'focused row').click();
     const now = this.levels().length;
     if (now === 0) this.stop();
     else if (now > depth) focusRow(rowsOf(this.top())[0]);

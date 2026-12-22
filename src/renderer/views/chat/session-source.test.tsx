@@ -4,6 +4,7 @@
 // whether it works or waits from the events of the main process; and sendLine / sendEscape (send-line.ts).
 import { cleanup, renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 const { openSessions, attentionSessions, sessionBusyState, sessions } = vi.hoisted(() => ({
   openSessions: new Map<string, { session: Record<string, unknown>; closed: boolean; cwd?: string }>(),
@@ -19,22 +20,25 @@ vi.mock('../projects/helpers-island', () => ({
 import { chatEventHub } from './chat-test-events';
 import { sendEscape, sendLine } from './send-line';
 import { cliLabel, fileContextOf, useChatSession } from './session-source';
+import { must } from '../../../../testing/must';
 
 const hub = chatEventHub();
 const { on, emit } = hub;
+let sendInput: Mock<(id: string, data: string) => void>;
 
 beforeEach(() => {
   hub.reset();
+  sendInput = vi.fn();
   openSessions.clear(); attentionSessions.clear(); sessionBusyState.clear(); sessions.clear();
-  (window as unknown as { api: unknown }).api = {
+  Object.assign(window, { api: {
     onCliBusyState: on('busy'), onTerminalNotification: on('notice'), onProcessExited: on('exit'), onSessionDetected: on('detected'),
-    sendInput: vi.fn(),
-  };
+    sendInput,
+  } });
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('cliLabel', () => {
@@ -78,7 +82,7 @@ describe('useChatSession', () => {
     attentionSessions.add('s1');
     const { result } = renderHook(() => useChatSession('s1'));
     expect(result.current.activity).toBe('attention');
-    openSessions.get('s1')!.closed = true;
+    must(openSessions.get('s1')).closed = true;
     emit('exit', 's1', 0);
     expect(result.current).toMatchObject({ running: false, activity: 'idle' });
   });
@@ -87,16 +91,15 @@ describe('useChatSession', () => {
 describe('send-line', () => {
   test('sendLine types the text and presses Enter 80 ms later', async () => {
     vi.useFakeTimers();
-    const api = (window as unknown as { api: { sendInput: ReturnType<typeof vi.fn> } }).api;
     const done = sendLine('s1', 'go on');
-    expect(api.sendInput.mock.calls).toEqual([['s1', 'go on']]);
+    expect(sendInput.mock.calls).toEqual([['s1', 'go on']]);
     await vi.advanceTimersByTimeAsync(80);
     await done;
-    expect(api.sendInput.mock.calls).toEqual([['s1', 'go on'], ['s1', '\r']]);
+    expect(sendInput.mock.calls).toEqual([['s1', 'go on'], ['s1', '\r']]);
   });
 
   test('sendEscape presses Escape', () => {
     sendEscape('s1');
-    expect((window as unknown as { api: { sendInput: ReturnType<typeof vi.fn> } }).api.sendInput).toHaveBeenCalledWith('s1', '\u001b');
+    expect(sendInput).toHaveBeenCalledWith('s1', '\u001b');
   });
 });

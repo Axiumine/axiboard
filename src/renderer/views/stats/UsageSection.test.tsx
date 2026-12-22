@@ -6,6 +6,8 @@ import { describe, expect, test, vi } from 'vitest';
 import { accountFacts, rateLimitText, UsageSection, usageItems } from './UsageSection';
 import type { Panel } from './StatsView';
 import type { Usage } from './types';
+import { must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 function panel(usage: Usage, refetch: () => Promise<Usage> = () => Promise.resolve({}), runtime: Panel['runtime'] = 'claude'): Panel {
   return { runtime, title: runtime === 'claude' ? 'Claude Rate Limits' : 'Codex Rate Limits', usage, refetch, version: 0 };
@@ -103,7 +105,7 @@ describe('UsageSection', () => {
     const { container } = render(<UsageSection panel={current} onFresh={onFresh} />);
     const button = container.querySelector<HTMLButtonElement>('.usage-refresh-btn');
     expect(button?.className).toBe('usage-refresh-btn');
-    fireEvent.click(button as HTMLElement);
+    fireEvent.click(must(button));
     expect(button?.className).toBe('usage-refresh-btn usage-refresh-spinning');
     expect(button?.disabled).toBe(true);
     await act(async () => { finish({ limits: [{ label: 'A', percent: 2 }] }); await Promise.resolve(); });
@@ -113,10 +115,10 @@ describe('UsageSection', () => {
 
   test('an empty answer or a failure leaves the panel as it is', async () => {
     const onFresh = vi.fn();
-    for (const refetch of [() => Promise.resolve({}), () => Promise.resolve(null as unknown as Usage), () => Promise.reject(new Error('offline'))]) {
+    for (const refetch of [() => Promise.resolve({}), () => Promise.resolve(unchecked<Usage>(null)), () => Promise.reject(new Error('offline'))]) {
       const { container, unmount } = render(<UsageSection panel={panel({ limits: [{ label: 'A', percent: 1 }] }, refetch)} onFresh={onFresh} />);
       const button = container.querySelector<HTMLButtonElement>('.usage-refresh-btn');
-      await act(async () => { fireEvent.click(button as HTMLElement); await Promise.resolve(); });
+      await act(async () => { fireEvent.click(must(button)); await Promise.resolve(); });
       expect(button?.disabled).toBe(false);
       unmount();
     }

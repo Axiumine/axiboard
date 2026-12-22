@@ -19,7 +19,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   localStorage.clear();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('chatMentionFor', () => {
@@ -81,10 +81,10 @@ describe('FICONS', () => {
 
 describe('platform hints', () => {
   test('on a Mac the glyphs, elsewhere the words', () => {
-    (window as unknown as { api: unknown }).api = { platform: 'darwin' };
+    Object.assign(window, { api: { platform: 'darwin' } });
     expect(isMacPlatform()).toBe(true);
     expect(filesKeyHint('⌘C', 'Ctrl+C')).toBe('⌘C');
-    (window as unknown as { api: unknown }).api = { platform: 'linux' };
+    Object.assign(window, { api: { platform: 'linux' } });
     expect(isMacPlatform()).toBe(false);
     expect(filesKeyHint('⌘C', 'Ctrl+C')).toBe('Ctrl+C');
   });

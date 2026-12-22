@@ -20,6 +20,8 @@ import { closeEditorMenu, showEditorMenu } from '../../editor/menu';
 import { confirmDestructive, openFormDialog } from '../../ui/form-dialog';
 import { showPromptDialog } from '../../ui/prompt-dialog';
 import { PromptDialog } from '../../ui/PromptDialog';
+import { callsOf, first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 /**
  * A bridge with the API owner-document.tsx and overlay-target.ts read, and none
@@ -53,9 +55,9 @@ export function unpatchedBridge(win: Window): SidebarBridge {
 }
 
 export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
-  const page = window as unknown as Record<string, unknown>;
+  const page = unchecked<Record<string, unknown>>(window);
   let bridge: SidebarBridge;
   let child: Window;
   const reveals: unknown[] = [];
@@ -63,7 +65,7 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
   beforeAll(() => {
     const frame = document.createElement('iframe');
     document.body.appendChild(frame);
-    child = frame.contentWindow as Window;
+    child = unchecked<Window>(frame.contentWindow);
     bridge = makeBridge(window);
     page.sidebarBridge = bridge;
     page.api = { revealMainFromSidebar: (...args: unknown[]) => { reveals.push(args); return Promise.resolve(); } };
@@ -81,11 +83,11 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
   });
 
   function pressIn(win: Window): void {
-    win.dispatchEvent(new (win as unknown as typeof globalThis).MouseEvent('pointerdown'));
+    win.dispatchEvent(new (unchecked<typeof globalThis>(win)).MouseEvent('pointerdown'));
   }
 
   function key(win: Window, name: string): void {
-    win.document.dispatchEvent(new (win as unknown as typeof globalThis).KeyboardEvent('keydown', { key: name, bubbles: true }));
+    win.document.dispatchEvent(new (unchecked<typeof globalThis>(win)).KeyboardEvent('keydown', { key: name, bubbles: true }));
   }
 
   /** Where `selector` is: 'child', 'main' or null (the bodies' own queries). */
@@ -103,7 +105,7 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
       showContextMenu([{ label: 'More', submenu: [{ label: 'Inner' }] }], { x: 5, y: 5 });
       expect(whereIs('.ctx-menu')).toBe('child');
       expect(document.body.querySelector('.ctx-menu')).toBeNull();
-      (child.document.querySelector('.ctx-item') as HTMLElement).click();
+      first(child.document, '.ctx-item').click();
       expect(child.document.querySelectorAll('.ctx-menu').length).toBe(2);
       vi.runAllTimers();
       key(child, 'Escape');
@@ -129,7 +131,7 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
       showEditorMenu([{ label: 'Format', run: vi.fn() }], { x: 5, y: 5 }, { onClose: closed });
       expect(whereIs('.cm-editor-menu')).toBe('child');
       vi.runAllTimers();
-      child.document.body.dispatchEvent(new (child as unknown as typeof globalThis).MouseEvent('pointerdown', { bubbles: true }));
+      child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(child)).MouseEvent('pointerdown', { bubbles: true }));
       expect(whereIs('.cm-editor-menu')).toBeNull();
       expect(closed).toHaveBeenCalledTimes(1);
     });
@@ -223,11 +225,11 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
         pressIn(child);
         expect(confirmOnTarget('Sure?')).toBe(true);
         alertOnTarget('Failed');
-        expect([childConfirm.mock.calls, childAlert.mock.calls]).toEqual([[['Sure?']], [['Failed']]]);
+        expect([callsOf(childConfirm), callsOf(childAlert)]).toEqual([[['Sure?']], [['Failed']]]);
         pressIn(window);
         expect(confirmOnTarget('Sure?')).toBe(false);
         alertOnTarget('Failed');
-        expect([mainConfirm.mock.calls, mainAlert.mock.calls]).toEqual([[['Sure?']], [['Failed']]]);
+        expect([callsOf(mainConfirm), callsOf(mainAlert)]).toEqual([[['Sure?']], [['Failed']]]);
       } finally {
         Object.assign(window, saved);
       }
@@ -262,12 +264,12 @@ export function overlayUiCases(makeBridge: (win: Window) => SidebarBridge): void
       const stopMine = listenOnThisWindow('document', 'keydown', mine);
       key(child, 'a');
       key(window, 'b');
-      expect([both.mock.calls.length, mine.mock.calls.length]).toEqual([2, 1]);
+      expect([callsOf(both).length, callsOf(mine).length]).toEqual([2, 1]);
       stopBoth();
       stopMine();
       key(child, 'a');
       key(window, 'b');
-      expect([both.mock.calls.length, mine.mock.calls.length]).toEqual([2, 1]);
+      expect([callsOf(both).length, callsOf(mine).length]).toEqual([2, 1]);
     });
   });
 }

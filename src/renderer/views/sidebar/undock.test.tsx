@@ -22,6 +22,8 @@ vi.mock('./sidebar-page', async (original) => ({
 }));
 
 import { SidebarUndock, SidebarUndockControls, sidebarUndock, startSidebarUndock } from './undock';
+import { byId, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const api = {
   focusSidebarWindow: vi.fn(),
@@ -51,10 +53,10 @@ interface Fixture {
 
 function fixture(): Fixture {
   document.body.innerHTML = '<div id="main"><div id="sidebar"><div id="sidebar-tabs"><button id="sidebar-collapse-btn"></button></div></div><div id="sidebar-resize-handle"></div></div>';
-  const main = document.getElementById('main') as HTMLElement;
+  const main = byId('main');
   const frame = document.createElement('iframe');
   document.body.append(frame);
-  const other = frame.contentWindow as Window;
+  const other = unchecked<Window>(frame.contentWindow);
   other.document.body.innerHTML = '<div id="app-container"></div>';
   const bridge = {
     current: null as Window | null,
@@ -71,10 +73,10 @@ function fixture(): Fixture {
   };
   return {
     main, frame, other, bridge,
-    sidebar: document.getElementById('sidebar') as HTMLElement,
-    handle: document.getElementById('sidebar-resize-handle') as HTMLElement,
-    strip: document.getElementById('sidebar-tabs') as HTMLElement,
-    collapse: document.getElementById('sidebar-collapse-btn') as HTMLElement,
+    sidebar: byId('sidebar'),
+    handle: byId('sidebar-resize-handle'),
+    strip: byId('sidebar-tabs'),
+    collapse: byId('sidebar-collapse-btn'),
   };
 }
 
@@ -83,7 +85,7 @@ let undock: SidebarUndock;
 
 beforeEach(() => {
   vi.clearAllMocks();
-  window.api = api as unknown as typeof window.api;
+  window.api = unchecked<typeof window.api>(api);
   api.getSidebarWindowOnTop.mockImplementation(() => Promise.resolve(false));
   sidebarPage.ready = Promise.resolve();
   sidebarPage.build.mockImplementation(() => ({ ready: sidebarPage.ready, stop: sidebarPage.stop }));
@@ -219,7 +221,7 @@ describe('the controller', () => {
   });
 
   test('an attach for a sidebar with no document does nothing', () => {
-    const lost = new SidebarUndock(fx.bridge, { ownerDocument: null } as unknown as HTMLElement, fx.handle);
+    const lost = new SidebarUndock(fx.bridge, unchecked<HTMLElement>({ ownerDocument: null }), fx.handle);
     lost.attach();
     expect(fx.bridge.detached).not.toHaveBeenCalled();
   });
@@ -265,7 +267,7 @@ describe('the buttons and the rail', () => {
 
   test('the pin shows what is known: nothing, kept above, or let go', () => {
     controls();
-    const pin = () => document.getElementById('sidebar-pin-btn') as HTMLElement;
+    const pin = () => byId('sidebar-pin-btn');
     expect(pin().hasAttribute('aria-pressed')).toBe(false);
     expect(pin().title).toBe('Keep above other windows');
     expect(pin().className).toBe('sidebar-window-btn');
@@ -280,14 +282,14 @@ describe('the buttons and the rail', () => {
 
   test('the pin button toggles the pin', async () => {
     controls();
-    fireEvent.click(document.getElementById('sidebar-pin-btn') as HTMLElement);
+    fireEvent.click(byId('sidebar-pin-btn'));
     await vi.waitFor(() => { expect(api.setSidebarWindowOnTop).toHaveBeenCalledWith(true); });
   });
 
   test('the detach button says what it will do, and does it', async () => {
     controls();
     // The strip goes with the sidebar to the other window: it is looked up there.
-    const button = () => fx.strip.querySelector<HTMLElement>('#sidebar-detach-btn') as HTMLElement;
+    const button = () => must(fx.strip.querySelector<HTMLElement>('#sidebar-detach-btn'));
     expect(button().title).toBe('Detach sidebar into its own window');
     fireEvent.click(button());
     await vi.waitFor(() => { expect(button().title).toBe('Attach the sidebar to the main window'); });
@@ -298,9 +300,9 @@ describe('the buttons and the rail', () => {
   test('the rail attaches the sidebar, or shows its window', async () => {
     controls();
     await undock.detach();
-    fireEvent.click(document.getElementById('sidebar-show-btn') as HTMLElement);
+    fireEvent.click(byId('sidebar-show-btn'));
     expect(api.focusSidebarWindow).toHaveBeenCalledOnce();
-    fireEvent.click(document.getElementById('sidebar-attach-btn') as HTMLElement);
+    fireEvent.click(byId('sidebar-attach-btn'));
     expect(undock.isHere()).toBe(true);
   });
 

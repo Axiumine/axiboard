@@ -14,7 +14,7 @@ let island: typeof import('./island');
 
 beforeEach(async () => {
   vi.clearAllMocks();
-  window.api = api as unknown as typeof window.api;
+  Object.assign(window, { api });
   vi.resetModules();
   island = await import('./island');
 });

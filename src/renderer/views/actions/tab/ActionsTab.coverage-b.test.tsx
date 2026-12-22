@@ -4,7 +4,9 @@
 // notice, the sidebar and the filters, the page of a workflow file, what a click does by its action, and the window
 // coming back to the front.
 // Run: npx vitest run src/renderer/views/actions/tab/ActionsTab.coverage-b.test.tsx
-import { must, reactHandler } from '../../../../../testing/must';
+import { callsOf, first, must, reactHandler } from '../../../../../testing/must';
+import { partly } from '../../../../../testing/stand-in';
+import { queryOf } from '../../../../../testing/test-dom';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -25,10 +27,10 @@ const project = { id: 'tab-p', name: 'tab', root: REPO_PATH, folders: [{ path: R
 let kit: Kit;
 let controller: ActionsTabController;
 const settle = () => act(async () => { for (let i = 0; i < 8; i++) await new Promise((resolve) => { setTimeout(resolve, 0); }); });
-const q = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const q = (selector: string): HTMLElement => first(document, selector);
 const qa = (selector: string): HTMLElement[] => Array.from(document.querySelectorAll<HTMLElement>(selector));
 const click = async (selector: string) => { fireEvent.click(q(selector)); await settle(); };
-const here = () => controller.current() as NonNullable<ReturnType<ActionsTabController['current']>>;
+const here = () => must(controller.current(), 'the repository');
 
 const base = (): Record<string, unknown> => ({
   getActionsWorkflows: { ok: true, workflows: WORKFLOWS, lockfile: true, repo: { ...REPO_INFO }, remotes: [] },
@@ -41,11 +43,11 @@ const base = (): Record<string, unknown> => ({
 
 async function open(results: Record<string, unknown> = base(), props: Partial<ActionsTabProps> = {}, repos?: Repository[]) {
   kit = installKit(project, results);
-  if (repos) pageDeps.prLoadRepositories = (_p, state) => { (state as { repositories: Repository[] }).repositories = repos; return Promise.resolve(); };
+  if (repos) pageDeps.prLoadRepositories = (_p, state) => { state.repositories = repos; return Promise.resolve(); };
   const ref = React.createRef<ActionsTabController>();
   const view = render(<ActionsTab project={project} controllerRef={ref} {...props} />);
   await settle();
-  controller = ref.current as ActionsTabController;
+  controller = must(ref.current, 'the controller');
   return view;
 }
 
@@ -102,7 +104,7 @@ describe('the repositories', () => {
     await open();
     (here().data as { remotes?: unknown }).remotes = undefined;
     act(() => { controller.bump(); });
-    expect(q('#act-remote')).toBeNull();
+    expect(document.querySelector('#act-remote')).toBeNull();
     expect(q('#act-remote-slot')).not.toBeNull();
   });
 
@@ -110,7 +112,7 @@ describe('the repositories', () => {
     const results = base();
     results.getActionsWorkflows = { ok: true, workflows: WORKFLOWS, lockfile: false, repo: { ...REPO_INFO }, remotes: [{ name: 'origin', slug: 'acme/widgets' }, { name: 'upstream', slug: 'big/widgets' }] };
     await open(results);
-    const select = q('#act-remote') as HTMLSelectElement;
+    const select = queryOf(document, '#act-remote', HTMLSelectElement);
     expect(Array.from(select.options).map((o) => o.textContent)).toEqual(['origin · acme/widgets', 'upstream · big/widgets']);
     expect(select.value).toBe('origin');
     const save = vi.fn();
@@ -120,7 +122,7 @@ describe('the repositories', () => {
     expect(save).toHaveBeenCalledWith(project.id, REPO_PATH, 'upstream');
     expect(here().data.remote).toBe('upstream');
     expect(here().data.remotes).toHaveLength(2);
-    expect(kit.api.getActionsWorkflows.mock.calls.at(-1)?.[2]).toMatchObject({ remote: 'upstream' });
+    expect(callsOf(kit.api.getActionsWorkflows).at(-1)?.[2]).toMatchObject({ remote: 'upstream' });
     expect(q('#act-remote')).not.toBeNull();
     // One remote needs no choice.
     expect(document.querySelector('#act-remote option[value="upstream"]')).not.toBeNull();
@@ -143,11 +145,11 @@ describe('the header and the notice', () => {
     expect(q('#act-notice').textContent).toBe('');
     act(() => { controller.setNotice({ kind: 'busy', text: 'Working' }); });
     expect(q('.wt-notice .git-loading-dot')).not.toBeNull();
-    expect(q('.wt-notice-close')).toBeNull();
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    expect(document.querySelector('.wt-notice-close')).toBeNull();
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     await click('#act-refresh');
     expect(controller.state.notice).toBeNull();
-    expect(kit.api.getActionsWorkflows.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsWorkflows).length).toBeGreaterThan(before);
   });
 
   test('an error of the workflows takes the page, with Try again', async () => {
@@ -156,18 +158,18 @@ describe('the header and the notice', () => {
     results.getActionsRuns = () => new Promise(() => {});
     await open(results);
     expect(q('#act-main').textContent).toContain('Sign in to GitHub');
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     await click('#act-main [data-act="retry"]');
-    expect(kit.api.getActionsWorkflows.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsWorkflows).length).toBeGreaterThan(before);
   });
 
   test('the window coming back to the front reads again', async () => {
     await open();
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     vi.useFakeTimers();
     vi.setSystemTime(Date.now() + 10 * 60_000);
     act(() => { window.dispatchEvent(new Event('focus')); });
-    expect(kit.api.getActionsWorkflows.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsWorkflows).length).toBeGreaterThan(before);
   });
 
   test('a tab handed a controller ref and an isActive uses them, and without them draws the tab alone', async () => {
@@ -219,7 +221,7 @@ describe('the sidebar', () => {
     expect(kit.web.at(-1)).toEqual({ url: 'https://github.com/acme/widgets/actions/metrics/usage', title: 'Usage metrics' });
     await click('[data-act="nav-lockfile"]');
     expect(kit.web.at(-1)).toEqual({ url: 'https://github.com/acme/widgets/blob/main/.github/workflows/actions.lock', title: 'actions.lock' });
-    delete (here().data.repo as { defaultBranch?: string }).defaultBranch;
+    Reflect.deleteProperty(must(here().data.repo, 'the repository'), 'defaultBranch');
     await click('[data-act="nav-lockfile"]');
     expect(kit.web.at(-1)?.url).toContain('/blob/HEAD/');
     here().data.repo = null;
@@ -325,7 +327,7 @@ describe('a page the tab draws itself', () => {
 });
 
 describe('handleClick', () => {
-  const event = (target: Element | null) => ({ target, stopPropagation: vi.fn() }) as unknown as React.MouseEvent;
+  const event = (target: Element) => partly<React.MouseEvent>({ target, stopPropagation: vi.fn() });
   const button = (act: string, extra: Record<string, string> = {}, disabled = false) => {
     const el = document.createElement('button');
     el.dataset.act = act;
@@ -352,7 +354,7 @@ describe('handleClick', () => {
     await open();
     // A run opens from its row, but not from its menu button.
     const row = q('.act-run[data-id="1"]');
-    fireEvent.click(row.querySelector('[data-act="run-menu"]') as HTMLElement);
+    fireEvent.click(first(row, '[data-act="run-menu"]'));
     expect(kit.menus).toHaveLength(1);
     expect(here().data.page.kind).toBe('runs');
     await click('.act-run[data-id="1"]');
@@ -376,9 +378,9 @@ describe('handleClick', () => {
   test('a click that lands inside the menu button of a row does not open the run', async () => {
     await open();
     const row = q('.act-run[data-id="1"]');
-    const inner = { closest: (selector: string) => (selector === '[data-act]' ? row : q('.act-run [data-act="run-menu"]')) };
+    const inner = partly<Element>({ closest: (selector: string) => (selector === '[data-act]' ? row : q('.act-run [data-act="run-menu"]')) });
     const before = here().data.page;
-    handleClick(controller, { target: inner, stopPropagation: vi.fn() } as unknown as React.MouseEvent);
+    handleClick(controller, partly<React.MouseEvent>({ target: inner, stopPropagation: vi.fn() }));
     expect(here().data.page).toBe(before);
   });
 
@@ -399,12 +401,12 @@ describe('handleClick', () => {
     expect(kit.filterMenus).toHaveLength(1);
     await click('[data-act="dispatch"]');
     expect(document.querySelector('.act-dispatch')).not.toBeNull();
-    fireEvent.click(document.querySelector('.gg-dialog-cancel') as HTMLElement);
+    fireEvent.click(first(document, '.gg-dialog-cancel'));
     await click('[data-act="workflow-menu"]');
     expect(kit.menus.at(-1)?.map((i) => i.label)).toContain('Create status badge');
     await click('[data-act="nav-workflow"][data-id="12"]');
     await click('[data-act="enable"]');
-    expect(kit.api.editActions.mock.calls.at(-1)?.[2]).toEqual({ kind: 'enable', workflowId: 12 });
+    expect(callsOf(kit.api.editActions).at(-1)?.[2]).toEqual({ kind: 'enable', workflowId: 12 });
   });
 
   test('a workflow run by GitHub has no file to view, and other pages ignore what belongs to a workflow page', async () => {
@@ -418,8 +420,8 @@ describe('handleClick', () => {
     handleClick(controller, event(button('enable')));
     handleClick(controller, event(button('dispatch')));
     handleClick(controller, event(button('workflow-menu')));
-    expect(kit.api.editActions.mock.calls.at(-1)?.[2]).toEqual({ kind: 'enable', workflowId: 0 });
-    delete (here().data.repo as { defaultBranch?: string }).defaultBranch;
+    expect(callsOf(kit.api.editActions).at(-1)?.[2]).toEqual({ kind: 'enable', workflowId: 0 });
+    Reflect.deleteProperty(must(here().data.repo, 'the repository'), 'defaultBranch');
     here().data.page = { kind: 'runs', workflowId: 11 };
     handleClick(controller, event(view));
     expect(here().data.page).toMatchObject({ kind: 'file', ref: 'HEAD' });
@@ -432,16 +434,16 @@ describe('handleClick', () => {
   test('Try again reads again, and Back goes back', async () => {
     await open();
     await click('[data-act="nav-caches"]');
-    const before = kit.api.getActionsWorkflows.mock.calls.length;
+    const before = callsOf(kit.api.getActionsWorkflows).length;
     handleClick(controller, event(button('retry')));
-    expect(kit.api.getActionsWorkflows.mock.calls.length).toBeGreaterThan(before);
+    expect(callsOf(kit.api.getActionsWorkflows).length).toBeGreaterThan(before);
     handleClick(controller, event(button('back')));
     expect(here().data.page.kind).toBe('runs');
   });
 });
 
 describe('the filters', () => {
-  const input = () => q('#act-query') as HTMLInputElement;
+  const input = () => queryOf(document, '#act-query', HTMLInputElement);
 
   test('the box of the search lets go of its listener when React takes the reference away', async () => {
     await open();
@@ -452,14 +454,14 @@ describe('the filters', () => {
 
   test('Enter applies what is typed, Escape clears it, and leaving the box applies it too', async () => {
     await open();
-    const runs = () => kit.api.getActionsRuns.mock.calls.length;
-    const first = runs();
+    const runs = () => callsOf(kit.api.getActionsRuns).length;
+    const before = runs();
     fireEvent.keyDown(input(), { key: 'Enter' });
-    expect(runs()).toBe(first);
+    expect(runs()).toBe(before);
     input().value = 'cart';
     fireEvent.keyDown(input(), { key: 'Enter' });
     expect(here().data.query).toBe('cart');
-    expect(runs()).toBeGreaterThan(first);
+    expect(runs()).toBeGreaterThan(before);
     await settle();
     input().value = 'cart';
     fireEvent.keyDown(input(), { key: 'a' });
@@ -491,6 +493,6 @@ describe('the filters', () => {
     controller.state.repositories = [];
     input().value = 'x';
     fireEvent.keyDown(input(), { key: 'Enter' });
-    expect(kit.api.getActionsRuns.mock.calls.length).toBeGreaterThan(0);
+    expect(callsOf(kit.api.getActionsRuns).length).toBeGreaterThan(0);
   });
 });

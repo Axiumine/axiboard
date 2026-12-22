@@ -5,6 +5,8 @@
 // old names, so the production install runs first.
 import { projectFlows } from '../../../../src/renderer/views/project-flows/island';
 import type { ProjectFlows } from '../../../../src/renderer/views/project-flows/flows';
+import { pageWindow } from '../../publish';
+import { callable } from '../../../must';
 
 /** The functions projects-view.js defined between promptNewTrack and removeProjectFlow. */
 export const PROJECT_FLOW_GLOBALS = [
@@ -16,9 +18,9 @@ export const PROJECT_FLOW_GLOBALS = [
   'isRemoveProjectWord', 'confirmRemoveProject', 'removeProjectFlow',
 ] as const satisfies readonly (keyof ProjectFlows)[];
 
-export function installProjectFlows(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installProjectFlows(target: Record<string, unknown> = pageWindow()): void {
   const flows = projectFlows();
   for (const name of PROJECT_FLOW_GLOBALS) {
-    target[name] = (...args: unknown[]) => (flows[name] as (...a: unknown[]) => unknown)(...args);
+    target[name] = (...args: unknown[]) => callable(flows[name])(...args);
   }
 }

@@ -10,6 +10,7 @@ import { FALLBACKS, SettingsForm, valuesOf } from './SettingsForm';
 import type { FormData } from './SettingsForm';
 import { ImproverStore, KnowledgeStore } from './sections';
 import { FieldState } from './field-state';
+import { must } from '../../../../testing/must';
 
 beforeEach(() => { resetPage(); });
 afterEach(() => { cleanup(); dropPage(); vi.restoreAllMocks(); });
@@ -24,7 +25,7 @@ const draw = async (form: FormData, fields?: FieldState): Promise<HTMLElement> =
   await act(async () => { await Promise.resolve(); });
   return view.container;
 };
-const value = (container: HTMLElement, id: string): string => (container.querySelector(`#${id}`) as HTMLInputElement).value;
+const value = (container: HTMLElement, id: string): string => (must(container.querySelector<HTMLInputElement>(`#${id}`))).value;
 
 test('a field starts from the folder\'s own value, else the global one, else the app\'s default, else the fallback', () => {
   const values = valuesOf(data({ isProject: true, current: { chrome: false }, globalSettings: { worktreeName: 'global' }, appDefaults: { addDirs: '/app', worktreeName: 'app' } }));

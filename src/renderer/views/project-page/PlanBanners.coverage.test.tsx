@@ -4,6 +4,7 @@
 // Retry, the Undo bar dismissed, the notice and its dismissal, a writer the page has no session map for.
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 const h = vi.hoisted(() => ({
   reload: 0,
@@ -21,12 +22,12 @@ import { pick } from '../../../../testing/dom-query';
 import { PlanBanners } from './PlanBanners';
 import type { PlanData, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha' });
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
-type Api = { retryPlanMigration: ReturnType<typeof vi.fn> };
-let api: Api;
+let api: { retryPlanMigration: Mock };
 
 function newState(data: Partial<PlanData> | null, extra: Partial<PlanTabState> = {}): PlanTabState {
   return {
@@ -43,9 +44,9 @@ beforeEach(() => {
   h.alerts = [];
   h.sessions = new Map([['s1', { title: 'Fix the login' }]]);
   api = { retryPlanMigration: vi.fn() };
-  (window as unknown as { api: Api }).api = api;
+  window.api = partly<typeof window.api>(api);
 });
-afterEach(() => { delete (window as unknown as { api?: Api }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('a plan that could not be moved', () => {
   test('without a reason the banner has only its sentence; a refused Retry shows the reason and reloads', async () => {

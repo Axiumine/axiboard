@@ -25,10 +25,14 @@ export function openPromptImprover(options: { anchor: HTMLElement }): void {
   improverMain()?.openPromptImprover?.(options);
 }
 
+/** The page's functions as a card asks them: it hands the session it has, which they read the CLI and type of. */
+type AskedCommands = { sessionHasCommandCatalog?(session: unknown): boolean };
+type AskedImprover = { sessionCanImprove?(session: unknown): boolean };
+
 /** Whether the session has a command catalog (false where the palette is not made). */
 export function sessionHasCommandCatalog(session: unknown): boolean {
-  const commands = commandsMain();
-  return typeof commands?.sessionHasCommandCatalog === 'function' && !!commands.sessionHasCommandCatalog(session as never);
+  const commands: AskedCommands | null = commandsMain();
+  return typeof commands?.sessionHasCommandCatalog === 'function' && !!commands.sessionHasCommandCatalog(session);
 }
 
 /** Whether this window has the prompt improver at all (a card draws its button only then). */
@@ -38,6 +42,6 @@ export function promptImproverMade(): boolean {
 
 /** Whether the improver shows its button for the session now (its setting is on, a CLI it knows). */
 export function sessionCanImprove(session: unknown): boolean {
-  const improver = improverMain();
-  return typeof improver?.sessionCanImprove === 'function' && !!improver.sessionCanImprove(session as never);
+  const improver: AskedImprover | null = improverMain();
+  return typeof improver?.sessionCanImprove === 'function' && !!improver.sessionCanImprove(session);
 }

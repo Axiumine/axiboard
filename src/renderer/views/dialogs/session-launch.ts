@@ -16,10 +16,12 @@ import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/
 import type { PendingSession } from '../../app/shell/state';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { createTerminalEntry, persistTerminalSession, showSession } from '../../terminal/terminal-manager';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { encodeProjectPath, harnessLabel } from '../../ui/utils';
 import { endTerminalReplay } from '../session-window/session-window';
 import { reportError } from '../../app/report-error';
 import { projectHelpers } from '../projects/helpers-island';
+import type { OpenTerminalAnswer } from '../../../common/ipc/types';
 
 /** A folder (or one of its tracks) a session starts in. */
 export interface LaunchProject {
@@ -41,23 +43,8 @@ export interface LaunchSession {
 /** The launch options of a session: SessionConfig's fields, forkFrom, runtime. */
 export type LaunchOptions = Record<string, unknown>;
 
-interface TerminalEntry {
-  terminal: { write(text: string): void };
-  closed: boolean;
-}
-
-interface OpenTerminalResult {
-  ok?: boolean;
-  error?: string;
-  /** Set here, not by main: the terminal was closed, or left this window, while it started. */
-  gone?: boolean;
-}
-
-interface ProjectEntry {
-  folder: string;
-  projectPath: string;
-  sessions: unknown[];
-}
+/** Main's answer to open-terminal, and what this module adds: the terminal was closed, or left this window, while it started. */
+type OpenTerminalResult = OpenTerminalAnswer & { gone?: boolean };
 
 /**
  * What launchTerminalSession calls in the rest of the page, through the modules that define it.
@@ -77,11 +64,11 @@ export const launchCalls = {
  * instead of being mistaken for missing settings.
  */
 export async function resolveDefaultSessionOptions(project: { projectPath: string }): Promise<LaunchOptions> {
-  const effective = (await window.api.getEffectiveSettings(project.projectPath)) as LaunchOptions | null | undefined;
+  const effective = await window.api.getEffectiveSettings(project.projectPath);
   const keys = new Set(Object.keys(SessionConfig.FIELDS).flatMap(runtime =>
     SessionConfig.fieldsFor(runtime).map(field => field.key)));
   return Object.fromEntries([...keys].filter(key => SessionConfig.own(effective, key))
-    .map(key => [key, (effective as LaunchOptions)[key]]));
+    .map(key => [key, effective[key]]));
 }
 
 export async function forkSession(session: LaunchSession, project: LaunchProject): Promise<void> {
@@ -90,7 +77,7 @@ export async function forkSession(session: LaunchSession, project: LaunchProject
   // A fork runs on the CLI that wrote the session being forked, not whatever
   // the default is — `codex fork` cannot continue a Claude transcript.
   if (session.runtime) options.runtime = session.runtime;
-  void launchNewSession(project as never, options);
+  void launchNewSession(project, options);
 }
 
 export type OpenRawTerminalSessionFn = (session: LaunchSession, options?: { show?: boolean }) => Promise<OpenTerminalResult>;
@@ -117,16 +104,16 @@ function startOfGoneTerminal(sessionId: string, result: OpenTerminalResult): Ope
 async function startRawTerminal(session: LaunchSession, entry: TerminalEntry): Promise<OpenTerminalResult> {
   const { sessionId, projectPath } = session;
   // createTerminalEntry puts it in openSessions: one that is no longer there later was taken away meanwhile.
-  const held = openSessions.get(sessionId) as unknown === entry;
+  const held = openSessions.get(sessionId) === entry;
   // A failed terminal started again is live from now: a click shows it instead of making another one.
   if (entry.closed) entry.closed = false;
-  const result = await answerOfStart(async () => (await window.api.openTerminal(sessionId, projectPath, true, {
+  const result = await answerOfStart(() => window.api.openTerminal(sessionId, projectPath, true, {
     type: 'terminal',
     projectId: session.projectId || null,
     trackId: session.trackId || null,
-  })) as OpenTerminalResult);
-  endTerminalReplay(entry as Parameters<typeof endTerminalReplay>[0], result);
-  if (held && openSessions.get(sessionId) as unknown !== entry) return startOfGoneTerminal(sessionId, result);
+  }));
+  endTerminalReplay(entry, result);
+  if (held && openSessions.get(sessionId) !== entry) return startOfGoneTerminal(sessionId, result);
   if (!result.ok) {
     sayStartFailed(entry, result);
     // A pending row is counted as running until its terminal is closed: draw it again.
@@ -141,8 +128,7 @@ async function startRawTerminal(session: LaunchSession, entry: TerminalEntry): P
 /** Start or reattach a raw terminal without routing it through a CLI harness. */
 async function openRawTerminalSessionNow(session: LaunchSession, { show = true }: { show?: boolean } = {}): Promise<OpenTerminalResult> {
   const { sessionId } = session;
-  const entry = (openSessions.get(sessionId) as TerminalEntry | undefined)
-    || createTerminalEntry(session as Parameters<typeof createTerminalEntry>[0]) as unknown as TerminalEntry;
+  const entry = openSessions.get(sessionId) || createTerminalEntry(session);
   // A call that comes while this terminal starts waits for that start: it is not started twice.
   let start = rawStarts.get(entry);
   if (!start) {
@@ -203,7 +189,7 @@ export async function launchTerminalSession(project: LaunchProject, { show = tru
 
   // Inject into cached project data
   sessionMap().set(sessionId, session);
-  for (const projList of [app.cachedProjects, app.cachedAllProjects] as unknown as ProjectEntry[][]) {
+  for (const projList of [app.cachedProjects, app.cachedAllProjects]) {
     let proj = projList.find(p => p.projectPath === projectPath);
     if (!proj) {
       proj = { folder, projectPath, sessions: [] };

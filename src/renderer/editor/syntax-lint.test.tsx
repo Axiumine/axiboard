@@ -16,6 +16,7 @@ import {
   JSONC_FILE, jsonDiagnostics, syntaxCheck, syntaxLint, syntaxLintCompartment, yamlDiagnostics,
 } from './syntax-lint';
 import { nth } from '../../../testing/nth';
+import { partly } from '../../../testing/stand-in';
 
 let views: EditorView[] = [];
 afterEach(() => {
@@ -76,8 +77,8 @@ describe('jsonDiagnostics', () => {
   });
 
   test('a parser without printParseErrorCode gives the error code as text', () => {
-    const parser = { parse: (_text: string, errors: { error: number; offset: number; length: number }[]) => { errors.push({ error: 4, offset: 99, length: 0 }); } };
-    const [only] = jsonDiagnostics('{ }', { parser: parser as unknown as Reader });
+    const parser = partly<Reader>({ parse: (_text: string, errors: { error: number; offset: number; length: number }[] = []) => { errors.push({ error: 4, offset: 99, length: 0 }); } });
+    const [only] = jsonDiagnostics('{ }', { parser });
     expect(only).toMatchObject({ from: 3, to: 3, message: '4', severity: 'error' });
   });
 });

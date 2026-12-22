@@ -53,9 +53,9 @@ export async function openNewIssue(ctl: IssuesController): Promise<void> {
   const draft = data.draft ?? newIssueDraft();
   data.draft = draft;
   if (draft.templates) return;
-  const answer = await ask('getGitlabIssueTemplates', ctl.project.id, ctl.path, ctl.opts());
+  const answer = await ask<Answer & { templates?: IssueTemplate[] }>('getGitlabIssueTemplates', ctl.project.id, ctl.path, ctl.opts());
   if (data.draft !== draft) return;
-  draft.templates = answer.ok ? (answer.templates as IssueTemplate[] | undefined) ?? [] : [];
+  draft.templates = answer.ok ? answer.templates ?? [] : [];
   draft.templatesError = answer.ok ? null : answer.error || 'Could not read the templates.';
   // Nothing to choose from: the blank issue is the one to write.
   draft.started = !draft.templates.length;
@@ -72,7 +72,7 @@ export async function createIssue(ctl: IssuesController): Promise<Answer> {
     ...(draft.milestone && { milestoneId: draft.milestone.id }), ...(draft.confidential && { confidential: true }),
   });
   if (!answer.ok) return answer;
-  const created = (answer.result as { iid?: number } | null)?.iid;
+  const created = answer.result?.iid;
   data.draft = null;
   ctl.go(created ? { kind: 'issue', number: created } : { kind: 'list' });
   return answer;

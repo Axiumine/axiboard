@@ -1206,7 +1206,7 @@ let chatPrefillListening = false;
 export function prefillChatWhenReady(sessionId: string, text: string): void {
   if (!chatPrefillListening && window.api.onTerminalData) {
     chatPrefillListening = true;
-    window.api.onTerminalData((id) => {
+    window.api.onTerminalData((id: unknown) => {
       const sessionId = String(id);
       const waiting = chatPrefills.get(sessionId);
       if (!waiting) return;

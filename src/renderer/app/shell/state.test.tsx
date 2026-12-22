@@ -70,7 +70,7 @@ describe('the shell values', () => {
     const names = Object.keys(app);
     expect(names).toContain('remoteViewing');
     expect(names).toContain('sessionMemoryById');
-    for (const name of names) expect(() => (app as unknown as Record<string, unknown>)[name]).not.toThrow();
+    for (const name of names) expect(() => { Reflect.get(app, name); }).not.toThrow();
   });
 });
 

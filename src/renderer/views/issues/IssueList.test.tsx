@@ -7,6 +7,7 @@ import { issue, makeCtl, renderLive, setUpWorld, tearDownWorld, PATH } from '../
 import type { World } from '../../../../testing/issues-kit';
 import { IssueList } from './IssueList';
 import type { IssuesRepoData } from './model';
+import { instance, must } from '../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -21,7 +22,7 @@ function draw(extra: Partial<IssuesRepoData> = {}) {
     setRemote: vi.spyOn(rig.ctl, 'setRemote').mockImplementation(() => {}),
   };
   const view = renderLive(rig.ctl, () => <IssueList ctl={rig.ctl} repo={rig.repo} data={rig.data} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => must(view.container.querySelector<HTMLElement>(selector));
   return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(row => row.getAttribute('data-issue') ?? '') };
 }
 
@@ -36,13 +37,13 @@ describe('the toolbar', () => {
   });
 
   test('has no remote choice with one remote, or none', () => {
-    expect(draw({ remotes: [REMOTES[0] as never] }).container.querySelector('#iss-remote')).toBeNull();
+    expect(draw({ remotes: [must(REMOTES[0])] }).container.querySelector('#iss-remote')).toBeNull();
     expect(draw().container.querySelector('#iss-remote')).toBeNull();
   });
 
   test('has one with two, showing the first when none was asked for, and a change reads the other', () => {
     const { pick, setRemote } = draw({ remotes: REMOTES });
-    const select = pick('#iss-remote') as HTMLSelectElement;
+    const select = instance(pick('#iss-remote'), HTMLSelectElement);
     expect([...select.options].map(option => option.textContent)).toEqual(['origin · me/widgets', 'upstream · acme/widgets']);
     expect(select.value).toBe('origin');
     fireEvent.change(select, { target: { value: 'upstream' } });
@@ -63,8 +64,8 @@ describe('the toolbar', () => {
     const { pick, refresh } = draw();
     fireEvent.click(pick('#iss-refresh'));
     expect(refresh).toHaveBeenCalledWith(PATH);
-    expect((pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(false);
-    expect((draw({ loading: true }).pick('#iss-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect(instance(pick('#iss-refresh'), HTMLButtonElement).disabled).toBe(false);
+    expect(instance(draw({ loading: true }).pick('#iss-refresh'), HTMLButtonElement).disabled).toBe(true);
   });
 
   test('the line over the list shows a notice, and Dismiss clears it', () => {
@@ -133,7 +134,7 @@ describe('the rows', () => {
   });
 
   test('Load more says it is reading, and is off, while the page is read', () => {
-    const reading = draw({ items: [issue(1)], hasNextPage: true, loading: true }).pick('#iss-more') as HTMLButtonElement;
+    const reading = instance(draw({ items: [issue(1)], hasNextPage: true, loading: true }).pick('#iss-more'), HTMLButtonElement);
     expect(reading.textContent).toBe('Reading…');
     expect(reading.disabled).toBe(true);
   });

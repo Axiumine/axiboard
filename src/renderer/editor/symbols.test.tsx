@@ -3,13 +3,25 @@
 // Go to Symbol: the symbols read from the syntax tree of each language and from the lines of the ones without one,
 // how a query ranks them, and the list that opens over the editor.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { getLanguageExt, languageNameField, languageName, setLanguageName } from './languages';
 import { documentSymbols, filterSymbols, matchScore, openSymbolPicker, symbolKeymap } from './symbols';
+import { must } from '../../../testing/must';
 import { nth } from '../../../testing/nth';
 
 type DocumentSymbol = ReturnType<typeof documentSymbols>[number];
+
+/** The picker an editor's element keeps (an expando property of the element), when it has one. */
+function keptPicker(view: EditorView): { isOpen(): boolean } | undefined {
+  const kept: unknown = Reflect.get(must(view.dom.parentElement), '_cmSymbolPicker');
+  return isPicker(kept) ? kept : undefined;
+}
+
+function isPicker(value: unknown): value is { isOpen(): boolean } {
+  return typeof value === 'object' && value !== null && 'isOpen' in value && typeof value.isOpen === 'function';
+}
 
 /** The state of a file `name` holding `doc`, in its language (its name known to the state). */
 function fileState(name: string, doc: string): EditorState {
@@ -194,7 +206,7 @@ describe('the list of symbols', () => {
   const DOC = 'class Box {\n  open() {}\n  close() {}\n}\nfunction main() {}\n';
 
   beforeEach(() => {
-    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getClientRects = () => noRects();
     Range.prototype.getBoundingClientRect = () => new DOMRect();
   });
   afterEach(() => {
@@ -243,7 +255,7 @@ describe('the list of symbols', () => {
     expect(nth(rows(view), 1).querySelector('.cm-symbol-container')?.textContent).toBe('Box');
     expect(nth(rows(view), 0).querySelector('.cm-symbol-container')).toBeNull();
     expect(document.activeElement).toBe(input(view));
-    const kept = (view.dom.parentElement as HTMLElement & { _cmSymbolPicker?: { isOpen(): boolean } })._cmSymbolPicker;
+    const kept = keptPicker(view);
     expect(kept?.isOpen()).toBe(true);
     key(view, 'Escape');
     expect(kept?.isOpen()).toBe(false);
@@ -360,11 +372,9 @@ describe('the list of symbols', () => {
 
   test('opening it again starts afresh; opening it closes the find and go-to-line bars', () => {
     const view = editor();
-    const parent = view.dom.parentElement as HTMLElement & { _cmSearchBar?: unknown; _cmGotoLine?: unknown };
     const search = { close: vi.fn() };
     const goto = { close: vi.fn() };
-    parent._cmSearchBar = search;
-    parent._cmGotoLine = goto;
+    Object.assign(must(view.dom.parentElement), { _cmSearchBar: search, _cmGotoLine: goto });
     openSymbolPicker(view);
     expect(search.close).toHaveBeenCalledWith({ focus: false });
     expect(goto.close).toHaveBeenCalledWith({ focus: false });

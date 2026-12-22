@@ -7,6 +7,7 @@
 // before its scripts as islands-index.js does (testing/terminal-classic.js).
 /// <reference types="node" />
 import { createRequire } from 'node:module';
+import { unchecked } from '../../../testing/stand-in';
 
 const require = createRequire(import.meta.url);
 const { terminalScriptViaNode } = require('../../../testing/terminal-classic.js') as {
@@ -19,5 +20,5 @@ let script: string | null = null;
 export function terminalBeforeScripts(): (env: { window: unknown }) => void {
   script ??= terminalScriptViaNode({ install: ['installTerminals'] });
   const code = script;
-  return (env) => { (env.window as { eval(code: string): unknown }).eval(code); };
+  return (env) => { unchecked<{ eval(code: string): unknown }>(env.window).eval(code); };
 }

@@ -8,6 +8,7 @@ import { FULL, PATH, commit, file, head, makeCtl, pipeline, renderLive, setUpWor
 import type { MrsController } from './controller';
 import * as controller from './mr-controller';
 import { MrPage } from './MrPage';
+import { unchecked } from '../../../../../testing/stand-in';
 
 beforeEach(() => { setUpWorld(); });
 afterEach(() => { tearDownWorld(); vi.restoreAllMocks(); });
@@ -20,7 +21,7 @@ function draw(prepare: (ctl: MrsController) => void = () => {}) {
   const go = vi.spyOn(ctl, 'go').mockImplementation(() => {});
   const refresh = vi.spyOn(ctl, 'refresh').mockImplementation(() => {});
   const view = renderLive(ctl, () => <MrPage ctl={ctl} data={data} source={source} iid={12} />);
-  return { ...view, ctl, go, refresh, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctl, go, refresh, pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 }
 
 describe('before there is a page', () => {
@@ -67,8 +68,8 @@ describe('the top line', () => {
     expect(go).toHaveBeenCalledWith({ kind: 'list' });
     fireEvent.click(pick('#mr-refresh'));
     expect(refresh).toHaveBeenCalled();
-    expect((pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(false);
-    expect((draw((c) => { c.detailOf(12).loading = true; }).pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(pick('#mr-refresh'))).disabled).toBe(false);
+    expect((unchecked<HTMLButtonElement>(draw((c) => { c.detailOf(12).loading = true; }).pick('#mr-refresh'))).disabled).toBe(true);
   });
 
   test('the line over the page shows a notice, and Dismiss clears it', () => {

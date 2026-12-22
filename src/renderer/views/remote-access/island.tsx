@@ -8,7 +8,9 @@ import { appendToPageBody } from '../../ui/overlay-target';
 import { RemoteAccessDialog, setupRemoteAccess } from './RemoteAccess';
 
 export function installRemoteAccessIsland(): void {
-  if (!(window as unknown as { api?: unknown }).api) return;
+  // A page without the preload (a test's) has none.
+  const { api }: { api?: unknown } = window;
+  if (!api) return;
   const controller = setupRemoteAccess();
   if (!controller) return;
   const el = document.createElement('div');

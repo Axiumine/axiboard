@@ -11,6 +11,7 @@ vi.mock('../files-common/keys', () => ({ filesKeyHint: (mac: string) => mac }));
 
 import { must } from '../../../../testing/dom-query';
 import { settingsCommands } from './settings-commands';
+import { callsOf } from '../../../../testing/must';
 
 const api = { patchSetting: vi.fn(() => Promise.resolve()), zoomPage: vi.fn(), compactDatabase: vi.fn() };
 const command = (label: string) => must(settingsCommands().find(each => each.label === label));
@@ -58,7 +59,7 @@ test('the theme is a second choice: the default first, then every theme, applied
 test('the zoom of the window, in, out and back, with the keys of the View menu', () => {
   expect(['Zoom in', 'Zoom out', 'Reset the zoom'].map(label => command(label).keys)).toEqual(['⌘=', '⌘-', '⌘0']);
   for (const label of ['Zoom in', 'Zoom out', 'Reset the zoom']) command(label).run();
-  expect(api.zoomPage.mock.calls).toEqual([[1], [-1], [0]]);
+  expect(callsOf(api.zoomPage)).toEqual([[1], [-1], [0]]);
 });
 
 test('compacting the database says how it went', async () => {

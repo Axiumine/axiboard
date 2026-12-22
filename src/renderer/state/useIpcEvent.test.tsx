@@ -3,6 +3,7 @@
 import { act, render } from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 import { useIpcEvent } from './useIpcEvent';
+import { callsOf } from '../../../testing/must';
 import type { IpcSubscribe } from './useIpcEvent';
 import type { WindowApi } from '../../common/ipc/types';
 
@@ -45,7 +46,7 @@ describe('useIpcEvent', () => {
     act(() => ipc.emit('before'));
     view.unmount();
     ipc.emit('after');
-    expect(handler.mock.calls).toEqual([['before']]);
+    expect(callsOf(handler)).toEqual([['before']]);
   });
 
   test('no onX (not in this preload yet): nothing happens', () => {

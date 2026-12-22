@@ -3,21 +3,22 @@
 // What an event's target is, looked at by its nodeType: the detached sidebar's window has classes of its own, so
 // instanceof would not know its nodes.
 
-function isNode(target: EventTarget | null): target is Node {
-  return target !== null && 'nodeType' in target;
+// A synthetic event's target or relatedTarget is undefined where the browser gives none (a drag the page made up).
+function isNode(target: EventTarget | null | undefined): target is Node {
+  return target != null && 'nodeType' in target;
 }
 
-function hasClosest(target: EventTarget | null): target is Element {
-  return target !== null && 'closest' in target;
+function hasClosest(target: EventTarget | null | undefined): target is Element {
+  return target != null && 'closest' in target;
 }
 
 /** `target` when it is a node, else null. */
-function nodeOf(target: EventTarget | null): Node | null {
+function nodeOf(target: EventTarget | null | undefined): Node | null {
   return isNode(target) ? target : null;
 }
 
 /** `target` when it is an element (it can look for an ancestor), else null. */
-function elementOf(target: EventTarget | null): Element | null {
+function elementOf(target: EventTarget | null | undefined): Element | null {
   return hasClosest(target) ? target : null;
 }
 

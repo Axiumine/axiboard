@@ -7,14 +7,9 @@
 // The legacy file calls setupWindowPin at load; here the caller does.
 import { ICONS } from './icons';
 
-interface WindowPinApi {
-  getWindowOnTop(): Promise<boolean>;
-  setWindowOnTop(onTop: boolean): Promise<boolean>;
-}
+const api = () => window.api;
 
-const api = (): WindowPinApi => (window as unknown as { api: WindowPinApi }).api;
-
-const icons = (): Record<string, (size: number) => string> => ICONS as unknown as Record<string, (size: number) => string>;
+const icons = (): Record<string, (size: number) => string> => ICONS;
 
 /** Make `pin` (a button, or nothing) the pin of the window this page is in. */
 export function setupWindowPin(pin: HTMLElement | null): void {

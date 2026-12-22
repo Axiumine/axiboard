@@ -25,8 +25,8 @@ async function shown(state: UpdaterState): Promise<void> {
   await act(async () => { render(<UpdateField />); await Promise.resolve(); });
 }
 
-beforeEach(() => { vi.clearAllMocks(); (window as unknown as { api: unknown }).api = api; });
-afterEach(() => { cleanup(); delete (window as unknown as { api?: unknown }).api; });
+beforeEach(() => { vi.clearAllMocks(); Reflect.set(window, 'api', api); });
+afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
 
 test('before the first check it has the version in use, and looks for a new one when asked', async () => {
   await shown({ mode: 'auto', phase: 'idle' });

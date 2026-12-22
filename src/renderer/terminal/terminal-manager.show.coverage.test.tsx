@@ -238,7 +238,7 @@ describe('dropping files onto a terminal', () => {
     const over = drag('dragover');
     container.dispatchEvent(over);
     expect(over.defaultPrevented).toBe(true);
-    expect((over as unknown as { dataTransfer: { dropEffect: string } }).dataTransfer.dropEffect).toBe('copy');
+    expect(Reflect.get(over, 'dataTransfer')).toMatchObject({ dropEffect: 'copy' });
     container.dispatchEvent(drag('dragleave'));
     expect(container.classList.contains('drag-over')).toBe(true);
     container.dispatchEvent(drag('dragleave'));

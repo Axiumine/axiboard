@@ -15,7 +15,7 @@ import type { Owner, OwnerRef, TaskManagerHost } from './types';
 interface MainApi {
   onTaskManagerOpenOwner?: (listener: (owner: OwnerRef) => void) => (() => void) | void;
 }
-const api = (): MainApi => (window as unknown as { api: MainApi }).api;
+const api = (): MainApi => window.api;
 
 /** The main window's host: its sessions, and opening a session or a task's output here. */
 export function mainWindowHost(): TaskManagerHost {

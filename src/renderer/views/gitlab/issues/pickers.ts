@@ -10,20 +10,20 @@ import { ask } from './api';
 import type { IssuesController } from './controller';
 import type { Answer, Milestone } from './model';
 
-type Candidates = Answer & { items?: PickItem[] };
+type Candidates<T> = Answer & { items?: T[] };
 
-export const candidates = (ctl: IssuesController, kind: 'labels' | 'users' | 'milestones', query: string | null): Promise<Candidates> =>
-  ask<Candidates>('getGitlabIssueCandidates', ctl.project.id, ctl.path, ctl.opts({ kind, query }));
+export const candidates = <T = PickItem>(ctl: IssuesController, kind: 'labels' | 'users' | 'milestones', query: string | null): Promise<Candidates<T>> =>
+  ask<Candidates<T>>('getGitlabIssueCandidates', ctl.project.id, ctl.path, ctl.opts({ kind, query }));
 
 /** What a pick of labels or people is about: where they come from, which ones, the button it hangs from, what the choice does. */
-export interface PickOptions {
+export interface PickOptions<T extends PickItem = PickItem> {
   ctl: IssuesController;
   side: 'labels' | 'assignees';
   anchor: HTMLElement;
   /** What is ticked when it opens. */
-  current: PickItem[];
+  current: T[];
   /** Gets what is chosen once the popover closes. */
-  done: (chosen: PickItem[]) => void;
+  done: (chosen: T[]) => void;
   /** Whether the list of labels also offers `scope::*`, any value of a scoped label (for a filter). */
   scopes?: boolean;
 }
@@ -43,6 +43,7 @@ export function withScopes(items: PickItem[]): PickItem[] {
 }
 
 /** The labels or the people to choose from, with `current` ticked. A click on the button while it is open closes it. */
+export function pickItems<T extends PickItem = PickItem>(options: PickOptions<T>): void;
 export function pickItems({ ctl, side, anchor, current, done, scopes = false }: PickOptions): void {
   openItemPicker({
     side, anchor, current, done,
@@ -55,10 +56,10 @@ export function pickItems({ ctl, side, anchor, current, done, scopes = false }: 
 
 /** The active milestones in a menu, and "No milestone"; `done` gets the one chosen (null: none). */
 export async function pickMilestone(ctl: IssuesController, anchor: Element, current: Pick<Milestone, 'id'> | null, done: (chosen: Milestone | null) => void): Promise<void> {
-  const result = await candidates(ctl, 'milestones', null);
+  const result = await candidates<Milestone>(ctl, 'milestones', null);
   if (!result.ok) {
     ctl.notice({ kind: 'error', text: result.error || 'The milestones could not be read.' });
     return;
   }
-  showMilestoneMenu((result.items ?? []) as unknown as Milestone[], current, anchor, done);
+  showMilestoneMenu(result.items ?? [], current, anchor, done);
 }

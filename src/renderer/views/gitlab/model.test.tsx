@@ -9,7 +9,7 @@ afterEach(() => { localStorage.clear(); resetGitlabTabStates(); });
 
 test('a project keeps one state while the app runs, and a reset forgets it', () => {
   const state = gitlabTabState('p1');
-  expect(state).toEqual({ view: 'mrs', repositories: null, selectedRepo: null, repos: new Map() });
+  expect(state).toEqual({ view: 'mrs', repositories: null, selectedRepo: null, repos: new Map<string, unknown>() });
   state.view = 'issues';
   expect(gitlabTabState('p1')).toBe(state);
   expect(gitlabTabState('p2')).not.toBe(state);

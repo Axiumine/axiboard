@@ -3,6 +3,7 @@
 // The status bar's logic: the counts, the memory of the rows, the resources, the quota gauges of both
 // CLIs and the Claude accounts. The store of the bar, the accounts' store and the usage maths are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
 
 const doubles = vi.hoisted(() => ({
   loadProjects: vi.fn(),
@@ -53,7 +54,7 @@ beforeEach(() => {
   for (const fn of Object.values(doubles)) fn.mockReset();
   for (const fn of Object.values(api)) fn.mockReset();
   api.getSidebarCounts.mockResolvedValue({ plans: 2, openedFiles: ['/a', '/b'] });
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
 });
 
 afterEach(() => {
@@ -61,7 +62,7 @@ afterEach(() => {
   vi.restoreAllMocks();
   document.body.innerHTML = '';
   localStorage.clear();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('renderDefaultStatus', () => {
@@ -105,7 +106,7 @@ describe('the memory of a row', () => {
     const span = sb.sessionMemoryElement('s1');
     parent.append(span);
     for (const [bytes, level, text] of [[512 * 1024 ** 2, 'low', '512 MB'], [GB, 'mid', '1.00 GB'], [3 * GB, 'high', '3.00 GB']] as const) {
-      state.app.sessionMemoryById = new Map([['s1', bytes as never]]);
+      state.app.sessionMemoryById = new Map([['s1', bytes]]);
       sb.paintSessionMemory(span);
       expect(span.hidden).toBe(false);
       expect(span.className).toBe(`session-ram session-ram--${level}`);
@@ -120,7 +121,7 @@ describe('the memory of a row', () => {
     const parent = document.createElement('div');
     const span = sb.sessionMemoryElement('s1');
     parent.append(span);
-    state.app.sessionMemoryById = new Map([['s1', 100 as never]]);
+    state.app.sessionMemoryById = new Map([['s1', 100]]);
     sb.paintSessionMemory(span);
     state.app.sessionMemoryById = new Map();
     sb.paintSessionMemory(span);
@@ -129,7 +130,7 @@ describe('the memory of a row', () => {
     expect(span.hasAttribute('title')).toBe(false);
     expect(parent.classList.contains('has-ram')).toBe(false);
     const loose = sb.sessionMemoryElement('s2');
-    state.app.sessionMemoryById = new Map([['s2', 0 as never]]);
+    state.app.sessionMemoryById = new Map([['s2', 0]]);
     sb.paintSessionMemory(loose);
     expect(loose.hidden).toBe(true);
   });
@@ -253,12 +254,12 @@ describe('refreshQuotaGauge, with one Claude account', () => {
   it('works on a desktop that cannot ask for the Codex usage, and keeps the Codex bars when only the session changed', async () => {
     const { sb, view } = await load();
     api.getUsage.mockResolvedValue({ session: 10 });
-    (window.api as unknown as { getCodexUsage?: unknown }).getCodexUsage = undefined;
+    Reflect.deleteProperty(window.api, 'getCodexUsage');
     await sb.refreshQuotaGauge();
     expect(view.statusBarView.get().quota?.map(group => group.runtime)).toEqual(['claude']);
 
     api.getCodexUsage = vi.fn().mockResolvedValue({ session: 5 });
-    (window.api as unknown as { getCodexUsage?: unknown }).getCodexUsage = api.getCodexUsage;
+    window.api.getCodexUsage = api.getCodexUsage;
     await sb.refreshQuotaGauge();
     expect(view.statusBarView.get().quota?.map(group => group.runtime)).toEqual(['claude', 'codex']);
     api.getCodexUsage.mockClear();
@@ -299,12 +300,12 @@ describe('refreshQuotaGauge, with one Claude account', () => {
 
 describe('refreshQuotaGauge, with several Claude accounts', () => {
   const accountsAnswer = (extra: Record<string, unknown> = {}) => ({
-    current: '/a2', pending: false, accounts: [{ id: '/a1', label: 'one', dir: '/a1' }, { id: '/a2', label: 'two', dir: '/a2dir' }], ...extra,
+    current: '/a2', pending: false, accounts: [{ id: '/a1', label: 'one', dir: '/a1', signedIn: true }, { id: '/a2', label: 'two', dir: '/a2dir', signedIn: true }], ...extra,
   });
 
   async function severalLoaded() {
     const loaded = await load();
-    loaded.accounts.claudeAccounts.set(accountsAnswer().accounts as never);
+    loaded.accounts.claudeAccounts.set(accountsAnswer().accounts);
     api.getCodexUsage.mockResolvedValue({});
     return loaded;
   }

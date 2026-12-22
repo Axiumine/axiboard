@@ -30,6 +30,7 @@ import {
 } from './tile-view';
 import * as view from './tile-view';
 import type { TileNode } from './tile-layout-model';
+import { must } from '../../../../testing/must';
 
 const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode): TileNode => ({ split: 'row', ratio: 0.5, a, b });
@@ -169,7 +170,7 @@ describe('placeTileDrop', () => {
 describe('where a drag would drop', () => {
   it('on a pane of the layout: its session and its rect', () => {
     four();
-    const pane = laidOut(tileState.panes.get('B') as HTMLElement, 200, 100);
+    const pane = laidOut(must(tileState.panes.get('B')), 200, 100);
     const inside = document.createElement('span');
     pane.append(inside);
     tileState.rekeys.set('B', 'B');
@@ -201,7 +202,7 @@ describe('where a drag would drop', () => {
     openSessions.delete('Solo');
     expect(tileDropTargetAt(entry.element)).toBeNull();
     four();
-    expect(tileDropTargetAt(document.getElementById('terminals') as HTMLElement)).toBeNull();
+    expect(tileDropTargetAt(must(document.getElementById('terminals')))).toBeNull();
   });
 });
 
@@ -263,8 +264,8 @@ describe('the keys that move the focus', () => {
     expect(down.defaultPrevented).toBe(true);
     expect(tileState.focusedId).toBe('B');
     const inLayout = keyEvent({ key: 'ArrowLeft', ctrlKey: true, altKey: true });
-    (tileState.panes.get('B') as HTMLElement).append(Object.assign(document.createElement('input'), { id: 'inside' }));
-    (document.getElementById('inside') as HTMLElement).dispatchEvent(inLayout);
+    must(tileState.panes.get('B')).append(Object.assign(document.createElement('input'), { id: 'inside' }));
+    must(document.getElementById('inside')).dispatchEvent(inLayout);
     onTileKeydown(inLayout);
     expect(tileState.focusedId).toBe('A');
     const editor = document.createElement('textarea');

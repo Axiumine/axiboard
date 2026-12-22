@@ -5,6 +5,9 @@ import type { FactoryAskAnswer, FactoryAutonomy, FactoryLevel, FactoryModels, Fa
 export type { FactoryModels, FactoryPreflight };
 
 /** What the Factory tab asks of the engine (src/main/factory/ipc.ts). */
+/** An answer of Ask as this window reads it: the proposal's action is one factoryAction takes (main's engine writes it). */
+export type FactoryAskReply = FactoryAskAnswer & { proposal: { action: FactoryActionRequest } | null };
+
 export type FactoryActionRequest =
   | { op: 'enqueue'; keys: string[]; level?: FactoryLevel; folder?: string }
   /** `stage` is the one the request was made for (a proposal of Ask the factory names it): the job is left alone when it is in another. */
@@ -43,7 +46,7 @@ export interface FactoryApi {
   /** The models OpenRouter offers (a copy kept an hour; refresh reads it again), newest copy first when the network fails. */
   factoryModels(provider: 'openrouter', options: { refresh?: boolean }): Promise<FactoryModels | { error: string }>;
   /** Ask the factory a question in plain words; it may propose one action, which runs only through factoryAction. */
-  askFactory(projectId: string, text: string): Promise<FactoryAskAnswer | { error: string }>;
+  askFactory(projectId: string, text: string): Promise<FactoryAskReply | { error: string }>;
   /** A project's factory changed: read its state again. */
   onFactoryChanged(callback: (projectId: string) => void): () => void;
 }

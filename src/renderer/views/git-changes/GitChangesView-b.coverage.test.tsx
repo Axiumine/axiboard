@@ -11,6 +11,8 @@ import { storeFor, tabState } from './changes-store';
 import { gitEditSessions } from './edit-mode';
 import { pageDeps } from './page-deps';
 import type { GitChange, GitRepo, Item } from './changes-model';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 const tick = async () => { for (let i = 0; i < 6; i++) await new Promise(resolve => setTimeout(resolve, 0)); };
 const DIFF = [
@@ -53,14 +55,14 @@ async function mount({ diff = { ok: true, diff: DIFF, diffId: 'd1' }, api = {}, 
   return { body, project, state: tabState(project.id), store: storeFor(project, body) };
 }
 
-const one = (body: HTMLElement, selector: string): HTMLElement => body.querySelector(selector) as HTMLElement;
+const one = (body: HTMLElement, selector: string): HTMLElement => unchecked<HTMLElement>(body.querySelector(selector));
 const all = (body: HTMLElement, selector: string): HTMLElement[] => [...body.querySelectorAll<HTMLElement>(selector)];
 const gutter = (body: HTMLElement, index: number): HTMLElement => one(body, `.git-dl[data-index="${index}"] .git-dl-gutter`);
 const line = (body: HTMLElement, index: number): HTMLElement => one(body, `.git-dl[data-index="${index}"]`);
 const pickedLines = (body: HTMLElement): number[] => all(body, '.git-dl.picked').map(row => Number(row.dataset.index));
 const parsed = DiffModel.parseUnifiedDiff(DIFF);
 const CHANGED = DiffModel.changedLineIndices(parsed);
-const FIRST = CHANGED.at(0) as number;
+const FIRST = unchecked<number>(CHANGED.at(0));
 
 beforeEach(() => {
   localStorage.clear();
@@ -74,7 +76,7 @@ afterEach(() => {
   Object.assign(pageDeps, original);
   gitEditSessions.clear();
   document.body.replaceChildren();
-  delete (window as { createUnifiedMergeViewer?: unknown }).createUnifiedMergeViewer;
+  delete (unchecked<{ createUnifiedMergeViewer?: unknown }>(window)).createUnifiedMergeViewer;
 });
 
 test('a change listed on no side leaves the pane asking for a file', async () => {
@@ -121,8 +123,8 @@ test('the hunks show their lines, with the end-of-file note apart', async () => 
 
 test('a click in the gutter picks a line, again unpicks it, and the button says how many are picked', async () => {
   const { body } = await mount();
-  const [first, second, third] = CHANGED as [number, number, number];
-  expect((one(body, '.git-pick-act') as HTMLButtonElement).disabled).toBe(true);
+  const [first, second, third] = unchecked<[number, number, number]>(CHANGED);
+  expect((unchecked<HTMLButtonElement>(one(body, '.git-pick-act'))).disabled).toBe(true);
   expect(one(body, '.git-pick-act').textContent).toBe('Stage Selected Lines');
   expect(one(body, '.git-pick-clear').hidden).toBe(true);
   fireEvent.mouseDown(gutter(body, first));
@@ -143,13 +145,13 @@ test('a click that is not the main button, or not in a gutter, picks nothing', a
   fireEvent.mouseDown(gutter(body, FIRST), { button: 2 });
   fireEvent.mouseDown(one(body, '.git-dl.context .git-dl-gutter'));
   fireEvent.mouseDown(one(body, '.git-diff-title'));
-  fireEvent.mouseDown(line(body, FIRST).querySelector('.git-dl-text') as HTMLElement);
+  fireEvent.mouseDown(unchecked<HTMLElement>(line(body, FIRST).querySelector('.git-dl-text')));
   expect(pickedLines(body)).toEqual([]);
 });
 
 test('shift and click picks the lines between, once a line was picked in this diff', async () => {
   const { body } = await mount();
-  const [first, , third] = CHANGED as [number, number, number];
+  const [first, , third] = unchecked<[number, number, number]>(CHANGED);
   fireEvent.mouseDown(gutter(body, third), { shiftKey: true });
   fireEvent.mouseUp(document);
   expect(pickedLines(body)).toEqual([third]);
@@ -160,7 +162,7 @@ test('shift and click picks the lines between, once a line was picked in this di
 
 test('dragging across the gutter picks the lines it crosses, and dragging from a picked line unpicks them', async () => {
   const { body, store } = await mount();
-  const [first, second, third] = CHANGED as [number, number, number];
+  const [first, second, third] = unchecked<[number, number, number]>(CHANGED);
   fireEvent.mouseOver(line(body, second));
   expect(pickedLines(body)).toEqual([]);
   fireEvent.mouseDown(gutter(body, first));
@@ -182,7 +184,7 @@ test('dragging across the gutter picks the lines it crosses, and dragging from a
 
 test('Clear drops the picked lines, and the stage button sends them', async () => {
   const { body } = await mount();
-  const [first, second] = CHANGED as [number, number];
+  const [first, second] = unchecked<[number, number]>(CHANGED);
   fireEvent.mouseDown(gutter(body, first));
   fireEvent.mouseUp(document);
   fireEvent.mouseDown(gutter(body, second));
@@ -198,7 +200,7 @@ test('Clear drops the picked lines, and the stage button sends them', async () =
 
 test('a hunk is staged from its own button, and the whole file from the button of the heading', async () => {
   const { body } = await mount();
-  fireEvent.click(all(body, '.git-hunk-act').at(1) as HTMLElement);
+  fireEvent.click(unchecked<HTMLElement>(all(body, '.git-hunk-act').at(1)));
   await tick();
   expect(calls.find(call => call[0] === 'lines')?.[6]).toEqual(DiffModel.changedLineIndices(parsed, 1));
   expect(one(body, '.git-file-act').textContent).toBe('Stage File');
@@ -234,7 +236,7 @@ test('the right-click menu of the pane shows for a line and stays shut over the 
   const { body } = await mount();
   expect(fireEvent.contextMenu(line(body, FIRST), { clientX: 5, clientY: 6 })).toBe(false);
   expect(showContextMenu).toHaveBeenCalledTimes(1);
-  expect(showContextMenu.mock.calls[0]?.[1]).toEqual({ x: 5, y: 6 });
+  expect(callsOf(showContextMenu)[0]?.[1]).toEqual({ x: 5, y: 6 });
   expect(fireEvent.contextMenu(one(body, '.git-diff-title'))).toBe(true);
   expect(showContextMenu).toHaveBeenCalledTimes(1);
 });
@@ -272,13 +274,13 @@ test('the Edit button opens the file in the pane, Save follows what is typed, an
   expect(one(body, '.git-file-row').classList.contains('is-editing')).toBe(true);
   expect(one(body, '.git-file-editing').title).toBe('In edit mode');
   expect(one(body, '.git-edit-slot .git-edit-editor')).not.toBeNull();
-  const saveButton = one(body, '.git-edit-save') as HTMLButtonElement;
+  const saveButton = unchecked<HTMLButtonElement>(one(body, '.git-edit-save'));
   expect(saveButton.disabled).toBe(true);
   expect(saveButton.textContent).toBe('Save');
   text.value = 'changed';
-  (viewer.options as { onDocChange(): void }).onDocChange();
+  (unchecked<{ onDocChange(): void }>(viewer.options)).onDocChange();
   await tick();
-  expect((one(body, '.git-edit-save') as HTMLButtonElement).disabled).toBe(false);
+  expect((unchecked<HTMLButtonElement>(one(body, '.git-edit-save'))).disabled).toBe(false);
   fireEvent.click(one(body, '.git-edit-save'));
   await tick();
   expect(save).toHaveBeenCalled();
@@ -305,7 +307,7 @@ test('Save says it is saving while the file is written', async () => {
   fireEvent.click(one(body, '.git-edit-act'));
   await tick();
   text.value = 'changed';
-  (viewer.options as { onDocChange(): void }).onDocChange();
+  (unchecked<{ onDocChange(): void }>(viewer.options)).onDocChange();
   await tick();
   fireEvent.click(one(body, '.git-edit-save'));
   await tick();

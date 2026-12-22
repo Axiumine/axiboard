@@ -3,33 +3,38 @@
 // The Improve prompt window's state and actions (controller.ts), over a stand-in for the page it is in and for
 // window.api: the dialog it builds, its keys, a run with each kind of answer, the window of its own, and the ways to use the result.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
+import type { PromptImproverSettings } from '../../../../shared/src/prompt-improver-model';
 import * as ImproverModel from '../../../../shared/src/prompt-improver-model';
 import { PromptImproverController, improverExpanded } from './controller';
 import type { Dialog, ImproverHost, ImproverState } from './controller';
+import { partly } from '../../../../testing/stand-in';
 
 const api = {
-  improvePrompt: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  improvePrompt: vi.fn<typeof window.api.improvePrompt>(),
   cancelPromptImprovement: vi.fn<(id: string) => Promise<unknown>>(() => Promise.resolve({ ok: true })),
   writeClipboard: vi.fn<(text: string) => Promise<unknown>>(() => Promise.resolve(undefined)),
-  openPromptImproverWindow: vi.fn<(state: object) => Promise<unknown>>(),
+  openPromptImproverWindow: vi.fn<typeof window.api.openPromptImproverWindow>(),
 };
 
 /** A promise a test settles when it says so. */
-function deferred() {
-  let resolve!: (value: unknown) => void;
-  const promise = new Promise<unknown>((done) => { resolve = done; });
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
   return { promise, resolve };
 }
 
 const state: ImproverState = { sessionId: 's1', cli: 'claude', title: 'Fix it', folder: 'user/demo', read: { text: 'make it faster', confident: true }, original: 'make it faster' };
 
-function makeHost(overrides: Partial<ImproverHost> = {}): ImproverHost & { closed: ReturnType<typeof vi.fn> } {
+type Host = { [K in keyof ImproverHost]: Mock<ImproverHost[K]> };
+
+function makeHost(overrides: Partial<Host> = {}): Host {
   return {
-    replaceBlocker: vi.fn(() => null),
-    apply: vi.fn(() => Promise.resolve({ ok: true })),
-    closed: vi.fn(),
+    replaceBlocker: vi.fn<ImproverHost['replaceBlocker']>(() => null),
+    apply: vi.fn<ImproverHost['apply']>(() => Promise.resolve({ ok: true })),
+    closed: vi.fn<ImproverHost['closed']>(),
     ...overrides,
-  } as unknown as ImproverHost & { closed: ReturnType<typeof vi.fn> };
+  };
 }
 
 const key = (init: KeyboardEventInit): KeyboardEvent => {
@@ -45,7 +50,7 @@ beforeEach(() => {
   localStorage.clear();
   host = makeHost();
   controller = new PromptImproverController(host);
-  window.api = api as unknown as typeof window.api;
+  window.api = partly<typeof window.api>(api);
 });
 
 afterEach(() => {
@@ -59,7 +64,7 @@ describe('the dialog and its snapshots', () => {
     const plain = controller.newDialog(state);
     expect(plain).toMatchObject({ windowMode: false, entry: null, sessionId: 's1', improved: null, ms: 0, running: false, error: null, expanded: false });
     expect(plain.mode).toBe('recent');
-    controller.settings = { enabled: true, engine: 'codex', context: 'none' } as never;
+    controller.settings = partly<PromptImproverSettings>({ enabled: true, engine: 'codex', context: 'none' });
     const set = controller.newDialog({ ...state, improved: 'better', ms: 12, mode: 'recent', engine: 'claude' }, { windowMode: true, entry: { session: { sessionId: 's9' } } });
     expect(set).toMatchObject({ windowMode: true, improved: 'better', ms: 12, mode: 'recent', engine: 'claude', expanded: false });
     expect(controller.newDialog({ ...state, improved: '' }).improved).toBe('');
@@ -109,10 +114,10 @@ describe('the dialog and its snapshots', () => {
 
   test('a dialog with a result asks the page whether Replace can act', () => {
     const d = controller.newDialog({ ...state, improved: 'better' });
-    (host.replaceBlocker as ReturnType<typeof vi.fn>).mockReturnValue('no terminal');
+    host.replaceBlocker.mockReturnValue('no terminal');
     controller.show(d);
     expect(controller.getSnapshot().dialog?.canReplace).toBe(false);
-    (host.replaceBlocker as ReturnType<typeof vi.fn>).mockReturnValue(null);
+    host.replaceBlocker.mockReturnValue(null);
     controller.render();
     expect(controller.getSnapshot().dialog?.canReplace).toBe(true);
   });
@@ -173,8 +178,8 @@ describe('the keys of the open dialog', () => {
     const blocked = controller.newDialog({ ...state, improved: 'better' });
     controller.show(blocked);
     blocked.canReplace = false;
-    (host.apply as ReturnType<typeof vi.fn>).mockClear();
-    (host.replaceBlocker as ReturnType<typeof vi.fn>).mockReturnValue('no terminal');
+    host.apply.mockClear();
+    host.replaceBlocker.mockReturnValue('no terminal');
     key({ key: 'Enter', ctrlKey: true });
     await vi.waitFor(() => { expect(host.apply).toHaveBeenCalledWith(expect.objectContaining({ how: 'insert' })); });
 
@@ -299,7 +304,7 @@ describe('improving', () => {
   });
 
   test('a run that ends after the dialog was closed changes nothing', async () => {
-    const run = deferred();
+    const run = deferred<{ ok: boolean; text: string }>();
     api.improvePrompt.mockReturnValue(run.promise);
     const d = open();
     const running = controller.run(d);
@@ -398,24 +403,24 @@ describe('using the result', () => {
 
   test('a refusal of the page shows its error, or Not done; a failure shows its message', async () => {
     const d = open();
-    (host.apply as ReturnType<typeof vi.fn>).mockResolvedValueOnce({ ok: false, error: 'the terminal moved' });
+    host.apply.mockResolvedValueOnce({ ok: false, error: 'the terminal moved' });
     await controller.apply(d, 'replace');
     expect(d.error).toBe('the terminal moved');
-    (host.apply as ReturnType<typeof vi.fn>).mockResolvedValueOnce(null);
+    host.apply.mockResolvedValueOnce(null);
     await controller.apply(d, 'replace');
     expect(d.error).toBe('Not done.');
-    (host.apply as ReturnType<typeof vi.fn>).mockRejectedValueOnce(new Error('pty closed'));
+    host.apply.mockRejectedValueOnce(new Error('pty closed'));
     await controller.apply(d, 'replace');
     expect(d.error).toBe('pty closed');
-    (host.apply as ReturnType<typeof vi.fn>).mockRejectedValueOnce(null);
+    host.apply.mockRejectedValueOnce(null);
     await controller.apply(d, 'replace');
     expect(d.error).toBe('Not done.');
     expect(controller.dialog).toBe(d);
   });
 
   test('an answer after the dialog was closed changes nothing', async () => {
-    const answer = deferred();
-    (host.apply as ReturnType<typeof vi.fn>).mockReturnValue(answer.promise);
+    const answer = deferred<{ ok: boolean; error?: string }>();
+    host.apply.mockReturnValue(answer.promise);
     const d = open();
     const applying = controller.apply(d, 'insert');
     controller.close();

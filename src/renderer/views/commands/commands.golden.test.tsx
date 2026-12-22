@@ -14,11 +14,21 @@ import { test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import type { ReactElement } from 'react';
+import { invoke } from '../../../../testing/git-graph/kit';
 import { app } from '../../app/shell/state';
 import { fillShellMaps } from '../../../../testing/page-doubles/shell-maps';
+import { must } from '../../../../testing/must';
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
+/** The golden harness (CommonJS, untyped), as far as this test uses it. */
+interface Harness {
+  missingDeps(): string;
+  matchGolden(name: string, value: unknown, options: { dir: string }): unknown;
+  loadLegacy(options: object): Promise<{ window: Record<string, unknown> }>;
+  renderReact(element: ReactElement, options: object): Promise<Page>;
+}
+const golden: Harness = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r2/__goldens__');
 const missing: string = golden.missingDeps();
@@ -97,11 +107,14 @@ export interface View {
   tick(ms: number): Promise<void>;
 }
 
+/** A page of the harness with a view rendered in it. */
+type Page = View & { unmount(): Promise<void>; fake: { api: Record<string, () => void> } };
+
 /** The palette (or the body's text with none), the focus, the title, the saved pin and the calls. */
 export function shot(view: View) {
   const doc = view.document;
   const palette = doc.querySelector('.cmdp');
-  const active = doc.activeElement as HTMLElement | null;
+  const active = doc.activeElement;
   return {
     html: palette ? view.html('.cmdp') : '',
     text: palette ? '' : (doc.body.textContent || '').trim(),
@@ -198,8 +211,8 @@ const reactEntry = path.join(import.meta.dirname, 'CommandPalette.tsx');
 for (const [name, { url, results }] of Object.entries(WINDOW_SCENARIOS)) {
   test(`commands window React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
     const { renderCommandsWindow } = await import('../../../../testing/page-names/views/commands/CommandPalette');
-    const react: View & { unmount(): Promise<void>; fake: { api: Record<string, () => void> } } = await renderCommandsWindow(golden, { url, results, time: NOW });
-    react.window.close = () => { react.fake.api.windowClose!(); };
+    const react = await renderCommandsWindow(golden, { url, results, time: NOW });
+    react.window.close = () => { must(react.fake.api.windowClose)(); };
     const out = await windowScenario(react, name);
     await react.unmount();
     golden.matchGolden(`commands-window-${name}`, out, { dir: GOLDENS });
@@ -238,7 +251,7 @@ function pointMainWindow(globals: ReturnType<typeof mainGlobals>): () => void {
 }
 
 function mainShot(view: View, log: unknown[][]) {
-  const palette = view.document.querySelector('.cmdp') as HTMLElement | null;
+  const palette = view.document.querySelector<HTMLElement>('.cmdp');
   return {
     ...shot(view),
     controlsHtml: view.html('#terminal-header-controls'),
@@ -250,7 +263,7 @@ function mainShot(view: View, log: unknown[][]) {
 
 export async function mainScenario(view: View, log: unknown[][]) {
   const out: Record<string, unknown> = {};
-  await view.run(win => (win.initCommandCatalog as () => Promise<void>)());
+  await view.run(win => invoke(win, 'initCommandCatalog'));
   out.init = mainShot(view, log);
   await view.click('#command-catalog-btn');
   out.opened = mainShot(view, log);
@@ -267,10 +280,10 @@ export async function mainScenario(view: View, log: unknown[][]) {
   await view.keydown('.cmdp-search', 'Enter');
   out.pinnedStays = mainShot(view, log);
   app.activeSessionId = 's2';
-  await view.run(win => (win.updateCommandCatalogButton as () => void)());
+  await view.run(win => invoke(win, 'updateCommandCatalogButton'));
   out.otherSession = mainShot(view, log);
   app.activeSessionId = 's1';
-  await view.run(win => (win.updateCommandCatalogButton as () => void)());
+  await view.run(win => invoke(win, 'updateCommandCatalogButton'));
   await view.click('#command-catalog-btn');
   out.reopenedPinned = mainShot(view, log);
   await view.click('[data-tool="pin"]');
@@ -290,13 +303,13 @@ export async function mainScenario(view: View, log: unknown[][]) {
 
 const MAIN_RESULTS = { getCommandCatalogClis: ok(['claude']), getCommandCatalog: ok(agentCatalog) };
 // R21: the drop zone over the sidebar was markup of index.html; the islands render it now (testing/r21-islands-classic.js).
-const { r21InstallDropZone } = require('../../../../testing/r21-islands-classic.js');
+const { r21InstallDropZone }: { r21InstallDropZone(win: { eval(code: string): unknown }): unknown } = require('../../../../testing/r21-islands-classic.js');
 const indexIslands = (env: { window: { eval(code: string): unknown } }) => r21InstallDropZone(env.window);
 
 test('commands main window React equals legacy', { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
   const log: unknown[][] = [];
   const { renderCommandsMain } = await import('../../../../testing/page-names/views/commands/CommandPalette');
-  const react: View & { unmount(): Promise<void> } = await renderCommandsMain(golden, { page: 'index', scripts: MAIN_SCRIPTS, results: MAIN_RESULTS, time: NOW, beforeScripts: indexIslands });
+  const react = await renderCommandsMain(golden, { page: 'index', scripts: MAIN_SCRIPTS, results: MAIN_RESULTS, time: NOW, beforeScripts: indexIslands });
   const restore = pointMainWindow(mainGlobals(log));
   const out = await mainScenario(react, log).finally(restore);
   await react.unmount();

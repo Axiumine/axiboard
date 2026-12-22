@@ -12,31 +12,26 @@ import { expect, test } from 'vitest';
 import * as React from 'react';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
-import { createRequire } from 'node:module';
 import { installPullRequestHelpersIn } from '../../pull-requests/legacy-page';
 import { ActionsTab } from './ActionsTab';
 import { actTabState, resetActionsTabState } from './controller';
 import { SCENARIOS, NOW } from './scenarios';
-import type { Env } from './scenarios';
-
-const require = createRequire(import.meta.url);
-const golden = require('../../../../../testing/golden/index.js');
+import { golden, piconsSource } from '../../../../../testing/golden-api';
+import { legacyOrClassic, runInPage } from '../../../../../testing/actions-classic';
+import { first, must } from '../../../../../testing/must';
+import { fieldOf } from '../../../../common/unknown-values';
 const LEGACY = path.join(import.meta.dirname, '../../../legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
 const skip = !!golden.missingDeps();
 const PAGE = '<!doctype html><html><head></head><body><div id="git-workspace-view" class="git-workspace-view git-tab-body act-tab-body"></div></body></html>';
 
 async function open() {
   resetActionsTabState();
-  const scenario = SCENARIOS.dialogs;
+  const scenario = must(SCENARIOS.dialogs, 'the dialogs scenario');
   const env = golden.createEnv({ html: PAGE, results: scenario.results, time: NOW, globals: { showContextMenu: () => {} } });
-  const context = env.dom.getInternalVMContext();
-  new vm.Script(require('../../../../../testing/r20a-islands-classic.js').r20aGlobalsScript(['PICONS']) as string).runInContext(context);
+  runInPage(env, piconsSource());
   await installPullRequestHelpersIn(env.window);
-  for (const file of ['session-config.js', 'utils.js']) new vm.Script(fs.readFileSync(legacyOrClassic(LEGACY, file), 'utf8'), { filename: file }).runInContext(context);
-  const view: Env & { unmount(): Promise<void>; document: Document } = await golden.renderReact(
+  for (const file of ['session-config.js', 'utils.js']) runInPage(env, fs.readFileSync(legacyOrClassic(LEGACY, file), 'utf8'), file);
+  const view = await golden.renderReact(
     React.createElement(ActionsTab, { project: scenario.project }), { env, container: '#git-workspace-view' });
   await view.click('[data-act="nav-workflow"][data-id="11"]');
   view.fake.take();
@@ -51,9 +46,10 @@ test('Run workflow reads the form again when its ref changes, with the new field
   await view.change('#act-dispatch-ref', 'dev');
   const calls = view.fake.take().filter(call => call.method === 'getActionsDispatchForm');
   expect(calls).toHaveLength(1);
-  expect(calls[0].args[2]).toMatchObject({ workflowId: 11, ref: 'dev' });
+  expect(must(calls[0], 'the form read').args[2]).toMatchObject({ workflowId: 11, ref: 'dev' });
   // The fields were drawn again: what was typed is gone.
-  expect((view.document.querySelector('#act-in-note') as HTMLInputElement).value).toBe('');
+  // The page is the harness's own window: its input is of another realm's class, so it is read by its field.
+  expect(fieldOf(first(view.document, '#act-in-note'), 'value')).toBe('');
   await view.unmount();
 });
 

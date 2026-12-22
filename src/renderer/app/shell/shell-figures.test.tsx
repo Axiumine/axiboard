@@ -3,6 +3,8 @@
 // The numbers the shell tells the sidebar's icons (views/sidebar/tab-figures.ts),
 // from what it reads for the status bar and the lists.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { setApi } from '../../../../testing/apptest-window';
+import type { ProcessUsage } from '../../views/task-manager/types';
 import { tabFigures } from '../../views/sidebar/tab-figures';
 import { updateRunningIndicators } from './running';
 import { app } from './state';
@@ -17,12 +19,12 @@ vi.mock('../../views/projects/helpers-island', async (original) => ({
 
 const GB = 1024 ** 3;
 const api = {
-  getProcessUsage: vi.fn((): Promise<unknown> => Promise.resolve({ totalMemBytes: 64 * GB, app: { rssBytes: 12 * GB }, owners: [] })),
+  getProcessUsage: vi.fn((): Promise<ProcessUsage | null> => Promise.resolve({ sampledAt: 0, totalMemBytes: 64 * GB, app: { rssBytes: 12 * GB }, owners: [] })),
   getSidebarCounts: vi.fn(() => Promise.resolve({ plans: 48, openedFiles: ['/a.md'] })),
 };
 
 beforeEach(() => {
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   document.body.innerHTML = '<div id="status-bar-resources"></div>';
 });
 

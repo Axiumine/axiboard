@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { PATH, flush, head, makeCtl, message, setUpWorld, tearDownWorld, timeline } from '../../../../../testing/gitlab-issues-kit';
 import type { World } from '../../../../../testing/gitlab-issues-kit';
 import { change, changeIssue, createIssue, loadIssue, openNewIssue, reloadIssue } from './issue-controller';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -32,7 +33,7 @@ describe('reading an issue', () => {
     await loadIssue(ctl, 7, { more: true });
     expect(world.api.getGitlabIssue).toHaveBeenLastCalledWith('p1', PATH, { remote: 'origin', number: 7, page: 2 });
     expect(ctl.detailOf(7)).toMatchObject({ page: 2, nextPage: null, loadingMore: false });
-    expect(ctl.detailOf(7).items.map(item => (item as { id: string }).id)).toEqual(['1', '2']);
+    expect(ctl.detailOf(7).items.map(item => (unchecked<{ id: string }>(item)).id)).toEqual(['1', '2']);
     expect(ctl.detailOf(7).head?.number).toBe(7);
     await loadIssue(ctl, 7, { more: true });
     expect(world.api.getGitlabIssue).toHaveBeenCalledTimes(2);
@@ -136,7 +137,7 @@ describe('the new issue page', () => {
     ctl.data.draft = null;
     world.api.getGitlabIssueTemplates.mockResolvedValue({});
     await openNewIssue(ctl);
-    expect((ctl.data as { draft: { templatesError: string } | null }).draft?.templatesError).toBe('Could not read the templates.');
+    expect((unchecked<{ draft: { templatesError: string } | null }>(ctl.data)).draft?.templatesError).toBe('Could not read the templates.');
   });
 
   test('a draft that was dropped while the templates were read is left alone', async () => {

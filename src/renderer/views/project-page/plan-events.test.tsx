@@ -100,7 +100,6 @@ describe('onProjectPlanChanged', () => {
 });
 
 describe('onProjectPlanStraggler', () => {
-  const state = (): { writers?: Array<{ file: string; sessionId: string | null }> } => must(own.planState.mock.results[0]).value as never;
 
   test('a project the tree does not have is left alone', () => {
     call.findTreeProject.mockReturnValue(null);
@@ -110,11 +109,12 @@ describe('onProjectPlanStraggler', () => {
   });
 
   test('remembers which session wrote which file, once, and refreshes the tab', () => {
-    own.planState.mockReturnValue({});
+    const kept: { writers?: Array<{ file: string; sessionId: string | null }> } = {};
+    own.planState.mockReturnValue(kept);
     onProjectPlanStraggler('p1', { file: 'todos.md', sessionId: 's1' });
     onProjectPlanStraggler('p1', { file: 'todos.md', sessionId: 's1' });
     onProjectPlanStraggler('p1', { file: 'plan-tracker.md', sessionId: 's1' });
-    expect(state().writers).toEqual([{ file: 'todos.md', sessionId: 's1' }, { file: 'plan-tracker.md', sessionId: 's1' }]);
+    expect(kept.writers).toEqual([{ file: 'todos.md', sessionId: 's1' }, { file: 'plan-tracker.md', sessionId: 's1' }]);
     expect(own.loadProjectFiles).toHaveBeenCalledTimes(3);
   });
 

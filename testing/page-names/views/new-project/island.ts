@@ -4,8 +4,9 @@
 // the tests that drive a page by them (testing/page-names/README.md).
 import { showNewProjectDialog } from '../../../../src/renderer/views/new-project/NewProjectDialog';
 import { slugifyClient } from '../../../../src/renderer/views/new-project/new-project-controller';
+import { pageWindow } from '../../publish';
 
-export function installNewProjectDialog(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installNewProjectDialog(target: Record<string, unknown> = pageWindow()): void {
   target.showNewProjectDialog = showNewProjectDialog;
   target.slugifyClient = slugifyClient;
 }

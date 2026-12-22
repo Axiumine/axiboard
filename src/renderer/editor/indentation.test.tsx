@@ -177,7 +177,7 @@ describe('the indentation guides', () => {
   });
 
   test('a line folded in its middle is drawn once, with its guide', () => {
-    const view = open(`a\n    ${'x'.repeat(80)}\nb`, [indentCompartment.of(indentationConfig({ insertSpaces: true, size: 2 })), codeFolding()] as never);
+    const view = open(`a\n    ${'x'.repeat(80)}\nb`, [indentCompartment.of(indentationConfig({ insertSpaces: true, size: 2 })), codeFolding()]);
     // A fold of 20 characters or more cuts the visible text in two pieces that meet on the same line.
     view.dispatch({ effects: foldEffect.of({ from: 12, to: 52 }) });
     expect(view.visibleRanges).toHaveLength(2);

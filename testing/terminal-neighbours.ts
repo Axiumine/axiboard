@@ -6,6 +6,7 @@
 //
 //   vi.mock('../views/grid/grid-view', async () => (await import('../../../testing/terminal-neighbours')).gridView());
 import { vi } from 'vitest';
+import { callable } from './must';
 
 /** What the neighbours were asked: [name, ...arguments]. */
 export const asked: unknown[][] = [];
@@ -15,9 +16,9 @@ export const askedOf = (name: string): unknown[][] => asked.filter(entry => entr
 
 /** A function that records its calls under `name` and answers what `answer` says (a function is called with the arguments). */
 export function recorder(name: string, answer?: unknown) {
-  return vi.fn((...args: unknown[]): unknown => {
+  return vi.fn((...args: unknown[]) => {
     asked.push([name, ...args]);
-    return typeof answer === 'function' ? Reflect.apply(answer, undefined, args) : answer;
+    return typeof answer === 'function' ? callable(answer)(...args) : answer;
   });
 }
 

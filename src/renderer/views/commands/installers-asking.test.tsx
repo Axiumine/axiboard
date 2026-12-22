@@ -8,6 +8,9 @@ import type { InstallersState } from '../../../common/installers/state';
 import { DEFAULT_SETTINGS } from '../../../common/installers/prompt';
 import type { CommandPaletteController, Palette } from './controller';
 import { InstallersController } from './installers-controller';
+import { partly } from '../../../../testing/stand-in';
+import { callsOf } from '../../../../testing/must';
+import type { CommandCatalog } from '../../../../shared/src/command-catalog-model';
 
 const list: InstallersState = {
   installers: [{ id: 'd1', origin: 'default', url: 'https://github.com/obra/superpowers', description: 'Skills.', category: 'Workflow' }],
@@ -26,10 +29,10 @@ function terminal(rows: string[], inMenu = false) {
 
 const send = vi.fn();
 function setup(entry: object | null) {
-  const palette = { sessionId: 's1', catalog: { cli: 'codex', target: 'agent' }, tab: 'installers', query: '', selected: 0, confirm: null, pinned: true } as unknown as Palette;
-  const controller = new InstallersController({
+  const palette = partly<Palette>({ sessionId: 's1', catalog: partly<CommandCatalog>({ cli: 'codex', target: 'agent' }), tab: 'installers', query: '', selected: 0, confirm: null, pinned: true });
+  const controller = new InstallersController(partly<CommandPaletteController>({
     palette, send, target: () => ({ sessionId: 's1', session: {}, entry }), state: () => 'idle', close: vi.fn(), render: vi.fn(), redraw: vi.fn(), focusTerminal: vi.fn(),
-  } as unknown as CommandPaletteController);
+  }));
   return { controller, palette };
 }
 async function act(entry: object | null, action: string) {
@@ -64,7 +67,7 @@ test('with a menu on screen Run does not go, not even when it was allowed before
 test('with the prompt on screen both go at once', async () => {
   await act({ terminal: terminal(PROMPT) }, 'insert');
   const { controller } = await act({ terminal: terminal(PROMPT) }, 'run');
-  expect(send.mock.calls.map(([, , options]) => options as unknown)).toEqual([{ run: false }, { run: true }]);
+  expect(callsOf(send).map(([, , options]) => options)).toEqual([{ run: false }, { run: true }]);
   expect(controller.error).toBeNull();
 });
 

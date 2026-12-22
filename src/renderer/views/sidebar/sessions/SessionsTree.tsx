@@ -15,6 +15,9 @@ import { useEnforcedClass } from './enforce';
 import type { FolderData, ItemData, SessionsListData, SessionsModel, SlugGroupData, WorktreeData } from './model';
 import { SessionRow } from './SessionRow';
 import type { SidebarUi } from './ui-state';
+import { present } from '../../../../common/present';
+import { elementOf } from '../../../ui/event-target';
+import { htmlElement } from '../../../ui/html-element';
 
 const BRANCH_ICON = (size: number) => `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8c0-2.76-2.46-5-5.5-5S2 5.24 2 8h2l1-1 1 1h4"/><path d="M13 7.14A5.82 5.82 0 0 1 16.5 6c3.04 0 5.5 2.24 5.5 5h-3l-1-1-1 1h-3"/><path d="M5.89 9.71c-2.15 2.15-2.3 5.47-.35 7.43l4.24-4.25.7-.7.71-.71 2.12-2.12c-1.95-1.96-5.27-1.8-7.42.35"/><path d="M11 15.5c.5 2.5-.17 4.5-1 6.5h4c2-5.5-.5-12-1-14"/></svg>`;
 const PLUS_ICON = (size: number) => `<svg width="${size}" height="${size}" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="6" y1="2" x2="6" y2="10"/><line x1="2" y1="6" x2="10" y2="6"/></svg>`;
@@ -30,7 +33,7 @@ interface TreeContext {
 
 /** The click lands inside a control of a header: the header's own toggle leaves it alone. */
 const inside = (e: ReactMouseEvent, selectors: string[]): boolean => {
-  const target = e.target as Element;
+  const target = present(elementOf(e.target), 'target of the click');
   return selectors.some(selector => !!target.closest(selector));
 };
 
@@ -52,7 +55,7 @@ function SlugGroup({ group, ctx }: { group: SlugGroupData; ctx: TreeContext }): 
         onClick={(e) => {
           if (inside(e, ['.slug-group-archive-btn'])) return;
           // The group's class as it is now decides, as classList.toggle did.
-          const groupEl = e.currentTarget.parentElement as HTMLElement;
+          const groupEl = present(e.currentTarget.parentElement, 'group of the header');
           ui.setCollapsed(group.id, !groupEl.classList.contains('collapsed'), true);
           env.saveExpandedSlugs();
         }}
@@ -109,7 +112,7 @@ function SessionsList({ list, ctx, children }: { list: SessionsListData; ctx: Tr
             onClick={(e) => {
               if (inside(e, ['.sessions-older-archive-btn'])) return;
               // The list's display as it is now decides, as the handler read it.
-              const olderEl = e.currentTarget.nextElementSibling as HTMLElement;
+              const olderEl = present(htmlElement(e.currentTarget.nextElementSibling), 'list of older sessions');
               const showing = olderEl.style.display !== 'none';
               ui.setOlderOpen('older-' + list.folderKey, !showing);
             }}

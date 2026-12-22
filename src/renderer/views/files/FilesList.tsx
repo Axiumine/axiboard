@@ -15,6 +15,7 @@ import { useSyncExternalStore } from 'react';
 import type { DragEvent, MouseEvent, ReactElement } from 'react';
 import { pinnedDropIndex } from './files-list';
 import type { FileEntry } from './files-list';
+import { nodeOf } from '../../ui/event-target';
 
 /** What a row knows of the pinned ones of its group: the drag type that tells them apart, and their paths. */
 export interface Pins {
@@ -181,7 +182,7 @@ function pinnedDrag(markId: string, id: string, { type, ids, move }: PinnedDrag)
         if (marks.drop?.id !== markId || marks.drop.after !== after) setMarks({ ...marks, drop: { id: markId, after } });
       },
       onDragLeave: (e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null) && marks.drop?.id === markId) setMarks({ ...marks, drop: null });
+        if (!e.currentTarget.contains(nodeOf(e.relatedTarget)) && marks.drop?.id === markId) setMarks({ ...marks, drop: null });
       },
       onDrop: (e) => {
         if (!accepts(e)) return;
@@ -236,10 +237,10 @@ interface RowProps {
 function FileIcon({ file, agent, helpers }: { file: FileEntry; agent: boolean; helpers: FilesListHelpers }): ReactElement {
   // Agent files keep their icons: a clock for schedule-*.md, a brain for the rest.
   if (agent) {
-    const isSchedule = (file.filename as string).startsWith('schedule-');
+    const isSchedule = !!file.filename?.startsWith('schedule-');
     return <span className={isSchedule ? 'memory-schedule-icon' : 'memory-brain-icon'} dangerouslySetInnerHTML={{ __html: isSchedule ? helpers.scheduleIcon(15) : BRAIN_ICON }} />;
   }
-  return <span className="memory-file-icon" dangerouslySetInnerHTML={{ __html: helpers.fileIconHtml(file.filename as string) }} />;
+  return <span className="memory-file-icon" dangerouslySetInnerHTML={{ __html: helpers.fileIconHtml(String(file.filename)) }} />;
 }
 
 /** A row's meta line: why the file is not there, else its date. */
@@ -280,10 +281,10 @@ function Row({ row, groupKey, index, selected, active, helpers, actions }: RowPr
                 <>
                   <span className="files-row-project" title={file.projectName}>{file.projectName}</span>
                   <span className="files-row-project-separator"> · </span>
-                  {file.filename as string}
+                  {file.filename}
                 </>
               )
-              : (file.filename as string)}
+              : file.filename}
           </div>
           <div className="session-id" title={file.filePath}>{file.displayPath || ''}</div>
           <div className="session-meta">{meta}</div>

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { findKeymap, findSupport } from './find';
+import { must } from '../../../testing/must';
 
 type HookModule = typeof import('./vim-hook');
 type AddonsModule = typeof import('./addons');
@@ -114,7 +115,7 @@ describe('the mode the status bar shows', () => {
     view.dispatch({ effects: [] });
     expect(view.state.field(hook.vimMode)).toBe('NORMAL');
     const cm = addons.loadedAddon<typeof import('./addons/vim')>('vim')?.getCM(view);
-    const off = vi.spyOn(cm as NonNullable<typeof cm>, 'off');
+    const off = vi.spyOn(must(cm), 'off');
     view.destroy();
     expect(off).toHaveBeenCalledWith('vim-mode-change', expect.any(Function));
     await settle();

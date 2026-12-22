@@ -8,8 +8,6 @@ import { setupProcessViewer } from '../../../../src/renderer/views/task-manager/
 import { TaskManagerBody } from '../../../../src/renderer/views/task-manager/TaskManager';
 import type { TaskManagerController } from '../../../../src/renderer/views/task-manager/controller';
 
-type ViewerWindow = { openProcessViewer?: () => void; closeProcessViewer?: () => void };
-
 /**
  * The island in #process-viewer-body, as one component (the golden tests):
  * it publishes openProcessViewer and closeProcessViewer on window.
@@ -17,15 +15,14 @@ type ViewerWindow = { openProcessViewer?: () => void; closeProcessViewer?: () =>
 export function ProcessViewer(): React.ReactElement | null {
   const [controller, setController] = React.useState<TaskManagerController | null>(null);
   React.useEffect(() => {
-    const win = window as unknown as ViewerWindow;
     const made = setupProcessViewer();
-    win.openProcessViewer = () => made.controller.openViewer();
-    win.closeProcessViewer = () => made.controller.closeViewer();
+    Object.assign(window, { openProcessViewer: () => made.controller.openViewer() });
+    Object.assign(window, { closeProcessViewer: () => made.controller.closeViewer() });
     setController(made.controller);
     return () => {
       made.dispose();
-      delete win.openProcessViewer;
-      delete win.closeProcessViewer;
+      Reflect.deleteProperty(window, 'openProcessViewer');
+      Reflect.deleteProperty(window, 'closeProcessViewer');
     };
   }, []);
   return controller ? <TaskManagerBody controller={controller} /> : null;
@@ -33,9 +30,9 @@ export function ProcessViewer(): React.ReactElement | null {
 
 /** The harness of the golden tests: the legacy helpers, then the island in index.html. */
 export async function renderProcessViewer<V>(golden: {
-  loadLegacy: (opts: object) => Promise<{ eval(code: string): unknown; window: Record<string, unknown> }>;
-  renderReact: (element: React.ReactElement, opts: object) => Promise<V>;
-}, opts: object): Promise<V> {
+  loadLegacy: (opts: Record<string, unknown>) => Promise<object>;
+  renderReact: (element: React.ReactElement, opts: Record<string, unknown>) => Promise<V>;
+}, opts: Record<string, unknown>): Promise<V> {
   const env = await golden.loadLegacy(opts);
   return golden.renderReact(<ProcessViewer />, { env, container: '#process-viewer-body', lexical: true });
 }

@@ -31,7 +31,7 @@ beforeEach(() => {
   resetIssuesTabState();
   vi.resetAllMocks();
   repositories = [{ path: PATH }];
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   api.getIssues.mockResolvedValue(page([issue(1)]));
   api.getIssue.mockResolvedValue({ ok: true });
   api.getIssueTemplates.mockResolvedValue({ ok: true, templates: [] });

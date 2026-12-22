@@ -19,10 +19,12 @@ function propName(name: string): string {
   return name.replace(/-([a-z])/g, (_, letter: string) => letter.toUpperCase());
 }
 
-function toReact(node: ChildNode, key: number): ReactNode {
-  if (node.nodeType === 3) return (node as Text).data;
-  if (node.nodeType !== 1) return null;
-  const el = node as Element;
+const isText = (node: Node): node is Text => node.nodeType === 3;
+const isElement = (node: Node): node is Element => node.nodeType === 1;
+
+function toReact(el: ChildNode, key: number): ReactNode {
+  if (isText(el)) return el.data;
+  if (!isElement(el)) return null;
   const props: Record<string, string> = { key: String(key) };
   for (const attribute of Array.from(el.attributes)) props[propName(attribute.name)] = attribute.value;
   return createElement(el.localName, props, ...Array.from(el.childNodes).map(toReact));
@@ -46,7 +48,7 @@ export function Icon(props: IconProps): ReactElement | null {
   let html: string;
   if ('svg' in props) html = props.svg;
   else {
-    const make = ICONS[props.name] as (size?: number, cls?: string) => string;
+    const make: (size?: number, cls?: string) => string = ICONS[props.name];
     html = props.size === undefined && props.className === undefined ? make() : make(props.size, props.className);
   }
   return html ? <>{svgElements(html)}</> : null;

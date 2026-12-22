@@ -3,15 +3,18 @@
 // Sticky scroll: which lines stay at the top for code, Markdown and indented text, and the header drawn over the
 // editor (measured from a made-up layout, since jsdom has none), its click, and its follow of the editor.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
 import { EditorState, StateEffect } from '@codemirror/state';
 import type { Extension } from '@codemirror/state';
-import { EditorView } from '@codemirror/view';
-import type { BlockInfo, ViewPlugin } from '@codemirror/view';
+import { EditorView, ViewPlugin } from '@codemirror/view';
+import type { BlockInfo } from '@codemirror/view';
 import { classHighlighter } from '@lezer/highlight';
 import { ensureSyntaxTree, syntaxHighlighting } from '@codemirror/language';
 import { getLanguageExt, languageName, languageNameField, setLanguageName } from './languages';
 import { STICKY_MAX_LINES, stickyScopeLines, stickyScroll } from './sticky-scroll';
+import { first, instance } from '../../../testing/must';
 import { nth } from '../../../testing/nth';
+import { partly } from '../../../testing/stand-in';
 
 /** A state for a file `name`; its language known to the state, and its text parsed. */
 function fileState(name: string, doc: string, extensions: Extension[] = []): EditorState {
@@ -123,7 +126,7 @@ describe('the header', () => {
   let views: EditorView[] = [];
 
   beforeEach(() => {
-    Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+    Range.prototype.getClientRects = () => noRects();
     Range.prototype.getBoundingClientRect = () => new DOMRect();
   });
   afterEach(() => {
@@ -141,6 +144,8 @@ describe('the header', () => {
     draw(measured: Measured | null): void;
     schedule(): void;
   }
+  /** Sticky scroll's own plugin (it is not exported), as the test reads it. */
+  const isPlugin = (extension: Extension | undefined): extension is ViewPlugin<Plugin> => extension instanceof ViewPlugin;
   interface Measured { lines: number[]; slide: number; lineHeight: number; top: number; width: number; gutterWidth: number; textLeft: number; scrollLeft: number; font: string }
 
   /** An editor in sticky scroll's plugin, scrolled `scrollTop` px with `LINE`-px lines (a made-up layout). */
@@ -157,11 +162,13 @@ describe('the header', () => {
     /** The block of line `number`, as a layout of `LINE`-px lines would give it. */
     const blockOf = (number: number) => {
       const line = view.state.doc.line(number);
-      return { from: line.from, to: line.to, top: (number - 1) * LINE, bottom: number * LINE, height: LINE } as unknown as BlockInfo;
+      return partly<BlockInfo>({ from: line.from, to: line.to, top: (number - 1) * LINE, bottom: number * LINE, height: LINE });
     };
     view.lineBlockAtHeight = (height: number) => blockOf(Math.min(view.state.doc.lines, Math.floor(height / LINE) + 1));
     view.lineBlockAt = (pos: number) => blockOf(lineAt(pos).number);
-    const plugin = view.plugin(sticky[0] as ViewPlugin<Plugin>);
+    const candidate = sticky[0];
+    if (!isPlugin(candidate)) throw new Error('sticky scroll starts with its plugin');
+    const plugin = view.plugin(candidate);
     if (!plugin) throw new Error('the editor has the sticky scroll plugin');
     return { view, plugin, dom: plugin.dom };
   }
@@ -249,7 +256,7 @@ describe('the header', () => {
 
   test('a style that says nothing of the padding or the font is no padding and no font', () => {
     const { view, plugin } = header('a.js', JS);
-    vi.spyOn(window, 'getComputedStyle').mockReturnValue({ paddingLeft: '', font: '', position: 'relative' } as unknown as CSSStyleDeclaration);
+    vi.spyOn(window, 'getComputedStyle').mockReturnValue(partly<CSSStyleDeclaration>({ paddingLeft: '', font: '', position: 'relative' }));
     const measured = plugin.measure(view);
     expect(measured?.textLeft).toBe(0);
     expect(measured?.font).toBe('');
@@ -265,9 +272,9 @@ describe('the header', () => {
     const rows = rowsOf(dom);
     expect(rows.map(row => row.dataset.line)).toEqual(['1', '6']);
     expect(nth(rows, 1).querySelector('.cm-sticky-number')?.textContent).toBe('6');
-    expect((nth(rows, 1).querySelector('.cm-sticky-number') as HTMLElement).style.width).toBe('30px');
+    expect(first(nth(rows, 1), '.cm-sticky-number').style.width).toBe('30px');
     expect(nth(rows, 1).querySelector('.cm-sticky-text')?.textContent).toBe('  perimeter() {');
-    expect((nth(rows, 1).querySelector('.cm-sticky-text') as HTMLElement).style.paddingLeft).toBe('12px');
+    expect(first(nth(rows, 1), '.cm-sticky-text').style.paddingLeft).toBe('12px');
     expect(nth(rows, 0).style.height).toBe(`${LINE}px`);
     // The code is coloured with the editor's classes: "class" is a keyword.
     expect(nth(rows, 0).querySelector('.tok-keyword')?.textContent).toBe('class');
@@ -278,12 +285,12 @@ describe('the header', () => {
     const measured = plugin.measure(view);
     if (!measured) throw new Error('something to draw');
     plugin.draw(measured);
-    const first = rowsOf(dom);
+    const before = rowsOf(dom);
     plugin.draw({ ...measured, scrollLeft: 25 });
-    expect(rowsOf(dom)).toEqual(first);
-    expect((nth(rowsOf(dom), 0).querySelector('.cm-sticky-text') as HTMLElement).style.transform).toBe('translateX(-25px)');
+    expect(rowsOf(dom)).toEqual(before);
+    expect(first(nth(rowsOf(dom), 0), '.cm-sticky-text').style.transform).toBe('translateX(-25px)');
     plugin.draw({ ...measured, gutterWidth: 40 });
-    expect(rowsOf(dom)[0]).not.toBe(first[0]);
+    expect(rowsOf(dom)[0]).not.toBe(before[0]);
   });
 
   test('a sliding block gives its last row a negative margin, and takes it back', () => {
@@ -292,9 +299,9 @@ describe('the header', () => {
     if (!measured) throw new Error('something to draw');
     plugin.draw({ ...measured, slide: -8 });
     expect(dom.style.height).toBe(`${2 * LINE - 8}px`);
-    expect((dom.lastElementChild as HTMLElement).style.marginTop).toBe('-8px');
+    expect(instance(dom.lastElementChild, HTMLElement).style.marginTop).toBe('-8px');
     plugin.draw({ ...measured, slide: 0 });
-    expect((dom.lastElementChild as HTMLElement).style.marginTop).toBe('');
+    expect(instance(dom.lastElementChild, HTMLElement).style.marginTop).toBe('');
   });
 
   test('a header with no row to draw is empty', () => {

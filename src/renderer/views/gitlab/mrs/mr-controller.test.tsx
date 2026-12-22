@@ -7,6 +7,7 @@ import { PATH, commit, flush, head, job, makeCtl, pipeline, setUpWorld, tearDown
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { applyTemplate, change, changeMr, createMr, loadJobs, loadMr, loadPart, openNewMr, reloadMr, setTab, togglePipeline } from './mr-controller';
 import { emptyDraft } from './model';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -98,7 +99,7 @@ describe('the other parts', () => {
 
   test('the pipelines open the latest one, which reads its jobs', async () => {
     const { ctl } = makeCtl();
-    world.api.getGitlabMergeRequest.mockImplementation((_id, _folder, opts) => Promise.resolve((opts as { part: string }).part === 'jobs'
+    world.api.getGitlabMergeRequest.mockImplementation((_id, _folder, opts) => Promise.resolve((unchecked<{ part: string }>(opts)).part === 'jobs'
       ? { ok: true, jobs: [job(1)], truncated: false }
       : { ok: true, pipelines: [pipeline(9), pipeline(8)] }));
     await loadPart(ctl, 12, 'pipelines');
@@ -168,7 +169,7 @@ describe('the other parts', () => {
     const detail = ctl.detailOf(12);
     world.api.getGitlabMergeRequest.mockResolvedValue({ ...overview(), commits: [commit('aaaa1111')] });
     detail.commits.data = [];
-    detail.jobs.set(1, detail.commits as never);
+    detail.jobs.set(1, unchecked<never>(detail.commits));
     await reloadMr(ctl, 12);
     expect([detail.commits.data, detail.jobs.size, world.api.getGitlabMergeRequest.mock.calls.length]).toEqual([null, 0, 1]);
     detail.tab = 'commits';

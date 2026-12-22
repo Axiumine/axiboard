@@ -48,7 +48,7 @@ export type OwnerRef =
   | { kind: 'task'; projectPath: string | undefined; label: string | undefined }
   | { kind: 'session'; id: string };
 
-export type SessionInfo = { name?: string; aiTitle?: string; summary?: string };
+export type SessionInfo = { sessionId?: string; name?: string | null; aiTitle?: string | null; summary?: string | null };
 
 /** What the Task Manager needs from its window (window.taskManagerHost in task-manager.html). */
 export interface TaskManagerHost {

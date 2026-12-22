@@ -7,11 +7,13 @@
 // own. Same behaviour as prompt-improver-view.js in index.html: its golden
 // (testing/golden/r2/__goldens__/prompt-improver-main.json) pins it.
 import * as React from 'react';
+import { reasonOf } from '../../../common/unknown-values';
 import { PromptImproverController, improverModel } from './controller';
 import { ImproverDialog } from './PromptImprover';
 import { mainCommandPalette } from '../commands/CommandPalette';
 import type { ApplyRequest, Dialog, ImproverHost, Read } from './controller';
 import * as TuiPromptReader from './tui-prompt-reader';
+import type { Xterm } from './tui-prompt-reader';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { followKeys, isShortcut } from '../../app/shortcuts/bindings';
 import { platformIsMac, showSession } from '../../terminal/terminal-manager';
@@ -22,8 +24,8 @@ import { OverlayPortal } from '../../ui/overlay-target';
 
 const PROMPT_IMPROVER_TYPE_AFTER_MS = 60;
 
-type Session = { sessionId?: string; runtime?: string; type?: string; name?: string; aiTitle?: string; summary?: string; projectPath?: string };
-type Terminal = { cols?: number; focus?: () => void };
+type Session = { sessionId?: string; runtime?: string; type?: string; name?: string | null; aiTitle?: string | null; summary?: string | null; projectPath?: string };
+type Terminal = Partial<Xterm> & { cols?: number; focus?: () => void };
 type Entry = { session?: Session; terminal?: Terminal; shadow?: boolean; closed?: boolean };
 
 /** What the main window gives: the shell's state and the Commands palette's functions, read when called. */
@@ -45,7 +47,7 @@ type MainGlobals = {
 export const paletteCalls: Required<Pick<MainGlobals, 'commandCatalogTarget' | 'commandCatalogState' | 'focusCommandTerminal' | 'showSession'>> = {
   // Through the chain of its wrappers (terminal-manager.ts: a project or a session window wraps it).
   showSession: (id) => showSession(id),
-  commandCatalogTarget: () => (mainCommandPalette()?.target() as ReturnType<MainGlobals['commandCatalogTarget']> | undefined) ?? null,
+  commandCatalogTarget: () => mainCommandPalette()?.target() ?? null,
   commandCatalogState: (sessionId) => mainCommandPalette()?.state(sessionId) ?? 'idle',
   focusCommandTerminal: (sessionId) => { mainCommandPalette()?.focusTerminal(sessionId); },
 };
@@ -54,7 +56,7 @@ const g = (): MainGlobals => ({
   isMac: platformIsMac(),
   activeSessionId: app.activeSessionId,
   openSessions: openSessions as Map<string, Entry>,
-  sessionMap: sessionMap() as unknown as Map<string, Session>,
+  sessionMap: sessionMap(),
   activePtyIds: app.activePtyIds,
   // Looked up when called: a project window or a session window replaces it at DOMContentLoaded.
   showSession: (id) => paletteCalls.showSession(id),
@@ -73,7 +75,7 @@ type MainApi = {
   promptImproverApplied(id: string | undefined, result: { ok: boolean; error?: string }): void;
   sendInput(sessionId: string, text: string): void;
 };
-const api = (): MainApi => (window as unknown as { api: MainApi }).api;
+const api = (): MainApi => window.api;
 
 /**
  * What the CLI's box holds now. A session in a window of its own has only a
@@ -83,7 +85,7 @@ export function readSessionPrompt(entry: Entry | null, cli: string): Read {
   if (!entry || !entry.terminal) return { text: '', confident: false, reason: 'The terminal is not open.' };
   if (entry.shadow) return { text: '', confident: false, reason: 'The session is in a window of its own: improve its prompt there.' };
   const reader = g().TuiPromptReader;
-  const rows = reader.rowsFromXterm(entry.terminal as Parameters<typeof reader.rowsFromXterm>[0], 60);
+  const rows = reader.rowsFromXterm(entry.terminal, 60);
   return reader.readTuiPrompt(rows, cli, { cols: entry.terminal.cols });
 }
 
@@ -128,6 +130,9 @@ export function applyToSession({ sessionId, cli, how, readText, readConfident, t
   globals.focusCommandTerminal(sessionId);
   return { ok: true };
 }
+
+/** A request that says nothing (a window that sent none): no session's, so it is answered as one that is not open. */
+const NO_REQUEST: ApplyRequest = { sessionId: '', cli: '', how: '', readText: '', readConfident: false, text: '' };
 
 /** The main window's half of the controller. */
 function mainHost(controller: () => PromptImproverController): ImproverHost {
@@ -220,7 +225,7 @@ export function setupPromptImproverMain(): { controller: PromptImproverControlle
   offs.push(api()?.onPromptImproverSettingsChanged?.((settings) => { made.settings = settings; update(); }));
   offs.push(api()?.onPromptImproverApplyRequest?.((request) => {
     let result: { ok: boolean; error?: string };
-    try { result = applyToSession((request || {}) as ApplyRequest); } catch (err) { result = { ok: false, error: err && (err as Error).message ? (err as Error).message : String(err) }; }
+    try { result = applyToSession(request || NO_REQUEST); } catch (err) { result = { ok: false, error: reasonOf(err) }; }
     api().promptImproverApplied(request ? request.id : undefined, result);
   }));
   const onKey = (event: KeyboardEvent & { _promptImproverHandled?: boolean }) => {

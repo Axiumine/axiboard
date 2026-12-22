@@ -5,9 +5,11 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { clearApi, setApi } from '../../../testing/editor/window-api';
+import { callsOf } from '../../../testing/must';
+import { effectsOf } from './effects';
 
 type PrefsModule = typeof import('./prefs');
-const win = window as unknown as { api?: Record<string, unknown> };
 
 // The Vim add-on is a chunk loaded on demand: on a busy machine it takes more than the second waitFor gives.
 const SLOW = 20_000;
@@ -25,7 +27,7 @@ afterEach(() => {
   for (const view of views) view.destroy();
   views = [];
   document.body.innerHTML = '';
-  delete win.api;
+  clearApi();
   vi.restoreAllMocks();
 });
 
@@ -48,7 +50,7 @@ describe('reading and setting a preference', () => {
 
   test('setPref stores the choice, in localStorage under the preference\'s key, and announces it', () => {
     const heard: unknown[] = [];
-    window.addEventListener(prefs.PREF_EVENT, e => heard.push((e as CustomEvent).detail), { once: true });
+    window.addEventListener(prefs.PREF_EVENT, e => heard.push(Reflect.get(e, 'detail')), { once: true });
     prefs.setPref('whitespace', true);
     expect(localStorage.getItem('editorShowWhitespace')).toBe('true');
     expect(prefs.readPref('whitespace')).toBe(true);
@@ -82,12 +84,12 @@ describe('reading and setting a preference', () => {
 describe('the global settings and the main process', () => {
   test('a change of whitespace, minimap, sticky scroll or Vim goes to the global settings, once', () => {
     const patchSetting = vi.fn();
-    win.api = { patchSetting };
+    setApi({ patchSetting });
     prefs.setPref('whitespace', true);
     prefs.setPref('minimap', false);
     prefs.setPref('stickyScroll', false);
     prefs.setPref('vim', true);
-    expect(patchSetting.mock.calls).toEqual([
+    expect(callsOf(patchSetting)).toEqual([
       ['global', { editorPrefs: { whitespace: true } }],
       ['global', { editorPrefs: { minimap: false } }],
       ['global', { editorPrefs: { stickyScroll: false } }],
@@ -97,7 +99,7 @@ describe('the global settings and the main process', () => {
 
   test('a change that comes from the app is not sent back', () => {
     const patchSetting = vi.fn();
-    win.api = { patchSetting };
+    setApi({ patchSetting });
     prefs.setPref('whitespace', true, { fromApp: true });
     expect(patchSetting).not.toHaveBeenCalled();
     expect(prefs.readPref('whitespace')).toBe(true);
@@ -105,21 +107,21 @@ describe('the global settings and the main process', () => {
 
   test('a window without the settings API only keeps localStorage', () => {
     expect(() => prefs.setPref('whitespace', true)).not.toThrow();
-    win.api = {};
+    setApi({});
     expect(() => prefs.setPref('whitespace', false)).not.toThrow();
     expect(prefs.readPref('whitespace')).toBe(false);
   });
 
   test('the language servers switch is told to the main process', () => {
     const setLanguageServers = vi.fn();
-    win.api = { setLanguageServers };
+    setApi({ setLanguageServers });
     prefs.setPref('languageServers', false);
     expect(setLanguageServers).toHaveBeenCalledWith(false);
     prefs.setPref('languageServers', true, { fromApp: true });
     expect(setLanguageServers).toHaveBeenCalledTimes(1);
-    delete win.api;
+    clearApi();
     expect(() => prefs.setPref('languageServers', true)).not.toThrow();
-    win.api = {};
+    setApi({});
     expect(() => prefs.setPref('languageServers', true)).not.toThrow();
   });
 });
@@ -203,7 +205,7 @@ describe('every open editor follows the preferences', () => {
         extensions: [
           prefs.prefExtensions(),
           EditorView.updateListener.of((update) => {
-            for (const tr of update.transactions) for (const e of tr.effects) if (e.is(prefs.prefChanged)) told.push(e.value);
+            for (const tr of update.transactions) for (const e of effectsOf(tr)) if (e.is(prefs.prefChanged)) told.push(e.value);
           }),
         ],
       }),
@@ -229,7 +231,7 @@ describe('every open editor follows the preferences', () => {
         extensions: [
           prefs.prefExtensions(),
           EditorView.updateListener.of((update) => {
-            for (const tr of update.transactions) for (const e of tr.effects) if (e.is(prefs.prefChanged)) told.push(e.value);
+            for (const tr of update.transactions) for (const e of effectsOf(tr)) if (e.is(prefs.prefChanged)) told.push(e.value);
           }),
         ],
       }),

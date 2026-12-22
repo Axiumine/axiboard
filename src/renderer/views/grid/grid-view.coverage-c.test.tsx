@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The session grid (grid-view.ts) on a made-up page, part 3: the session navigation keys and the 2D move between cards.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { MockInstance } from 'vitest';
 
 const mocks = vi.hoisted(() => ({
   setActiveSession: vi.fn(),
@@ -48,6 +49,8 @@ import {
   navigateGrid, navigateSession, sessionNavRows, wrapInGridCard, wrapNavigateSession,
 } from './grid-view';
 import { byId, open, resetGridPage } from './grid-view.scenarios';
+import { must, instance } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 beforeEach(() => {
   resetGridPage();
@@ -74,7 +77,7 @@ describe('session navigation', () => {
 
   test('the rows are the sidebar\'s, or the Projects tab\'s own list there', () => {
     open('a', { name: 'A' });
-    expect(Array.from(sessionNavRows(), r => r.dataset.sessionId)).toEqual(['a']);
+    expect(Array.from(sessionNavRows(), r => instance(r, HTMLElement).dataset.sessionId)).toEqual(['a']);
     app.activeTab = 'projects';
     mocks.navRows.mockReturnValue(['from-projects']);
     expect(sessionNavRows()).toEqual(['from-projects']);
@@ -143,12 +146,12 @@ describe('session navigation', () => {
   describe('navigateGrid goes to the nearest card in the direction asked', () => {
     // Four cards on a 2 x 2 board, plus a fifth far to the right.
     const POS: Record<string, [number, number]> = { a: [0, 0], b: [600, 0], c: [0, 400], d: [600, 400], e: [1200, 20] };
-    let focus: ReturnType<typeof vi.spyOn>;
+    let focus: MockInstance<(typeof gridCalls)['focusGridCard']>;
     beforeEach(() => {
       app.gridViewActive = true;
       for (const id of Object.keys(POS)) { open(id, { name: id }); wrapInGridCard(id); }
       for (const [id, [x, y]] of Object.entries(POS)) {
-        vi.spyOn(gridCards().get(id) as HTMLElement, 'getBoundingClientRect').mockReturnValue({ left: x, top: y, width: 100, height: 100 } as DOMRect);
+        vi.spyOn(must(gridCards().get(id)), 'getBoundingClientRect').mockReturnValue(partly<DOMRect>({ left: x, top: y, width: 100, height: 100 }));
       }
       gridPageVariables.gridFocusedSessionId.set('a');
       focus = vi.spyOn(gridCalls, 'focusGridCard').mockImplementation(() => undefined);

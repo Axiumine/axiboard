@@ -10,6 +10,8 @@ import { comment, ctxOf, event, flush, head, makeCtl, note, renderLive, setUpWor
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import type { TimelineItem } from './model';
 import { Timeline, splitEvent } from './Timeline';
+import { must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -18,7 +20,7 @@ afterEach(tearDownWorld);
 function draw(items: TimelineItem[], detail: Parameters<typeof ctxOf>[1] = {}) {
   const ctx = ctxOf(makeCtl().ctl, { detail: { items, ...detail.detail }, ...(detail.head && { head: detail.head }) });
   const view = renderLive(ctx.ctl, () => <Timeline ctx={ctx} />);
-  return { ...view, ctx, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctx, pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 }
 
 describe('events and comments', () => {
@@ -108,7 +110,7 @@ describe('replying', () => {
     fireEvent.click(pick('[data-act="reply"]'));
     expect(ctx.detail.editing).toBe('reply:aa11bb22');
     expect(container.querySelector('[data-act="resolve"]')).toBeNull();
-    fireEvent.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'Thanks' } });
+    fireEvent.change(must(container.querySelector<HTMLTextAreaElement>('textarea')), { target: { value: 'Thanks' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
     await flush();
     expect(world.api.editGitlabMergeRequest).toHaveBeenCalledWith('p1', '/code/widgets', expect.objectContaining({ kind: 'reply', discussionId: 'aa11bb22', body: 'Thanks' }));
@@ -124,7 +126,7 @@ describe('replying', () => {
     world.api.editGitlabMergeRequest.mockResolvedValueOnce({ error: 'Nope' });
     const { pick, container, ctx } = draw([open]);
     fireEvent.click(pick('[data-act="reply"]'));
-    fireEvent.change(container.querySelector('textarea') as HTMLTextAreaElement, { target: { value: 'x' } });
+    fireEvent.change(must(container.querySelector<HTMLTextAreaElement>('textarea')), { target: { value: 'x' } });
     fireEvent.click(screen.getByRole('button', { name: 'Reply' }));
     await flush();
     expect(screen.getByRole('alert').textContent).toBe('Nope');

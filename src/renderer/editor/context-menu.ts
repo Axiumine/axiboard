@@ -58,6 +58,14 @@ function cut(view: EditorView) {
   view.focus();
 }
 
+/** The preferences the menu switches, the ones this editor has. */
+function prefItems(): MenuItem[] {
+  return MENU_PREFS.flatMap((name) => {
+    const pref = PREFS.get(name);
+    return pref ? [{ label: pref.label, checked: readPref(name), run: () => togglePref(name) }] : [];
+  });
+}
+
 function menuItems(view: EditorView): MenuItem[] {
   const editable = view.state.facet(EditorView.editable) && !view.state.readOnly;
   const hasSelection = view.state.selection.ranges.some(r => !r.empty);
@@ -104,7 +112,7 @@ function menuItems(view: EditorView): MenuItem[] {
     { label: 'Fold All', hint: keyHint('⌘K ⌘0', 'Ctrl+K Ctrl+0'), run: run(foldAll) },
     { label: 'Unfold All', hint: keyHint('⌘K ⌘J', 'Ctrl+K Ctrl+J'), run: run(unfoldAll) },
     { sep: true },
-    ...MENU_PREFS.filter(name => PREFS.has(name)).map(name => ({ label: PREFS.get(name)!.label, checked: readPref(name), run: () => togglePref(name) })),
+    ...prefItems(),
   );
   return items;
 }

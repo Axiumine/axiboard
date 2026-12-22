@@ -17,7 +17,7 @@ import type {
   FactoryStateDto, FactoryWorkItemDto,
 } from './dto-factory';
 import type { FactorySource } from '../factory-types';
-import type { ClaudeAccountsAnswer, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
+import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
@@ -106,6 +106,8 @@ type RemoteMethods = {
   'list-templates': { params: []; result: unknown };
   'locate-file': { params: [p1: string, p2?: string | null | undefined]; result: LocatedFile };
   'manage-project-entry': { params: [p1: string, p2: string, p3: 'rename' | 'trash', p4?: string | null | undefined]; result: { newRelativePath?: string } };
+  'answer-confirmation': { params: [p1: string, p2: boolean]; result: { ok: boolean } };
+  'get-confirmations': { params: []; result: Confirmation[] };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-response': { params: [p1: string, p2: string, p3: unknown]; result: { ok: boolean } };

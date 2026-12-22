@@ -534,6 +534,11 @@ contextBridge.exposeInMainWorld('api', {
   // What sessions change and show with their tools
   getChangedSessions: () => ipcRenderer.invoke('get-changed-sessions'),
   getSessionChanges: (sessionId) => ipcRenderer.invoke('get-session-changes', sessionId),
+  getConfirmations: () => ipcRenderer.invoke('get-confirmations'),
+  answerConfirmation: (id, yes) => ipcRenderer.invoke('answer-confirmation', id, yes),
+  onConfirmationsChanged: (callback) => {
+    ipcRenderer.on('confirmations-changed', (_event, open) => callback(open));
+  },
   undoSessionChange: (sessionId, changeId) => ipcRenderer.invoke('undo-session-change', sessionId, changeId),
   onSessionChangesChanged: (callback) => {
     ipcRenderer.on('session-changes-changed', (_event, sessionIds) => callback(sessionIds));

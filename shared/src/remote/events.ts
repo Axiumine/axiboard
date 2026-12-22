@@ -5,7 +5,7 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
-import type { ContextUsage } from './dto';
+import type { Confirmation, ContextUsage } from './dto';
 
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
@@ -16,6 +16,8 @@ type RemoteEvents = {
   'command-catalog-updated': unknown[];
   /** The room the computer's database takes changed, or it is being compacted. Read it again. */
   'database-changed': [];
+  /** The questions of sessions that wait for a yes or no: all of them. */
+  'confirmations-changed': [open: Confirmation[]];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
   'git-graph-action-progress': unknown[];
@@ -70,6 +72,7 @@ const REMOTE_EVENTS = [
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',
+  'confirmations-changed',
   'database-changed',
   'factory-changed',
   'git-graph-action-progress',

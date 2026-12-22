@@ -41,7 +41,7 @@ function Asked({ at, question, answer }: { at: string; question: Question; answe
       {question.options.map((option, index) => {
         const chosen = !!answer?.chosen.includes(index);
         return (
-          <View key={index} style={[styles.option, chosen && styles.chosen]} accessibilityState={{ selected: chosen }}>
+          <View key={index} style={[styles.option, chosen && styles.chosen]} accessible accessibilityState={{ selected: chosen }}>
             <Text style={styles.number}>{index + 1}.</Text>
             <View style={styles.choice}>
               <MarkedText markKey={`${at}:option${index}`} text={option.label} style={styles.label} />
@@ -65,7 +65,7 @@ function Asked({ at, question, answer }: { at: string; question: Question; answe
 export function QuestionCard({ tool, questions, waiting }: {
   tool: ToolItem;
   questions: Question[];
-  /** The session waits for an answer: the question has none yet. */
+  /** The question has no answer yet and the session can still take one. */
   waiting: boolean;
 }) {
   const openTerminal = useContext(OpenTerminalContext);

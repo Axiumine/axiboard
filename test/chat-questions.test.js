@@ -89,6 +89,18 @@ test('a question shown as a card is never folded into a group of calls', () => {
   assert.deepEqual(groupTools(unread).map((row) => row.kind), ['tools']);
 });
 
+test('a question is open until it has a result or the conversation goes on, whatever call follows it', () => {
+  const ask = (id) => call(id, 'AskUserQuestion', { questions: [DB] });
+  const open = (entries, cards) => groupTools(new Transcript({ thinking: true }).add(entries), cards)
+    .filter((row) => row.open).map((row) => row.id);
+  const thinking = { type: 'assistant', uuid: 'th', message: { content: [{ type: 'thinking', thinking: 'hm' }] } };
+  assert.deepEqual(open([ask('a'), ask('b'), call('c', 'Bash', {}), thinking, call('d', 'Read', {})]), ['a', 'b']);
+  const said = { type: 'assistant', uuid: 's', message: { content: 'On we go' } };
+  assert.deepEqual(open([ask('a'), said, ask('b')]), ['b']);
+  assert.deepEqual(open([ask('a'), { type: 'user', uuid: 'u', message: { content: 'no' } }]), []);
+  assert.deepEqual(open([ask('a')], false), []);
+});
+
 test('the answers to long questions are not cut with the other results', () => {
   const long = 'x'.repeat(3000);
   const result = (id, content) => ({ type: 'user', uuid: `r${id}`, message: { content: [{ type: 'tool_result', tool_use_id: id, content }] } });

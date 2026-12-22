@@ -43,7 +43,7 @@ function sameRow(a: RowProps, b: RowProps) {
   const x = a.row;
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
-  if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running;
+  if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running && x.open === y.open;
   return y.kind === 'tools' && x.running === y.running && x.summary === y.summary
     && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
@@ -68,7 +68,7 @@ const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
       const plan = planOf(item);
       if (plan) return <PlanCard tool={item} plan={plan} waiting={!!row.running && active} sessionId={sessionId} />;
       const questions = cards && questionsOf(item);
-      if (cards && questions) return <QuestionCard tool={item} questions={questions} waiting={!!row.running && active} onOpenTerminal={cards.openTerminal} />;
+      if (cards && questions) return <QuestionCard tool={item} questions={questions} waiting={!!row.open && cards.running} onOpenTerminal={cards.openTerminal} />;
       return <ToolRow tool={item} running={row.running && busy} sessionId={sessionId} />;
     }
   }

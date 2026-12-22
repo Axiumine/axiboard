@@ -62,11 +62,13 @@ type RowProps = {
   active: boolean;
   /** A question of the agent shows as a card. */
   cards: boolean;
+  /** It is still to answer, and the session runs. */
+  waiting: boolean;
   onLongPress: (text: string) => void;
 };
 
 function sameRow(a: RowProps, b: RowProps) {
-  if (a.width !== b.width || a.bubble !== b.bubble || a.busy !== b.busy || a.active !== b.active || a.cards !== b.cards || a.onLongPress !== b.onLongPress) return false;
+  if (a.width !== b.width || a.bubble !== b.bubble || a.busy !== b.busy || a.active !== b.active || a.cards !== b.cards || a.waiting !== b.waiting || a.onLongPress !== b.onLongPress) return false;
   const x = a.row;
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
@@ -75,7 +77,7 @@ function sameRow(a: RowProps, b: RowProps) {
     && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
 
-const Row = memo(function Row({ row, width, bubble, busy, active, cards, onLongPress }: RowProps) {
+const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting, onLongPress }: RowProps) {
   if (row.kind === 'time') return <View style={styles.timeRow}><TimeSeparator label={row.label} /></View>;
   if (row.kind === 'tools') {
     return <View style={styles.groupRow}><ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} width={width} /></View>;
@@ -92,7 +94,7 @@ const Row = memo(function Row({ row, width, bubble, busy, active, cards, onLongP
       const plan = planOf(item);
       if (plan) return <View style={styles.messageRow}><PlanCard tool={item} plan={plan} waiting={!!row.running && active} width={width} onLongPress={onLongPress} /></View>;
       const questions = cards ? questionsOf(item) : null;
-      if (questions) return <View style={styles.messageRow}><QuestionCard tool={item} questions={questions} waiting={!!row.running && active} /></View>;
+      if (questions) return <View style={styles.messageRow}><QuestionCard tool={item} questions={questions} waiting={waiting} /></View>;
       return <ToolRow tool={item} running={row.running && busy} width={width} />;
     }
   }
@@ -228,7 +230,7 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
           renderItem={({ item: row }) => (
             <View style={[styles.column, { width }]}>
               {hits.has(row.id) ? <View style={[styles.hit, hits.get(row.id) === 'active' && styles.hitActive]} pointerEvents="none" /> : null}
-              <Row row={row} width={width} bubble={bubble} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} cards={cards} onLongPress={onLongPress} />
+              <Row row={row} width={width} bubble={bubble} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} cards={cards} waiting={row.kind === 'item' && !!row.open && state !== 'idle'} onLongPress={onLongPress} />
             </View>
           )}
           extraData={hits}

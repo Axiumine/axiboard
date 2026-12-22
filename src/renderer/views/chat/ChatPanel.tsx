@@ -27,7 +27,7 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
   const transcript = useChatTranscript(sessionId && !session.isShell ? sessionId : null);
   const busy = session.activity === 'busy';
   const working = useWorking(lastUserTime(transcript.items), busy);
-  const questionCards = useQuestionCards(onOpenTerminal);
+  const questionCards = useQuestionCards(session.running, onOpenTerminal);
 
   if (!sessionId) {
     return <div className="chat-panel" data-session-id=""><div className="chat-empty">No session selected</div></div>;

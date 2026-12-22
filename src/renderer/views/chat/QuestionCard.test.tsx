@@ -10,7 +10,7 @@ import { foldSegments } from './chat-find';
 import { ChatView } from './ChatView';
 import { QuestionCardsContext } from './QuestionCard';
 
-let session: { cli: string; isShell: boolean; running: boolean; activity: 'attention' };
+let session: { cli: string; isShell: boolean; running: boolean; activity: 'attention' | 'idle' };
 let items: ChatItem[];
 vi.mock('./session-source', () => ({ useChatSession: () => session }));
 vi.mock('./useChatTranscript', () => ({
@@ -30,9 +30,9 @@ const ask = (result?: string, error?: boolean): ChatItem => (
 const read: ChatItem = { kind: 'tool', id: 'r1', name: 'Read', summary: '/a', input: {}, result: 'x' };
 
 const openTerminal = vi.fn();
-const view = (list: ChatItem[], active = true) => render(
-  <QuestionCardsContext.Provider value={{ openTerminal }}>
-    <ChatView items={list} error="" busy={false} active={active} sessionId="s1" />
+const view = (list: ChatItem[], running = true) => render(
+  <QuestionCardsContext.Provider value={{ running, openTerminal }}>
+    <ChatView items={list} error="" busy={false} active={false} sessionId="s1" />
   </QuestionCardsContext.Provider>,
 );
 
@@ -59,10 +59,20 @@ describe('the question card', () => {
     expect(openTerminal).toHaveBeenCalledTimes(1);
   });
 
-  test('a session that does not wait shows no state and no button', () => {
+  test('a session that no longer runs shows no state and no button', () => {
     view([ask()], false);
     expect(screen.queryByText('Waiting for your answer')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Answer in terminal' })).toBeNull();
+  });
+
+  test('every open question keeps its state, whatever call follows it, until the conversation goes on', () => {
+    const second: ChatItem = { kind: 'tool', id: 'q2', name: 'AskUserQuestion', summary: '', input: INPUT };
+    const bash: ChatItem = { kind: 'tool', id: 'b1', name: 'Bash', summary: 'ls', input: {} };
+    view([ask(), second, bash]);
+    expect(screen.getAllByRole('button', { name: 'Answer in terminal' })).toHaveLength(2);
+    cleanup();
+    view([ask(), { kind: 'user', id: 'u', text: 'never mind' }]);
+    expect(screen.queryByText('Waiting for your answer')).toBeNull();
   });
 
   test('once answered the choice is highlighted', () => {
@@ -94,6 +104,16 @@ describe('the question card', () => {
   });
 });
 
+describe('the question card in the Chat panel', () => {
+  test('it waits although the session was looked at, so nothing marks it as waiting', () => {
+    session = { cli: 'Claude', isShell: false, running: true, activity: 'idle' };
+    render(<ChatPanel sessionId="s1" onOpenTerminal={openTerminal} />);
+    expect(screen.getByText('Waiting for your answer')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Answer in terminal' }));
+    expect(openTerminal).toHaveBeenCalledTimes(1);
+  });
+});
+
 describe('Settings › Features › Show agent questions as cards', () => {
   const panel = async (saved: unknown) => {
     let change: (event: { settings: unknown }) => void = () => {};
@@ -116,6 +136,18 @@ describe('Settings › Features › Show agent questions as cards', () => {
     expect(screen.getByRole('button', { name: /^AskUserQuestion/ })).toBeInTheDocument();
     change({});
     expect(screen.getByText('Question')).toBeInTheDocument();
+  });
+
+  test('there are no cards until the setting is read, so turned off none shows', () => {
+    Object.assign(window, { api: { getSetting: () => new Promise(() => {}), onGlobalSettingsChanged: () => {} } });
+    render(<ChatPanel sessionId="s1" onOpenTerminal={openTerminal} />);
+    expect(screen.queryByText('Question')).toBeNull();
+  });
+
+  test('a setting that cannot be read leaves the cards on', async () => {
+    Object.assign(window, { api: { getSetting: () => Promise.reject(new Error('no')), onGlobalSettingsChanged: () => {} } });
+    render(<ChatPanel sessionId="s1" onOpenTerminal={openTerminal} />);
+    expect(await screen.findByText('Question')).toBeInTheDocument();
   });
 
   test('turned off, a question is the tool row, folded with its neighbours', async () => {

@@ -11,6 +11,8 @@ import { groupTools } from '@axiboard/shared/chat/chat-groups';
 import { ChatView } from '../ChatView';
 
 let mockValues: { questionCards?: boolean } | undefined;
+// The test renderer has host views only: the button's style is on a component above its text.
+type Fiber = { memoizedProps?: { style?: unknown }; return: Fiber } | null;
 
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
@@ -32,7 +34,7 @@ const ask = (rest: { result?: string; error?: boolean } = {}): ChatItem => (
 const ANSWERED = 'User has answered your questions: "Which database?"="SQLite", "Which checks?"="Lint, Docs". You can now continue.';
 
 const mounted: ReturnType<typeof createRoot>[] = [];
-async function show(items: ChatItem[], onOpenTerminal?: () => void, state: 'attention' | 'idle' = 'attention') {
+async function show(items: ChatItem[], onOpenTerminal?: () => void, state: 'attention' | 'running' | 'idle' = 'attention') {
   const renderer = createRoot();
   mounted.push(renderer);
   await act(async () => { renderer.render(<ChatView items={items} error="" state={state} onOpenTerminal={onOpenTerminal} />); });
@@ -51,6 +53,25 @@ describe('a question of the agent in the chat', () => {
     expect(textsOf(renderer)).toEqual(expect.arrayContaining(['Questions', 'Waiting for your answer', 'Store', 'Which database?', 'SQLite', 'One file', 'More than one can be chosen']));
     expect(await pressText(renderer, 'Answer in terminal')).toBe(true);
     expect(open).toHaveBeenCalledTimes(1);
+  });
+
+  it('waits although the session no longer says it needs attention, whatever call follows', async () => {
+    const after: ChatItem = { kind: 'tool', id: 't2', name: 'Bash', summary: 'ls', input: {} };
+    const all = textsOf(await show([ask(), after], () => {}, 'running'));
+    expect(all).toContain('Waiting for your answer');
+    expect(all).toContain('Answer in terminal');
+  });
+
+  it('reads each option as one element, chosen or not, and the button answers to the press', async () => {
+    const renderer = await show([ask({ result: ANSWERED })]);
+    const options = renderer.container.queryAll((node) => node.props.accessibilityState !== undefined && node.props.accessible === true);
+    expect(options.map((node) => node.props.accessibilityState.selected)).toEqual([true, false, true, false]);
+    const waiting = await show([ask()], () => {});
+    const [label] = waiting.container.queryAll((node) => node.type === 'Text' && node.children.join('') === 'Answer in terminal');
+    let at = label.unstable_fiber as Fiber;
+    while (at && typeof at.memoizedProps?.style !== 'function') at = at.return;
+    const style = at?.memoizedProps?.style as (state: { pressed: boolean }) => unknown;
+    expect(style({ pressed: true })).not.toEqual(style({ pressed: false }));
   });
 
   it('has no way to the terminal where the terminal is already in view', async () => {
@@ -72,7 +93,7 @@ describe('a question of the agent in the chat', () => {
     expect(textsOf(await show([ask({ result: 'rejected', error: true })]))).toContain('Cancelled');
   });
 
-  it('says it got no answer, and nothing while the session does not wait for one', async () => {
+  it('says it got no answer, and nothing once the session does not run', async () => {
     expect(textsOf(await show([ask({ result: 'The user did not say.' })]))).toContain('Not answered');
     const one: ChatItem = { kind: 'tool', id: 't0', name: 'AskUserQuestion', summary: '', input: { questions: [QUESTIONS[0]] } };
     const all = textsOf(await show([one], () => {}, 'idle'));

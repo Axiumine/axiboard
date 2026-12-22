@@ -11,17 +11,26 @@ import { fieldsIn } from '../../../common/unknown-values';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 
+/** `running`: the session's terminal is alive, so an open question can be answered there. */
+type Cards = { running: boolean; openTerminal: () => void };
+
 /** Null: questions are tool rows like the others (Settings › Features). */
-export const QuestionCardsContext = createContext<{ openTerminal: () => void } | null>(null);
+export const QuestionCardsContext = createContext<Cards | null>(null);
 
 const turnedOn = (settings: unknown): boolean => fieldsIn(settings).questionCards !== false;
 
-/** What the context holds, following "Show agent questions as cards" (on unless turned off). */
-export function useQuestionCards(openTerminal: () => void): { openTerminal: () => void } | null {
-  const [on, setOn] = useState(true);
+/**
+ * What the context holds, following "Show agent questions as cards" (on unless
+ * turned off). Until the setting is read there are no cards, so that turned off
+ * they never show for a moment.
+ */
+export function useQuestionCards(running: boolean, openTerminal: () => void): Cards | null {
+  const [on, setOn] = useState(() => !optionalApi()?.getSetting);
   useIpcEvent(optionalApi()?.onGlobalSettingsChanged, ({ settings }) => setOn(turnedOn(settings)));
-  useEffect(() => { void optionalApi()?.getSetting?.('global').then((saved) => setOn(turnedOn(saved))); }, []);
-  return useMemo(() => (on ? { openTerminal } : null), [on, openTerminal]);
+  useEffect(() => {
+    void optionalApi()?.getSetting?.('global').then((saved) => setOn(turnedOn(saved)), () => setOn(true));
+  }, []);
+  return useMemo(() => (on ? { running, openTerminal } : null), [on, running, openTerminal]);
 }
 
 type Status = { label: string; tone: 'waiting' | 'answered' | 'closed' };
@@ -66,7 +75,7 @@ function Asked({ question, answer }: Readonly<{ question: Question; answer: Answ
 export function QuestionCard({ tool, questions, waiting, onOpenTerminal }: Readonly<{
   tool: ToolItem;
   questions: Question[];
-  /** The session waits for an answer: the question has none yet. */
+  /** The question has no answer yet and the session can still take one. */
   waiting: boolean;
   onOpenTerminal: () => void;
 }>) {

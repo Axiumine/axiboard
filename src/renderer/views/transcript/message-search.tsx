@@ -7,6 +7,7 @@
 // the search works on the messages' own DOM.
 
 import { createPortal } from 'react-dom';
+import { present } from '../../../common/present';
 import * as TextSearchLib from '../../../../shared/src/text-search';
 import { mountIsland } from '../../app/mount';
 import { createFindController } from '../../ui/find/find-controller';
@@ -59,7 +60,7 @@ function createMessageFindEngine(body: HTMLElement, of?: SearchOf): FindEngine {
   function goTo(index: number): void {
     if (!matches.length) return;
     active = (index + matches.length) % matches.length;
-    const range = matches[active];
+    const range = present(matches[active], 'match');
     // A result may span inline Markdown elements inside a collapsed section.
     for (let el = range.startContainer.parentElement; el && el !== body; el = el.parentElement) {
       if (el.classList.contains('jsonl-tool-body') && el.style.display === 'none') {

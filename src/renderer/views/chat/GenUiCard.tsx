@@ -15,7 +15,7 @@ const HEADER_TITLE = /\b(?:CardHeader|InlineHeader)\(\s*("(?:[^"\\\n]|\\.)*")/g;
 
 /** Whether the interface heads itself with `title`. A string that cannot be read is another title. */
 function headsItself(source: string, title: string): boolean {
-  return [...source.matchAll(HEADER_TITLE)].some(([, written]) => {
+  return [...source.matchAll(HEADER_TITLE)].some(([, written = '']) => {
     try { return (JSON.parse(written) as string).trim().toLowerCase() === title.toLowerCase(); } catch { return false; }
   });
 }

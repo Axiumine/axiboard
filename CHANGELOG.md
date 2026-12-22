@@ -9,7 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Installers: git-mq, a local merge queue for agents that work at the same time, at the commit the merge queue of Axiboard, still to come, is written for (macOS and Linux).
+- Merge queue: a Queue tab in each project, off until you turn it on, checks the commits its sessions send and lands those that pass; rejected ones show why, with Retry, Withdraw and Open session (macOS and Linux).
+- With a project's merge queue on, its sessions get tools to send their commit (land), follow it, withdraw it and update their worktree; each is told by a message whether it landed, was rejected or was withdrawn.
+- Installers: git-mq, the program the merge queue needs, at the commit it is written for (macOS and Linux).
 - Software factory: the builder can run on OpenCode, on a model of OpenRouter. It keeps its conversation from round to round, never gets your OpenRouter key, and a change to the git config, the hooks or the job's branch on the remote during a build stops the job for you. It has no system sandbox, and a free model does not reach the end of a job. A project that allowed OpenCode for its judges allows it again before its builder can run there.
 - Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
 - Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
@@ -37,6 +39,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- With the merge queue on, a new worktree branch starts from the target branch as origin has it.
 - Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
 - Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
 - Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.

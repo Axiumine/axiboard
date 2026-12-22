@@ -13,14 +13,15 @@ function isCode(path: string): boolean {
   return CODE_EXTENSIONS.has(path.slice(path.lastIndexOf('.') + 1).toLowerCase());
 }
 
-/** What makes a file of code a test: in a `test`, `tests`, `__tests__`, `spec`, `specs` or `e2e` folder (or one that starts like `tests-e2e`, or ends in `.Tests`); named like `a.test.ts`, `a.tests.js`, `a.spec.ts`, `a_test.go`, `a_tests.go`, `a_spec.rb`, `test_a.py`; or ending in `Test`, `Tests` or `Spec` (`FooTest.java`). */
+/** What makes a file of code a test: in a `test`, `tests`, `__tests__`, `spec`, `specs` or `e2e` folder (or one that starts like `tests-e2e`, or ends in `.Tests`); named like `a.test.ts`, `a.tests.js`, `a.spec.ts`, `a_test.go`, `a_tests.go`, `a_spec.rb`, `test_a.py`, `a-test.js`, `a-spec.js`; named `test` or `tests` (`tests.py`, `test.js`); or ending in `Test`, `Tests` or `Spec` (`FooTest.java`). */
 const TEST_PATTERNS: readonly RegExp[] = [
   /(^|\/)(?:__tests__|tests?|specs?|e2e)\//i,
   /(^|\/)(?:tests?|specs?|e2e)[-_.][^/]*\//i,
   /(^|\/)[^/]*\.tests?\//i,
   /\.(?:tests?|spec)\.[^/]+$/i,
   /(^|\/)test_[^/]*$/,
-  /_(?:tests?|spec)\.[^/]+$/i,
+  /(^|\/)tests?\.[^/.]+$/i,
+  /[-_](?:tests?|spec)\.[^/]+$/i,
   /[a-z0-9](?:Tests?|Spec)\.[A-Za-z]+$/,
 ];
 

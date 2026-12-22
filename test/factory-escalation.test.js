@@ -248,14 +248,15 @@ test('the manifests of the other ecosystems the factory detects escalate as depe
 
 test('mandatoryEscalations: a file that may hold secrets, at either side of a rename; a template is not one', () => {
   const secret = 'A file that may hold secrets changed (.env, keys, certificates, credentials).';
-  for (const path of ['.env', 'app/.env.local', 'certs/server.pem', 'keys/id_ed25519']) assert.deepEqual(reasons([path]), [secret], path);
+  for (const path of ['.env', 'app/.env.local', 'certs/server.pem', 'keys/id_ed25519', '.ENV', 'certs/server.key', 'android/app.keystore']) assert.deepEqual(reasons([path]), [secret], path);
   assert.deepEqual(E.mandatoryEscalations([{ status: 'R', path: 'config.txt', from: 'prod.env' }], PKG), [secret]);
   assert.deepEqual(reasons(['.env.example', 'docs/pem.md']), []);
 });
 
 test('mandatoryEscalations: a deleted test file, or one renamed out of the tests, unless the folder says no', () => {
   const removed = (changes, folder) => E.mandatoryEscalations(changes, PKG, folder);
-  for (const path of ['test/foo.test.js', 'tests/a.py', 'src/__tests__/a.tsx', 'src/a.spec.ts', 'pkg/a_test.go', 'test_a.py']) {
+  for (const path of ['test/foo.test.js', 'tests/a.py', 'src/__tests__/a.tsx', 'src/a.spec.ts', 'pkg/a_test.go', 'test_a.py',
+    'app/tests.py', 'tests.py', 'test.py', 'test.js', 'src/foo-test.js', 'src/foo-spec.js']) {
     assert.deepEqual(removed([{ status: 'D', path }]), [`Test files were removed (${path}).`], path);
   }
   assert.deepEqual(removed([{ status: 'R', path: 'old/foo.js.bak', from: 'test/foo.test.js' }], {}), ['Test files were removed (test/foo.test.js).']);
@@ -264,6 +265,7 @@ test('mandatoryEscalations: a deleted test file, or one renamed out of the tests
     { status: 'R', path: 'test/c.test.js', from: 'src/c.test.js' }, { status: 'R', path: 'src/e.js', from: 'src/d.js' }, { status: 'C', path: 'src/f.js', from: 'test/f.js' },
   ];
   assert.deepEqual(removed(kept, { askOnTestRemoval: true }), []);
+  for (const path of ['latest.py', 'src/contest.js', 'src/attest-build.js', 'docs/test.md']) assert.deepEqual(removed([{ status: 'D', path }]), [], path);
   assert.deepEqual(removed([{ status: 'D', path: 'test/a.test.js' }], { askOnTestRemoval: false }), []);
 });
 

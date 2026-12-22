@@ -117,6 +117,31 @@ describe('the queue of a project', () => {
     expect(screen.getByRole('alert').textContent).toBe('The log is not there any more.');
   });
 
+  test('a commit nobody deals with offers a fixer; one that has one opens it', async () => {
+    const rejected = { state: 'rejected' as const, failure: failure() };
+    const items = [itemOf('a', { ...rejected, fix: { sessionId: null, offered: true } }), itemOf('b', { ...rejected, fix: { sessionId: 'f1', offered: false } })];
+    const { api } = show({ items });
+    expect(section('Rejected').textContent).toContain('Nobody is dealing with it.');
+    expect(section('Rejected').textContent).toContain('A fixer session is working on it.');
+    fireEvent.click(button('Start a fixer for feat: a'));
+    await settle();
+    fireEvent.click(button('Open the fixer of feat: b'));
+    expect(h.opened).toHaveBeenCalledWith('f1');
+    expect(api.mergeQueueAction).toHaveBeenCalledWith('p1', { op: 'start-fixer', entryId: 'a' });
+  });
+
+  test('the automatic fixer is off until it is checked, and can be unchecked', async () => {
+    const { api, view } = show();
+    const box = (): HTMLInputElement => screen.getByRole('checkbox', { name: /Start a fixer by itself/ });
+    expect(box().checked).toBe(false);
+    fireEvent.click(box());
+    await settle();
+    view.rerender(<QueueView project={project} state={stateOf({ autoFixer: true })} onChanged={onChanged} />);
+    fireEvent.click(box());
+    await settle();
+    expect(api.mergeQueueAction.mock.calls.map((call): unknown => call[1])).toEqual([{ op: 'auto-fixer', on: true }, { op: 'auto-fixer', on: false }]);
+  });
+
   test('it pauses, resumes and is turned off after a yes', async () => {
     const { api, view } = show();
     fireEvent.click(button('Pause'));

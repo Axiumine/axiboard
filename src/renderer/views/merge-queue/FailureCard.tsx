@@ -46,6 +46,16 @@ function Why({ failure }: Readonly<{ failure: QueueFailure }>): ReactElement {
   );
 }
 
+/** The fixer at work on the commit, or the offer to start one. */
+function Fixer({ item, busy, act }: Readonly<Pick<FailureCardProps, 'item' | 'busy' | 'act'>>): ReactElement | null {
+  const { id, title, fix } = item;
+  if (!fix) return null;
+  const { sessionId } = fix;
+  return sessionId
+    ? <button type="button" className="fx-btn" aria-label={`Open the fixer of ${title}`} onClick={() => openStartedSession(sessionId)}>Open the fixer</button>
+    : <button type="button" className="fx-btn fx-btn-primary" aria-label={`Start a fixer for ${title}`} disabled={busy} onClick={() => act({ op: 'start-fixer', entryId: id })}>Start a fixer</button>;
+}
+
 export interface FailureCardProps extends Pick<RowsProps, 'project'> {
   item: QueueItem & { failure: QueueFailure };
   projectId: string;
@@ -54,15 +64,17 @@ export interface FailureCardProps extends Pick<RowsProps, 'project'> {
 }
 
 export function FailureCard({ item, projectId, project, busy, act }: Readonly<FailureCardProps>): ReactElement {
-  const { id, title, failure, sessionId } = item;
+  const { id, title, failure, sessionId, fix } = item;
   const withdraw = (): void => act({ op: 'cancel', entryId: id });
   return (
     <li className="ws-card">
       <div className="ws-card-h"><span className="ws-card-title">{title}</span><SentBy item={item} project={project} /></div>
       <Why failure={failure} />
       <div className="ws-card-text muted">{adviceText(failure.reason)}</div>
+      {fix ? <div className="ws-card-text" role="note">{fix.sessionId ? 'A fixer session is working on it.' : 'Nobody is dealing with it.'}</div> : null}
       {failure.hasLog ? <div className="ws-card-text"><Log projectId={projectId} entryId={id} title={title} /></div> : null}
       <div className="ws-card-row">
+        <Fixer item={item} busy={busy} act={act} />
         {sessionId ? <button type="button" className="fx-btn fx-btn-primary" aria-label={`Open the session of ${title}`} onClick={() => openStartedSession(sessionId)}>Open session</button> : null}
         <button type="button" className="fx-btn" aria-label={`Retry ${title}`} disabled={busy} onClick={() => act({ op: 'retry', entryId: id })}>Retry</button>
         <button type="button" className="fx-btn fx-btn-danger" aria-label={`Withdraw ${title}`} disabled={busy} onClick={withdraw}>Withdraw</button>

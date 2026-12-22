@@ -17,6 +17,7 @@ import { checkText, headline } from './queue-text';
 
 const TURN_OFF = 'Turn off the merge queue of this project? Its hooks and its .mq.toml are taken back, and sessions push again as before.';
 const WITHDRAW = 'Take this commit out of the queue? It stays in the worktree of its session.';
+const AUTO_FIXER = 'Start a fixer by itself when nobody deals with a rejected commit (one at a time, two at most for a commit)';
 
 interface ViewProps {
   project: PProject;
@@ -114,6 +115,10 @@ export function QueueView({ project, state, onChanged }: Readonly<ViewProps>): R
         </div>
       </div>
       <p className="fx-note" role="status">{headline(state)}</p>
+      <label className="fx-check-field">
+        <input type="checkbox" checked={state.autoFixer} disabled={busy} onChange={event => act({ op: 'auto-fixer', on: event.target.checked })} />
+        {AUTO_FIXER}
+      </label>
       {error ? <div className="fx-error" role="alert">{error}</div> : null}
       <Warnings projectId={project.id} />
       <Notes state={state} busy={busy} act={act} />

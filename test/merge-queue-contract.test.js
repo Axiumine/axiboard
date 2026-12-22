@@ -119,6 +119,28 @@ function scenarios(name) {
     assert.ok(landed('child') && landed('fixed'));
   });
 
+  for (const strategy of ['merge', 'cherry-pick']) {
+    test(`${strategy}: a conflict git has a recorded solution for rejects that entry alone`, async () => {
+      const { root, work, landed } = open({ strategy });
+      git(root, 'config', 'rerere.enabled', 'true');
+      git(root, 'config', 'rerere.autoupdate', 'true');
+      const solved = work('solved', 'a', 'mine\n');
+      const first = work('first', 'a', 'theirs\n');
+      // The conflict is solved once by hand, which git records, and the solution is taken back.
+      assert.throws(() => git(solved, 'merge', 'first'));
+      commit(solved, { a: 'both\n' }, 'solved');
+      git(solved, 'reset', '--quiet', '--hard', 'HEAD~1');
+
+      const one = await engine.submit(first, by('s1'));
+      const two = await engine.submit(solved, by('s2'));
+      const three = await engine.submit(work('third'), by('s3'));
+      const drained = await engine.drain(root);
+      assert.deepEqual([drained.landed, drained.rejected], [[one.id, three.id], [two.id]]);
+      assert.equal((await engine.failures(root))[0].reason, 'conflict');
+      assert.ok(landed('third'));
+    });
+  }
+
   test('cancel takes the entries that wait for it too', async () => {
     const { root, work } = open();
     const parent = await engine.submit(work('parent'), by('s1'));

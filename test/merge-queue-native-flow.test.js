@@ -265,7 +265,7 @@ test('cherry-pick: a conflict rejects the commit, what is there already is left 
   assert.equal(onOrigin('b'), 'b2\n');
 
   await engine.submit(work('more'), by('s5'));
-  const refusing = engineWith(args => (args[0] === 'cherry-pick' && !args.includes('--abort') ? failure(1, 'the signing failed') : null));
+  const refusing = engineWith(args => (args.includes('cherry-pick') && !args.includes('--abort') ? failure(1, 'the signing failed') : null));
   await assert.rejects(refusing.drain(root), { code: 'failed', message: /signing failed/ });
 });
 

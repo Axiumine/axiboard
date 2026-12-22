@@ -678,12 +678,12 @@ const canFork = false;
  * Argv for the opencode binary. The project directory is the PTY's cwd, so it
  * is not repeated. Claude's and Codex's options (permission modes, extra
  * directories, model) have no OpenCode flag at the root and are ignored.
- * OpenCode's own model and effort have no flag either: the app sets them
- * through OpenCode's service before the TUI opens the session (opencode-tools.js).
+ * OpenCode's own model and effort have no flag either: the app sets them through its service first (opencode-tools.js).
  */
 function buildLaunchArgs({ sessionId, isNew, options }: LaunchArgsInput): string[] {
   const args = ['--session', String(sessionId)];
-  if (isNew && options?.initialPrompt) args.push('--prompt', String(options.initialPrompt));
+  const prompt = isNew && options?.initialPrompt ? String(options.initialPrompt) : ''; // one that starts with "-" is read as a flag unless joined
+  if (prompt) args.push(...(prompt.startsWith('-') ? [`--prompt=${prompt}`] : ['--prompt', prompt]));
   if (options?.dangerouslySkipPermissions) args.push('--auto');
   return args;
 }

@@ -9,7 +9,7 @@ import { overlapOf } from '../../common/pr-overlap';
 
 const OTHERS = 30;
 
-export const OVERLAP_QUERY = `query($path: ID!, $iid: String!) {
+const OVERLAP_QUERY = `query($path: ID!, $iid: String!) {
   project(fullPath: $path) {
     own: mergeRequest(iid: $iid) { diffStats { path } }
     open: mergeRequests(state: opened, sort: UPDATED_DESC, first: ${OTHERS}) {

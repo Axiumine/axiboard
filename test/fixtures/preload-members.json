@@ -140,6 +140,7 @@
   "getGitlabRunForm": "function",
   "getGitlabStatus": "function",
   "getGraphUsage": "function",
+  "getHandoffs": "function",
   "getHarnesses": "function",
   "getInstallers": "function",
   "getIssue": "function",
@@ -280,6 +281,7 @@
   "onGitGraphActionProgress": "function",
   "onGitGraphRepoChanged": "function",
   "onGlobalSettingsChanged": "function",
+  "onHandoffsChanged": "function",
   "onHarnessesChanged": "function",
   "onInstallersChanged": "function",
   "onKnowledgeChanged": "function",
@@ -348,6 +350,7 @@
   "pasteProjectEntry": "function",
   "patchSetting": "function",
   "pauseShortcuts": "function",
+  "planHandoff": "function",
   "platform": "string",
   "previewWorktreePrune": "function",
   "projectEnvFiles": "function",
@@ -477,5 +480,6 @@
   "updaterInstall": "function",
   "watchFile": "function",
   "writeClipboard": "function",
+  "writeHandoff": "function",
   "zoomPage": "function"
 }

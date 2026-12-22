@@ -16,6 +16,7 @@ const { createActivity } = require(paths.file('src/main/app/activity-wiring'));
 const { FactoryStore } = require(paths.file('src/main/factory/store'));
 const { createJobFiles } = require(paths.file('src/main/factory/job-files'));
 const { sessionFiled } = require(paths.file('src/main/project-hooks'));
+const { continuations } = require(paths.file('src/main/handoff/continuations'));
 const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
 let dir;
@@ -67,7 +68,7 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
 
 test('what the Activity tab asks is registered, and the sources of the sessions\' tools are given', () => {
   const { handlers, parts } = rig();
-  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update']);
+  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'get-handoffs', 'plan-handoff', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update', 'write-handoff']);
   assert.equal(typeof parts.onRead, 'function');
   assert.equal(typeof parts.readText, 'function');
   assert.equal(parts.service.constructor.name, 'ActivityService');
@@ -143,11 +144,51 @@ test('the reading of the past: how much is left is told only when it is a lot, a
 test('a session that was given its real id keeps the review it started', () => {
   const { parts, sinks } = rig();
   parts.service.store.addReview({ id: 'r1', projectId: 'p1', sessionId: 'temporary', at: at(1), scope: { sessionIds: ['a'], until: at(1) } });
-  assert.equal(sinks.length, 1);
-  sinks[0]('something-else', ['temporary', 'real']);
+  const sink = (channel, args) => { for (const hear of sinks) hear(channel, args); };
+  sink('something-else', ['temporary', 'real']);
   assert.deepEqual(parts.service.store.reviewed('real'), []);
-  sinks[0]('session-detected', ['temporary', 'real']);
+  sink('session-detected', ['temporary', 'real']);
   assert.deepEqual(parts.service.store.reviewed('real'), ['a']);
+});
+
+/** An old session of the project, in the cache of the transcripts. */
+function withOld(made) {
+  made.cached.set('old', { sessionId: 'old', projectPath: made.app, summary: 'Deploy with token=abc123' });
+  const tell = (channel, ...args) => { for (const hear of made.sinks) hear(channel, args); };
+  return { ...made, tell, store: made.parts.service.store, told: () => made.log.emitted.filter(([channel]) => channel === 'handoffs-changed').length };
+}
+
+test('a session started to continue another is linked to it, with its project and its masked title', () => {
+  const { store, told } = withOld(rig());
+  continuations.started('new', { continueFrom: 'old' });
+  const [{ at: kept, ...row }] = store.handoffs();
+  assert.deepEqual({ ...row }, { sessionId: 'new', fromSessionId: 'old', projectId: 'p1', title: 'Deploy with token=***' });
+  assert.ok(Date.parse(kept) > 0);
+  assert.equal(told(), 1);
+});
+
+test('nothing is linked for a session that is not known, for itself, or for a plain start; a fork takes its source\'s links', () => {
+  const { store, told } = withOld(rig());
+  for (const options of [{ continueFrom: 'gone' }, { continueFrom: 'old-self' }, { continueFrom: 7 }, { forkFrom: 'old' }, {}, undefined]) continuations.started('old-self', options);
+  assert.deepEqual(store.handoffs(), []);
+  assert.equal(told(), 0);
+  continuations.started('new', { continueFrom: 'old' });
+  continuations.started('fork', { forkFrom: 'new' });
+  assert.deepEqual(store.continuedFrom('fork'), ['old']);
+  assert.equal(told(), 2);
+});
+
+test('a link follows the new session and the old one when they take another id', () => {
+  const { store, tell, told } = withOld(rig());
+  continuations.started('temporary', { continueFrom: 'old' });
+  tell('session-detected', 'temporary', 'real');
+  assert.deepEqual(store.continuedFrom('real'), ['old']);
+  tell('session-forked', 'old', 'old-2');
+  assert.deepEqual(store.continuedFrom('real'), ['old', 'old-2']);
+  assert.equal(told(), 3);
+  tell('session-forked', 'nobody', 'somebody');
+  tell('something-else', 'real', 'x');
+  assert.equal(told(), 3);
 });
 
 test('an action is read again from its transcript, by the rules of the CLI that wrote it, also when the app no longer lists the session', async () => {

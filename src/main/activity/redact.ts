@@ -73,3 +73,11 @@ export function redact(text: string): string {
   const named = placed.replace(NAMED, maskValue).replace(OPTIONS, maskValue);
   return TOKENS.reduce((masked, token) => masked.replace(token, MASK), named);
 }
+
+/** A name with its value as prose writes it, the value as code: NAME=`x`. In a command the same marks run one, and redact leaves them. */
+const NAMED_CODE = /(?<![\w-])([\w-]+)(["']? ?[=:] ?)`[^`\s]+`/g;
+
+/** The same for what a person or an agent wrote in a conversation, which is markdown and not a command. */
+export function redactProse(text: string): string {
+  return redact(text.replace(NAMED_CODE, (whole: string, name: string, between: string) => (isSecret(name) ? `${name}${between}\`${MASK}\`` : whole)));
+}

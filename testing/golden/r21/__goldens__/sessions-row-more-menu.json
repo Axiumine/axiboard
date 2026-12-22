@@ -255,7 +255,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.session-more-btn> [Rename session | Copy session ID | View messages | Move to project…]"
+        "menu anchor <button.session-more-btn> [Rename session | Copy session ID | View messages | Continue in… | Move to project…]"
       ],
       "dialogs": [],
       "storage": {},
@@ -287,7 +287,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.session-more-btn> [Resume with config… | Rename session | Copy session ID | View messages | Move to project… | Launched by Orchestrator | Launched 2 sessions]"
+        "menu anchor <button.session-more-btn> [Resume with config… | Rename session | Copy session ID | View messages | Continue in… | Move to project… | Launched by Orchestrator | Launched 2 sessions]"
       ],
       "dialogs": [],
       "storage": {},
@@ -452,7 +452,7 @@
       ],
       "calls": [],
       "log": [
-        "menu anchor <button.session-more-btn> [Resume with config… | Rename session | Copy session ID | View messages | Move to project… | Dismiss session]"
+        "menu anchor <button.session-more-btn> [Resume with config… | Rename session | Copy session ID | View messages | Continue in… | Move to project… | Dismiss session]"
       ],
       "dialogs": [],
       "storage": {},

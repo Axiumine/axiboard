@@ -31,6 +31,9 @@ export interface TurnTextDeps {
 const sleep = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms).unref(); });
 const isEntry = (value: unknown): value is Entry => !!value && typeof value === 'object';
 
+/** The last `count` messages of the entries of a transcript that was read, as read_session gives them. */
+export const messagesOf = (entries: unknown[], count: number, cli: string) => lastMessages(entries.filter(isEntry), count, cli);
+
 /** Words, thought, a call of any tool or its result: a block of a type nobody knows yet says nothing of the turn. */
 const KNOWN_BLOCK = /^(?:text|thinking|redacted_thinking|image)$|tool_use$|tool_result$/;
 const knownBlocks = (content: readonly unknown[]) => content.map(fieldsOf).filter(({ type }) => KNOWN_BLOCK.test(String(type)));

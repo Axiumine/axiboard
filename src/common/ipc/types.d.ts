@@ -13,6 +13,7 @@ import type { ActivityApi } from './activity-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
+import type { HandoffApi } from './handoff-answers';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { NotificationsApi } from './notifications-api';
@@ -124,7 +125,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -447,6 +448,8 @@ export interface UsageAnswer {
   limits?: { kind?: string; label?: string; percent: number; reset?: string; runtime?: string; short?: string; model?: string }[];
   session?: number;
   sessionReset?: string;
+  /** Codex says its account has no quota left. */
+  limitReached?: boolean;
   _error?: boolean;
   _rateLimited?: boolean;
   message?: string;

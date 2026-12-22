@@ -227,3 +227,41 @@ test('the tokens of an answer that is a copy of another transcript of the sessio
   ]);
   assert.deepEqual(rows(database, "SELECT target FROM activity_actions WHERE sessionId = 's1' ORDER BY id"), [{ target: 'm1' }, { target: 'm2' }, { target: 'm3' }]);
 });
+
+const link = (sessionId, fromSessionId, projectId = 'p1') => ({ sessionId, fromSessionId, projectId, title: `Work of ${fromSessionId}`, at: at(1) });
+const pairs = store => store.handoffs().map(({ sessionId, fromSessionId }) => `${sessionId}<${fromSessionId}`);
+
+test('a session that continues another one may read it, and that one only', () => {
+  const { database, store } = activityDb();
+  assert.deepEqual(store.continuedFrom('new'), []);
+  store.addHandoff(link('new', 'old'));
+  store.addHandoff(link('newer', 'new'));
+  assert.deepEqual(store.continuedFrom('new'), ['old']);
+  assert.deepEqual(store.continuedFrom('newer'), ['new'], 'not what that one continued');
+  assert.deepEqual(store.continuedFrom('old'), [], 'not the other way round');
+  store.addHandoff({ ...link('new', 'old', null), title: 'Renamed' });
+  assert.deepEqual(rows(database, "SELECT title, projectId FROM session_handoffs WHERE sessionId = 'new'"), [{ title: 'Renamed', projectId: null }]);
+  assert.deepEqual(store.reviews('p1'), [], 'a link is no review');
+});
+
+test('a fork carries what its source continues', () => {
+  const { store } = activityDb();
+  store.addHandoff(link('new', 'old'));
+  assert.equal(store.copyHandoffs('new', 'fork'), true);
+  assert.equal(store.copyHandoffs('new', 'fork'), false, 'once');
+  assert.equal(store.copyHandoffs('plain', 'other'), false);
+  assert.deepEqual(pairs(store), ['new<old', 'fork<old']);
+});
+
+test('a link follows a session of either side that changes id, and stays under the old one', () => {
+  const { store } = activityDb();
+  store.addHandoff(link('new', 'old'));
+  assert.equal(store.changeHandoffId('new', 'new-2'), true);
+  assert.deepEqual(store.continuedFrom('new-2'), ['old']);
+  assert.equal(store.changeHandoffId('old', 'old-2'), true);
+  assert.deepEqual(store.continuedFrom('new-2'), ['old', 'old-2'], 'the newest id of the old one is the last');
+  assert.deepEqual(store.continuedFrom('new'), ['old', 'old-2']);
+  assert.equal(store.changeHandoffId('nobody', 'somebody'), false);
+  assert.equal(store.changeHandoffId('old', 'old-2'), false, 'nothing new');
+  assert.equal(pairs(store).length, 4);
+});

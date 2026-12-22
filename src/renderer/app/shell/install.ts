@@ -40,6 +40,9 @@ import * as openSession from './open-session';
 import * as tabs from './tabs';
 import * as init from './init';
 import * as statusBar from './status-bar';
+import { followHandoffs } from '../../state/handoffs';
+import { offerContinuationWith } from './limit-offer';
+import { showContinueDialog } from '../../views/dialogs/dialogs';
 
 let booted = false;
 
@@ -61,8 +64,12 @@ export function bootAppShell(): void {
   step('projects', projects.startProjects);
   step('open-session', openSession.startOpenSession);
   step('tabs', tabs.startTabs);
+  // The status bar is drawn next: its offer needs the window it opens.
+  offerContinuationWith(showContinueDialog);
   step('init', init.startInit);
   step('status-bar', statusBar.startStatusBar);
+  // Read before the projects are, the links are there when the list is first drawn.
+  step('handoffs', () => followHandoffs(() => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); }));
 }
 
 export function installAppShell(): void {

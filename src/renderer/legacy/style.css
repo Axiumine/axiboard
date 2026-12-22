@@ -11092,14 +11092,15 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-width: 0;
-  overflow: hidden;
+  /* A number cut short is a wrong number: its neighbours give way, not it. */
+  flex-shrink: 0;
   white-space: nowrap;
   font-size: 10px;
   font-variant-numeric: tabular-nums;
 }
 .context-meter-track {
-  flex: 0 1 24px;
+  flex: none;
+  width: 24px;
   height: 3px;
   overflow: hidden;
   border-radius: 2px;
@@ -11110,11 +11111,14 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .context-meter.is-warn .context-meter-fill { background: var(--axc-plain-f0a050); }
 .context-meter.is-full { color: var(--axc-plain-e36a78); }
 .context-meter.is-full .context-meter-fill { background: var(--axc-plain-e36a78); }
+/* A session row with a meter: the tags, the date and the count end in an ellipsis to leave it whole. */
+.pane-meta:has(> .context-meter) > span:not(.pane-dot):not(.pane-sep):not(.pane-cli-icon):not(.context-meter) { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.pane-meta:has(> .context-meter) > :is(.pane-cli-icon, .pane-sep) { flex-shrink: 0; }
 /* A card's footer: between the status and the time. */
 .grid-card-footer > .context-meter { order: 1; }
 .grid-card-footer > span:nth-child(2) { order: 2; }
 /* The chat's header: one quiet line over the conversation. */
-.context-meter.chat-context { justify-content: flex-end; flex-shrink: 0; padding: 4px 18px 0; color: var(--axc-plain-7a7a90); }
-.context-meter.chat-context .context-meter-track { flex-basis: 80px; }
+.context-meter.chat-context { justify-content: flex-end; padding: 4px 18px 0; color: var(--axc-plain-7a7a90); }
+.context-meter.chat-context .context-meter-track { width: 80px; }
 .context-meter.chat-context.is-warn { color: var(--axc-plain-f0a050); }
 .context-meter.chat-context.is-full { color: var(--axc-plain-e36a78); }

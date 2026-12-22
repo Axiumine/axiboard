@@ -13,6 +13,7 @@ import { createRemoteAccessRun } from './remote-access-run';
 import { appSecrets } from './app/app-secrets';
 import { isList, isObject, messageIn, reasonOf, saidBy, present } from '../common/unknown-values';
 import { createOpenedIndex } from './opened-files-index';
+import { wireVcs } from './vcs-wiring';
 import type { BrowserWindow as BrowserWindowType, MenuItemConstructorOptions, WindowOpenHandlerResponse } from 'electron';
 import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
@@ -651,10 +652,8 @@ function guardedEvent<E, A extends unknown[]>(fn: (event: E, ...args: A) => unkn
 const renderProjectIcon = require('./project-icon-render').createIconRenderer({ BrowserWindow });
 // Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
 require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling }));
-// The Git tab and the Git Graph tab (ipc/git.ts).
-require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({
-  projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path,
-}));
+const vcs = wireVcs(ipcMain, { guarded }, { db: dbModule, git: projects, gitWatch: (dir: string) => gitGraphService.ensureRepoWatch(dir), send: emit, graph: gitGraphService });
+require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({ projects: vcs.projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path })); // The Git tab and the Git Graph tab, Mercurial's too.
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---
 require('./ipc/github').register(ipcMain, { guarded, guardedEvent }, () => ({
   projects, dialog, BrowserWindow, mainWindow, shell,
@@ -689,7 +688,7 @@ const cbmClient = createCbmClient({
 });
 knowledge.init({
   db: dbModule, log, projects, client: cbmClient, emit,
-  watchRepo: (dir) => gitGraphService.ensureRepoWatch(dir),
+  watchRepo: vcs.watchRepo,
   syncBrief: (id) => projects.syncProjectBrief(id),
   cbmDir: () => path.join(app.getPath('userData'), 'cbm'),
   // What the app added to OpenCode's service for those folders goes (opencode-tools.js).
@@ -1278,7 +1277,7 @@ const { projectWindows, openProjectWindow } = projectWindowsModule.createProject
 // From the History's toolbar, the Compare popup and a file's row. Their
 // handlers are registered here; main.js's state is read when a page asks.
 const { compareWindows, fileWindows, changesWindows } = require('./app/git-windows').createGitWindows(ipcMain, () => ({
-  createPageWindow, appPaths, bringForward, watchRepo: (dir: string) => gitGraphService.ensureRepoWatch(dir),
+  createPageWindow, appPaths, bringForward, watchRepo: vcs.watchRepo,
 }), addSink);
 
 // --- Any file in a window of its own (app/file-window.ts) ---
@@ -2125,6 +2124,7 @@ app.on('will-quit', () => {
   runSteps(log, 'quit', [
     // A language server still there after its shutdown and exit messages goes now.
     ['language servers', () => lspManager.killAll()],
+    ['Mercurial watches', vcs.stopWatches],
     ['database', () => { maintenance.beforeClosing(); closeDb(); }],
   ]);
 });

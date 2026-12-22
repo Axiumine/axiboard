@@ -338,6 +338,16 @@ The project's **Worktrees** tab lists every worktree of the project's repositori
 - **Maintenance** — Lock (with a reason) and unlock, move (the project's folder, default folder and track folders follow), repair one worktree or a whole repository, repair a folder moved by hand, prune the records of worktrees whose folder is gone, and remove the worktrees whose branch is already merged.
 - **Worktree settings** — The folder template (`$BASE_PATH`, `$BASE_ROOT`, `$BASE_NAME`, `$REF_NAME`, `$INDEX`, `$PROJECT_ROOT`), patterns of files to copy into a new worktree, and commands to run after creating one (such as `npm install`) and before removing one. The commands run in your login shell, in the worktree, and come only from these settings, never from a file in a repository. If the command before removing fails, the worktree stays.
 
+### Mercurial
+
+A project whose folder or attached folders hold a Mercurial repository has a **Mercurial** tab, and one with no Git repository has no **Git** tab (git init in the project folder is then in the project's menu). Axiboard runs the `hg` installed on the computer (not carried by the app), with your name, paths and extensions, and without your aliases.
+
+The tab is the Git tab's: the history with bookmarks, named branches, tags and shelves, the uncommitted changes with their diffs, commit and amend, discard, `.hgignore`, and the actions of the menus. What differs:
+
+- Mercurial has no staging area: staging a file chooses it for the next commit. Lines cannot be staged one by one. During a merge the commit takes every file.
+- A branch is a bookmark, a stash is a shelve, cherry-pick is graft, revert is backout, dropping or resetting a commit strips it (with its backup).
+- There are no GitHub or GitLab views, no remote-tracking branches and no interactive rebase.
+
 ### GitLab
 
 A repository on GitLab has **GLab Merge Requests**, **GLab Issues** and **GLab Pipelines** in the project's Git tab, where one on GitHub has its pull requests, issues and Actions. They work through the GitLab CLI. Axiboard keeps no GitLab login and no token: `glab` holds the login (in the system keychain or in `~/.config/glab-cli`), and a `glab` installed on the computer comes before the one the app carries (`AXIBOARD_GLAB` names another). Sign in once in a terminal with `glab auth login` (`glab auth login --hostname git.example.com` for a self-managed server).

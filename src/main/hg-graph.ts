@@ -104,5 +104,5 @@ export async function getGitGraphFileDiffBetween(dir: string, fromRev: unknown, 
 }
 
 export { getGitGraphUserDetails, getGitGraphRemotes, getGitGraphTagDetails } from './hg-graph-info';
-export { ensureRepoWatch, stopRepoWatch, stopAllRepoWatches } from './hg-graph-watch';
+export { ensureRepoWatch, stopAllRepoWatches } from './hg-graph-watch';
 export type { HgStash };

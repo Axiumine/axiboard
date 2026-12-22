@@ -211,5 +211,5 @@ function stopAllRepoWatches(): void {
   if (idleSweepTimer) { clearInterval(idleSweepTimer); idleSweepTimer = null; }
 }
 
-export { configureWatch, ensureRepoWatch, stopRepoWatch, stopAllRepoWatches };
+export { configureWatch, ensureRepoWatch, stopAllRepoWatches };
 export type { WatchContext };

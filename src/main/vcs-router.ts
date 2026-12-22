@@ -7,8 +7,9 @@
 
 import { splitVcsId } from '../../shared/src/vcs-id';
 import { isRecord } from '../common/unknown-values';
+import type { Method } from './ipc/handler-types';
 
-type Call = (...args: unknown[]) => unknown;
+type Call = Method;
 
 /** The calls both sides have, by their names in projects.ts. */
 const PROJECT_CALLS = [

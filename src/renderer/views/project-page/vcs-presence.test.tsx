@@ -29,9 +29,9 @@ describe('which version controls a project has', () => {
     expect(api).toHaveBeenCalledTimes(1);
     expect(heard).toHaveBeenCalledTimes(1);
     expect(vcsKey('p1')).toBe('false true');
-    await refreshVcs({ ...project, folders: undefined });
+    await refreshVcs({ id: project.id, root: project.root });
     vi.advanceTimersByTime(VCS_STALE_MS);
-    await refreshVcs({ ...project, folders: undefined });
+    await refreshVcs({ id: project.id, root: project.root });
     await refreshVcs(project, { force: true });
     expect(api).toHaveBeenCalledTimes(4);
     expect(heard).toHaveBeenCalledTimes(1);

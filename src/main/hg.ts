@@ -9,7 +9,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { readHg, runHg } from './hg-exec';
+import { readHg } from './hg-exec';
 import { hgRootOf, hgStatus, parseStatus } from './hg-status';
 import { rootOf, withPatterns, workingDir } from './hg-repo';
 import { parseShortStat } from './git-parse';
@@ -26,11 +26,6 @@ function isDirectory(dir: string): boolean {
 /** Whether the folder is in a Mercurial repository: a look at the folders, hg is not started. */
 function isHgRepo(dir: string): Promise<boolean> {
   return Promise.resolve(isDirectory(dir) && hgRootOf(dir) !== null);
-}
-
-/** Put a folder under Mercurial (hg init, no commit). */
-async function hgInit(dir: string): Promise<void> {
-  await runHg(['init'], dir);
 }
 
 /**
@@ -118,7 +113,7 @@ async function snapshot(dir: string, { commitLimit = 20 }: { commitLimit?: numbe
   };
 }
 
-export { isHgRepo, hgInit, status, snapshot };
+export { isHgRepo, status, snapshot };
 export { sideDiff, fileDiff, readStagedChanges } from './hg-diff';
 export { stageFiles, stageLines, discardFiles, ignorePaths } from './hg-changes';
 export { readEditableFile, saveEditedFile } from './hg-edit';

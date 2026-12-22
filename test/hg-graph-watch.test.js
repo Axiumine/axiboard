@@ -122,8 +122,8 @@ test('one watch per folder; no watch without a repository; a stopped one polls n
   await graph.ensureRepoWatch(dir);
   await graph.ensureRepoWatch(repoWithCommit());
   assert.equal(polls.length, 2);
-  graph.stopRepoWatch(dir);
-  graph.stopRepoWatch(dir);
+  graph.stopAllRepoWatches();
+  graph.stopAllRepoWatches();
   write(dir, 'b', '2\n');
   hg(dir, 'addremove', '--quiet');
   hg(dir, 'commit', '--message', 'unseen');
@@ -193,7 +193,7 @@ test('one status at a time: what comes while it runs asks for one more; a stoppe
   touch(path.join(dir, '.hg', 'dirstate'), 333);
   await waitUntil(() => held.length === 1);
   const ask = statusTimers.at(-1);
-  graph.stopRepoWatch(dir);
+  graph.stopAllRepoWatches();
   held.shift()();
   ask();
   await waitUntil(() => calls.finished === 3);
@@ -264,7 +264,7 @@ test('where a tree can be watched, an edit asks for the status; what .hg writes 
   listener('change', 'a');
   await waitUntil(() => events.length > 0);
   assert.deepEqual(events, [[CHANNEL, dir, { workingTree: true }]]);
-  graph.stopRepoWatch(dir);
+  graph.stopAllRepoWatches();
   assert.equal(made[0].watcher.closed, 1);
 });
 
@@ -275,11 +275,11 @@ test('a tree watch that errs or cannot start leaves the polling', { skip }, asyn
   const dir = repoWithCommit();
   await graph.ensureRepoWatch(dir);
   made[0].watcher.emit('error', new Error('lost'));
-  graph.stopRepoWatch(dir);
+  graph.stopAllRepoWatches();
   assert.equal(made[0].watcher.closed, 1, 'closed once, by the error');
   mock.method(fs, 'watch', () => { throw new Error('no watch here'); });
   await graph.ensureRepoWatch(dir);
-  graph.stopRepoWatch(dir);
+  graph.stopAllRepoWatches();
 });
 
 test('with nothing wired, the watch runs and says nothing', { skip }, async () => {

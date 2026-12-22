@@ -8,11 +8,11 @@ const path = require('path');
 const fx = require('../testing/hg-fixtures');
 
 const hgModule = require(srcPaths.file('hg'));
-const { isHgRepo, hgInit, status, snapshot } = hgModule;
+const { isHgRepo, status, snapshot } = hgModule;
 
 test('the facade has a twin of every call on git.ts', () => {
   assert.deepEqual(Object.keys(hgModule).sort(), [
-    'discardFiles', 'fileDiff', 'hgInit', 'ignorePaths', 'isHgRepo', 'readEditableFile', 'readStagedChanges',
+    'discardFiles', 'fileDiff', 'ignorePaths', 'isHgRepo', 'readEditableFile', 'readStagedChanges',
     'saveEditedFile', 'sideDiff', 'snapshot', 'stageFiles', 'stageLines', 'status',
   ]);
   for (const name of Object.keys(hgModule)) assert.equal(typeof hgModule[name], 'function', name);
@@ -23,10 +23,9 @@ test('a folder is a repository after hg init, and only one that exists', { skip:
   assert.equal(await isHgRepo(dir), false);
   assert.deepEqual(await snapshot(dir), { git: false });
   await assert.rejects(status(dir), /not in a Mercurial repository/);
-  await hgInit(dir);
+  fx.hg(dir, ['init']);
   assert.equal(await isHgRepo(dir), true);
   assert.equal(await isHgRepo(path.join(dir, 'missing')), false);
-  await assert.rejects(hgInit(dir), /already exists/);
 });
 
 test('a repository before its first commit', { skip: fx.skip }, async (t) => {

@@ -352,7 +352,13 @@ test('new events: nothing without a position, and only what is after it', () => 
   assert.equal(first.cursor.at, 2);
   const next = newEvents([event(2, 'landed'), event(2, 'rejected')], first.cursor);
   assert.deepEqual(next.fresh.map(row => row.kind), ['rejected']);
-  assert.equal(next.cursor.seen.length, 2);
+  assert.equal(next.cursor.seen.length, 3);
+  // A line written after a later one is still given; one from long before is not.
+  const late = newEvents([event(1, 'submitted'), event(2, 'landed'), event(2, 'rejected'), event(2, 'cancelled')], next.cursor);
+  assert.deepEqual(late.fresh.map(row => row.kind), ['cancelled']);
+  const far = newEvents([event(200_000, 'landed')], late.cursor);
+  assert.equal(far.cursor.seen.length, 1);
+  assert.deepEqual(newEvents([event(3, 'claimed')], far.cursor).fresh, []);
   assert.deepEqual(newEvents([], next.cursor).cursor, next.cursor);
   assert.equal(newest([null, { at: 2, seen: [] }, { at: 1, seen: [] }]).at, 2);
 });

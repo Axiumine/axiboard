@@ -24,7 +24,7 @@ export interface QueueSettings {
   written: Written | null;
 }
 
-/** The newest event delivered: its time, and the events of that time that were. */
+/** The newest event delivered: its time, and the events given that are still close to it. */
 export interface Cursor {
   at: number;
   seen: string[];

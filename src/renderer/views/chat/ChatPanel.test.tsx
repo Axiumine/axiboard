@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 type Session = { cli: string; isShell: boolean; running: boolean; cwd?: string; activity: 'busy' | 'attention' | 'idle' };
 let session: Session;
 vi.mock('./session-source', () => ({
-  useChatSession: () => session,
+  useChatSession: () => session, sessionRuntime: () => 'claude',
   fileContextOf: () => ({ cwd: '/work', projectRoot: null, folders: [] }),
 }));
 // The message viewer's text path with the real marked and sanitizer (the page's registry is the window's here).
@@ -81,7 +81,7 @@ beforeEach(() => {
     onTerminalNotification: on('notice'),
     onProcessExited: on('exit'),
     onSessionDetected: on('detected'),
-    sendInput: vi.fn(),
+    sendInput: vi.fn(), getSetting: vi.fn(() => Promise.resolve(null)), onGlobalSettingsChanged: vi.fn(), // the composer reads a switch
     writeClipboard: vi.fn(() => Promise.resolve()),
     openExternal: vi.fn(() => Promise.resolve()),
     resolveTerminalFiles: vi.fn(() => Promise.resolve([{ filePath: '/work/src/app.ts', line: 12 }])),

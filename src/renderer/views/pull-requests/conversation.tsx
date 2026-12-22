@@ -751,7 +751,7 @@ export function PrdTimeline({ conv, pr, now = new Date(), d, drafts }: { conv: P
   return <>{parts}</>;
 }
 
-export function PrdConversation({ conv, pr, now = new Date(), d, drafts }: PrdConversationProps & { conv: PrConversation | null | undefined }): ReactElement {
+export function PrdConversation({ conv, pr, now = new Date(), d, drafts, overlap }: PrdConversationProps & { conv: PrConversation | null | undefined; overlap?: ReactNode }): ReactElement {
   const live = usePrdLive();
   if (!conv || (conv.loading && !conv.pr)) return <div className="pr-files-empty"><span className="git-loading-dot" />Reading the conversation…</div>;
   if (conv.error && !conv.pr) return <div className="pr-files-empty is-error"><span>{conv.error}</span><button type="button" className="ws-btn ws-btn--sm" data-act="tab-retry" onClick={live?.retry ? () => live.retry?.() : undefined}>Retry</button></div>;
@@ -771,7 +771,7 @@ export function PrdConversation({ conv, pr, now = new Date(), d, drafts }: PrdCo
         {conv.hasNextPage
           ? <div className="pr-more"><button type="button" className="ws-btn ws-btn--sm" data-act="timeline-more" disabled={conv.loadingMore ? true : undefined} onClick={live?.timelineMore ? () => live.timelineMore?.() : undefined}>{conv.loadingMore ? 'Loading…' : 'Load more'}</button></div>
           : null}
-        <PrdStatusBox pr={prWithState} conv={conv} />
+        {prWithState.state === 'OPEN' ? overlap : null}<PrdStatusBox pr={prWithState} conv={conv} />
         <PrdComposer pr={prWithState} conv={conv} drafts={drafts} />
       </div>
       <PrdSidebar head={head} />

@@ -34,6 +34,8 @@ interface TranscriptRequest {
   count?: number;
   before?: number;
   messages?: number;
+  /** For since, tail and before: the most the answer holds, when it is less than transcript-reader.ts's own. */
+  maxBytes?: number;
   action?: { path: string; callId: string };
   /** For openQuestion: when the session was opened, and the stamp of the file at the last read. */
   since?: number;
@@ -68,9 +70,9 @@ async function allEntries(harness: TranscriptHarness, { row }: TranscriptRequest
 }
 
 /** The last `count` entries of the conversation, where they start, how many messages come before, and the cursor. */
-async function tail(harness: TranscriptHarness, { row, count }: TranscriptRequest): Promise<ConversationPart & { cursor: number }> {
+async function tail(harness: TranscriptHarness, { row, count, maxBytes }: TranscriptRequest): Promise<ConversationPart & { cursor: number }> {
   const read = await readViewerEntriesSince(harness, row, 0);
-  return { ...conversationTail(read.entries, Number(count)), cursor: read.cursor };
+  return { ...conversationTail(read.entries, Number(count), maxBytes), cursor: read.cursor };
 }
 
 /** The entries of a conversation that stand for all that was missed: as many as a phone's first look at one asks for. */
@@ -81,16 +83,17 @@ const CATCH_UP_ENTRIES = 500;
  * device that was away while the session went on), the end of the conversation comes in their place, as a tail, with
  * `reset`: the reader starts over from it and asks for what comes before when it needs it.
  */
-async function since(harness: TranscriptHarness, { row, cursor }: TranscriptRequest): Promise<SinceRead> {
+async function since(harness: TranscriptHarness, request: TranscriptRequest): Promise<SinceRead> {
+  const { row, cursor, maxBytes } = request;
   const read = await readViewerEntriesSince(harness, row, cursor);
-  if (startWithin(read.entries, 0, read.entries.length) === 0) return read;
-  return { ...await tail(harness, { op: 'tail', row, count: CATCH_UP_ENTRIES }), reset: true };
+  if (startWithin(read.entries, 0, read.entries.length, maxBytes) === 0) return read;
+  return { ...await tail(harness, { ...request, count: CATCH_UP_ENTRIES }), reset: true };
 }
 
 /** The `count` messages before the place `before`, with the tool calls between them. */
-async function before(harness: TranscriptHarness, { row, before: place, count }: TranscriptRequest): Promise<ConversationPart> {
+async function before(harness: TranscriptHarness, { row, before: place, count, maxBytes }: TranscriptRequest): Promise<ConversationPart> {
   const read = await readViewerEntriesSince(harness, row, 0);
-  return conversationBefore(read.entries, Number(place), Number(count));
+  return conversationBefore(read.entries, Number(place), Number(count), maxBytes);
 }
 
 /** The last thing the agent said, found from the end of the transcript: only as much of it is read as it takes. */

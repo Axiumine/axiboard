@@ -232,6 +232,17 @@ test('read-session-jsonl, get-session-last-message, read-session-entries, -tail 
   assert.deepEqual(await rec.invoke('read-session-before', 's1', 4, 6), { before: 1, asked: [4, 6] });
 });
 
+test('the size a caller gives for its answer goes to the read, and the window gives none', async () => {
+  const asked = [];
+  const read = (kind) => async (row, ...args) => { asked.push([kind, ...args]); return { entries: [] }; };
+  const { rec } = sessionsRig({ transcripts: { since: read('since'), tail: read('tail'), before: read('before') } });
+  await rec.invoke('read-session-entries', 's1', undefined, 4096);
+  await rec.invoke('read-session-tail', 's1', 500, 4096);
+  await rec.invoke('read-session-before', 's1', 40, 10, 4096);
+  await rec.invoke('read-session-tail', 's1', 500);
+  assert.deepEqual(asked, [['since', 0, 4096], ['tail', 500, 4096], ['before', 40, 10, 4096], ['tail', 500, undefined]]);
+});
+
 test('the reading channels answer an error for a session that is not in the cache', async () => {
   const { rec } = sessionsRig();
   const missing = { error: 'Session not found in cache' };

@@ -36,7 +36,7 @@ const { ARCH_NAMES, placeProgram, keepRelease, isNewerVersion, download, cacheRo
 
 /** @typedef {import('./after-pack-common').PackContext} PackContext */
 
-const GLAB_VERSION = '1.140.0';
+const GLAB_VERSION = '1.141.0';
 const RELEASES = 'https://gitlab.com/gitlab-org/cli/-/releases';
 const LATEST_API = 'https://gitlab.com/api/v4/projects/gitlab-org%2Fcli/releases/permalink/latest';
 
@@ -59,7 +59,7 @@ function glabTarget(platform, arch) {
 }
 
 /**
- * The release asset of a target: glab_1.140.0_darwin_arm64.tar.gz.
+ * The release asset of a target: glab_1.141.0_darwin_arm64.tar.gz.
  * @param {GlabTarget} target
  * @param {string} [version]
  * @returns {string}

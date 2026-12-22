@@ -226,11 +226,11 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     return { text, truncated };
   }));
 
-  // The entries written since `cursor` (from the previous call: a byte offset, or a database CLI's own position), so a
-  // client following a live session does not re-read the whole transcript. When they are more than an answer may hold, the
-  // tail below comes in their place, with `reset`: the client starts over from it.
-  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined) => readOf(ctx, sessionId, async (row) => {
-    const read = await ctx.transcripts.since(row, cursor || 0);
+  // The entries written since `cursor` (from the previous call: a byte offset, or a database CLI's own position), so a client that
+  // follows a live session does not re-read it all. More than an answer may hold: the tail below in their place, with `reset`, to
+  // start over from. `maxBytes`, here and in the next two, is the size of an answer to a device (remote-api.ts); the window has none.
+  ipcMain.handle('read-session-entries', (_event: unknown, sessionId: string, cursor: number | null | undefined, maxBytes?: number) => readOf(ctx, sessionId, async (row) => {
+    const read = await ctx.transcripts.since(row, cursor || 0, maxBytes);
     return { ...read, entries: [...read.entries, ...ctx.sideQuestions(sessionId)] };
   }));
 
@@ -238,14 +238,14 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // all of it would take seconds to decrypt and lay out on a phone. `earlier`
   // says how many messages are left out, `before` where the entries start (for
   // read-session-before); `cursor` follows on as above.
-  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number) => readOf(ctx, sessionId, async (row) => {
-    const tail = await ctx.transcripts.tail(row, count);
+  ipcMain.handle('read-session-tail', (_event: unknown, sessionId: string, count: number, maxBytes?: number) => readOf(ctx, sessionId, async (row) => {
+    const tail = await ctx.transcripts.tail(row, count, maxBytes);
     return { ...tail, entries: [...tail.entries, ...ctx.sideQuestions(sessionId)] };
   }));
 
   // The `count` messages before the place a tail, or an earlier call, started at
   // (its `before`), with the tool calls between them.
-  ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, before: number, count: number) => readOf(ctx, sessionId, (row) => ctx.transcripts.before(row, before, count)));
+  ipcMain.handle('read-session-before', (_event: unknown, sessionId: string, ...page: [before: number, count: number, maxBytes?: number]) => readOf(ctx, sessionId, (row) => ctx.transcripts.before(row, ...page)));
 
   // Busy, waiting-for-the-user and starting, for every live PTY at once.
   ipcMain.handle('get-session-states', () => ctx.sessionStates(ctx.activeSessions));

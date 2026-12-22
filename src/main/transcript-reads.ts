@@ -43,7 +43,10 @@ interface TranscriptReadsOptions {
   idleMs?: number;
 }
 
-/** The reads of a session's transcript, each on the transcript worker. */
+/** The size of an answer, for the reads whose caller gives one. */
+const sized = (maxBytes: number | undefined): { maxBytes?: number } => (maxBytes === undefined ? {} : { maxBytes });
+
+/** The reads of a session's transcript, each on the transcript worker. `maxBytes` is the most the entries of an answer hold, when it is to be less than the reader's own limit. */
 class TranscriptReads {
   readonly #timeoutMs: number;
   readonly #idleMs: number;
@@ -75,18 +78,18 @@ class TranscriptReads {
   }
 
   /** The entries written after `cursor`, or the end of the conversation when they are too many for an answer, and the cursor for the next read. */
-  since(row: TranscriptRow, cursor: number): Promise<SinceRead> {
-    return this.#read(this.#shared.since, 'since', row, { cursor });
+  since(row: TranscriptRow, cursor: number, maxBytes?: number): Promise<SinceRead> {
+    return this.#read(this.#shared.since, 'since', row, { cursor, ...sized(maxBytes) });
   }
 
   /** The last `count` entries of the conversation, where they start, how many messages come before them, and the cursor. */
-  tail(row: TranscriptRow, count: number): Promise<ConversationPart & { cursor: number }> {
-    return this.#read(this.#shared.tail, 'tail', row, { count });
+  tail(row: TranscriptRow, count: number, maxBytes?: number): Promise<ConversationPart & { cursor: number }> {
+    return this.#read(this.#shared.tail, 'tail', row, { count, ...sized(maxBytes) });
   }
 
   /** The `count` messages before the place `before`, with the tool calls between them. */
-  before(row: TranscriptRow, before: number, count: number): Promise<ConversationPart> {
-    return this.#read(this.#shared.before, 'before', row, { before, count });
+  before(row: TranscriptRow, before: number, count: number, maxBytes?: number): Promise<ConversationPart> {
+    return this.#read(this.#shared.before, 'before', row, { before, count, ...sized(maxBytes) });
   }
 
   /** The last thing the agent said. */

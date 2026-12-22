@@ -21,6 +21,8 @@ function world(t, { on = true } = {}) {
     events: [],
     logged: [],
     answer: { tokens: 10, window: null },
+    // What a read waits for before it answers.
+    hold: null,
   };
   h.open = (id, more = {}) => {
     const session = { ...more };
@@ -36,6 +38,7 @@ function world(t, { on = true } = {}) {
     transcripts: {
       contextUsage: async (row) => {
         h.reads.push(row.sessionId);
+        await h.hold;
         if (h.answer instanceof Error) throw h.answer;
         return h.answer;
       },
@@ -107,6 +110,24 @@ test('a session that changed its id is read and told under the new one', async (
   await h.hear('session-forked', 'old', 'forked');
   await h.hear('session-detected', 'x', 'unknown');
   assert.equal(h.reads.at(-1), 'forked');
+});
+
+test('a session that changed its id while it was read is told under the new one only', async (t) => {
+  const h = world(t);
+  const session = h.open('old');
+  let release;
+  h.hold = new Promise((resolve) => { release = resolve; });
+  await h.hear('cli-busy-state', 'old', false);
+  session.realSessionId = 'new';
+  h.sessions.delete('old');
+  h.sessions.set('new', session);
+  h.rows.set('new', { sessionId: 'new' });
+  release();
+  await h.pass(0);
+  assert.deepEqual(h.events, []);
+  await h.pass(GAP_MS);
+  assert.deepEqual(h.reads, ['old', 'new']);
+  assert.deepEqual(h.events, [['session-context', 'new', { tokens: 10, window: null }]]);
 });
 
 test('a value that is no longer known is taken back, and a failed read keeps the old one', async (t) => {

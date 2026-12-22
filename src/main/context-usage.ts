@@ -136,7 +136,11 @@ class ContextWatch {
     try {
       const usage = await transcripts.contextUsage(row);
       // Switched off, or ended, while it was read.
-      if (!session.exited && this.#isOn()) this.#publish(sessionId, session, usage);
+      if (session.exited || !this.#isOn()) return;
+      // A fork or a detection meanwhile: told under the old id, it would bring that session back as running.
+      const now = session.realSessionId || sessionId;
+      if (now === sessionId) this.#publish(sessionId, session, usage);
+      else this.#schedule(now, session);
     } catch (err) {
       log.debug?.(`[context] session=${sessionId} not read: ${messageOf(err)}`);
     }

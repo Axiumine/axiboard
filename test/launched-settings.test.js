@@ -44,9 +44,19 @@ function ask(command, input) {
 }
 const bash = command => JSON.stringify({ tool_name: 'Bash', tool_input: { command } });
 
-test("the guard's hook: Bash commands go to agent-guard.js, with this program as Node and the rules file", () => {
-  const hooks = guardHooks('/Users/demo/data/session-mcp/forbid.txt', '/Applications/Demo.app/Contents/MacOS/Demo');
-  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash', hooks: [{
+test("the guard's hook on Windows is PowerShell's, with the paths in single quotes and the event piped in", () => {
+  const hooks = guardHooks("C:\\data\\O'Brien\u2019s\\forbid.txt", 'C:\\Program Files\\Demo $1\\Demo.exe', 'win32');
+  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{
+    type: 'command',
+    shell: 'powershell',
+    command: `$env:ELECTRON_RUN_AS_NODE='1'; $input | & 'C:\\Program Files\\Demo $1\\Demo.exe' '${GUARD.replaceAll("'", "''")}' `
+      + "'C:\\data\\O''Brien\u2019\u2019s\\forbid.txt' | Write-Output; exit $LASTEXITCODE",
+  }] }] });
+});
+
+test("the guard's hook: Bash and PowerShell commands go to agent-guard.js, with this program as Node and the rules file", () => {
+  const hooks = guardHooks('/Users/demo/data/session-mcp/forbid.txt', '/Applications/Demo.app/Contents/MacOS/Demo', 'darwin');
+  assert.deepEqual(hooks, { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [{
     type: 'command',
     command: `ELECTRON_RUN_AS_NODE=1 "/Applications/Demo.app/Contents/MacOS/Demo" "${GUARD}" "/Users/demo/data/session-mcp/forbid.txt"`,
   }] }] });
@@ -58,7 +68,7 @@ test('the hook runs in the shell with any folder name, and holds what the rules 
   const file = path.join(dir, 'forbid.txt');
   writeGuardRules(file, 'example +command');
   // This test's own Node in place of the app; the variable makes no difference to it.
-  const { command } = guardHooks(file, process.execPath).PreToolUse[0].hooks[0];
+  const { command } = guardHooks(file, process.execPath, 'linux').PreToolUse[0].hooks[0];
   const held = JSON.parse(ask(command, bash('example command')));
   assert.equal(held.hookSpecificOutput.permissionDecision, 'deny');
   assert.equal(held.hookSpecificOutput.permissionDecisionReason, 'Axiboard holds this command in sessions started by sessions: example +command');

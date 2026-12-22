@@ -34,10 +34,25 @@ export function launchedClaudeSettings(hooks: unknown = null): { hooks: Settings
 /** For the shell, in double quotes: nothing in it is read as the shell's own. */
 const quoted = (text: unknown): string => `"${String(text).replace(/[\\"$`]/g, '\\$&')}"`;
 
-/** The guard's hook: every Bash command goes to agent-guard.js, which reads the rules of `rulesFile`. */
-export function guardHooks(rulesFile: string, execPath: string = process.execPath): SettingsHooks {
-  const command = `ELECTRON_RUN_AS_NODE=1 ${quoted(execPath)} ${quoted(GUARD_SCRIPT)} ${quoted(rulesFile)}`;
-  return { PreToolUse: [{ matcher: 'Bash', hooks: [{ type: 'command', command }] }] };
+/** For PowerShell, in single quotes, where only a quote (straight or curly) is special: doubled. */
+const psQuoted = (text: unknown): string => `'${String(text).replace(/['\u2018-\u201b]/g, '$&$&')}'`;
+
+/**
+ * The hook's command. On Windows it is PowerShell's: Claude Code runs a hook in
+ * Git Bash there only when it is installed, and without it the POSIX line fails
+ * and the command goes through. The pipes carry the event in, and make
+ * PowerShell wait for the app, which is not a console program.
+ */
+function guardHook(files: string[], platform: NodeJS.Platform): Record<string, string> {
+  if (platform !== 'win32') return { type: 'command', command: `ELECTRON_RUN_AS_NODE=1 ${files.map(quoted).join(' ')}` };
+  const command = `$env:ELECTRON_RUN_AS_NODE='1'; $input | & ${files.map(psQuoted).join(' ')} | Write-Output; exit $LASTEXITCODE`;
+  return { type: 'command', shell: 'powershell', command };
+}
+
+/** The guard's hook: every shell command goes to agent-guard.js, which reads the rules of `rulesFile`. */
+export function guardHooks(rulesFile: string, execPath: string = process.execPath, platform: NodeJS.Platform = process.platform): SettingsHooks {
+  const hook = guardHook([execPath, GUARD_SCRIPT, rulesFile], platform);
+  return { PreToolUse: [{ matcher: 'Bash|PowerShell', hooks: [hook] }] };
 }
 
 /** The rules the guard holds commands by: the setting's, or the built-in list when it is empty. */

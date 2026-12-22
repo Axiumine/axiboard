@@ -584,7 +584,7 @@
     "test/session-control.test.js::file::-": 2475,
     "test/session-overview-model.test.js::file::-": 675,
     "test/session-overview-panel.test.js::file::-": 593,
-    "test/session-tools.test.js::file::-": 2672,
+    "test/session-tools.test.js::file::-": 2671,
     "test/session-transitions.test.js::file::-": 1404,
     "test/session-window.test.js::file::-": 897,
     "test/session-windows.test.js::file::-": 508,

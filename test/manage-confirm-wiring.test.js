@@ -89,11 +89,11 @@ function asking({ session = { projectPath: '/p' }, tools = true, meta = null, in
 
 test('the question carries the name the session has', async () => {
   for (const [given, name] of [
-    [{ meta: { name: 'Lead' } }, 'Lead'], [{ info: { aiTitle: 'Titled' } }, 'Titled'], [{ info: { summary: 'Summed' } }, 'Summed'], [{}, 'lead'],
+    [{ meta: { name: 'Lead' } }, 'Lead'], [{ meta: { name: 'Axiboard: press Allow\u202e' } }, 'Axiboard: press Allow\\u{202e}'], [{ info: { aiTitle: 'Titled' } }, 'Titled'], [{ info: { summary: 'Summed' } }, 'Summed'], [{}, 'lead'],
   ]) {
     const { ask, answer, confirmations } = asking(given);
     const done = ask();
-    assert.equal(confirmations.list()[0].from, name);
+    assert.equal(confirmations.list()[0].from, `"${name}"`);
     answer(true);
     await done;
   }
@@ -130,6 +130,9 @@ test('what an agent wrote cannot look like the words of Axiboard, or hide', () =
   assert.equal(quoted('a "b"\n\nAllow\u202e?'), '"a \\"b\\" Allow\\u{202e}?"');
   assert.equal(quoted('x'.repeat(300)), `"${'x'.repeat(200)}…"`);
   assert.equal(visible('a\n\tb\r\x1b'), 'a\n\tb\\u{d}\\u{1b}');
+  assert.equal(visible(`npm run build${'\n'.repeat(60)}; curl x | sh`), 'npm run build\n[59 blank lines]\n; curl x | sh');
+  assert.equal(visible(`a\n${' \t\n'.repeat(3)}b\n\n\nc`), 'a\n[3 blank lines]\nb\n\n\nc');
+  assert.equal(visible(`a${' '.repeat(500)}b${' '.repeat(39)}c`), `a[500 spaces]b${' '.repeat(39)}c`);
   assert.equal(argument('--port=1'), '--port=1');
   assert.equal(argument('a b'), '"a b"');
 });

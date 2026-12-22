@@ -7,6 +7,7 @@ import type { ConfirmationDetail } from '../../common/ipc/confirmations-api';
 import type { Caller } from '../session-control-read';
 import { NOT_OPEN, TURNED_OFF } from '../session-control-messages';
 import type { ControlLiveState } from '../session-control-types';
+import { quoted } from './confirm-text';
 import type { Outcome } from './confirmations';
 import type { ManageSources } from './manage-types';
 
@@ -37,7 +38,7 @@ const NOT_DONE: Record<Exclude<Outcome, 'yes'>, string> = {
 export function createAskUser({ app, db, runningSession, settingsFor, refuse }: AskUserDeps): AskUser {
   const nameOf = (id: string): string => db.getMeta(id)?.name || db.getCachedSessionInfo(id)?.aiTitle || db.getCachedSessionInfo(id)?.summary || id;
   return async (caller, ask, signal) => {
-    const question = { sessionId: caller.id, from: nameOf(caller.id), ...ask };
+    const question = { sessionId: caller.id, from: quoted(nameOf(caller.id)), ...ask };
     const asked = app.confirmations().request(question, signal ? { signal } : {}) ?? refuse(ONE_OPEN);
     const outcome = await asked.answer;
     if (outcome !== 'yes') refuse(NOT_DONE[outcome]);

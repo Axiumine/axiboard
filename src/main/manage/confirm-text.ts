@@ -6,11 +6,34 @@
 // Control and format characters (bidirectional marks too), and the line and paragraph separators.
 const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
 const LONGEST_NAME = 200;
+// Runs of empty lines, or of spaces, long enough to push what follows out of sight.
+const SPACES = /[^\S\n]{40,}/g;
 
 const written = (char: string): string => `\\u{${char.codePointAt(0)?.toString(16)}}`;
 
-/** A text as it is, on its lines; a character that would not be seen is written out. */
-export const visible = (value: string): string => value.replace(HIDDEN, char => (char === '\n' || char === '\t' ? char : written(char)));
+/** Each run of three empty lines or more written as one line that counts them. */
+function withoutGaps(value: string): string {
+  const lines: string[] = [];
+  let gap: string[] = [];
+  const close = (): void => {
+    lines.push(...(gap.length < 3 ? gap : [`[${gap.length} blank lines]`]));
+    gap = [];
+  };
+  for (const line of value.split('\n')) {
+    if (!line.trim()) {
+      gap.push(line);
+      continue;
+    }
+    close();
+    lines.push(line);
+  }
+  close();
+  return lines.join('\n');
+}
+
+/** A text on its lines; a character that would not be seen is written out, and a long blank run is counted. */
+export const visible = (value: string): string => withoutGaps(value.replace(HIDDEN, char => (char === '\n' || char === '\t' ? char : written(char))))
+  .replace(SPACES, run => `[${run.length} spaces]`);
 
 /** A name an agent may have written: between quotes, on one line. */
 export function quoted(name: string): string {

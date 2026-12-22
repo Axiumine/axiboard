@@ -45,7 +45,7 @@ function Body({ answer }: Readonly<{ answer: AgentSetupChanges }>): ReactElement
       {answer.project ? <div className="agent-setup-project">{answer.project}</div> : null}
       <div className="gg-dialog-hint">Secret values are hidden. Open the file to read it.</div>
       {answer.files.length
-        ? <div className="agent-setup-list">{answer.files.map(file => <File key={file.path} file={file} />)}</div>
+        ? <div className="agent-setup-list">{answer.files.map(file => <File key={file.absolute} file={file} />)}</div>
         : <div className="agent-setup-note">Nothing has changed since you last reviewed it.</div>}
     </>
   );

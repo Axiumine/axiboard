@@ -7,6 +7,7 @@
 // accepted as it is written (own-writes.ts); the rest stays to be reviewed until
 // the user says so (review.ts). With the switch off (Settings ›
 // Features) nothing is read and nothing is kept.
+import fs from 'fs';
 import path from 'path';
 import type { Database } from 'better-sqlite3';
 import type { AgentSetupAccepted, AgentSetupChanges } from '../../common/ipc/agent-setup-api';
@@ -58,7 +59,26 @@ interface Paced {
 function isTouched(folder: string, files: Map<string, SetupFile>, written: readonly string[]): boolean {
   const real = realOrResolved(folder);
   if (written.some(file => isInside(file, real))) return true;
-  return [...SETUP_FILES, ...files.keys()].some(name => written.includes(realOrResolved(path.join(folder, name))));
+  return [...new Set([...SETUP_FILES, ...files.keys()])].some(name => mayLeadOut(folder, name) && written.includes(realOrResolved(path.join(folder, name))));
+}
+
+/**
+ * Whether a name of a folder can be a file outside it: one that is there, or one in a folder of the folder that is.
+ * Asked first, as this runs for every row at every save and looking for what is not there is slow.
+ */
+function mayLeadOut(folder: string, name: string): boolean {
+  const file = path.join(folder, name);
+  return fs.existsSync(file) || (path.dirname(name) !== '.' && fs.existsSync(path.dirname(file)));
+}
+
+/** The last names of a folder's path, as many as tell it from the others. */
+function nameAmong(folder: string, folders: readonly string[]): string {
+  const namesOf = (one: string): string[] => one.split(/[\\/]+/).filter(Boolean);
+  const names = namesOf(folder);
+  const tail = (one: string, count: number): string => namesOf(one).slice(-count).join('/');
+  let count = 1;
+  while (count < names.length && folders.some(other => other !== folder && tail(other, count) === tail(folder, count))) count += 1;
+  return tail(folder, count);
 }
 
 export class AgentSetup {
@@ -123,7 +143,8 @@ export class AgentSetup {
         const after = this.#open().read(folder);
         // Read again: a check may have run while the write did.
         const row = this.#store.read(projectId).get(folder);
-        if (before && after && row && acceptWrite(row, before, after)) this.#store.save(projectId, folder, row);
+        const wrote = (name: string): boolean => written.includes(realOrResolved(path.join(folder, name)));
+        if (before && after && row && acceptWrite(row, before, after, wrote)) this.#store.save(projectId, folder, row);
       }
     };
   }
@@ -153,8 +174,8 @@ export class AgentSetup {
 
   /** The project's own folder, then each attached one, told apart by its name. */
   #foldersOf(project: SetupProject): { folder: string; prefix: string }[] {
-    return setupFolders(project.root, this.#deps.projects.folders(project.id))
-      .map((folder, i) => ({ folder, prefix: i === 0 ? '' : `${path.basename(folder)}/` }));
+    const folders = setupFolders(project.root, this.#deps.projects.folders(project.id));
+    return folders.map((folder, i) => ({ folder, prefix: i === 0 ? '' : `${nameAmong(folder, folders.slice(1))}/` }));
   }
 
   /** Every chunk of every terminal comes here: cheap once the session is known. */

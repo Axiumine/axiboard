@@ -304,3 +304,16 @@ test('what says something of a whole file has no line, and a folder with nothing
   assert.deepEqual(h.setup.accept('p1', changes.hash), { ok: true });
   assert.deepEqual(attached(), before);
 });
+
+test('two attached folders of one name are told apart by the folder above', (t) => {
+  const h = harness(t);
+  h.state.attached = ['one', 'two'].map(parent => path.join(h.base, parent, 'api'));
+  h.write('one/api/local.sh', 'echo one\n');
+  h.write('two/api/local.sh', 'echo one\n');
+  h.turn();
+  h.write('one/api/local.sh', 'echo second\n');
+  h.write('two/api/local.sh', 'echo second\n');
+  h.turn();
+  assert.deepEqual(h.told, [['a', 'Shop', ['one/api/local.sh', 'two/api/local.sh']]]);
+  assert.deepEqual(h.setup.changes('p1').files.map(file => file.path), ['one/api/local.sh', 'two/api/local.sh']);
+});

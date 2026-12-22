@@ -36,15 +36,15 @@ function written({ base, told }: SetupFile, was: string, entries: SetupEntry[]):
 
 /**
  * Takes a write of the app into what is kept of a folder, from what it said before and after: true when that changed.
- * A change from outside that was not told of yet is left to be told.
+ * A change from outside that was not told of yet is left to be told, and so is one to a file the app did not write.
  */
-export function acceptWrite(files: Map<string, SetupFile>, before: FolderSetup, after: FolderSetup): boolean {
+export function acceptWrite(files: Map<string, SetupFile>, before: FolderSetup, after: FolderSetup, wrote: (name: string) => boolean): boolean {
   let changed = false;
   const unread = [...before.unread, ...after.unread];
   for (const name of new Set([...before.files.keys(), ...after.files.keys()])) {
     const was = fingerprint(before.files.get(name) ?? []);
     const entries = after.files.get(name) ?? [];
-    if (isUnread(unread, name) || was === fingerprint(entries)) continue;
+    if (isUnread(unread, name) || was === fingerprint(entries) || !wrote(name)) continue;
     const next = written(files.get(name) ?? { base: [], told: NOTHING }, was, entries);
     if (next && keep(files, name, next.base, next.told)) changed = true;
   }

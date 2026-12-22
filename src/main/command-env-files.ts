@@ -43,7 +43,8 @@ function projectHolding(db: EnvFilesDb, target: string): Held | null {
     depth = found;
     best.push({ root, folders });
   }
-  return best.length === 1 ? best[0] ?? null : null;
+  const [only = null, ...others] = best;
+  return others.length ? null : only;
 }
 
 /** `mainPath`: the main checkout of `folder` when it is a worktree, for one made outside its repository. */

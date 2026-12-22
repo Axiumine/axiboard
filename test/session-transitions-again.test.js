@@ -36,3 +36,15 @@ test('a second /branch in the same session is followed too', (t) => {
   assert.deepEqual([...activeSessions.keys()], ['second']);
   assert.deepEqual(events, [['session-forked', 'source', 'first'], ['session-forked', 'first', 'second']]);
 });
+
+test('a session the launch matcher gave its id keeps its launch key, and is left alone', (t) => {
+  const projectsDir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-transitions-'));
+  t.after(() => fs.rmSync(projectsDir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(projectsDir, FOLDER));
+  fs.writeFileSync(path.join(projectsDir, FOLDER, 'branch.jsonl'), `${JSON.stringify(branchOf('branch', 'launch')[0])}\n`);
+  const session = { exited: false, isPlainTerminal: false, projectFolder: FOLDER, knownJsonlFiles: new Set(), realSessionId: 'real' };
+  const activeSessions = new Map([['launch', session]]);
+  transitions.init({ PROJECTS_DIR: projectsDir, activeSessions, log: { info() {}, debug() {} }, rekeyMcpServer() {} });
+  transitions.detectSessionTransitions(FOLDER);
+  assert.deepEqual([[...activeSessions.keys()], session.realSessionId], [['launch'], 'real']);
+});

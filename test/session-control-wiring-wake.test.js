@@ -24,6 +24,7 @@ function wiringOf(id) {
       createControlTokens: () => ({}), createMcpHttpServer: () => ({}), createRpcHandler: () => nothing, createOpencodeTools: () => ({}),
     },
     db: { DATA_DIR: '/data' }, log: {}, app: { getVersion: () => '1.0.0' }, getSetting: () => null,
+    ipcMain: { handle: nothing },
     projects: { planTools: () => ({}) }, launcher: {}, addSink: sink => sinks.push(sink), activeSessions: new Map([[id, session]]), sessionStates,
   });
   const send = (isBusy) => {

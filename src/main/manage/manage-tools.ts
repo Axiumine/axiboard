@@ -5,6 +5,7 @@
 // test/manage-tools.test.js holds their size.
 
 import { CHANGE_TOOLS } from './change-tools';
+import { OPEN_TOOL } from './open-tool';
 import { READS, schema, text, wholeNumber, yesOrNo, type Tool, type ToolProperty } from '../tool-schema';
 
 export const PARTS = ['me', 'screen', 'overview', 'waiting', 'notifications', 'resources', 'quota', 'clis', 'schedules'] as const;
@@ -63,4 +64,5 @@ export const MANAGE_TOOLS: Tool[] = [
     annotations: READS,
   },
   ...CHANGE_TOOLS,
+  OPEN_TOOL,
 ];

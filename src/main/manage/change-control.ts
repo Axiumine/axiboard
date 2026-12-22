@@ -3,6 +3,8 @@
 // What runs the tools of change-tools.ts. Every change that was made goes in
 // the log, under the session that asked for it.
 
+import type { UndoAnswer } from '../../common/ipc/session-changes-api';
+import { messageIn } from '../../common/unknown-values';
 import type { Caller } from '../session-control-read';
 import type { Project } from '../session-control-types';
 import type { NewChange } from './change-log';
@@ -12,12 +14,14 @@ import { ProjectChanges, type ProjectChangesDeps, type Target } from './project-
 import { SessionChanges, type SessionChange, type SessionChangesDeps } from './session-changes';
 import { UndoChange } from './undo-change';
 
+export type UserUndo = (sessionId: string, id: number) => Promise<UndoAnswer>;
+
 interface ProjectArgs { op: ProjectOp; project?: string; track?: string; name?: string; status?: string }
 
 export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'reads' | 'projects'>, Omit<ProjectChangesDeps, 'app' | 'reads' | 'projects' | 'db'> {
   projects: SessionChangesDeps['projects'] & ProjectChangesDeps['projects'];
   reads: SessionChangesDeps['reads'] & ProjectChangesDeps['reads'];
-  app: SessionChangesDeps['app'] & ProjectChangesDeps['app'] & Pick<ManageSources, 'changes'>;
+  app: SessionChangesDeps['app'] & ProjectChangesDeps['app'] & Pick<ManageSources, 'changes' | 'offerUndo'>;
   /** The id a session has now, whatever it had before. */
   currentId: (id: string) => string;
   refuse: (message: string) => never;
@@ -124,8 +128,23 @@ class ChangeControl {
   }
 }
 
+/** The undo the window has for the user: the same one, saying why not to them. */
+function userUndo(deps: ChangeControlDeps): UserUndo {
+  const refuse = (message: string): never => { throw new Error(message); };
+  const { undo } = new ChangeControl({ ...deps, refuse, byUser: true });
+  return async (sessionId, id) => {
+    try {
+      await undo.undo(sessionId, id);
+      return { ok: true };
+    } catch (err) {
+      return { ok: false, error: String(messageIn(err)) };
+    }
+  };
+}
+
 export function createChangeControl(deps: ChangeControlDeps) {
   const control = new ChangeControl(deps);
+  deps.app.offerUndo?.(userUndo(deps));
   return {
     update_sessions: async (caller: Caller, { changes }: { changes: SessionChange[] }) => {
       const results = [];

@@ -129,7 +129,7 @@ test('undo_change puts a project back, with its snooze when it is still to come'
   assert.deepEqual(world.asked.at(-1), ['update-project', 'shop', { status: 'active' }]);
   await update('set', { name: 'Store' });
   shop().name = 'Boutique';
-  assert.equal(await refused('undo_change'), 'It was changed since: undo_change leaves it as it is.');
+  assert.equal(await refused('undo_change'), 'It was changed since, so it is left as it is.');
 });
 
 test('undo_change keeps the rules: it does not reopen what would start scheduled tasks', async () => {
@@ -147,7 +147,7 @@ test('undo_change puts a track back, and removes one it added while nothing is i
   assert.equal(world.tracks.shop[0].name, 'Till');
   const added = await update('add_track', { name: 'Stock' });
   const id = added.track.id;
-  const inUse = 'That track is in use now, so it stays. Mark it done with set_track if it is not needed.';
+  const inUse = 'That track is in use now, so it stays. Mark it done if it is not needed.';
   addSession(world, 'filed', { project: 'shop', trackId: id, live: null });
   assert.equal(await refused('undo_change'), inUse);
   world.rows.delete('filed');

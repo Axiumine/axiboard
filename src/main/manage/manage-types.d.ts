@@ -5,6 +5,8 @@
 import type { UserNotification } from '../../../shared/src/notifications-model';
 import type { SessionAlert } from '../session-alerts';
 import type { ActivitySource } from './activity-tools';
+import type { UserUndo } from './change-control';
+import type { ScreenSources } from './open-in-app';
 import type { ChangeLog } from './change-log';
 import type { TextHit, TextQuery } from './session-text-index';
 
@@ -57,6 +59,10 @@ export interface ManageSources {
   now: () => number;
   /** Where the changes of sessions are kept. */
   changes: () => ChangeLog;
+  /** Takes the undo the window has for the user, made with the tools. */
+  offerUndo?: (undo: UserUndo) => void;
+  /** The windows, for open_in_axiboard. */
+  screen: ScreenSources;
 }
 
 /** get-process-usage's answer (main.ts measureProcessUsage). */

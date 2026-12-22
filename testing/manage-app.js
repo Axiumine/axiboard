@@ -60,6 +60,7 @@ function createWorld(/** @type {Partial<World['settings']>} */ settings = {}) {
     plans: {}, messages: {}, asked: [], errors: [],
     /** The answers of the app's own handlers, by channel. */
     handlers: {}, unread: [], alerts: [], place: null, tasks: [], schedules: [], notifications: [], found: () => [],
+    looking: null, ownWindows: [], pendingDiffs: [], shown: [],
   };
   addSession(world, 'lead', { squadId: 'squad', squadName: 'lead', trackId: 't1' });
   addSession(world, 'child', { squadId: 'squad', squadName: 'dev', launchedBy: 'lead' });
@@ -130,6 +131,11 @@ function sourcesOf(/** @type {World} */ world) {
     schedules: () => world.schedules, notifications: () => world.notifications, findText: query => world.found(query),
     now: () => Date.UTC(2026, 0, 5, 10, 0), // a Monday
     changes: () => (world.changes ??= lazyChanges()()),
+    offerUndo: undo => { world.userUndo = undo; },
+    screen: {
+      isLooking: id => world.looking === id, inOwnWindow: id => world.ownWindows.includes(id), hasPendingDiff: id => world.pendingDiffs.includes(id),
+      send: (channel, ...args) => { world.shown.push([channel, ...args]); },
+    },
   };
 }
 

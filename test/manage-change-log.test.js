@@ -77,3 +77,20 @@ test('a project that is deleted takes what its sessions did and what was done to
   assert.deepEqual(gone.map(id => log.get(id)), [null, null, null, null]);
   assert.ok(stays.every(id => log.get(id)));
 });
+
+test('it lists what a session changed, names the sessions that changed something, and says when that moves', () => {
+  let told = 0;
+  const changes = new ChangeLog(memoryDatabase(), Date.now, () => { told += 1; });
+  const entry = { sessionId: 'a', projectId: null, tool: 't', op: 'star', targetType: 'session', targetId: 'x', targetProjectId: null, before: {}, after: {} };
+  const first = changes.record(entry);
+  const second = changes.record(entry);
+  changes.record({ ...entry, sessionId: 'b' });
+  assert.deepEqual(changes.sessions().toSorted(), ['a', 'b']);
+  assert.deepEqual(changes.of('a').map(change => change.id), [second, first]);
+  assert.equal(told, 3);
+  changes.markUndone(first);
+  changes.rekey('b', 'c');
+  assert.equal(told, 5);
+  changes.rekey('nobody', 'other');
+  assert.equal(told, 5);
+});

@@ -72,6 +72,8 @@ function prepareAll(database: Database.Database) {
     `),
     get: database.prepare<[number], ChangeRow>('SELECT * FROM session_changes WHERE id = ?'),
     last: database.prepare<[string], ChangeRow>('SELECT * FROM session_changes WHERE sessionId = ? AND undoneAt IS NULL ORDER BY id DESC LIMIT 1'),
+    ofSession: database.prepare<[string], ChangeRow>('SELECT * FROM session_changes WHERE sessionId = ? ORDER BY id DESC LIMIT 200'),
+    sessions: database.prepare<[], { sessionId: string }>('SELECT DISTINCT sessionId FROM session_changes'),
     markUndone: database.prepare<[number, number]>('UPDATE session_changes SET undoneAt = ? WHERE id = ?'),
     rekeyMaker: database.prepare<[string, string]>('UPDATE session_changes SET sessionId = ? WHERE sessionId = ?'),
     rekeyTarget: database.prepare<[string, string]>("UPDATE session_changes SET targetId = ? WHERE targetType = 'session' AND targetId = ?"),
@@ -82,10 +84,13 @@ function prepareAll(database: Database.Database) {
 export class ChangeLog {
   private readonly now: () => number;
   private readonly stmts: ReturnType<typeof prepareAll>;
+  private readonly changed: () => void;
 
-  constructor(database: Database.Database, now: () => number = Date.now) {
+  /** `changed` is called after what a window shows of the log has changed. */
+  constructor(database: Database.Database, now: () => number = Date.now, changed: () => void = () => {}) {
     database.exec(SCHEMA);
     this.now = now;
+    this.changed = changed;
     this.stmts = prepareAll(database);
     this.prune();
   }
@@ -98,7 +103,19 @@ export class ChangeLog {
   record({ confirmed = false, before, after, ...change }: NewChange): number {
     this.prune();
     const row = { ...change, at: this.now(), before: JSON.stringify(before), after: JSON.stringify(after), confirmed: Number(confirmed) };
-    return Number(this.stmts.insert.run(row).lastInsertRowid);
+    const id = Number(this.stmts.insert.run(row).lastInsertRowid);
+    this.changed();
+    return id;
+  }
+
+  /** A session's changes, the newest first; the last 200. */
+  of(sessionId: string): Change[] {
+    return this.stmts.ofSession.all(sessionId).map(changeOf);
+  }
+
+  /** The sessions that have changes. */
+  sessions(): string[] {
+    return this.stmts.sessions.all().map(row => row.sessionId);
   }
 
   get(id: number): Change | null {
@@ -114,12 +131,14 @@ export class ChangeLog {
 
   markUndone(id: number): void {
     this.stmts.markUndone.run(this.now(), id);
+    this.changed();
   }
 
   /** A session changed its id: what it did, and what was done to it, follow. */
   rekey(from: string, to: string): void {
-    this.stmts.rekeyMaker.run(to, from);
-    this.stmts.rekeyTarget.run(to, from);
+    const made = this.stmts.rekeyMaker.run(to, from).changes;
+    const done = this.stmts.rekeyTarget.run(to, from).changes;
+    if (made || done) this.changed();
   }
 }
 

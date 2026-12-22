@@ -1411,7 +1411,7 @@ const { createCenter, phoneMethods: phoneNotificationMethods } = createNotificat
   db: dbModule.database, sentDir: path.join(dbModule.DATA_DIR, 'sent'), desktopName, remote: () => ({ auth: remoteAuth, server: remoteServer }),
   dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
 });
-const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
+const { sessionAlerts, notifications: userNotifications, isLooking } = createAlertCentre({
   app, Notification, powerMonitor, emit, addSink, log, createCenter, transcripts, ipcMain, store: dbModule,
   settings: () => SettingsModel.effectiveGlobalValues(getSetting('global'), SETTING_DEFAULTS),
   windows: {
@@ -1579,7 +1579,7 @@ const sessionTools = new (require('./app/session-control-wiring') as typeof impo
   app, log, db: dbModule, projects, activeSessions, sessionStates, launcher: sessionLauncher, emit, addSink, getSetting, setSetting, getHarness, buildProjectsFromCache,
   settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
   sessionsReady: () => sessionsReady, keptSessionIds: () => keptSessionIds, isQuitting: () => appIsQuitting,
-  ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args), activity: () => activity, taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(),
+  ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args), activity: () => activity, taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(), ipcMain, isLooking, inOwnWindow: id => !!sessionWindows.windowFor(id), hasPendingDiff: id => listPendingDiffs().some(diff => diff.sessionId === id),
   notify: (id, sent) => userNotifications.send(id, sent), createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
   claudeConfigFiles: () => claudeConfigFiles(), copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
   async readMessages(sessionId, count, fold) {

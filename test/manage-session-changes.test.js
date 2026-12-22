@@ -142,7 +142,7 @@ test('undo_change never writes over a change made since', async () => {
   const { world, only, refused } = appWith();
   await only('done', 'rename', { name: 'Mine' });
   world.rows.get('done').name = 'The user\'s';
-  assert.equal(await refused('undo_change'), 'It was changed since: undo_change leaves it as it is.');
+  assert.equal(await refused('undo_change'), 'It was changed since, so it is left as it is.');
   assert.equal(world.rows.get('done').name, 'The user\'s');
 });
 

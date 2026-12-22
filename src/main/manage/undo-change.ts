@@ -19,7 +19,7 @@ const NONE = 'There is no change of yours to undo.';
 const NOT_YOURS = 'There is no change of yours with this id.';
 const DONE = 'That change is already undone.';
 const CONFIRMED = 'That change was confirmed by the user: undo_change does not cover it.';
-const CHANGED = 'It was changed since: undo_change leaves it as it is.';
+const CHANGED = 'It was changed since, so it is left as it is.';
 
 const OPPOSITE: Partial<Record<SessionOp, SessionOp>> = { archive: 'unarchive', unarchive: 'archive', star: 'unstar', unstar: 'star' };
 

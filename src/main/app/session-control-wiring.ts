@@ -19,7 +19,11 @@ import type { NotificationPage } from '../../../shared/src/notifications-model';
 import type { ControlDeps, DbModule, HarnessesModule, ScheduleReaders, StatesModule } from '../main-types';
 import { narrowed } from '../../common/narrow';
 import type { ManageSources } from '../manage/manage-types';
+import { registerSessionChanges } from '../ipc/session-changes';
+import type { IpcMainLike } from '../ipc/handler-types';
+import type { UserUndo } from '../manage/change-control';
 import { ChangeLog } from '../manage/change-log';
+import { createChangeView } from '../manage/change-view';
 import { createSessionTextIndex } from '../manage/session-text-index';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
@@ -85,6 +89,12 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
   places: Pick<PlaceAsker, 'inFront'>;
   mainWindow: () => BrowserWindow | null;
   notices: () => { ready: string[] };
+  /** The channels of the changes of sessions, for the computer's windows only. */
+  ipcMain: Pick<IpcMainLike, 'handle'>;
+  /** Whether someone looks at a session on this computer, whether it has a window of its own, and whether a diff waits in its panel. */
+  isLooking: (sessionId: string) => boolean;
+  inOwnWindow: (sessionId: string) => boolean;
+  hasPendingDiff: (sessionId: string) => boolean;
   alerts: () => SessionAlert[];
   notify: ControlDeps['notify'];
   createWorktree: (projectId: string, spec: Record<string, unknown>) => Promise<unknown>;
@@ -111,6 +121,8 @@ export class SessionControlWiring {
   /** The settings that apply in a folder, also in a worktree a session was started in. */
   private readonly folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
   private changeLog: ChangeLog | null = null;
+  /** The user's undo of a change, which the core offers when it is made. */
+  private userUndo: UserUndo = () => Promise.resolve({ ok: false, error: 'Axiboard cannot undo changes now.' });
 
   constructor(deps: SessionControlWiringDeps) {
     const { make, db, log, addSink, app } = deps;
@@ -120,6 +132,7 @@ export class SessionControlWiring {
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
     this.control = make.createSessionControl(this.controlDeps());
+    this.registerChanges();
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
     addSink((channel, args) => { this.wakeOn(channel, args); });
@@ -196,6 +209,8 @@ export class SessionControlWiring {
       place: () => places.inFront(mainWindow()),
       now: () => Date.now(),
       changes: () => this.changes(),
+      offerUndo: (undo) => { this.userUndo = undo; },
+      screen: this.screen(),
       runningTasks: () => taskManager.listProcesses(),
       schedules: () => projects.listSchedules().map(schedule => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
       notifications: () => narrowed(ask('get-notifications', 'unread'), isNotificationPage, 'a page of notifications').items,
@@ -206,10 +221,33 @@ export class SessionControlWiring {
     };
   }
 
+  /** The windows, as open_in_axiboard sees them. */
+  private screen(): ManageSources['screen'] {
+    const { emit, hasPendingDiff, inOwnWindow, isLooking } = this.deps;
+    return { isLooking, inOwnWindow, hasPendingDiff, send: emit };
+  }
+
   /** The log of what sessions changed, made with its table when it is first asked for. */
   private changes(): ChangeLog {
-    this.changeLog ??= new ChangeLog(this.deps.db.database);
+    this.changeLog ??= new ChangeLog(this.deps.db.database, Date.now, () => { this.deps.emit('session-changes-changed', this.changes().sessions()); });
     return this.changeLog;
+  }
+
+  /** What the window shows of that log, with the user's undo. */
+  private registerChanges(): void {
+    const { db, ipcMain } = this.deps;
+    registerSessionChanges(ipcMain, createChangeView({
+      log: () => this.changes(),
+      names: {
+        session: (id) => {
+          const cached = db.getCachedSessionInfo(id);
+          return db.getMeta(id)?.name || cached?.aiTitle || cached?.summary || id;
+        },
+        project: id => db.listProjects().find(project => project.id === id)?.name,
+        track: (projectId, id) => db.listTracks(projectId).find(track => track.id === id)?.name,
+      },
+      undo: (sessionId, id) => this.userUndo(sessionId, id),
+    }));
   }
 
   /** A session that changes its id keeps its changes in that log. */

@@ -54,6 +54,13 @@ export interface World {
   notifications: UserNotification[];
   found: (query: TextQuery) => TextHit[];
   activity?: ActivitySource;
+  /** The session the user looks at, those in a window of their own, those with a diff waiting, and what was sent to the window. */
+  looking: string | null;
+  ownWindows: string[];
+  pendingDiffs: string[];
+  shown: unknown[][];
+  /** The undo of the window, as the core offers it. */
+  userUndo?: Parameters<NonNullable<ManageSources['offerUndo']>>[0];
   changes?: ChangeLog;
   /** By call id. */
   actionTexts?: Record<string, ActionText>;

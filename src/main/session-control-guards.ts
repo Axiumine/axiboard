@@ -11,6 +11,7 @@ const absent = (): never => { throw new TypeError('The app is not connected'); }
 const ABSENT_APP: ManageSources = {
   ask: absent, unread: absent, alerts: absent, place: absent, runningTasks: absent,
   schedules: absent, notifications: absent, findText: absent, activity: absent, now: absent, changes: absent,
+  screen: { isLooking: absent, inOwnWindow: absent, hasPendingDiff: absent, send: absent },
 };
 
 const isText = (value: unknown): value is string => typeof value === 'string';

@@ -10,15 +10,16 @@ import { createChangeControl, type ChangeControlDeps } from './change-control';
 import { AppParts, type AppPartsDeps } from './app-parts';
 import type { ManageSources, ScheduleStore } from './manage-types';
 import { PARTS, type Part } from './manage-tools';
+import { createOpenInApp, type OpenInAppDeps } from './open-in-app';
 import { createScheduleTask, type ScheduleTaskDeps } from './schedule-task';
 import { SessionParts, type SessionPartsDeps } from './session-parts';
 import { SessionSearch } from './session-search';
 
 interface ManageControlDeps extends SessionPartsDeps, Omit<AppPartsDeps, 'named' | 'projects'>, Omit<ScheduleTaskDeps, 'projects'>,
-  Omit<ChangeControlDeps, 'projects' | 'app' | 'reads' | 'db'> {
+  Omit<ChangeControlDeps, 'projects' | 'app' | 'reads' | 'db'>, Omit<OpenInAppDeps, 'projects' | 'app' | 'reads' | 'scope'> {
   db: SessionPartsDeps['db'] & ChangeControlDeps['db'];
-  projects: SessionPartsDeps['projects'] & AppPartsDeps['projects'] & ScheduleStore & ChangeControlDeps['projects'];
-  reads: SessionPartsDeps['reads'] & ChangeControlDeps['reads'];
+  projects: SessionPartsDeps['projects'] & AppPartsDeps['projects'] & ScheduleStore & ChangeControlDeps['projects'] & OpenInAppDeps['projects'];
+  reads: SessionPartsDeps['reads'] & ChangeControlDeps['reads'] & OpenInAppDeps['reads'];
   app: ManageSources;
   squadOf: (callerId: string) => string[];
   refuse: (message: string) => never;
@@ -63,6 +64,7 @@ export function createManageControl(deps: ManageControlDeps) {
     search_sessions: (caller: Caller, args: Parameters<SessionSearch['search']>[1]) => search.search(caller, args),
     schedule_task: createScheduleTask(deps),
     ...createChangeControl(deps),
+    open_in_axiboard: createOpenInApp(deps),
     search_actions: (caller: Caller, args: Parameters<ActivityTools['search']>[1]) => activity.search(caller, args),
     read_activity: (caller: Caller, args: Parameters<ActivityTools['read']>[1]) => activity.read(caller, args),
     read_action: (caller: Caller, args: Parameters<ActivityTools['action']>[1]) => activity.action(caller, args),

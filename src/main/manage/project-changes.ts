@@ -27,6 +27,8 @@ export interface ProjectChangesDeps {
     projectHolding(folder: string): Project | null;
   };
   app: Pick<ManageSources, 'ask' | 'runningTasks' | 'schedules'>;
+  /** The user's own undo, from the window: their scheduled tasks may start again. */
+  byUser?: boolean;
 }
 
 /** A project, or one of its tracks. */
@@ -36,14 +38,14 @@ export interface Target { projectId: string; trackId: string | null }
 export type Outcome = Applied & { pausedSchedules?: number };
 
 const GONE = 'It is not there any more.';
-const IN_USE = 'That track is in use now, so it stays. Mark it done with set_track if it is not needed.';
+const IN_USE = 'That track is in use now, so it stays. Mark it done if it is not needed.';
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 const statusOf = ({ status }: { status?: string | null }): string => (status === 'done' ? 'done' : 'active');
 const counted = (count: number, what: string): string => `${count} ${what}${count === 1 ? '' : 's'}`;
-const stillRunning = (count: number, kind: string, of: string): string => {
+const stillRunning = (count: number, kind: string, of: string, byUser: boolean): string => {
   const [are, them] = count === 1 ? ['is', 'it'] : ['are', 'them'];
-  return `${counted(count, kind)} of ${of} ${are} running, so it stays open. Stop ${them}, or ask the user to close it.`;
+  return `${counted(count, kind)} of ${of} ${are} running, so it stays open. Stop ${them}${byUser ? ' first' : ', or ask the user to close it'}.`;
 };
 const pick = (values: Values, keys: string[]): Values => Object.fromEntries(keys.map(key => [key, values[key]]));
 
@@ -94,10 +96,11 @@ export class ProjectChanges {
 
   private busy(target: Target, name: string): string | null {
     const what = target.trackId ? `the track ${name}` : name;
+    const byUser = !!this.deps.byUser;
     const sessions = this.runningSessions(target);
-    if (sessions) return stillRunning(sessions, 'session', what);
+    if (sessions) return stillRunning(sessions, 'session', what, byUser);
     const tasks = this.runningTasks(target);
-    return tasks ? stillRunning(tasks, 'task', what) : null;
+    return tasks ? stillRunning(tasks, 'task', what, byUser) : null;
   }
 
   /** The scheduled tasks that are on there and that closing stops, or reopening starts: not those a done track holds. */
@@ -115,7 +118,7 @@ export class ProjectChanges {
       return error ? { error } : { pausedSchedules: this.schedules(target) };
     }
     const starting = this.schedules(target);
-    if (!starting) return {};
+    if (!starting || this.deps.byUser) return {};
     return { error: `It has ${counted(starting, 'scheduled task')} that would start again, so only the user can reopen it.` };
   }
 

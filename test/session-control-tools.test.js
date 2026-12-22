@@ -66,6 +66,8 @@ test('tool annotations tell the truth', () => {
     update_sessions: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     update_project: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
     undo_change: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+    // It only shows something, and only to a user who is looking.
+    open_in_axiboard: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   });
 });
 
@@ -160,6 +162,11 @@ test('the schemas have the arguments and the limits of the design', () => {
     name: { type: 'string', minLength: 1, maxLength: 100 }, status: { type: 'string', enum: ['active', 'done'] },
   });
   assert.deepEqual(shape('undo_change'), { id: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } });
+  assert.deepEqual(shape('open_in_axiboard'), {
+    op: { type: 'string', enum: ['project_tab', 'session', 'file'] }, tab: { type: 'string', enum: ['overview', 'plan', 'todos', 'files', 'git', 'settings'] },
+    project: { type: 'string', maxLength: 200 }, sessionId: { type: 'string', maxLength: 200 }, path: { type: 'string', maxLength: 4096 },
+    line: { type: 'integer', minimum: 1, maximum: Number.MAX_SAFE_INTEGER },
+  });
   const changes = shape('update_plan').changes;
   assert.deepEqual({ ...changes, items: undefined }, { type: 'array', items: undefined, minItems: 1, maxItems: 200 });
   assert.deepEqual(changes.items.required, ['op']);
@@ -175,7 +182,7 @@ test('the schemas have the arguments and the limits of the design', () => {
     ['ui_reference', []], ['show_ui', ['title', 'ui']],
     ['read_plan', []], ['update_plan', ['changes']], ['read_axiboard', []], ['search_sessions', ['query']],
     ['search_actions', []], ['read_activity', []], ['read_action', ['id']],
-    ['update_sessions', ['changes']], ['update_project', ['op']], ['undo_change', []],
+    ['update_sessions', ['changes']], ['update_project', ['op']], ['undo_change', []], ['open_in_axiboard', ['op']],
   ]);
 });
 

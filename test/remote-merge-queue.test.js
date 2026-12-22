@@ -14,6 +14,8 @@ require(paths.file('remote-merge-queue'));
 
 const api = createRemoteApi({ getHandler: ipcRegistry.getHandler });
 const asked = [];
+/** How the queue's approval ends: at once, unless a test says otherwise. */
+let approving = async () => {};
 let view = { enabled: true, repository: '/home/someone/work/shop', landing: 'approve', strategy: 'merge', unsupported: null };
 
 /** The Queue tab's handlers over a queue that only records what it is asked, registered where the phone's methods look. */
@@ -24,7 +26,7 @@ function register() {
   registerMergeQueue(ipc.ipcMain, {
     projectIds: () => ['p'],
     service: {
-      view: () => view, repositories: async () => [], pause: act('pause'), resume: act('resume'), approve: act('approve'),
+      view: () => view, repositories: async () => [], pause: act('pause'), resume: act('resume'), approve: (...args) => { asked.push(['approve', ...args]); return approving(); },
       retry: act('retry'), cancel: act('cancel'), activate: act('activate'), deactivate: act('deactivate'),
     },
     fixers: { fixOf: () => null, auto: () => true, setAuto: act('auto'), start: act('start-fixer'), forget: () => {} },
@@ -34,8 +36,10 @@ function register() {
   });
 }
 
-test('before the queue of the app is there, the state says so', async () => {
-  assert.deepEqual(await api.call('get-merge-queue', ['p']), { result: { error: 'The merge queue is not running on this computer.' } });
+test('before the queue of the app is there, the state and an action say so', async () => {
+  const missing = { result: { error: 'The merge queue is not running on this computer.' } };
+  assert.deepEqual(await api.call('get-merge-queue', ['p']), missing);
+  assert.deepEqual(await api.call('merge-queue-action', ['p', { op: 'pause' }]), missing);
 });
 
 test('with the handlers of the Queue tab', async (t) => {
@@ -71,6 +75,28 @@ test('with the handlers of the Queue tab', async (t) => {
 
   await t.test('the log is read as the tab reads it', async () => {
     assert.deepEqual(await api.call('read-merge-queue-log', ['p', 'a']), { result: { error: 'The merge queue of this project is not on.' } });
+  });
+
+  await t.test('a refused approval says why', async () => {
+    approving = async () => { throw new Error('The queue is being verified.'); };
+    assert.deepEqual(await api.call('merge-queue-action', ['p', { op: 'approve' }]), { result: { error: 'The queue is being verified.' } });
+  });
+
+  await t.test('an approval is answered while its check and push still run', async (sub) => {
+    sub.mock.timers.enable({ apis: ['setTimeout'] });
+    let finish;
+    approving = () => new Promise((resolve) => { finish = resolve; });
+    let answer = null;
+    const call = api.call('merge-queue-action', ['p', { op: 'approve' }]).then((value) => { answer = value; });
+    await new Promise(setImmediate);
+    sub.mock.timers.tick(1_999);
+    await new Promise(setImmediate);
+    assert.equal(answer, null);
+    sub.mock.timers.tick(1);
+    await call;
+    assert.deepEqual(answer, { result: { ok: true } });
+    finish();
+    approving = async () => {};
   });
 
   await t.test('turning the queue on or off and the dashboard are not offered', () => {

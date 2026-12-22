@@ -10,7 +10,7 @@ import type { MergeQueueRemoteAction, MergeQueueStateDto } from '@axiboard/share
 
 // A project's merge queue, on the computer (remote-merge-queue.ts): its state and what the user does to it.
 
-/** An approval pushes, and a retry or a fixer writes in the repository: longer than a read takes. */
+/** A retry or a fixer writes in the repository: longer than a read takes. An approval is answered before its push ends. */
 const ACTION_TIMEOUT_MS = 120_000;
 
 /** Whether the computer has the merge queue for phones (a desktop older than it does not). */

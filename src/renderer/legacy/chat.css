@@ -219,7 +219,7 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-suggestion:hover, .chat-suggestion[aria-selected='true'] { background: var(--axc-plain-111118); }
 .chat-suggestion[aria-selected='true'] { box-shadow: inset 2px 0 var(--axc-border-8088ff); }
 .chat-suggestion-command { flex: none; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); }
-.chat-suggestion-args { flex: none; color: var(--axc-plain-a0a0b4); }
+.chat-suggestion-args { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-a0a0b4); }
 .chat-suggestion-desc { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-a0a0b4); }
 .chat-drop-hint { position: absolute; inset: 4px; display: flex; align-items: center; justify-content: center; border: 2px dashed var(--axc-border-8088ff); border-radius: 10px; background: var(--axc-plain-18181f); color: var(--axc-plain-e0e0e0); font-weight: 600; pointer-events: none; }
 

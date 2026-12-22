@@ -76,6 +76,22 @@ describe('saveGlobalSettings when the settings are not read again', () => {
     expect(values().accentColor).toBe(ACCENT_DEFAULT);
   });
 
+  it('shows both of two saves made close together', async () => {
+    const reads: ((error: Error) => void)[] = [];
+    const stop = watch(() => new Promise((_resolve, reject) => { reads.push(reject); }));
+    mockRequest.mockImplementation(async (_method, params) => ({ ok: true, settings: params![0] }));
+    const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+    const first = saveGlobalSettings({ preLaunchCmd: 'new' });
+    await tick();
+    // Answered while the first one's read is on its way; then the link drops.
+    const second = saveGlobalSettings({ appTheme: 'other' });
+    await tick();
+    reads.at(-1)!(new Error('Not connected'));
+    await Promise.all([first, second]);
+    expect(values()).toEqual({ ...info.values, preLaunchCmd: 'new', appTheme: 'other' });
+    stop();
+  });
+
   it('keeps the values read after the save', async () => {
     const stop = watch(() => Promise.resolve({ ...info, values: { ...info.values, preLaunchCmd: 'as read' } }));
     mockRequest.mockResolvedValue({ ok: true, settings: { preLaunchCmd: 'stored' } });

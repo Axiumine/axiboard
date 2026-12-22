@@ -16,6 +16,9 @@ import type { GlobalSettingsInfo, SavedGlobalSettings } from './types';
 
 const KEY = ['global-settings'];
 
+// What a save writes into the cache itself counts there as a read: kept apart.
+let written = 0;
+
 /** The values in force and the options of the fields, while the computer offers them. */
 export function useGlobalSettings() {
   const online = useConnection((s) => s.status.state === 'online');
@@ -55,12 +58,13 @@ function withStored(info: GlobalSettingsInfo, saved: string[], stored: Record<st
 export async function saveGlobalSettings(patch: Record<string, unknown>): Promise<SavedGlobalSettings> {
   const res = await act<SavedGlobalSettings | { ok: false; error?: string }>('set-global-settings', [patch]);
   if (!res || res.ok === false) throw new Error((res as { error?: string } | undefined)?.error || 'Not saved');
-  const reads = () => queryClient.getQueryState(KEY)?.dataUpdateCount;
+  const reads = () => (queryClient.getQueryState(KEY)?.dataUpdateCount ?? 0) - written;
   const before = reads();
   await queryClient.invalidateQueries({ queryKey: KEY });
   const info = currentGlobalSettings();
   if (info && reads() === before) {
     queryClient.setQueryData(KEY, withStored(info, Object.keys(patch), res.settings));
+    written++;
     // Still stale: read again at the next chance.
     await queryClient.invalidateQueries({ queryKey: KEY, refetchType: 'none' });
   }

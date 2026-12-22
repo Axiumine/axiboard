@@ -749,6 +749,16 @@
           "args": []
         },
         {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
+          "args": []
+        },
+        {
           "method": "onNotificationsChanged",
           "args": [
             "[fn]"

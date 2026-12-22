@@ -994,6 +994,16 @@
           "args": []
         },
         {
+          "method": "onHandoffsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getHandoffs",
+          "args": []
+        },
+        {
           "method": "onOpenedFilesChanged",
           "args": [
             "[fn]"

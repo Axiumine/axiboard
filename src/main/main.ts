@@ -2039,7 +2039,7 @@ function sweepCodeGraphsLater() {
 // The scheduled tasks: their clock and the checks of their conditions (app/schedule-wiring.ts).
 const scheduleClock = createSchedules({
   activeSessions, addSink, db: dbModule, projects: activity.scheduling, emit, log, env: cleanPtyEnv,
-  windowReady: () => !!mainWindow && !mainWindow.isDestroyed(), notify: () => notifyRendererProjectsChanged(),
+  windowReady: () => !!mainWindow && !mainWindow.isDestroyed(), notify: () => notifyRendererProjectsChanged(), notifications: userNotifications,
 });
 
 // The software factory (app/factory-wiring.ts): started with the app, stopped when it quits.

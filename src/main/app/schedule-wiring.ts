@@ -6,7 +6,9 @@
 import type { ScheduleCheckAnswer } from '../../common/ipc/p3-answers';
 import { fieldsOf } from '../../common/unknown-values';
 import type { Sink } from '../broadcast';
-import { onConditionSaved } from '../project-schedules';
+import { quoted } from '../manage/confirm-text';
+import type { SentNotification } from '../notification-center-types';
+import { onConditionSaved, onSchedulesImported } from '../project-schedules';
 import type { PlaceRow, ScheduleRow } from '../project-schedules';
 import { createCheckStore } from '../schedules/check-store';
 import { stopPrograms } from '../schedules/command';
@@ -48,6 +50,8 @@ export interface ScheduleWiringDeps {
   env: NodeJS.ProcessEnv;
   /** The tasks changed: the pages read them again. */
   notify: () => void;
+  /** The notification center, for the tasks that schedule files bring. */
+  notifications?: { send(sessionId: string, sent: SentNotification, options: { always: boolean }): unknown };
 }
 
 /** A session as the watch reads it; null when it is not alive here. */
@@ -106,6 +110,16 @@ function watchOf(deps: ScheduleWiringDeps): Watch {
   });
 }
 
+/** Tells the user of tasks that arrived off, from no session. */
+function tellImported({ notifications }: ScheduleWiringDeps, names: string[]): void {
+  const one = names.length === 1;
+  notifications?.send('', {
+    kind: 'agent',
+    title: one ? 'A new scheduled task is off' : `${names.length} new scheduled tasks are off`,
+    body: `Axiboard found ${names.map(quoted).join(', ')} in ${one ? 'a schedule file' : 'schedule files'}. Turn ${one ? 'it' : 'them'} on in the scheduled tasks to let ${one ? 'it' : 'them'} run.`,
+  }, { always: true });
+}
+
 type Schedules = ReturnType<typeof createScheduleClock> & {
   testCheck: (spec: unknown) => Promise<ScheduleCheckAnswer>;
   /** At the quit: the programs a check still runs are ended. */
@@ -117,6 +131,7 @@ export function createSchedules(deps: ScheduleWiringDeps): Schedules {
   const watch = watchOf(deps);
   addSink((channel, args) => { watch.sessionEvent(channel, args); });
   onConditionSaved((id) => { watch.saved(id); });
+  onSchedulesImported((names) => { tellImported(deps, names); });
   const clock = createScheduleClock({
     projects, watch, emit, windowReady, log,
     pausedReason: (id) => {

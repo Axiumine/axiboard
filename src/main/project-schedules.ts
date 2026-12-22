@@ -9,6 +9,8 @@ import * as scheduleTiming from '../common/schedule-timing';
 import { present } from '../common/present';
 import { messageOf as errMessage } from '../common/unknown-values';
 import { normalizeScheduleTiming } from './schedule-input';
+import { startingPrompt } from './session-control-worktree';
+import { createAgentPrompts } from './schedules/agent-prompts';
 import { createCheckStore } from './schedules/check-store';
 import type { CheckDatabase } from './schedules/check-store';
 import { normalizeCondition } from './schedules/condition';
@@ -82,6 +84,8 @@ let isHarnessId: SchedulesContext['isHarnessId'];
 let normalizeCli: SchedulesContext['normalizeCli'];
 let notifyRendererProjectsChanged: SchedulesContext['notify'];
 let checks: ReturnType<typeof createCheckStore> | null;
+let agentPrompts: ReturnType<typeof createAgentPrompts> | null;
+let schedulesImported: (names: string[]) => void = () => {};
 let conditionSaved: (scheduleId: string) => void = () => {};
 
 /** Who hears of a new or changed condition: the watch, which takes its first look (schedules/watch.ts). */
@@ -89,9 +93,15 @@ export function onConditionSaved(listener: (scheduleId: string) => void) {
   conditionSaved = listener;
 }
 
+/** Who hears of the tasks that schedule-*.md files brought, which are off (app/schedule-wiring.ts). */
+export function onSchedulesImported(listener: (names: string[]) => void) {
+  schedulesImported = listener;
+}
+
 export function initSchedules(ctx: SchedulesContext) {
   ({ db, log, isDirectory, isHarnessId, normalizeCli, notify: notifyRendererProjectsChanged } = ctx);
   checks = db.database ? createCheckStore(db.database) : null;
+  agentPrompts = db.database ? createAgentPrompts(db.database) : null;
 }
 
 const orNull = <T>(value: T): T | null => value || null;
@@ -360,7 +370,10 @@ export function resolveScheduleLaunch(id: string) {
   const context = resolveScheduleContext(row);
   if (context.error !== undefined) return context;
   if (!isDirectory(context.target.projectPath)) return { error: `Not a directory: ${context.target.projectPath}` };
-  return { schedule: scheduleNode(row), ...context };
+  const schedule = scheduleNode(row);
+  // A session's words are sent as text, not as a command of the CLI's.
+  if (agentPrompts?.isAgentWritten(row.id, row.prompt)) schedule.prompt = startingPrompt(row.prompt);
+  return { schedule, ...context };
 }
 
 // Shared by the dialog's preview and the actual launch. Defaults are resolved
@@ -438,7 +451,9 @@ export function recordScheduleRun(scheduleId: string | null | undefined, session
 
 /** Import each old schedule-*.md once (schedules/legacy-import.ts); returns how many. */
 export function importLegacySchedules(scanned: ScannedSchedule[] | null | undefined) {
-  const count = importScheduleFiles({ db, log, isDirectory }, scanned);
+  const names: string[] = [];
+  const count = importScheduleFiles({ db, log, isDirectory, imported: name => { names.push(name); } }, scanned);
   if (count) notifyRendererProjectsChanged();
+  if (names.length) schedulesImported(names);
   return count;
 }

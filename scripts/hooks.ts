@@ -145,7 +145,7 @@ function staticTasks(companion: Task, root: string): Task[] {
   ];
 }
 
-/** The static checks, then the tests with coverage, then the coverage gate (the ratchet while .coverage-baseline.json lists files, 100% of every file when it lists none). */
+/** The static checks, then the tests with coverage, then the coverage gate (100% of every file). */
 function gated(statics: Task[]): Task[][] {
   return [statics, [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }], [script('check-coverage.ts')]];
 }

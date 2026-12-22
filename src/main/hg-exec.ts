@@ -42,11 +42,12 @@ function hgEnv(): NodeJS.ProcessEnv {
   return { ...process.env, HGPLAIN: '1', HGENCODING: 'utf-8' };
 }
 
-function hgFailure(args: readonly string[], code: number | string | null, stdout: string, stderr: string): HgError {
+function hgFailure(args: readonly string[], failure: cp.ExecFileException, stdout: string, stderr: string): HgError {
   const name = args.find((arg) => !arg.startsWith('-')) ?? '';
-  const said = (stderr || stdout).trim().replace(/^abort: /, '');
+  // Some of hg's answers go to standard output ("nothing changed"); a command that was stopped says nothing.
+  const said = (stderr || stdout || failure.message).trim().replace(/^abort: /, '');
   const error: HgError = new Error(said || `hg ${name} failed`);
-  error.code = code;
+  error.code = failure.code ?? null;
   error.stderr = stderr;
   error.stdout = stdout;
   return error;
@@ -62,9 +63,9 @@ function runHg(args: readonly string[], cwd: string | undefined, options: HgOpti
     const child = cp.execFile(binary, [...HG_GLOBAL, ...args], settings, (err, stdout, stderr) => {
       const code = err ? (err.code ?? null) : 0;
       if (!err || (typeof code === 'number' && allowExitCodes.includes(code))) resolve(raw ? stdout : stdout.trim());
-      else reject(hgFailure(args, code, stdout, stderr || err.message));
+      else reject(hgFailure(args, err, stdout, stderr));
     }) as cp.ChildProcess | undefined;
-    if (onProgress) child?.stderr?.on('data', (chunk) => onProgress(String(chunk)));
+    if (onProgress) child?.stderr?.on('data', (chunk: Buffer | string) => onProgress(String(chunk)));
     child?.stdin?.end(input);
   });
 }

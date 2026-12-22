@@ -382,6 +382,7 @@ contextBridge.exposeInMainWorld('api', {
 
   // Send (fire-and-forget)
   sendInput: (id, data) => ipcRenderer.send('terminal-input', id, data),
+  savePastedAttachment: (sessionId, name, bytes) => ipcRenderer.invoke('save-pasted-attachment', sessionId, name, bytes),
   resizeTerminal: (id, cols, rows) => ipcRenderer.send('terminal-resize', id, cols, rows),
   closeTerminal: (id) => ipcRenderer.send('close-terminal', id),
   sendTaskInput: (projectPath, label, data) => ipcRenderer.send('task-input', projectPath, label, data),

@@ -21,6 +21,8 @@ import { sendLine } from './send-line';
 const field = () => screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Message Claude' });
 
 beforeEach(() => {
+  // The composer reads the Attachments switch.
+  Object.assign(window, { api: { getSetting: () => Promise.resolve(null), onGlobalSettingsChanged: () => {} } });
   for (const id of ['a', 'b', 'new']) dropChatDraft(id);
 });
 afterEach(cleanup);

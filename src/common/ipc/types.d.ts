@@ -432,6 +432,8 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   onProjectsChanged(callback: (reason: unknown) => void): Unsubscribe;
   /** The path of a file dropped or picked in the page (webUtils.getPathForFile). */
   getPathForFile(file: unknown): string;
+  /** Saves a file that has no path of its own (a pasted image) for a session; answers where it is. */
+  savePastedAttachment(sessionId: string, name: string, bytes: Uint8Array): Promise<{ ok: true; path: string } | { ok: false; error: string }>;
   readonly platform: string;
   readonly licenseDocuments: LicenseDocumentsApi;
 }

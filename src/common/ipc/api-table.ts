@@ -323,6 +323,7 @@ export const API_TABLE = {
   openWebWindow: { kind: 'invoke', channel: 'open-web-window', args: ['url', 'title'] },
   openCommandsWindow: { kind: 'invoke', channel: 'open-commands-window', args: ['info'] },
   sendInput: { kind: 'send', channel: 'terminal-input', args: ['id', 'data'] },
+  savePastedAttachment: { kind: 'invoke', channel: 'save-pasted-attachment', args: ['sessionId', 'name', 'bytes'] },
   resizeTerminal: { kind: 'send', channel: 'terminal-resize', args: ['id', 'cols', 'rows'] },
   closeTerminal: { kind: 'send', channel: 'close-terminal', args: ['id'] },
   sendTaskInput: { kind: 'send', channel: 'task-input', args: ['projectPath', 'label', 'data'] },

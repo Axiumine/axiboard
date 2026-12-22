@@ -81,7 +81,7 @@ beforeEach(() => {
     onTerminalNotification: on('notice'),
     onProcessExited: on('exit'),
     onSessionDetected: on('detected'),
-    sendInput: vi.fn(),
+    sendInput: vi.fn(), getSetting: vi.fn(() => Promise.resolve(null)), onGlobalSettingsChanged: vi.fn(), // the composer reads a switch
     writeClipboard: vi.fn(() => Promise.resolve()),
     openExternal: vi.fn(() => Promise.resolve()),
     resolveTerminalFiles: vi.fn(() => Promise.resolve([{ filePath: '/work/src/app.ts', line: 12 }])),

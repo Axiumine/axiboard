@@ -397,6 +397,7 @@
   "saveGitlabJobLog": "invoke save-gitlab-job-log",
   "saveInstaller": "invoke save-installer",
   "saveMemory": "invoke save-memory",
+  "savePastedAttachment": "invoke save-pasted-attachment",
   "savePlan": "invoke save-plan",
   "saveProjectBrief": "invoke save-project-brief",
   "saveProjectGitEditFile": "invoke save-project-git-edit-file",

@@ -313,6 +313,7 @@
   "handle save-gitlab-job-log",
   "handle save-installer",
   "handle save-memory",
+  "handle save-pasted-attachment",
   "handle save-plan",
   "handle save-project-brief",
   "handle save-project-git-edit-file",

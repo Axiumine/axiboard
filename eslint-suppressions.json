@@ -5820,9 +5820,6 @@
     }
   },
   "src/renderer/views/chat/ChatComposer.tsx": {
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/prefer-read-only-props": {
       "count": 1
     },

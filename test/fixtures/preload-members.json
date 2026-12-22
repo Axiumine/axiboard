@@ -400,6 +400,7 @@
   "saveGitlabJobLog": "function",
   "saveInstaller": "function",
   "saveMemory": "function",
+  "savePastedAttachment": "function",
   "savePlan": "function",
   "saveProjectBrief": "function",
   "saveProjectGitEditFile": "function",

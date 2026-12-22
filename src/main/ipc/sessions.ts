@@ -63,6 +63,8 @@ export interface SessionsDeps {
   };
   notifyRendererProjectsChanged(scope?: string): void;
   opencodeTools: { stop(sessionId: string, session: ActiveSession): Promise<StoppedAgent | null | undefined> | null };
+  /** The Task Manager's way out of a process tree (process-monitor.ts). */
+  processMonitor: { stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }> };
   searchByType(type: unknown, query: unknown, limit: number, titleOnly: boolean): unknown;
   sideQuestions(sessionId: string): SideQuestionEntry[];
   sessionAlerts: { noticesChanged(notices: unknown): void; refresh(): void };
@@ -74,8 +76,6 @@ export interface SessionsDeps {
   setName(sessionId: string, name: string | null): unknown;
   setPinnedOrder(sessionIds: string[]): unknown;
   STOP_NOT_CONFIRMED: string;
-  /** The Task Manager's way out of a process tree (process-monitor.ts). */
-  stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }>;
   toggleStar(sessionId: string): unknown;
   /** The reads of a session's transcript, on the transcript worker. */
   transcripts: TranscriptReads;
@@ -115,7 +115,7 @@ function closeSession(ctx: SessionsDeps, session: ActiveSession): { ok: true } |
         reject(new Error(messageIn(err)));
       }
     };
-    ctx.stopTree(pid, hangUp).then(
+    ctx.processMonitor.stopTree(pid, hangUp).then(
       (result) => { if (!result.ok) ctx.log.error('[stop-session]', result.error); },
       (err: unknown) => { reject(new Error(messageIn(err))); },
     );

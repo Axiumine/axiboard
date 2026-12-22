@@ -366,7 +366,7 @@ test('terminal-input writes to the PTY of a live session, and tells the squad de
 });
 
 // The Stop of a terminal whose process is known: nothing of its tree is left, as with the Task Manager's Stop.
-const stopRig = (stopTree, session) => sessionsRig({ stopTree, activeSessions: new Map([['s1', session]]) });
+const stopRig = (stopTree, session) => sessionsRig({ processMonitor: { stopTree }, activeSessions: new Map([['s1', session]]) });
 
 test('stop-session closes the terminal through the stop of its process tree', async () => {
   const killed = [];

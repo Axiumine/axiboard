@@ -35,7 +35,12 @@ const EVER = '9999';
 const IN_RANGE = 'sessionId IN (SELECT value FROM json_each(@ids)) AND at >= @since AND at < @until';
 const IN_DAYS = 'sessionId IN (SELECT value FROM json_each(@ids)) AND day >= @firstDay AND day <= @lastDay';
 const TOKENS = 'SUM(input) AS input, SUM(output) AS output, SUM(cacheRead) AS cacheRead, SUM(cacheWrite) AS cacheWrite';
-const ACTION = 'id, sessionId, agent, callId, at, tool, target, state, durationMs';
+const ACTION = 'id, sessionId, agent, callId, at, tool, target, state, durationMs, outputChars';
+
+/** A row without the size nothing is known of: absent, not null. */
+function sized<T extends { outputChars?: number | null }>({ outputChars, ...row }: T): Omit<T, 'outputChars'> & { outputChars?: number } {
+  return { ...row, ...(typeof outputChars === 'number' && { outputChars }) };
+}
 
 const paramsOf = ({ sessionIds, since = '', until = EVER }: Range) => ({ ids: JSON.stringify(sessionIds), since, until });
 /** Tokens are kept by day: the days of a range are those it has a part of, and it ends just before `until`. */
@@ -70,8 +75,8 @@ function prepareAll(db: Database.Database) {
     totals: db.prepare<[Record<string, unknown>], ActivityTotals>(`
       SELECT COUNT(DISTINCT sessionId) AS sessions, COUNT(*) AS actions, COALESCE(SUM(state = 'error'), 0) AS errors, COUNT(DISTINCT agent) AS agents
       FROM activity_actions WHERE ${IN_RANGE}`),
-    tools: db.prepare<[Record<string, unknown>], ActivityTool>(`
-      SELECT tool, COUNT(*) AS count, SUM(state = 'error') AS errors FROM activity_actions WHERE ${IN_RANGE} GROUP BY tool ORDER BY count DESC, tool`),
+    tools: db.prepare<[Record<string, unknown>], Omit<ActivityTool, 'outputChars'> & { outputChars: number | null }>(`
+      SELECT tool, COUNT(*) AS count, SUM(state = 'error') AS errors, SUM(outputChars) AS outputChars FROM activity_actions WHERE ${IN_RANGE} GROUP BY tool ORDER BY count DESC, tool`),
     commands: db.prepare<[Record<string, unknown>], ActivityCommand>(`
       SELECT gist AS target, COUNT(*) AS count, SUM(state = 'error') AS errors, COUNT(DISTINCT sessionId) AS sessions
       FROM activity_actions WHERE ${IN_RANGE} AND tool IN ('Bash', 'PowerShell') AND gist <> ''
@@ -95,8 +100,8 @@ function prepareAll(db: Database.Database) {
     rows: db.prepare<[Record<string, unknown>], Omit<ActivitySession, 'title' | 'cli' | 'usage'>>(`
       SELECT sessionId, MIN(at) AS startedAt, MAX(at) AS endedAt, COUNT(*) AS actions, SUM(state = 'error') AS errors, COUNT(DISTINCT agent) AS agents
       FROM activity_actions WHERE ${IN_RANGE} GROUP BY sessionId ORDER BY endedAt DESC LIMIT @limit`),
-    action: db.prepare<[number], ActivityAction & ActionPlace>(`
-      SELECT a.id, a.sessionId, a.agent, a.at, a.tool, a.target, a.state, a.durationMs, a.callId, f.path, s.cli
+    action: db.prepare<[number], Omit<ActivityAction, 'outputChars'> & ActionPlace & { outputChars: number | null }>(`
+      SELECT a.id, a.sessionId, a.agent, a.at, a.tool, a.target, a.state, a.durationMs, a.outputChars, a.callId, f.path, s.cli
       FROM activity_actions a JOIN activity_files f ON f.id = a.fileId JOIN activity_sessions s ON s.sessionId = a.sessionId WHERE a.id = ?`),
   };
 }
@@ -121,7 +126,15 @@ export class ActivityQueries {
   }
 
   tools(range: Range): ActivityTool[] {
-    return this.#stmts.tools.all(paramsOf(range));
+    return this.#stmts.tools.all(paramsOf(range)).map(sized);
+  }
+
+  /** The actions that gave back the most, the largest first; those whose size is not known are not among them. */
+  largest(range: Range, limit: number): ActivityAction[] {
+    return this.#db.prepare<[Record<string, unknown>], ActivityAction>(`
+      SELECT ${ACTION} FROM activity_actions WHERE id IN (
+        SELECT id FROM activity_actions WHERE ${IN_RANGE} AND outputChars > 0 ORDER BY outputChars DESC, id LIMIT @limit)
+      ORDER BY outputChars DESC, id`).all({ ...paramsOf(range), limit }).map(row => this.#named(row));
   }
 
   /** The commands run more than once, the most frequent first. */
@@ -156,7 +169,8 @@ export class ActivityQueries {
 
   /** One action, and where to read it again. */
   action(id: number): (ActivityAction & ActionPlace) | null {
-    return this.#stmts.action.get(id) ?? null;
+    const row = this.#stmts.action.get(id);
+    return row ? sized(row) : null;
   }
 
   /** The actions that match, a page at a time: a session's in its order, else the newest first. */
@@ -178,6 +192,6 @@ export class ActivityQueries {
   /** An action with what is known of the subagent that did it. */
   #named(action: ActivityAction): ActivityAction {
     const subagent = action.agent === null ? undefined : this.#stmts.agent.get(action.sessionId, action.agent);
-    return subagent ? { ...action, subagent } : action;
+    return sized(subagent ? { ...action, subagent } : action);
   }
 }

@@ -18,6 +18,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An open pull request or merge request says which other open ones change the same files, with the shared files and a link to each. Settings › Features turns it off ("Show overlapping pull requests").
 - Files and images can go with a message of the desktop Chat: choose them with +, paste them or drop them on the box. Settings › Features turns it off ("Attachments").
 - Typing / at the start of the desktop Chat box lists the commands of the session's CLI, as on the phone: the arrows and Tab or Enter, or a click, put one in the box. Settings › Features turns it off ("Command suggestions").
+- Activity shows how much each tool gave back, in characters: an Output column in Tools most used, the Largest outputs, and a signal for the review of the harness. Only the size is kept, never the text. A project's Settings can turn it off ("Tool output size"). The transcripts that are still there are read again once.
+- Project memory updates: a switch in a project's settings, under Activity (off by default), adds to its Activity tab a button that starts a session to update and tidy `memory.md`, and one to restore the copy made before.
 
 ### Changed
 
@@ -34,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The desktop Chat does not send while the CLI shows a question in place of its prompt, such as Codex's "Update now": Enter accepted it.
 - Inserting a command into a message that starts with a path keeps the path, on the computer and on the phone.
 - The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
+- A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
 
 ### Security
 

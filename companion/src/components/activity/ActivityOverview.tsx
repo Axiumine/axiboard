@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { COST_NOTE, totalsOf, usageRow, weekRow, weekShares, type PickedSignal } from '@/activity/model';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
-import { percent, times, toolLabel } from '@axiboard/shared/activity-text';
+import { formatSize, percent, times, toolLabel } from '@axiboard/shared/activity-text';
 import type { ActivityOverview as Overview } from '@axiboard/shared/activity-types';
 import { Section } from '../project/Section';
 import { ActivityReview } from './ActivityReview';
@@ -55,6 +55,12 @@ function Costs({ overview }: { overview: Overview }) {
   );
 }
 
+/** What a tool's line says under its name: the calls that failed, and how much it gave back when the computer keeps that. */
+function toolDetail({ count, errors, outputChars }: Overview['tools'][number]): string | undefined {
+  const facts = [errors ? `${times(errors, 'error')} (${percent(errors, count)})` : '', outputChars === undefined ? '' : `${formatSize(outputChars)} of output`];
+  return facts.filter(Boolean).join(' · ') || undefined;
+}
+
 /** The tools used most, with how many calls failed. */
 function Tools({ overview }: { overview: Overview }) {
   return (
@@ -62,9 +68,9 @@ function Tools({ overview }: { overview: Overview }) {
       {overview.tools.length ? (
         <Shorter
           items={overview.tools}
-          render={({ tool, count, errors }) => (
-            <Line key={tool} title={toolLabel(tool)} detail={errors ? `${times(errors, 'error')} (${percent(errors, count)})` : undefined} trailing={count.toLocaleString('en-US')} danger={errors > 0 && errors * 2 >= count} />
-          )}
+          render={(one) => { const { tool, count, errors } = one; return (
+            <Line key={tool} title={toolLabel(tool)} detail={toolDetail(one)} trailing={count.toLocaleString('en-US')} danger={errors > 0 && errors * 2 >= count} />
+          ); }}
         />
       ) : <Empty>No tool was used in this period.</Empty>}
     </Section>

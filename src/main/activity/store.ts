@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The activity of the agents in the database: which transcripts were read and up
-// to where, the actions and the tokens found in them, what a project turned off,
+// to where, the actions and the tokens found in them, what a project switched,
 // and the reviews of the harness. The tables are its own, made when the store is
 // built. The indexing worker writes what it reads (scan.ts); the main process
 // reads it (queries.ts). A transcript that Claude Code has deleted since keeps
 // its actions here.
 import type Database from 'better-sqlite3';
 import type { ActivityAgent, ActivitySettings, ActivityUse } from '../../../shared/src/activity-types';
-import type { ActivityEvent, CallEvent, ResultEvent, UsageEvent } from './events';
+import type { ActivityEvent, CallEvent, OutputEvent, ResultEvent, UsageEvent } from './events';
 import { costOf, costOfMore } from './pricing';
 import { COMMANDS, gistOf } from './targets';
 import { present } from '../../common/present';
@@ -49,7 +49,6 @@ const SCHEMA = `
   );
   CREATE INDEX IF NOT EXISTS activity_actions_session ON activity_actions (sessionId, at);
   CREATE INDEX IF NOT EXISTS activity_actions_call ON activity_actions (fileId, callId);
-  CREATE INDEX IF NOT EXISTS activity_actions_sum ON activity_actions (sessionId, tool, at, state, agent, gist);
   -- The subagents are counted with every first page of a search, in the main process: from this index alone.
   CREATE INDEX IF NOT EXISTS activity_actions_agents ON activity_actions (sessionId, at, agent, state) WHERE agent IS NOT NULL;
   CREATE TABLE IF NOT EXISTS activity_agents (
@@ -74,6 +73,7 @@ const SCHEMA = `
     PRIMARY KEY (fileId, model, day)
   );
   CREATE INDEX IF NOT EXISTS activity_usage_session ON activity_usage (sessionId, day);
+  -- A row turns a use off; for 'memory', which is off until the user wants it, a row turns it on.
   CREATE TABLE IF NOT EXISTS activity_off (
     projectId TEXT NOT NULL,
     use TEXT NOT NULL,
@@ -90,6 +90,17 @@ const SCHEMA = `
   CREATE TABLE IF NOT EXISTS activity_gone (sessionId TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS activity_since (projectId TEXT PRIMARY KEY, since TEXT NOT NULL);
 `;
+
+/**
+ * The size of each answer, added to the databases of before. The index the totals are read from holds it, and takes the
+ * place of the one without it.
+ */
+function addOutputSizes(db: Database.Database): void {
+  const columns = db.prepare<[], { name: string }>('PRAGMA table_info(activity_actions)').all();
+  if (!columns.some(({ name }) => name === 'outputChars')) db.exec('ALTER TABLE activity_actions ADD COLUMN outputChars INTEGER');
+  db.exec(`CREATE INDEX IF NOT EXISTS activity_actions_sizes ON activity_actions (sessionId, tool, at, state, agent, gist, outputChars);
+    DROP INDEX IF EXISTS activity_actions_sum`);
+}
 
 /** A transcript, or a session of OpenCode's database, as far as it was read. */
 export interface FileCursor {
@@ -122,7 +133,7 @@ export interface SavedReview {
   scope: { sessionIds: string[]; until: string };
 }
 
-const USES: readonly ActivityUse[] = ['index', 'cost', 'view', 'review'];
+const USES: readonly ActivityUse[] = ['index', 'cost', 'output', 'view', 'review', 'memory'];
 export const isActivityUse = (value: unknown): value is ActivityUse => USES.some(use => use === value);
 
 /** The day of an ISO time where the user is, YYYY-MM-DD. */
@@ -142,6 +153,16 @@ function prepareAgents(db: Database.Database) {
   };
 }
 
+function prepareSizes(db: Database.Database) {
+  return {
+    // On one action of the call: a patch of three files gave one answer.
+    size: db.prepare<[Record<string, unknown>]>(`
+      UPDATE activity_actions SET outputChars = @outputChars
+      WHERE id = (SELECT MIN(id) FROM activity_actions WHERE fileId = @fileId AND callId = @callId)`),
+    dropSizes: db.prepare<[string]>('UPDATE activity_actions SET outputChars = NULL WHERE sessionId = ? AND outputChars IS NOT NULL'),
+  };
+}
+
 function prepareAll(db: Database.Database) {
   return {
     file: db.prepare<[string], FileCursor>('SELECT * FROM activity_files WHERE path = ?'),
@@ -158,6 +179,7 @@ function prepareAll(db: Database.Database) {
     filesOf: db.prepare<[string], { id: number }>('SELECT id FROM activity_files WHERE sessionId = ?'),
     dropSession: db.prepare<[string]>('DELETE FROM activity_sessions WHERE sessionId = ?'),
     ...prepareAgents(db),
+    ...prepareSizes(db),
     session: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_sessions (sessionId, cli, projectPath, title, startedAt, endedAt)
       VALUES (@sessionId, @cli, @projectPath, @title, @from, @to)
@@ -200,6 +222,7 @@ export class ActivityStore {
 
   constructor(db: Database.Database) {
     db.exec(SCHEMA);
+    addOutputSizes(db);
     this.#stmts = prepareAll(db);
     this.#commit = db.transaction((file: FileCursor, facts: SessionFacts, events: readonly ActivityEvent[], subagent: ActivityAgent | null) => {
       this.#write(file, facts, events);
@@ -245,6 +268,11 @@ export class ActivityStore {
     this.#forget(sessionIds);
   }
 
+  /** Deletes the sizes of the answers of some sessions; the actions stay. */
+  dropSizes(sessionIds: readonly string[]): void {
+    for (const id of sessionIds) this.#stmts.dropSizes.run(id);
+  }
+
   #dropFile(id: number): void {
     this.#stmts.dropActions.run(id);
     this.#stmts.dropUsage.run(id);
@@ -262,6 +290,7 @@ export class ActivityStore {
     const { calls, answers } = this.#copiesIn(where, events);
     for (const event of events) {
       if (event.kind === 'result') this.#writeResult(file.id, event);
+      else if (event.kind === 'output') this.#writeSize(file.id, event);
       else if (event.kind === 'usage') { if (!answers.has(event.answer)) this.#writeUsage(where, event); }
       else if (!calls.has(event)) this.#writeCall(where, event);
     }
@@ -285,8 +314,14 @@ export class ActivityStore {
     for (const target of targets) this.#stmts.call.run({ ...where, agent, callId: id, at, tool, target, gist: COMMANDS.has(tool) ? gistOf(target) : null });
   }
 
-  #writeResult(fileId: number, { id, at, state, durationMs }: ResultEvent): void {
+  #writeResult(fileId: number, event: ResultEvent): void {
+    const { id, at, state, durationMs } = event;
     this.#stmts.result.run({ fileId, callId: id, at, state, durationMs: durationMs ?? null });
+    this.#writeSize(fileId, event);
+  }
+
+  #writeSize(fileId: number, { id, outputChars }: ResultEvent | OutputEvent): void {
+    if (typeof outputChars === 'number') this.#stmts.size.run({ fileId, callId: id, outputChars });
   }
 
   #writeUsage(where: { fileId: number; sessionId: string }, { at, model, tokens, responses, costUsd, fast, before }: UsageEvent): void {
@@ -310,11 +345,12 @@ export class ActivityStore {
   /** What a project shows: nothing works without the index. */
   settings(projectId: string): ActivitySettings {
     const off = this.turnedOff().get(projectId) ?? new Set<string>();
-    return { index: !off.has('index'), cost: !off.has('cost'), view: !off.has('view'), review: !off.has('review') };
+    return { index: !off.has('index'), cost: !off.has('cost'), output: !off.has('output'), view: !off.has('view'), review: !off.has('review'), memory: off.has('memory') };
   }
 
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): void {
-    if (value === 'on') this.#stmts.turnOn.run(projectId, use);
+    // A row says the use is not as it starts: on for every one but `memory`.
+    if ((value === 'on') === (use !== 'memory')) this.#stmts.turnOn.run(projectId, use);
     else this.#stmts.turnOff.run(projectId, use);
   }
 

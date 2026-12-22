@@ -66,12 +66,12 @@ test('a search keeps what is understood and leaves out the rest', () => {
 
 test('every handler is registered', () => {
   const { handlers } = setup();
-  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-settings', 'review-activity', 'save-activity-setting', 'search-activity']);
+  assert.deepEqual([...handlers.keys()].sort(), ['download-history', 'get-activity', 'get-activity-memory', 'get-activity-settings', 'restore-memory', 'review-activity', 'save-activity-setting', 'search-activity', 'start-memory-update']);
 });
 
 test('a project that is not there, or not a string, gets an error', async () => {
   const { invoke } = setup();
-  for (const channel of ['get-activity', 'search-activity', 'get-activity-settings', 'save-activity-setting', 'review-activity', 'download-history']) {
+  for (const channel of ['get-activity', 'search-activity', 'get-activity-settings', 'save-activity-setting', 'review-activity', 'download-history', 'get-activity-memory', 'start-memory-update', 'restore-memory']) {
     assert.deepEqual(await invoke(channel, 'nope'), { error: 'There is no such project.' }, channel);
     assert.deepEqual(await invoke(channel, 7), { error: 'There is no such project.' }, channel);
     assert.deepEqual(await invoke(channel), { error: 'There is no such project.' }, channel);
@@ -95,8 +95,8 @@ test('a search is checked, then answered for the project', async () => {
 
 test('the settings are read, and saved one at a time', async () => {
   const { invoke, calls } = setup();
-  assert.deepEqual(await invoke('get-activity-settings', 'p1'), { index: true, cost: true, view: true, review: true });
-  assert.deepEqual(await invoke('save-activity-setting', 'p1', 'cost', false), { index: true, cost: false, view: true, review: true });
+  assert.deepEqual(await invoke('get-activity-settings', 'p1'), { index: true, cost: true, output: true, view: true, review: true, memory: false });
+  assert.deepEqual(await invoke('save-activity-setting', 'p1', 'cost', false), { index: true, cost: false, output: true, view: true, review: true, memory: false });
   assert.deepEqual(calls.changed, ['p1']);
   assert.equal(calls.readAgain, 0);
   assert.deepEqual(await invoke('save-activity-setting', 'p1', 'nope', true), { error: 'This is not a setting of the activity.' });

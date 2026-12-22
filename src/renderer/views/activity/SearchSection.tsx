@@ -12,6 +12,7 @@ import { AgentFilter } from './AgentFilter';
 import { NO_FILTER, isFiltering, searchOf } from './filter';
 import type { ActionFilter } from './filter';
 import { openConversation } from './openers';
+import { sessionLink } from './session-link';
 import { useActionPages } from './use-action-pages';
 
 /** How long typing must rest before the search is asked. */
@@ -61,12 +62,7 @@ function SearchBar({ tools, filter, onFilter }: Readonly<Pick<SearchSectionProps
 export function SearchSection({ projectId, tools, sessions, filter, onFilter, since, onOpenSession, round }: Readonly<SearchSectionProps>): ReactElement {
   const pages = useActionPages(projectId, searchOf(filter, since === undefined ? {} : { since }), round);
   const titleOf = (sessionId: string): string => sessions.find(one => one.sessionId === sessionId)?.title ?? pages.titles[sessionId] ?? `Session ${sessionId.slice(0, 8)}`;
-  const sessionOf = ({ sessionId }: ActivityAction): { title: string; onOpen: () => void } => {
-    const title = titleOf(sessionId);
-    // A session the list does not hold (older than the period, or past the hundred) opens as a conversation.
-    const isListed = sessions.some(one => one.sessionId === sessionId);
-    return { title, onOpen: () => (isListed ? onOpenSession(sessionId) : openConversation(sessionId, title)) };
-  };
+  const sessionOf = ({ sessionId }: ActivityAction) => sessionLink({ sessionId, title: titleOf(sessionId) }, sessions, onOpenSession);
   return (
     <section className="ac-section" id="ac-search">
       <h3 className="ac-h">Actions</h3>

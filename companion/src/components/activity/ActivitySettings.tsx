@@ -12,7 +12,7 @@ import { Section } from '../project/Section';
 import { Failure } from './ActivityParts';
 
 /**
- * The four switches of a project's activity, in its Settings tab, as the desktop lists them. They save at once; turning the index
+ * The switches of a project's activity, in its Settings tab, as the desktop lists them. They save at once; turning the index
  * off, which deletes what is kept of the project, asks first, and turns the others off with it. Nothing on a computer without the tab.
  */
 export function ActivitySettings({ project }: { project: Project }) {

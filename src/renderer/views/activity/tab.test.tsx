@@ -4,7 +4,7 @@
 // it goes away when the project turns it off; the entry in the tab bar and the island that draws the tab.
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { ALL_ON, changeListeners, installApi, makeAction, makeOverview, makePage, makeProject, sinceArg } from './activity.scenarios';
+import { ALL_ON, changeListeners, installApi, makeAction, makeOverview, makePage, makeProject, makeSignal, sinceArg } from './activity.scenarios';
 
 const opened = vi.hoisted(() => ({ conversation: vi.fn(), started: vi.fn() }));
 vi.mock('./openers', () => ({ openConversation: opened.conversation, openStartedSession: opened.started }));
@@ -72,6 +72,35 @@ describe('ActivityTab', () => {
     await open();
     for (const name of ['Signals', 'Reviews of the harness', 'Tokens and cost']) expect(screen.queryByRole('heading', { name })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Review the sessions' })).toBeNull();
+  });
+
+  test('the largest outputs open their session, and the signal of them is with the others', async () => {
+    const largest = [{ ...makeAction({ id: 9, outputChars: 30_000 }), title: 'Fix the export' }];
+    const outputSignals = [makeSignal({ kind: 'large-output', subject: 'npm test' })];
+    getActivity.mockResolvedValue(makeOverview({ largest, outputSignals }));
+    await open();
+    const section = must(screen.getByRole('heading', { name: 'Largest outputs' }).closest<HTMLElement>('section'));
+    expect(within(section).getByText('30 k chars')).toBeInTheDocument();
+    expect(screen.getByText(/very long output/)).toBeInTheDocument();
+    fireEvent.click(within(section).getByRole('button', { name: 'Fix the export' }));
+    expect(screen.getByRole('button', { name: /Fix the export/, expanded: true })).toBeInTheDocument();
+  });
+
+  test('a large output shows where it happened, and one of a session the list does not hold opens its conversation', async () => {
+    const largest = [{ ...makeAction({ id: 9, sessionId: 'old', callId: 'c9', outputChars: 30_000 }), title: 'Old session' }];
+    getActivity.mockResolvedValue(makeOverview({ largest }));
+    await open();
+    const section = must(screen.getByRole('heading', { name: 'Largest outputs' }).closest<HTMLElement>('section'));
+    fireEvent.click(within(section).getByRole('button', { name: 'Old session' }));
+    expect(opened.conversation.mock.lastCall).toEqual(['old', 'Old session']);
+    fireEvent.click(within(section).getByRole('button', { name: 'Show' }));
+    expect(opened.conversation.mock.lastCall).toEqual(['old', 'Old session', { id: 'c9', at: must(largest[0]).at }]);
+  });
+
+  test('a project that keeps no sizes, or with none yet, has no section of them', async () => {
+    getActivity.mockResolvedValue(makeOverview({ largest: [] }));
+    await open();
+    expect(screen.queryByRole('heading', { name: 'Largest outputs' })).toBeNull();
   });
 
   test('a cost with nothing to show is not a section', async () => {

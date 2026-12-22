@@ -31,7 +31,7 @@ test('a call and its result are two events with the same id', () => {
   const { found } = read([toolUse('t1', 'Bash', { command: 'ls' }), toolResult('t1', 'a b')]);
   assert.deepEqual(found, [
     { kind: 'call', id: 't1', at: AT, tool: 'Bash', targets: ['ls'], agent: null },
-    { kind: 'result', id: 't1', at: '2026-12-01T10:00:02.000Z', state: 'ok' },
+    { kind: 'result', id: 't1', at: '2026-12-01T10:00:02.000Z', state: 'ok', outputChars: 3 },
   ]);
 });
 

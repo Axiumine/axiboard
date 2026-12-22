@@ -20,6 +20,9 @@ const SCRIPTS: Record<string, string[]> = {
 const startsWith = (starts: string[]): string => starts.map(start => `a.gist LIKE '${start}'`).join(' OR ');
 const RUNNER = ['CASE', ...Object.entries(SCRIPTS).map(([runner, starts]) => `WHEN ${startsWith(starts)} THEN '${runner}'`), 'END'].join(' ');
 
+/** From how many characters an answer is a large one: some thousands of tokens of the context. */
+export const LARGE_OUTPUT = 20_000;
+
 /** What makes a signal of each kind: its subject, the actions it is made of, and how many it takes. */
 export const KINDS: Record<SignalKind, { subject: string; where: string; having: string }> = {
   'repeated-command': {
@@ -37,10 +40,11 @@ export const KINDS: Record<SignalKind, { subject: string; where: string; having:
   },
   'throwaway-script': { subject: RUNNER, where: `a.tool IN ('Bash', 'PowerShell') AND ${RUNNER} IS NOT NULL`, having: 'COUNT(*) >= 3' },
   'reread-file': { subject: 'a.target', where: "a.tool = 'Read' AND a.target <> ''", having: 'COUNT(*) >= 10' },
+  'large-output': { subject: "COALESCE(NULLIF(a.gist, ''), a.tool)", where: `a.outputChars >= ${LARGE_OUTPUT}`, having: 'COUNT(*) >= 3' },
 };
 
 /** The order they are told in: what is worth the most first. */
-export const SIGNAL_KINDS: readonly SignalKind[] = ['repeated-command', 'throwaway-script', 'retried', 'failing-tool', 'reread-file'];
+export const SIGNAL_KINDS: readonly SignalKind[] = ['repeated-command', 'throwaway-script', 'large-output', 'retried', 'failing-tool', 'reread-file'];
 
 export const isSignalKind = (value: unknown): value is SignalKind => SIGNAL_KINDS.some(kind => kind === value);
 

@@ -7,7 +7,7 @@
 // `forkedFrom`). An answer takes a line for each of its blocks, each with the
 // tokens of the whole answer: they are counted once, by the answer's id.
 import { targetsOf } from './targets';
-import { countOf, isRecord, parseLine, recordOf, textOf, type LineReader, type Sink, type TokenCounts, type TranscriptOf } from './events';
+import { countOf, isRecord, parseLine, partText, recordOf, sizeOf, textOf, type LineReader, type Sink, type TokenCounts, type TranscriptOf } from './events';
 import { isList } from '../../common/unknown-values';
 
 /** The last answers read, with the tokens counted for each. */
@@ -46,7 +46,8 @@ const isNothing = (tokens: TokenCounts): boolean => Object.values<number>({ ...t
 /** The text a result starts with: only read, to tell a refusal from a failure. */
 function startOf(content: unknown): string {
   if (typeof content === 'string') return content;
-  return isList(content) ? textOf(recordOf(content[0]).text) : '';
+  // The first that has any: a block of a later version may come before the text.
+  return isList(content) ? content.map(partText).find(text => text !== '') ?? '' : '';
 }
 
 function stateOf(block: Record<string, unknown>, entry: Record<string, unknown>): 'ok' | 'error' | 'stopped' {
@@ -132,7 +133,9 @@ class ClaudeReader implements LineReader {
         kind: 'call', id: textOf(block.id), at, tool, targets: targetsOf(tool, block.input), agent: textOf(entry.agentId) || this.#agent, ...(answer && { answer }),
       });
     } else if (block.type === 'tool_result') {
-      this.#sink({ kind: 'result', id: textOf(block.tool_use_id), at, state: stateOf(block, entry) });
+      // What the model got: not `toolUseResult`, which can hold more than that.
+      const outputChars = sizeOf(block.content);
+      this.#sink({ kind: 'result', id: textOf(block.tool_use_id), at, state: stateOf(block, entry), ...(outputChars !== undefined && { outputChars }) });
     }
   }
 }

@@ -134,6 +134,7 @@ const REMOTE_METHODS = [
   'get-pull-request-commit-files',
   'get-pull-request-commits',
   'get-pull-request-conversation',
+  'get-pull-request-file-diff',
   'get-pull-request-files',
   'get-pull-request-job-log',
   'get-pull-request-viewed',

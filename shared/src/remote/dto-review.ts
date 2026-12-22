@@ -211,6 +211,13 @@ export type PullRequestCommit = { oid: string; short: string; headline: string; 
 export type CommitsAnswer = PullRequestAnswer & { commits?: PullRequestCommit[]; totalCount?: number; truncated?: boolean };
 export type CommitFilesAnswer = PullRequestAnswer & { sha?: string; files?: PullRequestFile[]; truncated?: boolean };
 
+/**
+ * get-pull-request-file-diff: the diff of a file GitHub gave no patch for, when
+ * its text can be compared (`patch` empty: the text did not change). From a
+ * newer desktop only.
+ */
+export type FileDiffAnswer = PullRequestAnswer & { patch?: string; binary?: boolean; tooLarge?: boolean };
+
 export type CheckBucket = 'pass' | 'fail' | 'pending' | 'skipped' | 'cancelled';
 export type PullRequestCheck = {
   kind: 'run' | 'status';

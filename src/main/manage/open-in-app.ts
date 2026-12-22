@@ -11,6 +11,7 @@ import { readPreviewFile } from '../project-files';
 import { isInside, realOrResolved } from '../real-path';
 import type { Caller } from '../session-control-read';
 import type { Project, ProjectFolder } from '../session-control-types';
+import type { ReadScope } from './read-scope';
 
 /** What the app's windows give (app/session-control-wiring.ts). */
 export interface ScreenSources {
@@ -31,7 +32,9 @@ export interface OpenInAppDeps {
     listProjects(): Project[];
     listProjectFolders(projectId: string): ProjectFolder[];
   };
-  scope: { mayName(callerId: string, id: string): boolean };
+  scope: Pick<ReadScope, 'mayName' | 'idToRead'>;
+  /** The id a session has now, whatever it had before. */
+  currentId: (id: string) => string;
   refuse: (message: string) => never;
 }
 
@@ -74,12 +77,16 @@ function showFile(deps: OpenInAppDeps, callerId: string, { path: given, line }: 
   return { opened: true };
 }
 
+/** The session to show for the id an agent has: the one it has now, or the one the user gave it to read. */
+function sessionToShow({ refuse, scope, currentId }: OpenInAppDeps, callerId: string, given: string): string {
+  const id = currentId(given);
+  return scope.idToRead(callerId, given, id) ?? (scope.mayName(callerId, id) ? id : refuse(NO_SESSION));
+}
+
 /** What the window is asked to go to. */
-function destination({ projects, reads, refuse, scope }: OpenInAppDeps, callerId: string, { op, tab, project: given, sessionId }: OpenArgs) {
-  if (op === 'session') {
-    const id = sessionId ?? refuse('"session" needs "sessionId".');
-    return scope.mayName(callerId, id) ? { kind: 'session', sessionId: id } : refuse(NO_SESSION);
-  }
+function destination(deps: OpenInAppDeps, callerId: string, { op, tab, project: given, sessionId }: OpenArgs) {
+  const { projects, reads, refuse } = deps;
+  if (op === 'session') return { kind: 'session', sessionId: sessionToShow(deps, callerId, sessionId ?? refuse('"session" needs "sessionId".')) };
   const wanted = tab ?? refuse('"project_tab" needs "tab".');
   const rows = projects.listProjects();
   const project = given === undefined

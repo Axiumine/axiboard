@@ -109,3 +109,22 @@ test('from a window of its own a session opens files there, and moves the main w
   assert.deepEqual(await open({ op: 'session', sessionId: 'child' }), { opened: false, why });
   assert.deepEqual(await open({ op: 'file', path: 'src/main.js' }), { opened: true });
 });
+
+test('a session is opened under the id it has now', async () => {
+  const { world, open, control } = appWith();
+  control.onLiveEvent('session-forked', ['child', 'child2']);
+  world.live.set('child2', { ...world.live.get('child'), sessionId: 'child2' });
+  world.rows.set('child2', { ...world.rows.get('child'), sessionId: 'child2' });
+  world.live.delete('child');
+  assert.deepEqual(await open({ op: 'session', sessionId: 'child' }), { opened: true });
+  assert.deepEqual(world.shown, [['open-in-app', { kind: 'session', sessionId: 'child2' }]]);
+});
+
+test('one the user gave to read is opened as it was given, after its id moved on', async () => {
+  const { world, open, control } = appWith();
+  world.activity = { service: { store: { reviewed: () => ['stranger'], continuedFrom: () => [] } } };
+  control.onLiveEvent('session-forked', ['stranger', 'stranger2']);
+  world.live.delete('stranger');
+  assert.deepEqual(await open({ op: 'session', sessionId: 'stranger' }), { opened: true });
+  assert.deepEqual(world.shown, [['open-in-app', { kind: 'session', sessionId: 'stranger' }]]);
+});

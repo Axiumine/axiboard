@@ -161,6 +161,10 @@
   --axc-border-64dc7866: rgba(100,220,120,0.4);
   --axc-plain-3ecf5a1f: rgba(62,207,90,0.12);
   --axc-plain-00000080: rgba(0,0,0,0.5);
+  --axc-plain-8989a0: #8989a0;
+  --axc-plain-69c47c: #69c47c;
+  --axc-plain-df7180: #df7180;
+  --axc-plain-e0aa63: #e0aa63;
   --axc-plain-ff6b6b: #ff6b6b;
   --axc-plain-ffb4321a: rgba(255,180,50,0.1);
   --axc-plain-59d46d: #59d46d;
@@ -186,7 +190,6 @@
   --axc-plain-e0e0f0: #e0e0f0;
   --axc-border-f0f0f5: #f0f0f5;
   --axc-plain-9a9ab0: #9a9ab0;
-  --axc-plain-df7180: #df7180;
   --axc-plain-ffbe3c1a: rgba(255, 190, 60, 0.1);
   --axc-border-ffbe3c40: rgba(255, 190, 60, 0.25);
   --axc-plain-e0a830: #e0a830;
@@ -275,19 +278,16 @@
   --axc-plain-83cd92: #83cd92;
   --axc-plain-74cf86: #74cf86;
   --axc-plain-4abe601a: rgba(74,190,96,0.1);
-  --axc-plain-e0aa63: #e0aa63;
   --axc-plain-e0aa631a: rgba(224,170,99,0.1);
   --axc-plain-72c986: #72c986;
   --axc-plain-df7987: #df7987;
   --axc-plain-747489: #747489;
-  --axc-plain-8989a0: #8989a0;
   --axc-plain-66667b: #66667b;
   --axc-plain-00000014: rgba(0,0,0,0.08);
   --axc-plain-606075: #606075;
   --axc-plain-7d8dc9: #7d8dc9;
   --axc-plain-5c5c70: #5c5c70;
   --axc-plain-d6a45e: #d6a45e;
-  --axc-plain-69c47c: #69c47c;
   --axc-plain-8fa7e8: #8fa7e8;
   --axc-plain-bdbdd0: #bdbdd0;
   --axc-plain-636378: #636378;

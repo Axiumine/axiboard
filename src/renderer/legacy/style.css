@@ -3468,6 +3468,22 @@ button.cm-status-item:disabled { cursor: default; }
   color: var(--axc-plain-d0d0e0);
 }
 
+/* What changed in a project's agent setup (views/agent-setup). */
+.add-project-dialog.agent-setup-dialog { width: 640px; }
+.agent-setup-project { font-size: 13px; font-weight: 600; overflow-wrap: anywhere; }
+.agent-setup-list { max-height: 50vh; overflow-y: auto; }
+.agent-setup-file + .agent-setup-file { margin-top: 12px; }
+.agent-setup-head { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; font-size: 12px; }
+.agent-setup-path { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-setup-status, .agent-setup-note { color: var(--axc-plain-8989a0); font-size: 12px; }
+.agent-setup-line { display: flex; gap: 8px; font-family: var(--mono-font, 'SF Mono', 'Fira Code', monospace); font-size: 12px; line-height: 1.5; }
+.agent-setup-sign { flex: none; width: 1ch; }
+.agent-setup-number { flex: none; width: 4ch; text-align: right; color: var(--axc-plain-8989a0); }
+.agent-setup-text { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.agent-setup-line--added .agent-setup-sign { color: var(--axc-plain-69c47c); }
+.agent-setup-line--removed .agent-setup-sign { color: var(--axc-plain-df7180); }
+.agent-setup-line--changed .agent-setup-sign { color: var(--axc-plain-e0aa63); }
+
 .add-project-hint {
   color: var(--axc-plain-666666);
   font-size: 12px;

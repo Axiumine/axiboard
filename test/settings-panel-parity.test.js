@@ -60,6 +60,7 @@ const PANEL_IDS = {
   questionCards: 'sv-question-cards',
   chatSyntaxHighlighting: 'sv-chat-syntax-highlighting',
   overlappingPulls: 'sv-overlapping-pulls',
+  warnAgentSetup: 'sv-warn-agent-setup',
   showOpenQuestions: 'sv-show-open-questions',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',

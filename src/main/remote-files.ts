@@ -23,6 +23,7 @@ import * as projectSearch from './project-search';
 import type { ProjectEntry } from './project-files';
 import { resolveProjectEntry, isViewableFile, previewType, readProjectFile, listProjectDirectory, MAX_PREVIEW_BYTES } from './project-files';
 import { saveText } from './versioned-save';
+import { ownWrite } from './agent-setup/own-writes';
 
 /** The code of a caught error, when it has one. */
 const errorCode = codeOf;
@@ -242,7 +243,7 @@ export function saveProjectFile(projectPath: string, relativePath: string, conte
     const stat = fs.statSync(resolved);
     if (!stat.isFile()) return { ok: false, error: 'This is not a file' };
     if (!isViewableFile(resolved, stat) || !['text', 'html'].includes(previewType(resolved))) return { ok: false, error: 'This is not a text file' };
-    return saveText(resolved, content, typeof expectedVersion === 'string' ? expectedVersion : undefined);
+    return ownWrite([resolved], () => saveText(resolved, content, typeof expectedVersion === 'string' ? expectedVersion : undefined));
   } catch (err) {
     return { ok: false, error: errorMessage(err) };
   }

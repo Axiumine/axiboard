@@ -11,6 +11,7 @@
 import crypto from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { ownWriteAsync } from './agent-setup/own-writes';
 import { didNotAnswer, execGit, readStatusList, run, runCapture, runRaw, runWithInput } from './git-exec';
 import { ignorePlan } from './git-ignore';
 import type { FolderRefusal } from './git-ignore';
@@ -773,10 +774,9 @@ async function stagedVersion(filePath: string): Promise<string | null> {
 }
 
 /**
- * Write an edited file to the working tree; the index is left as it is, so
- * the edit shows as a change to stage. With `expectedVersion` (from
- * readEditableFile) a file changed on disk since is not overwritten: the
- * answer says CHANGED, with the version now on disk.
+ * Write an edited file to the working tree; the index is left as it is, so the edit shows
+ * as a change to stage. With `expectedVersion` (from readEditableFile) a file changed on
+ * disk since is not overwritten: the answer says CHANGED, with the version now on disk.
  */
 async function saveEditedFile(dir: string, filePath: string, content: string, expectedVersion?: string): Promise<{ ok: true; version: string } | { ok: false; code: 'CHANGED'; error: string; version: string }> {
   if (typeof content !== 'string') throw new Error('No text to save');
@@ -786,7 +786,7 @@ async function saveEditedFile(dir: string, filePath: string, content: string, ex
     if (current !== expectedVersion) return { ok: false, code: 'CHANGED', error: 'The file changed on disk after it was opened', version: current };
   }
   const buffer = Buffer.from(content, 'utf8');
-  await fs.promises.writeFile(abs, buffer);
+  await ownWriteAsync([abs], () => fs.promises.writeFile(abs, buffer));
   return { ok: true, version: fileVersion(buffer) };
 }
 

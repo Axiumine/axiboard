@@ -7,6 +7,7 @@ import { createRoot } from 'test-renderer';
 
 import ScheduleScreen from '@/app/schedule';
 import { FileView } from '@/components/files/FileView';
+import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 
 jest.mock('@/components/composer/KeyboardSpacer', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -30,9 +31,24 @@ jest.mock('@/files/download', () => ({ downloadSupported: () => false }));
 jest.mock('@/files/markdown-mode', () => ({ initialRaw: () => false, rememberRaw: () => {} }));
 jest.mock('@/files/file-source', () => ({ sourceKey: () => [], sourceName: () => 'a.txt', sourcePlace: () => ({ root: '/r', path: 'a.txt' }) }));
 
+// The parts of the Factory tab.
+jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: () => undefined }));
+jest.mock('@/components/project/useTabScroll', () => ({ useTabScroll: () => ({}) }));
+jest.mock('@/components/factory/FactoryEnable', () => ({}));
+jest.mock('@/components/factory/FactoryJobsSection', () => ({}));
+jest.mock('@/components/factory/FactoryRunSection', () => ({}));
+jest.mock('@/components/factory/FactoryRunSectionReduced', () => ({}));
+jest.mock('@/components/factory/FactorySettings', () => ({}));
+jest.mock('@/components/factory/FactoryQueueSheet', () => ({}));
+jest.mock('@/components/factory/FactoryTimeline', () => ({}));
+jest.mock('@/components/factory/FactoryViewBar', () => ({}));
+jest.mock('@/factory/job-store', () => ({ useFactoryView: () => ['jobs', () => {}], useFormDraft: () => [null, () => {}] }));
+jest.mock('@/factory/queries', () => ({ useFactoryFull: () => false, useFactoryState: () => ({ isLoading: true }), useFactorySupported: () => true }));
+
 const SCREENS: [string, () => ReactElement][] = [
   ['the schedule form', () => <ScheduleScreen />],
   ['a file', () => <FileView source={{ kind: 'project', root: '/r', path: 'a.txt' }} />],
+  ['the Factory tab', () => <FactoryTab project={{ id: 'p' } as never} />],
 ];
 
 async function spacers(os: typeof Platform.OS, screen: () => ReactElement) {

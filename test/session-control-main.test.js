@@ -190,7 +190,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
       steps.push('window');
       app.atWindow = vm.runInContext('sessionControlReady', context);
     },
-    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
+    startProjectsWatcher: nothing, startHarnessWatchers: nothing, dialog: {}, watchPages: nothing, windowOfPage: nothing, scheduleClock: { start: nothing, stop: nothing }, importLegacySchedules: nothing, sweepCodeGraphsLater: nothing, stopSessions: nothing,
     projects: { resolveScheduleContext: nothing, isInside: nothing, buildProjectTree: nothing, planTools: () => ({}), migrateAllPlans: nothing },
     setTimeout: () => ({ unref: nothing }),
     remoteAccessSettings: () => ({ enabled: false }), startRemoteAccess: nothing, searchFtsRecreated: false,

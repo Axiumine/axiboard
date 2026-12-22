@@ -4,7 +4,7 @@
 // interpreter or a remote shell is given.
 
 /** An option after which comes its secret, as far as the name of the option says. */
-export const SECRET_OPTION = /^(?:-[Hpu]|--?[\w-]*(?:token|secret|pass|pwd|key|auth|cred|header|cookie|user)[\w-]*)$/i;
+const SECRET_OPTION = /^(?:-[Hpu]|--?[\w-]*(?:token|secret|pass|pwd|key|auth|cred|header|cookie|user)[\w-]*)$/i;
 const SHORT_OPTION = /^-[Hpu]$/;
 
 /** A shell, and the option after which it reads its argument as a script. */

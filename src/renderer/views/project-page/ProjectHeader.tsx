@@ -11,6 +11,7 @@ import { ICONS, PICONS } from '../../ui/icons';
 import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { ActivityTabEntry } from '../activity/ActivityTabEntry';
 import { FactoryTabLabel } from '../factory/FactoryTabLabel';
+import { QueueTabLabel } from '../merge-queue/QueueTabLabel';
 import { call } from './shell-page';
 import { FolderChip } from './folder-git';
 import { HeaderStatusDot } from './HeaderStatusDot';
@@ -93,7 +94,7 @@ function VcsTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellProj
   );
 }
 
-/** The tabs after Plan and Todos: the folder's files, Git and Mercurial, the software factory, the activity of the agents, the code graph, the preload and the settings. */
+/** The tabs after Plan and Todos: the folder's files, Git and Mercurial, the software factory, the activity of the agents, the code graph, the preload, the merge queue and the settings. */
 function TailTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellProject }>): ReactElement {
   const projectId = project.id;
   return (
@@ -104,6 +105,7 @@ function TailTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellPro
       <ActivityTabEntry projectId={projectId} tab={tab} />
       {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
       {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}
+      {tab('queue', 'ws-tab', 'The merge queue: the commits sessions sent, their checks and what landed', <QueueTabLabel projectId={projectId} />)}
       {tab('settings', 'ws-tab', undefined, 'Settings')}
     </>
   );

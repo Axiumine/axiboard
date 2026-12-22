@@ -33,7 +33,7 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   // The tab tables, now views/projects/ui-state.ts.
   const { PROJECT_WORKSPACE_TABS, PLAN_TABS } = require(srcPaths.file('src/renderer/views/projects/ui-state.ts'));
   const nav = { tabs: PROJECT_WORKSPACE_TABS, planTabs: PLAN_TABS };
-  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...nav.tabs], ['overview', 'session', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings']);
   assert.deepEqual([...nav.planTabs], ['plan', 'todos']);
 
   // The tab strip is the ScrollingTabs of ProjectHeader.tsx: Plan and Todos, then the tabs of TailTabs.
@@ -47,13 +47,15 @@ test('Plan and Todos are two tabs of the project page, Todos right after Plan', 
   assert.ok(tail.indexOf("tab('factory'") < tail.indexOf('<ActivityTabEntry'), 'Activity comes after Factory');
   assert.ok(tail.indexOf('<ActivityTabEntry') < tail.indexOf("tab('knowledge'"), 'and right before Node Knowledge');
   assert.ok(tail.indexOf("tab('knowledge'") < tail.indexOf("tab('env'"), 'Env comes after Node Knowledge');
-  assert.ok(tail.indexOf("tab('env'") < tail.indexOf("tab('settings'"), 'and right before Settings');
+  assert.ok(tail.indexOf("tab('env'") < tail.indexOf("tab('queue'"), 'Queue comes after Env');
+  assert.ok(tail.indexOf("tab('queue'") < tail.indexOf("tab('settings'"), 'and right before Settings');
 });
 
 test('each tab opens in a window of its own, Todos as well', () => {
   const loaded = load(rendererScript({ modules: [`views/project-page/project-window`], names: ['PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER'] }));
   const windows = { labels: loaded.PROJECT_WINDOW_TAB_LABELS, order: loaded.PROJECT_WINDOW_TAB_ORDER };
-  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+  assert.deepEqual([...windows.order], ['overview', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings']);
+  assert.equal(windows.labels.queue, 'Queue');
   assert.equal(windows.labels.factory, 'Factory');
   assert.equal(windows.labels.activity, 'Activity');
   assert.equal(windows.labels.env, 'Preload');

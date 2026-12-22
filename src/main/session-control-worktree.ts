@@ -28,6 +28,8 @@ export interface WorktreeAsked {
   folder: string | null;
   branch: string;
   cli: string;
+  /** Where the new branch starts; left out, the Worktrees code chooses. */
+  startPoint?: string;
   platform?: string;
 }
 
@@ -42,7 +44,9 @@ export async function newWorktree(
   if (!project) refuse(NO_REPOSITORY);
   let made: CreatedWorktree;
   try {
-    made = await createWorktree(project.id, { repoPath: asked.folder, mode: 'new', branch: asked.branch, attach: true });
+    made = await createWorktree(project.id, {
+      repoPath: asked.folder, mode: 'new', branch: asked.branch, attach: true, ...(asked.startPoint && { startPoint: asked.startPoint }),
+    });
   } catch {
     refuse(NO_REPOSITORY); // worktrees.js: not a repository of the project
   }

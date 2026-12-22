@@ -15,9 +15,9 @@ export interface Update {
 }
 
 const STEPS: Record<Update['state'], string> = {
-  'up-to-date': 'Nothing to merge: go on, and send the commit when it is ready.',
-  merged: 'Run the check in this worktree, then send the commit.',
-  conflict: 'Solve the conflicts in these files, then run git add on them and git commit, and send the commit again.',
+  'up-to-date': 'Nothing to merge: go on, and call land when your commit is ready.',
+  merged: 'Run the check in this worktree, then call land.',
+  conflict: 'Solve the conflicts in these files, git add them, git commit --no-edit, then call land.',
 };
 
 /** Refuses the main checkout, whose git folder is the repository's own. */

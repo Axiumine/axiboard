@@ -28,7 +28,10 @@ import { createSessionTextIndex } from '../manage/session-text-index';
 import { restoreStarPlace } from '../manage/star-place';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
-import { lastMessages, type createSessionControl, type SessionControl } from '../session-control';
+import { lastMessages, type createSessionControl } from '../session-control';
+import { withQueueTools, type QueueSessions } from '../merge-queue/session-bridge';
+import type { SessionHost } from '../merge-queue/session-place';
+import type { FixerHost } from '../merge-queue/fixers';
 import type { createMcpHttpServer, createRpcHandler } from '../session-control-mcp';
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
 import type { ProjectSessionRow } from '../session-control-types';
@@ -113,7 +116,9 @@ const DELIVERY_EVENTS = new Set(['cli-busy-state', 'cli-subagent-state', 'termin
 export class SessionControlWiring {
   readonly squads: SquadStore;
   readonly delivery: ReturnType<typeof createSquadDelivery>;
-  readonly control: SessionControl;
+  readonly control: ReturnType<typeof withQueueTools>;
+  /** The merge queue's tools, once the app has made the queue (merge-queue-wiring.ts). */
+  private queueSessions: QueueSessions | null = null;
   readonly tokens: ControlTokens;
   readonly opencode: OpencodeTools;
   /** The MCP server, and what each session gets to reach it. */
@@ -132,7 +137,7 @@ export class SessionControlWiring {
     const appVersion = app.getVersion();
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
-    this.control = make.createSessionControl(this.controlDeps());
+    this.control = withQueueTools(make.createSessionControl(this.controlDeps()), () => this.queueSessions);
     this.registerChanges();
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
@@ -145,6 +150,43 @@ export class SessionControlWiring {
       if (channel === 'session-detected') this.opencode.rekey(...args);
     });
     this.server = new SessionToolsServer({ ...deps, settingsFor: this.folderSettings.settingsFor, server, tokens: this.tokens, opencode: this.opencode });
+  }
+
+  // --- The merge queue ---
+
+  /** What the queue asks about sessions. */
+  get queueHost(): SessionHost {
+    const { db } = this.deps;
+    return {
+      liveSession: (id) => {
+        const state = this.liveStateOf(id);
+        return state ? { folder: state.projectPath, projectId: db.getMeta(id)?.projectId ?? state.projectId } : null;
+      },
+      getMeta: id => db.getMeta(id),
+      setSessionLaunch: (id, link) => db.setSessionLaunch(id, link),
+      squadMembers: squadId => db.squadMembers(squadId),
+      post: message => this.squads.post(message),
+      wake: (id, line) => { this.delivery.enqueue(id, line); },
+      hasTools: id => this.sessionHasTools(id),
+    };
+  }
+
+  /** What starting a fixer asks of the app. */
+  get fixerHost(): FixerHost {
+    const { db, isCliEnabled, launcher, notify, sessionsReady, sessionStates, activeSessions } = this.deps;
+    return {
+      ready: sessionsReady, isCliEnabled, launcher, notify,
+      running: () => sessionStates(activeSessions).filter(state => !state.exited && state.type === 'cli')
+        .map(state => ({ sessionId: state.sessionId, folder: state.projectPath })),
+      settingsFor: this.folderSettings.settingsFor,
+      runtimeOf: id => db.getCachedSessionInfo(id)?.runtime ?? null,
+      createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
+      carryAnswers: (from, to) => this.carryClaudeAnswers(from, to),
+    };
+  }
+
+  serveQueue(sessions: QueueSessions): void {
+    this.queueSessions = sessions;
   }
 
   // --- What the parts ask of the app ---

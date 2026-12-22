@@ -20,7 +20,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
-import { createMaintenance } from './app/maintenance-wiring'; import { createMergeQueue } from './app/merge-queue-wiring';
+import { createMaintenance } from './app/maintenance-wiring'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -667,7 +667,7 @@ const worktrees = (require('./hg-share-wiring') as typeof import('./hg-share-wir
 worktrees.init({ db: dbModule, log, projects });
 // The tab's new worktree, and the one an agent's start_session asks for
 // (session-control.js): attached, it is trusted as any folder the user attaches.
-const createProjectWorktree = worktrees.creating(trustingNewFolders);
+const createProjectWorktree = startingFromTarget(dbModule, worktrees.creating(trustingNewFolders));
 require('./ipc/worktrees').register(ipcMain, { guarded, trustingNewFolders, createProjectWorktree }, () => ({ worktrees }));
 
 // --- IPC: Node Knowledge tab (codebase-memory-mcp) ---
@@ -2043,7 +2043,7 @@ const scheduleClock = createSchedules({
 });
 
 // The software factory and the merge queue (app/factory-wiring.ts, app/merge-queue-wiring.ts): started with the app, stopped when it quits.
-const mergeQueue = createMergeQueue({ db: dbModule, projects, emit, log });
+const mergeQueue = createMergeQueue({ ipcMain, db: dbModule, projects, emit, log, sessions: sessionTools, claudeAccounts });
 const factory = createFactory(ipcMain, {
   dataDir: dbModule.DATA_DIR, db: dbModule.database, listProjects: () => dbModule.listProjects(), log, emit, addSink, wrappers: { guarded }, projects, claudeAccounts, notifications: userNotifications,
   sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge,

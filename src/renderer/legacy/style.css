@@ -11248,3 +11248,16 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .context-meter.chat-context .context-meter-track { width: 80px; }
 .context-meter.chat-context.is-warn { color: var(--axc-plain-f0a050); }
 .context-meter.chat-context.is-full { color: var(--axc-plain-e36a78); }
+
+/* --- The project's Queue tab (views/merge-queue): the lists of commits, the output of a check and the live dashboard.
+   Its buttons, notes and the screen that turns it on are the Factory tab's (factory.css). --- */
+.mq-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mq-list > .ws-card { padding-bottom: 2px; }
+.mq-modes { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mq-command, .mq-log {
+  font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11.5px; color: var(--axc-plain-a8a8bc);
+  background: var(--axc-plain-ffffff0a); border-radius: 7px; padding: 8px 10px; overflow-wrap: anywhere; user-select: text;
+}
+.mq-log { margin: 6px 0 0; max-height: 280px; overflow: auto; white-space: pre-wrap; }
+.mq-dashboard { height: 420px; border: 1px solid var(--axc-border-ffffff0f); border-radius: 10px; overflow: hidden; }
+.mq-terminal-slot, .mq-terminal { height: 100%; }

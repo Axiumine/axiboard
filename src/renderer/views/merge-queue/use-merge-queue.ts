@@ -1,0 +1,55 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// A project's merge queue for a view: read when it shows, and again each time the main process says it changed.
+import { useCallback, useEffect, useState } from 'react';
+import type { MergeQueueApi, MergeQueueState } from '../../../common/ipc/merge-queue-api';
+import { useIpcEvent } from '../../state/useIpcEvent';
+import { useTabState } from '../factory/tab-state';
+import { errorMessage } from '../factory/use-request';
+
+export interface MergeQueueLoad {
+  /** The queue, or null while it loads or when it could not be read. */
+  state: MergeQueueState | null;
+  /** Why it could not be read, or null. */
+  error: string | null;
+  /** Read it again. */
+  reload: () => void;
+}
+
+/** The part of window.api that is there: an old test page has none of it. */
+export const queueApi = (): Partial<MergeQueueApi> | undefined => window.api;
+
+/** What an answer says; a page whose window.api answers nothing (a test's) has no queue. */
+function errorOf(answer: MergeQueueState | { error: string } | null | undefined): string | null {
+  if (answer === null || answer === undefined) return 'The merge queue did not answer.';
+  return 'error' in answer ? answer.error : null;
+}
+
+export function useMergeQueue(projectId: string): MergeQueueLoad {
+  // Kept outside the root: the page draws the tab again often, and what was read shows at once while it is read again.
+  const [state, setState] = useTabState<MergeQueueState | null>(projectId, 'mq-state', null);
+  const [error, setError] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  const api = queueApi();
+
+  useEffect(() => {
+    let live = true;
+    const done = (why: string | null): void => { if (live) setError(why); };
+    if (typeof api?.getMergeQueue !== 'function') {
+      done('The merge queue is not available here.');
+      return undefined;
+    }
+    api.getMergeQueue(projectId).then((answer) => {
+      const why = errorOf(answer);
+      done(why);
+      if (why === null && live) setState(answer as MergeQueueState);
+    }, (cause: unknown) => done(errorMessage(cause)));
+    return () => { live = false; };
+  }, [api, projectId, round, setState]);
+
+  const reload = useCallback(() => setRound(before => before + 1), []);
+  useIpcEvent(api?.onMergeQueueChanged, changed => {
+    if (changed === projectId) reload();
+  });
+  return { state: error === null ? state : null, error, reload };
+}

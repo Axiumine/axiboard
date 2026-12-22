@@ -10,6 +10,7 @@ import path from 'path';
 import type { RunProgram } from './git-mq-program';
 import { guardBranch, HOOKS, MARKER as OWN_MARKER } from './native/hooks';
 import type { Repository } from './repositories';
+import type { EngineKind } from './settings';
 import type { RunGit } from './worktree-git';
 
 export interface GuardDeps {
@@ -54,19 +55,19 @@ interface Hook {
   before: string | null;
 }
 
-/** The two hooks as they are, or why none can be written. */
-async function lookAt(git: RunGit, { root, commonDir }: Repository, marker: string): Promise<Hook[] | string> {
+const hooksIn = (commonDir: string): Hook[] => NAMES.map((name) => {
+  const file = path.join(commonDir, 'hooks', name);
+  return { name, file, before: read(file) };
+});
+
+/** Why no hooks would be installed in this repository, or null when they would. */
+export async function noGuards(git: RunGit, { root, commonDir }: Repository, engine: EngineKind): Promise<string | null> {
   if ((await git(['config', '--get', 'core.hooksPath'], root)).code === 0) {
     return `This repository keeps its hooks elsewhere (core.hooksPath). ${WITHOUT}`;
   }
-  const files = NAMES.map((name) => {
-    const file = path.join(commonDir, 'hooks', name);
-    return { name, file, before: read(file) };
-  });
-  if (files.some(({ before }) => before !== null && !before.includes(marker))) {
-    return `This repository has hooks of its own, which are left as they are. ${WITHOUT}`;
-  }
-  return files;
+  const marker = engine === 'native' ? OWN_MARKER : MARKER;
+  const others = hooksIn(commonDir).some(({ before }) => before !== null && !before.includes(marker));
+  return others ? `This repository has hooks of its own, which are left as they are. ${WITHOUT}` : null;
 }
 
 /** The hooks git-mq writes, put where there was none. */
@@ -89,8 +90,9 @@ async function fromProgram(deps: GuardDeps, root: string, { found, missing }: { 
 
 /** `hooks` are the ones written now, by name, to take back later. `own` is the target of the app's own engine. */
 export async function installGuards(deps: GuardDeps, repository: Repository, own: string | null = null): Promise<Installed> {
-  const found = await lookAt(deps.git, repository, own === null ? MARKER : OWN_MARKER);
-  if (typeof found === 'string') return { hooks: {}, warning: found };
+  const none = await noGuards(deps.git, repository, own === null ? 'git-mq' : 'native');
+  if (none !== null) return { hooks: {}, warning: none };
+  const found = hooksIn(repository.commonDir);
   const missing = found.filter(({ before }) => before === null);
   if (own !== null) {
     guardBranch(repository, own);

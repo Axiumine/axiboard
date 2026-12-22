@@ -5,6 +5,8 @@
 // question. The cursor then carries how many of its parts went, in thousandths,
 // so that the next reads send none of them twice (an installed phone would show
 // them twice): only their results, which replace what they had.
+// And the mark that says whether a session's messages changed, so that a read of
+// the whole of them for a waiting question is made only when one could be new.
 import { fieldsIn, isList } from '../../common/unknown-values';
 import type { EntriesSince } from './types';
 
@@ -64,4 +66,16 @@ export function entriesWithQuestion<M extends Message, E extends Entry>(
     if (heldSent) entries.push(...entriesAfter(slice(message, 0, heldSent), from, view));
   }
   return { entries, cursor: next + heldSent / PARTS, reset };
+}
+
+/**
+ * A mark that changes whenever a message of a session, or a part of one kept as
+ * a row (`hasParts`), is added or written again. `read` runs one SELECT of one
+ * row for the session; a question is a part updated in place, which only its time tells.
+ */
+export function messagesMark(read: (sql: string) => unknown, hasParts: boolean): string {
+  return ['session_message', ...(hasParts ? ['session_part'] : [])].map((table) => {
+    const { n, at } = fieldsIn(read(`SELECT COUNT(*) AS n, MAX(time_updated) AS at FROM ${table} WHERE session_id = ?`));
+    return `${String(n)}:${String(at)}`;
+  }).join(' ');
 }

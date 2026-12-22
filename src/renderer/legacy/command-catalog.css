@@ -116,6 +116,9 @@ body.commands-window { margin: 0; background: var(--axc-plain-1b1b26); overflow:
 /* The Installers tab (views/commands/InstallersTab.tsx): its categories and the + on the right of the tabs. */
 .cmdp-tabrow { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 10px 8px; }
 .cmdp-tabrow .cmdp-tabs { margin: 0; align-self: auto; }
+.cmdp-unused { margin-left: auto; }
+.cmdp-unused.on { background: rgb(from var(--accent) r g b / 0.14); }
+.cmdp-used { color: var(--axc-plain-7a7a90); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cmdp-installers-tools { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .cmdp-filter { position: relative; }
 .cmdp-filter-btn { display: flex; align-items: center; gap: 6px; height: 26px; padding: 0 9px; font-size: 11.5px; }

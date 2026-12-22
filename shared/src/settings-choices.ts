@@ -50,6 +50,8 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'skillUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show skill usage',
+    help: 'In Commands, how often each skill was used, and a button that opens its file.', default: true, folder: false },
   { key: 'scheduleConditions', tab: 'features', section: 'Schedules', kind: 'bool', label: 'Conditions',
     help: 'Tasks set to run only when something changed. Off: they do not start.', default: true, folder: false },
   { key: 'offerOtherCli', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Offer another CLI when a limit is reached',
@@ -66,6 +68,8 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'Previous prompt, Next prompt and the list of your prompts in the Chat on the computer.', default: true, folder: false },
   { key: 'overlappingPulls', tab: 'features', section: 'Projects', kind: 'bool', label: 'Show overlapping pull requests',
     help: 'Reads the other open pull requests from GitHub.', default: true, folder: false },
+  { key: 'showOpenQuestions', tab: 'features', section: 'Notifications', kind: 'bool', label: 'Open questions',
+    help: 'Unanswered agent questions of every project, in the notification center.', default: true, folder: false },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

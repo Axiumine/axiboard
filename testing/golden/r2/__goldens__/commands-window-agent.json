@@ -115,6 +115,13 @@
         "args": []
       },
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s1",
+          "claude"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s1",

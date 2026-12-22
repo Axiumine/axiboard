@@ -27,7 +27,7 @@ const CATALOG: CommandCatalog = {
 };
 
 const palette = (over: Partial<Palette> = {}): Palette => ({
-  sessionId: 's1', catalog: CATALOG, empty: null, tab: 'commands', query: '', selected: 0, cli: 'claude', confirm: null, anchor: null, window: false, pinned: false, ...over,
+  sessionId: 's1', catalog: CATALOG, empty: null, tab: 'commands', query: '', selected: 0, cli: 'claude', confirm: null, anchor: null, window: false, pinned: false, usage: null, unused: false, ...over,
 });
 
 describe('Details', () => {

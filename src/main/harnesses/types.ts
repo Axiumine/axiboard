@@ -154,4 +154,6 @@ export interface Harness {
   sessionStamp?(row: Partial<SessionRow>): string | number | null;
   /** Viewer entries written after an opaque numeric cursor. */
   readEntriesSince?(row: Partial<SessionRow>, cursor: number): EntriesSince;
+  /** A mark that changes whenever the messages of a session kept in a database do. */
+  messagesStamp?(row: Partial<SessionRow>): string;
 }

@@ -40,6 +40,7 @@ export interface ConversationPart {
 /** What readViewerEntriesSince asks of a harness. */
 export interface TranscriptHarness {
   readEntriesSince?: (row: unknown, cursor: number) => TranscriptRead<TranscriptEntry>;
+  messagesStamp?: (row: Record<string, unknown>) => string;
   transcriptPath: (row: unknown) => string;
   toViewerEntries: (entries: unknown[]) => TranscriptEntry[];
 }

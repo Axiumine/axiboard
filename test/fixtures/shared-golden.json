@@ -11795,6 +11795,16 @@
       "folder": false
      },
      {
+      "key": "skillUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show skill usage",
+      "help": "In Commands, how often each skill was used, and a button that opens its file.",
+      "default": true,
+      "folder": false
+     },
+     {
       "key": "scheduleConditions",
       "tab": "features",
       "section": "Schedules",
@@ -11871,6 +11881,16 @@
       "kind": "bool",
       "label": "Show overlapping pull requests",
       "help": "Reads the other open pull requests from GitHub.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "showOpenQuestions",
+      "tab": "features",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "Open questions",
+      "help": "Unanswered agent questions of every project, in the notification center.",
       "default": true,
       "folder": false
      }
@@ -11982,6 +12002,16 @@
       "folder": false
      },
      {
+      "key": "skillUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show skill usage",
+      "help": "In Commands, how often each skill was used, and a button that opens its file.",
+      "default": true,
+      "folder": false
+     },
+     {
       "key": "scheduleConditions",
       "tab": "features",
       "section": "Schedules",
@@ -12058,6 +12088,16 @@
       "kind": "bool",
       "label": "Show overlapping pull requests",
       "help": "Reads the other open pull requests from GitHub.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "showOpenQuestions",
+      "tab": "features",
+      "section": "Notifications",
+      "kind": "bool",
+      "label": "Open questions",
+      "help": "Unanswered agent questions of every project, in the notification center.",
       "default": true,
       "folder": false
      },
@@ -13430,6 +13470,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13438,6 +13479,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13488,6 +13530,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13496,6 +13539,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13546,6 +13590,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13554,6 +13599,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13604,6 +13650,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13612,6 +13659,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13662,6 +13710,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13670,6 +13719,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13720,6 +13770,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13728,6 +13779,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13778,6 +13830,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13786,6 +13839,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13836,6 +13890,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13844,6 +13899,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13894,6 +13950,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13902,6 +13959,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13952,6 +14010,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -13960,6 +14019,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14010,6 +14070,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -14018,6 +14079,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14068,6 +14130,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -14076,6 +14139,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14126,6 +14190,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -14134,6 +14199,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14184,6 +14250,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -14192,6 +14259,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14242,6 +14310,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -14250,6 +14319,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14300,6 +14370,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "skillUsage": true,
        "scheduleConditions": true,
        "offerOtherCli": true,
        "chatAttachments": true,
@@ -14308,6 +14379,7 @@
        "chatSyntaxHighlighting": true,
        "promptNavigation": true,
        "overlappingPulls": true,
+       "showOpenQuestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,

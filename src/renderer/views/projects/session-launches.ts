@@ -63,7 +63,7 @@ export function launchChip(session: PSession, index: LaunchIndex): LaunchChip | 
     return { text: `↳ ${title}` + (session.squadName ? ` · ${session.squadName}` : ''), title: `Launched by ${title}` };
   }
   const previous = linkOf(session.sessionId);
-  if (previous) return { text: `Continued from ${cutTitle(previous.title)}`, title: `Continued from ${previous.title}` };
+  if (previous) return { text: 'Continued', title: `Continued from ${previous.title}` };
   const count = index.childrenOf(session.sessionId).length;
   if (!count) return null;
   return { text: `⇢ ${count}`, title: `Started ${count} session${count === 1 ? '' : 's'}` };

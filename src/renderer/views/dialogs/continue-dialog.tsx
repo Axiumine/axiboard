@@ -74,6 +74,18 @@ function Notes({ plan, cli }: Readonly<{ plan: HandoffPlan; cli: string }>): Rea
   );
 }
 
+function Foot({ error, onCancel, onStart }: Readonly<{ error: string | null; onCancel: () => void; onStart: () => void }>): ReactElement {
+  return (
+    <div className="continue-foot">
+      <div className="session-config-error" role="alert" hidden={error === null}>{error}</div>
+      <div className="new-session-actions">
+        <button type="button" className="new-session-cancel-btn" onClick={onCancel}>Cancel</button>
+        <button type="button" className="new-session-start-btn" onClick={onStart}>Start</button>
+      </div>
+    </div>
+  );
+}
+
 /** Start: the copy of the conversation is written, then the session is started. Cancel before that starts nothing. */
 function useStart({ sessionId, launch, plan, onClose }: ContinueDialogProps) {
   const [error, setError] = useState<string | null>(null);
@@ -140,20 +152,17 @@ function ContinueDialog(props: Readonly<ContinueDialogProps>): ReactElement {
               </select>
             </div>
           </div>
-          <SessionConfigForm key={form.uid} model={form.model} uid={form.uid} />
-        </div>
-        <div className="session-config-fields">
-          <WideRow label="Added at the start"><div className="continue-head">{plan.head}</div></WideRow>
           <WideRow label="Instructions">
             <textarea className="settings-input" rows={4} maxLength={4000} aria-label="Instructions" value={instructions} onChange={e => setInstructions(e.currentTarget.value)} />
           </WideRow>
         </div>
         <Notes plan={plan} cli={form.model.runtime} />
-        <div className="session-config-error" role="alert" hidden={error === null}>{error}</div>
-        <div className="new-session-actions">
-          <button type="button" className="new-session-cancel-btn" onClick={cancel}>Cancel</button>
-          <button type="button" className="new-session-start-btn" onClick={submit}>Start</button>
-        </div>
+        <div className="session-config-fields"><SessionConfigForm key={form.uid} model={form.model} uid={form.uid} /></div>
+        <details className="continue-added">
+          <summary>Added before your instructions</summary>
+          <div className="continue-head">{plan.head}</div>
+        </details>
+        <Foot error={error} onCancel={cancel} onStart={submit} />
       </div>
     </div>
   );

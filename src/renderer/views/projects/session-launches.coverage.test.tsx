@@ -75,11 +75,11 @@ describe('a session that continues another one', () => {
     });
     const index = buildLaunchIndex([...sessions, next]);
     expect(launchChip(next, index)).toEqual({
-      text: 'Continued from A title that is much too long to fit in…',
+      text: 'Continued',
       title: 'Continued from A title that is much too long to fit in the chip of a row',
     });
     expect(launchChip(sessions[1] ?? next, index)?.title).toBe('Launched by Fix parser');
-    expect(launchChip(sessions[0] ?? next, index)?.text).toBe('Continued from Plain child');
+    expect(launchChip(sessions[0] ?? next, index)?.title).toBe('Continued from Plain child');
   });
 
   test('its menu opens the previous one: the latest link that is still listed', () => {

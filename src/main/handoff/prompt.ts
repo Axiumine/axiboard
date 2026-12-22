@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What a session that continues another one is told, and the copy of the old
 // conversation it may read as a file when it has no tool to read it with.
-import { redact } from '../activity/redact';
+import { redactProse } from '../activity/redact';
 
 /** How much of a conversation the file keeps: its newest messages. */
 export const MESSAGES_MAX = 1000;
@@ -31,7 +31,7 @@ interface Said {
 
 /** A title as it can stand in a command line: masked, on one line, without what a shell reads as its own. */
 export function titleForPrompt(title: string): string {
-  return redact(title).replace(/["&|<>^%]/g, '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX).trim();
+  return redactProse(title).replace(/["&|<>^%]/g, '').replace(/\s+/g, ' ').trim().slice(0, TITLE_MAX).trim();
 }
 
 /** The part of the first prompt that the user does not change. */
@@ -52,7 +52,7 @@ function newestThatFit(messages: readonly Said[]): { blocks: string[]; isCut: bo
   const blocks: string[] = [];
   let room = CHARS_MAX;
   for (const { role, text } of messages.slice(-MESSAGES_MAX).toReversed()) {
-    const masked = redact(text);
+    const masked = redactProse(text);
     const block = blockOf(role, masked);
     if (block.length > room) {
       // The newest alone is longer than the file: its end is kept.

@@ -110,6 +110,33 @@ test('the catalog, which a phone reads too, has no path; ownEntries has them', (
   assert.deepEqual(catalog.ownEntries({ ...context, runtime: 'other' }), []);
 });
 
+test('two names that give one id keep a use and a file each', (t) => {
+  const root = tempDir(t);
+  const home = path.join(root, 'home');
+  for (const file of ['git/commit.md', 'git-commit.md']) write(path.join(root, '.claude', 'commands', file), SKILL);
+  write(path.join(home, '.claude.json'), JSON.stringify({ skillUsage: { 'git:commit': { usageCount: 7 } } }));
+  const catalog = createCommandCatalog({
+    loadSnapshot: () => ({ clis: { claude: { entries: [] } } }),
+    localScanners: { claude: ({ cwd }) => scanClaudeLocal({ cwd, home, env: {} }) },
+  });
+  const context = { projectPath: root };
+  const own = catalog.ownEntries(context);
+  const usage = skillUsageOf(context, { getSetting: on, ownEntries: catalog.ownEntries, env: {}, home });
+  const of = (name) => usage[own.find((e) => e.name === name).id];
+  assert.equal(of('git:commit').used.count, 7);
+  assert.equal(of('git:commit').file, path.join(root, '.claude', 'commands', 'git', 'commit.md'));
+  assert.equal(of('git-commit').used.count, 0);
+  assert.equal(of('git-commit').file, path.join(root, '.claude', 'commands', 'git-commit.md'));
+  // The list the window shows has the same ids.
+  assert.deepEqual(catalog.forSession(context).entries.map((e) => e.id), own.map((e) => e.id));
+});
+
+test('an entry a scanner gives no id is left without one', () => {
+  const entries = [{ kind: 'skill', name: 'a' }, { kind: 'skill', name: 'b' }];
+  const catalog = createCommandCatalog({ localScanners: { claude: () => entries } });
+  assert.deepEqual(catalog.ownEntries({ projectPath: '/work' }), entries);
+});
+
 test('every scanner says which file a skill or command comes from', (t) => {
   const root = tempDir(t);
   const home = path.join(root, 'home');

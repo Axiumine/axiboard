@@ -90,6 +90,23 @@ export function mergeEntries(builtIn: CatalogEntry[], local: CatalogEntry[]): Ca
   return [...builtins.filter((e) => e.kind === 'slash'), ...locals, ...builtins.filter((e) => e.kind !== 'slash')];
 }
 
+/**
+ * The entries with an id each of their own. Two names can give one id
+ * (`git:commit` and `git-commit`), and the list and the use of each go by it.
+ */
+function withOwnIds(entries: CatalogEntry[]): CatalogEntry[] {
+  const taken = new Set<string>();
+  return entries.map((entry) => {
+    if (entry.id === undefined) return entry;
+    let id = entry.id;
+    let n = 1;
+    // No scanner writes a `~` in an id.
+    while (taken.has(id)) id = `${entry.id}~${++n}`;
+    taken.add(id);
+    return { ...entry, id };
+  });
+}
+
 /** The user's own entries of a CLI for a session's folder, as its scanner reads them, kept a few seconds. */
 function localReader(localScanners: Record<string, LocalScanner | undefined>, now: () => number): (cli: string, ctx: SessionContext) => LocalEntries {
   const localCache = new Map<string, { at: number; value: LocalEntries }>();
@@ -101,7 +118,7 @@ function localReader(localScanners: Record<string, LocalScanner | undefined>, no
     if (hit && now() - hit.at < LOCAL_TTL_MS) return hit.value;
     let value: LocalEntries;
     try {
-      value = { entries: scan({ cwd: ctx.projectPath, addDirs: ctx.addDirs || [], ...(ctx.configDir !== undefined ? { configDir: ctx.configDir } : {}) }) || [] };
+      value = { entries: withOwnIds(scan({ cwd: ctx.projectPath, addDirs: ctx.addDirs || [], ...(ctx.configDir !== undefined ? { configDir: ctx.configDir } : {}) }) || []) };
     } catch (err) {
       value = { entries: [], note: `Your own commands could not be read: ${messageOf(err)}` };
     }

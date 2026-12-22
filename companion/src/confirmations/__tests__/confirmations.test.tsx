@@ -43,6 +43,9 @@ async function draw(node: React.ReactNode) {
   return { texts, press };
 }
 
+/** Past the moment in which Allow does not answer, after the list changed. */
+const rest = () => act(async () => { await new Promise((resolve) => setTimeout(resolve, 1050)); });
+
 beforeEach(() => {
   mockOffered = true;
   mockPath = '/';
@@ -70,19 +73,35 @@ describe('the questions of sessions', () => {
     const { texts, press } = await draw(<ConfirmationsScreen />);
     const shown = texts().join('\n');
     for (const part of ['Lead', 'Start one', 'Command', 'npm run deploy', new Date(question('one').expiresAt).toLocaleTimeString()]) expect(shown).toContain(part);
+    await rest();
     await press('Allow');
     expect(mockRequest).toHaveBeenLastCalledWith('answer-confirmation', ['one', true]);
     await press("Don't allow");
     expect(mockRequest).toHaveBeenLastCalledWith('answer-confirmation', ['one', false]);
   });
 
+  it('do not take a second tap of Allow just after an answer, but a no at once', async () => {
+    const { press } = await draw(<ConfirmationsScreen />);
+    await press('Allow');
+    expect(mockRequest).not.toHaveBeenCalledWith('answer-confirmation', ['one', true]);
+    await rest();
+    await press('Allow');
+    mockRequest.mockClear();
+    await press('Allow');
+    expect(mockRequest).not.toHaveBeenCalledWith('answer-confirmation', ['one', true]);
+    await press("Don't allow");
+    expect(mockRequest).toHaveBeenCalledWith('answer-confirmation', ['one', false]);
+  });
+
   it('say when the answer came too late, or did not get there', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     const { press } = await draw(<ConfirmationsScreen />);
     mockRequest.mockResolvedValueOnce({ ok: false });
+    await rest();
     await press('Allow');
     expect(alert).toHaveBeenLastCalledWith('No longer open', 'This question was answered or closed already.');
     mockRequest.mockRejectedValueOnce(new Error('Offline'));
+    await rest();
     await press('Allow');
     expect(alert).toHaveBeenLastCalledWith('Could not answer', 'Offline');
   });

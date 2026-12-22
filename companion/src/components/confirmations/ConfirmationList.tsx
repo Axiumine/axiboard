@@ -2,21 +2,23 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Every question that waits, with what the computer says of it: who asks, what
 // would happen, each command and path in full, and until when. The words are
-// the computer's.
+// the computer's. Allow waits a moment after the list changes, so that a second
+// tap does not answer the question that slid up.
 import { useState } from 'react';
 import { Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import type { Confirmation } from '@axiboard/shared/remote/dto';
+import { useSettled } from '@/components/confirmations/use-settled';
 import { useConfirmations } from '@/confirmations/queries';
 import { request } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 const mono = Platform.select({ ios: 'Menlo', default: 'monospace' });
 
-type CardProps = { question: Confirmation; busy: boolean; onAnswer: (yes: boolean) => void };
+type CardProps = { question: Confirmation; busy: boolean; held: boolean; onAnswer: (yes: boolean) => void };
 
-function Card({ question, busy, onAnswer }: CardProps) {
+function Card({ question, busy, held, onAnswer }: CardProps) {
   return (
     <View style={styles.card}>
       <Text style={styles.from}>{question.from} asks</Text>
@@ -33,7 +35,7 @@ function Card({ question, busy, onAnswer }: CardProps) {
         <Pressable onPress={() => onAnswer(false)} disabled={busy} style={[styles.button, styles.no]} accessibilityRole="button">
           <Text style={styles.buttonText}>{"Don't allow"}</Text>
         </Pressable>
-        <Pressable onPress={() => onAnswer(true)} disabled={busy} style={[styles.button, styles.yes]} accessibilityRole="button">
+        <Pressable onPress={() => onAnswer(true)} disabled={busy || held} style={[styles.button, styles.yes, held && styles.held]} accessibilityRole="button">
           <Text style={[styles.buttonText, styles.yesText]}>Allow</Text>
         </Pressable>
       </View>
@@ -45,6 +47,8 @@ export function ConfirmationList() {
   const questions = useConfirmations();
   const insets = useSafeAreaInsets();
   const [busy, setBusy] = useState(false);
+  const [answered, setAnswered] = useState(0);
+  const settled = useSettled([answered, ...questions.map((question) => question.id)].join());
 
   const answer = async (id: string, yes: boolean) => {
     setBusy(true);
@@ -55,13 +59,14 @@ export function ConfirmationList() {
       Alert.alert('Could not answer', (err as Error).message);
     } finally {
       setBusy(false);
+      setAnswered((count) => count + 1);
     }
   };
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]}>
       {questions.length ? questions.map((question) => (
-        <Card key={question.id} question={question} busy={busy} onAnswer={(yes) => answer(question.id, yes)} />
+        <Card key={question.id} question={question} busy={busy} held={!settled} onAnswer={(yes) => answer(question.id, yes)} />
       )) : <Text style={styles.empty}>No question waits for your answer.</Text>}
     </ScrollView>
   );
@@ -80,6 +85,7 @@ const styles = StyleSheet.create({
   button: { flex: 1, borderRadius: 10, paddingVertical: spacing.md, alignItems: 'center' },
   no: { backgroundColor: colors.raised },
   yes: { backgroundColor: colors.running },
+  held: { opacity: 0.45 },
   buttonText: { color: colors.text, fontSize: 16, fontWeight: '600' },
   yesText: { color: colors.onRunning },
 });

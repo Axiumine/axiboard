@@ -26,7 +26,11 @@
 // (GIT_ALLOW_PROTOCOL=none), which a command can undo: a barrier against mistakes, not against an attacker. The engine checks
 // the remote and the git config after the run (builder-guard.ts). The shell reads and writes outside the worktree: there is no
 // system sandbox. The key of OpenRouter is not in the builder's environment: it gets a proxy of the app (opencode-proxy.ts).
+// The run goes through the user's login shell, whose startup files and env files may export any credential again, so the
+// environment is cleared once more after them (keptFromShell; a POSIX shell only, not PowerShell or cmd).
 
+import { isPosixShell } from '../shell-profiles';
+import type { Launch } from '../shell-run';
 import type { FolderScan } from './opencode-folder';
 
 /** One part of an OpenRouter id between slashes, and the variant after `#`. */
@@ -191,5 +195,30 @@ function builderEnv(base: NodeJS.ProcessEnv, run: OpenCodeRun, config: string, t
   };
 }
 
-export { agentPermission, builderConfig, builderEnv, builderRules, judgeRules, modelProblem, opencodeArgs, opencodeConfig, opencodeEnv };
+/** The variables of a builder's environment that must reach OpenCode as they are, whatever the shell's files say. */
+const RESTORED = [
+  'OPENROUTER_API_KEY', 'OPENCODE_CONFIG_CONTENT', 'OPENCODE_DB', 'OPENCODE_DISABLE_PROJECT_CONFIG', 'OPENCODE_DISABLE_AUTOUPDATE',
+  'XDG_CONFIG_HOME', 'XDG_DATA_HOME', 'GIT_ALLOW_PROTOCOL', 'GIT_TERMINAL_PROMPT', 'GH_CONFIG_DIR', 'NO_PROXY', 'no_proxy',
+];
+
+/** Unsets every variable that may hold a credential, whatever set it. */
+const UNSET_SECRETS = `for v in $(command awk 'BEGIN { for (n in ENVIRON) if (n ~ /^[A-Za-z_][A-Za-z0-9_]*$/ && toupper(n) ~ /${SECRET_VARIABLE.source}/) print n }'); do unset "$v"; done; `;
+
+/**
+ * How a builder is started so that nothing the shell reads on the way gives it a credential: after those files the credentials
+ * are unset and the run's own variables are set again, from copies under names no file would use (so no value, the token of the
+ * proxy included, is on the command line).
+ */
+function keptFromShell(env: NodeJS.ProcessEnv, launch: Launch | null): { env: NodeJS.ProcessEnv; launch: Launch | null } {
+  if (!isPosixShell(launch?.shell)) return { env, launch };
+  const copies = RESTORED.map((name, at) => ({ name, copy: `AXIBOARD_KEPT_${at}`, value: env[name] ?? '' }));
+  const restore = copies.map(({ name, copy }) => `export ${name}="$${copy}"; `).join('');
+  const prefix = `${launch?.accountPrefix ?? ''}${UNSET_SECRETS}${restore}unset ${copies.map(({ copy }) => copy).join(' ')}; `;
+  return {
+    env: { ...env, ...Object.fromEntries(copies.map(({ copy, value }) => [copy, value])) },
+    launch: { ...launch, accountPrefix: prefix },
+  };
+}
+
+export { keptFromShell, agentPermission, builderConfig, builderEnv, builderRules, judgeRules, modelProblem, opencodeArgs, opencodeConfig, opencodeEnv };
 export type { OpenCodeRun, Rule };

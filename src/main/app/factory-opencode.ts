@@ -35,7 +35,7 @@ interface OpenCodeServiceDeps {
   /** The app's secret box, got when it is first needed (a lazy require of electron where the app wires it). */
   secrets: () => SecretBox;
   fetch: ModelsDeps['fetch'];
-  /** How the builder's proxy reaches OpenRouter; the global fetch when left out. */
+  /** How the builder's proxy reaches OpenRouter; the global fetch when left out. The app gives systemFetch. */
   forward?: Forward;
   runShell: (spec: ShellRun) => Promise<ShellResult>;
   findBinary: (name: string, options: { pathEnv: string }) => string | null;
@@ -66,6 +66,16 @@ function probeVersion(binary: string, env: NodeJS.ProcessEnv): Promise<string | 
     });
   });
 }
+
+/**
+ * Electron's fetch, which follows the proxy of the system as the other programs of the computer do (Node's own ignores it).
+ * Electron is read at the first request: tests load this module without it.
+ */
+const systemFetch: Forward = (url, init) => {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: Electron is not there when a test loads this module
+  const { net } = require('electron') as typeof import('electron');
+  return net.fetch(url, init);
+};
 
 /** A folder for one run: its own database goes there. */
 const SCRATCH = {
@@ -113,7 +123,7 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
     keyUnreadable: key.unreadable,
     inspect: (cwd, allowed) => scanFolder(cwd, allowed),
     scratch: SCRATCH,
-    lease: (secret) => leaseKey(secret, deps.forward),
+    lease: (secret, model) => leaseKey(secret, model, deps.forward),
     newId: () => deps.newId().replaceAll('-', '').slice(0, 26),
     now: clock,
     ...(deps.onLimit === undefined ? {} : { onLimit: deps.onLimit }),
@@ -141,5 +151,5 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
   };
 }
 
-export { createOpenCodeService, probeVersion };
+export { createOpenCodeService, probeVersion, systemFetch };
 export type { OpenCodeServiceDeps };

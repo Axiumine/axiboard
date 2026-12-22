@@ -14,7 +14,8 @@ const { runOpenCodeStage } = require(srcPaths.file('factory/opencode-runner'));
 const { leaseKey } = require(srcPaths.file('factory/opencode-proxy'));
 const { linkGitConfig, openState } = require(srcPaths.file('factory/opencode-folder'));
 const { builderStateDir, createJobFiles } = require(srcPaths.file('factory/job-files'));
-const { createOpenCodeService } = require(srcPaths.file('app/factory-opencode'));
+const { runThroughShell } = require(srcPaths.file('shell-run'));
+const { createOpenCodeService, systemFetch } = require(srcPaths.file('app/factory-opencode'));
 
 const KEY = 'sk-or-v1-BUILDER-SENTINEL-0123456789';
 const SCHEMA = JSON.stringify({ type: 'object', properties: { status: { type: 'string', enum: ['READY', 'BLOCKED'] } }, required: ['status'], additionalProperties: false });
@@ -52,6 +53,7 @@ function setup() {
   fs.writeFileSync(path.join(home, '.config', 'git', 'config'), '[user]\n\tname = Someone\n');
   const logs = [];
   const revoked = [];
+  const models = [];
   const spec = {
     provider: 'opencode', mode: 'builder', cwd: temp('oc-tree-'), prompt: 'BUILD THIS', model: 'openrouter/a/b', jsonSchema: SCHEMA,
     maxBudgetUsd: 5, addDirs: [jobDir], env: { PATH: '/bin', HOME: home, GH_TOKEN: 'x' }, launch: null, timeoutMs: 60_000, logFile: path.join(jobDir, 'build.log'),
@@ -63,15 +65,15 @@ function setup() {
       run: fake, binary: () => 'opencode', apiKey: async () => KEY, appendLog: (file, text) => logs.push([file, text]),
       inspect: () => ({ links: [], secrets: [], tooBig: true }),
       scratch: { make: () => { scratch += 1; const dir = path.join(data, `run${scratch}`); fs.mkdirSync(dir); return dir; }, remove: (dir) => fs.rmSync(dir, { recursive: true, force: true }) },
-      lease: async (key) => { n += 1; return { url: `http://127.0.0.1:1/tok${n}/v1`, token: `tok${n}`, revoke: () => revoked.push(key) }; },
+      lease: async (key, model) => { models.push(model); n += 1; return { url: `http://127.0.0.1:1/tok${n}/v1`, token: `tok${n}`, revoke: () => revoked.push(key) }; },
       newId: () => 'fresh', now: () => 1, ...deps,
     });
   };
-  return { data, jobDir, home, logs, revoked, spec, run };
+  return { data, jobDir, home, logs, revoked, models, spec, run };
 }
 
 test('the builder gets its rules, a proxy in place of the key, a kept database and a folder of its own; its result keeps the session and the denials', async () => {
-  const { data, run, logs, revoked, home } = setup();
+  const { data, run, logs, revoked, models, home } = setup();
   const seen = [];
   const named = [];
   const result = await run({ onSession: (id) => named.push(id) }, fakeOpenCode({ seen }));
@@ -90,6 +92,7 @@ test('the builder gets its rules, a proxy in place of the key, a kept database a
   assert.equal(spec.env.GIT_ALLOW_PROTOCOL, 'none');
   assert.equal(spec.env.OPENCODE_DB, path.join(data, 'factory', 'opencode', 'p1', 'j1', 'oc.db'));
   assert.deepEqual(revoked, [KEY]);
+  assert.deepEqual(models, ['openrouter/a/b']);
   assert.ok(!fs.existsSync(runDir), 'the folder of the run is gone');
   assert.ok(fs.existsSync(path.join(home, '.config', 'git', 'config')), 'the linked git folder of the user stays');
   assert.deepEqual(logs.filter(([, text]) => text.includes('earlier conversation')), []);
@@ -159,7 +162,7 @@ test('the service leases a real proxy for the builder and closes it', async () =
 
 test('the proxy takes chat requests on its own address only, puts the real key on them and streams the answer', async () => {
   const calls = [];
-  const lease = await leaseKey(KEY, async (url, init) => {
+  const lease = await leaseKey(KEY, 'openrouter/a/b#high', async (url, init) => {
     calls.push({ url, init });
     return new Response('data: one\n\n', { status: 201, headers: { 'content-type': 'text/event-stream', 'retry-after': '7', 'x-secret': 'no' } });
   });
@@ -183,16 +186,69 @@ test('the proxy takes chat requests on its own address only, puts the real key o
   }
 });
 
-test('the proxy says 502 with no detail when OpenRouter cannot be reached or the request is too big, and ends an empty answer', async () => {
-  const failing = await leaseKey(KEY, async () => { throw new Error(`boom ${KEY}`); });
-  const empty = await leaseKey(KEY, async () => new Response(null, { status: 204 }));
-  const cut = await leaseKey(KEY, async () => new Response(new ReadableStream({ pull(controller) { controller.error(new Error('cut')); } }), { status: 200 }));
+test('the proxy sends on only the model of the run', async () => {
+  const bodies = [];
+  const lease = await leaseKey(KEY, 'openrouter/a/b:free', async (_url, init) => {
+    bodies.push(Buffer.from(init.body).toString());
+    return new Response('ok');
+  });
+  const ask = (body) => fetch(`${lease.url}/chat/completions`, { method: 'POST', body });
   try {
-    const down = await fetch(`${failing.url}/chat/completions`, { method: 'POST', body: '{}' });
+    for (const body of ['{"model":"a/dearer"}', '{"model":"a/b"}', '{}', 'null', '["a/b:free"]', 'not json',
+      '{"model":"a/b:free","models":["a/dearer"]}', '{"model":"a/b:free","route":"fallback"}']) {
+      assert.equal((await ask(body)).status, 403, body);
+    }
+    assert.deepEqual(bodies, []);
+    // Of a key given twice only the one that was checked goes on.
+    assert.equal((await ask('{"model":"a/dearer","model":"a/b:free"}')).status, 200);
+    assert.deepEqual(bodies, ['{"model":"a/b:free"}']);
+  } finally {
+    lease.revoke();
+  }
+});
+
+test('what the startup files and the env files of the shell export never gives the builder a credential back', { skip: process.platform === 'win32' }, async () => {
+  const { run, home } = setup();
+  const file = path.join(temp('oc-env-'), 'project.env');
+  fs.writeFileSync(path.join(home, '.bash_profile'), 'export OPENROUTER_API_KEY=real-key GH_TOKEN=gh-real OPENCODE_CONFIG_CONTENT=theirs\nexport GIT_ALLOW_PROTOCOL=https HARMLESS=kept\n');
+  fs.writeFileSync(file, 'MY_API_KEY=from-file\nGITHUB_TOKEN=from-file\nGH_CONFIG_DIR=/their/gh\n');
+  let seen = '';
+  const printEnv = async (spec) => {
+    const out = await runThroughShell({ ...spec, binary: '/usr/bin/env', args: [], onStdout: undefined });
+    seen = out.stdout;
+    spec.onStdout(answer('{"status":"READY"}'));
+    return out;
+  };
+  const env = { PATH: process.env.PATH, HOME: home };
+  const result = await run({ env, launch: { shell: '/bin/bash', envFiles: [file] } }, printEnv);
+  assert.equal(result.ok, true, result.error);
+  const got = Object.fromEntries(seen.split('\n').filter((one) => one.includes('=')).map((one) => [one.slice(0, one.indexOf('=')), one.slice(one.indexOf('=') + 1)]));
+  assert.equal(got.OPENROUTER_API_KEY, 'tok1');
+  assert.equal(got.GIT_ALLOW_PROTOCOL, 'none');
+  assert.match(got.GH_CONFIG_DIR, /run1\/gh$/);
+  assert.match(got.OPENCODE_CONFIG_CONTENT, /^\{"permissions"/);
+  assert.equal(got.HARMLESS, 'kept');
+  assert.deepEqual([got.GH_TOKEN, got.GITHUB_TOKEN, got.MY_API_KEY], [undefined, undefined, undefined]);
+  assert.deepEqual(Object.keys(got).filter((name) => name.startsWith('AXIBOARD_KEPT')), []);
+});
+
+test('a shell that is not a POSIX one is started as it is', async () => {
+  const { run } = setup();
+  const seen = [];
+  for (const launch of [{ shell: 'pwsh.exe' }, {}]) await run({ launch }, fakeOpenCode({ seen }));
+  assert.deepEqual(seen.map((one) => one.spec.launch), [{ shell: 'pwsh.exe' }, {}]);
+});
+
+test('the proxy says 502 with no detail when OpenRouter cannot be reached or the request is too big, and ends an empty answer', async () => {
+  const failing = await leaseKey(KEY, 'openrouter/a/b', async () => { throw new Error(`boom ${KEY}`); });
+  const empty = await leaseKey(KEY, 'openrouter/a/b', async () => new Response(null, { status: 204 }));
+  const cut = await leaseKey(KEY, 'openrouter/a/b', async () => new Response(new ReadableStream({ pull(controller) { controller.error(new Error('cut')); } }), { status: 200 }));
+  try {
+    const down = await fetch(`${failing.url}/chat/completions`, { method: 'POST', body: '{"model":"a/b"}' });
     assert.equal(down.status, 502);
     assert.equal(await down.text(), '');
-    assert.equal((await fetch(`${empty.url}/chat/completions`, { method: 'POST', body: '{}' })).status, 204);
-    await assert.rejects(fetch(`${cut.url}/chat/completions`, { method: 'POST', body: '{}' }).then((answered) => answered.text()));
+    assert.equal((await fetch(`${empty.url}/chat/completions`, { method: 'POST', body: '{"model":"a/b"}' })).status, 204);
+    await assert.rejects(fetch(`${cut.url}/chat/completions`, { method: 'POST', body: '{"model":"a/b"}' }).then((answered) => answered.text()));
     const big = await new Promise((resolve) => {
       const request = http.request(`${empty.url}/chat/completions`, { method: 'POST' }, (response) => resolve(response.statusCode));
       request.on('error', () => resolve('closed'));
@@ -201,6 +257,21 @@ test('the proxy says 502 with no detail when OpenRouter cannot be reached or the
     assert.ok(big === 502 || big === 'closed', String(big));
   } finally {
     for (const lease of [failing, empty, cut]) lease.revoke();
+  }
+});
+
+test('the proxy of the app goes out through Electron, which follows the proxy of the system', async () => {
+  const at = require.resolve('electron');
+  const saved = require.cache[at];
+  const calls = [];
+  require.cache[at] = { id: at, filename: at, loaded: true, exports: { net: { fetch: async (...args) => { calls.push(args); return 'answered'; } } } };
+  try {
+    const init = { method: 'POST' };
+    assert.equal(await systemFetch('https://example.test/x', init), 'answered');
+    assert.deepEqual(calls, [['https://example.test/x', init]]);
+  } finally {
+    if (saved === undefined) delete require.cache[at];
+    else require.cache[at] = saved;
   }
 });
 

@@ -7,7 +7,7 @@
 
 import type { AgentStageSpec } from './agent-stage';
 import { builderStateDir } from './job-files';
-import { builderConfig, builderEnv } from './opencode-args';
+import { builderConfig, builderEnv, keptFromShell } from './opencode-args';
 import type { OpenCodeRun } from './opencode-args';
 import { linkGitConfig, openState } from './opencode-folder';
 import type { FolderScan } from './opencode-folder';
@@ -15,7 +15,7 @@ import type { KeyLease } from './opencode-proxy';
 
 interface BuilderDeps {
   /** A way to OpenRouter for one run that does not give the key away. */
-  lease: (key: string) => Promise<KeyLease>;
+  lease: (key: string, model: string) => Promise<KeyLease>;
   appendLog?: (file: string, text: string) => void;
   newId: () => string;
 }
@@ -24,6 +24,7 @@ interface BuilderDeps {
 interface Prepared {
   run: OpenCodeRun;
   env: NodeJS.ProcessEnv;
+  launch: AgentStageSpec['launch'];
   close: () => void;
 }
 
@@ -39,9 +40,9 @@ async function prepareBuilder(spec: AgentStageSpec, deps: BuilderDeps, found: { 
   const sessionId = spec.resume ?? spec.sessionId ?? `ses_${deps.newId()}`;
   const run: OpenCodeRun = { model: spec.model, sessionId, dbFile, dir: found.dir, builder: true };
   linkGitConfig(spec.env, found.dir);
-  const lease = await deps.lease(found.key);
+  const lease = await deps.lease(found.key, spec.model);
   const env = builderEnv(spec.env, run, builderConfig(spec.addDirs, found.folder, lease.url), lease.token);
-  return { run, env, close: lease.revoke };
+  return { run, ...keptFromShell(env, spec.launch), close: lease.revoke };
 }
 
 export { prepareBuilder };

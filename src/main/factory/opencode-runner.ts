@@ -57,6 +57,7 @@ interface Context {
   deps: OpenCodeRunnerDeps;
   run: OpenCodeRun;
   env: NodeJS.ProcessEnv;
+  launch: AgentStageSpec['launch'];
   key: string;
   startedAt: number;
   schema: Dict;
@@ -111,7 +112,7 @@ const scrubbed = (text: string, key: string): string => (key === '' ? text : tex
 
 /** One run of the CLI: the prompt to stdin, the stream read and logged live, the run stopped when it passes the budget. */
 async function runRound(context: Context, prompt: string, spent: number): Promise<Round> {
-  const { spec, deps, run, env, key } = context;
+  const { spec, deps, run, env, launch, key } = context;
   const reader = createOpenCodeReader();
   let stop: (() => void) | null = null;
   let overBudget = false;
@@ -119,7 +120,7 @@ async function runRound(context: Context, prompt: string, spent: number): Promis
   const log = createLogFilter((text) => { if (spec.logFile !== undefined) deps.appendLog?.(spec.logFile, scrubbed(text, key)); });
   const remaining = Math.max(MIN_ROUND_MS, spec.timeoutMs - (deps.now() - context.startedAt));
   const shell = await deps.run({
-    cli: 'opencode', binary: deps.binary(), args: opencodeArgs(run), stdin: prompt, cwd: spec.cwd, env, launch: spec.launch,
+    cli: 'opencode', binary: deps.binary(), args: opencodeArgs(run), stdin: prompt, cwd: spec.cwd, env, launch,
     timeoutMs: remaining,
     onKill: (kill) => {
       stop = kill;
@@ -244,7 +245,7 @@ const TOO_BIG = 'The folder is too big to check for links that leave it, so Open
 function prepareJudge(spec: AgentStageSpec, deps: OpenCodeRunnerDeps, found: { key: string; folder: FolderScan; dir: string }): Prepared {
   const { key, folder, dir } = found;
   const run: OpenCodeRun = { model: spec.model, sessionId: `ses_${deps.newId()}`, dbFile: `${dir}/opencode.db`, dir };
-  return { run, env: opencodeEnv(spec.env, run, opencodeConfig(spec.addDirs, folder), key), close: () => {} };
+  return { run, env: opencodeEnv(spec.env, run, opencodeConfig(spec.addDirs, folder), key), launch: spec.launch, close: () => {} };
 }
 
 /** Sets the run up, a judge's or the builder's, runs its rounds and ends what was opened for it. */
@@ -252,12 +253,12 @@ async function runPrepared(spec: AgentStageSpec, deps: OpenCodeRunnerDeps, found
   const builder = spec.mode === 'builder';
   const startedAt = deps.now();
   const prepared = builder ? await prepareBuilder(spec, deps, found) : prepareJudge(spec, deps, found);
-  const { run, env } = prepared;
+  const { run, env, launch } = prepared;
   try {
     const sessionId = builder ? run.sessionId : null;
     // Said before the work, so a restart can go on with it.
     if (sessionId !== null) spec.onSession?.(sessionId);
-    return await judge({ spec, deps, run, env, key: found.key, startedAt, schema: JSON.parse(spec.jsonSchema) as Dict, sessionId });
+    return await judge({ spec, deps, run, env, launch, key: found.key, startedAt, schema: JSON.parse(spec.jsonSchema) as Dict, sessionId });
   } finally {
     prepared.close();
   }

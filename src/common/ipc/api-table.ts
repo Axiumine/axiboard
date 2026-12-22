@@ -334,6 +334,7 @@ export const API_TABLE = {
   onTerminalNotification: { kind: 'on', channel: 'terminal-notification', args: ['sessionId', 'message', 'kind'] },
   onCliBusyState: { kind: 'on', channel: 'cli-busy-state', args: ['sessionId', 'busy'] },
   onCliSubagentState: { kind: 'on', channel: 'cli-subagent-state', args: ['sessionId', 'running'] },
+  onSessionContext: { kind: 'on', channel: 'session-context', args: ['sessionId', 'context'] },
   onSessionForked: { kind: 'on', channel: 'session-forked', args: ['oldId', 'newId'] },
   onRemoteAccessStatus: { kind: 'on', channel: 'remote-access-status', args: ['status'] },
   onWindowVisibility: { kind: 'on', channel: 'window-visibility', args: ['visible'] },

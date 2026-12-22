@@ -5,6 +5,7 @@ import { Image } from 'expo-image';
 import { Fragment, memo, useState, type ComponentProps, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { ReorderHandle } from '@/components/reorder/Reorder';
 import { LeaveOutButton } from '@/components/SearchStopBar';
 import { LaunchChip, RamText, StarButton, STATE_COLORS, StopButton } from '@/components/SessionRow';
@@ -13,6 +14,7 @@ import type { Project, RowStat } from '@/projects/model';
 import { useProjectIcon } from '@/projects/queries';
 import { cliLabel, relativeTime, sessionTitle, shortProjectPath, type RowState, type Session } from '@/sessions/model';
 import { chrome, colors, spacing } from '@/theme';
+import { contextText } from '@axiboard/shared/context-usage-text';
 
 // The rows of the Projects tab, drawn as the desktop's sidebar draws them
 // (public/style.css: .proj-row, .proj-drawer, .pane-sec, .pane-session). An
@@ -284,6 +286,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({ session, proj
   const when = relativeTime(session.modified || session.created);
   const words = [STATE_WORDS[state], showTrack && project ? (track?.name ?? 'General') : null, cliLabel(session), when, session.messageCount ? `${session.messageCount} msgs` : null];
   const lit = state !== 'idle';
+  const context = useContextUsage(session.sessionId);
   return (
     <Pressable
       onPress={() => onPress(session)}
@@ -291,7 +294,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({ session, proj
       style={({ pressed }) => [styles.session, archived && styles.dim, here && styles.here, pressed && styles.pressed]}
       accessibilityRole="button"
       accessibilityState={{ selected: !!here }}
-      accessibilityLabel={`${sessionTitle(session)}, ${[...words, session.starred ? 'pinned' : null].filter(Boolean).join(', ')}`}
+      accessibilityLabel={`${sessionTitle(session)}, ${[...words, context ? contextText(context) : null, session.starred ? 'pinned' : null].filter(Boolean).join(', ')}`}
     >
       <View style={styles.sessionText}>
         <View style={styles.sessionLine}>
@@ -308,6 +311,7 @@ export const ProjectSessionRow = memo(function ProjectSessionRow({ session, proj
             {[lit ? STATE_WORDS[state] : null, cliLabel(session), when].filter(Boolean).join(' · ')}
             {session.messageCount ? ` · ${session.messageCount} msgs` : ''}
           </Text>
+          <ContextMeter usage={context} />
           <LaunchChip label={launch} />
           <View style={styles.flex} />
           <RamText bytes={ram} />

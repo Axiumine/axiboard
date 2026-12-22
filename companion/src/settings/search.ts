@@ -72,6 +72,7 @@ function rowsOf(tab: PhoneSettingsTab, sources: SettingsSources): Row[] {
     case 'computer': return sources.computer ? computerRows(sources.computer) : [];
     case 'application':
     case 'notifications':
+    case 'features':
     case 'agents':
     case 'editor': return sources.global ? catalogRows(tab, sources.global) : [];
     case 'knowledge': return sources.binary ? knowledgeRows(sources.binary, sources.config) : [];

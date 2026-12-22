@@ -31,11 +31,13 @@ export const NOTE_WINDOW_SPEC = { title: 'Note', width: 560, height: 640, minWid
 // What a project window asks the main window to do (the renderer's onProjectWindowRun handler, app/shell/init.ts).
 export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession']);
 // The events a project's page lives on. Terminal output, notices and the
-// rest stay with the main window.
+// rest stay with the main window. Its session rows show the context, and
+// keep it through a session's change of id.
 export const PROJECT_WINDOW_EVENTS = new Set([
   'projects-changed', 'project-plan-changed', 'git-graph-repo-changed', 'git-graph-action-progress',
   'task-state-changed', 'project-tasks-changed', 'harnesses-changed', 'file-changed',
   'knowledge-changed', 'factory-changed', 'activity-changed', 'database-changed',
+  'session-context', 'session-detected', 'session-forked',
 ]);
 
 export function createProjectWindows(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => ProjectWindowsDeps) {

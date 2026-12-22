@@ -11686,7 +11686,8 @@
     "CODE_FONT_CHOICES",
     "ACCENT_DEFAULT",
     "ACCENT_PRESETS",
-    "SESSION_READ_CHOICES"
+    "SESSION_READ_CHOICES",
+    "FEATURE_FIELDS"
    ],
    "values": {
     "UI_FONT_CHOICES": [
@@ -11781,6 +11782,18 @@
       "value": "all",
       "label": "Every project"
      }
+    ],
+    "FEATURE_FIELDS": [
+     {
+      "key": "showContextUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show context usage",
+      "help": "Tokens in the context of each open session.",
+      "default": true,
+      "folder": false
+     }
     ]
    },
    "probes": {}
@@ -11823,6 +11836,10 @@
       "label": "Notifications"
      },
      {
+      "key": "features",
+      "label": "Features"
+     },
+     {
       "key": "agents",
       "label": "Agents"
      },
@@ -11853,6 +11870,10 @@
       "label": "Notifications"
      },
      {
+      "key": "features",
+      "label": "Features"
+     },
+     {
       "key": "agents",
       "label": "Agents"
      },
@@ -11870,6 +11891,16 @@
      }
     ],
     "FIELDS": [
+     {
+      "key": "showContextUsage",
+      "tab": "features",
+      "section": "Sessions",
+      "kind": "bool",
+      "label": "Show context usage",
+      "help": "Tokens in the context of each open session.",
+      "default": true,
+      "folder": false
+     },
      {
       "key": "disabledHarnesses",
       "tab": "agents",
@@ -13238,6 +13269,7 @@
     "effectiveGlobalValues": [
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13287,6 +13319,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13336,6 +13369,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13385,6 +13419,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13434,6 +13469,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13483,6 +13519,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13532,6 +13569,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13581,6 +13619,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13630,6 +13669,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13679,6 +13719,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13728,6 +13769,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13777,6 +13819,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13826,6 +13869,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13875,6 +13919,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13924,6 +13969,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13973,6 +14019,7 @@
      },
      {
       "ok": {
+       "showContextUsage": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -38504,7 +38551,8 @@
      "CODE_FONT_CHOICES",
      "ACCENT_DEFAULT",
      "ACCENT_PRESETS",
-     "SESSION_READ_CHOICES"
+     "SESSION_READ_CHOICES",
+     "FEATURE_FIELDS"
     ]
    }
   },

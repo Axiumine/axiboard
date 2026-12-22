@@ -100,6 +100,11 @@
                   "click": "fn"
                 },
                 {
+                  "label": "Continue in…",
+                  "icon": "svg:f68796fd",
+                  "click": "fn"
+                },
+                {
                   "sep": true
                 },
                 {

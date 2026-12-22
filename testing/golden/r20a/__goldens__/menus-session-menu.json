@@ -31,6 +31,11 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -140,6 +145,11 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
             "click": "fn"
           },
           {
@@ -264,6 +274,11 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -382,6 +397,11 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
             "click": "fn"
           },
           {
@@ -506,6 +526,11 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -621,6 +646,11 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
             "click": "fn"
           },
           {
@@ -821,6 +851,11 @@
             "click": "fn"
           },
           {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
+            "click": "fn"
+          },
+          {
             "sep": true
           },
           {
@@ -930,6 +965,11 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
             "click": "fn"
           },
           {
@@ -1049,6 +1089,11 @@
           {
             "label": "View messages",
             "icon": "svg:1b7237d3",
+            "click": "fn"
+          },
+          {
+            "label": "Continue in…",
+            "icon": "svg:f68796fd",
             "click": "fn"
           },
           {

@@ -40,6 +40,7 @@ import * as openSession from './open-session';
 import * as tabs from './tabs';
 import * as init from './init';
 import * as statusBar from './status-bar';
+import { followHandoffs } from '../../state/handoffs';
 
 let booted = false;
 
@@ -63,6 +64,8 @@ export function bootAppShell(): void {
   step('tabs', tabs.startTabs);
   step('init', init.startInit);
   step('status-bar', statusBar.startStatusBar);
+  // Read before the projects are, the links are there when the list is first drawn.
+  step('handoffs', () => followHandoffs(() => { if (app.cachedAllProjects.length) sidebarControls.refreshSidebar(); }));
 }
 
 export function installAppShell(): void {

@@ -38,6 +38,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 
 - **Session browser** — Every session from every supported CLI, in the Session Overview (grouped by folder, project, CLI and more) and in each project's sessions drawer, searchable by content.
 - **Fork and resume** — Branch off from any point in a session's history.
+- **Continue in…** — Carry on a session's work in a new session of the same CLI or another, which may read the old one ([details](#continue-a-session-in-another)).
 - **Sessions that survive a restart** — Terminals run in [herdr-core](https://github.com/herdrdev/herdr-core), a process of their own: quitting Axiboard, or installing a new version, leaves them running, and the next start picks them up again with their screen and history. **Quit and Stop All Sessions** (or Stop on each) ends them; so does restarting the computer. macOS, Linux and Windows on x64; the app for Windows on Arm, which herdr-core has no build for, runs them inside itself. A herdr-core installed on the computer comes before the one in the app, and Settings › Terminal Engine runs them inside Axiboard instead.
 - **Built-in terminal** — Connect to running sessions or launch new ones without leaving the app. `Ctrl` + mouse wheel (or `Cmd` + wheel on macOS, or a touchpad pinch) makes the terminals' text larger or smaller, apart from the app's own zoom in the View menu.
 - **Status notifications** — A system notification, and marks in the app, when a session is waiting for permission approval or user input, or finishes while you are not looking at it.
@@ -79,6 +80,14 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 The **Sessions** tab opens the [Session Overview](#session-overview), a page with every open session's live terminal, and its sidebar holds the page's controls. The search there finds a session by its title or folder, and by what was discussed, not just when it happened. Any session can be resumed, forked from any point in its history, or read in the message viewer.
 
 Clicking a session that is stopped or archived does not start it: it shows its last messages, with **Resume** (**Unarchive & resume** for an archived one), **Resume with options…** and **Fork** under them. When there are earlier messages, scroll to the top and a button loads 10 more. Hold it and slide up to choose how many, 10 at a time up to 100, then let go.
+
+### Continue a session in another
+
+**Continue in…**, in the menu of an agent's session, starts a new session that carries on its work, with the same CLI or another: to change agent or model, or to go on when an account's limit is reached. In the window you pick the CLI and its launch options (model, Claude account and so on) and can change the instructions. The new session starts in the same folder (no new worktree, which would not have the uncommitted changes) and in the same project and track. Its first prompt names the old session, then says your instructions, on one line.
+
+The new session may read the old one, its messages and what its tools read and answered, and nothing else it could not read before: it does not join its squad, and a session that continues *it* does not get the old one. Its row says **Continued from …**, and its menu has **Open previous session**. With another CLI, what it reads goes to that CLI's provider. Stop the old session first if it is still running, so two agents do not edit the same files.
+
+At each Start, a copy of the old conversation (messages only, known secrets masked) is written to `handoffs/` in Axiboard's data folder (`~/.axiboard`), for a CLI that does not have Axiboard's tools. Copies older than 30 days are removed when the app starts and before a new one is written, and a project's copies go when the project is deleted. The phone and Axiboard Remote have no **Continue in…** yet; the new session is used there like any other.
 
 ### Launch options
 
@@ -504,6 +513,8 @@ A session always sees the names and the state of the sessions of its project. Ho
 | **Every project** | every session | every project, or the one it names | every project |
 
 `search_actions`, `read_activity` and `read_action` follow the column of `read_session`; from **Their project** on, they also find the sessions whose transcript Claude Code has deleted. A review of the harness that you start ([Activity](#activity)) may also read the sessions it was given.
+
+A session started with [Continue in…](#continue-a-session-in-another) may also read the one it continues, whatever the choice.
 
 It holds for all folders, and only you can change it: no tool does. A refusal tells the agent where the choice is. Reading further does not let a session do more: it still waits for and writes to its squad only, and stops only the sessions it started, or that those started. The names of the projects, and the number of things open in their plans, are not held by it: `list_projects`, `read_plan` and `update_plan` reach every project, as before.
 

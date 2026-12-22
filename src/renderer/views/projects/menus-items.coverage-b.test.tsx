@@ -287,7 +287,7 @@ describe('the menu of a session', () => {
     setup({ projectForSession: vi.fn(() => null) });
     const s = session({ starred: true, archived: 1 });
     const items = sessionMenuItems(s);
-    expect(labels(items)).toEqual(['Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Unstar session', 'Rename…', 'Copy session ID', 'Unarchive']);
+    expect(labels(items)).toEqual(['Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', 'Unstar session', 'Rename…', 'Copy session ID', 'Unarchive']);
     named(items, 'Resume with config…').onClick?.();
     expect(m('showResumeSessionDialog')).toHaveBeenCalledWith(s);
     named(items, 'Mark as unread').onClick?.();
@@ -295,6 +295,8 @@ describe('the menu of a session', () => {
     expect(m('refreshSidebar')).toHaveBeenCalledTimes(1);
     named(items, 'View messages').onClick?.();
     expect(m('showJsonlViewer')).toHaveBeenCalledWith(s);
+    named(items, 'Continue in…').onClick?.();
+    expect(m('showContinueDialog')).toHaveBeenCalledWith('s1');
     named(items, 'Unstar session').onClick?.();
     expect(m('toggleSessionStar')).toHaveBeenCalledWith(s);
     named(items, 'Rename…').onClick?.();
@@ -339,7 +341,7 @@ describe('the menu of a session', () => {
     });
     const items = sessionMenuItems(session());
     expect(labels(items)).toEqual([
-      'Resume with config…', 'Fork', 'Mark as unread', 'View messages', '---', 'Launched by x', '---', 'Move within Shop', 'General', 'New track from here…', '---', 'Filed by its folder', '---',
+      'Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', '---', 'Launched by x', '---', 'Move within Shop', 'General', 'New track from here…', '---', 'Filed by its folder', '---',
       'Split right', 'Star session', 'Rename…', 'Copy session ID', 'Archive',
     ]);
     expect(m('launchMenuItems')).toHaveBeenCalledWith(expect.anything(), {}, m('selectSession'));

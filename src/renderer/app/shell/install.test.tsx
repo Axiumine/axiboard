@@ -8,6 +8,8 @@ const mocks = vi.hoisted(() => ({
   order: [] as string[],
   failing: { part: '' },
   mountIsland: vi.fn<(host: HTMLElement, node: unknown, options: unknown) => void>(),
+  followHandoffs: vi.fn<(redraw: () => void) => void>(),
+  refreshSidebar: vi.fn(),
 }));
 const part = (name: string) => () => {
   mocks.order.push(name);
@@ -19,7 +21,8 @@ vi.mock('./Containers', () => ({ AppContainers: () => null }));
 vi.mock('./core', () => ({ startCore: part('core') }));
 vi.mock('./activity', () => ({ startActivity: part('activity') }));
 vi.mock('./ipc', () => ({ startIpc: part('ipc') }));
-vi.mock('./sidebar-controls', () => ({ startSidebarControls: part('sidebar-controls') }));
+vi.mock('./sidebar-controls', () => ({ startSidebarControls: part('sidebar-controls'), refreshSidebar: mocks.refreshSidebar }));
+vi.mock('../../state/handoffs', () => ({ followHandoffs: mocks.followHandoffs }));
 vi.mock('./running', () => ({ startRunning: part('running') }));
 vi.mock('./projects', () => ({ startProjects: part('projects') }));
 vi.mock('./open-session', () => ({ startOpenSession: part('open-session') }));
@@ -70,6 +73,22 @@ describe('the boot of the shell', () => {
     expect(mocks.order).toHaveLength(10);
     window.dispatchEvent(new Event('DOMContentLoaded'));
     expect(mocks.order).toHaveLength(10);
+  });
+});
+
+describe('the sessions that continue another one', () => {
+  test('they are read at boot, and the list is drawn again only when it has projects', async () => {
+    const { bootAppShell } = await import('./install');
+    const { app } = await import('./state');
+    bootAppShell();
+    const redraw = mocks.followHandoffs.mock.lastCall?.[0];
+    app.cachedAllProjects = [];
+    redraw?.();
+    expect(mocks.refreshSidebar).not.toHaveBeenCalled();
+    app.cachedAllProjects = [{ folder: 'f', projectPath: '/p', sessions: [] }];
+    redraw?.();
+    expect(mocks.refreshSidebar).toHaveBeenCalledTimes(1);
+    app.cachedAllProjects = [];
   });
 });
 

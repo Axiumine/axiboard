@@ -44,6 +44,8 @@ interface NotificationAlert {
   body: string;
   /** Beside its session's own notification rather than in its place, under this name (close takes it). */
   key?: string;
+  /** Without a sound: it says again, in better words, what was said. */
+  silent?: boolean;
 }
 
 interface DesktopNotificationsDeps {
@@ -77,7 +79,7 @@ export function createDesktopNotifications({ Notification, enabled, open, log }:
     if (!enabled() || !Notification.isSupported()) return;
     try {
       // No icon of its own: the system shows the app's, as installed.
-      const notification = new Notification({ title: alert.title, body: alert.body });
+      const notification = new Notification({ title: alert.title, body: alert.body, ...(alert.silent ? { silent: true } : {}) });
       notification.on('click', click);
       notification.on('failed', (_event: unknown, error: string) => log.warn(`[notifications] ${error}`));
       shown.set(key, notification);

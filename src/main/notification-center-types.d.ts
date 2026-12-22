@@ -44,6 +44,8 @@ export interface NotificationStoreLike {
   counts(): NotificationCounts;
   page(box: NotificationBox, before?: PageStart | null): NotificationPage;
   add(notification: NewNotification): number;
+  /** New words for the session's unread alert, when it has one. */
+  reword(sessionId: string, body: string): void;
   move(ids: readonly number[], from: NotificationBox, to: NotificationBox, at: number): number;
   moveAll(from: NotificationBox, to: NotificationBox, upTo: number, at: number): number;
   remove(ids: readonly number[], box: NotificationBox): number;
@@ -76,6 +78,8 @@ export interface NotificationSettings {
   notifyAgents: boolean;
   notificationsArchiveDays: number;
   notificationsDeleteDays: number;
+  /** The agent's words go to the phones (Settings); false puts the fixed sentence in what they list. */
+  agentTextPhone: boolean;
 }
 
 export interface NotificationCenterDeps {
@@ -101,6 +105,8 @@ export interface NotificationCenterDeps {
 /** The notification center, as the windows, the phones, the sessions and the alerts use it. */
 export interface NotificationCenterLike {
   record(alert: SaidAlert): void;
+  /** New words for the alert a session has unread, without raising it again. */
+  reword(alert: SaidAlert): void;
   /** `always` delivers it whatever the user chose for agents and however many of the session they have not read: for what they must learn of. */
   send(sessionId: string, sent: SentNotification, options?: { always?: boolean }): { id: number } | { error: string };
   receive(devices: readonly string[], received: ReceivedNotification): Map<string, UserNotification>;

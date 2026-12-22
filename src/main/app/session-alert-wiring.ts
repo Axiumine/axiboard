@@ -8,6 +8,7 @@
 
 import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
 import { createSessionAlerts } from '../session-alerts';
+import { createTurnText } from '../turn-text';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
 
 /** How often what is too old leaves the notification centre. */
@@ -60,6 +61,12 @@ function createAlertCentre(deps: AlertWiringDeps) {
   const sessionAlerts = createSessionAlerts({
     emit, titleOf, isLooking, onPhone: sessions.onPhone, show: desktop.show, close: desktop.close,
     wanted: kind => (kind === 'finished' ? settings().notifyFinished : settings().notifyAttention),
+    quotes: where => (where === 'computer' ? settings().agentTextComputer : settings().agentTextPhone),
+    lastSaid: createTurnText({ row: sessions.row, transcripts: deps.transcripts }),
+    reword: (alert) => {
+      desktop.show({ ...alert, silent: true });
+      notifications.reword(alert);
+    },
     record: alert => notifications.record(alert),
     seen: sessionId => notifications.seen(sessionId),
     unreadSessions: () => notifications.unreadSessions(),

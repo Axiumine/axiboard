@@ -10,6 +10,10 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 const { createAlertCentre, SWEEP_MS } = require(paths.file('app/session-alert-wiring'));
 const { NotificationCenter, NotificationStore } = require(paths.file('notification-center'));
 const { FINISHED_DELAY_MS, ATTENTION_DELAY_MS } = require(paths.file('session-alerts'));
+const { RETRY_AFTER_MS } = require(paths.file('turn-text'));
+
+/** Lets what waits on a promise run; setImmediate is not one of the mocked timers. */
+const settle = () => new Promise(resolve => setImmediate(resolve));
 
 const aWindow = () => {
   const sent = [];
@@ -19,9 +23,9 @@ const aWindow = () => {
 function harness(t, { settings = {} } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const state = {
-    settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings },
+    settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings },
     focused: null, main: aWindow(), own: new Map(), list: undefined, front: null, phone: new Set(),
-    live: {}, rows: {}, meta: {},
+    live: {}, rows: {}, meta: {}, answers: {},
   };
   const sinks = [];
   const heard = [];
@@ -38,6 +42,14 @@ function harness(t, { settings = {} } = {}) {
     app: { on: (name, fn) => { listeners[name] = fn; }, focus: () => did.push('focus the app') },
     Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
     settings: () => state.settings,
+    // A transcript with the answer of a session, written when the test sets it.
+    transcripts: {
+      recent: async (row) => {
+        const text = state.answers[row.summary];
+        const message = { role: 'assistant', content: [{ type: 'text', text }] };
+        return { entries: text ? [{ type: 'assistant', timestamp: new Date().toISOString(), message }] : [], complete: true };
+      },
+    },
     windows: {
       focused: () => state.focused, main: () => state.main, ofSession: id => state.own.get(id), ofNotifications: () => state.list, openNotifications: () => did.push('open the list'),
       bringForward: () => did.push('bring its window'), showMain: () => did.push('show the main window'), createMain: () => did.push('make the main window'),
@@ -48,7 +60,14 @@ function harness(t, { settings = {} } = {}) {
     },
     projects: { byId: id => (id === 'p1' ? { name: 'Filed' } : null), ofFolder: folder => (folder === '/shop' ? { name: 'Shop' } : null) },
   });
-  const finish = (id) => { emit('cli-busy-state', id, true); emit('cli-busy-state', id, false); t.mock.timers.tick(FINISHED_DELAY_MS); };
+  // A turn that ends, with every look at its transcript.
+  const finish = async (id) => {
+    emit('cli-busy-state', id, true);
+    emit('cli-busy-state', id, false);
+    t.mock.timers.tick(FINISHED_DELAY_MS);
+    await settle();
+    for (const wait of RETRY_AFTER_MS) { t.mock.timers.tick(wait); await settle(); }
+  };
   const unread = () => centre.notifications.page('unread').items;
   return { ...centre, state, store, heard, did, popups, listeners, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
 }
@@ -73,31 +92,31 @@ test('a notification has the name of its session and project as the lists show t
   assert.deepEqual(said('lost'), ['Session lost', null]);
 });
 
-test('a session that finishes while nobody looks is shown, sent and kept', (t) => {
+test('a session that finishes while nobody looks is shown, sent and kept', async (t) => {
   const h = harness(t);
-  h.finish('a');
+  await h.finish('a');
   assert.deepEqual([h.popups[0].title, h.popups[0].body], ['Session a', 'Finished and is waiting for you']);
   assert.deepEqual(h.unread().map(i => [i.sessionId, i.title, i.project, i.kind]), [['a', 'Session a', 'Shop', 'finished']]);
   assert.ok(h.heard.some(([channel]) => channel === 'session-alert'));
   assert.ok(h.heard.some(([channel]) => channel === 'notifications-changed'));
 });
 
-test('what Settings turns off: the computer\'s own, or a kind altogether', (t) => {
+test('what Settings turns off: the computer\'s own, or a kind altogether', async (t) => {
   const h = harness(t, { settings: { desktopNotifications: false, notifyAttention: false } });
-  h.finish('a');
+  await h.finish('a');
   assert.equal(h.popups.length, 0);
   assert.equal(h.unread().length, 1, 'the list has it all the same');
   h.emit('terminal-notification', 'b', 'Allow Bash?', 'attention');
   h.tick(ATTENTION_DELAY_MS);
   assert.equal(h.unread().length, 1);
   h.state.settings = { ...h.state.settings, notifyAttention: true, notifyFinished: false };
-  h.finish('c');
+  await h.finish('c');
   assert.equal(h.unread().length, 1);
 });
 
-test('its window coming to the front reads it', (t) => {
+test('its window coming to the front reads it', async (t) => {
   const h = harness(t);
-  h.finish('a');
+  await h.finish('a');
   h.state.focused = h.state.main;
   h.state.front = 'a';
   h.listeners['browser-window-focus']();
@@ -106,12 +125,12 @@ test('its window coming to the front reads it', (t) => {
 });
 
 for (const platform of ['darwin', 'linux']) {
-  test(`a click on the system notification opens the session where it is, and reads it (${platform})`, (t) => {
+  test(`a click on the system notification opens the session where it is, and reads it (${platform})`, async (t) => {
     const real = Object.getOwnPropertyDescriptor(process, 'platform');
     Object.defineProperty(process, 'platform', { ...real, value: platform });
     t.after(() => Object.defineProperty(process, 'platform', real));
     const h = harness(t);
-    h.finish('a');
+    await h.finish('a');
     h.popups[0].click();
     assert.deepEqual(h.state.main.sent, [['open-session-alert', 'a']]);
     assert.ok(h.did.includes('show the main window'));
@@ -167,27 +186,27 @@ test('it stays to be read while its session goes on working', (t) => {
   assert.notEqual(h.popups[0].closed, true);
 });
 
-test('the list in a window of its own hears the changes', (t) => {
+test('the list in a window of its own hears the changes', async (t) => {
   const h = harness(t);
   h.state.list = aWindow();
-  h.finish('a');
+  await h.finish('a');
   assert.deepEqual(h.state.list.sent, [['notifications-changed', { unread: 1, read: 0, archived: 0 }]]);
   h.state.list.destroyed = true;
-  h.finish('b');
+  await h.finish('b');
   assert.equal(h.state.list.sent.length, 1);
 });
 
-test('read in the list, it is taken back from the system and the phones', (t) => {
+test('read in the list, it is taken back from the system and the phones', async (t) => {
   const h = harness(t);
-  h.finish('a');
+  await h.finish('a');
   h.notifications.move([h.unread()[0].id], 'read');
   assert.equal(h.popups[0].closed, true);
   assert.deepEqual(h.heard.filter(([channel]) => channel === 'session-alert-cleared'), [['session-alert-cleared', 'a']]);
 });
 
-test('once a day what is too old goes', (t) => {
+test('once a day what is too old goes', async (t) => {
   const h = harness(t, { settings: { notificationsArchiveDays: 1 } });
-  h.finish('a');
+  await h.finish('a');
   h.sessionAlerts.opened('a');
   h.tick(2 * SWEEP_MS);
   assert.equal(h.notifications.page('archived').items.length, 1);
@@ -199,4 +218,46 @@ test('a click on what another device sent opens the list', (t) => {
   h.popups[0].click();
   assert.deepEqual(h.did, ['open the list']);
   assert.equal(h.unread().length, 1);
+});
+
+test('the alert of a turn carries what the agent said, masked, to the computer, the phones and the list', async (t) => {
+  const h = harness(t);
+  h.state.answers['Session a'] = 'Done.\nThe key is token=hunter2secret now.';
+  await h.finish('a');
+  const said = 'Done. The key is token=*** now.';
+  assert.equal(h.popups[0].body, said);
+  assert.equal(h.unread()[0].body, said);
+  assert.equal(h.heard.find(([channel]) => channel === 'session-alert')[1].body, said);
+});
+
+test('each place says the fixed sentence when the agent\'s words are off there', async (t) => {
+  const h = harness(t, { settings: { agentTextComputer: false } });
+  h.state.answers['Session a'] = 'All tests pass.';
+  await h.finish('a');
+  assert.equal(h.popups[0].body, 'Finished and is waiting for you');
+  assert.equal(h.unread()[0].body, 'Finished and is waiting for you');
+  assert.equal(h.heard.find(([channel]) => channel === 'session-alert')[1].body, 'All tests pass.');
+
+  h.state.settings = { ...h.state.settings, agentTextComputer: true, agentTextPhone: false };
+  h.state.answers['Session b'] = 'All tests pass.';
+  await h.finish('b');
+  assert.equal(h.popups[1].body, 'All tests pass.');
+  assert.equal(h.sessionAlerts.snapshot().find(alert => alert.sessionId === 'b').body, 'Finished and is waiting for you');
+  // What a phone lists: the fixed sentence too; the computer's own list keeps the words.
+  assert.deepEqual(h.notifications.page('unread', null, 'phone-1').items.map(item => item.body), Array(2).fill('Finished and is waiting for you'));
+  assert.equal(h.unread()[0].body, 'All tests pass.');
+});
+
+test('the words of a question that came after it take its place, silently and in the same line', (t) => {
+  const h = harness(t);
+  h.emit('terminal-notification', 'a', '', 'attention');
+  h.tick(ATTENTION_DELAY_MS);
+  h.emit('terminal-notification', 'a', 'Claude Code · Colors: Red or blue?', null);
+  assert.deepEqual(h.popups.map(popup => [popup.body, popup.silent]), [['Needs your input', undefined], ['Red or blue?', true]]);
+  assert.deepEqual(h.unread().map(item => [item.body, item.count]), [['Red or blue?', 1]]);
+  // Read in the list, it is not raised again by more words.
+  h.notifications.move([h.unread()[0].id], 'read');
+  h.emit('terminal-notification', 'a', 'Green?', null);
+  assert.equal(h.popups.length, 2);
+  assert.equal(h.unread().length, 0);
 });

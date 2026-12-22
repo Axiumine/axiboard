@@ -62,6 +62,8 @@ const global: GlobalSettingsInfo = {
     notifyAttention: true,
     notifyFinished: true,
     notifyAgents: true,
+    agentTextComputer: true,
+    agentTextPhone: true,
     notificationsNumber: true,
     notificationsArchiveDays: 0,
     notificationsDeleteDays: 0,

@@ -136,7 +136,7 @@ function staticTasks(companion: Task, root: string): Task[] {
   return [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     script('check-strict-types.ts'),
-    { name: 'eslint', command: bin(root, 'eslint'), args: ['.', '--max-warnings', '0', '--concurrency', 'auto', ...ESLINT_CACHE] },
+    { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
     script('check-knip.ts'),
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     script('check-code-caps.ts'),

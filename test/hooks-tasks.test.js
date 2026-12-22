@@ -161,11 +161,7 @@ test('pre-push runs the static checks side by side, then the tests with coverage
   assert.deepEqual(statics, [
     { name: 'typecheck', command: 'npm', args: ['run', '--silent', 'typecheck'] },
     { name: 'check-strict-types.ts', command: NODE, args: [TS, 'scripts/check-strict-types.ts'] },
-    {
-      name: 'eslint',
-      command: bin(root, 'eslint'),
-      args: ['.', '--max-warnings', '0', '--concurrency', 'auto', ...CACHE],
-    },
+    { name: 'eslint', command: 'npm', args: ['run', '--silent', 'lint'] },
     { name: 'check-knip.ts', command: NODE, args: [TS, 'scripts/check-knip.ts'] },
     { name: 'dependency-cruiser', command: 'npm', args: ['run', '--silent', 'deps'] },
     { name: 'check-code-caps.ts', command: NODE, args: [TS, 'scripts/check-code-caps.ts'] },

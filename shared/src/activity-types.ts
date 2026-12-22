@@ -13,6 +13,17 @@ type ActivityUse = 'index' | 'cost' | 'output' | 'view' | 'review' | 'memory';
 /** `memory` is not sent by an older computer. */
 type ActivitySettings = Record<Exclude<ActivityUse, 'memory'>, boolean> & { memory?: boolean };
 
+/** What the computer says of a project's memory.md and of the copies made before its updates (memory-update.ts). */
+interface ActivityMemory {
+  /** null while there is no memory.md. */
+  lines: number | null;
+  /** Of the file as it is, or '' without one: a restore is refused when it changed since. */
+  hash: string;
+  copies: number;
+  /** The newest copy that is not the file as it is: what a restore brings back. `at` is ISO. */
+  copy: { name: string; at: string; lines: number } | null;
+}
+
 /** `open`: no result yet. `stopped`: the user refused it or stopped it. */
 type ActionState = 'open' | 'ok' | 'error' | 'stopped';
 
@@ -209,6 +220,6 @@ interface HistoryRequest {
 }
 
 export type {
-  ActionState, ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityLargeOutput, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
+  ActionState, ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityLargeOutput, ActivityMemory, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
   ActivitySignal, ActivityTokens, ActivityTool, ActivityTotals, ActivityUsage, ActivityUse, ActivityWeek, HistoryRequest, HistorySection, SignalKind,
 };

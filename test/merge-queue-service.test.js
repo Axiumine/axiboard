@@ -46,6 +46,7 @@ function fakeEngine() {
       request.signal.addEventListener('abort', () => reject(new QueueError('stopped', 'stopped')));
     }),
     sync: async () => ({ targetBranch: 'main', behindBefore: 0 }),
+    submit: async (_folder, request) => ({ id: 'sent', ...request }),
   };
   for (const name of ['pause', 'resume', 'cancel', 'retry']) engine[name] = async (_folder, id) => { state.asked.push(id ? `${name} ${id}` : name); };
   return { engine, state };
@@ -395,4 +396,28 @@ test('each look at the queues is said, and none after the app quits', async () =
   service.stop();
   await last;
   assert.equal(looked, 1);
+});
+
+test('the software factory is told of a queue only for a folder of a repository the project has it on for', async () => {
+  const repo = makeRepo(PACKAGE);
+  const other = makeRepo(PACKAGE);
+  const { service, state } = serviceOf([{ id: 'p', folders: [repo.root] }]);
+  const queue = service.factoryQueue();
+  assert.equal(await queue.of('p', repo.root), null, 'off');
+  await service.activate('p');
+  assert.deepEqual(await queue.of('p', repo.root), { target: 'main', strategy: 'merge', gaveUp: null });
+  assert.equal(await queue.of('p', other.root), null);
+  assert.equal((await queue.engine.submit(repo.root, { owner: 'factory' })).id, 'sent');
+  commit(other.root, { '.mq.toml': '[queue]\n' });
+  await assert.rejects(queue.engine.submit(other.root, { owner: 'factory' }), /changes \.mq\.toml/);
+  assert.equal(await queue.of('p', os.tmpdir()), null);
+  state.entries = [entry('a')];
+  service.start();
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    await until(() => state.drains.length === attempt + 1);
+    state.drains[attempt].reject(new QueueError('failed', 'push refused'));
+  }
+  await until(() => service.view('p').drain === 'stopped');
+  assert.equal((await queue.of('p', repo.root)).gaveUp, 'push refused');
+  service.stop();
 });

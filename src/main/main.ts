@@ -2046,7 +2046,7 @@ const scheduleClock = createSchedules({
 const mergeQueue = createMergeQueue({ ipcMain, db: dbModule, projects, emit, log, sessions: sessionTools, claudeAccounts });
 const factory = createFactory(ipcMain, {
   dataDir: dbModule.DATA_DIR, db: dbModule.database, listProjects: () => dbModule.listProjects(), log, emit, addSink, wrappers: { guarded }, projects, claudeAccounts, notifications: userNotifications,
-  sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge,
+  sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge, queue: mergeQueue.factoryQueue(),
 });
 app.whenReady().then(() => runStartup(log, [
   ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],

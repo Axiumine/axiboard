@@ -86,6 +86,7 @@ function rig(/** @type {import('node:test').TestContext} */ t, /** @type {import
       refresh: () => (over.cbmBinary === undefined ? null : { path: over.cbmBinary, ok: true }),
     },
     knowledge: { settingsFor: () => over.graphs ?? { names: {}, indexed: {} } },
+    ...(over.queue === undefined ? {} : { queue: over.queue }),
   };
   let clock = Date.UTC(2026, 11, 18, 10, 0, 0);
   const io = {

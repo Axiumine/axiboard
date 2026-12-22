@@ -400,3 +400,17 @@ test('the default folder, and the folders a job may work in, are the project\'s 
   r.factory.stop();
   await quiet();
 });
+
+test('the merge queue the app hands over reaches the engine: what a stopped job sent is taken back', async (t) => {
+  const asked = [];
+  const engine = { status: async (folder) => { asked.push(folder); return { targetBranch: 'main', entries: [] }; } };
+  const r = rig(t, { queue: { engine, of: async () => null } });
+  await enable(r);
+  saveOther(r, '1', 'stopped');
+  const [job] = r.store.listJobs('p1');
+  r.store.saveJob({ ...job, recovery: { queued: { commit: 'a'.repeat(40), tests: 0 } } });
+  r.advance(5 * 60 * 1000);
+  r.sinks[0]('project-plan-changed', ['p1']);
+  await until(() => r.store.getJob('p1', job.id).recovery.queued === undefined, 'the record is gone');
+  assert.deepEqual(asked, ['/repo']);
+});

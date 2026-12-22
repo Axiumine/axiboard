@@ -11,7 +11,7 @@ import { LEVEL_LABELS, PROVIDER_LABELS, REASON_LABELS } from './factory-labels';
 interface JobAsk {
   stage: FactoryStage;
   humanReason?: HumanReason;
-  waitsFor?: 'base' | 'checks';
+  waitsFor?: 'base' | 'checks' | 'queue';
   question?: string;
   error?: string;
   worktree?: string;

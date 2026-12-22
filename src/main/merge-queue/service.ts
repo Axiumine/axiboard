@@ -4,8 +4,9 @@
 // and what can be done with it.
 
 import { messageOf } from '../../common/unknown-values';
+import { changesConfig } from './config-guard';
 import { QueueError, queueUnsupportedReason } from './engine';
-import type { QueueEvent } from './engine';
+import type { FactoryQueue, QueueEvent } from './engine';
 import { RepoQueue } from './repo-queue';
 import type { RepoQueueDeps, RepoView } from './repo-queue';
 import { repositoryOf } from './repositories';
@@ -15,6 +16,8 @@ import { activate, choices, deactivate, sharing } from './switching';
 import type { Activation, ActivationRequest, Sharer, SwitchingDeps } from './switching';
 import { updateFromTarget } from './update';
 import type { Update } from './update';
+
+const CHANGES_CONFIG = 'This commit changes .mq.toml, which says how the queue checks and lands: it does not go through the queue.';
 
 export interface ServiceDeps extends SwitchingDeps, Omit<RepoQueueDeps, 'event' | 'store' | 'git' | 'delays' | 'resyncMs'> {
   /** The drain's waits after a failure; its own when left out. */
@@ -106,6 +109,29 @@ export class MergeQueueService {
     const gone = enabled && repository && this.#gone.has(repository) ? { problem: GONE } : {};
     const own = engine ? { engine } : {};
     return { enabled, repository, landing, strategy, ...own, unsupported: queueUnsupportedReason(this.#deps.platform), ...gone, ...queue };
+  }
+
+  /** What the software factory asks of the queues: the engine, and the queue of a project for a folder. */
+  factoryQueue(): FactoryQueue {
+    const { engine, git, store } = this.#deps;
+    return {
+      engine: {
+        ...engine,
+        submit: async (folder, request) => {
+          const { targetBranch } = await engine.status(folder);
+          // Left in the queue, it would keep everything else from being verified.
+          if (await changesConfig(git, folder, targetBranch, 'HEAD')) throw new QueueError('refused', CHANGES_CONFIG);
+          return engine.submit(folder, request);
+        },
+      },
+      of: async (projectId, folder) => {
+        const { enabled, repository, target, strategy } = readSettings(store, projectId);
+        const root = (await repositoryOf(git, folder))?.root ?? null;
+        if (!enabled || root !== repository) return null;
+        const { drain, problem } = this.view(projectId);
+        return { target, strategy, gaveUp: drain === 'stopped' ? String(problem) : null };
+      },
+    };
   }
 
   repositories(projectId: string): Promise<string[]> {

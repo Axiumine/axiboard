@@ -10,10 +10,7 @@
 /** Where a piece of work comes from. */
 export type FactorySource = 'plan' | 'todo' | 'issue';
 
-/**
- * Where a job is. Running stages hold a slot; waiting ones wait for a person or
- * for another job; final ones are done.
- */
+/** Where a job is. Running stages hold a slot; waiting ones wait for a person or for another job; final ones are done. */
 export type FactoryStage =
   | 'queued' // waiting for a free slot, the quota or a job it depends on
   | 'intake' // deciding whether and how much to build
@@ -184,8 +181,10 @@ export interface WorkProvenance {
 export interface JobRecovery {
   /** Rounds given to a conflict with another branch, or to checks that failed once the base branch came in. */
   mergeRounds?: number;
-  /** The commit whose checks on GitHub the merge waits for and since when it does, the head of the base branch it holds, and since when any commit is waited for. */
-  awaiting?: { commit: string; from: string; base: string | null; since: string };
+  /** The commit whose checks on GitHub the merge waits for and since when it does, the head of the base branch it holds, and since when any commit is waited for; `unmergeable` since when GitHub does not say the pull request may be merged now. */
+  awaiting?: { commit: string; from: string; base: string | null; since: string; unmergeable?: string };
+  /** The commit sent to the project's merge queue, its entry there, and the test files it changes; `left`: not waited for, but the queue did not let it go. */
+  queued?: { commit: string; entry?: string; tests: number | null; left?: boolean };
   /** The commit of the base branch whose own checks fail: the job waits in the queue until the branch moves. */
   redBase?: string;
   /** A person started the job although the checks of the base branch fail. */
@@ -255,7 +254,7 @@ export interface FactoryJob {
   question?: string;
   humanReason?: HumanReason;
   /** What a job waits for from outside the factory: the base branch, whose own checks fail (in the queue), or the checks of its pull request (at the merge). */
-  waitsFor?: 'base' | 'checks';
+  waitsFor?: 'base' | 'checks' | 'queue';
   recovery?: JobRecovery;
   /** The last error, for a stage that failed to run. */
   error?: string;

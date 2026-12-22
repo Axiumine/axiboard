@@ -371,6 +371,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     machine: io.machine,
     worktreesRoot: path.join(deps.dataDir, 'factory', 'worktrees'),
     graph: parts.graph,
+    ...(deps.queue === undefined ? {} : { queue: deps.queue }),
     now: io.now,
     newId: io.newId,
     log: (message) => deps.log.warn('[factory]', message),

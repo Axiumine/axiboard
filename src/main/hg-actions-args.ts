@@ -4,6 +4,7 @@
 // The messages are those of git's actions (git-actions.ts), so the dialogs answer the same way.
 
 import { assertHgArg } from './hg-exec';
+import { isList } from '../common/unknown-values';
 
 export type Params = Readonly<Record<string, unknown>>;
 
@@ -47,7 +48,7 @@ export function newNameArg(value: unknown): string {
 
 /** The remotes a dialog ticked, each checked; none when it sent no list. */
 export function remoteList(value: unknown): string[] {
-  return Array.isArray(value) ? value.map(remoteArg) : [];
+  return isList(value) ? value.map(remoteArg) : [];
 }
 
 /** A remote's address, on one line: it is written into .hg/hgrc. */

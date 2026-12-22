@@ -152,7 +152,8 @@ test('a watch nobody asks for is swept', { skip }, async () => {
 
 test('a status that fails is logged; a send that fails is passed over', { skip }, async () => {
   const dir = repoWithCommit();
-  const { infos } = setup({ send: () => { throw new Error('window gone'); } });
+  let sends = 0;
+  const { infos } = setup({ send: () => { sends += 1; throw new Error('window gone'); } });
   let broken = true;
   const calls = statusCalls((run, finish) => {
     if (!broken) return run();
@@ -168,8 +169,8 @@ test('a status that fails is logged; a send that fails is passed over', { skip }
   await quiet(50);
   write(dir, 'b', '2\n');
   hg(dir, 'add', 'b');
-  await waitUntil(() => calls.finished === 3);
-  await quiet(50);
+  // The send itself, not a count of status calls: how many run before it depends on the computer's load.
+  await waitUntil(() => sends > 0);
   assert.equal(infos.length, 1);
 });
 

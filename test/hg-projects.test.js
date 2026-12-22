@@ -104,6 +104,15 @@ test('status, overview, changes and commit of a repository through the scoped id
   const trashed = [];
   await projects.discardProjectGitFiles('hg:p1', repo, ['.hgignore'], { trash: async (file) => { trashed.push(file); fs.rmSync(file); } });
   assert.equal(trashed.length, 1);
+  // What is not a list of names asks for nothing.
+  await assert.rejects(async () => projects.discardProjectGitFiles('hg:p1', repo, 'a.txt'), /No files to discard/);
+  await assert.rejects(async () => projects.discardProjectGitFiles('hg:p1', repo, [1]), /No files to discard/);
+  await assert.rejects(async () => projects.ignoreProjectGitPaths('hg:p1', repo, null, {}));
+  write(repo, { 'a.txt': 'five\n' });
+  // b.txt is untracked again: with no way to the trash, discarding every change is refused.
+  await assert.rejects(async () => projects.discardProjectGitFiles('hg:p1', repo, null), /cannot be moved to the Trash/);
+  assert.equal((await projects.discardProjectGitFiles('hg:p1', repo, ['a.txt'])).ok, true);
+  assert.equal(hg(repo, ['status', '-mard']), '');
   assert.match(projects.initProjectGit('hg:p1').error, /Mercurial/);
   await assert.rejects(async () => projects.projectGitDiff('hg:p1', at('plain'), 'x'), /not attached/);
 });

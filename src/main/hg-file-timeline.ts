@@ -56,7 +56,10 @@ function parseCommit(record: string): Commit {
     path: null,
     oldPath: null,
   };
-  const pairs = listOf(copies).map((pair) => pair.split('\x02') as [string, string]);
+  const pairs = listOf(copies).map((pair): [string, string] => {
+    const [name = '', source = ''] = pair.split('\x02');
+    return [name, source];
+  });
   return { entry, adds: listOf(adds), dels: listOf(dels), copies: new Map(pairs) };
 }
 

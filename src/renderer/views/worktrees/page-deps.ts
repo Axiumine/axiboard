@@ -102,7 +102,7 @@ export const pageDeps: WtPageDeps = {
   launchTargetFor: (project: PProject) => projectHelpers().launchTargetFor(plainProject(project)),
   setProjectTab: (project: PProject, tab) => projectHelpers().setProjectTab(plainProject(project), tabOfView(project, tab)),
   selectedProject: () => projectOnScreen<PProject>(projectHelpers().selectedProject(), project => projectHelpers().projectTab(project)),
-  projectTab: (project) => viewsTab<PProject>(project as PProject, plain => projectHelpers().projectTab(plain)),
+  projectTab: (project: PProject) => viewsTab<PProject>(project, plain => projectHelpers().projectTab(plain)),
   projectGitView: (project) => projectGitView(project),
   setProjectGitView: (project, view) => setProjectGitView(project, view),
   showProjectTab: (project: PProject, tab) => showProjectTab(plainProject(project), tabOfView(project, tab)),

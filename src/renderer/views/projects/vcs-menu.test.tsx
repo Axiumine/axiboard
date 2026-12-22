@@ -4,11 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { refreshVcs, resetVcs } from '../project-page/vcs-presence';
 import type { PProject } from './types';
 import { vcsMenuItems } from './vcs-menu';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
-const alerted = vi.hoisted(() => vi.fn());
+const alerted = vi.hoisted(() => vi.fn<(message: string) => void>());
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: alerted }));
 
-const project = { id: 'p1', root: '/p', folders: [] } as unknown as PProject;
+const project = partly<PProject>({ id: 'p1', root: '/p', folders: [] });
 const tabItem = (_project: PProject, tab: string) => ({ label: tab });
 const labels = () => vcsMenuItems(project, tabItem).map((item) => (item && typeof item === 'object' && 'label' in item ? item.label : ''));
 
@@ -22,7 +23,7 @@ async function presence(answer: object, init: unknown = { ok: true }) {
 afterEach(() => { resetVcs(); alerted.mockReset(); });
 
 async function clickInit() {
-  const first = vcsMenuItems(project, tabItem)[0] as { onClick: () => void };
+  const first = unchecked<{ onClick: () => void }>(vcsMenuItems(project, tabItem)[0]);
   first.onClick();
   await new Promise((resolve) => setTimeout(resolve, 0));
 }

@@ -58,7 +58,7 @@ async function readEditableFile(dir: string, filePath: string): ReturnType<typeo
  * Write an edited file to the working directory. With `expectedVersion` (from readEditableFile) a file changed
  * on disk since is not overwritten: the answer says CHANGED, with the version now on disk.
  */
-async function saveEditedFile(dir: string, filePath: string, content: string, expectedVersion?: string): ReturnType<typeof gitSaveEditedFile> {
+async function saveEditedFile(dir: string, filePath: string, content: unknown, expectedVersion?: string): ReturnType<typeof gitSaveEditedFile> {
   if (typeof content !== 'string') throw new Error('No text to save');
   const { abs } = await editablePath(dir, filePath);
   if (expectedVersion) {

@@ -6,7 +6,7 @@
 import type { Method } from './ipc/handler-types';
 import * as hgGraph from './hg-graph';
 import { runHgAction, cancelHgAction } from './hg-actions';
-import { messageOf } from '../common/unknown-values';
+import { fieldsOf, messageOf } from '../common/unknown-values';
 
 /** What both version controls keep in git-graph-service.ts. */
 export type SharedGraph = Record<
@@ -26,7 +26,7 @@ interface GraphCallsDeps {
 const stated = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
 /** The reads of the History. */
-function readCalls({ onFolder }: GraphCallsDeps): Record<string, Method> {
+function readCalls({ onFolder }: GraphCallsDeps) {
   return {
     projectGitGraph: onFolder((dir, opts) => {
       hgGraph.ensureRepoWatch(dir).catch((err: unknown) => console.info('[hg] no watch of', dir, messageOf(err)));
@@ -43,7 +43,7 @@ function readCalls({ onFolder }: GraphCallsDeps): Record<string, Method> {
 }
 
 /** The settings, the avatars and the actions. */
-function writeCalls({ onFolder, send, graph }: GraphCallsDeps): Record<string, Method> {
+function writeCalls({ onFolder, send, graph }: GraphCallsDeps) {
   return {
     projectGitGraphRepoConfig: onFolder((dir) => graph.getGitGraphRepoConfig(dir)),
     setProjectGitGraphRepoConfig: onFolder((dir, patch) => graph.setGitGraphRepoConfig(dir, patch || {})),
@@ -53,7 +53,7 @@ function writeCalls({ onFolder, send, graph }: GraphCallsDeps): Record<string, M
     projectGitGraphAvatarUrl: onFolder((dir, email) => graph.getGitGraphAvatarUrl(dir, email)),
     runProjectGitGraphAction: onFolder((dir, action, params) => {
       const actionId = stated(action) ?? '';
-      return runHgAction(dir, actionId, (params || {}) as Parameters<typeof runHgAction>[2], {
+      return runHgAction(dir, actionId, fieldsOf(params), {
         onProgress: (text: string) => send('git-graph-action-progress', { folderPath: dir, actionId, text }),
       });
     }),
@@ -61,7 +61,7 @@ function writeCalls({ onFolder, send, graph }: GraphCallsDeps): Record<string, M
   };
 }
 
-function hgGraphCalls(deps: GraphCallsDeps): Record<string, Method> {
+function hgGraphCalls(deps: GraphCallsDeps) {
   return { ...readCalls(deps), ...writeCalls(deps) };
 }
 

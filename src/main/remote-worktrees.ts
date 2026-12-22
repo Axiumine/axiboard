@@ -25,6 +25,7 @@ import { allow } from './remote-api';
 import { getHandler } from './ipc-registry';
 import { splitVcsId } from '../../shared/src/vcs-id';
 import { arrayOf, fields, isBool, isPath, isString, isText, oneOf, optional, type Check } from './remote-checks';
+import { fieldsIn, isList } from '../common/unknown-values';
 
 // Free text a phone may also clear: a template, a command, a lock reason.
 const isId = isString(200);
@@ -86,10 +87,11 @@ export function envFilesForPhone({ requireRepository, listEnvFiles, defaultEnvSe
   };
 }
 
-/** What get-project-worktrees answers, as far as it is read here. */
-interface Listing {
-  repositories?: { mainPath: string; worktrees?: { path: string }[] }[];
-}
+/** Whether a repository of get-project-worktrees' answer is `repoPath`, or has a share there. */
+const holds = (repoPath: string) => (repo: Record<string, unknown>): boolean => {
+  const shares = repo['worktrees'];
+  return repo['mainPath'] === repoPath || (isList(shares) && shares.some((share) => fieldsIn(share)['path'] === repoPath));
+};
 
 /**
  * The repository of the Mercurial screen that `repoPath` is, or is a share of, as the window lists them:
@@ -97,10 +99,10 @@ interface Listing {
  */
 export function listedRepository(list: (projectId: string) => unknown) {
   return async (projectId: string, repoPath: string) => {
-    const listing = await list(projectId) as Listing | undefined;
-    const found = listing?.repositories?.find((repo) => repo.mainPath === repoPath || !!repo.worktrees?.some((share) => share.path === repoPath));
+    const repositories = fieldsIn(await list(projectId))['repositories'];
+    const found = isList(repositories) ? repositories.map(fieldsIn).find(holds(repoPath)) : undefined;
     if (!found) throw new Error('Not a repository of this project');
-    return { mainPath: found.mainPath };
+    return { mainPath: String(found['mainPath']) };
   };
 }
 

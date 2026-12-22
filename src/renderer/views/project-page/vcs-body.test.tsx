@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ShellProject } from './shell-state';
 import { renderVcsBody, shownTab } from './vcs-body';
 import { resetVcs, refreshVcs } from './vcs-presence';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const stand = vi.hoisted(() => ({
   call: { projectTab: vi.fn(), setProjectTab: vi.fn(), renderProjectGitWorkspace: vi.fn() },
@@ -12,7 +13,7 @@ const stand = vi.hoisted(() => ({
 vi.mock('./shell-page', () => ({ call: stand.call }));
 vi.mock('./shell-calls', () => ({ own: stand.own }));
 
-const project = { id: 'p1', root: '/p', folders: [] } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', root: '/p', folders: [] });
 const body = document.createElement('div');
 
 beforeEach(() => { vi.clearAllMocks(); resetVcs(); });
@@ -22,7 +23,7 @@ describe('the body of the Git and Mercurial tabs', () => {
     renderVcsBody(project, body, { tab: 'git', win: null });
     expect(stand.call.renderProjectGitWorkspace).toHaveBeenLastCalledWith(project, body);
     for (const [win, draw] of [['compare', stand.own.renderGitCompareWindow], ['file', stand.own.renderGitFileWindow], ['changes', stand.own.renderGitChangesWindow]] as const) {
-      renderVcsBody(project, body, { tab: 'hg', win: { [win]: {} } as never });
+      renderVcsBody(project, body, { tab: 'hg', win: unchecked({ [win]: {} }) });
       expect(draw).toHaveBeenLastCalledWith({ ...project, id: 'hg:p1' }, body);
     }
   });

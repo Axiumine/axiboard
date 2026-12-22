@@ -14,7 +14,7 @@ import type { HgDb } from './hg-folders';
 import { hgGraphCalls } from './hg-projects-graph';
 import type { SharedGraph } from './hg-projects-graph';
 import { hgRootOf } from './hg-status';
-import { isRecord, messageOf } from '../common/unknown-values';
+import { fieldsOf, isList, isRecord, messageOf } from '../common/unknown-values';
 
 const PROJECT_REPO_LABEL = 'project';
 const STATUS_TTL_MS = 30 * 1000;
@@ -27,6 +27,17 @@ export interface HgProjectsDeps {
 }
 
 type FolderCall = (dir: string, ...rest: unknown[]) => unknown;
+
+type Trash = NonNullable<NonNullable<Parameters<typeof hg.discardFiles>[2]>['trash']>;
+
+const isText = (value: unknown): value is string => typeof value === 'string';
+const isTrash = (value: unknown): value is Trash => typeof value === 'function';
+
+/** The paths a call names: null for all of them, and none for what is not a list of names. */
+const pathList = (value: unknown): string[] | null => {
+  if (value === null) return null;
+  return isList(value) && value.every(isText) ? value : [];
+};
 
 /** A call on one of the project's repositories: (projectId, folderPath, ...the rest). */
 const onFolder = (db: HgDb, call: FolderCall): Method => (id: unknown, folderPath: unknown, ...rest: unknown[]) =>
@@ -69,7 +80,7 @@ function projectCalls(db: HgDb) {
 }
 
 /** The calls of the Changes list. */
-function changesCalls(db: HgDb): Record<string, Method> {
+function changesCalls(db: HgDb) {
   return {
     projectGitDiff: onFolder(db, async (dir, file, side) => {
       if (side !== 'unstaged' && side !== 'staged') return { ok: true, ...(await hg.fileDiff(dir, String(file))) };
@@ -79,7 +90,7 @@ function changesCalls(db: HgDb): Record<string, Method> {
       return answer;
     }),
     stageProjectGitFiles: onFolder(db, async (dir, paths, stage) => {
-      await hg.stageFiles(dir, paths as string[] | null, !!stage);
+      await hg.stageFiles(dir, pathList(paths), !!stage);
       return { ok: true };
     }),
     projectGitCommitMessage: onFolder(db, async (dir) => {
@@ -90,16 +101,19 @@ function changesCalls(db: HgDb): Record<string, Method> {
       // Mercurial always refuses, and says why.
       return hg.stageLines(dir, '', 'unstaged', '', []).catch((err: unknown) => ({ ok: false, error: messageOf(err) }));
     }),
-    discardProjectGitFiles: onFolder(db, async (dir, paths, how) => ({ ok: true, ...(await hg.discardFiles(dir, paths as string[] | null, how as Parameters<typeof hg.discardFiles>[2])) })),
-    ignoreProjectGitPaths: onFolder(db, async (dir, paths, how) => ({ ok: true, ...(await hg.ignorePaths(dir, paths as string[], how as Parameters<typeof hg.ignorePaths>[2])) })),
+    discardProjectGitFiles: onFolder(db, async (dir, paths, how) => {
+      const trash = fieldsOf(how)['trash'];
+      return { ok: true, ...(await hg.discardFiles(dir, pathList(paths), isTrash(trash) ? { trash } : {})) };
+    }),
+    ignoreProjectGitPaths: onFolder(db, async (dir, paths, how) => ({ ok: true, ...(await hg.ignorePaths(dir, pathList(paths) ?? [], { untrack: !!fieldsOf(how)['untrack'] })) })),
     readProjectGitEditFile: onFolder(db, async (dir, file) => ({ ok: true, ...(await hg.readEditableFile(dir, String(file))) })),
-    saveProjectGitEditFile: onFolder(db, (dir, file, content, version) => hg.saveEditedFile(dir, String(file), content as string, (version || undefined) as string | undefined)),
+    saveProjectGitEditFile: onFolder(db, (dir, file, content, version) => hg.saveEditedFile(dir, String(file), content, isText(version) && version ? version : undefined)),
   };
 }
 
 /** The Mercurial side of the Git tab's IPC. */
 function createHgProjects({ db, send, graph }: HgProjectsDeps): VcsSide {
-  return { ...projectCalls(db), ...changesCalls(db), ...hgGraphCalls({ onFolder: (call) => onFolder(db, call), send, graph }) } as VcsSide;
+  return { ...projectCalls(db), ...changesCalls(db), ...hgGraphCalls({ onFolder: (call) => onFolder(db, call), send, graph }) };
 }
 
 export { createHgProjects };

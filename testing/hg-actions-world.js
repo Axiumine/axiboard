@@ -17,26 +17,43 @@ process.on('exit', () => fs.rmSync(root, { recursive: true, force: true }));
 
 // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own hg, as the app runs it
 const haveHg = cp.spawnSync('hg', ['version']).status === 0;
+/** @type {typeof import('../src/main/hg-actions')} */
 const { runHgAction, cancelHgAction } = require(srcPaths.file('hg-actions'));
 
 let made = 0;
 const folder = (name = 'repo') => path.join(root, `${name}-${++made}`);
 
+/**
+ * @param {string} dir
+ * @param {...string} args
+ */
 function hg(dir, ...args) {
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own hg, as the app runs it
   return cp.execFileSync('hg', args, { cwd: dir, env: { ...process.env, HGPLAIN: '1' }, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 }
 
+/**
+ * @param {string} dir
+ * @param {string} file
+ * @param {string} content
+ */
 function write(dir, file, content) {
   fs.mkdirSync(path.dirname(path.join(dir, file)), { recursive: true });
   fs.writeFileSync(path.join(dir, file), content);
 }
 
+/** @param {string} dir @param {string} file */
 const read = (dir, file) => fs.readFileSync(path.join(dir, file), 'utf8');
+/** @param {string} dir @param {string} file */
 const exists = (dir, file) => fs.existsSync(path.join(dir, file));
+/** @param {string} dir */
 const node = (dir, rev = '.') => hg(dir, 'log', `--rev=${rev}`, '--template={node}');
 
-/** Write a file, add it and commit; gives the new node. */
+/**
+ * Write a file, add it and commit; gives the new node.
+ * @param {string} dir
+ * @param {string} file
+ */
 function commit(dir, file, content = file, message = file) {
   write(dir, file, content);
   hg(dir, 'add', file);
@@ -52,27 +69,47 @@ function repo() {
   return dir;
 }
 
+/**
+ * @param {string} source
+ */
 function clone(source) {
   const dir = folder('clone');
   hg(root, 'clone', '--quiet', source, dir);
   return dir;
 }
 
-/** Bookmarks as { name: node }. */
+/**
+ * Bookmarks as { name: node }.
+ * @param {string} dir
+ */
 function marks(dir) {
   const out = hg(dir, 'bookmarks', '--template={bookmark}\t{node}\n');
   return Object.fromEntries(out.split('\n').filter(Boolean).map((line) => line.split('\t')));
 }
 
+/** @param {string} dir */
 const active = (dir) => hg(dir, 'log', '--rev=.', '--template={activebookmark}');
+/** @param {string} dir */
 const status = (dir) => hg(dir, 'status');
 
+/**
+ * @param {string} dir
+ * @param {string} actionId
+ * @param {Record<string, unknown>} [params]
+ * @param {Parameters<typeof runHgAction>[3]} [options]
+ */
 async function ok(dir, actionId, params, options) {
   const result = await runHgAction(dir, actionId, params, options);
   assert.equal(result.error, undefined, `${actionId}: ${result.error}`);
   return result;
 }
 
+/**
+ * @param {string} dir
+ * @param {string} actionId
+ * @param {Record<string, unknown> | undefined} params
+ * @param {RegExp} expected
+ */
 async function fails(dir, actionId, params, expected) {
   const result = await runHgAction(dir, actionId, params);
   assert.match(String(result.error), expected, `${actionId} ${JSON.stringify(params)}`);

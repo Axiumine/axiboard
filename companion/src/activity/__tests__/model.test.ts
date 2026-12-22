@@ -250,7 +250,7 @@ describe('the settings', () => {
 
   it('leave out the switch an older computer does not have', () => {
     const older = { index: true, cost: true, view: true, review: true };
-    expect(settingRows(older as ActivitySettings).map(({ use }) => use)).toEqual(['index', 'cost', 'view', 'review']);
+    expect(settingRows(older).map(({ use }) => use)).toEqual(['index', 'cost', 'view', 'review']);
   });
 
   it('leave out the memory updates, which only the computer has buttons for', () => {

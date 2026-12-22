@@ -10,8 +10,8 @@
 
 /** What a project can switch. Everything is on until it is turned off, but `memory`; without the index nothing else has data. */
 type ActivityUse = 'index' | 'cost' | 'output' | 'view' | 'review' | 'memory';
-/** `memory` is not sent by an older computer. */
-type ActivitySettings = Record<Exclude<ActivityUse, 'memory'>, boolean> & { memory?: boolean };
+/** `output` and `memory` are not sent by an older computer. */
+type ActivitySettings = Record<Exclude<ActivityUse, 'output' | 'memory'>, boolean> & { output?: boolean; memory?: boolean };
 
 /** What the computer says of a project's memory.md and of the copies made before its updates (memory-update.ts). */
 interface ActivityMemory {

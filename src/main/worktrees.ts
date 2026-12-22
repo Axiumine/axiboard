@@ -25,6 +25,7 @@ import os from 'os';
 import path from 'path';
 import type { Readable } from 'stream';
 import { buildPtyEnv } from './pty-env';
+import { withEnvFiles } from './command-env-files';
 import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { codeOf, fieldsOf, isList } from '../common/unknown-values';
 import { normalizeSettings, postCreateOf } from './worktree-options';
@@ -731,7 +732,7 @@ export function runUserCommand(command: string, cwd: string, extraEnv: Record<st
   return new Promise((resolve) => {
     const isWindows = process.platform === 'win32';
     const file = isWindows ? (process.env.ComSpec || 'cmd.exe') : (process.env.SHELL || '/bin/sh');
-    const args = isWindows ? ['/d', '/s', '/c', command] : ['-lc', command];
+    const args = isWindows ? ['/d', '/s', '/c', command] : ['-lc', withEnvFiles(db, file, command, { folder: cwd, mainPath: extraEnv.AXIBOARD_MAIN_WORKTREE })];
     let output = '';
     let timedOut = false;
     let settled = false;
@@ -771,8 +772,7 @@ export function runUserCommand(command: string, cwd: string, extraEnv: Record<st
       timers.push(setTimeout(() => finish({ ok: false, code: null }), HOOK_KILL_GRACE_MS + HOOK_PIPE_WAIT_MS));
     }, timeoutMs));
     child.on('error', (err: Error) => { output += `\n${err.message}`; finish({ ok: false, code: null }); });
-    // The shell can exit while something it left in the background still
-    // holds the pipes open: answer shortly after the exit, not when they close.
+    // Something left in the background may hold the pipes open: answer shortly after the exit, not when they close.
     child.on('exit', (code: number | null) => {
       timers.push(setTimeout(() => finish({ ok: code === 0 && !timedOut, code }), HOOK_PIPE_WAIT_MS));
     });

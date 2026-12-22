@@ -8,6 +8,7 @@ import { watchProject } from './task-watch';
 import type { ProjectWatch } from './task-watch';
 import type { LoadProjectTasksOptions, NormalizedTask, TaskGraphNode, TaskSource } from './task-config';
 import {
+  envSourcePrefix,
   isWslShell,
   quoteArgForShell,
   quoteArgvForShell,
@@ -57,6 +58,7 @@ export interface TaskManagerOptions {
   send?: (channel: string, ...args: unknown[]) => void;
   getShellProfile: (projectPath: string) => Pick<ShellProfile, 'path' | 'args'>;
   resolveWorktreeParent?: (projectPath: string) => string | null | undefined;
+  envFiles?: (projectPath: string) => string[];
 }
 
 type RunState = 'idle' | 'running' | 'exited' | 'failed' | 'stopped';
@@ -221,11 +223,10 @@ export function createTaskManager(options: TaskManagerOptions) {
   function spawnSpec(task: NormalizedTask, projectPath: string): { executable: string; args: string[]; cwd: string } {
     if (!fs.existsSync(task.cwd)) throw new Error(`Task working directory does not exist: ${task.cwd}`);
 
-    // Always launch tasks through the selected login shell. Packaged desktop
-    // apps inherit a minimal environment from LaunchServices, while the login
-    // shell restores the user's PATH (Homebrew, nvm, pyenv, and similar).
-    // Process-task executables and arguments remain individually quoted below,
-    // so they do not gain shell-expression semantics.
+    // Always the selected login shell: packaged desktop apps inherit a minimal
+    // environment, and the shell restores the user's PATH. Process-task
+    // executables and arguments are quoted one by one below, so they do not
+    // gain shell-expression semantics.
     const profile = options.getShellProfile(projectPath);
     const shell = profile.path;
     const extraArgs = [...(profile.args || [])];
@@ -240,7 +241,7 @@ export function createTaskManager(options: TaskManagerOptions) {
     const command = task.type === 'shell'
       ? `${executable}${taskArgs.length ? ` ${quoteArgvForShell(shell, taskArgs)}` : ''}`
       : `${quoteArgForShell(shell, executable)}${taskArgs.length ? ` ${quoteArgvForShell(shell, taskArgs)}` : ''}`;
-    return { executable: shell, args: shellArgs(shell, command, extraArgs), cwd };
+    return { executable: shell, args: shellArgs(shell, envSourcePrefix(shell, options.envFiles?.(projectPath)) + command, extraArgs), cwd };
   }
 
   function syncCompound(run: Run | undefined): void {
@@ -404,8 +405,7 @@ export function createTaskManager(options: TaskManagerOptions) {
       .filter(run => run.projectPath === projectPath && run.state === 'running')
       .sort((a, b) => Number(b.virtual) - Number(a.virtual));
     for (const run of activeRuns) {
-      // Stopping a compound marks its children too, so do not kill the same
-      // process a second time when those child runs are visited below.
+      // Stopping a compound marks its children too: do not kill the same process again below.
       if (!run.stopRequested && run.state === 'running') stopTask(projectPath, run.label);
     }
     return { ok: true, stopped: activeRuns.length };

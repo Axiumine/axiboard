@@ -131,7 +131,7 @@ const { scanOpencodeLocal }: { scanOpencodeLocal: CatalogScanner<typeof import('
 const sessionVersion = require('./session-version') as typeof import('./session-version'); const versionsFor: VersionsFor = sessionVersion.versionsFor;
 const { PREVIEW_SCHEME, PREVIEW_SCHEMES, handlePreviewAssetRequest } = require('./preview-assets') as typeof import('./preview-assets');
 protocol.registerSchemesAsPrivileged(PREVIEW_SCHEMES);
-const { createTaskManager } = require('./task-manager') as typeof import('./task-manager');
+const { createTaskManager } = require('./task-manager') as typeof import('./task-manager'); import { commandEnvFiles } from './command-env-files';
 const { createProcessMonitor } = require('./process-monitor') as typeof import('./process-monitor');
 
 // --- The app's own updates, from one release to the next (app-updates.ts) ---
@@ -1083,7 +1083,7 @@ const taskManager = createTaskManager({
   getShellProfile: (projectPath) => resolveShell(effectiveSettings(projectPath).shellProfile),
   // A project worktree inherits its source repo's tasks.json.
   resolveWorktreeParent: (projectPath) => projects.worktreeParentFor(projectPath),
-  log,
+  log, envFiles: (projectPath) => commandEnvFiles(dbModule, projectPath, projects.worktreeParentFor(projectPath)),
   send: emit,
 });
 

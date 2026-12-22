@@ -4,6 +4,7 @@
 // (chat-host.tsx mounts it in #chat-view). A port of the phone's chat.
 import { useEffect, useState } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
+import { QuietMark } from '../../ui/QuietMark';
 import { ChatComposer } from './ChatComposer';
 import { CodeColours } from './ChatMarkdown';
 import { ChatView } from './ChatView';
@@ -45,7 +46,7 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
   }
   return (
     <div className="chat-panel" data-session-id={sessionId}>
-      <ContextMeter sessionId={sessionId} className="chat-context" sentence />
+      <ContextMeter sessionId={sessionId} className="chat-context" sentence /><QuietMark sessionId={sessionId} className="chat-context" sentence />
       <QuestionCardsContext.Provider value={questionCards}>
         <CodeColours>
           <ChatView

@@ -13,7 +13,7 @@
 // (@axiboard/shared): no DOM, no Node.
 import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
-import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, FEATURE_FIELDS, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
+import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, ALERT_FIELDS, FEATURE_FIELDS, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
 import type { AccentPreset, FieldChoice } from './settings-choices';
 
 type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver';
@@ -187,12 +187,7 @@ const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab 
   // The notification centre (notifications-model.ts), and which notifications there are at all.
   { key: 'desktopNotifications', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'Desktop Notifications',
     help: 'Show a system notification on this computer too, when you are not looking at the session. Click it to open the session.', default: true, folder: false },
-  { key: 'notifyAttention', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When a Session Needs You',
-    help: 'A session asks a question, waits for a permission or wants a change reviewed while you are not looking at it.', default: true, folder: false },
-  { key: 'notifyFinished', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When a Session Finishes',
-    help: 'A session ends its turn while you are not looking at it.', default: true, folder: false },
-  { key: 'notifyAgents', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'When an Agent Notifies You',
-    help: 'An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.', default: true, folder: false },
+  ...ALERT_FIELDS, // which sessions the user is told of
   { key: 'agentTextComputer', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'Agent\'s Words in This Computer\'s Alerts', default: true, folder: false,
     help: 'Alerts and the notification center show the start of the agent\'s last message, question or permission request, with secrets masked. Off: a fixed sentence.' },
   { key: 'agentTextPhone', tab: 'notifications', section: 'Notifications', kind: 'bool', label: 'Agent\'s Words in the Phones\' Alerts', default: true, folder: false,

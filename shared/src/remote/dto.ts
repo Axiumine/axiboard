@@ -45,6 +45,13 @@ export type Folder = { folder: string; projectPath: string; sessions: Session[] 
 export type ContextUsage = { tokens: number; window: number | null };
 
 /**
+ * A session at work that has gone quiet, in get-session-states (`quiet`) and the
+ * session-quiet event of the windows: since when its turn runs, and since when
+ * nothing was written, or since when `command` runs (its first words, masked).
+ */
+export type SessionQuiet = { workingSince: number; since: number; command?: string };
+
+/**
  * A live PTY, from get-session-states and the events that follow.
  * `busySince` is when this phone saw it start working (ms); unknown when it
  * was already working when the phone connected. `subagents` is set while a

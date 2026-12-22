@@ -49,6 +49,7 @@ vi.mock('../../views/projects/helpers-island', () => ({
 }));
 
 import { setSessionContext, useSessionContext } from '../../state/session-context';
+import { setSessionQuiet, useSessionQuiet } from '../../state/session-quiet';
 import { renderHook } from '@testing-library/react';
 import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
 import { globals, startIpc } from './ipc';
@@ -402,5 +403,30 @@ describe('the context of a session', () => {
     expect([tokens('s2'), tokens('real-id')]).toEqual([undefined, 5]);
     fire('onProcessExited', 'real-id', 0, null, true);
     expect(tokens('real-id')).toBeUndefined();
+  });
+});
+
+describe('a session at work that has gone quiet', () => {
+  const since = (id: string) => renderHook(() => useSessionQuiet(id)).result.current?.since;
+  const of = (at: number) => ({ workingSince: 0, since: at });
+  afterEach(() => { for (const id of ['q1', 'q2', 'q3']) setSessionQuiet(id, null); });
+
+  test('is what an event says, or else what the window finds when it loads', async () => {
+    sessionStates = () => Promise.resolve([{ sessionId: 'q1', quiet: of(1) }, { sessionId: 'q2', quiet: of(2) }]);
+    startIpc();
+    fire('onSessionQuiet', 'q1', of(10));
+    await vi.advanceTimersByTimeAsync(0);
+    expect([since('q1'), since('q2')]).toEqual([10, 2]);
+    fire('onSessionQuiet', 'q1', null);
+    expect(since('q1')).toBeUndefined();
+  });
+
+  test('moves with a detection and a fork, and ends with its process', () => {
+    fire('onSessionQuiet', 'q1', of(5));
+    fire('onSessionDetected', 'q1', 'q2');
+    fire('onSessionForked', 'q2', 'q3');
+    expect([since('q1'), since('q2'), since('q3')]).toEqual([undefined, undefined, 5]);
+    fire('onProcessExited', 'q3', 0, null, true);
+    expect(since('q3')).toBeUndefined();
   });
 });

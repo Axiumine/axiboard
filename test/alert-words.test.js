@@ -47,3 +47,7 @@ test('off, an alert says its fixed sentence; a change to review names its file o
   const alert = { kind: 'finished', body: 'x' };
   assert.equal(wordedAs(alert, true), alert);
 });
+
+test('off, a quiet session is told of without its command', () => {
+  assert.equal(wordedAs({ kind: 'attention', body: 'Still running after 30m: npm test', quiet: 'A command is still running after 30m' }, false).body, 'A command is still running after 30m');
+});

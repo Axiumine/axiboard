@@ -41,3 +41,9 @@ test('the tokens in a session\'s context go with it while they are known', () =>
   assert.deepEqual(known.context, { tokens: 5, window: null });
   assert.equal('context' in unknown, false);
 });
+
+test('a session at work that has gone quiet says since when', () => {
+  const [quiet, moving] = sessionStates(new Map([['a', { _quiet: { workingSince: 1, since: 5 } }], ['b', {}]]));
+  assert.deepEqual(quiet.quiet, { workingSince: 1, since: 5 });
+  assert.equal('quiet' in moving, false);
+});

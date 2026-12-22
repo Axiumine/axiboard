@@ -278,6 +278,7 @@
   "onCliSubagentState": "function",
   "onOpenAgentSetup": "function",
   "onSessionContext": "function",
+  "onSessionQuiet": "function",
   "onCommandCatalogUpdated": "function",
   "onDatabaseChanged": "function",
   "onDraftChanged": "function",

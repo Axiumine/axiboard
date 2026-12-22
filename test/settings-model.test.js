@@ -17,7 +17,7 @@ test('tabs: desktop order, the phone starts with Computer', () => {
 test('the Notifications tab: what is notified, and how long the list keeps it', () => {
   const fields = M.FIELDS.filter(f => f.tab === 'notifications');
   assert.deepEqual(fields.map(f => [f.key, f.default]), [
-    ['desktopNotifications', true], ['notifyAttention', true], ['notifyFinished', true], ['notifyAgents', true],
+    ['desktopNotifications', true], ['notifyAttention', true], ['notifyFinished', true], ['notifyQuietMinutes', 30], ['notifyAgents', true],
     ['agentTextComputer', true], ['agentTextPhone', true],
     ['notificationsNumber', true], ['notificationsArchiveDays', 0], ['notificationsDeleteDays', 0],
   ]);

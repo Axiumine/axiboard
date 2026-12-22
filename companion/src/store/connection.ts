@@ -13,6 +13,7 @@ import { applyDiffEvent, diffsFrom, type PendingDiffs } from '@/diffs/model';
 import { OWN_WINDOW } from '@/shell/own-window';
 import { tellWindows } from '@/shell/windows';
 import { applyLiveEvent, liveFromStates, noticesFrom, type LiveState, type Notices } from '@/sessions/model';
+import { listRefresh } from '@/sessions/refresh';
 import { desktopFromPairing, keyPairOf, linkOf, loadPaired, removeAllDesktops, removeDesktop, removeOlder, saveDesktop, setActiveDesktop, withHello, type SavedDesktop } from './desktops';
 
 // The paired computers, the one in use, the connection to it, and the live
@@ -137,10 +138,22 @@ export function useCapability(method: RemoteMethod): boolean {
 }
 
 export const useConnection = create<ConnectionStore>((set, get) => {
+  /** The states of the computer in use were read once: a session they did not hold has started since. */
+  let liveRead = false;
+
+  /** The live states as they are now. A session that started, here or on the computer, is in the lists at once: they may be resting. */
+  function setLive(live: Record<string, LiveState>) {
+    const before = get().live;
+    if (live === before) return;
+    set({ live });
+    if (liveRead && Object.keys(live).some((id) => !(id in before))) listRefresh.now();
+  }
+
   async function refreshLive() {
     try {
       const states = await request<any[]>('get-session-states');
-      set({ live: liveFromStates(states, get().live) });
+      setLive(liveFromStates(states, get().live));
+      liveRead = true;
     } catch {}
   }
 
@@ -177,6 +190,8 @@ export const useConnection = create<ConnectionStore>((set, get) => {
   function startUsing(desktop: SavedDesktop | null) {
     client?.stop();
     client = null;
+    liveRead = false;
+    listRefresh.cancel();
     set({ desktop, status: { state: desktop ? 'connecting' : 'closed' }, live: {}, notices: noNotices(), diffs: {}, viewing: null });
     // First: the screens on show ask again at once, and the new computer is the one they ask.
     if (desktop) connect(desktop);
@@ -224,13 +239,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           return;
         }
         if (event === 'projects-changed') {
-          queryClient.invalidateQueries({ queryKey: ['projects'] });
+          // 'sessions': one wrote, was renamed or archived. Anything else changes the projects themselves.
+          if (args[0] === 'sessions') listRefresh.ask();
+          else listRefresh.now();
           // A session just started sends nothing else until it works.
           refreshLive();
-          // Project pages list sessions too.
-          queryClient.invalidateQueries({ queryKey: ['project-tree'] });
-          // Worktree changes reach phones only through this event (remote-worktrees.js).
-          queryClient.invalidateQueries({ queryKey: ['worktrees'] });
           if (args[0] === 'project') queryClient.invalidateQueries({ queryKey: ['project-plan'] });
           return;
         }
@@ -285,8 +298,7 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         if (event === 'process-exited' || event === 'session-detected' || event === 'session-forked') {
           queryClient.invalidateQueries({ queryKey: ['projects'] });
         }
-        const live = applyLiveEvent(get().live, event, args);
-        if (live !== get().live) set({ live });
+        setLive(applyLiveEvent(get().live, event, args));
         const diffs = applyDiffEvent(get().diffs, event, args);
         if (diffs !== get().diffs) set({ diffs });
       },

@@ -510,7 +510,7 @@ export function createSessionControl({
     stateOf: live.stateOf, projectOf: (id, folder) => placeOf(id, folder).project, unread: () => app?.unread() ?? [],
   });
   const manage = createManageControl({
-    app: app ?? ABSENT_APP, db, projects, plans, reads, scope, limits, settingsOf, liveStates, stateOf: live.stateOf, refuse, log, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt,
+    app: app ?? ABSENT_APP, db, projects, plans, reads, scope, limits, settingsOf, liveState, currentId: live.currentId, liveStates, stateOf: live.stateOf, refuse, log, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt,
     squadOf: id => [id, ...db.squadMembers(db.getMeta(id)?.squadId ?? '').map(member => member.sessionId)],
   });
 

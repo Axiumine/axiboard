@@ -16,6 +16,8 @@ export interface SessionMeta {
   projectId?: string | null;
   trackId?: string | null;
   starred?: number | null;
+  starTint?: number | null;
+  pinRank?: number | null;
   archived?: number | null;
   /** The scheduled task that started it. */
   scheduleId?: string | null;
@@ -75,6 +77,7 @@ export interface Track {
   id: string;
   name: string;
   cwd?: string | null;
+  cli?: string | null;
   status?: string | null;
 }
 

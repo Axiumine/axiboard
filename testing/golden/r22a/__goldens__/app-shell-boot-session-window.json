@@ -790,6 +790,16 @@
           ]
         },
         {
+          "method": "getChangedSessions",
+          "args": []
+        },
+        {
+          "method": "onSessionChangesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onFileChanged",
           "args": [
             "[fn]"

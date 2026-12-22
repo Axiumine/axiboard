@@ -50,7 +50,7 @@ function startApp(store) {
       createRpcHandler: () => nothing,
       createOpencodeTools: (options) => { given.texts = options.texts; return { rekey: nothing, state: () => null, hasTools: () => false }; },
     },
-    app: { getVersion: () => '1.2.3' },
+    app: { getVersion: () => '1.2.3' }, ipcMain: { handle: nothing },
     log: { info: nothing, warn: nothing, error: (...args) => assert.fail(args.join(' ')) },
     db: {
       DATA_DIR: dataDir,

@@ -531,6 +531,17 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('mcp-diff-resolved', (_event, sessionId, diffId, action) => callback(sessionId, diffId, action));
   },
 
+  // What sessions change and show with their tools
+  getChangedSessions: () => ipcRenderer.invoke('get-changed-sessions'),
+  getSessionChanges: (sessionId) => ipcRenderer.invoke('get-session-changes', sessionId),
+  undoSessionChange: (sessionId, changeId) => ipcRenderer.invoke('undo-session-change', sessionId, changeId),
+  onSessionChangesChanged: (callback) => {
+    ipcRenderer.on('session-changes-changed', (_event, sessionIds) => callback(sessionIds));
+  },
+  onOpenInApp: (callback) => {
+    ipcRenderer.on('open-in-app', (_event, request) => callback(request));
+  },
+
   // MCP bridge (renderer → main)
   // Resolves whether this answer was the one taken (the first answer wins).
   mcpDiffResponse: (sessionId, diffId, action, editedContent) =>

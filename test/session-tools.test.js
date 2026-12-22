@@ -340,7 +340,7 @@ printf '%s\\0' "$@"
       setTimeout: (fn, ms) => { if (ms === 500) flush = fn; return { unref: quiet }; },
       clearTimeout: quiet,
       ipcMain: { handle: (name, fn) => { handlers[name] = fn; }, on: quiet },
-      getHandler: name => ({ fn: handlers[name] }), places: {}, sessionNotices: { snapshot: () => ({ ready: [] }) },
+      getHandler: name => ({ fn: handlers[name] }), places: {}, sessionNotices: { snapshot: () => ({ ready: [] }) }, isLooking: () => false, listPendingDiffs: () => [],
       app: {
         getVersion: () => '1.2.3', getPath: name => at(name === 'userData' ? 'user data' : name),
         whenReady: () => ({ then: (fn) => { whenReady = fn; } }), on: (name, fn) => { listeners[name] = fn; },
@@ -621,7 +621,7 @@ inApp('every Claude or Codex session gets the tools, and what it gets works', as
           assert.match(Object.keys(cli.tokenVars)[0], /^AXIBOARD_MCP_TOKEN_[0-9a-f]{32}$/);
           assert.match(cli.token, /^[\w-]{43}$/);
         }
-        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 22, label);
+        assert.equal((await world.ask(cli, 'tools/list')).tools.length, 26, label);
         assert.deepEqual((await world.use(cli, 'list_projects')).map(project => project.id), ['p1'], label);
         // It calls as itself.
         const id = [...app.activeSessions.keys()].at(-1);
@@ -1387,7 +1387,7 @@ inApp('two processes of one session have their own files, and the last token is 
   assert.equal(new Set(tokens).size, 2);
   assert.equal(world.files().length, 2);
   assert.equal(await world.ask(clis[0], 'tools/list'), 401);
-  assert.equal((await world.ask(clis[1], 'tools/list')).tools.length, 22);
+  assert.equal((await world.ask(clis[1], 'tools/list')).tools.length, 26);
 });
 
 inApp('however a session ends, its file and its token go with it', async (world) => {
@@ -1628,7 +1628,7 @@ inApp('of several kept processes of one session, the exit of one clears only its
 
       if (first === 'the older one') {
         await app.endTerminal(olderTerminal.address);
-        assert.deepEqual((await world.ask(newer, 'tools/list')).tools?.length, 22, `${label}: the newer one's token still works`);
+        assert.deepEqual((await world.ask(newer, 'tools/list')).tools?.length, 26, `${label}: the newer one's token still works`);
         assert.equal(world.hashOf(id), hashIn(newer), label);
         assert.equal(fileCount(), 1, label);
         await restart();
@@ -2282,7 +2282,7 @@ inApp('what a CLI got works again when the app is back on the same port, and not
     app = await world.start({ engine: 'hc' });
     assert.equal(app.server.url(), url);
     for (const cli of clis) {
-      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 22);
+      assert.equal((await world.ask(cli, 'tools/list')).tools.length, 26);
       assert.equal((await world.use(cli, 'list_projects')).length, 1);
     }
   }

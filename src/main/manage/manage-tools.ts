@@ -4,6 +4,8 @@
 // them. Every session has them in its context, so they are few and say little:
 // test/manage-tools.test.js holds their size.
 
+import { CHANGE_TOOLS } from './change-tools';
+import { OPEN_TOOL } from './open-tool';
 import { READS, schema, text, wholeNumber, yesOrNo, type Tool, type ToolProperty } from '../tool-schema';
 
 export const PARTS = ['me', 'screen', 'overview', 'waiting', 'notifications', 'resources', 'quota', 'clis', 'schedules'] as const;
@@ -61,4 +63,6 @@ export const MANAGE_TOOLS: Tool[] = [
     inputSchema: schema({ id: { type: 'integer', description: 'The action\'s id, from search_actions or read_activity.', minimum: 1, maximum: Number.MAX_SAFE_INTEGER } }, ['id']),
     annotations: READS,
   },
+  ...CHANGE_TOOLS,
+  OPEN_TOOL,
 ];

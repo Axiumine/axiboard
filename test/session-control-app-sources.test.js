@@ -10,16 +10,17 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { SessionControlWiring } = require(paths.file('src/main/app/session-control-wiring'));
 
-/** The sources, over an app that has what `world` says. `asked` is what the app's handlers were asked. */
-function sourcesOver(world) {
+/** The sources, over an app that has what `world` says. `asked` is what the app's handlers were asked, `hear` what it says to all. */
+function sourcesOver(world, more = {}) {
   const asked = [];
+  const sinks = [];
   const nothing = () => {};
   const wiring = new SessionControlWiring({
     make: {
       createSessionControl: deps => ({ deps, onLiveEvent: nothing }), createControlTokens: nothing, createSquadStore: nothing,
-      createSquadDelivery: () => ({}), createMcpHttpServer: nothing, createRpcHandler: nothing, createOpencodeTools: () => ({}),
+      createSquadDelivery: () => ({ rekey: nothing, onStateChange: nothing }), createMcpHttpServer: nothing, createRpcHandler: nothing, createOpencodeTools: () => ({ rekey: nothing }),
     },
-    app: { getVersion: () => '1.2.3' }, log: {}, db: { DATA_DIR: '/data', database: world.database }, addSink: nothing, getSetting: () => null, setSetting: nothing,
+    app: { getVersion: () => '1.2.3' }, log: {}, db: { DATA_DIR: '/data', database: world.database }, addSink: sink => sinks.push(sink), getSetting: () => null, setSetting: nothing,
     projects: {
       planTools: () => ({}), listSchedules: () => world.schedules,
       schedulePausedReason: ({ enabled }) => (enabled ? null : 'off'),
@@ -28,8 +29,11 @@ function sourcesOver(world) {
     taskManager: { listProcesses: () => world.tasks },
     places: { inFront: async win => world.inFront.get(win) }, mainWindow: () => world.mainWindow,
     notices: () => ({ ready: world.ready, read: [] }), alerts: () => world.alerts,
+    ipcMain: { handle: nothing }, emit: nothing,
+    ...more,
   });
-  return { app: wiring.control.deps.app, stopSession: wiring.control.deps.stopSession, asked };
+  const hear = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  return { app: wiring.control.deps.app, stopSession: wiring.control.deps.stopSession, asked, hear };
 }
 
 test('the marks, the alerts, the tasks and the schedules are those of the app at that moment', async () => {
@@ -65,4 +69,65 @@ test("words are looked for in the app's own index", () => {
   const { app } = sourcesOver({ database });
   assert.deepEqual(app.findText({ query: 'parser', limit: 5 }).map(({ id }) => id), ['s1']);
   assert.deepEqual(app.findText({ query: 'lexer', limit: 5 }), []);
+});
+
+test('the log of changes is made when first asked for, and follows a session that changes its id', () => {
+  const { app, hear } = sourcesOver({ database: memoryDatabase() });
+  hear('session-detected', 'none', 'none'); // nothing to move, and nothing made for it
+  hear('cli-busy-state', 'temporary', true);
+  const change = { sessionId: 'temporary', projectId: null, tool: 't', op: 'o', targetType: 'session', targetId: 'temporary', targetProjectId: null, before: {}, after: {} };
+  const id = app.changes().record(change);
+  assert.equal(app.changes(), app.changes());
+  hear('session-detected', 'temporary', 'real');
+  assert.deepEqual([app.changes().get(id).sessionId, app.changes().get(id).targetId], ['real', 'real']);
+  // A branch: the old conversation keeps its name and its star, so what was done to it stays with it.
+  hear('session-forked', 'real', 'branch');
+  assert.deepEqual([app.changes().get(id).sessionId, app.changes().get(id).targetId], ['branch', 'real']);
+  hear('session-forked', 'branch', 'real');
+  hear('session-detected', 'real', null);
+  assert.equal(app.changes().get(id).sessionId, 'real');
+});
+
+test('the windows are those of the app, and a change of the log is told to them', async () => {
+  const handled = {};
+  const heard = [];
+  const database = memoryDatabase();
+  const { app } = sourcesOver({ database }, {
+    ipcMain: { handle: (channel, run) => { handled[channel] = run; } },
+    emit: (...args) => { heard.push(args); },
+    isLooking: id => id === 's1', inOwnWindow: id => id === 's2', hasPendingDiff: id => id === 's3',
+    db: {
+      DATA_DIR: '/data', database, listProjects: () => [{ id: 'p', name: 'App' }], listTracks: () => [{ id: 't', name: 'Parser' }],
+      getMeta: id => (id === 'named' ? { name: 'Mine' } : null),
+      getCachedSessionInfo: id => ({ titled: { aiTitle: 'A title' }, summed: { summary: 'A summary' } })[id] ?? null,
+    },
+  });
+  const { screen } = app;
+  assert.deepEqual([screen.isLooking('s1'), screen.inOwnWindow('s2'), screen.hasPendingDiff('s3')], [true, true, true]);
+  screen.send('open-in-app', { kind: 'session' });
+  assert.deepEqual(heard, [['open-in-app', { kind: 'session' }]]);
+
+  const change = { sessionId: 's1', projectId: null, tool: 'update_sessions', op: 'move', targetType: 'session', before: { projectId: null }, after: { projectId: 'p', trackId: 't' } };
+  for (const targetId of ['named', 'titled', 'summed', 'bare']) app.changes().record({ ...change, targetId, targetProjectId: 'p' });
+  assert.deepEqual(heard.at(-1), ['session-changes-changed', ['s1']]);
+  assert.deepEqual(handled['get-changed-sessions']({}), ['s1']);
+  const rows = handled['get-session-changes']({}, 's1');
+  assert.deepEqual(rows.map(row => row.what), ['bare', 'A summary', 'A title', 'Mine'].map(title => `Moved the session “${title}”`));
+  assert.deepEqual(rows[0].after, ['Project: App', 'Track: Parser']);
+  // Until the core offers its undo, there is none.
+  assert.deepEqual(await handled['undo-session-change']({}, 's1', 1), { ok: false, error: 'Axiboard cannot undo changes now.' });
+  app.offerUndo(async (sessionId, id) => ({ ok: true, asked: [sessionId, id] }));
+  assert.deepEqual(await handled['undo-session-change']({}, 's1', 2), { ok: true, asked: ['s1', 2] });
+});
+
+test('the place of a star is put back in the database, and the windows are told', () => {
+  const database = memoryDatabase();
+  database.exec('CREATE TABLE session_meta (sessionId TEXT PRIMARY KEY, starred INTEGER, starTint INTEGER, pinRank INTEGER)');
+  database.exec("INSERT INTO session_meta VALUES ('s1', 1, 7, NULL), ('s2', 0, NULL, NULL)");
+  const heard = [];
+  const { app } = sourcesOver({ database }, { emit: (...args) => { heard.push(args); } });
+  app.restoreStar('s1', { starTint: 3, pinRank: 2 });
+  app.restoreStar('s2', { starTint: 3, pinRank: 2 });
+  assert.deepEqual(database.prepare('SELECT starTint, pinRank FROM session_meta ORDER BY sessionId').all().map(row => [row.starTint, row.pinRank]), [[3, 2], [null, null]]);
+  assert.deepEqual(heard, [['projects-changed'], ['projects-changed']]);
 });

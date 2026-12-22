@@ -175,7 +175,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     ...require(srcPaths.file('squad-store')), ...require(srcPaths.file('squad-delivery')), newMessageId: require(srcPaths.file('opencode-sessions')).newMessageId,
     lastMessages: nothing, sessionLauncher: {}, dbModule: db, sessionStates: () => [], activeSessions: new Map(),
     buildProjectsFromCache: () => [], getCachedSession: nothing, readViewerEntriesSince: nothing, getHarness: nothing,
-    getHandler: nothing, places: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(),
+    getHandler: nothing, places: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(), ipcMain: { handle: nothing }, isLooking: () => false, listPendingDiffs: () => [], sessionWindows: { windowFor: () => null },
 
     // When Electron is ready
     protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
@@ -574,7 +574,7 @@ test('only one place starts the server, and the events are connected while main.
   const [wiring, server] = ['session-control-wiring', 'session-tools-server'].map(name => srcPaths.read(`src/main/app/${name}.ts`));
   assert.deepEqual([server.split('server.start('), main.split('sessionTools.server.start()'), main.split('\nconst sessionTools = new (')].map(parts => parts.length), [2, 2, 2], 'called when Electron is ready; made outside a function');
   const tools = cut("// --- Axiboard's tools for sessions", 'const remoteAuth = createRemoteAuth(') + wiring + server;
-  assert.doesNotMatch(tools, /ipcMain|emit\(|remoteLocalMethods|webContents/, 'nothing for a window or a phone');
+  assert.doesNotMatch(tools, /remoteLocalMethods|webContents/, 'nothing for a phone; the window has the changes of sessions and what open_in_axiboard shows');
 });
 
 test("what the user types reaches the terminal and holds a squad's wake; the window asks for a session's squad story", () => {
@@ -677,7 +677,7 @@ async function startWholeApp(root, home) {
     sendTerminalBusy: () => { throw new ReferenceError('sendTerminalBusy is not defined'); },
     app: { getVersion: () => '1.2.3', getPath: () => path.join(home, 'user-data') },
     ...db, dbModule: db, projects, buildProjectsFromCache,
-    ...broadcast, getHandler: registry.getHandler, places: {}, taskManager: {}, sessionNotices: { snapshot: () => ({ ready: [] }) },
+    ...broadcast, getHandler: registry.getHandler, places: {}, taskManager: {}, sessionNotices: { snapshot: () => ({ ready: [] }) }, isLooking: () => false, listPendingDiffs: () => [],
     ...load('resolve-effective-settings'), ...load('cli-state'), ...load('session-launch'), ...load('session-states'),
     ...load('transcript-reader'), transcripts, ...load('remote-launch'), ...load('encode-project-path'),
     ...load('jsonl-scan'), ...load('session-control-tokens'), ...load('session-control-mcp'), ...load('session-control'),
@@ -705,7 +705,7 @@ async function startWholeApp(root, home) {
     BrowserWindow: { fromWebContents: () => { throw new ReferenceError('BrowserWindow is not defined'); } },
     shellEnv: { terminalEnvLaunch: () => { throw new ReferenceError('shellEnv is not defined'); } },
     createTerminalActivity: () => ({ feedData: () => null }), startTerminalActivitySweep: quiet,
-    terminalFanout: { feed: quiet }, sessionWindows: { takeOwnership: quiet, reattach: quiet },
+    terminalFanout: { feed: quiet }, sessionWindows: { takeOwnership: quiet, reattach: quiet, windowFor: () => null },
     knowledge: { sessionLaunch: () => ({}), sessionEnded: quiet },
     createProjectWorktree: async (...args) => ({ error: 'This app makes no worktrees.', args }),
     claudeTrust: load('claude-trust'),

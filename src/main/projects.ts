@@ -408,7 +408,7 @@ const PROJECT_FILES = ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md', 'n
 function managedBlock(name: string, root: string, folderPaths: string[] = [], extra = '') {
   return `${MANAGED_START}
 ${MANAGED_NOTE}
-# ${name}
+# ${name.replace(/<(?=[<!])/g, '').replace(/\s+/g, ' ')}
 Project folder: ${root}
 
 ${briefRules(root, NOTE_FILE)}

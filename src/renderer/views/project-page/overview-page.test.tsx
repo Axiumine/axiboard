@@ -11,7 +11,7 @@ const h = await vi.hoisted(async () => {
   return {
     call: {
       ...fns('selectedProject', 'hideSessionHoverPreview', 'projectTab', 'setProjectTab', 'projectTabSession', 'runningTasksFor', 'projectSessionsAll', 'groupState',
-        'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
+        'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderMergeQueueTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
         'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts', 'promptNewTrack'),
       renderActivityTab: vi.fn<(project: unknown, body: unknown, onLeave: () => void) => void>(),
     },
@@ -142,6 +142,7 @@ describe('renderOverview', () => {
     ['todos', 'renderPlanTab'],
     ['git', 'renderProjectGitWorkspace'],
     ['factory', 'renderFactoryTab'],
+    ['queue', 'renderMergeQueueTab'],
     ['activity', 'renderActivityTab'],
     ['knowledge', 'renderKnowledgeTab'],
     ['env', 'renderEnvTab'],

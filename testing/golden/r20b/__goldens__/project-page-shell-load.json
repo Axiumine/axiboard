@@ -212,6 +212,7 @@
         "activity": "Activity",
         "knowledge": "Node Knowledge",
         "env": "Preload",
+        "queue": "Queue",
         "settings": "Settings"
       },
       "order": [
@@ -225,6 +226,7 @@
         "activity",
         "knowledge",
         "env",
+        "queue",
         "settings"
       ],
       "ttl": 30000,

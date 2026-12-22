@@ -7,8 +7,8 @@ const SUBSCRIPTION = /(^|\.)on[A-Z]\w*$/;
 // What the page tells the log about its own errors (app/report-error.ts) is a diagnostic, not a call the goldens pin: a scenario
 // that makes the page throw (a test that changes the DOM under React) would record it in every step.
 // The Factory tab tells the project's tab bar how many jobs wait for the user (views/factory/FactoryTabLabel.tsx): its reads are not
-// what a project page's goldens pin either.
-const DIAGNOSTICS = new Set(['reportPageError', 'getFactoryState', 'onFactoryChanged']);
+// what a project page's goldens pin either. The Queue tab's label reads its queue the same way (views/merge-queue/QueueTabLabel.tsx).
+const DIAGNOSTICS = new Set(['reportPageError', 'getFactoryState', 'onFactoryChanged', 'getMergeQueue', 'onMergeQueueChanged']);
 
 /** @typedef {import('./types').Listener} Listener */
 

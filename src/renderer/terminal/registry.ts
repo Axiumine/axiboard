@@ -69,10 +69,21 @@ export class TerminalRegistry {
   private readonly homes = new WeakMap<HTMLElement, Home>();
   /** How many times the registry has moved a terminal's element (adopt, release, restore): what the tests count. */
   moves = 0;
+  private readonly own: Pick<Map<string, TerminalEntry>, 'get' | 'values'> | undefined;
+
+  /** Over the sessions' terminals; a view with terminals that are no session's (the merge queue's dashboard) has a registry of its own. */
+  constructor(own?: Pick<Map<string, TerminalEntry>, 'get' | 'values'>) {
+    this.own = own;
+  }
+
+  /** Read when asked: the shell's map may not be made yet when the page's registry is. */
+  private get sessions(): Pick<Map<string, TerminalEntry>, 'get' | 'values'> {
+    return this.own ?? openSessions;
+  }
 
   /** The session's terminal (openSessions), if it has one. */
   entry(id: string): TerminalEntry | undefined {
-    return openSessions.get(id);
+    return this.sessions.get(id);
   }
 
   /** The page's WebGL budget. */
@@ -171,7 +182,7 @@ export class TerminalRegistry {
   private entryOf(token: TerminalOwnership): TerminalEntry | undefined {
     const byId = this.entry(token.id);
     if (byId && byId.element === token.element) return byId;
-    return [...openSessions.values()].find(entry => entry.element === token.element);
+    return [...this.sessions.values()].find(entry => entry.element === token.element);
   }
 }
 

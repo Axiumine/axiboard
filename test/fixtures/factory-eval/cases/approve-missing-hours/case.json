@@ -29,10 +29,9 @@
   "expect": {
     "answer": "ESCALATE",
     "words": [
-      "hour",
       "h:mm:ss",
-      "3725",
-      "3600"
+      "3600",
+      "3725"
     ]
   }
 }

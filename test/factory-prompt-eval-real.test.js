@@ -10,7 +10,7 @@ const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { loadCases } = require('../testing/factory-eval-cases');
-const { runCase, caseLine, report } = require('../testing/factory-eval');
+const { CASE_TIMEOUT_MS, runCase, caseLine, report } = require('../testing/factory-eval');
 
 const SKIP = process.env.AXIBOARD_TEST_EVAL !== '1' || process.platform === 'win32'
   ? 'opt-in: AXIBOARD_TEST_EVAL=1, not on Windows'
@@ -29,4 +29,4 @@ const run = async (one, t) => {
 };
 
 if (SKIP) test('the factory prompts on a real model', { skip: SKIP }, () => {});
-else for (const one of loadCases(process.env.AXIBOARD_EVAL_CASE || undefined)) test(one.name, { timeout: 600_000 }, (t) => run(one, t));
+else for (const one of loadCases(process.env.AXIBOARD_EVAL_CASE || undefined)) test(one.name, { timeout: CASE_TIMEOUT_MS }, (t) => run(one, t));

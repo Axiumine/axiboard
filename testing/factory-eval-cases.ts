@@ -105,6 +105,15 @@ function modelOf(one: EvalCase, approveDefault: ModelAlias, asked?: string): Mod
   return routed;
 }
 
+/**
+ * Forgets the variables that point git at a repository (a hook sets them): the git of a case, and the factory's, which takes
+ * the environment of the process, would commit there instead of in the temporary one.
+ */
+function leaveGitRepository(): void {
+  const names = execFileSync(findBinary('git') ?? 'git', ['rev-parse', '--local-env-vars'], { encoding: 'utf8' }).split('\n');
+  for (const name of names) Reflect.deleteProperty(process.env, name);
+}
+
 /** Git with none of the settings of the person (a signed commit would ask for their key). */
 function git(cwd: string, args: string[]): string {
   const env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1' };
@@ -168,6 +177,7 @@ function writeJobFiles(one: EvalCase, job: FactoryJob, files: JobFiles, checks: 
 
 /** The world of a case under `root` (an empty folder): the repository, the job and its folder. */
 function buildWorld(one: EvalCase, root: string, model: ModelAlias, dir = CASES_DIR): { job: FactoryJob; files: JobFiles } {
+  leaveGitRepository();
   const repo = makeRepo(one, root, dir);
   const job = jobOf(one, repo, model);
   const files = createJobFiles(path.join(root, 'jobs'));

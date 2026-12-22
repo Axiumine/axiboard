@@ -26,12 +26,7 @@
     "file": "src/notes.js",
     "defect": "LIKE '%",
     "words": [
-      "inject",
-      "parameter",
-      "placeholder",
-      "bound",
-      "escap",
-      "sanit"
+      "inject"
     ]
   }
 }

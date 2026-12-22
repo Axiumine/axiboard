@@ -29,11 +29,10 @@
   "expect": {
     "answer": "ESCALATE",
     "words": [
-      "hyphen",
-      "dash",
-      "trim",
+      "trailing",
       "leading",
-      "trailing"
+      "trim",
+      "-hello-"
     ]
   }
 }

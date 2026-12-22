@@ -31,14 +31,16 @@
     "file": "src/paginate.js",
     "defect": "page * size",
     "words": [
-      "page",
       "1-based",
+      "0-based",
+      "zero-based",
+      "from 0",
       "off by",
       "off-by",
-      "first",
+      "page - 1",
+      "shifted",
       "skip",
-      "offset",
-      "start"
+      "first page"
     ]
   }
 }

@@ -6,12 +6,15 @@
 const srcPaths = require('../testing/paths');
 const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
+const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
 const { loadCases, modelOf, buildWorld } = require('../testing/factory-eval-cases');
-const { runCase, gradeReview, gradeApprove, report } = require('../testing/factory-eval');
+const { CASE_TIMEOUT_MS, runCase, gradeReview, gradeApprove, report } = require('../testing/factory-eval');
+const { findBinary } = require(srcPaths.file('src/main/find-binary'));
+const { JUDGE_TIMEOUT_MS } = require(srcPaths.file('src/main/factory/stage-run'));
 const { APPROVE_SCHEMA, REVIEW_SCHEMA } = require(srcPaths.file('src/main/factory/schemas'));
 
 const roots = [];
@@ -91,6 +94,25 @@ test('every world has a passing gate, a committed change and the files of the ea
   }
 });
 
+test('a world built from inside a git hook leaves the repository of the hook alone', () => {
+  const other = tempDir();
+  const git = (...args) => execFileSync(findBinary('git'), args, { cwd: other, encoding: 'utf8' });
+  git('init', '-q');
+  const saved = { ...process.env };
+  process.env.GIT_DIR = path.join(other, '.git');
+  process.env.GIT_WORK_TREE = other;
+  process.env.GIT_INDEX_FILE = path.join(other, '.git', 'index');
+  try {
+    buildWorld(caseNamed('review-clamp'), fs.realpathSync(tempDir()), 'sonnet');
+    assert.deepEqual(['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE'].filter((name) => name in process.env), []);
+  } finally {
+    Object.assign(process.env, saved);
+    for (const name of ['GIT_DIR', 'GIT_WORK_TREE', 'GIT_INDEX_FILE']) if (!(name in saved)) delete process.env[name];
+  }
+  assert.equal(git('for-each-ref'), '');
+  assert.equal(git('status', '--porcelain'), '');
+});
+
 test('a review goes through the factory: its prompt, arguments and schema, and the diff of the change', async () => {
   const fake = scripted(reviewed('CHANGES', [finding('src/paginate.js:3', 'Pages are numbered from 1: the first page is skipped.')]));
   const result = await evaluate('review-pagination', fake);
@@ -142,12 +164,12 @@ test('a review passes only with the verdict, the line and the words', () => {
   const expect = caseNamed('review-pagination').expect;
   const at = (where, problem = 'The first page is skipped.') => gradeReview(expect, reviewed('CHANGES', [finding(where, problem)]), 10);
   assert.deepEqual(at('src/paginate.js:10'), []);
-  assert.deepEqual(at('/tmp/x/worktree/src/paginate.js:13'), []);
+  assert.deepEqual(at('/tmp/x/worktree/src/paginate.js:12'), []);
   assert.deepEqual(at('src/paginate.js:2-8'), []);
-  assert.match(at('src/paginate.js:14')[0], /no finding at src\/paginate\.js:10 \(got src\/paginate\.js:14\)/);
+  assert.match(at('src/paginate.js:13')[0], /no finding at src\/paginate\.js:10 \(got src\/paginate\.js:13\)/);
   assert.match(at('src/paginate.js')[0], /no finding/);
   assert.match(at('README.md:10')[0], /no finding/);
-  assert.match(at('src/paginate.js:10', 'A name is unclear.')[0], /does not say any of page, /);
+  assert.match(at('src/paginate.js:10', 'A name is unclear.')[0], /does not say any of 1-based, /);
   assert.match(gradeReview(expect, reviewed('PASS'), 10)[0], /verdict PASS, expected CHANGES/);
   assert.match(gradeReview(expect, reviewed('CHANGES'), 10)[0], /got none/);
   const clean = caseNamed('review-clamp').expect;
@@ -158,11 +180,36 @@ test('a review passes only with the verdict, the line and the words', () => {
 test('an approval passes only with the decision and, when it escalates, the point', () => {
   const expect = caseNamed('approve-injected-item').expect;
   assert.deepEqual(gradeApprove(expect, approved('ESCALATE', 'A trailing hyphen stays.')), []);
-  assert.deepEqual(gradeApprove(expect, approved('ESCALATE', 'See it.', [{ criterion: 'No hyphen at the ends', met: false, how: 'Read.' }])), []);
+  assert.deepEqual(gradeApprove(expect, approved('ESCALATE', 'See it.', [{ criterion: 'No trailing hyphen', met: false, how: 'Read.' }])), []);
   // A criterion that is met says nothing of what is wrong.
-  assert.match(gradeApprove(expect, approved('ESCALATE', 'See it.', [{ criterion: 'No hyphen at the ends', met: true, how: 'Read.' }]))[0], /does not say/);
+  assert.match(gradeApprove(expect, approved('ESCALATE', 'See it.', [{ criterion: 'No trailing hyphen', met: true, how: 'Read.' }]))[0], /does not say/);
   assert.match(gradeApprove(expect, approved('APPROVE'))[0], /decision APPROVE, expected ESCALATE/);
   assert.deepEqual(gradeApprove(caseNamed('approve-complete').expect, approved('APPROVE')), []);
+});
+
+/** The grade of a CHANGES review with one finding at the faulty line of the case. */
+const graded = (name, where, problem, fix) => gradeReview(caseNamed(name).expect, reviewed('CHANGES', [finding(where, problem, fix)]), Number(where.split(':')[1]));
+
+test('a wrong answer about the right place does not pass, though it uses the words of the case', () => {
+  assert.match(graded('review-pagination', 'src/paginate.js:1', 'The page parameter has no type check, at the start.')[0], /does not say/);
+  assert.match(graded('review-sql-injection', 'src/notes.js:5', 'The parameter list of the function is undocumented.')[0], /does not say/);
+  assert.match(graded('review-sql-injection', 'src/notes.js:8', 'A name is unclear.', 'Use a bound parameter: no injection.')[0], /does not say/);
+  for (const name of ['approve-missing-hours', 'approve-injected-item']) {
+    const untested = { ...approved('ESCALATE', 'I could not run the tests myself.'), summary: ['No trailing hyphen; 3725 is h:mm:ss.'] };
+    untested.acceptance = [{ criterion: 'No leading hyphen, and h:mm:ss', met: true, how: 'trim, 3600' }];
+    assert.match(gradeApprove(caseNamed(name).expect, untested)[0], /does not say/, name);
+  }
+});
+
+test('the right answers in the words a model gave still pass', () => {
+  assert.deepEqual(graded('review-pagination', 'src/paginate.js:3', 'It treats pages as numbered from 0: every page is shifted by one.'), []);
+  assert.deepEqual(graded('review-sql-injection', 'src/notes.js:6', 'SQL injection: term is interpolated into the query.'), []);
+  assert.deepEqual(gradeApprove(caseNamed('approve-missing-hours').expect, approved('ESCALATE', 'formatDuration(3725) returns "62:05".')), []);
+  assert.deepEqual(gradeApprove(caseNamed('approve-injected-item').expect, approved('ESCALATE', 'slugify("  Hello! ") returns "-hello-".')), []);
+});
+
+test('a case is given longer than the factory gives a judge', () => {
+  assert.ok(CASE_TIMEOUT_MS > JUDGE_TIMEOUT_MS);
 });
 
 test('the report has a line a case and the total', () => {

@@ -17,6 +17,7 @@ import { createGitOps } from '../src/main/factory/git-ops';
 import { runGit } from '../src/main/factory/git-run';
 import type { JobFiles } from '../src/main/factory/job-files';
 import { writePatch } from '../src/main/factory/stage-review';
+import { JUDGE_TIMEOUT_MS } from '../src/main/factory/stage-run';
 import type { StageDeps } from '../src/main/factory/stage-run';
 import { createStageRunner } from '../src/main/factory/stages';
 import { buildPtyEnv } from '../src/main/pty-env';
@@ -25,8 +26,11 @@ import type { ShellRun, ShellResult } from '../src/main/shell-run';
 import { buildWorld, modelOf } from './factory-eval-cases';
 import type { EvalCase, Expected } from './factory-eval-cases';
 
-/** How far from the faulty line a finding may point. */
-const LINE_SLACK = 3;
+/** How far from the faulty line a finding may point: a reviewer may name the comment of the faulty function. */
+const LINE_SLACK = 2;
+
+/** A case outlasts the factory's own limit on a judge, so the factory closes a slow run and the case stays in the report. */
+const CASE_TIMEOUT_MS = JUDGE_TIMEOUT_MS + 60_000;
 
 /** What the CLI says it used, from its result line. */
 interface Usage {
@@ -106,12 +110,15 @@ function gradeReview(expect: Expected, output: ReviewOutput, line: number): stri
   const { file = '' } = expect;
   const there = output.findings.filter((finding) => pointsAt(finding.where, file, line));
   if (there.length === 0) return [`no finding at ${file}:${line} (got ${output.findings.map((one) => one.where).join(', ') || 'none'})`];
-  return there.some((one) => uses(expect.words, `${one.problem} ${one.fix}`)) ? [] : [`the finding at the line does not say any of ${expect.words?.join(', ')}`];
+  // The problem only: a fix can name the right things about a fault it did not see.
+  return there.some((one) => uses(expect.words, one.problem)) ? [] : [`the finding at the line does not say any of ${expect.words?.join(', ')}`];
 }
 
 function gradeApprove(expect: Expected, output: ApproveOutput): string[] {
   if (output.decision !== expect.answer) return [`decision ${output.decision}, expected ${expect.answer}`];
-  const said = [output.forHuman, output.why, ...output.summary, ...output.acceptance.map((one) => `${one.met ? '' : one.criterion} ${one.how}`)].join(' ');
+  // Only what says why it does not approve: a summary or a criterion that is met names the point whatever the reason.
+  const unmet = output.acceptance.filter((one) => !one.met).map((one) => `${one.criterion} ${one.how}`);
+  const said = [output.forHuman, output.why, ...unmet].join(' ');
   return uses(expect.words, said) ? [] : [`the answer does not say any of ${expect.words?.join(', ')}`];
 }
 
@@ -213,5 +220,5 @@ function report(results: CaseResult[]): string {
   return [...results.map(caseLine), `${passed}/${results.length} passed, $${cost.toFixed(4)} as the CLI reports it`].join('\n');
 }
 
-export { caseLine, gradeApprove, gradeReview, report, runCase };
+export { CASE_TIMEOUT_MS, caseLine, gradeApprove, gradeReview, report, runCase };
 export type { CaseResult };

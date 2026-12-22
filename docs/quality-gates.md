@@ -22,7 +22,7 @@ ESLint on the whole tree and the tests with coverage can load a computer for min
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
 | pre-push | typecheck | `tsc` over every tsconfig | zero errors |
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
-| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint | zero findings outside `eslint-suppressions.json` |
+| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |

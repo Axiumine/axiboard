@@ -144,3 +144,25 @@ test('Send reads the phones and the downloads folder from main, and the list of 
   assert.equal(ctx.windows.length, before + 1);
   assert.equal(windows.ofNotifications(), ctx.windows.at(-1));
 });
+
+test('the open questions are the ones of the live sessions, and of no session that ended', async () => {
+  const row = (/** @type {string} */ id) => ({ sessionId: id, folder: '-asks', runtime: 'claude', projectPath: '/asks' });
+  const ctx = await h.bootMain({
+    before: () => db().setSetting('global', { showOpenQuestions: true, agentTextComputer: true }),
+    stubs: {
+      'db.getCachedSessionInfo': row,
+      // The transcript worker is not started: every session's transcript would end with a question.
+      'transcript-reads.createTranscriptReads': () => ({
+        openQuestion: async (/** @type {{ sessionId: string }} */ { sessionId }) => ({ stamp: '1', question: { callId: `call-${sessionId}`, text: 'Which port?', more: 0, at: 5 } }),
+      }),
+    },
+  });
+  assert.deepEqual(await ctx.invoke('get-open-questions'), []);
+  /** @type {Map<string, import('./types').FakeSession>} */
+  const sessions = ctx.first('init', 'session-cache').args[0].activeSessions;
+  sessions.set('asking', { runtime: 'claude', projectPath: '/asks', _needsAttention: true });
+  sessions.set('ended', { runtime: 'claude', projectPath: '/asks', exited: true });
+  const questions = h.list(await ctx.invoke('get-open-questions')).map((question) => h.record(question));
+  assert.deepEqual(questions.map(({ sessionId, callId, text }) => [sessionId, callId, text]), [['asking', 'call-asking', 'Which port?']]);
+  sessions.clear();
+});

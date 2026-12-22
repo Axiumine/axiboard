@@ -175,11 +175,17 @@ test('what a drain cannot move waits for the queue to change; a batch to approve
   await service.tick();
   assert.equal(state.drains.length, 1);
 
-  const approved = service.approve('p');
+  state.entries = [entry('x'), entry('unseen')];
+  await assert.rejects(service.approve('p', ['x']), /More commits are waiting than you were shown/);
+  assert.equal(state.drains.length, 1, 'nothing is pushed');
+  state.entries = [entry('x')];
+  // It answers as the drain starts, not when the checks end.
+  await service.approve('p', ['x']);
   assert.deepEqual(state.drains[1].request.push, true);
-  await assert.rejects(service.approve('p'), /being verified/);
+  assert.equal(service.view('p').drain, 'running');
+  await assert.rejects(service.approve('p', ['x']), /being verified/);
   state.drains[1].resolve(drained());
-  await approved;
+  await until(() => service.view('p').drain === 'idle');
   await service.tick();
   assert.equal(state.drains.length, 2);
   state.entries = [entry('x'), entry('y')];
@@ -280,7 +286,7 @@ test('closing the app stops the drain and ends the programs; a stopped queue sta
   drain.stop();
   drain.consider({ entries: [entry('x')], paused: false });
   assert.equal(drain.state, 'idle');
-  await assert.rejects(drain.approve(), /being verified/);
+  assert.throws(() => drain.approve(), /being verified/);
 });
 
 test('a reset drops the wait, and a drain that fails late after a stop says nothing', async () => {

@@ -96,7 +96,7 @@ test('a queue that would land on another branch than the one chosen is not drain
   assert.equal(state.drains.length, 0);
   assert.match(service.view('p').problem, /feature\/mine.*not.*main/);
   assert.equal(service.view('p').mainFolder, null);
-  await assert.rejects(service.approve('p'), /feature\/mine/);
+  await assert.rejects(service.approve('p', ['x']), /feature\/mine/);
   state.target = 'main';
   bump(repo);
   await service.tick();

@@ -57,13 +57,19 @@ function createAgentRunner(runners: Partial<Record<StageProvider, StageRunner>>)
   };
 }
 
+/** Whether the project agreed to this provider running this stage; the builder on OpenCode has a consent of its own. */
+function consented(settings: FactorySettings, provider: 'codex' | 'opencode', stage: ProviderStage): boolean {
+  const consent = provider === 'opencode' && stage === 'build' ? 'opencodeBuilder' : provider;
+  return settings.providerConsents?.[consent] !== undefined;
+}
+
 /**
  * Who runs a stage, and on which model: the settings' choice when the project consented to that provider, else Claude Code
  * on its own model. An empty model for Codex or OpenCode means the provider's default.
  */
 function stageProvider(settings: FactorySettings, stage: ProviderStage, claudeModel: string): { provider: StageProvider; model: string } {
   const chosen = settings.providers?.[stage] ?? 'claude';
-  if (chosen === 'claude' || settings.providerConsents?.[chosen] === undefined) return { provider: 'claude', model: claudeModel };
+  if (chosen === 'claude' || !consented(settings, chosen, stage)) return { provider: 'claude', model: claudeModel };
   return { provider: chosen, model: settings.providerModels?.[stage] ?? '' };
 }
 

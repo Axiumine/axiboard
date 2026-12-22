@@ -186,10 +186,14 @@ function providerConsent(ctx: EngineCtx, projectId: string, provider: 'codex' | 
   const { store, now, emit } = ctx.deps;
   const settings = store.settings(projectId);
   const { [provider]: given, ...others } = settings.providerConsents ?? {};
+  // The consent for OpenCode says what its builder may do: only one given now, not one repeated, covers the builder.
+  if (provider === 'opencode' && (!on || given === undefined)) delete others.opencodeBuilder;
   if (on) {
     const problem = providerProblem(ctx, settings, provider);
     if (problem !== null) return { error: problem };
-    store.saveSettings(projectId, { ...settings, providerConsents: { ...others, [provider]: given ?? now().toISOString() } });
+    const at = given ?? now().toISOString();
+    const builder = provider === 'opencode' && given === undefined ? { opencodeBuilder: at } : {};
+    store.saveSettings(projectId, { ...settings, providerConsents: { ...others, ...builder, [provider]: at } });
   } else {
     store.saveSettings(projectId, { ...without(settings, 'providerModels'), providerConsents: others, providers: withoutProvider(settings, provider), ...modelsWithout(settings, provider) });
     interruptProviderStages(ctx, settings, projectId, provider);

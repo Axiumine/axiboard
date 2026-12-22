@@ -107,6 +107,19 @@ test('three stages that report the same outage together are one strike: the paus
   h.cleanup();
 });
 
+test('a consent for OpenCode given now covers the builder; one given before does not, until it is taken back and given again', () => {
+  const h = rig({ opencodeOffered: true, providerConsents: { opencode: AT } });
+  h.deps.providerStatus = () => ({ ...STATUS, opencode: { available: true, version: '1' } });
+  const consents = () => h.engine.state(h.P).settings.providerConsents ?? {};
+  assert.deepEqual(h.engine.providerConsent(h.P, 'opencode', true), { ok: true });
+  assert.deepEqual(consents(), { opencode: AT }, 'asking again does not widen it');
+  h.engine.providerConsent(h.P, 'opencode', false);
+  assert.deepEqual(consents(), {});
+  h.engine.providerConsent(h.P, 'opencode', true);
+  assert.deepEqual(Object.keys(consents()).sort(), ['opencode', 'opencodeBuilder']);
+  h.cleanup();
+});
+
 test('stopping the offer of OpenCode takes its consent back the same way: the stage that runs there is killed, and every stage of it goes to Claude Code', async () => {
   const h = rig({ opencodeOffered: true, providers: { intake: 'opencode', spec: 'codex' }, providerModels: { intake: 'openrouter/x/y:free', spec: 'gpt-x' }, providerConsents: { opencode: AT, codex: AT } });
   h.job({ seq: 1, stage: 'intake' });

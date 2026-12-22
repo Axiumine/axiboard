@@ -340,7 +340,8 @@ export interface FactorySettings {
   /** The model of each stage that runs on Codex or OpenCode (for OpenCode: provider/model, such as openrouter/<id>). */
   providerModels?: Partial<Record<ProviderStage, string>>;
   /** Consent that this project's code may go to the provider (Codex: OpenAI; OpenCode: the provider of each model). */
-  providerConsents?: Partial<Record<'codex' | 'opencode', string>>;
+  /** `opencodeBuilder`: the consent for OpenCode was given knowing it may build (an earlier one covered the judges only). */
+  providerConsents?: Partial<Record<'codex' | 'opencode' | 'opencodeBuilder', string>>;
   /** Paused by the user or by the breaker: no new stage starts (kept across restarts). */
   paused?: boolean;
   /** Why it is paused, when the engine paused it (the breaker, Stop all): the tab shows it beside the chip. */

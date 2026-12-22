@@ -156,11 +156,13 @@ function normalizeProviderModels(raw: unknown, given: Raw, offered: boolean): Fa
 /** When the project agreed that its code may go to Codex or OpenCode. */
 function normalizeProviderConsents(raw: unknown, offered: boolean): FactorySettings['providerConsents'] {
   if (!isRecord(raw)) return undefined;
-  const consents: Partial<Record<'codex' | 'opencode', string>> = {};
+  const consents: NonNullable<FactorySettings['providerConsents']> = {};
   for (const provider of CONSENT_PROVIDERS) {
     const at = raw[provider];
     if (isIso(at) && (provider !== 'opencode' || offered)) consents[provider] = at;
   }
+  const { opencodeBuilder } = raw;
+  if (consents.opencode !== undefined && isIso(opencodeBuilder)) consents.opencodeBuilder = opencodeBuilder;
   return Object.keys(consents).length > 0 ? consents : undefined;
 }
 

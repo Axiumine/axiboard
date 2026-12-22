@@ -36,12 +36,20 @@ const NO_CONSENT: Readonly<Record<'codex' | 'opencode', string>> = {
   opencode: 'Allow OpenCode for this project first, in the Providers section',
 };
 
+const BEFORE_BUILDER = 'This project agreed before OpenCode could build: revoke it and allow it again in the Providers section';
+
+/** Why the project's consent does not cover `provider` on `stage`, or undefined when it does. */
+function consentReason(provider: 'codex' | 'opencode', stage: ProviderStage, { providerConsents }: FactorySettings): string | undefined {
+  if (!providerConsents?.[provider]) return NO_CONSENT[provider];
+  return provider === 'opencode' && stage === 'build' && !providerConsents.opencodeBuilder ? BEFORE_BUILDER : undefined;
+}
+
 /** The providers for `stage`, each with the reason it is not offered; OpenCode is not even listed until the project offers it. */
 function providerChoices(stage: ProviderStage, settings: FactorySettings, status: ProviderStatus | undefined): ProviderChoice[] {
   return PROVIDER_ORDER.filter((provider) => provider !== 'opencode' || settings.opencodeOffered === true).map((provider): ProviderChoice => {
     if (provider === 'claude') return { provider };
     const missing = provider === 'codex' ? codexReason(status) : opencodeReason(status);
-    const reason = missing ?? (settings.providerConsents?.[provider] ? undefined : NO_CONSENT[provider]);
+    const reason = missing ?? consentReason(provider, stage, settings);
     const note = provider === 'opencode' && stage === 'build' ? { note: OPENCODE_BUILDER_NOTE } : {};
     return reason === undefined ? { provider, ...note } : { provider, reason, ...note };
   });

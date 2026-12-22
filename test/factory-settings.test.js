@@ -389,6 +389,10 @@ test('the project\'s consent to send its code to a provider: an ISO date for Cod
   const at = '2026-12-18T10:00:00.000Z';
   assert.deepEqual(normalizeFactorySettings({ opencodeOffered: true, providerConsents: { codex: at, opencode: at, claude: at } }).providerConsents, { codex: at, opencode: at });
   assert.deepEqual(normalizeFactorySettings({ opencodeOffered: true, providerConsents: { codex: 'yesterday', opencode: at } }).providerConsents, { opencode: at });
+  const builder = (given) => normalizeFactorySettings({ opencodeOffered: true, providerConsents: given }).providerConsents;
+  assert.deepEqual(builder({ opencode: at, opencodeBuilder: at }), { opencode: at, opencodeBuilder: at });
+  assert.equal(builder({ opencodeBuilder: at }), undefined, 'it is a part of the consent for OpenCode');
+  assert.ok(!('providerConsents' in normalizeFactorySettings({ providerConsents: { opencode: at, opencodeBuilder: at } })));
   for (const providerConsents of [{}, { codex: true }, { codex: 5 }, 'x', null, []]) assert.ok(!('providerConsents' in normalizeFactorySettings({ providerConsents })));
 });
 

@@ -159,7 +159,7 @@ test('a branch whose pull request GitHub merged as one new commit may go; a tag 
   assert.equal(await remoteTouched(gitOf({ 'refs/heads/feature': 'f' }), watched(() => true), before), true);
 });
 
-const OPENCODE = { opencodeOffered: true, providers: { build: 'opencode' }, providerModels: { build: 'openrouter/a/b' }, providerConsents: { opencode: '2026-12-18T10:00:00.000Z' } };
+const OPENCODE = { opencodeOffered: true, providers: { build: 'opencode' }, providerModels: { build: 'openrouter/a/b' }, providerConsents: { opencode: '2026-12-18T10:00:00.000Z', opencodeBuilder: '2026-12-18T10:00:00.000Z' } };
 const READY = { outcome: { stage: 'build', status: 'READY' }, output: { status: 'READY' }, costUsd: 1 };
 
 test('an OpenCode build saves its session as it starts, is resumed by a later round, and keeps who built it', async () => {

@@ -7,7 +7,7 @@ import { draftOf, type Draft } from '@axiboard/shared/factory-settings-draft';
 import type { FactorySettings, ProviderStatus } from '@axiboard/shared/factory-types';
 import { chooseStageProvider, setCodexModel, setOpenRouterModel, setStageAlias, stageRows } from '../settings-stage-model';
 
-const consents = { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z' };
+const consents = { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z', opencodeBuilder: '2026-12-18T10:00:00.000Z' };
 const settings = (over: Partial<FactorySettings> = {}): FactorySettings => ({ ...defaultFactorySettings(), opencodeOffered: true, providerConsents: consents, ...over });
 const status: ProviderStatus = { codex: { available: true, version: '1', auth: 'chatgpt', supported: true }, opencode: { available: true, version: '1' }, openrouterKey: false };
 const draft = (over: Partial<Draft> = {}): Draft => ({ ...draftOf(settings(), [], []), ...over });

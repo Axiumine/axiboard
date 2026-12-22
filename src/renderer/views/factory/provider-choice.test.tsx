@@ -46,6 +46,13 @@ describe('the providers a stage may be set to', () => {
     expect(reasons('spec', consentedSettings(), statusOf({ opencode: { available: false, version: null } })).opencode).toMatch(/not installed/);
   });
 
+  test('a consent for OpenCode given before it could build does not reach the builder: it is given again first', () => {
+    const before = consentedSettings({ providerConsents: { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z' } });
+    expect(reasons('build', before).opencode).toMatch(/before OpenCode could build: revoke it and allow it again/);
+    expect(reasons('spec', before).opencode).toBeUndefined();
+    expect(reasons('build', before).codex).toBeUndefined();
+  });
+
   test('the build may be set to OpenCode, with a note on free models and the shell; no other stage has one', () => {
     expect(reasons('build')).toEqual({ claude: undefined, codex: undefined, opencode: undefined });
     const notes = (stage: Parameters<typeof providerChoices>[0], settings = consentedSettings()) => providerChoices(stage, settings, statusOf()).map(choice => choice.note);

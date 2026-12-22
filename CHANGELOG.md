@@ -49,6 +49,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile: saving a file another app opened it with asks before writing over a change that app made since you opened it.
 - Axiboard Mobile: on Android, choosing a photo or a file to attach no longer detaches the terminal and turns off "Fit to phone" (for two minutes at most).
 - A file opened with Axiboard or dropped on the sidebar is listed under its real path: opening it through a symbolic link, as `/var` for `/private/var` on macOS or in another letter case on Windows no longer gives two entries and two windows.
+- Axiboard Mobile and Axiboard Remote: a pull request's or a commit's file that GitHub takes for binary, but that reads as text, shows its diff when you open it, as on the desktop (with a computer that has this version).
+- Stop on a Claude, Codex or terminal session now ends what the session started too, also a child that ignores the hangup, as the Task Manager's Stop does.
 
 ## [1.24.6] - 2026-12-22
 

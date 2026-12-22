@@ -889,7 +889,7 @@ require('./ipc/sessions').register(ipcMain, {
   get activeSessions() { return activeSessions; }, get dbModule() { return dbModule; },
   get frontSessionId() { return frontSessionId; }, set frontSessionId(value) { frontSessionId = value; },
   get getCachedSession() { return getCachedSession; }, get log() { return log; }, get mainWindow() { return mainWindow; },
-  get messageWindows() { return messageWindows; }, get messageSearch() { return messageSearch; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
+  get messageWindows() { return messageWindows; }, get messageSearch() { return messageSearch; }, get stopTree() { return processMonitor.stopTree; }, get notifyRendererProjectsChanged() { return notifyRendererProjectsChanged; },
   get opencodeTools() { return opencodeTools; }, get searchByType() { return searchByType; },
   get sessionAlerts() { return sessionAlerts; }, get sessionLauncher() { return sessionLauncher; },
   get sessionNotices() { return sessionNotices; }, get sessionsReady() { return sessionsReady; },

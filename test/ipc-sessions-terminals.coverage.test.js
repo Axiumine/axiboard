@@ -364,3 +364,41 @@ test('terminal-input writes to the PTY of a live session, and tells the squad de
   assert.deepEqual(writes, ['a', 'b']);
   assert.deepEqual(typed, [['s1', 'a'], ['real-2', 'b']]);
 });
+
+// The Stop of a terminal whose process is known: nothing of its tree is left, as with the Task Manager's Stop.
+const stopRig = (stopTree, session) => sessionsRig({ stopTree, activeSessions: new Map([['s1', session]]) });
+
+test('stop-session closes the terminal through the stop of its process tree', async () => {
+  const killed = [];
+  const session = { pty: { pid: 41, kill: () => killed.push('kill') } };
+  const asked = [];
+  const { rec } = stopRig(async (pid, stop) => { asked.push(pid); assert.deepEqual(killed, []); await stop(); return { ok: true }; }, session);
+  assert.deepEqual(await rec.invoke('stop-session', 's1'), { ok: true });
+  assert.deepEqual([asked, killed, session.stopRequested], [[41], ['kill'], true]);
+});
+
+test('stop-session logs what of the tree could not be stopped, and fails when the terminal cannot be closed', async () => {
+  const left = stopRig(async (_pid, stop) => { await stop(); return { ok: false, error: 'could not list' }; }, { exited: false, pty: { pid: 41, kill() {} } });
+  assert.deepEqual(await left.rec.invoke('stop-session', 's1'), { ok: true });
+  await new Promise((resolve) => { setImmediate(resolve); });
+  assert.deepEqual(left.log.filter(([kind]) => kind === 'error'), [['error', '[stop-session]', 'could not list']]);
+
+  const stuck = stopRig(async (_pid, stop) => { await stop(); return { ok: true }; }, { pty: { pid: 41, kill: () => { throw new Error('no pty'); } } });
+  await assert.rejects(stuck.rec.invoke('stop-session', 's1'), /no pty/);
+
+  const broken = stopRig(async () => { throw new Error('no table'); }, { pty: { pid: 41, kill() {} } });
+  await assert.rejects(broken.rec.invoke('stop-session', 's1'), /no table/);
+});
+
+test('a session that ended meanwhile is not closed again', async () => {
+  const session = { exited: false, pty: { pid: 41, kill: () => assert.fail('killed') } };
+  const { rec } = stopRig(async (_pid, stop) => { session.exited = true; await stop(); return { ok: true }; }, session);
+  assert.deepEqual(await rec.invoke('stop-session', 's1'), { ok: true });
+});
+
+test('stop-session never takes the tree of process 1, nor that of an OpenCode terminal', () => {
+  for (const session of [{ pty: { pid: 1, kill() {} } }, { runtime: 'opencode', pty: { pid: 41, kill() {} } }]) {
+    const { rec } = stopRig(() => assert.fail('a tree was taken'), session);
+    assert.deepEqual(rec.invoke('stop-session', 's1'), { ok: true });
+  }
+});

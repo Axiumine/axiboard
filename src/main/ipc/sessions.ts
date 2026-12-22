@@ -28,7 +28,7 @@ interface ActiveSession {
   stopRequested?: boolean;
   runtime?: string;
   projectPath: string;
-  pty: { kill(): void; relabel?(labels: Record<string, string>): void };
+  pty: { pid?: number | null; kill(): void; relabel?(labels: Record<string, string>): void };
 }
 
 /** A session's row in the cache, as these handlers read it. */
@@ -74,6 +74,8 @@ export interface SessionsDeps {
   setName(sessionId: string, name: string | null): unknown;
   setPinnedOrder(sessionIds: string[]): unknown;
   STOP_NOT_CONFIRMED: string;
+  /** The Task Manager's way out of a process tree (process-monitor.ts). */
+  stopTree(pid: number, stop: () => unknown): Promise<{ ok: boolean; error?: string }>;
   toggleStar(sessionId: string): unknown;
   /** The reads of a session's transcript, on the transcript worker. */
   transcripts: TranscriptReads;
@@ -92,6 +94,33 @@ async function readOf(ctx: SessionsDeps, sessionId: string, read: (row: CachedSe
 }
 
 const isText = (value: unknown): value is string => typeof value === 'string';
+
+/**
+ * Closes a session's terminal, and sees that nothing it started is left (stopTree): a child that ignores the hangup would
+ * outlive the session. Answers once the terminal is closed; what is left of the tree is seen to after. An OpenCode session
+ * only has its terminal closed: its agent runs in a service that other sessions share, which may be a child of this one.
+ */
+function closeSession(ctx: SessionsDeps, session: ActiveSession): { ok: true } | Promise<{ ok: true }> {
+  const { pid } = session.pty;
+  if (!pid || pid <= 1 || session.runtime === 'opencode') {
+    session.pty.kill();
+    return { ok: true };
+  }
+  return new Promise((resolve, reject) => {
+    const hangUp = (): void => {
+      try {
+        if (!session.exited) session.pty.kill();
+        resolve({ ok: true });
+      } catch (err) {
+        reject(new Error(messageIn(err)));
+      }
+    };
+    ctx.stopTree(pid, hangUp).then(
+      (result) => { if (!result.ok) ctx.log.error('[stop-session]', result.error); },
+      (err: unknown) => { reject(new Error(messageIn(err))); },
+    );
+  });
+}
 
 export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
   // --- IPC: search ---
@@ -142,10 +171,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     if (!session || session.exited) return { ok: false, error: 'not running' };
     session.stopRequested = true;
     const stopping = session.runtime === 'opencode' ? opencodeTools.stop(sessionId, session) : null;
-    if (!stopping) {
-      session.pty.kill();
-      return { ok: true };
-    }
+    if (!stopping) return closeSession(ctx, session);
     const closeTerminal = () => { if (!session.exited) session.pty.kill(); };
     return stopping.then((agent) => {
       closeTerminal();

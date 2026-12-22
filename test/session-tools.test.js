@@ -421,7 +421,7 @@ printf '%s\\0' "$@"
       watchPages: quiet, scheduleClock: { start: quiet, stop: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, factory: { start: quiet, stop: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
       unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
       remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
-      taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(),
+      taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(), processMonitor: { stopTree: async (_pid, stop) => { await stop(); return { ok: true }; } },
     });
     vm.runInContext(code, context);
     const read = name => vm.runInContext(name, context);
@@ -1396,7 +1396,7 @@ inApp('however a session ends, its file and its token go with it', async (world)
     const ends = {
       'by itself': id => app.exit(id),
       'with Stop': async (id) => {
-        assert.deepEqual(world.plain(app.handlers['stop-session'](null, id)), { ok: true });
+        assert.deepEqual(world.plain(await app.handlers['stop-session'](null, id)), { ok: true });
         if (engine === 'inside') app.ptyOf(id).exit({ exitCode: 0, signal: 1 });
         await world.until(() => !app.activeSessions.has(id), 'it stops');
         if (engine === 'hc') world.terminals.length = 0;

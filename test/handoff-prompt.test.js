@@ -60,8 +60,11 @@ test('the oldest messages go past the limits, and the file says so', () => {
   assert.match(huge, /left out[\s\S]*## Assistant\n\nz+ end\n$/);
   assert.ok(huge.length < CHARS_MAX + 500);
 });
+
 test('a secret written as code in a sentence is masked in the copy, and the code that is not one stays', () => {
-  const text = conversationOf(facts, [{ role: 'assistant', text: 'Done: API_KEY=`abc123def456`, "db_password": `hunter22` and MODE=`fast`; run `npm test`.' }]);
-  assert.match(text, /API_KEY=`\*\*\*`, "db_password": `\*\*\*` and MODE=`fast`; run `npm test`\./);
-  assert.equal(titleForPrompt('Set API_KEY=`abc123def456`'), 'Set API_KEY=`***`');
+  const code = (value) => `\`${value}\``;
+  const sentence = (key, password) => `Done: API_KEY=${code(key)}, "db_password": ${code(password)} and MODE=${code('fast')}; run ${code('npm test')}.`;
+  const text = conversationOf(facts, [{ role: 'assistant', text: sentence('abc123def456', 'hunter22') }]);
+  assert.ok(text.includes(sentence('***', '***')));
+  assert.equal(titleForPrompt(`Set API_KEY=${code('abc123def456')}`), `Set API_KEY=${code('***')}`);
 });

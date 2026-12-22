@@ -38,3 +38,24 @@ test('the boxes start as the answer says, the button follows them, Remove select
   await done;
   expect(removeWorktree).toHaveBeenCalledTimes(1);
 });
+
+test('a squashed branch goes with what the list said of it, so that it is checked again', async () => {
+  const removeWorktree = vi.fn(() => Promise.resolve({ ok: true }));
+  Reflect.set(window, 'api', {
+    getMergedWorktrees: () => Promise.resolve({ ok: true, base: 'main', worktrees: [{ path: '/w/a', branch: 'a', eligible: true, mergedBy: 'content', head: 'abc' }, { path: '/w/b', branch: 'b', eligible: true }] }),
+    listWorktreeBranches: () => Promise.resolve({ ok: true, local: [{ name: 'main' }], remote: [] }),
+    removeWorktree,
+  });
+  const d = createWorktreeActionDialogs({ setNotice: vi.fn(), reload: vi.fn(() => Promise.resolve()) }, {
+    formDialog: o => wtFormDialog(o), previewTemplate: () => '', patternsText: () => '',
+  });
+  wtTabState('p').repositories = [];
+  const done = d.merged({ id: 'p' }, { id: 'r', name: 'shop', mainPath: '/w/shop', worktrees: [] });
+  await vi.waitFor(() => expect(document.querySelectorAll('#wt-x-list input[data-merged]')).toHaveLength(2));
+  must(document.querySelector<HTMLButtonElement>('.add-project-add-btn')).click();
+  await done;
+  expect(removeWorktree.mock.calls).toEqual([
+    ['p', '/w/a', { deleteBranch: true, merged: { base: 'main', head: 'abc' } }],
+    ['p', '/w/b', { deleteBranch: true }],
+  ]);
+});

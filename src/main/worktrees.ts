@@ -29,6 +29,8 @@ import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { codeOf, fieldsOf, isList } from '../common/unknown-values';
 import { normalizeSettings, postCreateOf } from './worktree-options';
 import type { WorktreeSettings } from './worktree-options';
+import { deleteMergedBranch, listMerged, mergedNoMore } from './worktree-merged';
+import type { MergedClaim } from './worktree-merged';
 
 /** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
 export { DEFAULT_PATH_TEMPLATE, normalizeSettings } from './worktree-options';
@@ -157,7 +159,6 @@ interface GitApi {
   worktreePrune(repo: string): Promise<unknown[]>;
   worktreeRepair(repo: string, paths?: string[]): Promise<string>;
   deleteBranch(repo: string, name: string, opts?: { force?: boolean }): Promise<void>;
-  mergedBranches(repo: string, base: string): Promise<string[]>;
   isDirtyWorktreeError(err: unknown): boolean;
   isUnmergedBranchError(err: unknown): boolean;
   snapshot(dir: string, opts?: { commitLimit?: number }): Promise<GitSnapshot>;
@@ -809,6 +810,8 @@ export interface RemoveWorktreeOptions {
   skipPreRemove?: boolean;
   deleteBranch?: boolean;
   forceDeleteBranch?: boolean;
+  /** From "Remove merged", for a branch that git does not see as merged: it is checked again before anything goes. */
+  merged?: MergedClaim;
 }
 
 export async function removeWorktree(projectId: string, worktreePath: unknown, opts: RemoveWorktreeOptions = {}) {
@@ -822,6 +825,9 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     const status = await git.status(worktree.path).catch(() => null);
     if (status?.dirty) return { error: 'The worktree has uncommitted changes', dirty: true };
   }
+  const claim = opts.deleteBranch && opts.merged;
+  const kept = claim && await mergedNoMore(mainPath, worktree, claim);
+  if (kept) return { error: kept };
   const command = settingsFor(projectId).preRemoveCmd;
   if (exists && command && !opts.skipPreRemove) {
     const result = await runUserCommand(command, worktree.path, hookEnv(context, worktree));
@@ -846,7 +852,8 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
   const result = { ok: true, branch: worktree.branch, branchDeleted: false, branchError: null as string | null, unmerged: false };
   if (opts.deleteBranch && worktree.branch) {
     try {
-      await git.deleteBranch(mainPath, worktree.branch, { force: !!opts.forceDeleteBranch });
+      if (claim) await deleteMergedBranch(mainPath, worktree.branch, claim.head);
+      else await git.deleteBranch(mainPath, worktree.branch, { force: !!opts.forceDeleteBranch });
       result.branchDeleted = true;
     } catch (err) {
       result.branchError = messageOf(err);
@@ -895,41 +902,9 @@ export async function deleteBranch(projectId: string, repoPath: unknown, branch:
   return { ok: true };
 }
 
-/**
- * Worktrees whose branch is already merged into base (default: the
- * repository's default branch). Each says whether it can go now: it must
- * exist, be clean and not be locked.
- */
+/** The worktrees whose branch is merged into base (default: the repository's default branch): worktree-merged.ts. */
 export async function mergedWorktrees(projectId: string, repoPath: unknown, base?: unknown) {
-  const context = await requireProjectRepository(projectId, repoPath);
-  const baseRef = (typeof base === 'string' && base.trim()) || await git.defaultBranch(context.mainPath);
-  if (!baseRef) return { error: 'This repository has no main or master branch: pick a base branch' };
-  let merged: Set<string>;
-  try { merged = new Set(await git.mergedBranches(context.mainPath, baseRef)); } catch (err) { return { error: messageOf(err) }; }
-  const remotes = (await git.listBranches(context.mainPath)).remote;
-  const remote = remotes.find(item => item.name === baseRef);
-  const baseLocal = remote ? baseRef.slice(remote.remote.length + 1) : baseRef;
-  const candidates = context.list.filter(item => !item.isMain && item.branch && merged.has(item.branch) && item.branch !== baseLocal);
-  // A branch with no commits of its own (its reflog holds only its creation)
-  // is most likely a worktree just made, not finished work: the renderer does
-  // not tick it. Without a reflog, a branch still at the base's tip counts.
-  const baseTip = await git.run(['rev-parse', '--verify', '--quiet', `${baseRef}^{commit}`], context.mainPath).catch(() => '');
-  const isFresh = async (item: GitWorktree): Promise<boolean> => {
-    const log = await git.run(['log', '-g', '--format=%H', `refs/heads/${item.branch}`, '--'], context.mainPath).catch(() => null);
-    if (log) return log.split('\n').filter(Boolean).length <= 1;
-    return !!baseTip && item.head === baseTip;
-  };
-  const worktrees = await mapLimit(candidates, STATUS_CONCURRENCY, async (item) => {
-    const exists = isDirectory(item.path);
-    const status = exists ? await git.status(item.path).catch(() => null) : null;
-    const dirty = !!status?.dirty;
-    let reason = '';
-    if (!exists) reason = 'Folder missing: prune it instead';
-    else if (item.locked) reason = 'Locked';
-    else if (dirty) reason = 'Uncommitted changes';
-    return { path: item.path, branch: item.branch, exists, dirty, locked: item.locked, eligible: !reason, reason, fresh: await isFresh(item) };
-  });
-  return { ok: true, base: baseRef, worktrees };
+  return listMerged(await requireProjectRepository(projectId, repoPath), base);
 }
 
 // --- Maintenance ---

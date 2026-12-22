@@ -492,7 +492,6 @@
     "src/renderer/views/worktrees/SvgIcon.tsx::TS2769": 1,
     "src/renderer/views/worktrees/WorktreesList.tsx::TS2375": 4,
     "src/renderer/views/worktrees/repo-tabs.golden.test.tsx::TS2375": 1,
-    "src/renderer/views/worktrees/worktrees-action-dialogs.tsx::TS18048": 4,
     "src/renderer/views/worktrees/worktrees-action-dialogs.tsx::TS2412": 1,
     "src/renderer/views/worktrees/worktrees-actions.tsx::TS2322": 1,
     "src/renderer/views/worktrees/worktrees-actions.tsx::TS2379": 1,

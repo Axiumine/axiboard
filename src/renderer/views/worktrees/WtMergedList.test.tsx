@@ -21,7 +21,10 @@ test('the React list is the string list', () => {
       { path: '/work/demo/shop.worktrees/b', branch: 'b', eligible: false, reason: 'locked "x"' },
       { path: '/work/demo/shop.worktrees/c', branch: 'c', eligible: true, fresh: true },
       { path: '/work/demo/shop.worktrees/d', branch: 'd', eligible: true },
-    ] },
+      { path: '/work/demo/shop.worktrees/e', branch: 'e', eligible: true, mergedBy: 'content', head: 'abc' },
+      { path: '/work/demo/shop.worktrees/f', branch: 'f', eligible: true, mergedBy: 'pull-request', pullRequest: 12, head: 'abc' },
+    ], note: 'Pull requests could not be checked: <offline>' },
+    { base: 'main', worktrees: [], note: 'Pull requests could not be checked: offline' },
   ];
   const live = new Map<string, LiveSession[]>([['/work/demo/shop.worktrees/d', [{ sessionId: 's' }]]]);
   for (const r of results) for (const l of [undefined, live]) {
@@ -32,4 +35,22 @@ test('the React list is the string list', () => {
     const ia = [...a.querySelectorAll('input')].map(i => i.checked), ib = [...b.querySelectorAll('input')].map(i => i.checked);
     expect(ib).toEqual(ia);
   }
+});
+
+test('a branch that the history does not show as merged says how it is known, and what could not be checked is said below', () => {
+  const at = document.body.appendChild(document.createElement('div'));
+  const result: WtMergedResult = {
+    base: 'main', note: 'Pull requests could not be checked: offline', worktrees: [
+      { path: '/w/a', branch: 'a', eligible: true, mergedBy: 'content' },
+      { path: '/w/b', branch: 'b', eligible: true, mergedBy: 'pull-request', pullRequest: 12 },
+      { path: '/w/c', branch: 'c', eligible: true },
+    ],
+  };
+  mountIsland(at, <WtMergedList result={result} repo={{ id: 'r', name: 'shop', mainPath: '/w/shop', worktrees: [] }} />, { sync: true });
+  const notes = [...at.querySelectorAll('.wt-check-help')].map(el => el.textContent);
+  expect(notes[0]).toContain('its changes are in main already');
+  expect(notes[1]).toContain('merged by pull request #12');
+  expect(notes[2]).not.toMatch(/merged|already/);
+  expect([...at.querySelectorAll('input')].every(box => box.checked)).toBe(true);
+  expect(at.querySelector('.add-project-hint')?.textContent).toBe('Pull requests could not be checked: offline');
 });

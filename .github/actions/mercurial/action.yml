@@ -3,10 +3,23 @@ description: hg for the tests of the Mercurial side (test/hg*.test.js), which sk
 runs:
   using: composite
   steps:
-    # A runner that has hg keeps it; else it goes into a venv of its own, with no rights needed on the runner.
-    - shell: bash
+    # A runner that has hg keeps it.
+    - id: found
+      shell: bash
       run: |
-        command -v hg >/dev/null && exit 0
-        python3 -m venv "$RUNNER_TEMP/hg"
-        "$RUNNER_TEMP/hg/bin/pip" install --quiet mercurial==7.0.1
+        if command -v hg >/dev/null; then echo 'hg=true' >> "$GITHUB_OUTPUT"; fi
+    # Else it goes into a venv of its own, with no rights needed on the runner, made by a Python of the tool cache: the
+    # one of a runner may have no wheel of Mercurial, and may not be able to build it.
+    - id: python
+      if: steps.found.outputs.hg != 'true'
+      uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      with:
+        python-version: '3.13'
+    - if: steps.found.outputs.hg != 'true'
+      shell: bash
+      env:
+        PYTHON: ${{ steps.python.outputs.python-path }}
+      run: |
+        "$PYTHON" -m venv "$RUNNER_TEMP/hg"
+        "$RUNNER_TEMP/hg/bin/pip" install --quiet --only-binary=:all: mercurial==7.0.1
         echo "$RUNNER_TEMP/hg/bin" >> "$GITHUB_PATH"

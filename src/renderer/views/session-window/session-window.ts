@@ -373,10 +373,10 @@ export async function launchFromSessionWindow(
  * runs, or one being adopted, is reattached here; a new one is started by the
  * main window and handed over.
  */
-export function terminalFromSessionWindow<S extends { sessionId: string } | null | undefined, R>(open: OpenRaw<S, R>): OpenRaw<S, Promise<Awaited<R> | OpenResult>> {
-  return async (session, options = {}): Promise<Awaited<R> | OpenResult> => {
+export function terminalFromSessionWindow<S extends { sessionId: string } | null | undefined, R>(open: OpenRaw<S, Promise<R>>): OpenRaw<S, Promise<R | OpenResult>> {
+  return async (session, options = {}): Promise<R | OpenResult> => {
     const id = session?.sessionId;
-    if (!id || replayExpected.has(id) || app.activePtyIds.has(id)) return await open(session, options);
+    if (!id || replayExpected.has(id) || app.activePtyIds.has(id)) return open(session, options);
     const adopted = await calls.relayToMainWindow('openRawTerminalSession', [session, { show: false }], id);
     if (!adopted) return { ok: false, error: 'The main window did not start the terminal.' };
     if (options.show !== false) showSessionNow(adopted);

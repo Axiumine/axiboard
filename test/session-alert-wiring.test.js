@@ -24,10 +24,10 @@ const aWindow = () => {
   return { sent, destroyed: false, isDestroyed() { return this.destroyed; }, webContents: { send: (...args) => sent.push(args) } };
 };
 
-function harness(t, { settings = {}, db, ipcMain } = {}) {
+function harness(t, { settings = {}, db } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'] });
   const state = {
-    settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, ...settings },
+    settings: { desktopNotifications: true, notifyAttention: true, notifyFinished: true, notifyAgents: true, agentTextComputer: true, agentTextPhone: true, notificationsArchiveDays: 0, notificationsDeleteDays: 0, warnAgentSetup: !!db, ...settings },
     focused: null, main: aWindow(), own: new Map(), list: undefined, front: null, phone: new Set(),
     live: {}, rows: {}, meta: {}, answers: {},
   };
@@ -36,6 +36,7 @@ function harness(t, { settings = {}, db, ipcMain } = {}) {
   const did = [];
   const popups = [];
   const listeners = {};
+  const handlers = {};
   class Notification {
     static isSupported() { return true; }
     constructor(options) { Object.assign(this, options, { on: (name, fn) => { this[name] = fn; }, show() {}, close: () => { this.closed = true; } }); popups.push(this); }
@@ -44,12 +45,13 @@ function harness(t, { settings = {}, db, ipcMain } = {}) {
   const store = new NotificationStore(memoryDatabase());
   const centre = createAlertCentre({
     app: { on: (name, fn) => { listeners[name] = fn; }, focus: () => did.push('focus the app') },
-    ...(db ? { store: db } : {}),
-    ...(ipcMain ? { ipcMain } : {}),
     Notification, powerMonitor: { getSystemIdleState: () => 'active' }, emit, addSink: sink => sinks.push(sink), log: { warn() {} }, createCenter: deps => new NotificationCenter({ ...deps, store }),
+    ipcMain: { handle: (channel, fn) => { handlers[channel] = fn; }, on() {} },
+    store: { database: memoryDatabase(), DATA_DIR: os.tmpdir(), listProjectFolders: () => [], getSetting: () => null, setSetting() {}, ...db },
     settings: () => state.settings,
     // A transcript with the answer of a session, written when the test sets it.
     transcripts: {
+      openQuestion: async () => ({ stamp: '1', question: { callId: 'q1', text: 'Which one?', more: 0, at: 0 } }),
       recent: async (row) => {
         const text = state.answers[row.summary];
         const message = { role: 'assistant', content: [{ type: 'text', text }] };
@@ -62,7 +64,7 @@ function harness(t, { settings = {}, db, ipcMain } = {}) {
     },
     sessions: {
       front: () => state.front, onPhone: id => state.phone.has(id),
-      live: id => state.live[id], row: id => (id in state.rows ? state.rows[id] : { summary: `Session ${id}`, projectPath: '/shop' }), meta: id => state.meta[id],
+      all: () => Object.entries(state.live), live: id => state.live[id], row: id => (id in state.rows ? state.rows[id] : { summary: `Session ${id}`, projectPath: '/shop' }), meta: id => state.meta[id],
     },
     projects: {
       byId: id => (id === 'p1' ? { id: 'p1', name: 'Filed', root: db?.root } : null),
@@ -78,7 +80,8 @@ function harness(t, { settings = {}, db, ipcMain } = {}) {
     for (const wait of RETRY_AFTER_MS) { t.mock.timers.tick(wait); await settle(); }
   };
   const unread = () => centre.notifications.page('unread').items;
-  return { ...centre, centre: centre.notifications, state, store, heard, did, popups, listeners, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
+  const ask = (channel, ...args) => handlers[channel]({}, ...args);
+  return { ...centre, centre: centre.notifications, state, store, heard, did, popups, listeners, ask, emit, finish, unread, tick: ms => t.mock.timers.tick(ms) };
 }
 
 test('a notification has the name of its session and project as the lists show them', (t) => {
@@ -286,9 +289,7 @@ test('a notice loses the whole title the CLI gave its session, also one with a c
 test('a change of a project\'s agent setup is warned of, and a click on the warning asks for the differences', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-setup-wiring-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
-  const handlers = {};
-  const ipcMain = { handle: (channel, listener) => { handlers[channel] = listener; }, on() {} };
-  const h = harness(t, { ipcMain, db: { root, database: memoryDatabase(), DATA_DIR: root, listProjectFolders: () => [] } });
+  const h = harness(t, { db: { root, database: memoryDatabase(), DATA_DIR: root, listProjectFolders: () => [] } });
   // The session is in front: the warning pops up all the same.
   h.state.meta.a = { projectId: 'p1' };
   h.state.focused = h.state.main;
@@ -313,11 +314,11 @@ test('a change of a project\'s agent setup is warned of, and a click on the warn
   h.emit('cli-busy-state', 'a', false);
   assert.equal(h.unread()[0].body, 'Changed: local.sh. See the differences on the computer.');
   // The dialog asks what differs, and reviews it.
-  const changes = handlers['get-agent-setup-changes']({}, 'p1');
+  const changes = h.ask('get-agent-setup-changes', 'p1');
   assert.equal(changes.files.length, 5);
-  assert.deepEqual(handlers['accept-agent-setup']({}, 'p1', 'stale'), { ok: false, error: 'CHANGED' });
-  assert.deepEqual(handlers['accept-agent-setup']({}, 'p1', changes.hash), { ok: true });
-  assert.deepEqual(handlers['get-agent-setup-changes']({}, 'p1').files, []);
+  assert.deepEqual(h.ask('accept-agent-setup', 'p1', 'stale'), { ok: false, error: 'CHANGED' });
+  assert.deepEqual(h.ask('accept-agent-setup', 'p1', changes.hash), { ok: true });
+  assert.deepEqual(h.ask('get-agent-setup-changes', 'p1').files, []);
   const main = h.state.main;
   h.state.main = null;
   h.centre.open(item.id);
@@ -330,4 +331,15 @@ test('switched off in Settings, no setup is read', (t) => {
   h.state.meta.a = { projectId: 'p1' };
   h.emit('terminal-data', 'a', 'x');
   assert.deepEqual(database.prepare('SELECT * FROM agent_setup').all(), []);
+});
+
+test('the open questions are listed with their session and project, and Answer opens only one that runs', async (t) => {
+  const h = harness(t, { settings: { showOpenQuestions: true } });
+  h.state.live.a = { projectPath: '/shop' };
+  const [one] = await h.ask('get-open-questions');
+  assert.deepEqual([one.session, one.project, one.text], ['Session a', 'Shop', 'Which one?']);
+  assert.deepEqual(h.ask('open-question-session', 'a'), { opened: true });
+  assert.deepEqual(h.state.main.sent, [['open-session-alert', 'a']]);
+  assert.deepEqual(h.ask('open-question-session', 'gone'), { opened: false });
+  assert.equal(h.state.main.sent.length, 1);
 });

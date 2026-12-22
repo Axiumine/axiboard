@@ -198,6 +198,7 @@ contextBridge.exposeInMainWorld('api', {
   getSideAnswers: () => ipcRenderer.invoke('get-side-answers'),
   setSideAnswers: (on) => ipcRenderer.invoke('set-side-answers', on),
   getProjectGitStatus: (id, opts) => ipcRenderer.invoke('get-project-git-status', id, opts),
+  getProjectVcs: (id) => ipcRenderer.invoke('get-project-vcs', id),
   getProjectForges: (id, opts) => ipcRenderer.invoke('get-project-forges', id, opts),
   getProjectGitInfo: (id) => ipcRenderer.invoke('get-project-git-info', id),
   initProjectFolderGit: (id) => ipcRenderer.invoke('init-project-folder-git', id),
@@ -365,6 +366,7 @@ contextBridge.exposeInMainWorld('api', {
   deleteSchedule: (id) => ipcRenderer.invoke('delete-schedule', id),
   resolveScheduleLaunch: (id) => ipcRenderer.invoke('resolve-schedule-launch', id),
   getScheduleContext: (spec) => ipcRenderer.invoke('get-schedule-context', spec),
+  testScheduleCheck: (spec) => ipcRenderer.invoke('test-schedule-check', spec),
   onScheduleDue: (callback) => {
     ipcRenderer.on('schedule-due', (_event, launch) => callback(launch));
   },
@@ -449,6 +451,9 @@ contextBridge.exposeInMainWorld('api', {
   deleteNotifications: (ids) => ipcRenderer.invoke('delete-notifications', ids),
   deleteAllNotifications: (box, upTo) => ipcRenderer.invoke('delete-all-notifications', box, upTo),
   openNotification: (id) => ipcRenderer.invoke('open-notification', id),
+  getOpenQuestions: () => ipcRenderer.invoke('get-open-questions'),
+  dismissOpenQuestion: (callId) => ipcRenderer.invoke('dismiss-open-question', callId),
+  openQuestionSession: (sessionId) => ipcRenderer.invoke('open-question-session', sessionId),
   getSendTargets: () => ipcRenderer.invoke('get-send-targets'),
   chooseFilesToSend: () => ipcRenderer.invoke('choose-files-to-send'),
   describeFilesToSend: (paths) => ipcRenderer.invoke('describe-files-to-send', paths),
@@ -564,6 +569,7 @@ contextBridge.exposeInMainWorld('api', {
   resolveDocumentLink: (reference, fromFile) => ipcRenderer.invoke('resolve-document-link', reference, fromFile),
   // The command catalog of a session (command-catalog.js): which CLIs have one, and a session's.
   getCommandCatalogClis: () => ipcRenderer.invoke('get-command-catalog-clis'),
+  getSkillUsage: (sessionId, runtime) => ipcRenderer.invoke('get-skill-usage', sessionId, runtime),
   getCommandCatalog: (sessionId, options) => ipcRenderer.invoke('get-command-catalog', sessionId, options),
   onCommandCatalogUpdated: (callback) => {
     ipcRenderer.on('command-catalog-updated', (_event, info) => callback(info));
@@ -673,8 +679,17 @@ contextBridge.exposeInMainWorld('api', {
   saveActivitySetting: (projectId, use, on) => ipcRenderer.invoke('save-activity-setting', projectId, use, on),
   reviewActivity: (projectId) => ipcRenderer.invoke('review-activity', projectId),
   downloadHistory: (projectId, request) => ipcRenderer.invoke('download-history', projectId, request),
+  getActivityMemory: (projectId) => ipcRenderer.invoke('get-activity-memory', projectId),
+  startMemoryUpdate: (projectId) => ipcRenderer.invoke('start-memory-update', projectId),
+  restoreMemory: (projectId, name, hash) => ipcRenderer.invoke('restore-memory', projectId, name, hash),
   onActivityChanged: (callback) => {
     ipcRenderer.on('activity-changed', (_event, projectId) => callback(projectId));
+  },
+  getHandoffs: () => ipcRenderer.invoke('get-handoffs'),
+  planHandoff: (sessionId) => ipcRenderer.invoke('plan-handoff', sessionId),
+  writeHandoff: (sessionId) => ipcRenderer.invoke('write-handoff', sessionId),
+  onHandoffsChanged: (callback) => {
+    ipcRenderer.on('handoffs-changed', () => callback());
   },
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),

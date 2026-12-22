@@ -13,6 +13,8 @@ import { setSessionContext } from '../../state/session-context';
 import { ChatPanel } from './ChatPanel';
 
 test('the context of the session stands above the conversation, only while it is known', () => {
+  // The panel reads the Syntax highlighting switch.
+  Object.assign(window, { api: { getSetting: () => new Promise(() => {}), onGlobalSettingsChanged: () => {} } });
   const { container } = render(<ChatPanel sessionId="s1" onOpenTerminal={vi.fn()} />);
   expect(container.querySelector('.context-meter')).toBeNull();
   act(() => setSessionContext('s1', { tokens: 142_000, window: 258_000 }));

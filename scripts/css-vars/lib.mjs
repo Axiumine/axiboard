@@ -29,15 +29,18 @@ export const SHEETS = [
 
 // What is used of the app themes' engine (shared/src/app-themes.ts), said here: an import of its types would put
 // that module in the type check of the scripts.
-/** A colour of a sheet, as scanColors gives it. @typedef {{ kind: 'plain' | 'border' | 'accentDecl' | 'scheme', text: string } | { kind: 'onFill', text: string, fill: { accent: true } | { color: string } }} Slot */
+/**
+ * A colour of a sheet, as scanColors gives it.
+ * @typedef {{ kind: 'plain' | 'border' | 'accentDecl' | 'scheme', text: string } | { kind: 'onFill', text: string, fill: { accent: true } | { color: string } }} SheetSlot
+ */
 /** @typedef {{ id: string }} Theme */
 /**
  * @typedef {object} ThemeEngine
  * @property {(input: string) => { r: number, g: number, b: number, a: number } | null} parseColor
- * @property {(css: string) => { start: number, end: number, slot: Slot }[]} scanColors
+ * @property {(css: string) => { start: number, end: number, slot: SheetSlot }[]} scanColors
  * @property {() => Theme[]} listAppThemes
  * @property {(id: string) => Theme | null} getAppTheme
- * @property {(theme: Theme | null, variables: Record<string, Slot>) => string} themeVariables
+ * @property {(theme: Theme | null, variables: Record<string, SheetSlot>) => string} themeVariables
  * @property {(theme: Theme | null) => { text: (css: string) => string }} createRecolor
  */
 
@@ -73,7 +76,7 @@ function hexOf(text) {
 
 /**
  * The name a slot's variable gets before any suffix.
- * @param {Slot} slot
+ * @param {SheetSlot} slot
  */
 function baseName(slot) {
   switch (slot.kind) {
@@ -94,7 +97,7 @@ function baseName(slot) {
 export function convertSheets(originals) {
   /** @type {Map<string, string>} */
   const bySlot = new Map(); // JSON of the slot → name
-  /** @type {Record<string, Slot>} */
+  /** @type {Record<string, SheetSlot>} */
   const variables = {}; // name → slot
   /** @type {Set<string>} */
   const taken = new Set();
@@ -124,7 +127,7 @@ export function convertSheets(originals) {
 
 /**
  * palette.css: each variable with its literal, as written in the sheets.
- * @param {Record<string, Slot>} variables
+ * @param {Record<string, SheetSlot>} variables
  */
 export function paletteCss(variables) {
   const lines = Object.entries(variables).map(([name, slot]) => `  ${name}: ${slot.text};`);
@@ -138,7 +141,7 @@ ${lines.join('\n')}
 
 /**
  * The manifest: which sheets are converted, and each variable's slot.
- * @param {Record<string, Slot>} variables
+ * @param {Record<string, SheetSlot>} variables
  */
 export function manifestJson(variables) {
   return JSON.stringify({ sheets: SHEETS, variables }, null, 1) + '\n';

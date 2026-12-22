@@ -11,6 +11,7 @@ import { hasGone } from '../activity/forget';
 import type { ActivityService } from '../activity/service';
 import { createJobFiles } from '../factory/job-files';
 import { FactoryStore } from '../factory/store';
+import { createHandoffFiles } from '../handoff/files';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
 import { registerMaintenance } from '../maintenance/ipc';
@@ -50,7 +51,7 @@ function projectData({ db, projects, activity, indexer, emit }: MaintenanceWirin
   const { database } = db;
   const factory = new FactoryStore(database);
   const files = createJobFiles(path.join(db.DATA_DIR, 'factory', 'jobs'));
-  const data = new ProjectData({ database, db, queries: activity.queries, factory, files });
+  const data = new ProjectData({ database, db, queries: activity.queries, factory, files, handoffs: createHandoffFiles(db.DATA_DIR) });
   const forget = (): void => { void indexer.maintain({ kind: 'forget-gone' }); };
   beforeProjectDeleted(project => data.beforeDelete(project));
   projects.onProjectDeleted(({ projectId }) => {

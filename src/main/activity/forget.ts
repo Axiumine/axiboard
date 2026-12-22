@@ -21,8 +21,18 @@ type Rest = () => Promise<unknown>;
 /** What is left of a deleted project: its sessions are given up, and what it had chosen is deleted. */
 export function giveUpProject(db: Database.Database, projectId: string, sessionIds: readonly string[]): void {
   const giveUp = db.prepare<[string]>('INSERT OR IGNORE INTO activity_gone (sessionId) VALUES (?)');
-  for (const id of sessionIds) giveUp.run(id);
-  for (const table of ['activity_off', 'activity_reviews', 'activity_since']) db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`).run(projectId);
+  const unlink = db.prepare<[string, string]>('DELETE FROM session_handoffs WHERE sessionId = ? OR fromSessionId = ?');
+  for (const id of sessionIds) {
+    giveUp.run(id);
+    unlink.run(id, id);
+  }
+  for (const table of ['activity_off', 'activity_reviews', 'activity_since', 'session_handoffs']) db.prepare<[string]>(`DELETE FROM ${table} WHERE projectId = ?`).run(projectId);
+}
+
+/** The sessions of a project that another one continues: each has a copy of its conversation (handoff/files.ts). */
+export function handoffSources(db: Database.Database, projectId: string): string[] {
+  const rows = db.prepare<[string], { fromSessionId: string }>('SELECT DISTINCT fromSessionId FROM session_handoffs WHERE projectId = ?').all(projectId);
+  return rows.map(({ fromSessionId }) => fromSessionId);
 }
 
 /** Whether there are sessions whose activity is still to be deleted. */

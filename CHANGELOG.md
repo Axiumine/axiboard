@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Mercurial repositories: a project that has one gets a Mercurial tab that works as the Git tab does (history, changes, commit, bookmarks, shelves, merge, rebase, push and pull), and a project with no Git repository no longer shows the Git tab. It needs `hg` on the computer.
+- Axiboard Mobile and Axiboard Remote: a project with a Mercurial repository has a Mercurial tab that mirrors the Git tab (History and its actions, the changes and their commit, Worktrees), and a project with no Git repository no longer shows the Git tab.
+- Mercurial: the Worktrees view lists a repository's shares (`hg share`) and makes, removes and moves them, each on a bookmark of its own, and a new session starts in one as in a Git worktree. A share with uncommitted or shelved changes is kept unless you discard them. Mercurial has no locks, prune, repair or remote branches, so they are not offered.
 - Alerts carry what the agent said: the start of its last message when a turn ends, and the text of its question or permission request, with recognized secrets masked. Settings › Notifications turns it off for this computer and, separately, for paired phones (both on by default). An alert waits a few seconds for the text of a question, so that you are alerted once.
 - Activity names each Claude Code subagent by its type, with its task (secrets masked) and model in the tooltip, and can show only the actions of the main agent or of one type of subagent. On Axiboard Mobile and Axiboard Remote too, with the types and the filter.
 - Software factory: a job that deletes a test file, or renames it out of the tests, goes to a person (folder setting "Ask me when tests are removed", on by default).
@@ -18,6 +21,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - An open pull request or merge request says which other open ones change the same files, with the shared files and a link to each. Settings › Features turns it off ("Show overlapping pull requests").
 - Files and images can go with a message of the desktop Chat: choose them with +, paste them or drop them on the box. Settings › Features turns it off ("Attachments").
 - Typing / at the start of the desktop Chat box lists the commands of the session's CLI, as on the phone: the arrows and Tab or Enter, or a click, put one in the box. Settings › Features turns it off ("Command suggestions").
+- Activity shows how much each tool gave back, in characters: an Output column in Tools most used, the Largest outputs, and a signal for the review of the harness. Only the size is kept, never the text. A project's Settings can turn it off ("Tool output size"). The transcripts that are still there are read again once.
+- Project memory updates: a switch in a project's settings, under Activity (off by default), adds to its Activity tab a button that starts a session to update and tidy `memory.md`, and one to restore the copy made before.
+- "Continue in…" on a session: carry on its work in a new session of the same CLI or another, which starts with a short prompt and may read the conversation of the old one.
+- When a Claude or Codex limit is reached, the status bar offers to continue the session in another CLI (Settings › Features, "Offer another CLI").
+- A scheduled task can start only when something changed since the last time: new commits, failed checks, updated pull or merge requests, or the output of a command. The check runs on the computer and uses no quota (Settings › Features › Schedules, "Conditions").
+- The notification center lists the questions your agents still wait on, from every project, with Answer and Dismiss (Settings › Features › Notifications, "Open questions").
+- Code blocks in the Chat on the computer show their language, have a Copy button and are coloured as in the editors (Settings › Features › Chat, "Syntax highlighting").
+- Commands says how often each of your own skills and commands was used in Claude Code, can list only those not used, and opens their files (Settings › Features › Sessions, "Show skill usage").
+- A new scheduled task can start from a ready-made template, under Start from: Morning triage, Review pull requests or Look into failed checks (Settings › Features › Schedules, "Templates").
+- A warning when a project's `local.sh`, `.mcp.json`, agent hooks or OpenCode plugins change, with the differences and without secret values (Settings › Features › Projects).
 
 ### Changed
 
@@ -34,10 +47,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The desktop Chat does not send while the CLI shows a question in place of its prompt, such as Codex's "Update now": Enter accepted it.
 - Inserting a command into a message that starts with a path keeps the path, on the computer and on the phone.
 - The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
+- A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
+- Software factory: a reviewer gives the line of a problem as the file has it. At times it gave the line of the patch it had read.
+- HTML-like tags inside code in the Chat showed as `&lt;tag&gt;` instead of the characters written.
+- The Chat, on the computer and on the phone, left out what looks like a tag inside code: `load<T>()` showed as `load()`, and an HTML or JSX example lost its elements.
 
 ### Security
 
 - Software factory: a change to a file whose name says that it may hold a secret (`.env`, `.envrc`, keys, keystores, certificates, credentials) always goes to a person, and its content is not put in the reviewers' diff.
+- In PowerShell, a typographic apostrophe in a session's first prompt or options could end the quoted text and run the rest as a command.
+
+## [1.24.3] - 2026-12-22
+
+### Fixed
+
+- Type and quality-gate fixes. 1.24.2 was not published: the last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.2 list below.
 
 ## [1.24.2] - 2026-12-22
 

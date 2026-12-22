@@ -30,7 +30,7 @@ const m = vi.hoisted(() => {
     statusBar: { paintSessionMemory: fn(), sessionMemoryElement: vi.fn(() => 'memory-element') },
     terminal: { forgetTerminalHistory: fn() },
     menu: { showContextMenu: fn() },
-    dialogs: { showResumeSessionDialog: fn() },
+    dialogs: { showContinueDialog: fn(), showResumeSessionDialog: fn() },
     popover: { showNewSessionPopover: fn() },
     launch: { forkSession: fn() },
     stopped: { selectSession: fn() },
@@ -171,7 +171,9 @@ describe('the dialogs, viewers and menus a row opens', () => {
     expect(m.viewer.showJsonlViewer).toHaveBeenCalledWith(session);
     env.forkSession(session, folder);
     expect(m.launch.forkSession).toHaveBeenCalledWith(session, folder);
-    expect(m.withRevealCalls).toEqual(['showJsonlViewer', 'forkSession']);
+    env.showContinueDialog(session);
+    expect(m.dialogs.showContinueDialog).toHaveBeenCalledWith('s');
+    expect(m.withRevealCalls).toEqual(['showJsonlViewer', 'forkSession', 'showContinueDialog']);
   });
 
   test('the settings open through the Settings controller of the main window', () => {

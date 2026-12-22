@@ -199,7 +199,7 @@ test('the Files tab of a phone lists, pins, reads and saves only the files it al
   fs.writeFileSync(opened, 'text');
   fs.writeFileSync(other, 'text');
   const app = ctx.first('register', 'ipc/app').args[1];
-  app.saveOpenedFilesState({ opened: [{ filePath: opened, openedAt: new Date().toISOString() }], pinned: [], pinnedProjects: [] });
+  void app.saveOpenedFilesState({ opened: [{ filePath: opened, openedAt: new Date().toISOString() }], pinned: [], pinnedProjects: [] });
   const memories = h.record(await methods['get-memories']());
   assert.ok('global' in memories || 'projects' in memories);
   const listedOptions = h.having(ctx.first('createListedFiles').args[0], 'pinnable');

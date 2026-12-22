@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the database and the data folder hold of a project beside its own rows
-// (db.ts deletes those): the activity of its sessions, the jobs of its software
-// factory and what was accepted of its agent setup. They go with the project. The transcripts of its sessions
+// (db.ts deletes those): the activity of its sessions, the copies of the
+// conversations that others continued, the jobs of its software factory and
+// what was accepted of its agent setup. They go with the project. The transcripts of its sessions
 // are the CLIs', and stay.
 import type Database from 'better-sqlite3';
-import { giveUpProject } from '../activity/forget';
+import { giveUpProject, handoffSources } from '../activity/forget';
 import { createOwnership, type OwnershipDb } from '../activity/ownership';
 import type { ActivityQueries } from '../activity/queries';
 import { forgetAgentSetup } from '../agent-setup/store';
 import type { JobFiles } from '../factory/job-files';
 import type { FactoryStore } from '../factory/store';
+import type { HandoffFiles } from '../handoff/files';
 import type { BeforeDelete } from '../project-hooks';
 
 export interface ProjectDataDeps {
@@ -19,6 +21,7 @@ export interface ProjectDataDeps {
   queries: Pick<ActivityQueries, 'sessions'>;
   factory: Pick<FactoryStore, 'listJobs' | 'forgetProject'>;
   files: Pick<JobFiles, 'remove'>;
+  handoffs: Pick<HandoffFiles, 'remove'>;
 }
 
 /** The jobs that are over. A stopped one is not: it can be resumed, and keeps its worktree. */
@@ -28,6 +31,8 @@ const NAMED = 3;
 
 export class ProjectData {
   readonly #deps: ProjectDataDeps;
+  /** The conversations with a copy, of each project that is being deleted: the files go once it is. */
+  readonly #copied = new Map<string, string[]>();
 
   constructor(deps: ProjectDataDeps) {
     this.#deps = deps;
@@ -44,6 +49,7 @@ export class ProjectData {
     }
     // Asked for now: once the project is gone, nothing says whose they were.
     const sessionIds = this.sessionsOf(id);
+    this.#copied.set(id, [...sessionIds, ...handoffSources(database, id)]);
     return {
       clean: () => {
         giveUpProject(database, id, sessionIds);
@@ -53,9 +59,11 @@ export class ProjectData {
     };
   }
 
-  /** Once the project is deleted: the files of its jobs. */
+  /** Once the project is deleted: the files of its jobs, and the copies of its conversations. */
   afterDelete(projectId: string): void {
     this.#deps.files.remove(projectId);
+    this.#deps.handoffs.remove(this.#copied.get(projectId) ?? []);
+    this.#copied.delete(projectId);
   }
 
   /** The sessions of a project: those with some activity, whatever is left of their transcripts, and those in the lists. */

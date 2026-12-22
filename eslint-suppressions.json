@@ -2258,11 +2258,6 @@
       "count": 2
     }
   },
-  "src/main/ipc/commands.ts": {
-    "@typescript-eslint/unbound-method": {
-      "count": 2
-    }
-  },
   "src/main/ipc/files.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
@@ -3051,10 +3046,10 @@
       "count": 14
     },
     "@typescript-eslint/no-require-imports": {
-      "count": 19
+      "count": 17
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -3078,7 +3073,7 @@
       "count": 2
     },
     "complexity": {
-      "count": 27
+      "count": 21
     },
     "max-lines": {
       "count": 1
@@ -3099,7 +3094,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 11
+      "count": 9
     },
     "sonarjs/different-types-comparison": {
       "count": 2
@@ -4124,9 +4119,6 @@
   "src/main/transcript-reader.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
-    },
-    "security/detect-unsafe-regex": {
-      "count": 1
     }
   },
   "src/main/web-page.ts": {
@@ -4181,7 +4173,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 5
+      "count": 4
     },
     "max-depth": {
       "count": 1
@@ -4199,7 +4191,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 5
+      "count": 4
     },
     "sonarjs/no-alphabetical-sort": {
       "count": 2
@@ -5862,7 +5854,7 @@
   },
   "src/renderer/views/chat/ChatView.tsx": {
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-lines-per-function": {
       "count": 1
@@ -5897,7 +5889,7 @@
   },
   "src/renderer/views/chat/MessageRows.tsx": {
     "sonarjs/prefer-read-only-props": {
-      "count": 7
+      "count": 6
     }
   },
   "src/renderer/views/chat/PlanCard.tsx": {
@@ -10888,12 +10880,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     },
@@ -10960,9 +10946,6 @@
   },
   "src/renderer/views/worktrees/worktrees-menus.ts": {
     "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {

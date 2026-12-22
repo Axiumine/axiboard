@@ -15,6 +15,7 @@ import { RUN } from '../../app/shortcuts/run';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { platformIsMac } from '../../terminal/platform';
 import { commandsMain } from '../commands/CommandPalette';
+import { promptSteps } from '../chat/prompt-steps';
 import { sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-calls';
 import { navigateSession, toggleGridView } from '../grid/grid-view';
 import { improverMain } from '../prompt-improver/PromptImproverMain';
@@ -45,6 +46,8 @@ const ELSEWHERE: Partial<Record<CommandId, Run>> = {
   'session-overview': () => toggleGridView(),
   'previous-session': () => { navigateSession(-1); },
   'next-session': () => { navigateSession(1); },
+  'previous-prompt': () => { promptSteps.run?.(-1); },
+  'next-prompt': () => { promptSteps.run?.(1); },
   commands: () => { commandsMain()?.toggleCommandPalette(); },
   'improve-prompt': () => { improverMain()?.openPromptImprover({}); },
 };
@@ -59,11 +62,15 @@ function inSession(place: Place | null): place is Extract<Place, { kind: 'sessio
   return place?.kind === 'session';
 }
 
-/** The commands with a check of their own: the palette itself is not in its list; a session's Improve prompt and Commands, where it has them. */
+const chatOnScreen = (place: Place | null): boolean => inSession(place) && promptSteps.run !== null;
+
+/** The commands with a check of their own: the palette itself is not in its list; a session's Improve prompt, Commands and prompts, where it has them. */
 const OWN_CHECK: Partial<Record<CommandId, (place: Place | null) => boolean>> = {
   'command-palette': () => false,
   'improve-prompt': place => inSession(place) && sessionCanImprove(place.session),
   commands: place => inSession(place) && sessionHasCommandCatalog(place.session),
+  'previous-prompt': chatOnScreen,
+  'next-prompt': chatOnScreen,
 };
 
 const RECENT_KEY = 'commandPalette.recent';

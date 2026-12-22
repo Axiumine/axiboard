@@ -21,6 +21,7 @@ import { OverviewBody } from './OverviewBody';
 import { TrackCards } from './TrackCard';
 import { paintFolderChipLabels, loadProjectGit } from './folder-git';
 import { projectWindow } from './project-window';
+import { renderVcsBody, shownTab } from './vcs-body';
 import { call, maybe, state as pageState } from './shell-page';
 import { own } from './shell-calls';
 import { projectViewerEl, ui } from './shell-state';
@@ -66,7 +67,7 @@ export function renderOverview(): void {
   // The Session tab is the terminal under this header; outside the working
   // layout there is nothing to put under it.
   if (call.projectTab(project) === 'session' && !ui().working) call.setProjectTab(project, 'overview');
-  const tabName = call.projectTab(project);
+  const tabName = shownTab(project);
   const tabSession = call.projectTabSession(project);
   const showSessionTab = tabName === 'session' || !!tabSession
     || !!maybe.projectHasOpenSessions?.(project);
@@ -92,10 +93,7 @@ export function renderOverview(): void {
   else if (tabName === 'settings') call.renderSettings(project, body);
   else if (tabName === 'files') call.renderFilesTab(project, body);
   else if (pageState.planTabs().has(tabName)) call.renderPlanTab(project, body, tabName);
-  else if (tabName === 'git' && win && win.compare) own.renderGitCompareWindow(project, body);
-  else if (tabName === 'git' && win && win.file) own.renderGitFileWindow(project, body);
-  else if (tabName === 'git' && win && win.changes) own.renderGitChangesWindow(project, body);
-  else if (tabName === 'git') call.renderProjectGitWorkspace(project, body);
+  else if (tabName === 'git' || tabName === 'hg') renderVcsBody(project, body, { tab: tabName, win });
   else if (tabName === 'factory') call.renderFactoryTab(project, body);
   else if (tabName === 'activity') call.renderActivityTab(project, body, () => own.showProjectTab(project, 'overview'));
   else if (tabName === 'knowledge') call.renderKnowledgeTab(project, body);

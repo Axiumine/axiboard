@@ -7,10 +7,11 @@
 // main.ts's state is read through the functions of `deps` when it is needed.
 
 import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
+import type { NotificationCenterLike } from '../notification-center-types';
+import { createOpenQuestions, registerOpenQuestions } from '../open-questions';
 import { createSessionAlerts } from '../session-alerts';
 import { createTurnText } from '../turn-text';
 import { wireAgentSetup } from './agent-setup-wiring';
-import type { NotificationCenterLike } from '../notification-center-types';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
 
 /** How often what is too old leaves the notification centre. */
@@ -52,14 +53,30 @@ function sessionOpener(deps: OpenerDeps) {
   };
 }
 
-/** The warning about a project's agent setup, where there is a database to keep it in. */
+/** The warning about a project's agent setup. */
 function watchAgentSetup(deps: AlertWiringDeps, notifications: NotificationCenterLike): void {
   const { store: db, ipcMain, addSink, log, settings, projects } = deps;
-  if (!db) return;
   wireAgentSetup({
     db, ipcMain, addSink, log, notifications, byId: projects.byId,
     isOn: () => settings().warnAgentSetup !== false,
     projectOf: sessionId => projectIn(deps, sessionId)?.id ?? null,
+  });
+}
+
+/** The notification centre hears every event, and its own window the changes. */
+const centreSink = (notifications: NotificationCenterLike, windows: AlertWiringDeps['windows']) => (channel: string, args: unknown[]): void => {
+  notifications.hear(channel, args);
+  const win = channel === 'notifications-changed' ? windows.ofNotifications() : undefined;
+  if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
+};
+
+/** The questions the sessions wait on, listed in the centre; Answer opens only a session that runs. */
+function wireOpenQuestions({ ipcMain, sessions, transcripts, settings, store }: AlertWiringDeps, about: (sessionId: string) => { session: string; project: string | null }, bringSession: (sessionId: string) => void): void {
+  const questions = createOpenQuestions({ sessions, transcripts, about, settings, store });
+  registerOpenQuestions(ipcMain, questions, (sessionId) => {
+    if (!sessions.live(sessionId)) return false;
+    bringSession(sessionId);
+    return true;
   });
 }
 
@@ -85,9 +102,10 @@ function createAlertCentre(deps: AlertWiringDeps) {
     seen: sessionId => notifications.seen(sessionId),
     unreadSessions: () => notifications.unreadSessions(),
   });
+  const about = (sessionId: string) => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId)?.name ?? null });
   const notifications = deps.createCenter({
     emit, settings, show: desktop.show, close: desktop.close,
-    about: sessionId => ({ session: titleOf(sessionId), project: projectIn(deps, sessionId)?.name ?? null }),
+    about,
     isSeen: sessionId => isLooking(sessionId) || sessions.onPhone(sessionId),
     alerts: { standing: () => sessionAlerts.snapshot().map(alert => alert.sessionId), read: sessionAlerts.read },
     openSession: (sessionId) => {
@@ -100,12 +118,9 @@ function createAlertCentre(deps: AlertWiringDeps) {
   });
 
   addSink(sessionAlerts.eventSink);
-  addSink((channel, args) => {
-    notifications.hear(channel, args);
-    const win = channel === 'notifications-changed' ? windows.ofNotifications() : undefined;
-    if (win && !win.isDestroyed()) win.webContents.send(channel, ...args);
-  });
+  addSink(centreSink(notifications, windows));
   watchAgentSetup(deps, notifications);
+  wireOpenQuestions(deps, about, bringSession);
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();
   setInterval(() => { notifications.sweep(); }, SWEEP_MS).unref();

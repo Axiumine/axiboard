@@ -166,6 +166,10 @@ test('an argument is quoted for the family of its shell', () => {
   assert.equal(shells.quoteArgForShell('/bin/bash', "it's"), "'it'\\''s'");
   assert.equal(shells.quoteArgForShell('wsl.exe', 'a b'), "'a b'");
   assert.equal(shells.quoteArgForShell('C:\\pwsh.exe', "it's"), "'it''s'");
+  // PowerShell reads the typographic single quotes as quotes too: left alone, one of them ends the string.
+  for (const quote of ['\u2018', '\u2019', '\u201A', '\u201B']) {
+    assert.equal(shells.quoteArgForShell('powershell.exe', `x${quote};calc;#`), `'x${quote}${quote};calc;#'`);
+  }
   assert.equal(shells.quoteArgForShell('cmd.exe', 'say "hi" & go'), '"say \\"hi\\" ^& go"');
   assert.equal(shells.quoteArgForShell('/bin/sh', null), "''");
   assert.equal(shells.quoteArgvForShell('/bin/zsh', ['a', 'b c', 5]), "'a' 'b c' '5'");

@@ -245,3 +245,10 @@ test('a double click on a row of another repository acts on that repository, who
   expect(gitGraphHandleDoubleClick(project, state, body, commit, ctx)).toBe('checkoutCommit');
   expect(gitGraphHandleDoubleClick(project, state, body, document.createElement('div'), ctx)).toBeNull();
 });
+
+test('a Mercurial shelve\'s menu is given the name it is called by', () => {
+  const ctx: GgMenuCtx = {};
+  const state = stateOf({ stashes: [{ hash: hash40('e'), index: 1, ref: 'default-1' }] });
+  gitGraphPopulateTargetField(ctx, state, targetOf({ kind: 'stash', hash: hash40('e') }));
+  expect(ctx.stash).toMatchObject({ index: 1, ref: 'default-1' });
+});

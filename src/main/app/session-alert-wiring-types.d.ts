@@ -6,6 +6,7 @@ import type { SetupProject } from '../agent-setup/service';
 import type { IpcMainLike } from '../ipc/handler-types';
 import type { NotificationCenterDeps, NotificationCenterLike, NotificationSettings } from '../notification-center-types';
 import type { createSessionAlerts } from '../session-alerts';
+import type { LiveSession } from '../session-states';
 import type { TranscriptRow } from '../transcript-ops';
 import type { TranscriptReads } from '../transcript-reads';
 import type { AgentSetupDb } from './agent-setup-wiring';
@@ -17,6 +18,8 @@ export interface AlertSettings extends NotificationSettings {
   notifyFinished: boolean;
   /** Features tab: the warning about a project's agent setup; on unless false. */
   warnAgentSetup?: boolean;
+  /** Settings › Features: the notification center lists the questions that wait. */
+  showOpenQuestions: boolean;
 }
 
 export interface AlertWiringDeps {
@@ -26,15 +29,14 @@ export interface AlertWiringDeps {
   emit: (channel: string, ...args: unknown[]) => void;
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
   log: { warn(message: string): void };
-  /** The app's database, for the warning about a project's agent setup; without it there is none. */
-  store?: AgentSetupDb;
-  /** Where the dialog of that warning's differences asks. */
-  ipcMain?: IpcMainLike;
   /** Makes the notification center (notification-center.ts) over the app's database. */
   createCenter: (deps: Omit<NotificationCenterDeps, 'store'>) => NotificationCenterLike;
   settings: () => AlertSettings;
-  /** Reads what the agent said, for the alert of a turn's end. */
-  transcripts: Pick<TranscriptReads, 'recent'>;
+  /** Reads what the agent said, for the alert of a turn's end, and the question it waits on. */
+  transcripts: Pick<TranscriptReads, 'recent' | 'openQuestion'>;
+  ipcMain: IpcMainLike;
+  /** The app's database: the dismissed questions are kept in its settings, and what was reviewed of a project's agent setup. */
+  store: AgentSetupDb & { getSetting: (key: string) => unknown; setSetting: (key: string, value: unknown) => void };
   windows: {
     /** The window in use; the sidebar's own counts as the main one. */
     focused: () => BrowserWindow | null;
@@ -52,10 +54,12 @@ export interface AlertWiringDeps {
     /** The one in front in the main window. */
     front: () => string | null;
     onPhone: (sessionId: string) => boolean;
+    /** Every one that has a terminal. */
+    all: () => Iterable<[string, LiveSession], unknown, unknown>;
     /** What is known of it: while it runs, from its transcript, and from what the user set. */
     live: (sessionId: string) => { _cliTitle?: string | null; projectPath?: string | null } | null | undefined;
     row: (sessionId: string) => (TranscriptRow & { aiTitle?: string | null; summary?: string | null; projectPath?: string | null }) | null | undefined;
-    meta: (sessionId: string) => { name?: string | null; projectId?: string | null } | null | undefined;
+    meta: (sessionId: string) => { name?: string | null; projectId?: string | null; archived?: number | null } | null | undefined;
   };
   projects: {
     byId: (projectId: string) => SetupProject | null | undefined;

@@ -53,6 +53,7 @@ const Module = moduleLoader();
  * `value`, which a test expects to be there.
  * @template T
  * @param {T} value
+ * @param {string} [what]
  */
 function need(value, what = 'a value') {
   if (value === undefined || value === null) throw new Error(`expected ${what}`);

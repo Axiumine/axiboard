@@ -27,7 +27,7 @@ export interface AgentSetupWiringDeps extends Pick<AgentSetupDeps, 'isOn' | 'pro
   addSink: (sink: (channel: string, args: unknown[]) => void) => unknown;
   notifications: Pick<NotificationCenterLike, 'send'>;
   /** Where the dialog of the differences asks. */
-  ipcMain: IpcMainLike | undefined;
+  ipcMain: IpcMainLike;
 }
 
 /** The names of the files alone: what is in them stays on the computer. */
@@ -48,5 +48,5 @@ export function wireAgentSetup({ db, byId, addSink, notifications, ipcMain, ...d
   });
   addSink((channel, args) => { agentSetup.hear(channel, args); });
   setOwnWriteWatch(files => agentSetup.watch(files));
-  if (ipcMain) registerAgentSetup(ipcMain, agentSetup);
+  registerAgentSetup(ipcMain, agentSetup);
 }

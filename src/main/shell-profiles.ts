@@ -252,8 +252,8 @@ export function quoteArgForShell(shellPath: string, value: unknown): string {
     return "'" + s.replace(/'/g, "'\\''") + "'";
   }
   if (isPowerShell) {
-    // PowerShell: single-quoted string, escape ' as ''
-    return "'" + s.replace(/'/g, "''") + "'";
+    // PowerShell: single-quoted string, escape a quote by doubling it. The curly and low quotes end the string too.
+    return "'" + s.replace(/['\u2018\u2019\u201A\u201B]/g, '$&$&') + "'";
   }
   // cmd.exe: double-quote, escape " as \" and ^-escape shell metachars
   const escaped = s.replace(/"/g, '\\"').replace(/([&|<>^%])/g, '^$1');

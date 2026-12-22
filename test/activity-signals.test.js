@@ -7,7 +7,7 @@ const { activityDb, at, by, call, commit, plain, result } = require('../testing/
 const paths = require('../testing/paths');
 
 const { createSignals } = require(paths.file('src/main/activity/signals'));
-const { SIGNAL_KINDS } = require(paths.file('src/main/activity/signal-kinds'));
+const { LARGE_OUTPUT, SIGNAL_KINDS } = require(paths.file('src/main/activity/signal-kinds'));
 
 let n = 0;
 /** `count` calls of one tool, each ending as `states` say (the last one repeats). */
@@ -117,6 +117,12 @@ test('a file read ten times is a signal', () => {
   assert.equal(signals[0].sessions, 2);
 });
 
+test('a tool that gave back a large answer three times is a signal, from the size on', () => {
+  const answering = chars => calls(3, 'Bash', 'make log').map(event => (event.kind === 'result' ? { ...event, outputChars: chars } : event));
+  assert.deepEqual(kinds(setup({ s1: answering(LARGE_OUTPUT) })({ sessionIds: all })), ['large-output:make log']);
+  assert.deepEqual(setup({ s1: answering(LARGE_OUTPUT - 1) })({ sessionIds: all }), []);
+});
+
 test('each signal says which actions it was seen in, the newest first and at most five', () => {
   const setupSignals = setup({ s1: calls(12, 'Read', '/Users/demo/a.ts') });
   const [signal] = setupSignals({ sessionIds: all });
@@ -148,7 +154,7 @@ test('only the kinds asked for are looked for', () => {
   assert.deepEqual(kinds(find({ sessionIds: all })), ['throwaway-script:python', 'reread-file:/Users/demo/a.ts']);
   assert.deepEqual(kinds(find({ sessionIds: all }, ['reread-file'])), ['reread-file:/Users/demo/a.ts']);
   assert.deepEqual(find({ sessionIds: all }, []), []);
-  assert.deepEqual(SIGNAL_KINDS, ['repeated-command', 'throwaway-script', 'retried', 'failing-tool', 'reread-file']);
+  assert.deepEqual(SIGNAL_KINDS, ['repeated-command', 'throwaway-script', 'large-output', 'retried', 'failing-tool', 'reread-file']);
 });
 
 // --- The actions a signal is made of ---

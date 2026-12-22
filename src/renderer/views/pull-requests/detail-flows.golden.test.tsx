@@ -267,10 +267,10 @@ scenario('comment', {}, async (view, snap) => {
   snap('opened');
   await view.input(BOX, 'Thanks <all> & more');
   snap('typed');
-  await view.click(`${COMPOSER} [data-mode="preview"]`);
-  snap('preview');
-  await view.click(`${COMPOSER} [data-mode="write"]`);
-  snap('back to write');
+  for (const [mode, label] of [['preview', 'preview'], ['write', 'back to write']] as const) {
+    await view.click(`${COMPOSER} [data-mode="${mode}"]`);
+    snap(label);
+  }
   await press(view, `${COMPOSER} [data-editor-act="comment"]`);
   snap('posted');
   await view.tick(300);

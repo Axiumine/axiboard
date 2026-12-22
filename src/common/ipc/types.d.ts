@@ -14,12 +14,13 @@ import type { AgentSetupApi } from './agent-setup-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
+import type { HandoffApi } from './handoff-answers';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { NotificationsApi } from './notifications-api';
 import type {
   EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer,
-  ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
+  ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
 } from './p3-answers';
 import type { PlanData } from './plan-api';
 import type { SentApi } from './sent-api';
@@ -125,7 +126,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, FactoryApi, ForgeApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, NotificationsApi, SentApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -326,6 +327,7 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Fact
   deleteSchedule(id?: unknown): Promise<{ error?: string } | null | undefined>;
   resolveScheduleLaunch(id?: unknown): Promise<ScheduleLaunch | null | undefined>;
   getScheduleContext(spec?: unknown): Promise<ScheduleContext>;
+  testScheduleCheck(spec?: unknown): Promise<ScheduleCheckAnswer>;
   onScheduleDue(callback: (launch: ScheduleLaunch) => void): Unsubscribe;
   createTrack(projectId?: unknown, spec?: unknown): Promise<{ error?: string; track: { id: string } }>;
   updateTrack(id?: unknown, patch?: unknown): Promise<{ error?: string } | undefined>;
@@ -448,6 +450,8 @@ export interface UsageAnswer {
   limits?: { kind?: string; label?: string; percent: number; reset?: string; runtime?: string; short?: string; model?: string }[];
   session?: number;
   sessionReset?: string;
+  /** Codex says its account has no quota left. */
+  limitReached?: boolean;
   _error?: boolean;
   _rateLimited?: boolean;
   message?: string;

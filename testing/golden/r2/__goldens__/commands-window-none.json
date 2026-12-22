@@ -34,6 +34,13 @@
         "args": []
       },
       {
+        "method": "getSkillUsage",
+        "args": [
+          "s9",
+          "codex"
+        ]
+      },
+      {
         "method": "getCommandCatalog",
         "args": [
           "s9",

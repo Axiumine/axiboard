@@ -77,6 +77,15 @@ interface SessionLauncherDeps {
   resolveScheduleLaunch?: (scheduleId: string) => ScheduleLaunch | null | undefined;
 }
 
+/**
+ * Takes out of a client's options what only the computer may say: who started the session (`launch`, which would
+ * make it look like another's child) and the one it continues, which it would be given to read (`continueFrom`).
+ */
+function dropTrusted(options: SessionOptions): void {
+  delete options.launch;
+  delete options.continueFrom;
+}
+
 export function createSessionLauncher({ openTerminal, effectiveSettings, sessionConfig, getCachedSession, activeSessions, onLaunched = () => {}, resolveScheduleLaunch = () => null }: SessionLauncherDeps): {
   launch(spec: LaunchSpec, trusted?: TrustedLaunch): Promise<LaunchResult>;
   runSchedule(scheduleId: string): Promise<LaunchResult>;
@@ -153,7 +162,7 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
       return { error: `Unknown launch mode: ${mode}` };
     }
 
-    delete options.launch;
+    dropTrusted(options);
     if (trusted?.launch && options.type !== 'terminal') options.launch = { ...trusted.launch };
 
     // Nobody may be at the desktop to review a diff: Claude asks for

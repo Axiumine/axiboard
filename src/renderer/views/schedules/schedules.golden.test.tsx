@@ -53,7 +53,8 @@ describe('scheduled tasks, React twin against the legacy goldens', () => {
     test(name, { skip, timeout: TIMEOUT }, async () => {
       const scenario = make();
       const env = await golden.renderReact(React.createElement('div'), {
-        results: scenario.results, time: NOW, dialogs: { confirm: scenario.confirm ?? true }, lexical: ['PICONS'],
+        // The legacy dialog had no "Start from": switched off, the twin's is the same.
+        results: { getSetting: { scheduleTemplates: false }, ...scenario.results }, time: NOW, dialogs: { confirm: scenario.confirm ?? true }, lexical: ['PICONS'],
       });
       // The page's console, as the legacy page's jsdom console was recorded.
       const real = console.error.bind(console);

@@ -211,11 +211,10 @@ export class SessionReads {
       .sort((a, b) => isRunning(b) - isRunning(a) || modifiedAt(b) - modifiedAt(a));
   }
 
-  /** A session's current id, if the caller may read it; else the call ends. */
+  /** The id to read of a session, its current one unless the caller was given an earlier one; else the call ends. */
   readableId(caller: Caller, givenId: string): string {
     const { currentId, refuse, scope } = this.deps;
-    const id = currentId(givenId);
-    return scope.mayRead(caller.id, id) ? id : refuse(scope.refusal(caller.id));
+    return scope.idToRead(caller.id, givenId, currentId(givenId)) ?? refuse(scope.refusal(caller.id));
   }
 
   async readSession(caller: Caller, { sessionId, last, skip = 0 }: { sessionId: string; last: number; skip?: number }) {

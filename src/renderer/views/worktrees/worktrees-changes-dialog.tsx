@@ -19,6 +19,7 @@ import type { TreeRow } from '../git-changes/changes-model';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { PICONS, WT_ICONS } from './worktrees-icons';
 import { wtLabel, wtShortPath } from './worktrees-list';
+import { wtToolName } from './worktrees-vcs';
 import type { Worktree, WorktreeRepo } from './worktrees-list';
 import { wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
 import type { WtApiResult } from './worktrees-actions';
@@ -339,7 +340,7 @@ function WtChangesPanel({ project, wt, folder, env, onExit }: PanelProps): React
       </div>
       <div className="add-project-actions wt-ch-actions">
         {wt.isMain ? null : <button type="button" className="add-project-cancel-btn wt-ch-remove" data-act="remove" onClick={() => onExit('remove')}>Remove worktree…</button>}
-        {folder ? <button type="button" className="add-project-cancel-btn" data-act="git-tab" title="Stage and commit there" onClick={() => onExit('git-tab')}>Open in the Git tab</button> : null}
+        {folder ? <button type="button" className="add-project-cancel-btn" data-act="git-tab" title="Stage and commit there" onClick={() => onExit('git-tab')}>{`Open in the ${wtToolName(project.id)} tab`}</button> : null}
         <button ref={closeRef} type="button" className="add-project-add-btn" data-act="close" onClick={() => onExit(null)}>Close</button>
       </div>
     </div>

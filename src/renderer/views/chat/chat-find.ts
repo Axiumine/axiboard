@@ -25,7 +25,7 @@ import { toolDetailsText, toolName } from './ToolRows';
 const MATCH_LIMIT = TextSearchLib.MATCH_LIMIT;
 
 /** What the search leaves out of the page's text: controls, not what was said. */
-const SKIP = 'script, style, [aria-hidden="true"], .chat-copy, .chat-btn, .chat-link, .chat-earlier, .chat-time, .chat-empty';
+const SKIP = 'script, style, [aria-hidden="true"], .chat-copy, .chat-btn, .chat-link, .chat-code-head, .chat-earlier, .chat-time, .chat-empty';
 
 // ── The text of the folded blocks ──────────────────────────────────
 
@@ -114,6 +114,8 @@ export interface ChatFindHost {
   open(ids: string[]): void;
   /** The bar closed: where the focus goes back. */
   focus(): void;
+  /** The user went to a match: what waits to move the view gives way. */
+  moved?(): void;
 }
 
 export interface ChatFindEngine extends FindEngine {
@@ -249,8 +251,8 @@ export function createChatFindEngine(host: ChatFindHost): ChatFindEngine {
     const current = matches[active];
     const scroller = host.scroller();
     if (!current || current.kind !== 'dom' || !scroller) return;
-    const rect = rectOf(current.range);
-    const bounds = rectOf(scroller);
+    host.moved?.();
+    const [rect, bounds] = [rectOf(current.range), rectOf(scroller)];
     if (rect.top >= bounds.top + 8 && rect.bottom <= bounds.bottom - 8) return;
     scroller.scrollBy?.({ top: rect.top - bounds.top - bounds.height / 2, behavior: 'instant' as ScrollBehavior });
   }

@@ -1,18 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // undo_change: a change of the caller's made the other way, with the rules of
-// the tool that made it, and only while what it wrote is still there.
+// the tool that made it, only while what it wrote is still there and, for an
+// agent, only where it may still make changes.
 
 import type { Change, ChangeLog, Values } from './change-log';
 import type { SessionOp } from './change-tools';
 import type { ProjectChanges, Target } from './project-changes';
-import { holds, type SessionChanges } from './session-changes';
+import type { ReadScope } from './read-scope';
+import { holds, NOT_YOURS as NOT_YOUR_PROJECT, type SessionChanges } from './session-changes';
 
 export interface UndoDeps {
   log: () => ChangeLog;
   sessions: SessionChanges;
   projects: ProjectChanges;
   refuse: (message: string) => never;
+  scope: ReadScope;
+  /** The user's own undo, from the window: no project is out of their reach. */
+  byUser: boolean | undefined;
 }
 
 const NONE = 'There is no change of yours to undo.';
@@ -44,6 +49,16 @@ export class UndoChange {
     return change.undoneAt === null ? change : refuse(DONE);
   }
 
+  /** Why the agent may no longer make this change, or null. */
+  private outOfReach(callerId: string, { targetType, targetId, targetProjectId, op, before }: Change): string | null {
+    const { byUser, scope, sessions } = this.deps;
+    if (byUser) return null;
+    if (targetType !== 'session') return scope.mayLookInto(callerId, targetProjectId) ? null : NOT_YOUR_PROJECT;
+    // A move is also taken back when it returns the session to a project of the caller's.
+    if (op === 'move' && scope.mayLookInto(callerId, before.projectId as string | null)) return null;
+    return sessions.outOfReach(callerId, targetId);
+  }
+
   private async ofSession(callerId: string, { targetId, op, before, after }: Change): Promise<{ error: string } | null> {
     const { sessions } = this.deps;
     const made = op as SessionOp;
@@ -66,6 +81,8 @@ export class UndoChange {
   async undo(callerId: string, id: number | undefined) {
     const change = this.find(callerId, id);
     if (change.confirmed) this.deps.refuse(CONFIRMED);
+    const why = this.outOfReach(callerId, change);
+    if (why) this.deps.refuse(why);
     const failed = change.targetType === 'session' ? await this.ofSession(callerId, change) : await this.ofProject(change);
     if (failed) this.deps.refuse(failed.error);
     this.deps.log().markUndone(change.id);

@@ -134,10 +134,14 @@ export class ChangeLog {
     this.changed();
   }
 
-  /** A session changed its id: what it did, and what was done to it, follow. */
-  rekey(from: string, to: string): void {
+  /**
+   * A session changed its id: what it did follows. What was done to it follows
+   * only when that `moved` to the new id with it: a branch leaves the old
+   * conversation there, with its name, star and archive.
+   */
+  rekey(from: string, to: string, moved: boolean): void {
     const made = this.stmts.rekeyMaker.run(to, from).changes;
-    const done = this.stmts.rekeyTarget.run(to, from).changes;
+    const done = moved ? this.stmts.rekeyTarget.run(to, from).changes : 0;
     if (made || done) this.changed();
   }
 }

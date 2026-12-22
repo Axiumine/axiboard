@@ -10,7 +10,7 @@ const absent = (): never => { throw new TypeError('The app is not connected'); }
 /** For a control that was given no app, as most tests make one: whatever is asked of it fails, and so does the call that asked. */
 const ABSENT_APP: ManageSources = {
   ask: absent, unread: absent, alerts: absent, place: absent, runningTasks: absent,
-  schedules: absent, notifications: absent, findText: absent, activity: absent, now: absent, changes: absent,
+  schedules: absent, notifications: absent, findText: absent, activity: absent, now: absent, changes: absent, restoreStar: absent,
   screen: { isLooking: absent, inOwnWindow: absent, hasPendingDiff: absent, send: absent },
 };
 

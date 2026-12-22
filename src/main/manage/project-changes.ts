@@ -159,7 +159,7 @@ export class ProjectChanges {
   private inUse(target: Target, track: Track): boolean {
     const { app, db, liveStates, projects } = this.deps;
     const inIt = (row: { trackId?: string | null }): boolean => row.trackId === target.trackId;
-    return track.status === 'done' || !!track.cwd
+    return track.status === 'done' || !!track.cwd || !!track.cli
       || projects.listProjectSessions(target.projectId, true).some(inIt)
       || liveStates().some(session => inIt(db.getMeta(session.sessionId) ?? session))
       || app.schedules().some(inIt);

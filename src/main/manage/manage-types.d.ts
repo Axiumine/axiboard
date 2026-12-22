@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the tools that look at Axiboard itself take from the app, and what its
 // handlers answer, as far as it is read there.
+import type { StarPlace } from './star-place';
 import type { UserNotification } from '../../../shared/src/notifications-model';
 import type { SessionAlert } from '../session-alerts';
 import type { ActivitySource } from './activity-tools';
@@ -61,6 +62,8 @@ export interface ManageSources {
   changes: () => ChangeLog;
   /** Takes the undo the window has for the user, made with the tools. */
   offerUndo?: (undo: UserUndo) => void;
+  /** Gives a star its colour and place again (star-place.ts). */
+  restoreStar: (sessionId: string, place: StarPlace) => void;
   /** The windows, for open_in_axiboard. */
   screen: ScreenSources;
 }

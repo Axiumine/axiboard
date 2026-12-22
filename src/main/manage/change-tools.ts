@@ -25,6 +25,11 @@ export const CHANNELS: Record<SessionOp | ProjectOp | 'remove_track', string> = 
   remove_track: 'delete-track',
 };
 
+/** Why a name an agent gives is not taken, or null: it goes into lists and into the brief every session reads. */
+export const nameProblem = (name: string): string | null => (
+  /[\p{Cc}\p{Zl}\p{Zp}]|<!--/u.test(name) ? '"name" must be one line of plain text, without "<!--".' : null
+);
+
 const sessionChange: ToolProperty = {
   type: 'object',
   properties: {

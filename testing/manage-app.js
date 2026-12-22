@@ -132,6 +132,7 @@ function sourcesOf(/** @type {World} */ world) {
     now: () => Date.UTC(2026, 0, 5, 10, 0), // a Monday
     changes: () => (world.changes ??= lazyChanges()()),
     offerUndo: undo => { world.userUndo = undo; },
+    restoreStar: (id, place) => { world.rows.set(id, { sessionId: id, ...world.rows.get(id), ...place }); },
     screen: {
       isLooking: id => world.looking === id, inOwnWindow: id => world.ownWindows.includes(id), hasPendingDiff: id => world.pendingDiffs.includes(id),
       send: (channel, ...args) => { world.shown.push([channel, ...args]); },
@@ -152,7 +153,11 @@ function sessionChannels(/** @type {World} */ world) {
   return {
     'rename-session': (/** @type {unknown} */ id, /** @type {string | null} */ name) => set(id, { name }),
     'archive-session': (/** @type {unknown} */ id, /** @type {boolean} */ archived) => set(id, { archived: archived ? 1 : 0 }),
-    'toggle-star': (/** @type {unknown} */ id) => set(id, { starred: world.rows.get(String(id))?.starred ? 0 : 1 }),
+    // As db.ts does it: a star gets a tint, and no star has no tint and no place among the pinned.
+    'toggle-star': (/** @type {unknown} */ id) => {
+      const starred = world.rows.get(String(id))?.starred ? 0 : 1;
+      return set(id, { starred, starTint: starred ? 1 : null, pinRank: null });
+    },
     'set-session-assignment': (/** @type {unknown} */ id, /** @type {string | null} */ projectId, /** @type {string | null} */ trackId) => set(id, { projectId, trackId }),
   };
 }

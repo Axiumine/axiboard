@@ -25,6 +25,7 @@ import type { UserUndo } from '../manage/change-control';
 import { ChangeLog } from '../manage/change-log';
 import { createChangeView } from '../manage/change-view';
 import { createSessionTextIndex } from '../manage/session-text-index';
+import { restoreStarPlace } from '../manage/star-place';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
 import { lastMessages, type createSessionControl, type SessionControl } from '../session-control';
@@ -210,6 +211,10 @@ export class SessionControlWiring {
       now: () => Date.now(),
       changes: () => this.changes(),
       offerUndo: (undo) => { this.userUndo = undo; },
+      restoreStar: (id, place) => {
+        restoreStarPlace(db.database, id, place);
+        this.deps.emit('projects-changed');
+      },
       screen: this.screen(),
       runningTasks: () => taskManager.listProcesses(),
       schedules: () => projects.listSchedules().map(schedule => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
@@ -250,10 +255,10 @@ export class SessionControlWiring {
     }));
   }
 
-  /** A session that changes its id keeps its changes in that log. */
+  /** A session that changes its id keeps its changes in that log; a detected id is the same conversation under its real one. */
   private followIds(channel: string, [from, to]: unknown[]): void {
     if (channel !== 'session-detected' && channel !== 'session-forked') return;
-    if (typeof from === 'string' && typeof to === 'string' && to && from !== to) this.changes().rekey(from, to);
+    if (typeof from === 'string' && typeof to === 'string' && to && from !== to) this.changes().rekey(from, to, channel === 'session-detected');
   }
 
   private opencodeOptions(handleRpc: unknown): OpencodeToolsOptions {

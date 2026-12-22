@@ -78,8 +78,12 @@ test('the log of changes is made when first asked for, and follows a session tha
   const change = { sessionId: 'temporary', projectId: null, tool: 't', op: 'o', targetType: 'session', targetId: 'temporary', targetProjectId: null, before: {}, after: {} };
   const id = app.changes().record(change);
   assert.equal(app.changes(), app.changes());
-  hear('session-forked', 'temporary', 'real');
+  hear('session-detected', 'temporary', 'real');
   assert.deepEqual([app.changes().get(id).sessionId, app.changes().get(id).targetId], ['real', 'real']);
+  // A branch: the old conversation keeps its name and its star, so what was done to it stays with it.
+  hear('session-forked', 'real', 'branch');
+  assert.deepEqual([app.changes().get(id).sessionId, app.changes().get(id).targetId], ['branch', 'real']);
+  hear('session-forked', 'branch', 'real');
   hear('session-detected', 'real', null);
   assert.equal(app.changes().get(id).sessionId, 'real');
 });
@@ -114,4 +118,16 @@ test('the windows are those of the app, and a change of the log is told to them'
   assert.deepEqual(await handled['undo-session-change']({}, 's1', 1), { ok: false, error: 'Axiboard cannot undo changes now.' });
   app.offerUndo(async (sessionId, id) => ({ ok: true, asked: [sessionId, id] }));
   assert.deepEqual(await handled['undo-session-change']({}, 's1', 2), { ok: true, asked: ['s1', 2] });
+});
+
+test('the place of a star is put back in the database, and the windows are told', () => {
+  const database = memoryDatabase();
+  database.exec('CREATE TABLE session_meta (sessionId TEXT PRIMARY KEY, starred INTEGER, starTint INTEGER, pinRank INTEGER)');
+  database.exec("INSERT INTO session_meta VALUES ('s1', 1, 7, NULL), ('s2', 0, NULL, NULL)");
+  const heard = [];
+  const { app } = sourcesOver({ database }, { emit: (...args) => { heard.push(args); } });
+  app.restoreStar('s1', { starTint: 3, pinRank: 2 });
+  app.restoreStar('s2', { starTint: 3, pinRank: 2 });
+  assert.deepEqual(database.prepare('SELECT starTint, pinRank FROM session_meta ORDER BY sessionId').all().map(row => [row.starTint, row.pinRank]), [[3, 2], [null, null]]);
+  assert.deepEqual(heard, [['projects-changed'], ['projects-changed']]);
 });

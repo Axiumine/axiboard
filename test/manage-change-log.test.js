@@ -35,12 +35,15 @@ test('the last change of a session is the newest that is not undone', () => {
   assert.equal(log.last('a').id, first);
 });
 
-test('a session that changes its id keeps its changes, also those made to it', () => {
+test('a session that changes its id keeps what it did; what was done to it follows only when that moved with it', () => {
   const log = new ChangeLog(memoryDatabase());
   const mine = log.record(change());
   const onIt = log.record(change({ sessionId: 'b', targetId: 'a' }));
   const project = log.record(change({ targetType: 'project', targetId: 'a' }));
-  log.rekey('a', 'z');
+  log.rekey('a', 'y', false);
+  assert.deepEqual([log.get(mine).sessionId, log.get(onIt).targetId], ['y', 'a'], 'a branch leaves the old conversation as it was');
+  log.rekey('y', 'a', false);
+  log.rekey('a', 'z', true);
   assert.equal(log.get(mine).sessionId, 'z');
   assert.equal(log.get(onIt).targetId, 'z');
   assert.equal(log.get(project).targetId, 'a');
@@ -89,8 +92,8 @@ test('it lists what a session changed, names the sessions that changed something
   assert.deepEqual(changes.of('a').map(change => change.id), [second, first]);
   assert.equal(told, 3);
   changes.markUndone(first);
-  changes.rekey('b', 'c');
+  changes.rekey('b', 'c', false);
   assert.equal(told, 5);
-  changes.rekey('nobody', 'other');
+  changes.rekey('nobody', 'other', true);
   assert.equal(told, 5);
 });

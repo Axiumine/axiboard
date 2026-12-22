@@ -7,10 +7,11 @@ import { realOrResolved } from '../real-path';
 import type { CachedSession, ControlLiveState, Project, SessionMeta, Track } from '../session-control-types';
 import { refusedBy } from './channel-answer';
 import type { Values } from './change-log';
-import { CHANNELS, type SessionOp } from './change-tools';
+import { CHANNELS, nameProblem, type SessionOp } from './change-tools';
 import type { Applied } from './change-types';
 import type { ManageSources } from './manage-types';
 import type { ReadScope } from './read-scope';
+import type { StarPlace } from './star-place';
 
 /** A change as the agent asks for it (update_sessions). */
 export interface SessionChange { sessionId: string; op: SessionOp; name?: string; project?: string; track?: string }
@@ -31,10 +32,10 @@ export interface SessionChangesDeps {
     projectOfSession(id: string): Project | null | undefined;
   };
   scope: ReadScope;
-  app: Pick<ManageSources, 'ask'>;
+  app: Pick<ManageSources, 'ask' | 'restoreStar'>;
 }
 
-const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › Agents.';
+export const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › Agents.';
 const UNKNOWN = 'There is no session with this id.';
 const TERMINAL = 'That is a terminal, not a session of an agent.';
 const STARTING = 'That session is still starting: try again once it has started.';
@@ -92,9 +93,16 @@ export class SessionChanges {
   /** The values an agent asks for, or why it cannot have them. */
   wanted(change: SessionChange, id: string): { values: Values } | { error: string } {
     const { op } = change;
-    if (op === 'rename') return change.name === undefined ? { error: '"rename" needs "name".' } : { values: { name: change.name.trim() || null } };
+    if (op === 'rename') return this.newName(change.name);
     if (op === 'move') return this.destination(change, id);
     return { values: op === 'archive' || op === 'unarchive' ? { archived: op === 'archive' } : { starred: op === 'star' } };
+  }
+
+  private newName(given: string | undefined): { values: Values } | { error: string } {
+    if (given === undefined) return { error: '"rename" needs "name".' };
+    const name = given.trim();
+    const problem = nameProblem(name);
+    return problem ? { error: problem } : { values: { name: name || null } };
   }
 
   private destination({ project: given, track }: SessionChange, id: string): { values: Values } | { error: string } {
@@ -125,15 +133,27 @@ export class SessionChanges {
     return op === 'archive' && live && !live.exited ? RUNNING : null;
   }
 
+  /** What taking a star away drops, for the undo to give back. */
+  private placeOf(id: string): Values {
+    const { starTint = null, pinRank = null } = { ...this.deps.db.getMeta(id) };
+    return { starTint, pinRank };
+  }
+
   /** Makes the session's values the wanted ones, for update_sessions and undo_change alike. */
   async set(callerId: string, id: string, op: SessionOp, wanted: Values): Promise<Applied> {
     const refusal = this.blocked(callerId, id, op);
     if (refusal) return { error: refusal };
     const before = this.valuesOf(id, op);
     if (holds(before, wanted)) return { unchanged: true };
+    const dropped = op === 'unstar' ? this.placeOf(id) : {};
     const error = await refusedBy(this.deps.app.ask, CHANNELS[op], id, ...ARGUMENTS[op](wanted));
     if (error) return { error };
-    return { before, after: this.valuesOf(id, op), targetProjectId: this.deps.reads.projectOfSession(id)?.id ?? null };
+    // Only an undo of an unstar wants these.
+    if ('pinRank' in wanted) {
+      const { starTint, pinRank } = wanted as unknown as StarPlace;
+      this.deps.app.restoreStar(id, { starTint, pinRank });
+    }
+    return { before: { ...before, ...dropped }, after: this.valuesOf(id, op), targetProjectId: this.deps.reads.projectOfSession(id)?.id ?? null };
   }
 
   /** What an answer adds for an operation. */

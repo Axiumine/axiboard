@@ -55,7 +55,10 @@ const LINES = {
     : 'Track: none'),
 } satisfies Record<string, (names: Names, value: unknown, values: Values) => string>;
 
-const lines = (names: Names, values: Values): string[] => Object.entries(values).map(([key, value]) => LINES[key as keyof typeof LINES](names, value, values));
+/** A star's colour and place are kept for the undo only. */
+const lines = (names: Names, values: Values): string[] => Object.entries(values)
+  .filter(([key]) => key in LINES)
+  .map(([key, value]) => LINES[key as keyof typeof LINES](names, value, values));
 
 export function createChangeView({ log, names, undo }: ChangeViewDeps) {
   const rowOf = (change: Change): SessionChangeRow => ({

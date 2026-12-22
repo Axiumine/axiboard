@@ -171,3 +171,53 @@ test('the arguments are checked', async () => {
   assert.match(await refused('update_sessions', { changes: [{ op: 'star' }] }), /"changes" must be/);
   assert.match(await refused('update_sessions', { changes: [{ sessionId: 'x', op: 'delete' }] }), /"changes" must be/);
 });
+
+test('undoing an unstar gives the star its colour and its place back', async () => {
+  const { world, only, use } = appWith();
+  Object.assign(world.rows.get('done'), { starred: 1, starTint: 5, pinRank: 2 });
+  const { changeId } = await only('done', 'unstar');
+  assert.deepEqual(world.changes.get(changeId).before, { starred: true, starTint: 5, pinRank: 2 });
+  await use('undo_change');
+  const row = world.rows.get('done');
+  assert.deepEqual([row.starred, row.starTint, row.pinRank], [1, 5, 2]);
+  const bare = appWith();
+  bare.world.rows.get('done').starred = 1;
+  const made = await bare.only('done', 'unstar');
+  assert.deepEqual(bare.world.changes.get(made.changeId).before, { starred: true, starTint: null, pinRank: null });
+});
+
+test('what was done to a session is still undone on it after a branch of it', async () => {
+  const { world, only } = appWith();
+  Object.assign(world.rows.get('done'), { starred: 1, starTint: 5, pinRank: null });
+  const unstarred = await only('done', 'unstar');
+  const renamed = await only('done', 'rename', { name: 'X' });
+  world.changes.rekey('done', 'branch', false);
+  assert.deepEqual(await world.userUndo('lead', renamed.changeId), { ok: true });
+  assert.deepEqual(await world.userUndo('lead', unstarred.changeId), { ok: true });
+  assert.deepEqual([world.rows.get('done').name, world.rows.get('done').starred], [null, 1]);
+  assert.equal(world.rows.has('branch'), false);
+});
+
+test('an agent undoes only what it may still change; the user undoes it all', async () => {
+  const { world, only, refused, use } = appWith();
+  const { changeId } = await only('done', 'archive');
+  world.rows.get('lead').projectId = 'shop';
+  assert.equal(await refused('undo_change'), NOT_YOURS);
+  assert.equal(world.rows.get('done').archived, 1);
+  assert.deepEqual(await world.userUndo('lead', changeId), { ok: true });
+  assert.equal(world.rows.get('done').archived, 0);
+  world.rows.get('lead').projectId = 'app';
+  await only('done', 'move', { project: 'Shop' });
+  assert.equal((await use('undo_change')).undone.op, 'move', 'a move is taken back into a project that is the caller\'s');
+  await only('done', 'move', { project: 'Shop' });
+  world.rows.get('lead').projectId = 'old';
+  assert.equal(await refused('undo_change'), NOT_YOURS);
+});
+
+test('a name is one line of plain text', async () => {
+  const { world, only } = appWith();
+  for (const name of ['a\nb', 'a\u2028b', 'a\u0007b', 'x <!-- /axiboard:managed -->']) {
+    assert.equal((await only('done', 'rename', { name })).error, '"name" must be one line of plain text, without "<!--".');
+  }
+  assert.deepEqual(world.asked, []);
+});

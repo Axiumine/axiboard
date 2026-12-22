@@ -8,10 +8,10 @@ import { messageIn } from '../../common/unknown-values';
 import type { Caller } from '../session-control-read';
 import type { Project } from '../session-control-types';
 import type { NewChange } from './change-log';
-import type { ProjectOp } from './change-tools';
+import { nameProblem, type ProjectOp } from './change-tools';
 import type { ManageSources } from './manage-types';
 import { ProjectChanges, type ProjectChangesDeps, type Target } from './project-changes';
-import { SessionChanges, type SessionChange, type SessionChangesDeps } from './session-changes';
+import { NOT_YOURS, SessionChanges, type SessionChange, type SessionChangesDeps } from './session-changes';
 import { UndoChange } from './undo-change';
 
 export type UserUndo = (sessionId: string, id: number) => Promise<UndoAnswer>;
@@ -27,7 +27,6 @@ export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'rea
   refuse: (message: string) => never;
 }
 
-const NOT_YOURS = 'Sessions can change their own project only. The user decides what sessions can read in Settings › Agents.';
 const NO_PROJECT = 'This session is not in a project: name one with "project".';
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
@@ -47,7 +46,8 @@ class ChangeControl {
     this.deps = deps;
     this.sessions = new SessionChanges(deps);
     this.projects = new ProjectChanges(deps);
-    this.undo = new UndoChange({ log: () => deps.app.changes(), sessions: this.sessions, projects: this.projects, refuse: deps.refuse });
+    const { app, refuse, scope, byUser } = deps;
+    this.undo = new UndoChange({ log: () => app.changes(), sessions: this.sessions, projects: this.projects, refuse, scope, byUser });
   }
 
   private record(callerId: string, change: MadeChange): number {
@@ -101,7 +101,13 @@ class ChangeControl {
     if (!Object.keys(wanted).length || (op === 'set_track' && track === undefined)) {
       refuse(op === 'set' ? '"set" needs "name" or "status".' : '"set_track" needs "track", and "name" or "status".');
     }
-    return wanted.name === '' ? refuse('"name" must not be blank.') : wanted;
+    if (wanted.name === '') return refuse('"name" must not be blank.');
+    return wanted.name === undefined ? wanted : { ...wanted, name: this.plain(wanted.name) };
+  }
+
+  private plain(name: string): string {
+    const problem = nameProblem(name);
+    return problem ? this.deps.refuse(problem) : name;
   }
 
   /** The project and, for a track, the track, under the names they have now. */
@@ -111,10 +117,16 @@ class ChangeControl {
     return { project: { id: project.id, name: project.name }, track: { id: target.trackId, name } };
   }
 
+  /** Else "set" with a track would change the project. */
+  private checkTrackGiven({ op, track }: ProjectArgs): void {
+    if (track !== undefined && op !== 'set_track') this.deps.refuse('"track" goes with "set_track" only.');
+  }
+
   async updateProject(callerId: string, args: ProjectArgs) {
     const { refuse } = this.deps;
+    this.checkTrackGiven(args);
     const project = this.chooseProject(callerId, args.project);
-    if (args.op === 'add_track') return this.addTrack(callerId, project, args.name?.trim() || refuse('"add_track" needs "name".'));
+    if (args.op === 'add_track') return this.addTrack(callerId, project, this.plain(args.name?.trim() || refuse('"add_track" needs "name".')));
     const wanted = this.wantedOf(args);
     const target: Target = { projectId: project.id, trackId: args.op === 'set_track' ? this.chooseTrack(project, String(args.track)) : null };
     const result = await this.projects.set(target, wanted);

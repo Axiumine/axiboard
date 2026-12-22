@@ -127,3 +127,10 @@ test('the three channels of the window', async () => {
   assert.deepEqual(await handlers['undo-session-change']({}, 'lead', 3), { ok: true });
   assert.deepEqual(calls, [['lead', 3]]);
 });
+
+test('the colour and the place of a star are kept for the undo and not shown', async () => {
+  const { world, view, change } = setup();
+  Object.assign(world.rows.get('neighbour'), { starred: 1, starTint: 4, pinRank: 1 });
+  await change('unstar');
+  assert.deepEqual(said(view.list('lead'))[0].slice(1), [['Starred: yes'], ['Starred: no']]);
+});

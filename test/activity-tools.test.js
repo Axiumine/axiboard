@@ -197,11 +197,26 @@ test('the read scope: a session given by the user is readable whatever the level
 });
 
 test('whether a review gave a session to another: only when there is an app to ask', () => {
-  const app = { activity: () => ({ service: { store: { reviewed: id => (id === 'reviewer' ? ['a', 'b'] : []) } } }) };
+  const store = { reviewed: id => (id === 'reviewer' ? ['a', 'b'] : []), continuedFrom: id => (id === 'continuing' ? ['c'] : []) };
+  const app = { activity: () => ({ service: { store } }) };
   assert.equal(isGivenBy(app, 'reviewer', 'a'), true);
   assert.equal(isGivenBy(app, 'reviewer', 'z'), false);
   assert.equal(isGivenBy(app, 'other', 'a'), false);
+  assert.equal(isGivenBy(app, 'continuing', 'c'), true);
+  assert.equal(isGivenBy(app, 'continuing', 'a'), false);
+  assert.equal(isGivenBy(app, 'c', 'continuing'), false);
   assert.equal(isGivenBy(undefined, 'reviewer', 'a'), false);
+});
+
+test('a session that continues another reads that one and no other, at the narrowest level', async () => {
+  const { app, service } = await setup();
+  service.store.addHandoff({ sessionId: 'lead', fromSessionId: 'neighbour', projectId: 'app', title: 'Before', at: at(1) });
+  assert.equal((await app.use('search_actions', { sessionId: 'neighbour' })).actions.length, 2);
+  assert.equal((await app.use('read_activity', { sessionId: 'neighbour' })).totals.actions, 2);
+  const unread = service.queries.search(['neighbour'], { sessionId: 'neighbour', limit: 1 }).actions[0].id;
+  assert.equal((await app.use('read_action', { id: unread })).sessionId, 'neighbour');
+  assert.match(await app.refused('search_actions', { sessionId: 'stranger' }), /not in your squad/);
+  assert.match(await app.refused('search_actions', { sessionId: 'neighbour' }, 'child'), /not in your squad/);
 });
 
 test('the three tools are described for the agents that read them', () => {

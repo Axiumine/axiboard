@@ -65,6 +65,10 @@ const SETUP = `
     db.deleteProject(id, before.clean);
     return null;
   };
+  // A session of each project continues another; one of p1's is linked from outside any project.
+  for (const [sessionId, fromSessionId, projectId] of [['next', 'filed', 'p1'], ['next-2', 'other', 'p2'], ['quiet', 'loose', null]]) {
+    store.addHandoff({ sessionId, fromSessionId, projectId, title: 't', at: at(0) });
+  }
   const tables = database.prepare("SELECT m.name FROM sqlite_schema m JOIN pragma_table_info(m.name) c ON c.name = 'projectId' WHERE m.type = 'table'").all().map(row => row.name);
 `;
 const underElectron = script => run(`${SETUP}\n${script}`);
@@ -73,7 +77,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
   await Promise.all([
     t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
       wire();
-      assert.ok(tables.includes('factory_jobs') && tables.includes('activity_reviews') && tables.includes('plan_entries'), tables.join());
+      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs'].every(name => tables.includes(name)), tables.join());
       assert.equal(remove('p1'), null);
       for (const table of tables) assert.equal(count(table, "projectId = 'p1'"), 0, table);
       assert.deepEqual(database.prepare('SELECT sessionId FROM activity_gone ORDER BY 1').all().map(row => row.sessionId), ['filed', 'in-folder', 'quiet']);
@@ -87,6 +91,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       assert.equal(hasGone(database), false);
       for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
+      assert.deepEqual(store.handoffs().map(link => link.sessionId), ['next-2']);
       await indexer.close();
     `)),
     t.test('it is kept while its factory has work that is not over', () => underElectron(`

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The activity of the agents in the database: which transcripts were read and up
 // to where, the actions and the tokens found in them, what a project turned off,
-// and the reviews of the harness. The tables are its own, made when the store is
+// the reviews of the harness, and which session continues which. The tables are its own, made when the store is
 // built. The indexing worker writes what it reads (scan.ts); the main process
 // reads it (queries.ts). A transcript that Claude Code has deleted since keeps
 // its actions here.
@@ -87,6 +87,15 @@ const SCHEMA = `
     scope TEXT NOT NULL
   );
   CREATE INDEX IF NOT EXISTS activity_reviews_project ON activity_reviews (projectId, at);
+  -- A session that continues another one may read it (manage/read-scope.ts).
+  CREATE TABLE IF NOT EXISTS session_handoffs (
+    sessionId TEXT NOT NULL,
+    fromSessionId TEXT NOT NULL,
+    projectId TEXT,
+    title TEXT NOT NULL,
+    at TEXT NOT NULL,
+    PRIMARY KEY (sessionId, fromSessionId)
+  );
   CREATE TABLE IF NOT EXISTS activity_gone (sessionId TEXT PRIMARY KEY);
   CREATE TABLE IF NOT EXISTS activity_since (projectId TEXT PRIMARY KEY, since TEXT NOT NULL);
 `;
@@ -122,6 +131,17 @@ export interface SavedReview {
   scope: { sessionIds: string[]; until: string };
 }
 
+/** A session that continues another: it may read that one. */
+export interface Handoff {
+  sessionId: string;
+  fromSessionId: string;
+  /** The project of the one it continues, which it is deleted with; null outside any. */
+  projectId: string | null;
+  /** The title of the one it continues, masked. */
+  title: string;
+  at: string;
+}
+
 const USES: readonly ActivityUse[] = ['index', 'cost', 'view', 'review'];
 export const isActivityUse = (value: unknown): value is ActivityUse => USES.some(use => use === value);
 
@@ -142,6 +162,22 @@ function prepareAgents(db: Database.Database) {
   };
 }
 
+function prepareHandoffs(db: Database.Database) {
+  return {
+    addHandoff: db.prepare<[Record<string, unknown>]>(`
+      INSERT OR REPLACE INTO session_handoffs (sessionId, fromSessionId, projectId, title, at)
+      VALUES (@sessionId, @fromSessionId, @projectId, @title, @at)`),
+    continuedFrom: db.prepare<[string], { fromSessionId: string }>('SELECT fromSessionId FROM session_handoffs WHERE sessionId = ? ORDER BY rowid'),
+    handoffs: db.prepare<[], Handoff>('SELECT sessionId, fromSessionId, projectId, title, at FROM session_handoffs ORDER BY rowid'),
+    copyHandoffs: db.prepare<[string, string]>(`
+      INSERT OR IGNORE INTO session_handoffs (sessionId, fromSessionId, projectId, title, at)
+      SELECT ?, fromSessionId, projectId, title, at FROM session_handoffs WHERE sessionId = ? ORDER BY rowid`),
+    copyHandoffsOf: db.prepare<[string, string]>(`
+      INSERT OR IGNORE INTO session_handoffs (sessionId, fromSessionId, projectId, title, at)
+      SELECT sessionId, ?, projectId, title, at FROM session_handoffs WHERE fromSessionId = ? ORDER BY rowid`),
+  };
+}
+
 function prepareAll(db: Database.Database) {
   return {
     file: db.prepare<[string], FileCursor>('SELECT * FROM activity_files WHERE path = ?'),
@@ -158,6 +194,7 @@ function prepareAll(db: Database.Database) {
     filesOf: db.prepare<[string], { id: number }>('SELECT id FROM activity_files WHERE sessionId = ?'),
     dropSession: db.prepare<[string]>('DELETE FROM activity_sessions WHERE sessionId = ?'),
     ...prepareAgents(db),
+    ...prepareHandoffs(db),
     session: db.prepare<[Record<string, unknown>]>(`
       INSERT INTO activity_sessions (sessionId, cli, projectPath, title, startedAt, endedAt)
       VALUES (@sessionId, @cli, @projectPath, @title, @from, @to)
@@ -342,6 +379,36 @@ export class ActivityStore {
   /** Codex and OpenCode give a session its id after it has started. */
   rekeyReview(oldId: string, newId: string): void {
     this.#stmts.rekeyReview.run(newId, oldId);
+  }
+
+  // --- The sessions that continue another ---
+
+  addHandoff(handoff: Handoff): void {
+    this.#stmts.addHandoff.run({ ...handoff });
+  }
+
+  /** The sessions a session continues, which it may read; none for most. */
+  continuedFrom(sessionId: string): string[] {
+    return this.#stmts.continuedFrom.all(sessionId).map(({ fromSessionId }) => fromSessionId);
+  }
+
+  /** Every link, the oldest first. */
+  handoffs(): Handoff[] {
+    return this.#stmts.handoffs.all();
+  }
+
+  /** A fork carries what its source continues. Whether there was any. */
+  copyHandoffs(fromId: string, toId: string): boolean {
+    return this.#stmts.copyHandoffs.run(toId, fromId).changes > 0;
+  }
+
+  /**
+   * A session took another id, either side of a link. The links under the old id stay: its transcript is still
+   * there, and what names it by that id must go on reading it. Whether there was a link.
+   */
+  changeHandoffId(oldId: string, newId: string): boolean {
+    const continuing = this.copyHandoffs(oldId, newId);
+    return this.#stmts.copyHandoffsOf.run(newId, oldId).changes > 0 || continuing;
   }
 
   /** The reviews of a project, the newest first. */

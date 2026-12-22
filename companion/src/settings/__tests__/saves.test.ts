@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { QueryObserver } from '@tanstack/react-query';
 import { ACCENT_DEFAULT } from '@axiboard/shared/settings-model';
 
@@ -21,6 +21,8 @@ beforeEach(() => {
   mockRequest.mockReset();
   queryClient.clear();
 });
+// The cache keeps a timer for what nothing reads any more.
+afterEach(() => { queryClient.clear(); });
 
 describe('saveKnowledgeConfig', () => {
   it('keeps the settings the computer read after the save, and gives them back', async () => {

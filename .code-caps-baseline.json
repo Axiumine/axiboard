@@ -153,7 +153,7 @@
     "src/main/plan-store.ts::function::createPlanStore": 123,
     "src/main/process-monitor.ts::file::-": 608,
     "src/main/process-monitor.ts::function::createProcessMonitor": 266,
-    "src/main/projects.ts::file::-": 3390,
+    "src/main/projects.ts::file::-": 3360,
     "src/main/projects.ts::function::buildProjectTree": 68,
     "src/main/projects.ts::function::createProject": 71,
     "src/main/projects.ts::params::changePlanLine": 5,

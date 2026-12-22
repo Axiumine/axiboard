@@ -89,6 +89,14 @@ export const textOf = (value: unknown): string => (typeof value === 'string' ? v
 /** A count of tokens: zero for anything that is not one. */
 export const countOf = (value: unknown): number => (typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 0);
 
+/** The block types that are text; a part without a type is one too. */
+const TEXT_PARTS: ReadonlySet<unknown> = new Set([undefined, 'text', 'input_text', 'output_text', 'summary_text']);
+/** The text of a part of an answer. A block of a type nobody knows yet may have a `text` that is not the answer's. */
+export function partText(part: unknown): string {
+  const { type, text } = recordOf(part);
+  return TEXT_PARTS.has(type) ? textOf(text) : '';
+}
+
 /**
  * The size of an answer, the only thing kept of it: the characters of its text as the transcript has it. An output the CLI
  * cut, or saved aside with a preview, counts as what is there; a part that is no text (an image) counts for nothing.
@@ -96,7 +104,7 @@ export const countOf = (value: unknown): number => (typeof value === 'number' &&
  */
 export function sizeOf(content: unknown): number | undefined {
   if (typeof content === 'string') return content.length;
-  return isList(content) ? content.reduce<number>((sum, part) => sum + textOf(recordOf(part).text).length, 0) : undefined;
+  return isList(content) ? content.reduce<number>((sum, part) => sum + partText(part).length, 0) : undefined;
 }
 
 /** The same events with no size of an answer: of a project that does not keep them. */

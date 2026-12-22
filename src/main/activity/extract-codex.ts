@@ -7,7 +7,7 @@
 // kept as the model wrote it only when nothing completed before its answer, as
 // in the rollouts of older versions. Tools are named as Claude Code names them.
 import { keep, patchedFiles, targetsOf, withoutDocuments } from './targets';
-import { countOf, isRecord, parseLine, recordOf, sizeOf, textOf, type CallEvent, type LineReader, type ResultEvent, type Sink, type TokenCounts, type TranscriptOf } from './events';
+import { countOf, isRecord, parseLine, partText, recordOf, sizeOf, textOf, type CallEvent, type LineReader, type ResultEvent, type Sink, type TokenCounts, type TranscriptOf } from './events';
 import { isList } from '../../common/unknown-values';
 
 interface Totals { input: number; cached: number; written: number; output: number }
@@ -61,7 +61,7 @@ function callOf(payload: Record<string, unknown>, at: string, agent: string | nu
 
 const outputText = (output: unknown): string => {
   if (typeof output === 'string') return output;
-  return isList(output) ? output.map(part => textOf(recordOf(part).text)).join('\n') : '';
+  return isList(output) ? output.map(partText).join('\n') : '';
 };
 
 /** Whether the answer says the command failed: an exit code that is not 0. */

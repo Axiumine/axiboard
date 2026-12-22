@@ -74,6 +74,13 @@ describe('a file GitHub gives no patch for', () => {
     expect(asked()).toEqual([['p', '/code/widgets', { sha: 'def', path: 'prompt.txt', oldPath: null, status: 'modified' }]]);
   });
 
+  it('asks again for another pull request with the same head commit', async () => {
+    await openFile(await show(pull), 'prompt.txt');
+    diffs = { 'prompt.txt': { ok: true, patch: '@@ -1 +1 @@\n+against the release branch' } };
+    const other = <PullRequestFiles projectId="p" folder="/code/widgets" remote="origin" number={8} headOid="abc" />;
+    expect(await openFile(await show(other), 'prompt.txt')).toContain('+against the release branch');
+  });
+
   it('says what the computer found when there is no diff', async () => {
     files = [file('a.dat'), file('big.txt'), file('same.txt')];
     diffs = { 'a.dat': { ok: true, binary: true }, 'big.txt': { ok: true, tooLarge: true }, 'same.txt': { ok: true, patch: '' } };

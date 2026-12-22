@@ -164,7 +164,8 @@ export function useTextDiff(of: DiffOf, file: PullRequestFile, wanted: boolean) 
   const commit = 'sha' in of ? of.sha : of.headOid;
   const at = 'sha' in of ? { sha: of.sha } : { number: of.number };
   const query = useQuery({
-    queryKey: ['pull-request-file-diff', of.projectId, of.folder, of.remote ?? '', commit, file.path],
+    // The number too: two pull requests with one head commit may have different bases.
+    queryKey: ['pull-request-file-diff', of.projectId, of.folder, of.remote ?? '', 'sha' in of ? '' : of.number, commit, file.path],
     queryFn: async () => {
       const opts = remoteOpts(of.remote, { ...at, path: file.path, oldPath: file.oldPath, status: file.status });
       const answer = await inDiffTurn(() => ask<FileDiffAnswer>('get-pull-request-file-diff', [of.projectId, of.folder, opts], FILES_TIMEOUT_MS));

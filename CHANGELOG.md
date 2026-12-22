@@ -37,6 +37,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Inserting a command into a message that starts with a path keeps the path, on the computer and on the phone.
 - The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
 - A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
+- Software factory: a reviewer gives the line of a problem as the file has it. At times it gave the line of the patch it had read.
 
 ### Security
 

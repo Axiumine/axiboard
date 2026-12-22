@@ -11,16 +11,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Alerts carry what the agent said: the start of its last message when a turn ends, and the text of its question or permission request, with recognized secrets masked. Settings › Notifications turns it off for this computer and, separately, for paired phones (both on by default). An alert waits a few seconds for the text of a question, so that you are alerted once.
 - Activity names each Claude Code subagent by its type, with its task (secrets masked) and model in the tooltip, and can show only the actions of the main agent or of one type of subagent. On Axiboard Mobile and Axiboard Remote too, with the types and the filter.
+- Software factory: a job that deletes a test file, or renames it out of the tests, goes to a person (folder setting "Ask me when tests are removed", on by default).
 
 ### Changed
 
 - The project brief asks agents to search `memory.md` before relying on an earlier decision, to date each entry with its source, and to mark a decision that changed as superseded.
 - The code graph section of the project brief says how to search (by exact name, or by topic within one subfolder), that no callers is not proof, to check index coverage a few files at a time, and to run `detect_changes` after changing a signature.
 - "Hold dangerous commands in Claude sessions started by sessions" also checks the commands of Claude Code's PowerShell tool, with built-in rules for PowerShell's own deletions, process and elevation commands. A rule list of your own applies to both shells, in any case of letters in PowerShell.
+- Software factory: the reviewers' diff starts with the list of every changed file and leaves out the content of files that may hold secrets and, by default, of lock files (folder setting "Leave lock files out of the review diff").
 
 ### Fixed
 
 - On Windows the command guard's hook is a PowerShell command, so that it does not depend on Git Bash being installed, and its settings are given to Claude Code as a file, so that cmd.exe and Windows PowerShell cannot change them on the way.
+- Software factory: the reviewers are told when the diff they read was cut, and which files changed.
+
+### Security
+
+- Software factory: a change to a file whose name says that it may hold a secret (`.env`, `.envrc`, keys, keystores, certificates, credentials) always goes to a person, and its content is not put in the reviewers' diff.
 
 ## [1.24.2] - 2026-12-22
 

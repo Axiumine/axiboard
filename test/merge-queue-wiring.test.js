@@ -27,8 +27,11 @@ test('the queue follows the projects of the database, serves the sessions, and a
     let deleted;
     const host = fakeHost();
     let sessions;
+    const channels = [];
+    const ipc = new Map();
     const queue = createMergeQueue({
       db,
+      ipcMain: { handle: (channel, fn) => ipc.set(channel, fn), on: (channel) => channels.push(channel) },
       projects: {
         onProjectDeleted: hear => { deleted = hear; },
         addBriefSection: add => { section = add; },
@@ -41,6 +44,10 @@ test('the queue follows the projects of the database, serves the sessions, and a
       sessions: { queueHost: host, serveQueue: made => { sessions = made; } },
     });
     assert.deepEqual(await queue.repositories('p'), [repo.root]);
+    // What the Queue tab asks is served, over the same queue.
+    assert.equal((await ipc.get('get-merge-queue')({}, 'p')).enabled, false);
+    assert.equal((await ipc.get('get-merge-queue-setup')({}, 'p')).repositories.length, 1);
+    assert.equal(channels.length, 3);
     // Nothing checks this repository until a command is set for it.
     assert.equal((await queue.activate('p')).ok, false);
     factory.saveSettings('p', { ...factory.settings('p'), folders: { [repo.root]: { checkCommand: 'sh check.sh' } } });

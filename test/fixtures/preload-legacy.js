@@ -712,4 +712,29 @@ contextBridge.exposeInMainWorld('api', {
   onDatabaseChanged: (callback) => {
     ipcRenderer.on('database-changed', () => callback());
   },
+  getMergeQueue: (projectId) => ipcRenderer.invoke('get-merge-queue', projectId),
+  getMergeQueueSetup: (projectId) => ipcRenderer.invoke('get-merge-queue-setup', projectId),
+  activateMergeQueue: (projectId, request) => ipcRenderer.invoke('activate-merge-queue', projectId, request),
+  deactivateMergeQueue: (projectId) => ipcRenderer.invoke('deactivate-merge-queue', projectId),
+  mergeQueueAction: (projectId, action) => ipcRenderer.invoke('merge-queue-action', projectId, action),
+  readMergeQueueLog: (projectId, entryId) => ipcRenderer.invoke('read-merge-queue-log', projectId, entryId),
+  openMergeQueueDashboard: (projectId, size) => ipcRenderer.invoke('open-merge-queue-dashboard', projectId, size),
+  sendMergeQueueDashboardInput: (id, data) => {
+    ipcRenderer.send('merge-queue-dashboard-input', id, data);
+  },
+  resizeMergeQueueDashboard: (id, size) => {
+    ipcRenderer.send('resize-merge-queue-dashboard', id, size);
+  },
+  closeMergeQueueDashboard: (id) => {
+    ipcRenderer.send('close-merge-queue-dashboard', id);
+  },
+  onMergeQueueChanged: (callback) => {
+    ipcRenderer.on('merge-queue-changed', (_event, projectId) => callback(projectId));
+  },
+  onMergeQueueDashboardData: (callback) => {
+    ipcRenderer.on('merge-queue-dashboard-data', (_event, id, data) => callback(id, data));
+  },
+  onMergeQueueDashboardExit: (callback) => {
+    ipcRenderer.on('merge-queue-dashboard-exit', (_event, id) => callback(id));
+  },
 });

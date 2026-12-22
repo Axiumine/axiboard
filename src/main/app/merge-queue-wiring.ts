@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge queue (merge-queue/), put together from what main.ts has. main.ts starts it with the app and stops it
-// at the quit; a deleted project takes its queue with it. Its tools for sessions join Axiboard's own, and each
-// session is told how what it sent ended.
+// at the quit; a deleted project takes its queue with it. Its tools for sessions join Axiboard's own, each session
+// is told how what it sent ended, and the Queue tab asks of it what it shows.
 
 import { setTimeout as sleep } from 'node:timers/promises';
 import { messageOf } from '../../common/unknown-values';
 import { FactoryStore } from '../factory/store';
 import { runGit } from '../factory/git-run';
 import type { DbModule } from '../main-types';
+import type { IpcMainLike } from '../ipc/handler-types';
 import { briefSection } from '../merge-queue/brief';
+import { createDashboards } from '../merge-queue/dashboard';
 import type { QueueEngine } from '../merge-queue/engine';
 import { createGitMqEngine } from '../merge-queue/git-mq-engine';
+import { registerMergeQueue } from '../merge-queue/ipc';
 import { createRunner, endPrograms, locateGitMq } from '../merge-queue/git-mq-program';
 import { Outcomes } from '../merge-queue/outcomes';
 import { MergeQueueService } from '../merge-queue/service';
@@ -20,6 +23,7 @@ import type { SessionHost } from '../merge-queue/session-place';
 import type * as Projects from '../projects';
 
 export interface MergeQueueWiringDeps {
+  ipcMain: Pick<IpcMainLike, 'handle' | 'on'>;
   db: Pick<DbModule, 'database' | 'getSetting' | 'setSetting' | 'deleteSetting' | 'listProjects' | 'listProjectFolders'>;
   projects: Pick<typeof Projects, 'onProjectDeleted' | 'addBriefSection' | 'syncProjectBrief'>;
   emit: (channel: string, ...args: unknown[]) => void;
@@ -42,8 +46,22 @@ function briefFollower({ db, projects }: Pick<MergeQueueWiringDeps, 'db' | 'proj
   };
 }
 
-function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: QueueEngine, followed: (repository: string) => void, warn: Warn): MergeQueueService {
+type CheckCommand = (projectId: string, repository: string) => string;
+
+/** What the service tells the rest of the app: a repository it follows from now on, and the quit. */
+interface ServiceHooks {
+  followed: (repository: string) => void;
+  quit: () => void;
+  checkCommand: CheckCommand;
+}
+
+/** The check set for a repository in the software factory's settings. */
+function checkCommands({ db }: Pick<MergeQueueWiringDeps, 'db'>): CheckCommand {
   const factory = new FactoryStore(db.database);
+  return (projectId, repository) => new Map(Object.entries(factory.settings(projectId).folders)).get(repository)?.checkCommand ?? '';
+}
+
+function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: QueueEngine, { followed, quit, checkCommand }: ServiceHooks, warn: Warn): MergeQueueService {
   const brief = briefFollower({ db, projects: deps.projects }, warn);
   return new MergeQueueService({
     engine,
@@ -52,13 +70,13 @@ function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: Queu
     program: () => locateGitMq(),
     store: db,
     projects: () => db.listProjects().map(({ id, root }) => ({ id, folders: [root, ...db.listProjectFolders(id).map(folder => folder.path)] })),
-    checkCommand: (projectId, repository) => new Map(Object.entries(factory.settings(projectId).folders)).get(repository)?.checkCommand ?? '',
+    checkCommand,
     emit: (projectId) => {
       emit('merge-queue-changed', projectId);
       brief(projectId);
     },
     warn,
-    endPrograms,
+    endPrograms: quit,
     followed,
   });
 }
@@ -70,7 +88,21 @@ export function createMergeQueue(deps: MergeQueueWiringDeps): MergeQueueService 
   const host = sessions.queueHost;
   const shared = { engine, git: runGit, host, store: db, projects: () => db.listProjects() };
   const outcomes = new Outcomes({ ...shared, warn });
-  const service = createService(deps, engine, (repository) => { void outcomes.look(repository); }, warn);
+  const program = (): string | null => locateGitMq();
+  const dashboards = createDashboards({ program, emit: deps.emit });
+  const checkCommand = checkCommands(deps);
+  const service = createService(deps, engine, {
+    checkCommand,
+    followed: (repository) => { void outcomes.look(repository); },
+    quit: () => {
+      dashboards.closeAll();
+      endPrograms();
+    },
+  }, warn);
+  registerMergeQueue(deps.ipcMain, {
+    service, engine, host, dashboards, program, checkCommand, git: runGit,
+    projectIds: () => db.listProjects().map(project => project.id),
+  });
   service.onEvent((projectIds, repository, event) => outcomes.onEvent(projectIds, repository, event));
   sessions.serveQueue(createQueueSessions({
     ...shared,

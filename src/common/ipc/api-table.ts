@@ -9,6 +9,7 @@
 // forward (a default, a cast) are written by hand in src/preload/index.ts.
 
 import { GITLAB_TABLE } from './api-table-gitlab';
+import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
 
@@ -489,6 +490,7 @@ export const API_TABLE = {
   askFactory: { kind: 'invoke', channel: 'ask-factory', args: ['projectId', 'text'] },
   factoryModels: { kind: 'invoke', channel: 'factory-models', args: ['provider', 'options'] },
   onFactoryChanged: { kind: 'on', channel: 'factory-changed', args: ['projectId'] },
+  ...MERGE_QUEUE_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

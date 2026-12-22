@@ -2043,7 +2043,7 @@ const scheduleClock = createSchedules({
 });
 
 // The software factory and the merge queue (app/factory-wiring.ts, app/merge-queue-wiring.ts): started with the app, stopped when it quits.
-const mergeQueue = createMergeQueue({ db: dbModule, projects, emit, log, sessions: sessionTools });
+const mergeQueue = createMergeQueue({ ipcMain, db: dbModule, projects, emit, log, sessions: sessionTools });
 const factory = createFactory(ipcMain, {
   dataDir: dbModule.DATA_DIR, db: dbModule.database, listProjects: () => dbModule.listProjects(), log, emit, addSink, wrappers: { guarded }, projects, claudeAccounts, notifications: userNotifications,
   sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge,

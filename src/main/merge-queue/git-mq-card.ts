@@ -39,7 +39,7 @@ const NAMERS: ((line: string) => string | null | undefined)[] = [
 ];
 
 /** Output without colour codes, carriage returns and the program's own lines. */
-function cleanLog(text: string): string {
+export function cleanLog(text: string): string {
   return text.replace(ESCAPES, '').replace(HALF_ESCAPE, '').replace(/\r\n?/g, '\n').replace(/^\[git-mq\].*\n?/gm, '');
 }
 

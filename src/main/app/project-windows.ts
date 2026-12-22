@@ -24,7 +24,7 @@ export interface ProjectWindowsDeps {
 // and whether it stays on top. They close with the main window. A tab's
 // window can move to another tab (switch-project-window-tab). 'note' is the
 // project's note.md (src/renderer/views/files/note-panel.tsx), in a smaller window.
-export const PROJECT_WINDOW_TABS = new Set(['overview', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'settings', 'note']);
+export const PROJECT_WINDOW_TABS = new Set(['overview', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings', 'note']);
 // webview: the Git tab's Pull Requests can open a pull request's page in a panel.
 export const PROJECT_WINDOW_SPEC = { title: 'Axiboard', width: 1000, height: 760, minWidth: 520, minHeight: 360, onTop: false, webview: true };
 export const NOTE_WINDOW_SPEC = { title: 'Note', width: 560, height: 640, minWidth: 340, minHeight: 260, onTop: false };
@@ -37,6 +37,7 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'projects-changed', 'project-plan-changed', 'git-graph-repo-changed', 'git-graph-action-progress',
   'task-state-changed', 'project-tasks-changed', 'harnesses-changed', 'file-changed',
   'knowledge-changed', 'factory-changed', 'activity-changed', 'database-changed',
+  'merge-queue-changed', 'merge-queue-dashboard-data', 'merge-queue-dashboard-exit',
   'session-context', 'session-quiet', 'session-detected', 'session-forked', 'handoffs-changed', 'session-changes-changed',
 ]);
 

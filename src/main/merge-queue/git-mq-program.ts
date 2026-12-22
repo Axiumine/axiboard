@@ -16,7 +16,9 @@ import { QueueError } from './engine';
 /** The commit of git-mq the app is written for: its JSON is not a promise, the contract test is run against this one. */
 export const GIT_MQ_REV = 'f77195b3d0d77eb9443562eae8894c0a2ec45974';
 
-const MISSING = `git-mq is needed for the merge queue. Install it with "cargo install --git https://github.com/stefanpenner/git-mq --rev ${GIT_MQ_REV} --locked".`;
+export const INSTALL_COMMAND = `cargo install --git https://github.com/stefanpenner/git-mq --rev ${GIT_MQ_REV} --locked`;
+
+const MISSING = `git-mq is needed for the merge queue. Install it with "${INSTALL_COMMAND}".`;
 const MAX_OUTPUT_BYTES = 16 * 1024 * 1024;
 const GRACE_MS = 3000;
 /** The variables that would change what the program or its git does: a session's own, and the guards' way out. */
@@ -45,7 +47,7 @@ export function locateGitMq(env: NodeJS.ProcessEnv = process.env): string | null
   return found ? found.path : null;
 }
 
-function programEnv(source: NodeJS.ProcessEnv): Record<string, string | undefined> {
+export function programEnv(source: NodeJS.ProcessEnv): Record<string, string | undefined> {
   const kept = Object.entries(buildPtyEnv(source)).filter(([name]) => !DROPPED.test(name));
   return {
     ...Object.fromEntries(kept),

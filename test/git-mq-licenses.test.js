@@ -162,3 +162,12 @@ test('run as a command, it ends with the exit code', (t) => {
   assert.equal(ran.status, 1);
   assert.match(ran.stderr, /git/);
 });
+
+// cargo's metadata says "MIT OR Apache-2.0 OR LGPL-2.1-or-later" for r-efi, and the dependency review refuses an
+// expression when any side of an OR is denied, so the release would stop at it.
+test('the dependency review lets through the crate of the lock file that also offers a denied licence', () => {
+  const workflow = fs.readFileSync(path.join(__dirname, '..', '.github', 'workflows', 'dependency-review.yml'), 'utf8');
+  const excluded = /allow-dependencies-licenses: (.+)/.exec(workflow)[1].split(',').map(purl => purl.trim());
+  assert.match(fs.readFileSync(LOCK, 'utf8'), /^name = "r-efi"$/m);
+  assert.ok(excluded.includes('pkg:cargo/r-efi'), excluded.join());
+});

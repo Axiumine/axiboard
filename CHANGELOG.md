@@ -23,6 +23,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - "Continue in…" on a session: carry on its work in a new session of the same CLI or another, which starts with a short prompt and may read the conversation of the old one.
 - When a Claude or Codex limit is reached, the status bar offers to continue the session in another CLI (Settings › Features, "Offer another CLI").
 - A scheduled task can start only when something changed since the last time: new commits, failed checks, updated pull or merge requests, or the output of a command. The check runs on the computer and uses no quota (Settings › Features › Schedules, "Conditions").
+- Code blocks in the Chat on the computer show their language, have a Copy button and are coloured as in the editors (Settings › Features › Chat, "Syntax highlighting").
 
 ### Changed
 
@@ -41,6 +42,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The desktop Chat stays on the newest message when an image loads or a bar shows above its box: it stopped following, or covered the last lines.
 - A content block of a type that Axiboard does not know yet, from a newer Claude Code or Codex, is no longer read as text: it does not change whether a call failed or was stopped, or a Codex conversation, and the alert at the end of a turn still shows the answer.
 - Software factory: a reviewer gives the line of a problem as the file has it. At times it gave the line of the patch it had read.
+- HTML-like tags inside code in the Chat showed as `&lt;tag&gt;` instead of the characters written.
 
 ### Security
 

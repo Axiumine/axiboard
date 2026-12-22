@@ -3,7 +3,7 @@
 // Previous prompt, Next prompt and the Prompts list of the Chat: what counts as a request, where a step goes, the earlier
 // messages it loads, the list that never looks complete when it is not, the shortcuts and the switch.
 import { useState } from 'react';
-import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 vi.mock('../transcript/text', () => ({ renderJsonlText: (text: string) => `<p>${text}</p>` }));
@@ -252,6 +252,18 @@ describe('while earlier messages are on their way', () => {
     state.height = 2000;
     await release();
     expect(state.scrollTop).toBe(1700);
+  });
+
+  test('gone to a match of the search, Previous prompt gives way', async () => {
+    const { release } = await mountHeld([{ items: OLDEST, earlier: 20 }, { items: ITEMS, earlier: 0 }]);
+    const state = lay(0);
+    await press(/Previous prompt/);
+    await settle(() => { fireEvent.keyDown(document.body, { key: 'f', ctrlKey: true }); });
+    fireEvent.change(screen.getByPlaceholderText('Find'), { target: { value: 'third' } });
+    await waitFor(() => { expect(screen.getByText('1 of 1')).toBeTruthy(); });
+    state.height = 2000;
+    await release();
+    expect(state.scrollTop).toBe(1000);
   });
 
   test('a key that does not scroll the chat leaves it waiting', async () => {

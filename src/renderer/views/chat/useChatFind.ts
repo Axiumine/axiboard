@@ -29,9 +29,11 @@ type Searched = {
   scroller: RefObject<HTMLDivElement | null>;
   folds: ReturnType<typeof foldSegments>;
   loading: boolean;
+  /** How many times the view was sent somewhere (useChatScroll.ts). */
+  moves: RefObject<number>;
 };
 
-export function useChatFind({ content, scroller, folds, loading }: Searched) {
+export function useChatFind({ content, scroller, folds, loading, moves }: Searched) {
   const view = useRef<HTMLDivElement>(null);
   const [opened, setOpened] = useState<ReadonlyMap<string, number>>(() => new Map());
   const foldsRef = useRef(folds);
@@ -42,6 +44,7 @@ export function useChatFind({ content, scroller, folds, loading }: Searched) {
       column: () => content.current,
       scroller: () => scroller.current,
       folds: () => foldsRef.current,
+      moved: () => { moves.current++; },
       open: (ids) => setOpened((prev) => {
         const next = new Map(prev);
         for (const id of ids) next.set(id, (next.get(id) || 0) + 1);

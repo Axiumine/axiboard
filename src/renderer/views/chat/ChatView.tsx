@@ -110,7 +110,7 @@ export function ChatView({ items, error, busy, active, loading = false, sessionI
   const scroll = useChatScroll({ scroller, content, rows, loading, loadingEarlier });
   const { away, onScroll, hold, jump } = scroll;
   const [viewer, setViewer] = useState<{ images: ChatImage[]; index: number } | null>(null);
-  const { view, opened, controller } = useChatFind({ content, scroller, folds, loading });
+  const { view, opened, controller } = useChatFind({ content, scroller, folds, loading, moves: scroll.moves });
 
   const loadEarlier = useCallback((count: number) => {
     hold();

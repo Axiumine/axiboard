@@ -207,6 +207,12 @@ async function mergePr(run: RunGh, repo: string, n: number, headOid: string): Pr
   await ok(run, ['pr', 'merge', number(n), '-R', target(repo).repo, '--merge', '--match-head-commit', headOid], { timeoutMs: WRITE_MS });
 }
 
+/** What GitHub says of merging a pull request now (`CLEAN`, `BLOCKED`, `BEHIND`...). */
+async function mergeState(run: RunGh, repo: string, n: number): Promise<string> {
+  const args = ['pr', 'view', number(n), '-R', target(repo).repo, '--json', 'mergeStateStatus'];
+  return str(fields(parse(await ok(run, args), 'the pull request')).mergeStateStatus);
+}
+
 /**
  * GitHub's answer to the protection and rules endpoints of a private repository on a free plan: HTTP 403 "Upgrade to GitHub
  * Pro or make this repository public to enable this feature". Any other 403 (a token without the right) is an error.
@@ -272,6 +278,7 @@ export function createGithub(run: RunGh, sleep?: Sleep) {
     closePr: (repo: string, n: number) => closePr(run, repo, n),
     prView: (repo: string, n: number) => prView(read, repo, n),
     prChecks: (repo: string, n: number) => prChecks(read, repo, n),
+    mergeState: (repo: string, n: number) => mergeState(read, repo, n),
     commitChecks: (repo: string, ref: string) => commitChecks(read, repo, ref),
     checkLog: (repo: string, url: string) => checkLog(read, repo, url),
     checksBefore: (repo: string, commit: string) => checksBefore(read, repo, commit),

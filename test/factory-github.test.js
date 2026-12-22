@@ -325,3 +325,10 @@ test('issue does not trust a comment GitHub gave no edit time for', async () => 
   const { gh } = setup(view, json({ author_association: 'NONE' }), json([page]));
   assert.equal((await gh.issue(REPO, 7)).comments[0].editedAt, '9999-12-31T23:59:59Z');
 });
+
+test('mergeState reads what GitHub says of merging a pull request now, and nothing when it says nothing', async () => {
+  const { gh, calls } = setup(json({ mergeStateStatus: 'CLEAN' }), json({}));
+  assert.equal(await gh.mergeState(REPO, 7), 'CLEAN');
+  assert.deepEqual(calls[0].args, ['pr', 'view', '7', '-R', REPO, '--json', 'mergeStateStatus']);
+  assert.equal(await gh.mergeState(REPO, 7), '');
+});

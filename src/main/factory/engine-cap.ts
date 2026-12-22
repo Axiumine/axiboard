@@ -11,6 +11,7 @@ const LEAVES_IT = 'so the engine leaves the merge to you';
 const NO_CONSENT = `The consent to merge alone is not in place for this project, ${LEAVES_IT}.`;
 const NO_REMOTE = 'This folder has no GitHub remote, so there is no pull request to merge. Merge the branch yourself.';
 const OWN_REPO = `Merging alone is off for Axiboard's own repository, ${LEAVES_IT}.`;
+const ASSUMED = `Nobody answered a question of this job and the factory went on with an answer of its own, ${LEAVES_IT}.`;
 const LEVEL_LOWERED = `Merging alone was turned off for this job, ${LEAVES_IT}.`;
 
 /** Why the preflight of a folder does not let a job merge alone, or null when it does. */
@@ -24,6 +25,7 @@ function capNote(preflight: PreflightResult, base: string): string | null {
 /** Why `job` cannot merge alone now, or null: the consent as it is now, GitHub, and the preflight (the last one read, or one read again). */
 async function mergeNote(ctx: EngineCtx, job: FactoryJob, read: 'cached' | 'fresh'): Promise<string | null> {
   if (ctx.deps.store.settings(job.projectId).mergeConsentAt === undefined) return NO_CONSENT;
+  if (job.recovery?.assumed !== undefined) return ASSUMED;
   if ((await ctx.deps.repoOf(job.folder)) === null) return NO_REMOTE;
   const preflight = await (read === 'fresh' ? freshPreflight : cachedPreflight)(ctx, job.projectId, job.folder);
   return capNote(preflight, job.baseBranch);

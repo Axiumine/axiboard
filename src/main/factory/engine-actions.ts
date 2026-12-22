@@ -8,9 +8,11 @@ import type { FactoryJob, FactoryLevel, FactorySettings, HumanAction, WorkItem }
 import { withoutBreaker } from './engine-breaker';
 import { jobLeft } from './engine-budget';
 import { jobId } from '../../common/factory/work-item';
+import { rememberDecision } from './decisions';
 import type { EngineCtx, Moved } from './engine-core';
 import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
 import { baseBranchFor } from './engine-folders';
+import { questionAlone } from './engine-questions';
 import { recovered } from './engine-rounds';
 import { publicText } from './engine-text';
 import type { Done } from './engine-types';
@@ -206,6 +208,7 @@ function recordText(ctx: EngineCtx, job: FactoryJob, action: HumanAction): void 
   const { files } = ctx.deps;
   const earlier = files.list(job.projectId, job.id).filter((name) => name.startsWith(`${action.op}-`));
   files.write(job.projectId, job.id, `${action.op}-${earlier.length + 1}.md`, `${text}\n`);
+  if (action.op !== 'feedback') rememberDecision(ctx.deps, { ...job, question: questionAlone(job.question ?? '') }, action.op, text);
 }
 
 const interrupt = (ctx: EngineCtx, job: FactoryJob): void => interruptKey(ctx, jobKey(job));
@@ -293,9 +296,9 @@ async function act(ctx: EngineCtx, projectId: string, id: string, action: HumanA
   return done;
 }
 
-/** The answer a person wrote as a comment on the issue: it moves the job like one typed in the tab, and is not posted back. */
+/** What a person wrote as a comment on the issue: an answer, or feedback when the job went on without one. It moves the job like one typed in the tab, and is not posted back. */
 function answerFromIssue(ctx: EngineCtx, job: FactoryJob, text: string): Done {
-  const done = perform(ctx, job, { op: 'answer', text });
+  const done = perform(ctx, job, { op: job.stage === 'needs-info' ? 'answer' : 'feedback', text });
   if ('ok' in done) ctx.wake();
   return done;
 }

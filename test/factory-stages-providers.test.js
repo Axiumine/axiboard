@@ -17,7 +17,7 @@ const roots = [];
 after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: true }); });
 
 const SUMMARY = ['one', 'two', 'three'];
-const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 'Build.', why: 'Clear.', questions: [], dependsOn: [] };
+const INTAKE = { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 'Build.', why: 'Clear.', questions: [], assumed: [], dependsOn: [] };
 const BUILD = {
   status: 'READY', summary: SUMMARY, changes: ['a.ts'], acceptance: [{ criterion: 'c', met: true, evidence: 'e' }], validation: ['npm test: passed'], log: 'Built.', blocked: '',
 };

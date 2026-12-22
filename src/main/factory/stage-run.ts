@@ -143,6 +143,8 @@ interface ContextExtras {
   repeated?: number;
   /** What stopped the build of the spec that is written again. */
   rework?: string[];
+  assumed?: string[];
+  precedents?: string[];
   answers?: string[];
   role?: ReviewerRole;
   /** The diff the reviewers read was cut (the approver is told). */
@@ -193,8 +195,8 @@ function cutOf({ diffCut, cutFiles }: ContextExtras): Pick<PromptContext, 'diffC
 }
 
 /** What the extras tell the prompts as it is: nothing that was not given, and no list of files that is empty. */
-function toldOf({ feedback = [], rework = [], answers = [], conflict, repeated, role }: ContextExtras): Partial<PromptContext> {
-  const files = Object.entries({ feedback, rework, answers }).filter(([, names]) => names.length > 0);
+function toldOf({ feedback = [], rework = [], answers = [], assumed = [], precedents = [], conflict, repeated, role }: ContextExtras): Partial<PromptContext> {
+  const files = Object.entries({ feedback, rework, answers, assumed, precedents }).filter(([, names]) => names.length > 0);
   const facts = Object.entries({ conflict, repeated, role }).filter(([, fact]) => fact !== undefined);
   return Object.fromEntries([...files, ...facts]);
 }

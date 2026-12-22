@@ -33,6 +33,7 @@ const RULE_NUMBERS: readonly NumberRow[] = [
   { key: 'dayBudgetUsd', label: 'Cap per day', hint: 'What the jobs of a day may spend, in dollars, before no new stage starts until tomorrow (0: no cap). Codex says no cost, so its runs are not counted.', min: 0, max: 5000, step: 1, base: 0 },
   { key: 'maxOpenPrs', label: 'Open pull requests', hint: 'The autopilot takes no new work while this many pull requests wait for you (0: no limit).', min: 0, max: 50, step: 1, base: 0 },
   { key: 'stallMinutes', label: 'Silent stage', hint: 'A stage that says nothing for this long, with no command running, is stopped and started again (minutes, 0: never).', min: 0, max: 240, step: 5, base: 30 },
+  { key: 'questionHours', label: 'Wait for an answer', hint: 'How long a question waits for you before the factory goes on with the answer it would give itself, when that choice can be undone (hours, 0: for ever). The pull request says what was assumed.', min: 0, max: 168, step: 1, base: 0 },
 ];
 
 const RULE_SWITCHES: readonly SwitchRow[] = [

@@ -34,7 +34,7 @@ function decidedSince(
   return jobs.filter(approved).map((job) => ({ ...entry(job), decision: 'APPROVE' }));
 }
 
-const WENT_ON: Partial<Record<string, string>> = { retry: 'Ran the stage again', round: 'One more round, another way', respec: 'Wrote the spec again' };
+const WENT_ON: Partial<Record<string, string>> = { retry: 'Ran the stage again', round: 'One more round, another way', respec: 'Wrote the spec again', assume: 'Went on without your answer' };
 
 /** The jobs that were about to stop and went on by a second opinion since `since`, each with the last move and the cause. */
 function recoveredSince(store: EngineDeps['store'], jobs: readonly FactoryJob[], since: string): { jobId: string; title: string; why: string }[] {

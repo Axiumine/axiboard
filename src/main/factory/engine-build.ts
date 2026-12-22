@@ -28,7 +28,7 @@ import {
 import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
 import { recovered } from './engine-rounds';
-import { cleanTitle, publicList } from './engine-text';
+import { cleanTitle, publicList, publicText } from './engine-text';
 import type { EngineDeps } from './engine-types';
 import { dependencyGone, mergeParent } from './engine-wait';
 import { failureSignature, sameAgain } from './failure-signature';
@@ -284,10 +284,12 @@ function pullRequestText(ctx: EngineCtx, job: FactoryJob): { title: string; body
   const spec = specText(ctx.deps.files.read(job.projectId, job.id, 'spec.md'));
   const parentPr = stackedParent(ctx, job)?.pr?.number;
   const excerpt = publicList(spec.bullets);
+  const assumed = publicText(job.recovery?.assumed?.text ?? '');
   const lines = [
     excerpt === '' ? '' : `What changes:\n${excerpt}`,
     ...(job.item.source === 'issue' ? [`Closes #${job.item.id}`] : []),
     ...(parentPr === undefined ? [] : [`Depends on #${parentPr}`]),
+    assumed === '' ? '' : `Assumed, because the question was not answered in time: ${assumed}`,
   ];
   return { title: pullRequestTitle(job, spec.title), body: lines.filter(Boolean).join('\n\n') };
 }

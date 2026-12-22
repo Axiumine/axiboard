@@ -21,6 +21,8 @@ export interface IntakeOutput {
   why: string;
   /** NEEDS-INFO: the fewest questions that unblock the work, each answerable in a line. */
   questions: string[];
+  /** NEEDS-INFO: for each question, in the same order, what the judge would answer itself, and whether that choice can be undone later. */
+  assumed: { answer: string; reversible: boolean }[];
   /** Keys of open work items (from the list in the prompt) this one needs first. */
   dependsOn: string[];
 }

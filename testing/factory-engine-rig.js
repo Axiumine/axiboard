@@ -33,7 +33,7 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
   return {
     intake: async () => ({
       outcome: { stage: 'intake', decision: 'ACCEPT' },
-      output: { decision: 'ACCEPT', risk: 'medium', surfaces: [], rescoped: false, summary, scope: 's', why: 'w', questions: [], dependsOn: [] },
+      output: { decision: 'ACCEPT', risk: 'medium', surfaces: [], rescoped: false, summary, scope: 's', why: 'w', questions: [], assumed: [], dependsOn: [] },
       costUsd: spent,
     }),
     spec: async (/** @type {FactoryJob} */ job) => {
@@ -57,12 +57,11 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
   };
 }
 
-/** The answer of a stage with the list of acceptance criteria the schema asks for: a test that says nothing of them has none. */
+/** The answer of a stage with the lists the schema asks for (acceptance criteria, assumptions): a test that says nothing of them has none. */
 async function withAcceptance(/** @type {unknown} */ answer) {
   /** @type {any} */
   const result = await answer;
-  if (result?.output && !Array.isArray(result.output.acceptance)) return { ...result, output: { ...result.output, acceptance: [] } };
-  return result;
+  return result?.output ? { ...result, output: { acceptance: [], questions: [], assumed: [], ...result.output } } : result;
 }
 
 /** @returns {MemoryFiles} */

@@ -34,6 +34,13 @@ const INTAKE_SCHEMA: AnswerSchema<IntakeOutput> = object({
   scope: text('ACCEPT: what will be built and what is left out, specific about behaviour. Empty otherwise.'),
   why: text('Two or three sentences on the decision, citing the code you looked at.'),
   questions: words('NEEDS-INFO: the fewest questions that unblock the work, each answerable in a line. Empty otherwise.'),
+  assumed: list(
+    object({
+      answer: text('The answer you would give, as a decision a builder can follow.'),
+      reversible: flag('True only when a later change can undo it at a small cost: no data, money, access, public name, message to people or format others rely on.'),
+    }),
+    'NEEDS-INFO: one entry per question, in the same order: what the factory would go on with if nobody answered. Empty otherwise.',
+  ),
   dependsOn: words('Keys from the list of open work items that must be built before this one. Empty when none.'),
 });
 

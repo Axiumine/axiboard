@@ -28,6 +28,7 @@ import {
 import { nobodyFor, sparesToRead } from './engine-fallback';
 import { reconcile, sweepStacked } from './engine-finish';
 import { checksLookedAt, mergingStep } from './engine-merge';
+import { assumeAnswers } from './engine-questions';
 import { readReplies, repliesDue } from './engine-replies';
 import { forgetProviderQuotas, otherProviders, pauseOnError, readProviderQuotas, restorePauses } from './engine-provider';
 import type { QuotaViews } from './engine-provider';
@@ -263,6 +264,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
     rest(ctx, projectId);
     return;
   }
+  assumeAnswers(ctx, projectId);
   await autopilot(ctx, projectId, settings);
   const claude = await ctx.deps.quota.check(projectId);
   ctx.quotas.set(projectId, claude);

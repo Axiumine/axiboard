@@ -28,10 +28,12 @@ import {
   treeOf,
 } from './engine-core';
 import { diffWasCut } from './diff-cut';
+import { writeDecisions } from './decisions';
 import { mergeNote } from './engine-cap';
 import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
 import type { StageRunner } from './engine-types';
+import { askedUntil } from './engine-questions';
 import { writeFindings } from './engine-rounds';
 import { hasSubmodules } from './folder-detect';
 import { killGroup } from './kill-group';
@@ -71,6 +73,7 @@ async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
 
 async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
+  writeDecisions(ctx.deps, job);
   const { output, outcome, costUsd } = await ctx.deps.stages.intake(job, stageOpts(run, job));
   let t = outcomeMove(ctx, job, outcome);
   // A rejection keeps the intake's reason on the job, so the card and the drawer can say why.
@@ -84,6 +87,11 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
     reviewers: routeReviewers(output.risk, output.surfaces),
     dependsOn: output.dependsOn,
   };
+  if (t.stage === 'needs-info') {
+    const asked = askedUntil(ctx, job, t, output);
+    t = asked.t;
+    patch = { ...patch, ...asked.patch };
+  }
   const parents = t.stage === 'spec' ? parentsOf(ctx, job, output.dependsOn) : [];
   if (parents.length > 0) {
     const stacked = afterParents(ctx, job, parents, t);

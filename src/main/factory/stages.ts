@@ -15,6 +15,7 @@ import { approvePrompt, buildPrompt, intakePrompt, specPrompt } from './prompts'
 import { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, SPEC_SCHEMA } from './schemas';
 import { buildDocument, feedbackFor, latestFeedback } from './stage-build';
 import { itemFile } from './stage-item';
+import { DECISIONS_FILE } from './decisions';
 import { giveOpinion } from './stage-opinion';
 import type { OpinionResult } from './stage-opinion';
 import { runReview } from './stage-review';
@@ -28,6 +29,8 @@ type Judged = 'intake' | 'spec' | 'approve';
 type JudgePlan<T> = Pick<StagePlan<T>, 'cwd' | 'prompt' | 'schema'> & { name: Judged };
 
 const ANSWER = /^answer-\d+\.md$/;
+/** What the engine wrote when nobody answered in time (engine-questions.ts). */
+const ASSUMED = /^assumed-\d+\.md$/;
 /** What the engine wrote of a build that stopped, for the spec that is written again. */
 const REWORK = /^rework-\d+\.md$/;
 
@@ -58,10 +61,11 @@ function judge<T>(deps: StageDeps, job: FactoryJob, plan: JudgePlan<T>, hook: Ru
 
 async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<StageResult<IntakeOutput>> {
   deps.files.write(job.projectId, job.id, 'item.md', itemFile(job.item));
-  const answers = numbered(deps.files.list(job.projectId, job.id), ANSWER);
+  const names = deps.files.list(job.projectId, job.id);
+  const files = { answers: numbered(names, ANSWER), assumed: numbered(names, ASSUMED), precedents: names.filter((name) => name === DECISIONS_FILE) };
   const run = await judge<IntakeOutput>(deps, job, {
     name: 'intake',
-    cwd: job.folder, prompt: intakePrompt(await promptContext(deps, job, { answers, provider: providerOf(deps, job, 'intake', hook) })), schema: INTAKE_SCHEMA,
+    cwd: job.folder, prompt: intakePrompt(await promptContext(deps, job, { ...files, provider: providerOf(deps, job, 'intake', hook) })), schema: INTAKE_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'intake.md', intakeFile(run.output, job.item));
   return { outcome: intakeOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };

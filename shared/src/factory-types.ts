@@ -194,6 +194,10 @@ export interface JobRecovery {
   opinions?: { signature: string; move: RecoveryMove; at: string }[];
   /** What the job had cost when a person let it go on past its cap: the cap counts from there. */
   capFrom?: number;
+  /** What the factory goes on with when nobody answers its question by then. */
+  assume?: { text: string; until: string };
+  /** What it went on with, and since when a late answer counts as feedback. */
+  assumed?: { text: string; at: string };
 }
 
 /** What the engine may do with a job that is about to stop, instead of asking a person. */
@@ -284,6 +288,8 @@ export interface FactoryRules {
   maxOpenPrs: number;
   /** A stage that is silent for this long is stopped and started again; 0 is never. */
   stallMinutes: number;
+  /** A question waits this long for a person, then the factory goes on with what it would answer; 0 is for ever. */
+  questionHours: number;
   checkBase: boolean;
   recover: boolean;
 }

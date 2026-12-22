@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const schemas = require(srcPaths.file('src/main/factory/schemas'));
 
 const FIELDS = {
-  INTAKE_SCHEMA: ['decision', 'risk', 'surfaces', 'rescoped', 'summary', 'scope', 'why', 'questions', 'dependsOn'],
+  INTAKE_SCHEMA: ['decision', 'risk', 'surfaces', 'rescoped', 'summary', 'scope', 'why', 'questions', 'assumed', 'dependsOn'],
   SPEC_SCHEMA: ['title', 'summary', 'context', 'requirements', 'acceptance', 'outOfScope', 'assumptions', 'touches'],
   BUILD_SCHEMA: ['status', 'summary', 'changes', 'acceptance', 'validation', 'log', 'blocked'],
   REVIEW_SCHEMA: ['verdict', 'summary', 'findings', 'notes'],

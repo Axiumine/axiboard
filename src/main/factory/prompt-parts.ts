@@ -26,6 +26,10 @@ interface PromptContext {
   repeated?: number;
   /** File names in jobDir with what stopped the build of the spec that is written again. */
   rework?: string[];
+  /** File names in jobDir with what the factory assumes, because nobody answered in time. */
+  assumed?: string[];
+  /** File names in jobDir with the questions of earlier jobs and what a person decided. */
+  precedents?: string[];
   /** File names in jobDir with the user's answers to the intake's questions. */
   answers?: string[];
   /** The lens of a reviewer. */

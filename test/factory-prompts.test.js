@@ -169,6 +169,12 @@ test('the approver approves on evidence and escalates a real decision, not out o
   ]);
 });
 
+test('the intake is told what was assumed and what was decided before, each for what it is', () => {
+  const text = prompts.intakePrompt(withContext({ assumed: ['assumed-1.md'], precedents: ['decisions.md'] }));
+  includesAll(text, ['assumed-1.md', 'not the word of the user', 'decisions.md', 'a precedent and never a permission', 'give in assumed the answer you would go on with']);
+  assert.ok(!prompts.intakePrompt(CONTEXT).includes('never a permission'));
+});
+
 test('the approver without feedback has no feedback section', () => {
   assert.ok(!prompts.approvePrompt(CONTEXT).includes('Feedback from the user'));
 });

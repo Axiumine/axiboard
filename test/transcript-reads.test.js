@@ -61,6 +61,7 @@ test('each read is a message to the worker with the read, the session\'s row and
     [reads.lastAssistant(row), { op: 'lastAssistant', row }, { text: 'hi', truncated: false }],
     [reads.recent(row, 50), { op: 'recent', row, messages: 50 }, { entries: [], complete: true }],
     [reads.contextUsage(row), { op: 'contextUsage', row }, { tokens: 1, window: null }],
+    [reads.openQuestion(row, 5, '1:2'), { op: 'openQuestion', row, since: 5, stamp: '1:2' }, { stamp: '1:2' }],
   ];
   assert.equal(FakeWorker.instances.length, 1, 'one worker serves every read');
   asked.forEach(([, request], i) => assert.deepEqual(worker().posted[i + 1], { id: i + 2, ...request }));

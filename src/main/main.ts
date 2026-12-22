@@ -1413,7 +1413,7 @@ const { createCenter, phoneMethods: phoneNotificationMethods } = createNotificat
   dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
 });
 const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
-  app, Notification, powerMonitor, emit, addSink, log, createCenter, transcripts,
+  app, Notification, powerMonitor, emit, addSink, log, createCenter, transcripts, ipcMain, store: dbModule,
   settings: () => SettingsModel.effectiveGlobalValues(getSetting('global'), SETTING_DEFAULTS),
   windows: {
     // The sidebar's own window is part of the main one.
@@ -1424,7 +1424,7 @@ const { sessionAlerts, notifications: userNotifications } = createAlertCentre({
     main: () => mainWindow, ofSession: id => sessionWindows.windowFor(id), ofNotifications: () => toolWindows.get('notifications'), openNotifications: () => openToolWindow('notifications'),
     bringForward, showMain: showWindow, createMain: createWindow,
   },
-  sessions: { front: () => frontSessionId, onPhone: sessionNotices.viewedByPhone, live: liveSession, row: getCachedSession, meta: getMeta },
+  sessions: { front: () => frontSessionId, onPhone: sessionNotices.viewedByPhone, all: () => activeSessions, live: liveSession, row: getCachedSession, meta: getMeta },
   projects: { byId: id => dbModule.getProject(id), ofFolder: folder => projects.projectForCwd(folder) },
 });
 

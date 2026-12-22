@@ -232,3 +232,16 @@ test('a message that asks a question is sent as far as the question while it wai
   const over = opencode.readEntriesSince(row, 50.002);
   assert.deepEqual([over.reset, blocks(over).slice(0, 2)], [true, ['go', 'first']]);
 });
+
+test('the question of a message still being written is found as open, until it has its answer', async () => {
+  const { readOpenQuestion } = require(srcPaths.file('open-question-read'));
+  addSession();
+  addMessage('ses_a', 'user', 1, { text: 'go' });
+  const input = { questions: [{ question: 'Which one?', header: 'H', options: [] }] };
+  const written = status => ({ time: { created: T0 }, content: [{ type: 'tool', id: 'q1', name: 'question', state: { status, input, content: 'yes' } }] });
+  const id = addMessage('ses_a', 'assistant', 2, written('running'));
+  const read = () => readOpenQuestion(opencode, { sessionId: 'ses_a' }, T0, '');
+  assert.deepEqual((await read()).question, { callId: 'q1', text: 'Which one?', more: 0, at: T0 });
+  db.prepare('UPDATE session_message SET data = ? WHERE id = ?').run(JSON.stringify(written('completed')), id);
+  assert.equal((await read()).question, null);
+});

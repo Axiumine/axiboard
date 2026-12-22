@@ -105,7 +105,7 @@ test('maskText hides what has the shape of a secret', () => {
     ['psql postgres://admin@db.test/prod', ['admin', 'prod']],
     ['redis-cli -u redis://:pw1@cache', ['pw1']],
     ['GH_PAT=abcd1234 gh pr list', ['abcd1234']],
-    ['X=\'a b c\' Y="d \\" e" Z=$(echo f9) W=`echo g9` V=h\\ 9', ['a b c', 'd ', 'f9', 'g9', 'h\\ 9']],
+    ['X=\'a b c\' Y="d \\" e" Z=$(echo f9) W=`echo g9` V=h\\ 9', ['a b c', 'd ', 'h\\ 9']],
     ['tool --password hunter2 -H "X-Api-Key: k9z"', ['hunter2', 'k9z']],
     ['id 550e8400-e29b-41d4-a716-446655440000', ['550e8400', 'a716']],
     ['aws configure set k wJalrXUtnFEMI/K7MDENG/bPxRfiCYzzzzzzzzzz', ['wJalrXUtnFEMI', 'bPxRfiCY']],
@@ -133,14 +133,14 @@ test('a name that could be a secret itself is not shown', () => {
 test('the lines of a script keep their places, and a block is hidden whole', () => {
   const script = [
     '#!/bin/sh', '-----BEGIN RSA PRIVATE KEY-----', 'MIIEow', 'ab+/=', '-----END RSA PRIVATE KEY-----', 'const KEY = "abcd1234efgh"',
-    'export GH_PAT=abcd1234', 'const password: string = \'hunter2\';', '{"apiKey": "k9"}', `echo ${'a '.repeat(150)}`, '-----BEGIN X-----', 'left open',
+    'export GH_PAT=abcd1234', 'const password: string = \'hunter2\';', '{"apiKey": "k9"}', `echo ${'a '.repeat(150)}`, '-----BEGIN X-----', 'bGVmdG9wZW4=',
   ].join('\r\n');
   const lines = maskScript(script);
   assert.equal(lines.length, 12);
   assert.equal(lines[0], '#!/bin/sh');
   assert.deepEqual(lines.slice(1, 5), ['••••', '••••', '••••', '••••']);
   assert.equal(lines[9], `echo ${'a '.repeat(150)}`);
-  none(lines, 'MIIEow', 'abcd1234', 'hunter2', 'k9', 'left open');
+  none(lines, 'MIIEow', 'abcd1234', 'hunter2', 'k9', 'bGVmdG9wZW4');
   const entries = scriptEntries('a\n\n  b  \n', hash);
   assert.deepEqual(entries.map(({ n, t }) => [n, t]), [[1, undefined], [3, undefined]]);
   assert.equal(entries[1].h, hash('  b'));
@@ -243,7 +243,7 @@ test('JSON: an argument is taken as it stands, so a named secret goes on to its 
 });
 
 test('a password is hidden by its name in any case, in a command and in a script line', () => {
-  const lines = ['sqlcmd "Server=db;Pwd=Str0ng!Pass"', 'run password=p4ss|w0rd', 'x Password="a b" y', "db_passwd: 'c d'"];
+  const lines = ['sqlcmd "Server=db;Pwd=Str0ng!Pass"', 'run "password=p4ss|w0rd"', 'x Password="a b" y', "db_passwd: 'c d'"];
   none([jsonTexts({ command: lines.join('\n') }), maskScript(lines.join('\n'))], 'Str0ng', 'w0rd', 'a b', 'c d');
   assert.equal(maskText('Pwd=$DB_PWD password=$(pass show db) -v $PWD:/app'), 'Pwd=$DB_PWD password=$(pass show db) -v $PWD:/app');
 });

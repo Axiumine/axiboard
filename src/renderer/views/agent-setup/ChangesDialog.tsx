@@ -10,6 +10,11 @@ import { FormDialog } from '../../ui/FormDialog';
 
 const KINDS: Record<AgentSetupLine['sign'], string> = { '+': 'added', '-': 'removed', '~': 'changed' };
 
+/** What stands for something that was left out of a line. */
+const LEFT_OUT = /••••|…|\(hidden\)|\(runs a command\)|unfinished statement|too large to compare/;
+
+const leavesOut = (files: readonly AgentSetupFile[]): boolean => files.some(file => file.lines.some(line => LEFT_OUT.test(line.text)));
+
 function Line({ sign, text, line }: Readonly<AgentSetupLine>): ReactElement {
   return (
     <div className={`agent-setup-line agent-setup-line--${KINDS[sign]}`}>
@@ -44,6 +49,9 @@ function Body({ answer }: Readonly<{ answer: AgentSetupChanges }>): ReactElement
     <>
       {answer.project ? <div className="agent-setup-project">{answer.project}</div> : null}
       <div className="gg-dialog-hint">Secret values are hidden. Open the file to read it.</div>
+      {leavesOut(answer.files)
+        ? <div className="agent-setup-note agent-setup-partial">Some of this is hidden or left out, and it can hold code. Read the files before you mark them as reviewed.</div>
+        : null}
       {answer.files.length
         ? <div className="agent-setup-list">{answer.files.map(file => <File key={file.absolute} file={file} />)}</div>
         : <div className="agent-setup-note">Nothing has changed since you last reviewed it.</div>}

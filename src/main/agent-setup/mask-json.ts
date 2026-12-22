@@ -6,7 +6,7 @@
 import * as jsonc from 'jsonc-parser';
 import { fieldOf } from '../../common/unknown-values';
 import type { SetupEntry } from './compare';
-import { cut, hostOf, lineCounter, maskName, maskText, HIDDEN } from './mask';
+import { cut, hostOf, lineCounter, maskLiteral, maskName, maskText, HIDDEN } from './mask';
 import type { Hash } from './mask';
 
 const NOT_SHOWN = '(hidden)';
@@ -22,6 +22,20 @@ const NAMED_VALUE = /(?:pass|pwd|secret|token|key|cred|auth|cookie|signature)[\w
 /** A shell, and the option after which it reads its argument as a script. */
 const SHELL = /(?:^|[\\/])(?:(?:ba|z|da|k)?sh|cmd|pwsh|powershell)(?:\.exe)?$/i;
 const SCRIPT_OPTION = /^(?:-[a-z]{0,3}c|\/c|-command)$/i;
+/** A program that runs what it is given, and the option that comes before the code. */
+const INTERPRETERS: ReadonlyArray<[RegExp, RegExp]> = [
+  [SHELL, SCRIPT_OPTION],
+  [/(?:^|[\\/])(?:node|bun|deno)(?:\.exe)?$/i, /^(?:-e|-p|-pe|--eval|--print|eval)$/],
+  [/(?:^|[\\/])python[\d.]*(?:\.exe)?$/i, /^-[A-Za-z]{0,3}c$/],
+  [/(?:^|[\\/])(?:ruby|perl)(?:\.exe)?$/i, /^-[a-z]{0,3}[eE]$/],
+  [/(?:^|[\\/])php(?:\.exe)?$/i, /^-r$/],
+  [/(?:^|[\\/])osascript$/i, /^-e$/],
+];
+/** What a remote shell runs is every argument of its own. */
+const REMOTE = /(?:^|[\\/])ssh(?:\.exe)?$/i;
+const EVAL_ATTACHED = /^--(?:eval|print)=/;
+/** A file that is run: the options after it are its own. */
+const SCRIPT_FILE = /^[^-\s][^\s;=(]*\.\w+$/;
 const VARIABLE = /^["']?\$\{?\w+\}?["']?$/;
 
 interface Leaf {
@@ -82,19 +96,44 @@ function maskArgument(argument: string): string {
   return value && !VARIABLE.test(value) ? argument.slice(0, from) + HIDDEN : argument;
 }
 
-const isShell = (word: unknown): boolean => typeof word === 'string' && SHELL.test(word);
+const matches = (pattern: RegExp, word: unknown): boolean => typeof word === 'string' && pattern.test(word);
+
+/** Whether the word after `words` is code: an interpreter, then the option that takes code. */
+function isCode(words: readonly unknown[]): boolean {
+  const option = words.at(-1);
+  for (const word of words.slice(0, -1).reverse()) {
+    const found = INTERPRETERS.find(([program]) => matches(program, word));
+    if (found) return matches(found[1], option);
+    if (matches(SCRIPT_FILE, word)) return false;
+  }
+  return false;
+}
+
+/** One argument as it may be shown, and whether it is code. */
+function argumentOf(item: string, words: readonly unknown[]): { shown: string; code: boolean } {
+  if (isCode(words) || matches(EVAL_ATTACHED, item)) return { shown: maskText(item), code: true };
+  const before = words.at(-1);
+  if (typeof before === 'string' && SECRET_OPTION.test(before)) return { shown: HIDDEN, code: false };
+  const code = words.some(word => matches(REMOTE, word));
+  return { shown: code ? maskText(item) : maskLiteral(maskArgument(item)), code };
+}
+
+const quoted = (word: string): string => (/\s/.test(word) ? `"${word}"` : word);
+/** Stands for code while the line is masked: quotes put around code would confuse what reads them. */
+const HELD = '\uE000';
 
 /** The arguments of a command as one line; what follows an option that takes a secret is hidden. */
 function commandText(items: readonly unknown[], program: unknown): string {
+  const held: string[] = [];
   const words = items.map((item, i) => {
     if (typeof item !== 'string') return NOT_SHOWN;
-    const before = items[i - 1];
-    if (typeof before === 'string' && SECRET_OPTION.test(before)) return HIDDEN;
-    const script = typeof before === 'string' && SCRIPT_OPTION.test(before) && [program, ...items.slice(0, i)].some(isShell);
-    const word = maskText(script ? item : maskArgument(item));
-    return /\s/.test(word) ? `"${word}"` : word;
+    const { shown, code } = argumentOf(item, [program, ...items.slice(0, i)]);
+    if (!code || !/[\s;&|]/.test(shown)) return quoted(shown);
+    held.push(quoted(shown));
+    return HELD;
   });
-  return maskText(words.join(' '));
+  // Once more over the whole line, for a secret that two words make together.
+  return maskText(words.join(' ')).replaceAll(HELD, () => String(held.shift()));
 }
 
 function shownValue({ path, node, plugin, program }: Leaf): string {

@@ -15,6 +15,7 @@ const file = (path: string, extra: Partial<AgentSetupFile> = {}): AgentSetupFile
   { path, absolute: `/shop/${path}`, status: 'changed', reordered: false, lines: [], ...extra });
 const changes = (files: AgentSetupFile[], hash = 'h1'): AgentSetupChanges => ({ ok: true, project: 'Shop', hash, files });
 
+const PARTIAL = 'Some of this is hidden or left out, and it can hold code. Read the files before you mark them as reviewed.';
 let answer: AgentSetupChanges = changes([]);
 let asked: ((projectId: string) => void) | null = null;
 const api = {
@@ -72,12 +73,25 @@ test('each file is shown with its lines, and one that is there opens in a window
   expect(texts('.agent-setup-status')).toEqual(['changed', 'removed', 'added', 'changed']);
   expect(texts('.agent-setup-text')).toEqual(['export TOKEN=•••• (value changed)', 'curl …', 'a: 1', 'more than 50 files']);
   expect(texts('.agent-setup-number')).toEqual(['3', '4', '1', '']);
-  expect(texts('.agent-setup-note')).toEqual(['Lines were reordered']);
+  expect(texts('.agent-setup-note')).toEqual([PARTIAL, 'Lines were reordered']);
   expect(texts('.agent-setup-project')).toEqual(['Shop']);
   expect(document.querySelectorAll('.agent-setup-open')).toHaveLength(2);
   await click('Open file');
   expect(api.openFileWindow).toHaveBeenCalledWith('/shop/local.sh');
   expect(buttons()).toEqual(['Close', 'Mark as reviewed']);
+});
+
+test('the dialog says when a line leaves something out that can hold code, and only then', async () => {
+  await settle(() => { page.installAgentSetup(); });
+  const partial = async (text: string) => {
+    answer = changes([file('local.sh', { lines: [{ sign: '+', text, line: 1 }] })]);
+    await open();
+    return texts('.agent-setup-partial');
+  };
+  expect(await partial('ls -l')).toEqual([]);
+  for (const text of ['TOKEN=••••', 'curl …', 'a.env: (hidden)', 'X=a (runs a command)', 'unfinished statement', 'too large to compare']) {
+    expect(await partial(text)).toEqual([PARTIAL]);
+  }
 });
 
 test('Mark as reviewed accepts what was shown and closes; a plain Enter reviews nothing', async () => {

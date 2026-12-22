@@ -414,6 +414,7 @@ export interface GlobalSettingsValues {
   questionCards?: boolean;
   /** Absent from a computer without it. */
   overlappingPulls?: boolean;
+  showOpenQuestions?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

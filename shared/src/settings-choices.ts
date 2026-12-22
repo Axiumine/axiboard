@@ -58,6 +58,8 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'A question of the agent shows in the Chat with its options and its answer.', default: true, folder: false },
   { key: 'overlappingPulls', tab: 'features', section: 'Projects', kind: 'bool', label: 'Show overlapping pull requests',
     help: 'Reads the other open pull requests from GitHub.', default: true, folder: false },
+  { key: 'showOpenQuestions', tab: 'features', section: 'Notifications', kind: 'bool', label: 'Open questions',
+    help: 'Unanswered agent questions of every project, in the notification center.', default: true, folder: false },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

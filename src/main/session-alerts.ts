@@ -96,6 +96,12 @@ function isQuestion(state: AlertState | undefined): boolean {
   return asks(alert) && !alert?.diffId;
 }
 
+/** A question got its answer: what was said of it is taken back, and a turn that goes on has its end still to tell. */
+function takeAnswer(state: AlertState | undefined, read: () => void): void {
+  if (isQuestion(state)) read();
+  if (state?.busy && !latest(state)) state.said = false;
+}
+
 /** A question said, or waiting to be, with the generic sentence only. */
 const lacksWords = (alert: SessionAlert | null | undefined): boolean => alert?.kind === 'attention' && !alert.diffId && alert.body === ATTENTION_BODY;
 
@@ -388,7 +394,7 @@ export function createSessionAlerts(deps: SessionAlertsDeps) {
   }
 
   /** A broadcast.js destination. */
-  const answered = (id: string): void => { if (isQuestion(sessions.get(id))) read(id); };
+  const answered = (id: string): void => { takeAnswer(sessions.get(id), () => { read(id); }); };
   const eventSink = createRouter({ busyChanged, attention, finished, words, answered, diffGone, exited, rekey });
 
   /**

@@ -18,6 +18,8 @@ export interface LiveSession {
   _subagentsBusy?: boolean;
   _titleAttention?: boolean;
   _needsAttention?: boolean;
+  /** A question of Axiboard's waits for the user (app/confirmation-wiring.ts). */
+  _confirming?: boolean;
   pendingLaunch?: unknown;
   _openedAt?: number | null;
   _context?: ContextUsage;
@@ -63,7 +65,8 @@ export function sessionStates(activeSessions: Iterable<[string, LiveSession], un
       subagents: !session.exited && !!session._subagentsBusy,
       // Waiting for the user: a permission or a question, from the title (codex)
       // or a notification (Claude). Cleared when the CLI starts working again.
-      attention: !!(session._titleAttention || session._needsAttention),
+      // Or a question of Axiboard's, until it is closed.
+      attention: !!(session._titleAttention || session._needsAttention || session._confirming),
       exited: !!session.exited,
       // Launched, but the CLI has not written the transcript that gives it its real id yet.
       starting: !!(session.pendingLaunch && !session.realSessionId),

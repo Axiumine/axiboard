@@ -8,6 +8,7 @@ const srcPaths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { createConfirmations } = require(srcPaths.file('src/main/app/confirmation-wiring'));
+const { sessionStates } = require(srcPaths.file('src/main/session-states'));
 const { createAskUser } = require(srcPaths.file('src/main/manage/ask-user'));
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
 const { quoted, visible, argument } = require(srcPaths.file('src/main/manage/confirm-text'));
@@ -15,12 +16,12 @@ const { createAgentPrompts } = require(srcPaths.file('src/main/schedules/agent-p
 
 const question = (sessionId = 's1') => ({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] });
 
-function wired(app = { on: (name, run) => { wired.quit = run; } }) {
+function wired(app = { on: (name, run) => { wired.quit = run; } }, activeSessions = new Map()) {
   const handlers = {};
   const sinks = [];
   const emitted = [];
   const confirmations = createConfirmations({
-    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app,
+    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app, activeSessions,
   });
   return { confirmations, handlers, emitted, send: (channel, ...args) => sinks[0](channel, args) };
 }
@@ -50,6 +51,28 @@ test('a session that ends, and the app that quits, close the questions; a new id
   const two = confirmations.request(question('d'));
   wired.quit();
   assert.equal(await two.answer, 'closed');
+});
+
+test('a session with an open question waits for the user, and no more once it is closed', () => {
+  const session = { realSessionId: 'real' };
+  const { confirmations, emitted, send } = wired({}, new Map([['other', {}], ['temp', session]]));
+  const said = () => emitted.filter(([channel]) => channel === 'terminal-notification').map(args => args.slice(1));
+  const asked = confirmations.request(question('real'));
+  assert.equal(session._confirming, true);
+  assert.equal(sessionStates([['temp', session]])[0].attention, true);
+  assert.deepEqual(said(), [['real', 'Waits for your answer: t', 'attention']]);
+  send('session-forked', 'real', 'forked');
+  assert.equal(said().length, 1, 'a new id asks nothing again');
+  confirmations.answer(asked.id, false);
+  assert.equal(session._confirming, false);
+  assert.deepEqual(said().at(-1), ['forked', '', 'answered']);
+});
+
+test('the mark stays while the CLI itself asks, and a session not running here is only said', () => {
+  const { confirmations, emitted } = wired({}, new Map([['a', { _needsAttention: true }], ['b', { _titleAttention: true }]]));
+  for (const id of ['a', 'b', 'gone']) confirmations.answer(confirmations.request(question(id)).id, true);
+  const answered = emitted.filter(args => args[3] === 'answered').map(args => args[1]);
+  assert.deepEqual(answered, ['gone']);
 });
 
 function asking({ session = { projectPath: '/p' }, tools = true, meta = null, info = null } = {}) {

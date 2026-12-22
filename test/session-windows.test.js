@@ -341,7 +341,7 @@ test('schedule-due and remote events never reach a session window', async () => 
   assert.deepEqual(SESSION_WINDOW_EVENTS, [
     'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
     'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
-    'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed',
+    'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed', 'confirmations-changed',
   ]);
 });
 

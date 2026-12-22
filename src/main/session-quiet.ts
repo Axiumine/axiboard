@@ -30,6 +30,7 @@ export interface QuietSession {
   _subagentsBusy?: boolean;
   _titleAttention?: boolean;
   _needsAttention?: boolean;
+  _confirming?: boolean;
   /** What get-session-states says of it (session-states.ts); none while it is not quiet. */
   _quiet?: SessionQuiet;
 }
@@ -55,7 +56,7 @@ interface Turn {
   told: boolean;
 }
 
-const asksUser = (session: QuietSession): boolean => !!(session._titleAttention || session._needsAttention);
+const asksUser = (session: QuietSession): boolean => !!(session._titleAttention || session._needsAttention || session._confirming);
 
 const isSame = (a: SessionQuiet | undefined, b: SessionQuiet | null): boolean => a?.since === b?.since && a?.command === b?.command && a?.workingSince === b?.workingSince;
 

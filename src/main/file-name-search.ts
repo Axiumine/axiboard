@@ -69,7 +69,7 @@ async function hgFiles(folder: string, which: string[]): Promise<string[] | null
 /** Git's list, else Mercurial's; `ignored` asks for what they leave out. */
 async function listedFiles(folder: string, ignored: boolean): Promise<string[] | null> {
   const git = await gitFiles(folder, ignored ? ['--others', '--ignored'] : ['--cached', '--others']);
-  return git ?? hgFiles(folder, ignored ? ['--ignored'] : ['--modified', '--added', '--clean', '--unknown']);
+  return git ?? await hgFiles(folder, ignored ? ['--ignored'] : ['--modified', '--added', '--clean', '--unknown']);
 }
 
 async function walkFiles(folder: string): Promise<string[]> {

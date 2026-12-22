@@ -11840,7 +11840,7 @@
       "section": "Chat",
       "kind": "bool",
       "label": "Attachments",
-      "help": "Attach, paste or drop files and images in the Chat.",
+      "help": "Attach, paste or drop files and images in the Chat on the computer.",
       "default": true,
       "folder": false
      },
@@ -11850,7 +11850,7 @@
       "section": "Chat",
       "kind": "bool",
       "label": "Command suggestions",
-      "help": "The commands of the CLI, listed above the Chat box as you type /.",
+      "help": "The commands of the CLI, listed above the Chat box on the computer as you type /.",
       "default": true,
       "folder": false
      },
@@ -12067,7 +12067,7 @@
       "section": "Chat",
       "kind": "bool",
       "label": "Attachments",
-      "help": "Attach, paste or drop files and images in the Chat.",
+      "help": "Attach, paste or drop files and images in the Chat on the computer.",
       "default": true,
       "folder": false
      },
@@ -12077,7 +12077,7 @@
       "section": "Chat",
       "kind": "bool",
       "label": "Command suggestions",
-      "help": "The commands of the CLI, listed above the Chat box as you type /.",
+      "help": "The commands of the CLI, listed above the Chat box on the computer as you type /.",
       "default": true,
       "folder": false
      },

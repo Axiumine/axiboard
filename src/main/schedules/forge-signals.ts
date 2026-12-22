@@ -83,10 +83,10 @@ async function gitlabMark(target: ProjectTarget, rest: string, key: 'pulls' | 'p
 
 // Failed pipelines give a mark and not a set: old ones come back into the page of 20.
 async function gitlab(target: ProjectTarget, wanted: Wanted): Promise<ForgeReading> {
-  const marks = await Promise.all([
-    ...(wanted.pulls ? [gitlabMark(target, '/merge_requests?state=opened&order_by=updated_at&per_page=20', 'pulls')] : []),
-    ...(wanted.checks ? [gitlabMark(target, '/pipelines?status=failed&order_by=updated_at&per_page=20', 'pipelines')] : []),
-  ]);
+  const asked: Promise<ForgeReading>[] = [];
+  if (wanted.pulls) asked.push(gitlabMark(target, '/merge_requests?state=opened&order_by=updated_at&per_page=20', 'pulls'));
+  if (wanted.checks) asked.push(gitlabMark(target, '/pipelines?status=failed&order_by=updated_at&per_page=20', 'pipelines'));
+  const marks = await Promise.all(asked);
   const read: FolderState = {};
   for (const mark of marks) Object.assign(read, mark.read);
   return { read, failures: marks.flatMap(mark => mark.failures) };

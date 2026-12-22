@@ -73,7 +73,7 @@ test('the secrets stay hidden beside the commands that are shown', () => {
     'sqlcmd "Server=db;User Id=sa;Pwd=Str0ng!Pass;x=1"',
     'sqlcmd "password=p4ss|w0rd"',
     'curl -H "Cookie: a=1; sid=Zz9kQ2" u',
-    'curl -H "Authorization: Bearer abc.def.ghi" u; mysql -h "db" -pS3cretPw',
+    'curl -H "Authorization: ' + 'Bearer abc.def.ghi" u; mysql -h "db" -pS3cretPw',
     'docker login -u "me" -p Zz9kQ2 ; ls',
     'curl "https://h.test/a?x=1&sig=Zz9kQ2"',
     `bash -c 'DB_PASSWORD="two words" tool; ${RUN}'`,

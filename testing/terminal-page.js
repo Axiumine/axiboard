@@ -206,7 +206,7 @@ function loadTerminalPage(opts = {}) {
   /** @type {Terminal[]} */
   const terminals = [];
   class FakeAddon {
-    constructor(/** @type {string} */ name, /** @type {...unknown} */ ...args) {
+    constructor(/** @type {string} */ name, /** @type {unknown[]} */ ...args) {
       /** @type {string} */ this.__fake = name;
       /** @type {unknown[]} */ this.args = args;
       note('new ' + name, ...args);

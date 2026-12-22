@@ -4,7 +4,7 @@
 // this one and may read it (src/main/app/handoff-wiring.ts). The same overlay, classes and
 // keys as the other session dialogs (dialogs.tsx), and the same backdrop rule.
 // The launch is the caller's: this module imports nothing of the app shell.
-import { useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { composeContinuationPrompt, DEFAULT_INSTRUCTIONS } from '../../../common/handoff-prompt';
 import type { HandoffPlan } from '../../../common/ipc/handoff-answers';
@@ -116,6 +116,9 @@ function ContinueDialog(props: Readonly<ContinueDialogProps>): ReactElement {
   const [instructions, setInstructions] = useState(DEFAULT_INSTRUCTIONS);
   const { error, start, cancel } = useStart(props);
   const submit = (): void => { void start(form.model, instructions); };
+  // Out of what opened the window, where a plain Enter would press it again: the status bar's button stays on screen.
+  const agent = useRef<HTMLSelectElement>(null);
+  useLayoutEffect(() => { agent.current?.focus(); }, []);
   const keys = useRef({ submit, cancel });
   keys.current = { submit, cancel };
 
@@ -132,7 +135,7 @@ function ContinueDialog(props: Readonly<ContinueDialogProps>): ReactElement {
           <div className="settings-field">
             <div className="settings-field-info"><span className="settings-label">Agent</span></div>
             <div className="settings-field-control">
-              <select className="settings-select" aria-label="Agent" value={form.model.runtime} onChange={e => setForm(formFor(e.currentTarget.value, defaults))}>
+              <select ref={agent} className="settings-select" aria-label="Agent" value={form.model.runtime} onChange={e => setForm(formFor(e.currentTarget.value, defaults))}>
                 {clis.map(cli => <option key={cli.id} value={cli.id}>{cli.label}</option>)}
               </select>
             </div>

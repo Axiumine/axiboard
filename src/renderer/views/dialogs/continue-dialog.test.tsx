@@ -101,6 +101,14 @@ describe('what the window shows', () => {
     expect(notes()).not.toContain('still running');
   });
 
+  test('the keyboard is in the window, not on what opened it, where Enter would open another one', async () => {
+    const opener = document.body.appendChild(document.createElement('button'));
+    opener.focus();
+    await open();
+    expect(document.activeElement).toBe(agent());
+    opener.remove();
+  });
+
   test('the CLI asked for is picked when the window opens', async () => {
     await act(() => showContinueDialog('old', 'codex'));
     expect(agent().value).toBe('codex');

@@ -4391,6 +4391,8 @@ button.cm-status-item:disabled { cursor: default; }
 /* "Continue in…": the part of the prompt that is fixed, and what to know before Start. */
 .continue-head { max-height: 96px; overflow-y: auto; color: var(--axc-plain-8a8aa0); font-size: 12px; line-height: 1.45; user-select: text; overflow-wrap: anywhere; }
 .continue-notes { color: var(--axc-plain-8a8aa0); font-size: 12px; line-height: 1.45; }
+/* The window has a fixed width: dragged sideways, the field would leave it. */
+.continue-dialog textarea { resize: vertical; }
 .continue-notes p { margin-top: 8px; }
 .continue-notes .continue-warning { color: var(--axc-plain-e8b04a); }
 

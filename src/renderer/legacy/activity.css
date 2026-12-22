@@ -42,6 +42,7 @@ ul.ac-card, .ac-card { list-style: none; margin: 0; padding: 4px 0; }
   background: var(--axc-plain-18181f); border: 1px solid var(--axc-border-ffffff0f); border-radius: 10px; min-width: 0;
 }
 ul.ac-card { padding: 4px 0; }
+.ac-card > .ac-action-list, .ac-card > .ac-note { padding-inline: 14px; }
 
 /* --- Signals and reviews --- */
 .ac-signal-list > li + li, .ac-review-list > li + li { border-top: 1px solid var(--axc-border-ffffff0d); }

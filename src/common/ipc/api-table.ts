@@ -313,6 +313,7 @@ export const API_TABLE = {
   deleteSchedule: { kind: 'invoke', channel: 'delete-schedule', args: ['id'] },
   resolveScheduleLaunch: { kind: 'invoke', channel: 'resolve-schedule-launch', args: ['id'] },
   getScheduleContext: { kind: 'invoke', channel: 'get-schedule-context', args: ['spec'] },
+  testScheduleCheck: { kind: 'invoke', channel: 'test-schedule-check', args: ['spec'] },
   onScheduleDue: { kind: 'on', channel: 'schedule-due', args: ['launch'] },
   createTrack: { kind: 'invoke', channel: 'create-track', args: ['projectId', 'spec'] },
   updateTrack: { kind: 'invoke', channel: 'update-track', args: ['id', 'patch'] },

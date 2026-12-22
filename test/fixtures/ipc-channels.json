@@ -465,6 +465,7 @@
   "stopTask": "invoke stop-task",
   "suggestWorktreePath": "invoke suggest-worktree-path",
   "switchProjectWindowTab": "invoke switch-project-window-tab",
+  "testScheduleCheck": "invoke test-schedule-check",
   "toggleStar": "invoke toggle-star",
   "trashProjectEntries": "invoke trash-project-entries",
   "trustGitGraphRepoConfig": "invoke trust-git-graph-repo-config",

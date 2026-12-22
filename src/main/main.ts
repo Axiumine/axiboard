@@ -25,7 +25,7 @@ import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/mai
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
 import { watchPages } from './app/page-crash';
-import { createScheduleClock } from './app/schedule-clock';
+import { createSchedules } from './app/schedule-wiring';
 import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { AlertValues, CatalogScanner, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, TunnelsModule, VersionsFor, WebPagesSetup, DbModule, ElectronMain, HarnessesModule, KnowledgeModule, LaunchErrorOptions, MainSession, ProcessOwner, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule } from './main-types';
@@ -651,7 +651,7 @@ function guardedEvent<E, A extends unknown[]>(fn: (event: E, ...args: A) => unkn
 // A phone sends the picked file itself: the icon is made here, then kept like the window's.
 const renderProjectIcon = require('./project-icon-render').createIconRenderer({ BrowserWindow });
 // Scheduled tasks (ipc/schedules.ts). The clock that fires them is app/schedule-clock.ts, started with the app.
-require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling }));
+require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: activity.scheduling, testCheck: scheduleClock.testCheck }));
 const vcs = wireVcs(ipcMain, { guarded }, { db: dbModule, git: projects, gitWatch: (dir: string) => gitGraphService.ensureRepoWatch(dir), send: emit, graph: gitGraphService });
 require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({ projects: vcs.projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path })); // The Git tab and the Git Graph tab, Mercurial's too.
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---
@@ -2036,13 +2036,10 @@ function sweepCodeGraphsLater() {
   }, 30_000).unref?.();
 }
 
-// The scheduled task ticker (app/schedule-clock.ts).
-function isSessionBusy(sessionId: string) {
-  const session = activeSessions.get(sessionId);
-  return !!session && !session.exited && !!session._cliBusy;
-}
-const scheduleClock = createScheduleClock({
-  projects: activity.scheduling, isBusy: isSessionBusy, emit, log, windowReady: () => !!mainWindow && !mainWindow.isDestroyed(),
+// The scheduled tasks: their clock and the checks of their conditions (app/schedule-wiring.ts).
+const scheduleClock = createSchedules({
+  activeSessions, addSink, db: dbModule, projects: activity.scheduling, emit, log, env: cleanPtyEnv,
+  windowReady: () => !!mainWindow && !mainWindow.isDestroyed(), notify: () => notifyRendererProjectsChanged(),
 });
 
 // The software factory (app/factory-wiring.ts): started with the app, stopped when it quits.
@@ -2106,7 +2103,7 @@ app.on('before-quit', (event) => {
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
-    ['factory', factory.stop],
+    ['factory', factory.stop], ['scheduled checks', scheduleClock.stop],
     ['code graph watch', () => knowledge.stopWatching()],
     ['code graph', () => cbmClient.stop()],
     ['language servers', () => lspManager.stopAll()],

@@ -8,6 +8,8 @@ import { afterError, canMove, RUNNING_STAGES } from '../../common/factory/transi
 import type { FactoryJob, FactorySettings, FactoryStage } from '../../common/factory/types';
 import { autopilot } from './autopilot';
 import { releaseBases } from './engine-base';
+import { inTrial, reopen } from './engine-breaker';
+import { capQuestion, dayLeft, jobLeft } from './engine-budget';
 import { buildStep, gateStep } from './engine-build';
 import type { EngineCtx, Run } from './engine-core';
 import {
@@ -23,15 +25,16 @@ import {
   startOfDay,
   tellRunning,
 } from './engine-core';
+import { nobodyFor, sparesToRead } from './engine-fallback';
 import { reconcile, sweepStacked } from './engine-finish';
 import { checksLookedAt, mergingStep } from './engine-merge';
 import { readReplies, repliesDue } from './engine-replies';
-import { forgetProviderQuotas, otherProviders, pauseOnError, providerBlocked, providerOfStage, readProviderQuotas } from './engine-provider';
+import { forgetProviderQuotas, otherProviders, pauseOnError, readProviderQuotas, restorePauses } from './engine-provider';
 import type { QuotaViews } from './engine-provider';
 import { approveStep, intakeStep, reviewStep, specStep } from './engine-steps';
 import type { MachineReading } from './engine-types';
 import { waitVerdict } from './engine-wait';
-import { fieldsOf } from '../../common/unknown-values';
+import { costOf } from './stage-run';
 
 type Step = (run: Run, job: FactoryJob) => Promise<void>;
 
@@ -62,12 +65,6 @@ interface Slots {
   started: number;
   dailyJobs: number;
   paused: boolean;
-}
-
-/** The dollars a failed run still cost, when the error says. */
-function costOf(err: unknown): number {
-  const cost = fieldsOf(err).costUsd;
-  return typeof cost === 'number' ? cost : 0;
 }
 
 /** A stage that failed to run: the job waits for a person, who can retry it. */
@@ -128,8 +125,14 @@ function mergeBusy(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJ
 /** Whether something other than a slot holds a job in a running stage back now: its own step, the quota, another merge, or checks on GitHub that were just looked at. */
 function heldNow(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJob, gates: Gates): boolean {
   if (ctx.inflight.has(jobKey(job)) || mergeBusy(ctx, holding, job) || checksLookedAt(ctx, job)) return true;
-  const provider = providerOfStage(ctx.deps.store.settings(job.projectId), job.stage);
-  return AGENT_STAGES.has(job.stage) && providerBlocked(ctx, gates.quota, { provider, projectId: job.projectId });
+  return AGENT_STAGES.has(job.stage) && (dayLeft(ctx.deps, job.projectId) <= 0 || nobodyFor(ctx, gates.quota, job.projectId, job.stage));
+}
+
+/** Stops a job that spent its cap before its next stage: a person says whether it goes on. */
+function stoppedByCap(ctx: EngineCtx, job: FactoryJob): boolean {
+  if (!AGENT_STAGES.has(job.stage) || jobLeft(ctx.deps, job) > 0) return false;
+  apply(ctx, job, { kind: 'cap', t: accepted(afterError(job, capQuestion(ctx.deps, job))) });
+  return true;
 }
 
 /**
@@ -144,7 +147,7 @@ function startSteps(ctx: EngineCtx, projectId: string, settings: FactorySettings
   const elsewhere = ctx.inflight.size - running;
   for (const job of holding) {
     if (running >= settings.concurrency) return;
-    if (heldNow(ctx, holding, job, gates)) continue;
+    if (heldNow(ctx, holding, job, gates) || stoppedByCap(ctx, job)) continue;
     // The first stage always starts (a busy machine must not stop the factory for good); the next ones wait for room.
     if (running + elsewhere > 0 && gates.busy) {
       gates.held = true;
@@ -196,7 +199,7 @@ function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettin
     free: settings.concurrency - jobs.filter((job) => RUNNING_STAGES.has(job.stage) && job.waitsFor !== 'checks' && !mergeBusy(ctx, jobs, job)).length,
     started: startedCount(jobs, ctx.deps.now()),
     dailyJobs: settings.dailyJobs,
-    paused: providerBlocked(ctx, gates.quota, { provider: providerOfStage(settings, 'intake'), projectId }),
+    paused: dayLeft(ctx.deps, projectId) <= 0 || nobodyFor(ctx, gates.quota, projectId, 'intake'),
   };
   // A busy machine takes no new stage beside a running one: the jobs wait in the queue (the first one always moves).
   if (gates.busy && ctx.inflight.size > 0) {
@@ -253,6 +256,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   const asked = repliesDue(ctx, projectId);
   if (asked.length > 0) await readReplies(ctx, asked);
   await sweepStacked(ctx, projectId);
+  reopen(ctx.deps, projectId);
   // Read again: the user may have paused while the pull requests were being looked at.
   const settings = store.settings(projectId);
   if (settings.paused === true) {
@@ -262,7 +266,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   await autopilot(ctx, projectId, settings);
   const claude = await ctx.deps.quota.check(projectId);
   ctx.quotas.set(projectId, claude);
-  const used = otherProviders(settings);
+  const used = [...new Set([...otherProviders(settings), ...sparesToRead(ctx, projectId, claude)])];
   const quota: QuotaViews = { claude, others: used.length === 0 ? forgetProviderQuotas(ctx, projectId) : await readProviderQuotas(ctx, projectId, used) };
   // Read again: the reads above took time, and a person may have paused, stopped everything or lowered the autonomy meanwhile.
   const live = store.settings(projectId);
@@ -273,14 +277,16 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   const machine = readMachine(ctx);
   const gates: Gates = { quota, busy: isBusy(machine, live), held: false };
   await releaseBases(ctx, projectId);
-  startSteps(ctx, projectId, live, gates);
-  advanceQueue(ctx, projectId, live, gates);
+  const paced = inTrial(live) ? { ...live, concurrency: 1 } : live;
+  startSteps(ctx, projectId, paced, gates);
+  advanceQueue(ctx, projectId, paced, gates);
   noteRoom(ctx, projectId, gates, machine);
 }
 
 /** The work of one tick, over every project; a project that fails does not stop the others. */
 async function tickAll(ctx: EngineCtx): Promise<void> {
   await guard(ctx, 'tick', async () => {
+    restorePauses(ctx);
     for (const projectId of ctx.deps.projectIds()) {
       await guard(ctx, `project ${projectId}`, () => tickProject(ctx, projectId));
     }

@@ -104,6 +104,8 @@ export type FactoryReportDto = {
   needsYou: FactoryReportEntryDto[];
   stopped: (FactoryReportEntryDto & { why: string })[];
   decided: (FactoryReportEntryDto & { decision: string })[];
+  /** Jobs that were about to stop and went on by a second opinion. */
+  recovered?: (FactoryReportEntryDto & { why: string })[];
 };
 
 export type FactoryQuotaDto = {
@@ -147,8 +149,10 @@ export type FactoryStateDto = {
   autonomy?: FactoryAutonomyDto;
   /** No new stage starts. */
   paused: boolean;
-  /** No new stage starts because the computer is busy (CPU or memory). */
-  waitingFor?: 'resources';
+  /** No new stage starts because the computer is busy (CPU or memory), or the dollars of the day are spent. */
+  waitingFor?: 'resources' | 'budget';
+  /** What the stages of today cost so far, in dollars, when the day has a cap. */
+  spentToday?: number;
   /** The autopilot picks up plan items and todos by itself; it is switched on with its consent (the autopilot's own, or the merge consent at the level that merges). */
   autopilot: boolean;
   running: number;

@@ -29,10 +29,15 @@ interface SwitchRow {
 
 const RULE_NUMBERS: readonly NumberRow[] = [
   { key: 'checksWaitMinutes', label: 'Wait for checks', hint: 'How long a merge waits for the checks of its pull request on GitHub before it is left to you (minutes, 5-1440).', min: 5, max: 1440, step: 5, base: 120 },
+  { key: 'jobBudgetUsd', label: 'Cap per job', hint: 'What one job may spend, in dollars, before it stops and asks you (0: no cap). Codex says no cost, so its runs are not counted.', min: 0, max: 1000, step: 1, base: 0 },
+  { key: 'dayBudgetUsd', label: 'Cap per day', hint: 'What the jobs of a day may spend, in dollars, before no new stage starts until tomorrow (0: no cap). Codex says no cost, so its runs are not counted.', min: 0, max: 5000, step: 1, base: 0 },
+  { key: 'maxOpenPrs', label: 'Open pull requests', hint: 'The autopilot takes no new work while this many pull requests wait for you (0: no limit).', min: 0, max: 50, step: 1, base: 0 },
+  { key: 'stallMinutes', label: 'Silent stage', hint: 'A stage that says nothing for this long, with no command running, is stopped and started again (minutes, 0: never).', min: 0, max: 240, step: 5, base: 30 },
 ];
 
 const RULE_SWITCHES: readonly SwitchRow[] = [
   { key: 'checkBase', label: 'Check the base branch before a build', hint: 'Runs the check command once for each new commit of the base branch. While it fails, new jobs wait instead of spending their rounds on it.', base: true },
+  { key: 'recover', label: 'Recover by itself', hint: 'Before a job stops for you: failed checks run once more, the last round gets a stronger model, a used-up provider is replaced by another you agreed to, and a second opinion picks a way on. A pause after 3 failed jobs ends by itself. Never for safety, escalations or a spec to read.', base: true },
 ];
 
 /** The rules of a project that never set one. */

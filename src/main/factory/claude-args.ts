@@ -58,6 +58,8 @@ interface ClaudeStageSpec {
   timeoutMs: number;
   logFile?: string;
   onKill?: (kill: () => void) => void;
+  /** Hears of what the CLI prints as it comes (the stall watch of agent-run.ts). */
+  onOutput?: (chunk: string) => void;
 }
 
 /** Where credentials live: a judge reads text written by anyone, so it may not read them (a Read rule covers Grep and Glob too). */

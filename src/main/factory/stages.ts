@@ -8,13 +8,15 @@
 import type { ApproveOutput, BuildOutput, IntakeOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
 import { decisionFile, intakeFile, specFile } from '../../common/factory/stage-files';
 import type { FactoryJob, FactorySettings, ReviewerRole, StageOutcome } from '../../common/factory/types';
-import { stageProvider } from './agent-run';
+import { runnerOf } from './agent-run';
 import { diffWasCut } from './diff-cut';
-import type { BuildInput, StageRunInfo } from './engine-types';
+import type { BuildInput, StageRunInfo, StopFacts } from './engine-types';
 import { approvePrompt, buildPrompt, intakePrompt, specPrompt } from './prompts';
 import { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, SPEC_SCHEMA } from './schemas';
 import { buildDocument, feedbackFor, latestFeedback } from './stage-build';
 import { itemFile } from './stage-item';
+import { giveOpinion } from './stage-opinion';
+import type { OpinionResult } from './stage-opinion';
 import { runReview } from './stage-review';
 import type { Keeper } from './stage-review';
 import { BUILD_TIMEOUT_MS, JUDGE_TIMEOUT_MS, numbered, promptContext, providerOf, runStage, worktreeOf } from './stage-run';
@@ -26,11 +28,13 @@ type Judged = 'intake' | 'spec' | 'approve';
 type JudgePlan<T> = Pick<StagePlan<T>, 'cwd' | 'prompt' | 'schema'> & { name: Judged };
 
 const ANSWER = /^answer-\d+\.md$/;
+/** What the engine wrote of a build that stopped, for the spec that is written again. */
+const REWORK = /^rework-\d+\.md$/;
 
 /** The plan of a judge stage: it reads, on the provider and the model the settings give the stage, at high effort. */
-function judgePlan<T>(settings: FactorySettings, plan: JudgePlan<T>): StagePlan<T> {
+function judgePlan<T>(settings: FactorySettings, plan: JudgePlan<T>, instead: RunHook['instead']): StagePlan<T> {
   return {
-    ...plan, log: `${plan.name}.log`, mode: 'judge', ...stageProvider(settings, plan.name, settings.models[plan.name]), effort: 'high',
+    ...plan, log: `${plan.name}.log`, mode: 'judge', ...runnerOf(settings, plan.name, settings.models[plan.name], instead), effort: 'high',
     budgetUsd: settings.budgets.judgeUsd, timeoutMs: JUDGE_TIMEOUT_MS,
   };
 }
@@ -49,7 +53,7 @@ type Hooked<T> = (job: FactoryJob, hook?: RunHook) => Promise<T>;
 
 /** One judge stage, run with the model of the stage, in the folder it names. */
 function judge<T>(deps: StageDeps, job: FactoryJob, plan: JudgePlan<T>, hook: RunHook) {
-  return runStage<T>(deps, job, judgePlan(deps.settings(job.projectId), plan), hook);
+  return runStage<T>(deps, job, judgePlan(deps.settings(job.projectId), plan, hook.instead), hook);
 }
 
 async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<StageResult<IntakeOutput>> {
@@ -57,7 +61,7 @@ async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<
   const answers = numbered(deps.files.list(job.projectId, job.id), ANSWER);
   const run = await judge<IntakeOutput>(deps, job, {
     name: 'intake',
-    cwd: job.folder, prompt: intakePrompt(await promptContext(deps, job, { answers, provider: providerOf(deps, job, 'intake') })), schema: INTAKE_SCHEMA,
+    cwd: job.folder, prompt: intakePrompt(await promptContext(deps, job, { answers, provider: providerOf(deps, job, 'intake', hook) })), schema: INTAKE_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'intake.md', intakeFile(run.output, job.item));
   return { outcome: intakeOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };
@@ -65,13 +69,19 @@ async function intake(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<
 
 /** The spec: written from the item and intake, or written again with what a person said at its review (the latest feedback). */
 async function spec(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise<StageResult<SpecOutput>> {
-  const feedback = latestFeedback(deps.files.list(job.projectId, job.id));
+  const names = deps.files.list(job.projectId, job.id);
+  const extras = { feedback: latestFeedback(names), rework: numbered(names, REWORK).slice(-1), provider: providerOf(deps, job, 'spec', hook) };
   const run = await judge<SpecOutput>(deps, job, {
     name: 'spec',
-    cwd: worktreeOf(job), prompt: specPrompt(await promptContext(deps, job, { feedback, provider: providerOf(deps, job, 'spec') })), schema: SPEC_SCHEMA,
+    cwd: worktreeOf(job), prompt: specPrompt(await promptContext(deps, job, extras)), schema: SPEC_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'spec.md', specFile(run.output, job.item));
   return { outcome: { stage: 'spec' }, output: run.output, costUsd: run.costUsd, runs: [run.run] };
+}
+
+/** What the engine asks of the build besides the spec: a merge to finish, another way for a failure that comes back. */
+function asked({ conflict, repeated }: BuildInput): Pick<BuildInput, 'conflict' | 'repeated'> {
+  return { ...(conflict === undefined ? {} : { conflict }), ...(repeated === undefined ? {} : { repeated }) };
 }
 
 /** The conversation flags of the build: a conversation to resume, a new one the engine named, or none yet (nothing to say). */
@@ -83,10 +93,10 @@ function sessionOf(input: BuildInput): Pick<StagePlan, 'session'> {
 async function build(deps: StageDeps, job: FactoryJob, input: BuildInput, hook: RunHook): Promise<StageResult<BuildOutput> & { sessionId: string | null }> {
   const settings = deps.settings(job.projectId);
   const feedback = feedbackFor(deps, job, input.feedback);
-  const agent = input.agent ?? stageProvider(settings, 'build', settings.models.build);
+  const agent = input.agent ?? runnerOf(settings, 'build', settings.models.build, hook.instead);
   const run = await runStage<BuildOutput>(deps, job, {
     name: 'build', log: 'build.log', mode: 'builder', cwd: worktreeOf(job),
-    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true, ...(input.conflict === undefined ? {} : { conflict: input.conflict }) })),
+    prompt: buildPrompt(await promptContext(deps, job, { feedback, provider: agent.provider, builder: true, ...asked(input) })),
     provider: agent.provider, model: agent.model, effort: 'high', schema: BUILD_SCHEMA,
     budgetUsd: settings.budgets.buildUsd, timeoutMs: BUILD_TIMEOUT_MS,
     ...sessionOf(input),
@@ -104,7 +114,7 @@ async function approve(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise
   const diffCut = diffWasCut(deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
   const run = await judge<ApproveOutput>(deps, job, {
     name: 'approve',
-    cwd: worktreeOf(job), prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut, provider: providerOf(deps, job, 'approve') })), schema: APPROVE_SCHEMA,
+    cwd: worktreeOf(job), prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut, provider: providerOf(deps, job, 'approve', hook) })), schema: APPROVE_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'decision.md', decisionFile(run.output));
   return { outcome: approveOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };
@@ -117,6 +127,7 @@ function createStageRunner(deps: StageDeps): {
   build(job: FactoryJob, input: BuildInput, hook?: RunHook): Promise<StageResult<BuildOutput> & { sessionId: string | null }>;
   review: Hooked<{ outcome: StageOutcome; outputs: Partial<Record<ReviewerRole, ReviewOutput>>; costUsd: number; runs: StageRunInfo[] }>;
   approve: Hooked<StageResult<ApproveOutput>>;
+  opinion(job: FactoryJob, stop: StopFacts, hook?: RunHook): Promise<OpinionResult>;
 } {
   const keeper: Keeper = new Map();
   return {
@@ -125,6 +136,7 @@ function createStageRunner(deps: StageDeps): {
     build: (job, input, hook = {}) => build(deps, job, input, hook),
     review: (job, hook = {}) => runReview(deps, job, hook, keeper),
     approve: (job, hook = {}) => approve(deps, job, hook),
+    opinion: (job, stop, hook = {}) => giveOpinion(deps, job, stop, hook),
   };
 }
 

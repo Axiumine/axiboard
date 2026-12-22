@@ -21,6 +21,8 @@ export interface AgentStageSpec extends ClaudeStageSpec {
   provider: StageProvider;
   /** A provider that names a new conversation only once it starts (Codex) says its id here, before the work, so a restart can resume it. */
   onSession?: (id: string) => void;
+  /** A run that is silent for this long, or goes round in a loop, is stopped and tried again (stall-watch.ts); left out or 0, never. */
+  stallMs?: number;
 }
 
 /** What Claude's runner gives back, plus who ran it, the tokens and why it failed. */

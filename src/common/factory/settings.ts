@@ -188,6 +188,13 @@ function normalizePause(given: Raw): Partial<FactorySettings> {
   return why === '' ? { paused: true } : { paused: true, pausedWhy: why };
 }
 
+/** What the breaker keeps of its own pause; anything else than its own shape is none. */
+function normalizeBreaker(raw: unknown): Pick<FactorySettings, 'breaker'> {
+  if (!isRecord(raw) || typeof raw.waitMinutes !== 'number') return {};
+  const passed = whole(raw.passed, [0, 99], 0);
+  return { breaker: { waitMinutes: whole(raw.waitMinutes, [1, 1440], 60), ...(isIso(raw.until) ? { until: raw.until } : {}), ...(passed > 0 ? { passed } : {}) } };
+}
+
 /** The consent timestamps, the default folder, the pause, the last look and the breaker's count: set only when the stored value is valid. */
 function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   const optional: Partial<FactorySettings> = {};
@@ -201,6 +208,7 @@ function normalizeOptionals(given: Raw): Partial<FactorySettings> {
   Object.assign(optional, normalizePause(given));
   const failed = whole(given.failedInARow, [0, 99], 0);
   if (failed > 0) optional.failedInARow = failed;
+  Object.assign(optional, normalizeBreaker(given.breaker));
   return optional;
 }
 

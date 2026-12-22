@@ -34,6 +34,19 @@ function decidedSince(
   return jobs.filter(approved).map((job) => ({ ...entry(job), decision: 'APPROVE' }));
 }
 
+const WENT_ON: Partial<Record<string, string>> = { retry: 'Ran the stage again', round: 'One more round, another way', respec: 'Wrote the spec again' };
+
+/** The jobs that were about to stop and went on by a second opinion since `since`, each with the last move and the cause. */
+function recoveredSince(store: EngineDeps['store'], jobs: readonly FactoryJob[], since: string): { jobId: string; title: string; why: string }[] {
+  return jobs.flatMap((job) => {
+    const moves = store.events(job.projectId, job.id, EVENTS_READ).filter((event) => event.at > since && event.kind === 'recovered');
+    const last = moves.reduce<(typeof moves)[number] | undefined>((latest, event) => (latest === undefined || event.at >= latest.at ? event : latest), undefined);
+    if (last === undefined) return [];
+    const { move, why } = fieldsOf(last.data);
+    return [{ ...entry(job), why: `${WENT_ON[String(move)] ?? String(move)}: ${String(why)}` }];
+  });
+}
+
 /** The report from the jobs that changed after the user last looked (or in the last 24 hours), null when nothing did. */
 function buildReport(
   deps: Pick<EngineDeps, 'store' | 'now'>,
@@ -51,6 +64,8 @@ function buildReport(
     stopped: ended.map((job) => ({ ...entry(job), why: whyEnded(job) })),
     decided: decidedSince(deps.store, recent, since),
   };
+  const recovered = recoveredSince(deps.store, recent, since);
+  if (recovered.length > 0) report.recovered = recovered;
   const empty = [report.merged, report.prReady, report.needsYou, report.stopped, report.decided].every((list) => list.length === 0);
   return empty ? null : report;
 }

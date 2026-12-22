@@ -163,7 +163,7 @@ test('a reviewer is told about the feedback of the user', () => {
 test('the approver approves on evidence and escalates a real decision, not out of caution', () => {
   const text = prompts.approvePrompt(withContext({ round: 2, feedback: ['feedback-1.md'] }));
   includesAll(text, [
-    'APPROVE', 'ESCALATE', 'Spot-check', '/jobs/p1/7-add-filter/round-2/checks.md', '/jobs/p1/7-add-filter/round-2/diff.patch', 'every review',
+    'APPROVE', 'ESCALATE', 'Take each one as not done until you find the evidence', 'has met false', '/jobs/p1/7-add-filter/round-2/checks.md', '/jobs/p1/7-add-filter/round-2/diff.patch', 'every review',
     'scope of intake', 'money, access or identity', 'deploy, CI or hosting', 'migration', 'new dependency', 'product or business decision',
     'Do not escalate just to be safe', 'forHuman', 'kind', 'feedback-1.md', 'item.md',
   ]);

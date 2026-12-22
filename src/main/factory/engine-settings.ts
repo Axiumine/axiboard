@@ -13,7 +13,7 @@ import { codexProblem } from './provider-status';
 import type { Done } from './engine-types';
 
 /** Set by the engine alone (`consent`, the pause, `seen`, the breaker): never by a patch of the settings. */
-const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'pausedWhy', 'seenAt', 'failedInARow', 'providerConsents', 'opencodeOffered'];
+const OWN_KEYS = ['enabledAt', 'autopilotConsentAt', 'mergeConsentAt', 'unprotectedConsentAt', 'paused', 'pausedWhy', 'seenAt', 'failedInARow', 'breaker', 'providerConsents', 'opencodeOffered'];
 
 /** The longest login of GitHub (an app's has `[bot]` after it). */
 const MAX_LOGIN = 39;

@@ -53,6 +53,7 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
       output: { decision: 'APPROVE', summary, why: '', acceptance: [], forHuman: '', kind: 'none' },
       costUsd: spent,
     }),
+    opinion: async () => ({ output: { move: 'person', why: 'A person must look.', guidance: '' }, costUsd: spent }),
   };
 }
 
@@ -152,7 +153,7 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     return withAcceptance(stages.impl[name](job, ...rest));
   };
   /** @type {import('./factory-rig').EngineDeps['stages']} */
-  const stages = { impl, intake: passed('intake'), spec: passed('spec'), build: passed('build'), review: passed('review'), approve: passed('approve') };
+  const stages = { impl, opinion: passed('opinion'), intake: passed('intake'), spec: passed('spec'), build: passed('build'), review: passed('review'), approve: passed('approve') };
   /** @type {import('./factory-rig').EngineDeps} */
   const deps = {
     store,
@@ -210,6 +211,8 @@ function createRig(/** @type {Record<string, unknown>} */ over = {}) {
       enabledAt: '2026-12-01T00:00:00.000Z',
       folders: { [FOLDER]: { ...defaultFolderSettings(), checkCommand: 'npm test' } },
       ...patch,
+      // The engine stops where the transitions say, unless a test turns its recoveries on.
+      rules: { ...defaultFactorySettings().rules, recover: false, ...patch.rules },
     };
     built.store.saveSettings(P, settings);
     return settings;

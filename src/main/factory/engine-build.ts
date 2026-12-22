@@ -8,14 +8,16 @@ import type { BuildOutput } from '../../common/factory/outputs';
 import { attributionProblems, commitProblems } from '../../common/factory/attribution';
 import { checksFile } from '../../common/factory/stage-files';
 import type { FactoryJob, StageProvider } from '../../common/factory/types';
-import { stageProvider } from './agent-run';
+import { runnerOf } from './agent-run';
 import { heldByRedBase } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
   apply,
   baseRefFor,
   commit,
+  currentJob,
   folderOf,
+  guard,
   killOpts,
   needsHuman,
   outcomeMove,
@@ -23,11 +25,15 @@ import {
   stackedParent,
   treeOf,
 } from './engine-core';
+import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
+import { recovered } from './engine-rounds';
 import { cleanTitle, publicList } from './engine-text';
 import type { EngineDeps } from './engine-types';
 import { dependencyGone, mergeParent } from './engine-wait';
-import { fieldsOf } from '../../common/unknown-values';
+import { failureSignature, sameAgain } from './failure-signature';
+import { costOf } from './stage-run';
+import { rulesOf } from '../../../shared/src/factory-rules';
 
 /** What the engine found wrong with a build that said READY: where the job goes instead of the gate. */
 interface Verdict {
@@ -66,6 +72,11 @@ function unmetByBuilder(output: BuildOutput): string[] {
 
 const UNMET = 'The builder says that acceptance criteria are still not met after the last round. Its answer is in build.md.';
 
+/** The failure of this round on the job, counted when the round before failed for the same reason. */
+function failedFor(ctx: EngineCtx, job: FactoryJob, text: string): Partial<FactoryJob> {
+  return recovered(ctx, job, { failure: sameAgain(currentJob(ctx, job).recovery?.failure, failureSignature(text)) });
+}
+
 /** The problems as a failed round of the gate, so the builder reads them as it reads the checks. */
 async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[], why?: string): Promise<Verdict> {
   const { deps } = ctx;
@@ -81,7 +92,7 @@ async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[], 
   };
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.md`, checksFile(report, job.round));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.log`, `${text}\n`);
-  return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false, ...(why === undefined ? {} : { why }) }), patch: { gate: 'FAIL' } };
+  return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false, ...(why === undefined ? {} : { why }) }), patch: { gate: 'FAIL', ...failedFor(ctx, job, text) } };
 }
 
 /** The branches and tags of the remote that point elsewhere than before (ref and commit), the job branch itself left out. */
@@ -126,12 +137,6 @@ async function inspect(ctx: EngineCtx, job: FactoryJob, output: BuildOutput): Pr
   return failedRound(ctx, job, [...problems, ...unmet], problems.length === 0 ? UNMET : undefined);
 }
 
-/** What a failed stage run says it cost. */
-function costOf(err: unknown): number {
-  const cost = fieldsOf(err).costUsd;
-  return typeof cost === 'number' ? cost : 0;
-}
-
 type Built = Awaited<ReturnType<EngineDeps['stages']['build']>>;
 
 /** The builder's conversation and who runs it. */
@@ -143,6 +148,21 @@ interface BuilderSession {
   agent: { provider: StageProvider; model: string };
 }
 
+/** The model a builder of Claude Code gets when its own did not make it. */
+const STRONGER: Partial<Record<string, string>> = { haiku: 'sonnet', sonnet: 'opus' };
+
+/** In how many rounds in a row the same failure came back. */
+const repeatsOf = (ctx: EngineCtx, job: FactoryJob): number => currentJob(ctx, job).recovery?.failure?.times ?? 0;
+
+/** Who builds this round: the settings' provider or the one in its place, with a stronger model on the last round, or when the same failure came back. */
+function builderOf(run: Run, job: FactoryJob): BuilderSession['agent'] {
+  const settings = run.ctx.deps.store.settings(job.projectId);
+  const agent = runnerOf(settings, 'build', settings.models.build, stageOpts(run, job, 'build').instead);
+  const stuck = job.round > 1 && (job.round >= job.roundLimit || repeatsOf(run.ctx, job) > 1);
+  if (!stuck || agent.provider !== 'claude' || !rulesOf(settings).recover) return agent;
+  return { ...agent, model: STRONGER[agent.model] ?? agent.model };
+}
+
 /**
  * The builder's session. Claude Code's id is chosen and saved before the run, and resumed only when it has run; Codex names its
  * thread once it starts (it is saved then, see saveThread), and a thread that exists is resumed. A job whose builder is now
@@ -150,8 +170,7 @@ interface BuilderSession {
  */
 async function beginSession(run: Run, job: FactoryJob): Promise<BuilderSession> {
   const { deps } = run.ctx;
-  const settings = deps.store.settings(job.projectId);
-  const agent = stageProvider(settings, 'build', settings.models.build);
+  const agent = builderOf(run, job);
   if (job.builderSessionId !== undefined && (job.builderProvider ?? 'claude') === agent.provider) {
     const ran = agent.provider !== 'claude' || job.round > 1 || deps.files.read(job.projectId, job.id, 'build.log') !== null;
     return { job, sessionId: job.builderSessionId, resume: ran, agent };
@@ -177,10 +196,12 @@ function saveThread(run: Run, session: BuilderSession): (id: string) => void {
 async function runBuilder(run: Run, session: BuilderSession): Promise<{ res: Built } | { failure: unknown }> {
   try {
     const conflict = await run.ctx.deps.gitOps.openMerge(treeOf(session.job));
+    const repeated = repeatsOf(run.ctx, session.job);
     const input = {
       ...(session.sessionId === undefined ? {} : { sessionId: session.sessionId }), resume: session.resume, agent: session.agent, ...(conflict === null ? {} : { conflict }),
+      ...(repeated > 1 ? { repeated } : {}),
     };
-    return { res: await run.ctx.deps.stages.build(session.job, input, { ...killOpts(run), onSession: saveThread(run, session) }) };
+    return { res: await run.ctx.deps.stages.build(session.job, input, { ...stageOpts(run, session.job), onSession: saveThread(run, session) }) };
   } catch (failure) {
     return { failure };
   }
@@ -292,6 +313,37 @@ async function publish(run: Run, job: FactoryJob): Promise<FactoryJob> {
   return apply(ctx, job, { kind: 'pr', patch: { pr: { number: pr.number, url: pr.url } }, data: { number: pr.number }, silent: true });
 }
 
+type Checked = Awaited<ReturnType<EngineDeps['runGate']>> & { flaky: boolean };
+
+/** Whether checks that failed run once more on the same commit: the command itself failed, and not for the reason of the round before. */
+function worthAgain(ctx: EngineCtx, job: FactoryJob, { report, log }: Omit<Checked, 'flaky'>): boolean {
+  if (report.pass || report.exitCode === 0 || report.protected.length > 0 || report.scriptsChanged) return false;
+  return rulesOf(ctx.deps.store.settings(job.projectId)).recover && currentJob(ctx, job).recovery?.failure?.signature !== failureSignature(log);
+}
+
+/** The checks of the round. A test that fails now and then is no round of the builder: when they fail they run once more, and the first log is kept. */
+async function checked(run: Run, job: FactoryJob): Promise<Checked> {
+  const { ctx } = run;
+  const first = await ctx.deps.runGate(job, 'round', killOpts(run));
+  if (!worthAgain(ctx, job, first)) return { ...first, flaky: false };
+  alive(run);
+  ctx.deps.files.write(job.projectId, job.id, `round-${job.round}/checks-first.log`, first.log);
+  const second = await ctx.deps.runGate(job, 'round', killOpts(run));
+  return { ...second, flaky: second.report.pass };
+}
+
+const FLAKY_NOTE = 'The checks failed once on this commit and passed when they ran again: a test may be unstable.';
+
+/** Says on the pull request that the checks passed only the second time. */
+async function noteFlaky(ctx: EngineCtx, job: FactoryJob): Promise<void> {
+  const { pr } = job;
+  if (pr === undefined) return;
+  await guard(ctx, `pull request ${pr.number}`, async () => {
+    const repo = await ctx.deps.repoOf(job.folder);
+    if (repo !== null) await ctx.deps.github.commentIssue(repo, pr.number, FLAKY_NOTE);
+  });
+}
+
 async function gateStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { deps } = ctx;
@@ -302,15 +354,16 @@ async function gateStep(run: Run, job: FactoryJob): Promise<void> {
     await commit(run, job, { kind: 'gate', ...verdict, data: { pass: false, exitCode: 1 } });
     return;
   }
-  const { report, log } = await deps.runGate(job, 'round', killOpts(run));
+  const { report, log, flaky } = await checked(run, job);
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.md`, checksFile(report, job.round));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.log`, log);
   const published = report.pass ? await publish(run, job) : job;
+  if (flaky) await noteFlaky(ctx, published);
   await commit(run, published, {
     kind: 'gate',
     t: outcomeMove(ctx, job, { stage: 'gate', pass: report.pass }),
-    patch: { gate: report.pass ? 'PASS' : 'FAIL' },
-    data: { pass: report.pass, exitCode: report.exitCode },
+    patch: report.pass ? { gate: 'PASS', ...recovered(ctx, job, { failure: { signature: '', times: 0 } }) } : { gate: 'FAIL', ...failedFor(ctx, job, log) },
+    data: { pass: report.pass, exitCode: report.exitCode, ...(flaky ? { flaky } : {}) },
   });
 }
 

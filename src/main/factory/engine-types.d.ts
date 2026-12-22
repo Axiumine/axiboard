@@ -8,6 +8,7 @@ import type {
   BuildOutput,
   GateReport,
   IntakeOutput,
+  OpinionOutput,
   ReviewOutput,
   SpecOutput,
 } from '../../common/factory/outputs';
@@ -18,10 +19,13 @@ import type {
   FactoryLevel,
   FactorySettings,
   FactorySource,
+  FactoryStage,
   FactoryState,
   HumanAction,
+  HumanReason,
   QuotaView,
   ProviderStatus,
+  RecoveryMove,
   ReviewerRole,
   StageOutcome,
   StageProvider,
@@ -43,6 +47,21 @@ interface StageOpts {
   onKill?: (kill: () => void) => void;
   /** The builder's conversation, named by the provider once it starts (Codex): the engine saves it at once. */
   onSession?: (id: string) => void;
+  /** The provider that runs the stage in place of the settings' one, whose quota is used up (engine-fallback.ts). */
+  instead?: StageProvider;
+  /** What the caps of the job and of the day leave for the stage, in dollars. */
+  budgetUsd?: number;
+}
+
+/** What the second opinion is told of a job that is about to stop. */
+interface StopFacts {
+  stage: FactoryStage;
+  reason: HumanReason;
+  question: string;
+  /** What the engine would do instead of asking a person. */
+  moves: readonly RecoveryMove[];
+  /** What was done after the stops before this one. */
+  earlier: string[];
 }
 
 /** One run of a stage: who ran it, on which model, and what it cost (an estimate when it is worked out from the tokens). */
@@ -73,6 +92,8 @@ interface BuildInput {
   resume: boolean;
   /** A merge is open in the worktree: the files that still have a conflict, for the builder to resolve first. */
   conflict?: string[];
+  /** In how many rounds in a row the same failure came back (from 2). */
+  repeated?: number;
   feedback?: string;
   /** Who builds, and on which model; the settings say when it is not given. */
   agent?: { provider: StageProvider; model: string };
@@ -93,6 +114,7 @@ interface StageRunner {
     runs?: StageRunInfo[];
   }>;
   approve(job: FactoryJob, opts?: StageOpts): Promise<StageResult<ApproveOutput>>;
+  opinion(job: FactoryJob, stop: StopFacts, opts?: StageOpts): Promise<{ output: OpinionOutput; costUsd: number; runs?: StageRunInfo[] }>;
 }
 
 /** createSources of sources.ts. */
@@ -223,4 +245,5 @@ export type {
   StageResult,
   StageRunInfo,
   StageRunner,
+  StopFacts,
 };

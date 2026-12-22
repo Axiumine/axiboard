@@ -19,6 +19,7 @@ import type {
   StageSpan,
 } from '../../common/factory/types';
 import { trackBreaker } from './engine-breaker';
+import { addSpend } from './engine-budget';
 import { NOTICES } from './engine-notices';
 import { publicText } from './engine-text';
 import type { EngineDeps, MachineReading, PreflightResult, StageOpts } from './engine-types';
@@ -62,6 +63,8 @@ interface EngineCtx {
   providerQuotas: Map<string, Partial<Record<StageProvider, QuotaView>>>;
   /** The providers that take no new stage after a quota or login error, by `pauseKey` (engine-provider.ts: Claude Code's by project); cleared when one of their stages succeeds. */
   providerPauses: Map<string, Required<ProviderPause> & { strikes: number }>;
+  /** The pauses an earlier run of the app left were taken up. */
+  restored: boolean;
   /** What each project's last tick read of the machine, and whether it held a stage back for it. */
   rooms: Map<string, { waiting: boolean; resources?: MachineReading }>;
   preflights: Map<string, { at: number; result: PreflightResult }>;
@@ -74,6 +77,8 @@ interface EngineCtx {
   folders: Map<string, FolderViews>;
   /** Asks for a tick soon (the engine sets it once its ticker exists). */
   wake: () => void;
+  /** Looks at the result of a step before it is saved: a stop may get a second opinion (engine-opinion.ts, set by the engine). */
+  settle: (run: Run, job: FactoryJob, change: Change) => Promise<Change>;
 }
 
 /** One run of a step of a job. */
@@ -118,6 +123,7 @@ function createCtx(deps: EngineDeps): EngineCtx {
     quotas: new Map(),
     providerQuotas: new Map(),
     providerPauses: new Map(),
+    restored: false,
     rooms: new Map(),
     preflights: new Map(),
     reconciled: new Map(),
@@ -125,6 +131,7 @@ function createCtx(deps: EngineDeps): EngineCtx {
     awaiting: new Set(),
     folders: new Map(),
     wake: () => undefined,
+    settle: async (_run, _job, change) => Promise.resolve(change),
   };
 }
 
@@ -291,6 +298,7 @@ function apply(ctx: EngineCtx, job: FactoryJob, change: Change): FactoryJob {
   });
   emit(next.projectId);
   if (change.silent !== true) notice(ctx, current, next);
+  addSpend(ctx.deps, next, change.cost ?? 0);
   trackBreaker(ctx.deps, current, next);
   return next;
 }
@@ -315,8 +323,10 @@ function outdated(run: Run): boolean {
 /** The result of a step: refused when a person stopped or rejected the job since the step began. */
 async function commit(run: Run, job: FactoryJob, change: Change): Promise<FactoryJob> {
   if (outdated(run)) throw new Abandoned();
-  const next = apply(run.ctx, job, change);
-  if (change.t !== undefined) await announce(run, next);
+  const settled = await run.ctx.settle(run, job, change);
+  if (outdated(run)) throw new Abandoned();
+  const next = apply(run.ctx, job, settled);
+  if (settled.t !== undefined) await announce(run, next);
   return next;
 }
 

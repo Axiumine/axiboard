@@ -67,7 +67,7 @@ test('the state a phone reads has the keys of FactoryStateDto, and a job made fr
   assert.deepEqual(Object.keys(toJobDto(full)).sort(), keysOf(phone, 'FactoryJobDto'));
   const state = toStateDto({
     projectId: 'p', settings: { enabled: true, level: 'pr', autonomy: 'pr', autopilot: true, concurrency: 1, dailyJobs: 5 }, paused: false, jobs: [full], marks: [],
-    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources',
+    quota: { sessionPercent: 1, weekPercent: 2, resetsAt: null, pausedBy: null }, running: 1, startedToday: 1, mergedCount: 2, waitingFor: 'resources', spentToday: 3,
     providerPause: { codex: { reason: 'Quota used up', until: 'later' } },
     report: { since: 's', merged: [], prReady: [], needsYou: [], stopped: [], decided: [] },
     defaultFolder: '/f', folders: [{ path: '/f', baseBranch: 'main', baseAuto: true, checkCommand: '', checkAuto: true, submodules: false }],

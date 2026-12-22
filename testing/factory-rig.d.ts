@@ -13,7 +13,7 @@ export type { Fn, FactoryJob, FactorySettings, FactorySource, WorkItem, FactoryS
 /** A call a fake was asked: its name, then its arguments. */
 export type Call = [string, ...unknown[]];
 
-export type StageName = 'intake' | 'spec' | 'build' | 'review' | 'approve';
+export type StageName = 'intake' | 'spec' | 'build' | 'review' | 'approve' | 'opinion';
 
 /** The stage runner's calls; `impl` is what answers them. */
 export type Stages = Record<StageName, Fn>;

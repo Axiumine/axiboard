@@ -7,10 +7,11 @@
 import path from 'path';
 import type { FactoryJob, FactorySettings, FolderSettings, ProviderStage, ReviewerRole, StageProvider } from '../../common/factory/types';
 import { capabilitiesOf } from '../../../shared/src/factory-capabilities';
+import { rulesOf } from '../../../shared/src/factory-rules';
 import { defaultFolderSettings } from '../../common/factory/settings';
 import type { Launch } from '../shell-run';
 import type { AgentErrorKind, AgentStageResult, AgentStageSpec } from './agent-stage';
-import { stageProvider } from './agent-run';
+import { runnerOf } from './agent-run';
 import { GRAPH_TOKEN_ENV } from './claude-args';
 import type { StageRunInfo } from './engine-types';
 import { effectiveCheck } from './folder-detect';
@@ -50,6 +51,10 @@ interface RunHook {
   onKill?: (kill: () => void) => void;
   /** A provider that names its conversation once it starts (Codex) says it here, as soon as it does. */
   onSession?: (id: string) => void;
+  /** The provider that runs the stage in place of the settings' one, whose quota is used up. */
+  instead?: StageProvider;
+  /** What the caps of the job and of the day leave: the run may not spend more. */
+  budgetUsd?: number;
 }
 
 /** One headless run: what it is, where it runs and what it is told. */
@@ -85,6 +90,7 @@ const RETRY_WAITS_MS: Partial<Record<AgentErrorKind, readonly number[]>> = { rat
 /** An answer that does not fit its schema is asked for once more, at once: the same run would not mend by waiting. */
 const INVALID_WAITS_MS: readonly number[] = [0];
 
+const MINUTE_MS = 60 * 1000;
 const JUDGE_TIMEOUT_MS = 20 * 60 * 1000;
 const BUILD_TIMEOUT_MS = 60 * 60 * 1000;
 
@@ -133,6 +139,10 @@ function numbered(names: string[], pattern: RegExp): string[] {
 interface ContextExtras {
   feedback?: string[];
   conflict?: string[];
+  /** In how many rounds in a row the same failure came back. */
+  repeated?: number;
+  /** What stopped the build of the spec that is written again. */
+  rework?: string[];
   answers?: string[];
   role?: ReviewerRole;
   /** The diff the reviewers read was cut (the approver is told). */
@@ -156,9 +166,9 @@ function graphWithheld(job: FactoryJob, mode: AgentStageSpec['mode']): boolean {
   return mode === 'judge' && job.item.source === 'issue';
 }
 
-/** Who runs a stage of a job, by the settings (Claude Code when the project did not agree to another provider). */
-function providerOf(deps: StageDeps, job: FactoryJob, stage: ProviderStage): StageProvider {
-  return stageProvider(deps.settings(job.projectId), stage, '').provider;
+/** Who runs a stage of a job: the one named in its place, else the settings' (Claude Code when the project did not agree to another provider). */
+function providerOf(deps: StageDeps, job: FactoryJob, stage: ProviderStage, hook: RunHook = {}): StageProvider {
+  return runnerOf(deps.settings(job.projectId), stage, '', hook.instead).provider;
 }
 
 /** The code graph the runs of a job read; null when there is none, or when the runner was given no way to look. */
@@ -182,6 +192,13 @@ function cutOf({ diffCut, cutFiles }: ContextExtras): Pick<PromptContext, 'diffC
   return { ...(diffCut === true ? { diffCut } : {}), ...(cutFiles === undefined ? {} : { cutFiles }) };
 }
 
+/** What the extras tell the prompts as it is: nothing that was not given, and no list of files that is empty. */
+function toldOf({ feedback = [], rework = [], answers = [], conflict, repeated, role }: ContextExtras): Partial<PromptContext> {
+  const files = Object.entries({ feedback, rework, answers }).filter(([, names]) => names.length > 0);
+  const facts = Object.entries({ conflict, repeated, role }).filter(([, fact]) => fact !== undefined);
+  return Object.fromEntries([...files, ...facts]);
+}
+
 /** The context of the prompts for a job: no key with an undefined value. */
 async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextExtras = {}): Promise<PromptContext> {
   const folder = folderSettings(deps.settings(job.projectId), job);
@@ -196,10 +213,7 @@ async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextEx
     checkCommand: effectiveCheck(folder.checkCommand, job.folder).command,
     commitStyle: folder.commitStyle,
     openItems: deps.openItems(job.projectId, job.id),
-    ...(extras.feedback?.length ? { feedback: extras.feedback } : {}),
-    ...(extras.conflict === undefined ? {} : { conflict: extras.conflict }),
-    ...(extras.answers?.length ? { answers: extras.answers } : {}),
-    ...(extras.role === undefined ? {} : { role: extras.role }),
+    ...toldOf(extras),
     ...cutOf(extras),
   };
 }
@@ -290,7 +304,8 @@ async function runStage<T>(deps: StageDeps, job: FactoryJob, plan: StagePlan<T>,
   try {
     const spec: AgentStageSpec = {
       mode: plan.mode, cwd: plan.cwd, prompt: plan.prompt, graph: grant.graph, model: plan.model, effort: plan.effort, provider: plan.provider,
-      jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: plan.budgetUsd, addDirs: [jobDir],
+      jsonSchema: JSON.stringify(plan.schema), maxBudgetUsd: Math.min(plan.budgetUsd, hook.budgetUsd ?? Infinity), addDirs: [jobDir],
+      stallMs: rulesOf(deps.settings(job.projectId)).stallMinutes * MINUTE_MS,
       ...plan.session, env: grant.env, launch, timeoutMs: plan.timeoutMs, logFile: path.join(jobDir, ...plan.log.split('/')),
       // A run that is stopped loses its token at once, before its process is gone.
       ...(onKill === undefined ? {} : { onKill: (kill: () => void) => onKill(() => { stopped = true; grant.revoke(); kill(); }) }),

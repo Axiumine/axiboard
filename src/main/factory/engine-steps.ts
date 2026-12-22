@@ -29,6 +29,7 @@ import {
 } from './engine-core';
 import { diffWasCut } from './diff-cut';
 import { mergeNote } from './engine-cap';
+import { stageOpts } from './engine-fallback';
 import { alive } from './engine-guard';
 import type { StageRunner } from './engine-types';
 import { writeFindings } from './engine-rounds';
@@ -70,7 +71,7 @@ async function askOnIssue(ctx: EngineCtx, job: FactoryJob): Promise<void> {
 
 async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
-  const { output, outcome, costUsd } = await ctx.deps.stages.intake(job, killOpts(run));
+  const { output, outcome, costUsd } = await ctx.deps.stages.intake(job, stageOpts(run, job));
   let t = outcomeMove(ctx, job, outcome);
   // A rejection keeps the intake's reason on the job, so the card and the drawer can say why.
   if (outcome.stage === 'intake' && outcome.decision === 'REJECT') {
@@ -214,7 +215,7 @@ async function specBesideBase(run: Run, job: FactoryJob): Promise<Awaited<Return
   const opts = { onKill: group.add };
   const base = checkBaseAhead(run, job, { opts, stopped: group.killed });
   try {
-    return await run.ctx.deps.stages.spec(job, opts);
+    return await run.ctx.deps.stages.spec(job, { ...stageOpts(run, job), ...opts });
   } catch (err) {
     // A spec that failed leaves the job to a person: the checks have nobody to run for.
     group.killAll();
@@ -237,7 +238,7 @@ async function specStep(run: Run, job: FactoryJob): Promise<void> {
 
 async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
-  const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, killOpts(run));
+  const { outcome, outputs, costUsd } = await run.ctx.deps.stages.review(job, stageOpts(run, job));
   const reviews = Object.fromEntries(Object.entries(outputs).map(([role, review]) => [role, review.verdict]));
   await commit(run, job, {
     kind: 'review',
@@ -297,7 +298,7 @@ async function sendUnmet(run: Run, job: FactoryJob, unmet: ApproveOutput['accept
 async function approveStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
   const { ctx } = run;
-  const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, killOpts(run));
+  const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, stageOpts(run, job));
   const unmet = output.decision === 'APPROVE' ? output.acceptance.filter(({ met }) => !met) : [];
   if (unmet.length > 0) return sendUnmet(run, job, unmet, costUsd);
   const reasons = output.decision === 'APPROVE' ? await mandatoryReasons(ctx, job) : [];

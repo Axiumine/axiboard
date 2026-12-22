@@ -188,7 +188,16 @@ export interface JobRecovery {
   redBase?: string;
   /** A person started the job although the checks of the base branch fail. */
   anyway?: boolean;
+  /** What the last failed round failed for (failure-signature.ts), and in how many rounds in a row. */
+  failure?: { signature: string; times: number };
+  /** The second opinions asked when the job was about to stop, each with what the engine did with it. */
+  opinions?: { signature: string; move: RecoveryMove; at: string }[];
+  /** What the job had cost when a person let it go on past its cap: the cap counts from there. */
+  capFrom?: number;
 }
+
+/** What the engine may do with a job that is about to stop, instead of asking a person. */
+export type RecoveryMove = 'retry' | 'round' | 'respec' | 'person';
 
 /** The verdicts of the reviewers of the current round. */
 export type ReviewState = 'pending' | 'PASS' | 'CHANGES';
@@ -268,7 +277,15 @@ export interface FolderSettings {
 /** How far the factory goes by itself (factory-rules.ts says what each one is for). */
 export interface FactoryRules {
   checksWaitMinutes: number;
+  /** Dollars a job, and a day, may spend; 0 is no cap. */
+  jobBudgetUsd: number;
+  dayBudgetUsd: number;
+  /** The autopilot queues nothing while this many pull requests wait for a person; 0 is no limit. */
+  maxOpenPrs: number;
+  /** A stage that is silent for this long is stopped and started again; 0 is never. */
+  stallMinutes: number;
   checkBase: boolean;
+  recover: boolean;
 }
 
 export interface FactorySettings {
@@ -303,6 +320,8 @@ export interface FactorySettings {
   seenAt?: string;
   /** Jobs in a row that ended needing a person for a failure; the breaker pauses the project at 3. */
   failedInARow?: number;
+  /** The breaker's pause: how long it lasts, until when, and (once it is over, one job at a time) the jobs that ended well since. */
+  breaker?: { waitMinutes: number; until?: string; passed?: number };
   /** The folder a job works on when its source names none. */
   defaultFolder?: string;
   folders: Record<string, FolderSettings>;
@@ -391,8 +410,10 @@ export interface FactoryState {
   providerPause?: Partial<Record<StageProvider, ProviderPause>>;
   /** What the quota of a provider other than Claude Code reads, when it has one to read. */
   providerQuota?: Partial<Record<StageProvider, QuotaView>>;
-  /** No new stage starts because the machine is busy (CPU or memory over the thresholds). */
-  waitingFor?: 'resources';
+  /** No new stage starts because the machine is busy (CPU or memory over the thresholds), or because the day's dollars are spent. */
+  waitingFor?: 'resources' | 'budget';
+  /** What the stages of today cost so far, in dollars, when the day has a cap. */
+  spentToday?: number;
   /** The machine's load and free memory, as the engine last read them. */
   resources?: { load: number; cpus: number; freeMb: number };
   /** The folder a job works on when its item names none (found by itself unless set). */
@@ -412,6 +433,8 @@ export interface FactoryReport {
   stopped: { jobId: string; title: string; why: string }[];
   /** Decisions the approver took alone (APPROVE that went on without the user). */
   decided: { jobId: string; title: string; decision: string }[];
+  /** Jobs that were about to stop and went on by a second opinion, with what was done. An older desktop has none. */
+  recovered?: { jobId: string; title: string; why: string }[];
 }
 
 /** What Ask the factory answers: a reply, and at most one action the user may confirm. */

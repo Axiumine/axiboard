@@ -4,7 +4,7 @@
 // (claude -p --json-schema). They mirror src/common/factory/outputs.d.ts: every
 // field is required, enums fix the verdicts, and nothing else is allowed.
 
-import type { ApproveOutput, BuildOutput, IntakeOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
+import type { ApproveOutput, BuildOutput, IntakeOutput, OpinionOutput, ReviewOutput, SpecOutput } from '../../common/factory/outputs';
 import type { AnswerSchema } from './stage-validate';
 
 type Schema = Record<string, unknown>;
@@ -104,4 +104,10 @@ const APPROVE_SCHEMA: AnswerSchema<ApproveOutput> = object({
   ),
 });
 
-export { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, REVIEW_SCHEMA, SPEC_SCHEMA };
+const OPINION_SCHEMA: AnswerSchema<OpinionOutput> = object({
+  move: choice(['retry', 'round', 'respec', 'person'], 'One of the moves the prompt lists.'),
+  why: text('The cause of the stop, in one or two sentences.'),
+  guidance: text('round and respec: what to do differently and where. Empty otherwise.'),
+});
+
+export { APPROVE_SCHEMA, BUILD_SCHEMA, INTAKE_SCHEMA, OPINION_SCHEMA, REVIEW_SCHEMA, SPEC_SCHEMA };

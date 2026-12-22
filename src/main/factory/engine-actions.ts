@@ -5,6 +5,8 @@
 // engine-settings.ts.
 import { afterHuman, FINAL_STAGES, RUNNING_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob, FactoryLevel, FactorySettings, HumanAction, WorkItem } from '../../common/factory/types';
+import { withoutBreaker } from './engine-breaker';
+import { jobLeft } from './engine-budget';
 import { jobId } from '../../common/factory/work-item';
 import type { EngineCtx, Moved } from './engine-core';
 import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } from './engine-core';
@@ -245,12 +247,18 @@ async function afterReject(ctx: EngineCtx, job: FactoryJob): Promise<void> {
   await removeTree(ctx, job);
 }
 
+/** What a person does to a job that means: go on. */
+const PAST_CAP: ReadonlySet<HumanAction['op']> = new Set(['retry', 'feedback', 'approve-spec', 'answer']);
+
 /** The move of a person's action is made, then its words are recorded; when they cannot be, the job is as it was. */
 function actOn(ctx: EngineCtx, job: FactoryJob, action: HumanAction, t: Moved): void {
   const rejected = action.op === 'reject';
   // Started by a person although the checks of its base branch fail: it does not wait for them again.
-  const anyway = job.waitsFor === 'base' && action.op === 'retry' ? { patch: recovered(ctx, job, { anyway: true }) } : {};
-  apply(ctx, job, { kind: 'human', t, ...anyway, data: { op: action.op }, drop: rejected ? ['worktree'] : [], silent: rejected });
+  const anyway = job.waitsFor === 'base' && action.op === 'retry' ? { anyway: true } : {};
+  // A person lets a job that spent its cap go on: the cap counts from here.
+  const capFrom = PAST_CAP.has(action.op) && jobLeft(ctx.deps, job) <= 0 ? { capFrom: job.costUsd } : {};
+  const kept = { ...anyway, ...capFrom };
+  apply(ctx, job, { kind: 'human', t, ...(Object.keys(kept).length === 0 ? {} : { patch: recovered(ctx, job, kept) }), data: { op: action.op }, drop: rejected ? ['worktree'] : [], silent: rejected });
   try {
     recordText(ctx, job, action);
   } catch (err) {
@@ -307,14 +315,14 @@ function stopAll(ctx: EngineCtx, projectId: string): void {
       interrupt(ctx, job);
     }
   }
-  store.saveSettings(projectId, { ...store.settings(projectId), paused: true, pausedWhy: 'Paused by Stop all.' });
+  store.saveSettings(projectId, { ...withoutBreaker(store.settings(projectId)), paused: true, pausedWhy: 'Paused by Stop all.' });
   emit(projectId);
 }
 
 /** Pauses the project (no new stage starts), or lets it go on; kept across restarts. */
 function setPaused(ctx: EngineCtx, projectId: string, on: boolean): void {
   const { store, emit } = ctx.deps;
-  store.saveSettings(projectId, { ...store.settings(projectId), paused: on });
+  store.saveSettings(projectId, { ...withoutBreaker(store.settings(projectId)), paused: on });
   emit(projectId);
   ctx.wake();
 }

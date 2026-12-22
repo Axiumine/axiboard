@@ -5,7 +5,7 @@
 import type { ReviewOutput } from '../../common/factory/outputs';
 import { reviewFile } from '../../common/factory/stage-files';
 import type { FactoryJob, ModelAlias, ReviewerRole, StageOutcome } from '../../common/factory/types';
-import { stageProvider } from './agent-run';
+import { runnerOf } from './agent-run';
 import { listChanges } from './change-list';
 import { diffWasCut } from './diff-cut';
 import type { StageRunInfo } from './engine-types';
@@ -89,8 +89,8 @@ async function reviewOne(deps: StageDeps, job: FactoryJob, [role, model]: [Revie
     log: `round-${job.round}/review-${role}.log`,
     mode: 'judge',
     cwd: worktreeOf(job),
-    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review'), ...extras })),
-    ...stageProvider(deps.settings(job.projectId), 'review', model),
+    prompt: reviewPrompt(await promptContext(deps, job, { feedback, role, provider: providerOf(deps, job, 'review', hook), ...extras })),
+    ...runnerOf(deps.settings(job.projectId), 'review', model, hook.instead),
     effort: 'medium',
     schema: REVIEW_SCHEMA,
     budgetUsd: deps.settings(job.projectId).budgets.judgeUsd,
@@ -138,7 +138,7 @@ async function runReview(deps: StageDeps, job: FactoryJob, hook: RunHook, keeper
   const group = killGroup();
   hook.onKill?.(group.killAll);
   const settled = await Promise.allSettled(routed(job).map((reviewer) => (
-    reviewOrKept(kept, reviewer[0], () => reviewOne(deps, job, reviewer, { ...cut, hook: { onKill: group.add } })))));
+    reviewOrKept(kept, reviewer[0], () => reviewOne(deps, job, reviewer, { ...cut, hook: { ...hook, onKill: group.add } })))));
   const result = collect(settled);
   keeper.delete(`${job.projectId}\0${job.id}`);
   return result;

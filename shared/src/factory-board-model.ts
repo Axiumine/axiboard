@@ -325,6 +325,7 @@ function reportGroups(
     needsYou: readonly ReportRow[];
     stopped: readonly { jobId: string; title: string; why: string }[];
     decided: readonly { jobId: string; title: string; decision: string }[];
+    recovered?: readonly { jobId: string; title: string; why: string }[];
   },
   jobs: readonly (DatedJob & { id: string })[],
 ): ReportGroup[] {
@@ -335,6 +336,7 @@ function reportGroups(
     { label: 'Needs you', rows: stillWaiting(report.needsYou, jobs) },
     { label: 'Stopped', rows: report.stopped.map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
     { label: 'Decided alone', rows: report.decided.map(({ jobId, title, decision }) => ({ jobId, title, note: decision })) },
+    { label: 'Went on by itself', rows: (report.recovered ?? []).map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
   ];
   return groups.filter(group => group.rows.length > 0);
 }

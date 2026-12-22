@@ -12,12 +12,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
 - Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
 - Software factory: the check command runs on the base branch before a build, once for each new commit. While it fails, new jobs wait instead of spending their rounds on it; Start anyway lets the job that repairs it through.
+- Software factory: before a job stops for you, a second opinion reads what happened and may run the stage again, give the builder one more round with a new way, or have the spec written again. Never for safety, an escalation or a spec to read; once for the same stop and twice at most for a job. The report lists these jobs under "Went on by itself". Recover by itself, in the settings, turns it off with the recoveries below.
+- Software factory: checks that fail run once more on the same commit before they cost a round, and the pull request says when only the second run passed; a failure that comes back makes the builder take another way, and the last round gets a stronger Claude model.
+- Software factory: while the provider of a stage has no quota left, another one takes its stages: Claude Code, or Codex when the project agreed to it.
+- Software factory: caps in dollars for a job and for a day, with a notice at 80%, and a cap on the pull requests the autopilot leaves waiting for you. All three are off until you set them.
+- Software factory: a stage that says nothing for 30 minutes with no command running, or makes the same failing call six times in a row, is stopped and started again.
 
 ### Changed
 
 - Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
 - Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
 - Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
+- Software factory: the pause after 3 failed jobs ends by itself after an hour, with one job at a time; two that end well end it, and one that fails doubles the wait. A pause you make stays until you end it.
+- Software factory: the approver takes each acceptance criterion as not met until it finds the evidence.
+
+### Fixed
+
+- Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
 
 ## [1.24.4] - 2026-12-22
 

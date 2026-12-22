@@ -4,7 +4,7 @@
 // structured output (claude -p --json-schema, schemas in src/main/factory);
 // the engine writes them into the job's files (stage-files.ts) and decides the
 // next stage from them. The gate's report is the engine's own.
-import type { FactoryRisk, FactorySurface } from './types';
+import type { FactoryRisk, FactorySurface, RecoveryMove } from './types';
 
 /** A summary of 3 to 5 short bullets, for a person skimming the job. */
 type Summary = string[];
@@ -81,6 +81,14 @@ export interface ApproveOutput {
   forHuman: string;
   /** ESCALATE: a product decision, a rule of the factory, or the quality of the change. */
   kind: 'product' | 'rule' | 'quality' | 'none';
+}
+
+/** The second opinion on a job that is about to stop. */
+export interface OpinionOutput {
+  move: RecoveryMove;
+  why: string;
+  /** What the agent that goes on does differently. */
+  guidance: string;
 }
 
 /** The gate's verdict on a commit of the job branch. */

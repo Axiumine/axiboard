@@ -31,7 +31,7 @@ export function ActionRow({ action, session, onShow, showSize }: Readonly<Action
   return (
     <li className={`ac-action ac-action--${action.state}`} data-action={action.id}>
       <span className="ac-action-time">{session === undefined ? formatClock(action.at) : formatWhen(action.at)}</span>
-      <span className="ac-action-tool" title={action.tool}>{toolLabel(action.tool)}{action.agent === null ? null : <SubagentMark agent={action.agent} subagent={action.subagent} />}</span>
+      <span className="ac-action-tool" title={action.tool}><span className="ac-action-name">{toolLabel(action.tool)}</span>{action.agent === null ? null : <SubagentMark agent={action.agent} subagent={action.subagent} />}</span>
       <span className="ac-action-target" title={action.target}>{shortTarget(action.target)}</span>
       {action.target === '' ? null : <button type="button" className="ws-ghost ws-ghost--sm ac-copy" aria-label="Copy the target" onClick={copy}>Copy</button>}
       {onShow === undefined || action.agent !== null ? null : <button type="button" className="ws-ghost ws-ghost--sm ac-copy" title="Show it in the conversation" onClick={onShow}>Show</button>}

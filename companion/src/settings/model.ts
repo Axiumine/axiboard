@@ -11,13 +11,13 @@ import {
 } from '@axiboard/shared/settings-model';
 import type { GlobalSettingsInfo, HarnessOption, SavedGlobalSettings, TerminalEngineStatus } from './types';
 
-// The computer's Application, Notifications, Agents and Editor settings on the phone: which
+// The computer's Application, Notifications, Features, Agents and Editor settings on the phone: which
 // fields each tab shows (the shared catalog, in the desktop panel's order), and
 // how an edited control becomes the patch the computer saves. The computer
 // checks the patch again; checking it here too lets a refused value say why
 // without a round trip.
 
-export type CatalogTabKey = 'application' | 'notifications' | 'agents' | 'editor';
+export type CatalogTabKey = 'application' | 'notifications' | 'features' | 'agents' | 'editor';
 
 /**
  * One control of a tab: a field of the catalog, or one of the Editor's

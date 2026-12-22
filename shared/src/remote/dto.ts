@@ -38,13 +38,21 @@ export type Session = {
 export type Folder = { folder: string; projectPath: string; sessions: Session[] };
 
 /**
+ * The tokens in a session's context now, in get-session-states (`context`) and
+ * the session-context event. `window` is its size, only when the transcript
+ * says it (Codex), else null.
+ */
+export type ContextUsage = { tokens: number; window: number | null };
+
+/**
  * A live PTY, from get-session-states and the events that follow.
  * `busySince` is when this phone saw it start working (ms); unknown when it
  * was already working when the phone connected. `subagents` is set while a
  * subagent works for the session, even if its main agent waits and is not
- * busy; an older desktop never says, which reads as false.
+ * busy; an older desktop never says, which reads as false. `context` is absent
+ * while unknown or switched off, and from an older desktop.
  */
-export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean };
+export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean; context?: ContextUsage };
 
 export type Track = { id: string; name: string; status: 'active' | 'done'; cwd: string | null; cli: string | null; sessions: Session[] };
 export type ProjectFolder = { path: string; mode: 'in-place' | 'worktree'; sourcePath?: string | null; branch?: string | null };

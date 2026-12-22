@@ -65,7 +65,7 @@ function setup(graph, settings = defaultFactorySettings(), server = fakeServer()
   const deps = {
     files,
     runAgent: async (spec) => { specs.push(spec); return answer(spec); },
-    gitOps: { diff: async () => 'DIFF' },
+    gitOps: { diff: async () => 'DIFF', changes: async () => [] },
     settings: () => settings,
     launchFor: async () => ({ launch: null, env: {} }),
     baseRef: async (job) => `origin/${job.baseBranch}`,

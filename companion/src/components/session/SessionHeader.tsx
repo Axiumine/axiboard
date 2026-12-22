@@ -5,6 +5,7 @@ import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { HeaderButton } from '@/components/HeaderButton';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { useOpenSession } from '@/projects/open-session';
@@ -97,6 +98,7 @@ export function SessionHeader({ title, subtitle, state, onMore, onFind, finding 
 }) {
   const { top } = useSafeAreaInsets();
   const dot = STATE_COLORS[state];
+  const context = useContextUsage(session?.sessionId);
   return (
     <View style={[styles.container, { paddingTop: top }]}>
       <View style={styles.bar}>
@@ -108,6 +110,7 @@ export function SessionHeader({ title, subtitle, state, onMore, onFind, finding 
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
           {subtitle ? <Text style={styles.subtitle} numberOfLines={1}>{subtitle}</Text> : null}
         </View>
+        <ContextMeter usage={context} />
         {onFind ? <View style={styles.more}><HeaderButton icon={finding ? 'close' : 'search-outline'} accessibilityLabel={finding ? 'Close find' : 'Find'} onPress={onFind} /></View> : null}
         {onMore ? <View style={styles.more}><HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={onMore} /></View> : null}
       </View>

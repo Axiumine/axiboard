@@ -22,6 +22,7 @@
  "prompt-improver-settings-changed",
  "session-alert",
  "session-alert-cleared",
+ "session-context",
  "session-detected",
  "session-forked",
  "session-notices-changed",

@@ -3,6 +3,8 @@
 // A snapshot of every live PTY, for a client that connects after the
 // busy / attention transitions it would otherwise have heard about.
 
+import type { ContextUsage } from '../../shared/src/remote/dto';
+
 /** What the snapshot reads of a live session. */
 export interface LiveSession {
   realSessionId?: string | null;
@@ -18,6 +20,7 @@ export interface LiveSession {
   _needsAttention?: boolean;
   pendingLaunch?: unknown;
   _openedAt?: number | null;
+  _context?: ContextUsage;
 }
 
 /** The snapshot of one live session. */
@@ -34,6 +37,8 @@ export interface SessionState {
   exited: boolean;
   starting: boolean;
   startedAt: number | null;
+  /** The tokens in its context (context-usage.ts); left out while unknown or switched off. */
+  context?: ContextUsage;
 }
 
 /** One entry per live session, under the id the rest of the app uses for it. */
@@ -60,6 +65,7 @@ export function sessionStates(activeSessions: Iterable<[string, LiveSession], un
       // Launched, but the CLI has not written the transcript that gives it its real id yet.
       starting: !!(session.pendingLaunch && !session.realSessionId),
       startedAt: session._openedAt || null,
+      ...(session._context && { context: session._context }),
     });
   }
   return states;

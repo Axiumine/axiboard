@@ -48,6 +48,8 @@ vi.mock('../../views/projects/helpers-island', () => ({
   }),
 }));
 
+import { setSessionContext, useSessionContext } from '../../state/session-context';
+import { renderHook } from '@testing-library/react';
 import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
 import { globals, startIpc } from './ipc';
 import { app, attentionSessions, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
@@ -374,5 +376,31 @@ describe('seen elsewhere', () => {
 
   test('the module has no function of its own for the pages', () => {
     expect(globals).toEqual({});
+  });
+});
+
+describe('the context of a session', () => {
+  const tokens = (id: string) => renderHook(() => useSessionContext(id)).result.current?.tokens;
+  const of = (count: number) => ({ tokens: count, window: null });
+  afterEach(() => { for (const id of ['s1', 's2', 'real-id']) setSessionContext(id, null); });
+
+  test('is what an event says, or else what the window finds when it loads', async () => {
+    sessionStates = () => Promise.resolve([{ sessionId: 's1', context: of(1) }, { sessionId: 's2', context: of(2) }, { sessionId: 'none' }]);
+    startIpc();
+    fire('onSessionContext', 's1', of(10));
+    await vi.advanceTimersByTimeAsync(0);
+    expect([tokens('s1'), tokens('s2'), tokens('none')]).toEqual([10, 2, undefined]);
+    fire('onSessionContext', 's1', null);
+    expect(tokens('s1')).toBeUndefined();
+  });
+
+  test('moves with a detection and a fork, even of a session with no terminal here, and ends with its process', () => {
+    fire('onSessionContext', 's1', of(5));
+    fire('onSessionDetected', 's1', 's2');
+    expect([tokens('s1'), tokens('s2')]).toEqual([undefined, 5]);
+    fire('onSessionForked', 's2', 'real-id');
+    expect([tokens('s2'), tokens('real-id')]).toEqual([undefined, 5]);
+    fire('onProcessExited', 'real-id', 0, null, true);
+    expect(tokens('real-id')).toBeUndefined();
   });
 });

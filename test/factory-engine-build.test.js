@@ -218,6 +218,23 @@ test('the approver escalating sends the change to the person', async () => {
   h.cleanup();
 });
 
+test('an approved change that removes tests goes to the person, unless the folder of the job says not to ask', async () => {
+  const run = async (folder) => {
+    const h = createRig();
+    h.enable({ folders: { '/repo': folder } });
+    h.deps.gitOps.changes = async () => [{ status: 'D', path: 'test/foo.test.js' }];
+    h.job({ stage: 'approve', round: 1, worktree: '/wt/job', branch: 'job/001-job' });
+    await h.settle();
+    const job = h.get('001-job');
+    h.cleanup();
+    return job;
+  };
+  const asked = await run({});
+  assert.equal(asked.question, 'This change needs a person: Test files were removed (test/foo.test.js).');
+  assert.equal(asked.stage, 'needs-human');
+  assert.notEqual((await run({ askOnTestRemoval: false })).stage, 'needs-human');
+});
+
 test('a rule of the engine sends a change the approver accepted to the person, with the question on the pull request', async () => {
   const h = createRig();
   h.enable();

@@ -7,6 +7,7 @@
 // asked for goes back to the main thread.
 
 import { readActionText, type ActionText, type MessagesSource } from './activity/read-action';
+import { readContextUsage, type ContextHarness } from './context-usage-read';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
 import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince } from './transcript-reader';
@@ -36,7 +37,7 @@ interface TranscriptRequest {
 }
 
 /** A CLI's harness as the reads use it: a database one also reads its messages, for the tool calls. */
-type SessionHarness = TranscriptHarness & MessagesSource;
+type SessionHarness = TranscriptHarness & MessagesSource & Pick<ContextHarness, 'readContextMessages'>;
 
 /** The entries at the end of a transcript, and whether they are all of it. */
 interface RecentEntries {
@@ -109,7 +110,10 @@ function action(harness: SessionHarness, { row, action: wanted }: TranscriptRequ
   return Promise.resolve(readActionText(harness, { ...wanted, cli: row.runtime ?? 'claude' }));
 }
 
-const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action };
+/** How many tokens the context holds now (context-usage-read.ts). */
+const contextUsage: Op = (harness, { row }) => readContextUsage(harness, row);
+
+const OPS: Record<string, Op> = { entries: allEntries, since, tail, before, lastAssistant, recent, action, contextUsage };
 
 /** Does one read, with the CLI of the session's row. */
 function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: string | undefined) => SessionHarness): Promise<unknown> {

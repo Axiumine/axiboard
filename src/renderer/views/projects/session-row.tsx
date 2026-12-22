@@ -7,6 +7,7 @@
 // returns is the root of the same parts (SessionRowParts), so their buttons work wherever it is put.
 import { useRef, useSyncExternalStore } from 'react';
 import type { MouseEvent as ReactMouseEvent, ReactElement, ReactNode } from 'react';
+import { ContextMeter } from '../../ui/ContextMeter';
 import { cliCanFork, escapeHtml, formatDate } from '../../ui/utils';
 import type { HelpersEnv } from './env';
 import type { HoverPreview } from './hover-preview';
@@ -170,7 +171,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
     return (
       <>
         <span className="pane-title">{model.title}</span>
-        <span className="pane-meta">{htmlNodes(model.metaHtml)}</span>
+        <span className="pane-meta">{htmlNodes(model.metaHtml)}<ContextMeter sessionId={model.id} /></span>
         {model.archive && !noArchive ? (
           <button type="button" className="pane-row-archive" title={model.archiveTitle} onClick={handlers.onArchive}>
             {htmlNodes(model.dismissible ? env.PICONS.x(12) : env.PICONS.archive(12))}

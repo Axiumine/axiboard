@@ -144,6 +144,7 @@
   "handle get-memories",
   "handle get-notifications",
   "handle get-opened-files",
+  "handle get-overlapping-pulls",
   "handle get-plans",
   "handle get-process-usage",
   "handle get-project-data",

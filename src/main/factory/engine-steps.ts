@@ -248,7 +248,7 @@ async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string
     gitOps.packageChanges(worktree, base),
     gitOps.submoduleChanges(worktree, base),
   ]);
-  return mandatoryEscalations(changes, { ...pkg, submodules: moved.length > 0 });
+  return mandatoryEscalations(changes, { ...pkg, submodules: moved.length > 0 }, folderOf(ctx, job));
 }
 
 const CUT_NOTE =

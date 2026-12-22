@@ -54,6 +54,10 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'Attach, paste or drop files and images in the Chat.', default: true, folder: false },
   { key: 'commandSuggestions', tab: 'features', section: 'Chat', kind: 'bool', label: 'Command suggestions',
     help: 'The commands of the CLI, listed above the Chat box as you type /.', default: true, folder: false },
+  { key: 'questionCards', tab: 'features', section: 'Chat', kind: 'bool', label: 'Show agent questions as cards',
+    help: 'A question of the agent shows in the Chat with its options and its answer.', default: true, folder: false },
+  { key: 'overlappingPulls', tab: 'features', section: 'Projects', kind: 'bool', label: 'Show overlapping pull requests',
+    help: 'Reads the other open pull requests from GitHub.', default: true, folder: false },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

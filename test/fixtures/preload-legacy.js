@@ -261,6 +261,7 @@ contextBridge.exposeInMainWorld('api', {
   getPullRequestCandidates: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-candidates', id, folderPath, opts),
   renderPullRequestMarkdown: (id, folderPath, opts) => ipcRenderer.invoke('render-pull-request-markdown', id, folderPath, opts),
   getPullRequestTexts: (id, folderPath, opts) => ipcRenderer.invoke('get-pull-request-texts', id, folderPath, opts),
+  getOverlappingPulls: (id, folderPath, opts) => ipcRenderer.invoke('get-overlapping-pulls', id, folderPath, opts),
   editPullRequest: (id, folderPath, params) => ipcRenderer.invoke('edit-pull-request', id, folderPath, params),
   // Actions tab (actions.js)
   getActionsWorkflows: (id, folderPath, opts) => ipcRenderer.invoke('get-actions-workflows', id, folderPath, opts),
@@ -414,6 +415,9 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('cli-busy-state', (_event, sessionId, busy) => callback(sessionId, busy));
   },  onCliSubagentState: (callback) => {
     ipcRenderer.on('cli-subagent-state', (_event, sessionId, running) => callback(sessionId, running));
+  },
+  onSessionContext: (callback) => {
+    ipcRenderer.on('session-context', (_event, sessionId, context) => callback(sessionId, context));
   },
 
   onSessionForked: (callback) => {

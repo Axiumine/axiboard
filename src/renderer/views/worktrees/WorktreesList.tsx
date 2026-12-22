@@ -5,6 +5,7 @@
 // attributes, text and order. Not wired yet: the legacy view still paints its
 // own. The actions are data-act buttons as before; `onAction` hears their
 // clicks (the legacy view binds the same buttons by data-act).
+import { useContext } from 'react';
 import type { MouseEvent } from 'react';
 import { SvgIcon } from './SvgIcon';
 import { PICONS, WT_ICONS } from './worktrees-icons';
@@ -17,6 +18,7 @@ import type {
 } from './worktrees-list';
 import { usePainter } from '../../theme/react';
 import { wtIsHg } from './worktrees-vcs';
+import { wtPickable, WtPickingContext } from './worktrees-pick';
 
 /** The buttons of the list, by their data-act. */
 export type WtAction = 'running' | 'session' | 'changes' | 'open' | 'more' | 'toggle' | 'repo-new' | 'repo-more' | 'attach-folder' | 'show-all' | 'dismiss';
@@ -86,6 +88,19 @@ export interface WorktreeRowProps {
   onContextMenu?: (target: WtTarget, event: MouseEvent<HTMLElement>) => void;
 }
 
+/** The row's icon, or its box while rows are being ticked: none for one that is never removed. */
+function RowIcon({ wt }: Readonly<{ wt: Worktree }>) {
+  const picking = useContext(WtPickingContext);
+  if (picking && wtPickable(wt)) {
+    return (
+      <span className="wt-row-icon">
+        <input type="checkbox" className="wt-pick" aria-label={`Select ${wtLabel(wt)}`} checked={picking.picked.has(wt.path)} onChange={() => picking.toggle(wt.path)} />
+      </span>
+    );
+  }
+  return <span className="wt-row-icon"><SvgIcon html={wt.isMain ? PICONS.folder(13) : PICONS.branch(13)} /></span>;
+}
+
 /** One worktree (legacy wtRowHtml). */
 export function WorktreeRow({ wt, rowKey, live = [], repo = null, order = 'default', env = {}, onAction, onContextMenu }: WorktreeRowProps) {
   const target: WtTarget = { repo: repo ?? undefined, wt, live: [...live] };
@@ -99,7 +114,7 @@ export function WorktreeRow({ wt, rowKey, live = [], repo = null, order = 'defau
       title={wtRowTitle(wt)}
       onContextMenu={onContextMenu ? (event) => { event.preventDefault(); onContextMenu(target, event); } : undefined}
     >
-      <span className="wt-row-icon"><SvgIcon html={wt.isMain ? PICONS.folder(13) : PICONS.branch(13)} /></span>
+      <RowIcon wt={wt} />
       <div className="wt-row-main">
         <div className="wt-row-line">
           <span className={`wt-row-label${wt.detached ? ' mono' : ''}`}>{wtLabel(wt)}</span>

@@ -98,6 +98,7 @@ export default function RootLayout() {
             <Stack.Screen name="worktrees/new" options={{ title: 'New worktree' }} />
             <Stack.Screen name="worktrees/remove" options={{ title: 'Remove worktree' }} />
             <Stack.Screen name="worktrees/merged" options={{ title: 'Remove merged' }} />
+            <Stack.Screen name="worktrees/remove-many" options={{ title: 'Remove worktrees' }} />
             <Stack.Screen name="worktrees/settings" options={{ title: 'Worktree settings' }} />
             <Stack.Screen name="worktrees/folder" options={{ title: 'Worktree folder' }} />
             <Stack.Screen name="worktrees/changes" options={{ title: 'Uncommitted and unpushed' }} />

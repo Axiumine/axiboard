@@ -50,6 +50,7 @@ export interface WtActionProject {
 export interface WtTabState extends WorktreesState {
   request: number;
   dialogOpen: boolean;
+  picked?: ReadonlySet<string> | null;
   rows?: Map<string, unknown>;
   tabsHtml?: string;
 }

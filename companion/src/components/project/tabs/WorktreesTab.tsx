@@ -10,6 +10,7 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
+import { SelectionBar } from '@/components/worktrees/SelectionBar';
 import { repoColors } from '@/git/repo-choice';
 import type { Project } from '@/projects/model';
 import { useOpenSession } from '@/projects/open-session';
@@ -27,6 +28,7 @@ import {
   ask, patchCachedSettings, runAction, setNotice, SLOW_TIMEOUT_MS, startInWorktree, useNotice, useProjectWorktrees, useRunningByWorktree, type Notice,
 } from '@/worktrees/queries';
 import { canShowChanges, hasPendingWork } from '@/worktrees/changes';
+import { pickable, pickedRows, setPicked, togglePicked, usePicked } from '@/worktrees/selection';
 import { DEVICE } from '@/shell/words';
 import { useTabScroll } from '../useTabScroll';
 
@@ -105,6 +107,14 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   const groups = useMemo(() => visibleRepositories(shown, query, order, filter, running), [shown, query, order, filter, running]);
   const usable = shown.filter((repo) => !repo.error);
   const clis = (harnesses.data || []).filter((h) => h.enabled);
+  // The rows ticked to remove together; null while not picking.
+  const picked = usePicked(pid);
+  /** Tick every row on screen: the filtered ones of the open repositories. */
+  const pickShown = () => {
+    const open = groups.filter(({ repo }) => !collapsed.includes(repo.id) || query || filter !== 'all');
+    const paths = open.flatMap(({ worktrees }) => worktrees.filter(pickable).map((wt) => wt.path));
+    setPicked(pid, [...new Set([...(picked || []), ...paths])]);
+  };
 
   // --- Actions ---
 
@@ -297,6 +307,7 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
         <ToolButton icon="add" label="New worktree" onPress={() => create(usable.length === 1 && (repositories?.length ?? 0) > 1 ? usable[0] : null)} disabled={!usable.length} primary />
         <ToolButton icon="git-merge-outline" label="Remove merged" onPress={() => pickRepository('merged')} disabled={!usable.length} />
         <ToolButton icon="cut-outline" label="Prune" onPress={() => pickRepository('prune')} disabled={!usable.length} />
+        <ToolButton icon="checkbox-outline" label="Select worktrees" onPress={() => setPicked(pid, picked ? null : [])} disabled={!usable.length} />
         <ToolButton icon="options-outline" label="Worktree settings" onPress={() => router.push({ pathname: '/worktrees/settings', params: { projectId: pid } })} disabled={!repositories} />
       </View>
       <View style={styles.searchRow}>
@@ -327,6 +338,15 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
           <Text style={[styles.sortText, filter !== 'all' && styles.filterOnText]} numberOfLines={1}>{filterChoice.short}</Text>
         </Pressable>
       </View>
+      {picked ? (
+        <SelectionBar
+          count={pickedRows(repositories, picked).length}
+          onAll={pickShown}
+          onClear={() => setPicked(pid, [])}
+          onRemove={() => router.push({ pathname: '/worktrees/remove-many', params: { projectId: pid } })}
+          onCancel={() => setPicked(pid, null)}
+        />
+      ) : null}
       {notice ? <NoticeBar key={`${notice.kind}:${notice.text}`} notice={notice} onClose={() => setNotice(pid, null)} /> : null}
     </View>
   );
@@ -391,7 +411,11 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
               order={order}
               path={rowPath(wt, repo, homeDir)}
               live={running.get(wt.path) || []}
-              onPress={() => setMenu({ kind: 'row', repo, wt })}
+              ticked={picked && pickable(wt) ? picked.includes(wt.path) : null}
+              onPress={() => {
+                if (!picked) setMenu({ kind: 'row', repo, wt });
+                else if (pickable(wt)) setPicked(pid, togglePicked(picked, wt.path));
+              }}
               onSession={() => setMenu({ kind: 'session', wt })}
               onRunning={() => setMenu({ kind: 'running', wt })}
               onChanges={canChanges && canShowChanges(wt) ? () => openChanges(wt) : undefined}
@@ -428,8 +452,10 @@ export function WorktreesTab({ project, active = true }: { project: Project; act
   );
 }
 
-function WorktreeRow({ wt, order, path, live, onPress, onSession, onRunning, onChanges }: {
+function WorktreeRow({ wt, order, path, live, ticked, onPress, onSession, onRunning, onChanges }: {
   wt: Worktree; order: SortOrder; path: string; live: Session[]; onPress: () => void; onSession: () => void;
+  /** Whether it is ticked, while picking; null for a row with no box. */
+  ticked: boolean | null;
   /** Lists the sessions running here, to open one. */
   onRunning: () => void;
   /** Opens the worktree's uncommitted files and unpushed commits; none from an older desktop. */
@@ -455,10 +481,13 @@ function WorktreeRow({ wt, order, path, live, onPress, onSession, onRunning, onC
       onPress={onPress}
       onLongPress={onPress}
       style={({ pressed }) => [styles.row, !wt.exists && styles.rowMissing, pressed && styles.pressed]}
-      accessibilityRole="button"
+      accessibilityRole={ticked === null ? 'button' : 'checkbox'}
+      accessibilityState={ticked === null ? undefined : { checked: ticked }}
       accessibilityLabel={[label, ...badges.map((b) => b.label), ...status.map((s) => s.text), live.length ? `${live.length} running` : ''].filter(Boolean).join(', ')}
     >
-      <Ionicons name={wt.isMain ? 'folder-outline' : 'git-branch-outline'} size={16} color={wt.isMain ? colors.accent : colors.textDim} style={styles.rowIcon} />
+      {ticked === null
+        ? <Ionicons name={wt.isMain ? 'folder-outline' : 'git-branch-outline'} size={16} color={wt.isMain ? colors.accent : colors.textDim} style={styles.rowIcon} />
+        : <Ionicons name={ticked ? 'checkbox' : 'square-outline'} size={16} color={ticked ? colors.accent : colors.textDim} style={styles.rowIcon} />}
       <View style={styles.flex}>
         <View style={styles.rowLine}>
           <Text style={[styles.rowLabel, wt.detached && styles.mono]} numberOfLines={1}>{label}</Text>

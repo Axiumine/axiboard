@@ -163,6 +163,8 @@ export type Worktree = {
   isMain: boolean;
   exists: boolean;
   kind: WorktreeKind;
+  /** The project folder itself, a repository of its own: never removed from the tab. */
+  projectFolder?: boolean;
   attached: boolean;
   attachedMode: 'in-place' | 'worktree' | null;
   /** The path as the project stored it, when it differs from git's (a symlink). */

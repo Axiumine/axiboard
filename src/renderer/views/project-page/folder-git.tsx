@@ -130,7 +130,7 @@ export async function loadProjectGit(project: ShellProject, { force = false }: {
   if (!force && covers && Date.now() - cached.at < GIT_STATUS_TTL_MS) return false;
   let result: Awaited<ReturnType<typeof window.api.getProjectGitStatus>> = null;
   try { result = await window.api.getProjectGitStatus(project.id, { force }); } catch { /* the git state is a hint */ }
-  if (!result?.ok) return false;
+  if (!result || !result.ok) return false;
   const changed = JSON.stringify(cached?.byPath || null) !== JSON.stringify(result.byPath);
   ui().git.set(project.id, { at: Date.now(), ...(result.byPath && { byPath: result.byPath }) });
   return changed;

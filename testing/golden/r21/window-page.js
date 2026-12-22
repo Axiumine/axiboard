@@ -261,9 +261,8 @@ async function loadWindowPage(golden, opts = {}) {
         configurable: true, writable: true,
         /** @this {Element} @param {import('../r18a/types').PageElement[]} nodes */
         value(...nodes) {
-          const r = before.apply(this, nodes);
+          before.apply(this, nodes);
           for (const node of nodes) resetScroll(node);
-          return r;
         },
       });
       // A page-level probe, added before the bridge wraps addEventListener: it hears the main window only.

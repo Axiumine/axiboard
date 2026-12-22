@@ -16,8 +16,14 @@ import { fileURLToPath } from 'node:url';
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const VERSION = /^\d+\.\d+\.\d+$/;
 
-/** An object that holds a `version`. @typedef {{ version?: string }} Holder */
-/** A file with a version, a lockfile or app.json. @typedef {Holder & { packages?: Record<string, Holder>, expo?: Holder }} VersionFile */
+/**
+ * An object that holds a `version`.
+ * @typedef {{ version?: string }} Holder
+ */
+/**
+ * A file with a version, a lockfile or app.json.
+ * @typedef {Holder & { packages?: Record<string, Holder>, expo?: Holder }} VersionFile
+ */
 
 /** What `error.message` reads, of anything that was thrown. @type {(error: unknown) => unknown} */
 const messageOf = (error) => Reflect.get(Object(error), 'message');

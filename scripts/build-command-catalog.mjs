@@ -76,7 +76,7 @@ if (rehash) {
   const next = { ...current, clis: {} };
   for (const [cli, part] of Object.entries(current.clis)) next.clis[cli] = { ...part, parser: catalog.parserHash(cli) };
   const text = catalog.serializeSnapshot(next);
-  if (text === readFileSync(file, 'utf8')) console.log('Parser hashes already current.');
+  if (text === readFileSync(file).toString()) console.log('Parser hashes already current.');
   else {
     writeFileSync(file, text);
     console.log(`Wrote ${file}`);

@@ -17,15 +17,8 @@ const { createRemoteServer, WS_PATH } = require(srcPaths.file('remote-server'));
 
 /** @typedef {Parameters<typeof createRemoteServer>[0]} ServerOptions */
 /** @typedef {import('../shared/src/remote-protocol').RemoteProtocol} Protocol */
-/** @typedef {{ event?: string, id?: number, args?: unknown[], result?: unknown, error?: unknown }} Received what the server sends a paired phone */
-/**
- * @typedef {object} Phone
- * @property {import('ws').WebSocket} ws
- * @property {Map<number | undefined, (message: Received) => void>} replies
- * @property {number} nextId
- * @property {ReturnType<Protocol['createChannel']>} [channel]
- * @property {unknown} [hello]
- */
+/** @typedef {import('./remote-phone-rig-types').Received} Received */
+/** @typedef {import('./remote-phone-rig-types').Phone} Phone */
 
 const protocol = createRemoteProtocol(nacl);
 

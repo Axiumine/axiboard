@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.24.3] - 2026-12-22
+
+### Fixed
+
+- Type and quality-gate fixes. 1.24.2 was not published: the last published release before this one is 1.19.0, so it also brings what 1.20.0 to 1.24.2 list below.
+
 ## [1.24.2] - 2026-12-22
 
 ### Added

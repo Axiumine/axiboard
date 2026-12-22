@@ -11803,6 +11803,16 @@
       "help": "Attach, paste or drop files and images in the Chat.",
       "default": true,
       "folder": false
+     },
+     {
+      "key": "commandSuggestions",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Command suggestions",
+      "help": "The commands of the CLI, listed above the Chat box as you type /.",
+      "default": true,
+      "folder": false
      }
     ]
    },
@@ -11918,6 +11928,16 @@
       "kind": "bool",
       "label": "Attachments",
       "help": "Attach, paste or drop files and images in the Chat.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "commandSuggestions",
+      "tab": "features",
+      "section": "Chat",
+      "kind": "bool",
+      "label": "Command suggestions",
+      "help": "The commands of the CLI, listed above the Chat box as you type /.",
       "default": true,
       "folder": false
      },
@@ -13291,6 +13311,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13342,6 +13363,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13393,6 +13415,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13444,6 +13467,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13495,6 +13519,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13546,6 +13571,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13597,6 +13623,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13648,6 +13675,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13699,6 +13727,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13750,6 +13779,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13801,6 +13831,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13852,6 +13883,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13903,6 +13935,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13954,6 +13987,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14005,6 +14039,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14056,6 +14091,7 @@
       "ok": {
        "showContextUsage": true,
        "chatAttachments": true,
+       "commandSuggestions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,

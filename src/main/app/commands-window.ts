@@ -7,6 +7,7 @@
 // page asks.
 
 import type { BrowserWindow } from 'electron';
+import { registerChatInsert } from './chat-insert-relay';
 import { logLoad } from './page-load';
 import type { PageWindowSpec } from './page-windows';
 import { present } from '../../common/present';
@@ -21,6 +22,7 @@ interface CommandsWindowDeps {
   bringForward(win: BrowserWindow): void;
   createPageWindow(kind: string, spec: PageWindowSpec, options: { offset: number }): BrowserWindow;
   appPaths: { page(name: string): string };
+  mainWindow?: BrowserWindow | null;
 }
 
 const text = (value: unknown, max: number) => (typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, max) : '');
@@ -73,6 +75,9 @@ function createCommandsWindow(
   }
 
   ipcMain.handle('open-commands-window', (_event: unknown, info: CommandsWindowInfo | null | undefined) => openCommandsWindow(info));
+
+  // Its Insert, for a session the main window shows as a chat.
+  registerChatInsert(ipcMain, get);
 
   return { commandsWindows, openCommandsWindow };
 }

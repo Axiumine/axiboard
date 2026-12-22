@@ -410,6 +410,7 @@ export interface GlobalSettingsValues {
   showContextUsage?: boolean;
   /** Absent from a computer without it. */
   chatAttachments?: boolean;
+  commandSuggestions?: boolean;
 }
 
 /** A CLI the computer can start a session with. */

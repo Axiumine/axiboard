@@ -336,6 +336,9 @@ export interface WindowApi extends ActivityApi, CommandsApi, FactoryApi, ForgeAp
   writeClipboard(text?: unknown): Promise<unknown>;
   openWebWindow(url?: unknown, title?: unknown): Promise<unknown>;
   openCommandsWindow(info?: unknown): Promise<unknown>;
+  insertInChat(sessionId?: unknown, text?: unknown, kind?: unknown): Promise<boolean>;
+  answerChatInsert(id?: unknown, taken?: unknown): Promise<unknown>;
+  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' }) => void): Unsubscribe;
   sendInput(id?: unknown, data?: unknown): void;
   resizeTerminal(id?: unknown, cols?: unknown, rows?: unknown): void;
   closeTerminal(id?: unknown): void;

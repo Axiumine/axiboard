@@ -11,6 +11,8 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { CommandPaletteController } from './controller';
+import { insertIntoChat } from '../chat/chat-insert';
+import type { ChatInsertKind } from '../chat/chat-insert';
 import { InstallersBody, InstallersTools } from './InstallersTab';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import { present } from '../../../common/present';
@@ -228,9 +230,27 @@ type IpcApi = {
   onTerminalNotification?(listener: (sessionId: unknown, message: unknown, kind: unknown) => void): unknown;
   onCommandCatalogUpdated?(listener: (info: { cli?: string } | null) => void): unknown;
   platform?: unknown;
+  insertInChat(sessionId: string, text: string, kind: ChatInsertKind): Promise<boolean>;
+  onChatInsertRequest?(listener: (request: ChatInsertRequest) => void): unknown;
+  answerChatInsert?(id: number, taken: boolean): Promise<unknown>;
 };
 const ipc = (): IpcApi => window.api;
+/** For what is set up in a page that may have no api at all. */
+const maybeIpc = (): IpcApi | undefined => window.api;
 const unsubscribe = (off: unknown) => { if (typeof off === 'function') off(); };
+
+type ChatInsertRequest = { id: number; sessionId: string; text: string; kind: ChatInsertKind };
+
+/** The window of its own has no Chat: the main window is asked to take the text. */
+const insertFromWindow = (sessionId: string, text: string, kind: ChatInsertKind): Promise<boolean> =>
+  ipc().insertInChat(sessionId, text, kind);
+
+/** The main window's side of that: it has the drafts, and says whether it took the text. */
+function answerChatInserts(): unknown {
+  return maybeIpc()?.onChatInsertRequest?.(({ id, sessionId, text, kind }) => {
+    void ipc().answerChatInsert?.(id, insertIntoChat(sessionId, text, kind));
+  });
+}
 
 /** Newer docs were read: subscribed where the legacy view did, before the first catalog. */
 function onCatalogUpdated(controller: CommandPaletteController): unknown {
@@ -277,7 +297,7 @@ export function CommandsWindow(): React.ReactElement | null {
     const attention = new Set<string>();
     const busy = new Map<string, boolean>();
     const host: PaletteHost = {
-      inWindow: !!win,
+      inWindow: !!win, chatInsert: insertFromWindow,
       isMac: () => isMac,
       activeSessionId: () => (win ? win.sessionId : null),
       openSessions: () => openSessions,
@@ -377,6 +397,7 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
     sessionMap: () => sessionMap(),
     attention: () => attentionSessions,
     busy: () => sessionBusyState,
+    chatInsert: insertIntoChat,
   });
   const fns: CommandsFunctions = {
     initCommandCatalog: () => made.initButton(() => made.toggle()),
@@ -390,12 +411,14 @@ export function setupCommandsMain(): { controller: CommandPaletteController; dis
     focusCommandTerminal: (sessionId) => made.focusTerminal(sessionId),
   };
   const off = onCatalogUpdated(made);
+  const offInserts = answerChatInserts();
   mainPalette = made;
   mainFunctions = fns;
   return {
     controller: made,
     dispose: () => {
       unsubscribe(off);
+      unsubscribe(offInserts);
       made.installers.dispose();
       made.close();
       if (mainPalette === made) { mainPalette = null; mainFunctions = null; }

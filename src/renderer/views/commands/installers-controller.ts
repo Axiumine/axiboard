@@ -35,7 +35,7 @@ export const AS_COMMAND: Pick<CommandDoc, 'kind'> = { kind: 'custom' };
 const NO_PROMPT = 'The CLI does not show its prompt now. It may be asking you something in the terminal';
 
 /** What the tab asks the palette it is in. */
-type InPalette = Pick<CommandPaletteController, 'palette' | 'target' | 'state' | 'send' | 'close' | 'render' | 'redraw' | 'focusTerminal'>;
+type InPalette = Pick<CommandPaletteController, 'host' | 'palette' | 'target' | 'state' | 'send' | 'close' | 'render' | 'redraw' | 'focusTerminal'>;
 
 /** The entry being written: a new one (no id), or one that changes. */
 export interface InstallerDraft extends InstallerFields {
@@ -195,10 +195,21 @@ export class InstallersController {
     }
     const first = at.catalog.target === 'agent' ? 'insert' : 'copy';
     const action = requested === 'primary' ? first : requested;
+    if (await this.intoChat(action, at)) return;
     const question = this.question(action, at);
     if (!question) { await this.run(action, at); return; }
     at.p.confirm = { id: at.installer.id, action: narrowed(action, isConfirmAction, 'an action that asks'), ...question };
     this.owner.render(true);
+  }
+
+  /** In Chat mode Insert writes the prompt in the chat's box: the terminal, and what is on it, is out of the way. */
+  private async intoChat(action: string, { installer, p, catalog, settings, sessionId }: Moment): Promise<boolean> {
+    if (action !== 'insert') return false;
+    const prompt = installPrompt(installer, settings, catalog.cli);
+    if (!await this.owner.host.chatInsert?.(sessionId, prompt, 'text')) return false;
+    if (!p.pinned && !p.window) this.owner.close();
+    else this.owner.redraw();
+    return true;
   }
 
   private moment(): Moment | null {

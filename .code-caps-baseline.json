@@ -297,7 +297,7 @@
     "src/renderer/views/chat/chat-find.ts::function::createChatFindEngine": 244,
     "src/renderer/views/chat/useChatTranscript.ts::function::useChatTranscript": 118,
     "src/renderer/views/commands/CommandPalette.tsx::function::CommandsWindow": 54,
-    "src/renderer/views/commands/controller.ts::class::CommandPaletteController": 370,
+    "src/renderer/views/commands/controller.ts::class::CommandPaletteController": 369,
     "src/renderer/views/dialogs/dialogs.tsx::function::AddProjectDialog": 60,
     "src/renderer/views/dialogs/new-session-popover.tsx::function::showNewSessionPopover": 94,
     "src/renderer/views/files/FilesList.tsx::function::Row": 54,

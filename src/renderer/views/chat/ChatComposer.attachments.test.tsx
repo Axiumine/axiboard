@@ -296,11 +296,12 @@ describe('the Attachments switch', () => {
 
   test('settings that cannot be read leave it off, and an answer after the composer is gone is dropped', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    api.getSetting.mockRejectedValueOnce(new Error('no database'));
+    api.getSetting.mockRejectedValue(new Error('no database'));
     const shown = await show();
     expect(screen.queryByRole('button', { name: 'Attach files' })).toBeNull();
     expect(error).toHaveBeenCalledWith('Could not read the settings:', expect.any(Error));
     error.mockRestore();
+    api.getSetting.mockResolvedValue(null);
     shown.unmount();
     render(view()).unmount();
     await act(async () => {});

@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { InstallersState } from '../../../common/installers/state';
 import { DEFAULT_SETTINGS } from '../../../common/installers/prompt';
-import type { CommandPaletteController, Palette } from './controller';
+import type { CommandPaletteController, Palette, PaletteHost } from './controller';
 import { InstallersController } from './installers-controller';
 import { partly } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
@@ -31,7 +31,7 @@ const send = vi.fn();
 function setup(entry: object | null) {
   const palette = partly<Palette>({ sessionId: 's1', catalog: partly<CommandCatalog>({ cli: 'codex', target: 'agent' }), tab: 'installers', query: '', selected: 0, confirm: null, pinned: true });
   const controller = new InstallersController(partly<CommandPaletteController>({
-    palette, send, target: () => ({ sessionId: 's1', session: {}, entry }), state: () => 'idle', close: vi.fn(), render: vi.fn(), redraw: vi.fn(), focusTerminal: vi.fn(),
+    palette, send, host: partly<PaletteHost>({}), target: () => ({ sessionId: 's1', session: {}, entry }), state: () => 'idle', close: vi.fn(), render: vi.fn(), redraw: vi.fn(), focusTerminal: vi.fn(),
   }));
   return { controller, palette };
 }

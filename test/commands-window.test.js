@@ -15,7 +15,7 @@ function setup() {
   let open = null;
   let sink = null;
   const { commandsWindows } = createCommandsWindow(
-    { handle: (channel, fn) => { assert.equal(channel, 'open-commands-window'); open = info => fn(null, info); } },
+    { handle: (channel, fn) => { if (channel === 'open-commands-window') open = info => fn(null, info); } },
     (fn) => { sink = fn; },
     () => ({
       bringForward: win => forward.push(win),

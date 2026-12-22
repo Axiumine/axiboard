@@ -51,6 +51,7 @@ const PANEL_IDS = {
   notificationsDeleteDays: 'sv-notifications-delete-days',
   showContextUsage: 'sv-show-context-usage',
   chatAttachments: 'sv-chat-attachments',
+  commandSuggestions: 'sv-command-suggestions',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
   agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',

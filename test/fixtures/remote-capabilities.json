@@ -475,6 +475,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-project-vcs": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-project-worktrees": {
   "params": 1,
   "kind": "channel"

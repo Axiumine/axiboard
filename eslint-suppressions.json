@@ -4178,7 +4178,7 @@
       "count": 1
     },
     "complexity": {
-      "count": 5
+      "count": 4
     },
     "max-depth": {
       "count": 1
@@ -4196,7 +4196,7 @@
       "count": 1
     },
     "sonarjs/cognitive-complexity": {
-      "count": 5
+      "count": 4
     },
     "sonarjs/no-alphabetical-sort": {
       "count": 2
@@ -10885,12 +10885,6 @@
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
-    "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "max-params": {
       "count": 1
     },
@@ -10957,9 +10951,6 @@
   },
   "src/renderer/views/worktrees/worktrees-menus.ts": {
     "complexity": {
-      "count": 1
-    },
-    "max-lines-per-function": {
       "count": 1
     },
     "sonarjs/cognitive-complexity": {

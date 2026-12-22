@@ -36,7 +36,7 @@ test('.env and .env.* are found, sorted, and what is not one, hidden, a dependen
   fs.symlinkSync(path.join(root, 'app'), path.join(root, '.env.folder-link'));
   fs.mkdirSync(path.join(root, 'app', '.env.dir'));
   assert.deepEqual(listEnvFiles(root), ['.env', '.env.local', path.join('app', '.env.production')]);
-  assert.deepEqual([...ENV_SKIP_DIRS].sort(), ['.git', '.venv', 'node_modules', 'vendor', 'venv']);
+  assert.deepEqual([...ENV_SKIP_DIRS].sort(), ['.git', '.hg', '.venv', 'node_modules', 'vendor', 'venv']);
 });
 
 test('a big file under the name, and one that goes away or cannot be looked at, are left out', (t) => {

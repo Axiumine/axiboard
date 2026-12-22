@@ -39,7 +39,7 @@ export interface Worktree {
   exists?: boolean;
   attached?: boolean;
   /** The project folder itself (a repository of its own): never attached, moved or removed from the tab. */
-  projectFolder?: boolean;
+  projectFolder?: boolean; hg?: boolean;
   dirty?: boolean | null;
   ahead?: number;
   behind?: number;
@@ -87,7 +87,7 @@ export interface WorktreesState {
 /** The project the tab shows (the colors read its folders and root). */
 export interface WorktreesProject {
   folders?: ({ path?: string } | null | undefined)[] | null;
-  root?: string | null;
+  root?: string | null; id?: string;
 }
 
 /** A running session, as the shell keeps it (the fields this view reads). */
@@ -404,8 +404,8 @@ export function wtBadges(wt: Worktree): WtBadge[] {
   const kind = WT_KIND_LABELS[String(wt.kind)];
   if (kind) badges.push({ className: `wt-badge wt-badge--${wt.kind}`, title: String(WT_KIND_HELP[String(wt.kind)] ?? ''), text: kind });
   if (wt.attached && wt.kind !== 'axiboard') badges.push({ className: 'wt-badge wt-badge--axiboard', title: 'Attached to this project', text: 'In project' });
-  if (wt.projectFolder && !wt.attached) badges.push({ className: 'wt-badge wt-badge--axiboard', title: 'The project folder, a Git repository of its own', text: 'Project folder' });
-  if (wt.detached) badges.push({ className: 'wt-badge', title: 'No branch checked out', text: 'Detached' });
+  if (wt.projectFolder && !wt.attached) badges.push({ className: 'wt-badge wt-badge--axiboard', title: `The project folder, a ${wt.hg ? 'Mercurial' : 'Git'} repository of its own`, text: 'Project folder' });
+  if (wt.detached) badges.push({ className: 'wt-badge', title: wt.hg ? 'No bookmark active' : 'No branch checked out', text: 'Detached' });
   if (wt.locked) badges.push({ className: 'wt-badge wt-badge--locked', title: wt.lockReason ? `Locked: ${wt.lockReason}` : 'Locked', text: 'Locked', lockIcon: true });
   if (!wt.exists) badges.push({ className: 'wt-badge wt-badge--missing', title: wt.prunableReason || 'The folder is gone', text: 'Missing' });
   return badges;

@@ -39,6 +39,8 @@ export interface ForgeApi {
   saveGitlabJobLog(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<GitlabAnswer | null | undefined>;
   saveGitlabJobArtifacts(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<GitlabAnswer | null | undefined>;
   getProjectGitStatus(id?: unknown, opts?: unknown): Promise<{ ok?: boolean; byPath?: Record<string, { git?: boolean; branch?: string; dirty?: boolean }> } | null>;
+  /** Which version controls the project has: { ok, git, hg }. */
+  getProjectVcs(id?: unknown): Promise<{ ok?: boolean; git?: boolean; hg?: boolean } | null | undefined>;
   getProjectForges(id?: unknown, opts?: unknown): Promise<unknown>;
   getProjectGitInfo(id?: unknown): Promise<GitInfoAnswer | null | undefined>;
   /** git init in the project folder, with its .gitignore block: { ok, path } or { ok: false, error }. */

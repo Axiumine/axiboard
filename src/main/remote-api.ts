@@ -275,6 +275,9 @@ allow('run-schedule', [isId], { local: true });
 allow('get-schedule-context', [fields({ projectId: optional(isId), trackId: optional(isId), cwd: optional(isPath), cli: optional(isString(40)) })]);
 allow('get-project-git-status', [isId, optional(isPlainObject)]);
 allow('get-project-git-info', [isId]);
+// Which of Git and Mercurial it has: its page offers each of the two screens only then. The Mercurial screen
+// calls the Git methods with the project id scoped to Mercurial (shared/src/vcs-id.ts).
+allow('get-project-vcs', [isId]);
 // Which services its repositories are on, for the views of the Git tab; `fresh` after a sign-in to a GitLab server.
 allow('get-project-forges', [isId, optional(fields({ fresh: optional(isBool) }))]);
 allow('get-project-git-diff', [isId, isPath, isString(4096), optional(oneOf('unstaged', 'staged'))]);

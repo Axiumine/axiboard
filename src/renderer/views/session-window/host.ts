@@ -194,6 +194,15 @@ export function buildPopOutPlaceholder(entry: HostEntry): HTMLElement {
   return placeholder;
 }
 
+/** An Overview card's window button says what it does, as the menus do. */
+export function paintCardWindowButton(card: Element | null | undefined, sessionId: string): void {
+  const button = card?.querySelector<HTMLElement>('.ov-btn-window');
+  if (!button) return;
+  const label = hostEntries().get(sessionId)?.shadow ? 'Show window' : 'Open in new window';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 /** Another window shows the session now: the terminal here is a shadow under the placeholder. */
 export function markPoppedOut(entry: HostEntry): void {
   entry.shadow = true;
@@ -211,11 +220,13 @@ export function markPoppedOut(entry: HostEntry): void {
   if (!entry.popOutFocusGuard) {
     // The keys go to the placeholder, not to the terminal under it (showSession focuses the terminal).
     entry.popOutFocusGuard = () => {
-      if (entry.shadow) entry.popOutPlaceholder?.querySelector('button')?.focus();
+      if (entry.shadow) // Show window, not Bring back: an Enter meant for the terminal must not close the session's window.
+      entry.popOutPlaceholder?.querySelector<HTMLElement>('.session-popout-show')?.focus();
     };
     entry.terminal.textarea?.addEventListener('focus', entry.popOutFocusGuard);
   }
   if (container.contains(document.activeElement)) entry.popOutFocusGuard();
+  paintCardWindowButton(container.parentElement, entry.session.sessionId); // its card's, on the Overview
   refreshTileHeaderButtons();
 }
 
@@ -231,6 +242,7 @@ export function clearPoppedOut(entry: HostEntry): void {
     placeholder.remove();
   }
   entry.popOutPlaceholder = null;
+  paintCardWindowButton(entry.element.parentElement, entry.session.sessionId);
   refreshTileHeaderButtons();
 }
 

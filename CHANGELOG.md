@@ -66,6 +66,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Session Overview: a session started or resumed from the page while Settings or the Task Manager covered it before it was up no longer switches to the Projects tab; it is there, in focus, when the page comes back.
 - Session Overview: during a search, only the sessions started from the page join the results, not those a schedule, the phone or another window starts meanwhile.
 - Session windows: bringing back a split that was started while the Session Overview was open sizes its terminal at once, even when it is hidden.
+- Session windows: in the placeholder of a session in its own window the focus goes to Show window, so that an Enter meant for the terminal no longer closes that window; the window button of its Overview card says Show window; and its window follows changes of the prompt improver's settings.
 
 ## [1.24.6] - 2026-12-22
 

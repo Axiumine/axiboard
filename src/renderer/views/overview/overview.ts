@@ -114,7 +114,7 @@ import { showProjectHome } from '../project-page/routing';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
 import { sessionMenuItems } from '../projects/menus-items';
 import { launchChip, launchGroupOf } from '../projects/session-launches';
-import { popOutSession, sessionWindowMenuItems } from '../session-window/host';
+import { paintCardWindowButton, popOutSession, sessionWindowMenuItems } from '../session-window/host';
 import { leaveProjectCards, refreshSessionsBar } from '../sessions-tab/sessions-tab';
 import { activeElementInPage, listenOnBothWindows, queryAllInPage, queryInPage } from '../sidebar/owner-document';
 import { sessionFolderLabel, sessionPinFilters, sessionStatusFilters } from '../sidebar/session-list';
@@ -1118,6 +1118,7 @@ export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: O
 /** A card's name and chips: its folder, and its project unless the groups are projects or it reads as the folder. Closed cards too. */
 export function fillOverviewCardHeader(cardEl: Element, session: OverviewSession, prefs: { group: { by: string } }): void {
   part(cardEl, '.grid-card-name').textContent = sessionTitle(session);
+  paintCardWindowButton(cardEl, session.sessionId);
   const folder = part(cardEl, '.ov-chip-folder');
   folder.textContent = own.overviewFolderOf(session).label;
   folder.title = session.projectPath || '';

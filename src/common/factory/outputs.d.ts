@@ -23,6 +23,8 @@ export interface IntakeOutput {
   questions: string[];
   /** NEEDS-INFO: for each question, in the same order, what the judge would answer itself, and whether that choice can be undone later. */
   assumed: { answer: string; reversible: boolean }[];
+  /** ACCEPT with a smaller scope: the parts that were left out and are worth doing, each a task of its own. */
+  rest: string[];
   /** Keys of open work items (from the list in the prompt) this one needs first. */
   dependsOn: string[];
 }

@@ -22,7 +22,7 @@ after(() => { for (const dir of roots) fs.rmSync(dir, { recursive: true, force: 
 const SUMMARY = ['one', 'two', 'three'];
 const INTAKE = {
   decision: 'ACCEPT', risk: 'low', surfaces: ['ui'], rescoped: false, summary: SUMMARY, scope: 'Build the filter.',
-  why: 'Clear.', questions: [], assumed: [], dependsOn: [],
+  why: 'Clear.', questions: [], assumed: [], rest: [], dependsOn: [],
 };
 const SPEC = {
   title: 'Filter bar', summary: SUMMARY, context: 'src/filter.ts', requirements: ['It filters'],

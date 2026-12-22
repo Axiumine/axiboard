@@ -20,6 +20,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: the intake reads what you answered and why you rejected earlier jobs of the project, so it does not ask the same thing twice. They are precedents, never permissions; the intake of an issue reads only what was already said on issues.
 - Software factory: a pull request that waits for you is followed. Its failed checks, and the changes asked for by reviewers who can write to the repository, go back to the builder, three times at most. Follow pull requests, in the settings, turns it off.
 - Software factory: after a merge of its own, the factory watches the checks of the base branch; when the merge broke them it prepares a draft pull request that undoes it, tells you, and merges nothing.
+- Software factory: with the autopilot on, the factory can find work by itself: the checks of the base branch that fail on GitHub, and the high or critical Dependabot alerts that have a fix. Each becomes a marked todo, one of each kind at a time. Off until you turn them on.
+- Software factory: an item that is larger than one pull request can be split: the parts left out go to the todos, five at most, and the autopilot goes on with them (Split large items, off until you turn it on). The parts of an issue wait for your mark.
+- Software factory: once a week the factory can read what went wrong in its last jobs and propose up to three small changes as todos; none starts before you mark it (Propose lessons, off until you turn it on).
+- Software factory: the report says what the jobs of the last 30 days took: rounds, cost and how often you stepped in.
 - Software factory: a stage that says nothing for 30 minutes with no command running, or makes the same failing call six times in a row, is stopped and started again.
 
 ### Changed

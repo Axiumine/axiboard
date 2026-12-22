@@ -41,6 +41,7 @@ const INTAKE_SCHEMA: AnswerSchema<IntakeOutput> = object({
     }),
     'NEEDS-INFO: one entry per question, in the same order: what the factory would go on with if nobody answered. Empty otherwise.',
   ),
+  rest: words('ACCEPT with a smaller scope: the parts of the item you left out that should still be built, each as one task that stands on its own and fits one pull request, in the order to build them, at most 5. Empty otherwise.'),
   dependsOn: words('Keys from the list of open work items that must be built before this one. Empty when none.'),
 });
 

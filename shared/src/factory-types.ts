@@ -296,6 +296,14 @@ export interface FactoryRules {
   recover: boolean;
   /** Follow a ready pull request (its checks, what reviewers ask for), and the base branch after a merge of the factory's own. */
   followPrs: boolean;
+  /** The autopilot adds a todo of its own when the checks of the base branch fail on GitHub. */
+  findRedCi: boolean;
+  /** The autopilot adds a todo of its own for a serious Dependabot alert that has a fix. */
+  findDependabot: boolean;
+  /** What an item is too large for goes to the todos, as parts of its own. */
+  splitWork: boolean;
+  /** Once a week the last jobs are read for lessons, as todos for the user to approve. */
+  lessons: boolean;
 }
 
 export interface FactorySettings {
@@ -445,6 +453,8 @@ export interface FactoryReport {
   decided: { jobId: string; title: string; decision: string }[];
   /** Jobs that were about to stop and went on by a second opinion, with what was done. An older desktop has none. */
   recovered?: { jobId: string; title: string; why: string }[];
+  /** What the jobs that ended in the last 30 days took, on average; `costUsd` is left out when none was measured. An older desktop has none. */
+  measures?: { jobs: number; rounds: number; interventions: number; costUsd?: number };
 }
 
 /** What Ask the factory answers: a reply, and at most one action the user may confirm. */

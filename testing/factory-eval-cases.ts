@@ -167,7 +167,7 @@ function writeJobFiles(one: EvalCase, job: FactoryJob, files: JobFiles, checks: 
   const changed = [`See the diff of ${item.title}.`];
   const written: [string, string][] = [
     ['item.md', itemFile(job.item)],
-    ['intake.md', intakeFile({ decision: 'ACCEPT', risk: 'medium', surfaces: job.surfaces, rescoped: false, summary, scope: spec.requirements.join(' '), why: 'Small and clear.', questions: [], assumed: [], dependsOn: [] }, job.item)],
+    ['intake.md', intakeFile({ decision: 'ACCEPT', risk: 'medium', surfaces: job.surfaces, rescoped: false, summary, scope: spec.requirements.join(' '), why: 'Small and clear.', questions: [], assumed: [], rest: [], dependsOn: [] }, job.item)],
     ['spec.md', specFile({ title: item.title, summary, context: spec.context, requirements: spec.requirements, acceptance: spec.acceptance, outOfScope: spec.outOfScope, assumptions: [], touches: [] }, job.item)],
     ['build.md', buildFile({ status: 'READY', summary, changes: changed, acceptance: spec.acceptance.map(({ criterion }) => ({ criterion, met: true, evidence: 'npm test passed, and read in the code.' })), validation: ['npm test: passed'], log: 'Built as the spec says.', blocked: '' }, 1)],
     ['round-1/checks.md', checksFile({ pass: true, exitCode: 0, seconds: 1, commit: checks.head, protected: [], scriptsChanged: false, logTail: checks.output.trim() }, 1)],

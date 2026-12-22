@@ -40,6 +40,7 @@ import { bool, num, str } from '../gql-read';
 import { WRITE_MS, exec, failure, fields, list, login, notFound, number, ok, parse, reader, target } from './gh-call';
 import type { GhOutput, RunGh, Target } from './gh-call';
 import { checkLog, commitChecks, prChecks } from './github-checks';
+import { securityAlerts } from './github-alerts';
 import { checksBefore, prFeedback, revertPr } from './github-feedback';
 import type { Sleep } from './net-retry';
 
@@ -264,6 +265,7 @@ export function createGithub(run: RunGh, sleep?: Sleep) {
     commitChecks: (repo: string, ref: string) => commitChecks(read, repo, ref),
     checkLog: (repo: string, url: string) => checkLog(read, repo, url),
     checksBefore: (repo: string, commit: string) => checksBefore(read, repo, commit),
+    securityAlerts: (repo: string) => securityAlerts(read, repo),
     prFeedback: (repo: string, n: number) => prFeedback(read, repo, n),
     revertPr: (repo: string, n: number, text: { title: string; body: string }) => revertPr(run, repo, n, text),
     markReady: (repo: string, n: number) => markReady(run, repo, n),

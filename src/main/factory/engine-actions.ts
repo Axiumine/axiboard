@@ -14,6 +14,7 @@ import { apply, guard, interruptKey, jobKey, messageOf, removeTree, rounds } fro
 import { baseBranchFor } from './engine-folders';
 import { questionAlone } from './engine-questions';
 import { recovered } from './engine-rounds';
+import { lessonsKey } from './engine-todos';
 import { publicText } from './engine-text';
 import type { Done } from './engine-types';
 import { holdForOverlap, holdStopped } from './engine-wait';
@@ -215,7 +216,7 @@ const interrupt = (ctx: EngineCtx, job: FactoryJob): void => interruptKey(ctx, j
 
 /** Kills every stage that runs, whatever the job: the engine stops (the app quits) and the jobs keep their stage. */
 function haltAll(ctx: EngineCtx): void {
-  for (const key of ctx.inflight.keys()) interruptKey(ctx, key);
+  for (const key of new Set([...ctx.inflight.keys(), ...ctx.kills.keys()])) interruptKey(ctx, key);
 }
 
 /** The move a person's action makes, or why it cannot be made on this job now. */
@@ -318,6 +319,7 @@ function stopAll(ctx: EngineCtx, projectId: string): void {
       interrupt(ctx, job);
     }
   }
+  interruptKey(ctx, lessonsKey(projectId));
   store.saveSettings(projectId, { ...withoutBreaker(store.settings(projectId)), paused: true, pausedWhy: 'Paused by Stop all.' });
   emit(projectId);
 }

@@ -165,7 +165,7 @@ const isPlanOp = (value: unknown): value is PlanOp => isObject(value) && typeof 
 function planOpsOf(deps: FactoryWiringDeps): EngineDeps['planOps'] {
   return (projectId, ops) => {
     const result = deps.projects.planTools().applyOps(projectId, ops.map(op => narrowed(op, isPlanOp, 'a change of the plan')), 'factory');
-    return result.ok ? { ok: true } : { error: result.error };
+    return result.ok ? { ok: true, created: result.created } : { error: result.error };
   };
 }
 

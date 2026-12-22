@@ -8,6 +8,7 @@ import { fieldsOf } from '../../common/unknown-values';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const EVENTS_READ = 200;
+const MEASURED_MS = 30 * DAY_MS;
 
 /** How many of the jobs were merged. */
 function mergedCount(jobs: readonly FactoryJob[]): number {
@@ -47,6 +48,18 @@ function recoveredSince(store: EngineDeps['store'], jobs: readonly FactoryJob[],
   });
 }
 
+/** What the jobs that ended in the last 30 days took on average; null when none did. */
+function measuresOf(deps: Pick<EngineDeps, 'store' | 'now'>, jobs: readonly FactoryJob[]): FactoryReport['measures'] | null {
+  const from = new Date(deps.now().getTime() - MEASURED_MS).toISOString();
+  const ended = jobs.filter((job) => job.updatedAt > from && (job.stage === 'merged' || job.stage === 'pr-ready' || job.stage === 'rejected'));
+  if (ended.length === 0) return null;
+  const mean = (values: number[]): number => values.reduce((sum, value) => sum + value, 0) / values.length;
+  const byPeople = (job: FactoryJob): number => deps.store.events(job.projectId, job.id, EVENTS_READ).filter(({ kind }) => kind === 'human').length;
+  // A provider that reports no cost leaves a job at 0: it is not measured, and not free.
+  const costs = ended.map(({ costUsd }) => costUsd).filter((usd) => usd > 0);
+  return { jobs: ended.length, rounds: mean(ended.map(({ round }) => round)), interventions: mean(ended.map(byPeople)), ...(costs.length === 0 ? {} : { costUsd: mean(costs) }) };
+}
+
 /** The report from the jobs that changed after the user last looked (or in the last 24 hours), null when nothing did. */
 function buildReport(
   deps: Pick<EngineDeps, 'store' | 'now'>,
@@ -67,7 +80,9 @@ function buildReport(
   const recovered = recoveredSince(deps.store, recent, since);
   if (recovered.length > 0) report.recovered = recovered;
   const empty = [report.merged, report.prReady, report.needsYou, report.stopped, report.decided].every((list) => list.length === 0);
-  return empty ? null : report;
+  if (empty) return null;
+  const measures = measuresOf(deps, jobs);
+  return measures ? { ...report, measures } : report;
 }
 
 export { buildReport, mergedCount };

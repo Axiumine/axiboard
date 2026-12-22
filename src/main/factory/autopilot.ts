@@ -91,4 +91,4 @@ async function autopilot(ctx: EngineCtx, projectId: string, settings: FactorySet
   }
 }
 
-export { autopilot };
+export { autopilot, mayQueue };

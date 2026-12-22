@@ -149,7 +149,7 @@ interface EngineDeps {
   /** The folders (absolute paths) of the project's repositories. */
   projectFolders: (projectId: string) => string[];
   /** projects.planTools().applyOps with by = 'factory'. */
-  planOps: (projectId: string, ops: unknown[]) => { ok: true } | { error: string };
+  planOps: (projectId: string, ops: unknown[]) => { ok: true; created: string[] } | { error: string };
   notify: (projectId: string, job: FactoryJob, kind: Notice, text: string) => void;
   /** A notice about the project, not about a job (merging alone was turned on). */
   notifyProject: (projectId: string, text: string) => void;

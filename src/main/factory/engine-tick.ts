@@ -28,6 +28,8 @@ import {
 import { nobodyFor, sparesToRead } from './engine-fallback';
 import { reconcile, sweepStacked } from './engine-finish';
 import { checksLookedAt, mergingStep } from './engine-merge';
+import { findWork } from './engine-finds';
+import { lookForLessons } from './engine-lessons';
 import { assumeAnswers } from './engine-questions';
 import { readReplies, repliesDue } from './engine-replies';
 import { forgetProviderQuotas, otherProviders, pauseOnError, readProviderQuotas, restorePauses } from './engine-provider';
@@ -267,6 +269,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
     return;
   }
   assumeAnswers(ctx, projectId);
+  await findWork(ctx, projectId);
   await autopilot(ctx, projectId, settings);
   const claude = await ctx.deps.quota.check(projectId);
   ctx.quotas.set(projectId, claude);
@@ -280,6 +283,7 @@ async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   }
   const machine = readMachine(ctx);
   const gates: Gates = { quota, busy: isBusy(machine, live), held: false };
+  lookForLessons(ctx, projectId);
   await releaseBases(ctx, projectId);
   const paced = inTrial(live) ? { ...live, concurrency: 1 } : live;
   startSteps(ctx, projectId, paced, gates);

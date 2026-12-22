@@ -24,7 +24,7 @@ const { FactoryStore } = require(paths.file('src/main/factory/store'));
 
 const SUMMARY = ['one'];
 const OUTPUTS = {
-  intake: { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 'Do it.', why: 'Clear.', questions: [], assumed: [], dependsOn: [] },
+  intake: { decision: 'ACCEPT', risk: 'low', surfaces: [], rescoped: false, summary: SUMMARY, scope: 'Do it.', why: 'Clear.', questions: [], assumed: [], rest: [], dependsOn: [] },
   spec: { title: 'Do it', summary: SUMMARY, context: 'src/a.ts', requirements: ['It works'], acceptance: [{ criterion: 'Works', verify: 'npm test' }], outOfScope: [], assumptions: [], touches: ['src/a.ts'] },
   build: { status: 'READY', summary: SUMMARY, changes: ['src/a.ts'], acceptance: [{ criterion: 'Works', met: true, evidence: 'npm test passed' }], validation: ['npm test: passed'], log: 'Done.', blocked: '' },
   review: { verdict: 'PASS', summary: SUMMARY, findings: [], notes: [] },

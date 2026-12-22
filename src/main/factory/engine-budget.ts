@@ -32,14 +32,20 @@ const crossed = (before: number, after: number, cap: number): boolean => cap > 0
 /** What a job spent since its cap began to count: from the start, or from when a person let it go on. */
 const spentOf = (job: FactoryJob): number => job.costUsd - (job.recovery?.capFrom ?? 0);
 
-/** Adds the cost of a stage to the day, and says so once when the day, or the job (as it is after it), comes near its cap. */
-function addSpend(deps: Deps, job: FactoryJob, usd: number): void {
-  if (usd <= 0) return;
-  const { projectId } = job;
-  const { dayBudgetUsd, jobBudgetUsd } = rulesOf(deps.store.settings(projectId));
+/** Adds a cost to the day, and says so once when the day comes near its cap. */
+function addDaySpend(deps: Deps, projectId: string, usd: number): void {
+  const { dayBudgetUsd } = rulesOf(deps.store.settings(projectId));
   const before = spentToday(deps, projectId);
   deps.store.saveNote(projectId, NOTE, { day: dayOf(deps.now()), usd: before + usd });
   if (crossed(before, before + usd, dayBudgetUsd)) deps.notifyProject(projectId, `The factory spent ${money(before + usd)} of the ${money(dayBudgetUsd)} of today.`);
+}
+
+/** Adds the cost of a stage to the day, and says so once when the job (as it is after it) comes near its own cap. */
+function addSpend(deps: Deps, job: FactoryJob, usd: number): void {
+  if (usd <= 0) return;
+  const { projectId } = job;
+  addDaySpend(deps, projectId, usd);
+  const { jobBudgetUsd } = rulesOf(deps.store.settings(projectId));
   const spent = spentOf(job);
   if (crossed(spent - usd, spent, jobBudgetUsd)) deps.notifyProject(projectId, `${job.item.title}: ${money(spent)} spent of its ${money(jobBudgetUsd)}.`);
 }
@@ -65,4 +71,4 @@ function capQuestion(deps: Pick<Deps, 'store'>, job: FactoryJob): string {
   return `The job spent ${money(spentOf(job))}, and its cap is ${money(jobBudgetUsd)}. Retry lets it spend as much again; you can also raise the cap in the settings, or reject the job.`;
 }
 
-export { addSpend, budgetLeft, capQuestion, dayLeft, jobLeft, spentToday };
+export { addDaySpend, addSpend, budgetLeft, capQuestion, dayLeft, jobLeft, spentToday };

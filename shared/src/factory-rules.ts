@@ -40,6 +40,10 @@ const RULE_SWITCHES: readonly SwitchRow[] = [
   { key: 'checkBase', label: 'Check the base branch before a build', hint: 'Runs the check command once for each new commit of the base branch. While it fails, new jobs wait instead of spending their rounds on it.', base: true },
   { key: 'recover', label: 'Recover by itself', hint: 'Before a job stops for you: failed checks run once more, the last round gets a stronger model, a used-up provider is replaced by another you agreed to, and a second opinion picks a way on. A pause after 3 failed jobs ends by itself. Never for safety, escalations or a spec to read.', base: true },
   { key: 'followPrs', label: 'Follow pull requests', hint: 'While a pull request waits for you, its failed checks and the changes asked for by reviewers who can write to the repository go back to the builder, three times at most. After a merge of its own, the factory watches the base branch and prepares a draft that undoes it if checks break.', base: true },
+  { key: 'findRedCi', label: 'Find failing checks', hint: 'With the autopilot on: when the checks of the base branch fail on GitHub, a todo to repair them is added and started. One at a time.', base: false },
+  { key: 'findDependabot', label: 'Find Dependabot alerts', hint: 'With the autopilot on: a todo is added and started for each high or critical Dependabot alert that has a fixed version. One at a time.', base: false },
+  { key: 'splitWork', label: 'Split large items', hint: 'What does not fit in one pull request goes to the todos as parts of its own, five at most, and the autopilot goes on with them. The parts of an issue wait for your mark.', base: false },
+  { key: 'lessons', label: 'Propose lessons', hint: 'Once a week, reads what went wrong in the last jobs and adds up to three small changes to the todos (an instruction, a check). None starts before you mark it.', base: false },
 ];
 
 /** The rules of a project that never set one. */

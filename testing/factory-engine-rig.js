@@ -33,7 +33,7 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
   return {
     intake: async () => ({
       outcome: { stage: 'intake', decision: 'ACCEPT' },
-      output: { decision: 'ACCEPT', risk: 'medium', surfaces: [], rescoped: false, summary, scope: 's', why: 'w', questions: [], assumed: [], dependsOn: [] },
+      output: { decision: 'ACCEPT', risk: 'medium', surfaces: [], rescoped: false, summary, scope: 's', why: 'w', questions: [], assumed: [], rest: [], dependsOn: [] },
       costUsd: spent,
     }),
     spec: async (/** @type {FactoryJob} */ job) => {
@@ -61,7 +61,7 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
 async function withAcceptance(/** @type {unknown} */ answer) {
   /** @type {any} */
   const result = await answer;
-  return result?.output ? { ...result, output: { acceptance: [], questions: [], assumed: [], ...result.output } } : result;
+  return result?.output ? { ...result, output: { acceptance: [], questions: [], assumed: [], rest: [], ...result.output } } : result;
 }
 
 /** @returns {MemoryFiles} */
@@ -74,6 +74,13 @@ function memoryFiles(/** @type {Map<string, string>} */ store) {
     read: (p, j, n) => store.get(key(p, j, n)) ?? null,
     list: (p, j) => [...store.keys()].filter(k => k.startsWith(`${p}/${j}/`)).map(k => k.slice(`${p}/${j}/`.length)).sort(),
   };
+}
+
+/** Puts a new todo among the items, as the plan does. @returns {string} its id */
+function addedTodo(/** @type {Map<string, unknown>} */ items, /** @type {string} */ title) {
+  const id = `n${items.size + 1}`;
+  items.set(`todo:${id}`, { key: `todo:${id}`, source: 'todo', id, title, body: title, provenance: { trusted: true } });
+  return id;
 }
 
 /** Everything the engine is given, with calls recorded in `calls` as `[name, ...args]`. */
@@ -145,6 +152,7 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     checkLog: asyncRec('checkLog', null),
     checksBefore: asyncRec('checksBefore', { state: 'pass', commit: HEAD, failed: [] }),
     prFeedback: asyncRec('prFeedback', []),
+    securityAlerts: asyncRec('securityAlerts', []),
     revertPr: asyncRec('revertPr', { number: 8, url: 'https://example.test/pull/8' }),
     repoMeta: asyncRec('repoMeta', {}),
   };
@@ -179,7 +187,11 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     projectName: () => 'Proj',
     defaultFolder: () => FOLDER,
     projectFolders: () => [FOLDER],
-    planOps: rec('planOps', { ok: true }),
+    planOps: (/** @type {string} */ p, /** @type {{ op: string, text?: string }[]} */ ops) => {
+      calls.push(['planOps', p, ops]);
+      const created = ops.filter(({ op }) => op === 'add_todo').map(({ text }) => addedTodo(items, String(text)));
+      return { ok: true, created };
+    },
     notify: rec('notify', undefined),
     notifyProject: rec('notifyProject', undefined),
     emit: rec('emit', undefined),

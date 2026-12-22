@@ -106,6 +106,7 @@ export type FactoryReportDto = {
   decided: (FactoryReportEntryDto & { decision: string })[];
   /** Jobs that were about to stop and went on by a second opinion. */
   recovered?: (FactoryReportEntryDto & { why: string })[];
+  measures?: { jobs: number; rounds: number; interventions: number; costUsd?: number };
 };
 
 export type FactoryQuotaDto = {

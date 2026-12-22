@@ -315,6 +315,20 @@ interface ReportRow {
 interface ReportGroup {
   label: string;
   rows: ReportRow[];
+  /** The rows are not jobs: their number says nothing. */
+  uncounted?: true;
+}
+
+/** What the jobs of the last 30 days took, a row for each measure; `jobId` is the name of the row. */
+function measureRows(measures: { jobs: number; rounds: number; interventions: number; costUsd?: number } | undefined): ReportRow[] {
+  if (measures === undefined) return [];
+  const { jobs, rounds, interventions, costUsd } = measures;
+  return [
+    { jobId: 'jobs', title: 'Jobs that ended', note: String(jobs) },
+    { jobId: 'rounds', title: 'Rounds for each', note: rounds.toFixed(1) },
+    { jobId: 'interventions', title: 'Times you stepped in, for each', note: interventions.toFixed(1) },
+    ...(costUsd === undefined ? [] : [{ jobId: 'cost', title: 'Cost of each', note: formatCost(costUsd) }]),
+  ];
 }
 
 /** The groups of the report, each with its rows; the ready ones are named by the jobs now, and the ones that wait only while they do. */
@@ -326,6 +340,7 @@ function reportGroups(
     stopped: readonly { jobId: string; title: string; why: string }[];
     decided: readonly { jobId: string; title: string; decision: string }[];
     recovered?: readonly { jobId: string; title: string; why: string }[];
+    measures?: { jobs: number; rounds: number; interventions: number; costUsd?: number };
   },
   jobs: readonly (DatedJob & { id: string })[],
 ): ReportGroup[] {
@@ -337,6 +352,7 @@ function reportGroups(
     { label: 'Stopped', rows: report.stopped.map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
     { label: 'Decided alone', rows: report.decided.map(({ jobId, title, decision }) => ({ jobId, title, note: decision })) },
     { label: 'Went on by itself', rows: (report.recovered ?? []).map(({ jobId, title, why }) => ({ jobId, title, note: why })) },
+    { label: 'Last 30 days', rows: measureRows(report.measures), uncounted: true },
   ];
   return groups.filter(group => group.rows.length > 0);
 }

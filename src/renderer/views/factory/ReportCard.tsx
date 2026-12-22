@@ -24,11 +24,11 @@ interface Row {
   note?: string;
 }
 
-function Group({ label, rows }: Readonly<{ label: string; rows: readonly Row[] }>): ReactElement | null {
+function Group({ label, rows, uncounted }: Readonly<{ label: string; rows: readonly Row[]; uncounted: boolean }>): ReactElement | null {
   if (rows.length === 0) return null;
   return (
     <div className="fx-report-group">
-      <h4 className="fx-report-head">{label} <span className="fx-section-count">{rows.length}</span></h4>
+      <h4 className="fx-report-head">{label} {uncounted ? null : <span className="fx-section-count">{rows.length}</span>}</h4>
       <ul className="fx-report-list">
         {rows.map(row => (
           <li key={`${label}:${row.jobId}`} className="fx-report-row">
@@ -49,7 +49,7 @@ export function ReportCard({ projectId, report, level, jobs, onDone }: Readonly<
   return (
     <section className="fx-report" aria-label={REPORT_TITLE}>
       <h3 className="fx-section-head">{REPORT_TITLE}</h3>
-      {reportGroups(report, jobs).map(group => <Group key={group.label} label={group.label} rows={group.rows} />)}
+      {reportGroups(report, jobs).map(group => <Group key={group.label} label={group.label} rows={group.rows} uncounted={group.uncounted === true} />)}
       <div className="fx-report-actions">
         <button type="button" className="fx-btn fx-btn-primary" disabled={busy} onClick={seen}>{REPORT_SEEN}</button>
         {superviseLabel(level) === null ? null : <button type="button" className="fx-btn" disabled={busy} onClick={supervise}>{superviseLabel(level)}</button>}

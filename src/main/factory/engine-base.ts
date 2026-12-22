@@ -10,6 +10,7 @@ import { fieldsOf } from '../../common/unknown-values';
 import type { EngineCtx, Run } from './engine-core';
 import { apply, baseRefFor, commit, currentJob, folderOf, guard, jobKey, moveTo, outdated, stackedParent, treeOf } from './engine-core';
 import { recovered } from './engine-rounds';
+import { repairsBase } from './engine-todos';
 import type { StageOpts } from './engine-types';
 import { effectiveCheck } from './folder-detect';
 
@@ -106,7 +107,7 @@ async function followBase(ctx: EngineCtx, job: FactoryJob): Promise<void> {
 /** Whether the first build of a job has to wait because the base branch fails its own checks: the job goes back to the queue. */
 async function heldByRedBase(run: Run, job: FactoryJob, opts: StageOpts): Promise<boolean> {
   const { ctx } = run;
-  if (job.round > 1 || currentJob(ctx, job).recovery?.anyway === true) return false;
+  if (job.round > 1 || currentJob(ctx, job).recovery?.anyway === true || repairsBase(ctx, job)) return false;
   await followBase(ctx, job);
   const at = await baseCommit(ctx, job);
   if (at === null) return false;

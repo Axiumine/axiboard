@@ -35,6 +35,7 @@ import { alive } from './engine-guard';
 import type { StageRunner } from './engine-types';
 import { askedUntil } from './engine-questions';
 import { writeFindings } from './engine-rounds';
+import { addParts } from './engine-split';
 import { hasSubmodules } from './folder-detect';
 import { killGroup } from './kill-group';
 import { dependencyGone, holdForOverlap, stackableOn } from './engine-wait';
@@ -100,6 +101,7 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
   }
   const next = await commit(run, job, { kind: 'intake', t, patch, cost: costUsd, data: { decision: output.decision } });
   if (next.stage === 'needs-info') await askOnIssue(ctx, next);
+  if (output.decision === 'ACCEPT') await addParts(ctx, next, output.rest);
 }
 
 /** A folder must pass its preflight before a job takes a worktree in it. */

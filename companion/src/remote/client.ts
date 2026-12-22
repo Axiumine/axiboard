@@ -228,6 +228,12 @@ export async function connectToDesktop(link: DesktopLink, options: ConnectOption
 }
 
 const RETRY_DELAYS_MS = [1000, 2000, 5000, 10000, 30000];
+/**
+ * A connection that ends sooner than this after it opened did not really work: the next try waits longer, as after
+ * a failed one. A computer that ends it each time (this device is too far behind on a slow link) is otherwise
+ * asked for everything again every few seconds.
+ */
+const HELD_AFTER_MS = 30_000;
 
 type ClientOptions = {
   link: DesktopLink;
@@ -237,6 +243,8 @@ type ClientOptions = {
   requestTimeoutMs?: number;
   onStatus?: (status: ConnectionStatus) => void;
   onEvent?: (event: DesktopEvent, args: any[]) => void;
+  /** The clock of how long a connection held (tests set their own). */
+  now?: () => number;
 };
 
 /** A paired computer: stays connected, reconnecting until closed or rejected. */
@@ -245,6 +253,8 @@ export class RemoteClient {
   private pending = new Map<number, { resolve: (v: any) => void; reject: (e: Error) => void; timer: ReturnType<typeof setTimeout> }>();
   private nextId = 1;
   private retry = 0;
+  /** When the connection in use opened. */
+  private connectedAt = 0;
   private retryTimer: ReturnType<typeof setTimeout> | null = null;
   private stopped = false;
   private connecting = false;
@@ -254,6 +264,10 @@ export class RemoteClient {
   status: ConnectionStatus = { state: 'connecting' };
 
   constructor(private readonly options: ClientOptions) {}
+
+  private now(): number {
+    return (this.options.now ?? Date.now)();
+  }
 
   private setStatus(status: ConnectionStatus) {
     this.status = status;
@@ -280,7 +294,7 @@ export class RemoteClient {
       if (this.stopped) { connection.ws.close(1000, 'Closed'); return; }
       this.connection = connection;
       this.lastAddress = connection.address;
-      this.retry = 0;
+      this.connectedAt = this.now();
       this.setStatus({ state: 'online', address: connection.address, hello: connection.hello });
     } catch (err: any) {
       // Given up on meanwhile (another computer was chosen): nobody is waiting for this answer.
@@ -314,6 +328,8 @@ export class RemoteClient {
   }
 
   private handleClose(code: number, reason: string) {
+    // A connection that held worked: the next try waits as little as after any outage.
+    if (this.connection && this.now() - this.connectedAt >= HELD_AFTER_MS) this.retry = 0;
     this.connection = null;
     for (const [, waiting] of this.pending) { clearTimeout(waiting.timer); waiting.reject(new ConnectionError('The connection was lost')); }
     this.pending.clear();

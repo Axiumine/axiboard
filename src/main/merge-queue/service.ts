@@ -71,11 +71,7 @@ export class MergeQueueService {
 
   async #look(): Promise<void> {
     const wanted = this.#wanted();
-    for (const [root, queue] of this.#queues) {
-      if (wanted.has(root)) continue;
-      queue.stop();
-      this.#queues.delete(root);
-    }
+    this.#unfollow(wanted);
     await Promise.all([...wanted].map(async ([root, projectIds]) => {
       const queue = this.#queues.get(root) ?? await this.#follow(root);
       if (!queue) return;
@@ -106,6 +102,7 @@ export class MergeQueueService {
 
   async deactivate(projectId: string): Promise<void> {
     await deactivate(this.#deps, projectId);
+    this.#unfollow(this.#wanted());
     this.#changed(projectId);
   }
 
@@ -113,6 +110,7 @@ export class MergeQueueService {
   async projectDeleted(projectId: string): Promise<void> {
     await deactivate(this.#deps, projectId);
     forgetSettings(this.#deps.store, projectId);
+    this.#unfollow(this.#wanted());
   }
 
   async pause(projectId: string): Promise<void> {
@@ -141,6 +139,15 @@ export class MergeQueueService {
     return updateFromTarget(this.#deps.engine, this.#deps.git, folder);
   }
 
+  /** Stops the queues no project wants any more. */
+  #unfollow(wanted: Map<string, string[]>): void {
+    for (const [root, queue] of this.#queues) {
+      if (wanted.has(root)) continue;
+      queue.stop();
+      this.#queues.delete(root);
+    }
+  }
+
   #queueOf(projectId: string): RepoQueue {
     const { enabled, repository } = readSettings(this.#deps.store, projectId);
     const queue = enabled && repository ? this.#queues.get(repository) : undefined;
@@ -160,7 +167,7 @@ export class MergeQueueService {
     this.#deps.emit(projectId);
   }
 
-  /** The projects with the queue on, by repository; a repository that left a project is not followed for it. */
+  /** The projects with the queue on, by repository. */
   #wanted(): Map<string, string[]> {
     const wanted = new Map<string, string[]>();
     for (const { id } of this.#deps.projects()) {

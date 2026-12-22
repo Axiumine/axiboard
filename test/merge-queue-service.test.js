@@ -250,6 +250,20 @@ test('an action that ends after the quit starts nothing', async () => {
   assert.equal(state.drains.length, 0);
 });
 
+test('turning the queue off stops its drain at once, unless another project keeps it', async () => {
+  const repo = makeRepo(PACKAGE);
+  const { service, state } = serviceOf([{ id: 'a', folders: [repo.root] }, { id: 'b', folders: [repo.root] }]);
+  await service.activate('a');
+  await service.activate('b');
+  state.entries = [entry('x')];
+  await service.tick();
+  await service.deactivate('a');
+  assert.equal(state.drains[0].request.signal.aborted, false);
+  await service.deactivate('b');
+  assert.equal(state.drains[0].request.signal.aborted, true);
+  service.stop();
+});
+
 test('closing the app stops the drain and ends the programs; a stopped queue starts nothing', async () => {
   const repo = makeRepo(PACKAGE);
   const { service, state, ended } = serviceOf([{ id: 'p', folders: [repo.root] }]);

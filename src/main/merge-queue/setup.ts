@@ -47,6 +47,9 @@ async function ensureIntegrationBranch(git: RunGit, root: string): Promise<void>
   await must(git, root, ['fetch', '--quiet', 'origin', `+${ref}:refs/remotes/origin/${INTEGRATION_BRANCH}`]);
 }
 
+const NO_CHECK = 'No command that checks this repository was found. Set one first: the queue is only as good as its check.';
+const CHERRY_PICK = 'With cherry-pick, a commit that solves a conflict with a merge cannot land: it is refused as a conflict again.';
+
 /** The .mq.toml the repository has already: in the main checkout, or committed on the target branch. */
 async function existingConfig(git: RunGit, root: string, target: string): Promise<string | null> {
   const local = read(path.join(root, CONFIG));
@@ -78,17 +81,25 @@ async function writeConfig(git: RunGit, repository: Repository, choice: SetupCho
   const target = choice.landing === 'integration' ? INTEGRATION_BRANCH : await defaultBranch(git, root);
   const found = await existingConfig(git, root, target);
   if (found !== null) return { config: null, exclude: false, warnings: ownConfigWarnings(found, wanted) };
-  if (!command) throw new QueueError('not-configured', 'No command that checks this repository was found. Set one first: the queue is only as good as its check.');
+  if (!command) throw new QueueError('not-configured', NO_CHECK);
   fs.writeFileSync(path.join(root, CONFIG), wanted);
   return { config: wanted, exclude: await exclude(git, repository), warnings: [] };
 }
 
 /** Sets the repository up; `written` is what to take back when the queue is turned off. */
 export async function setUp(deps: GuardDeps, repository: Repository, choice: SetupChoice): Promise<{ written: Written; warnings: string[] }> {
-  if (choice.landing === 'integration') await ensureIntegrationBranch(deps.git, repository.root);
-  const { config, exclude: excluded, warnings } = await writeConfig(deps.git, repository, choice);
+  const { git } = deps;
+  if (choice.landing === 'integration') {
+    // Nothing goes to origin for a repository the queue cannot be set up for.
+    const { root } = repository;
+    const checked = effectiveCheck(choice.checkCommand, root).command || await existingConfig(git, root, await defaultBranch(git, root)) !== null;
+    if (!checked) throw new QueueError('not-configured', NO_CHECK);
+    await ensureIntegrationBranch(git, root);
+  }
+  const { config, exclude: excluded, warnings } = await writeConfig(git, repository, choice);
   const { hooks, warning } = await installGuards(deps, repository);
-  return { written: { config, exclude: excluded, hooks }, warnings: warning ? [...warnings, warning] : warnings };
+  const extra = [warning, choice.strategy === 'cherry-pick' ? CHERRY_PICK : null].filter(text => text !== null);
+  return { written: { config, exclude: excluded, hooks }, warnings: [...warnings, ...extra] };
 }
 
 /** The file goes only when it is as it was written and not committed; its line in info/exclude goes with it. */

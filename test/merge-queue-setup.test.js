@@ -57,7 +57,9 @@ test('turning it on again takes back the old choice first', async () => {
   const repo = makeRepo(PACKAGE);
   const on = deps([{ id: 'p', folders: [repo.root] }]);
   await activate(on, 'p');
-  assert.equal((await activate(on, 'p', { landing: 'approve', strategy: 'cherry-pick' })).ok, true);
+  const answer = await activate(on, 'p', { landing: 'approve', strategy: 'cherry-pick' });
+  assert.equal(answer.ok, true);
+  assert.match(answer.warnings.join(' '), /solves a conflict with a merge cannot land/);
   assert.match(read(config(repo)), /strategy = "cherry-pick"\npush_policy = "approve"/);
   assert.equal(excluded(repo).match(/\/\.mq\.toml/g).length, 1);
   assert.equal(readSettings(on.store, 'p').strategy, 'cherry-pick');
@@ -194,7 +196,10 @@ test('turning off a repository that is gone only forgets it', async () => {
   assert.equal(readSettings(on.store, 'p').enabled, false);
 });
 
-test('the integration mode makes its branch on origin once', async () => {
+test('the integration mode makes its branch on origin once, and only for a repository that can be checked', async () => {
+  const unchecked = makeRepo();
+  assert.match((await activate(deps([{ id: 'p', folders: [unchecked.root] }]), 'p', { landing: 'integration' })).error, /No command that checks/);
+  assert.equal(git(unchecked.origin, 'branch', '--list', 'merge-queue'), '');
   const repo = makeRepo(PACKAGE);
   git(repo.root, 'remote', 'set-head', 'origin', '--delete');
   const on = deps([{ id: 'p', folders: [repo.root] }]);

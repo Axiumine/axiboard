@@ -66,6 +66,7 @@ const global: GlobalSettingsInfo = {
     notificationsArchiveDays: 0,
     notificationsDeleteDays: 0,
     showContextUsage: true,
+    scheduleConditions: true,
     ...{ ideBasePort: 49746 },
   },
   options: {

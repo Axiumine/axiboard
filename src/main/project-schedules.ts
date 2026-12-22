@@ -9,6 +9,9 @@ import * as scheduleTiming from '../common/schedule-timing';
 import { present } from '../common/present';
 import { messageOf as errMessage } from '../common/unknown-values';
 import { normalizeScheduleTiming } from './schedule-input';
+import { createCheckStore } from './schedules/check-store';
+import type { CheckDatabase } from './schedules/check-store';
+import { normalizeCondition } from './schedules/condition';
 import { importScheduleFiles } from './schedules/legacy-import';
 import type { ScannedSchedule } from './schedules/legacy-import';
 
@@ -46,6 +49,9 @@ type Patch = Record<string, unknown>;
 
 /** The db.js methods the scheduled tasks call. */
 export interface SchedulesDb {
+  /** The open database, for the table of the conditions; a bare one of a test has none. */
+  database?: CheckDatabase;
+  getSetting?: (key: string) => Record<string, unknown> | null | undefined;
   getProject(id: string): { id: string; name: string; root: string; status: string; defaultCwd: string | null } | null;
   getTrack(id: string): { id: string; projectId: string; cwd: string | null; cli: string | null; status: string } | null;
   updateProject(id: string, patch: Patch): number;
@@ -75,12 +81,24 @@ let isDirectory: SchedulesContext['isDirectory'];
 let isHarnessId: SchedulesContext['isHarnessId'];
 let normalizeCli: SchedulesContext['normalizeCli'];
 let notifyRendererProjectsChanged: SchedulesContext['notify'];
+let checks: ReturnType<typeof createCheckStore> | null;
 
 export function initSchedules(ctx: SchedulesContext) {
   ({ db, log, isDirectory, isHarnessId, normalizeCli, notify: notifyRendererProjectsChanged } = ctx);
+  checks = db.database ? createCheckStore(db.database) : null;
 }
 
 const orNull = <T>(value: T): T | null => value || null;
+
+/** Settings › Features › Conditions: while off, a task with a condition does not start, and nothing is checked. */
+const conditionsOff = () => db.getSetting?.('global')?.scheduleConditions === false;
+
+/** What a row shows of its condition and of the last check. */
+function checkFields(scheduleId: string) {
+  const saved = checks?.get(scheduleId);
+  if (!saved) return { condition: null, lastCheck: null, conditionsOff: false };
+  return { ...saved, conditionsOff: conditionsOff() };
+}
 
 /** A schedule row as the renderer sees it: booleans, nulls, and nothing it cannot use. */
 export function scheduleNode(row: ScheduleRow) {
@@ -95,6 +113,7 @@ export function scheduleNode(row: ScheduleRow) {
     sourceFile: orNull(row.sourceFile),
     lastRunAt: orNull(row.lastRunAt), lastSessionId: orNull(row.lastSessionId),
     created: row.created,
+    ...checkFields(row.id),
   };
 }
 
@@ -128,6 +147,8 @@ interface ScheduleSpec {
   enabled?: unknown;
   catchUp?: unknown;
   sourceFile?: unknown;
+  /** Only a task that repeats has one (schedules/condition.ts). */
+  condition?: unknown;
 }
 
 /** Where a schedule belongs: { projectId, trackId, cwd } or { error }. */
@@ -200,9 +221,16 @@ export function createSchedule(spec?: ScheduleSpec | null) {
   const { row, error } = newScheduleRow(spec, name);
   if (error !== undefined) return { error };
   db.insertSchedule(row);
+  saveCondition(row.id, row.every, spec);
   if (row.projectId) db.updateProject(row.projectId, { modified: row.created });
   notifyRendererProjectsChanged();
   return { ok: true, schedule: scheduleNode(present(db.getSchedule(row.id), 'new schedule')) };
+}
+
+/** Saves the condition a spec names, and drops it from a one-shot. True when that changed something. */
+function saveCondition(scheduleId: string, every: unknown, spec: ScheduleSpec): boolean {
+  if (every !== 'once' && spec.condition === undefined) return false;
+  return !!checks?.saveCondition(scheduleId, every === 'once' ? null : normalizeCondition(spec.condition));
 }
 
 /** Puts one part of a patch into `clean`, or answers why it cannot be saved. */
@@ -271,8 +299,10 @@ export function updateSchedule(id: string, patch?: ScheduleSpec | null) {
   if (!row) return { error: 'Schedule not found' };
   const { clean, error } = cleanSchedulePatch(row, patch || {});
   if (error !== undefined) return { error };
-  if (!Object.keys(clean).length) return { ok: true, schedule: scheduleNode(row) };
-  db.updateSchedule(id, clean);
+  const columns = Object.keys(clean).length > 0;
+  if (columns) db.updateSchedule(id, clean);
+  const condition = saveCondition(id, clean.every ?? row.every, patch || {});
+  if (!columns && !condition) return { ok: true, schedule: scheduleNode(row) };
   if (row.projectId) db.updateProject(row.projectId, { modified: new Date().toISOString() });
   notifyRendererProjectsChanged();
   return { ok: true, schedule: scheduleNode(present(db.getSchedule(id), 'updated schedule')) };
@@ -287,22 +317,26 @@ export function deleteSchedule(id: string) {
   return { ok: true };
 }
 
+/** Why the project or the track of a task holds it back, or null. */
+function placePausedReason(row: ScheduleRow, projectId: string) {
+  const project = db.getProject(projectId);
+  if (!project) return 'project missing';
+  if (project.status === 'done') return 'project done';
+  if (row.trackId && db.getTrack(row.trackId)?.status === 'done') return 'track done';
+  return null;
+}
+
 /**
  * Why a schedule is not firing right now, in words, or null when it would.
  * Pausing is derived: a done project or track pauses its schedules and
- * reopening resumes them, with nothing stored.
+ * reopening resumes them, with nothing stored. So does turning conditions off,
+ * for those that have one.
  */
 export function schedulePausedReason(row: ScheduleRow) {
   if (!row.enabled) return 'off';
-  if (!row.projectId) return null;
-  const project = db.getProject(row.projectId);
-  if (!project) return 'project missing';
-  if (project.status === 'done') return 'project done';
-  if (row.trackId) {
-    const track = db.getTrack(row.trackId);
-    if (track && track.status === 'done') return 'track done';
-  }
-  return null;
+  const place = row.projectId ? placePausedReason(row, row.projectId) : null;
+  if (place) return place;
+  return conditionsOff() && checks?.get(row.id) ? 'conditions off' : null;
 }
 
 /**

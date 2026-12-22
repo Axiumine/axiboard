@@ -206,6 +206,10 @@ test('schedules from a phone: the window\'s timings only, no cron or source file
   const { api, calls } = setup({ 'create-schedule': () => ({ ok: true }), 'update-schedule': () => ({ ok: true }), 'get-schedule-context': () => ({}) });
   const spec = { name: 'Nightly', prompt: 'Check the build', projectId: 'p1', every: 'day', atHour: 2, atMinute: 30, cli: 'claude', enabled: true };
   assert.deepEqual(await api.call('create-schedule', [spec]), { result: { ok: true } });
+  // A condition may hold a command this computer runs: only its own window sets one.
+  const condition = { command: 'echo hi' };
+  assert.match((await api.call('create-schedule', [{ ...spec, condition }])).error, /Wrong parameter 1/);
+  assert.match((await api.call('update-schedule', ['s1', { condition }])).error, /Wrong parameter 2/);
   assert.deepEqual(await api.call('update-schedule', ['s1', { enabled: false }]), { result: { ok: true } });
   assert.deepEqual(await api.call('get-schedule-context', [{ projectId: 'p1' }]), { result: {} });
   assert.deepEqual(await api.call('create-schedule', [{ ...spec, every: 'once', runAt: '2026-12-24T09:30:00.000Z' }]), { result: { ok: true } }, 'a one-shot, with its date');

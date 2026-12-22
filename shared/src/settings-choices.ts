@@ -50,6 +50,8 @@ interface FeatureField { key: string; tab: 'features'; section: string; kind: 'b
 const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showContextUsage', tab: 'features', section: 'Sessions', kind: 'bool', label: 'Show context usage',
     help: 'Tokens in the context of each open session.', default: true, folder: false },
+  { key: 'scheduleConditions', tab: 'features', section: 'Scheduled tasks', kind: 'bool', label: 'Conditions',
+    help: 'Tasks set to run only when something changed. Off: they do not start.', default: true, folder: false },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

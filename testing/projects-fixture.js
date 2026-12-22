@@ -99,9 +99,10 @@ function makeFakeDb(/** @type {{ global?: object }} */ { global = {} } = {}) {
   return Object.assign(db, makeMemoryPlanDb({ projects: () => rows.projects, links: () => (rows.links = rows.links || []) }));
 }
 
-function setup(/** @type {{ folders?: unknown[], global?: Record<string, unknown> }} */ { folders = [], global = {} } = {}) {
+// `database` is an open SQLite one, for the tables a module keeps beside the fake's rows.
+function setup(/** @type {{ folders?: unknown[], global?: Record<string, unknown>, database?: object }} */ { folders = [], global = {}, database } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-projects-'));
-  const db = makeFakeDb({ global: { projectsRoot: root, ...global } });
+  const db = Object.assign(makeFakeDb({ global: { projectsRoot: root, ...global } }), database ? { database } : {});
   let notified = 0;
   projects.init({
     db,

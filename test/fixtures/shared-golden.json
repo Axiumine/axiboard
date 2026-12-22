@@ -11793,6 +11793,16 @@
       "help": "Tokens in the context of each open session.",
       "default": true,
       "folder": false
+     },
+     {
+      "key": "scheduleConditions",
+      "tab": "features",
+      "section": "Scheduled tasks",
+      "kind": "bool",
+      "label": "Conditions",
+      "help": "Tasks set to run only when something changed. Off: they do not start.",
+      "default": true,
+      "folder": false
      }
     ]
    },
@@ -11898,6 +11908,16 @@
       "kind": "bool",
       "label": "Show context usage",
       "help": "Tokens in the context of each open session.",
+      "default": true,
+      "folder": false
+     },
+     {
+      "key": "scheduleConditions",
+      "tab": "features",
+      "section": "Scheduled tasks",
+      "kind": "bool",
+      "label": "Conditions",
+      "help": "Tasks set to run only when something changed. Off: they do not start.",
       "default": true,
       "folder": false
      },
@@ -13270,6 +13290,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13320,6 +13341,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13370,6 +13392,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13420,6 +13443,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13470,6 +13494,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13520,6 +13545,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13570,6 +13596,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13620,6 +13647,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13670,6 +13698,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13720,6 +13749,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13770,6 +13800,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13820,6 +13851,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13870,6 +13902,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13920,6 +13953,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -13970,6 +14004,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,
@@ -14020,6 +14055,7 @@
      {
       "ok": {
        "showContextUsage": true,
+       "scheduleConditions": true,
        "disabledHarnesses": [],
        "permissionMode": null,
        "worktree": false,

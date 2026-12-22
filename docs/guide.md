@@ -590,6 +590,8 @@ When several sessions work on one repository, the **Queue** tab of the project (
 
 The checkbox **Start a fixer by itself** (off by default) does the same without asking: one fixer at a time, and two at most for a commit, counting the commits its fixes turned into. Then it stops and notifies you. A commit that no session sent is left to you.
 
+**On a phone.** Axiboard Mobile and Axiboard Remote have the **Queue** tab too, when the computer runs an Axiboard that offers it. It shows the same: what the queue does, the commits being checked, waiting, landed and rejected, with the reason, the files in conflict and the output of the check. There you can **Retry** and **Withdraw** a commit, **Pause** and **Resume** the queue, approve a landing, **Start a fixer** and open the session that sent a commit. Turning the queue on or off, the **Start a fixer by itself** checkbox and the live dashboard stay on the computer.
+
 **Sessions.** A session of a project with the queue on has tools to send its commit (`land`), follow it, withdraw it and update its worktree (`update_from_main`), and a message tells it whether the commit landed, was rejected or was withdrawn. It commits in a worktree and does not push to the target branch. A conflict is solved by merging: `update_from_main`, solve, `git add`, `git commit --no-edit`, `land`; never a rebase by hand. A new worktree branch starts from the target branch as `origin` has it. No session can be named `queue`. A session that was already open when you turned the queue on may have to reconnect before it sees the tools.
 
 ## Sessions that start sessions

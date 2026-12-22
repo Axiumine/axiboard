@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Merge queue: a Queue tab in each project, off until you turn it on, checks the commits its sessions send and lands those that pass; rejected ones show why, with Retry, Withdraw and Open session (on Windows it runs on an engine of Axiboard's own).
+- Axiboard Mobile and Axiboard Remote show a project's merge queue on a Queue tab, with Retry, Withdraw, Pause, Resume, approving a landing, Start a fixer and the session that sent each commit; turning the queue on or off stays on the computer.
 - With a project's merge queue on, its sessions get tools to send their commit (land), follow it, withdraw it and update their worktree; each is told by a message whether it landed, was rejected or was withdrawn.
 - Merge queue: a rejected commit that no session deals with offers Start a fixer (a new session in its worktree, or in a new one from that commit), can start one by itself if you turn that on, and tells you when nobody is on it.
 - The macOS and Linux apps carry the program of the merge queue (git-mq), so it needs no install; the Linux one runs whatever the distribution's C library. It is used before one installed on the computer. Building the app from the source now needs Rust, or `AXIBOARD_SKIP_GIT_MQ=1`.

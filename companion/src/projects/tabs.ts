@@ -5,7 +5,7 @@ import { GIT_VIEW_LABELS, gitViewFor, gitViewsFor, isGitView, type Forges, type 
 import type { VcsTabs } from '@/git/vcs';
 import { parseGitlabView } from '@/gitlab/model';
 
-export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
+export type ProjectTab = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'factory' | 'activity' | 'knowledge' | 'env' | 'queue' | 'settings';
 
 /**
  * The project page's tabs, in the desktop's order. Sessions shows the session
@@ -29,6 +29,8 @@ export const PROJECT_TABS: readonly { key: ProjectTab; label: string }[] = [
   { key: 'knowledge', label: 'Node Knowledge' },
   // The local.sh of the project folder and of each attached folder, when the computer offers it.
   { key: 'env', label: 'Preload' },
+  // The merge queue: the commits the sessions sent, their checks and what landed, when the computer offers it.
+  { key: 'queue', label: 'Queue' },
   { key: 'settings', label: 'Settings' },
 ];
 

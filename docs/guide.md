@@ -590,6 +590,8 @@ When several sessions work on one repository, the **Queue** tab of the project (
 
 The checkbox **Start a fixer by itself** (off by default) does the same without asking: one fixer at a time, and two at most for a commit, counting the commits its fixes turned into. Then it stops and notifies you. A commit that no session sent is left to you.
 
+**Software factory.** Where the queue is on for a job's repository, a job that merges alone sends its commit to the queue after all its checks instead of merging the pull request, and the card says *Waiting in the merge queue*. Landed, the job is merged; rejected by the queue's check, it goes back to the builder; withdrawn, or with the queue turned off or given up, it asks you. The queue has to land on the job's base branch by merging: with the `merge-queue` branch or cherry-pick, the pull request is left to you. A protected base branch must let the queue push to it. No fixer is started for the factory's commits.
+
 **Sessions.** A session of a project with the queue on has tools to send its commit (`land`), follow it, withdraw it and update its worktree (`update_from_main`), and a message tells it whether the commit landed, was rejected or was withdrawn. It commits in a worktree and does not push to the target branch. A conflict is solved by merging: `update_from_main`, solve, `git add`, `git commit --no-edit`, `land`; never a rebase by hand. A new worktree branch starts from the target branch as `origin` has it. No session can be named `queue`. A session that was already open when you turned the queue on may have to reconnect before it sees the tools.
 
 ## Sessions that start sessions

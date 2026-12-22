@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The git-mq that the packed app carries (resources/bin, scripts/after-pack-git-mq.js; macOS and Linux). The hooks
-// written in a repository name the folder of the program. An AppImage is mounted somewhere else at every start, so
-// from one the program is copied to the data folder, which stays, and runs from there.
+// written in a repository name the program, and the app's own folder can go: the app is moved or removed, or runs from
+// a place that changes at every start (an AppImage, a disk image, a translocated macOS app). So the program is copied
+// to the data folder, which stays, and runs from there.
 
 import fs from 'fs';
 import os from 'os';
@@ -28,7 +29,6 @@ function keptCopy(source: string, env: NodeJS.ProcessEnv): string {
 export function bundledGitMq(env: NodeJS.ProcessEnv, resourcesPath = (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath): string | null {
   const inApp = resourcesPath ? path.join(resourcesPath, 'bin', 'git-mq') : null;
   if (!inApp || !fs.existsSync(inApp)) return null;
-  if (!env.APPIMAGE) return inApp;
   try {
     return keptCopy(inApp, env);
   } catch {

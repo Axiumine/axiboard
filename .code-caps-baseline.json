@@ -194,7 +194,7 @@
     "src/main/repo-scan.ts::nesting::findRepositories.visit": 5,
     "src/main/schedule-runner.ts::nesting::readProjectPathFromJsonl": 5,
     "src/main/schedule-runner.ts::nesting::scanSchedules": 6,
-    "src/main/session-alerts.ts::function::createSessionAlerts": 147,
+    "src/main/session-alerts.ts::function::createSessionAlerts": 137,
     "src/main/session-cache.ts::file::-": 1104,
     "src/main/session-cache.ts::function::buildProjectsFromCache": 158,
     "src/main/session-cache.ts::function::indexFoldersInWorker": 64,

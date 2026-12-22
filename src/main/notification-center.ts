@@ -18,6 +18,7 @@ import type Database from 'better-sqlite3';
 import type { NotificationBox, NotificationChange, NotificationCounts, NotificationPage, OwnCounts, UserNotification } from '../../shared/src/notifications-model';
 import { BOXES, actionsFor, isAutomatic, isBox, mayMove } from '../../shared/src/notifications-model';
 import { DESKTOP } from '../../shared/src/send-model';
+import { wordedAs } from './alert-words';
 import type { IpcMainLike } from './ipc/handler-types';
 import type {
   NewNotification, NotificationCenterDeps, NotificationCenterLike, NotificationStoreLike, PageStart, ReceivedNotification, SentFilesLike, SentNotification,
@@ -93,6 +94,7 @@ function prepareAll(db: Database.Database) {
       UPDATE notifications SET kind = @kind, title = @title, body = @body, session = @session, project = @project, diffId = @diffId,
         count = count + 1, lastAt = @at WHERE id = @id
     `),
+    reword: db.prepare<[string, number]>('UPDATE notifications SET body = ? WHERE id = ?'),
     move: db.prepare<[NotificationBox, number, number, NotificationBox, string | null]>(`UPDATE notifications SET box = ?, movedAt = ? WHERE id = ? AND box = ? AND ${SEEN}`),
     moveAll: db.prepare<[NotificationBox, number, NotificationBox, number, string | null]>(`UPDATE notifications SET box = ?, movedAt = ? WHERE box = ? AND lastAt <= ? AND ${SEEN}`),
     remove: db.prepare<[number, NotificationBox, string | null]>(`DELETE FROM notifications WHERE id = ? AND box = ? AND ${SEEN}`),
@@ -167,6 +169,12 @@ class NotificationStore implements NotificationStoreLike {
       this.#stmts.raiseAgain.run({ ...row, id: open.id });
       return open.id;
     });
+  }
+
+  /** New words for the session's unread alert, when it has one. */
+  reword(sessionId: string, body: string): void {
+    const open = this.#stmts.ownUnread.get(sessionId);
+    if (open) this.#stmts.reword.run(body, open.id);
   }
 
   /** How many of them moved: those that were in `from`. */
@@ -259,6 +267,12 @@ class NotificationCenter implements NotificationCenterLike {
     this.#tell();
   }
 
+  /** The words of an alert that was recorded, when they come after it. */
+  reword({ sessionId, body }: SaidAlert): void {
+    this.#deps.store.reword(sessionId, body);
+    this.#tell();
+  }
+
   /** An agent's notification: { id }, or the sentence that tells it why not. With `always` the choice about agents and the cap do not hold it back (the factory's, of what the user must learn of). */
   send(sessionId: string, { kind, title, body }: SentNotification, options: { always?: boolean } = {}): { id: number } | { error: string } {
     const { store, settings, about, isSeen } = this.#deps;
@@ -306,7 +320,12 @@ class NotificationCenter implements NotificationCenterLike {
   // What follows is asked by the computer's windows or, with `device`, by a phone: each changes and counts what it shows.
 
   page(box: NotificationBox, before?: PageStart | null, device: string | null = DESKTOP): NotificationPage {
-    return this.#deps.store.seenBy(device).page(box, before);
+    const { store, settings } = this.#deps;
+    const found = store.seenBy(device).page(box, before);
+    // The computer and the phones list no more of the agent's words than their own alerts carry.
+    const { agentTextComputer, agentTextPhone } = settings();
+    if (device === DESKTOP ? agentTextComputer : agentTextPhone) return found;
+    return { ...found, items: found.items.map(item => (item.kind === 'attention' || item.kind === 'finished' ? wordedAs(item, false) : item)) };
   }
 
   /** Moves each to a box, where its own has a button for it; the others stay. */

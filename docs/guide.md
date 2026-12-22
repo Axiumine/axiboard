@@ -144,6 +144,7 @@ Axiboard watches every session in the background, whichever CLI runs it, and sho
 - **Permission approval** — A session blocked on a permission grant or approval gets a badge immediately. Axiboard reads each CLI's own wording, so Claude's permission prompts, Codex's approval requests and OpenCode's permission and question prompts all register.
 - **Activity indicators** — See which sessions are running, idle, or finished.
 - **System notifications** — When nobody is looking at a session that needs you or has finished (its window is not focused, shows another session, or you have been away for two minutes), the computer shows a notification, and so does each paired phone. A click opens the session; opening it, answering it or marking it as read takes the notification back. Turn the computer's off in Settings › Notifications › Desktop Notifications.
+- **What the agent said** — An alert carries the agent's own words: the first 200 characters of its last message when a turn ends, read from the session's transcript, or of its question or permission request, on one line and with the secrets Axiboard recognizes masked. A turn that ended with an error says why. When the words cannot be read, the alert says that the session finished, or needs your input. A question that the CLI raises before it says what it asks waits a few seconds for the words, so that you are told once; words that come later than that go to the notification center alone. It is text of the conversation, visible to whoever sees the screen: Settings › Notifications turns it off for this computer (its notifications and the notification center) and, apart, for your paired phones (their notifications and the Notifications tab), which then get the fixed sentences. Both are on unless you choose otherwise.
 
 ### Notification center
 
@@ -171,7 +172,7 @@ The bell before the gear, on top of the sidebar, opens every notification you go
 - **The files** wait on the computer, in Axiboard's data folder, and travel encrypted like everything else between your devices. They go with the last notification that has them, or after 30 days: the notification then says that they are no longer available. A transfer that is interrupted goes on from where it was.
 - An iPhone shows what was sent when the app is opened; Android at once, while it stays connected in the background.
 
-Settings › Notifications says which notifications there are at all (a session that needs you, one that finishes, an agent's), whether the bell has the number, and after how many days the read ones are archived and the archived ones deleted (never, unless you choose).
+Settings › Notifications says which notifications there are at all (a session that needs you, one that finishes, an agent's), whether a session's carry the agent's words on the computer and on the phones, whether the bell has the number, and after how many days the read ones are archived and the archived ones deleted (never, unless you choose).
 
 ### Session Overview
 

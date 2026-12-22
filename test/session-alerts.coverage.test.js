@@ -3,7 +3,7 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { createSessionAlerts, FINISHED_DELAY_MS, ATTENTION_DELAY_MS } = require(srcPaths.file('session-alerts'));
+const { createSessionAlerts, FINISHED_DELAY_MS, WORDS_DELAY_MS } = require(srcPaths.file('session-alerts'));
 
 /** Alerts over a clock and timers the test moves; `real` leaves the timers to the module (setTimeout). */
 function harness({ real = false } = {}) {
@@ -41,7 +41,7 @@ test('a question with no words says what a question says, and a change with no f
   h.send('mcp-open-diff', 'b', 'diff-1', undefined);
   h.send('mcp-open-diff', 'c', 'diff-2', { oldFilePath: '' });
   h.send('mcp-open-diff', 'd', 'diff-3', { oldFilePath: '/work/src/app.ts' });
-  h.advance(ATTENTION_DELAY_MS);
+  h.advance(WORDS_DELAY_MS);
   assert.deepEqual(h.alerts.snapshot().map((alert) => [alert.sessionId, alert.body]), [
     ['a', 'Needs your input'],
     ['b', 'Wants to change a file'],

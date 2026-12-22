@@ -8,8 +8,13 @@
 // phones turn into notifications of their own. An alert stands until its
 // session is looked at, answered or gone; `session-alert-cleared` then takes
 // the notifications back.
+//
+// An alert carries the agent's words (its question, the end of its last
+// message), unless the user keeps them off the computer or the phone.
 
+import { present } from '../common/present';
 import { fieldsOf } from '../common/unknown-values';
+import { ATTENTION_BODY, cleanAlertText, FINISHED_BODY, wordedAs } from './alert-words';
 
 // A turn's end waits a moment: a blocked CLI goes idle just before it says what
 // it asks, and a CLI between two steps goes idle and busy again.
@@ -17,9 +22,9 @@ export const FINISHED_DELAY_MS = 1500;
 // A question can be said twice at once (the title, then a notification): the
 // words of the last one count.
 export const ATTENTION_DELAY_MS = 500;
-
-const FINISHED_BODY = 'Finished and is waiting for you';
-const ATTENTION_BODY = 'Needs your input';
+// A question raised without its words waits for them, to be said once: Claude
+// Code's notice, which has them, comes about six seconds later.
+export const WORDS_DELAY_MS = 8000;
 
 const baseName = (filePath: unknown): string | undefined => String(filePath || '').split(/[\\/]/).pop();
 
@@ -48,6 +53,14 @@ export interface SessionAlertsDeps {
   record?: (alert: SaidAlert) => void;
   seen?: (sessionId: string) => void;
   unreadSessions?: () => string[];
+  /** Whether the agent's words go there (Settings); elsewhere the fixed sentence. */
+  quotes?: (where: 'computer' | 'phone') => boolean;
+  /** What the agent said at the end of the turn that began at `since`; '' when it cannot be read. */
+  lastSaid?: (sessionId: string, since: number) => Promise<string>;
+  /** The words of an alert already said came late: the centre takes them, without a second alert. */
+  reword?: (alert: SaidAlert) => void;
+  /** The CLI's own title for the session, which its notices start with. */
+  cliTitleOf?: (sessionId: string) => string | null | undefined;
   now?: () => number;
   setTimer?: (callback: () => void, ms: number) => Timer;
   clearTimer?: (timer: Timer) => void;
@@ -64,6 +77,8 @@ interface AlertState {
   /** Its CLI has ended. */
   over: boolean;
   said: boolean;
+  /** When the CLI last began to work: what it says from then on is this turn's. */
+  since?: number;
   pending: { alert: SessionAlert; timer: Timer } | null;
   alert: SaidAlert | null;
 }
@@ -76,11 +91,23 @@ function isQuestion(state: AlertState | undefined): boolean {
   return alert?.kind === 'attention' && !alert.diffId;
 }
 
+/** A question said, or waiting to be, with the generic sentence only. */
+const lacksWords = (alert: SessionAlert | null | undefined): boolean => alert?.kind === 'attention' && !alert.diffId && alert.body === ATTENTION_BODY;
+
+/** Whether a new question, or a change to review, adds nothing to what is being said. */
+function addsNothing(state: AlertState, asked: string, diffId?: string): boolean {
+  // One question, one alert; and a change to review says more than the words around it.
+  if (!diffId && (state.alert?.kind === 'attention' || latest(state)?.diffId)) return true;
+  // What was asked in words is not replaced by the generic sentence.
+  return asked === ATTENTION_BODY && latest(state)?.kind === 'attention';
+}
+
 /** What the router below tells: each with the session's id first. */
 interface AlertEvents {
   busyChanged: (id: string, busy: boolean) => void;
   attention: (id: string, body: string, diffId?: string) => void;
   finished: (id: string) => void;
+  words: (id: string, text: string) => void;
   answered: (id: string) => void;
   diffGone: (id: string, diffId?: string) => void;
   exited: (id: string) => void;
@@ -96,6 +123,8 @@ function createRouter(on: AlertEvents) {
     if (args[2] === 'attention') on.attention(id, textOf(args[1]) ?? ATTENTION_BODY);
     else if (args[2] === 'idle') on.finished(id);
     else if (args[2] === 'answered') on.answered(id);
+    // The notice of a question that is raised already: only its words are news.
+    else on.words(id, textOf(args[1]) ?? '');
   };
   const routes = new Map<string, (id: string, args: unknown[]) => void>([
     ['cli-busy-state', (id, args) => { on.busyChanged(id, !!args[1]); }],
@@ -127,8 +156,88 @@ function createMarksFollower(gone: (id: string) => void) {
   };
 }
 
+/** How an alert is said and taken back, on the computer and on the phones. */
+function createVoice({
+  emit, titleOf, isLooking, onPhone, show, close, wanted = () => true, record = () => {}, quotes = () => true, now = Date.now,
+}: SessionAlertsDeps) {
+  const forPhone = (alert: SaidAlert): SaidAlert => wordedAs(alert, quotes('phone'));
+  const audible = (alert: SessionAlert): boolean => wanted(alert.kind) && !onPhone(alert.sessionId) && !isLooking(alert.sessionId);
+
+  function publish(state: AlertState, alert: SaidAlert): void {
+    state.alert = alert;
+    emit('session-alert', forPhone(alert));
+    show(wordedAs(alert, quotes('computer')));
+  }
+
+  function announce(state: AlertState, alert: SessionAlert): void {
+    if (!audible(alert)) return;
+    const said = { ...alert, title: titleOf(alert.sessionId) || 'A session', at: now() };
+    publish(state, said);
+    // As it is: the centre words it for each who lists it.
+    record(said);
+  }
+
+  function takeBack(id: string): void {
+    close(id);
+    emit('session-alert-cleared', id);
+  }
+
+  return { publish, announce, takeBack, forPhone, audible };
+}
+
+type Voice = ReturnType<typeof createVoice>;
+
+/** The agent's own words in an alert: at the end of a turn, and for a question raised without them. */
+function createQuoting({ quotes = () => true, lastSaid, reword = () => {}, cliTitleOf = () => null }: SessionAlertsDeps, voice: Voice, wait: (state: AlertState, alert: SessionAlert, delay: number) => void) {
+  const quoted = (): boolean => quotes('computer') || quotes('phone');
+  const clean = (sessionId: string, text: string): string => cleanAlertText(text, cliTitleOf(sessionId));
+
+  /** The end of a turn waits, still pending, for what the agent said; the transcript is read only for an alert that is to be said. */
+  function say(state: AlertState, alert: SessionAlert): void {
+    const { since } = state;
+    const reads = alert.kind === 'finished' && voice.audible(alert) && quoted();
+    if (!reads || !lastSaid || since === undefined) {
+      state.pending = null;
+      voice.announce(state, alert);
+      return;
+    }
+    void lastSaid(alert.sessionId, since).catch(() => '').then((text) => {
+      // Meanwhile it was read, the CLI went on, or a question took its place.
+      if (state.pending?.alert !== alert) return;
+      state.pending = null;
+      const body = cleanAlertText(text);
+      voice.announce(state, body ? { ...alert, body } : alert);
+    });
+  }
+
+  /** A question is said after a moment, later when its words are still to come. */
+  const ask = (state: AlertState, alert: SessionAlert): void => { wait(state, alert, lacksWords(alert) && quoted() ? WORDS_DELAY_MS : ATTENTION_DELAY_MS); };
+
+  /**
+   * The words of a question that was raised without them: the same alert, not a
+   * second one. One already said is not sent again (an installed phone would
+   * ring again, and bring back what was swiped away): the centre takes the words.
+   */
+  function words(state: AlertState, text: string): void {
+    const waiting = latest(state);
+    if (!lacksWords(waiting)) return;
+    const body = clean(present(waiting, 'the question').sessionId, text);
+    if (!body || body === ATTENTION_BODY) return;
+    if (state.pending) {
+      // Its words came: it is said as soon as any other.
+      wait(state, { ...state.pending.alert, body }, ATTENTION_DELAY_MS);
+      return;
+    }
+    // What lacks words and does not wait has been said.
+    state.alert = { ...present(state.alert, 'the alert that stands'), body };
+    reword(state.alert);
+  }
+
+  return { say, words, clean, ask };
+}
+
 /**
- * deps, all required but the notification centre's, the clock and the timers:
+ * deps, all required but the notification centre's, the words', the clock and the timers:
  *   emit(channel, ...args)  broadcast.js
  *   titleOf(sessionId)      the session's name, or '' when it has none
  *   isLooking(sessionId)    someone has it in front on this computer
@@ -139,12 +248,16 @@ function createMarksFollower(gone: (id: string) => void) {
  *   record(alert)           the notification centre keeps it (notification-center.ts)
  *   seen(sessionId)         someone saw the session: what the centre has of it is read
  *   unreadSessions()        the sessions the centre has something unread of
+ *   quotes(where)           the agent's words go there (Settings)
+ *   lastSaid(id, since)     what the agent said last in the turn (turn-text.ts)
+ *   reword(alert)           the centre takes an alert's late words
+ *   cliTitleOf(sessionId)   the CLI's own title for it (claude-signals.ts)
  */
-export function createSessionAlerts({
-  emit, titleOf, isLooking, onPhone, show, close, wanted = () => true, record = () => {}, seen = () => {}, unreadSessions = () => [],
-  now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout,
-}: SessionAlertsDeps) {
-  // session id → { busy, over, said, pending: { alert, timer } | null, alert | null }
+export function createSessionAlerts(deps: SessionAlertsDeps) {
+  const { isLooking, seen = () => {}, unreadSessions = () => [], now = Date.now, setTimer = setTimeout, clearTimer = clearTimeout } = deps;
+  const voice = createVoice(deps);
+  const quoting = createQuoting(deps, voice, schedule);
+  // session id → { busy, over, said, since, pending: { alert, timer } | null, alert | null }
   // `said`: this turn's end or question is spoken for, until the CLI works again.
   const sessions = new Map<string, AlertState>();
 
@@ -173,41 +286,31 @@ export function createSessionAlerts({
     dropPending(state);
     if (!state.alert) return;
     state.alert = null;
-    close(id);
-    emit('session-alert-cleared', id);
-  }
-
-  function publish(state: AlertState, alert: SaidAlert): void {
-    state.alert = alert;
-    emit('session-alert', alert);
-    show(alert);
-  }
-
-  function announce(state: AlertState, alert: SessionAlert): void {
-    const id = alert.sessionId;
-    if (!wanted(alert.kind) || onPhone(id) || isLooking(id)) return;
-    const said = { ...alert, title: titleOf(id) || 'A session', at: now() };
-    publish(state, said);
-    record(said);
+    voice.takeBack(id);
   }
 
   function schedule(state: AlertState, alert: SessionAlert, delay: number): void {
     dropPending(state);
     // `alert` is the one `rekey` renames while it waits.
-    const timer = setTimer(() => {
-      state.pending = null;
-      announce(state, alert);
-    }, delay);
+    const timer = setTimer(() => { quoting.say(state, alert); }, delay);
     timer.unref?.();
     state.pending = { alert, timer };
   }
 
+  function words(id: string, text: string): void {
+    const state = sessions.get(id);
+    if (state) quoting.words(state, text);
+  }
+
   function attention(id: string, body: string, diffId?: string): void {
     const state = stateOf(id);
-    // One question, one alert; and a change to review says more than the words around it.
-    if (!diffId && (state.alert?.kind === 'attention' || latest(state)?.diffId)) return;
+    const asked = diffId ? body : quoting.clean(id, body) || ATTENTION_BODY;
+    if (addsNothing(state, asked, diffId)) {
+      if (!diffId) quoting.words(state, body);
+      return;
+    }
     state.said = true;
-    schedule(state, { sessionId: id, kind: 'attention', body, ...(diffId ? { diffId } : {}) }, ATTENTION_DELAY_MS);
+    quoting.ask(state, { sessionId: id, kind: 'attention', body: asked, ...(diffId ? { diffId } : {}) });
   }
 
   function finished(id: string): void {
@@ -225,6 +328,7 @@ export function createSessionAlerts({
       return;
     }
     const state = stateOf(id);
+    if (!state.busy) state.since = now();
     state.busy = true;
     state.over = false;
     state.said = false;
@@ -255,14 +359,13 @@ export function createSessionAlerts({
     sessions.set(newId, state);
     if (state.pending) state.pending.alert.sessionId = newId;
     if (!state.alert) return;
-    close(oldId);
-    emit('session-alert-cleared', oldId);
-    publish(state, { ...state.alert, sessionId: newId });
+    voice.takeBack(oldId);
+    voice.publish(state, { ...state.alert, sessionId: newId });
   }
 
   /** A broadcast.js destination. */
   const answered = (id: string): void => { if (isQuestion(sessions.get(id))) read(id); };
-  const eventSink = createRouter({ busyChanged, attention, finished, answered, diffGone, exited, rekey });
+  const eventSink = createRouter({ busyChanged, attention, finished, words, answered, diffGone, exited, rekey });
 
   /**
    * A mark of the window's went. The user read it, unless the session works
@@ -282,7 +385,7 @@ export function createSessionAlerts({
 
   /** The alerts that stand, for a phone that connects. */
   function snapshot(): SaidAlert[] {
-    return [...sessions.values()].map(state => state.alert).filter((alert): alert is SaidAlert => Boolean(alert));
+    return [...sessions.values()].map(state => state.alert).filter((alert): alert is SaidAlert => Boolean(alert)).map(voice.forPhone);
   }
 
   return { eventSink, read, opened, noticesChanged, refresh, snapshot };

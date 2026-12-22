@@ -53,7 +53,7 @@ export function UpdateField(): React.ReactElement {
   const [state, setState] = React.useState<UpdaterState | null>(null);
   useIpcEvent(follow, setState);
   React.useEffect(() => {
-    void window.api.getAppVersion().then((version) => { setCurrent(`v${String(version)}`); });
+    void window.api.getAppVersion().then((version) => { setCurrent(`v${version}`); });
     // What the updater says meanwhile is newer than this answer.
     void window.api.getUpdaterState().then((now) => { setState((told) => told ?? now); });
   }, []);

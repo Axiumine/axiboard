@@ -72,10 +72,9 @@ const isMap = value => value instanceof Map;
 
 /**
  * A short, stable description of a value for the log.
- * @param {unknown} value
  * @returns {unknown}
  */
-function describe(value, depth = 0) {
+function describe(/** @type {unknown} */ value, depth = 0) {
   if (value === null || value === undefined) return value;
   if (typeof value === 'function') return '[function]';
   if (!isRecord(value)) return value;
@@ -207,8 +206,7 @@ function loadTerminalPage(opts = {}) {
   /** @type {Terminal[]} */
   const terminals = [];
   class FakeAddon {
-    /** @param {string} name @param {...unknown} args */
-    constructor(name, ...args) {
+    constructor(/** @type {string} */ name, /** @type {...unknown} */ ...args) {
       /** @type {string} */ this.__fake = name;
       /** @type {unknown[]} */ this.args = args;
       note('new ' + name, ...args);
@@ -238,16 +236,13 @@ function loadTerminalPage(opts = {}) {
         return { dispose: () => { this.__listeners = this.__listeners.filter(l => l !== listener); } };
       };
     }
-    /** @param {string} q @param {SearchOptions} [o] */
-    __fire(q, o) {
+    __fire(/** @type {string} */ q, /** @type {SearchOptions | undefined} */ o) {
       const count = q === 'none' ? 0 : 3;
       if (!count) this.__index = -1;
       if (o && o.decorations) for (const l of this.__listeners) l({ resultIndex: this.__index, resultCount: count });
     }
-    /** @param {string} q @param {SearchOptions} [o] */
-    findNext(q, o) { note('SearchAddon.findNext', q, o); this.__index = o && o.incremental ? Math.max(this.__index, 0) : (this.__index + 1) % 3; this.__fire(q, o); return q !== 'none'; }
-    /** @param {string} q @param {SearchOptions} [o] */
-    findPrevious(q, o) { note('SearchAddon.findPrevious', q, o); this.__index = (this.__index + 2) % 3; this.__fire(q, o); return q !== 'none'; }
+    findNext(/** @type {string} */ q, /** @type {SearchOptions | undefined} */ o) { note('SearchAddon.findNext', q, o); this.__index = o && o.incremental ? Math.max(this.__index, 0) : (this.__index + 1) % 3; this.__fire(q, o); return q !== 'none'; }
+    findPrevious(/** @type {string} */ q, /** @type {SearchOptions | undefined} */ o) { note('SearchAddon.findPrevious', q, o); this.__index = (this.__index + 2) % 3; this.__fire(q, o); return q !== 'none'; }
     clearDecorations() { note('SearchAddon.clearDecorations'); this.__index = -1; }
   }
   let webglCount = 0;
@@ -298,8 +293,7 @@ function loadTerminalPage(opts = {}) {
       /** @type {number | undefined} */ this.rows = options.rows;
       const self = this;
       /** @type {{ registerOscHandler(code: number, fn: unknown): { dispose(): unknown } }} */ this.parser = {
-        /** @param {number} code @param {unknown} fn */
-        registerOscHandler(code, fn) {
+        registerOscHandler(/** @type {number} */ code, /** @type {unknown} */ fn) {
           note(self.__fake + '.registerOscHandler', code);
           self.osc[code] = fn;
           return { dispose: () => note(self.__fake + '.osc dispose', code) };
@@ -322,8 +316,7 @@ function loadTerminalPage(opts = {}) {
     }
     /** @param {(event: KeyEvent) => unknown} fn */
     attachCustomKeyEventHandler(fn) { note(this.__fake + '.attachCustomKeyEventHandler'); this.keyHandler = fn; }
-    /** @param {HandlerKind} kind @param {(value: unknown) => void} fn */
-    on(kind, fn) {
+    on(/** @type {HandlerKind} */ kind, /** @type {(value: unknown) => void} */ fn) {
       this.handlers[kind].push(fn);
       return { dispose: () => { note(this.__fake + '.dispose on' + kind); this.handlers[kind] = this.handlers[kind].filter(f => f !== fn); } };
     }
@@ -337,10 +330,8 @@ function loadTerminalPage(opts = {}) {
       this.linkProviders.push(provider);
       return { dispose: () => note(this.__fake + '.linkProvider dispose') };
     }
-    /** @param {unknown} data @param {() => void} [cb] */
-    write(data, cb) { note(this.__fake + '.write', data); if (cb) cb(); }
-    /** @param {number} cols @param {number} rows */
-    resize(cols, rows) {
+    write(/** @type {unknown} */ data, /** @type {(() => void) | undefined} */ cb) { note(this.__fake + '.write', data); if (cb) cb(); }
+    resize(/** @type {number} */ cols, /** @type {number} */ rows) {
       note(this.__fake + '.resize', cols, rows);
       this.cols = cols; this.rows = rows;
       this.handlers.resize.forEach(fn => fn({ cols, rows }));
@@ -374,8 +365,7 @@ function loadTerminalPage(opts = {}) {
     }
   }
   class WebLinksAddon extends FakeAddon {
-    /** @param {unknown} handler @param {unknown} options */
-    constructor(handler, options) { super('WebLinksAddon', handler, options); }
+    constructor(/** @type {unknown} */ handler, /** @type {unknown} */ options) { super('WebLinksAddon', handler, options); }
   }
   class UnicodeGraphemesAddon extends FakeAddon { constructor() { super('UnicodeGraphemesAddon'); } }
   Object.assign(win, {

@@ -705,6 +705,12 @@ contextBridge.exposeInMainWorld('api', {
   onHandoffsChanged: (callback) => {
     ipcRenderer.on('handoffs-changed', () => callback());
   },
+  getSessionPullRequests: () => ipcRenderer.invoke('get-session-pull-requests'),
+  linkPullRequest: (sessionId, address) => ipcRenderer.invoke('link-pull-request', sessionId, address),
+  unlinkPullRequest: (sessionId, url) => ipcRenderer.invoke('unlink-pull-request', sessionId, url),
+  onSessionPullRequestsChanged: (callback) => {
+    ipcRenderer.on('session-pull-requests-changed', () => callback());
+  },
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

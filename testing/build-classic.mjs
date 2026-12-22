@@ -50,6 +50,7 @@ const GLOBALS = {
   'repo-selection': 'RepoSelection',
   'action-icons': 'ActionIcons',
   'pinned-order': 'PinnedOrder',
+  'session-next-step': 'SessionNextStep',
   'command-catalog-model': 'CommandCatalogModel',
   'env-files-model': 'EnvFilesModel',
   'prompt-improver-model': 'PromptImproverModel',
@@ -66,6 +67,10 @@ const GLOBALS = {
 const WINDOW = "typeof window !== 'undefined' ? window : globalThis";
 /** @type {Record<string, string>} */
 const ROOT_OF = { 'session-view-model': "typeof globalThis !== 'undefined' ? globalThis : window" };
+
+// A module whose copy goes in front of another's: a page that has always loaded the other alone still works.
+/** @type {Record<string, string>} */
+const IN_FRONT = { 'session-view-model': 'session-next-step' };
 
 /** @param {string} name */
 const header = (name) =>
@@ -124,9 +129,12 @@ export function buildClassic() {
   /** @type {typeof import('esbuild')} */
   const esbuild = createRequire(join(ROOT, 'package.json'))('esbuild');
   mkdirSync(OUT, { recursive: true });
+  /** @param {string} name */
+  const codeOf = (name) => classicCode(esbuild, name, readFileSync(join(SHARED, `${name}.ts`), 'utf8'));
   let written = 0;
   for (const name of Object.keys(GLOBALS)) {
-    const content = header(name) + classicCode(esbuild, name, readFileSync(join(SHARED, `${name}.ts`), 'utf8'));
+    const needed = IN_FRONT[name];
+    const content = header(name) + (needed ? codeOf(needed) : '') + codeOf(name);
     const target = join(OUT, `${name}.js`);
     if (existsSync(target) && readFileSync(target, 'utf8') === content) continue;
     // Written beside it and renamed, so a test process running at the same time never reads half a file.

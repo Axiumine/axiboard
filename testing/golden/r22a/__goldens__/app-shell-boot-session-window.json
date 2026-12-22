@@ -108,6 +108,7 @@
         "          <option value=\"time\">Time</option>",
         "          <option value=\"track\">Track</option>",
         "          <option value=\"state\">State</option>",
+        "          <option value=\"next\">Next step</option>",
         "          <option value=\"launcher\">Launched by</option>",
         "        </select>",
         "      </div>",
@@ -1023,6 +1024,16 @@
         },
         {
           "method": "getHandoffs",
+          "args": []
+        },
+        {
+          "method": "onSessionPullRequestsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionPullRequests",
           "args": []
         },
         {

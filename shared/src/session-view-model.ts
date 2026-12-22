@@ -10,13 +10,15 @@
 // passed in as `ctx`.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { NEXT_STEPS, nextStepOf, type SessionPullRequest } from './session-next-step';
+
 type StatusFilter = 'all' | 'running' | 'attention' | 'stopped';
 type PinFilter = 'all' | 'pinned' | 'unpinned';
 type Period = 'any' | 'today' | 'yesterday' | '3d' | '7d' | '30d';
 type Cli = 'claude' | 'codex' | 'opencode' | 'terminal';
 type SortBy = 'activity' | 'priority' | 'created' | 'name' | 'status' | 'place';
 type SortDir = 'desc' | 'asc';
-type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher';
+type GroupBy = 'none' | 'folder' | 'project' | 'cli' | 'kind' | 'status' | 'period' | 'pinned' | 'launcher' | 'next';
 type LiveStateKey = 'attention' | 'working' | 'ready' | 'idle' | 'stopped';
 type Place = { kind: 'folder'; path: string } | { kind: 'project'; id: string };
 
@@ -51,10 +53,7 @@ type ViewSession = {
   type?: string;
 };
 
-type StatusContext = {
-  isRunning(id: string): boolean;
-  needsInput(id: string): boolean;
-};
+type StatusContext = { isRunning(id: string): boolean; needsInput(id: string): boolean };
 
 type FilterContext<S> = StatusContext & {
   /** The time of the session's last event, in ms. */
@@ -64,16 +63,14 @@ type FilterContext<S> = StatusContext & {
   projectOf(session: S): { id: string; name: string } | null;
 };
 
-type CardContext<S> = FilterContext<S> & {
-  isBusy(id: string): boolean;
-  isResponseReady(id: string): boolean;
-  inProject?: boolean;
-};
+type CardContext<S> = FilterContext<S> & { isBusy(id: string): boolean; isResponseReady(id: string): boolean; inProject?: boolean };
 
 type GroupContext<S> = {
   folderOf(session: S): { key: string; label: string };
   projectOf(session: S): { id: string; name: string } | null;
   launchGroupOf(session: S): { key: string; label: string; last?: boolean };
+  /** For "Next step"; left out where they are not known. */
+  pullRequestsOf?(id: string): readonly SessionPullRequest[];
   now: number;
 };
 
@@ -146,6 +143,7 @@ const GROUPS: Choices<GroupBy> = [
   ['period', 'Period'],
   ['pinned', 'Pinned'],
   ['launcher', 'Launched by'],
+  ['next', 'Next step'],
 ];
 // Groups of these kinds have an order of their own. The exclusive bands of "Group by period":
 const PERIOD_BUCKETS: Choices<string> = [
@@ -230,9 +228,9 @@ function sortChoices(inProject = false): Choices<SortBy> {
   return inProject ? SORTS.map(([value, label]): [SortBy, string] => [value, value === 'place' ? 'Folder' : label]) : SORTS;
 }
 
-/** The groupings offered: inside a project there is nothing to group by project. */
-function groupChoices(inProject = false): Choices<GroupBy> {
-  return inProject ? GROUPS.filter(([value]) => value !== 'project') : GROUPS;
+/** The groupings offered: inside a project there is nothing to group by project, and "Next step" needs the pull requests. */
+function groupChoices(inProject = false, knowsPullRequests = false): Choices<GroupBy> {
+  return GROUPS.filter(([value]) => (value !== 'project' || !inProject) && (value !== 'next' || knowsPullRequests));
 }
 
 /**
@@ -439,6 +437,8 @@ function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: 
       return bucket(PINNED_BUCKETS, card.pinned ? 'pinned' : 'others');
     case 'status':
       return bucket(STATUS_BUCKETS, card.state);
+    case 'next':
+      return bucket(NEXT_STEPS, nextStepOf(card.state, ctx.pullRequestsOf?.(card.id) ?? []));
     case 'period':
       return bucket(PERIOD_BUCKETS, periodOf(card.sortTime, ctx.now));
     case 'launcher':
@@ -450,7 +450,7 @@ function groupOf<S extends ViewSession>(by: GroupBy, card: SessionCard<S>, ctx: 
 
 /** The fixed order of a grouping's groups ([key, label] pairs), or null when the cards give it. */
 function fixedGroups(by: GroupBy): Choices<string> | null {
-  return ({ period: PERIOD_BUCKETS, status: STATUS_BUCKETS, pinned: PINNED_BUCKETS } as Partial<Record<GroupBy, Choices<string>>>)[by] || null;
+  return ({ period: PERIOD_BUCKETS, status: STATUS_BUCKETS, pinned: PINNED_BUCKETS, next: NEXT_STEPS } as Partial<Record<GroupBy, Choices<string>>>)[by] || null;
 }
 
 /**

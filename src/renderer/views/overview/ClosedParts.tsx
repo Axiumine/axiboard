@@ -13,9 +13,10 @@
 // stay out of React's props, as OverviewParts.tsx does for a live card. What
 // closed.ts owns (the CLI chip, the preview, the count, the time, "+n earlier"
 // and whether Resume is off) is props: closed.ts renders again, at once, when one
-// of them changes.
+// of them changes. The session's pull request draws itself.
 import type { MouseEvent } from 'react';
 import { Icon } from '../../ui/Icon';
+import { PullRequestMark } from '../../ui/PullRequestMark';
 
 /** What a click on a button gives its handler: the button itself (menus hang from it), the click stopped there. */
 type ButtonAction = (button: HTMLButtonElement) => void;
@@ -26,6 +27,7 @@ const click = (action: ButtonAction) => (e: MouseEvent<HTMLButtonElement>): void
 };
 
 export interface ClosedCardProps {
+  sessionId: string;
   /** The CLI's name, and whether the chip is hidden (the groups are CLIs already). */
   cli: string;
   cliHidden: boolean;
@@ -84,6 +86,7 @@ export function ClosedCard(props: ClosedCardProps) {
         <div className="ov-preview-meta">
           <span className="ov-preview-count">{props.count}</span>
           <span className="ov-preview-time">{props.time}</span>
+          <PullRequestMark sessionId={props.sessionId} />
           <button
             type="button"
             className="ov-earlier-btn"

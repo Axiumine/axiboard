@@ -124,7 +124,7 @@ interface ActiveSession {
   formerTrackName?: string | null;
 }
 
-interface SessionCacheDb {
+export interface SessionCacheDb {
   withImmediateTransaction?: <T>(fn: () => T) => T;
   deleteCachedFolder(folder: string): void;
   getCachedByFolder(folder: string): CachedRow[];

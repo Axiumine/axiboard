@@ -714,7 +714,7 @@
       "count": 2
     },
     "sonarjs/no-selector-parameter": {
-      "count": 2
+      "count": 1
     }
   },
   "shared/src/settings-model.ts": {

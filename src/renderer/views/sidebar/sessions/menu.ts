@@ -8,6 +8,7 @@ import type { SidebarSession } from '../types';
 import { env } from './env';
 import type { MenuItem } from './env';
 import { isSessionRunning } from './model';
+import { pullRequestMenuItems } from '../pull-request-menu';
 
 /** What the menu asks of the row it is for. */
 export interface MoreMenuTarget {
@@ -39,6 +40,7 @@ export function sessionMoreMenuItems(session: SidebarSession, { anchor, rename }
       menuItems.unshift({ label: 'Resume with config…', onClick: () => env.showResumeSessionDialog(session) });
     }
   }
+  menuItems.push(...pullRequestMenuItems(session));
   if (env.isDismissibleSession?.(session.sessionId)) {
     menuItems.push({ label: 'Dismiss session', onClick: () => env.dismissSession(session.sessionId) });
   }

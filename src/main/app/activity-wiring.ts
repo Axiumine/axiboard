@@ -30,12 +30,13 @@ import type * as Projects from '../projects';
 import type { TranscriptReads } from '../transcript-reads';
 import '../remote-activity';
 import { wireHandoffs } from './handoff-wiring';
+import { wireSessionPullRequests, type SessionPullRequestsWiringDeps } from './session-pull-requests-wiring';
 
 /** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
 export interface ActivityWiringDeps {
   db: DbModule;
   projects: typeof Projects & ScheduleReaders;
-  indexer: { activity(scope?: 'found' | 'all'): unknown };
+  indexer: SessionPullRequestsWiringDeps['indexer'] & { activity(scope?: 'found' | 'all'): unknown };
   launcher: ReviewDeps['launcher'];
   settingsFor: ReviewDeps['settingsFor'];
   transcripts: Pick<TranscriptReads, 'action' | 'lastMessages'>;
@@ -128,6 +129,7 @@ function followSessions(ipcMain: IpcMainLike, deps: ActivityWiringDeps, { servic
   const { addSink, projects } = deps;
   const { store } = service;
   wireHandoffs(ipcMain, { ...deps, service });
+  wireSessionPullRequests(ipcMain, deps);
   addSink((channel, [oldId, newId]) => {
     if (channel === 'session-detected') store.rekeyReview(String(oldId), String(newId));
   });

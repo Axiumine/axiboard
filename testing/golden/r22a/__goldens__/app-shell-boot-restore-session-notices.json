@@ -793,6 +793,16 @@
           "args": []
         },
         {
+          "method": "onSessionPullRequestsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSessionPullRequests",
+          "args": []
+        },
+        {
           "method": "onNotificationsChanged",
           "args": [
             "[fn]"

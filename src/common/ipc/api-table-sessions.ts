@@ -1,0 +1,23 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The members of window.api about what sessions do besides their terminals: what they changed, what they continue and their pull
+// requests. Part of API_TABLE (api-table.ts), in a file of its own.
+
+export const SESSIONS_TABLE = {
+  // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).
+  getChangedSessions: { kind: 'invoke', channel: 'get-changed-sessions', args: [] },
+  getSessionChanges: { kind: 'invoke', channel: 'get-session-changes', args: ['sessionId'] },
+  undoSessionChange: { kind: 'invoke', channel: 'undo-session-change', args: ['sessionId', 'changeId'] },
+  onSessionChangesChanged: { kind: 'on', channel: 'session-changes-changed', args: ['sessionIds'] },
+  onOpenInApp: { kind: 'on', channel: 'open-in-app', args: ['request'] },
+  // A session that continues another one (src/main/app/handoff-wiring.ts, src/common/ipc/handoff-answers.d.ts).
+  getHandoffs: { kind: 'invoke', channel: 'get-handoffs', args: [] },
+  planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
+  writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
+  onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
+  // The pull requests of the sessions (src/main/app/session-pull-requests-wiring.ts, src/common/ipc/session-pull-requests-api.d.ts).
+  getSessionPullRequests: { kind: 'invoke', channel: 'get-session-pull-requests', args: [] },
+  linkPullRequest: { kind: 'invoke', channel: 'link-pull-request', args: ['sessionId', 'address'] },
+  unlinkPullRequest: { kind: 'invoke', channel: 'unlink-pull-request', args: ['sessionId', 'url'] },
+  onSessionPullRequestsChanged: { kind: 'on', channel: 'session-pull-requests-changed', args: [] },
+} as const;

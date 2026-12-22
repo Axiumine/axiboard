@@ -3,10 +3,12 @@
 // What the sidebar's drawers list and in which groups (legacy projects-view.js, "Sidebar: a project's
 // sessions drawer", "Sidebar: sessions that belong to no project" and "Session lists"): whether a
 // drawer is open, the plan and todo counts, the sessions that belong to no project, the groupings
-// (time, track, state, launcher) with their Pinned group, and the sessions split in one page as one
+// (time, track, state, next step, launcher) with their Pinned group, and the sessions split in one page as one
 // group (split-groups.ts). No DOM here.
 import { compareByRank } from '../../../../shared/src/pinned-order';
 import { parsePlan, parseTodos } from '../../../../shared/src/plan-parser';
+import { NEXT_STEPS, nextStepOf } from '../../../../shared/src/session-next-step';
+import { pullRequestsOf } from '../../state/session-pull-requests';
 import { E } from './list-env';
 import type { SessionFolder, SessionRowProject } from './list-env';
 import { keepSplitsWhole, splitsOf } from './split-groups';
@@ -17,7 +19,11 @@ import type { PProject, PSession, PTrack } from './types';
 export const NO_PROJECT: SessionRowProject = { id: null, tracks: [], sessions: [] };
 
 export const PANE_GROUP_LIMIT = 8;
-export const GROUP_MODES: ReadonlyArray<readonly [string, string]> = [['time', 'Time'], ['track', 'Track'], ['state', 'State'], ['launcher', 'Launched by']];
+export const GROUP_MODES: ReadonlyArray<readonly [string, string]> = [['time', 'Time'], ['track', 'Track'], ['state', 'State'], ['next', 'Next step'], ['launcher', 'Launched by']];
+
+/** What the roll-up dot of a session says, as the next step reads it: a subagent at work is work. */
+const DOING: Partial<Record<string, 'attention' | 'working'>> = { attention: 'attention', running: 'working', subagent: 'working' };
+const STEP_COLORS: Partial<Record<string, string>> = { attention: '#f0b060', working: '#59d46d' };
 
 /** One group of a drawer's list. */
 export interface SessionGroup {
@@ -184,6 +190,12 @@ function stateGroups(all: PSession[]): SessionGroup[] {
   ];
 }
 
+/** What each waits for: the user, itself, the review of its pull requests, nothing (shared/src/session-next-step.ts). */
+function nextStepGroups(all: PSession[]): SessionGroup[] {
+  const steps = new Map(all.map(s => [s, nextStepOf(DOING[E.groupState([s])] ?? 'idle', pullRequestsOf(s.sessionId))]));
+  return NEXT_STEPS.map(([key, title]) => ({ key, title, sessions: all.filter(s => steps.get(s) === key), ...(STEP_COLORS[key] && { color: STEP_COLORS[key] }) }));
+}
+
 function timeGroups(all: PSession[]): SessionGroup[] {
   const now = Date.now();
   const buckets: Record<'today' | 'yesterday' | 'week' | 'month' | 'older', PSession[]> = { today: [], yesterday: [], week: [], month: [], older: [] };
@@ -202,11 +214,12 @@ function groupsOfMode(project: PProject, mode: string): SessionGroup[] {
   if (mode === 'track') return trackGroups(project);
   const all = byEvent(E.projectSessionsAll(project));
   if (mode === 'launcher') return launcherGroups(all);
+  if (mode === 'next') return nextStepGroups(all);
   return mode === 'state' ? stateGroups(all) : timeGroups(all);
 }
 
 /**
- * The same rows, grouped four ways. Each group: { key, title, color, sessions,
+ * The same rows, grouped five ways. Each group: { key, title, color, sessions,
  * splits, track (Track view), plus (Track view) }. Whatever the grouping, the pinned
  * sessions come first, in a Pinned group of their own in the order they were
  * dragged into (pinned-order.js), and the groups under it leave them out. The

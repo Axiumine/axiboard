@@ -8,7 +8,9 @@
 // IPC member goes here, with its line in types.d.ts. Members that do more than
 // forward (a default, a cast) are written by hand in src/preload/index.ts.
 
+import { FACTORY_TABLE } from './api-table-factory';
 import { GITLAB_TABLE } from './api-table-gitlab';
+import { SESSIONS_TABLE } from './api-table-sessions';
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
 
@@ -366,12 +368,6 @@ export const API_TABLE = {
   onMcpCloseAllDiffs: { kind: 'on', channel: 'mcp-close-all-diffs', args: ['sessionId'] },
   onMcpCloseTab: { kind: 'on', channel: 'mcp-close-tab', args: ['sessionId', 'diffId'] },
   onMcpDiffResolved: { kind: 'on', channel: 'mcp-diff-resolved', args: ['sessionId', 'diffId', 'action'] },
-  // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).
-  getChangedSessions: { kind: 'invoke', channel: 'get-changed-sessions', args: [] },
-  getSessionChanges: { kind: 'invoke', channel: 'get-session-changes', args: ['sessionId'] },
-  undoSessionChange: { kind: 'invoke', channel: 'undo-session-change', args: ['sessionId', 'changeId'] },
-  onSessionChangesChanged: { kind: 'on', channel: 'session-changes-changed', args: ['sessionIds'] },
-  onOpenInApp: { kind: 'on', channel: 'open-in-app', args: ['request'] },
   mcpDiffResponse: { kind: 'invoke', channel: 'mcp-diff-response', args: ['sessionId', 'diffId', 'action', 'editedContent'] },
   readFileForPanel: { kind: 'invoke', channel: 'read-file-for-panel', args: ['filePath'] },
   getFileChangeBase: { kind: 'invoke', channel: 'get-file-change-base', args: ['filePath'] },
@@ -468,27 +464,14 @@ export const API_TABLE = {
   getActivityMemory: { kind: 'invoke', channel: 'get-activity-memory', args: ['projectId'] },
   startMemoryUpdate: { kind: 'invoke', channel: 'start-memory-update', args: ['projectId'] },
   restoreMemory: { kind: 'invoke', channel: 'restore-memory', args: ['projectId', 'name', 'hash'] },
-  // A session that continues another one (src/main/app/handoff-wiring.ts, src/common/ipc/handoff-answers.d.ts).
-  getHandoffs: { kind: 'invoke', channel: 'get-handoffs', args: [] },
-  planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
-  writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
-  onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },
   getProjectData: { kind: 'invoke', channel: 'get-project-data', args: ['projectId', 'day'] },
   deleteOldProjectData: { kind: 'invoke', channel: 'delete-old-project-data', args: ['projectId', 'day', 'parts'] },
   onDatabaseChanged: { kind: 'on', channel: 'database-changed', args: [] },
-  // The software factory (src/main/factory/ipc.ts, src/common/ipc/factory-api.d.ts).
-  getFactoryState: { kind: 'invoke', channel: 'get-factory-state', args: ['projectId'] },
-  getFactoryWorkItems: { kind: 'invoke', channel: 'get-factory-work-items', args: ['projectId', 'source'] },
-  factoryAction: { kind: 'invoke', channel: 'factory-action', args: ['projectId', 'action'] },
-  saveFactorySettings: { kind: 'invoke', channel: 'save-factory-settings', args: ['projectId', 'patch'] },
-  readFactoryJobFile: { kind: 'invoke', channel: 'read-factory-job-file', args: ['projectId', 'jobId', 'name'] },
-  factoryPreflight: { kind: 'invoke', channel: 'factory-preflight', args: ['projectId', 'folder'] },
-  askFactory: { kind: 'invoke', channel: 'ask-factory', args: ['projectId', 'text'] },
-  factoryModels: { kind: 'invoke', channel: 'factory-models', args: ['provider', 'options'] },
-  onFactoryChanged: { kind: 'on', channel: 'factory-changed', args: ['projectId'] },
+  ...SESSIONS_TABLE,
+  ...FACTORY_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

@@ -6,6 +6,8 @@
 // cuts and counts them); the console gets them too, where the page's own tools
 // show them.
 
+import type { WindowApi } from '../../common/ipc/types';
+
 /** What an entry is about: the log line names it. */
 export type PageErrorKind = 'render' | 'script' | 'promise' | 'step';
 
@@ -15,7 +17,7 @@ const text = (value: unknown): string => {
 };
 
 /** The preload's api as far as the log goes: a page loaded without it (a test, a bundle on its own) has none. */
-const logChannel = (): { reportPageError?(entry: unknown): void } | undefined => (window as unknown as { api?: { reportPageError?(entry: unknown): void } }).api;
+const logChannel = (): Partial<Pick<WindowApi, 'reportPageError'>> | undefined => window.api;
 
 /** Reports an error with `where` it happened (a step's name, a file and line). Never throws: it runs where nothing else could report. */
 export function reportError(kind: PageErrorKind, error: unknown, where = ''): void {
@@ -37,10 +39,10 @@ export function installErrorReports(): void {
   // A world with no window events (a test's stand-in for the window) has nothing to listen to.
   if (installed || typeof window.addEventListener !== 'function') return;
   installed = true;
-  window.addEventListener('error', (event) => {
+  window.addEventListener('error', (event: Omit<ErrorEvent, 'error'> & { error?: unknown }) => {
     if (BENIGN.test(event.message)) return;
     const file = event.filename.split('/').pop();
     reportError('script', event.error ?? event.message, file ? `${file}:${event.lineno}:${event.colno}` : '');
   });
-  window.addEventListener('unhandledrejection', (event) => reportError('promise', event.reason));
+  window.addEventListener('unhandledrejection', (event: { reason?: unknown }) => reportError('promise', event.reason));
 }

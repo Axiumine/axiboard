@@ -6,6 +6,7 @@ import type { ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import GenUiRenderer from './GenUiRenderer';
 import { nth } from '../../../testing/nth';
+import { byName } from '../../../testing/must';
 
 interface RendererProps {
   response: string;
@@ -29,7 +30,7 @@ vi.mock('@openuidev/react-ui', () => ({
 }));
 vi.mock('@openuidev/react-ui/genui-lib', () => ({ openuiLibrary: { name: 'library' } }));
 
-const win = window as unknown as { AppTheme?: unknown; api?: unknown };
+const win = byName(window);
 afterEach(() => { delete win.AppTheme; delete win.api; vi.restoreAllMocks(); });
 
 // The same object at every read: useSyncExternalStore draws again for a new one.

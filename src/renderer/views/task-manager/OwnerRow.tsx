@@ -111,7 +111,7 @@ export function OwnerRow({ owner, maxBytes, snap, data, host }: {
   return (
     <div className={`pm-owner${open ? ' pm-open' : ''}`} data-key={key}>
       <div className="pm-row">
-        <button className="pm-expand" data-action="toggle" data-key={key} title={`${open ? 'Hide' : 'Show'} processes`} aria-expanded={String(open) as 'true' | 'false'} dangerouslySetInnerHTML={{ __html: CHEVRON }}></button>
+        <button className="pm-expand" data-action="toggle" data-key={key} title={`${open ? 'Hide' : 'Show'} processes`} aria-expanded={open} dangerouslySetInnerHTML={{ __html: CHEVRON }}></button>
         <div className="pm-name" data-action="toggle" data-key={key}>
           <span className="pm-icon" dangerouslySetInnerHTML={{ __html: ownerIcon(owner) }}></span>
           <div className="pm-name-text">

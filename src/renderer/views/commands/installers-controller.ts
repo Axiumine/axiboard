@@ -8,6 +8,8 @@
 // InstallersTab.tsx draws it.
 import { categoriesOf, nameOf, searchInstallers } from '../../../common/installers/model';
 import type { Installer, InstallerFields } from '../../../common/installers/model';
+import { narrowed } from '../../../common/narrow';
+import { fieldsIn, isList, messageIn } from '../../../common/unknown-values';
 import { cliName, engineFor, installPrompt } from '../../../common/installers/prompt';
 import type { InstallerSettings } from '../../../common/installers/prompt';
 import type { InstallerRun, InstallersState } from '../../../common/installers/state';
@@ -19,8 +21,16 @@ import type { CommandPaletteController, Confirm, Palette } from './controller';
 export const INSTALLERS_TAB = 'installers';
 const CATEGORIES_KEY = 'commandPalette.installerCategories';
 
+/** The actions a question is kept for, to run once it is answered. */
+const CONFIRMED: readonly unknown[] = ['run', 'insert', 'background', 'delete'];
+const isConfirmAction = (action: unknown): action is Confirm['action'] => CONFIRMED.includes(action);
+
+/** A terminal whose screen can be read (the page's xterm; not the stand-in of a window that has none). */
+type Screen = NonNullable<Parameters<typeof rowsFromXterm>[0]>;
+const isScreen = (terminal: object | undefined): terminal is Screen => typeof fieldsIn(terminal).rows === 'number';
+
 /** The prompt of an install, as the catalog's rules (canRun, stateNotice) see what is typed at a CLI's prompt. */
-export const AS_COMMAND = { kind: 'custom' } as CommandDoc;
+export const AS_COMMAND: Pick<CommandDoc, 'kind'> = { kind: 'custom' };
 
 const NO_PROMPT = 'The CLI does not show its prompt now. It may be asking you something in the terminal';
 
@@ -49,7 +59,7 @@ type Question = Pick<Confirm, 'question' | 'expect'>;
 function rememberedCategories(): string[] | null {
   try {
     const kept: unknown = JSON.parse(localStorage.getItem(CATEGORIES_KEY) ?? 'null');
-    return Array.isArray(kept) ? kept.map(String) : null;
+    return isList(kept) ? kept.map(String) : null;
   } catch { return null; }
 }
 
@@ -60,7 +70,7 @@ export class InstallersController {
   /** The form in place of the details, while one is open. */
   draft: InstallerDraft | null = null;
   /** Why the last thing asked could not be done. */
-  error: string | null = null;
+  error: string | null | undefined = null;
   private chosen: string[] | null = rememberedCategories();
   private unsubscribe: (() => void) | null = null;
   private readonly owner: InPalette;
@@ -73,7 +83,7 @@ export class InstallersController {
   async open(): Promise<void> {
     this.leave();
     this.unsubscribe ??= window.api.onInstallersChanged((list) => { this.show(list); });
-    try { this.show(await window.api.getInstallers()); } catch (err) { this.fail((err as Error).message); }
+    try { this.show(await window.api.getInstallers()); } catch (err) { this.fail(messageIn(err)); }
   }
 
   /** Another row or tab was chosen, or the palette closed: what was being written or said goes. */
@@ -96,7 +106,7 @@ export class InstallersController {
     this.owner.redraw();
   }
 
-  private fail(error: string): void {
+  private fail(error: string | undefined): void {
     this.error = error;
     this.owner.redraw();
   }
@@ -187,7 +197,7 @@ export class InstallersController {
     const action = requested === 'primary' ? first : requested;
     const question = this.question(action, at);
     if (!question) { await this.run(action, at); return; }
-    at.p.confirm = { id: at.installer.id, action: action as Confirm['action'], ...question };
+    at.p.confirm = { id: at.installer.id, action: narrowed(action, isConfirmAction, 'an action that asks'), ...question };
     this.owner.render(true);
   }
 
@@ -227,7 +237,8 @@ export class InstallersController {
    */
   private hidesPrompt(cli: string): boolean {
     const entry = this.owner.target()?.entry;
-    const rows = entry?.shadow ? [] : rowsFromXterm(entry?.terminal as Parameters<typeof rowsFromXterm>[0]);
+    const terminal = entry?.terminal;
+    const rows = !entry?.shadow && isScreen(terminal) ? rowsFromXterm(terminal) : [];
     if (rows.length === 0) return false;
     const read = readTuiPrompt(rows, cli);
     return !read.confident && read.text === '';

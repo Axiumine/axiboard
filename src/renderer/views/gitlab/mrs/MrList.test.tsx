@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { PATH, FULL, makeCtl, renderLive, row, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-mrs-kit';
 import type { MrsData } from './model';
 import { MrList } from './MrList';
+import { unchecked } from '../../../../../testing/stand-in';
 
 beforeEach(() => { setUpWorld(); });
 afterEach(tearDownWorld);
@@ -20,7 +21,7 @@ function draw(extra: Partial<MrsData> = {}) {
     load: vi.spyOn(rig.ctl, 'load').mockResolvedValue(undefined),
   };
   const view = renderLive(rig.ctl, () => <MrList ctl={rig.ctl} data={rig.data} source={source} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, ...rig, ...spies, pick, rows: (): string[] => [...view.container.querySelectorAll('.iss-item')].map(item => item.getAttribute('data-mr') ?? '') };
 }
 
@@ -42,8 +43,8 @@ describe('the toolbar', () => {
     const { pick, refresh } = draw();
     fireEvent.click(pick('#mr-refresh'));
     expect(refresh).toHaveBeenCalled();
-    expect((pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(false);
-    expect((draw({ loading: true }).pick('#mr-refresh') as HTMLButtonElement).disabled).toBe(true);
+    expect((unchecked<HTMLButtonElement>(pick('#mr-refresh'))).disabled).toBe(false);
+    expect((unchecked<HTMLButtonElement>(draw({ loading: true }).pick('#mr-refresh'))).disabled).toBe(true);
   });
 
   test('the line over the list shows a notice, and Dismiss clears it', () => {

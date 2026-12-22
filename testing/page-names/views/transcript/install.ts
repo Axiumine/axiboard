@@ -6,8 +6,9 @@
 import { withReveal } from '../../../../src/renderer/views/sidebar/reveal';
 import { getJsonlSearch, isJsonlViewCurrent, openJsonlViewer, showJsonlViewer } from '../../../../src/renderer/views/transcript/viewer';
 import { renderJsonlText } from '../../../../src/renderer/views/transcript/text';
+import { pageWindow } from '../../publish';
 
-export function installTranscript(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installTranscript(target: Record<string, unknown> = pageWindow()): void {
   target.renderJsonlText = renderJsonlText;
   target.openJsonlViewer = openJsonlViewer;
   target.isJsonlViewCurrent = isJsonlViewCurrent;

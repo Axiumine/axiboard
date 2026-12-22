@@ -4,6 +4,9 @@
 // session's, the project's and the app's commands do what their menu rows and
 // buttons do, and nothing where those are not there.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { layoutRects } from '../../../../testing/apptest-layout';
+import { byId, callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 import { COMMANDS } from '../../../common/shortcuts/commands';
 import type { CommandId } from '../../../common/shortcuts/commands';
 import { resetKeymapForTests } from '../keymap/keymap';
@@ -55,7 +58,6 @@ const api = {
   onPlaceFolderAsked: (callback: typeof asked) => { asked = callback; return () => {}; }, answerPlaceFolder: vi.fn(),
 };
 const run = (id: CommandId) => { calls.length = 0; RUN[id]?.(); return [...calls]; };
-const byId = (id: string) => document.getElementById(id) as HTMLElement;
 /** The page holds only this. */
 const page = (...elements: HTMLElement[]) => { document.body.replaceChildren(...elements); };
 const made = (tag: string, props: Partial<HTMLInputElement> = {}, data: DOMStringMap = {}) => { const el = document.createElement(tag); Object.assign(el, props); Object.assign(el.dataset, data); return el; };
@@ -69,13 +71,13 @@ const press = (over: KeyboardEventInit) => {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  before = setListEnv(env as unknown as ListEnv);
+  before = setListEnv(unchecked<ListEnv>(env));
   Object.assign(window, { api });
   Object.assign(world, { place: null, folder: null, nav: true });
   running = true;
   shortcutChanges.set({});
   page();
-  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) { return (this.closest('[hidden]') ? [] : [{}]) as unknown as DOMRectList; });
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) { return layoutRects(this); });
 });
 afterEach(() => {
   resetKeymapForTests();
@@ -101,7 +103,7 @@ test('the session in front: what its menu does', () => {
   expect(run('messages')).toEqual(['showJsonlViewer s1']);
   expect(run('fork')[0]).toMatch(/^forkSession s1/);
   for (const id of ['split-right', 'split-down', 'session-window'] as const) run(id);
-  expect(split.mock.calls).toEqual([['Split right'], ['Split down'], ['Open in new window']]);
+  expect(callsOf(split)).toEqual([['Split right'], ['Split down'], ['Open in new window']]);
 });
 
 test('what the menu does not offer is not done: a stopped session is not stopped, nothing in front, nothing', () => {
@@ -122,7 +124,7 @@ test('the project: a track, a schedule, a squad, its note', () => {
 
 test('new sessions and terminals, each CLI its own', () => {
   for (const id of ['new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'new', 'new-menu'] as const) run(id);
-  expect(world.startCli.mock.calls).toEqual([['claude'], ['codex'], ['opencode']]);
+  expect(callsOf(world.startCli)).toEqual([['claude'], ['codex'], ['opencode']]);
   for (const made of [world.newTerminal, world.newHere, world.openNewMenu]) expect(made).toHaveBeenCalledTimes(1);
 });
 

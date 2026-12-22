@@ -3,7 +3,7 @@
 // The small parts of the Chat one by one: the markdown's links, the generative UI card, the earlier-messages row, the
 // plan card, the message rows, the image tiles and viewer, and the composer's keys and height.
 // Run: npx vitest run src/renderer/views/chat/chat-parts.coverage.test.tsx
-import { must } from '../../../../testing/must';
+import { must, callsOf } from '../../../../testing/must';
 import * as React from 'react';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -30,6 +30,7 @@ import { ImageTiles, ImageViewer, ImageViewerContext, ResultImage } from './Imag
 import { LoadEarlier } from './LoadEarlier';
 import { AssistantMessage, CommandChip, CompactSummary, CopyButton, NoticeLine, TimeSeparator, UserBubble, summaryBody } from './MessageRows';
 import { PlanCard } from './PlanCard';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 type Api = Record<'openExternal' | 'writeClipboard' | 'sendInput', ReturnType<typeof vi.fn>>;
 let api: Api;
@@ -40,14 +41,14 @@ beforeEach(() => {
     writeClipboard: vi.fn(() => Promise.resolve()),
     sendInput: vi.fn(),
   };
-  (window as unknown as { api: Api }).api = api;
+  Object.assign(window, { api: api });
   openGenUiDialog.mockClear();
   openFileRef.mockClear();
 });
 afterEach(() => {
   cleanup();
   vi.useRealTimers();
-  delete (window as unknown as { api?: Api }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('ChatMarkdown', () => {
@@ -107,8 +108,8 @@ describe('ChatMarkdown', () => {
 
   test('onMarkdownClick copes with an event that has no element target', () => {
     const preventDefault = vi.fn();
-    onMarkdownClick({ target: null, preventDefault, clientX: 0, clientY: 0 } as unknown as React.MouseEvent<HTMLElement>, 's1');
-    onMarkdownClick({ target: {}, preventDefault, clientX: 0, clientY: 0 } as unknown as React.MouseEvent<HTMLElement>, 's1');
+    onMarkdownClick(partly<React.MouseEvent<HTMLElement>>({ target: unchecked<EventTarget>(null), preventDefault, clientX: 0, clientY: 0 }), 's1');
+    onMarkdownClick(partly<React.MouseEvent<HTMLElement>>({ target: unchecked<EventTarget>({}), preventDefault, clientX: 0, clientY: 0 }), 's1');
     expect(preventDefault).not.toHaveBeenCalled();
     expect(openFileRef).not.toHaveBeenCalled();
   });
@@ -141,7 +142,7 @@ describe('GenUiCard', () => {
     render(<GenUiCard ui={ui()} sessionId="s1" />);
     fireEvent.click(screen.getByText('approve'));
     act(() => { vi.advanceTimersByTime(100); });
-    expect(api.sendInput.mock.calls).toEqual([['s1', 'Approve it'], ['s1', '\r']]);
+    expect(callsOf(api.sendInput)).toEqual([['s1', 'Approve it'], ['s1', '\r']]);
   });
 
   test('a failed call shows its error and its source, and cannot be opened', () => {
@@ -177,7 +178,7 @@ describe('LoadEarlier', () => {
     expect(screen.getByText('35 earlier messages are not shown here.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Load 10 earlier messages' }));
     fireEvent.click(screen.getByRole('button', { name: 'Load 35 earlier messages' }));
-    expect(onLoad.mock.calls).toEqual([[10], [35]]);
+    expect(callsOf(onLoad)).toEqual([[10], [35]]);
   });
 
   test('offers one button when there is one choice, and the singular for one message', () => {
@@ -385,8 +386,8 @@ describe('images', () => {
     fireEvent.keyDown(dialog, { key: 'ArrowRight' });
     fireEvent.keyDown(dialog, { key: 'ArrowLeft' });
     fireEvent.keyDown(dialog, { key: 'a' });
-    expect(onIndex.mock.calls).toEqual([[1], [2]]);
-    fireEvent.click(dialog.querySelector('img') as HTMLElement);
+    expect(callsOf(onIndex)).toEqual([[1], [2]]);
+    fireEvent.click(must(dialog.querySelector<HTMLElement>('img')));
     expect(onClose).not.toHaveBeenCalled();
     fireEvent.click(dialog);
     fireEvent.keyDown(dialog, { key: 'Escape' });
@@ -422,7 +423,7 @@ describe('ChatComposer', () => {
     expect(api.sendInput).not.toHaveBeenCalled();
     fireEvent.keyDown(field(), { key: 'Enter' });
     act(() => { vi.advanceTimersByTime(100); });
-    expect(api.sendInput.mock.calls).toEqual([['s1', 'hello'], ['s1', '\r']]);
+    expect(callsOf(api.sendInput)).toEqual([['s1', 'hello'], ['s1', '\r']]);
     expect(field().value).toBe('');
   });
 
@@ -445,7 +446,7 @@ describe('ChatComposer', () => {
     fireEvent.change(field(), { target: { value: 'go' } });
     fireEvent.click(screen.getByRole('button', { name: 'Send' }));
     act(() => { vi.advanceTimersByTime(100); });
-    expect(must(api.sendInput.mock.calls[0])).toEqual(['s1', 'go']);
+    expect(must(callsOf(api.sendInput)[0])).toEqual(['s1', 'go']);
   });
 
   test('while it works and nothing is written Send is Stop, and Stop presses Escape', () => {

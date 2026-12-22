@@ -10,6 +10,8 @@ import { GitlabController } from './controller';
 import { GitlabTab, Missing } from './GitlabTab';
 import { resetGitlabTabStates } from './model';
 import { pageDeps } from './page-deps';
+import { first } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -21,7 +23,7 @@ async function draw(prepare: (ctl: GitlabController) => void = () => {}) {
   const view = render(<GitlabTab ctl={ctl} />);
   const before = view.container.textContent;
   await flush();
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, ctl, pick, before };
 }
 
@@ -52,7 +54,7 @@ describe('before and without repositories', () => {
     world.repositories.push({ path: '/code/gadgets' });
     const { container, ctl } = await draw();
     expect(container.querySelectorAll('.gg-repo-option')).toHaveLength(2);
-    fireEvent.click(container.querySelector('.gg-repo-name[data-index="1"]') as HTMLElement);
+    fireEvent.click(first(container, '.gg-repo-name[data-index="1"]'));
     await flush();
     expect(ctl.state.selectedRepo).toBe('/code/gadgets');
     expect(world.api.getGitlabStatus).toHaveBeenLastCalledWith('p1', '/code/gadgets', {});
@@ -126,7 +128,7 @@ describe('a project that is ready', () => {
     resetGitlabTabStates();
     world.api.getGitlabStatus.mockResolvedValue(ready({ remotes: [{ name: 'origin', host: 'gitlab.com', slug: 'acme/widgets' }, { name: 'upstream', host: 'gitlab.com', slug: 'org/widgets' }] }));
     const { pick, ctl } = await draw();
-    const select = pick('.gitlab-remote select') as HTMLSelectElement;
+    const select = unchecked<HTMLSelectElement>(pick('.gitlab-remote select'));
     expect([...select.options].map(option => option.textContent)).toEqual(['origin (acme/widgets)', 'upstream (org/widgets)']);
     fireEvent.change(select, { target: { value: 'upstream' } });
     await flush();

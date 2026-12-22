@@ -12,6 +12,8 @@
 // settings state, the error) is React state.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import type { HarnessAnswer } from '../../../common/ipc/p3-answers';
+import { fieldsIn, present } from '../../../common/unknown-values';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { harnessLabel, shortProjectPath } from '../../ui/utils';
@@ -37,18 +39,6 @@ type Configs = Record<string, Record<string, unknown>>;
 
 interface ConfigForm {
   getOverrides(): Record<string, unknown>;
-}
-
-interface ScheduleContext {
-  error?: string;
-  target: { projectPath: string };
-  runtime?: string;
-}
-
-interface Harness {
-  id: string;
-  label: string;
-  enabled?: boolean;
 }
 
 interface CliOption {
@@ -91,7 +81,7 @@ const defaultRunAt = (): string => {
 };
 
 const messageOf = (err: unknown): string => {
-  const message = (err as { message?: unknown } | null | undefined)?.message;
+  const { message } = fieldsIn(err);
   return message == null ? '' : String(message);
 };
 
@@ -154,13 +144,13 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   // The CLI list comes from the harness registry, like the track row's does,
   // so a CLI added later appears here and one switched off in settings does
   // not. A schedule already naming a disabled one keeps it, visibly.
-  function cliOptionList(harnesses: Harness[]): CliOption[] {
+  function cliOptionList(harnesses: HarnessAnswer[]): CliOption[] {
     const options: CliOption[] = [{ id: '', label: isProject ? 'Track default' : 'Default (Claude)' }, ...harnesses.map(h => ({ id: h.id, label: h.label }))];
     if (schedule?.cli && !options.some(o => o.id === schedule.cli)) options.push({ id: schedule.cli, label: `${schedule.cli} (off in settings)` });
     return options;
   }
 
-  const renderCli = (harnesses: Harness[]): void => {
+  const renderCli = (harnesses: HarnessAnswer[]): void => {
     const selected = cliRef.current ? cliRef.current.value : (schedule?.cli || '');
     const options = cliOptionList(harnesses);
     setCliOptions(options);
@@ -171,20 +161,20 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   const showError = (message: string): void => { setError(message); };
 
   const keepConfiguration = (): void => {
-    if (configForm.current && modeValue.current === 'custom') configs[configRuntime.current as string] = configForm.current.getOverrides();
+    if (configForm.current && modeValue.current === 'custom') configs[present(configRuntime.current, 'runtime')] = configForm.current.getOverrides();
   };
 
   const renderConfiguration = (): void => {
-    const fields = fieldsRef.current as HTMLDivElement;
+    const fields = present(fieldsRef.current, 'settings fields');
     const custom = modeValue.current === 'custom';
     setFieldsHidden(!custom);
     configForm.current = null;
     fields.replaceChildren();
     if (!custom) return;
-    const runtime = configRuntime.current as string;
+    const runtime = present(configRuntime.current, 'runtime');
     if (!SessionConfig.own(configs, runtime)) configs[runtime] = {};
     configForm.current = mountSessionConfigForm(fields, {
-      runtime, defaults: effectiveDefaults.current, overrides: configs[runtime] as Record<string, unknown>, inherit: true,
+      runtime, defaults: effectiveDefaults.current, overrides: present(configs[runtime], 'settings'), inherit: true,
       onChange: values => { configs[runtime] = values; },
     });
   };
@@ -204,10 +194,10 @@ function ScheduleDialog(props: DialogProps): ReactElement {
       const place = isProject
         ? { projectId: editing ? schedule.projectId : projectId, trackId: trackRef.current?.value || null }
         : { cwd: editing ? schedule.cwd : cwd };
-      const context = await window.api.getScheduleContext({ ...place, cli: cliRef.current?.value || null }) as ScheduleContext;
+      const context = await window.api.getScheduleContext({ ...place, cli: cliRef.current?.value || null });
       if (version !== configVersion.current || closed.current) return;
       if (context?.error) { setDefaultsText('Could not load session settings'); showError(context.error); return; }
-      const defaults = await window.api.getEffectiveSettings(context.target.projectPath) as Record<string, unknown>;
+      const defaults = await window.api.getEffectiveSettings(context.target.projectPath);
       if (version !== configVersion.current || closed.current) return;
       configRuntime.current = context.runtime || 'claude';
       effectiveDefaults.current = defaults;
@@ -273,9 +263,9 @@ function ScheduleDialog(props: DialogProps): ReactElement {
       catchUp: catchUpRef.current?.checked,
     };
     if (isProject) patch.trackId = trackRef.current?.value || null;
-    let result: { error?: string } | null | undefined;
-    if (editing) result = await window.api.updateSchedule(schedule.id, patch) as typeof result;
-    else result = await window.api.createSchedule(isProject ? { ...patch, projectId } : { ...patch, cwd }) as typeof result;
+    let result: Awaited<ReturnType<typeof window.api.createSchedule>>;
+    if (editing) result = await window.api.updateSchedule(schedule.id, patch);
+    else result = await window.api.createSchedule(isProject ? { ...patch, projectId } : { ...patch, cwd });
     if (result?.error) { showError(result.error); return; }
     close();
     await refreshSchedules();
@@ -298,7 +288,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
   useEffect(() => {
     if (!started.current) {
       started.current = true;
-      window.api.getHarnesses().then(list => { if (!closed.current) renderCli(((list || []) as Harness[]).filter(h => h.enabled)); }).catch(() => {});
+      window.api.getHarnesses().then((list: HarnessAnswer[] | null | undefined) => { if (!closed.current) renderCli((list || []).filter(h => h.enabled)); }).catch(() => {});
       reloadConfiguration();
     }
     const handler = keyHandler.current;
@@ -372,7 +362,7 @@ function ScheduleDialog(props: DialogProps): ReactElement {
               className="settings-select" id="sd-config-mode" aria-label="Session settings" disabled={modeDisabled} value={mode}
               onChange={e => {
                 setModeBoth(e.target.value);
-                if (e.target.value === 'defaults') delete configs[configRuntime.current as string];
+                if (e.target.value === 'defaults') delete configs[present(configRuntime.current, 'runtime')];
                 renderConfiguration();
               }}
             >

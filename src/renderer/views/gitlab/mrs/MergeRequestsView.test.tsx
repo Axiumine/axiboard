@@ -9,6 +9,7 @@ import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { GitlabController } from '../controller';
 import { MergeRequestsView } from './MergeRequestsView';
 import { mrsController } from './controller';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -17,7 +18,7 @@ afterEach(tearDownWorld);
 const draw = (target = TARGET) => {
   const ctl = new GitlabController(PROJECT);
   const view = render(<MergeRequestsView ctl={ctl} repo={{ path: PATH }} target={target} />);
-  return { ...view, ctl, pick: (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement };
+  return { ...view, ctl, pick: (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector)) };
 };
 
 describe('the list', () => {

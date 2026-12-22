@@ -3,6 +3,8 @@
 // A new session that another window asked the main window for: when it does not start, whoever asked is told why
 // (`onFailed`), shown or not, with a reason main gave or without one. Its collaborators are doubles; state is the real one.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { callsOf } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
   createTerminalEntry: vi.fn(),
@@ -38,7 +40,7 @@ const onFailed = vi.fn();
 beforeEach(() => {
   for (const fn of [...Object.values(doubles), ...Object.values(api), onFailed]) fn.mockReset();
   doubles.createTerminalEntry.mockReturnValue({ terminal: { write: vi.fn() }, closed: false });
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   app.cachedProjects = [];
   app.cachedAllProjects = [];
 });
@@ -48,7 +50,7 @@ afterEach(() => {
   openSessions.clear();
   pendingSessions.clear();
   sessionMap().clear();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('a new session that does not start', () => {
@@ -56,7 +58,7 @@ describe('a new session that does not start', () => {
     api.openTerminal.mockResolvedValue({ ok: false, error: 'no CLI' });
     await expect(launchNewSession({ projectPath: '/p' }, null, { focus: false, onFailed })).resolves.toBeUndefined();
     await expect(launchNewSession({ projectPath: '/p' }, null, { onFailed })).resolves.toBeUndefined();
-    expect(onFailed.mock.calls).toEqual([['no CLI'], ['no CLI']]);
+    expect(callsOf(onFailed)).toEqual([['no CLI'], ['no CLI']]);
   });
 
   it('says it did not start when main gave no reason, and gives the message of a start that throws', async () => {

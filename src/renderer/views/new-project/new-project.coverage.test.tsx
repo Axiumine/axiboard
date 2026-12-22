@@ -29,9 +29,10 @@ vi.mock('../../../common/new-project-model', async (importActual) => {
 import { NewProjectController, newProjectModel } from './new-project-controller';
 import { showNewProjectDialog } from './NewProjectDialog';
 import * as Overlay from '../../ui/overlay-target';
+import { instance, must } from '../../../../testing/must';
 
 type Api = Record<string, (...args: unknown[]) => unknown>;
-const setApi = (api: Api) => { (window as unknown as { api: Api }).api = api; };
+const setApi = (api: Api) => { Object.assign(window, { api: api }); };
 const flush = () => act(async () => { await new Promise(r => setTimeout(r, 0)); });
 /** The element of a list at `index`, or a failing test that names the place. */
 function at<T>(list: ArrayLike<T>, index: number): T {
@@ -39,8 +40,8 @@ function at<T>(list: ArrayLike<T>, index: number): T {
   if (found === undefined) throw new Error(`Nothing at ${index} of ${list.length}`);
   return found;
 }
-const q = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
-const input = (selector: string): HTMLInputElement => q(selector) as HTMLInputElement;
+const q = (selector: string): HTMLElement => must(document.querySelector<HTMLElement>(selector));
+const input = (selector: string): HTMLInputElement => instance(q(selector), HTMLInputElement);
 
 const baseApi = (extra: Api = {}): Api => ({
   getProjectsRoot: () => Promise.resolve('/home/demo/Axiboard'),

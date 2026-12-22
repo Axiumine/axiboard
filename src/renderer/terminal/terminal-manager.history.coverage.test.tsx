@@ -32,6 +32,8 @@ import {
 } from './terminal-manager';
 import type { TerminalEntry, TerminalWriteBuffer } from './terminal-manager';
 import { UNPARSED_LIMIT } from './write-buffer';
+import type { IBuffer, IBufferLine, IBufferNamespace, Terminal } from '@xterm/xterm';
+import { partly, unchecked } from '../../../testing/stand-in';
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -57,19 +59,19 @@ const bufferOf = (rows: string[], wrapped: number[] = []) => ({
   },
 });
 
-const history = (): Record<string, { text: string; savedAt: number }> => JSON.parse(localStorage.getItem(TERMINAL_HISTORY_KEY) ?? '{}') as never;
+const history = (): Record<string, { text: string; savedAt: number }> => unchecked(JSON.parse(localStorage.getItem(TERMINAL_HISTORY_KEY) ?? '{}'));
 
 describe('terminalBufferText', () => {
   test('is empty for no buffer or one that is not a buffer', () => {
     expect(terminalBufferText(null)).toBe('');
     expect(terminalBufferText(undefined)).toBe('');
     expect(terminalBufferText({ length: Number.NaN, getLine: () => undefined })).toBe('');
-    expect(terminalBufferText({ length: 3 } as never)).toBe('');
+    expect(terminalBufferText(unchecked({ length: 3 }))).toBe('');
   });
 
   test('joins wrapped rows, drops the empty rows at both ends and rows with no text method', () => {
-    const buffer = { length: 6, getLine: (y: number) => [undefined, { translateToString: () => '   ' }, { translateToString: () => 'first ' }, { translateToString: () => 'part', isWrapped: true }, { nope: true }, { translateToString: () => '' }][y] } as never;
-    expect(terminalBufferText(buffer)).toBe('first part');
+    const buffer = { length: 6, getLine: (y: number) => [undefined, { translateToString: () => '   ' }, { translateToString: () => 'first ' }, { translateToString: () => 'part', isWrapped: true }, { nope: true }, { translateToString: () => '' }][y] };
+    expect(terminalBufferText(unchecked(buffer))).toBe('first part');
   });
 
   test('a wrapped row with nothing before it starts its own line', () => {
@@ -99,17 +101,15 @@ describe('restoredTerminalHistoryAnsi', () => {
 function entryWith(sessionId: string, rows: string[], extra: Partial<TerminalEntry['session']> = {}) {
   const writes: string[] = [];
   const scrolls: unknown[][] = [];
-  const entry = {
-    session: { sessionId, ...extra },
-    terminal: {
-      buffer: { active: { ...bufferOf(rows), viewportY: 0, baseY: 0 } },
-      write: (data: string, callback?: () => void) => { writes.push(data); callback?.(); },
-      scrollToBottom: () => scrolls.push(['bottom']),
-      scrollLines: (n: number) => scrolls.push(['lines', n]),
-    },
-    element: document.createElement('div'),
-    closed: false,
-  } as unknown as TerminalEntry;
+  const { length, getLine } = bufferOf(rows);
+  const active = partly<IBuffer>({ length, getLine: (y: number) => { const line = getLine(y); return line && partly<IBufferLine>(line); }, viewportY: 0, baseY: 0 });
+  const terminal = partly<Terminal>({
+    buffer: partly<IBufferNamespace>({ active }),
+    write: (data: string | Uint8Array, callback?: () => void) => { writes.push(String(data)); callback?.(); },
+    scrollToBottom: () => scrolls.push(['bottom']),
+    scrollLines: (n: number) => scrolls.push(['lines', n]),
+  });
+  const entry = partly<TerminalEntry>({ session: { sessionId, ...extra }, terminal, element: document.createElement('div'), closed: false });
   openSessions.set(sessionId, entry);
   return { entry, writes, scrolls };
 }
@@ -173,8 +173,8 @@ describe('the saved tail of a terminal', () => {
   test('keeps the twenty most recent sessions', () => {
     const many: Record<string, { text: string; savedAt: number }> = {};
     for (let i = 0; i < 25; i++) many[`old${i}`] = { text: 't', savedAt: i + 1 };
-    many.odd = { text: 't', savedAt: undefined as never };
-    many.nothing = null as never;
+    many.odd = { text: 't', savedAt: unchecked(undefined) };
+    many.nothing = unchecked(null);
     localStorage.setItem(TERMINAL_HISTORY_KEY, JSON.stringify(many));
     entryWith('fresh', ['new']);
     terminalWriteBuffers.set('fresh', { chunks: ['x'], syncDepth: 0, rafId: 0, timerId: 0 });
@@ -212,7 +212,7 @@ describe('rekeyTerminalHistory', () => {
     seed({ temp: { text: 'older', savedAt: 1 }, real: { text: 'newer', savedAt: 3 } });
     rekeyTerminalHistory('temp', 'real');
     expect(history()).toEqual({ real: { text: 'newer', savedAt: 3 } });
-    seed({ temp: { text: 'no time' } as never, real: { text: 'also none' } as never });
+    seed({ temp: unchecked({ text: 'no time' }), real: unchecked({ text: 'also none' }) });
     rekeyTerminalHistory('temp', 'real');
     expect(need(history().real, 'saved tail').text).toBe('also none');
   });

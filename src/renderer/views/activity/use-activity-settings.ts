@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { ActivitySettings, ActivityUse } from '../../../../shared/src/activity-types';
 import { useIpcEvent } from '../../state/useIpcEvent';
-import { NOT_HERE, activityApi, answerError, errorText } from './api';
+import { NOT_HERE, activityApi, answerError, errorText, isAnswer } from './api';
 
 export interface ActivitySettingsLoad {
   /** The settings, or null while they load or when they could not be read. */
@@ -23,7 +23,7 @@ export function useActivitySettings(projectId: string): ActivitySettingsLoad {
     if (typeof api?.getActivitySettings !== 'function') return undefined;
     // A failed read keeps what was shown: the settings do not blink for a moment's trouble.
     api.getActivitySettings(projectId).then(
-      answer => { if (live && answerError(answer) === null) setSettings(answer as ActivitySettings); },
+      answer => { if (live && isAnswer(answer)) setSettings(answer); },
       () => undefined,
     );
     return () => { live = false; };
@@ -37,9 +37,8 @@ export function useActivitySettings(projectId: string): ActivitySettingsLoad {
     if (typeof api?.saveActivitySetting !== 'function') return NOT_HERE;
     try {
       const answer = await api.saveActivitySetting(projectId, use, on);
-      const error = answerError(answer);
-      if (error === null) setSettings(answer as ActivitySettings);
-      return error;
+      if (isAnswer(answer)) setSettings(answer);
+      return answerError(answer);
     } catch (cause) {
       return errorText(cause);
     }

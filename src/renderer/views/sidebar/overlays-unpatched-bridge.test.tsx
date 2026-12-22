@@ -4,10 +4,11 @@
 // what the real bridge does and this one leaves out.
 import { expect, test } from 'vitest';
 import { unpatchedBridge } from './overlays-detached-ui.scenarios';
+import { unchecked } from '../../../../testing/stand-in';
 
 /** An event of `win`'s own kind, dispatched on `target` (a node of that window's document). */
 function fire(win: Window, target: EventTarget, type: string): void {
-  target.dispatchEvent(new (win as unknown as typeof globalThis).Event(type, { bubbles: true }));
+  target.dispatchEvent(new (unchecked<typeof globalThis>(win)).Event(type, { bubbles: true }));
 }
 
 test('it opens no window of its own, has not just been used and moves nothing', () => {
@@ -21,7 +22,7 @@ test('it opens no window of its own, has not just been used and moves nothing', 
 
 test('it follows a window attached and detached, and where the user pressed last', () => {
   const frame = document.body.appendChild(document.createElement('iframe'));
-  const child = frame.contentWindow as Window;
+  const child = unchecked<Window>(frame.contentWindow);
   const bridge = unpatchedBridge(window);
   expect(bridge.window()).toBeNull();
   bridge.detach();

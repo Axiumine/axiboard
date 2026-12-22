@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Small helpers the component tests share: a value that must be there, and DOM from a markup string without innerHTML.
+import { unchecked } from './stand-in';
 
 /** `value`, or a failure that says what the test expected to find. */
 export function must<T>(value: T | null | undefined, what = 'the value'): T {
@@ -24,7 +25,7 @@ type Tuple<T, N extends number, R extends T[] = []> = R['length'] extends N ? R 
 /** The first `count` items of `list` as a tuple, so that destructuring them gives no `undefined`; fails when there are fewer. */
 export function exactly<T, N extends number>(count: N, list: readonly T[]): Tuple<T, N> {
   if (list.length < count) throw new Error(`expected ${count} items, found ${list.length}`);
-  return list.slice(0, count) as Tuple<T, N>;
+  return unchecked<Tuple<T, N>>(list.slice(0, count));
 }
 
 /** The item of `list` (an array, a collection) at `index`, a negative one counted from the end, which the test knows is there. */

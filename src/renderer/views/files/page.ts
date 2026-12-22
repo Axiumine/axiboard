@@ -20,6 +20,9 @@ import { openUnsupportedFile, remapFileActionPath } from '../viewer/file-actions
 import { ViewerPanel } from '../viewer/viewer-panel';
 import { fileTabsKey, getFilePanelState } from './file-panel';
 import type { FilesProject } from './files-list';
+import type { FileActionChange } from '../viewer/file-actions';
+import { present } from '../../../common/present';
+import type { FileReadAnswer } from '../../../common/ipc/types';
 
 /** An item of the context menu (projects-view.js showContextMenu). */
 export interface MenuItem {
@@ -57,19 +60,14 @@ export interface EditorTab {
 }
 
 /** The result of a file read for the panel (main.js read-file-for-panel). */
-export interface FileRead {
-  ok?: boolean;
-  error?: string;
-  content?: string;
-  [key: string]: unknown;
-}
+export type FileRead = FileReadAnswer;
 
 /** The editor of the main area, as files-view.ts drives it. */
 export interface EditorTabsHandle {
   tabs: EditorTab[];
   find(filePath: string): EditorTab | undefined;
   add(filePath: string): EditorTab;
-  fill(tab: EditorTab, content: string, read: FileRead | { missing: true }): void;
+  fill(tab: EditorTab, content: unknown, read: FileRead | { missing: true }): void;
   activate(tab: EditorTab): void;
   remove(tab: EditorTab, options?: { discard?: boolean }): void;
   lastUsed(): { path: string } | null | undefined;
@@ -106,32 +104,49 @@ export interface StoredTab {
   data?: { projectId?: string | number | null } | null;
 }
 
-type EditorTabsClass = new (host: HTMLElement, options: EditorTabsOptions) => EditorTabsHandle;
-type ViewerPanelClass = new (host: HTMLElement, options: PanelOptions) => FilePanel;
+/**
+ * A real EditorTabs as the Files tab's own handle sees it: the same members, where `find` says none with undefined and
+ * a tab's viewer is the one `createPanel` made (the overload says so; Reflect.construct makes it).
+ */
+function editorTabs(host: HTMLElement, options: EditorTabsOptions): EditorTabsHandle;
+function editorTabs(host: HTMLElement, options: EditorTabsOptions): unknown {
+  const made: unknown = Reflect.construct(EditorTabs, [host, options]);
+  return made;
+}
+
+/** A real ViewerPanel as the Files tab's narrow panel sees it (its options say more than the tab gives: the overload says so). */
+function viewerPanel(host: HTMLElement, options: PanelOptions): FilePanel;
+function viewerPanel(host: HTMLElement, options: PanelOptions): unknown {
+  const made: unknown = Reflect.construct(ViewerPanel, [host, options]);
+  return made;
+}
+
+/** The project tree as the Files tab reads it (none before the first one is read). */
+const projectTree = (): { projects?: FilesProject[] } | undefined => app.cachedProjectTreeAll;
 
 export const page = {
   activeTab: (): string | undefined => app.activeTab,
-  projects: (): FilesProject[] => (app.cachedProjectTreeAll as unknown as { projects?: FilesProject[] } | undefined)?.projects || [],
+  projects: (): FilesProject[] => projectTree()?.projects || [],
   sessionIds: (): string[] => [...openSessions.keys()],
   filePanelIds: (): string[] => [...getFilePanelState().keys()],
   searchValue: (): string => (appEl('searchInput') as HTMLInputElement | null)?.value ?? '',
   inProjectWindow: (): boolean => !!projectWindow(),
-  icons: (): Record<string, (size: number) => string> => ICONS as unknown as Record<string, (size: number) => string>,
+  icons: (): Record<string, (size: number) => string> => ICONS,
   starIconSvg: (on: boolean, size: number): string => starIconSvg(on, size),
   /** The file's icon markup. */
   fileIconHtml: (name: string): string => fileIconHtml(name),
   formatDate: (date: Date): string => formatDate(date),
   projectEditorStorageKey: (projectId: string | number, inWindow: boolean): string => projectEditorStorageKey(String(projectId), inWindow),
   fileTabsKey: (sessionId: string): string => fileTabsKey(sessionId),
-  storedEditorTabs: (key: string): StoredTab[] => storedEditorTabs(key) as unknown as StoredTab[],
+  storedEditorTabs: (key: string): StoredTab[] => storedEditorTabs(key),
   closeFileInEditors: (filePath: string, keys: string[]): Promise<boolean> => closeFileInEditors(filePath, keys),
   showContextMenu: (items: MenuItem[], position: MenuPosition): unknown => showContextMenu(items as MenuEntry[], position),
-  openUnsupportedFile: (result: unknown, filePath: string): Promise<boolean> => openUnsupportedFile(result as { code?: string } | null, filePath),
-  remapFileActionPath: (path: string, change: unknown): string | null => remapFileActionPath(path, change as Parameters<typeof remapFileActionPath>[1]) as string | null,
+  openUnsupportedFile: (result: { code?: string } | null | undefined, filePath: string): Promise<boolean> => openUnsupportedFile(result, filePath),
+  remapFileActionPath: (path: string, change: FileActionChange): string | null | undefined => remapFileActionPath(path, change),
   editorProjectName: (filePath: string): string => editorProjectName(filePath),
   hideProjectChrome: (): void => hideProjectChrome(),
-  newEditorTabs: (host: HTMLElement, options: EditorTabsOptions): EditorTabsHandle => new (EditorTabs as unknown as EditorTabsClass)(host, options),
-  newViewerPanel: (host: HTMLElement, options: PanelOptions): FilePanel => new (ViewerPanel as unknown as ViewerPanelClass)(host, options),
+  newEditorTabs: (host: HTMLElement, options: EditorTabsOptions): EditorTabsHandle => editorTabs(host, options),
+  newViewerPanel: (host: HTMLElement, options: PanelOptions): FilePanel => viewerPanel(host, options),
   /** An element of the page by id (the shell's element table in app/shell/state.ts names the same ones). */
-  el: (id: string): HTMLElement => byIdInPage(id) as HTMLElement,
+  el: (id: string): HTMLElement => present(byIdInPage(id), `#${id}`),
 };

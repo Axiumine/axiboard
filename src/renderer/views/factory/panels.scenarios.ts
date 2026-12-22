@@ -2,9 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the Factory components' tests share: settings, state and work items to start from, and a fake window.api.
 import { vi } from 'vitest';
+import type { Mock } from 'vitest';
 import { defaultFactorySettings } from '../../../common/factory/settings';
 import type { FactorySettings, FactoryState, WorkItem } from '../../../common/factory/types';
 import type { FactoryApi } from '../../../common/ipc/factory-api';
+import { partly } from '../../../../testing/stand-in';
 
 export const settingsOf = (over: Partial<FactorySettings> = {}): FactorySettings => ({ ...defaultFactorySettings(), ...over });
 
@@ -28,18 +30,16 @@ export function itemOf(over: Partial<WorkItem> = {}): WorkItem {
   return { key: `${source}:1`, source, id: '1', title: 'An item', body: '', provenance: { trusted: true }, ...over };
 }
 
-type Calls = { [K in keyof FactoryApi]?: ReturnType<typeof vi.fn> };
-
-const holder = window as unknown as { api?: unknown };
+type Calls = { [K in keyof FactoryApi]?: Mock<(...args: never[]) => unknown> };
 
 /** Put a fake window.api in place: the calls given, and nothing else. Call restoreApi() after the test. */
 export function installApi(calls: Calls): Required<Calls> {
-  holder.api = calls;
+  Object.assign(window, { api: calls });
   // jsdom has no scrollIntoView, which a composer calls when it opens.
   Element.prototype.scrollIntoView = vi.fn();
-  return calls as Required<Calls>;
+  return partly<Required<Calls>>(calls);
 }
 
 export function restoreApi(): void {
-  delete holder.api;
+  Reflect.deleteProperty(window, 'api');
 }

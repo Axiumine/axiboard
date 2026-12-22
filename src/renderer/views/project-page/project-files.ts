@@ -18,22 +18,19 @@ import { alertOnTarget } from '../../ui/overlay-target';
 import { active, changePlan } from './plan-model';
 import type { PlanArchive, PlanData } from './plan-model';
 
-/** A file as the page last read it; `ids[line]` is the plan entry on that line of a plan file, `archive` what it leaves out. */
-interface FileEntry { content: string; at: number; ids?: (string | null)[]; archive?: PlanArchive }
-
 /** The files that hold the plan in a 1.4 project folder, drawn from the database now. */
 const PLAN_FILES = ['plan-tracker.md', 'todos.md'];
 const CHECKLISTS = ['plan-tracker.md', 'todos.md'];
 
-export function fileKey(project: ShellProject, name: string): string { return `${project.id}:${name}`; }
+export function fileKey(project: { id: string }, name: string): string { return `${project.id}:${name}`; }
 
 export function fileContent(project: ShellProject, name: string): string | null {
-  return (ui().files.get(own.fileKey(project, name)) as FileEntry | undefined)?.content ?? null;
+  return ui().files.get(own.fileKey(project, name))?.content ?? null;
 }
 
 export async function loadProjectFiles(project: ShellProject, { force = false, names = ['CLAUDE.md', 'plan-tracker.md', 'todos.md'] }: { force?: boolean; names?: string[] } = {}): Promise<void> {
   const fresh = (name: string): boolean => {
-    const cached = ui().files.get(own.fileKey(project, name)) as FileEntry | undefined;
+    const cached = ui().files.get(own.fileKey(project, name));
     return !force && !!cached && Date.now() - cached.at < 5000;
   };
   const wanted = names.filter(name => !fresh(name));
@@ -69,19 +66,19 @@ export function rememberPlanFiles(project: ShellProject, data: PlanData | null |
     items: (phase.items || []).map(item => ({ id: item.id ?? null, text: item.text, done: item.done })),
   })));
   const todos = renderTodos(active(data.todos).map(todo => ({ id: todo.id ?? null, text: todo.text, done: todo.done })));
-  ui().files.set(own.fileKey(project, 'plan-tracker.md'), { content: tracker.text, at, ids: tracker.ids, archive: data.archive });
+  ui().files.set(own.fileKey(project, 'plan-tracker.md'), { content: tracker.text, at, ids: tracker.ids, ...(data.archive && { archive: data.archive }) });
   ui().files.set(own.fileKey(project, 'todos.md'), { content: todos.text, at, ids: todos.ids });
 }
 
 /** What the archive of the project's plan holds, to add to what is counted from the two files. */
 export function archivedCounts(project: { id: string }): PlanArchive {
-  const entry = ui().files.get(own.fileKey(project as ShellProject, 'plan-tracker.md')) as FileEntry | undefined;
+  const entry = ui().files.get(own.fileKey(project, 'plan-tracker.md'));
   return entry?.archive ?? { phases: 0, phasesDone: 0, todos: 0, todosDone: 0 };
 }
 
 /** The plan entry on a line of plan-tracker.md or todos.md as the page drew them, or null. */
 export function planEntryId(project: ShellProject, name: string, lineNo: number): string | null {
-  return (ui().files.get(own.fileKey(project, name)) as FileEntry | undefined)?.ids?.[lineNo] ?? null;
+  return ui().files.get(own.fileKey(project, name))?.ids?.[lineNo] ?? null;
 }
 
 export function planKindFor(name: string): 'todos' | 'plan' {
@@ -93,7 +90,7 @@ export async function toggleFileLine(project: ShellProject, name: string, lineNo
   const id = planEntryId(project, name, lineNo);
   const error = id
     ? await changePlan(project, [{ op: 'set_done', id, done }])
-    : (await window.api.setPlanItem(project.id, own.planKindFor(name), lineNo, done) as { error?: string } | undefined)?.error;
+    : (await window.api.setPlanItem(project.id, own.planKindFor(name), lineNo, done))?.error;
   if (error) { alertOnTarget(error); return false; }
   await own.loadProjectFiles(project, { force: true, names: CHECKLISTS });
   return true;

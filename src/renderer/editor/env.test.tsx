@@ -3,13 +3,12 @@
 // .env files: which names are one, the colours of their legacy mode and the diagnostics of their text.
 import { describe, expect, test } from 'vitest';
 import { StringStream } from '@codemirror/language';
+import { must } from '../../../testing/must';
 import { ENV_FILE, envDiagnostics, envMode } from './env';
-
-type EnvState = NonNullable<ReturnType<NonNullable<typeof envMode.startState>>>;
 
 /** The tokens of a text, as [text, style] per token, line by line, through the mode's own state. */
 function tokens(text: string): [string, string | null][][] {
-  const state = (envMode.startState as (indentUnit: number) => EnvState)(2);
+  const state = must(envMode.startState)(2);
   return text.split('\n').map(line => {
     const stream = new StringStream(line, 4, 2);
     const out: [string, string | null][] = [];

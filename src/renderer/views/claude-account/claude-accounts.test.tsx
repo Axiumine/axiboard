@@ -12,12 +12,13 @@ import { claudeAccounts } from '../../state/claude-accounts';
 import { StatsBody } from '../stats/StatsView';
 import type { LoadStats } from '../stats/StatsView';
 import { ClaudeDirPicker } from './ClaudeDirPicker';
+import { instance, must, callsOf } from '../../../../testing/must';
 
 const ACCOUNTS = [
   { id: 'default', dir: '/home/me/.claude', label: '~/.claude', signedIn: true },
   { id: '/home/me/.claude-work', dir: '/home/me/.claude-work', label: '~/.claude-work', signedIn: true },
 ];
-const WORK = ACCOUNTS[1]!.id;
+const WORK = must(ACCOUNTS[1]).id;
 const limits = (percent: number) => ({ limits: [{ kind: 'session', label: 'Current session', percent }] });
 
 let api: Record<string, ReturnType<typeof vi.fn>>;
@@ -27,13 +28,13 @@ beforeEach(() => {
     getUsage: vi.fn(async (id?: string) => limits(id === WORK ? 12 : 62)),
     getCodexUsage: vi.fn(async () => ({})),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   claudeAccounts.set(ACCOUNTS);
   statusBarView.set({ ...statusBarView.get(), quota: null, quotaShown: false });
 });
 afterEach(() => { cleanup(); claudeAccounts.set([]); app.activeSessionId = null; });
 
-const gauge = () => document.getElementById('status-bar-quota')!.textContent;
+const gauge = () => must(document.getElementById('status-bar-quota')).textContent;
 
 test('the status bar shows the account of the session in front', async () => {
   render(<StatusBar onOpenQuota={() => {}} />);
@@ -49,7 +50,7 @@ test('the status bar shows the account of the session in front', async () => {
 test('an answer for a session left meanwhile is dropped, and a new session has no bars yet', async () => {
   render(<StatusBar onOpenQuota={() => {}} />);
   let late: (usage: unknown) => void = () => {};
-  api.getUsage!.mockImplementationOnce(() => new Promise((resolve) => { late = resolve; }));
+  must(api.getUsage).mockImplementationOnce(() => new Promise((resolve) => { late = resolve; }));
   app.activeSessionId = 'work';
   const first = refreshQuotaGauge({ sessionOnly: true });
   await Promise.resolve();
@@ -64,7 +65,7 @@ test('an answer for a session left meanwhile is dropped, and a new session has n
 
 test('an account whose usage cannot be read says so, under its own name', async () => {
   render(<StatusBar onOpenQuota={() => {}} />);
-  api.getUsage!.mockResolvedValue({ _error: true, message: 'no token' });
+  must(api.getUsage).mockResolvedValue({ _error: true, message: 'no token' });
   app.activeSessionId = 'work';
   await act(() => refreshQuotaGauge());
   expect(gauge()).toBe('~/.claude-workn/a');
@@ -79,19 +80,19 @@ test('with one account nothing speaks of accounts', async () => {
 });
 
 test('the Stats open on the account of the session in front, and read another only when its tab is shown', async () => {
-  api.getClaudeAccounts!.mockResolvedValue({ accounts: ACCOUNTS, current: WORK, pending: false });
+  must(api.getClaudeAccounts).mockResolvedValue({ accounts: ACCOUNTS, current: WORK, pending: false });
   api.refreshStats = vi.fn(async (id: string) => ({ stats: null, usage: limits(id === WORK ? 12 : 62) }));
   let load: LoadStats = async () => {};
   const { container } = render(<StatsBody onReady={(fn) => { load = fn; }} />);
   await act(() => load());
   expect(screen.getByRole('tab', { selected: true }).textContent).toBe('~/.claude-work');
   expect(container.textContent).toContain('12%');
-  expect(api.refreshStats.mock.calls).toEqual([[WORK]]);
+  expect(callsOf(api.refreshStats)).toEqual([[WORK]]);
   await act(async () => { fireEvent.click(screen.getByRole('tab', { name: '~/.claude' })); });
   await waitFor(() => expect(container.textContent).toContain('62%'));
   await act(async () => { fireEvent.click(screen.getByRole('tab', { name: '~/.claude-work' })); });
   expect(container.textContent).toContain('12%');
-  expect(api.refreshStats.mock.calls).toEqual([[WORK], ['default']]);
+  expect(callsOf(api.refreshStats)).toEqual([[WORK], ['default']]);
 });
 
 test('the picker saves the account chosen, or the folder written by hand', async () => {
@@ -99,7 +100,7 @@ test('the picker saves the account chosen, or the folder written by hand', async
   api.addClaudeFolder = vi.fn(async (folder: string) => (folder === '~/.claude-new' ? { ok: true, id: '/home/me/.claude-new' } : { ok: false, error: 'Write the whole path' }));
   const picker = () => render(<ClaudeDirPicker title="Claude account" current={WORK} automatic="~/.claude" onSave={onSave} onClose={() => {}} />);
   picker();
-  expect((screen.getByRole('radio', { name: /claude-work/ }) as HTMLInputElement).checked).toBe(true);
+  expect(instance(screen.getByRole('radio', { name: /claude-work/ }), HTMLInputElement).checked).toBe(true);
   fireEvent.click(screen.getByRole('radio', { name: /Automatic/ }));
   await act(async () => { fireEvent.click(screen.getByText('Save')); });
   expect(onSave).toHaveBeenLastCalledWith(null);

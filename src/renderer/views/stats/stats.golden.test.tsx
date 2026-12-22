@@ -13,9 +13,20 @@ import { test } from 'vitest';
 import path from 'node:path';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
+import type { ReactElement } from 'react';
+import { invoke } from '../../../../testing/git-graph/kit';
+import { must } from '../../../../testing/must';
 
 const require = createRequire(import.meta.url);
-const golden = require('../../../../testing/golden/index.js');
+/** The golden harness (CommonJS, untyped), as far as this test uses it. */
+interface Harness {
+  missingDeps(): string;
+  matchGolden(name: string, value: unknown, options: { dir: string }): unknown;
+  loadLegacy(options: object): Promise<object>;
+  renderReact(element: ReactElement, options: object): Promise<MainView & { unmount(): Promise<void> }>;
+  legacyPageHtml(page: string): string;
+}
+const golden: Harness = require('../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r1/__goldens__');
 const missing: string = golden.missingDeps();
@@ -111,7 +122,7 @@ export interface View {
 export function shot(view: View) {
   return {
     html: view.html('#stats-viewer-body'),
-    spinning: view.document.getElementById('stats-window-refresh')!.classList.contains('spinning'),
+    spinning: must(view.document.getElementById('stats-window-refresh')).classList.contains('spinning'),
     calls: view.fake.take().filter(call => !TOOL_WINDOW.has(call.method)),
   };
 }
@@ -145,7 +156,7 @@ const reactEntry = path.join(import.meta.dirname, 'StatsView.tsx');
 for (const name of Object.keys(SCENARIOS)) {
   test(`stats React equals legacy: ${name}`, { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
     const { renderStatsWindow } = await import('../../../../testing/page-names/views/stats/StatsView');
-    const react: View & { unmount(): Promise<void> } = await renderStatsWindow(golden, { results: SCENARIOS[name], time: NOW });
+    const react = await renderStatsWindow(golden, { results: SCENARIOS[name], time: NOW });
     const out = await scenario(react, name);
     await react.unmount();
     golden.matchGolden(`stats-${name}`, out, { dir: GOLDENS });
@@ -161,11 +172,11 @@ interface MainView extends View {
 
 async function mainScenario(view: MainView) {
   const out: Record<string, unknown> = { before: { html: view.html('#stats-viewer-body'), calls: view.fake.take() } };
-  await view.run(win => (win.loadStats as () => Promise<void>)());
+  await view.run(win => invoke(win, 'loadStats'));
   out.loaded = { html: view.html('#stats-viewer-body'), calls: view.fake.take() };
   view.fake.setResult('refreshStats', fail('gone'));
   view.fake.setResult('getStats', ok(null));
-  await view.run(win => (win.loadStats as () => Promise<void>)());
+  await view.run(win => invoke(win, 'loadStats'));
   out.reloadedFailing = { html: view.html('#stats-viewer-body'), calls: view.fake.take() };
   return out;
 }
@@ -174,7 +185,7 @@ const MAIN = { page: 'index', scripts: ['session-config.js', 'utils.js'], result
 
 test('stats React equals legacy: main window', { skip: skip || !fs.existsSync(reactEntry), timeout: TIMEOUT }, async () => {
   const { renderStatsIsland } = await import('../../../../testing/page-names/views/stats/StatsView');
-  const react: MainView & { unmount(): Promise<void> } = await renderStatsIsland(golden, { ...MAIN, lexical: true });
+  const react = await renderStatsIsland(golden, { ...MAIN, lexical: true });
   const out = await mainScenario(react);
   await react.unmount();
   golden.matchGolden('stats-main', out, { dir: GOLDENS });

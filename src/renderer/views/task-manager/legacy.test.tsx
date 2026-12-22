@@ -27,6 +27,7 @@ import { app, openSessions, pendingSessions } from '../../app/shell/state';
 import { ICONS } from '../../ui/icons';
 import { LAUNCH_CLIS } from '../../ui/utils';
 import { appGlobals, legacy, mainWindowCalls } from './legacy';
+import { callsOf } from '../../../../testing/must';
 
 afterEach(() => {
   vi.clearAllMocks();
@@ -66,7 +67,7 @@ describe('mainWindowCalls', () => {
     mainWindowCalls.hideProjectChrome();
     mainWindowCalls.noteScreen();
     expect(mainWindowCalls.reopenCoveredOverview()).toBe(true);
-    expect(calls.setActiveSession.mock.calls).toEqual([['s1'], [null]]);
+    expect(callsOf(calls.setActiveSession)).toEqual([['s1'], [null]]);
     expect(calls.refreshSidebar).toHaveBeenCalledTimes(1);
     expect(calls.selectSession).toHaveBeenCalledWith({ name: 'n' });
     expect(calls.showSession).toHaveBeenCalledWith('s2');
@@ -94,7 +95,7 @@ describe('appGlobals', () => {
   });
 
   it('has no active session when the app holds none of its own', () => {
-    app.activeSessionId = undefined as never;
+    Reflect.set(app, 'activeSessionId', undefined);
     expect(appGlobals().activeSessionId).toBeNull();
   });
 });

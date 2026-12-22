@@ -14,4 +14,9 @@ export function answerError(answer: unknown): string | null {
   return typeof answer === 'object' && 'error' in answer ? String(answer.error) : null;
 }
 
+/** Whether an answer is a good one: there is one, and it is not the engine's error. */
+export function isAnswer<T>(answer: T): answer is Exclude<T, { error: string } | null | undefined> {
+  return answerError(answer) === null;
+}
+
 export const NOT_HERE = 'The activity is not available here.';

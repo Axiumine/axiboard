@@ -92,7 +92,7 @@ export function setUpWorld(): World {
     openWebWindow: answering(undefined),
     openExternal: answering(undefined),
   } satisfies World['api'];
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   // The page's Markdown parser and sanitizer, as plain stand-ins: the text in a paragraph, and the HTML as it is.
   Object.assign(window, { marked: { parse: (text: string) => `<p>${text}</p>` }, DOMPurify: { sanitize: (html: string) => html } });
   const deps = { startMenu: vi.fn(), openHere: vi.fn() };
@@ -108,9 +108,9 @@ export function tearDownWorld(): void {
   Object.assign(pageDeps, untouched);
   resetMrsControllers();
   resetGitlabTabStates();
-  delete (window as unknown as { api?: unknown }).api;
-  delete (window as unknown as { marked?: unknown }).marked;
-  delete (window as unknown as { DOMPurify?: unknown }).DOMPurify;
+  Reflect.deleteProperty(window, 'api');
+  Reflect.deleteProperty(window, 'marked');
+  Reflect.deleteProperty(window, 'DOMPurify');
 }
 
 export const flush = (): Promise<void> => act(async () => { await new Promise(resolve => setTimeout(resolve, 0)); });

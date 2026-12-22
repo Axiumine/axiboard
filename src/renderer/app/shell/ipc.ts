@@ -12,7 +12,7 @@
 // modules' functions are imported (R23c). rekeyProjectSessionState,
 // removeSessionFromTrees and updateProjectStatusDots are the project helpers'
 // (projectHelpers()).
-import type { AppSession, OpenSessionEntry, PendingSession } from './state';
+import type { PendingSession } from './state';
 import { queryInPage, queryAllInPage } from '../../views/sidebar/page-lookups';
 import { app, attentionSessions, el, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
 import { bumpSessionEvent, clearAttention, clearNotifications, clearUnread, isSessionSeen, markUnread, rekeySessionActivity, setActivity, setSubagentActivity } from './activity';
@@ -28,19 +28,8 @@ import { gridCards } from '../../views/grid/grid-view';
 import { projectHelpers } from '../../views/projects/helpers-island';
 
 
-/** An openSessions entry (the fields the listeners read). */
-interface OpenEntry {
-  session: AppSession;
-  closed?: boolean;
-  terminal: { write(data: string): void };
-}
-
 /** A pending session as the listeners touch it. */
-type PendingEntry = PendingSession & { sessionId?: string; exited?: boolean };
-
-function openEntry(sessionId: string): OpenEntry | undefined {
-  return openSessions.get(sessionId) as unknown as OpenEntry | undefined;
-}
+type PendingEntry = PendingSession & { sessionId?: string };
 
 /** A session that is over for good: its terminal goes with its history, and so does what was typed in its Chat and not sent. */
 function closeForGood(sessionId: string): void {
@@ -83,12 +72,10 @@ function onNotice(sessionId: string, message: string, kind: unknown): void {
 export function startIpc(): void {
   // --- IPC listeners from main process ---
 
-  window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId as string, data as string));
+  window.api.onTerminalData((sessionId, data) => receiveTerminalOutput(sessionId, data));
 
-  window.api.onSessionDetected((tempIdArg, realIdArg) => {
-    const tempId = tempIdArg as string;
-    const realId = realIdArg as string;
-    const entry = openEntry(tempId);
+  window.api.onSessionDetected((tempId, realId) => {
+    const entry = openSessions.get(tempId);
     if (!entry) return;
 
     entry.session.sessionId = realId;
@@ -101,7 +88,7 @@ export function startIpc(): void {
 
     // Re-key in openSessions
     openSessions.delete(tempId);
-    openSessions.set(realId, entry as unknown as OpenSessionEntry);
+    openSessions.set(realId, entry);
 
     // Re-key file panel state for the new session ID
     rekeyFilePanelState(tempId, realId);
@@ -131,10 +118,8 @@ export function startIpc(): void {
     void pollActiveSessions();
   });
 
-  window.api.onSessionForked((oldIdArg, newIdArg) => {
-    const oldId = oldIdArg as string;
-    const newId = newIdArg as string;
-    const entry = openEntry(oldId);
+  window.api.onSessionForked((oldId, newId) => {
+    const entry = openSessions.get(oldId);
     if (!entry) return;
 
     entry.session.sessionId = newId;
@@ -146,7 +131,7 @@ export function startIpc(): void {
     projectHelpers().rekeyProjectSessionState(oldId, newId);
 
     openSessions.delete(oldId);
-    openSessions.set(newId, entry as unknown as OpenSessionEntry);
+    openSessions.set(newId, entry);
 
     // Re-key file panel state for the new session ID
     rekeyFilePanelState(oldId, newId);
@@ -175,14 +160,10 @@ export function startIpc(): void {
     void pollActiveSessions();
   });
 
-  window.api.onProcessExited((sessionIdArg, exitCodeArg, signalArg, userStoppedArg) => {
-    const sessionId = sessionIdArg as string;
-    const exitCode = exitCodeArg as number | null;
-    const signal = signalArg as string | null | undefined;
-    const userStopped = userStoppedArg as boolean;
+  window.api.onProcessExited((sessionId, exitCode, signal, userStopped) => {
     // Its subagents went with it.
     if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
-    const entry = openEntry(sessionId);
+    const entry = openSessions.get(sessionId);
     const session = sessionMap().get(sessionId);
     if (entry) entry.closed = true;
 
@@ -247,36 +228,35 @@ export function startIpc(): void {
   });
 
   // --- Terminal notifications (iTerm2 OSC 9 — "needs attention") ---
-  window.api.onTerminalNotification((sessionId, message, kind) => onNotice(sessionId as string, message as string, kind));
+  window.api.onTerminalNotification((sessionId, message, kind) => onNotice(sessionId, message, kind));
 
   // --- CLI busy state (OSC 0 title spinner and OSC 9;4 progress detection) ---
   window.api.onCliBusyState((sessionId, busy) => {
-    setActivity(sessionId as string, busy as boolean);
+    setActivity(sessionId, busy);
   });
 
-  window.api.onCliSubagentState((sessionId, running) => setSubagentActivity(sessionId as string, running as boolean));
+  window.api.onCliSubagentState((sessionId, running) => setSubagentActivity(sessionId, running));
   // Subagents already at work when this window loads.
-  window.api.getSessionStates?.().then(statesArg => {
-    const states = statesArg as { sessionId: string; subagents?: unknown }[] | null | undefined;
+  window.api.getSessionStates?.().then(states => {
     for (const state of states || []) if (state.subagents) setSubagentActivity(state.sessionId, true);
   }).catch(() => {});
 
   // --- Seen elsewhere: a hidden window, a paired phone (session-notices.js) ---
   window.api.onWindowVisibility((visible) => {
-    app.windowOnScreen = visible as boolean;
+    app.windowOnScreen = visible;
     // Back on screen with a session open: it is seen, as if just opened.
     if (visible && app.activeSessionId) clearNotifications(app.activeSessionId);
   });
 
   window.api.onRemoteViewing((sessionIds) => {
     const before = app.remoteViewing;
-    app.remoteViewing = new Set(sessionIds as string[]);
+    app.remoteViewing = new Set(sessionIds);
     // Opening a session on a phone is opening it.
     for (const id of app.remoteViewing) if (!before.has(id)) clearNotifications(id);
   });
 
   window.api.onRemoteMarkRead((sessionId, read) => {
-    if (read) clearUnread(sessionId as string);
-    else markUnread(sessionId as string);
+    if (read) clearUnread(sessionId);
+    else markUnread(sessionId);
   });
 }

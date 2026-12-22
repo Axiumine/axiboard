@@ -3,15 +3,17 @@
 // The Issues view's calls to main: window.api's, each answering { ok, … } or { error }, so a missing
 // method, a rejection or no answer is an error in words the view shows, never a throw.
 import type { Answer } from './model';
+import { messageIn } from '../../../common/unknown-values';
 
 export type IssuesCall = 'getIssues' | 'getIssue' | 'getIssueCandidates' | 'getIssueTemplates' | 'editIssue' | 'renderPullRequestMarkdown';
 
 /** What a call of window.api answers, or the words of why it did not (no answer, a rejection), never a throw. */
-export async function answerOf<T extends Answer = Answer>(call: () => Promise<unknown>): Promise<T> {
+export function answerOf<T extends Answer = Answer>(call: () => Promise<unknown>): Promise<T>;
+export async function answerOf(call: () => Promise<unknown>): Promise<unknown> {
   try {
-    return (await call() as T | null) || { error: 'No answer from Axiboard.' } as T;
+    return await call() || { error: 'No answer from Axiboard.' };
   } catch (err) {
-    return { error: (err as Error).message } as T;
+    return { error: messageIn(err) };
   }
 }
 

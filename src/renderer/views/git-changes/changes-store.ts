@@ -14,14 +14,16 @@ import {
 } from './changes-model';
 import type { DiffEntry, EditSession, GitChange, GitRepo, GitTabState, Item } from './changes-model';
 import { gitDropEditDraft, gitDropEditSession, gitEditDirty } from './edit-mode';
-import type { GitEditSession } from './edit-mode';
 import { canDiscardTarget, ignoreAsking, ignoreLabel, isFolderEntry } from './folder-entry';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { editorGlobal } from '../../editor/factories';
 import { gitTabState } from '../git-workspace/workspace';
 import { pageDeps } from './page-deps';
+import type { GitActionAnswer, GitInfoAnswer } from '../../../common/ipc/git-changes-answers';
+import { saidOr } from '../git-graph/view-values';
+import { messageOf } from '../../../common/unknown-values';
 
-export type Project = { id: string; [key: string]: unknown };
+export type Project = { id: string };
 
 const GIT_CHANGES_VIEW_KEY = 'gitChangesView';
 
@@ -37,8 +39,9 @@ export function setGitChangesViewMode(mode: string): void {
 }
 
 /** The shared per-project state (gitTabState, which the other Git views read too). */
-export function tabState(projectId: string): GitTabState {
-  return gitTabState(projectId) as unknown as GitTabState;
+export function tabState(projectId: string): GitTabState;
+export function tabState(projectId: string): object {
+  return gitTabState(projectId);
 }
 
 export const gitCanStage = (): boolean => typeof window !== 'undefined' && typeof window.api?.stageProjectGitFiles === 'function';
@@ -147,24 +150,23 @@ export function requestDiff(store: GitTabStore, state: GitTabState, repo: GitRep
     store.emit();
     body.scrollTop = scroll;
   };
-  Promise.resolve(window.api.getProjectGitDiff(project.id, repo.path, change.path, gitDiffSide(side))).then((raw) => {
-    const result = raw as { ok?: boolean; diff?: string; truncated?: boolean; diffId?: string; error?: string } | undefined;
+  Promise.resolve(window.api.getProjectGitDiff(project.id, repo.path, change.path, gitDiffSide(side))).then((result) => {
     if (result?.ok) {
       const diff = result.diff || '';
       settle({ diff, truncated: !!result.truncated, diffId: result.diffId || null, parsed: DiffModel.parseUnifiedDiff(diff) });
     } else {
       settle({ error: result?.error || 'Could not load this diff.' });
     }
-  }).catch((err: unknown) => settle({ error: (err as Error)?.message || 'Could not load this diff.' }));
+  }).catch((err: unknown) => settle({ error: saidOr(err, 'Could not load this diff.') }));
 }
 
 /** The selection, and a file in edit mode that is no longer changed leaves edit mode (paintGitChanges). */
 export function prepareChanges(store: GitTabStore, state: GitTabState, repo: GitRepo, repaintDiff = true): void {
   for (const [key, session] of [...state.editors]) {
-    if (!key.startsWith(`${repo.path}\0`) || repo.changes.some(c => gitEditKey(repo, c.path) === key) || gitEditDirty(session as GitEditSession)) continue;
+    if (!key.startsWith(`${repo.path}\0`) || repo.changes.some(c => gitEditKey(repo, c.path) === key) || gitEditDirty(session)) continue;
     state.editors.delete(key);
-    gitDropEditDraft(session as GitEditSession);
-    gitDropEditSession(session as GitEditSession);
+    gitDropEditDraft(session);
+    gitDropEditSession(session);
   }
   const items = gitSideItems(repo.changes);
   const selected = gitSelectedItem(state, repo, items);
@@ -209,8 +211,8 @@ export async function refreshRepositories(store: GitTabStore, { quiet = false }:
     if (store.body.isConnected) store.emit();
   }
   const scroll = store.body.scrollTop;
-  let result: { ok?: boolean; repositories?: GitRepo[] } | undefined;
-  try { result = (await window.api.getProjectGitInfo(project.id)) as typeof result; } catch { result = { ok: false }; }
+  let result: GitInfoAnswer | null | undefined;
+  try { result = await window.api.getProjectGitInfo(project.id); } catch { result = { ok: false }; }
   if (!quiet) store.refreshing = Math.max(0, store.refreshing - 1);
   if (!result?.ok) { if (!quiet && store.body.isConnected) store.emit(); return; }
   for (const entry of state.diffs.values()) entry.stale = true;
@@ -234,14 +236,14 @@ export function gitChangesRefreshAfterCommit(projectId: string): void {
 
 // --- Staging, discarding, ignoring ---
 
-interface ActionResult { ok?: boolean; error?: string; code?: string; failed?: { path: string; error: string }[] }
+type ActionResult = GitActionAnswer;
 
 function setBusy(store: GitTabStore, state: GitTabState, busy: boolean): void {
   state.busy = busy;
   store.body.classList.toggle('is-busy', busy);
 }
 
-async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null, result: ActionResult | undefined): Promise<void> {
+async function afterStaging(store: GitTabStore, repo: GitRepo, item: Item | null, result: ActionResult | null | undefined): Promise<void> {
   const state = tabState(store.project.id);
   if (result && result.ok === false && result.code !== 'STALE') alertOnTarget(result.error || 'Git could not do this.');
   if (item) {
@@ -261,8 +263,8 @@ export async function gitStageFiles(store: GitTabStore, repo: GitRepo, changes: 
   if (state.busy || !changes.length) return;
   setBusy(store, state, true);
   const paths = [...new Set(changes.flatMap(c => (!stage && c.oldPath ? [c.path, c.oldPath] : [c.path])))];
-  let result: ActionResult | undefined;
-  try { result = (await window.api.stageProjectGitFiles(store.project.id, repo.path, paths, stage)) as ActionResult; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+  let result: ActionResult | null | undefined;
+  try { result = await window.api.stageProjectGitFiles(store.project.id, repo.path, paths, stage); } catch (err) { result = { ok: false, error: messageOf(err) }; }
   setBusy(store, state, false);
   await afterStaging(store, repo, item, result);
 }
@@ -271,11 +273,11 @@ export async function gitStageLines(store: GitTabStore, repo: GitRepo, item: Ite
   const state = tabState(store.project.id);
   if (state.busy || !lines.length) return;
   setBusy(store, state, true);
-  let result: ActionResult | undefined;
+  let result: ActionResult | null | undefined;
   try {
-    result = (await window.api.stageProjectGitLines(store.project.id, repo.path, item.change.path, gitDiffSide(item.side), cached.diffId, lines)) as ActionResult;
+    result = await window.api.stageProjectGitLines(store.project.id, repo.path, item.change.path, gitDiffSide(item.side), cached.diffId, lines);
   } catch (err) {
-    result = { ok: false, error: (err as Error).message };
+    result = { ok: false, error: messageOf(err) };
   }
   setBusy(store, state, false);
   if (result?.ok) state.picked.delete(gitDiffKey(repo, item.side, item.change.path));
@@ -287,19 +289,19 @@ async function confirmLegacy(question: ChangeActions.Question): Promise<boolean>
 }
 
 /** What a row's action answered, to tell: its error, what could not go to the Trash, and `note`; '' when there is nothing to tell. */
-function resultNotice(result: ActionResult | undefined, failure: string, note: string): string {
+function resultNotice(result: ActionResult | null | undefined, failure: string, note: string): string {
   if (!result || result.error || result.ok === false) return result?.error || failure;
   const failed = result.failed?.length ? `These could not be moved to the ${gitTrashName()}:\n${result.failed.map(item => `${item.path}: ${item.error}`).join('\n')}` : '';
   return [failed, note].filter(Boolean).join('\n');
 }
 
 /** Run one call of the list's row menu with the list held busy, then read the repositories again; `note` is told once it went through. */
-async function runRowAction(store: GitTabStore, call: () => Promise<unknown>, failure: string, note = ''): Promise<void> {
+async function runRowAction(store: GitTabStore, call: () => Promise<ActionResult | null | undefined>, failure: string, note = ''): Promise<void> {
   const state = tabState(store.project.id);
   if (state.busy) return;
   setBusy(store, state, true);
-  let result: ActionResult | undefined;
-  try { result = (await call()) as ActionResult; } catch (err) { result = { error: (err as Error).message }; }
+  let result: ActionResult | null | undefined;
+  try { result = await call(); } catch (err) { result = { error: messageOf(err) }; }
   setBusy(store, state, false);
   const notice = resultNotice(result, failure, note);
   if (notice) alertOnTarget(notice);
@@ -320,7 +322,7 @@ export async function gitIgnore(store: GitTabStore, repo: GitRepo, target: Chang
   const state = tabState(store.project.id);
   if (state.busy) return;
   if (untrack && !(await confirmLegacy(ChangeActions.untrackQuestion(target.path.split('/').pop() || target.path, target.dir)))) return;
-  const ignore = (...folders: string[][]): Promise<unknown> => window.api.ignoreProjectGitPaths(store.project.id, repo.path, [target.path], untrack, ...folders);
+  const ignore = (...folders: string[][]): Promise<ActionResult | null | undefined> => window.api.ignoreProjectGitPaths(store.project.id, repo.path, [target.path], untrack, ...folders);
   await runRowAction(store, () => ignoreAsking(ignore, confirmLegacy), 'Git could not add this to .gitignore.');
 }
 

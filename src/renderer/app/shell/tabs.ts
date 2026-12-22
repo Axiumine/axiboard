@@ -13,9 +13,11 @@
 import { FitAddon } from '@xterm/addon-fit';
 import { Terminal } from '@xterm/xterm';
 import { byIdInPage, queryInPage, queryAllInPage, listenOnBothWindows } from '../../views/sidebar/page-lookups';
+import { isRecord } from '../../../common/unknown-values';
+import { elementOf } from '../../ui/event-target';
 import { appendToPageBody } from '../../ui/overlay-target';
 import { registerKeys } from '../keymap/keymap';
-import { LAST_TAB_KEY, REMEMBERED_TABS, SIDEBAR_MIN_WIDTH, app, el, openSessions } from './state';
+import { LAST_TAB_KEY, REMEMBERED_TABS, SIDEBAR_MIN_WIDTH, app, el, openSessions, pageElement } from './state';
 import { hideAllViewers, loadPlans } from '../../views/plans/controller';
 import { fitAndScroll, safeFit } from '../../terminal/terminal-manager';
 import { closeSessionOverview } from '../../views/overview/overview';
@@ -191,9 +193,9 @@ export function startTabs(): void {
 
   // --- Sidebar toggle ---
   {
-    const sidebar = byIdInPage('sidebar')!;
-    const collapseBtn = byIdInPage('sidebar-collapse-btn')!;
-    const expandBtn = byIdInPage('sidebar-expand-btn')!;
+    const sidebar = pageElement('sidebar');
+    const collapseBtn = pageElement('sidebar-collapse-btn');
+    const expandBtn = pageElement('sidebar-expand-btn');
 
     collapseBtn.addEventListener('click', () => sidebar.classList.add('collapsed'));
     expandBtn.addEventListener('click', () => sidebar.classList.remove('collapsed'));
@@ -202,8 +204,8 @@ export function startTabs(): void {
   // --- Sidebar resize ---
   // The narrowest sidebar that still holds the whole tab strip (style.css #sidebar min-width): SIDEBAR_MIN_WIDTH (state.ts).
   {
-    const sidebar = byIdInPage('sidebar')!;
-    const handle = byIdInPage('sidebar-resize-handle')!;
+    const sidebar = pageElement('sidebar');
+    const handle = pageElement('sidebar-resize-handle');
     let dragging = false;
 
     handle.addEventListener('mousedown', (e) => {
@@ -215,8 +217,7 @@ export function startTabs(): void {
     });
 
     // Registered after the bridge existed, the drag has always been heard in the sidebar's window too.
-    listenOnBothWindows('window', 'mousemove', (event) => {
-      const e = event as MouseEvent;
+    listenOnBothWindows('window', 'mousemove', (e: MouseEvent) => {
       if (!dragging) return;
       // Never narrower than the tab strip: all seven tabs, the phone and the collapse button.
       const width = Math.min(600, Math.max(SIDEBAR_MIN_WIDTH, e.clientX));
@@ -230,17 +231,14 @@ export function startTabs(): void {
       document.body.style.cursor = '';
       document.body.style.userSelect = '';
       // Refit active terminal
-      if (!app.gridViewActive && app.activeSessionId && openSessions.has(app.activeSessionId)) {
-        const entry = openSessions.get(app.activeSessionId)!;
-        safeFit(entry);
-      }
+      const entry = !app.gridViewActive && app.activeSessionId ? openSessions.get(app.activeSessionId) : undefined;
+      if (entry) safeFit(entry);
       // Save sidebar width to settings
       const width = parseInt(sidebar.style.width);
       if (width) {
-        (window.api.getSetting('global') as Promise<Record<string, unknown> | null>).then(g => {
-          const global = g || {};
-          global.sidebarWidth = width;
-          window.api.setSetting('global', global);
+        window.api.getSetting('global').then(saved => {
+          const global = saved || {};
+          if (isRecord(global)) window.api.setSetting('global', Object.assign(global, { sidebarWidth: width }));
         });
       }
     });
@@ -262,7 +260,7 @@ export function startTabs(): void {
       }
       // Session navigation: Previous and Next session, Cmd+Arrow. Arrows typed
       // into a text field or editor move its cursor instead.
-      if (isTextEditingTarget(e.target as Element | null) && isSessionNavKey(e) && !sessionStep(e)) return;
+      if (isTextEditingTarget(elementOf(e.target)) && isSessionNavKey(e) && !sessionStep(e)) return;
       handleSessionNavKey(e);
     } });
   }

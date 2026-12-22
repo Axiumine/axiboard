@@ -165,8 +165,8 @@ export const SCENARIOS: Record<string, Scenario> = {
     results: base({
       getActionsWorkflows: (_p: string, repo: string) => (repo.endsWith('demo-lib')
         ? Promise.resolve({ ok: false, code: 'no-github-remote', error: 'No remote.' }) : workflowsOk(WORKFLOWS)()),
-      getActionsRuns: (...args: unknown[]) => (String(args[1]).endsWith('demo-lib')
-        ? Promise.resolve({ ok: false, code: 'no-github-remote', error: 'No remote.' }) : runsAnswer(30)(...(args as [string, string, never]))),
+      getActionsRuns: (project: string, repo: string, opts?: Parameters<ReturnType<typeof runsAnswer>>[2]) => (repo.endsWith('demo-lib')
+        ? Promise.resolve({ ok: false, code: 'no-github-remote', error: 'No remote.' }) : runsAnswer(30)(project, repo, opts)),
       getActionsDispatchForm: dispatchForm,
     }),
   },

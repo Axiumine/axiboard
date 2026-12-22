@@ -12,6 +12,7 @@ import { lexical } from './tabs-page';
 import { undoDelete } from './plan-actions';
 import type { PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { textIn } from '../../../common/unknown-values';
 
 interface BannerProps {
   project: ShellProject;
@@ -40,8 +41,8 @@ export function PlanBanners({ project, state, tab, redraw }: BannerProps): React
   if (!failed && !writers.length && !undo && !state.notice) return null;
 
   const retry = async (): Promise<void> => {
-    let result: { ok?: boolean; error?: string } | null | undefined;
-    try { result = await window.api.retryPlanMigration(project.id) as typeof result; } catch (err) { result = { error: (err as Error).message }; }
+    let result: Awaited<ReturnType<typeof window.api.retryPlanMigration>>;
+    try { result = await window.api.retryPlanMigration(project.id); } catch (err) { result = { error: textIn(err) }; }
     if (!result?.ok) alertOnTarget(result?.error || 'The plan could not be moved');
     await own.reloadPlanAndRender(project, state);
   };

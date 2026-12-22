@@ -17,6 +17,7 @@ import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
 import { FieldState } from './field-state';
 import type { SectionStores } from './sections';
+import { present } from '../../../common/present';
 
 export const FIRST_TAB = 'application';
 
@@ -61,14 +62,14 @@ export function valuesOf(d: FormData) {
 }
 
 /** Whether the accent colour is on the page with the theme `id`: only the app's own look takes it. */
-export const accentShown = (id: string) => SettingsModel.isFieldShown(SettingsModel.FIELDS.find(f => f.key === 'accentColor')!, { appTheme: id });
+export const accentShown = (id: unknown) => SettingsModel.isFieldShown(present(SettingsModel.FIELDS.find(f => f.key === 'accentColor'), 'accent setting'), { appTheme: id });
 
 type Ctx = ReturnType<typeof valuesOf> & { d: FormData; fields: FieldState };
 const C = React.createContext<Ctx | null>(null);
-const useCtx = () => React.useContext(C)!;
+const useCtx = () => present(React.useContext(C), 'settings of the form');
 
 /** A select whose option `value` carries `selected` as the legacy markup did (only when it matches). */
-const selectedValue = (values: string[], value: unknown) => (values.includes(value as string) ? (value as string) : undefined);
+const selectedValue = (values: string[], value: unknown) => values.find(v => v === value);
 
 function UseGlobal({ field }: { field: string }) {
   const { d, usesGlobal } = useCtx();
@@ -154,7 +155,7 @@ function AgentSessionsSection() {
             <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-running" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxRunning'))} />
           </Field>
           <Field slot="agentSessionsRead" label="What sessions can read of other sessions" description="What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.">
-            <select className="settings-select" id="sv-agent-sessions-read" defaultValue={selectedValue(SettingsModel.SESSION_READ_CHOICES.map(c => c.value as string), fieldValue('agentSessionsRead'))}>
+            <select className="settings-select" id="sv-agent-sessions-read" defaultValue={selectedValue(SettingsModel.SESSION_READ_CHOICES.map(c => String(c.value)), fieldValue('agentSessionsRead'))}>
               {SettingsModel.SESSION_READ_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
             </select>
           </Field>
@@ -174,9 +175,9 @@ function AgentsSections() {
   const { d, fieldValue, usesGlobal } = useCtx();
   const off = (name: string) => usesGlobal(name);
   const str = (name: string) => String(fieldValue(name) ?? '');
-  const modes = SessionConfig.PERMISSION_MODES as readonly { value: string | null; label: string }[];
-  const sandbox = SessionConfig.CODEX_SANDBOX_MODES as readonly { value: string; label: string }[];
-  const approval = SessionConfig.CODEX_APPROVAL_POLICIES as readonly { value: string; label: string }[];
+  const modes: readonly { value: string | null; label: string }[] = SessionConfig.PERMISSION_MODES;
+  const sandbox = SessionConfig.CODEX_SANDBOX_MODES.map(m => ({ value: String(m.value), label: m.label }));
+  const approval = SessionConfig.CODEX_APPROVAL_POLICIES.map(m => ({ value: String(m.value), label: m.label }));
   return (
     <>
       {d.harnesses.length ? (
@@ -189,7 +190,7 @@ function AgentsSections() {
       <div className="settings-section">
         <div className="settings-section-title">Claude CLI Options</div>
         <Field name="permissionMode" label="Permission Mode" description={<>Permission mode passed to the <code>claude</code> command</>}>
-          <select className="settings-select" id="sv-perm-mode" disabled={off('permissionMode')} defaultValue={selectedValue(modes.filter(m => m.value !== null).map(m => m.value as string), fieldValue('permissionMode'))}>
+          <select className="settings-select" id="sv-perm-mode" disabled={off('permissionMode')} defaultValue={selectedValue(modes.filter(m => m.value !== null).map(m => String(m.value)), fieldValue('permissionMode'))}>
             {modes.map(m => (m.value === null
               ? <option key="" value="">Default (none)</option>
               : <option key={m.value} value={m.value}>{m.label}</option>))}
@@ -240,12 +241,12 @@ function AgentsSections() {
 
 function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
   const { d, fieldValue } = useCtx();
-  const appThemeValue = (d.current.appTheme as string) || (FALLBACKS.appTheme as string);
+  const appThemeValue = String(d.current.appTheme || FALLBACKS.appTheme);
   const themes = AppThemes.listAppThemes();
   const allThemeIds = [AppThemes.DEFAULT_THEME_ID, ...themes.map(t => t.id)];
   const accent = d.accent;
   const accentValue = accent ? accent.normalize(d.current.accentColor) : '#8088ff';
-  const font = (key: 'uiFont' | 'codeFont') => (d.current[key] as string) || (FALLBACKS[key] as string);
+  const font = (key: 'uiFont' | 'codeFont') => String(d.current[key] || FALLBACKS[key]);
   const shellProfileValue = fieldValue('shellProfile');
   const terminalEngineValue = d.current.terminalEngine === 'inside' ? 'inside' : 'hc';
   const projectsRootValue = typeof d.current.projectsRoot === 'string' ? d.current.projectsRoot : '';
@@ -280,12 +281,12 @@ function ApplicationSections({ repositoryUrl }: { repositoryUrl: string }) {
           </div>
         ) : null}
         <Field slot="uiFont" label="Interface Font" description="The font of the app’s text, in every window, terminals apart. It changes as you choose it.">
-          <select className="settings-select" id="sv-ui-font" defaultValue={selectedValue(SettingsModel.UI_FONT_CHOICES.map(c => c.value as string), font('uiFont'))}>
+          <select className="settings-select" id="sv-ui-font" defaultValue={selectedValue(SettingsModel.UI_FONT_CHOICES.map(c => String(c.value)), font('uiFont'))}>
             {SettingsModel.UI_FONT_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
           </select>
         </Field>
         <Field slot="codeFont" label="Code Font" description="The fixed-width font of editors, diffs, code and logs, in every window, terminals apart. It changes as you choose it.">
-          <select className="settings-select" id="sv-code-font" defaultValue={selectedValue(SettingsModel.CODE_FONT_CHOICES.map(c => c.value as string), font('codeFont'))}>
+          <select className="settings-select" id="sv-code-font" defaultValue={selectedValue(SettingsModel.CODE_FONT_CHOICES.map(c => String(c.value)), font('codeFont'))}>
             {SettingsModel.CODE_FONT_CHOICES.map(c => <option key={String(c.value)} value={String(c.value)}>{c.label}</option>)}
           </select>
         </Field>
@@ -383,7 +384,7 @@ function NotificationsSections() {
 }
 
 // The phone's Settings have the shared tabs; these three more are the desktop's alone.
-const TABS = [SettingsModel.DESKTOP_TABS[0]!, { key: 'claude', label: 'Claude Code' }, ...SettingsModel.DESKTOP_TABS.slice(1), { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
+const TABS = [...SettingsModel.DESKTOP_TABS.slice(0, 1), { key: 'claude', label: 'Claude Code' }, ...SettingsModel.DESKTOP_TABS.slice(1), { key: 'installers', label: 'Installers' }, { key: 'shortcuts', label: 'Shortcuts' }];
 
 function TabBar() {
   return (

@@ -10,6 +10,8 @@ import type { CommandId, ShortcutChanges } from '../../../common/shortcuts/comma
 import { commandOf, keysNow, shortcutChanges, startShortcuts } from '../../app/shortcuts/bindings';
 import { resetKeymapForTests } from '../../app/keymap/keymap';
 import { ShortcutsSection } from './ShortcutsSection';
+import { unchecked } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 
 const questions = vi.hoisted(() => ({ confirm: vi.fn(() => true) }));
 vi.mock('../../ui/overlay-target', async original => ({ ...await original<object>(), confirmOnTarget: questions.confirm }));
@@ -22,7 +24,7 @@ beforeEach(async () => {
   let saved: ShortcutChanges = {};
   let told: (changes: ShortcutChanges) => void = () => {};
   const keep = (changes: ShortcutChanges) => {
-    saved = Object.fromEntries(Object.entries(changes).filter(([id, keys]) => keys !== firstKeys(id as CommandId, true)));
+    saved = Object.fromEntries(Object.entries(changes).filter(([id, keys]) => keys !== firstKeys(unchecked<CommandId>(id), true)));
     told(saved);
     return Promise.resolve({ ok: true });
   };
@@ -46,7 +48,7 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const fieldOf = (label: string) => screen.getByText(label).closest<HTMLElement>('.settings-field') as HTMLElement;
+const fieldOf = (label: string) => must(screen.getByText(label).closest<HTMLElement>('.settings-field'));
 const row = (label: string) => within(fieldOf(label));
 const keysOf = (label: string) => fieldOf(label).querySelector('kbd')?.textContent;
 const click = (label: string, name: string) => act(async () => { fireEvent.click(row(label).getByRole('button', { name })); await Promise.resolve(); });
@@ -81,7 +83,7 @@ test('a command gets the keys pressed, at once; they can be removed and the firs
 });
 
 test('while it records, no shortcut runs; Escape, Cancel and another window leave things as they were', async () => {
-  const heard = vi.fn((event: Event) => commandOf(event as KeyboardEvent));
+  const heard = vi.fn((event: KeyboardEvent) => commandOf(event));
   document.addEventListener('keydown', heard);
   for (const leave of [() => press('Escape', 'Escape'), () => click('Commands', 'Cancel'), () => act(async () => { fireEvent.blur(window); await Promise.resolve(); })]) {
     await click('Commands', 'Change');

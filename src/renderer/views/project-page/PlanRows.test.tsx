@@ -10,10 +10,10 @@ interface Row { label?: string; sep?: boolean; disabled?: boolean; onClick?: () 
 const mocks = vi.hoisted(() => ({
   reload: vi.fn(() => Promise.resolve()),
   load: vi.fn(() => Promise.resolve()),
-  startMenu: vi.fn(),
-  editInline: vi.fn(),
-  menu: vi.fn(),
-  alert: vi.fn(),
+  startMenu: vi.fn<(...args: [project: unknown, kind: string, text: string, prompt: string, anchor: Element]) => void>(),
+  editInline: vi.fn<(...args: [project: unknown, kind: string, entry: PlanItem, span: Element, afterSave: () => unknown]) => void>(),
+  menu: vi.fn<(rows: Row[]) => void>(),
+  alert: vi.fn<(message: unknown) => void>(),
 }));
 
 vi.mock('./tabs-calls', () => ({
@@ -35,21 +35,25 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: mocks.alert, confirmO
 import { PhaseRow, TodoRow, buildPhaseRow, buildTodoRow, phaseClass, phaseStartsOpen } from './PlanRows';
 import type { PlanData, PlanItem, PlanPhase, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha' });
 let state: PlanTabState;
-let applied: unknown[][];
-let answer: unknown;
+let applied: unknown[];
+let answer: { ok?: boolean; error?: string } | undefined;
 
 const item = (id: string | undefined, text: string, more: Partial<PlanItem> = {}): PlanItem => ({ ...(id === undefined ? {} : { id }), line: 3, text, done: false, ...more });
 const phase = (id: string | undefined, title: string, items: PlanItem[] = [], more: Partial<PlanPhase> = {}): PlanPhase =>
   ({ ...(id === undefined ? {} : { id }), line: 1, title, headingDone: null, done: false, ticked: 0, items, archivedAt: null, ...more });
 /** The answer without one of its parts, as main leaves it out of a plan or a list it has not got. */
-const without = (data: PlanData, part: 'plan' | 'todos'): PlanData =>
-  Object.fromEntries(Object.entries(data).filter(([name]) => name !== part)) as unknown as PlanData;
+function without(data: PlanData, part: 'plan' | 'todos'): PlanData {
+  const copy: PlanData = { ...data };
+  Reflect.deleteProperty(copy, part);
+  return copy;
+}
 /** The value of a lookup that must have found one. */
-function must<T>(value: T | undefined): T {
-  if (value === undefined) throw new Error('Missing value');
+function must<T>(value: T | null | undefined): T {
+  if (value === undefined || value === null) throw new Error('Missing value');
   return value;
 }
 const answerOf = (phases: PlanPhase[], more: Partial<PlanData> = {}): PlanData => ({
@@ -73,15 +77,15 @@ function box(root: ParentNode, selector: string, nth = 0): HTMLInputElement {
 }
 /** The row the last context menu was given, by label. */
 function menuRow(label: string): Row {
-  const found = (mocks.menu.mock.calls.at(-1)?.[0] as Row[] | undefined)?.find(row => row.label === label);
+  const found = mocks.menu.mock.calls.at(-1)?.[0].find(row => row.label === label);
   if (!found) throw new Error(`No menu row "${label}"`);
   return found;
 }
 const press = async (label: string): Promise<void> => { await act(async () => { menuRow(label).onClick?.(); await Promise.resolve(); }); };
-const labels = (): Array<string | undefined> => (mocks.menu.mock.calls.at(-1)?.[0] as Row[]).map(row => row.label);
+const labels = (): Array<string | undefined> => must(mocks.menu.mock.calls.at(-1))[0].map(row => row.label);
 /** The phase row drawn, with the answer in `state`. */
 function drawPhase(entry: PlanPhase, props: { redraw?: () => void } = {}): HTMLElement {
-  const data = state.data as PlanData;
+  const data = must(state.data);
   return render(<PhaseRow project={project} state={state} data={data} phase={entry} {...props} />).container;
 }
 function drawTodo(entry: PlanItem): HTMLElement {
@@ -93,12 +97,12 @@ beforeEach(() => {
   applied = [];
   answer = { ok: true };
   state = { data: answerOf([NOW]), error: null, expanded: new Set(), showDone: false };
-  (window as unknown as { api: unknown }).api = {
-    applyPlanOps: (_id: string, ops: unknown[]) => { applied.push(ops); return Promise.resolve(answer); },
+  window.api = partly<typeof window.api>({
+    applyPlanOps: (_id: unknown, ops: unknown) => { applied.push(ops); return Promise.resolve(answer); },
     setPlanItem: (...args: unknown[]) => { applied.push(args); return Promise.resolve(answer); },
-  };
+  });
 });
-afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('which phase is open and how it looks', () => {
   test('the next phase with items opens, unless the user folded it, and what the user unfolded stays open', () => {
@@ -106,9 +110,9 @@ describe('which phase is open and how it looks', () => {
     expect(state.collapsed).toBeUndefined();
     expect(phaseStartsOpen(state, data, NOW)).toBe(true);
     expect(state.collapsed).toEqual(new Set());
-    expect(phaseStartsOpen(state, data, data.plan?.phases[1] as PlanPhase)).toBe(false);
+    expect(phaseStartsOpen(state, data, must(data.plan?.phases[1]))).toBe(false);
     state.expanded.add('later');
-    expect(phaseStartsOpen(state, data, data.plan?.phases[1] as PlanPhase)).toBe(true);
+    expect(phaseStartsOpen(state, data, must(data.plan?.phases[1]))).toBe(true);
     state.collapsed?.add('now');
     expect(phaseStartsOpen(state, data, NOW)).toBe(false);
   });
@@ -232,7 +236,7 @@ describe('the ticks of a phase and its items', () => {
 
 describe('the "…" menu of a phase', () => {
   test('an active phase can get an item, be renamed, moved, archived and deleted', async () => {
-    const redraw = vi.fn();
+    const redraw = vi.fn<() => void>();
     const root = drawPhase(NOW, { redraw });
     fireEvent.click(pick(root, '.ws-phase-more'));
     expect(labels()).toEqual(['Add an item', 'Archive', 'Rename', 'Move up', 'Move down', undefined, 'Delete the phase']);
@@ -257,7 +261,7 @@ describe('the "…" menu of a phase', () => {
     fireEvent.click(pick(root, '.ws-phase-more'));
     await press('Rename');
     expect(mocks.editInline).toHaveBeenCalledTimes(1);
-    const [seenProject, kind, entry, span, afterSave] = mocks.editInline.mock.calls[0] as [unknown, string, PlanItem, Element, () => unknown];
+    const [seenProject, kind, entry, span, afterSave] = must(mocks.editInline.mock.calls[0]);
     expect([seenProject, kind, entry, span]).toEqual([project, 'plan', { id: 'now', line: 1, text: 'Now', done: false }, pick(root, '.ws-phase-title')]);
     await afterSave();
     expect(mocks.reload).toHaveBeenCalledTimes(1);
@@ -318,7 +322,7 @@ describe('the Add field of a phase', () => {
   });
 
   test('Escape takes the field away, and an empty Enter does nothing', () => {
-    const redraw = vi.fn();
+    const redraw = vi.fn<() => void>();
     state.adding = 'now';
     const root = drawPhase(NOW, { redraw });
     type(root, '  ', 'Enter');
@@ -341,7 +345,7 @@ describe('the items of a phase', () => {
     const root = drawPhase(NOW);
     const start = pick(root, '.ws-item-start');
     fireEvent.click(start);
-    const [, kind, text, prompt, anchor] = mocks.startMenu.mock.calls[0] as [unknown, string, string, string, Element];
+    const [, kind, text, prompt, anchor] = must(mocks.startMenu.mock.calls[0]);
     expect([kind, text, anchor]).toEqual(['plan', 'go', start]);
     expect(prompt).toContain('Work on this item from phase "Now"');
     expect(root.querySelectorAll('.ws-item-start')).toHaveLength(1);
@@ -354,7 +358,7 @@ describe('the items of a phase', () => {
     expect(labels()).toEqual(['Edit', 'Move up', 'Move down', undefined, 'Delete']);
     expect([menuRow('Move up').disabled, menuRow('Move down').disabled]).toEqual([false, true]);
     await press('Edit');
-    const [, kind, entry, span, afterSave] = mocks.editInline.mock.calls[0] as [unknown, string, PlanItem, Element, () => unknown];
+    const [, kind, entry, span, afterSave] = must(mocks.editInline.mock.calls[0]);
     expect([kind, entry, span]).toEqual(['plan', DONE, pick(root, '.ws-phase-item .ws-todo-text', 1)]);
     await afterSave();
     expect(mocks.load).toHaveBeenCalledTimes(1);
@@ -366,7 +370,7 @@ describe('the items of a phase', () => {
   test('a double-click on the text opens its field, and what it saves reads the plan', async () => {
     const root = drawPhase(NOW);
     fireEvent.doubleClick(pick(root, '.ws-phase-item .ws-todo-text'));
-    const afterSave = mocks.editInline.mock.calls[0]?.[4] as () => unknown;
+    const afterSave = must(mocks.editInline.mock.calls[0])[4];
     await afterSave();
     expect(mocks.load).toHaveBeenCalledTimes(1);
   });
@@ -423,12 +427,12 @@ describe('a todo row', () => {
     fireEvent.click(pick(root, '.ws-item-more'));
     expect(labels()).toEqual(['Edit', 'Move up', 'Move down', undefined, 'Delete']);
     await press('Edit');
-    const [, kind, entry, span, afterSave] = mocks.editInline.mock.calls[0] as [unknown, string, PlanItem, Element, () => unknown];
+    const [, kind, entry, span, afterSave] = must(mocks.editInline.mock.calls[0]);
     expect([kind, entry, span]).toEqual(['todos', TODO2, pick(root, '.ws-todo-text')]);
     await afterSave();
     expect(mocks.load).toHaveBeenCalledTimes(1);
     fireEvent.doubleClick(pick(root, '.ws-todo-text'));
-    await (mocks.editInline.mock.calls[1]?.[4] as () => unknown)();
+    await must(mocks.editInline.mock.calls[1])[4]();
     expect(mocks.load).toHaveBeenCalledTimes(2);
     await press('Delete');
     expect(state.undo).toEqual({ id: 't2', text: 'write', tab: 'todos' });
@@ -448,7 +452,7 @@ describe('the factory mark of a row', () => {
   /** A fake factory that is on, with `marks` marked. */
   function factoryOn(marks: string[]): ReturnType<typeof vi.fn> {
     const factoryAction = vi.fn().mockResolvedValue({ ok: true });
-    Object.assign((window as unknown as { api: object }).api, {
+    Object.assign(window.api, {
       getFactoryState: vi.fn().mockResolvedValue({ settings: { enabled: true }, marks, jobs: [] }),
       onFactoryChanged: vi.fn(),
       factoryAction,

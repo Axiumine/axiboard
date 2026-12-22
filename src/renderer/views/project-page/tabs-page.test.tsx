@@ -35,8 +35,7 @@ vi.mock('../../../../shared/src/snooze', () => spies.table('snoozeWakeDescriptio
 vi.mock('../../app/shell/open-session', () => spies.table('launchNewSession'));
 
 import { lexical, maybeMore, more } from './tabs-page';
-
-type Entry = [string, (...args: unknown[]) => unknown];
+import { forwardEntries } from '../../../../testing/project-page-forwards';
 
 describe('tabs-page: lexical', () => {
   test('reads each value of the shell when it is asked for', () => {
@@ -49,7 +48,7 @@ describe('tabs-page: lexical', () => {
 });
 
 describe('tabs-page: more', () => {
-  const entries = Object.entries(more) as Entry[];
+  const entries = forwardEntries(more);
 
   test('has its entries', () => {
     expect(entries.length).toBeGreaterThan(20);
@@ -61,7 +60,7 @@ describe('tabs-page: more', () => {
 });
 
 describe('tabs-page: maybeMore', () => {
-  test.each(Object.entries(maybeMore) as Entry[])('%s goes to the function of its name with the arguments it declares', (name, forward) => {
+  test.each(forwardEntries(maybeMore))('%s goes to the function of its name with the arguments it declares', (name, forward) => {
     const given = ['first', 2, 'third'].slice(0, forward.length);
     expect(forward(...given)).toEqual({ name, args: given });
   });
@@ -75,7 +74,8 @@ describe('tabs-page: the project icon module', () => {
   test('is read as a plain module when its default export is empty', async () => {
     vi.doMock('../../../common/project-icon', () => ({ default: undefined, ...spies.table('pickProjectIconFile', 'makeProjectIcon') }));
     const page = await import('./tabs-page');
+    const file = new File([], 'file');
     expect(page.more.pickProjectIconFile()).toEqual({ name: 'pickProjectIconFile', args: [] });
-    expect(page.more.makeProjectIcon('file' as never)).toEqual({ name: 'makeProjectIcon', args: ['file'] });
+    expect(page.more.makeProjectIcon(file)).toEqual({ name: 'makeProjectIcon', args: [file] });
   });
 });

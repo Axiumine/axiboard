@@ -30,6 +30,7 @@ import {
   TrackCard, TrackCards, buildCardSessionRow, buildTrackCard, cardSessionKey, redrawTrackCard, sessionsOfTrack,
 } from './TrackCard';
 import type { ShellProject, ShellSession, ShellTrack } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
 const { call, state, own } = bags;
 const session = (sessionId: string, extra: Record<string, unknown> = {}): ShellSession => ({ sessionId, time: 0, ...extra });
@@ -40,7 +41,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.ui.doneCardsOpen = {};
   mocks.ui.archivedOpen = {};
-  project = { id: 'p1', root: '/demo/p', sessions: [session('g1')], tracks: [track('t1')] } as unknown as ShellProject;
+  project = partly<ShellProject>({ id: 'p1', root: '/demo/p', sessions: [session('g1')], tracks: [track('t1')] });
   state.visibleSessionCount.mockReturnValue(2);
   call.sessionState.mockImplementation((s: { sessionId: string }) => `state-${s.sessionId}`);
   call.sessionEventTime.mockImplementation((s: { time: number }) => s.time);
@@ -134,7 +135,7 @@ describe('the card of a track', () => {
   test('lists as many sessions as the page shows and opens the rest in the drawer', () => {
     project.tracks = [live(session('a', { time: 3 }), session('b', { time: 2 }), session('c', { time: 1 }))];
     const { container } = render(<TrackCard project={project} track={must(project.tracks[0])} />);
-    expect([...container.querySelectorAll('.tcard-session')].map(row => (row as HTMLElement).dataset.sid)).toEqual(['a', 'b']);
+    expect([...container.querySelectorAll<HTMLElement>('.tcard-session')].map(row => row.dataset.sid)).toEqual(['a', 'b']);
     act(() => { first(container, '.tcard-more-sessions').click(); });
     expect(first(container, '.tcard-more-sessions').textContent).toBe('+ 1 more');
     expect(own.showTrackInDrawer).toHaveBeenCalledWith(project, 't1');

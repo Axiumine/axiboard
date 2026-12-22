@@ -38,6 +38,9 @@ import { app } from '../../app/shell/state';
 import { viewerPageHooks } from './page-hooks';
 import type { ViewerHistory } from './viewer-panel';
 import type { EditorTabData } from './editor-tab-data';
+import { maybe } from '../../../common/maybe';
+import { present } from '../../../common/present';
+import { fieldsIn, isList, isRecord, messageOf } from '../../../common/unknown-values';
 
 export { EDITOR_TAB_INVALID_ICON, EDITOR_TAB_VALID_ICON } from './EditorTabsView';
 
@@ -73,15 +76,15 @@ export interface EditorTabPanel {
   relocate(title: string, filePath: string): Promise<unknown> | unknown;
 }
 
-/** A tab of the bar; the pinned ones first. */
-export interface EditorTab {
+/** A tab of the bar; the pinned ones first. `P`: the viewer the host makes for it. */
+export interface EditorTab<P extends EditorTabPanel = EditorTabPanel> {
   path: string;
   data: EditorTabData;
   used: number;
   pinned: boolean;
   loaded: boolean;
   kept: boolean;
-  panel: EditorTabPanel | null;
+  panel: P | null;
   element: HTMLElement | null;
   scroll?: number[][];
 }
@@ -110,25 +113,25 @@ export interface EditorTabPanelOptions {
   onSyntaxChange: () => void;
 }
 
-export interface EditorTabsOptions {
+export interface EditorTabsOptions<P extends EditorTabPanel = EditorTabPanel> {
   /** localStorage key under which the open files are remembered. */
   storageKey?: string | null;
   /** (element, tab, panelOptions) => ViewerPanel. */
-  createPanel?: (element: HTMLElement, tab: EditorTab, panelOptions: EditorTabPanelOptions) => EditorTabPanel;
+  createPanel?(element: HTMLElement, tab: EditorTab<P>, panelOptions: EditorTabPanelOptions): P;
   /** The user picked a tab; the host reads its file when it has not yet, then calls activate (default). */
-  onSelect?: (tab: EditorTab) => unknown;
+  onSelect?(tab: EditorTab<P>): unknown;
   /** (tab) => string, for the labels of files of one name. */
-  projectName?: (tab: EditorTab) => string;
+  projectName?(tab: EditorTab<P>): string;
   /** The shown tab changed. */
-  onActivate?: (tab: EditorTab | null) => void;
+  onActivate?(tab: EditorTab<P> | null): void;
   /** The last tab went. */
-  onEmpty?: () => void;
+  onEmpty?(): void;
   /** A tab went. */
-  onRemove?: (tab: EditorTab) => void;
+  onRemove?(tab: EditorTab<P>): void;
   /** The folder Copy Relative Path starts from, or null; default the folder it was opened from, else its project's. */
-  rootFor?: (tab: EditorTab) => string | null;
+  rootFor?(tab: EditorTab<P>): string | null;
   /** (tab) => (() => void) showing the file in a tree, or null; default the tree of its project's Files tab. */
-  treeReveal?: (tab: EditorTab) => (() => void) | null;
+  treeReveal?(tab: EditorTab<P>): (() => unknown) | null;
 }
 
 /**
@@ -154,8 +157,7 @@ export function editorTabLabels(files: EditorLabelFile[]): string[] {
 
   const byName = new Map<string, number[]>();
   files.forEach((_file, i) => {
-    if (!byName.has(nameOf(i))) byName.set(nameOf(i), []);
-    byName.get(nameOf(i))!.push(i);
+    byName.set(nameOf(i), [...(byName.get(nameOf(i)) ?? []), i]);
   });
   const labels: string[] = [];
   for (const group of byName.values()) {
@@ -190,7 +192,7 @@ export function editorRelativePath(root: string | null | undefined, filePath: st
  */
 export function editorProjectRoot(filePath: string): { root: string; projectId?: string; name?: string } | null {
   // The file window never lists tabs: its project tree is the state's empty one, as the missing global was.
-  const tree = app.cachedProjectTreeAll as unknown as EditorTabsProjectTree | null | undefined;
+  const tree: EditorTabsProjectTree | null | undefined = maybe(app.cachedProjectTreeAll);
   let found: { root: string; projectId?: string; name?: string } | null = null;
   for (const project of tree?.projects || []) {
     for (const root of [project.root, ...(project.folders || []).map(folder => folder?.path)]) {
@@ -249,8 +251,8 @@ export function editorFileName(filePath: string | null | undefined): string {
 export function storedEditorTabs(storageKey: string): StoredEditorTab[] {
   try {
     const saved = JSON.parse(localStorage.getItem(storageKey) || 'null') as { files?: unknown } | null;
-    return (Array.isArray(saved?.files) ? saved.files : []).filter(
-      (file: StoredEditorTab | null): file is StoredEditorTab => typeof file?.path === 'string' && !!file.path,
+    return (isList(saved?.files) ? saved.files : []).filter(
+      (file: unknown): file is StoredEditorTab => isRecord(file) && typeof file.path === 'string' && !!file.path,
     );
   } catch { return []; }
 }
@@ -266,7 +268,7 @@ export function announceEditorTabs(): void {
  * editors not made yet, or in another window, remember under `storageKeys`.
  * False when the user keeps it open.
  */
-export async function closeFileInEditors(filePath: string, storageKeys: Iterable<string>): Promise<boolean> {
+export async function closeFileInEditors(filePath: string, storageKeys: Iterable<string, unknown, unknown>): Promise<boolean> {
   for (const tabs of [...editorTabsInstances]) {
     const tab = tabs.find(filePath);
     if (tab && !(await tabs.close(tab))) return false;
@@ -291,7 +293,7 @@ export function editorTabSyntax(syntax: EditorSyntax | null | undefined): { vali
   if (!syntax) return null;
   const root = document.createElement('span');
   mountIsland(root, <EditorTabSyntax syntax={syntax} />, { sync: true });
-  return { valid: !syntax.errors, element: root.firstElementChild as HTMLElement };
+  return { valid: !syntax.errors, element: present(root.querySelector<HTMLElement>('*'), 'mark of the syntax check') };
 }
 
 export const editorTabsInstances = new Set<EditorTabs>();
@@ -320,25 +322,25 @@ export function bindEditorTabsDrafts(): void {
       for (const tab of [...tabs.tabs]) if (!kept.has(tab.path) && !tabs.isDirty(tab)) tabs.remove(tab);
     }
   });
-  window.addEventListener('viewer-drafts-changed', ((event: CustomEvent<{ filePath: string; state?: string } | null>) => {
-    const { filePath, state } = event.detail || ({} as { filePath?: string; state?: string });
+  window.addEventListener('viewer-drafts-changed', (event) => {
+    const { filePath, state } = fieldsIn(Reflect.get(event, 'detail'));
     for (const tabs of editorTabsInstances) {
-      const tab = tabs.find(filePath as string);
+      const tab = tabs.find(String(filePath));
       if (!tab || tab.kept === (state === 'dirty')) continue;
       tab.kept = state === 'dirty';
       if (!tab.loaded) tabs.render();
     }
-  }) as EventListener);
+  });
 }
 
-export class EditorTabs {
-  declare opts: EditorTabsOptions;
+export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> {
+  declare opts: EditorTabsOptions<P>;
   declare id: number;
   declare storageKey: string | null;
   declare history: ViewerHistory;
   /** { path, data, used, pinned, loaded, kept, panel, element, scroll }; the pinned ones first. */
-  declare tabs: EditorTab[];
-  declare active: EditorTab | null;
+  declare tabs: EditorTab<P>[];
+  declare active: EditorTab<P> | null;
   declare _used: number;
   declare el: HTMLElement;
   declare bar: HTMLElement;
@@ -348,19 +350,19 @@ export class EditorTabs {
   declare _root: HTMLElement;
   declare _host: HTMLElement;
   /** The bar's tabs as the last render() left them; null before it. */
-  declare _rows: EditorTabRow[] | null;
+  declare _rows: EditorTabRow<P>[] | null;
   declare _emptyHidden: boolean;
   /** The viewers' slots, in the order they were made. */
-  declare _slots: EditorTabSlot[];
+  declare _slots: EditorTabSlot<P>[];
   declare _slotCount: number;
-  declare _handlers: EditorTabsHandlers;
+  declare _handlers: EditorTabsHandlers<P>;
 
   /**
    * @param host - Filled with the bar and the editors
    * @param opts - See EditorTabsOptions: storageKey, createPanel, onSelect, projectName,
    *               onActivate, onEmpty, onRemove, rootFor, treeReveal
    */
-  constructor(host: HTMLElement, opts: EditorTabsOptions = {}) {
+  constructor(host: HTMLElement, opts: EditorTabsOptions<P> = {}) {
     this.opts = opts;
     this.id = ++editorTabsCount;
     this.storageKey = opts.storageKey || null;
@@ -391,23 +393,23 @@ export class EditorTabs {
     this.render();
   }
 
-  find(filePath: string): EditorTab | null {
+  find(filePath: string): EditorTab<P> | null {
     return this.tabs.find(tab => tab.path === filePath) || null;
   }
 
   /** The tab used last, or null. */
-  lastUsed(): EditorTab | null {
+  lastUsed(): EditorTab<P> | null {
     return [...this.tabs].sort((a, b) => b.used - a.used)[0] || null;
   }
 
   /** The file's tab, made after the shown one when it has none yet. Not shown until activate. */
-  add(filePath: string, data: EditorTabData = {}): EditorTab {
+  add(filePath: string, data: EditorTabData = {}): EditorTab<P> {
     let tab = this.find(filePath);
     if (tab) {
       Object.assign(tab.data, data);
     } else {
       tab = { path: filePath, data: { ...data }, used: 0, pinned: false, loaded: false, kept: false, panel: null, element: null };
-      const at = this.tabs.indexOf(this.active as EditorTab);
+      const at = this.tabs.findIndex(other => other === this.active);
       // After the shown one, never among the pinned.
       const pinned = this.tabs.filter(other => other.pinned).length;
       this.tabs.splice(at < 0 ? this.tabs.length : Math.max(at + 1, pinned), 0, tab);
@@ -417,21 +419,21 @@ export class EditorTabs {
   }
 
   /** The tab's viewer, made when first needed. */
-  panelFor(tab: EditorTab): EditorTabPanel {
+  panelFor(tab: EditorTab<P>): P {
     if (tab.panel) return tab.panel;
     this._slots.push({ tab, key: ++this._slotCount, hidden: this.active !== tab });
     if (this.active === tab) this._emptyHidden = true;
     this._draw();
-    tab.panel = this.opts.createPanel!(tab.element as HTMLElement, tab, {
+    tab.panel = present(this.opts.createPanel?.(present(tab.element, 'slot of the tab'), tab, {
       history: this.history,
       onDirtyChange: () => this.render(),
       onSyntaxChange: () => this.render(),
-    });
+    }), 'viewer of the tab');
     return tab.panel;
   }
 
   /** Put the file's text (or preview) in the tab's viewer, under its name. */
-  fill(tab: EditorTab, content: unknown, preview: unknown = {}): EditorTabPanel {
+  fill(tab: EditorTab<P>, content: unknown, preview: unknown = {}): P {
     const panel = this.panelFor(tab);
     panel.open(editorFileName(tab.path), tab.path, content, preview);
     tab.loaded = true;
@@ -439,7 +441,7 @@ export class EditorTabs {
     return panel;
   }
 
-  activate(tab: EditorTab): void {
+  activate(tab: EditorTab<P>): void {
     if (!this.tabs.includes(tab)) return;
     if (this.active && this.active !== tab) this._saveScroll(this.active);
     const changed = this.active !== tab;
@@ -456,24 +458,24 @@ export class EditorTabs {
   }
 
   /** The user picked a tab. */
-  async select(tab: EditorTab): Promise<void> {
+  async select(tab: EditorTab<P>): Promise<void> {
     if (this.opts.onSelect) await this.opts.onSelect(tab);
     else this.activate(tab);
   }
 
-  isDirty(tab: EditorTab): boolean {
+  isDirty(tab: EditorTab<P>): boolean {
     return tab.loaded && tab.panel ? tab.panel.isDirty() : tab.kept;
   }
 
   /** Close a tab, after Save / Don't Save / Cancel when it has unsaved changes. */
-  async close(tab: EditorTab): Promise<boolean> {
+  async close(tab: EditorTab<P>): Promise<boolean> {
     if (!(await this._mayClose(tab))) return false;
     this.remove(tab);
     return true;
   }
 
   /** Whether the tab may go: after Save / Don't Save / Cancel when it has unsaved changes. */
-  async _mayClose(tab: EditorTab): Promise<boolean> {
+  async _mayClose(tab: EditorTab<P>): Promise<boolean> {
     // Unsaved text of a tab not read yet: read first, so the question can be answered.
     if (tab.kept && !tab.loaded) {
       await this.select(tab);
@@ -493,7 +495,7 @@ export class EditorTabs {
    * read on the way: a file read after its tab closed would come back as a tab.
    * False when the user cancelled.
    */
-  async closeSeveral(targets: EditorTab[], { keep = null }: { keep?: EditorTab | null } = {}): Promise<boolean> {
+  async closeSeveral(targets: EditorTab<P>[], { keep = null }: { keep?: EditorTab<P> | null } = {}): Promise<boolean> {
     const ordered = [...targets.filter(tab => this.isDirty(tab)), ...targets.filter(tab => !this.isDirty(tab))];
     let done = true;
     for (const tab of ordered) {
@@ -501,7 +503,7 @@ export class EditorTabs {
       if (await this._mayClose(tab)) this.remove(tab, { select: false });
       else if (this.tabs.includes(tab)) { done = false; break; }
     }
-    if (!this.active && this.tabs.length) await this.select((keep && this.tabs.includes(keep) ? keep : this.lastUsed()) as EditorTab);
+    if (!this.active && this.tabs.length) await this.select(present(keep && this.tabs.includes(keep) ? keep : this.lastUsed(), 'tab to show'));
     return done;
   }
 
@@ -523,7 +525,7 @@ export class EditorTabs {
   }
 
   /** Take a tab away without asking. Its unsaved text stays in the draft, unless `discard`. */
-  remove(tab: EditorTab, { discard = false, select = true }: { discard?: boolean; select?: boolean } = {}): void {
+  remove(tab: EditorTab<P>, { discard = false, select = true }: { discard?: boolean; select?: boolean } = {}): void {
     const at = this.tabs.indexOf(tab);
     if (at < 0) return;
     this.tabs.splice(at, 1);
@@ -547,7 +549,7 @@ export class EditorTabs {
   }
 
   /** Pin a tab to the start of the bar, after the other pinned ones, or let it go. */
-  setPinned(tab: EditorTab, pinned: unknown): void {
+  setPinned(tab: EditorTab<P>, pinned: unknown): void {
     if (!this.tabs.includes(tab) || tab.pinned === !!pinned) return;
     this.tabs = editorTabsAfterPin(this.tabs, tab, pinned);
     this._persist();
@@ -557,18 +559,18 @@ export class EditorTabs {
   // ── The menu of a tab ──────────────────────────────────────────────
 
   /** The folder Copy Relative Path starts from, or null. */
-  _rootFor(tab: EditorTab): string | null {
+  _rootFor(tab: EditorTab<P>): string | null {
     if (this.opts.rootFor) return this.opts.rootFor(tab);
-    if (editorRelativePath(tab.data.root, tab.path) !== null) return tab.data.root as string;
+    if (editorRelativePath(tab.data.root, tab.path) !== null) return String(tab.data.root);
     return editorProjectRoot(tab.path)?.root || null;
   }
 
   /** The tab's right-click menu, as showContextMenu takes it. */
-  menuItems(tab: EditorTab): EditorTabMenuItem[] {
+  menuItems(tab: EditorTab<P>): EditorTabMenuItem[] {
     const platform = window.api.platform;
     const reveal = platform === 'darwin' ? 'Reveal in Finder'
       : platform === 'win32' ? 'Reveal in File Explorer' : 'Open Containing Folder';
-    const toClose = (action: string): EditorTab[] => editorTabsToClose(this.tabs, action, tab, other => this.isDirty(other));
+    const toClose = (action: string): EditorTab<P>[] => editorTabsToClose(this.tabs, action, tab, other => this.isDirty(other));
     const closing = (label: string, action: string): EditorTabMenuItem => ({
       label, disabled: !toClose(action).length, onClick: () => this.closeSeveral(toClose(action), { keep: tab }),
     });
@@ -593,13 +595,13 @@ export class EditorTabs {
     ];
   }
 
-  _showMenu(tab: EditorTab, position: { x?: number; y?: number; anchor?: Element }): void {
+  _showMenu(tab: EditorTab<P>, position: { x?: number; y?: number; anchor?: Element }): void {
     showContextMenu(this.menuItems(tab), position);
   }
 
-  async _revealInSystem(tab: EditorTab): Promise<void> {
+  async _revealInSystem(tab: EditorTab<P>): Promise<void> {
     let result: { ok?: boolean; error?: string } | null | undefined;
-    try { result = (await window.api.revealFile(tab.path)) as typeof result; } catch (err) { result = { ok: false, error: (err as Error).message }; }
+    try { result = await window.api.revealFile(tab.path); } catch (err) { result = { ok: false, error: messageOf(err) }; }
     if (result && result.ok === false) alertOnTarget(result.error || 'Could not show the file.');
   }
 
@@ -608,24 +610,24 @@ export class EditorTabs {
    * file: what is typed goes into the drafts first, the window opens with it,
    * and the two editors stay in step. No window when a draft cannot be written.
    */
-  async openInWindow(tab: EditorTab): Promise<boolean> {
+  async openInWindow(tab: EditorTab<P>): Promise<boolean> {
     const name = editorFileName(tab.path);
     if (viewerPageHooks.flushViewerDrafts && !viewerPageHooks.flushViewerDrafts()) {
       alertOnTarget(`${name} was not opened in a new window: a copy of the unsaved changes could not be kept. Save the file first.`);
       return false;
     }
     let opened: unknown = false;
-    try { opened = await window.api.openFileWindow(tab.path); } catch (err) { alertOnTarget((err as Error).message || 'Could not open the window.'); return false; }
+    try { opened = await window.api.openFileWindow(tab.path); } catch (err) { alertOnTarget(messageOf(err) || 'Could not open the window.'); return false; }
     if (!opened) alertOnTarget(`Could not open ${name} in a window: it is no longer there.`);
     return !!opened;
   }
 
   /** The tab's file was renamed or moved: the tab follows, with what is typed in it. */
-  async relocate(tab: EditorTab, filePath: string, data: EditorTabData = {}): Promise<void> {
+  async relocate(tab: EditorTab<P>, filePath: string, data: EditorTabData = {}): Promise<void> {
     tab.path = filePath;
     Object.assign(tab.data, data);
     this._persist();
-    if (tab.loaded) await tab.panel!.relocate(editorFileName(filePath), filePath);
+    if (tab.loaded) await present(tab.panel, 'viewer of the tab').relocate(editorFileName(filePath), filePath);
     this.render();
   }
 
@@ -655,11 +657,11 @@ export class EditorTabs {
     this._used = 0;
     for (const file of (Array.isArray(files) ? files : []) as (StoredEditorTab | null | undefined)[]) {
       const tab = own.find(t => t.path === file?.path);
-      if (!tab) { this._addRemembered(file); continue; }
+      if (!tab || !file) { this._addRemembered(file); continue; }
       if (this.tabs.includes(tab)) continue;
-      Object.assign(tab.data, file!.data);
-      tab.pinned = file!.pinned === true;
-      tab.used = Number(file!.used) || 0;
+      Object.assign(tab.data, file.data);
+      tab.pinned = file.pinned === true;
+      tab.used = Number(file.used) || 0;
       this._used = Math.max(this._used, tab.used);
       this.tabs.push(tab);
     }
@@ -699,7 +701,7 @@ export class EditorTabs {
   }
 
   /** A tab of the bar as it is now. */
-  _tabRow(tab: EditorTab, label: string): EditorTabRow {
+  _tabRow(tab: EditorTab<P>, label: string): EditorTabRow<P> {
     return {
       tab,
       key: editorTabKey(tab),
@@ -714,7 +716,7 @@ export class EditorTabs {
 
   /** Render the tree as the tabs are now (the bar as the last render() left it), before returning. */
   _draw(): void {
-    const model: EditorTabsModel = {
+    const model: EditorTabsModel<P> = {
       id: this.id,
       rows: this._rows,
       emptyHidden: this._emptyHidden,
@@ -724,26 +726,26 @@ export class EditorTabs {
   }
 
   /** Hide or show a tab's viewer slot (drawn by the caller). */
-  _hideSlot(tab: EditorTab, hidden: boolean): void {
+  _hideSlot(tab: EditorTab<P>, hidden: boolean): void {
     const slot = this._slots.find(s => s.tab === tab);
     if (slot) slot.hidden = hidden;
   }
 
   /** Take a tab's viewer slot out of the body (drawn by the caller); tab.element stays the element it was. */
-  _dropSlot(tab: EditorTab): void {
+  _dropSlot(tab: EditorTab<P>): void {
     this._slots = this._slots.filter(s => s.tab !== tab);
   }
 
   // A hidden editor can lose its scroll position: kept while another tab shows.
-  _scrollers(tab: EditorTab): HTMLElement[] {
+  _scrollers(tab: EditorTab<P>): HTMLElement[] {
     return [tab.panel?.editorView?.scrollDOM, tab.panel?.previewEl].filter((el): el is HTMLElement => !!el);
   }
 
-  _saveScroll(tab: EditorTab): void {
+  _saveScroll(tab: EditorTab<P>): void {
     tab.scroll = this._scrollers(tab).map(el => [el.scrollTop, el.scrollLeft]);
   }
 
-  _restoreScroll(tab: EditorTab): void {
+  _restoreScroll(tab: EditorTab<P>): void {
     if (!tab.scroll) return;
     const saved = tab.scroll;
     this._scrollers(tab).forEach((el, i) => {

@@ -7,8 +7,9 @@ import { closeContextMenu, placeMenu, showContextMenu } from '../../../src/rende
 import { bindScrollingTabs } from '../../../src/renderer/ui/scrolling-tabs';
 import { showPromptDialog } from '../../../src/renderer/ui/prompt-dialog';
 import { installOpenCtxMenuGlobal } from './context-menu';
+import { pageWindow } from '../publish';
 
-export function installLegacyPrimitives(target: Record<string, unknown> = window as unknown as Record<string, unknown>): void {
+export function installLegacyPrimitives(target: Record<string, unknown> = pageWindow()): void {
   // The one menu style (showContextMenu and its helpers, the openCtxMenu global).
   target.showContextMenu = showContextMenu;
   target.closeContextMenu = closeContextMenu;

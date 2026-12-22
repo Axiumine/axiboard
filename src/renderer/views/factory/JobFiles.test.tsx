@@ -19,9 +19,9 @@ beforeEach(() => {
   readFactoryJobFile.mockReset().mockImplementation((_project: string, _job: string, name: string) => Promise.resolve({ names: Object.keys(files), text: name ? (files[name] ?? null) : null }));
   openExternal.mockReset();
   restore = installApi({ readFactoryJobFile, openExternal });
-  (window as unknown as { marked?: unknown }).marked = {
+  Object.assign(window, { marked: {
     parse: (text: string) => `<h1>${text.split('\n')[0]?.slice(2)}</h1><p><a href="https://example.test/docs">docs</a> <a href="./x.md">local</a> <a>bare</a></p><img src="x" onerror="window.__hacked = true"><script>window.__hacked = true</script>`,
-  };
+  } });
 });
 afterEach(() => {
   restore();

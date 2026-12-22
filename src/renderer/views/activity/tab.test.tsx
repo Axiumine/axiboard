@@ -14,10 +14,13 @@ import { ActivityTabEntry } from './ActivityTabEntry';
 import { renderActivityTab } from './activity-island';
 import { SETTLE_MS } from './use-activity';
 import { isMounted, unmountIsland } from '../../app/mount';
+import { callsOf, must } from '../../../../testing/must';
+import type { ReactNode } from 'react';
+import type { ActivityApi } from '../../../common/ipc/activity-api';
 
 let restore: () => void = () => undefined;
 const changes = changeListeners();
-const getActivity = vi.fn();
+const getActivity = vi.fn<ActivityApi['getActivity']>();
 const getActivitySettings = vi.fn();
 const searchActivity = vi.fn();
 const reviewActivity = vi.fn();
@@ -138,17 +141,17 @@ describe('ActivityTab', () => {
 
   test('a session opens in place; a result opens its session and takes the user to it; a second press closes it', async () => {
     await open();
-    const row = document.getElementById('ac-session-s1') as HTMLElement;
+    const row = must(document.getElementById('ac-session-s1'));
     searchActivity.mockResolvedValue(makePage([makeAction({ id: 7, sessionId: 's2', target: 'git push' })]));
     fireEvent.click(within(row).getByRole('button', { name: /Fix the export/ }));
     await waitFor(() => expect(row.querySelector('.ac-timeline')).not.toBeNull());
     fireEvent.click(within(row).getByRole('button', { name: /Fix the export/ }));
     expect(row.querySelector('.ac-timeline')).toBeNull();
     const result = await screen.findByText('git push');
-    fireEvent.click(within(result.closest('li') as HTMLElement).getByRole('button', { name: 'Plan the release' }));
+    fireEvent.click(within(must(result.closest<HTMLElement>('li'))).getByRole('button', { name: 'Plan the release' }));
     await waitFor(() => expect(document.querySelector('#ac-session-s2 .ac-timeline')).not.toBeNull());
     expect(Element.prototype.scrollIntoView).toHaveBeenCalled();
-    fireEvent.click(within(result.closest('li') as HTMLElement).getByRole('button', { name: 'Plan the release' }));
+    fireEvent.click(within(must(result.closest<HTMLElement>('li'))).getByRole('button', { name: 'Plan the release' }));
     expect(document.querySelectorAll('.ac-timeline')).toHaveLength(1);
   });
 
@@ -187,14 +190,14 @@ describe('ActivityTab', () => {
   test('with another tab drawn in its place it reads nothing more, and does not take the page to the Overview', async () => {
     const onLeave = vi.fn();
     await open({ onLeave });
-    const reads = getActivity.mock.calls.length;
+    const reads = callsOf(getActivity).length;
     document.querySelector('.ac-root')?.parentElement?.remove();
     getActivitySettings.mockResolvedValue({ ...ALL_ON, index: false });
     act(() => changes.fire('p1'));
     await waitFor(() => expect(getActivitySettings.mock.results.length).toBeGreaterThan(1));
     await act(() => new Promise(resolve => { setTimeout(resolve, 600); }));
     expect(onLeave).not.toHaveBeenCalled();
-    expect(getActivity.mock.calls).toHaveLength(reads);
+    expect(getActivity).toHaveBeenCalledTimes(reads);
   });
 
   test('without the index it leaves too', async () => {
@@ -212,7 +215,7 @@ describe('ActivityTab', () => {
 });
 
 describe('ActivityTabEntry', () => {
-  const tab = vi.fn((name: string, className: string, title: string | undefined, children: unknown) => <button type="button" data-tab={name} className={className} title={title}>{children as string}</button>);
+  const tab = vi.fn((name: string, className: string, title: string | undefined, children: ReactNode) => <button type="button" data-tab={name} className={className} title={title}>{children}</button>);
 
   test('the tab is there while the settings are not known, and while the index and the tab are on', async () => {
     getActivitySettings.mockReturnValue(new Promise(() => undefined));

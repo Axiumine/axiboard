@@ -5,9 +5,10 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, test, vi } from 'vitest';
 import { ClaudeSection } from './ClaudeSection';
+import { instance, must } from '../../../../testing/must';
 
 const FILE = '/home/user/Axiboard/btw-answers.jsonl';
-const setApi = (api: unknown) => { (window as unknown as { api: unknown }).api = api; };
+const setApi = (api: unknown) => { Reflect.set(window, 'api', api); };
 afterEach(() => { cleanup(); setApi(undefined); });
 
 const box = () => screen.getByRole('checkbox', { name: 'Save /btw answers' }) as HTMLInputElement;
@@ -29,14 +30,14 @@ test('in a tab not shown, reads Claude\'s settings only once the tab is', async 
   const getSideAnswers = vi.fn(() => Promise.resolve({ on: true, file: FILE }));
   setApi({ getSideAnswers });
   const { container } = render(<div className="settings-pane" hidden><ClaudeSection /></div>);
-  const pane = container.firstElementChild as HTMLElement;
+  const pane = instance(container.firstElementChild, HTMLElement);
   await Promise.resolve();
   expect(getSideAnswers).not.toHaveBeenCalled();
   pane.hidden = false;
   await waitFor(() => expect(getSideAnswers).toHaveBeenCalledTimes(1));
   pane.hidden = true;
   pane.hidden = false;
-  await waitFor(() => expect((container.querySelector('#sv-btw-answers') as HTMLInputElement).checked).toBe(true));
+  await waitFor(() => expect((must(container.querySelector<HTMLInputElement>('#sv-btw-answers'))).checked).toBe(true));
   expect(getSideAnswers).toHaveBeenCalledTimes(1);
 });
 

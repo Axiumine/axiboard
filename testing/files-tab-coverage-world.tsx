@@ -7,7 +7,8 @@ import { vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { fakeClasses, makeProject, pageGlobals } from '../src/renderer/views/project-files/files-tab.drive';
 import type { Project } from '../src/renderer/views/project-files/files-tab.drive';
-import { must } from './must';
+import { callable, keysOf, must } from './must';
+import { partly } from './stand-in';
 
 export { APP, FEATURE, ROOT, makeProject } from '../src/renderer/views/project-files/files-tab.drive';
 
@@ -78,13 +79,14 @@ export type ApiSpy = Mock<(...args: unknown[]) => unknown>;
 
 export function installApi<K extends string>(methods: Record<K, unknown>, platform = 'linux'): Record<K, ApiSpy> {
   const api: Record<string, unknown> = { platform };
-  const spies = {} as Record<K, ApiSpy>;
-  for (const [name, value] of Object.entries<unknown>(methods)) {
-    const spy = vi.fn(typeof value === 'function' ? (value as (...args: unknown[]) => unknown) : () => value);
-    spies[name as K] = spy;
+  const spies = partly<Record<K, ApiSpy>>({});
+  for (const name of keysOf(methods)) {
+    const value = methods[name];
+    const spy = vi.fn(typeof value === 'function' ? callable(value) : () => value);
+    spies[name] = spy;
     api[name] = spy;
   }
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   if (!(globalThis as { CSS?: { escape?: unknown } }).CSS?.escape) {
     Reflect.set(globalThis, 'CSS', { escape: (value: string) => value.replace(/["\\]/g, '\\$&') });
   }

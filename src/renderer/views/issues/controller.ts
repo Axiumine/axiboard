@@ -12,14 +12,17 @@ import { issueDetail, issuesRepoData, issuesTabState } from './model';
 import { pageDeps } from './page-deps';
 import type { IssueLink, IssuesProject, IssuesRepository } from './page-deps';
 import { readRepositories } from './read-repositories';
+import { fieldsOf, isList, isRecord } from '../../../common/unknown-values';
 
 /** Showing the view again reads the list once it is older than this. */
 export const ISSUES_STALE_MS = 60_000;
 
+const isLinks = (value: unknown): value is IssueLink[] => isList(value) && value.every(isRecord);
+
 async function readLinks(projectId: string): Promise<IssueLink[]> {
   try {
-    const plan = await window.api.getProjectPlan(projectId) as { links?: IssueLink[] } | null;
-    return plan?.links || [];
+    const links = fieldsOf(await window.api.getProjectPlan(projectId)).links;
+    return isLinks(links) ? links : [];
   } catch {
     return [];
   }

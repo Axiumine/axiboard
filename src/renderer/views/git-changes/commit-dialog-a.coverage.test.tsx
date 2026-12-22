@@ -9,6 +9,7 @@ import {
   registerCommitInputAction,
 } from './commit-dialog';
 import type { CommitInputBuild } from './commit-dialog';
+import { unchecked } from '../../../../testing/stand-in';
 
 function setInfo(answer: unknown): void {
   Object.assign(window, { api: { getProjectGitInfo: () => Promise.resolve(answer) } });
@@ -16,7 +17,7 @@ function setInfo(answer: unknown): void {
 
 afterEach(() => {
   vi.useRealTimers();
-  for (const toast of document.querySelectorAll('.git-commit-toast')) (toast as HTMLElement).click();
+  for (const toast of document.querySelectorAll('.git-commit-toast')) (unchecked<HTMLElement>(toast)).click();
   document.body.replaceChildren();
 });
 
@@ -79,7 +80,7 @@ test('the done text names the commit, where it went, and the subject, cut when l
 });
 
 test('an input action that is not a function is not registered', () => {
-  expect(() => registerCommitInputAction(null as unknown as CommitInputBuild)).not.toThrow();
+  expect(() => registerCommitInputAction(unchecked<CommitInputBuild>(null))).not.toThrow();
 });
 
 test('the toast says its text, goes away on a click, and a second one takes the first one\'s place', () => {
@@ -88,7 +89,7 @@ test('the toast says its text, goes away on a click, and a second one takes the 
   gitCommitToast('two');
   const toasts = [...document.querySelectorAll('.git-commit-toast')];
   expect(toasts.map(toast => toast.textContent)).toEqual(['two']);
-  (toasts[0] as HTMLElement).click();
+  (unchecked<HTMLElement>(toasts[0])).click();
   expect(document.querySelectorAll('.git-commit-toast')).toHaveLength(0);
 });
 

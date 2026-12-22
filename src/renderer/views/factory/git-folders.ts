@@ -3,11 +3,12 @@
 // The folders of a project the factory can work in: its attached folders that are git repositories.
 import { useEffect, useState } from 'react';
 import type { PProject } from '../projects/types';
+import { fieldsOf } from '../../../common/unknown-values';
 
 /** The attached folders (absolute paths) that get-project-git-status calls git; all of them when it does not say. */
 export function gitFoldersOf(paths: readonly string[], answer: unknown): string[] {
-  const byPath = (answer as { ok?: boolean; byPath?: Record<string, { git?: boolean } | undefined> } | null)?.byPath;
-  return byPath ? paths.filter(path => byPath[path]?.git === true) : [...paths];
+  const byPath = fieldsOf(answer).byPath;
+  return byPath ? paths.filter(path => fieldsOf(fieldsOf(byPath)[path]).git === true) : [...paths];
 }
 
 /** The project's git folders; null until they are known. */

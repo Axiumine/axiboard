@@ -4,6 +4,7 @@
 // moved or resized by hand. The release may never come: a native menu, another
 // window or a page inside the app can take the pointer away. The drag ends then
 // too, at the first sign of it, so nothing is left held.
+import { present } from '../../common/present';
 
 export interface PointerDrag {
   /** The pointer is now this far from where it was pressed. */
@@ -16,7 +17,7 @@ export interface PointerDrag {
 const ENDS = ['pointerup', 'pointercancel', 'blur'];
 
 export function followPointer(handle: HTMLElement, press: PointerEvent, { onMove, onEnd }: PointerDrag): void {
-  const win = handle.ownerDocument.defaultView as Window;
+  const win = present(handle.ownerDocument.defaultView, 'window of the handle');
   const move = (event: PointerEvent): void => {
     // No button is down any more: it was released where this page could not see it.
     if (event.buttons === 0) end();

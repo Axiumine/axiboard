@@ -6,20 +6,29 @@ import { must } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
-  return { call: spyBag('showContextMenu'), own: spyBag('closeProjectPopover'), more: spyBag('sessionMoveItems') };
+  return { own: spyBag('closeProjectPopover'), more: spyBag('sessionMoveItems') };
 });
+const call = vi.hoisted(() => ({ showContextMenu: vi.fn<(items: MenuItem[], at: { anchor: Element }) => void>() }));
 
-vi.mock('./shell-page', () => ({ call: bags.call }));
+vi.mock('./shell-page', () => ({ call }));
 vi.mock('./tabs-calls', () => ({ own: bags.own }));
 vi.mock('./tabs-page', () => ({ more: bags.more }));
 
 import type { MenuItem } from '../../ui/context-menu';
 import { closeProjectPopover, dismissProjectPopover, projectPopoverState, showMovePopover } from './move-popover';
 import type { PSession } from './tabs-page';
+import { partly } from '../../../../testing/stand-in';
 
-const { call, own, more } = bags;
+const { own, more } = bags;
 let popover: HTMLElement;
 let anchor: HTMLElement;
+
+/** A press on `target`, as the event the document hears. */
+function pressOn(target: EventTarget): Event {
+  const event = new Event('pointerdown');
+  target.dispatchEvent(event);
+  return event;
+}
 
 function openPopover(): void {
   popover = document.createElement('div');
@@ -60,21 +69,21 @@ describe('dismissProjectPopover', () => {
     openPopover();
     const outside = document.createElement('div');
     document.body.append(outside);
-    dismissProjectPopover({ target: outside } as unknown as Event);
+    dismissProjectPopover(pressOn(outside));
     expect(own.closeProjectPopover).toHaveBeenCalledTimes(1);
   });
 
   test('keeps it for a press inside it or on its anchor, or when none is open', () => {
-    dismissProjectPopover({ target: document.body } as unknown as Event);
+    dismissProjectPopover(pressOn(document.body));
     openPopover();
-    dismissProjectPopover({ target: popover } as unknown as Event);
-    dismissProjectPopover({ target: anchor } as unknown as Event);
+    dismissProjectPopover(pressOn(popover));
+    dismissProjectPopover(pressOn(anchor));
     expect(own.closeProjectPopover).not.toHaveBeenCalled();
   });
 });
 
 describe('showMovePopover', () => {
-  const session = { sessionId: 's1' } as unknown as PSession;
+  const session = partly<PSession>({ sessionId: 's1' });
 
   test('shows the move menu of the session under the button', () => {
     const items = [{ label: 'Alpha' }];
@@ -88,7 +97,7 @@ describe('showMovePopover', () => {
   test('says there is no project when the menu has none to move to', () => {
     more.sessionMoveItems.mockReturnValue([]);
     showMovePopover(session, document.createElement('button'));
-    const [items] = must(call.showContextMenu.mock.calls[0]) as [MenuItem[]];
+    const [items] = must(call.showContextMenu.mock.calls[0]);
     expect(items).toEqual([{ label: 'No projects yet. Create one from the Projects tab.', disabled: true }]);
   });
 });

@@ -5,6 +5,7 @@
 // Run: npx vitest run src/renderer/views/overview/session-overview-model.coverage-b.test.tsx
 import { describe, expect, test } from 'vitest';
 import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 import type { Place, SessionFilters, SessionView } from '../../../../shared/src/session-view-model';
 import { buildOverview, overviewDefaults, overviewPlaces } from './session-overview-model';
 import type { OverviewCard, OverviewContext, OverviewPrefs, OverviewResult } from './session-overview-model';
@@ -195,7 +196,7 @@ describe('cards keep their places', () => {
     expect(all.indexOf('c2')).toBe(all.indexOf('c1') + 1);
     expect(overviewPlaces([{ key: 'g', label: 'g', kind: 'other', cards: [], older: [] }]).get('g')).toEqual([]);
     // A card from before earlier sessions were listed has no list of them.
-    const bare = { id: 'bare' } as unknown as OverviewCard;
+    const bare = partly<OverviewCard>({ id: 'bare' });
     expect(overviewPlaces([{ key: 'g', label: 'g', kind: 'other', cards: [bare], older: [] }]).get('g')).toEqual(['bare']);
   });
 });

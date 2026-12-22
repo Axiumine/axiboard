@@ -84,7 +84,7 @@ export function selectionAfterClick({ selected, order, anchor, clicked, range = 
     const to = order.indexOf(clicked);
     if (from < 0 || to < 0) next.add(clicked);
     else for (const filePath of order.slice(Math.min(from, to), Math.max(from, to) + 1)) next.add(filePath);
-    return { selected: next, anchor: from < 0 ? clicked : (anchor as string) };
+    return { selected: next, anchor: from < 0 ? clicked : String(anchor) };
   }
   if (next.has(clicked)) next.delete(clicked);
   else next.add(clicked);

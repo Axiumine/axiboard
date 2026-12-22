@@ -8,17 +8,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 vi.mock('./PromptImprover', () => ({ PromptImproverWindow: () => <p>the improver window</p> }));
 
 import { installPromptImproverWindow } from './island';
+import { partly } from '../../../../testing/stand-in';
 
 const api = { pauseShortcuts: vi.fn(() => Promise.resolve()), onShortcutsChanged: vi.fn(), getShortcuts: vi.fn(() => Promise.resolve({})) };
 
 beforeEach(() => {
   document.body.innerHTML = '';
   vi.clearAllMocks();
-  window.api = api as unknown as typeof window.api;
+  window.api = partly<typeof window.api>(api);
 });
 afterEach(() => {
   document.body.innerHTML = '';
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('installPromptImproverWindow', () => {

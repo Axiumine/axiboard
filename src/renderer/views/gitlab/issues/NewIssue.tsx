@@ -5,7 +5,6 @@
 import type { ReactElement } from 'react';
 import { TemplateChooser } from '../../issues/TemplateChooser';
 import { PrEditor } from '../../pull-requests/pr-editor';
-import type { PickItem } from '../../pull-requests/side-picker';
 import { Empty, Reading } from '../parts';
 import type { IssuesController } from './controller';
 import { createIssue } from './issue-controller';
@@ -22,20 +21,16 @@ interface ViewProps {
 }
 
 function DraftSidebar({ ctl, draft }: Readonly<Omit<ViewProps, 'target'>>): ReactElement {
-  const edit = (side: 'labels' | 'assignees', held: PickItem[]) => (anchor: HTMLElement): void => {
-    pickItems({
-      ctl, side, anchor, current: held,
-      done: (chosen) => {
-        if (side === 'labels') draft.labels = chosen as unknown as Label[];
-        else draft.assignees = chosen as unknown as Person[];
-        ctl.bump();
-      },
-    });
+  const editLabels = (anchor: HTMLElement): void => {
+    pickItems<Label>({ ctl, side: 'labels', anchor, current: draft.labels, done: (chosen) => { draft.labels = chosen; ctl.bump(); } });
+  };
+  const editPeople = (anchor: HTMLElement): void => {
+    pickItems<Person>({ ctl, side: 'assignees', anchor, current: draft.assignees, done: (chosen) => { draft.assignees = chosen; ctl.bump(); } });
   };
   return (
     <aside className="pr-sidebar" aria-label="Assignees, labels and milestone">
-      <Section title="Assignees" onEdit={edit('assignees', draft.assignees)}><People people={draft.assignees} /></Section>
-      <Section title="Labels" onEdit={edit('labels', draft.labels)}><Labels labels={draft.labels} /></Section>
+      <Section title="Assignees" onEdit={editPeople}><People people={draft.assignees} /></Section>
+      <Section title="Labels" onEdit={editLabels}><Labels labels={draft.labels} /></Section>
       <Section title="Milestone" onEdit={(anchor) => { void pickMilestone(ctl, anchor, draft.milestone, (milestone) => { draft.milestone = milestone; ctl.bump(); }); }}>
         <MilestoneLine milestone={draft.milestone} />
       </Section>

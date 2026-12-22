@@ -124,7 +124,7 @@ export async function readForges(projectId: string, { fresh = false }: { fresh?:
   known.reading = true;
   if (fresh) changed();
   try {
-    const answer = await window.api.getProjectForges(projectId, fresh ? { fresh } : {}) as { repositories?: RepoForges[] } | null;
+    const answer = await window.api.getProjectForges(projectId, fresh ? { fresh } : {});
     if (Array.isArray(answer?.repositories)) known.list = answer.repositories;
   } catch { /* what was known stays */ }
   known.reading = false;

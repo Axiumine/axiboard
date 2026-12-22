@@ -11,6 +11,7 @@ import type { PSession } from './tabs-page';
 import { own } from './tabs-calls';
 import type { PlanData, PlanLink } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { present } from '../../../common/present';
 
 type Linked = Array<{ session: PSession; link: PlanLink }>;
 
@@ -19,7 +20,7 @@ const badgeTitle = (linked: Linked): string => linked.map(({ session }) => call.
 
 function clickBadge(linked: Linked, e: { stopPropagation(): void; currentTarget: Element }): void {
   e.stopPropagation();
-  if (linked.length === 1) { more.selectSession(linked[0]!.session); return; }
+  if (linked.length === 1) { more.selectSession(present(linked[0], 'linked session').session); return; }
   call.showContextMenu([{ head: 'Sessions that worked on this' }, ...linked.map(({ session, link }) => ({
     label: call.sessionTitle(session), icon: more.cliIcon(session, 13),
     hint: `${link.kind === 'started' ? 'started' : 'ticked'} · ${formatDate(new Date(link.at))}`,
@@ -51,6 +52,6 @@ export function linkedBadge(_project: ShellProject, data: PlanData | null, kind:
   badge.className = 'ws-plan-links';
   badge.title = badgeTitle(linked);
   mountIsland(badge, <>{badgeText(linked)}</>, { sync: true });
-  badge.onclick = (e) => clickBadge(linked, { stopPropagation: () => e.stopPropagation(), currentTarget: e.currentTarget as Element });
+  badge.onclick = (e) => clickBadge(linked, { stopPropagation: () => e.stopPropagation(), currentTarget: badge });
   return badge;
 }

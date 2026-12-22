@@ -14,6 +14,7 @@ vi.mock('../knowledge/agents', async () => (await import('./settings.scenarios')
 
 import { SettingsController } from './SettingsPanel';
 import { createChangeFollower, isTyping } from './behaviour';
+import { callsOf, must } from '../../../../testing/must';
 
 let api: Api;
 let controller: SettingsController | undefined;
@@ -28,7 +29,7 @@ async function open(scope = 'global', path?: string): Promise<void> {
   await act(async () => { await flushAll(); });
 }
 const settle = (): Promise<void> => act(async () => { await flushAll(); });
-const patches = (): unknown[][] => (api.patchSetting?.mock.calls ?? []).map((call): unknown[] => [call[1] as unknown]);
+const patches = (): unknown[][] => (api.patchSetting ? callsOf(api.patchSetting) : []).map((call): unknown[] => [call[1]]);
 
 // Slow, not racy: each test draws the whole page, about 60 ms on an idle computer and more than five seconds with the whole
 // suite beside it on a loaded one. The first page is drawn here, as the file loads (drawOnce); the work is the same.
@@ -161,8 +162,8 @@ test('the theme, the accent and the fonts follow another window and show at once
   const on = followers(api);
   await open();
   act(() => { on.settings({ settings: { appTheme: 'dracula', uiFont: 'system', codeFont: 'mono', accentColor: '#112233' }, changed: ['appTheme', 'uiFont', 'codeFont', 'accentColor'] }); });
-  const theme = w.AppTheme as { apply: ReturnType<typeof vi.fn> };
-  const font = w.AppFont as { apply: ReturnType<typeof vi.fn> };
+  const theme = must(w.AppTheme);
+  const font = must(w.AppFont);
   expect(theme.apply).toHaveBeenCalledWith('dracula');
   expect(font.apply).toHaveBeenCalledWith('uiFont', 'system');
   expect(font.apply).toHaveBeenCalledWith('codeFont', 'mono');
@@ -180,20 +181,20 @@ test('a control that left the page cannot be written, and an accent that left it
   q('#sv-ui-font').remove();
   q('.sv-accent').remove();
   act(() => { on.settings({ settings: { uiFont: 'system', accentColor: '#112233' }, changed: ['uiFont', 'accentColor'] }); });
-  expect((w.AppFont as { apply: ReturnType<typeof vi.fn> }).apply).toHaveBeenCalledWith('uiFont', 'system');
+  expect(must(w.AppFont).apply).toHaveBeenCalledWith('uiFont', 'system');
 });
 
 test('a page without the accent colour shows no accent field when the theme changes', async () => {
   resetPage({}, { accent: false });
   await open();
   setValue(q('#sv-app-theme'), 'dracula');
-  expect(q('#sv-accent-field')).toBeNull();
-  expect((w.AppTheme as { apply: ReturnType<typeof vi.fn> }).apply).toHaveBeenCalledWith('dracula');
+  expect(body().querySelector('#sv-accent-field')).toBeNull();
+  expect(must(w.AppTheme).apply).toHaveBeenCalledWith('dracula');
 });
 
 test('the accent: a swatch, the picker while it moves and when it is let go, and a colour that is already shown', async () => {
   await open();
-  const accent = w.AccentColor as { apply: ReturnType<typeof vi.fn> };
+  const accent = must(w.AccentColor);
   const picker = qi('#sv-accent-color');
   picker.value = '#445566';
   picker.dispatchEvent(new Event('input', { bubbles: true }));
@@ -234,13 +235,13 @@ test('a tab that is missing when its section is drawn again is passed over', asy
   await open();
   q('#sv-tab-improver').remove();
   act(() => { redraw({ enabled: false, confirm: false, engine: 'session', context: 'recent', recentTurns: 1, models: {}, timeoutSec: 60, template: null }); });
-  expect(q('#sv-tab-improver')).toBeNull();
+  expect(body().querySelector('#sv-tab-improver')).toBeNull();
 });
 
 test('a prompt improver that cannot even say it changed leaves the rest of the page alone', async () => {
   api.onPromptImproverSettingsChanged = vi.fn(() => { throw new Error('no api'); });
   await open();
-  expect(q('#sv-tab-application')).not.toBeNull();
+  expect(body().querySelector('#sv-tab-application')).not.toBeNull();
 });
 
 test('a tab can be clicked, and the fonts show at once', async () => {
@@ -251,8 +252,8 @@ test('a tab can be clicked, and the fonts show at once', async () => {
   expect(q('#sv-tab-application').getAttribute('tabindex')).toBe('-1');
   setValue(q('#sv-ui-font'), 'inter');
   setValue(q('#sv-code-font'), 'firaCode');
-  expect((w.AppFont as { apply: ReturnType<typeof vi.fn> }).apply).toHaveBeenCalledWith('uiFont', 'inter');
-  expect((w.AppFont as { apply: ReturnType<typeof vi.fn> }).apply).toHaveBeenCalledWith('codeFont', 'firaCode');
+  expect(must(w.AppFont).apply).toHaveBeenCalledWith('uiFont', 'inter');
+  expect(must(w.AppFont).apply).toHaveBeenCalledWith('codeFont', 'firaCode');
 });
 
 test('a CLI turned off that main keeps on says so; a save that answers with no list leaves none off', async () => {

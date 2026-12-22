@@ -13,11 +13,12 @@ import { createRoot } from 'react-dom/client';
 import type { SidebarBridge } from './two-windows';
 import { closeTaskPopover, showTaskPopover } from '../task-runner/task-runner';
 import { ConfirmDialog } from '../actions/run/ConfirmDialog';
+import { unchecked } from '../../../../testing/stand-in';
 
 export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void {
-  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
-  const page = window as unknown as Record<string, unknown>;
+  const page = unchecked<Record<string, unknown>>(window);
   let bridge: SidebarBridge;
   let child: Window;
   const reveals: unknown[] = [];
@@ -25,7 +26,7 @@ export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void 
   beforeAll(() => {
     const frame = document.createElement('iframe');
     document.body.appendChild(frame);
-    child = frame.contentWindow as Window;
+    child = unchecked<Window>(frame.contentWindow);
     bridge = makeBridge(window);
     page.sidebarBridge = bridge;
     // task-runner.ts reads the open popover by its bare page-global name (installTaskRunner defines it).
@@ -44,11 +45,11 @@ export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void 
   });
 
   function pressIn(win: Window): void {
-    win.dispatchEvent(new (win as unknown as typeof globalThis).MouseEvent('pointerdown'));
+    win.dispatchEvent(new (unchecked<typeof globalThis>(win)).MouseEvent('pointerdown'));
   }
 
   function key(win: Window, name: string): void {
-    win.document.dispatchEvent(new (win as unknown as typeof globalThis).KeyboardEvent('keydown', { key: name, bubbles: true }));
+    win.document.dispatchEvent(new (unchecked<typeof globalThis>(win)).KeyboardEvent('keydown', { key: name, bubbles: true }));
   }
 
   /** Where `selector` is: 'child', 'main' or null (the bodies' own queries). */
@@ -76,7 +77,7 @@ export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void 
       expect(whereIs('.task-popover')).toBe('child');
       expect(child.document.body.querySelector('.task-popover')?.hasAttribute('data-react-owned')).toBe(true);
       act(() => { vi.runAllTimers(); });
-      act(() => { child.document.body.dispatchEvent(new (child as unknown as typeof globalThis).MouseEvent('pointerdown', { bubbles: true })); });
+      act(() => { child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(child)).MouseEvent('pointerdown', { bubbles: true })); });
       expect(whereIs('.task-popover')).toBeNull();
     });
 
@@ -87,7 +88,7 @@ export function overlayBCases(makeBridge: (win: Window) => SidebarBridge): void 
       act(() => { showTaskPopover(project, anchorIn(document)); });
       expect(whereIs('.task-popover')).toBe('main');
       act(() => { vi.runAllTimers(); });
-      act(() => { child.document.body.dispatchEvent(new (child as unknown as typeof globalThis).MouseEvent('pointerdown', { bubbles: true })); });
+      act(() => { child.document.body.dispatchEvent(new (unchecked<typeof globalThis>(child)).MouseEvent('pointerdown', { bubbles: true })); });
       expect(whereIs('.task-popover')).toBeNull();
     });
   });

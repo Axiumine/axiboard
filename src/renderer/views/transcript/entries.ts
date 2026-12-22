@@ -4,24 +4,12 @@
 // the entries merged, their tool calls matched with their results, and each
 // entry turned into a plain description (EntryView) that Transcript.tsx renders.
 // No DOM here, but escapeHtml: the strings of `summary` and `html` are markup.
+import type { JsonlEntry, LocalCommand } from '../../../common/ipc/p3-answers';
+import { isObject } from '../../../common/unknown-values';
 import { escapeHtml } from '../../ui/utils';
 import { formatDuration, renderJsonlText } from './text';
 
-/** A transcript entry as the Claude Code and Codex logs write it (only what the viewer reads). */
-export interface JsonlEntry {
-  type?: string;
-  subtype?: string;
-  role?: string;
-  timestamp?: string;
-  message?: { content?: unknown };
-  content?: unknown;
-  customTitle?: string;
-  durationMs?: number;
-  data?: unknown;
-  _localCmd?: LocalCommand;
-}
-
-export interface LocalCommand { cmd: string; output: string }
+export type { JsonlEntry, LocalCommand };
 
 /** A content block of a message. */
 export interface JsonlBlock {
@@ -115,36 +103,46 @@ export function shortPath(p: string | undefined): string {
 }
 
 type Input = Record<string, unknown>;
-const str = (value: unknown): string => value as string;
+/** Any value as a text, as a template writes it. */
+const written = (value: unknown): string => String(value);
+/** A field of a call's input as it is written: '' when there is none. */
+const str = (value: unknown): string => (value ? written(value) : '');
+/** A field that is taken apart as a text: anything else throws, and the input is shown as JSON. */
+const textOf = (value: unknown): string => {
+  if (typeof value !== 'string') throw new TypeError('Not a text');
+  return value;
+};
+/** `a + b` as the log has them: two numbers add up; anything else (a model may write "10") goes one after the other. */
+const sum = (a: unknown, b: unknown): string => (typeof a === 'number' && typeof b === 'number' ? String(a + b) : String(a) + String(b));
 
 // ---- Tool calls ----
 
 const toolRenderers: Record<string, (input: Input) => ToolBlockView> = {
   Read(input) {
-    const path = str(input.file_path) || '';
+    const path = textOf(input.file_path || '');
     let range = '';
     if (input.offset || input.limit) {
-      const start = (input.offset as number) || 0;
-      range = input.limit ? `:${start}-${start + (input.limit as number)}` : `:${start}`;
+      const start = input.offset || 0;
+      range = input.limit ? `:${written(start)}-${sum(start, input.limit)}` : `:${written(start)}`;
     }
     return toolBlock('#8888a0', 'Read', code(shortPath(path) + range), null);
   },
 
   Edit(input) {
-    const path = str(input.file_path) || '';
+    const path = textOf(input.file_path || '');
     let content: ContentView[] | null = null;
     if (input.old_string != null && input.new_string != null) {
       const lines: DiffLine[] = [];
-      for (const line of str(input.old_string).split('\n')) lines.push({ sign: '-', text: line });
-      for (const line of str(input.new_string).split('\n')) lines.push({ sign: '+', text: line });
+      for (const line of textOf(input.old_string).split('\n')) lines.push({ sign: '-', text: line });
+      for (const line of textOf(input.new_string).split('\n')) lines.push({ sign: '+', text: line });
       content = [{ kind: 'diff', lines }];
     }
     return toolBlock('#e0a040', 'Edit', code(shortPath(path)), content);
   },
 
   Write(input) {
-    const path = str(input.file_path) || '';
-    const lines = (str(input.content) || '').split('\n').length;
+    const path = textOf(input.file_path || '');
+    const lines = textOf(input.content || '').split('\n').length;
     const detail = code(shortPath(path)) + ' <span class="jsonl-tool-detail">' + lines + ' lines</span>';
     let content: ContentView[] | null = null;
     if (input.content) content = [makeCollapsible('jsonl-tool-result', 'Content', input.content, true)];
@@ -152,24 +150,24 @@ const toolRenderers: Record<string, (input: Input) => ToolBlockView> = {
   },
 
   Bash(input) {
-    const cmd = str(input.command) || '';
+    const cmd = str(input.command);
     return toolBlock('#80c0e0', 'Bash', null, [{ kind: 'cmd', text: cmd }]);
   },
 
   Grep(input) {
-    const pattern = str(input.pattern) || '';
-    const path = str(input.path) || '';
-    const sp = path ? shortPath(path) : '';
+    const pattern = str(input.pattern);
+    const path = input.path;
+    const sp = path ? shortPath(textOf(path)) : '';
     return toolBlock('#c090e0', 'Grep', code(pattern + (sp ? ' in ' + sp : '')), null);
   },
 
   Glob(input) {
-    return toolBlock('#c090e0', 'Glob', code(str(input.pattern) || ''), null);
+    return toolBlock('#c090e0', 'Glob', code(str(input.pattern)), null);
   },
 
   Agent(input) {
-    const desc = str(input.description) || '';
-    const type = str(input.subagent_type) || '';
+    const desc = str(input.description);
+    const type = str(input.subagent_type);
     const summary = (type ? '<span class="jsonl-tool-detail">' + escapeHtml(type) + '</span> ' : '')
       + escapeHtml(desc);
     return toolBlock('#f0a050', 'Agent', summary, null);
@@ -193,24 +191,24 @@ const ACTION_LABELS: Record<string, string> = {
 function renderMcpAction(name: string, input: Input): ToolBlockView {
   const action = str(input.action);
   // Short display name: strip mcp__ prefix, take last segment
-  const shortName = name.replace(/^mcp__/, '').split('__').pop() as string;
+  const shortName = String(name.replace(/^mcp__/, '').split('__').pop());
   const label = ACTION_LABELS[action] || action;
   let summary = '<span class="jsonl-tool-detail">' + escapeHtml(shortName) + '</span>';
   let content: ContentView[] | null = null;
-  const text = input.text as string | undefined;
-  const url = input.url as string | undefined;
+  const text = str(input.text);
+  const url = str(input.url);
 
   if (action === 'type' && text) {
     summary += ' ' + code(text.length > 80 ? text.slice(0, 80) + '...' : text);
   } else if (action === 'click' && (input.x != null || input.selector)) {
-    const target = (input.selector as string) || `(${input.x}, ${input.y})`;
+    const target = str(input.selector) || `(${String(input.x)}, ${String(input.y)})`;
     summary += ' ' + code(target);
   } else if (action === 'key' && input.key) {
     summary += ' ' + code(str(input.key));
   } else if (action === 'navigate' && url) {
     summary += ' ' + code(url.length > 80 ? url.slice(0, 80) + '...' : url);
   } else if (action === 'scroll') {
-    const dir = (input.direction as string) || ((input.deltaY as number) > 0 ? 'down' : 'up');
+    const dir = str(input.direction) || (Number(input.deltaY) > 0 ? 'down' : 'up');
     summary += ' <span class="jsonl-tool-detail">' + escapeHtml(dir) + '</span>';
   } else if (action === 'javascript_exec' && text) {
     content = [{ kind: 'cmd', text }];
@@ -408,10 +406,10 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
 
   // --- system entries ---
   if (entry.type === 'system') {
-    if (entry.subtype === 'turn_duration') return { kind: 'meta', meta: { kind: 'duration', ms: entry.durationMs as number, time: timeStr } };
+    if (entry.subtype === 'turn_duration') return { kind: 'meta', meta: { kind: 'duration', ms: Number(entry.durationMs), time: timeStr } };
     if (entry.subtype === 'local_command') {
-      const content = entry.content as string | undefined;
-      const cmdMatch = (content || '').match(/<command-name>(.*?)<\/command-name>/);
+      const content = textOf(entry.content || '');
+      const cmdMatch = content.match(/<command-name>(.*?)<\/command-name>/);
       const cmd = cmdMatch ? cmdMatch[1] : content || 'unknown';
       return { kind: 'meta', meta: { kind: 'command', cmd, time: timeStr } };
     }
@@ -420,12 +418,12 @@ export function describeEntry(entry: JsonlEntry, toolResultMap?: ToolResultMap |
 
   // --- progress entries ---
   if (entry.type === 'progress') {
-    const data = entry.data as { type?: string; elapsedTimeSeconds?: number; totalLines?: number; output?: string; fullOutput?: string } | null | undefined;
-    if (!data || typeof data !== 'object') return null;
+    const data = entry.data;
+    if (!isObject(data)) return null;
     if (data.type === 'bash_progress') {
-      const elapsed = data.elapsedTimeSeconds ? ` (${data.elapsedTimeSeconds}s, ${data.totalLines || 0} lines)` : '';
-      const output = data.fullOutput || data.output || null;
-      return { kind: 'meta', meta: { kind: 'bash', elapsed, output } };
+      const elapsed = data.elapsedTimeSeconds ? ` (${written(data.elapsedTimeSeconds)}s, ${written(data.totalLines || 0)} lines)` : '';
+      const output = data.fullOutput || data.output;
+      return { kind: 'meta', meta: { kind: 'bash', elapsed, output: output ? written(output) : null } };
     }
     // Skip noisy progress types
     return null;

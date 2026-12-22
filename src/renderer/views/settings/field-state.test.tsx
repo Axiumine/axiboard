@@ -3,6 +3,7 @@
 // What Settings shows beside a setting while it saves: the note, the notice and the locked CLI toggles.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { FieldState, NOTICE_MS, SAVED_NOTE_MS } from './field-state';
+import { unchecked } from '../../../../testing/stand-in';
 
 beforeEach(() => { vi.useFakeTimers(); });
 afterEach(() => { vi.useRealTimers(); });
@@ -43,7 +44,7 @@ test('a "Saved" whose note was taken away by the time it ends changes nothing', 
   state.noteSaved('a');
   state.subscribe(listener);
   // Reach in as the timer would find it: the note is gone.
-  (state as unknown as { notes: Map<string, unknown> }).notes.delete('a');
+  unchecked<Map<string, unknown>>(Reflect.get(state, 'notes')).delete('a');
   vi.advanceTimersByTime(SAVED_NOTE_MS);
   expect(listener).not.toHaveBeenCalled();
   expect(state.noteOf('a')).toBeUndefined();

@@ -60,7 +60,7 @@ export function revealSessionInProjects(sessionId: string): boolean {
     if (group) uncover(group, sessionId, group.unlimited ? Infinity : limit, `${project.id}:${mode}:${group.key}`);
   } else {
     ui().otherOpen = true;
-    const projectPath = session.projectPath as string | undefined;
+    const projectPath = typeof session.projectPath === 'string' ? session.projectPath : undefined;
     if (projectPath) ui().otherFolders[projectPath] = true;
     const folder = call.sessionsWithoutProject().find(g => g.folder.projectPath === projectPath);
     if (folder?.sessions.some(s => s.sessionId === sessionId)) uncover(folder, sessionId, state.visibleSessionCount(), `other:${projectPath}`);

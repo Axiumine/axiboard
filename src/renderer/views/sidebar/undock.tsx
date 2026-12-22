@@ -169,7 +169,7 @@ function WindowButton({ id, icon, label, on, pressed, onClick, buttonRef }: {
       className={on ? 'sidebar-window-btn on' : 'sidebar-window-btn'}
       title={label}
       aria-label={label}
-      aria-pressed={pressed === null || pressed === undefined ? undefined : String(pressed) as 'true' | 'false'}
+      aria-pressed={pressed === null || pressed === undefined ? undefined : pressed}
       onClick={onClick}
       ref={buttonRef}
     >

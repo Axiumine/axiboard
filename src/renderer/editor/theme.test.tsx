@@ -7,17 +7,20 @@ import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
 import { tags } from '@lezer/highlight';
 import * as AppThemes from '../../../shared/src/app-themes';
+import type { AppThemeApi } from '../theme/types';
+import { partly } from '../../../testing/stand-in';
 
 type ThemeModule = typeof import('./theme');
-const win = window as unknown as { AppTheme?: unknown; AppThemes?: unknown };
+/** The page's window, kept for the tests that stub the global one away. */
+const page = window;
 
 let theme: ThemeModule;
 let views: EditorView[] = [];
 
 /** Use an app theme, by its id (null: the app's own look). */
 function useTheme(id: string | null) {
-  win.AppThemes = AppThemes;
-  win.AppTheme = { editorPalette: () => AppThemes.editorPalette(AppThemes.getAppTheme(id)) };
+  page.AppThemes = AppThemes;
+  page.AppTheme = partly<AppThemeApi>({ editorPalette: () => AppThemes.editorPalette(AppThemes.getAppTheme(id)) });
 }
 
 function open(extensions = theme.themeExtensions()): EditorView {
@@ -43,8 +46,8 @@ beforeEach(async () => {
 afterEach(() => {
   for (const view of views) view.destroy();
   views = [];
-  delete win.AppTheme;
-  delete win.AppThemes;
+  delete page.AppTheme;
+  delete page.AppThemes;
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
@@ -109,8 +112,8 @@ describe('following the theme and the Code Font', () => {
     const measure = vi.spyOn(view, 'requestMeasure');
     window.dispatchEvent(new Event('app-font-changed'));
     expect(measure).toHaveBeenCalledTimes(1);
-    const viewState = (view as unknown as { viewState: { mustMeasureContent: unknown } }).viewState;
-    expect(viewState.mustMeasureContent).toBe('refresh');
+    const viewState: unknown = Reflect.get(view, 'viewState');
+    expect(viewState).toHaveProperty('mustMeasureContent', 'refresh');
   });
 
   test('a destroyed editor no longer listens', () => {
@@ -145,7 +148,7 @@ describe('tokenClassHighlighter', () => {
   });
 
   test('names each kind of code sbt-<rule>, and is made once', () => {
-    win.AppThemes = AppThemes;
+    page.AppThemes = AppThemes;
     const highlighter = theme.tokenClassHighlighter();
     if (!highlighter) throw new Error('app themes are there');
     expect(theme.tokenClassHighlighter()).toBe(highlighter);

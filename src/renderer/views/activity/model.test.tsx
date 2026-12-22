@@ -9,15 +9,18 @@ import { STATE_MARKS, formatClock, formatDay, formatWhen, totalsText } from './f
 import { HISTORY_PERIODS, rangeReversed, requestOf, sectionsOf, unavailable } from './history-request';
 import type { HistoryChoice } from './history-request';
 import { PERIODS, dayEnd, dayStart, sinceOf } from './period';
+import type { Period } from './period';
 import { HISTORY_SECTIONS } from '../../../../shared/src/activity-text';
+import { unchecked } from '../../../../testing/stand-in';
+import type { HistorySection } from '../../../../shared/src/activity-types';
 
-afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('api', () => {
   test('the part of window.api that is there', () => {
     expect(activityApi()).toBeUndefined();
     const api = { getActivity: () => undefined };
-    (window as unknown as { api: unknown }).api = api;
+    Object.assign(window, { api: api });
     expect(activityApi()).toBe(api);
     expect(NOT_HERE).toMatch(/not available/);
   });
@@ -44,7 +47,7 @@ describe('periods', () => {
     expect(sinceOf('month', now)).toBe('2026-11-20T12:00:00.000Z');
     expect(sinceOf('all', now)).toBeUndefined();
     expect(sinceOf('month')).toMatch(/^\d{4}-\d\d-\d\dT/);
-    expect(sinceOf('nothing' as never, now)).toBeUndefined();
+    expect(sinceOf(unchecked<Period>('nothing'), now)).toBeUndefined();
     expect(PERIODS.map(one => one.label)).toEqual(['Last 7 days', 'Last 30 days', 'All']);
   });
 
@@ -114,7 +117,7 @@ describe('the history request', () => {
     expect(unavailable('legend', { ...ALL_ON, index: false })).toBeNull();
     expect(unavailable('signals', { ...ALL_ON, review: false })).toBe('Needs "Review of the harness", which is off.');
     expect(unavailable('reviews', ALL_ON)).toBeNull();
-    expect(unavailable('nothing' as never, ALL_ON)).toBeNull();
+    expect(unavailable(unchecked<HistorySection>('nothing'), ALL_ON)).toBeNull();
   });
 
   test('the sections written are the ticked ones that can be had, in the order of the history', () => {

@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import type { ReactElement } from 'react';
 import type { PProject } from '../projects/types';
-import { NOT_HERE, activityApi, answerError, errorText } from './api';
+import { NOT_HERE, activityApi, answerError, errorText, isAnswer } from './api';
 import { openStartedSession, scheduleReview } from './openers';
 
 export function ReviewButton({ project }: Readonly<{ project: PProject }>): ReactElement {
@@ -18,9 +18,8 @@ export function ReviewButton({ project }: Readonly<{ project: PProject }>): Reac
     try {
       if (typeof api?.reviewActivity !== 'function') throw new Error(NOT_HERE);
       const answer = await api.reviewActivity(project.id);
-      const failed = answerError(answer);
-      if (failed !== null) setError(failed);
-      else openStartedSession((answer as { sessionId: string }).sessionId);
+      if (isAnswer(answer)) openStartedSession(answer.sessionId);
+      else setError(answerError(answer));
     } catch (cause) {
       setError(errorText(cause));
     }

@@ -32,7 +32,7 @@ const palette = (over: Partial<Palette> = {}): Palette => ({
 
 describe('Details', () => {
   const show = (doc: CommandDoc | undefined, over: { catalog?: CommandCatalog; state?: 'idle' | 'busy' | 'attention'; palette?: Palette; isMac?: boolean } = {}) => {
-    const act = vi.fn();
+    const act = vi.fn<(action: string) => void>();
     render(<Details entry={doc} catalog={over.catalog ?? CATALOG} state={over.state ?? 'idle'} palette={over.palette ?? palette()} isMac={over.isMac ?? false} act={act} />);
     return act;
   };
@@ -133,12 +133,12 @@ describe('CommandPaletteView', () => {
       getCommandCatalogClis: vi.fn(), getCommandCatalog: vi.fn(), openCommandsWindow: vi.fn(), sendInput: vi.fn(), writeClipboard: vi.fn().mockResolvedValue(undefined),
       getWindowOnTop: vi.fn().mockResolvedValue(false), setWindowOnTop: vi.fn().mockResolvedValue(true),
     };
-    (window as unknown as { api: unknown }).api = api;
+    Object.assign(window, { api: api });
     localStorage.clear();
   });
   afterEach(() => {
     cleanup();
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     delete (HTMLElement.prototype as { scrollIntoView?: unknown }).scrollIntoView;
   });
 

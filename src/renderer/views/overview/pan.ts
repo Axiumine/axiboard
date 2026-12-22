@@ -32,6 +32,7 @@ import { createElement } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { ovState } from './overview';
 import { PanIcon } from './PanParts';
+import { present } from '../../../common/present';
 
 // ---- Types ----
 
@@ -111,7 +112,7 @@ export function mountOverviewPan(root: HTMLElement): void {
   button.className = 'ov-pan-btn';
   mountIsland(button, createElement(PanIcon), { sync: true });
   button.addEventListener('click', () => own.setOverviewPan(!own.isOverviewPanOn()));
-  (root.querySelector('.ov-header') as HTMLElement).appendChild(button);
+  present(root.querySelector('.ov-header'), 'page header').appendChild(button);
   ovPan.button = button;
   ovPan.body = root.querySelector('.ov-body');
   own.paintOverviewPanButton();
@@ -129,7 +130,7 @@ export function unmountOverviewPan(): void {
 }
 
 export function paintOverviewPanButton(): void {
-  const button = ovPan.button as HTMLButtonElement;
+  const button = present(ovPan.button, 'hand button');
   const on = own.isOverviewPanOn();
   button.title = on
     ? 'Hand tool on: drag to move the sessions, double click to put them back. Click to turn it off'
@@ -150,11 +151,11 @@ export function setOverviewPan(on: boolean): void {
     shield.addEventListener('wheel', own.onOverviewPanWheel, { passive: false });
     shield.addEventListener('dblclick', () => own.resetOverviewPan());
     shield.addEventListener('contextmenu', e => e.preventDefault());
-    (ovPan.body as HTMLElement).appendChild(shield);
+    present(ovPan.body, 'page body').appendChild(shield);
     ovPan.shield = shield;
   } else {
     ovPan.drag = null;
-    (ovPan.shield as HTMLElement).remove();
+    present(ovPan.shield, 'hand shield').remove();
     ovPan.shield = null;
   }
   own.paintOverviewPanButton();
@@ -174,7 +175,7 @@ export function onOverviewPanDown(e: PointerEvent): void {
   if (e.button !== 0 && e.button !== 1) return;
   e.preventDefault();
   ovPan.drag = { pointerId: e.pointerId, x: e.clientX, y: e.clientY, carousel: own.overviewCarouselAt(e.clientX, e.clientY) };
-  const shield = ovPan.shield as HTMLElement;
+  const shield = present(ovPan.shield, 'hand shield');
   shield.setPointerCapture(e.pointerId);
   shield.classList.add('dragging');
 }

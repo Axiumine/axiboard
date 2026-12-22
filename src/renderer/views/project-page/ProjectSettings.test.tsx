@@ -5,6 +5,7 @@
 // updateProject and flashes its mark; an error is shown and nothing is kept.
 import { act, fireEvent, render } from '@testing-library/react';
 import { beforeEach, afterEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 const h = vi.hoisted(() => ({
   alerts: [] as unknown[],
@@ -27,22 +28,23 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: (message: unknown) =>
 vi.mock('../claude-account/ClaudeDirPicker', () => ({ openProjectAccountPicker: h.picker }));
 
 import { claudeAccounts } from '../../state/claude-accounts';
+import type { ClaudeAccount } from '../../state/claude-accounts';
 import { ProjectSettings } from './ProjectSettings';
 import type { ShellProject } from './shell-state';
-import { must, pick } from '../../../../testing/dom-query';
+import { must, pick, pickOf } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
 
-type Api = { updateProject: ReturnType<typeof vi.fn>; openPath: ReturnType<typeof vi.fn> };
-let api: Api;
+let api: { updateProject: Mock; openPath: Mock };
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 
 function makeProject(over: Record<string, unknown> = {}): ShellProject {
-  return {
+  return partly<ShellProject>({
     id: 'p1', name: 'Alpha', root: '/demo/alpha', slug: 'alpha', folders: [], tracks: [], status: 'active', defaultCwd: null, ...over,
-  } as unknown as ShellProject;
+  });
 }
 
 function clearAll(): void {
-  for (const group of [h.call, h.shell, h.own, h.more]) for (const mock of Object.values(group)) (mock as ReturnType<typeof vi.fn>).mockClear();
+  for (const group of [h.call, h.shell, h.own, h.more]) for (const mock of Object.values(group)) mock.mockClear();
   h.picker.mockClear();
 }
 
@@ -51,10 +53,10 @@ beforeEach(() => {
   h.alerts = [];
   h.more.isProjectSnoozed.mockReturnValue(false);
   api = { updateProject: vi.fn().mockResolvedValue({}), openPath: vi.fn() };
-  (window as unknown as { api: Api }).api = api;
+  window.api = partly<typeof window.api>(api);
   claudeAccounts.set([]);
 });
-afterEach(() => { delete (window as unknown as { api?: Api }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 const q = (view: { container: HTMLElement }, selector: string): HTMLElement => pick(view.container, selector);
 
@@ -62,7 +64,7 @@ describe('name', () => {
   test('Enter blurs the field, which saves a new name, flashes the mark and reloads the projects', async () => {
     const project = makeProject();
     const view = render(<ProjectSettings project={project} />);
-    const input = q(view, '#ws-set-name') as HTMLInputElement;
+    const input = pickOf(view.container, '#ws-set-name', HTMLInputElement);
     expect(input.value).toBe('Alpha');
     input.focus();
     input.value = '  Beta  ';
@@ -79,7 +81,7 @@ describe('name', () => {
   test('an empty name puts the old one back; the same name does nothing', async () => {
     const project = makeProject();
     const view = render(<ProjectSettings project={project} />);
-    const input = q(view, '#ws-set-name') as HTMLInputElement;
+    const input = pickOf(view.container, '#ws-set-name', HTMLInputElement);
     input.value = '   ';
     fireEvent.blur(input);
     await flush();
@@ -94,7 +96,7 @@ describe('name', () => {
     api.updateProject.mockResolvedValue({ error: 'Name taken.' });
     const project = makeProject();
     const view = render(<ProjectSettings project={project} />);
-    const input = q(view, '#ws-set-name') as HTMLInputElement;
+    const input = pickOf(view.container, '#ws-set-name', HTMLInputElement);
     input.value = 'Beta';
     fireEvent.blur(input);
     await flush();
@@ -130,7 +132,7 @@ describe('icon, folder and start folder', () => {
   test('the start folder saves the choice and reloads; an error is shown instead', async () => {
     const project = makeProject({ folders: [{ path: '/demo/beta', mode: 'direct' }] });
     const view = render(<ProjectSettings project={project} />);
-    const select = q(view, '#ws-set-cwd select') as HTMLSelectElement;
+    const select = pickOf(view.container, '#ws-set-cwd select', HTMLSelectElement);
     expect(must(select.options.item(0)).textContent).toBe('Project folder (alpha)');
     fireEvent.change(select, { target: { value: '/demo/beta' } });
     await flush();
@@ -154,7 +156,7 @@ describe('Claude account', () => {
     expect(row().title).toBe('local.sh or the shell decide');
     fireEvent.click(q(view, '#ws-set-claude-account button'));
     expect(h.picker).toHaveBeenCalledWith(project);
-    claudeAccounts.set([{ id: '/demo/.claude-work', label: '~/.claude-work' } as never]);
+    claudeAccounts.set([partly<ClaudeAccount>({ id: '/demo/.claude-work', label: '~/.claude-work' })]);
     view.rerender(<ProjectSettings project={makeProject({ claudeConfigDir: '/demo/.claude-work' })} />);
     expect(row().textContent).toBe('~/.claude-work');
     expect(row().className).toBe('mono ws-path ws-path--clip');
@@ -203,7 +205,7 @@ describe('folders, branch and tracks', () => {
   test('the branch: Enter saves a new name; an unchanged row saves nothing; the project slug is the placeholder', async () => {
     const project = makeProject({ branchName: 'main' });
     const view = render(<ProjectSettings project={project} />);
-    const input = q(view, '#ws-set-branch') as HTMLInputElement;
+    const input = pickOf(view.container, '#ws-set-branch', HTMLInputElement);
     expect(input.value).toBe('main');
     expect(input.placeholder).toBe('alpha');
     fireEvent.blur(input);
@@ -248,8 +250,8 @@ describe('folders, branch and tracks', () => {
   test('a project that opted out of the shared branch starts with the switch off; no slug means no placeholder', () => {
     const project = makeProject({ sharedBranch: false, slug: undefined });
     const view = render(<ProjectSettings project={project} />);
-    expect((q(view, '#ws-set-shared') as HTMLInputElement).checked).toBe(false);
-    expect((q(view, '#ws-set-branch') as HTMLInputElement).placeholder).toBe('');
+    expect((pickOf(view.container, '#ws-set-shared', HTMLInputElement)).checked).toBe(false);
+    expect((pickOf(view.container, '#ws-set-branch', HTMLInputElement)).placeholder).toBe('');
   });
 });
 
@@ -274,5 +276,11 @@ describe('foot', () => {
     expect(q(view, '#ws-set-status').textContent).toBe('Reopen project');
     fireEvent.click(q(view, '#ws-set-wake'));
     expect(h.more.wakeProject).toHaveBeenCalledWith(project);
+  });
+
+  test('a project said to be snoozed with no wake time asks for the description of none', () => {
+    h.more.isProjectSnoozed.mockReturnValue(true);
+    render(<ProjectSettings project={makeProject({ status: 'done' })} />);
+    expect(h.more.snoozeWakeDescription).toHaveBeenCalledWith('');
   });
 });

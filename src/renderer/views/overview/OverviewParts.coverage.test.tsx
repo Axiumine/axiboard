@@ -13,6 +13,8 @@ import type { OverviewPanelProps } from './OverviewPanel';
 import { OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader, OverviewHeaderBar } from './OverviewParts';
 import type { OverviewCardHeaderProps, OverviewHeaderProps } from './OverviewParts';
 import { PanIcon } from './PanParts';
+import { first } from '../../../../testing/must';
+import { queryOf } from '../../../../testing/test-dom';
 
 const SVG = (name: string): string => `<svg data-name="${name}"></svg>`;
 
@@ -39,16 +41,16 @@ describe('the page header', () => {
     const clear = vi.fn();
     const props = headerProps({ chips: [{ label: 'Running', onClear: clear }, { label: 'Claude', onClear: vi.fn() }] });
     const { container } = render(<OverviewHeaderBar {...props} />);
-    fireEvent.click(container.querySelector('.ov-pager-prev') as Element);
-    fireEvent.click(container.querySelector('.ov-pager-next') as Element);
-    const button = container.querySelector('.ov-new-btn') as HTMLButtonElement;
+    fireEvent.click(first(container, '.ov-pager-prev'));
+    fireEvent.click(first(container, '.ov-pager-next'));
+    const button = queryOf(container, '.ov-new-btn', HTMLButtonElement);
     fireEvent.click(button);
     expect(props.onPrev).toHaveBeenCalledTimes(1);
     expect(props.onNext).toHaveBeenCalledTimes(1);
     expect(props.onNew).toHaveBeenCalledWith(button);
     const chips = container.querySelectorAll('.ov-filter-chip');
     expect(chips).toHaveLength(2);
-    const remove = container.querySelector('.ov-filter-chip-clear') as HTMLElement;
+    const remove = first(container, '.ov-filter-chip-clear');
     expect(remove.getAttribute('aria-label')).toBe('Remove the filter Running');
     fireEvent.click(remove);
     expect(clear).toHaveBeenCalledTimes(1);
@@ -96,7 +98,7 @@ describe('a live card header', () => {
       ['.ov-btn-split', 'onSplit'], ['.ov-btn-max', 'onMaximize'], ['.grid-card-stop-btn', 'onStop'], ['.ov-btn-more', 'onMore'],
     ];
     for (const [selector, handler] of buttons) {
-      const button = container.querySelector(selector) as HTMLButtonElement;
+      const button = queryOf(container, selector, HTMLButtonElement);
       fireEvent.click(button);
       expect(props[handler], selector).toHaveBeenCalledWith(button);
     }
@@ -142,10 +144,10 @@ describe('a closed card', () => {
   test('Resume, ⋯ and "+n earlier" each do their own, with the button for the menus', () => {
     const props = closedProps();
     const { container } = render(<ClosedCard {...props} />);
-    fireEvent.click(container.querySelector('.ov-resume-btn') as Element);
-    const more = container.querySelector('.ov-btn-more') as HTMLButtonElement;
+    fireEvent.click(first(container, '.ov-resume-btn'));
+    const more = queryOf(container, '.ov-btn-more', HTMLButtonElement);
     fireEvent.click(more);
-    const earlier = container.querySelector('.ov-earlier-btn') as HTMLButtonElement;
+    const earlier = queryOf(container, '.ov-earlier-btn', HTMLButtonElement);
     fireEvent.click(earlier);
     expect(props.onResume).toHaveBeenCalledTimes(1);
     expect(props.onMore).toHaveBeenCalledWith(more);
@@ -172,8 +174,8 @@ describe('the group buttons and the hand tool', () => {
     const onMore = vi.fn();
     const header = vi.fn();
     const { container } = render(<div onClick={header}><GroupActions newIcon={SVG('plus')} moreIcon={SVG('dots')} onNew={onNew} onMore={onMore} /></div>);
-    const plus = container.querySelector('.ov-group-new') as HTMLButtonElement;
-    const dots = container.querySelector('.ov-group-more') as HTMLButtonElement;
+    const plus = queryOf(container, '.ov-group-new', HTMLButtonElement);
+    const dots = queryOf(container, '.ov-group-more', HTMLButtonElement);
     fireEvent.click(plus);
     fireEvent.click(dots);
     expect(onNew).toHaveBeenCalledWith(plus);

@@ -28,8 +28,9 @@ import { pick, pickOf } from '../../../../testing/dom-query';
 import { PhasesView, PlanLoading, TodosView } from './PlanTab';
 import type { PlanData, PlanItem, PlanPhase, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha' } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha' });
 const flush = () => act(async () => { for (let i = 0; i < 6; i += 1) await Promise.resolve(); });
 
 const phase = (id: string | undefined, title: string, more: Partial<PlanPhase> = {}): PlanPhase =>

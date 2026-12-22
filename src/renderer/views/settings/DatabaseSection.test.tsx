@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { compactedText, spaceText } from '../../../../shared/src/maintenance-text';
 import type { CompactResult, DatabaseState } from '../../../../shared/src/maintenance-types';
 import { DatabaseSection } from './DatabaseSection';
+import { unchecked } from '../../../../testing/stand-in';
 
 const MB = 1024 * 1024;
 const STATE: DatabaseState = {
@@ -25,9 +26,9 @@ const changed = async (): Promise<void> => { act(() => { api.onDatabaseChanged.m
 beforeEach(() => {
   vi.clearAllMocks();
   api.getDatabaseSpace.mockResolvedValue(STATE);
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
 });
-afterEach(() => { cleanup(); delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
 
 test('the words: the parts from 1 MB up, the small ones with the rest, and what is empty', () => {
   expect(spaceText(STATE)).toBe('186 MB, at least 13 MB of it empty: search index 131 MB, sessions 37 MB, the rest 2 MB.');
@@ -76,12 +77,12 @@ test('an answer that is an error, one that comes late, and a page without the ca
   api.getDatabaseSpace.mockResolvedValue(STATE);
   render(<DatabaseSection />).unmount();
   await settle();
-  api.getDatabaseSpace.mockResolvedValue(undefined as never);
+  api.getDatabaseSpace.mockResolvedValue(unchecked(undefined));
   const stand = render(<DatabaseSection />);
   await settle();
   expect(said('sv-database-space')).toBe('Reading…');
   stand.unmount();
-  (window as unknown as { api: unknown }).api = {};
+  Reflect.set(window, 'api', {});
   render(<DatabaseSection />);
   await settle();
   expect(button().disabled).toBe(true);

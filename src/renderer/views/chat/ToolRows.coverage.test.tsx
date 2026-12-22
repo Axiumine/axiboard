@@ -15,6 +15,7 @@ import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { ChatFindContext, foldAttributes, useFold } from './fold';
 import { elapsedLabel, StateStrip } from './StateStrip';
 import { ThinkingRow, ToolGroup, ToolRow, toolDetailsText, toolName } from './ToolRows';
+import { partly } from '../../../../testing/stand-in';
 
 afterEach(() => {
   cleanup();
@@ -208,7 +209,7 @@ describe('ToolGroup', () => {
   });
 
   test('an item that is neither a tool nor thinking leaves an empty slot', () => {
-    const other = [{ kind: 'user', id: 'm', text: 'ignored' } as unknown as ChatItem];
+    const other = [partly<ChatItem>({ kind: 'user', id: 'm', text: 'ignored' })];
     render(<ToolGroup id="g" items={other} summary="Odd" running={false} active busy sessionId="s1" />);
     fireEvent.click(screen.getByRole('button', { name: /Odd/ }));
     expect(document.querySelector('.chat-group-item')).toBeEmptyDOMElement();

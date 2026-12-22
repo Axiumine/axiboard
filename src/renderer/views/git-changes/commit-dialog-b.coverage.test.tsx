@@ -7,6 +7,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { openCommitDialog, registerCommitInputAction } from './commit-dialog';
 import type { CommitInputContext, CommitResult } from './commit-dialog';
 import { pageDeps } from './page-deps';
+import { first, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 interface Config {
   title: string; bodyHtml: string; primaryLabel: string; modifierEnterOnly: boolean;
@@ -45,7 +47,7 @@ beforeEach(() => {
   toasts = [];
   refreshed = [];
   builder = null;
-  pageDeps.gitGraphOpenDialog = ((config: Config) => {
+  pageDeps.gitGraphOpenDialog = unchecked<typeof pageDeps.gitGraphOpenDialog>((config: Config) => {
     const dialog = document.createElement('div');
     const parsed = new DOMParser().parseFromString(`${config.bodyHtml}<button class="gg-dialog-primary">Commit</button>`, 'text/html');
     dialog.append(...parsed.body.childNodes);
@@ -53,7 +55,7 @@ beforeEach(() => {
     const entry: Opened = { config, dialog, showError: vi.fn(), close: vi.fn() };
     opened.push(entry);
     return entry;
-  }) as unknown as typeof pageDeps.gitGraphOpenDialog;
+  });
   pageDeps.gitCommitToastStandIn = (text) => { toasts.push(text); };
   pageDeps.gitGraphRefreshAfterCommit = (id) => { refreshed.push(`graph:${id}`); };
   pageDeps.gitChangesRefreshAfterCommit = (id) => { refreshed.push(`changes:${id}`); };
@@ -71,9 +73,9 @@ afterEach(() => {
 function open(repoPath = '/work/shop'): { done: Promise<CommitResult | null>; at: Opened; id: string; input: HTMLTextAreaElement; primary: HTMLButtonElement } {
   const id = `commit-b-${++n}`;
   const done = openCommitDialog({ projectId: id, repoPath });
-  const at = opened.at(-1) as Opened;
-  const input = at.dialog.querySelector('textarea') as HTMLTextAreaElement;
-  const primary = at.dialog.querySelector('.gg-dialog-primary') as HTMLButtonElement;
+  const at = unchecked<Opened>(opened.at(-1));
+  const input = must(at.dialog.querySelector<HTMLTextAreaElement>('textarea'));
+  const primary = must(at.dialog.querySelector<HTMLButtonElement>('.gg-dialog-primary'));
   return { done, at, id, input, primary };
 }
 
@@ -90,7 +92,7 @@ test('the dialog names the folder, reads the repository, and shows its branch an
   await tick();
   expect(at.dialog.querySelector('.git-commit-branch')?.textContent).toBe('Branch: main');
   expect(at.dialog.querySelector('.git-commit-count')?.textContent).toBe('1 staged file');
-  expect((at.dialog.querySelector('.git-commit-detached') as HTMLElement).hidden).toBe(true);
+  expect((first(at.dialog, '.git-commit-detached')).hidden).toBe(true);
   expect(at.dialog.querySelector('.git-commit-hint')?.textContent).toContain('Ctrl+Enter commits');
 });
 
@@ -109,7 +111,7 @@ test('the commit key is the Command key on a Mac, and a folder name is its last 
 test('a dialog opened with nothing says which folder it has none of, and a failing read says why in the dialog', async () => {
   setApi({ getProjectGitInfo: () => Promise.resolve({ ok: false, error: 'not here' }) });
   void openCommitDialog();
-  const at = opened.at(-1) as Opened;
+  const at = unchecked<Opened>(opened.at(-1));
   expect(at.dialog.querySelector('.git-commit-repo')?.textContent).toBe('undefined');
   await tick();
   expect(at.showError).toHaveBeenCalledWith('not here');
@@ -131,7 +133,7 @@ test('a detached head is warned about, and the commit button wants staged files 
   setApi({ getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [{ ...REPO, detached: true, head: 'abc' }] }) });
   const { at, input, primary } = open();
   await tick();
-  const warning = at.dialog.querySelector('.git-commit-detached') as HTMLElement;
+  const warning = first(at.dialog, '.git-commit-detached');
   expect(warning.hidden).toBe(false);
   expect(warning.textContent).toContain('HEAD is detached');
   expect(at.dialog.querySelector('.git-commit-branch')?.textContent).toBe('Branch: detached HEAD at abc');
@@ -159,11 +161,11 @@ test('the message is kept for the folder until it is committed, and emptying it 
   const first = open();
   type(first.input, 'wip');
   const again = openCommitDialog({ projectId: first.id, repoPath: '/work/shop' });
-  const reopened = opened.at(-1) as Opened;
-  expect((reopened.dialog.querySelector('textarea') as HTMLTextAreaElement).value).toBe('wip');
-  type(reopened.dialog.querySelector('textarea') as HTMLTextAreaElement, '');
+  const reopened = unchecked<Opened>(opened.at(-1));
+  expect((must(reopened.dialog.querySelector<HTMLTextAreaElement>('textarea'))).value).toBe('wip');
+  type(must(reopened.dialog.querySelector<HTMLTextAreaElement>('textarea')), '');
   void openCommitDialog({ projectId: first.id, repoPath: '/work/shop' });
-  expect(((opened.at(-1) as Opened).dialog.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
+  expect(must(must(opened.at(-1)).dialog.querySelector<HTMLTextAreaElement>('textarea')).value).toBe('');
   reopened.config.onCancel();
   expect(await again).toBeNull();
 });
@@ -181,7 +183,7 @@ test('a commit sends the message and the branch it expects, closes the dialog, s
   expect(await done).toMatchObject({ ok: true, hash: 'abcdef123456' });
   // The draft is gone.
   void openCommitDialog({ projectId: id, repoPath: '/work/shop' });
-  expect(((opened.at(-1) as Opened).dialog.querySelector('textarea') as HTMLTextAreaElement).value).toBe('');
+  expect(must(must(opened.at(-1)).dialog.querySelector<HTMLTextAreaElement>('textarea')).value).toBe('');
 });
 
 test('on a detached head the commit expects HEAD, and with no branch name it expects none', async () => {
@@ -190,14 +192,14 @@ test('on a detached head the commit expects HEAD, and with no branch name it exp
   await tick();
   type(detached.input, 'one');
   await detached.at.config.onSubmit();
-  expect((calls[0]?.[4] as { expectedBranch?: string }).expectedBranch).toBe('HEAD');
+  expect((unchecked<{ expectedBranch?: string }>(calls[0]?.[4])).expectedBranch).toBe('HEAD');
   setApi({ getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [{ ...REPO, branch: '' }] }) });
   const first = open();
   await tick();
   type(first.input, 'two');
   const { calls: others } = setApi({ getProjectGitInfo: () => Promise.resolve({ ok: true, repositories: [{ ...REPO, branch: '' }] }) });
   await first.at.config.onSubmit();
-  expect((others[0]?.[4] as { expectedBranch?: string }).expectedBranch).toBeUndefined();
+  expect((unchecked<{ expectedBranch?: string }>(others[0]?.[4])).expectedBranch).toBeUndefined();
 });
 
 test('a commit that fails stays in the dialog with git\'s words and the message, and reads the repository again', async () => {

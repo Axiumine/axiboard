@@ -5,11 +5,11 @@ import { act } from 'react';
 import { expect, test } from 'vitest';
 
 test('the window draws the notification center', async () => {
-  (window as unknown as { api: unknown }).api = {
+  Object.assign(window, { api: {
     getNotifications: () => Promise.resolve({ items: [], counts: { unread: 0, read: 0, archived: 0 }, more: false }),
     onNotificationsChanged: () => () => undefined,
     getWindowOnTop: () => Promise.resolve(true),
-  };
+  } });
   document.body.innerHTML = '<div id="notifications-window"></div>';
   await act(async () => { await import('./notifications'); });
   expect(document.querySelector('#notifications-window .notif-empty')?.textContent).toBe('Nothing to read.');

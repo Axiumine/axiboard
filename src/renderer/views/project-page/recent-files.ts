@@ -22,9 +22,8 @@ export function loadRecentFiles(project: ShellProject): Promise<RecentEntry> {
   const entry = recentFilesByProject.get(project.id);
   if (entry?.pending) return entry.pending;
   if (entry && Date.now() - entry.at < lexical.filesListTtlMs()) return Promise.resolve(entry);
-  type Listing = { ok?: boolean; files: RecentFile[]; error?: string } | undefined;
   const pending: Promise<RecentEntry> = Promise.resolve()
-    .then(() => window.api.listRecentProjectFiles(project.id) as Promise<Listing>)
+    .then(() => window.api.listRecentProjectFiles(project.id))
     .then((result): RecentEntry => ({ at: Date.now(), files: result?.ok ? result.files : [], error: result?.ok ? null : (result?.error || 'Could not list the files.') }))
     .catch((err: Error): RecentEntry => ({ at: Date.now(), files: [], error: err.message }))
     .then(next => { recentFilesByProject.set(project.id, next); return next; });

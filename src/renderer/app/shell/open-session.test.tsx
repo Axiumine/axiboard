@@ -4,6 +4,9 @@
 // prompt, a resume, the wrappers of both and the refit on resize. Their collaborators are doubles; state and the
 // replaceable chains are the real ones.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { writableEntry } from '../../../../testing/apptest-entry';
+import { dropApi, setApi } from '../../../../testing/apptest-window';
+import { byId, callsOf, must } from '../../../../testing/must';
 
 const doubles = vi.hoisted(() => ({
   createTerminalEntry: vi.fn(),
@@ -24,7 +27,7 @@ const doubles = vi.hoisted(() => ({
   readLaunchSpecs: vi.fn(),
   alertOnTarget: vi.fn(),
   confirmOnTarget: vi.fn(),
-  listenOnBothWindows: vi.fn(),
+  listenOnBothWindows: vi.fn<typeof import('../../views/sidebar/page-lookups').listenOnBothWindows>(),
 }));
 
 vi.mock('../../terminal/terminal-manager', () => ({
@@ -63,16 +66,8 @@ const api = {
   archiveSession: vi.fn(),
 };
 
-/** The value, which a test knows is there. */
-function some<T>(value: T | undefined): T {
-  expect(value).toBeDefined();
-  return value as T;
-}
-
 /** A terminal entry the double of createTerminalEntry hands out. */
-function entryDouble() {
-  return { terminal: { write: vi.fn() }, closed: false };
-}
+const entryDouble = () => writableEntry({ closed: false });
 
 beforeEach(() => {
   for (const fn of Object.values(doubles)) fn.mockReset();
@@ -80,7 +75,7 @@ beforeEach(() => {
   doubles.pollActiveSessions.mockResolvedValue(undefined);
   doubles.loadProjects.mockResolvedValue(undefined);
   doubles.readLaunchSpecs.mockReturnValue({});
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   for (const id of Object.values(ELEMENT_IDS)) {
     const node = document.createElement('div');
     node.id = id;
@@ -98,7 +93,7 @@ afterEach(() => {
   pendingSessions.clear();
   ideLostSessions.clear();
   sessionMap().clear();
-  delete (window as unknown as { api?: unknown }).api;
+  dropApi();
 });
 
 describe('an agent session that fails to start', () => {
@@ -108,7 +103,7 @@ describe('an agent session that fails to start', () => {
   function registered() {
     const entry = entryDouble();
     doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
-      openSessions.set(made.sessionId, entry as never);
+      openSessions.set(made.sessionId, entry);
       return entry;
     });
     return entry;
@@ -124,7 +119,7 @@ describe('an agent session that fails to start', () => {
     expect(await open.launchNewSession({ projectPath: '/p' })).toBeUndefined();
     const [id] = [...openSessions.keys()];
     expect(entry.terminal.write).toHaveBeenCalledWith('\r\nError: no CLI\r\n');
-    expect(doubles.showSession.mock.calls).toEqual([[id]]);
+    expect(callsOf(doubles.showSession)).toEqual([[id]]);
     // Once for the pending row, once more for its start that failed.
     expect(doubles.refreshSidebar).toHaveBeenCalledTimes(2);
   });
@@ -149,7 +144,7 @@ describe('an agent session that fails to start', () => {
   it('is shown when a resume of it fails, but not when the one who asked says the reason itself', async () => {
     registered();
     expect(await open.openSession(failed)).toEqual({ ok: false, error: 'no CLI' });
-    expect(doubles.showSession.mock.calls).toEqual([['f1']]);
+    expect(callsOf(doubles.showSession)).toEqual([['f1']]);
     openSessions.clear();
     doubles.showSession.mockClear();
     await open.openSession(failed, null, { showFailure: false });
@@ -169,14 +164,14 @@ describe('launchNewSession', () => {
     const id = await open.launchNewSession({ projectPath: '/p', projectId: 'pid', trackId: 'tid' }, { runtime: 'codex', scheduleId: 's1' });
 
     expect(id).toMatch(/^[0-9a-f-]{36}$/);
-    const session = some(sessionMap().get(some(id)));
+    const session = must(sessionMap().get(must(id)));
     expect(session).toMatchObject({
       summary: 'New session', runtime: 'codex', projectPath: '/p', projectId: 'pid', trackId: 'tid', scheduleId: 's1',
     });
     expect(typeof session.scheduledAt).toBe('string');
     expect(existing.sessions[0]).toBe(session);
     expect(app.cachedAllProjects[0]).toMatchObject({ projectPath: '/p', sessions: [session] });
-    expect(pendingSessions.get(some(id))).toMatchObject({ projectPath: '/p', folder: '-p' });
+    expect(pendingSessions.get(must(id))).toMatchObject({ projectPath: '/p', folder: '-p' });
     expect(doubles.rememberLaunchSpec).toHaveBeenCalledWith(id, { projectPath: '/p', projectId: 'pid', trackId: 'tid' }, {
       runtime: 'codex', scheduleId: 's1', projectId: 'pid', trackId: 'tid',
     });
@@ -192,13 +187,13 @@ describe('launchNewSession', () => {
     doubles.createTerminalEntry.mockReturnValue(entryDouble());
     api.openTerminal.mockResolvedValue({ ok: true });
     const id = await open.openNewSession({ projectPath: '/q', projectId: 'x' });
-    const session = some(sessionMap().get(some(id)));
+    const session = must(sessionMap().get(must(id)));
     expect(session).toMatchObject({ runtime: 'claude', projectId: 'x', trackId: null });
     expect(session.scheduleId).toBeUndefined();
 
     const background = await open.launchNewSession({ projectPath: '/plain' }, undefined, { focus: false });
-    expect(sessionMap().get(some(background))).toMatchObject({ runtime: 'claude' });
-    expect(sessionMap().get(some(background))?.projectId).toBeUndefined();
+    expect(sessionMap().get(must(background))).toMatchObject({ runtime: 'claude' });
+    expect(sessionMap().get(must(background))?.projectId).toBeUndefined();
     expect(api.openTerminal).toHaveBeenLastCalledWith(background, '/plain', true, null);
     expect(doubles.showSession).toHaveBeenCalledTimes(1);
     expect(doubles.setSessionMcpActive).toHaveBeenLastCalledWith(background, false);
@@ -235,14 +230,14 @@ describe('launchNewSession', () => {
     api.openTerminal.mockResolvedValue({ ok: true });
     const id = await open.launchNewSession({ projectPath: '/w' });
     expect(calls).toEqual(['wrapped']);
-    expect(sessionMap().get(some(id))).toBeDefined();
+    expect(sessionMap().get(must(id))).toBeDefined();
     expect(open.sessionOpeners().launchNewSession).toBeTypeOf('function');
   });
 });
 
 describe('showTerminalHeader', () => {
   const session = { sessionId: 's1', name: 'My name', projectPath: '/p' } as AppSession;
-  const shell = () => document.getElementById('terminal-header-shell') as HTMLElement;
+  const shell = () => byId('terminal-header-shell');
   const FIVE_MINUTES = 5 * 60_000;
   // The header keeps the shells it was told for a while, across tests: each test starts an hour after the one before.
   let hour = 0;
@@ -275,6 +270,12 @@ describe('showTerminalHeader', () => {
     await open.showTerminalHeader({ sessionId: 's2', summary: 'Summary', projectPath: '/p' });
     expect(shell().textContent).toBe('zsh');
     expect(document.getElementById('terminal-header-name')?.textContent).toBe('Summary');
+  });
+
+  it('shows no name for a session that has no name, title or summary', async () => {
+    api.getEffectiveSettings.mockResolvedValue({});
+    await open.showTerminalHeader({ sessionId: 's3', projectPath: '/p' });
+    expect(document.getElementById('terminal-header-name')?.textContent).toBe('');
   });
 
   it('asks main for the shells once, however many sessions are shown, and again after five minutes', async () => {
@@ -353,19 +354,19 @@ describe('openSession', () => {
   });
 
   it('shows a terminal that is already open and alive', async () => {
-    openSessions.set('r1', entryDouble() as never);
+    openSessions.set('r1', entryDouble());
     expect(await open.openSession(base)).toBeUndefined();
     expect(doubles.showSession).toHaveBeenCalledWith('r1');
     expect(api.openTerminal).not.toHaveBeenCalled();
   });
 
   it('drops a closed terminal and starts the session again, with its runtime', async () => {
-    openSessions.set('r1', { ...entryDouble(), closed: true } as never);
+    openSessions.set('r1', { ...entryDouble(), closed: true });
     const entry = entryDouble();
     doubles.createTerminalEntry.mockReturnValue(entry);
     doubles.resolveDefaultSessionOptions.mockResolvedValue({ model: 'm' });
     api.openTerminal.mockResolvedValue({ ok: true, ideLost: true, mcpActive: 0 });
-    pendingSessions.set('r1', { session: base, projectPath: '/p', exited: true } as never);
+    pendingSessions.set('r1', { session: base, projectPath: '/p', exited: true });
 
     expect(await open.openSession({ ...base, runtime: 'codex' })).toBeUndefined();
     expect(doubles.destroySession).toHaveBeenCalledWith('r1', { forgetPersisted: true, preserveHistory: true });
@@ -374,7 +375,7 @@ describe('openSession', () => {
     expect(doubles.endTerminalReplay).toHaveBeenCalledWith(entry, { ok: true, ideLost: true, mcpActive: 0 });
     expect(doubles.setSessionMcpActive).toHaveBeenCalledWith('r1', false);
     expect(ideLostSessions.has('r1')).toBe(true);
-    expect((pendingSessions.get('r1') as { exited?: boolean }).exited).toBe(false);
+    expect(must(pendingSessions.get('r1')).exited).toBe(false);
     expect(doubles.showSession).toHaveBeenCalledWith('r1');
     expect(doubles.pollActiveSessions).toHaveBeenCalled();
   });
@@ -423,7 +424,7 @@ describe('openSession', () => {
     expect(doubles.openRawTerminalSession).toHaveBeenCalledWith(raw);
     expect(doubles.createTerminalEntry).not.toHaveBeenCalled();
 
-    openSessions.set('t1', { ...entryDouble(), closed: true } as never);
+    openSessions.set('t1', { ...entryDouble(), closed: true });
     await open.openSession(raw);
     expect(doubles.destroySession).toHaveBeenCalledWith('t1', { forgetPersisted: false, preserveHistory: true });
     expect(doubles.openRawTerminalSession).toHaveBeenCalledTimes(2);
@@ -433,7 +434,7 @@ describe('openSession', () => {
   it('goes through the wrappers', async () => {
     const seen: string[] = [];
     open.wrapOpenSession(current => async (session, options) => { seen.push(session.sessionId); return current(session, options); });
-    openSessions.set('w1', entryDouble() as never);
+    openSessions.set('w1', entryDouble());
     await open.openSession({ sessionId: 'w1', projectPath: '/p' });
     expect(seen).toEqual(['w1']);
     expect(open.sessionOpeners().openSession).toBeTypeOf('function');
@@ -445,24 +446,25 @@ describe('startOpenSession', () => {
   function resizeHandler(): () => void {
     open.startOpenSession();
     expect(doubles.listenOnBothWindows).toHaveBeenCalledWith('window', 'resize', expect.any(Function));
-    return doubles.listenOnBothWindows.mock.calls.at(-1)?.[2] as () => void;
+    const listener = must(doubles.listenOnBothWindows.mock.lastCall?.[2]);
+    return () => listener(new Event('resize'));
   }
 
   it('refits every terminal in the grid', () => {
     const a = entryDouble();
     const b = entryDouble();
-    openSessions.set('a', a as never);
-    openSessions.set('b', b as never);
+    openSessions.set('a', a);
+    openSessions.set('b', b);
     app.gridViewActive = true;
     resizeHandler()();
-    expect(doubles.fitAndScroll.mock.calls.map((call: unknown[]) => call[0])).toEqual([a, b]);
+    expect(callsOf(doubles.fitAndScroll).map((call) => call[0])).toEqual([a, b]);
     expect(doubles.safeFit).not.toHaveBeenCalled();
   });
 
   it('refits the active terminal, when it is open', () => {
     vi.useFakeTimers();
     const a = entryDouble();
-    openSessions.set('a', a as never);
+    openSessions.set('a', a);
     app.activeSessionId = 'a';
     const handler = resizeHandler();
     handler();
@@ -480,7 +482,7 @@ describe('startOpenSession', () => {
   it('refits at most once in a tenth of a second while the window is dragged, and once more at the end of it', () => {
     vi.useFakeTimers();
     const a = entryDouble();
-    openSessions.set('a', a as never);
+    openSessions.set('a', a);
     app.activeSessionId = 'a';
     const handler = resizeHandler();
     for (let frame = 0; frame < 5; frame++) {

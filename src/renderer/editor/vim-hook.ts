@@ -17,6 +17,7 @@ import { ViewPlugin, type EditorView } from '@codemirror/view';
 import { loadAddon, loadedAddon } from './addons';
 import { runEditorKeys } from './find';
 import type * as VimAddonModule from './addons/vim';
+import { effectsOf } from './effects';
 
 /** What the Vim add-on exports (editor/addons/vim.ts). */
 type VimAddon = typeof VimAddonModule;
@@ -29,7 +30,7 @@ const setVimMode = StateEffect.define<string | null>();
 const vimMode = StateField.define<string | null>({
   create: () => null,
   update(value, tr) {
-    for (const e of tr.effects) if (e.is(setVimMode)) return e.value;
+    for (const e of effectsOf(tr)) if (e.is(setVimMode)) return e.value;
     return value;
   },
 });

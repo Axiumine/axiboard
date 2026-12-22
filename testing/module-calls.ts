@@ -12,12 +12,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { callsToWindow } from './window-forward';
+import { must } from './must';
 
 /** The names `source` exports as functions (function declarations and arrow or function consts). */
 export function exportedFunctionNames(source: string): string[] {
   const names = new Set<string>();
-  for (const m of source.matchAll(/^export\s+(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)/gm)) names.add(m[1]!);
-  for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+)?=>/gm)) names.add(m[1]!);
+  for (const m of source.matchAll(/^export\s+(?:async\s+)?function\*?\s+([A-Za-z_$][\w$]*)/gm)) names.add(must(m[1]));
+  for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=]+)?=>/gm)) names.add(must(m[1]));
   return [...names];
 }
 

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the session file panel (file-panel.tsx) keeps for each session: the tab shown, and the panel's own state.
 import type { EditorTabs } from '../viewer/editor-tabs';
+import type { ViewerPanel } from '../viewer/viewer-panel';
 import type { FileEntry } from '../viewer/file-actions';
 import type { DiffView } from './file-panel-page';
 
@@ -38,7 +39,7 @@ export interface SessionState {
   browserError: string;
   browserGeneration: number;
   /** The session's file tabs, made when first needed. */
-  editors: EditorTabs | null;
+  editors: EditorTabs<ViewerPanel> | null;
   editorHost: HTMLElement | null;
   revealPath?: string;
   fileOpenRequest?: number;

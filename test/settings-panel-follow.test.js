@@ -79,12 +79,12 @@ test('a page whose open was overtaken stops before it draws', () => {
   const body = panel.slice(panel.indexOf('openSettingsViewer = async ('));
   const checks = body.match(/if \(superseded\(\)\) return;/g) || [];
   assert.ok(checks.length >= 2, 'checked after the settings are read and before the page is drawn');
-  assert.ok(body.indexOf('if (superseded()) return;') < body.indexOf('this.root!.render('));
+  assert.ok(body.indexOf('if (superseded()) return;') < body.indexOf('root.render('));
 });
 
 test('Node Knowledge follows knowledge-changed only while its page is on screen', () => {
   // A follower of its own, on the preload's onKnowledgeChanged.
-  assert.match(panel, /readonly knowledgeChanges = createChangeFollower<[^>]*>\(cb => \(api\(\)\?\.onKnowledgeChanged \? api\(\)!\.onKnowledgeChanged!\(cb\) : \(\) => \{}\)\);/);
+  assert.match(panel, /readonly knowledgeChanges = createChangeFollower<[^>]*>\(cb => api\(\)\?\.onKnowledgeChanged\?\.\(cb\) \?\? \(\(\) => \{}\)\);/);
   // Close and every new open drop the listener of the page before.
   const close = panel.slice(panel.indexOf('closeSettingsViewer = (): void => {'), panel.indexOf('openSettingsViewer = async ('));
   assert.match(close, /this\.knowledgeChanges\.stop\(\);/);

@@ -7,6 +7,8 @@ import { FULL, ann, bob, bug, row, setUpWorld, tearDownWorld } from '../../../..
 import type { World } from '../../../../../testing/gitlab-mrs-kit';
 import { MrRow, itemTextOf, promptOf } from './MrRow';
 import type { MrSource } from './MrRow';
+import { callsOf } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -16,7 +18,7 @@ const source: MrSource = { project: { id: 'p1' }, repoPath: '/code/widgets', hos
 
 function draw(extra: Parameters<typeof row>[1] = {}, onOpen = vi.fn()) {
   const view = render(<MrRow source={source} mr={row(12, extra)} links={[]} onOpen={onOpen} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, pick, onOpen };
 }
 
@@ -89,7 +91,7 @@ describe('what a click does', () => {
   test('Start files the session under the project and its number, with a prompt that names the merge request', () => {
     const { pick } = draw({ title: 'Fix' });
     fireEvent.click(pick('.ws-item-start'));
-    const [, kind, item] = world.deps.startMenu.mock.calls[0] as [unknown, string, { itemText: string; prompt: string }];
+    const [, kind, item] = unchecked<[unknown, string, { itemText: string; prompt: string }]>(callsOf(world.deps.startMenu)[0]);
     expect(kind).toBe('gitlab-mrs');
     expect(item.itemText).toBe('acme/widgets!12');
     expect(item.prompt).toContain('merge request !12 of acme/widgets: "Fix"');

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Synthetic activity and a fake window.api for the Activity tab's tests.
 import { vi } from 'vitest';
+import { fieldsOf } from '../../../common/unknown-values';
 import type {
   ActivityAction, ActivityOverview, ActivityPage, ActivityReview, ActivitySession, ActivitySettings, ActivitySignal, ActivityUsage, ActivityWeek,
 } from '../../../../shared/src/activity-types';
@@ -75,22 +76,22 @@ export function changeListeners(): { api: (callback: (projectId: string | null) 
 
 /** Puts a fake window.api in place with `api`'s functions; the returned function puts the old one back. */
 export function installApi(api: Record<string, unknown>): () => void {
-  const target = window as unknown as { api: unknown };
-  const before = target.api;
-  target.api = { writeClipboard: vi.fn(), revealFile: vi.fn().mockResolvedValue({}), ...api };
+  const before = window.api;
+  Object.assign(window, { api: { writeClipboard: vi.fn(), revealFile: vi.fn().mockResolvedValue({}), ...api } });
   // jsdom has no scrollIntoView, which the tab calls when a press takes the user to a part of it.
   Element.prototype.scrollIntoView = vi.fn();
-  return () => { target.api = before; };
+  return () => { Object.assign(window, { api: before }); };
 }
 
 /** A promise a test settles by hand, to see what the view does while an answer is on its way. */
-export function deferred(): { promise: Promise<unknown>; resolve: (value: unknown) => void } {
-  let resolve: (value: unknown) => void = () => undefined;
-  const promise = new Promise<unknown>(done => { resolve = done; });
+export function deferred<T = unknown>(): { promise: Promise<T>; resolve: (value: T) => void } {
+  let resolve: (value: T) => void = () => undefined;
+  const promise = new Promise<T>(done => { resolve = done; });
   return { promise, resolve };
 }
 
 /** The `since` a call of getActivity was given. */
 export function sinceArg(call: readonly unknown[] | undefined): string | undefined {
-  return (call?.[1] as { since?: string } | undefined)?.since;
+  const { since } = fieldsOf(call?.[1]);
+  return typeof since === 'string' ? since : undefined;
 }

@@ -7,6 +7,7 @@ import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { CommandPaletteController } from './controller';
 import type { PaletteHost, Session, TerminalEntry } from './controller';
+import { rectWith } from '../../../../testing/git-graph/kit';
 
 const entry = (over: Partial<CommandDoc> & { name: string }): CommandDoc => ({
   id: `claude:slash:${over.name}`, cli: 'claude', kind: 'slash', command: `/${over.name}`, description: over.name, source: 'official-docs', ...over,
@@ -51,14 +52,14 @@ beforeEach(() => {
     openCommandsWindow: vi.fn(),
     platform: 'linux',
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   localStorage.clear();
 });
 afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   document.body.replaceChildren();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('target, hasCatalog, state', () => {
@@ -354,7 +355,7 @@ describe('outside clicks and placement', () => {
     controller.place();
     expect(el.style).toMatchObject({ width: '720px', left: '272px', top: '48px' });
     Object.defineProperty(anchor, 'offsetParent', { value: document.body });
-    anchor.getBoundingClientRect = () => ({ right: 600, bottom: 100 }) as DOMRect;
+    anchor.getBoundingClientRect = () => rectWith({ right: 600, bottom: 100 });
     Object.defineProperty(el, 'offsetHeight', { value: 300 });
     controller.place();
     expect(el.style).toMatchObject({ width: '720px', left: '8px', top: '106px' });
@@ -378,7 +379,7 @@ describe('outside clicks and placement', () => {
     controller.el = el;
     const button = must(controller.button);
     Object.defineProperty(button, 'offsetParent', { value: document.body });
-    button.getBoundingClientRect = () => ({ right: 700, bottom: 20 }) as DOMRect;
+    button.getBoundingClientRect = () => rectWith({ right: 700, bottom: 20 });
     vi.stubGlobal('innerWidth', 1000);
     vi.stubGlobal('innerHeight', 800);
     controller.place();

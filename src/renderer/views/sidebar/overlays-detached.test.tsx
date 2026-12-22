@@ -17,10 +17,12 @@ import { openCheckMenu, closeCheckMenu } from '../pull-requests/check-menu';
 import { openPrSidePicker, closeOpenSidePicker } from '../pull-requests/side-picker';
 import { ContextMenu } from '../../ui/ContextMenu';
 import { Popover } from '../../ui/Popover';
+import { callsOf } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
-const page = window as unknown as Record<string, unknown>;
+const page = unchecked<Record<string, unknown>>(window);
 let bridge: SidebarBridge;
 let child: Window;
 
@@ -28,7 +30,7 @@ beforeAll(() => {
   // The sidebar's window: a frame of this page (same origin, so React can put nodes in its document).
   const frame = document.createElement('iframe');
   document.body.appendChild(frame);
-  child = frame.contentWindow as Window;
+  child = unchecked<Window>(frame.contentWindow);
   bridge = createSidebarBridge(window);
   page.sidebarBridge = bridge;
   page.api = { getHarnesses: () => Promise.resolve([]) };
@@ -44,7 +46,7 @@ afterEach(() => {
 
 /** The user presses in the sidebar's window (or in the main one). */
 function pressIn(win: Window): void {
-  win.dispatchEvent(new (win as unknown as typeof globalThis).MouseEvent('pointerdown'));
+  win.dispatchEvent(new (unchecked<typeof globalThis>(win)).MouseEvent('pointerdown'));
 }
 
 function detachedAndPressedThere(): void {
@@ -72,7 +74,7 @@ const kinds: [string, string, (anchor: HTMLElement) => () => void][] = [
     return () => act(() => {
       vi.runAllTimers();
       const doc = (child.document.body.querySelector('.new-session-popover') ? child.document : document);
-      doc.body.dispatchEvent(new (doc.defaultView as unknown as typeof globalThis).MouseEvent('mousedown', { bubbles: true }));
+      doc.body.dispatchEvent(new (unchecked<typeof globalThis>(doc.defaultView)).MouseEvent('mousedown', { bubbles: true }));
     });
   }],
   ['a Pull Requests check menu', '.pr-filter-menu', (anchor) => {
@@ -107,7 +109,7 @@ describe.each(kinds)('%s', (_name, selector, open) => {
     expect(child.document.body.querySelector(selector)?.closest('[data-react-owned]')).not.toBeNull();
     expect(() => close()).not.toThrow();
     expect(whereIs(selector)).toBeNull();
-    expect(errors.mock.calls.filter((call) => /NotFoundError|not a child/.test(String(call[0])))).toEqual([]);
+    expect(callsOf(errors).filter((call) => /NotFoundError|not a child/.test(String(call[0])))).toEqual([]);
     errors.mockRestore();
     vi.useRealTimers();
   });

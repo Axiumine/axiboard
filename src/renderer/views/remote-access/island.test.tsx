@@ -12,15 +12,13 @@ vi.mock('./RemoteAccess', () => ({
 
 import { installRemoteAccessIsland } from './island';
 
-const w = window as unknown as { api?: unknown };
-
 beforeEach(() => {
   setup.calls = 0;
   setup.controller = null;
 });
 
 afterEach(() => {
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
   document.body.innerHTML = '';
 });
 
@@ -32,7 +30,7 @@ test('without the preload api nothing is set up', () => {
 });
 
 test('without the header button (no controller) no dialog is mounted', () => {
-  w.api = {};
+  Object.assign(window, { api: {} });
   installRemoteAccessIsland();
   expect(setup.calls).toBe(1);
   expect(document.getElementById('remote-dialog')).toBeNull();
@@ -40,7 +38,7 @@ test('without the header button (no controller) no dialog is mounted', () => {
 });
 
 test('with a controller the dialog is mounted in a hidden host at the end of the body', () => {
-  w.api = {};
+  Object.assign(window, { api: {} });
   setup.controller = { label: 'paired' };
   installRemoteAccessIsland();
   const dialog = document.getElementById('remote-dialog');

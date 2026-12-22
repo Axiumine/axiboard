@@ -13,8 +13,10 @@ import { createHash } from 'node:crypto';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ICONS, PICONS, useActionIconSource } from './icons';
+import type { IconName } from './icons';
 import { Icon } from './Icon';
 import { actionIconSvg } from '../../../shared/src/action-icons';
+import { unchecked } from '../../../testing/stand-in';
 
 /** The first 16 hex digits of the sha-256 of each entry's markup, for ARGS in order (from the pages' icons.js). */
 const ICONS_HASHES: Record<string, string[]> = {
@@ -154,7 +156,7 @@ describe('icons', () => {
 
   test('ICONS: the same keys and markup as icons.js', () => {
     expect(Object.keys(ICONS)).toEqual(ICONS_KEYS);
-    for (const [name, make] of Object.entries(ICONS) as [string, (...a: unknown[]) => string][]) {
+    for (const [name, make] of Object.entries(unchecked<Record<string, (...a: unknown[]) => string>>(ICONS))) {
       expect(ARGS.map(args => sha(make(...args))), name).toEqual(ICONS_HASHES[name]);
     }
   });
@@ -162,7 +164,7 @@ describe('icons', () => {
   test('PICONS: the same keys and markup as projects-view.js', () => {
     const { names, markup } = PICONS_GOLDEN.steps[0].extra;
     expect(Object.keys(PICONS)).toEqual(names);
-    for (const [name, make] of Object.entries(PICONS) as [string, (...a: unknown[]) => string][]) {
+    for (const [name, make] of Object.entries(unchecked<Record<string, (...a: unknown[]) => string>>(PICONS))) {
       expect([make(), make(10), make(18)], name).toEqual(markup[name]);
     }
   });
@@ -180,7 +182,7 @@ describe('icons', () => {
   });
 
   test('<Icon> draws the markup innerHTML would', () => {
-    for (const name of Object.keys(ICONS) as (keyof typeof ICONS)[]) {
+    for (const name of unchecked<IconName[]>(Object.keys(ICONS))) {
       const div = document.createElement('div');
       div.innerHTML = ICONS[name](12);
       const host = document.createElement('div');

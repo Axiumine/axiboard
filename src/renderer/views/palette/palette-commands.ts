@@ -19,6 +19,7 @@ import { sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-ca
 import { navigateSession, toggleGridView } from '../grid/grid-view';
 import { improverMain } from '../prompt-improver/PromptImproverMain';
 import { inOrder } from '../project-files/quick-open-match';
+import { isList } from '../../../common/unknown-values';
 
 export interface PaletteCommand {
   /** A command of Settings › Shortcuts by its id; the palette's own ones and the places it goes to have ids of their own. */
@@ -83,7 +84,7 @@ function availableHere({ id, group }: (typeof COMMANDS)[number], place: Place | 
 function recentCommands(): string[] {
   let saved: unknown;
   try { saved = JSON.parse(localStorage.getItem(RECENT_KEY) ?? '[]'); } catch { saved = []; }
-  return Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
+  return isList(saved) ? saved.filter((id): id is string => typeof id === 'string') : [];
 }
 
 export function rememberCommand(id: string): void {

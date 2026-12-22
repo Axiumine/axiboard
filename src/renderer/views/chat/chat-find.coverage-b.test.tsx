@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { domNodes, must } from '../../../../testing/page-doubles/cov12-dom';
 import { createChatFindEngine } from './chat-find';
 import type { ChatFindEngine, ChatFindHost, FoldSegment } from './chat-find';
+import { instance } from '../../../../testing/must';
+import { fieldsIn } from '../../../common/unknown-values';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 class FakeHighlight {
   ranges: Range[];
@@ -14,7 +17,7 @@ class FakeHighlight {
 }
 const highlights = new Map<string, FakeHighlight>();
 const marked = (name: string) => (highlights.get(name)?.ranges ?? []).map((r) => r.toString());
-const win = window as unknown as { CSS?: unknown; Highlight?: unknown };
+const win = fieldsIn(window);
 const query = (text: string) => ({ query: text, isRegex: false, matchCase: false, wholeWord: false });
 
 let column: HTMLElement | null;
@@ -36,7 +39,7 @@ const rows = (...html: string[]) => {
   document.body.append(el);
   return el;
 };
-const view = (el: HTMLElement, top: number, bottom: number) => { el.getBoundingClientRect = () => ({ top, bottom, height: bottom - top }) as DOMRect; };
+const view = (el: HTMLElement, top: number, bottom: number) => { el.getBoundingClientRect = () => partly<DOMRect>({ top, bottom, height: bottom - top }); };
 
 beforeEach(() => {
   vi.useFakeTimers();
@@ -62,11 +65,11 @@ afterEach(() => {
 
 /** Ranges that know where they are drawn: the `data-top` of their row. */
 function layOutRanges() {
-  (Range.prototype as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = function (this: Range) {
+  Range.prototype.getBoundingClientRect = function (this: Range) {
     const node = this.startContainer;
     const row = (node instanceof Element ? node : node.parentElement)?.closest('[data-top]');
     const top = Number(row?.getAttribute('data-top') ?? 0);
-    return { top, bottom: top + 20, height: 20 } as DOMRect;
+    return partly<DOMRect>({ top, bottom: top + 20, height: 20 });
   };
 }
 
@@ -102,7 +105,7 @@ describe('scrolling to the current match', () => {
   test('a view or a range that gives no rectangle counts as laid out at 0', () => {
     column = rows('<p>bug</p>');
     scroller = document.createElement('div');
-    scroller.getBoundingClientRect = () => null as unknown as DOMRect;
+    scroller.getBoundingClientRect = () => unchecked<DOMRect>(null);
     expect(makeEngine().search(query('bug')).active).toBe(0);
   });
 });
@@ -143,7 +146,7 @@ describe('new messages while the search is open', () => {
     const engine = makeEngine();
     engine.search(query('bug'));
     engine.step(1);
-    const second = column.children[1] as HTMLElement;
+    const second = instance(column.children[1], HTMLElement);
     must(second.querySelector('p')).textContent = 'changed';
     engine.contentChanged();
     await vi.advanceTimersByTimeAsync(100);

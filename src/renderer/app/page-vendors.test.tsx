@@ -3,7 +3,9 @@
 // The registry of the libraries a page has (page-vendors.ts). vitest.config.mts gives every import of it the stand-in that
 // binds it to a test's window and re-exports the real functions: each test here puts the registry in the state it tests.
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { partly } from '../../../testing/stand-in';
 import { bindPageVendors, pageDomPurify, pageEditor, pageMarked, pageProjectOpener, setPageVendors } from './page-vendors';
+import type { EditorApi } from './page-vendors';
 
 beforeEach(() => {
   bindPageVendors(null);
@@ -22,7 +24,7 @@ describe('what the islands entry installs', () => {
 
     const marked = { parse: (text: string) => `<p>${text}</p>` };
     setPageVendors({ marked });
-    const editor = { cmGetText: () => 'text' } as never;
+    const editor = partly<EditorApi>({ cmGetText: () => 'text' });
     setPageVendors({ editor });
     const domPurify = { sanitize: (html: string) => html };
     const selectProject = () => {};
@@ -45,8 +47,10 @@ describe('a test world that is bound to it', () => {
 
     world.selectProject = () => {};
     world.marked = undefined;
+    world.DOMPurify = undefined;
     expect(pageProjectOpener()).toBe(world.selectProject);
     expect(pageMarked()).toBeNull();
+    expect(pageDomPurify()).toBeNull();
 
     bindPageVendors(null);
     expect(pageMarked()).not.toBe(world.marked);

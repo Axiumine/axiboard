@@ -42,6 +42,6 @@ export function openActionsRun(project: Project | null, { repoPath = null, runId
       : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' };
   }
   pageDeps.setProjectGitView(project, 'actions');
-  const workspace = document.querySelector('.git-workspace-body');
+  const workspace = document.querySelector<HTMLElement>('.git-workspace-body');
   if (workspace) pageDeps.renderProjectGitWorkspace(project, workspace);
 }

@@ -112,14 +112,14 @@ describe('LspSection', () => {
 });
 
 describe('renderProjectLanguageServers', () => {
-  const setApi = (api: Record<string, unknown>): void => { (window as unknown as { api: unknown }).api = api; };
+  const setApi = (api: Record<string, unknown>): void => { Object.assign(window, { api: api }); };
   let el: HTMLElement;
   beforeEach(() => {
     vi.clearAllMocks();
     setHtml(document.body, '<div id="lsp"></div>');
     el = must(document.getElementById('lsp'));
   });
-  afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+  afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
   test('a page without an element or without the servers call draws nothing', async () => {
     setApi({ lspProjectServers: () => Promise.resolve([]) });

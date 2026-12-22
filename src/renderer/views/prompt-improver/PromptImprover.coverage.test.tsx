@@ -9,21 +9,25 @@ import type { Mock } from 'vitest';
 import { PromptImproverController } from './controller';
 import type { ImproverHost, ImproverState } from './controller';
 import { ImproverDialog, PromptImproverWindow, Target } from './PromptImprover';
+import { instance } from '../../../../testing/must';
+import { partly, unchecked } from '../../../../testing/stand-in';
+import type { PromptImproverSettings } from '../../../../shared/src/prompt-improver-model';
+import type { PromptImproverInfo } from '../../../common/ipc/types';
 
 const api = {
-  improvePrompt: vi.fn<(...args: unknown[]) => Promise<unknown>>(),
+  improvePrompt: vi.fn<typeof window.api.improvePrompt>(),
   cancelPromptImprovement: vi.fn<(id: string) => Promise<unknown>>(() => Promise.resolve({ ok: true })),
   writeClipboard: vi.fn<(text: string) => Promise<unknown>>(() => Promise.resolve(undefined)),
-  openPromptImproverWindow: vi.fn<(state: object) => Promise<unknown>>(() => Promise.resolve({ ok: true })),
+  openPromptImproverWindow: vi.fn<typeof window.api.openPromptImproverWindow>(() => Promise.resolve({ ok: true })),
   getPromptImproverWindowState: vi.fn<(token: string) => Promise<ImproverState | null>>(),
-  getPromptImproverSettings: vi.fn<() => Promise<unknown>>(),
-  applyPromptImprovement: vi.fn<(request: object) => Promise<unknown>>(() => Promise.resolve({ ok: true })),
+  getPromptImproverSettings: vi.fn<typeof window.api.getPromptImproverSettings>(),
+  applyPromptImprovement: vi.fn<typeof window.api.applyPromptImprovement>(() => Promise.resolve({ ok: true })),
 };
 
 /** A promise a test settles when it says so. */
-function deferred() {
-  let resolve!: (value: unknown) => void;
-  const promise = new Promise<unknown>((done) => { resolve = done; });
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((done) => { resolve = done; });
   return { promise, resolve };
 }
 
@@ -36,7 +40,7 @@ beforeEach(() => {
   localStorage.clear();
   host = { replaceBlocker: vi.fn<ImproverHost['replaceBlocker']>(() => null), apply: vi.fn<ImproverHost['apply']>(() => Promise.resolve({ ok: true })), closed: vi.fn<ImproverHost['closed']>() };
   controller = new PromptImproverController(host);
-  window.api = api as unknown as typeof window.api;
+  window.api = partly<typeof window.api>(api);
 });
 
 afterEach(() => {
@@ -56,7 +60,7 @@ function Holder() {
 }
 const mount = () => {
   const view = render(<Holder />);
-  return { el: view.container.firstElementChild as HTMLElement, ...view };
+  return { el: instance(view.container.firstElementChild, HTMLElement), ...view };
 };
 
 describe('the target note', () => {
@@ -77,7 +81,7 @@ describe('before the prompt is improved', () => {
   test('the prompt read from the terminal, with the focus at its end', () => {
     const { el } = mount();
     open();
-    const source = document.getElementById('pi-source') as HTMLTextAreaElement;
+    const source = instance(document.getElementById('pi-source'), HTMLTextAreaElement);
     expect(source.value).toBe('make it faster');
     expect(document.activeElement).toBe(source);
     expect(source.selectionStart).toBe(14);
@@ -104,21 +108,21 @@ describe('before the prompt is improved', () => {
   test('typing and choosing the context change the dialog, not a copy of it', () => {
     open();
     mount();
-    fireEvent.input(document.getElementById('pi-source') as HTMLTextAreaElement, { target: { value: 'edited' } });
+    fireEvent.input(instance(document.getElementById('pi-source'), HTMLTextAreaElement), { target: { value: 'edited' } });
     fireEvent.change(screen.getByLabelText('Context'), { target: { value: 'none' } });
     expect(controller.dialog?.original).toBe('edited');
     expect(controller.dialog?.mode).toBe('none');
   });
 
   test('Improve runs it, and the dialog shows it running with a Stop button', async () => {
-    const run = deferred();
+    const run = deferred<{ ok: boolean; text: string; ms: number }>();
     api.improvePrompt.mockReturnValue(run.promise);
     open();
     const { el } = mount();
     fireEvent.click(screen.getByText('Improve'));
     await screen.findByText('Improving…');
     expect(el.getAttribute('aria-busy')).toBe('true');
-    expect((document.getElementById('pi-source') as HTMLTextAreaElement).disabled).toBe(true);
+    expect(instance(document.getElementById('pi-source'), HTMLTextAreaElement).disabled).toBe(true);
     fireEvent.click(screen.getByText('Stop'));
     expect(api.cancelPromptImprovement).toHaveBeenCalledWith('s1');
     await act(async () => { run.resolve({ ok: true, text: 'better', ms: 1500 }); await Promise.resolve(); });
@@ -185,7 +189,7 @@ describe('with the improved prompt', () => {
   test('the result, its engine and time, the original, and what Insert means', () => {
     open({ improved: 'Better prompt', ms: 2500, engine: 'codex' });
     const { el } = mount();
-    expect((document.getElementById('pi-result') as HTMLTextAreaElement).value).toBe('Better prompt');
+    expect(instance(document.getElementById('pi-result'), HTMLTextAreaElement).value).toBe('Better prompt');
     expect(document.activeElement?.id).toBe('pi-result');
     expect(screen.getByText('Codex · 2.5 s')).toBeInTheDocument();
     expect(screen.getByText('make it faster', { selector: 'pre' })).toBeInTheDocument();
@@ -207,7 +211,7 @@ describe('with the improved prompt', () => {
     api.improvePrompt.mockResolvedValue({ ok: true, text: 'Second', ms: 10 });
     open({ improved: 'Better prompt', ms: 0 });
     mount();
-    fireEvent.input(document.getElementById('pi-result') as HTMLTextAreaElement, { target: { value: 'Edited' } });
+    fireEvent.input(instance(document.getElementById('pi-result'), HTMLTextAreaElement), { target: { value: 'Edited' } });
     expect(controller.dialog?.improved).toBe('Edited');
     fireEvent.click(screen.getByText('Copy'));
     await vi.waitFor(() => { expect(api.writeClipboard).toHaveBeenCalledWith('Edited'); });
@@ -243,7 +247,7 @@ describe('the window of its own', () => {
     document.body.insertAdjacentHTML('beforeend', '<div id="pi-window-root"></div>');
     return render(<PromptImproverWindow />);
   };
-  const settings = { settings: { enabled: true, engine: 'session', context: 'none' } };
+  const settings = partly<PromptImproverInfo>({ settings: partly<PromptImproverSettings>({ enabled: true, engine: 'session', context: 'none' }) });
 
   beforeEach(() => {
     api.getPromptImproverWindowState.mockResolvedValue({ ...base, improved: null });
@@ -274,7 +278,7 @@ describe('the window of its own', () => {
 
   test('settings that answer nothing are the defaults', async () => {
     window.history.replaceState(null, '', '/prompt-improver.html?token=t-3');
-    api.getPromptImproverSettings.mockResolvedValue(null);
+    api.getPromptImproverSettings.mockResolvedValue(unchecked<PromptImproverInfo>(null));
     rootAndRender();
     expect(await screen.findByText('Improve')).toBeInTheDocument();
   });

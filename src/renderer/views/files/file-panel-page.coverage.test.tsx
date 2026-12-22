@@ -42,6 +42,7 @@ vi.mock('../../editor/factories', () => ({
 
 import { openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
 import { page } from './file-panel-page';
+import { unchecked } from '../../../../testing/stand-in';
 
 afterEach(() => {
   openSessions.clear(); pendingSessions.clear(); sessionMap().clear();
@@ -61,7 +62,7 @@ describe('page: the calls that go out', () => {
     calls.projectEntryPath.mockReturnValue('/root/a.ts');
     expect(page.projectEntryPath('/root', 'a.ts')).toBe('/root/a.ts');
     expect(calls.projectEntryPath).toHaveBeenCalledWith('/root', 'a.ts');
-    const change = { type: 'rename', from: 'a', to: 'b' } as never;
+    const change = unchecked<never>({ type: 'rename', from: 'a', to: 'b' });
     calls.remapFileActionPath.mockReturnValue('/new');
     calls.remapFileActionRelative.mockReturnValue('new');
     expect(page.remapFileActionPath('/old', change)).toBe('/new');
@@ -73,7 +74,7 @@ describe('page: the calls that go out', () => {
     expect(calls.openUnsupportedFile).toHaveBeenCalledWith({ code: 'binary' }, '/root/a.bin', '/root');
     const row = document.createElement('div');
     const open = vi.fn();
-    page.bindFileEntryMenu(row, '/root', { name: 'a.ts' } as never, open);
+    page.bindFileEntryMenu(row, '/root', unchecked({ name: 'a.ts' }), open);
     expect(calls.bindFileEntryMenu).toHaveBeenCalledWith(row, '/root', { name: 'a.ts' }, open);
   });
 
@@ -93,7 +94,7 @@ describe('page: the calls that go out', () => {
     calls.projectTreeReveal.mockReturnValue(reveal);
     expect(page.projectTreeReveal({ path: '/root/a.ts' })).toBe(reveal);
     calls.projectTreeReveal.mockReturnValue(null);
-    expect(page.projectTreeReveal({ path: '/x', data: 1 })).toBeNull();
+    expect(page.projectTreeReveal({ path: '/x', data: { root: '/x' } })).toBeNull();
   });
 
   test('the diff views are the editor bundle\'s', () => {
@@ -121,20 +122,20 @@ describe('page: the calls that go out', () => {
 describe('page: the sessions', () => {
   test('a session is the open one, else the listed one, else the pending one; none when unknown', () => {
     expect(page.session('s1')).toBeNull();
-    pendingSessions.set('s1', { session: { projectPath: '/pending' } } as never);
+    pendingSessions.set('s1', unchecked({ session: { projectPath: '/pending' } }));
     expect(page.session('s1')).toEqual({ projectPath: '/pending' });
-    sessionMap().set('s1', { projectPath: '/listed' } as never);
+    sessionMap().set('s1', unchecked({ projectPath: '/listed' }));
     expect(page.session('s1')).toEqual({ projectPath: '/listed' });
-    openSessions.set('s1', { session: { projectPath: '/open' } } as never);
+    openSessions.set('s1', unchecked({ session: { projectPath: '/open' } }));
     expect(page.session('s1')).toEqual({ projectPath: '/open' });
-    pendingSessions.set('s2', {} as never);
+    pendingSessions.set('s2', unchecked({}));
     expect(page.session('s2')).toBeNull();
   });
 
   test('the terminal of an open session is its fit add-on, none for one that is not open', () => {
     const fitAddon = { fit: vi.fn() };
-    openSessions.set('s1', { session: {}, fitAddon } as never);
-    openSessions.set('s2', { session: {} } as never);
+    openSessions.set('s1', unchecked({ session: {}, fitAddon }));
+    openSessions.set('s2', unchecked({ session: {} }));
     expect(page.terminalOf('s1')).toBe(fitAddon);
     expect(page.terminalOf('s2')).toBeNull();
     expect(page.terminalOf('gone')).toBeNull();

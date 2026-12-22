@@ -27,6 +27,7 @@ export function PlanCard({ tool, plan, waiting, sessionId }: {
   sessionId: string | null;
 }) {
   const [reading, toggleReading] = useFold(plan.text ? tool.id : undefined);
+  const { file } = plan;
   const status = statusOf(tool, waiting);
   return (
     <div className="chat-plan" {...foldAttributes(plan.text ? tool.id : undefined, reading)}>
@@ -38,8 +39,8 @@ export function PlanCard({ tool, plan, waiting, sessionId }: {
       {plan.file ? <div className="chat-plan-file" title={plan.file}>{homeShort(plan.file)}</div> : null}
       {reading ? <div className="chat-plan-body" data-find-content={tool.id}><ChatMarkdown text={plan.text} sessionId={sessionId} /></div> : null}
       <div className="chat-plan-actions">
-        {plan.file && sessionId ? (
-          <button type="button" className="chat-btn chat-btn-primary" onClick={(event) => { void openFileRef(sessionId, plan.file!, { x: event.clientX, y: event.clientY }); }}>
+        {file && sessionId ? (
+          <button type="button" className="chat-btn chat-btn-primary" onClick={(event) => { void openFileRef(sessionId, file, { x: event.clientX, y: event.clientY }); }}>
             Open plan
           </button>
         ) : null}

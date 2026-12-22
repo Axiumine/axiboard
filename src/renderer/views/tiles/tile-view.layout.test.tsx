@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The Session tab's layout: when the view is on screen, the panes' menus and actions, reading a layout from the store, drawing it,
 // focus and Maximize, and a pane that leaves the split.
+import type { Terminal } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('../split/session-split', async () => (await import('./tile-view.scenarios')).modules['../split/session-split']);
 vi.mock('../../app/shell/activity', async () => (await import('./tile-view.scenarios')).modules['../../app/shell/activity']);
@@ -23,12 +24,15 @@ vi.mock('../../terminal/terminal-gpu', async () => (await import('./tile-view.sc
 vi.mock('../../app/keymap/keymap', async () => (await import('./tile-view.scenarios')).modules['../../app/keymap/keymap']);
 
 import { app, openSessions, setProjectWindowInfo } from '../../app/shell/state';
+import type { TerminalEntry } from '../../terminal/terminal-manager';
 import { ICONS } from '../../ui/icons';
-import { addSession, entryOf, fns, gpu, helperTable, resetWorld } from './tile-view.scenarios';
+import { addSession, entryOf, fns, gpu, helperTable, pickFirst, resetWorld } from './tile-view.scenarios';
 import { drawTileLayout, newTileLayoutId, paintTilePanes, refreshTileView, runTileAction, saveTileRatio, syncTileLayout, tileButton, tileCurrentId, tileLayoutFor, tilePaneFor, tilePaneMenuItems, tileSessionName, tileSessionOf, tileSplitKindItems, tileState, tileStore, tileViewBlocked, tileViewOnScreen, tileViewState } from './tile-view';
 import * as view from './tile-view';
 import type { FakeEntry } from './tile-view.scenarios';
 import type { TileNode } from './tile-layout-model';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 const leaf = (id: string): TileNode => ({ session: id });
 const row = (a: TileNode, b: TileNode, ratio = 0.5): TileNode => ({ split: 'row', ratio, a, b });
@@ -94,9 +98,9 @@ describe('what the view knows of the page', () => {
     app.gridViewActive = true;
     expect(tileViewOnScreen()).toBe(false);
     app.gridViewActive = false;
-    (document.getElementById('terminal-area') as HTMLElement).style.display = 'none';
+    must(document.getElementById('terminal-area')).style.display = 'none';
     expect(tileViewOnScreen()).toBe(false);
-    (document.getElementById('terminal-area') as HTMLElement).style.display = '';
+    must(document.getElementById('terminal-area')).style.display = '';
     document.querySelector('.terminal-container.visible')?.classList.remove('visible');
     expect(tileViewOnScreen()).toBe(false);
   });
@@ -107,7 +111,7 @@ describe('what the view knows of the page', () => {
     expect(tileSessionOf('S1')?.sessionId).toBe('S1');
     expect(tileSessionOf('S2')?.sessionId).toBe('S2');
     expect(tileSessionOf('Nobody')).toBeNull();
-    openSessions.set('Bare', { element: document.createElement('div'), terminal: { focus() {}, scrollToBottom() {} } } as never);
+    openSessions.set('Bare', partly<TerminalEntry>({ element: document.createElement('div'), terminal: partly<Terminal>({ focus() {}, scrollToBottom() {} }) }));
     expect(tileSessionOf('Bare')).toBeNull();
   });
 
@@ -151,7 +155,7 @@ describe('buttons, actions and menus', () => {
     await vi.waitFor(() => expect(done).toHaveBeenCalledTimes(1));
     runTileAction('Split', () => { throw new Error('boom'); });
     await vi.waitFor(() => expect(warn).toHaveBeenCalledTimes(1));
-    expect(warn.mock.calls[0]?.[0]).toBe('[tiles] Split failed:');
+    expect(warn).toHaveBeenNthCalledWith(1, '[tiles] Split failed:', expect.any(Error));
     warn.mockRestore();
   });
 
@@ -180,13 +184,13 @@ describe('buttons, actions and menus', () => {
     const made = tilePaneFor('S1');
     expect(tilePaneFor('S1')).toBe(made);
     expect(tileState.panes.get('S1')).toBe(made);
-    const header = made.querySelector<HTMLElement>('.tile-pane-header') as HTMLElement;
+    const header = must(made.querySelector<HTMLElement>('.tile-pane-header'));
     expect(header.draggable).toBe(true);
     const drag = new Event('dragstart', { bubbles: true });
     header.dispatchEvent(drag);
     expect(fns.startSessionDrag).toHaveBeenCalledWith(drag, 'S1');
     fns.sessionsTabUnavailable.mockReturnValue(true);
-    expect((tilePaneFor('S2').querySelector('.tile-pane-header') as HTMLElement).draggable).toBe(false);
+    expect(must(tilePaneFor('S2').querySelector<HTMLElement>('.tile-pane-header')).draggable).toBe(false);
   });
 
   it('the buttons of a pane of the tab split, maximize, remove and open the menu of the session', async () => {
@@ -206,8 +210,7 @@ describe('buttons, actions and menus', () => {
     expect(fns.showContextMenu).toHaveBeenLastCalledWith([expect.objectContaining({ label: 'Maximize' }), expect.anything(), expect.anything(), expect.anything()], { anchor: shownPane(made, 'more') });
     fns.splitKindItems.mockImplementation((_session, begin) => [{ label: 'Kind', onClick: () => begin({ terminal: true }) }]);
     shownPane(made, 'split').click();
-    const menu = fns.showContextMenu.mock.calls.at(-1)?.[0] as { onClick(): void }[];
-    menu[0]?.onClick();
+    pickFirst();
     await vi.waitFor(() => expect(fns.splitSession).toHaveBeenLastCalledWith('S1', { scope: 'main', kind: { terminal: true } }));
   });
 
@@ -396,22 +399,22 @@ function drawLayoutFor(id: string): void {
 describe('what a press in a pane and a divider dragged do', () => {
   it('a press in a pane gives it the focus, and typing in its terminal does too', () => {
     drawn(['A', 'B'], row(leaf('A'), leaf('B')));
-    const body = paneOf('B').querySelector('.tile-pane-body') as HTMLElement;
+    const body = must(paneOf('B').querySelector<HTMLElement>('.tile-pane-body'));
     body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, button: 0 }));
     expect(fns.setActiveSession).toHaveBeenCalledWith('B');
     expect(tileState.focusedId).toBe('B');
     const textarea = document.createElement('textarea');
     textarea.className = 'xterm-helper-textarea';
-    (paneOf('A').querySelector('.tile-pane-body') as HTMLElement).append(textarea);
+    must(paneOf('A').querySelector<HTMLElement>('.tile-pane-body')).append(textarea);
     textarea.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
     expect(tileState.focusedId).toBe('A');
   });
 
   it('a divider let go saves the ratio of the layout', () => {
     drawn(['A', 'B'], row(leaf('A'), leaf('B')));
-    const root = tileState.mount?.root as HTMLElement;
+    const root = must(tileState.mount?.root);
     root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500, right: 1000, bottom: 500, x: 0, y: 0, toJSON: () => ({}) });
-    const divider = root.querySelector('.tile-divider') as HTMLElement;
+    const divider = must(root.querySelector<HTMLElement>('.tile-divider'));
     const pointer = (type: string, clientX = 0): MouseEvent => {
       const event = new MouseEvent(type, { bubbles: true, cancelable: true, clientX, button: 0 });
       Object.defineProperty(event, 'pointerId', { value: 1 });
@@ -428,14 +431,13 @@ describe('what a press in a pane and a divider dragged do', () => {
   });
 
   it('a pane has no icon for a button the icon set does not have', () => {
-    const icons = ICONS as unknown as Record<string, unknown>;
-    const saved = icons['commands'];
-    delete icons['commands'];
+    const saved = ICONS.commands;
+    Reflect.deleteProperty(ICONS, 'commands');
     try {
       addSession('A');
       expect(tilePaneFor('A').querySelector('.tile-btn-commands')?.innerHTML).toBe('');
     } finally {
-      icons['commands'] = saved;
+      ICONS.commands = saved;
     }
   });
 });

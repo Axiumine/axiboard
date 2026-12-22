@@ -65,7 +65,7 @@ export function installFakeServer(capabilities: Record<string, unknown>): FakeSe
     lspApplyEdits: vi.fn(() => Promise.resolve(null)),
     readFileForPanel: vi.fn(() => Promise.resolve({ ok: false })),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api });
   return {
     api,
     sent,

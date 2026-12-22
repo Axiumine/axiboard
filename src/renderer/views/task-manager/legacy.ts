@@ -24,7 +24,7 @@ export interface LegacyGlobals {
   harnessLabel(id: string): string;
   harnessIcon(id: string, size: number, cls: string): string;
   cliIconClass(id: string): string;
-  cleanDisplayName(name: string | undefined): string;
+  cleanDisplayName(name: string | null | undefined): string;
   shortProjectPath(path: string): string;
 }
 
@@ -60,9 +60,9 @@ export interface MainWindowCalls {
 export const mainWindowCalls: MainWindowCalls = {
   setActiveSession: (id) => setActiveSession(id),
   refreshSidebar: () => refreshSidebar(),
-  selectSession: (session) => { void selectSession(session as never); },
+  selectSession: (session: SessionInfo & { sessionId: string }) => { void selectSession(session); },
   showSession: (id) => { showSession(id); },
-  showTaskLog: (projectPath, label) => { void showTaskLog(projectPath as string, label as string); },
+  showTaskLog: (projectPath: string, label: string) => { void showTaskLog(projectPath, label); },
   hideProjectChrome: () => hideProjectChrome(),
   noteScreen: () => noteScreen(),
   reopenCoveredOverview: () => reopenCoveredOverview(),
@@ -81,8 +81,8 @@ export interface MainWindowGlobals extends MainWindowCalls {
 /** The app's state (read when called: it changes as the user works) and the main window's calls. */
 export const appGlobals = (): MainWindowGlobals => ({
   ...mainWindowCalls,
-  sessionMap: sessionMap() as unknown as MainWindowGlobals['sessionMap'],
-  pendingSessions: pendingSessions as unknown as MainWindowGlobals['pendingSessions'],
+  sessionMap: sessionMap(),
+  pendingSessions,
   openSessions,
   activePtyIds: app.activePtyIds,
   activeSessionId: app.activeSessionId ?? null,

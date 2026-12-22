@@ -8,6 +8,7 @@ import type { CatalogSessionState, CommandCatalog, CommandDoc } from '../../../.
 import { must } from '../../../../testing/page-doubles/cov12-dom';
 import { CommandPaletteController } from './controller';
 import type { PaletteHost, Session, TerminalEntry } from './controller';
+import { callsOf } from '../../../../testing/must';
 
 const entry = (over: Partial<CommandDoc> & { name: string }): CommandDoc => ({
   id: `claude:slash:${over.name}`, cli: 'claude', kind: 'slash', command: `/${over.name}`, description: over.name, source: 'official-docs', ...over,
@@ -45,7 +46,7 @@ async function opened(catalog: CommandCatalog = CATALOG) {
   return controller;
 }
 const key = (name: string, init: KeyboardEventInit = {}) => new KeyboardEvent('keydown', { key: name, cancelable: true, ...init });
-const sent = () => api.sendInput.mock.calls.map((call) => call as [string, string]);
+const sent = () => callsOf(api.sendInput);
 
 beforeEach(() => {
   api = {
@@ -57,7 +58,7 @@ beforeEach(() => {
     getInstallers: vi.fn().mockResolvedValue({ installers: [], runs: {}, settings: {} }),
     onInstallersChanged: vi.fn(() => () => {}),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   sessionState = 'idle';
   inWindow = false;
   mac = false;
@@ -68,7 +69,7 @@ afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
   document.body.replaceChildren();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('the controls', () => {

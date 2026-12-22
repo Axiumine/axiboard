@@ -16,7 +16,7 @@ export const ISSUES_STALE_MS = 60_000;
 
 async function readLinks(projectId: string): Promise<GitlabLink[]> {
   try {
-    const plan = await window.api.getProjectPlan(projectId) as { links?: GitlabLink[] } | null;
+    const plan = await window.api.getProjectPlan(projectId);
     return (plan?.links ?? []).filter(link => link.file === 'gitlab-issues');
   } catch {
     return [];

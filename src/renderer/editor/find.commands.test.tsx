@@ -3,6 +3,8 @@
 // The editor's find commands and keys, the go-to-line bar, the keys of an editor's frame, and the count that follows
 // the edits.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
+import { must } from '../../../testing/must';
 import { EditorState } from '@codemirror/state';
 import { EditorView, ViewPlugin } from '@codemirror/view';
 import {
@@ -16,7 +18,7 @@ vi.hoisted(() => { Object.defineProperty(navigator, 'platform', { value: 'Linux 
 
 beforeEach(() => {
   localStorage.clear();
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getClientRects = () => noRects();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 afterEach(() => {
@@ -24,7 +26,7 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-const barOf = (view: EditorView) => part(view.dom.parentElement as HTMLElement, '.cm-find-bar');
+const barOf = (view: EditorView) => part(must(view.dom.parentElement), '.cm-find-bar');
 const gotoOf = (view: EditorView) => view.dom.parentElement?.querySelector<HTMLElement>('.terminal-search-bar:not(.cm-find-bar)') ?? null;
 
 describe('opening the bars of an editor', () => {
@@ -207,7 +209,7 @@ describe('go to line', () => {
   const open = (doc = 'one\ntwo\nthree two') => {
     const view = openEditor(doc, { selection: { anchor: 5 } });
     openGotoLine(view);
-    const bar = gotoOf(view) as HTMLElement;
+    const bar = must(gotoOf(view));
     return { view, bar, input: inputOf(bar, 'input'), text: () => part(bar, '.terminal-search-count').textContent };
   };
 
@@ -235,8 +237,8 @@ describe('go to line', () => {
     press(input, { key: 'Enter' });
     expect(view.state.selection.main.head).toBe(3);
     openGotoLine(view);
-    type(inputOf(gotoOf(view) as HTMLElement, 'input'), '3');
-    press(part(gotoOf(view) as HTMLElement, 'input'), { key: 'Enter' });
+    type(inputOf(must(gotoOf(view)), 'input'), '3');
+    press(part(must(gotoOf(view)), 'input'), { key: 'Enter' });
     expect(view.state.selection.main.head).toBe(view.state.doc.line(3).from);
   });
 
@@ -282,7 +284,7 @@ describe('go to line', () => {
     expect(barOf(view).style.display).toBe('flex');
     expect(part(barOf(view), '.cm-replace-row').hidden).toBe(true);
     openGotoLine(view);
-    expect(press(inputOf(gotoOf(view) as HTMLElement, 'input'), { key: 's', ctrlKey: true }).defaultPrevented).toBe(true);
+    expect(press(inputOf(must(gotoOf(view)), 'input'), { key: 's', ctrlKey: true }).defaultPrevented).toBe(true);
     expect(saved).toHaveBeenCalledTimes(1);
   });
 
@@ -292,7 +294,7 @@ describe('go to line', () => {
     press(input, { key: 'f', metaKey: true });
     expect(part(barOf(view), '.cm-replace-row').hidden).toBe(true);
     openGotoLine(view);
-    press(inputOf(gotoOf(view) as HTMLElement, 'input'), { key: 'f', metaKey: true, altKey: true });
+    press(inputOf(must(gotoOf(view)), 'input'), { key: 'f', metaKey: true, altKey: true });
     expect(part(barOf(view), '.cm-replace-row').hidden).toBe(false);
   });
 
@@ -312,7 +314,7 @@ describe('go to line', () => {
 
   test('a find bar made by hand over an editor with its own element is not confused with it', () => {
     const view = openEditor('foo');
-    const bar = createFindBar(view.dom.parentElement as HTMLElement, editorTarget(view));
+    const bar = createFindBar(must(view.dom.parentElement), editorTarget(view));
     expect(bar.isOpen()).toBe(false);
   });
 });

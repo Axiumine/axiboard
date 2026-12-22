@@ -11,6 +11,7 @@ import { countOpenFiles, followEditorFiles, openFilesSignature } from '../files/
 import { refreshSidebarCounts } from './sidebar-counts';
 import { setTabFigure, tabFigures } from './tab-figures';
 import { installTabFigures, startTabFigures } from './TabFigures';
+import { unchecked } from '../../../../testing/stand-in';
 
 let systemOpenedFile: () => void = () => undefined;
 const api = {
@@ -19,12 +20,12 @@ const api = {
   onOpenedFilesChanged: (listener: () => void) => { systemOpenedFile = listener; },
 };
 
-const button = (selector: string): HTMLElement => document.querySelector(selector) as HTMLElement;
+const button = (selector: string): HTMLElement => unchecked<HTMLElement>(document.querySelector(selector));
 const figure = (selector: string): string | undefined => button(selector).querySelector('.tab-figure')?.textContent;
 const account = (id: string) => ({ id, dir: id, label: id, signedIn: true });
 
 beforeEach(() => {
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
   document.body.innerHTML = `<div id="sidebar-tabs">
   <button class="sidebar-tab" data-tab="projects"><svg></svg></button><button class="sidebar-tab" data-tab="memory"><svg></svg></button>
   <button class="sidebar-tab" data-tab="plans"><svg></svg></button><button class="sidebar-tab" data-tab="stats"><svg></svg></button>

@@ -11,6 +11,8 @@ import type { InstallerSettings } from '../../../common/installers/prompt';
 import type { InstallersState } from '../../../common/installers/state';
 import { confirmOnTarget } from '../../ui/overlay-target';
 import { TemplateEditor } from './TemplateEditor';
+import { present } from '../../../common/present';
+import { messageOf } from '../../../common/unknown-values';
 
 type Save = (changes: Partial<InstallerSettings>) => Promise<string | null>;
 
@@ -44,12 +46,12 @@ function HowFields({ settings, clis, disabled, save }: Readonly<{ settings: Inst
         <label className="settings-toggle"><input type="checkbox" role="switch" aria-label="Ask before running" disabled={disabled} checked={settings.confirm} onChange={(event) => { void save({ confirm: event.target.checked }); }} /><span className="settings-toggle-slider"></span></label>
       </Field>
       <Field label="Where to install" help="What the prompt asks the agent: some tools can be installed for one project or for all of them.">
-        <select className="settings-select" aria-label="Where to install" disabled={disabled} value={settings.scope} onChange={(event) => { void save({ scope: event.target.value as InstallerSettings['scope'] }); }}>
+        <select className="settings-select" aria-label="Where to install" disabled={disabled} value={settings.scope} onChange={(event) => { void save({ scope: present(SCOPES.find(({ value }) => value === event.target.value), 'place to install').value }); }}>
           {SCOPES.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
       </Field>
       <Field label="CLI for installs in the background" help="Who installs, and for which CLI. It uses your own sign-in, and leaves no session behind.">
-        <select className="settings-select" aria-label="CLI for installs in the background" disabled={disabled} value={settings.engine} onChange={(event) => { void save({ engine: event.target.value as InstallerSettings['engine'] }); }}>
+        <select className="settings-select" aria-label="CLI for installs in the background" disabled={disabled} value={settings.engine} onChange={(event) => { void save({ engine: present(engines.find(({ value }) => value === event.target.value), 'CLI for installs').value }); }}>
           {engines.map(({ value, label }) => <option key={value} value={value}>{label}</option>)}
         </select>
       </Field>
@@ -122,7 +124,7 @@ function useInstallers(fail: (error: string) => void): InstallersState | null {
   React.useEffect(() => {
     let isLive = true;
     const off = window.api.onInstallersChanged(setList);
-    window.api.getInstallers().then((now) => { if (isLive) setList(now); }, (err: unknown) => { fail((err as Error).message); });
+    window.api.getInstallers().then((now) => { if (isLive) setList(now); }, (err: unknown) => { fail(messageOf(err)); });
     return () => { isLive = false; off(); };
   }, [fail]);
   return list;

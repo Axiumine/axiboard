@@ -18,6 +18,7 @@ import { must, pick } from '../../../../testing/dom-query';
 import { APP, ROOT, installApi, loadTab, madePanels } from '../../../../testing/files-tab-coverage-world';
 import type { TabWorld } from '../../../../testing/files-tab-coverage-world';
 import { app } from '../../app/shell/state';
+import { callsOf } from '../../../../testing/must';
 
 const flush = async () => { for (let i = 0; i < 16; i += 1) await Promise.resolve(); };
 const LISTING = (_root: string, rel: string) => ({ ok: true, entries: rel === '' ? [{ name: 'docs', relativePath: 'docs', type: 'directory' }, { name: 'top.md', relativePath: 'top.md', type: 'file', viewable: true }] : [{ name: 'a.md', relativePath: 'docs/a.md', type: 'file', viewable: true }] });
@@ -72,7 +73,7 @@ describe('the header and the roots', () => {
     const run = vi.fn();
     goToFile.run = run;
     fireEvent.click(pick(body, '[data-act="go-to-file"]'));
-    expect(run.mock.calls).toEqual([[world.project, body]]);
+    expect(callsOf(run)).toEqual([[world.project, body]]);
     goToFile.run = null;
   });
 

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { ctxOf, flush, head, makeCtl, setUpWorld, tearDownWorld, PATH } from '../../../../testing/issues-kit';
 import type { HeadExtra, World } from '../../../../testing/issues-kit';
 import { Composer, lockedWords } from './Composer';
+import { must } from '../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -15,7 +16,7 @@ function draw(headExtra: HeadExtra = {}) {
   const { ctl } = makeCtl();
   const ctx = ctxOf(ctl, { head: headExtra });
   const view = render(<Composer ctx={ctx} />);
-  const box = (): HTMLTextAreaElement => view.container.querySelector('textarea') as HTMLTextAreaElement;
+  const box = (): HTMLTextAreaElement => must(view.container.querySelector<HTMLTextAreaElement>('textarea'));
   const buttons = (): string[] => [...view.container.querySelectorAll('[data-editor-act]')].map(button => button.textContent);
   return { ...view, ctx, box, buttons };
 }

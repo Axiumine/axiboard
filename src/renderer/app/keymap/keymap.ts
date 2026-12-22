@@ -66,11 +66,17 @@ function groupKey(type: KeyType, target: KeyTarget, phase: KeyPhase, windows: Ke
   return `${type} ${target} ${phase} ${windows}`;
 }
 
+// The groups listen to keydown and keyup only (KeyType): what they hear is a keyboard event.
+function keyEvent(event: Event): KeyboardEvent;
+function keyEvent(event: Event): Event {
+  return event;
+}
+
 function dispatch(group: Group, event: Event): void {
   // A snapshot: a binding that unregisters (or registers) another while the key runs does not change this key's round.
   for (const binding of [...group.bindings]) {
     if (!group.bindings.includes(binding)) continue;
-    if (binding.handler(event as KeyboardEvent) === true) return;
+    if (binding.handler(keyEvent(event)) === true) return;
   }
 }
 

@@ -17,14 +17,15 @@ import * as gitGraphRender from '../../git-graph/render';
 import { pullRequestsBeforeScripts } from '../../pull-requests/legacy-page';
 import { installGitGraphDialogsIn } from '../../git-graph/dialogs/legacy-page';
 import { renderManage } from './ManageView';
+import { golden } from '../../../../../testing/golden-api';
+import { evalWindow, harness, installIslands, islandsScript, pageScripts } from '../../../../../testing/actions-classic';
 
 const require = createRequire(import.meta.url);
 // git-graph-render.js's functions (render.ts since R12a), run against the page's globals.
 const { installGitGraphRender } = require('../../../../../testing/git-graph-render-vm.js') as { installGitGraphRender(context: unknown, render: unknown): unknown };
-const golden = require('../../../../../testing/golden/index.js');
 
 const GOLDENS = path.join(import.meta.dirname, '../../../../../testing/golden/r8/__goldens__');
-const missing: string = golden.missingDeps();
+const missing = golden.missingDeps();
 const skip = !!missing;
 const TIMEOUT = 60_000;
 
@@ -241,21 +242,23 @@ export async function scenario(view: View, name: string) {
 
 /** What the React pages call in the page: the dialog, the context menu, the relative times. */
 // projects-view.js left the page with R20b (the islands bundle publishes the project page): a script that is gone is not listed.
-const { r20bInstallIslands, r20bScripts } = require('../../../../../testing/r20b-islands-classic.js') as {
-  r20bInstallIslands(win: { eval(code: string): unknown }): void;
-  r20bScripts(names: string[]): string[];
-};
-const REACT_SCRIPTS = r20bScripts([
+const REACT_SCRIPTS = pageScripts([
   'icons.js', 'session-config.js', 'utils.js', 'projects-view.js',
 ]);
 for (const [name, { results, canWrite }] of Object.entries(SCENARIOS)) {
   test(`manage React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
     const prHelpers = await pullRequestsBeforeScripts();
     // projects-view.js leans on the Projects view's state and helpers, which the islands bundle publishes (R20a).
-    const projectHelpers = require('../../../../../testing/r20a-islands-classic.js').r20aIslandsScript() as string;
-    const beforeScripts = (env: { window: unknown }) => { prHelpers(env); installGitGraphDialogsIn(env.window as object); (env.window as { eval(code: string): unknown }).eval(projectHelpers); r20bInstallIslands(env.window as { eval(code: string): unknown }); };
-    const react: View & { unmount(): Promise<void> } = await renderManage(golden, { results, time: NOW, project: PROJECT, canWrite, scripts: REACT_SCRIPTS, beforeScripts });
-    installGitGraphRender((react as unknown as { window: unknown }).window, gitGraphRender);
+    const projectHelpers = islandsScript();
+    const beforeScripts = (env: { window: unknown }) => {
+      prHelpers(env);
+      const win = evalWindow(env.window);
+      installGitGraphDialogsIn(win);
+      win.eval(projectHelpers);
+      installIslands(win);
+    };
+    const react = await renderManage(harness, { results, time: NOW, project: PROJECT, canWrite, scripts: REACT_SCRIPTS, beforeScripts });
+    installGitGraphRender(react.window, gitGraphRender);
     const out = await scenario(react, name);
     await react.unmount();
     golden.matchGolden(`manage-${name}`, out, { dir: GOLDENS });

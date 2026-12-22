@@ -5,10 +5,13 @@
 // and the confirm dialog.
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 import type { GitViewId } from '../../../../shared/src/git-views';
 import type { RepoForges } from '../../../../shared/src/remote/dto-issues';
 import { actTabState } from '../actions/tab/controller';
 import { gitlabTabState } from '../gitlab/model';
+import type { GitlabView } from '../gitlab/model';
+import type { RepoTabRepo } from '../../ui/RepoTabs';
 import * as GitlabMount from '../gitlab/mount';
 import { issuesTabState } from '../issues/model';
 import * as IssuesMount from '../issues/mount';
@@ -24,8 +27,14 @@ import * as Parts from './GitWorkspaceParts';
 import {
   gitChangesConfirm, gitDiffLines, gitTabState, installGitWorkspace, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView,
 } from './workspace';
+import { functionsOf, must } from '../../../../testing/must';
 
 type Repo = { selectedRepo?: string | null; selectedRepos?: string[] };
+/** A view's drawing function, replaced by one that draws nothing: the whole module is given, so it is the one a view is looked up in. */
+function spyView(module: object, name: string): Mock {
+  return vi.spyOn(functionsOf(module), name).mockImplementation(() => undefined);
+}
+
 let n = 0;
 const fresh = (): string => `ws-cov-${n++}`;
 
@@ -33,7 +42,7 @@ const fresh = (): string => `ws-cov-${n++}`;
 function on(repos: Record<string, Partial<RepoForges>>) {
   const answer = { ok: true, repositories: Object.entries(repos).map(([repo, forges]) => ({ path: repo, github: false, gitlab: false, otherHosts: [], ...forges })) };
   const getProjectForges = vi.fn(() => Promise.resolve(answer));
-  (window as unknown as { api: unknown }).api = { getProjectForges };
+  Object.assign(window, { api: { getProjectForges } });
   return getProjectForges;
 }
 
@@ -43,7 +52,7 @@ const settled = () => act(async () => { await new Promise((resolve) => { setTime
 afterEach(() => {
   vi.restoreAllMocks();
   resetGitBars();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   Reflect.deleteProperty(window, 'cmHighlightLines');
   document.body.replaceChildren();
 });
@@ -69,7 +78,7 @@ describe('the view the tab draws into its body', () => {
     ['issues', IssuesMount, 'renderProjectIssuesTab'],
   ] as const)('%s is drawn by %s, into the body under the bar', (view, module, name) => {
     const id = fresh();
-    const draw = vi.spyOn(module as unknown as Record<string, (...args: unknown[]) => void>, name).mockImplementation(() => undefined);
+    const draw = spyView(module, name);
     gitTabState(id).workspaceView = view;
     const body = document.createElement('div');
     const project = { id };
@@ -91,15 +100,15 @@ describe('the view the tab draws into its body', () => {
 
   test('picking another view draws it, and picking the one shown does nothing', async () => {
     const id = fresh();
-    const pulls = vi.spyOn(PullRequestsTab, 'renderProjectPullRequestsTab').mockImplementation(() => undefined);
-    vi.spyOn(GitGraphData, 'renderProjectGitGraphTab').mockImplementation(() => undefined);
+    const pulls = spyView(PullRequestsTab, 'renderProjectPullRequestsTab');
+    spyView(GitGraphData, 'renderProjectGitGraphTab');
     on({ '/w/a': { github: true } });
     const body = document.createElement('div');
     renderProjectGitWorkspace({ id }, body);
     await settled();
-    (body.querySelector('#git-workspace-history-tab') as HTMLElement).click();
+    must(body.querySelector<HTMLElement>('#git-workspace-history-tab')).click();
     expect(pulls).not.toHaveBeenCalled();
-    (body.querySelector('#git-workspace-pulls-tab') as HTMLElement).click();
+    must(body.querySelector<HTMLElement>('#git-workspace-pulls-tab')).click();
     expect(projectGitView(id)).toBe('pulls');
     expect(pulls).toHaveBeenCalledTimes(1);
     expect(body.querySelector('#git-workspace-pulls-tab')?.getAttribute('aria-selected')).toBe('true');
@@ -148,7 +157,7 @@ describe('setProjectGitView carries the repositories shown to the next view', ()
     states.pulls = states.history;
     go('history', 'pulls');
     expect(states.pulls).toEqual({ selectedRepo: '/w/a' });
-    states.pulls = undefined as never;
+    Reflect.set(states, 'pulls', undefined);
     go('history', 'pulls');
   });
 
@@ -248,8 +257,8 @@ describe('the repositories on top, and the views of the one shown', () => {
     drawn = [];
     states.clear();
     body = document.body.appendChild(document.createElement('div'));
-    const deps = pageDeps as unknown as Record<string, unknown>;
-    const put = (name: string, value: (...args: never[]) => unknown) => { vi.spyOn(deps as Record<string, () => unknown>, name).mockImplementation(value); };
+    const deps: Record<string, (...args: never[]) => unknown> = pageDeps;
+    const put = (name: string, value: (...args: never[]) => unknown) => { vi.spyOn(deps, name).mockImplementation(value); };
     put('gitGraphState', () => stateOf('history'));
     put('prTabState', () => stateOf('pulls'));
     put('wtTabState', () => stateOf('worktrees'));
@@ -261,7 +270,7 @@ describe('the repositories on top, and the views of the one shown', () => {
     put('renderProjectWorktreesTab', view('worktrees', 'worktrees', true));
     put('renderProjectIssuesTab', view('issues', 'issues'));
     put('renderProjectActionsTab', view('actions', 'actions'));
-    put('renderGitlabView', (project: { id: string }, _body: HTMLElement, name: string) => { view('gitlab', `gitlab-${name}` as GitViewId)(project); });
+    put('renderGitlabView', (project: { id: string }, _body: HTMLElement, name: GitlabView) => { view('gitlab', `gitlab-${name}`)(project); });
   });
 
   const open = async () => { act(() => { renderProjectGitWorkspace({ id }, body); }); await settled(); };
@@ -304,19 +313,20 @@ describe('the repositories on top, and the views of the one shown', () => {
   test('the tab drawn again, as the page does when its data changes, has the clicks of the view drawn now', async () => {
     on(FORGES);
     await open();
-    const first = vi.fn();
-    const second = vi.fn();
+    const picks = () => vi.fn<(repo: RepoTabRepo) => boolean>();
+    const first = picks();
+    const second = picks();
     const draws = [first, second];
-    vi.mocked(pageDeps.renderProjectGitGraphTab).mockImplementation(((project: { id: string }) => {
-      const picked = draws.shift() ?? vi.fn();
+    vi.mocked(pageDeps.renderProjectGitGraphTab).mockImplementation((project: { id: string }) => {
+      const picked = draws.shift() ?? picks();
       publishRepoRow(project.id, 'history', { repos: REPOS, multi: true, selection: { primary: '/w/hub', paths: ['/w/hub'] }, onOnly: picked, onToggle: picked });
-    }) as never);
+    });
     await open();
     await open();
     await pickRepo('both');
     await click('.gg-repo-check[aria-label="Also show lab"]');
     expect(first).not.toHaveBeenCalled();
-    expect(second.mock.calls.map(([repo]) => (repo as { path: string }).path)).toEqual(['/w/both', '/w/lab']);
+    expect(second.mock.calls.map(([repo]) => repo.path)).toEqual(['/w/both', '/w/lab']);
   });
 
   test('a repository with both keeps the view it is on', async () => {
@@ -394,7 +404,7 @@ describe('a diff in the editors\' colours', () => {
 
   test('a hunk that only adds has no old side to colour, and a highlighter that gives fewer lines leaves them empty', () => {
     const highlight = vi.fn((text: string) => text.split('\n').slice(0, 1).map(l => `<b>${l}</b>`));
-    (window as unknown as Record<string, unknown>).cmHighlightLines = highlight;
+    Object.assign(window, { cmHighlightLines: highlight });
     const out = gitDiffLines(ADD_ONLY, { filename: 'a.js' });
     expect(out).toContain('<span class="git-diff-sign">+</span><b>one</b>');
     expect(out).toContain('<span class="git-diff-line code add"><span class="git-diff-sign">+</span></span>');
@@ -402,7 +412,7 @@ describe('a diff in the editors\' colours', () => {
   });
 
   test('both sides of a hunk are coloured as wholes, the context on the new side', () => {
-    (window as unknown as Record<string, unknown>).cmHighlightLines = (text: string) => text.split('\n').map(l => `<i>${l}</i>`);
+    Object.assign(window, { cmHighlightLines: (text: string) => text.split('\n').map(l => `<i>${l}</i>`) });
     const out = gitDiffLines(DIFF, { filename: 'a.js' });
     expect(out).toContain('<span class="git-diff-line code remove"><span class="git-diff-sign">-</span><i>gone</i></span>');
     expect(out).toContain('<span class="git-diff-line code"><span class="git-diff-sign"> </span><i>keep</i></span>');

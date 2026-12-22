@@ -7,6 +7,7 @@ import { makeJob } from './factory.scenarios';
 import { installApi, itemOf, restoreApi } from './panels.scenarios';
 import { showQueuePicker } from './QueuePicker';
 import type { QueuePickerOptions } from './QueuePicker';
+import { must, callsOf } from '../../../../testing/must';
 
 afterEach(() => {
   // Escape closes every dialog a test left open (each one listens on the document).
@@ -114,11 +115,11 @@ describe('a bot that labeled an issue', () => {
     fireEvent.click(screen.getByText('Trust this bot'));
     expect(confirm).toHaveBeenCalledWith(expect.stringContaining('Trust sentry[bot]?'));
     expect(factoryAction).not.toHaveBeenCalled();
-    expect((document.querySelector('.fx-row input') as HTMLInputElement).checked).toBe(false);
+    expect(must(document.querySelector<HTMLInputElement>('.fx-row input')).checked).toBe(false);
     confirm.mockReturnValue(true);
     fireEvent.click(screen.getByText('Trust this bot'));
     await waitFor(() => expect(factoryAction).toHaveBeenCalledWith('p1', { op: 'trust-bot', login: 'sentry[bot]' }));
-    await waitFor(() => expect(api.getFactoryWorkItems.mock.calls.filter(call => call[1] === 'issue')).toHaveLength(2));
+    await waitFor(() => expect(callsOf(api.getFactoryWorkItems).filter(call => call[1] === 'issue')).toHaveLength(2));
     confirm.mockRestore();
   });
 
@@ -128,7 +129,7 @@ describe('a bot that labeled an issue', () => {
     vi.spyOn(window, 'confirm').mockReturnValue(true);
     fireEvent.click(screen.getByText('Trust this bot'));
     expect(await screen.findByText('Not a bot login.')).toBeInTheDocument();
-    expect(api.getFactoryWorkItems.mock.calls.filter(call => call[1] === 'issue')).toHaveLength(1);
+    expect(callsOf(api.getFactoryWorkItems).filter(call => call[1] === 'issue')).toHaveLength(1);
   });
 });
 
@@ -300,7 +301,7 @@ describe('a mark whose item is gone', () => {
     const api = open({ marks: ['todo:1', 'issue:14', 'other:1'] });
     expect(run('Run 0')).toBeDisabled();
     await waitFor(() => expect(run('Run 2')).toBeEnabled());
-    expect(api.getFactoryWorkItems.mock.calls.map(call => String(call[1])).sort((a, b) => a.localeCompare(b))).toEqual(['issue', 'plan', 'todo']);
+    expect(callsOf(api.getFactoryWorkItems).map(call => String(call[1])).sort((a, b) => a.localeCompare(b))).toEqual(['issue', 'plan', 'todo']);
   });
 
   test('one item: the marks that still exist count, and the first of them is the one picked', async () => {
@@ -402,10 +403,10 @@ describe('an item that already has a job', () => {
     await screen.findByText('Add export button');
     const blocked = screen.getByLabelText<HTMLInputElement>(/Add export button/);
     expect(blocked.disabled).toBe(true);
-    expect(within(blocked.closest('label') as HTMLElement).getByText('Build')).toBeInTheDocument();
+    expect(within(must(blocked.closest<HTMLElement>('label'))).getByText('Build')).toBeInTheDocument();
     const free = screen.getByLabelText<HTMLInputElement>('Dark theme');
     expect(free.disabled).toBe(false);
-    expect(within(free.closest('label') as HTMLElement).queryByText('Merged')).toBeNull();
+    expect(within(must(free.closest<HTMLElement>('label'))).queryByText('Merged')).toBeNull();
     fireEvent.click(blocked);
     expect(run('Run 0').disabled).toBe(true);
   });

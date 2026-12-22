@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { need } from '../../../testing/need-value';
 import { ScrollingTabs } from './ScrollingTabs';
 import { addScrollArrows, bindScrollingTabs, revealActiveTab, scrollByArrow, syncScrollFades, wheelSideways } from './scrolling-tabs';
+import { reactHandler } from '../../../testing/must';
 
 type Metrics = { scrollWidth?: number; clientWidth?: number; scrollLeft?: number };
 
@@ -122,7 +123,7 @@ describe('scrollByArrow', () => {
   function withScrollBy(width: number) {
     const tabs = bar({ clientWidth: width });
     const calls: unknown[] = [];
-    tabs.scrollBy = ((options: ScrollToOptions) => { calls.push(options); }) as typeof tabs.scrollBy;
+    Object.defineProperty(tabs, 'scrollBy', { value: (options: ScrollToOptions) => { calls.push(options); } });
     return { tabs, calls };
   }
 
@@ -153,7 +154,7 @@ describe('addScrollArrows and bindScrollingTabs', () => {
   test('puts the bar in a box with an arrow at each end, once', () => {
     const { parent, tabs } = barInPage();
     const calls: unknown[] = [];
-    tabs.scrollBy = ((options: ScrollToOptions) => { calls.push(options); }) as typeof tabs.scrollBy;
+    Object.defineProperty(tabs, 'scrollBy', { value: (options: ScrollToOptions) => { calls.push(options); } });
     addScrollArrows(tabs);
     addScrollArrows(tabs);
     const box = need(parent.querySelector('.tabs-scroll'), 'box');
@@ -227,7 +228,7 @@ describe('<ScrollingTabs>', () => {
     Object.defineProperty(tabs, 'scrollWidth', { value: 500, configurable: true });
     Object.defineProperty(tabs, 'clientWidth', { value: 100, configurable: true });
     const calls: unknown[] = [];
-    tabs.scrollBy = ((options: ScrollToOptions) => { calls.push(options); }) as typeof tabs.scrollBy;
+    Object.defineProperty(tabs, 'scrollBy', { value: (options: ScrollToOptions) => { calls.push(options); } });
     const wheel = new WheelEvent('wheel', { deltaY: 25, cancelable: true });
     act(() => { tabs.dispatchEvent(wheel); });
     expect(wheel.defaultPrevented).toBe(true);
@@ -269,12 +270,8 @@ describe('<ScrollingTabs>', () => {
     const view = render(<ScrollingTabs className="ws-tabs" activeSelector=".on" />);
     const tabs = need(view.container.querySelector<HTMLElement>('.ws-tabs'), 'bar');
     const arrowButton = screen.getByRole('button', { name: 'Scroll the tabs left' });
-    const propsOf = (el: Element) => {
-      const key = need(Object.keys(el).find(name => name.startsWith('__reactProps')), 'React props');
-      return (el as unknown as Record<string, { onScroll?: () => void; onClick?: () => void }>)[key] ?? {};
-    };
-    const onScroll = need(propsOf(tabs).onScroll, 'onScroll');
-    const onClick = need(propsOf(arrowButton).onClick, 'onClick');
+    const onScroll = reactHandler(tabs, 'onScroll');
+    const onClick = reactHandler(arrowButton, 'onClick');
     view.unmount();
     expect(() => { onScroll(); onClick(); }).not.toThrow();
   });

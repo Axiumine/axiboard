@@ -17,6 +17,7 @@ vi.mock('../views/sidebar/owner-document', async (actual) => ({
 }));
 
 import { confirmDestructive, formDialogHtml, isSubmitKey, openFormDialog } from './form-dialog';
+import { partly, unchecked } from '../../../testing/stand-in';
 
 beforeEach(() => {
   document.body.innerHTML = '';
@@ -40,14 +41,14 @@ describe('isSubmitKey', () => {
     expect(isSubmitKey(event({}))).toBe(true);
     expect(isSubmitKey(event({ isComposing: true }))).toBe(false);
     // keyCode 229 is how an IME composition's Enter is told: a plain object, as `keyCode` is deprecated in the event's init
-    expect(isSubmitKey({ key: 'Enter', isComposing: false, keyCode: 229, target: null } as unknown as KeyboardEvent)).toBe(false);
+    expect(isSubmitKey(unchecked<KeyboardEvent>({ key: 'Enter', isComposing: false, keyCode: 229, target: null }))).toBe(false);
     expect(isSubmitKey(event({}), true)).toBe(false);
     expect(isSubmitKey(event({ ctrlKey: true }), true)).toBe(true);
     expect(isSubmitKey(event({ metaKey: true }), true)).toBe(true);
     expect(isSubmitKey(event({}, document.createElement('textarea')))).toBe(false);
     expect(isSubmitKey(event({ ctrlKey: true }, document.createElement('textarea')))).toBe(true);
     expect(isSubmitKey(event({}, document.createElement('input')))).toBe(true);
-    expect(isSubmitKey({ key: 'Enter', target: null } as unknown as KeyboardEvent)).toBe(true);
+    expect(isSubmitKey(partly<KeyboardEvent>({ key: 'Enter', target: null }))).toBe(true);
   });
 });
 

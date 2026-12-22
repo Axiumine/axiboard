@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { installDialogs } from '../../../../testing/page-names/views/dialogs/island';
 import { mountSessionConfigForm } from '../session-config-form/SessionConfigForm';
+import { unchecked } from '../../../../testing/stand-in';
 
 const NAMES = [
   'resolveDefaultSessionOptions', 'forkSession', 'showNewSessionPopover', 'openRawTerminalSession', 'launchTerminalSession',
@@ -13,19 +14,18 @@ const NAMES = [
 
 describe('dialogs island', () => {
   afterEach(() => {
-    for (const name of [...NAMES, 'SessionConfigForm']) delete (window as unknown as Record<string, unknown>)[name];
+    for (const name of [...NAMES, 'SessionConfigForm']) Reflect.deleteProperty(window, name);
   });
 
   test('publishes the legacy global names as functions', () => {
     installDialogs();
-    const page = window as unknown as Record<string, unknown>;
-    for (const name of NAMES) expect(typeof page[name], name).toBe('function');
-    expect((page.SessionConfigForm as { mount: unknown }).mount).toBe(mountSessionConfigForm);
+    for (const name of NAMES) expect(typeof Reflect.get(window, name), name).toBe('function');
+    expect(Reflect.get(window, 'SessionConfigForm')).toHaveProperty('mount', mountSessionConfigForm);
   });
 
   test('runtimeLabel names the CLIs as the legacy one did', () => {
     installDialogs();
-    const label = (window as unknown as { runtimeLabel(runtime?: string | null): string }).runtimeLabel;
+    const label = unchecked<(runtime?: string | null) => string>(Reflect.get(window, 'runtimeLabel'));
     expect([label('claude'), label('codex'), label('opencode'), label(undefined)]).toEqual(['Claude', 'Codex', 'OpenCode', 'Claude']);
   });
 });

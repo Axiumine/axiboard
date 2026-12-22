@@ -24,6 +24,7 @@ import { snoozeWakeDescription } from '../../../../shared/src/snooze';
 import { lazy } from './lazy';
 import type { LaunchTarget, PFolder, PProject, PSession, PTrack } from '../projects/types';
 import { launchNewSession as launchNewSessionChain } from '../../app/shell/open-session';
+import type { MenuItem } from '../../ui/menu-model';
 
 /** What the Files tab keeps of a project (project-files/files-tab.ts `filesUi`). */
 export interface FilesUiLike { root: string | null }
@@ -46,13 +47,15 @@ export const lexical = {
   /** The shell (app/shell/state.ts): the sidebar tab on screen. */
   activeTab: (): string | undefined => app.activeTab,
   /** The shell (app/shell/state.ts): every session by id. */
-  sessionMap: (): Map<string, PSession> | undefined => sessionMap() as unknown as Map<string, PSession>,
+  sessionMap: (): Map<string, PSession> | undefined => sessionMap(),
 };
 
 /** common/project-icon.ts's API (a UMD module main uses too: its module.exports is the default export). */
-function projectIcon(): { pickProjectIconFile(): Promise<File | null | undefined>; makeProjectIcon(file: File): Promise<string> } {
-  const module = ProjectIconModule as unknown as { default?: unknown };
-  return (module.default ?? module) as ReturnType<typeof projectIcon>;
+interface ProjectIconApi { pickProjectIconFile(): Promise<File | null | undefined>; makeProjectIcon(file: File): Promise<string> }
+function projectIcon(): ProjectIconApi;
+function projectIcon(): unknown {
+  const module: { default?: unknown } = ProjectIconModule;
+  return module.default ?? module;
 }
 
 /** The page's functions this half calls. */
@@ -62,18 +65,18 @@ export const more = {
   launchTargetFor: lazy<(project: PProject, track?: PTrack | null) => LaunchTarget>(() => projectHelpers().launchTargetFor),
   resolveDefaultSessionOptions: lazy<(target: LaunchTarget) => Promise<LaunchOptions>>(() => resolveDefaultSessionOptions),
   // The owner's chain, which the project and session windows wrap (wrapLaunchNewSession).
-  launchNewSession: lazy<(target: LaunchTarget, options: LaunchOptions) => unknown>(() => launchNewSessionChain as never),
+  launchNewSession: lazy<(target: LaunchTarget, options: LaunchOptions) => unknown>(() => launchNewSessionChain),
   // The owner's chain, which the project window wraps to relay to the main window (wrapSelectSession).
   selectSession: lazy<(session: PSession) => unknown>(() => selectSession),
   cliIcon: lazy<(session: PSession, size?: number) => string>(() => projectHelpers().cliIcon),
-  sessionMoveItems: lazy<(session: PSession) => Array<Record<string, unknown>>>(() => sessionMoveItems as unknown as (session: PSession) => Array<Record<string, unknown>>),
+  sessionMoveItems: lazy<(session: PSession) => MenuItem[]>(() => sessionMoveItems),
   toggleProjectDone: lazy<(project: PProject) => unknown>(() => projectFlows().toggleProjectDone),
   wakeProject: lazy<(project: PProject) => unknown>(() => projectFlows().wakeProject),
   removeProjectFlow: lazy<(project: PProject) => unknown>(() => projectFlows().removeProjectFlow),
   toggleTrackDone: lazy<(project: PProject, track: PTrack, patch: (fields: Record<string, unknown>) => Promise<boolean>) => unknown>(() => projectFlows().toggleTrackDone),
   deleteTrackFlow: lazy<(project: PProject, track: PTrack) => unknown>(() => projectFlows().deleteTrackFlow),
   isProjectSnoozed: lazy<(project: PProject) => boolean>(() => projectFlows().isProjectSnoozed),
-  snoozeWakeDescription: lazy<(until: unknown) => string>(() => snoozeWakeDescription as unknown as (until: unknown) => string),
+  snoozeWakeDescription: lazy<typeof snoozeWakeDescription>(() => snoozeWakeDescription),
   fileManagerName: lazy<() => string>(() => projectHelpers().fileManagerName),
   treeCopiesOf: lazy<(projectId: string) => Array<Record<string, unknown>>>(() => treeCopiesOf),
   // project-icon.js (src/common): a classic script, not a module of the renderer.
@@ -92,7 +95,7 @@ export const more = {
  */
 export const maybeMore = {
   knRenderSideCard: (project: PProject, card: HTMLElement | null): Promise<unknown> => knRenderSideCard(project, card),
-  renderProjectLanguageServers: (project: PProject, host: HTMLElement | null, detect: HTMLElement | null): unknown => renderProjectLanguageServers(project, host, detect as HTMLButtonElement | null),
+  renderProjectLanguageServers: (project: PProject, host: HTMLElement | null, detect: HTMLButtonElement | null): unknown => renderProjectLanguageServers(project, host, detect),
   shortProjectPath: (path: string): string => shortProjectPath(path),
 };
 

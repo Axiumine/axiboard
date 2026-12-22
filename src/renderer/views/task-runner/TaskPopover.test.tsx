@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskPopoverBody } from './TaskPopover';
 import type { PopoverActions } from './TaskPopover';
 import type { ProjectTask, TaskProject } from './model';
+import { must } from '../../../../testing/must';
 
 const stopAllTasks = vi.fn<(path: string) => Promise<void>>(() => Promise.resolve());
 const stopTask = vi.fn<(path: string, label: string) => Promise<void>>(() => Promise.resolve());
@@ -21,15 +22,15 @@ function actions(): PopoverActions {
 
 const project = (tasks: ProjectTask[], extra: Partial<TaskProject> = {}): TaskProject => ({ projectPath: '/work/demo', tasks, ...extra });
 const body = (p: TaskProject, a: PopoverActions) => render(<TaskPopoverBody project={p} actions={a} />);
-const row = (label: string) => document.querySelector(`.task-popover-row[data-task-label="${label}"]`) as HTMLElement;
+const row = (label: string) => must(document.querySelector<HTMLElement>(`.task-popover-row[data-task-label="${label}"]`));
 
 beforeEach(() => {
-  (window as unknown as { api: unknown }).api = { stopAllTasks, stopTask };
+  Object.assign(window, { api: { stopAllTasks, stopTask } });
 });
 afterEach(() => {
   stopAllTasks.mockClear();
   stopTask.mockClear();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('TaskPopoverBody header and notes', () => {
@@ -139,7 +140,7 @@ describe('TaskPopoverBody rows', () => {
     fireEvent.click(r);
     expect(a.runProjectTask).not.toHaveBeenCalled();
     expect(a.showTaskLog).not.toHaveBeenCalled();
-    expect((r.querySelector('.task-row-action') as HTMLButtonElement).disabled).toBe(true);
+    expect(must(r.querySelector<HTMLButtonElement>('.task-row-action')).disabled).toBe(true);
   });
 
   it('the action button runs a new task, restarts a finished one and stops a running one', async () => {

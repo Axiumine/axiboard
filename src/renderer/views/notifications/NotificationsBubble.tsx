@@ -17,6 +17,7 @@ import { listenOnBothWindows } from '../sidebar/page-lookups';
 import { NotificationCenter } from './NotificationCenter';
 import { SendButton } from './NotificationDialogs';
 import { NotificationsStore } from './store';
+import { nodeOf } from '../../ui/event-target';
 
 /** Between the bubble and the sidebar's edges, and how tall its tail is. */
 const EDGE = 8;
@@ -53,14 +54,14 @@ function usePlace(bell: HTMLElement): CSSProperties {
 function useDismiss(bubble: { current: HTMLElement | null }, bell: HTMLElement, store: NotificationsStore, onClose: () => void): void {
   useEffect(() => {
     const asking = (): boolean => store.state.get().question !== null;
-    const stopKeys = listenOnBothWindows('document', 'keydown', (event) => {
-      if ((event as KeyboardEvent).key !== 'Escape' || asking()) return;
+    const stopKeys = listenOnBothWindows('document', 'keydown', (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || asking()) return;
       event.preventDefault();
       event.stopPropagation();
       onClose();
     }, { capture: true });
     const stopPresses = listenOnBothWindows('document', 'mousedown', (event) => {
-      const at = event.target as Node;
+      const at = nodeOf(event.target);
       // The bell closes it with its own click.
       if (!asking() && !bubble.current?.contains(at) && !bell.contains(at)) onClose();
     }, { capture: true });

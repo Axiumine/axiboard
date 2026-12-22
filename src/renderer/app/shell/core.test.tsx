@@ -3,14 +3,22 @@
 // The shell's core (core.ts): the active session and what its change updates (in the main window, in a project window and in
 // a session window), the slug groups that stay expanded, the remembered tab, and the plan viewer made at the start, with
 // the open terminals that follow a change of the app theme. The panels and views it drives are stand-ins.
+import type { Terminal } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { terminalEntry } from '../../../../testing/apptest-entry';
+import { setApi } from '../../../../testing/apptest-window';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
+import type { ViewerPanelOptions } from '../../views/viewer/viewer-panel';
 
 const mocks = vi.hoisted(() => ({
-  panels: [] as { element: unknown; options: Record<string, unknown> }[],
+  panels: [] as { element: unknown; options: ViewerPanelOptions }[],
   switchPanel: vi.fn(),
   updateCommandCatalogButton: vi.fn(),
   updatePromptImproverButton: vi.fn(),
-  openFileHere: vi.fn(() => Promise.resolve('opened')),
+  // What openFileHere answers: the panel of the tab the file opened in.
+  openedPanel: { filePath: '/p/a.ts' },
+  openFileHere: vi.fn((): Promise<{ filePath: string } | null> => Promise.resolve(mocks.openedPanel)),
   withReveal: vi.fn((_name: string, fn: unknown) => fn),
   taskLogViews: new Map<string, unknown>(),
   theme: { background: '#101010' },
@@ -18,7 +26,7 @@ const mocks = vi.hoisted(() => ({
 
 vi.mock('../../views/viewer/viewer-panel', () => ({
   // Called with new: a function that returns an object makes that object.
-  ViewerPanel: function ViewerPanel(element: unknown, options: Record<string, unknown>) {
+  ViewerPanel: function ViewerPanel(element: unknown, options: ViewerPanelOptions) {
     mocks.panels.push({ element, options });
     return { element, options };
   },
@@ -41,8 +49,11 @@ import { app, openSessions, setProjectWindowInfo, setSessionWindowInfo } from '.
 
 const api = { setFrontSession: vi.fn(), savePlan: vi.fn(() => Promise.resolve({ ok: true })) };
 
+/** A terminal of which the app theme is all that is read and written: no theme yet, a contrast of 1. */
+const fakeTerminal = (): Terminal => partly<Terminal>({ options: partly<Terminal['options']>({ minimumContrastRatio: 1 }) });
+
 beforeEach(() => {
-  (window as unknown as { api: unknown }).api = api;
+  setApi(api);
   sessionStorage.clear();
   localStorage.clear();
   vi.clearAllMocks();
@@ -77,7 +88,7 @@ describe('setActiveSession', () => {
   });
 
   test('without the setter of the main process nothing is told to it', () => {
-    (window as unknown as { api: unknown }).api = {};
+    setApi({});
     setActiveSession('s2');
     expect(app.activeSessionId).toBe('s2');
     expect(api.setFrontSession).not.toHaveBeenCalled();
@@ -140,16 +151,19 @@ describe('startCore', () => {
     expect(made.options).toMatchObject({ copyPath: true, language: 'markdown', storageKey: 'markdownPreviewMode', previewByDefault: true });
     expect(localStorage.getItem('gridViewActive')).toBeNull();
 
-    await (made.options.onSave as (file: string, content: string) => Promise<unknown>)('/p/plan.md', 'text');
+    await must(made.options.onSave)('/p/plan.md', 'text');
     expect(api.savePlan).toHaveBeenCalledWith('/p/plan.md', 'text');
-    const opened = await (made.options.openLinked as (file: string, at: { line: number; column: number }) => Promise<unknown>)('/p/a.ts', { line: 3, column: 1 });
-    expect(opened).toBe('opened');
+    const opened = await must(made.options.openLinked)('/p/a.ts', { line: 3, column: 1 });
+    expect(opened).toBe(mocks.openedPanel);
     expect(mocks.openFileHere).toHaveBeenCalledWith('/p/a.ts', { line: 3, column: 1 });
+    // A file that could not be opened gives no panel.
+    mocks.openFileHere.mockResolvedValueOnce(null);
+    expect(await must(made.options.openLinked)('/p/gone.ts', {})).toBeUndefined();
 
-    const terminal = { options: { theme: null as unknown, minimumContrastRatio: 1 } };
+    const terminal = fakeTerminal();
     const element = document.createElement('div');
-    openSessions.set('a', { terminal, element } as never);
-    const logTerminal = { options: { theme: null as unknown, minimumContrastRatio: 1 } };
+    openSessions.set('a', terminalEntry({ terminal, element }));
+    const logTerminal = fakeTerminal();
     const logElement = document.createElement('div');
     mocks.taskLogViews.set('log', { terminal: logTerminal, element: logElement });
     window.dispatchEvent(new Event('app-theme-changed'));

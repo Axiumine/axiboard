@@ -14,6 +14,8 @@ import type { NewIssueDraft } from './model';
 import { NewIssue } from './NewIssue';
 import { pickItems, pickMilestone } from './pickers';
 import type { PickOptions } from './pickers';
+import { first, must } from '../../../../../testing/must';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let world: World;
 let ctl: IssuesController;
@@ -26,11 +28,11 @@ afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
 function draw(draft: Partial<NewIssueDraft> | null = { templates: [], started: true }) {
   ctl.data.draft = draft && { ...newIssueDraft(), ...draft };
   const view = renderLive(ctl, () => <NewIssue ctl={ctl} target={TARGET} />);
-  const pickEl = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pickEl = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, pickEl };
 }
 
-const sent = (): Record<string, unknown> => world.api.editGitlabIssue.mock.lastCall?.[2] as Record<string, unknown>;
+const sent = (): Record<string, unknown> => unchecked<Record<string, unknown>>(world.api.editGitlabIssue.mock.lastCall?.[2]);
 
 describe('before there is a form', () => {
   test('it reads the templates', () => {
@@ -57,7 +59,7 @@ describe('the templates', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Get started' }));
     await flush();
     expect(ctl.data.draft).toMatchObject({ started: true, title: 'Bug: ', body: '## Steps' });
-    expect((pickEl('#iss-new-title') as HTMLInputElement).value).toBe('Bug: ');
+    expect((unchecked<HTMLInputElement>(pickEl('#iss-new-title'))).value).toBe('Bug: ');
   });
 
   test('the blank issue starts the form empty; Cancel goes back to the list', async () => {
@@ -127,15 +129,15 @@ describe('its sidebar', () => {
     const { container } = draw({ templates: [], started: true, labels: [label('bug')], assignees: [person('ann', '10')] });
     expect(container.querySelector('[data-side="labels"]')?.textContent).toContain('bug');
     expect(container.querySelector('[data-side="assignees"]')?.textContent).toContain('ann');
-    fireEvent.click(container.querySelector('[data-side="labels"] .pr-side-edit') as HTMLElement);
-    const labels = vi.mocked(pickItems).mock.lastCall?.[0] as PickOptions;
+    fireEvent.click(first(container, '[data-side="labels"] .pr-side-edit'));
+    const labels = unchecked<PickOptions>(vi.mocked(pickItems).mock.lastCall?.[0]);
     labels.done([{ id: 'ui', name: 'ui' }]);
     expect(ctl.data.draft?.labels).toEqual([{ id: 'ui', name: 'ui' }]);
-    fireEvent.click(container.querySelector('[data-side="assignees"] .pr-side-edit') as HTMLElement);
-    (vi.mocked(pickItems).mock.lastCall?.[0] as PickOptions).done([{ id: '20' }]);
+    fireEvent.click(first(container, '[data-side="assignees"] .pr-side-edit'));
+    (unchecked<PickOptions>(vi.mocked(pickItems).mock.lastCall?.[0])).done([{ id: '20' }]);
     expect(ctl.data.draft?.assignees).toEqual([{ id: '20' }]);
-    fireEvent.click(container.querySelector('[data-side="milestone"] .pr-side-edit') as HTMLElement);
-    const [, , current, done] = vi.mocked(pickMilestone).mock.lastCall as unknown as [unknown, unknown, unknown, (m: unknown) => void];
+    fireEvent.click(first(container, '[data-side="milestone"] .pr-side-edit'));
+    const [, , current, done] = unchecked<[unknown, unknown, unknown, (m: unknown) => void]>(vi.mocked(pickMilestone).mock.lastCall);
     expect(current).toBeNull();
     done({ id: '5', title: 'v1' });
     await flush();
@@ -144,7 +146,7 @@ describe('its sidebar', () => {
 
   test('the issue can be made confidential', async () => {
     const { container } = draw();
-    const box = container.querySelector('.iss-confidential-box input') as HTMLInputElement;
+    const box = must(container.querySelector<HTMLInputElement>('.iss-confidential-box input'));
     fireEvent.click(box);
     expect(ctl.data.draft?.confidential).toBe(true);
     await flush();

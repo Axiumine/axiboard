@@ -32,13 +32,17 @@ function DeploymentFilter({ store }: Readonly<{ store: PipelinesStore }>): React
   );
 }
 
+/** The items of the section asked for: what main answers for a section is that section's items (the overload says so). */
+function itemsOf<S extends Section>(data: ManageAnswer, section: S): { schedules: Schedule[]; runners: Runner[]; environments: Environment[]; deployments: Deployment[] }[S];
+function itemsOf(data: ManageAnswer): object { return data.items; }
+
 function Body({ section, data, store }: Readonly<{ section: Section; data: ManageAnswer; store: PipelinesStore }>): ReactElement {
   const now = new Date();
   switch (section) {
-    case 'schedules': return <Schedules items={data.items as Schedule[]} store={store} now={now} />;
-    case 'runners': return <Runners items={data.items as Runner[]} />;
-    case 'environments': return <Environments items={data.items as Environment[]} store={store} />;
-    case 'deployments': return <Deployments items={data.items as Deployment[]} store={store} now={now} />;
+    case 'schedules': return <Schedules items={itemsOf(data, 'schedules')} store={store} now={now} />;
+    case 'runners': return <Runners items={itemsOf(data, 'runners')} />;
+    case 'environments': return <Environments items={itemsOf(data, 'environments')} store={store} />;
+    case 'deployments': return <Deployments items={itemsOf(data, 'deployments')} store={store} now={now} />;
   }
 }
 

@@ -10,12 +10,13 @@ vi.mock('../../ui/form-dialog', () => ({ confirmDestructive: confirm.ask }));
 
 import { INDEX_OFF_WARNING, NEEDS_INDEX, ActivitySettingsGroup } from './ActivitySettingsGroup';
 import { showHistoryDialog } from './HistoryDialog';
+import type { ActivityApi } from '../../../common/ipc/activity-api';
 
 let restore: () => void = () => undefined;
 const changes = changeListeners();
 const getActivitySettings = vi.fn();
 const saveActivitySetting = vi.fn();
-const downloadHistory = vi.fn();
+const downloadHistory = vi.fn<ActivityApi['downloadHistory']>();
 const revealFile = vi.fn();
 
 beforeEach(() => {
@@ -177,7 +178,7 @@ describe('the history dialog', () => {
   });
 
   test('while it runs the form is held; on success it says where the file is and shows it in the folder', async () => {
-    const pending = deferred();
+    const pending = deferred<Awaited<ReturnType<ActivityApi['downloadHistory']>>>();
     downloadHistory.mockImplementationOnce(() => pending.promise);
     const el = await dialog();
     fireEvent.click(screen.getByRole('button', { name: 'Download' }));

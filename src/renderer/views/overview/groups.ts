@@ -64,6 +64,10 @@ import { findProject, runningTaskCount, showTaskPopover } from '../task-runner/t
 import { OV_WORKTREE_PATH } from './overview';
 import { overviewFolderFor, showOverviewNewSessionPopover } from './panel';
 import { GroupActions } from './GroupParts';
+import { present } from '../../../common/present';
+import type { MenuEntry, MenuItem } from '../../ui/menu-model';
+import type { PProject } from '../projects/types';
+import type { TaskProject } from '../task-runner/model';
 
 // ---- Types ----
 
@@ -76,33 +80,12 @@ interface OverviewGroupLike {
   projectId?: string;
 }
 
-interface MenuItem {
-  label?: string;
-  icon?: string;
-  hint?: string;
-  sep?: boolean;
-  submenu?: MenuItem[];
-  onClick?: () => unknown;
-  [key: string]: unknown;
-}
-
-/** A folder's entry in the Sessions lists, or one made up for it (the fields these functions read). */
-interface FolderLike {
-  hasTaskFile?: boolean;
-  taskError?: unknown;
-  [key: string]: unknown;
-}
-
-interface ProjectLike {
-  [key: string]: unknown;
-}
-
 // ---- What other areas make at install, read when a function runs ----
 
 /** The project of the page with this id (the project helpers' findTreeProject). */
-const findTreeProject = (id: string): ProjectLike | null | undefined => projectHelpers().findTreeProject(id) as unknown as ProjectLike | null | undefined;
-/** newSessionItems with the one argument the classic script gave it (a project's own menu, no track). */
-const newSessionMenu = (project: ProjectLike): MenuItem[] => (newSessionItems as unknown as (project: ProjectLike) => MenuItem[])(project);
+const findTreeProject = (id: string | undefined) => projectHelpers().findTreeProject(id);
+/** A project's own menu (no track). */
+const newSessionMenu = (project: PProject): MenuEntry[] => newSessionItems(project, null);
 
 // ---- State ----
 
@@ -117,32 +100,32 @@ export function overviewGroupHasActions(group: OverviewGroupLike | undefined): b
 }
 
 /** A folder group's entry in the Sessions lists (its tasks too), or one made up for it. */
-export function overviewGroupFolder(group: OverviewGroupLike): FolderLike {
-  const path = group.path as string;
-  return (findProject(path) as unknown as FolderLike | null) || (overviewFolderFor(path) as FolderLike);
+export function overviewGroupFolder(group: OverviewGroupLike): TaskProject {
+  const path = String(group.path);
+  return findProject(path) || overviewFolderFor(path);
 }
 
 /** The + of a group: a new session in its folder, or in its project. */
-export function overviewGroupNew(group: OverviewGroupLike | undefined, anchor: Element): void {
+export function overviewGroupNew(group: OverviewGroupLike | undefined, anchor: HTMLElement): void {
   if (!group || !own.overviewGroupHasActions(group)) return;
   if (group.kind === 'folder') {
     showOverviewNewSessionPopover(own.overviewGroupFolder(group), anchor);
     return;
   }
-  const project = findTreeProject(group.projectId as string);
+  const project = findTreeProject(group.projectId);
   if (project) showContextMenu(newSessionMenu(project), { anchor });
 }
 
 /** The ⋯ of a group (and its right click). `anchor` is the ⋯, which the popovers its items open hang from. */
-export function overviewGroupMenuItems(group: OverviewGroupLike | undefined, anchor: Element): MenuItem[] {
+export function overviewGroupMenuItems(group: OverviewGroupLike | undefined, anchor: HTMLElement): MenuItem[] {
   if (!group || !own.overviewGroupHasActions(group)) return [];
   if (group.kind === 'project') {
-    const project = findTreeProject(group.projectId as string);
-    return project ? (projectMenuItems(project as never) as unknown as MenuItem[]) : [];
+    const project = findTreeProject(group.projectId);
+    return project ? projectMenuItems(project) : [];
   }
-  const path = group.path as string;
+  const path = String(group.path);
   const folder = own.overviewGroupFolder(group);
-  const tasksRunning = runningTaskCount(folder as never);
+  const tasksRunning = runningTaskCount(folder);
   const schedules = schedulesForFolder(path);
   const items: MenuItem[] = [
     { label: 'New session…', icon: PICONS.plus(14), onClick: () => showOverviewNewSessionPopover(folder, anchor) },
@@ -150,11 +133,11 @@ export function overviewGroupMenuItems(group: OverviewGroupLike | undefined, anc
       label: folder.hasTaskFile || folder.taskError ? 'Run project task' : 'Set up project tasks',
       icon: PICONS.play(14),
       hint: tasksRunning ? `${tasksRunning} running` : '',
-      onClick: () => showTaskPopover(folder as never, anchor as HTMLElement),
+      onClick: () => showTaskPopover(folder, anchor),
     },
     // As the Sessions list's clock: none yet goes straight to the dialog.
     schedules.length
-      ? { label: 'Scheduled tasks', icon: PICONS.clock(14), hint: String(schedules.length), submenu: scheduleMenuItems(schedules as never, { cwd: path }) as unknown as MenuItem[] }
+      ? { label: 'Scheduled tasks', icon: PICONS.clock(14), hint: String(schedules.length), submenu: scheduleMenuItems(schedules, { cwd: path }) }
       : { label: 'New scheduled task…', icon: PICONS.clock(14), onClick: () => showScheduleDialog({ cwd: path }) },
     { label: 'Folder settings', icon: ICONS.gear(14), onClick: () => settingsMain()?.openSettingsViewer('project', path) },
     { sep: true },
@@ -181,7 +164,7 @@ export function decorateOverviewGroupHeader(header: HTMLElement, group: Overview
     header.appendChild(actions);
     const placed = actions;
     header.addEventListener('contextmenu', e => {
-      const more = placed.querySelector('.ov-group-more') as HTMLElement;
+      const more = present(placed.querySelector<HTMLElement>('.ov-group-more'), 'group menu button');
       const items = own.overviewGroupMenuItems(groupNow(), more);
       if (!items.length) return;
       e.preventDefault();
@@ -190,7 +173,7 @@ export function decorateOverviewGroupHeader(header: HTMLElement, group: Overview
   }
   actions.hidden = !own.overviewGroupHasActions(group);
   // A folder's group: the way to its repository's page, beside the name.
-  repoWebLinks().placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? group.path as string : '');
+  repoWebLinks().placeRepoWebLink?.(header.querySelector('.ov-group-name'), group.kind === 'folder' ? String(group.path) : '');
 }
 
 // ---- The page globals of the tests' worlds (testing/page-names) ----

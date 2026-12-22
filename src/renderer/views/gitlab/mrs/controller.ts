@@ -16,7 +16,7 @@ export const MRS_STALE_MS = 60_000;
 
 async function readLinks(projectId: string): Promise<PlanLink[]> {
   try {
-    const plan = await window.api.getProjectPlan(projectId) as { links?: PlanLink[] } | null;
+    const plan = await window.api.getProjectPlan(projectId);
     return plan?.links || [];
   } catch {
     return [];

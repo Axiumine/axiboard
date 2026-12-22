@@ -4,7 +4,13 @@
 // session detected or forked, a process that exited, a notification that needs the user, the busy state, the subagents, the
 // window's visibility and what a paired phone sees. window.api is a stand-in that keeps each callback; the terminals, the
 // sidebar and the project helpers are stand-ins too, the state is the shell's own.
+import type { Terminal } from '@xterm/xterm';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { terminalEntry } from '../../../../testing/apptest-entry';
+import { setApiProxy } from '../../../../testing/apptest-window';
+import { byId, callsOf, must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
+import type { TerminalEntry, TerminalSession } from '../../terminal/terminal-manager';
 
 const mocks = vi.hoisted(() => ({
   cards: new Map<string, unknown>(),
@@ -51,8 +57,11 @@ const callbacks = new Map<string, Callback>();
 let sessionStates: () => Promise<unknown>;
 const fire = (name: string, ...args: unknown[]) => callbacks.get(name)?.(...args);
 
-function terminal() {
-  return { write: vi.fn() };
+/** An open terminal of `session`: its entry for openSessions, and the spy of what is written to its terminal. */
+function opening(session: TerminalSession, extra: Partial<TerminalEntry> = {}) {
+  const write = vi.fn();
+  const entry = terminalEntry({ session, terminal: partly<Terminal>({ write }), ...extra });
+  return { entry, write, session };
 }
 
 function page(): void {
@@ -74,11 +83,9 @@ beforeEach(() => {
   mocks.fns.loadProjects.mockImplementation(() => Promise.resolve());
   mocks.fns.isSessionSeen.mockImplementation(() => false);
   sessionStates = () => Promise.resolve([]);
-  (window as unknown as { api: unknown }).api = new Proxy({}, {
-    get: (_target, name: string) => {
-      if (name === 'getSessionStates') return () => sessionStates();
-      return (callback: Callback) => { callbacks.set(name, callback); };
-    },
+  setApiProxy((name) => {
+    if (name === 'getSessionStates') return () => sessionStates();
+    return (callback: Callback) => { callbacks.set(name, callback); };
   });
   app.activeSessionId = null;
   app.gridViewActive = false;
@@ -105,11 +112,11 @@ describe('terminal output', () => {
 });
 
 describe('a session that gets its real id', () => {
-  const entry = () => ({ session: { sessionId: 'temp' }, terminal: terminal() });
+  const entry = () => opening({ sessionId: 'temp' });
 
   test('everything that knew it by the temporary id learns the real one, and the row of the list is selected once the projects are read', async () => {
     const opened = entry();
-    openSessions.set('temp', opened as never);
+    openSessions.set('temp', opened.entry);
     pendingSessions.set('temp', { session: opened.session, projectPath: '/p' });
     sessionMap().set('temp', opened.session);
     app.activeSessionId = 'temp';
@@ -122,7 +129,7 @@ describe('a session that gets its real id', () => {
       expect(fn).toHaveBeenCalledWith('temp', 'real-id');
     }
     expect(openSessions.has('temp')).toBe(false);
-    expect(openSessions.get('real-id')).toBe(opened);
+    expect(openSessions.get('real-id')).toBe(opened.entry);
     expect(pendingSessions.get('real-id')).toMatchObject({ sessionId: 'real-id' });
     expect(pendingSessions.has('temp')).toBe(false);
     expect(sessionMap().get('real-id')).toBe(opened.session);
@@ -136,7 +143,7 @@ describe('a session that gets its real id', () => {
 
   test('a session that is not the active one, with no pending entry, and a row that is not in the list yet', async () => {
     const opened = entry();
-    openSessions.set('temp', opened as never);
+    openSessions.set('temp', opened.entry);
     app.activeSessionId = 'other';
     fire('onSessionDetected', 'temp', 'unlisted');
     expect(mocks.fns.setActiveSession).not.toHaveBeenCalled();
@@ -153,8 +160,8 @@ describe('a session that gets its real id', () => {
 
 describe('a session that forks', () => {
   test('it takes the new id everywhere, the row is selected, and the header takes the name of its summary', async () => {
-    const opened = { session: { sessionId: 'old-fork' }, terminal: terminal() };
-    openSessions.set('old-fork', opened as never);
+    const opened = opening({ sessionId: 'old-fork' });
+    openSessions.set('old-fork', opened.entry);
     pendingSessions.set('old-fork', { session: opened.session, projectPath: '/p' });
     app.activeSessionId = 'old-fork';
     setChatDraft('old-fork', 'typed before the fork');
@@ -162,7 +169,7 @@ describe('a session that forks', () => {
     expect([getChatDraft('old-fork'), getChatDraft('real-id')]).toEqual(['', 'typed before the fork']);
     expect(mocks.fns.setActiveSession).toHaveBeenCalledWith('real-id');
     expect(mocks.fns.moveTerminalOutput).toHaveBeenCalledWith('old-fork', 'real-id');
-    expect(openSessions.get('real-id')).toBe(opened);
+    expect(openSessions.get('real-id')).toBe(opened.entry);
     expect(pendingSessions.get('real-id')).toMatchObject({ sessionId: 'real-id' });
     expect(sessionMap().get('real-id')).toBe(opened.session);
     expect(document.getElementById('terminal-header-id')?.textContent).toBe('real-id');
@@ -172,13 +179,13 @@ describe('a session that forks', () => {
   });
 
   test('a fork of a session that is not active, without a pending entry and with a row without summary, or without a row, or not open at all', async () => {
-    openSessions.set('f1', { session: { sessionId: 'f1' }, terminal: terminal() } as never);
+    openSessions.set('f1', opening({ sessionId: 'f1' }).entry);
     fire('onSessionForked', 'f1', 's1');
     expect(mocks.fns.setActiveSession).not.toHaveBeenCalled();
     await vi.advanceTimersByTimeAsync(0);
     expect(document.getElementById('terminal-header-name')?.textContent).toBe('');
     expect(document.querySelector('[data-session-id="s1"]')?.classList.contains('active')).toBe(true);
-    openSessions.set('f2', { session: { sessionId: 'f2' }, terminal: terminal() } as never);
+    openSessions.set('f2', opening({ sessionId: 'f2' }).entry);
     fire('onSessionForked', 'f2', 'no-row');
     await vi.advanceTimersByTimeAsync(0);
     mocks.fns.rekeySessionActivity.mockClear();
@@ -189,8 +196,8 @@ describe('a session that forks', () => {
 
 describe('a process that exits', () => {
   const entryFor = (id: string, type?: string) => {
-    const opened = { session: { sessionId: id, type }, terminal: terminal(), closed: false };
-    openSessions.set(id, opened as never);
+    const opened = opening(type === undefined ? { sessionId: id } : { sessionId: id, type }, { closed: false });
+    openSessions.set(id, opened.entry);
     sessionMap().set(id, opened.session);
     return opened;
   };
@@ -203,18 +210,18 @@ describe('a process that exits', () => {
     fire('onProcessExited', 's1', 2, null, false);
     expect(getChatDraft('s1')).toBe('still wanted');
     expect(mocks.fns.setSubagentActivity).toHaveBeenCalledWith('s1', false);
-    expect(opened.closed).toBe(true);
-    expect(opened.terminal.write).toHaveBeenCalledWith(expect.stringContaining('session exited (code 2)'));
-    expect((pendingSessions.get('s1') as { exited?: boolean }).exited).toBe(true);
+    expect(opened.entry.closed).toBe(true);
+    expect(opened.write).toHaveBeenCalledWith(expect.stringContaining('session exited (code 2)'));
+    expect(must(pendingSessions.get('s1')).exited).toBe(true);
     expect(mocks.fns.destroySession).not.toHaveBeenCalled();
     expect(mocks.fns.pollActiveSessions).toHaveBeenCalledTimes(1);
     fire('onProcessExited', 's1', null, 'SIGKILL', false);
-    expect(opened.terminal.write).toHaveBeenLastCalledWith(expect.stringContaining('signal SIGKILL'));
+    expect(opened.write).toHaveBeenLastCalledWith(expect.stringContaining('signal SIGKILL'));
   });
 
   test('the banner is not written when the terminal cannot take it, nor when there is no terminal; the grid shows how many sessions are left', () => {
     const opened = entryFor('s1');
-    opened.terminal.write.mockImplementation(() => { throw new Error('disposed'); });
+    opened.write.mockImplementation(() => { throw new Error('disposed'); });
     app.gridViewActive = true;
     mocks.cards.set('a', {});
     fire('onProcessExited', 's1', 1, null, false);
@@ -230,14 +237,14 @@ describe('a process that exits', () => {
     pendingSessions.set('s1', { session: opened.session, projectPath: '/p' });
     app.activeSessionId = 's1';
     setChatDraft('s1', 'not sent');
-    app.cachedProjects = [{ projectPath: '/p', sessions: [{ sessionId: 's1' }, { sessionId: 's2' }] }] as never;
-    app.cachedAllProjects = [{ projectPath: '/p', sessions: [{ sessionId: 's1' }] }] as never;
+    app.cachedProjects = [{ projectPath: '/p', sessions: [{ sessionId: 's1' }, { sessionId: 's2' }] }];
+    app.cachedAllProjects = [{ projectPath: '/p', sessions: [{ sessionId: 's1' }] }];
     fire('onProcessExited', 's1', 0, null, true);
     expect(mocks.fns.destroySession).toHaveBeenCalledWith('s1');
     expect(getChatDraft('s1')).toBe('');
     expect(mocks.fns.setActiveSession).toHaveBeenCalledWith(null);
-    expect((document.getElementById('terminal-header') as HTMLElement).style.display).toBe('none');
-    expect((document.getElementById('placeholder') as HTMLElement).style.display).toBe('');
+    expect(byId('terminal-header').style.display).toBe('none');
+    expect(byId('placeholder').style.display).toBe('');
     expect(pendingSessions.has('s1')).toBe(false);
     expect(app.cachedProjects.at(0)?.sessions.map((s) => s.sessionId)).toEqual(['s2']);
     expect(app.cachedAllProjects.at(0)?.sessions).toEqual([]);
@@ -278,7 +285,7 @@ describe('notifications', () => {
     expect(mocks.fns.bumpSessionEvent).toHaveBeenCalledWith('s1');
     expect(document.querySelector('[data-session-id="s1"]')?.classList.contains('needs-attention')).toBe(true);
     expect(mocks.fns.updateProjectStatusDots).toHaveBeenCalledTimes(1);
-    const title = document.getElementById('terminal-header-pty-title') as HTMLElement;
+    const title = byId('terminal-header-pty-title');
     expect(title.textContent).toBe('Needs permission');
     expect(title.style.display).toBe('');
   });
@@ -358,7 +365,7 @@ describe('seen elsewhere', () => {
     expect(mocks.fns.clearNotifications).toHaveBeenCalledWith('s1');
     mocks.fns.clearNotifications.mockClear();
     fire('onRemoteViewing', ['s1', 's2']);
-    expect(mocks.fns.clearNotifications.mock.calls).toEqual([['s2']]);
+    expect(callsOf(mocks.fns.clearNotifications)).toEqual([['s2']]);
     fire('onRemoteMarkRead', 's1', true);
     expect(mocks.fns.clearUnread).toHaveBeenCalledWith('s1');
     fire('onRemoteMarkRead', 's1', false);

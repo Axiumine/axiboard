@@ -209,7 +209,7 @@ describe('ToolsSection', () => {
   test('tools with their calls and error rate; a press picks the tool', () => {
     const onTool = vi.fn();
     render(<ToolsSection tools={tools} commands={[]} onTool={onTool} onCommand={vi.fn()} />);
-    const list = screen.getByRole('heading', { name: 'Tools most used' }).closest('section') as HTMLElement;
+    const list = must(screen.getByRole('heading', { name: 'Tools most used' }).closest<HTMLElement>('section'));
     expect(within(list).getAllByRole('button').filter(one => one.className === 'ac-row')).toHaveLength(TOP);
     expect(within(list).getByText('srv: find')).toBeInTheDocument();
     expect(within(list).getByText('10%')).toHaveClass('is-error');

@@ -6,19 +6,20 @@
 // Run: npx vitest run src/renderer/views/actions/run/RunView.coverage-d.test.tsx
 import { act, cleanup, screen } from '@testing-library/react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
+import { must } from '../../../../../testing/must';
+import { partly } from '../../../../../testing/stand-in';
+import { kept } from '../kept';
 import { installApi, jobAnswer, jobInfo, menuItem, mountRunView, runAnswer, settle, stepInfo } from '../../../../../testing/run-view-harness';
 import type { Api } from '../../../../../testing/run-view-harness';
-import type { RunPageRef } from './types';
+import type { Entry, RunAnswer, RunPageRef } from './types';
 
 let api: Api;
 afterEach(() => {
   cleanup();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
   vi.useRealTimers();
 });
 const JOB_PAGE: RunPageRef = { kind: 'job', runId: 900, jobId: 7, attempt: null };
-type Entry = { data: Record<string, unknown> | null };
-interface Store { openSteps: Map<string, Set<number>> }
 
 const open = (results: Record<string, unknown> = {}, props: Parameters<typeof mountRunView>[0] = {}) => {
   api = installApi({
@@ -28,7 +29,7 @@ const open = (results: Record<string, unknown> = {}, props: Parameters<typeof mo
   const keep = new Map<string, unknown>();
   return mountRunView({ keep, ...props }).then((m) => ({ m, keep }));
 };
-const runEntry = (keep: Map<string, unknown>) => keep.get('run:900@') as Entry;
+const runEntry = (keep: Map<string, unknown>) => must(kept(keep, 'run:900@'), 'the run entry');
 
 describe('a job page whose run is not read yet', () => {
   test('the actions that need the run do nothing', async () => {
@@ -52,15 +53,15 @@ describe('a job page whose run is not read yet', () => {
 describe('a run page whose answer lost a part', () => {
   test('a run with no list of deployments waiting has nothing to review', async () => {
     const { m, keep } = await open();
-    (runEntry(keep).data as { pendingDeployments?: unknown }).pendingDeployments = undefined;
+    Reflect.set(must(runEntry(keep).data, 'the run answer'), 'pendingDeployments', undefined);
     await m.press('review-deployments');
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
   test('a job that nothing knows has no menu, no step to open and no re-run', async () => {
     const { m, keep } = await open({}, { page: JOB_PAGE });
-    (keep.get('job:7') as Entry).data = null;
-    (runEntry(keep).data as { jobs: unknown[] }).jobs = [];
+    must(kept(keep, 'job:7'), 'the job entry').data = null;
+    must(runEntry(keep).data, 'the run answer').jobs = [];
     await m.press('job-more');
     await m.press('step-toggle', { step: '1' });
     await m.press('rerun-job', { id: '7' });
@@ -86,7 +87,7 @@ describe('a job drawn from what the tab kept', () => {
   /** The store of the page after one visit, with the steps it opened forgotten and the job being read again. */
   async function revisit(jobs: Record<string, unknown>) {
     const { m, keep } = await open({ ...jobs }, { page: JOB_PAGE });
-    const store = (keep.get('run-store') as { store: Store }).store;
+    const { store } = must(kept(keep, 'run-store'), 'the run store');
     m.unmount();
     store.openSteps.clear();
     cleanup();
@@ -134,7 +135,7 @@ describe('a job drawn from what the tab kept', () => {
 describe('a run found by its job', () => {
   test('the job of a run that has no jobs read is not found', async () => {
     const { m, keep } = await open({ getActionsRun: runAnswer({ jobs: [jobInfo(8)] }) });
-    (keep.get('run-store') as { store: { runs: Map<string, Entry> } }).store.runs.set('1@', { data: null });
+    must(kept(keep, 'run-store'), 'the run store').store.runs.set('1@', partly<Entry<RunAnswer>>({ data: null }));
     await m.press('rerun-job', { id: '404' });
     expect(m.host.rerunDialog).not.toHaveBeenCalled();
     await m.press('rerun-job', { id: '8' });

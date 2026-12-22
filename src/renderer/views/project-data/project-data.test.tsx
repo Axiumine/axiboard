@@ -11,6 +11,7 @@ const showHistoryDialog = vi.hoisted(() => vi.fn());
 vi.mock('../activity/HistoryDialog', () => ({ showHistoryDialog }));
 
 import { ProjectDataGroup } from './ProjectDataGroup';
+import { instance } from '../../../../testing/must';
 
 const MB = 1024 * 1024;
 const NOTHING: OldData = { actions: 0, sessions: 0, reviews: 0, jobs: 0, phases: 0, todos: 0 };
@@ -19,7 +20,7 @@ const getProjectData = vi.fn();
 const deleteOldProjectData = vi.fn();
 const compactDatabase = vi.fn();
 const onDatabaseChanged = vi.fn();
-const setApi = (api: unknown): void => { (window as unknown as { api?: unknown }).api = api; };
+const setApi = (api: unknown): void => { Object.assign(window, { api: api }); };
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 21, 12) });
@@ -40,7 +41,7 @@ afterEach(() => {
 const settle = (): Promise<void> => act(async () => { for (let i = 0; i < 4; i++) await Promise.resolve(); });
 const button = (name: string): HTMLButtonElement => screen.getByRole('button', { name });
 const boxes = (): string[] => screen.getAllByRole('checkbox').map((box) => {
-  const { checked, disabled } = box as HTMLInputElement;
+  const { checked, disabled } = instance(box, HTMLInputElement);
   return `${box.closest('label')?.querySelector('b')?.textContent} ${checked ? 'on' : 'off'}${disabled ? ' (disabled)' : ''}`;
 });
 const press = async (name: string): Promise<void> => { fireEvent.click(button(name)); await settle(); };

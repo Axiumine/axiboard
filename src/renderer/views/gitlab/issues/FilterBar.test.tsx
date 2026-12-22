@@ -11,6 +11,7 @@ import { makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitla
 import type { IssuesController } from './controller';
 import { FilterBar } from './FilterBar';
 import { openFilter } from './filters';
+import { unchecked } from '../../../../../testing/stand-in';
 
 let ctl: IssuesController;
 beforeEach(() => {
@@ -23,7 +24,7 @@ afterEach(() => { tearDownWorld(); vi.clearAllMocks(); });
 
 const draw = () => {
   const view = render(<FilterBar ctl={ctl} />);
-  const pick = (selector: string): HTMLElement => view.container.querySelector(selector) as HTMLElement;
+  const pick = (selector: string): HTMLElement => unchecked<HTMLElement>(view.container.querySelector(selector));
   return { ...view, pick };
 };
 
@@ -57,7 +58,7 @@ test('each filter button opens its menu, and the ones that narrow are marked', (
 
 test('Enter in the search box searches those words; another key does not', () => {
   const { pick } = draw();
-  const box = pick('#iss-search') as HTMLInputElement;
+  const box = unchecked<HTMLInputElement>(pick('#iss-search'));
   fireEvent.change(box, { target: { value: ' leak ' } });
   fireEvent.keyDown(box, { key: 'a' });
   expect(ctl.setFilter).not.toHaveBeenCalled();

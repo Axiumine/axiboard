@@ -7,10 +7,11 @@ import { deferred, queryOf } from '../../../../testing/test-dom';
 import { must } from '../../../../testing/must';
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import type { Mock } from 'vitest';
 
 type Options = { onSave(filePath: string, content: string, options: unknown): Promise<{ ok: boolean; code?: string; error?: string; version?: string }> };
 const h = vi.hoisted(() => ({
-  panels: [] as { host: HTMLElement; filePath: string | null; options: unknown; open: ReturnType<typeof vi.fn>; leave: boolean }[],
+  panels: [] as { host: HTMLElement; filePath: string | null; options: Options; open: Mock<(title: string, filePath: string) => void>; leave: boolean }[],
   filesRoots: vi.fn<(project: unknown) => unknown>(),
   findTreeProject: vi.fn<(id: string) => unknown>(),
   selectedProject: vi.fn<() => unknown>(),
@@ -25,8 +26,8 @@ vi.mock('../viewer/viewer-panel', () => ({
     leave = true;
     open = vi.fn((_title: string, filePath: string) => { this.filePath = filePath; });
     host: HTMLElement;
-    options: unknown;
-    constructor(host: HTMLElement, options: unknown) { this.host = host; this.options = options; h.panels.push(this); }
+    options: Options;
+    constructor(host: HTMLElement, options: Options) { this.host = host; this.options = options; h.panels.push(this); }
     confirmLeave() { return Promise.resolve(this.leave); }
   },
 }));
@@ -56,7 +57,7 @@ const open = async (project = PROJECT, body = newBody()): Promise<HTMLElement> =
   return body;
 };
 const error = (body: HTMLElement): string => must(body.querySelector('#ws-env-error')).textContent;
-const editor = (): Options => (must(h.panels.at(-1)).options as Options);
+const editor = (): Options => must(h.panels.at(-1)).options;
 
 beforeEach(() => {
   document.body.replaceChildren();
@@ -72,10 +73,10 @@ beforeEach(() => {
   api.saveFileForPanel.mockResolvedValue({ ok: true });
   api.createProjectEnvFile.mockResolvedValue({ ok: true });
   api.excludeProjectEnvFile.mockResolvedValue({ ok: true });
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
 });
 
-afterEach(() => { delete (window as unknown as { api?: unknown }).api; });
+afterEach(() => { Reflect.deleteProperty(window, 'api'); });
 
 describe('the editor', () => {
   test('a save is answered ok, or fails with the reason shown in the tab', async () => {

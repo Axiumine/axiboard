@@ -21,8 +21,11 @@ import type { FormDialogOptions } from './form-dialog';
 import { ConfirmDestructive, FormDialog } from './FormDialog';
 import { GOLDENS, golden } from './context-menu.scenarios';
 import { createRequire } from 'node:module';
+import { byId, first } from '../../../testing/must';
+import { unchecked } from '../../../testing/stand-in';
+import { must } from '../../../testing/must';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 const LEGACY_DIR = path.join(import.meta.dirname, '../legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
@@ -45,7 +48,7 @@ function legacyApi(): Api | null {
     source,
     ';window.__legacyForm = { open: gitGraphOpenDialog, confirm: gitGraphConfirmDestructive };',
   ].join('\n'));
-  const l = (window as unknown as { __legacyForm: { open: Api['open']; confirm: Api['confirm'] } }).__legacyForm;
+  const l = unchecked<{ open: Api['open']; confirm: Api['confirm'] }>(Reflect.get(window, '__legacyForm'));
   return { open: l.open, confirm: l.confirm, act: fn => fn(), flush: settle };
 }
 
@@ -114,7 +117,7 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
     api.act(() => { key('Escape'); });
     out.push(snap('Escape cancels'));
     api.open({ title: 'Cancel', bodyHtml: BODY, onCancel: rec('cancel') });
-    api.act(() => (document.querySelector('.gg-dialog-cancel') as HTMLElement).click());
+    api.act(() => first(document, '.gg-dialog-cancel').click());
     out.push(snap('Cancel button'));
     return out;
   },
@@ -123,23 +126,23 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
     let pending = deferred();
     const h = api.open({ title: 'Submit', bodyHtml: BODY, primaryLabel: 'Go', onCancel: rec('cancel'), onIdle: rec('idle'),
       onSubmit: () => { log.push('submit'); return pending.promise; } });
-    api.act(() => { key('Enter', {}, document.getElementById('f-msg')!); });
-    api.act(() => { key('Enter', { isComposing: true }, document.getElementById('f-name')!); });
-    api.act(() => { key('Enter', { keyCode: 229 }, document.getElementById('f-name')!); });
+    api.act(() => { key('Enter', {}, byId('f-msg')); });
+    api.act(() => { key('Enter', { isComposing: true }, byId('f-name')); });
+    api.act(() => { key('Enter', { keyCode: 229 }, byId('f-name')); });
     out.push(snap('a textarea Enter and composing Enters do not submit'));
     let prevented = false;
-    api.act(() => { prevented = key('Enter', {}, document.getElementById('f-name')!); });
+    api.act(() => { prevented = key('Enter', {}, byId('f-name')); });
     await api.flush();
     out.push(snap('busy', { prevented }));
     api.act(() => { key('Escape'); });
-    api.act(() => (document.querySelector('.gg-dialog-cancel') as HTMLElement).click());
-    api.act(() => (document.querySelector('.gg-dialog-primary') as HTMLElement).click());
+    api.act(() => first(document, '.gg-dialog-cancel').click());
+    api.act(() => first(document, '.gg-dialog-primary').click());
     out.push(snap('Escape, Cancel and the button do nothing while busy'));
     api.act(() => pending.reject(new Error('fatal: <no> upstream')));
     await api.flush();
     out.push(snap('the error shows and the dialog is enabled again'));
     pending = deferred();
-    api.act(() => { key('Enter', { metaKey: true }, document.getElementById('f-msg')!); });
+    api.act(() => { key('Enter', { metaKey: true }, byId('f-msg')); });
     await api.flush();
     out.push(snap('Cmd+Enter in the textarea submits and hides the error'));
     api.act(() => pending.resolve());
@@ -154,34 +157,34 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
     let ok = false;
     api.open({ title: 'Guarded', bodyHtml: BODY, modifierEnterOnly: true, canSubmit: () => ok, onCancel: rec('cancel'),
       onSubmit: () => { log.push('submit'); throw 'plain string'; } });
-    api.act(() => { key('Enter', {}, document.getElementById('f-name')!); });
-    api.act(() => { key('Enter', { ctrlKey: true }, document.getElementById('f-name')!); });
+    api.act(() => { key('Enter', {}, byId('f-name')); });
+    api.act(() => { key('Enter', { ctrlKey: true }, byId('f-name')); });
     await api.flush();
     out.push(snap('canSubmit false'));
     ok = true;
-    api.act(() => { key('Enter', {}, document.getElementById('f-name')!); });
+    api.act(() => { key('Enter', {}, byId('f-name')); });
     await api.flush();
     out.push(snap('modifierEnterOnly: a plain Enter does not submit'));
-    api.act(() => { key('Enter', { ctrlKey: true }, document.getElementById('f-name')!); });
+    api.act(() => { key('Enter', { ctrlKey: true }, byId('f-name')); });
     await api.flush();
     out.push(snap('Ctrl+Enter submits; a thrown string shows'));
     api.act(() => { key('Escape'); });
     const pending = deferred();
     api.open({ title: 'Stoppable', bodyHtml: BODY, onBusyCancel: rec('busy-cancel'), onCancel: rec('cancel'),
       onSubmit: () => pending.promise });
-    api.act(() => (document.querySelector('.gg-dialog-primary') as HTMLElement).click());
+    api.act(() => first(document, '.gg-dialog-primary').click());
     await api.flush();
     out.push(snap('busy, with its Cancel kept'));
     api.act(() => { key('Escape'); });
-    api.act(() => (document.querySelector('.gg-dialog-cancel') as HTMLElement).click());
+    api.act(() => first(document, '.gg-dialog-cancel').click());
     out.push(snap('Escape and Cancel stop the action'));
     api.act(() => pending.resolve());
     await api.flush();
     api.act(() => { key('Escape'); });
     out.push(snap('idle again: Escape cancels'));
     api.open({ title: 'No submit', bodyHtml: BODY, onCancel: rec('cancel') });
-    api.act(() => (document.querySelector('.gg-dialog-primary') as HTMLElement).click());
-    api.act(() => { key('Enter', {}, document.getElementById('f-name')!); });
+    api.act(() => first(document, '.gg-dialog-primary').click());
+    api.act(() => { key('Enter', {}, byId('f-name')); });
     out.push(snap('no onSubmit: nothing'));
     api.act(() => { key('Escape'); });
     return out;
@@ -189,8 +192,8 @@ const SCENARIOS: Record<string, (api: Api) => Promise<unknown[]>> = {
   'confirm-destructive': async (api) => {
     const out: unknown[] = [];
     for (const [note, act] of [
-      ['Continue', () => (document.querySelector('.add-project-add-btn') as HTMLElement).click()],
-      ['Cancel', () => (document.querySelector('.add-project-cancel-btn') as HTMLElement).click()],
+      ['Continue', () => first(document, '.add-project-add-btn').click()],
+      ['Cancel', () => first(document, '.add-project-cancel-btn').click()],
       ['Escape', () => { key('Escape'); }],
       ['Enter does nothing', () => { key('Enter'); }],
     ] as const) {
@@ -214,14 +217,14 @@ for (const name of Object.keys(SCENARIOS)) {
   test(`legacy dialog scaffold: ${name} (captures the golden)`, async () => {
     const l = legacyApi();
     if (!l) return;
-    golden.expectGolden(name, await SCENARIOS[name]!(l), { dir: GOLDENS });
+    golden.expectGolden(name, await must(SCENARIOS[name])(l), { dir: GOLDENS });
   });
   test(`ui/form-dialog equals the legacy scaffold: ${name}`, async () => {
-    golden.matchGolden(name, await SCENARIOS[name]!(twinApi), { dir: GOLDENS });
+    golden.matchGolden(name, await must(SCENARIOS[name])(twinApi), { dir: GOLDENS });
   });
   test(`<FormDialog> / <ConfirmDestructive> equal the legacy scaffold: ${name}`, async () => {
     const api = reactApi();
     disposers.push(api.dispose);
-    golden.matchGolden(name, await SCENARIOS[name]!(api), { dir: GOLDENS });
+    golden.matchGolden(name, await must(SCENARIOS[name])(api), { dir: GOLDENS });
   });
 }

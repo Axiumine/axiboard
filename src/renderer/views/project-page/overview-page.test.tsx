@@ -6,17 +6,19 @@
 import { act, fireEvent } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
-const h = vi.hoisted(() => {
-  const fns = <N extends string>(...names: N[]): Record<N, ReturnType<typeof vi.fn>> =>
-    Object.fromEntries(names.map(name => [name, vi.fn()])) as Record<N, ReturnType<typeof vi.fn>>;
+const h = await vi.hoisted(async () => {
+  const { spies: fns } = await import('../../../../testing/project-page-spies');
   return {
-    call: fns('selectedProject', 'hideSessionHoverPreview', 'projectTab', 'setProjectTab', 'projectTabSession', 'runningTasksFor', 'projectSessionsAll', 'groupState',
-      'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderActivityTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
-      'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts', 'promptNewTrack'),
+    call: {
+      ...fns('selectedProject', 'hideSessionHoverPreview', 'projectTab', 'setProjectTab', 'projectTabSession', 'runningTasksFor', 'projectSessionsAll', 'groupState',
+        'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
+        'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts', 'promptNewTrack'),
+      renderActivityTab: vi.fn<(project: unknown, body: unknown, onLeave: () => void) => void>(),
+    },
     maybe: fns('projectHasOpenSessions', 'bindRepoWebLinks'),
     own: fns('showProjectTab', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow', 'renderOverviewBody', 'renderPlanMeta', 'applyGitStatus', 'editingInPage'),
-    paint: vi.fn(),
-    loadGit: vi.fn(),
+    paint: vi.fn<(...args: unknown[]) => unknown>(),
+    loadGit: vi.fn<(...args: unknown[]) => unknown>(),
     headers: [] as Array<Record<string, unknown>>,
     state: { ui: { working: true }, win: null as null | Record<string, unknown>, viewer: null as null | HTMLElement, planTabs: new Set(['plan', 'todos']) },
   };
@@ -40,9 +42,11 @@ vi.mock('./shell-calls', () => ({ own: h.own }));
 vi.mock('./shell-state', () => ({ projectViewerEl: () => h.state.viewer, ui: () => h.state.ui }));
 
 import { renderOverview, renderOverviewBody, renderPlanMeta } from './overview-page';
-import type { ShellProject } from './shell-state';
+import type { ShellProject, ShellTrack } from './shell-state';
+import { must, pick } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha', tracks: [], sessions: [] } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', tracks: [], sessions: [] });
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
 let viewer: HTMLElement;
 const bodyOf = (): HTMLElement => {
@@ -50,7 +54,7 @@ const bodyOf = (): HTMLElement => {
   if (!found) throw new Error('The page has no body');
   return found;
 };
-const all = (...mocks: Array<ReturnType<typeof vi.fn>>): void => { for (const mock of mocks) mock.mockReset(); };
+const all = (...mocks: Array<{ mockReset(): unknown }>): void => { for (const mock of mocks) mock.mockReset(); };
 
 beforeEach(() => {
   for (const group of [h.call, h.maybe, h.own]) all(...Object.values(group));
@@ -155,7 +159,7 @@ describe('renderOverview', () => {
     renderOverview();
     expect(h.call.renderActivityTab).toHaveBeenCalledWith(project, bodyOf(), expect.any(Function));
     expect(h.own.showProjectTab).not.toHaveBeenCalled();
-    (h.call.renderActivityTab.mock.calls[0]?.[2] as () => void)();
+    must(h.call.renderActivityTab.mock.calls[0])[2]();
     expect(h.own.showProjectTab).toHaveBeenCalledWith(project, 'overview');
   });
 
@@ -248,14 +252,14 @@ describe('renderOverviewBody', () => {
     const body = drawBody();
     expect([body.querySelector('.stub-cards'), body.querySelector('.ws-hint') !== null]).toEqual([expect.any(HTMLElement) as unknown, true]);
     expect(h.call.renderSideCards).toHaveBeenCalledWith(project, side());
-    const busy = { ...project, tracks: [{ id: 't1' }], sessions: [] } as unknown as ShellProject;
+    const busy = partly<ShellProject>({ ...project, tracks: [partly<ShellTrack>({ id: 't1' })], sessions: [] });
     expect(drawBody(busy).querySelector('.ws-hint')).toBeNull();
-    const noTracks = { id: 'p1', name: 'Alpha', root: '/demo/alpha', sessions: [{ sessionId: 'S1' }] } as unknown as ShellProject;
+    const noTracks = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', sessions: [{ sessionId: 'S1' }] });
     expect(drawBody(noTracks).querySelector('.ws-hint')).toBeNull();
   });
 
   test('New track asks for the name of a track', () => {
-    fireEvent.click(drawBody().querySelector('#ws-new-track') as HTMLElement);
+    fireEvent.click(pick(drawBody(), '#ws-new-track'));
     expect(h.call.promptNewTrack).toHaveBeenCalledWith(project);
   });
 

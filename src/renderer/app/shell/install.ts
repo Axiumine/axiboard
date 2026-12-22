@@ -29,6 +29,7 @@ import { mountIsland } from '../mount';
 import { step } from '../step';
 import { AppContainers } from './Containers';
 import { app } from './state';
+import { keysOf } from '../../../common/unknown-values';
 import * as core from './core';
 import * as activity from './activity';
 import * as ipc from './ipc';
@@ -51,7 +52,7 @@ export function bootAppShell(): void {
   if (booted) return;
   booted = true;
   // app.js's lets got their first values as the script ran: read each once, in its order.
-  step('state', () => { for (const name of Object.keys(app) as (keyof typeof app)[]) void app[name]; });
+  step('state', () => { for (const name of keysOf(app)) void app[name]; });
   step('core', core.startCore);
   step('activity', activity.startActivity);
   step('ipc', ipc.startIpc);

@@ -5,25 +5,30 @@
 // Run: npx vitest run src/renderer/views/actions/tab/scenarios.coverage.test.tsx
 import { describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../../testing/must';
+import { fieldsOf } from '../../../../common/unknown-values';
 import { SCENARIOS, drive } from './scenarios';
 import type { Env } from './scenarios';
 
-type Call = (...args: unknown[]) => Promise<{ runs?: unknown[]; total?: number; available?: boolean; fields?: unknown[] }>;
-const results = (name: string) => must(SCENARIOS[name]).results as { getActionsRuns: Call; getActionsDispatchForm: Call };
+/** What the canned answer `method` of the scenario `name` gives for these arguments. */
+async function ask(name: string, method: string, ...args: unknown[]): Promise<Record<string, unknown>> {
+  const call = must(SCENARIOS[name]).results[method];
+  if (typeof call !== 'function') throw new Error(`the scenario ${name} has no ${method}`);
+  return fieldsOf(await Reflect.apply(call, undefined, args));
+}
 
 describe('the canned answers', () => {
   test('the runs come on the first page when no page is asked for', async () => {
-    const answer = await results('typical').getActionsRuns('p1', '/repo');
+    const answer = await ask('typical', 'getActionsRuns', 'p1', '/repo');
     expect(answer.runs).toHaveLength(25);
     expect(answer.total).toBe(60);
   });
 
   test('the form of a workflow other than the CI one has no inputs in the rich scenario', async () => {
-    const ci = await results('dialogs').getActionsDispatchForm('p1', '/repo', { workflowId: 11 });
+    const ci = await ask('dialogs', 'getActionsDispatchForm', 'p1', '/repo', { workflowId: 11 });
     expect(ci.fields).toHaveLength(3);
-    const other = await results('dialogs').getActionsDispatchForm('p1', '/repo', { workflowId: 12 });
+    const other = await ask('dialogs', 'getActionsDispatchForm', 'p1', '/repo', { workflowId: 12 });
     expect(other.available).toBe(false);
-    const none = await results('dialogs').getActionsDispatchForm('p1', '/repo');
+    const none = await ask('dialogs', 'getActionsDispatchForm', 'p1', '/repo');
     expect(none.available).toBe(false);
   });
 });

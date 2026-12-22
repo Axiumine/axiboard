@@ -38,8 +38,9 @@ vi.mock('./changes-store', () => ({ gitChangesRefreshAfterCommit: mocks.gitChang
 vi.mock('./commit-dialog', () => ({ gitCommitToast: mocks.gitCommitToast, openCommitDialog: mocks.openCommitDialog }));
 
 import { pageDeps } from './page-deps';
+import { unchecked } from '../../../../testing/stand-in';
 
-const project = { id: 'p' } as never;
+const project = unchecked<never>({ id: 'p' });
 
 test('the project page entries answer what the project helpers and the workspace answer', () => {
   expect(pageDeps.selectedProject()).toEqual({ id: 'p' });
@@ -52,7 +53,7 @@ test('the project page entries answer what the project helpers and the workspace
 test('the icon, menu and impact entries pass their arguments on', () => {
   expect(pageDeps.fileIconHtml('a.ts', { dir: false, open: false })).toBe('<i>icon</i>');
   expect(mocks.fileIconHtml).toHaveBeenCalledWith('a.ts', { dir: false, open: false });
-  const items = [{ label: 'x' }] as never;
+  const items = unchecked<never>([{ label: 'x' }]);
   expect(pageDeps.showContextMenu(items, { x: 1, y: 2 })).toBe('menu');
   expect(mocks.showContextMenu).toHaveBeenCalledWith(items, { x: 1, y: 2 });
   expect(pageDeps.knImpactButtonHtml()).toBe('<b>impact</b>');
@@ -63,15 +64,15 @@ test('the icon, menu and impact entries pass their arguments on', () => {
 });
 
 test('the confirm, draft and dialog entries hand over to the workspace, the viewer and the commit dialog', async () => {
-  const question = { title: 'Sure?' } as never;
+  const question = unchecked<never>({ title: 'Sure?' });
   expect(await pageDeps.gitChangesConfirm(question)).toBe(true);
   expect(mocks.gitChangesConfirm).toHaveBeenCalledWith(question);
-  const draft = { path: 'a.ts' } as never;
+  const draft = unchecked<never>({ path: 'a.ts' });
   pageDeps.shareViewerDraft(draft);
   expect(mocks.shareViewerDraft).toHaveBeenCalledWith(draft);
   expect(pageDeps.openCommitDialog({ projectId: 'p' })).toBe('opened');
   expect(mocks.openCommitDialog).toHaveBeenCalledWith({ projectId: 'p' });
-  const options = { kind: 'branch' } as never;
+  const options = unchecked<never>({ kind: 'branch' });
   expect(pageDeps.gitGraphOpenDialog(options)).toBe('dialog');
   expect(mocks.gitGraphOpenDialog).toHaveBeenCalledWith(options);
 });

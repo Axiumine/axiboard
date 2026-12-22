@@ -56,6 +56,7 @@ import { launchOf, openSession } from '../../app/shell/open-session';
 import { launchSettingsOf } from '../../app/shell/launch-record';
 import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
 import type { AppSession } from '../../app/shell/state';
+import { must } from '../../../../testing/must';
 
 const api = { openTerminal: vi.fn(), getSessionLaunch: vi.fn() };
 const project = { projectPath: '/work/p', projectId: 'proj1', trackId: 'tr1' };
@@ -65,7 +66,7 @@ const launch = { ...asked, projectId: 'proj1', trackId: 'tr1' };
 
 /** The session as this window has it once it adopted it (sessionToOpen): in the session map, with no transcript. */
 function adopted(sessionId: string): AppSession {
-  const session = { sessionId, summary: 'New session', projectPath: '/work/p', runtime: 'claude', archived: 0 } as unknown as AppSession;
+  const session: AppSession = { sessionId, summary: 'New session', projectPath: '/work/p', runtime: 'claude', archived: 0 };
   sessionMap().set(sessionId, session);
   return session;
 }
@@ -80,7 +81,7 @@ beforeEach(() => {
   doubles.readLaunchSpecs.mockReturnValue({});
   app.cachedProjects = [];
   app.cachedAllProjects = [];
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
 });
 
 afterEach(() => {
@@ -88,7 +89,7 @@ afterEach(() => {
   openSessions.clear();
   pendingSessions.clear();
   sessionMap().clear();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('a session started from the session window, ended before its transcript, is resumed here with its launch', async () => {
@@ -96,7 +97,7 @@ test('a session started from the session window, ended before its transcript, is
   expect(await sw.launchFromSessionWindow(project, asked, { focus: false })).toBe('new');
 
   api.openTerminal.mockResolvedValue({ ok: true });
-  await openSession(sessionMap().get('new') as AppSession);
+  await openSession(must(sessionMap().get('new')));
   expect(api.openTerminal).toHaveBeenCalledOnce();
   expect(api.openTerminal).toHaveBeenCalledWith('new', '/work/p', false, launch);
   expect(doubles.resolveDefaultSessionOptions).not.toHaveBeenCalled();
@@ -108,7 +109,7 @@ test('Resume with options here keeps what the launch chose that the options pick
   await sw.launchFromSessionWindow(project, { ...asked, planItem: { itemText: 'x' }, initialPrompt: 'go' });
 
   api.openTerminal.mockResolvedValue({ ok: true });
-  await openSession(sessionMap().get('new') as AppSession, { permissionMode: 'acceptEdits' });
+  await openSession(must(sessionMap().get('new')), { permissionMode: 'acceptEdits' });
   // The plan item is main's to record once, and it did: it is not asked again. The prompt and the rest are.
   expect(api.openTerminal).toHaveBeenCalledWith('new', '/work/p', false, { ...launch, initialPrompt: 'go', permissionMode: 'acceptEdits' });
 });
@@ -130,14 +131,14 @@ test('a session of a start that did not come back has no launch here, and is res
  */
 function poppedOut(sessionId: string): AppSession {
   doubles.readLaunchSpecs.mockReturnValue({ [sessionId]: { project: { projectPath: '/work/p', projectId: 'proj1', trackId: 'tr1' }, options: launch, savedAt: 1 } });
-  const session = { sessionId, summary: 'New session', projectPath: '/work/p', runtime: 'claude', archived: 0, messageCount: 0, projectId: 'proj1' } as unknown as AppSession;
+  const session: AppSession = { sessionId, summary: 'New session', projectPath: '/work/p', runtime: 'claude', archived: 0, messageCount: 0, projectId: 'proj1' };
   sessionMap().set(sessionId, session);
   return session;
 }
 
 test('a session the main window popped out here, ended before its transcript, is resumed here with its launch', async () => {
   poppedOut('popped');
-  const session = await sw.sessionToOpen('popped') as unknown as AppSession;
+  const session = must(await sw.sessionToOpen('popped'));
   expect(pendingSessions.has('popped')).toBe(false);
 
   api.openTerminal.mockResolvedValue({ ok: true });

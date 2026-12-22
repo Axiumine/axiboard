@@ -11,6 +11,7 @@ import { confirmDestructive } from '../../ui/form-dialog';
 import { pickItems, pickMilestone } from './pickers';
 import type { PickOptions } from './pickers';
 import { Labels, MilestoneLine, People, Section, Sidebar } from './Sidebar';
+import { must } from '../../../../testing/must';
 
 vi.mock('../../ui/context-menu', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/context-menu')>(), showContextMenu: vi.fn() }));
 vi.mock('../../ui/form-dialog', async importOriginal => ({ ...await importOriginal<typeof import('../../ui/form-dialog')>(), confirmDestructive: vi.fn() }));
@@ -35,7 +36,7 @@ function draw(headExtra: HeadExtra = {}) {
   const { ctl } = makeCtl();
   const ctx = ctxOf(ctl, { head: headExtra });
   const view = render(<Sidebar ctx={ctx} />);
-  const side = (name: string): HTMLElement => view.container.querySelector(`[data-side="${name}"]`) as HTMLElement;
+  const side = (name: string): HTMLElement => must(view.container.querySelector<HTMLElement>(`[data-side="${name}"]`));
   return { ...view, ctx, side };
 }
 

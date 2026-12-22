@@ -31,7 +31,7 @@ beforeEach(() => {
     chooseClaudeFolder: vi.fn(),
     updateProject: vi.fn().mockResolvedValue({}),
   };
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   claudeAccounts.set([DEFAULT, WORK]);
   loadProjects.mockReset();
   confirmOnTarget.mockReset();
@@ -41,7 +41,7 @@ afterEach(() => {
   for (const cancel of screen.queryAllByText('Cancel')) fireEvent.click(cancel);
   cleanup();
   claudeAccounts.set([]);
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('addClaudeFolder', () => {

@@ -9,11 +9,13 @@
 // the global as it is when the call is made, as the classic script's bare call did, and to this
 // half's own function only when the page has none (a test that loads one module). The thunks keep
 // the modules' import cycle harmless.
+import { callable } from '../must';
+import { unchecked } from '../stand-in';
 function viaGlobal<F extends (...args: never[]) => unknown>(name: string, fallback: () => F): F {
-  return ((...args: Parameters<F>): unknown => {
-    const page = (window as unknown as Record<string, unknown>)[name];
-    return (typeof page === 'function' ? (page as F) : fallback())(...args);
-  }) as F;
+  return unchecked<F>((...args: unknown[]): unknown => {
+    const page: unknown = Reflect.get(window, name);
+    return callable(typeof page === 'function' ? page : fallback())(...args);
+  });
 }
 import * as files from '../../src/renderer/views/project-page/project-files';
 import * as planModel from '../../src/renderer/views/project-page/plan-model';

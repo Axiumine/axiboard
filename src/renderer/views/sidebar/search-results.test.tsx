@@ -4,6 +4,7 @@
 import { expect, test } from 'vitest';
 import * as search from './search-results';
 import type { SidebarFolder, SidebarSession } from './types';
+import { unchecked } from '../../../../testing/stand-in';
 
 const s = (sessionId: string, extra: Partial<SidebarSession> = {}): SidebarSession => ({ sessionId, ...extra });
 const ids = (list: { sessionId: string }[]): string[] => list.map((x): string => x.sessionId);
@@ -12,7 +13,7 @@ test('a title matches whatever case, in the name, the AI title or the summary; n
   expect(search.sessionTitleMatches(s('a', { name: 'Fix The Bug' }), ' bug ')).toBe(true);
   expect(search.sessionTitleMatches(s('a', { aiTitle: 'Deploy script' }), 'DEPLOY')).toBe(true);
   expect(search.sessionTitleMatches(s('a', { summary: 'About login' }), 'login')).toBe(true);
-  expect(search.sessionTitleMatches(s('a', { name: 'x', aiTitle: 5 as never, summary: null }), 'login')).toBe(false);
+  expect(search.sessionTitleMatches(s('a', { name: 'x', aiTitle: unchecked<never>(5), summary: null }), 'login')).toBe(false);
   expect(search.sessionTitleMatches(s('a', { name: 'Fix' }), '')).toBe(false);
   expect(search.sessionTitleMatches(s('a', { name: 'Fix' }), '   ')).toBe(false);
   expect(search.sessionTitleMatches(s('a', { name: 'Fix' }), null)).toBe(false);

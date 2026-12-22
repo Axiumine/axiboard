@@ -12,6 +12,7 @@ import { flatModel, projectsModel, rowsOf } from './model';
 import type { ItemData, SessionRowData, SessionsModel } from './model';
 import { SessionsTree } from './SessionsTree';
 import { SidebarUi } from './ui-state';
+import { htmlElement } from '../../../ui/html-element';
 
 /** The state the tree keeps beside the model. */
 export let sidebarUi = new SidebarUi();
@@ -86,7 +87,7 @@ function commitSidebar(model: SessionsModel): void {
   }
 
   // Restore terminal focus after the list was drawn, but not if the user is interacting with an input/textarea (search box, rename input, dialogs, etc.)
-  const ae = container.ownerDocument.activeElement as HTMLElement | null;
+  const ae = htmlElement(container.ownerDocument.activeElement);
   const isUserTyping = ae && (ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA' || ae.isContentEditable || ae.closest('.modal-overlay'));
   if (activeId && env.openSessions.has(activeId) && !isUserTyping) {
     env.openSessions.get(activeId)?.terminal.focus();

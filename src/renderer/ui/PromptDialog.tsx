@@ -33,8 +33,7 @@ export function PromptDialog({ title, label, value = '', placeholder = '', confi
   finishRef.current = finish;
 
   // Heard in the sidebar's window too, while it is detached.
-  useGlobalEvent('document', 'keydown', (event) => {
-    const e = event as KeyboardEvent;
+  useGlobalEvent('document', 'keydown', (e: KeyboardEvent) => {
     if (e.key === 'Escape') finishRef.current(null);
     if (e.key === 'Enter') finishRef.current(input.current?.value.trim() || null);
   });

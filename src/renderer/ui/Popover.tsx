@@ -14,6 +14,7 @@ import type { ReactElement, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import type { Rect, Viewport } from './menu-model';
 import { useOverlayTarget } from './overlay-target';
+import { nodeOf } from './event-target';
 
 /**
  * Where a popover of size w×h goes for an anchor (showNewSessionPopover's
@@ -53,7 +54,7 @@ export function Popover({ anchor, className, children, onClose, closeOnEscape = 
   useEffect(() => {
     const doc = target.document;
     const onDown = (e: Event) => {
-      if (!el.current?.contains(e.target as Node) && e.target !== anchor) closeRef.current();
+      if (!el.current?.contains(nodeOf(e.target)) && e.target !== anchor) closeRef.current();
     };
     const onKey = (e: KeyboardEvent) => { if (closeOnEscape && e.key === 'Escape') closeRef.current(); };
     const timer = setTimeout(() => {

@@ -64,7 +64,7 @@ function SegButton({ mode, current, title, label, disabled }: { mode: SessionsTa
       title={title}
       disabled={disabled || undefined}
       className={on ? 'active' : undefined}
-      aria-pressed={current === null ? undefined : String(on) as 'true' | 'false'}
+      aria-pressed={current === null ? undefined : on}
     >
       {label}
     </button>
@@ -110,7 +110,7 @@ export function SessionsBar({ state, actions }: { state: SessionsBarState; actio
           className={state.dirAsc ? 'ax-icon-btn ax-dir active' : 'ax-icon-btn ax-dir'}
           title="Reverse order"
           aria-label="Reverse order"
-          aria-pressed={String(state.dirAsc) as 'true' | 'false'}
+          aria-pressed={state.dirAsc}
           onClick={actions.onDir}
         >
           {'↑↓'}
@@ -119,7 +119,7 @@ export function SessionsBar({ state, actions }: { state: SessionsBarState; actio
           type="button"
           className={state.viewOpen ? 'ax-btn ax-view active' : 'ax-btn ax-view'}
           aria-haspopup="dialog"
-          aria-expanded={String(state.viewOpen) as 'true' | 'false'}
+          aria-expanded={state.viewOpen}
           title="Search, filters, groups and layout of the cards"
           onClick={e => actions.onView(e.currentTarget)}
         >

@@ -10,11 +10,12 @@ import { lastInWindow, overlayTarget } from '../../ui/overlay-target';
 import { LAUNCH_CLIS } from '../../ui/utils';
 import { closeNewSessionPopover } from '../../views/dialogs/new-session-popover';
 import { currentFilesRoot, explorerNewEntry, filesState, selectedFolderOf } from '../../views/project-files/files-tab';
-import { E } from '../../views/projects/list-env';
+import { E, type LaunchPlace } from '../../views/projects/list-env';
 import { showNewSessionMenu } from '../../views/projects/menus-items';
-import type { LaunchTarget, PProject, PSession } from '../../views/projects/types';
+import type { PProject, PSession } from '../../views/projects/types';
 import { splitSpecFor, splitTargetFor } from '../../views/split/session-split';
 import { currentPlace } from '../nav/current-place';
+import { pageElement } from '../shell/state';
 import type { Place } from '../nav/current-place';
 
 /** The project the place is in, or null. */
@@ -24,10 +25,10 @@ export function projectOf(place: Place | null): PProject | null {
 }
 
 /** Where the place's + menu starts things: its project's folder, or the session's when it is in none. */
-function targetOf(place: Place | null): LaunchTarget | null {
+function targetOf(place: Place | null): LaunchPlace | null {
   const project = projectOf(place);
   if (project) return E.launchTargetFor(project, null);
-  return place?.kind === 'session' ? splitTargetFor(place.session) as LaunchTarget : null;
+  return place?.kind === 'session' ? splitTargetFor(place.session) : null;
 }
 
 /** A session of a CLI with the folder's defaults, as its row of the + menu starts it. */
@@ -42,9 +43,9 @@ export function newTerminal(): void {
 }
 
 async function newSessionLike(session: PSession): Promise<void> {
-  if (session.type === 'terminal') { E.launchTerminalSession(splitTargetFor(session) as LaunchTarget); return; }
+  if (session.type === 'terminal') { E.launchTerminalSession(splitTargetFor(session)); return; }
   const { project, options } = await splitSpecFor(session);
-  E.launchNewSession(project as LaunchTarget, options);
+  E.launchNewSession(project, options);
 }
 
 type FilesProject = Parameters<typeof currentFilesRoot>[0];
@@ -52,7 +53,7 @@ type FilesProject = Parameters<typeof currentFilesRoot>[0];
 /** What New makes on a project's tab, where it is not a session. */
 const ON_TAB: Record<string, ((project: PProject) => void) | undefined> = {
   files: (project) => {
-    const files = project as unknown as FilesProject;
+    const files: FilesProject = project;
     const root = currentFilesRoot(files);
     void explorerNewEntry(files, root, selectedFolderOf(filesState(files, root)), 'file');
   },
@@ -79,9 +80,10 @@ function menuAnchor(): HTMLElement {
   const sidebar = lastInWindow();
   const shown = sidebar ? undefined : [...document.querySelectorAll<HTMLElement>('#ws-new, #terminal-header')].find(el => el.getClientRects().length > 0);
   if (shown) return shown;
-  const { left, top } = sidebar ? { left: 0, top: 0 } : (document.getElementById('main') as HTMLElement).getBoundingClientRect();
+  const { left, top } = sidebar ? { left: 0, top: 0 } : pageElement('main').getBoundingClientRect();
   const corner = { left: left + 12, top: top + 12, bottom: top + 12 };
-  return { getBoundingClientRect: () => corner } as unknown as HTMLElement;
+  // Never attached: it only says where the menu goes.
+  return Object.assign(document.createElement('span'), { getBoundingClientRect: () => corner });
 }
 
 export function openNewMenu(): void {
@@ -91,7 +93,7 @@ export function openNewMenu(): void {
     showNewSessionMenu(project, null, menuAnchor());
     chooseWithKeys(openContextMenu, closeContextMenu);
   } else if (place?.kind === 'session') {
-    E.showNewSessionPopover(splitTargetFor(place.session) as never, menuAnchor());
+    E.showNewSessionPopover(splitTargetFor(place.session), menuAnchor());
     const { body } = overlayTarget('menu');
     chooseWithKeys(() => body.querySelector('.new-session-popover'), closeNewSessionPopover);
   }

@@ -10,34 +10,17 @@
 // goldens (testing/golden/r6/__goldens__/remote-access-*.json) pin it.
 import * as React from 'react';
 import { createPortal } from 'react-dom';
+import type { RemoteDevice, RemotePairingAnswer, RemoteStatus } from '../../../common/ipc/p3-answers';
+import { present } from '../../../common/present';
 import { mountIsland } from '../../app/mount';
 import { OverlayPortal, confirmOnTarget } from '../../ui/overlay-target';
 import { formatDate } from '../../ui/utils';
 import { activeElementInPage, byIdInPage, listenOnBothWindows } from '../sidebar/owner-document';
 
-type Client = { id: string };
-type Tunnel = { configured?: boolean; error?: string; url?: string; running?: boolean; hostname?: string };
-export type Status = {
-  enabled: boolean; running: boolean; port: number | null; error: string | null; clients: Client[]; paired?: number;
-  tunnels?: Record<string, Tunnel>;
-};
-type Device = { id: string; name: string; pairedAt: number; lastSeenAt?: number };
-type Pairing = { qrSvg: string; link?: string; linkCopied?: boolean; expiresAt: number; addresses: string[]; port: number; routes?: Record<string, string>; knownIds: Set<string> };
+export type Status = RemoteStatus;
+type Pairing = Omit<RemotePairingAnswer, 'error'> & { knownIds: Set<string> };
 
-type RemoteApi = {
-  setRemoteAccessEnabled(on: boolean): Promise<Status>;
-  listRemoteDevices(): Promise<Device[]>;
-  onRemoteAccessStatus(cb: (status: Status) => void): unknown;
-  remoteAccessStatus(): Promise<Status>;
-  startRemotePairing(asLink?: boolean): Promise<Omit<Pairing, 'knownIds'> & { error?: string }>;
-  setRemoteAccessPort(port: number): Promise<Status & { error?: string }>;
-  setupRemoteTunnel(provider: string, values: Record<string, string>): Promise<{ error?: string; status?: Record<string, Tunnel> }>;
-  removeRemoteTunnel(provider: string, values: Record<string, string>): Promise<{ error?: string; status?: Record<string, Tunnel> }>;
-  revokeRemoteDevice(id: string): Promise<Device[]>;
-  cancelRemotePairing(): unknown;
-  writeClipboard(text: string): Promise<unknown>;
-};
-const api = (): RemoteApi => (window as unknown as { api: RemoteApi }).api;
+const api = () => window.api;
 
 type Field = { key: string; label: string; secret?: boolean; hint?: string; placeholder?: string };
 const TUNNELS: Record<string, { label: string; setup: Field[]; remove: Field[] }> = {
@@ -66,7 +49,7 @@ const devicesText = (n: number) => `${n} device${n === 1 ? '' : 's'}`;
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 type TunnelForm = { provider: string; action: 'setup' | 'remove'; values: Record<string, string> };
-type DialogSnap = { devices: Device[]; pairing: Pairing | null; message: string; tunnelForm: TunnelForm | null; tunnelMessage: string; tunnelBusy: boolean; focusKey: string | null; seq: number };
+type DialogSnap = { devices: RemoteDevice[]; pairing: Pairing | null; message: string; tunnelForm: TunnelForm | null; tunnelMessage: string; tunnelBusy: boolean; focusKey: string | null; seq: number };
 
 /** The access state, the header button and dot, and the open dialog, as remote-access.js keeps them. */
 export class RemoteAccessController {
@@ -112,7 +95,7 @@ export class RemoteAccessController {
       return `On, port ${this.status.port}${n ? `, ${devicesText(n)} connected` : ''}`;
     }
     if (this.failed()) {
-      return /already in use/.test(this.status.error as string)
+      return /already in use/.test(String(this.status.error))
         ? `waiting: ${this.status.error}, trying again every few seconds`
         : `Could not start: ${this.status.error}`;
     }
@@ -132,7 +115,7 @@ export class RemoteAccessController {
     }
     devicesBtn.classList.toggle('on', this.isOn());
     devicesBtn.classList.toggle('error', this.failed());
-    const count = devicesBtn.querySelector('.remote-access-count')!;
+    const count = present(devicesBtn.querySelector('.remote-access-count'), 'count of devices');
     count.textContent = this.isOn() && paired ? `${n}/${paired}` : '';
     count.classList.toggle('none-connected', n === 0);
     devicesBtn.title = this.isOn() && paired ? `Mobile app: ${n} of ${paired} devices connected` : `Mobile app access: ${this.describe()}`;
@@ -159,15 +142,17 @@ export class RemoteAccessController {
 
   // --- The dialog ---
 
-  private secondsLeft(): number { return Math.max(0, Math.ceil((this.dialog!.pairing!.expiresAt - Date.now()) / 1000)); }
+  private secondsLeft(): number { return Math.max(0, Math.ceil((present(this.dialog?.pairing, 'pairing code').expiresAt - Date.now()) / 1000)); }
+
+  private openDialog(): DialogSnap { return present(this.dialog, 'open dialog'); }
 
   /** Draws the dialog anew (the legacy innerHTML), keeping what is typed in the open form and its focus. */
   paint(): void {
     const d = this.dialog;
     if (!d) return;
     this.keepTunnelValues();
-    const active = activeElementInPage() as HTMLElement | null;
-    d.focusKey = active?.closest?.('.remote-tunnel-form') ? (active.dataset.key ?? null) : null;
+    const active = activeElementInPage();
+    d.focusKey = active?.closest?.('.remote-tunnel-form') ? active.getAttribute('data-key') : null;
     d.seq++;
     this.emit();
   }
@@ -175,7 +160,7 @@ export class RemoteAccessController {
   private keepTunnelValues(): void {
     const d = this.dialog;
     if (!d || !d.tunnelForm || !this.box) return;
-    for (const input of this.box.querySelectorAll<HTMLInputElement>('.remote-tunnel-form input')) d.tunnelForm.values[input.dataset.key!] = input.value;
+    for (const input of this.box.querySelectorAll<HTMLInputElement>('.remote-tunnel-form input')) d.tunnelForm.values[String(input.dataset.key)] = input.value;
   }
 
   open({ pair = false } = {}): void {
@@ -206,7 +191,7 @@ export class RemoteAccessController {
   pair(): Promise<void> | void { return this.isOn() ? this.startPairing() : this.paint(); }
 
   async startPairing(): Promise<void> {
-    const d = this.dialog!;
+    const d = this.openDialog();
     if (!this.status.enabled) await this.setEnabled(true);
     if (!this.isOn()) { d.message = this.describe(); this.paint(); return; }
     const result = await api().startRemotePairing();
@@ -231,16 +216,17 @@ export class RemoteAccessController {
       if (result.error || !result.link) { d.pairing = null; d.message = result.error ?? ''; this.paint(); return; }
       pairing = d.pairing = { ...result, linkCopied: true, knownIds: shown.knownIds };
     }
-    await api().writeClipboard(pairing.link!);
+    await api().writeClipboard(pairing.link);
     this.paint();
   }
 
   async refresh(): Promise<void> {
-    const d = this.dialog!;
+    const d = this.openDialog();
     d.devices = await api().listRemoteDevices();
     if (!this.dialog) return;
-    if (d.pairing) {
-      const added = d.devices.find(x => !d.pairing!.knownIds.has(x.id));
+    const { pairing } = d;
+    if (pairing) {
+      const added = d.devices.find(x => !pairing.knownIds.has(x.id));
       if (added) { d.pairing = null; d.message = `Paired with ${added.name}.`; }
       else if (!this.isOn()) d.pairing = null;
     }
@@ -252,16 +238,16 @@ export class RemoteAccessController {
     this.ticker = null;
     this.stopKeys?.();
     this.stopKeys = null;
-    api().cancelRemotePairing();
+    void api().cancelRemotePairing();
     this.dialog = null;
     this.box = null;
     this.emit();
   }
 
   async submitTunnel(): Promise<void> {
-    const d = this.dialog!;
+    const d = this.openDialog();
     this.keepTunnelValues();
-    const { provider, action, values } = d.tunnelForm!;
+    const { provider, action, values } = present(d.tunnelForm, 'tunnel form');
     d.tunnelBusy = true;
     d.tunnelMessage = '';
     this.paint();
@@ -273,7 +259,7 @@ export class RemoteAccessController {
   }
 
   openTunnel(provider: string, action: 'setup' | 'remove'): void {
-    const d = this.dialog!;
+    const d = this.openDialog();
     const t = this.status.tunnels?.[provider] || {};
     if (provider === 'ngrok' && action === 'remove') {
       if (!confirmOnTarget('Stop using ngrok on this computer?\n\nPhones that connect through it fall back to the other ways.')) return;
@@ -288,11 +274,11 @@ export class RemoteAccessController {
     d.focusKey = '__first__';
   }
 
-  cancelTunnel(): void { const d = this.dialog!; d.tunnelForm = null; d.tunnelMessage = ''; this.paint(); }
+  cancelTunnel(): void { const d = this.openDialog(); d.tunnelForm = null; d.tunnelMessage = ''; this.paint(); }
 
   async savePort(): Promise<void> {
-    const d = this.dialog!;
-    const input = this.box!.querySelector<HTMLInputElement>('.remote-port-input')!;
+    const d = this.openDialog();
+    const input = present(this.box?.querySelector<HTMLInputElement>('.remote-port-input'), 'port field');
     const result = await api().setRemoteAccessPort(Number(input.value));
     if (result.error) d.message = result.error;
     else { this.status = result; d.message = `Port set to ${result.port}.`; d.pairing = null; }
@@ -300,7 +286,7 @@ export class RemoteAccessController {
   }
 
   async revoke(id: string): Promise<void> {
-    const d = this.dialog!;
+    const d = this.openDialog();
     const device = d.devices.find(x => x.id === id);
     if (!device || !confirmOnTarget(`Remove ${device.name}?\n\nIt is disconnected now and must be paired again to connect.`)) return;
     d.devices = await api().revokeRemoteDevice(device.id);
@@ -329,7 +315,7 @@ function DialogBody({ c, d }: { c: RemoteAccessController; d: DialogSnap }) {
     <>
       <div className="remote-dialog-head">
         <h3>Mobile app access</h3>
-        <button type="button" role="switch" aria-checked={status.enabled} aria-label="Mobile app access" className={`remote-dialog-switch ${on ? 'on' : ''} ${failed ? 'error' : ''}`} onClick={() => { d.message = ''; c.dialog!.message = ''; void c.setEnabled(!status.enabled); }}><span className="remote-switch-track"><span className="remote-switch-knob"></span></span></button>
+        <button type="button" role="switch" aria-checked={status.enabled} aria-label="Mobile app access" className={`remote-dialog-switch ${on ? 'on' : ''} ${failed ? 'error' : ''}`} onClick={() => { d.message = ''; present(c.dialog, 'open dialog').message = ''; void c.setEnabled(!status.enabled); }}><span className="remote-switch-track"><span className="remote-switch-knob"></span></span></button>
       </div>
       <div className={`remote-state ${on ? 'on' : ''}`}>{c.describe()}</div>
       <div className="add-project-hint">While it is on, a paired phone or tablet on the same network (or the same Tailscale network, or from the Internet below) can see and drive Axiboard. Everything it sends is encrypted end to end.</div>
@@ -350,7 +336,7 @@ function DialogBody({ c, d }: { c: RemoteAccessController; d: DialogSnap }) {
             </div>
           ) : null}
           <div className="add-project-hint">{`This computer: ${pairing.addresses.join(', ')}, port ${pairing.port}`}</div>
-          {Object.keys(pairing.routes || {}).length ? <div className="add-project-hint">{`From the Internet: ${Object.values(pairing.routes!).map(url => url.replace(/^wss:\/\//, '')).join(', ')}`}</div> : null}
+          {Object.keys(pairing.routes || {}).length ? <div className="add-project-hint">{`From the Internet: ${Object.values(present(pairing.routes, 'routes')).map(url => url.replace(/^wss:\/\//, '')).join(', ')}`}</div> : null}
         </>
       ) : null}
       {d.message ? <div className="remote-message">{d.message}</div> : null}
@@ -369,37 +355,37 @@ function DialogBody({ c, d }: { c: RemoteAccessController; d: DialogSnap }) {
       }) : <div className="add-project-hint">No devices paired yet.</div>}
       <div className="remote-section-title">Access from the Internet</div>
       <div className="add-project-hint">Away from this network, a phone reaches this computer through Cloudflare or ngrok, and can pair through them too. Only paired phones with this computer's access key get in, and what they send stays encrypted end to end.</div>
-      {Object.keys(TUNNELS).map(provider => {
+      {Object.entries(TUNNELS).map(([provider, tunnel]) => {
         const t = status.tunnels?.[provider] || {};
         const state = c.tunnelState(provider);
-        const open = d.tunnelForm?.provider === provider;
+        const form = d.tunnelForm?.provider === provider ? d.tunnelForm : null;
         return (
           <React.Fragment key={provider}>
             <div className="remote-tunnel" data-provider={provider}>
               <div className="remote-device-text">
-                <div className="remote-device-name">{TUNNELS[provider]!.label}</div>
+                <div className="remote-device-name">{tunnel.label}</div>
                 <div className={`remote-device-meta remote-tunnel-state ${state.cls}`}>{state.text}</div>
               </div>
-              {open ? null : (
+              {form ? null : (
                 <div className="remote-tunnel-buttons">
                   <button type="button" className="add-project-browse-btn remote-tunnel-open" data-action="setup" onClick={() => c.openTunnel(provider, 'setup')}>{t.configured ? 'Change…' : 'Set up…'}</button>
                   {t.configured ? <button type="button" className="add-project-browse-btn remote-tunnel-open" data-action="remove" onClick={() => c.openTunnel(provider, 'remove')}>Remove…</button> : null}
                 </div>
               )}
             </div>
-            {open ? (
+            {form ? (
               <div className="remote-tunnel-form">
-                {TUNNELS[provider]![d.tunnelForm!.action].map(f => (
+                {tunnel[form.action].map(f => (
                   <React.Fragment key={f.key}>
                     <label className="remote-field"><span>{f.label}</span>
-                      <input data-key={f.key} type={f.secret ? 'password' : 'text'} placeholder={f.placeholder || ''} autoComplete="off" spellCheck={false} defaultValue={d.tunnelForm!.values[f.key] || ''} onKeyDown={(e) => { if (e.key === 'Enter') void c.submitTunnel(); }} /></label>
+                      <input data-key={f.key} type={f.secret ? 'password' : 'text'} placeholder={f.placeholder || ''} autoComplete="off" spellCheck={false} defaultValue={form.values[f.key] || ''} onKeyDown={(e) => { if (e.key === 'Enter') void c.submitTunnel(); }} /></label>
                     {f.hint ? <div className="add-project-hint">{f.hint}</div> : null}
                   </React.Fragment>
                 ))}
                 {d.tunnelMessage ? <div className="remote-message remote-tunnel-error">{d.tunnelMessage}</div> : null}
                 <div className="remote-tunnel-actions">
                   <button type="button" className="add-project-browse-btn remote-tunnel-cancel" onClick={() => c.cancelTunnel()}>Cancel</button>
-                  <button type="button" className="add-project-browse-btn remote-tunnel-submit" disabled={d.tunnelBusy} onClick={() => { void c.submitTunnel(); }}>{d.tunnelBusy ? 'Working…' : d.tunnelForm!.action === 'remove' ? 'Remove' : 'Set up'}</button>
+                  <button type="button" className="add-project-browse-btn remote-tunnel-submit" disabled={d.tunnelBusy} onClick={() => { void c.submitTunnel(); }}>{d.tunnelBusy ? 'Working…' : form.action === 'remove' ? 'Remove' : 'Set up'}</button>
                 </div>
               </div>
             ) : null}
@@ -435,7 +421,7 @@ export function RemoteAccessDialog({ controller }: { controller: RemoteAccessCon
     <OverlayPortal kind="dialog">
       <div className="add-project-overlay" data-react-owned="">
         <div className="add-project-dialog remote-access-dialog" ref={box}>
-          <React.Fragment key={d.seq}><DialogBody c={controller} d={controller.dialog!} /></React.Fragment>
+          <React.Fragment key={d.seq}><DialogBody c={controller} d={present(controller.dialog, 'open dialog')} /></React.Fragment>
         </div>
       </div>
     </OverlayPortal>

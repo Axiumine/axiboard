@@ -5,6 +5,7 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { EditorState, StateEffect, Text } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import { must } from '../../../testing/must';
 import { alignLines, changeField, changeMarks, chunkLines, markerFor, setChangeBase, setEditorChangeBase } from './change-marks';
 
 type Marks = Record<number, string>;
@@ -22,8 +23,6 @@ function shown(state: EditorState): Marks {
   }
   return out;
 }
-
-type ChangeMarker = NonNullable<ReturnType<typeof markerFor>>;
 
 const marksOf = (base: string, text: string): Marks => shown(comparing(base, text));
 
@@ -170,13 +169,13 @@ describe('the marker of a line', () => {
     const other = markerFor(marks([[1, { kind: 'changed', deletedAbove: true, deletedBelow: true }]]), 1, 1);
     expect(same).not.toBeNull();
     expect(other).not.toBeNull();
-    expect(one?.eq(same as ChangeMarker)).toBe(true);
-    expect(one?.eq(other as ChangeMarker)).toBe(false);
+    expect(one?.eq(must(same))).toBe(true);
+    expect(one?.eq(must(other))).toBe(false);
     for (const change of [{ start: false }, { end: false }, { deletedAbove: false }, { deletedBelow: false }]) {
       const marker = markerFor(marks([[1, { kind: 'added', deletedAbove: true, deletedBelow: true }]]), 1, 1);
       expect(marker).not.toBeNull();
-      Object.assign(marker as ChangeMarker, change);
-      expect(marker?.eq(one as ChangeMarker)).toBe(false);
+      Object.assign(must(marker), change);
+      expect(marker?.eq(must(one))).toBe(false);
     }
     const dom = one?.toDOM();
     expect([...(dom?.children ?? [])].map(child => child.className)).toEqual([

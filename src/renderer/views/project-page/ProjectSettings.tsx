@@ -25,6 +25,7 @@ import { useValue } from '../../state/useStore';
 import { openProjectAccountPicker } from '../claude-account/ClaudeDirPicker';
 import { ActivitySettingsGroup } from '../activity/ActivitySettingsGroup';
 import { ProjectDataGroup } from '../project-data/ProjectDataGroup';
+import { present } from '../../../common/present';
 
 /** The "Saved" mark that flashes beside a field when a save went through (flashSaved turns it on). */
 function SavedMark({ id, ref }: { id: string; ref: Ref<HTMLSpanElement> }): ReactElement {
@@ -38,7 +39,7 @@ function NameRow({ project }: { project: ShellProject }): ReactElement {
   useDrawField(input, 'value', nameAtDraw);
   // Saved on Enter or when the field loses focus, with a short "Saved".
   const saveName = async (): Promise<void> => {
-    const field = input.current!;
+    const field = present(input.current, 'name field');
     const name = field.value.trim();
     if (!name) { field.value = project.name; return; }
     if (name === project.name) return;
@@ -93,7 +94,7 @@ function ClaudeAccountRow({ project }: { project: ShellProject }): ReactElement 
       <div className="ws-row-k"><b>Claude account</b><span>The folder Claude Code runs with. A session can pick its own.</span></div>
       <div className="ws-row-v" id="ws-set-claude-account">
         <span className={chosen ? 'mono ws-path ws-path--clip' : 'ws-path'} title={chosen || 'local.sh or the shell decide'}>{chosen ? accounts.find(account => account.id === chosen)?.label || chosen : 'Automatic'}</span>
-        <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => { void openProjectAccountPicker(project as never); }}><span>Change…</span></button>
+        <button type="button" className="ws-ghost ws-ghost--sm" onClick={() => { void openProjectAccountPicker(project); }}><span>Change…</span></button>
       </div>
     </div>
   );
@@ -110,8 +111,8 @@ function BranchRow({ project }: { project: ShellProject }): ReactElement {
   useDrawField(input, 'value', branchAtDraw);
   useDrawField(box, 'checked', shared);
   const saveBranch = async (): Promise<void> => {
-    const branchName = input.current!.value.trim();
-    const checked = box.current!.checked;
+    const branchName = present(input.current, 'branch field').value.trim();
+    const checked = present(box.current, 'shared branch switch').checked;
     if (checked === shared && branchName === (project.branchName || '')) return;
     const result = await window.api.updateProject(project.id, { sharedBranch: checked, branchName });
     if (result?.error) { alertOnTarget(result.error); return; }
@@ -219,7 +220,7 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
       <div className="ws-card" id="ws-set-lsp"></div>
 
       <div className="ws-foot">
-        {snoozed ? <button type="button" className="ws-btn" id="ws-set-wake" title={`Wakes ${more.snoozeWakeDescription(project.snoozedUntil)}`} onClick={() => more.wakeProject(project)}>Wake now</button> : null}
+        {snoozed ? <button type="button" className="ws-btn" id="ws-set-wake" title={`Wakes ${more.snoozeWakeDescription(project.snoozedUntil ?? '')}`} onClick={() => more.wakeProject(project)}>Wake now</button> : null}
         <button type="button" className="ws-btn" id="ws-set-status" onClick={() => more.toggleProjectDone(project)}>{project.status === 'done' ? 'Reopen project' : 'Mark as done'}</button>
         <button type="button" className="ws-link-danger" id="ws-set-remove" onClick={() => more.removeProjectFlow(project)}>Remove project…</button>
         <span className="ws-foot-note">Changes save as you make them.</span>

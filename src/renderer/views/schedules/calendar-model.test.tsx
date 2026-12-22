@@ -4,13 +4,14 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { buildMonth, dayKey, firstWeekday, runsOf, startOfDay } from './calendar-model';
 import type { CalendarDay, CalendarSchedule } from './calendar-model';
+import { must } from '../../../../testing/must';
 
 // Tuesday 15 December 2026, 10:00, in the computer's own time.
 const NOW = new Date(2026, 11, 15, 10, 0, 0).getTime();
 const at = (month: number, day: number, hour = 0, minute = 0): number => new Date(2026, month - 1, day, hour, minute).getTime();
 const task = (extra: Partial<CalendarSchedule> & { every: string }): CalendarSchedule => ({ id: extra.every, name: extra.every, atHour: 9, atMinute: 0, ...extra });
 const month = (schedules: CalendarSchedule[], firstDay = 1, year = 2026, m = 11): CalendarDay[] => buildMonth(schedules, { year, month: m }, firstDay, NOW);
-const day = (days: CalendarDay[], key: string): CalendarDay => days.find(d => d.key === key) as CalendarDay;
+const day = (days: CalendarDay[], key: string): CalendarDay => must(days.find(d => d.key === key));
 const keysWithRuns = (days: CalendarDay[]): string[] => days.filter(d => d.runs.length).map(d => d.key);
 
 afterEach(() => { vi.unstubAllGlobals(); });

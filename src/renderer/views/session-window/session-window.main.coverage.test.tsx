@@ -15,8 +15,6 @@ vi.mock('../tiles/tile-view', () => ({
   placeTileSplit: vi.fn(), removeFromSplit: vi.fn(), tileCurrentId: (id: string) => id, tileStore: vi.fn(), tileViewState: vi.fn(),
 }));
 
-const w = window as unknown as { api?: Record<string, unknown> };
-
 beforeEach(() => {
   vi.resetModules();
   document.body.className = '';
@@ -25,14 +23,14 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   history.replaceState(null, '', '/');
-  delete w.api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 test('a page without ?sessionWindow is no session window: no body class, no window listeners', async () => {
   history.replaceState(null, '', '/');
   const onTerminalReplayed = vi.fn();
   const onMoveSessionToWindow = vi.fn();
-  w.api = { onTerminalReplayed, onMoveSessionToWindow };
+  Reflect.set(window, 'api', { onTerminalReplayed, onMoveSessionToWindow });
   const sw = await import('./session-window');
   const { sessionWindow } = await import('../../app/shell/window-mode');
   expect(sw.SESSION_WINDOW).toBeNull();
@@ -57,7 +55,7 @@ test('an address that cannot be read gives no session window', async () => {
 
 test('the id of a terminal that replayed in the main window is handled by the registered listener', async () => {
   const handlers: Array<(id: unknown) => void> = [];
-  w.api = { onTerminalReplayed: (cb: (id: unknown) => void) => { handlers.push(cb); } };
+  Reflect.set(window, 'api', { onTerminalReplayed: (cb: (id: unknown) => void) => { handlers.push(cb); } });
   const sw = await import('./session-window');
   const replay = vi.spyOn(sw.sessionWindowPage.calls, 'onTerminalReplayed');
   sw.installSessionWindow();
@@ -67,7 +65,7 @@ test('the id of a terminal that replayed in the main window is handled by the re
 
 test('where there is no document (a worker\'s scope) installing does nothing', async () => {
   const onTerminalReplayed = vi.fn();
-  w.api = { onTerminalReplayed };
+  Reflect.set(window, 'api', { onTerminalReplayed });
   const sw = await import('./session-window');
   vi.stubGlobal('document', undefined);
   sw.installSessionWindow();

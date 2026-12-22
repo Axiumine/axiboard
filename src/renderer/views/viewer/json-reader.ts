@@ -17,6 +17,8 @@ import type { Node as JsoncNode, ParseError } from 'jsonc-parser';
 import { createElement } from 'react';
 import { isMounted, mountIsland, unmountIsland } from '../../app/mount';
 import { JsonReaderTree } from './JsonReaderTree';
+import { present } from '../../../common/present';
+import { fieldsIn } from '../../../common/unknown-values';
 
 /** The jsonc-parser package (the pages' jsonc-parser-bundle.js until R24, window.JsoncParser until R23g). */
 function jsonc(): typeof jsoncModule {
@@ -73,7 +75,8 @@ function tooDeepAt(text: string): number {
   const parser = jsonc();
   const scanner = parser.createScanner(text, true);
   // jsonc-parser's SyntaxKind is a const enum: read its values off the module object.
-  const K = (parser as unknown as { SyntaxKind: Record<string, number> }).SyntaxKind;
+  const moduleObject: object = parser;
+  const K = fieldsIn(Reflect.get(moduleObject, 'SyntaxKind'));
   let depth = 0;
   for (let token = scanner.scan(); token !== K.EOF; token = scanner.scan()) {
     if (token === K.OpenBraceToken || token === K.OpenBracketToken) {
@@ -85,21 +88,27 @@ function tooDeepAt(text: string): number {
   return -1;
 }
 
+/** The key (0) or the value (1) of a property node. */
+const propertyPart = (property: JsoncNode, at: number): JsoncNode => present(property.children?.[at], 'part of a property');
+
+/** What a node holds (jsonc-parser gives it as any). */
+const valueOf = (node: JsoncNode): unknown => Reflect.get(node, 'value');
+
 /** jsonc-parser's nodes into the reader's own shape. Only called on a tree without errors. */
 function convert(node: JsoncNode, text: string): JsonReaderNode {
   switch (node.type) {
     case 'object':
       return { type: 'object', entries: (node.children || []).map(property => ({
-        key: property.children![0].value as string, value: convert(property.children![1], text),
+        key: String(valueOf(propertyPart(property, 0))), value: convert(propertyPart(property, 1), text),
       })) };
     case 'array':
       return { type: 'array', items: (node.children || []).map(child => convert(child, text)) };
     case 'number':
       return { type: 'number', text: text.slice(node.offset, node.offset + node.length) };
     case 'string':
-      return { type: 'string', value: node.value as string };
+      return { type: 'string', value: String(valueOf(node)) };
     case 'boolean':
-      return { type: 'boolean', value: node.value as boolean };
+      return { type: 'boolean', value: Boolean(valueOf(node)) };
     default:
       return { type: 'null' };
   }

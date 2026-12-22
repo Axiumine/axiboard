@@ -12,17 +12,12 @@ import { ICONS } from '../../ui/icons';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { gitCommitToast, registerCommitInputAction } from './commit-dialog';
 import type { CommitInputContext } from './commit-dialog';
+import type { GitCommitMessageAnswer } from '../../../common/ipc/git-changes-answers';
+import { fieldsIn } from '../../../common/unknown-values';
 
 const GIT_COMMIT_GENERATE_LABEL = 'Write commit message';
 const GIT_COMMIT_GENERATE_TITLE = 'Write a message from the staged changes (no AI). Ctrl+Z brings back what was there.';
 const GIT_COMMIT_NOTHING_STAGED = 'Nothing is staged';
-
-interface CommitMessageResult {
-  ok?: boolean;
-  error?: string;
-  empty?: boolean;
-  message?: string;
-}
 
 /** Put `message` in the field so that the field's own undo covers it. */
 export function gitCommitTypeMessage(context: Pick<CommitInputContext, 'input' | 'setMessage'>, message: string): void {
@@ -82,11 +77,11 @@ export function gitCommitGenerateButton(context: CommitInputContext): HTMLButton
   async function write(): Promise<void> {
     if (writing) return;
     writing = true;
-    let result: CommitMessageResult | null | undefined;
+    let result: GitCommitMessageAnswer | null | undefined;
     try {
-      result = (await window.api.getProjectGitCommitMessage(context.projectId, context.repoPath)) as CommitMessageResult | null | undefined;
+      result = await window.api.getProjectGitCommitMessage(context.projectId, context.repoPath);
     } catch (err) {
-      result = { error: err instanceof Error ? err.message : String((err as { message?: unknown } | null)?.message) };
+      result = { error: err instanceof Error ? err.message : String(fieldsIn(err).message) };
     } finally {
       writing = false;
     }
@@ -94,7 +89,7 @@ export function gitCommitGenerateButton(context: CommitInputContext): HTMLButton
     if (context.input.isConnected === false || context.input.disabled) return;
     if (!result || !result.ok) gitCommitToast((result && result.error) || 'Could not read the staged changes.');
     else if (result.empty) enable(false, GIT_COMMIT_NOTHING_STAGED);
-    else gitCommitTypeMessage(context, result.message as string);
+    else gitCommitTypeMessage(context, String(result.message));
   }
   return null;
 }

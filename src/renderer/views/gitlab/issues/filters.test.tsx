@@ -17,6 +17,7 @@ import type { SidePickerOptions } from '../../pull-requests/side-picker';
 import type { IssuesController } from './controller';
 import { filterOn, openFilter } from './filters';
 import type { FilterKey } from './filters';
+import { unchecked } from '../../../../../testing/stand-in';
 
 const menuMock = vi.mocked(showContextMenu);
 const pickerMock = vi.mocked(openPrSidePicker);
@@ -29,7 +30,7 @@ beforeEach(() => {
   world = setUpWorld();
   vi.mocked(closeOpenSidePicker).mockReturnValue(false);
   world.api.getGitlabIssueCandidates.mockImplementation((_id: unknown, _path: unknown, opts: unknown) => {
-    const { kind } = opts as { kind: string };
+    const { kind } = unchecked<{ kind: string }>(opts);
     const items = {
       users: [{ id: '10', login: 'ann' }, { id: '20', login: 'bob' }],
       milestones: [{ id: '5', number: 1, title: 'v1' }, { id: '6', number: 2, title: 'v 2' }],
@@ -42,7 +43,7 @@ beforeEach(() => {
 afterEach(tearDownWorld);
 
 interface Row { label?: string; head?: string; icon?: string; onClick?: () => void }
-const rows = (): Row[] => menuMock.mock.lastCall?.[0] as Row[];
+const rows = (): Row[] => unchecked<Row[]>(menuMock.mock.lastCall?.[0]);
 const labelsOf = (): (string | undefined)[] => rows().map(row => row.head ?? row.label);
 const ticked = (): (string | undefined)[] => rows().filter(row => row.icon === TICK).map(row => row.label);
 const choose = (label: string): void => { rows().find(row => row.label === label)?.onClick?.(); };
@@ -132,7 +133,7 @@ describe('the other menus', () => {
   test('labels: the popover opens with the ones the filter names, and closing it sets them', async () => {
     ctl.data.filter = { ...defaultFilter(), labels: ['bug', 'type::*'] };
     await open('label');
-    const options = pickerMock.mock.lastCall?.[0] as SidePickerOptions;
+    const options = unchecked<SidePickerOptions>(pickerMock.mock.lastCall?.[0]);
     expect([...options.current.keys()]).toEqual(['bug', 'type::*']);
     options.onClose(new Set(['bug']));
     expect(filter().labels).toEqual(['bug']);

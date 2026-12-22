@@ -9,13 +9,15 @@
 // DOM, classes, text, dialogs, timers and window.api calls as the legacy
 // view: its goldens (testing/golden/r1/__goldens__/task-manager-*.json) pin it.
 import * as React from 'react';
+import { present } from '../../../common/present';
+import { elementOf } from '../../ui/event-target';
 import { TaskManagerController } from './controller';
 import { Page } from './Page';
 import type { Snapshot } from './controller';
 import type { OwnerRef, SessionInfo, TaskManagerHost } from './types';
 
 const sliceAt = (node: EventTarget | null): HTMLElement | null =>
-  (node as Element | null)?.closest?.('[data-slice]') as HTMLElement | null || null;
+  elementOf(node)?.closest<HTMLElement>('[data-slice]') || null;
 
 /** From a session's slice to its row in the list: scroll to it and flash it. */
 function showOwnerRow(root: HTMLElement, key: string) {
@@ -42,7 +44,7 @@ export function TaskManagerBody({ controller }: { controller: TaskManagerControl
   // The legacy view's two click listeners on the body, in their order.
   const onClick = (event: React.MouseEvent) => {
     const root = wrap.current;
-    const target = event.target as Element;
+    const target = present(elementOf(event.target), 'element clicked');
     const action = target.closest<HTMLElement>('[data-action]');
     if (action && root?.contains(action)) {
       const owner = controller.findOwner(action.dataset.key);
@@ -58,31 +60,31 @@ export function TaskManagerBody({ controller }: { controller: TaskManagerControl
     }
     if (target.closest?.('[data-disk-action="measure"]')) { void controller.measureDisks(); return; }
     const expand = target.closest?.<HTMLElement>('[data-expand]');
-    if (expand && root?.contains(expand)) { controller.toggleLegend(expand.dataset.expand!); return; }
+    if (expand && root?.contains(expand)) { controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
     const el = target.closest?.<HTMLElement>('[data-owner]');
-    if (el && root?.contains(el)) showOwner(controller, root, el.dataset.owner!);
+    if (el && root?.contains(el)) showOwner(controller, root, present(el.dataset.owner, 'data-owner'));
   };
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (event.key === 'Escape' && controller.layout.back()) { event.stopPropagation(); return; }
     if (event.key !== 'Enter' && event.key !== ' ') return;
-    const target = event.target as Element;
-    const expand = target.closest?.<HTMLElement>('[data-expand]');
-    if (expand) { event.preventDefault(); controller.toggleLegend(expand.dataset.expand!); return; }
-    const el = target.closest?.<HTMLElement>('[data-owner]');
+    const target = elementOf(event.target);
+    const expand = target?.closest<HTMLElement>('[data-expand]');
+    if (expand) { event.preventDefault(); controller.toggleLegend(present(expand.dataset.expand, 'data-expand')); return; }
+    const el = target?.closest<HTMLElement>('[data-owner]');
     if (!el || !wrap.current) return;
     event.preventDefault();
-    showOwner(controller, wrap.current, el.dataset.owner!);
+    showOwner(controller, wrap.current, present(el.dataset.owner, 'data-owner'));
   };
   const handlers = {
     onClick,
     onKeyDown,
-    onMouseOver: (event: React.MouseEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(el.dataset.slice!); },
+    onMouseOver: (event: React.MouseEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(present(el.dataset.slice, 'data-slice')); },
     onMouseOut: (event: React.MouseEvent) => {
       if (!sliceAt(event.target)) return;
       const next = sliceAt(event.relatedTarget);
-      controller.pointAt(next ? next.dataset.slice! : null);
+      controller.pointAt(next ? present(next.dataset.slice, 'data-slice') : null);
     },
-    onFocus: (event: React.FocusEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(el.dataset.slice!); },
+    onFocus: (event: React.FocusEvent) => { const el = sliceAt(event.target); if (el) controller.pointAt(present(el.dataset.slice, 'data-slice')); },
     onBlur: (event: React.FocusEvent) => { if (sliceAt(event.target) && !sliceAt(event.relatedTarget)) controller.pointAt(null); },
   };
 
@@ -105,7 +107,7 @@ interface WindowApi {
   getProjects(includeArchived: boolean): Promise<{ sessions?: (SessionInfo & { sessionId: string })[] }[] | null>;
   openInMainWindow(owner: OwnerRef): unknown;
 }
-const windowApi = (): WindowApi => (window as unknown as { api: WindowApi }).api;
+const windowApi = (): WindowApi => window.api;
 
 /**
  * task-manager-window.js's host: the sessions' names, read now and every
@@ -160,15 +162,15 @@ function Started({ controller }: { controller: TaskManagerController }): React.R
 
 /** The harness of the golden tests: the legacy helpers the view reads, then TaskManagerWindow in task-manager.html. */
 export async function renderTaskManagerWindow<V>(golden: {
-  loadLegacy: (opts: object) => Promise<{ eval(code: string): unknown; window: Record<string, unknown> }>;
-  renderReact: (element: React.ReactElement, opts: object) => Promise<V>;
-}, opts: object): Promise<V> {
+  loadLegacy: (opts: Record<string, unknown>) => Promise<{ window: { document: Document } }>;
+  renderReact: (element: React.ReactElement, opts: Record<string, unknown>) => Promise<V>;
+}, opts: Record<string, unknown>): Promise<V> {
   const env = await golden.loadLegacy({
     ...opts,
     page: 'task-manager',
     scripts: ['action-icons.js', 'icons.js', 'session-config.js', 'utils.js'],
   });
-  const body = (env.window.document as Document).getElementById('process-viewer-body')!;
+  const body = present(env.window.document.getElementById('process-viewer-body'), '#process-viewer-body');
   body.replaceChildren();
   return golden.renderReact(<TaskManagerWindow />, { env, container: '#process-viewer-body', lexical: true });
 }

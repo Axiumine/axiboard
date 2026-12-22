@@ -6,10 +6,16 @@
 import { vi } from 'vitest';
 import { DEFAULT_SETTINGS } from '../../../common/installers/prompt';
 import { openSessions } from '../../app/shell/state';
+import { byId, first, instance, must } from '../../../../testing/must';
+import { unchecked } from '../../../../testing/stand-in';
 
 export type Fn = ReturnType<typeof vi.fn>;
 export type Api = Record<string, Fn | undefined> & { licenseDocuments?: { list: Fn; read: Fn; open: Fn; onShow: Fn } };
-export const w = window as unknown as Record<string, unknown> & { api?: Api };
+/** An object of the page with a method the tests watch, and whatever else it has. */
+type Named<M extends string> = Record<M, Fn> & Record<string, unknown>;
+/** The window as the page's scripts leave it: the preload's api and the head script's objects, as the tests give them. */
+export type PageWorld = Record<string, unknown> & { api?: Api; AccentColor?: Named<'apply'>; AppTheme?: Named<'apply'>; AppFont?: Named<'apply'>; cmEditorPrefs?: Named<'set'> };
+export const w = unchecked<PageWorld>(window);
 
 export const stubs = {
   hideProjectChrome: vi.fn(),
@@ -121,10 +127,10 @@ export async function drawOnce(open: () => Promise<unknown>, close: () => void):
   }
 }
 
-export const body =(): HTMLElement => document.getElementById('settings-viewer-body') as HTMLElement;
-export const q = (selector: string): HTMLElement => body().querySelector<HTMLElement>(selector) as HTMLElement;
-export const qi = (selector: string): HTMLInputElement => body().querySelector<HTMLInputElement>(selector) as HTMLInputElement;
-export const qs = (selector: string): HTMLSelectElement => body().querySelector<HTMLSelectElement>(selector) as HTMLSelectElement;
+export const body =(): HTMLElement => byId('settings-viewer-body');
+export const q = (selector: string): HTMLElement => first(body(), selector);
+export const qi = (selector: string): HTMLInputElement => must(body().querySelector<HTMLInputElement>(selector), selector);
+export const qs = (selector: string): HTMLSelectElement => must(body().querySelector<HTMLSelectElement>(selector), selector);
 export const flushAll = async (times = 6): Promise<void> => { for (let i = 0; i < times; i++) await Promise.resolve(); };
 
 export type Followers = { settings: (event: unknown) => void; knowledge: (event: unknown) => void; off: Fn; offKnowledge: Fn };
@@ -139,13 +145,13 @@ export function followers(api: Api): Followers {
 
 /** A user changing a control: its value set, then `change`. */
 export function setValue(el: Element, value: string): void {
-  (el as HTMLInputElement).value = value;
+  Reflect.set(el, 'value', value);
   el.dispatchEvent(new Event('change', { bubbles: true }));
 }
 
 /** A user clicking a checkbox: it flips, then `change`. */
 export function flip(el: Element): void {
-  const box = el as HTMLInputElement;
+  const box = instance(el, HTMLInputElement);
   box.checked = !box.checked;
   box.dispatchEvent(new Event('change', { bubbles: true }));
 }

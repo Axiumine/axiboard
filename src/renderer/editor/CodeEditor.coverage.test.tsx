@@ -5,7 +5,10 @@
 import { act, render, renderHook } from '@testing-library/react';
 import { createRef } from 'react';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
-import type { EditorView } from '@codemirror/view';
+import { EditorView } from '@codemirror/view';
+import type { MergeView as CmMergeView } from '@codemirror/merge';
+import { instance } from '../../../testing/must';
+import { partly } from '../../../testing/stand-in';
 import {
   createCodeEditor, createMergeViewer, createUnifiedMergeViewer, editorText, setEditorText,
 } from './core';
@@ -25,19 +28,19 @@ afterEach(() => { Reflect.deleteProperty(window, 'cmEditorPrefs'); });
 describe('editorHandle', () => {
   test('has no view, no text to set and nothing to focus while no editor is made', () => {
     const text = vi.fn(() => '');
-    (window as unknown as Record<string, unknown>).cmGetText = text;
+    Reflect.set(window, 'cmGetText', text);
     const handle = editorHandle(() => null);
     expect(handle.view).toBeNull();
     expect(handle.setText('x')).toBe(false);
     expect(handle.text()).toBe('');
     expect(text).toHaveBeenCalledWith(null);
     handle.focus();
-    (window as unknown as Record<string, unknown>).cmGetText = editorText;
+    Reflect.set(window, 'cmGetText', editorText);
   });
 
   test('gives the edited side of a two-column merge view', () => {
-    const side = { id: 'b' } as unknown as EditorView;
-    const handle = editorHandle(() => ({ a: {}, b: side }) as never);
+    const side = new EditorView();
+    const handle = editorHandle(() => partly<CmMergeView>({ a: new EditorView(), b: side }));
     expect(handle.view).toBe(side);
   });
 });
@@ -73,12 +76,12 @@ describe('the save event', () => {
 
 describe('<MergeView> onReady', () => {
   test('is given the view of one column and the merge view of two', () => {
-    const one = vi.fn();
-    const two = vi.fn();
+    const one = vi.fn<(view: EditorView | CmMergeView) => void>();
+    const two = vi.fn<(view: EditorView | CmMergeView) => void>();
     render(<MergeView original="a" modified="b" onReady={one} />);
     render(<MergeView original="a" modified="b" layout="split" onReady={two} />);
     expect(one).toHaveBeenCalledTimes(1);
-    expect((one.mock.calls[0]?.[0] as EditorView).state.doc.toString()).toBe('b');
+    expect(instance(one.mock.calls[0]?.[0], EditorView).state.doc.toString()).toBe('b');
     expect(two).toHaveBeenCalledTimes(1);
     expect(two.mock.calls[0]?.[0]).toHaveProperty('b');
   });
@@ -96,7 +99,7 @@ describe('the editor\'s preferences', () => {
   test('are the page\'s cmEditorPrefs, and the factory says so when the page has none', () => {
     expect(() => editor.prefs()).toThrow(/no cmEditorPrefs/);
     const prefs = { names: ['wrap'] };
-    (window as unknown as Record<string, unknown>).cmEditorPrefs = prefs;
+    Reflect.set(window, 'cmEditorPrefs', prefs);
     expect(editor.prefs()).toBe(prefs);
     expect(requireEditorGlobal('cmEditorPrefs')).toBe(prefs);
   });

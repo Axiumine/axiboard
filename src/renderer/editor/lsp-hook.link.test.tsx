@@ -6,14 +6,16 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 import { EditorState } from '@codemirror/state';
 import { EditorView } from '@codemirror/view';
+import type { LspOpenAnswer } from '../../common/ipc/types';
+import { clearApi, setApi } from '../../../testing/editor/window-api';
 import { nth } from '../../../testing/nth';
+import { partly } from '../../../testing/stand-in';
 
 type Hook = typeof import('./lsp-hook');
 type Prefs = typeof import('./prefs');
 type SyntaxLint = typeof import('./syntax-lint');
 type Addons = typeof import('./addons');
 
-const win = window as unknown as { api?: Record<string, unknown> };
 const FILE = '/proj/src/a.ts';
 const SESSION = { sessionId: 's1', rootUri: 'file:///proj', languageId: 'typescript', label: 'TypeScript' };
 
@@ -22,7 +24,7 @@ let prefs: Prefs;
 let lint: SyntaxLint;
 let addons: Addons;
 let views: EditorView[] = [];
-let lspOpen: Mock<(file: string) => Promise<unknown>>;
+let lspOpen: Mock<(file?: unknown) => Promise<LspOpenAnswer | null>>;
 
 /** A stand-in for what the client add-on's connect gives back. */
 function fakeConnection() {
@@ -62,13 +64,13 @@ beforeEach(async () => {
   lint = await import('./syntax-lint');
   hook = await import('./lsp-hook');
   lspOpen = vi.fn(() => Promise.resolve({ ...SESSION }));
-  win.api = { lspOpen };
+  setApi({ lspOpen });
 });
 afterEach(() => {
   for (const view of views) view.destroy();
   views = [];
   document.body.innerHTML = '';
-  delete win.api;
+  clearApi();
   vi.doUnmock('./addons');
   vi.restoreAllMocks();
 });
@@ -113,11 +115,11 @@ describe('attaching to a server', () => {
   });
 
   test('a window without the language server API asks for nothing', async () => {
-    win.api = {};
+    setApi({});
     open();
     await settle();
     expect(lspOpen).not.toHaveBeenCalled();
-    delete win.api;
+    clearApi();
     const view = open();
     await settle();
     expect(status(view)).toBeNull();
@@ -157,10 +159,10 @@ describe('when there is no server to join', () => {
   });
 
   test('a server that is not installed is told to the status bar with its state', async () => {
-    lspOpen.mockResolvedValue({ unavailable: 'not-installed', label: 'Go', install: { command: 'go install' } });
+    lspOpen.mockResolvedValue({ unavailable: 'not-installed', label: 'Go', install: 'go install' });
     const view = open();
     await settle();
-    expect(status(view)).toEqual({ unavailable: 'not-installed', label: 'Go', install: { command: 'go install' }, state: 'not-installed' });
+    expect(status(view)).toEqual({ unavailable: 'not-installed', label: 'Go', install: 'go install', state: 'not-installed' });
   });
 
   test('the client that cannot be loaded says why, and the editor can try again', async () => {
@@ -183,8 +185,8 @@ describe('an editor that is closed on the way', () => {
   test('while the session is asked for: nothing joins, and the file is free', async () => {
     const connect = connecting();
     addons.registerLoadedAddon('lsp', { connect });
-    let answer: (session: unknown) => void = () => {};
-    lspOpen.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    let answer: (session: LspOpenAnswer | null) => void = () => {};
+    lspOpen.mockImplementationOnce(() => new Promise<LspOpenAnswer | null>((resolve) => { answer = resolve; }));
     const first = open();
     await settle();
     first.destroy();
@@ -287,8 +289,8 @@ describe('two editors on one file', () => {
   test('an editor let go while it asks does not free the file for the one that took it', async () => {
     const connect = connecting();
     addons.registerLoadedAddon('lsp', { connect });
-    let answer: (session: unknown) => void = () => {};
-    lspOpen.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+    let answer: (session: LspOpenAnswer | null) => void = () => {};
+    lspOpen.mockImplementationOnce(() => new Promise<LspOpenAnswer | null>((resolve) => { answer = resolve; }));
     const first = open();
     await settle();
     prefs.setPref('languageServers', false);
@@ -372,7 +374,7 @@ describe('finding an editor\'s link', () => {
   test('there is none for no editor, for a thing that is not one, or for an editor without language servers', () => {
     expect(hook.linkOf(null)).toBeNull();
     expect(hook.linkOf(undefined)).toBeNull();
-    expect(hook.linkOf({} as unknown as EditorView)).toBeNull();
+    expect(hook.linkOf(partly<EditorView>({}))).toBeNull();
     expect(hook.languageServerOf(null)).toBeNull();
     const host = document.createElement('div');
     const bare = new EditorView({ state: EditorState.create({ doc: 'x' }), parent: host });

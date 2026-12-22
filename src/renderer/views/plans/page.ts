@@ -12,6 +12,7 @@ import { PICONS } from '../../ui/icons';
 import { byIdInPage } from '../sidebar/owner-document';
 import { setTabFigure } from '../sidebar/tab-figures';
 import { getJsonlSearch } from '../transcript/viewer';
+import { present } from '../../../common/present';
 
 /** A project of the project tree as the Plans tab needs it. */
 export interface PlanProject {
@@ -26,14 +27,14 @@ export interface MenuHandle {
 }
 
 export const page = {
-  cachedPlans: (): Plan[] | undefined => app.cachedPlans as unknown as Plan[] | undefined,
+  cachedPlans: (): Plan[] | undefined => app.cachedPlans,
   cachedProjectTreeAll: (): { projects?: PlanProject[] } | undefined => app.cachedProjectTreeAll,
   activeTab: (): string | undefined => app.activeTab,
-  planPanel: (): ViewerPanel => planPanel() as unknown as ViewerPanel,
+  planPanel: (): ViewerPanel => present(planPanel(), 'plan panel'),
   jsonlSearch: (): { close(arg?: boolean): void } | null | undefined => getJsonlSearch(),
-  picons: (): Record<string, (size?: number) => string> => PICONS as unknown as Record<string, (size?: number) => string>,
+  picons: (): typeof PICONS => PICONS,
   /** An element of the page by id (the shell's element table in app/shell/state.ts names the same ones), in either window (#plans-content is in the sidebar's). */
-  el: (id: string): HTMLElement => byIdInPage(id) as HTMLElement,
+  el: (id: string): HTMLElement => present(byIdInPage(id), `#${id}`),
 };
 
 /** Put `plans` in the page's cachedPlans array, in place (the same array for every reader, as before). */

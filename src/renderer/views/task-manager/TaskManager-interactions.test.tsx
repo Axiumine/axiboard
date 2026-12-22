@@ -4,13 +4,15 @@
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, diskUsage, GB, hostOf, MB, resetTaskManagerPage, sessionOwner, taskOwner, usage, usageWithout, viewerElements } from './controller.scenarios';
-import type { ProcessUsage } from './types';
+import type { ProcessUsage, ProjectDisk } from './types';
 
 vi.mock('./legacy', async () => (await import('./controller.scenarios')).legacyModule);
 vi.mock('../../ui/overlay-target', async () => (await import('./controller.scenarios')).overlayModule);
 
 import { TaskManagerController } from './controller';
 import { TaskManagerBody } from './TaskManager';
+import { must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 
 const NOW = Date.UTC(2026, 0, 1, 12, 0, 0);
 
@@ -29,7 +31,7 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-async function drawn(data: ProcessUsage, disk: unknown = null) {
+async function drawn(data: ProcessUsage, disk: ProjectDisk | null = null) {
   const controller = new TaskManagerController(hostOf({}, true), { ...viewerElements(), viewer: null });
   api.getProcessUsage.mockResolvedValue(data);
   diskUsage.mockResolvedValue(disk);
@@ -81,22 +83,22 @@ describe('the memory card', () => {
 describe('the rings and their legends', () => {
   test('a legend row with an owner shows it in the list, and a click on its slice does too', async () => {
     const { container } = await drawn(usage(owners()));
-    const row = q(container, '.pm-legend-row[data-owner="session:a"]') as HTMLElement;
+    const row = must(q(container, '.pm-legend-row[data-owner="session:a"]'));
     expect(row.title).toBe('Show it in the list');
     expect(row.className).toContain('pm-legend-owner');
     fireEvent.click(row);
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledOnce();
-    const target = q(container, '.pm-owner[data-key="session:a"]') as HTMLElement;
+    const target = must(q(container, '.pm-owner[data-key="session:a"]'));
     expect(target.classList.contains('pm-flash')).toBe(true);
     act(() => { vi.advanceTimersByTime(1600); });
     expect(target.classList.contains('pm-flash')).toBe(false);
-    fireEvent.click(q(container, 'path[data-owner="task:/work/a|build"]') as HTMLElement);
+    fireEvent.click(must(q(container, 'path[data-owner="task:/work/a|build"]')));
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
   test('a slice whose row is not in the list shows nothing', async () => {
     const { container } = await drawn(usage(owners()));
-    const row = q(container, '.pm-legend-row[data-owner="session:a"]') as HTMLElement;
+    const row = must(q(container, '.pm-legend-row[data-owner="session:a"]'));
     row.dataset.owner = 'session:gone';
     fireEvent.click(row);
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
@@ -106,19 +108,19 @@ describe('the rings and their legends', () => {
 
   test('Enter and Space on a legend row show the owner, other keys do not', async () => {
     const { container } = await drawn(usage(owners()));
-    const row = q(container, '.pm-legend-row[data-owner="session:a"]') as HTMLElement;
+    const row = must(q(container, '.pm-legend-row[data-owner="session:a"]'));
     fireEvent.keyDown(row, { key: 'a' });
     expect(Element.prototype.scrollIntoView).not.toHaveBeenCalled();
     fireEvent.keyDown(row, { key: 'Enter' });
     fireEvent.keyDown(row, { key: ' ' });
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
-    fireEvent.keyDown(q(container, '.pm-footnote') as HTMLElement, { key: 'Enter' });
+    fireEvent.keyDown(must(q(container, '.pm-footnote')), { key: 'Enter' });
     expect(Element.prototype.scrollIntoView).toHaveBeenCalledTimes(2);
   });
 
   test('pointing at a slice or a row lights it and dims the others, and shows it in the middle', async () => {
     const { container, controller } = await drawn(usage(owners()));
-    const slice = q(container, 'path[data-slice="mem:session:a"]') as HTMLElement;
+    const slice = must(q(container, 'path[data-slice="mem:session:a"]'));
     fireEvent.mouseOver(slice);
     expect(controller.getSnapshot().activeSlice).toBe('mem:session:a');
     expect(q(container, 'path[data-slice="mem:session:a"]')?.getAttribute('class')).toBe('pm-slice is-active');
@@ -128,25 +130,25 @@ describe('the rings and their legends', () => {
     expect(q(container, '.pm-legend-row[data-slice="mem:session:a"]')?.className).toContain('is-active');
     fireEvent.mouseOut(slice, { relatedTarget: q(container, '.pm-legend-row[data-slice="mem:app"]') });
     expect(controller.getSnapshot().activeSlice).toBe('mem:app');
-    fireEvent.mouseOut(q(container, '.pm-legend-row[data-slice="mem:app"]') as HTMLElement, { relatedTarget: document.body });
+    fireEvent.mouseOut(must(q(container, '.pm-legend-row[data-slice="mem:app"]')), { relatedTarget: document.body });
     expect(controller.getSnapshot().activeSlice).toBeNull();
-    fireEvent.mouseOut(q(container, '.pm-footnote') as HTMLElement);
-    fireEvent.mouseOver(q(container, '.pm-footnote') as HTMLElement);
+    fireEvent.mouseOut(must(q(container, '.pm-footnote')));
+    fireEvent.mouseOver(must(q(container, '.pm-footnote')));
     expect(controller.getSnapshot().activeSlice).toBeNull();
   });
 
   test('the focus does the same, and a blur that stays on a slice keeps it', async () => {
     const { container, controller } = await drawn(usage(owners()));
-    const first = q(container, '.pm-legend-row[data-slice="mem:session:a"]') as HTMLElement;
-    const second = q(container, '.pm-legend-row[data-slice="mem:app"]') as HTMLElement;
+    const first = must(q(container, '.pm-legend-row[data-slice="mem:session:a"]'));
+    const second = must(q(container, '.pm-legend-row[data-slice="mem:app"]'));
     fireEvent.focus(first);
     expect(controller.getSnapshot().activeSlice).toBe('mem:session:a');
     fireEvent.blur(first, { relatedTarget: second });
     expect(controller.getSnapshot().activeSlice).toBe('mem:session:a');
     fireEvent.blur(first, { relatedTarget: null });
     expect(controller.getSnapshot().activeSlice).toBeNull();
-    fireEvent.focus(q(container, '.pm-footnote') as HTMLElement);
-    fireEvent.blur(q(container, '.pm-footnote') as HTMLElement);
+    fireEvent.focus(must(q(container, '.pm-footnote')));
+    fireEvent.blur(must(q(container, '.pm-footnote')));
     expect(controller.getSnapshot().activeSlice).toBeNull();
   });
 
@@ -190,7 +192,8 @@ describe('the disk card', () => {
     const empty = await drawn(usage([], { disks: [{ name: 'Root', mount: '/', totalBytes: 0, freeBytes: 0 }] }));
     expect(q(empty.container, '.pm-card-disks .pm-ring-big')?.textContent).toBe('—');
     empty.unmount();
-    const gone = await drawn(usage([], { disks: [{ name: 'Root', mount: '/', totalBytes: undefined as unknown as number, freeBytes: undefined as unknown as number }] }));
+    const unsized = Object.assign({ name: 'Root', mount: '/', totalBytes: 0, freeBytes: 0 }, { totalBytes: undefined, freeBytes: undefined });
+    const gone = await drawn(usage([], { disks: [unsized] }));
     expect(q(gone.container, '.pm-card-disks')).not.toBeNull();
   });
 
@@ -212,7 +215,7 @@ describe('the measure line and the folders of the disk legend', () => {
   });
 
   test('says it is measuring, the first time and again', async () => {
-    const first = await drawn(usage([]), { ok: true, measuring: true });
+    const first = await drawn(usage([]), partly<ProjectDisk>({ ok: true, measuring: true }));
     expect(q(first.container, '.pm-card-disks .pm-card-hint + .pm-card-hint')?.textContent).toBe('Measuring the projects (their folder and attached folders)…');
     first.unmount();
     const again = await drawn(usage([]), measured(projects, { measuring: true }));
@@ -224,26 +227,26 @@ describe('the measure line and the folders of the disk legend', () => {
 
   test('"Measure again" measures the disks again', async () => {
     const { container } = await drawn(usage([]), measured(projects));
-    await act(async () => { fireEvent.click(q(container, '[data-disk-action="measure"]') as HTMLElement); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { fireEvent.click(must(q(container, '[data-disk-action="measure"]'))); await vi.advanceTimersByTimeAsync(0); });
     expect(diskUsage).toHaveBeenLastCalledWith(true);
   });
 
   test('a project\'s legend row opens to its folders, and a click or a key on it again closes them', async () => {
     const { container, controller } = await drawn(usage([]), measured(projects));
-    const row = q(container, '.pm-legend-row[data-expand="disk:project:demo"]') as HTMLElement;
+    const row = must(q(container, '.pm-legend-row[data-expand="disk:project:demo"]'));
     expect(row.getAttribute('aria-expanded')).toBe('false');
     fireEvent.click(row);
     expect(controller.getSnapshot().openLegend.has('disk:project:demo')).toBe(true);
     expect(all(container, '.pm-legend-row').length).toBeGreaterThan(3);
-    fireEvent.keyDown(q(container, '.pm-legend-row[data-expand="disk:project:demo"]') as HTMLElement, { key: 'Enter' });
+    fireEvent.keyDown(must(q(container, '.pm-legend-row[data-expand="disk:project:demo"]')), { key: 'Enter' });
     expect(controller.getSnapshot().openLegend.has('disk:project:demo')).toBe(false);
-    fireEvent.keyDown(q(container, '.pm-legend-row[data-expand="disk:project:demo"]') as HTMLElement, { key: ' ' });
+    fireEvent.keyDown(must(q(container, '.pm-legend-row[data-expand="disk:project:demo"]')), { key: ' ' });
     expect(controller.getSnapshot().openLegend.has('disk:project:demo')).toBe(true);
   });
 
   test('a legend row that is not an expander is left alone by the keys', async () => {
     const { container, controller } = await drawn(usage([]), measured(projects));
-    fireEvent.keyDown(q(container, '.pm-legend-row[data-slice="disk:free"]') as HTMLElement, { key: 'Enter' });
+    fireEvent.keyDown(must(q(container, '.pm-legend-row[data-slice="disk:free"]')), { key: 'Enter' });
     expect(controller.getSnapshot().openLegend.size).toBe(0);
   });
 
@@ -252,13 +255,13 @@ describe('the measure line and the folders of the disk legend', () => {
     many[0] = { ...project('a', 4 * GB), ringBytes: 2 * GB };
     const { container } = await drawn(usage([]), measured(many, { totalBytes: 30 * GB }));
     expect(all(container, '.pm-legend-tag').map(el => el.textContent)).toEqual(['shared']);
-    fireEvent.click(q(container, '.pm-legend-row[data-expand="disk:other-projects"]') as HTMLElement);
+    fireEvent.click(must(q(container, '.pm-legend-row[data-expand="disk:other-projects"]')));
     expect(container.textContent).toContain('f');
   });
 
   test('"Other files" opens the disk and reads its mount point', async () => {
     const { container } = await drawn(usage([]), measured(projects));
-    await act(async () => { fireEvent.click(q(container, '.pm-legend-row[data-expand="disk:other-files"]') as HTMLElement); await vi.advanceTimersByTimeAsync(0); });
+    await act(async () => { fireEvent.click(must(q(container, '.pm-legend-row[data-expand="disk:other-files"]'))); await vi.advanceTimersByTimeAsync(0); });
     expect(api.getDiskFolderChildren).toHaveBeenCalledWith('/', false, 10);
   });
 });

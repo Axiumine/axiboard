@@ -23,8 +23,11 @@ import { bindScrollingTabs } from './scrolling-tabs';
 import { ScrollingTabs } from './ScrollingTabs';
 import { GOLDENS, golden } from './context-menu.scenarios';
 import { createRequire } from 'node:module';
+import { byId, first, instance, must } from '../../../testing/must';
+import { unchecked } from '../../../testing/stand-in';
+import { partly } from '../../../testing/stand-in';
 
-(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+Reflect.set(globalThis, 'IS_REACT_ACT_ENVIRONMENT', true);
 
 const LEGACY_DIR = path.join(import.meta.dirname, '../legacy');
 // R23a: a helper the pages no longer load is read from testing/classic.
@@ -56,10 +59,10 @@ function legacyApi(marker: string): Legacy | null {
       bindScrollingTabs: typeof bindScrollingTabs === 'function' ? bindScrollingTabs : null };`,
   ].join('\n');
   window.eval(program);
-  return (window as unknown as { __legacyRf2: Legacy }).__legacyRf2;
+  return unchecked(Reflect.get(window, '__legacyRf2'));
 }
 
-const html = (node: Element | null = document.body) => golden.normalizeHtml(node, { inner: true, ignoreAttrs: ['data-react-owned'] });
+const html = (node: Element | null = document.body) => golden.normalizeHtml(must(node), { inner: true, ignoreAttrs: ['data-react-owned'] });
 
 function key(target: EventTarget, k: string) {
   target.dispatchEvent(new window.KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
@@ -78,7 +81,7 @@ const PROMPTS: Record<string, (api: PromptApi) => Promise<unknown[]>> = {
     for (const [note, o] of [['full', FULL], ['title only', { title: 'New track' }], ['empty strings', { title: '', label: '', help: '', min: '' }]] as const) {
       let result: unknown = 'pending';
       api.act(() => { void api.open(o).then(v => { result = v; }); });
-      const input = document.getElementById('ws-prompt-input') as HTMLInputElement;
+      const input = instance(byId('ws-prompt-input'), HTMLInputElement);
       out.push({ note, html: html(), focused: document.activeElement?.id || null, value: input.value, selection: [input.selectionStart, input.selectionEnd] });
       api.act(() => key(document, 'Escape'));
       await Promise.resolve();
@@ -91,7 +94,7 @@ const PROMPTS: Record<string, (api: PromptApi) => Promise<unknown[]>> = {
   // as it is (its <PromptDialog> is not compared on this one).
   'prompt-quote': async (api) => {
     api.act(() => { void api.open({ title: 'Quote', value: 'Shop "one"' }); });
-    const input = document.getElementById('ws-prompt-input') as HTMLInputElement;
+    const input = instance(byId('ws-prompt-input'), HTMLInputElement);
     const out = [{ html: html(), value: input.value }];
     api.act(() => key(document, 'Escape'));
     return out;
@@ -101,15 +104,15 @@ const PROMPTS: Record<string, (api: PromptApi) => Promise<unknown[]>> = {
     const ways: [string, (input: HTMLInputElement) => void][] = [
       ['Enter trims', (i) => { i.value = '  Build  '; key(i, 'Enter'); }],
       ['Enter on an empty field', (i) => { i.value = '   '; key(document.body, 'Enter'); }],
-      ['Cancel', (i) => { i.value = 'kept?'; (document.querySelector('.add-project-cancel-btn') as HTMLElement).click(); }],
-      ['the primary button', (i) => { i.value = ' Done '; (document.querySelector('.add-project-add-btn') as HTMLElement).click(); }],
+      ['Cancel', (i) => { i.value = 'kept?'; first(document, '.add-project-cancel-btn').click(); }],
+      ['the primary button', (i) => { i.value = ' Done '; first(document, '.add-project-add-btn').click(); }],
       ['another key', (i) => { i.value = 'x'; key(i, 'a'); }],
-      ['a click on the backdrop', (i) => { i.value = 'x'; (document.querySelector('.add-project-overlay') as HTMLElement).click(); }],
+      ['a click on the backdrop', (i) => { i.value = 'x'; first(document, '.add-project-overlay').click(); }],
     ];
     for (const [note, act] of ways) {
       let result: unknown = 'pending';
       api.act(() => { void api.open({ title: note, value: 'start' }).then(v => { result = v; }); });
-      api.act(() => act(document.getElementById('ws-prompt-input') as HTMLInputElement));
+      api.act(() => act(instance(byId('ws-prompt-input'), HTMLInputElement)));
       await Promise.resolve();
       await Promise.resolve();
       out.push({ note, result, open: !!document.querySelector('.add-project-overlay') });
@@ -154,27 +157,28 @@ function installTabsLayout() {
   proto.getBoundingClientRect = function (this: HTMLElement) {
     const r = (left: number, width: number) => ({ left, right: left + width, top: 0, bottom: 20, width, height: 20, x: left, y: 0, toJSON() { return this; } }) as DOMRect;
     if (this.dataset.bar) return r(10, Number(this.dataset.bar));
-    const bar = this.closest('[data-bar]') as HTMLElement | null;
+    const bar = this.closest<HTMLElement>('[data-bar]');
     if (bar) {
-      const item = [...bar.children].indexOf(this.closest('[data-bar] > *') as HTMLElement);
+      const tab = this.closest('[data-bar] > *');
+      const item = [...bar.children].findIndex(child => child === tab);
       return r(10 + item * 100 - bar.scrollLeft, this.classList.contains('ws-tab-group') ? 100 : 90);
     }
     return r(0, 0);
   };
-  (proto as unknown as { scrollBy(o: unknown): void }).scrollBy = function (this: HTMLElement, o: unknown) { scrolled.push(JSON.parse(JSON.stringify(o))); };
+  Reflect.set(proto, 'scrollBy', function (this: HTMLElement, o: unknown) { scrolled.push(JSON.parse(JSON.stringify(o))); });
 }
 let scrolled: unknown[] = [];
 let observers: { observed: number; callback: () => void; disconnected: boolean }[] = [];
 let reduceMotion = false;
 function installObserver() {
-  (window as unknown as Record<string, unknown>).ResizeObserver = class {
+  Reflect.set(window, 'ResizeObserver', class {
     rec: { observed: number; callback: () => void; disconnected: boolean };
     constructor(callback: () => void) { this.rec = { observed: 0, callback, disconnected: false }; observers.push(this.rec); }
     observe() { this.rec.observed += 1; }
     disconnect() { this.rec.disconnected = true; }
-  };
-  (globalThis as unknown as Record<string, unknown>).ResizeObserver = (window as unknown as Record<string, unknown>).ResizeObserver;
-  window.matchMedia = ((q: string) => ({ matches: reduceMotion && q.includes('reduce') })) as unknown as typeof window.matchMedia;
+  });
+  Reflect.set(globalThis, 'ResizeObserver', Reflect.get(window, 'ResizeObserver'));
+  window.matchMedia = (q: string) => partly<MediaQueryList>({ matches: reduceMotion && q.includes('reduce') });
 }
 
 const TABS = (active: number, group = false) => Array.from({ length: 6 }, (_, i) => (
@@ -219,9 +223,9 @@ const TAB_SCENARIOS: Record<string, (api: TabsApi) => unknown[]> = {
     out.push({ note: 'wheel down', prevented: wheel(0, 40), ...tabState(bar) });
     out.push({ note: 'sideways swipe', prevented: wheel(30, 10), ...tabState(bar) });
     const arrows = [...document.querySelectorAll<HTMLElement>('.tabs-arrow')];
-    api.act(() => arrows[1]!.click());
+    api.act(() => arrows[1]?.click());
     reduceMotion = true;
-    api.act(() => arrows[0]!.click());
+    api.act(() => arrows[0]?.click());
     reduceMotion = false;
     out.push({ note: 'arrows', scrolled: scrolled.splice(0) });
     const fits = api.draw(1, { width: 700 });
@@ -242,10 +246,10 @@ const TAB_SCENARIOS: Record<string, (api: TabsApi) => unknown[]> = {
 function legacyTabs(l: Legacy): TabsApi {
   return {
     draw(active, { scrollLeft = 0, group = false, width = 250 } = {}) {
-      const host = document.getElementById('host') as HTMLElement;
+      const host = byId('host');
       // As a page draws again: a new bar where the old box was.
       host.innerHTML = `<div class="ws-tabs" data-bar="${width}">${TABS(active, group)}</div>`;
-      const bar = host.querySelector('.ws-tabs') as HTMLElement;
+      const bar = first(host, '.ws-tabs');
       l.bindScrollingTabs(bar, '.ws-tab.active', scrollLeft);
       return bar;
     },
@@ -258,18 +262,19 @@ function reactTabs(): TabsApi & { dispose(): void } {
   let root: Root | null = null;
   return {
     draw(active, { scrollLeft = 0, group = false, width = 250 } = {}) {
-      const host = document.getElementById('host') as HTMLElement;
-      if (root) act(() => root!.unmount());
+      const host = byId('host');
+      if (root) { const old = root; act(() => old.unmount()); }
       host.innerHTML = '';
       root = createRoot(host);
       const children = Array.from({ length: 6 }, (_, i) => (group && i === active
         ? createElement('span', { key: i, className: 'ws-tab-group' }, createElement('button', { className: 'ws-tab active' }, `Tab ${i}`))
         : createElement('button', { key: i, className: `ws-tab${i === active ? ' active' : ''}` }, `Tab ${i}`)));
-      act(() => root!.render(createElement(ScrollingTabs, { className: 'ws-tabs', activeSelector: '.ws-tab.active', scrollLeft, barRef: (el: HTMLDivElement | null) => { if (el) el.dataset.bar = String(width); } }, children)));
-      return host.querySelector('.ws-tabs') as HTMLElement;
+      const current = root;
+      act(() => current.render(createElement(ScrollingTabs, { className: 'ws-tabs', activeSelector: '.ws-tab.active', scrollLeft, barRef: (el: HTMLDivElement | null) => { if (el) el.dataset.bar = String(width); } }, children)));
+      return first(host, '.ws-tabs');
     },
     act: (fn) => act(fn),
-    dispose() { if (root) act(() => root!.unmount()); root = null; },
+    dispose() { if (root) { const old = root; act(() => old.unmount()); } root = null; },
   };
 }
 
@@ -292,35 +297,36 @@ for (const name of Object.keys(PROMPTS)) {
   test(`legacy showPromptDialog: ${name} (captures the golden)`, async () => {
     const l = legacyApi('function showPromptDialog(');
     if (!l) return;
-    golden.expectGolden(name, await PROMPTS[name]!(legacyPrompt(l)), { dir: GOLDENS });
+    golden.expectGolden(name, await must(PROMPTS[name])(legacyPrompt(l)), { dir: GOLDENS });
   });
   // prompt-quote: the legacy markup broke the value at its quote (value="Shop " and a stray
   // attribute: the golden keeps that). FIX-9 escapes the attributes: checked just below.
   test.skipIf(name === 'prompt-quote')(`ui/prompt-dialog equals the legacy dialog: ${name}`, async () => {
-    golden.matchGolden(name, await PROMPTS[name]!(twinPrompt), { dir: GOLDENS });
+    golden.matchGolden(name, await must(PROMPTS[name])(twinPrompt), { dir: GOLDENS });
   });
   test.skipIf(name === 'prompt-quote')(`<PromptDialog> equals the legacy dialog: ${name}`, async () => {
     const api = reactPrompt();
     disposers.push(api.dispose);
-    golden.matchGolden(name, await PROMPTS[name]!(api), { dir: GOLDENS });
+    golden.matchGolden(name, await must(PROMPTS[name])(api), { dir: GOLDENS });
   });
 }
 
 test('ui/prompt-dialog keeps a quoted value whole (FIX-9)', async () => {
-  const [shown] = await PROMPTS['prompt-quote']!(twinPrompt) as Array<{ html: string; value: string }>;
-  expect(shown!.value).toBe('Shop "one"');
-  expect(shown!.html).toContain('value="Shop &quot;one&quot;"');
-  expect(shown!.html).not.toContain('one""');
+  const [answer] = await must(PROMPTS['prompt-quote'])(twinPrompt);
+  const shown = unchecked<{ html: string; value: string }>(answer);
+  expect(shown.value).toBe('Shop "one"');
+  expect(shown.html).toContain('value="Shop &quot;one&quot;"');
+  expect(shown.html).not.toContain('one""');
 });
 
 for (const name of Object.keys(TAB_SCENARIOS)) {
   test(`legacy bindScrollingTabs: ${name} (captures the golden)`, () => {
     const l = legacyApi('function bindScrollingTabs(');
     if (!l) return;
-    golden.expectGolden(name, TAB_SCENARIOS[name]!(legacyTabs(l)), { dir: GOLDENS });
+    golden.expectGolden(name, must(TAB_SCENARIOS[name])(legacyTabs(l)), { dir: GOLDENS });
   });
   test(`ui/scrolling-tabs equals the legacy bar: ${name}`, () => {
-    golden.matchGolden(name, TAB_SCENARIOS[name]!(twinTabs), { dir: GOLDENS });
+    golden.matchGolden(name, must(TAB_SCENARIOS[name])(twinTabs), { dir: GOLDENS });
   });
 }
 
@@ -329,13 +335,13 @@ test('<ScrollingTabs> draws the legacy box and keeps the open tab in sight', () 
   disposers.push(api.dispose);
   const expected = JSON.parse(fs.readFileSync(path.join(GOLDENS, 'tabs-bind.json'), 'utf8')) as { html?: string[]; scrollLeft: number; classes: string }[];
   const bar = api.draw(5);
-  const first = expected[0]!;
-  if (html(document.getElementById('host')) !== first.html!.join('\n')) throw new Error(`html differs:\n${html(document.getElementById('host'))}`);
-  if (bar.scrollLeft !== first.scrollLeft || bar.className !== first.classes) throw new Error(`state differs: ${bar.scrollLeft} ${bar.className}`);
+  const shownFirst = must(expected[0]);
+  if (html(document.getElementById('host')) !== must(shownFirst.html).join('\n')) throw new Error(`html differs:\n${html(document.getElementById('host'))}`);
+  if (bar.scrollLeft !== shownFirst.scrollLeft || bar.className !== shownFirst.classes) throw new Error(`state differs: ${bar.scrollLeft} ${bar.className}`);
   api.act(() => { bar.scrollLeft = 120; bar.dispatchEvent(new window.Event('scroll', { bubbles: true })); });
   const classes = (c: string) => c.split(' ').sort().join(' ');
-  if (classes(bar.className) !== classes(expected[2]!.classes)) throw new Error(`scroll classes differ: ${bar.className}`);
+  if (classes(bar.className) !== classes(must(expected[2]).classes)) throw new Error(`scroll classes differ: ${bar.className}`);
   const grouped = api.draw(3, { group: true });
-  if (grouped.scrollLeft !== expected[4]!.scrollLeft) throw new Error(`group reveal differs: ${grouped.scrollLeft}`);
+  if (grouped.scrollLeft !== must(expected[4]).scrollLeft) throw new Error(`group reveal differs: ${grouped.scrollLeft}`);
   vi.fn();
 });

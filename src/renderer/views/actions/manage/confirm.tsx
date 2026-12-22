@@ -8,6 +8,7 @@ import type { ReactNode } from 'react';
 import { FormDialog } from '../../../ui/FormDialog';
 import { callApi } from './controller';
 import type { ManageController } from './controller';
+import type { Failure } from './types';
 
 export interface ConfirmOptions {
   title: string;
@@ -31,14 +32,14 @@ export function confirmEdit(controller: ManageController, options: ConfirmOption
       onSubmit={async () => {
         const values = typeof params === 'function' ? params() : params;
         const remote = host.remote();
-        const result = await callApi<{ ok?: boolean; error?: string; message?: string }>(
+        const result = await callApi<{ ok: true; message?: string } | Failure | undefined>(
           'editActions', host.projectId, host.repoPath, remote ? { remote, ...values } : { ...values },
         );
         if (!result?.ok) throw new Error(result?.error || 'GitHub did not do it.');
         controller.closeDialog();
         host.setDialogOpen(false);
         host.setNotice({ kind: 'ok', text: result.message || 'Done.' });
-        if (after) after(result as { ok: true; message?: string });
+        if (after) after(result);
         // GitHub takes a moment to show a new run, a cancelled one or a re-run.
         host.refreshSoon();
       }}

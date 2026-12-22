@@ -35,8 +35,9 @@ import { ProjectHeader, TabGroup } from './ProjectHeader';
 import type { ProjectHeaderProps } from './ProjectHeader';
 import type { ShellProject, ShellSession } from './shell-state';
 import { pick } from '../../../../testing/dom-query';
+import { partly } from '../../../../testing/stand-in';
 
-const project = { id: 'p1', name: 'Alpha', root: '/demo/alpha', hasNote: true, folders: [{ path: '/demo/alpha', mode: 'direct' }, { path: '/demo/beta', mode: 'direct' }] } as unknown as ShellProject;
+const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', hasNote: true, folders: [{ path: '/demo/alpha', mode: 'direct' }, { path: '/demo/beta', mode: 'direct' }] });
 const base = (over: Partial<ProjectHeaderProps> = {}): ProjectHeaderProps => ({
   project, tabName: 'overview', tabSession: null, showSessionTab: false, running: 0, state: '', tabsScroll: 0, ...over,
 });
@@ -48,20 +49,20 @@ beforeEach(() => {
 describe('ProjectHeader', () => {
   test('the Activity tab is after Factory, and gone when the project turned it off', async () => {
     const getActivitySettings = vi.fn().mockResolvedValue({ index: true, cost: true, view: false, review: true });
-    (window as unknown as { api: unknown }).api = { getActivitySettings };
+    window.api = partly<typeof window.api>({ getActivitySettings });
     try {
       const view = render(<ProjectHeader {...base()} />);
       await waitFor(() => expect(view.container.querySelector('[data-tab="activity"]')).toBeNull());
       expect(getActivitySettings).toHaveBeenCalledWith('p1');
       expect(view.container.querySelector('[data-tab="factory"]')).not.toBeNull();
       getActivitySettings.mockResolvedValue({ index: true, cost: true, view: true, review: true });
-      view.rerender(<ProjectHeader {...base({ project: { ...project, id: 'p2' } as unknown as ShellProject })} />);
+      view.rerender(<ProjectHeader {...base({ project: partly<ShellProject>({ ...project, id: 'p2' }) })} />);
       await waitFor(() => expect(view.container.querySelector('[data-tab="activity"]')?.textContent).toBe('Activity'));
       fireEvent.click(pick(view.container, '[data-tab="activity"]'));
       expect(h.own.showProjectTab).toHaveBeenCalledWith(expect.objectContaining({ id: 'p2' }), 'activity');
       expect(pick(view.container, '.ws-tab-window[data-window-tab="activity"]').getAttribute('title')).toBe('Open Activity in a window of its own');
     } finally {
-      delete (window as unknown as { api?: unknown }).api;
+      Reflect.deleteProperty(window, 'api');
     }
   });
 
@@ -79,7 +80,7 @@ describe('ProjectHeader', () => {
   });
 
   test('a project with no folders and no note has no chips and a hidden Note dot; a state shows its dot', () => {
-    const bare = { id: 'p2', name: 'Bare', root: '/demo/bare' } as unknown as ShellProject;
+    const bare = partly<ShellProject>({ id: 'p2', name: 'Bare', root: '/demo/bare' });
     const view = render(<ProjectHeader {...base({ project: bare, state: 'working' })} />);
     expect(view.container.querySelectorAll('.stub-chip')).toHaveLength(0);
     expect(pick(view.container, '.ws-note-dot').hasAttribute('hidden')).toBe(true);
@@ -134,7 +135,7 @@ describe('ProjectHeader', () => {
   });
 
   test('the Sessions tab shows with a session in focus, active when it is the open one', () => {
-    const session = { title: 'Fix login' } as unknown as ShellSession;
+    const session = partly<ShellSession>({ title: 'Fix login' });
     const view = render(<ProjectHeader {...base({ showSessionTab: true, tabSession: session, tabName: 'session', draw: 2 })} />);
     const tab = pick(view.container, '.ws-tab--session');
     expect(tab.className).toContain('active');

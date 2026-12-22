@@ -21,16 +21,12 @@ export interface MessageSearch {
   refresh(): void;
 }
 
-interface HighlightLike { add(range: Range): void }
-interface HighlightRegistry { set(name: string, highlight: HighlightLike): void; delete(name: string): void }
-type PageWindow = Window & {
-  CSS: { highlights: HighlightRegistry };
-  Highlight: new (...ranges: Range[]) => HighlightLike;
-};
+// A tree walker of text gives only text nodes (by nodeType: another window's nodes have other classes).
+const isText = (node: Node): node is Text => node.nodeType === 3;
 
 /** The matches in the viewer's messages, each entry searched on its own so a match cannot cross messages. */
 function createMessageFindEngine(body: HTMLElement): FindEngine {
-  const page = window as unknown as PageWindow;
+  const page = window;
   let matches: Range[] = [];
   let active = -1;
 
@@ -70,8 +66,8 @@ function createMessageFindEngine(body: HTMLElement): FindEngine {
         let text = '';
         const walker = document.createTreeWalker(entry, 4 /* NodeFilter.SHOW_TEXT */);
         for (let node: Node | null; (node = walker.nextNode());) {
-          if (node.parentElement?.closest('script, style, button')) continue;
-          nodes.push({ node: node as Text, start: text.length });
+          if (!isText(node) || node.parentElement?.closest('script, style, button')) continue;
+          nodes.push({ node, start: text.length });
           text += node.nodeValue;
         }
         for (const { range } of rangesOfMatches(nodes, TextSearchLib.findAllMatches(text, pattern, null, TextSearchLib.MATCH_LIMIT - matches.length))) {

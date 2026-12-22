@@ -7,11 +7,15 @@ import { demoSessions, geometry, installBrowserParts, makeSession, mocks, observ
 import { app, openSessions } from '../../app/shell/state';
 import * as ov from './overview';
 import { setOverviewSearch } from './panel';
+import { first, must } from '../../../../testing/must';
+import { nth } from '../../../../testing/nth';
+import { partly } from '../../../../testing/stand-in';
+import { queryOf } from '../../../../testing/test-dom';
 
 const groupKeys = (): (string | undefined)[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-group')].map(group => group.dataset.groupKey);
 const chips = (): string[] => [...document.querySelectorAll('.ov-filter-chip')].map(chip => chip.firstChild?.textContent ?? '');
 const cardIds = (): string[] => [...document.querySelectorAll<HTMLElement>('#session-overview .ov-card')].map(card => card.dataset.sessionId ?? '');
-const cardsEl = (): HTMLElement => ov.ovState.cardsEl as HTMLElement;
+const cardsEl = (): HTMLElement => must(ov.ovState.cardsEl);
 const vars = (): string[] => ['--ov-cols', '--ov-rows', '--ov-card-w', '--ov-card-h'].map(name => cardsEl().style.getPropertyValue(name));
 
 beforeEach(() => {
@@ -33,7 +37,7 @@ describe('the groups', () => {
     ov.setOverviewPrefs({ group: { by: 'folder' } });
     ov.openSessionOverview();
     expect(groupKeys()).toEqual(['/demo/alpha', '/demo/beta', '/demo/alpha/.claude/worktrees/spike', '/demo/gamma']);
-    const header = document.querySelector<HTMLElement>('.ov-group-header') as HTMLElement;
+    const header = first(document, '.ov-group-header');
     expect(header.hidden).toBe(false);
     expect(header.title).toBe('/demo/alpha');
     expect(header.querySelector('.ov-group-count')?.textContent).toBe('1');
@@ -110,14 +114,14 @@ describe('the header', () => {
     ov.openSessionOverview();
     expect(chips()).toEqual(['Running', 'Not pinned', 'Claude Code', 'Codex', 'Last month', 'demo/alpha']);
     for (const label of ['Running', 'Not pinned']) {
-      (document.querySelector(`.ov-filter-chip-clear[aria-label="Remove the filter ${label}"]`) as HTMLElement).click();
+      first(document, `.ov-filter-chip-clear[aria-label="Remove the filter ${label}"]`).click();
     }
     expect(ov.ensureOverviewPrefs().filters.status).toBe('all');
     expect(ov.ensureOverviewPrefs().filters.pinned).toBe('all');
-    (document.querySelector('.ov-filter-chip-clear[aria-label="Remove the filter Codex"]') as HTMLElement).click();
+    first(document, '.ov-filter-chip-clear[aria-label="Remove the filter Codex"]').click();
     expect(ov.ensureOverviewPrefs().filters.clis).toEqual(['claude']);
-    (document.querySelector('.ov-filter-chip-clear[aria-label="Remove the filter Last month"]') as HTMLElement).click();
-    (document.querySelector('.ov-filter-chip-clear[aria-label="Remove the filter demo/alpha"]') as HTMLElement).click();
+    first(document, '.ov-filter-chip-clear[aria-label="Remove the filter Last month"]').click();
+    first(document, '.ov-filter-chip-clear[aria-label="Remove the filter demo/alpha"]').click();
     expect(chips()).toEqual(['Claude Code']);
   });
 
@@ -128,7 +132,7 @@ describe('the header', () => {
     expect(chips()).toEqual(['Alpha app']);
     ov.setOverviewPrefs({ filters: { place: { kind: 'project', id: 'gone' } } });
     expect(chips()).toEqual(['Project']);
-    app.cachedProjectTreeAll = undefined as never;
+    Reflect.set(app, 'cachedProjectTreeAll', undefined);
     ov.renderSessionOverview();
     expect(chips()).toEqual(['Project']);
   });
@@ -146,7 +150,7 @@ describe('the header', () => {
   test('New session opens the panel\'s menu from the button', () => {
     demoSessions(2);
     ov.openSessionOverview();
-    const button = document.querySelector('.ov-new-btn') as HTMLButtonElement;
+    const button = queryOf(document, '.ov-new-btn', HTMLButtonElement);
     expect(button.hidden).toBe(false);
     button.click();
     expect(mocks.showContextMenu).toHaveBeenCalled();
@@ -213,7 +217,7 @@ describe('putting cards in place', () => {
   test('without it a card is inserted, and a focus it lost goes back to it', () => {
     demoSessions(3);
     ov.openSessionOverview();
-    const input = document.querySelector('.ov-card[data-session-id="S3-0000"] .xterm-helper-textarea') as HTMLElement;
+    const input = first(document, '.ov-card[data-session-id="S3-0000"] .xterm-helper-textarea');
     input.focus();
     expect(document.activeElement).toBe(input);
     ov.setOverviewPrefs({ sort: { by: 'name', dir: 'asc' } });
@@ -268,7 +272,7 @@ describe('the observers of the page', () => {
     return found;
   };
   const resize = (target: Element, width: number, height: number): void => {
-    pageObserver().callback([{ target, contentRect: { width, height } } as ResizeObserverEntry], {} as ResizeObserver);
+    pageObserver().callback([partly<ResizeObserverEntry>({ target, contentRect: partly<DOMRectReadOnly>({ width, height }) })], partly<ResizeObserver>({}));
   };
 
   test('a resize of the cards area sizes the cards again', () => {
@@ -283,7 +287,7 @@ describe('the observers of the page', () => {
     demoSessions(2);
     ov.openSessionOverview();
     mocks.fitAndScroll.mockClear();
-    const terminal = openSessions.get('S1-0000')?.element as HTMLElement;
+    const terminal = must(openSessions.get('S1-0000')?.element);
     resize(terminal, 300, 200);
     expect(mocks.fitAndScroll).toHaveBeenCalledWith(openSessions.get('S1-0000'));
     mocks.fitAndScroll.mockClear();
@@ -330,7 +334,7 @@ describe('the observers of the page', () => {
     vi.stubGlobal('requestAnimationFrame', (callback: () => void) => frames.push(callback));
     ov.ovState.frame = 0;
     ov.scheduleOverviewRefresh();
-    const time = document.querySelector('.grid-card-footer')?.children[1] as HTMLElement;
+    const time = nth(first(document, '.grid-card-footer').children, 1);
     time.textContent = 'stale';
     frames[0]?.();
     expect(time.textContent).not.toBe('stale');
@@ -345,7 +349,7 @@ describe('the folders and projects of sessions', () => {
     expect(ov.overviewFolderLabel(null)).toBe('No folder');
     expect(ov.overviewFolderLabel('')).toBe('No folder');
     expect(ov.overviewFolderOf(makeSession(2))).toEqual({ key: '/demo/alpha/.claude/worktrees/spike', label: 'Alpha root · worktree spike' });
-    expect(ov.overviewFolderOf(makeSession(0, { projectPath: undefined }) as never)).toEqual({ key: '', label: 'No folder' });
+    expect(ov.overviewFolderOf(makeSession(0, { projectPath: undefined }))).toEqual({ key: '', label: 'No folder' });
     withoutHelper('projectRootLabel', () => expect(ov.overviewFolderLabel('/demo/alpha')).toBe('demo/alpha'));
   });
 
@@ -357,9 +361,9 @@ describe('the folders and projects of sessions', () => {
 
   test('the sessions are those of the folders\' lists and the open terminals, once each, and a project\'s only its own', () => {
     demoSessions(3);
-    app.cachedAllProjects = undefined as never;
+    Reflect.set(app, 'cachedAllProjects', undefined);
     expect(ov.overviewSessions().map(session => session.sessionId)).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
-    app.cachedAllProjects = [{ projectPath: '/demo/alpha', sessions: [makeSession(0), makeSession(0), {}] }, { projectPath: '/x' }] as never;
+    Reflect.set(app, 'cachedAllProjects', [{ projectPath: '/demo/alpha', sessions: [makeSession(0), makeSession(0), {}] }, { projectPath: '/x' }]);
     expect(ov.overviewSessions().map(session => session.sessionId)).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
     ov.setOverviewScope({ projectId: 'p1' });
     expect(ov.overviewSessions().map(session => session.sessionId)).toEqual(['S1-0000', 'S3-0000']);
@@ -372,7 +376,7 @@ describe('the folders and projects of sessions', () => {
     expect([ctx.isOpen('S1-0000'), ctx.isOpen('nope'), ctx.isRunning('S1-0000'), ctx.isRunning('S5-0000')]).toEqual([true, false, true, false]);
     expect([ctx.needsInput('S4-0000'), ctx.isBusy('S2-0000'), ctx.isResponseReady('S6-0000')]).toEqual([true, true, false]);
     expect(ctx.excludeIds?.has('S1-0000')).toBe(true);
-    expect(ctx.launchGroupOf(makeSession(0) as never)).toEqual({ key: 'none', label: 'None' });
+    expect(ctx.launchGroupOf(makeSession(0))).toEqual({ key: 'none', label: 'None' });
     expect(ctx.previousOrder).toBeUndefined();
     expect(ov.overviewContext({ resort: false }).excludeIds?.size).toBe(0);
   });

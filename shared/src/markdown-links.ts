@@ -26,7 +26,7 @@ function decode(text: string): string {
  *   { kind: 'external', url }        any other scheme: web, mail
  *   { kind: 'none' }                 nothing to open
  */
-function parseMarkdownLink(href: string): MarkdownLink {
+function parseMarkdownLink(href: string | null | undefined): MarkdownLink {
   let url = String(href || '').trim();
   if (!url) return { kind: 'none' };
   if (url.startsWith('#')) return { kind: 'anchor', anchor: decode(url.slice(1)) };

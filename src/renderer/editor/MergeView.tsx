@@ -13,6 +13,7 @@ import type { MergeView as CmMergeView } from '@codemirror/merge';
 import { editor } from './factories';
 import { defined, editorHandle, useSaveEvent } from './CodeEditor';
 import type { EditorHandle } from './CodeEditor';
+import { present } from '../../common/present';
 
 interface MergeViewProps {
   /** The text the changes are measured from. */
@@ -49,7 +50,7 @@ function MergeView(props: MergeViewProps) {
 
   useLayoutEffect(() => {
     // The div this component renders holds the ref before its layout effect runs.
-    const el = host.current as HTMLDivElement;
+    const el = present(host.current, 'diff host');
     const {
       original, modified, filename = '', layout = 'unified', readOnly, mergeControls, collapse, onReady,
     } = initial.current;
@@ -57,8 +58,8 @@ function MergeView(props: MergeViewProps) {
     if (layout === 'split') {
       view = editor.createMergeViewer(el, original, modified, filename);
     } else {
-      const options: Parameters<typeof editor.createUnifiedMergeViewer>[4] = defined({ readOnly, mergeControls, collapse });
-      if (initial.current.onDocChange) options!.onDocChange = (update: ViewUpdate) => onDocChange.current?.(update);
+      const options: NonNullable<Parameters<typeof editor.createUnifiedMergeViewer>[4]> = defined({ readOnly, mergeControls, collapse });
+      if (initial.current.onDocChange) options.onDocChange = (update: ViewUpdate) => onDocChange.current?.(update);
       view = editor.createUnifiedMergeViewer(el, original, modified, filename, options);
     }
     made.current = view;

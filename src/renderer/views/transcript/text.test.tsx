@@ -27,9 +27,9 @@ const BENIGN: Record<string, string> = {
 describe('renderJsonlText with marked', () => {
   beforeAll(() => {
     marked.setOptions({ breaks: true, gfm: true });
-    (window as unknown as { marked: typeof marked }).marked = marked;
+    Object.assign(window, { marked: marked });
   });
-  afterAll(() => { delete (window as unknown as { marked?: typeof marked }).marked; });
+  afterAll(() => { Reflect.deleteProperty(window, 'marked'); });
 
   for (const [name, text] of Object.entries(BENIGN)) {
     test(`benign: ${name}`, () => {

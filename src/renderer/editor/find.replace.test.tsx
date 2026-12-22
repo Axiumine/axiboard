@@ -3,6 +3,8 @@
 // Replace in the find bar: the toggle, one match or all, Preserve Case, the replacement's history, and the keys of the
 // bar (options, go to line, save, replace, select all matches), on both kinds of keyboard.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { noRects } from '../../../testing/editor/rects';
+import { must } from '../../../testing/must';
 import { editorTarget, createFindBar, readHistory } from './find';
 import { areaOf, closeEditors, count, openEditor, part, press, type } from '../../../testing/editor/find-kit';
 
@@ -10,7 +12,7 @@ beforeEach(() => {
   localStorage.clear();
   readHistory('find').length = 0;
   readHistory('replace').length = 0;
-  Range.prototype.getClientRects = () => [] as unknown as DOMRectList;
+  Range.prototype.getClientRects = () => noRects();
   Range.prototype.getBoundingClientRect = () => new DOMRect();
 });
 afterEach(() => {
@@ -24,7 +26,7 @@ interface BarOptions { readOnly?: boolean; replaceInSource?: (() => void) | null
 function barOver(doc: string, { readOnly = false, replaceInSource = null, selection, mac = false }: BarOptions = {}) {
   vi.spyOn(navigator, 'platform', 'get').mockReturnValue(mac ? 'MacIntel' : 'Linux x86_64');
   const view = openEditor(doc, { readOnly, ...(selection ? { selection } : {}) });
-  const bar = createFindBar(view.dom.parentElement as HTMLElement, editorTarget(view), { onReplaceInSource: replaceInSource });
+  const bar = createFindBar(must(view.dom.parentElement), editorTarget(view), { onReplaceInSource: replaceInSource });
   const find = areaOf(bar.bar, '.cm-find-input');
   const replace = areaOf(bar.bar, '.cm-replace-input');
   return { view, bar, el: bar.bar, find, replace, toggle: part(bar.bar, '.cm-find-toggle'), row: part(bar.bar, '.cm-replace-row') };

@@ -24,7 +24,8 @@ export interface ReplaceableFunction<F extends AnyFunction> {
 
 export function replaceable<F extends AnyFunction>(base: F): ReplaceableFunction<F> {
   let current = base;
-  const call = ((...args: Parameters<F>) => current(...args)) as F;
+  // A function of the same signature that runs whatever is current, with no `this`.
+  const call = new Proxy<F>(base, { apply: (_target, _self: unknown, args: unknown[]): unknown => Reflect.apply(current, undefined, args) });
   return {
     call,
     wrap(wrap) { current = wrap(current); },

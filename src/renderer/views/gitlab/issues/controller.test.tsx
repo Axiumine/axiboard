@@ -7,6 +7,7 @@ import { defaultFilter } from '../../../../common/gitlab-issue-filter';
 import { PATH, PROJECT, TARGET, flush, issue, makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
 import type { World } from '../../../../../testing/gitlab-issues-kit';
 import { ISSUES_STALE_MS, IssuesController, issuesController, resetIssuesControllers } from './controller';
+import { callsOf } from '../../../../../testing/must';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -189,7 +190,7 @@ describe('the filter and the pages', () => {
     await flush();
     expect(world.api.getGitlabIssues).toHaveBeenCalledTimes(1);
     stop();
-    const count = seen.mock.calls.length;
+    const count = callsOf(seen).length;
     ctl.bump();
     expect(seen).toHaveBeenCalledTimes(count);
     expect(ctl.getVersion()).toBeGreaterThan(0);

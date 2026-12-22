@@ -3,6 +3,9 @@
 // New, for where the user is, and the + menu of the place (new-here.ts): what
 // each place makes, through the same functions as the app's buttons.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { layoutRects } from '../../../../testing/apptest-layout';
+import { byId, callsOf, must } from '../../../../testing/must';
+import { partly } from '../../../../testing/stand-in';
 import { setListEnv } from '../../views/projects/list-env';
 import type { ListEnv } from '../../views/projects/list-env';
 import { closeContextMenu, openContextMenu, showContextMenu } from '../../ui/context-menu';
@@ -23,26 +26,25 @@ const LOOSE = { sessionId: 's2', projectPath: '/elsewhere', runtime: 'claude' };
 const TARGET = { projectPath: '/work/app/web', projectId: 'p1', trackId: null, projectName: 'App' };
 const env = {
   launchTargetFor: () => TARGET,
-  projectForSession: (session: { projectId?: string }) => (session.projectId ? { project: PROJECT } : null),
+  projectForSession: (session: { projectId?: string | null }) => (session.projectId ? { project: PROJECT } : null),
   resolveDefaultSessionOptions: vi.fn(() => Promise.resolve({ model: 'folder-default' })),
   launchNewSession: vi.fn(), launchTerminalSession: vi.fn(), showNewProjectDialog: vi.fn(), showNewSessionDialog: vi.fn(),
   showContextMenu, showNewSessionPopover: vi.fn(),
 };
 let before: ListEnv;
 const at = (place: Place | null) => { world.place = place; };
-const byId = (id: string) => document.getElementById(id) as HTMLElement;
-const menu = () => openContextMenu() as HTMLElement;
+const menu = () => must(openContextMenu());
 const settle = () => new Promise(resolve => { setTimeout(resolve, 0); });
 
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
-  before = setListEnv(env as unknown as ListEnv);
+  before = setListEnv(partly<ListEnv>(env));
   Object.assign(window, { api: { platform: 'darwin' } });
   world.other = null;
   document.body.innerHTML = '<div id="main"><button id="ws-new"></button><div id="terminal-header"></div></div>';
   // jsdom lays nothing out: everything in the page counts as on screen, unless hidden.
-  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) { return (this.closest('[hidden]') ? [] : [{}]) as unknown as DOMRectList; });
+  vi.spyOn(Element.prototype, 'getClientRects').mockImplementation(function rects(this: Element) { return layoutRects(this); });
 });
 afterEach(() => {
   closeContextMenu();
@@ -85,7 +87,7 @@ test('on Files, Plan and Todos: a file, a phase, a todo, as their buttons do', (
     at({ kind: 'project', project: PROJECT, tab });
     newHere();
   }
-  expect(pressed.mock.calls).toEqual([['plan-phase-add'], ['plan-todo-add']]);
+  expect(callsOf(pressed)).toEqual([['plan-phase-add'], ['plan-todo-add']]);
   // A plan that can only be read has no button: nothing.
   byId('plan-phase-add').remove();
   at({ kind: 'project', project: PROJECT, tab: 'plan' });
@@ -121,13 +123,13 @@ test('a session of a CLI and a terminal start in the project\'s folder, or in th
   newTerminal();
   await settle();
   const loose = { projectPath: '/elsewhere', projectId: null, trackId: null };
-  expect(env.launchNewSession.mock.calls).toEqual([[TARGET, { model: 'folder-default', runtime: 'opencode' }], [loose, { model: 'folder-default', runtime: 'claude' }]]);
-  expect(env.launchTerminalSession.mock.calls).toEqual([[TARGET], [loose]]);
+  expect(callsOf(env.launchNewSession)).toEqual([[TARGET, { model: 'folder-default', runtime: 'opencode' }], [loose, { model: 'folder-default', runtime: 'claude' }]]);
+  expect(callsOf(env.launchTerminalSession)).toEqual([[TARGET], [loose]]);
 });
 
 test('the + menu of the project, under its button, chosen in with the keys', () => {
   const button = byId('ws-new');
-  button.getBoundingClientRect = () => ({ left: 100, top: 20, bottom: 40 }) as DOMRect;
+  button.getBoundingClientRect = () => partly<DOMRect>({ left: 100, top: 20, bottom: 40 });
   for (const place of [{ kind: 'project', project: PROJECT, tab: 'git' }, { kind: 'session', session: SESSION }] as Place[]) {
     at(place);
     openNewMenu();
@@ -141,7 +143,7 @@ test('with neither button nor header on screen it opens at the top of the page, 
   at({ kind: 'project', project: PROJECT, tab: 'git' });
   byId('ws-new').hidden = true;
   byId('terminal-header').hidden = true;
-  byId('main').getBoundingClientRect = () => ({ left: 300, top: 0 }) as DOMRect;
+  byId('main').getBoundingClientRect = () => partly<DOMRect>({ left: 300, top: 0 });
   openNewMenu();
   expect(menu().style.left).toBe('312px');
   world.other = window;

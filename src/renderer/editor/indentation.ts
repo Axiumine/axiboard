@@ -11,6 +11,8 @@ import type { Range } from '@codemirror/state';
 import { EditorView, ViewPlugin, Decoration } from '@codemirror/view';
 import type { DecorationSet, ViewUpdate } from '@codemirror/view';
 import { indentUnit, getIndentUnit } from '@codemirror/language';
+import { effectsOf } from './effects';
+import { present } from '../../common/present';
 
 /** How an editor indents: with spaces or a tab, and `size` columns to a step. */
 interface IndentationSetting {
@@ -40,7 +42,7 @@ function detectIndentation(text?: string | null): DetectedIndentation {
   let previous = 0;
   for (const line of lines) {
     if (!line.trim()) continue;
-    const lead = /^[ \t]*/.exec(line)![0];
+    const lead = present(/^[ \t]*/.exec(line), 'indent')[0];
     if (lead.startsWith('\t')) tabs++;
     else if (lead.length > 0) spaces++;
     if (!lead.includes('\t')) {
@@ -75,7 +77,7 @@ const setEol = StateEffect.define<string>();
 const eolField = StateField.define<string>({
   create() { return '\n'; },
   update(value, tr) {
-    for (const e of tr.effects) if (e.is(setEol)) return e.value;
+    for (const e of effectsOf(tr)) if (e.is(setEol)) return e.value;
     return value;
   },
 });
@@ -127,7 +129,7 @@ function convertIndentationChanges(state: EditorState, { insertSpaces, size }: I
   const changes: { from: number; to: number; insert: string }[] = [];
   for (let n = 1; n <= state.doc.lines; n++) {
     const line = state.doc.line(n);
-    const lead = /^[ \t]*/.exec(line.text)![0];
+    const lead = present(/^[ \t]*/.exec(line.text), 'indent')[0];
     if (!lead) continue;
     const cols = leadingColumns(lead, state.tabSize);
     const insert = insertSpaces ? ' '.repeat(cols) : '\t'.repeat(Math.floor(cols / size)) + ' '.repeat(cols % size);
@@ -166,7 +168,7 @@ function guideMark(levels: number, unitCols: number): Decoration {
       attributes: { style: `--cm-indent-levels: ${levels}; --cm-indent-unit: ${unitCols}` },
     }));
   }
-  return guideMarks.get(key)!;
+  return present(guideMarks.get(key), 'guide mark');
 }
 
 const indentGuidesPlugin = ViewPlugin.fromClass(class {

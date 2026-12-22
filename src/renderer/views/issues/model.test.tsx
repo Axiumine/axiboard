@@ -5,6 +5,7 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { pageDeps } from './page-deps';
 import { issueDetail, issueKey, issuePrompt, issuesRepoData, issuesTabState, newIssueDraft, resetIssuesTabState } from './model';
+import { callable } from '../../../../testing/must';
 
 beforeEach(() => { resetIssuesTabState(); });
 
@@ -13,7 +14,7 @@ describe('the empty shapes', () => {
     expect(issuesRepoData(null)).toEqual({
       remote: null, remotes: [], query: 'is:open', nameWithOwner: '', repoId: '', items: [], totalCount: 0, openCount: 0, closedCount: 0,
       endCursor: null, hasNextPage: false, loading: false, loadedAt: 0, error: null, request: 0,
-      page: { kind: 'list' }, details: new Map(), draft: null, notice: null,
+      page: { kind: 'list' }, details: new Map<number, never>(), draft: null, notice: null,
     });
   });
 
@@ -30,7 +31,7 @@ describe('the empty shapes', () => {
   test('an issue page starts with nothing read, nothing being edited and no draft typed', () => {
     expect(issueDetail()).toEqual({
       head: null, items: [], totalCount: 0, hasNextPage: false, endCursor: null, loading: false, loadingMore: false,
-      error: null, request: 0, editing: null, shown: new Set(), drafts: new Map(),
+      error: null, request: 0, editing: null, shown: new Set(), drafts: new Map<string, never>(),
     });
     expect(issueDetail().shown).not.toBe(issueDetail().shown);
   });
@@ -45,7 +46,7 @@ describe('the empty shapes', () => {
 describe('what a project keeps', () => {
   test('a project has one state, made when first asked for', () => {
     const state = issuesTabState('p1');
-    expect(state).toEqual({ repositories: null, selectedRepo: null, repos: new Map(), links: [] });
+    expect(state).toEqual({ repositories: null, selectedRepo: null, repos: new Map<string, never>(), links: [] });
     expect(issuesTabState('p1')).toBe(state);
   });
 
@@ -101,7 +102,7 @@ describe('the ties to the rest of the page, before the page fills them', () => {
   const absent = ['repoPaths', 'loadRepositories', 'savedRemote', 'saveRemote', 'startMenu', 'openHere'] as const;
 
   test.each(absent)('%s says the view is not set up', (name) => {
-    expect(() => (pageDeps[name] as () => void)()).toThrow('The Issues view is not set up');
+    expect(() => callable(pageDeps[name])()).toThrow('The Issues view is not set up');
   });
 
   test('the sessions\' badge draws nothing', () => {

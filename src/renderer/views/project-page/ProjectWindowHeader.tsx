@@ -12,6 +12,7 @@ import { PROJECT_WINDOW_TAB_LABELS, PROJECT_WINDOW_TAB_ORDER, projectWindow } fr
 import { call } from './shell-page';
 import { own } from './shell-calls';
 import type { ShellProject } from './shell-state';
+import { present } from '../../../common/present';
 
 export interface WindowHeaderModel {
   project: ShellProject;
@@ -26,7 +27,7 @@ export interface WindowHeaderModel {
 
 /** What the header shows for this window; the window's title is set to it as the header was always drawn. */
 export function windowHeaderModel(project: ShellProject, tabName: string): WindowHeaderModel {
-  const win = projectWindow()!;
+  const win = present(projectWindow(), 'project window');
   const note = win.tab === 'note';
   const label = win.compare ? 'Compare'
     : win.file ? (pathBasename(win.file.path) || win.file.path)

@@ -12,6 +12,9 @@ import { escapeAttr, escapeHtml, shortProjectPath } from '../../ui/utils';
 import { queryInPage } from '../sidebar/owner-document';
 import { PICONS } from '../worktrees/worktrees-icons';
 import * as NewProjectModelModule from '../../../common/new-project-model';
+import type { CreateProjectAnswer, FoundReposAnswer } from '../../../common/ipc/types';
+import { narrowed } from '../../../common/narrow';
+import { fieldsIn, messageIn } from '../../../common/unknown-values';
 import { loadProjects } from '../../app/shell/projects';
 import { app } from '../../app/shell/state';
 import { showProjectOverview } from '../project-page/routing';
@@ -47,10 +50,14 @@ interface NewProjectModelApi {
   uniqueNames(names: string[]): string[];
 }
 
+function isModelApi(value: unknown): value is NewProjectModelApi {
+  const held = fieldsIn(value);
+  return typeof held.foundRepos === 'function' && typeof held.projectFolders === 'function' && typeof held.uniqueNames === 'function';
+}
+
 /** common/new-project-model.ts's API (a UMD module: its module.exports is the default export). */
 export function newProjectModel(): NewProjectModelApi {
-  const module = NewProjectModelModule as unknown as { default?: NewProjectModelApi };
-  return (module.default ?? module) as unknown as NewProjectModelApi;
+  return narrowed(fieldsIn(NewProjectModelModule).default ?? NewProjectModelModule, isModelApi, 'the New project model');
 }
 
 /** The label of a repository found inside a folder, by the way it is there. */
@@ -74,9 +81,6 @@ export interface NewProjectOptions {
   folders?: Array<{ path: string; mode?: string | null }>;
 }
 
-interface CreateAnswer { error?: string; project?: { id?: string }; errors?: string[] }
-interface EnvAnswer { files?: string[]; defaults?: string[] }
-interface FindAnswer { repos?: FoundRepo[]; limited?: boolean }
 
 const newFolder = (folderPath: string, mode: string | null = null): NpFolder => ({
   path: folderPath, mode, branch: '', git: null, envFiles: [], copyEnv: new Set(), scanning: false, found: [], foundSelected: new Set(), foundNote: '',
@@ -224,7 +228,7 @@ export class NewProjectController {
 
   /** Waits for the projects root, then starts: the repositories inside the first folder, the git state of each. */
   async open(): Promise<void> {
-    try { this.root = ((await window.api.getProjectsRoot()) as string) || this.root; } catch { /* the default root stays */ }
+    try { this.root = (await window.api.getProjectsRoot()) || this.root; } catch { /* the default root stays */ }
     this.ready = true;
     if (this.folders.length) void this.findInside(this.folders[0]);
     this.renderFolders();
@@ -245,8 +249,8 @@ export class NewProjectController {
   /** A worktree only gets the repository's tracked files, so ask the folder what .env files it has at the same time as its git state. */
   async readFolder(folder: NpFolder): Promise<void> {
     const [git, env] = await Promise.all([
-      (window.api.getFolderGitStatus(folder.path) as Promise<FolderGit | null>).catch(() => ({ git: false })),
-      (window.api.listEnvFiles(folder.path) as Promise<EnvAnswer | null>).catch(() => null),
+      window.api.getFolderGitStatus(folder.path).catch(() => ({ git: false })),
+      window.api.listEnvFiles(folder.path).catch(() => null),
     ]);
     folder.git = git || { git: false };
     folder.envFiles = env?.files || [];
@@ -258,8 +262,8 @@ export class NewProjectController {
   /** The first folder is searched for the repositories inside it, all ticked. */
   async findInside(folder: NpFolder): Promise<void> {
     folder.scanning = true;
-    let result: FindAnswer = {};
-    try { result = ((await window.api.findFolderRepositories(folder.path)) as FindAnswer | null) ?? {}; } catch { /* a note below says so */ }
+    let result: FoundReposAnswer = {};
+    try { result = (await window.api.findFolderRepositories(folder.path)) ?? {}; } catch { /* a note below says so */ }
     folder.scanning = false;
     folder.found = result.repos || [];
     folder.foundSelected = new Set(folder.found.map(repo => repo.path));
@@ -353,9 +357,9 @@ export class NewProjectController {
     this.createDisabled = true;
     this.createLabel = this.hasWorktree() ? 'Creating worktrees…' : 'Creating…';
     this.changed();
-    let result: CreateAnswer | null | undefined;
+    let result: CreateProjectAnswer | null | undefined;
     try {
-      result = (await window.api.createProject({
+      result = await window.api.createProject({
         name,
         folders: newProjectModel().projectFolders(this.folders).map(f => ({
           path: f.path,
@@ -365,9 +369,9 @@ export class NewProjectController {
         })),
         sharedBranch: this.shared,
         branchName: this.branchValue.trim(),
-      })) as CreateAnswer | null | undefined;
+      });
     } catch (err) {
-      result = { error: (err as { message?: string } | null)?.message };
+      result = { error: messageIn(Object(err)) };
     }
     this.createDisabled = false;
     this.createLabel = 'Create project';
@@ -380,7 +384,7 @@ export class NewProjectController {
     this.close();
     const selected = result.project?.id || null;
     projectsUi().selectedProjectId = selected;
-    projectHelpers().setProjectTab(selected as string, 'overview');
+    projectHelpers().setProjectTab(selected, 'overview');
     projectHelpers().saveProjectsUi();
     await loadProjects();
     const tab = queryInPage<HTMLElement>('.sidebar-tab[data-tab="projects"]');

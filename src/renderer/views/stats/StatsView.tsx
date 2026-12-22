@@ -10,6 +10,9 @@ import * as React from 'react';
 import { Heatmap, DailyBarChart, StatsSummary, StatsNotice, dailyCounts } from './StatsCharts';
 import { UsageSection } from './UsageSection';
 import type { ClaudeAccount, ClaudeAccountsAnswer } from '../../../../shared/src/remote/dto';
+import { narrowed } from '../../../common/narrow';
+import { present } from '../../../common/present';
+import { fieldsIn } from '../../../common/unknown-values';
 import type { Stats, Usage } from './types';
 
 type RefreshResult = { stats?: Stats | null; statsError?: string; usage?: Usage } | null | undefined;
@@ -23,7 +26,10 @@ interface StatsApi {
 }
 
 /** window.api, read when called (tests and the preload set it). */
-const api = (): StatsApi => (window as unknown as { api: StatsApi }).api;
+const api = (): StatsApi => window.api;
+
+/** Whether this window's api gives Codex's usage. */
+const givesCodex = (held: unknown): held is Required<Pick<StatsApi, 'getCodexUsage'>> => typeof fieldsIn(held).getCodexUsage === 'function';
 
 // The last answers, as stats-view.js keeps them for the page's life.
 let cachedUsage: Usage | null = null;
@@ -134,7 +140,7 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
       next.push({ runtime: 'claude', title: 'Claude Rate Limits', usage, refetch: () => (account ? api().getUsage(account, true) : api().getUsage()), version: 0 });
     }
     if (codexUsage && (codexUsage.limits?.length || codexUsage._error || codexUsage._rateLimited)) {
-      next.push({ runtime: 'codex', title: 'Codex Rate Limits', usage: codexUsage, refetch: () => api().getCodexUsage!(), version: 0 });
+      next.push({ runtime: 'codex', title: 'Codex Rate Limits', usage: codexUsage, refetch: () => narrowed(api(), givesCodex, 'a Codex usage').getCodexUsage(), version: 0 });
     }
     setPanels(next);
     setView({ kind: 'done', stats, statsError, dailyMap: stats ? dailyCounts(stats) : {} });
@@ -145,7 +151,7 @@ export function StatsBody({ onReady }: { onReady?: (load: LoadStats) => void }):
     const list = answer && answer.accounts.length > 1 ? answer.accounts : [];
     setAccounts(list);
     const kept = keepTab && list.some(account => account.id === shownRef.current) ? shownRef.current : null;
-    await loadAccount(list.length ? kept ?? answer!.current : null);
+    await loadAccount(list.length ? kept ?? present(answer, 'accounts').current : null);
   }, [loadAccount]);
 
   // What a tab drew is kept, to show it again as it was.

@@ -3,7 +3,8 @@
 // The Task Manager's controller: its owners' names and keys, the snapshot it draws, the status line and the refresh loop.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { api, byId, diskUsage, hostOf, MB, proc, resetTaskManagerPage, sessionOwner, taskOwner, usage, usageWithout, viewerElements } from './controller.scenarios';
-import type { TaskManagerHost } from './types';
+import type { ProjectDisk, TaskManagerHost } from './types';
+import { partly } from '../../../../testing/stand-in';
 
 vi.mock('./legacy', async () => (await import('./controller.scenarios')).legacyModule);
 vi.mock('../../ui/overlay-target', async () => (await import('./controller.scenarios')).overlayModule);
@@ -50,7 +51,7 @@ describe('what an owner is called', () => {
     expect(ownerTitle(host, sessionOwner('d', { type: 'terminal' }))).toBe('Terminal');
     expect(ownerTitle(host, sessionOwner('d', { runtime: 'codex' }))).toBe('Codex session');
     expect(ownerTitle(host, sessionOwner('none'))).toBe('Claude session');
-    expect(ownerTitle(host, { ...sessionOwner('x'), id: undefined as unknown as string })).toBe('Claude session');
+    expect(ownerTitle(host, Object.assign(sessionOwner('x'), { id: undefined }))).toBe('Claude session');
   });
 });
 
@@ -212,10 +213,10 @@ describe('refresh', () => {
     diskUsage.mockRejectedValueOnce(new Error('no'));
     await controller.refresh();
     expect(controller.getSnapshot().projectDisk).toBeNull();
-    diskUsage.mockResolvedValueOnce({ ok: false });
+    diskUsage.mockResolvedValueOnce(partly<ProjectDisk>({ ok: false }));
     await controller.refresh();
     expect(controller.getSnapshot().projectDisk).toBeNull();
-    api.getProjectDiskUsage = undefined;
+    Reflect.deleteProperty(api, 'getProjectDiskUsage');
     await controller.refresh();
     expect(controller.data).not.toBeNull();
       });

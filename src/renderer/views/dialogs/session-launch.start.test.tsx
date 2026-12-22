@@ -26,12 +26,15 @@ vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ injectPe
 
 import { launchTerminalSession, openRawTerminalSession } from './session-launch';
 import { app, openSessions, pendingSessions, sessionMap } from '../../app/shell/state';
+import { unchecked } from '../../../../testing/stand-in';
+import { keepOpen } from '../../../../testing/open-session-fake';
+import { callsOf } from '../../../../testing/must';
 
 const api = { openTerminal: vi.fn(), stopSession: vi.fn() };
 const session = { sessionId: 't1', projectPath: '/work', type: 'terminal' };
 
 interface EntryDouble { terminal: { write: ReturnType<typeof vi.fn> }; closed: boolean }
-const entryOf = (id: string) => openSessions.get(id) as unknown as EntryDouble;
+const entryOf = (id: string) => unchecked<EntryDouble>(openSessions.get(id));
 
 /** An answer of main that comes when the test says. */
 function pending() {
@@ -54,11 +57,11 @@ beforeEach(() => {
   // As the real one does: the entry is the session's from the moment it is made.
   doubles.createTerminalEntry.mockImplementation((made: { sessionId: string }) => {
     const entry = { terminal: { write: vi.fn() }, closed: false };
-    openSessions.set(made.sessionId, entry as never);
+    keepOpen(made.sessionId, entry);
     return entry;
   });
   api.stopSession.mockResolvedValue({ ok: true });
-  (window as unknown as { api: unknown }).api = api;
+  Reflect.set(window, 'api', api);
   app.cachedProjects = [];
   app.cachedAllProjects = [];
   sessionMap().set(session.sessionId, session);
@@ -71,7 +74,7 @@ afterEach(() => {
   openSessions.clear();
   pendingSessions.clear();
   sessionMap().clear();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('a raw terminal whose start throws', () => {
@@ -105,7 +108,7 @@ describe('a raw terminal whose start fails', () => {
     api.openTerminal.mockResolvedValue({ ok: false, error: 'no shell' });
     await openRawTerminalSession(session);
     expect(entryOf('t1').terminal.write).toHaveBeenCalledWith('\r\nError: no shell\r\n');
-    expect(doubles.showSession.mock.calls).toEqual([['t1']]);
+    expect(callsOf(doubles.showSession)).toEqual([['t1']]);
   });
 
   it('stays off the screen when it was asked not to be shown, as at a restore', async () => {
@@ -129,7 +132,7 @@ describe('a raw terminal whose start fails', () => {
     const second = openRawTerminalSession(session);
     main.answer({ ok: false, error: 'no shell' });
     await Promise.all([first, second]);
-    expect(doubles.showSession.mock.calls).toEqual([['t1']]);
+    expect(callsOf(doubles.showSession)).toEqual([['t1']]);
   });
 });
 
@@ -144,7 +147,7 @@ describe('a second call while the start is awaited', () => {
     expect(doubles.createTerminalEntry).toHaveBeenCalledTimes(1);
     expect(api.openTerminal).toHaveBeenCalledTimes(1);
     expect(doubles.persistTerminalSession).toHaveBeenCalledTimes(1);
-    expect(doubles.showSession.mock.calls).toEqual([['t1']]);
+    expect(callsOf(doubles.showSession)).toEqual([['t1']]);
   });
 
   it('of a failed terminal started again, finds it live, so that a click shows it rather than start it twice', async () => {

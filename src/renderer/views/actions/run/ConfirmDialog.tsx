@@ -6,6 +6,7 @@
 import * as React from 'react';
 import { OverlayPortal } from '../../../ui/overlay-target';
 import { listenOnBothWindows } from '../../sidebar/owner-document';
+import { elementOf } from '../../../ui/event-target';
 
 export interface DialogProps {
   title: string;
@@ -58,7 +59,7 @@ export const ConfirmDialog = React.forwardRef<DialogHandle, DialogProps>(functio
       if (e.key === 'Escape') { e.stopPropagation(); latest.current.onCancel(); return; }
       if (e.key === 'Enter') {
         if (imeOwnsKey(e)) return;
-        if ((e.target as HTMLElement | null)?.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return;
+        if (elementOf(e.target)?.tagName === 'TEXTAREA' && !(e.metaKey || e.ctrlKey)) return;
         e.preventDefault();
         void submit();
       }

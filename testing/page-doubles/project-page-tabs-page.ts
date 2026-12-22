@@ -10,11 +10,12 @@
 // place, in the style of shell-page.ts, whose `call` and `maybe` it extends. Not declared as globals
 // on purpose: the names would become properties of `window` for every file of the renderer's types.
 const legacy = {
-  activeTab: (): string | undefined => (window as unknown as { activeTab?: string }).activeTab,
-  sessionMap: (): Map<string, unknown> | undefined => (window as unknown as { sessionMap?: Map<string, unknown> }).sessionMap,
+  activeTab: (): string | undefined => unchecked<{ activeTab?: string }>(window).activeTab,
+  sessionMap: (): Map<string, PSession> | undefined => unchecked<{ sessionMap?: Map<string, PSession> }>(window).sessionMap,
 };
 import { optional, page } from './project-page-shell-page';
 import type { LaunchTarget, PFolder, PProject, PSession, PTrack } from '../../src/renderer/views/projects/types';
+import { unchecked } from '../stand-in';
 
 /** What the Files tab keeps of a project (project-files/files-tab.ts `filesUi`). */
 export interface FilesUiLike { root: string | null }
@@ -42,7 +43,7 @@ export const lexical = {
   /** app.js: the sidebar tab on screen. */
   activeTab: (): string | undefined => legacy.activeTab(),
   /** app.js: every session by id. */
-  sessionMap: (): Map<string, PSession> | undefined => legacy.sessionMap() as Map<string, PSession> | undefined,
+  sessionMap: (): Map<string, PSession> | undefined => legacy.sessionMap(),
 };
 
 /** The page's functions this half calls, by their global names. */

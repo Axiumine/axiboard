@@ -8,8 +8,8 @@
 import * as SessionConfig from '../../../../shared/src/session-config';
 import { startedOptions } from '../../../common/started-launch';
 import { encodeProjectPath } from '../../ui/utils';
-import type { AppSession, PendingLaunch } from './state';
-import { pendingSessions, sessionMap } from './state';
+import type { PendingLaunch } from './state';
+import { inFolder, pendingSessions, sessionMap } from './state';
 
 type Rec = Record<string, unknown>;
 
@@ -43,13 +43,14 @@ export function startedLaunch(options: Rec | null): PendingLaunch {
  * window kept on its own, so that Resume here, when the CLI ended before a transcript, starts it as it was started.
  */
 export function recordRelayedLaunch(id: string, project: LaunchProject, sessionOptions?: Rec | null): void {
-  const session = sessionMap().get(id) as (AppSession & { projectPath: string }) | undefined;
+  const session = sessionMap().get(id);
   if (!session) return;
   const options = launchOptionsOf(project, sessionOptions);
+  const { projectPath } = inFolder(session);
   pendingSessions.set(id, {
     session,
-    projectPath: session.projectPath,
-    folder: encodeProjectPath(session.projectPath),
+    projectPath,
+    folder: encodeProjectPath(projectPath),
     launch: startedLaunch(Object.keys(options).length ? options : null),
   });
 }

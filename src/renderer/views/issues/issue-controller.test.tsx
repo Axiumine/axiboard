@@ -9,6 +9,8 @@ import { change, changeIssue, createIssue, loadIssue, openNewIssue, reloadIssue 
 import { newIssueDraft, resetIssuesTabState } from './model';
 import type { DetailAnswer, IssueHead, IssueTemplate, Message, Notice, TimelineItem } from './model';
 import { pageDeps } from './page-deps';
+import { partly } from '../../../../testing/stand-in';
+import { fieldsOf } from '../../../common/unknown-values';
 
 const untouched = { ...pageDeps };
 const project = { id: 'p1' };
@@ -19,7 +21,7 @@ const api = { getIssue: vi.fn(), getIssues: vi.fn(), editIssue: vi.fn(), getIssu
 beforeEach(() => {
   resetIssuesTabState();
   vi.resetAllMocks();
-  (window as unknown as { api: unknown }).api = api;
+  Object.assign(window, { api: api });
   api.getIssue.mockResolvedValue({ ok: true });
   api.getIssues.mockResolvedValue({ ok: true, items: [] });
   api.editIssue.mockResolvedValue({ ok: true });
@@ -33,9 +35,9 @@ const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0)
 
 const newCtl = (): IssuesController => new IssuesController(project);
 
-const head = (number: number, title = `Issue ${number}`): IssueHead => ({ id: `I_${number}`, number, title }) as IssueHead;
+const head = (number: number, title = `Issue ${number}`): IssueHead => partly<IssueHead>({ id: `I_${number}`, number, title });
 
-const comment = (id: string): TimelineItem => ({ kind: 'comment', id }) as Message;
+const comment = (id: string): TimelineItem => partly<Message>({ kind: 'comment', id });
 
 const timeline = (ids: string[], extra: Partial<NonNullable<DetailAnswer['timeline']>> = {}): NonNullable<DetailAnswer['timeline']> =>
   ({ items: ids.map(comment), totalCount: 5, hasNextPage: false, endCursor: null, ...extra });
@@ -43,7 +45,7 @@ const timeline = (ids: string[], extra: Partial<NonNullable<DetailAnswer['timeli
 const detailAnswer = (ids: string[], extra: Partial<NonNullable<DetailAnswer['timeline']>> = {}): DetailAnswer =>
   ({ ok: true, issue: head(3), timeline: timeline(ids, extra) });
 
-const idsOf = (items: TimelineItem[]): string[] => items.map(item => (item as Message).id);
+const idsOf = (items: TimelineItem[]): unknown[] => items.map(item => fieldsOf(item).id);
 
 function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
   let resolve!: (value: T) => void;

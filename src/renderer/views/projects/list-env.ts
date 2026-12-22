@@ -19,6 +19,9 @@ export interface SessionFolder {
   [key: string]: unknown;
 }
 
+/** Where a launch goes, as the launchers take it: a folder, and the project and track it is filed in, when known. */
+export interface LaunchPlace { projectPath: string; projectId?: string | null; trackId?: string | null }
+
 /** What buildSessionRow takes as its project: a project, or the stand-in of the sessions outside every project. */
 export interface SessionRowProject {
   id: string | null;
@@ -154,7 +157,7 @@ export interface ListEnv {
   showNewProjectDialog(): unknown;
   leaveOutOfSearch(target: { sessionId?: string; projectId?: string }): unknown;
   chooseProjectIcon(project: PProject): unknown;
-  showNewSessionPopover(folder: SessionFolder, anchor: Element): unknown;
+  showNewSessionPopover(folder: SessionFolder | LaunchPlace, anchor: Element): unknown;
   selectSession(session: PSession): unknown;
   saveProjectsUi(): void;
   projectForSession(session: PSession): { project: PProject; byCwd?: boolean } | null | undefined;
@@ -176,9 +179,9 @@ export interface ListEnv {
   readonly splitMenuItems: ((session: PSession) => MenuItem[]) | undefined;
   /** The layouts of the sessions split in this window's page; absent in a window without splits. */
   readonly splitLayouts: (() => SplitLayout[]) | undefined;
-  launchTerminalSession(target: LaunchTarget & { projectPath: string }): unknown;
-  resolveDefaultSessionOptions(target: LaunchTarget): Promise<Record<string, unknown>>;
-  launchNewSession(target: LaunchTarget, options: Record<string, unknown>): unknown;
+  launchTerminalSession(target: LaunchPlace): unknown;
+  resolveDefaultSessionOptions(target: LaunchPlace): Promise<Record<string, unknown>>;
+  launchNewSession(target: LaunchPlace, options: Record<string, unknown>): unknown;
   showNewSessionDialog(target: LaunchTarget, cli: string): unknown;
   openProjectTabWindow(project: PProject, tab: string): unknown;
   promptNewTrack(project: PProject): unknown;

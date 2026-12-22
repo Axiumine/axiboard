@@ -21,7 +21,7 @@ function readOnly<T extends object>(target: T): Readonly<T> {
 /** Puts the dev hooks on window.__ax (installs the bridge if needed). */
 export function installDevBridge(): void {
   installBridge().dev = {
-    app: readOnly(app as unknown as Record<string, unknown>),
+    app: readOnly(app),
     loadProjects: (options) => loadProjects(options),
     openDroppedFiles: (paths, target) => openDroppedFiles(paths, target),
   };

@@ -6,6 +6,8 @@
 // Run: npx vitest run src/renderer/views/overview/panel.coverage-a.test.tsx
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { must } from '../../../../testing/must';
+import { ovPanelOf } from '../../../../testing/overview-stand-ins';
+import { partly } from '../../../../testing/stand-in';
 import { fns, resetWorld, world } from '../../../../testing/overview-panel-world';
 import type { WorldSession } from '../../../../testing/overview-panel-world';
 import { deferred, setHtml } from '../../../../testing/test-dom';
@@ -29,7 +31,7 @@ import {
 } from './panel';
 
 const own = overviewPanelPage.functions;
-const state = overviewPanelPage.globals().ovPanel as { el: HTMLElement | null; timer: number; seq: number; clis: string[] | null; listsKey: string; frame: number; sliders: Record<string, number>; popover: HTMLElement | null };
+const state = ovPanelOf(overviewPanelPage.globals());
 const api = { getHarnesses: vi.fn(), searchSessions: vi.fn(), onSessionDetected: vi.fn(), onSessionForked: vi.fn() };
 const session = (id: string, extra: Partial<WorldSession> = {}): WorldSession => ({ sessionId: id, projectPath: `/work/${id}`, ...extra });
 const panelEl = (): HTMLElement => must(document.getElementById('overview-panel'));
@@ -43,12 +45,12 @@ beforeEach(() => {
   overviewSearchKept.clear();
   api.getHarnesses.mockReset().mockResolvedValue([{ id: 'claude', enabled: true }, { id: 'codex', enabled: false }]);
   api.searchSessions.mockReset().mockResolvedValue(['m1']);
-  (window as unknown as { api: unknown }).api = api;
+  window.api = partly<typeof window.api>(api);
 });
 
 afterEach(() => {
   vi.useRealTimers();
-  delete (window as unknown as { api?: unknown }).api;
+  Reflect.deleteProperty(window, 'api');
 });
 
 describe('the Sessions tab', () => {
@@ -135,12 +137,12 @@ describe('where the panel is in sight', () => {
 
 describe('the CLIs main reports', () => {
   test('a page without the call, a reply with none or an error leaves every CLI on offer', async () => {
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     own.loadOverviewClis();
-    (window as unknown as { api: unknown }).api = {};
+    window.api = partly<typeof window.api>({});
     own.loadOverviewClis();
     api.getHarnesses.mockResolvedValueOnce(null);
-    (window as unknown as { api: unknown }).api = api;
+    window.api = partly<typeof window.api>(api);
     own.loadOverviewClis();
     await vi.waitFor(() => expect(state.clis).toEqual([]));
     state.clis = null;
@@ -164,7 +166,7 @@ describe('the search', () => {
     expect([...await own.overviewSearchIds('parser', deps())].sort((a, b) => a.localeCompare(b))).toEqual(['a', 'b']);
     expect([...await own.overviewSearchIds('  ', deps())]).toEqual([]);
     expect([...await own.overviewSearchIds(undefined, deps())]).toEqual([]);
-    expect([...await own.overviewSearchIds('c', deps({ folderOf: () => undefined as never }))]).toEqual([]);
+    expect([...await own.overviewSearchIds('c', deps({ folderOf: vi.fn() }))]).toEqual([]);
   });
 
   test('with Search in messages it adds what the messages say, from 3 characters, and keeps the titles when main fails', async () => {
@@ -203,12 +205,12 @@ describe('the search', () => {
   });
 
   test('a page whose api cannot search finds titles only', async () => {
-    (window as unknown as { api: unknown }).api = {};
+    window.api = partly<typeof window.api>({});
     world.prefs.search.inMessages = true;
     world.sessions = [session('a', { name: 'alpha' })];
     await own.runOverviewSearch('alpha');
     expect(getOverviewSearch()?.ids).toEqual(new Set(['a']));
-    delete (window as unknown as { api?: unknown }).api;
+    Reflect.deleteProperty(window, 'api');
     await own.runOverviewSearch('alpha');
     expect(getOverviewSearch()?.query).toBe('alpha');
   });

@@ -12,6 +12,7 @@ import type { EditorState } from '@codemirror/state';
 import type { SyntaxNode } from '@lezer/common';
 import { ensureSyntaxTree, syntaxTree } from '@codemirror/language';
 import { languageNameField } from './languages';
+import { present } from '../../common/present';
 
 /** A symbol of the text: see documentSymbols. */
 interface DocumentSymbol {
@@ -175,7 +176,7 @@ const LINE_SYMBOLS: Record<string, LineRule[]> = {
 };
 
 function lineSymbols(state: EditorState): DocumentSymbol[] {
-  const rules = LINE_SYMBOLS[state.field(languageNameField, false) as string];
+  const rules = LINE_SYMBOLS[String(state.field(languageNameField, false))];
   if (!rules) return [];
   const out: DocumentSymbol[] = [];
   for (let n = 1; n <= state.doc.lines; n++) {
@@ -232,8 +233,8 @@ function createSymbolPicker(parent: HTMLElement, view: EditorView): SymbolPicker
   `;
   if (getComputedStyle(parent).position === 'static') parent.style.position = 'relative';
   parent.appendChild(box);
-  const input = box.querySelector('input')!;
-  const list = box.querySelector('.cm-symbol-list')!;
+  const input = present(box.querySelector('input'), 'symbol field');
+  const list = present(box.querySelector('.cm-symbol-list'), 'symbol list');
   let symbols: DocumentSymbol[] = [];
   let shown: DocumentSymbol[] = [];
   let active = 0;

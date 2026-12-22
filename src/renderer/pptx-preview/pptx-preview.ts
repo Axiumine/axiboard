@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { PptxViewer, RECOMMENDED_ZIP_LIMITS } from '@aiden0z/pptx-renderer/browser';
+import { present } from '../../common/present';
+import { elementOf } from '../ui/event-target';
 
 // This page runs in an opaque sandbox, without the app's preload or file access.
 // Only the selected deck's bytes are transferred in by ViewerPanel.
 // It is built as a classic script (esbuild --format=iife): pptx-preview.html loads it.
-const controls = document.querySelector('nav') as HTMLElement;
-const status = document.getElementById('status') as HTMLElement;
-const scroll = document.getElementById('scroll') as HTMLElement;
-const slides = document.getElementById('slides') as HTMLElement;
-const slideInput = document.getElementById('slide') as HTMLInputElement;
-const count = document.getElementById('count') as HTMLElement;
-const previous = document.getElementById('previous') as HTMLButtonElement;
-const next = document.getElementById('next') as HTMLButtonElement;
-const zoom = document.getElementById('zoom') as HTMLSelectElement;
+const controls = present(document.querySelector('nav'), 'controls');
+const status = present(document.getElementById('status'), '#status');
+const scroll = present(document.getElementById('scroll'), '#scroll');
+const slides = present(document.getElementById('slides'), '#slides');
+const slideInput = present(document.querySelector<HTMLInputElement>('#slide'), '#slide');
+const count = present(document.getElementById('count'), '#count');
+const previous = present(document.querySelector<HTMLButtonElement>('#previous'), '#previous');
+const next = present(document.querySelector<HTMLButtonElement>('#next'), '#next');
+const zoom = present(document.querySelector<HTMLSelectElement>('#zoom'), '#zoom');
 const abort = new AbortController();
 let viewer: PptxViewer | undefined;
 let loaded = false;
@@ -41,7 +43,7 @@ async function navigate(index: number): Promise<void> {
   busy = true;
   updateControls();
   try {
-    const deck = viewer as PptxViewer;
+    const deck = present(viewer, 'deck');
     await deck.goToSlide(Math.max(0, Math.min(index, deck.slideCount - 1)), { behavior: 'instant', block: 'start' });
   } catch {
     showError('This slide could not be displayed.');
@@ -51,15 +53,15 @@ async function navigate(index: number): Promise<void> {
   }
 }
 
-previous.addEventListener('click', () => navigate((viewer as PptxViewer).currentSlideIndex - 1));
-next.addEventListener('click', () => navigate((viewer as PptxViewer).currentSlideIndex + 1));
+previous.addEventListener('click', () => navigate(present(viewer, 'deck').currentSlideIndex - 1));
+next.addEventListener('click', () => navigate(present(viewer, 'deck').currentSlideIndex + 1));
 slideInput.addEventListener('change', () => navigate(slideInput.valueAsNumber - 1));
 zoom.addEventListener('change', async () => {
   if (!loaded || busy) return;
   busy = true;
   updateControls();
   try {
-    const deck = viewer as PptxViewer;
+    const deck = present(viewer, 'deck');
     const index = deck.currentSlideIndex;
     await deck.setZoom(Number(zoom.value));
     await deck.goToSlide(index, { behavior: 'instant', block: 'start' });
@@ -72,7 +74,7 @@ zoom.addEventListener('change', async () => {
 });
 scroll.addEventListener('keydown', event => {
   if (!loaded || event.target !== scroll || event.altKey || event.ctrlKey || event.metaKey) return;
-  const deck = viewer as PptxViewer;
+  const deck = present(viewer, 'deck');
   const index = event.key === 'ArrowRight' ? deck.currentSlideIndex + 1
     : event.key === 'ArrowLeft' ? deck.currentSlideIndex - 1
     : event.key === 'Home' ? 0 : event.key === 'End' ? deck.slideCount - 1 : null;
@@ -139,7 +141,7 @@ window.addEventListener('message', (event: MessageEvent<ThemeMessage | null>) =>
 
 // Deck hyperlinks must not navigate this frame away from the preview.
 document.addEventListener('click', event => {
-  if ((event.target as Element | null)?.closest?.('a')) event.preventDefault();
+  if (elementOf(event.target)?.closest('a')) event.preventDefault();
 }, true);
 window.addEventListener('message', openPresentation);
 window.addEventListener('pagehide', () => { abort.abort(); viewer?.destroy(); }, { once: true });

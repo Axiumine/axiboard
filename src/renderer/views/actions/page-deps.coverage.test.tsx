@@ -79,8 +79,8 @@ describe('pageDeps', () => {
     expect(pageDeps.prRepoPaths({ id: 'p1' })).toEqual(['/r']);
     expect(pageDeps.prSameSet(['a'], ['a'])).toBe(true);
     expect(last()).toEqual({ name: 'prSameSet', args: [['a'], ['a']] });
-    await expect(pageDeps.prLoadRepositories({ id: 'p1' }, { state: 1 })).resolves.toBeUndefined();
-    expect(last()).toEqual({ name: 'prLoadRepositories', args: [{ id: 'p1' }, { state: 1 }] });
+    await expect(pageDeps.prLoadRepositories({ id: 'p1' }, { repositories: null })).resolves.toBeUndefined();
+    expect(last()).toEqual({ name: 'prLoadRepositories', args: [{ id: 'p1' }, { repositories: null }] });
     expect(pageDeps.prCloseFilterMenu()).toBe('prCloseFilterMenu answer');
     expect(pageDeps.prOpenCheckMenu(button, 'menu', fill)).toBeNull();
     expect(last()).toEqual({ name: 'prOpenCheckMenu', args: [button, 'menu', fill] });

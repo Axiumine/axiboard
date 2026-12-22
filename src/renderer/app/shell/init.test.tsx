@@ -5,6 +5,9 @@
 // window or a session window that starts instead, the sessions other windows ask this one to open, and the sidebar that is
 // read again when the projects change. window.api and every view it starts are stand-ins; the state is the shell's own.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { terminalEntry } from '../../../../testing/apptest-entry';
+import { setApiProxy } from '../../../../testing/apptest-window';
+import { byId, first, must } from '../../../../testing/must';
 
 const mocks = vi.hoisted(() => ({
   editorSync: vi.fn(),
@@ -16,7 +19,7 @@ const mocks = vi.hoisted(() => ({
     refreshSidebar: vi.fn(), loadProjects: vi.fn(() => Promise.resolve()), restorePersistedTerminalProcesses: vi.fn(() => Promise.resolve()),
     showSession: vi.fn(), selectSession: vi.fn(() => Promise.resolve()), openRawTerminalSession: vi.fn(), tellTerminalFailed: vi.fn(), loadFiles: vi.fn(() => Promise.resolve()),
     launchNewSession: vi.fn(), openSession: vi.fn(), openConversation: vi.fn(), openStartedSession: vi.fn(), rememberedTab: vi.fn(() => 'sessions'),
-    attachRunningSessions: vi.fn(() => Promise.resolve()), afterActiveSessionsPoll: vi.fn(),
+    attachRunningSessions: vi.fn(() => Promise.resolve()), afterActiveSessionsPoll: vi.fn<(listener: (ids: string[]) => void) => void>(),
   },
 }));
 
@@ -66,12 +69,10 @@ beforeEach(() => {
   mocks.fns.loadProjects.mockImplementation(() => Promise.resolve());
   getSetting = () => Promise.resolve({ sidebarWidth: 300, visibleSessionCount: 12, sessionMaxAgeDays: 7 });
   withFiles = true;
-  (window as unknown as { api: unknown }).api = new Proxy({}, {
-    get: (_target, name: string) => {
-      if (name === 'getSetting') return () => getSetting();
-      if (name === 'onOpenedFilesChanged' && !withFiles) return undefined;
-      return (callback: Callback) => { callbacks.set(name, callback); };
-    },
+  setApiProxy((name) => {
+    if (name === 'getSetting') return () => getSetting();
+    if (name === 'onOpenedFilesChanged' && !withFiles) return undefined;
+    return (callback: Callback) => { callbacks.set(name, callback); };
   });
   Object.assign(window, syncs);
   app.activeTab = 'sessions';
@@ -99,7 +100,7 @@ describe('the saved settings', () => {
     await flush();
     for (const part of Object.values(syncs)) expect(part.sync).toHaveBeenCalledWith({ sidebarWidth: 300, visibleSessionCount: 12, sessionMaxAgeDays: 7 });
     expect(mocks.editorSync).toHaveBeenCalledTimes(1);
-    expect((document.getElementById('sidebar') as HTMLElement).style.width).toBe('300px');
+    expect(byId('sidebar').style.width).toBe('300px');
     expect(app.visibleSessionCount).toBe(12);
     expect(app.sessionMaxAgeDays).toBe(7);
   });
@@ -109,13 +110,13 @@ describe('the saved settings', () => {
     startInit();
     await flush();
     expect(app.visibleSessionCount).toBe(10);
-    expect((document.getElementById('sidebar') as HTMLElement).style.width).toBe('');
+    expect(byId('sidebar').style.width).toBe('');
     getSetting = () => Promise.resolve(null);
     startInit();
     await flush();
     expect(syncs.AccentColor.sync).toHaveBeenLastCalledWith({});
     expect(mocks.editorSync).toHaveBeenLastCalledWith({});
-    delete (window as unknown as Record<string, unknown>).AccentColor;
+    Reflect.deleteProperty(window, 'AccentColor');
     mocks.editor.value = false;
     startInit();
     await flush();
@@ -195,8 +196,7 @@ describe('the start, once the projects are read', () => {
     await flush();
     expect(order).toEqual(['attach', 'grid']);
     expect(mocks.fns.afterActiveSessionsPoll).toHaveBeenCalledTimes(1);
-    const listener = mocks.fns.afterActiveSessionsPoll.mock.calls[0]?.[0] as unknown as (ids: string[]) => void;
-    listener(['a', 'b']);
+    must(mocks.fns.afterActiveSessionsPoll.mock.lastCall?.[0])(['a', 'b']);
     expect(mocks.fns.attachRunningSessions).toHaveBeenLastCalledWith(['a', 'b']);
     mocks.fns.attachRunningSessions.mockImplementation(() => Promise.resolve());
     mocks.fns.showGridView.mockReset();
@@ -225,7 +225,7 @@ describe('the start, once the projects are read', () => {
   test('the active session comes back: its terminal when it runs, its messages when it does not, nothing when it was archived or is gone', async () => {
     app.activeSessionId = 'running';
     sessionMap().set('running', { sessionId: 'running' });
-    openSessions.set('running', {} as never);
+    openSessions.set('running', terminalEntry());
     startInit();
     await flush();
     expect(mocks.fns.showSession).toHaveBeenCalledWith('running');
@@ -278,7 +278,7 @@ describe('a step of the restore that fails', () => {
     app.gridViewActive = true;
     app.activeSessionId = 'running';
     sessionMap().set('running', { sessionId: 'running' });
-    openSessions.set('running', {} as never);
+    openSessions.set('running', terminalEntry());
     mocks.fns.restorePersistedTerminalProcesses.mockImplementationOnce(() => Promise.reject(new Error('no pty')));
     startInit();
     await flush();
@@ -291,7 +291,7 @@ describe('a step of the restore that fails', () => {
   test('each step that throws leaves the ones after it to run, and the Overview is told in the end', async () => {
     app.activeSessionId = 'running';
     sessionMap().set('running', { sessionId: 'running' });
-    openSessions.set('running', {} as never);
+    openSessions.set('running', terminalEntry());
     mocks.fns.rememberedTab.mockImplementationOnce(() => { throw new Error('no tab'); });
     mocks.fns.restoreActiveTaskView.mockImplementationOnce(() => Promise.reject(new Error('no task view')));
     mocks.fns.showSession.mockImplementationOnce(() => { throw new Error('no terminal'); });
@@ -399,7 +399,7 @@ describe('the sessions other windows and the system ask this one to open', () =>
     sessionMap().set('known', { sessionId: 'known' });
     fire('onOpenSessionAlert', 'known');
     expect(mocks.fns.selectSession).toHaveBeenCalledWith({ sessionId: 'known' });
-    openSessions.set('open', {} as never);
+    openSessions.set('open', terminalEntry());
     fire('onOpenSessionAlert', 'open');
     expect(mocks.fns.showSession).toHaveBeenCalledWith('open');
     mocks.fns.showSession.mockClear();
@@ -460,7 +460,7 @@ describe('when the projects change', () => {
 
 describe('the session that was open is in sight in the sidebar', () => {
   function sidebar(html: string): void {
-    const root = document.getElementById('sidebar-content') as HTMLElement;
+    const root = byId('sidebar-content');
     root.replaceChildren(...new DOMParser().parseFromString(html, 'text/html').body.children);
     root.querySelectorAll('.session-item').forEach((item) => { item.scrollIntoView = vi.fn(); });
   }
@@ -484,7 +484,7 @@ describe('the session that was open is in sight in the sidebar', () => {
     expect(document.getElementById('header')?.classList.contains('collapsed')).toBe(false);
     expect(document.getElementById('slug')?.classList.contains('collapsed')).toBe(false);
     expect(mocks.fns.saveExpandedSlugs).toHaveBeenCalledTimes(1);
-    expect((document.querySelector('.session-item') as HTMLElement).scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
+    expect(first(document, '.session-item').scrollIntoView).toHaveBeenCalledWith({ block: 'nearest' });
   });
 
   test('a folder that is open and a row that is in no folder are left as they are', () => {

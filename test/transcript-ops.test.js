@@ -10,7 +10,7 @@ const os = require('node:os');
 const path = require('node:path');
 
 const { runTranscriptRequest } = require(srcPaths.file('transcript-ops'));
-const { conversationBefore, conversationTail } = require(srcPaths.file('transcript-reader'));
+const { MAX_ANSWER_BYTES, conversationBefore, conversationTail } = require(srcPaths.file('transcript-reader'));
 const { lastAssistantMessage } = require(srcPaths.file('session-preview'));
 
 const says = (type, text, extra = {}) => ({ type, message: { role: type, content: [{ type: 'text', text }] }, ...extra });
@@ -53,6 +53,23 @@ test('the entries after a cursor and the cursor for the next read are what readi
   assert.deepEqual(next.entries, [says('user', 'later')]);
   assert.deepEqual(await run(claudeLike, { op: 'since', row, cursor: 10 ** 9 }), { entries: wholeFile(file), cursor: fs.statSync(file).size, reset: true });
   assert.deepEqual((await run(claudeLike, { op: 'since', row })).entries, wholeFile(file), 'no cursor is the start');
+});
+
+test('more than an answer may hold since the cursor: the end of the conversation comes in its place, to start over from', async (t) => {
+  const large = 3 * 1024 * 1024;
+  const file = fixture(t, [says('user', 'first'), ...conversation(4, { result: large })]);
+  const row = { runtime: 'claude', file };
+  const size = fs.statSync(file).size;
+  const read = await run(claudeLike, { op: 'since', row, cursor: 0 });
+  assert.equal(read.reset, true);
+  assert.equal(read.cursor, size, 'the next read goes on from the end');
+  assert.ok(Buffer.byteLength(JSON.stringify(read)) <= MAX_ANSWER_BYTES + 200, 'no more than an answer');
+  assert.deepEqual(read.entries.at(-1), says('assistant', 'answer 3'));
+  assert.deepEqual(read, { ...conversationTail(wholeFile(file), 500), cursor: size, reset: true });
+  assert.ok(read.earlier > 0 && read.before > 0, 'what is left out can be asked for');
+  // What was written since the last read still comes alone.
+  fs.appendFileSync(file, `${JSON.stringify(says('user', 'later'))}\n`);
+  assert.deepEqual(await run(claudeLike, { op: 'since', row, cursor: read.cursor }), { entries: [says('user', 'later')], cursor: fs.statSync(file).size, reset: false });
 });
 
 test('the tail, and the pages before it, are what the whole conversation gives', async (t) => {

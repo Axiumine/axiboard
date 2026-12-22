@@ -27,7 +27,7 @@
 type KeyPair = { publicKey: Uint8Array; secretKey: Uint8Array };
 
 type Channel = {
-  /** Encrypt a JSON-able value into one binary frame. */
+  /** Encrypt a JSON-able value into one binary frame; throws when it is longer than MAX_MESSAGE_LENGTH. */
   seal(value: unknown): Uint8Array;
   /** Decrypt one binary frame; throws on tampering, replay or a wrong direction. */
   open(frame: Uint8Array | ArrayBuffer): any;
@@ -78,6 +78,8 @@ type NaclLike = {
 
 const PROTOCOL_VERSION = 1;
 const KEY_BYTES = 32;
+/** The longest message either end sends, in characters of its JSON: past it the other end could not take it in anyway. */
+const MAX_MESSAGE_LENGTH = 64 * 1024 * 1024;
 const NONCE_BYTES = 24;
 const DIRECTION_TO_PHONE = 1;
 const DIRECTION_TO_DESKTOP = 2;
@@ -117,22 +119,42 @@ function fromBase64(text: string): Uint8Array {
 
 // --- UTF-8 (React Native's engine is not guaranteed a TextDecoder) ---
 
-function encodeUtf8(text: string): Uint8Array {
-  const bytes: number[] = [];
+/** The code point at `i`: a surrogate pair is one, and a lone surrogate is U+FFFD. */
+function pointAt(text: string, i: number): number {
+  const unit = text.charCodeAt(i);
+  if (unit < 0xd800 || unit > 0xdfff) return unit;
+  const low = text.charCodeAt(i + 1);
+  return unit < 0xdc00 && low >= 0xdc00 && low <= 0xdfff ? 0x10000 + ((unit - 0xd800) << 10) + (low - 0xdc00) : 0xfffd;
+}
+
+function utf8Length(text: string): number {
+  let length = 0;
   for (let i = 0; i < text.length; i++) {
-    let code = text.charCodeAt(i);
-    // A surrogate pair is one code point; a lone surrogate becomes U+FFFD.
-    if (code >= 0xd800 && code <= 0xdbff && i + 1 < text.length) {
-      const low = text.charCodeAt(i + 1);
-      if (low >= 0xdc00 && low <= 0xdfff) { code = 0x10000 + ((code - 0xd800) << 10) + (low - 0xdc00); i++; }
-    }
-    if (code >= 0xd800 && code <= 0xdfff) code = 0xfffd;
-    if (code < 0x80) bytes.push(code);
-    else if (code < 0x800) bytes.push(0xc0 | (code >> 6), 0x80 | (code & 63));
-    else if (code < 0x10000) bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
-    else bytes.push(0xf0 | (code >> 18), 0x80 | ((code >> 12) & 63), 0x80 | ((code >> 6) & 63), 0x80 | (code & 63));
+    const code = pointAt(text, i);
+    if (code < 0x80) length += 1;
+    else if (code < 0x800) length += 2;
+    else if (code < 0x10000) length += 3;
+    else { length += 4; i++; }
   }
-  return Uint8Array.from(bytes);
+  return length;
+}
+
+/** Written straight into bytes: an array of numbers takes many times the memory, and V8 stops one at 2^27 elements. */
+function encodeUtf8(text: string): Uint8Array {
+  const bytes = new Uint8Array(utf8Length(text));
+  let j = 0;
+  for (let i = 0; i < text.length; i++) {
+    const code = pointAt(text, i);
+    if (code < 0x80) { bytes[j++] = code; continue; }
+    if (code < 0x800) bytes[j++] = 0xc0 | (code >> 6);
+    else {
+      if (code < 0x10000) bytes[j++] = 0xe0 | (code >> 12);
+      else { bytes[j++] = 0xf0 | (code >> 18); bytes[j++] = 0x80 | ((code >> 12) & 63); i++; }
+      bytes[j++] = 0x80 | ((code >> 6) & 63);
+    }
+    bytes[j++] = 0x80 | (code & 63);
+  }
+  return bytes;
 }
 
 function decodeUtf8(bytes: Uint8Array): string {
@@ -174,6 +196,13 @@ function keyFromBase64(text: string): Uint8Array {
   return key;
 }
 
+/** The JSON of a message, refused when it is too long to send. */
+function messageText(value: unknown): string {
+  const text = JSON.stringify(value);
+  if (text.length > MAX_MESSAGE_LENGTH) throw new Error(`The message is too large to send (${Math.round(text.length / (1024 * 1024))} MB)`);
+  return text;
+}
+
 function createRemoteProtocol(nacl: NaclLike): RemoteProtocol {
   /** A nonce for a frame: direction byte, zeros, then the counter (big-endian). */
   function frameNonce(direction: number, counter: number): Uint8Array {
@@ -207,7 +236,7 @@ function createRemoteProtocol(nacl: NaclLike): RemoteProtocol {
       seal(value: unknown): Uint8Array {
         sent += 1;
         const nonce = frameNonce(sendDirection, sent);
-        const box = nacl.box.after(encodeUtf8(JSON.stringify(value)), nonce, sharedKey);
+        const box = nacl.box.after(encodeUtf8(messageText(value)), nonce, sharedKey);
         return concat(nonce, box);
       },
       /** Decrypt one binary frame; throws on tampering, replay or a wrong direction. */
@@ -318,6 +347,7 @@ export type { KeyPair, Channel, HelloMessage, ChallengeMessage, ProofMessage, Ph
 export {
   PROTOCOL_VERSION,
   KEY_BYTES,
+  MAX_MESSAGE_LENGTH,
   DIRECTION_TO_PHONE,
   DIRECTION_TO_DESKTOP,
   createRemoteProtocol,

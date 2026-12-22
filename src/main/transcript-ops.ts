@@ -11,7 +11,7 @@ import { readContextUsage, type ContextHarness } from './context-usage-read';
 import { readOpenQuestion } from './open-question-read';
 import { lastAssistantMessage } from './session-preview';
 import type { ConversationPart, TranscriptEntry, TranscriptHarness, TranscriptRead } from './transcript-reader';
-import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince } from './transcript-reader';
+import { conversationBefore, conversationTail, isMessageEntry, readFromEnd, readTranscriptEntries, readViewerEntriesSince, startWithin } from './transcript-reader';
 
 /**
  * A cached session, as far as the reads go: its CLI, and what the CLIs read of a
@@ -49,6 +49,9 @@ interface RecentEntries {
   complete: boolean;
 }
 
+/** What was written since a cursor; `before` and `earlier` too when it is the end of the conversation in place of all of it. */
+type SinceRead = TranscriptRead<TranscriptEntry> & Partial<ConversationPart>;
+
 type Op = (harness: SessionHarness, request: TranscriptRequest) => Promise<unknown>;
 
 /** The entries of a CLI that keeps its sessions in a database, which reads them itself; null for one that writes files. */
@@ -64,15 +67,24 @@ async function allEntries(harness: TranscriptHarness, { row }: TranscriptRequest
   return databaseEntries(harness, row) ?? harness.toViewerEntries(await readTranscriptEntries(harness.transcriptPath(row)));
 }
 
-/** The entries written after the cursor, and the cursor for the next read. */
-function since(harness: TranscriptHarness, { row, cursor }: TranscriptRequest): Promise<TranscriptRead> {
-  return readViewerEntriesSince(harness, row, cursor);
-}
-
 /** The last `count` entries of the conversation, where they start, how many messages come before, and the cursor. */
 async function tail(harness: TranscriptHarness, { row, count }: TranscriptRequest): Promise<ConversationPart & { cursor: number }> {
   const read = await readViewerEntriesSince(harness, row, 0);
   return { ...conversationTail(read.entries, Number(count)), cursor: read.cursor };
+}
+
+/** The entries of a conversation that stand for all that was missed: as many as a phone's first look at one asks for. */
+const CATCH_UP_ENTRIES = 500;
+
+/**
+ * The entries written after the cursor, and the cursor for the next read. When they are more than an answer may hold (a
+ * device that was away while the session went on), the end of the conversation comes in their place, as a tail, with
+ * `reset`: the reader starts over from it and asks for what comes before when it needs it.
+ */
+async function since(harness: TranscriptHarness, { row, cursor }: TranscriptRequest): Promise<SinceRead> {
+  const read = await readViewerEntriesSince(harness, row, cursor);
+  if (startWithin(read.entries, 0, read.entries.length) === 0) return read;
+  return { ...await tail(harness, { op: 'tail', row, count: CATCH_UP_ENTRIES }), reset: true };
 }
 
 /** The `count` messages before the place `before`, with the tool calls between them. */
@@ -130,4 +142,4 @@ function runTranscriptRequest(request: TranscriptRequest, harnessOf: (runtime: s
 }
 
 export { runTranscriptRequest };
-export type { RecentEntries, SessionHarness, TranscriptRequest, TranscriptRow };
+export type { RecentEntries, SessionHarness, SinceRead, TranscriptRequest, TranscriptRow };

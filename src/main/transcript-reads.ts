@@ -14,8 +14,8 @@ import { messageOf } from '../common/unknown-values';
 import type { ActionText } from './activity/read-action';
 import { worker } from './app-paths';
 import type { QuestionRead } from './open-question-read';
-import type { RecentEntries, TranscriptRow } from './transcript-ops';
-import type { ConversationPart, TranscriptEntry, TranscriptRead } from './transcript-reader';
+import type { RecentEntries, SinceRead, TranscriptRow } from './transcript-ops';
+import type { ConversationPart } from './transcript-reader';
 
 /** How long one read may take: a transcript of hundreds of megabytes takes seconds, never this long. */
 const READ_TIMEOUT_MS = 60 * 1000;
@@ -54,7 +54,7 @@ class TranscriptReads {
   /** The reads that run now, by what they ask: each kind has its own, so that what one gives is known. */
   readonly #shared = {
     entries: new Map<string, Promise<unknown[]>>(),
-    since: new Map<string, Promise<TranscriptRead<TranscriptEntry>>>(),
+    since: new Map<string, Promise<SinceRead>>(),
     tail: new Map<string, Promise<ConversationPart & { cursor: number }>>(),
     before: new Map<string, Promise<ConversationPart>>(),
     lastAssistant: new Map<string, Promise<{ text: string; truncated: boolean }>>(),
@@ -74,8 +74,8 @@ class TranscriptReads {
     return this.#read(this.#shared.entries, 'entries', row);
   }
 
-  /** The entries written after `cursor`, and the cursor for the next read. */
-  since(row: TranscriptRow, cursor: number): Promise<TranscriptRead<TranscriptEntry>> {
+  /** The entries written after `cursor`, or the end of the conversation when they are too many for an answer, and the cursor for the next read. */
+  since(row: TranscriptRow, cursor: number): Promise<SinceRead> {
     return this.#read(this.#shared.since, 'since', row, { cursor });
   }
 

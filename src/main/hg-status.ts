@@ -101,7 +101,7 @@ function toChanges(entries: Entry[], unresolved: ReadonlySet<string>, on: Readon
 async function hgStatus(dir: string): Promise<PorcelainChange[]> {
   const [status, resolved] = await Promise.all([
     readHg(['status', '--copies', '--print0'], dir, { raw: true }),
-    readHg(['resolve', '--list', '--template={mergestatus} {path}\0'], dir, { raw: true }),
+    readHg(['resolve', '--list', '--template={mergestatus} {path}\\0'], dir, { raw: true }),
   ]);
   const changes = toChanges(parseStatus(status), parseUnresolved(resolved), hgChosen(dir));
   const present = new Set(changes.map((change) => change.path));

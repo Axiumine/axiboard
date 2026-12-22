@@ -13,6 +13,8 @@ const { skip, hg, write, tempDir, commit, makeRepo } = require('../testing/hg-fi
 const timeline = require(srcPaths.file('src/main/file-timeline'));
 const webUrl = require(srcPaths.file('src/main/repo-web-url'));
 const { findRepositories } = require(srcPaths.file('src/main/repo-scan'));
+const { readFolderFiles } = require(srcPaths.file('src/main/file-name-search'));
+const { hgTracks, keepOutOfHg } = require(srcPaths.file('src/main/local-ignore'));
 
 test('a file\'s Timeline follows a rename, with the file before and after', { skip }, async (t) => {
   const repo = makeRepo(t, { 'a.txt': 'one\n', 'other.txt': 'o\n' });
@@ -92,3 +94,31 @@ test('a new project finds Mercurial repositories, and takes a share for its sour
   hg(root, ['--config=extensions.share=', 'share', 'one', path.join(alone, 'share')]);
   assert.deepEqual((await findRepositories(alone)).repos.map((r) => [r.rel, r.kind]), [['share', 'checkout']]);
 });
+
+test('file search lists what Mercurial would commit, and the ignored files when asked', { skip }, async (t) => {
+  const repo = makeRepo(t, { 'a.txt': '1', '.hgignore': 'rootglob:*.log\n' });
+  write(repo, { 'sub/new.txt': '1', 'x.log': '1' });
+  assert.deepEqual((await readFolderFiles(repo)).sort(), ['.hgignore', 'a.txt', 'sub/new.txt']);
+  assert.deepEqual((await readFolderFiles(repo, { ignored: true })).sort(), ['.hgignore', 'a.txt', 'sub/new.txt', 'x.log']);
+  assert.deepEqual(await readFolderFiles(path.join(repo, 'sub')), ['new.txt']);
+  fs.writeFileSync(path.join(repo, '.hg', 'requires'), 'something-unknown\n');
+  assert.deepEqual((await readFolderFiles(path.join(repo, 'sub'))).sort(), ['new.txt']);
+});
+
+test('a .cbmignore stays out of Mercurial\'s changes, and a tracked one is left alone', { skip }, async (t) => {
+  const repo = makeRepo(t, { 'a.txt': '1' });
+  write(repo, { '.cbmignore': 'x\n' });
+  assert.equal(await hgTracks(repo, '.cbmignore'), false);
+  await keepOutOfHg(repo, '.cbmignore');
+  await keepOutOfHg(repo, '.cbmignore');
+  assert.equal(hg(repo, ['status']), '');
+  commit(repo, 'tracked', { 'kept': '1' });
+  assert.equal(await hgTracks(repo, 'kept'), true);
+  const plain = tempDir(t);
+  assert.equal(await hgTracks(plain, 'kept'), false);
+  await keepOutOfHg(plain, 'kept');
+  assert.equal(fs.existsSync(path.join(plain, '.hg')), false);
+  fs.writeFileSync(path.join(repo, '.hg', 'requires'), 'something-unknown\n');
+  assert.equal(await hgTracks(repo, 'kept'), false);
+});
+

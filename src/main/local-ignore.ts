@@ -67,6 +67,23 @@ function hgExclude(root: string, dir: string, name: string): { pattern: string; 
   return { pattern, file };
 }
 
+/** Whether Mercurial tracks the file: false outside a repository and when hg cannot say. */
+async function hgTracks(dir: string, name: string): Promise<boolean> {
+  const root = hgRootOf(dir);
+  if (root === null) return false;
+  try {
+    return !!(await readHg(['files', '--', `path:${inRepo(root, dir, name)}`], root, { allowExitCodes: [1] }));
+  } catch {
+    return false;
+  }
+}
+
+/** A file Axiboard made stays out of the changes of a Mercurial repository, unless it is left out already. */
+async function keepOutOfHg(dir: string, name: string): Promise<void> {
+  const root = hgRootOf(dir);
+  if (root !== null && (await hgIsIgnored(dir, name)) === false) hgExclude(root, dir, name);
+}
+
 /** Keep a file of `dir` out of this clone's commits, in each repository the folder is in. */
 async function excludeLocally(dir: string, name: string): Promise<{ pattern: string; file: string }> {
   const root = hgRootOf(dir);
@@ -97,4 +114,4 @@ function ensureHgignore(root: string, local: readonly string[]): boolean {
   return true;
 }
 
-export { isIgnored, excludeLocally, ensureHgignore };
+export { isIgnored, excludeLocally, ensureHgignore, hgTracks, keepOutOfHg };

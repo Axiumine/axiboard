@@ -3,85 +3,14 @@
 // What the Queue tab of a project reads and asks of its merge queue (src/main/merge-queue/ipc.ts). Times are
 // milliseconds since 1970.
 
-export type QueueLanding = 'direct' | 'integration' | 'approve';
+import type { MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueStateDto, QueueCheck, QueueFailure, QueueFix, QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch } from '../../../shared/src/remote/dto-merge-queue';
 
-export type QueueItemState = 'queued' | 'verifying' | 'landed' | 'rejected';
+// The queue as it is read is shared with the phone (dto-merge-queue.ts); here `repository` is the folder's path.
+export type { MergeQueueAnswer, QueueCheck, QueueFailure, QueueFix, QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch };
 
-export type QueueRejection = 'check-failed' | 'conflict' | 'dependency' | 'timeout' | 'abandoned' | 'unknown';
-
-export type QueueDrainState = 'idle' | 'running' | 'retrying' | 'awaiting-approval' | 'stopped';
-
-/** Why a commit was rejected, as far as the queue kept it. */
-export interface QueueFailure {
-  reason: QueueRejection;
-  summary: string;
-  gate: string | null;
-  failedTest: string | null;
-  /** The files in conflict. */
-  files: string[];
-  hasLog: boolean;
-}
-
-/** Who deals with a rejected commit when its session does not: the fixer at work on it, or the offer to start one. */
-export interface QueueFix {
-  /** The fixer's session, while it runs. */
-  sessionId: string | null;
-  offered: boolean;
-}
-
-/** One commit a session sent. */
-export interface QueueItem {
-  id: string;
-  title: string;
-  state: QueueItemState;
-  /** The name of the session in its squad. */
-  sender: string | null;
-  sessionId: string | null;
-  /** Since when it has been in its state. */
-  since: number | null;
-  /** The entry it waits behind. */
-  blockedBy: string | null;
-  failure: QueueFailure | null;
-  /** Set when a fixer works on it or is offered. */
-  fix?: QueueFix;
-}
-
-/** A batch split in parts to find the commit that fails: the entries by where they are in the search. */
-export interface QueueSearch {
-  testing: string[];
-  passed: string[];
-  failed: string[];
-  waiting: string[];
-}
-
-/** The batch being verified now. */
-export interface QueueCheck {
-  step: string | null;
-  startedAt: number | null;
-  entries: string[];
-  search: QueueSearch | null;
-}
-
-export interface MergeQueueState {
-  enabled: boolean;
-  /** Why this computer cannot run a queue, or null. */
-  unsupported: string | null;
-  /** The main folder of the repository the queue is on for. */
-  repository: string | null;
-  landing: QueueLanding;
-  /** The branch it lands on, once the queue has been read. */
-  target: string | null;
-  paused: boolean;
-  drain: QueueDrainState;
-  problem: string | null;
-  /** Whether a fixer starts by itself for a rejected commit nobody deals with. */
-  autoFixer: boolean;
+export interface MergeQueueState extends MergeQueueStateDto {
   /** The app's own engine runs the queue: it has no dashboard. */
   ownEngine?: boolean;
-  /** Why the main folder is not up to date, or null. */
-  mainFolder: string | null;
-  check: QueueCheck | null;
-  items: QueueItem[];
 }
 
 /** A repository the queue can be turned on for, and what turning it on would meet there. */
@@ -112,12 +41,7 @@ export interface MergeQueueRequest {
 
 export type MergeQueueActivation = { ok: true; repository: string; warnings: string[] } | { ok: false; error: string };
 
-export type MergeQueueAction =
-  | { op: 'retry' | 'cancel' | 'start-fixer'; entryId: string }
-  | { op: 'auto-fixer'; on: boolean }
-  | { op: 'pause' | 'resume' | 'approve' };
-
-export type MergeQueueAnswer = { ok: true } | { error: string };
+export type MergeQueueAction = MergeQueueRemoteAction | { op: 'auto-fixer'; on: boolean };
 
 export interface TerminalSizeOf {
   cols: number;

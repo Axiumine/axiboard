@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The merge queue in words: each state says what happens and what the user can do.
-import type { MergeQueueState, QueueCheck, QueueItem, QueueRejection } from '../../../common/ipc/merge-queue-api';
+// The merge queue in words, on the desktop and on a phone: each state says what happens and what the user can do.
+import type { MergeQueueStateDto, QueueCheck, QueueFix, QueueItem, QueueRejection } from './remote/dto-merge-queue';
 
-export const WAITING_TITLE = 'Commits and decisions of the merge queue that wait for you';
+const WAITING_TITLE = 'Commits and decisions of the merge queue that wait for you';
+const WITHDRAW_QUESTION = 'Take this commit out of the queue? It stays in the worktree of its session.';
 
 const REJECTIONS: Record<QueueRejection, string> = {
   'check-failed': 'The check failed with this commit.',
@@ -14,16 +15,16 @@ const REJECTIONS: Record<QueueRejection, string> = {
   unknown: 'The queue did not accept this commit, and gave no reason.',
 };
 
-export const rejectionText = (reason: QueueRejection): string => REJECTIONS[reason];
+const rejectionText = (reason: QueueRejection): string => REJECTIONS[reason];
 
 /** What the user can do with a rejected commit. */
-export function adviceText(reason: QueueRejection): string {
+function adviceText(reason: QueueRejection): string {
   const fix = reason === 'conflict' ? 'solve the conflict in its worktree' : 'fix it and send a new commit';
   return `The session that sent it was told, and can ${fix}. Retry runs this commit again as it is. Withdraw takes it out of the queue; the commit stays in its worktree.`;
 }
 
 /** How many things wait for the user: rejected commits, a push to approve, a queue that gave up. */
-export function waitingCount({ enabled, items, drain }: MergeQueueState): number {
+function waitingCount({ enabled, items, drain }: MergeQueueStateDto): number {
   if (!enabled) return 0;
   const asks = drain === 'awaiting-approval' || drain === 'stopped' ? 1 : 0;
   return items.filter(item => item.state === 'rejected').length + asks;
@@ -31,7 +32,7 @@ export function waitingCount({ enabled, items, drain }: MergeQueueState): number
 
 const commits = (count: number): string => (count === 1 ? '1 commit' : `${count} commits`);
 
-const SENTENCES: [(state: MergeQueueState) => boolean, (state: MergeQueueState, pending: number) => string][] = [
+const SENTENCES: [(state: MergeQueueStateDto) => boolean, (state: MergeQueueStateDto, pending: number) => string][] = [
   [state => state.target === null && state.problem === null, () => 'Reading the queue...'],
   [state => state.paused, () => 'Paused: nothing is checked and nothing lands. Sessions can still send commits. Resume to go on.'],
   [state => state.drain === 'awaiting-approval', state => `The check passed. Nothing lands on ${state.target} until you approve it.`],
@@ -43,14 +44,14 @@ const SENTENCES: [(state: MergeQueueState) => boolean, (state: MergeQueueState, 
 ];
 
 /** What the queue does now, in one line. */
-export function headline(state: MergeQueueState): string {
+function headline(state: MergeQueueStateDto): string {
   const found = SENTENCES.find(([is]) => is(state));
   const pending = state.items.filter(item => item.state === 'queued').length;
   return found ? found[1](state, pending) : 'Nothing is waiting. Sessions send their commits here when they are ready to land.';
 }
 
 /** The step of the check and, when a batch failed, how the failing commit is looked for. */
-export function checkText({ step, search, entries }: QueueCheck, items: readonly QueueItem[]): string[] {
+function checkText({ step, search, entries }: QueueCheck, items: readonly QueueItem[]): string[] {
   const titleOf = (id: string): string => items.find(item => item.id === id)?.title ?? id;
   const named = (ids: string[]): string => ids.map(titleOf).join(', ');
   const running = step ? `Running "${step}" on ${commits(entries.length)}.` : `Preparing ${commits(entries.length)}.`;
@@ -64,3 +65,15 @@ export function checkText({ step, search, entries }: QueueCheck, items: readonly
     ...parts.filter(([, ids]) => ids.length).map(([label, ids]) => `${label}: ${named(ids)}.`),
   ];
 }
+
+/** Why a queued commit is not being checked, when it waits behind another. */
+function waitText({ blockedBy }: QueueItem, items: readonly QueueItem[]): string | null {
+  return blockedBy ? `Waits behind a rejected commit: ${items.find(item => item.id === blockedBy)?.title ?? blockedBy}.` : null;
+}
+
+/** Whether a fixer is on a rejected commit. */
+const fixText = ({ sessionId }: QueueFix): string => (sessionId ? 'A fixer session is working on it.' : 'Nobody is dealing with it.');
+
+const mainFolderText = (why: string): string => `${why} It is brought up by itself once that is solved.`;
+
+export { WAITING_TITLE, WITHDRAW_QUESTION, adviceText, checkText, fixText, headline, mainFolderText, rejectionText, waitText, waitingCount };

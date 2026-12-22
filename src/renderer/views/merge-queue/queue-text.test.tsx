@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
 import { itemOf, offState, stateOf } from './merge-queue.scenarios';
-import { adviceText, checkText, headline, rejectionText, waitingCount } from './queue-text';
+import { adviceText, checkText, headline, rejectionText, waitingCount } from '../../../../shared/src/merge-queue-text';
 
 describe('what waits for the user', () => {
   test('is the rejected commits, a push to approve and a queue that gave up', () => {

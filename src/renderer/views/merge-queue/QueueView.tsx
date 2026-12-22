@@ -13,10 +13,9 @@ import { pathBasename } from '../worktrees/worktrees-list';
 import { Dashboard } from './Dashboard';
 import { FailureCard } from './FailureCard';
 import { QueueRows } from './QueueRows';
-import { checkText, headline } from './queue-text';
+import { WITHDRAW_QUESTION, checkText, headline, mainFolderText, waitText } from '../../../../shared/src/merge-queue-text';
 
 const TURN_OFF = 'Turn off the merge queue of this project? Its hooks and its .mq.toml are taken back, and sessions push again as before.';
-const WITHDRAW = 'Take this commit out of the queue? It stays in the worktree of its session.';
 const AUTO_FIXER = 'Start a fixer by itself when nobody deals with a rejected commit (one at a time, two at most for a commit)';
 
 interface ViewProps {
@@ -50,7 +49,7 @@ function Notes({ state, busy, act }: Readonly<{ state: MergeQueueState } & Actin
         : null}
       {state.problem ? <div className="fx-note fx-error" role="alert">{state.problem}</div> : null}
       {state.drain === 'stopped' ? <div><button type="button" className="fx-btn" disabled={busy} onClick={() => act({ op: 'resume' })}>Try again</button></div> : null}
-      {state.mainFolder ? <div className="fx-note" role="note">{state.mainFolder} It is brought up by itself once that is solved.</div> : null}
+      {state.mainFolder ? <div className="fx-note" role="note">{mainFolderText(state.mainFolder)}</div> : null}
     </>
   );
 }
@@ -72,9 +71,8 @@ function Entries({ project, state, busy, act }: Readonly<{ project: PProject; st
   const verifying = inState(items, 'verifying');
   const queued = inState(items, 'queued');
   const landed = inState(items, 'landed').reverse();
-  const titleOf = (id: string): string => items.find(item => item.id === id)?.title ?? id;
-  const waits = ({ blockedBy }: QueueItem): string | null => (blockedBy ? `Waits behind a rejected commit: ${titleOf(blockedBy)}.` : null);
-  const withdraw = (entryId: string): void => { if (confirmOnTarget(WITHDRAW)) act({ op: 'cancel', entryId }); };
+  const waits = (item: QueueItem): string | null => waitText(item, items);
+  const withdraw = (entryId: string): void => { if (confirmOnTarget(WITHDRAW_QUESTION)) act({ op: 'cancel', entryId }); };
   return (
     <>
       {rejected.length ? (

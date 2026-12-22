@@ -130,6 +130,7 @@ import {
 } from './dock';
 import { decorateOverviewGroupHeader } from './groups';
 import { mountOverviewPan, resetOverviewPan, unmountOverviewPan } from './pan';
+import { takeStartedHere } from './started-here';
 import { getOverviewSearch, overviewLeaveOutItems, overviewPanel, setOverviewSearch } from './panel';
 import {
   OVERVIEW_PREFS_KEY, OVERVIEW_PROJECT_PREFS_KEY, buildOverview, createOverviewLifecycle, layoutGeometry, loadOverviewPrefs,
@@ -677,8 +678,8 @@ export function unmountSessionOverview(reason?: unknown): void {
   ovState.root?.remove();
   ovState.root = ovState.cardsEl = null;
   ovState.maximized = null;
-  ovState.adopted.clear();
-  ovState.bornHere = new WeakSet();
+  // Covered for now, the page still waits for what was started or resumed from it.
+  if (!ovState.covered) { ovState.adopted.clear(); ovState.bornHere = new WeakSet(); }
   ovState.newIds.clear();
   ovState.layout = null;
   ovState.results = null;
@@ -1511,17 +1512,16 @@ export function onOverviewPageReady(): void {
         exit.shown = true;
         return original(sessionId, ...rest);
       }
-      if (!own.isSessionOverviewOpen()) {
+      // Resumed from the page, or started while it is open: it stays on it, also while another page covers it.
+      const open = own.isSessionOverviewOpen();
+      if ((open || (ovState.covered && own.overviewOwnsSessionsTab())) && takeStartedHere(ovState, sessionId, open)) {
+        if (open) return own.overviewFocus(sessionId);
+        setActiveSession(sessionId);
+        return undefined;
+      }
+      if (!open) {
         // Another page covers it on the Sessions tab (the Task Manager, Settings): the same way out.
         return sessionId && own.overviewOwnsSessionsTab() ? own.openSessionNormally(sessionId) : original(sessionId, ...rest);
-      }
-      // A session resumed from the page, or just started while it is open, stays
-      // on it. (Plain terminals stay pending for good: only one made just now counts.)
-      const entry = sessionId ? openTerminals().get(sessionId) : null;
-      const justStarted = pendingStarts().has(sessionId) && !!entry && ovState.bornHere.has(entry);
-      if (sessionId && (ovState.adopted.has(sessionId) || justStarted)) {
-        ovState.adopted.delete(sessionId);
-        return own.overviewFocus(sessionId);
       }
       // A project's Cards: a session with a card or a pane here is focused there.
       if (overviewScope && sessionId && ovState.root?.contains(own.overviewHolderOf(sessionId) || null)) {

@@ -381,6 +381,29 @@ describe('showSession around the page', () => {
     expect(ov.isSessionOverviewOpen()).toBe(false);
   });
 
+  test('covered by another page, a session resumed or started from it is waited for, once, and the tab stays', () => {
+    demoSessions(2);
+    ov.onAppRestored();
+    const { show, original } = wrapped();
+    const fresh = makeSession(7);
+    openTerminal(fresh);
+    ov.ovState.bornHere.add(must(openSessions.get('S8-0000')));
+    pendingSessions.set('S8-0000', partly<PendingSession>({ session: fresh }));
+    ov.overviewAdopt('S2-0000');
+    ov.closeSessionOverview('page');
+    show('S2-0000');
+    show('S8-0000');
+    expect(mocks.setActiveSession.mock.calls.slice(-2)).toEqual([['S2-0000'], ['S8-0000']]);
+    expect(original).not.toHaveBeenCalled();
+    expect(mocks.helpers.rememberProjectSession).not.toHaveBeenCalled();
+    // Asked for again, it is a session picked from the list: the page does not take it.
+    mocks.setActiveSession.mockClear();
+    show('S8-0000');
+    show('S1-0000');
+    expect(mocks.setActiveSession).not.toHaveBeenCalled();
+    expect(mocks.helpers.rememberProjectSession).toHaveBeenCalledWith('p1', 'S1-0000');
+  });
+
   test('a project\'s Cards focus a session they hold, and open another in the tab\'s Split', () => {
     demoSessions(2);
     ov.openSessionOverview({ projectId: 'p1' });

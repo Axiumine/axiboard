@@ -57,6 +57,8 @@ export function createLicenseDocuments({ packaged, platform, arch = 'x64', resou
     ]),
     { id: 'gh', title: 'GitHub CLI', file: path.join(resourcesPath, 'bin', 'gh.LICENSE') },
     { id: 'glab', title: 'GitLab CLI', file: path.join(resourcesPath, 'bin', 'glab.LICENSE') },
+    // The merge queue's program is not on Windows (scripts/after-pack-git-mq.js).
+    ...(platform === 'win32' ? [] : [{ id: 'git-mq', title: 'git-mq', file: path.join(resourcesPath, 'bin', 'git-mq.LICENSE') }]),
     { id: 'electron', title: 'Electron', file: electron('LICENSE', 'LICENSE.electron.txt') },
     { id: 'chromium', title: 'Chromium and FFmpeg', kind: 'page', file: electron('LICENSES.chromium.html', 'LICENSES.chromium.html') },
   ] as Array<Omit<LicenseDocument, 'kind'> & { kind?: 'page' }>).map((document): LicenseDocument => ({ kind: 'text', ...document }));

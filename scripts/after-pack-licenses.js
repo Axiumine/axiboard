@@ -17,8 +17,8 @@
 //                                    LICENSE.electron.txt and
 //                                    LICENSES.chromium.html.
 //
-// gh's licence is bin/gh.LICENSE (after-pack-gh.js), glab's bin/glab.LICENSE (after-pack-glab.js). license-documents.js
-// shows all of them in the app.
+// gh's licence is bin/gh.LICENSE (after-pack-gh.js), glab's bin/glab.LICENSE (after-pack-glab.js), git-mq's
+// bin/git-mq.LICENSE (after-pack-git-mq.js; its crates are in the notices). license-documents.js shows all of them in the app.
 
 const fs = require('fs');
 const os = require('os');
@@ -195,6 +195,7 @@ async function afterPack(context, { appDir = path.join(__dirname, '..'), fetchEl
   const bin = path.join(resources, 'bin');
   if (fs.existsSync(path.join(bin, platform === 'win32' ? 'gh.exe' : 'gh'))) needed.push(path.join(bin, 'gh.LICENSE'));
   if (fs.existsSync(path.join(bin, platform === 'win32' ? 'glab.exe' : 'glab'))) needed.push(path.join(bin, 'glab.LICENSE'));
+  if (fs.existsSync(path.join(bin, 'git-mq'))) needed.push(path.join(bin, 'git-mq.LICENSE'));
   if (fs.existsSync(path.join(bin, platform === 'win32' ? 'herdr-core.exe' : 'herdr-core'))) {
     needed.push(path.join(licenses, 'herdr-core', 'LICENSE'), path.join(licenses, 'herdr-core', 'THIRD-PARTY-NOTICES'));
   }

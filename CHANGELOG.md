@@ -59,6 +59,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Windows: uninstalling no longer leaves an empty registry key for Axiboard under Applications.
 - Actions: the Workflow file tab of a finished run shows the file as soon as it is read, instead of staying on “Reading the workflow file…” until something else redraws the page.
 - Editor: a view with the minimap inside a scrolling box no longer gets a horizontal scrollbar one pixel wide.
+- In a narrow window, such as the detached sidebar, a submenu with no room on either side opens under its row (or over it) instead of covering the menu it comes from.
 
 ## [1.24.6] - 2026-12-22
 

@@ -92,12 +92,21 @@ export function menuPlacement(
 
 /**
  * Where a submenu of size w×h goes beside its row: at the right, else at the
- * left; in a narrow window neither side may have room, and it stays inside, over the menu.
+ * left. In a narrow window neither side may have room: then under the row, or
+ * over it, so that it does not cover the menu it comes from.
  */
 export function submenuPlacement(size: { w: number; h: number }, row: Rect, view: Viewport): { left: number; top: number } {
   let left = row.right + 2;
-  if (left + size.w > view.innerWidth - 8) left = Math.max(8, row.left - size.w - 2);
   let top = row.top - 5;
+  if (left + size.w > view.innerWidth - 8) {
+    left = row.left - size.w - 2;
+    if (left < 8) {
+      left = Math.max(8, Math.min(row.left, view.innerWidth - size.w - 8));
+      // No gap: the pointer on its way down must not cross the next row, which would close the submenu.
+      if (row.bottom + size.h <= view.innerHeight - 8) top = row.bottom;
+      else if (row.top - size.h >= 8) top = row.top - size.h;
+    }
+  }
   if (top + size.h > view.innerHeight - 8) top = Math.max(8, view.innerHeight - size.h - 8);
   return { left, top };
 }

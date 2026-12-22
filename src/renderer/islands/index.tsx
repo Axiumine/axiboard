@@ -56,7 +56,7 @@ import { installOverviewPanel } from '../views/overview/panel';
 import { installSessionOverview } from '../views/overview/overview';
 import { chatHostSource, installSessionsTab } from '../views/sessions-tab/sessions-tab';
 import { chatModeSource } from '../views/chat/chat-insert';
-import { isInChatMode } from '../views/chat/chat-mode';
+import { isInChatMode, showChat } from '../views/chat/chat-mode';
 import { installSessionWindow } from '../views/session-window/session-window';
 import { installSessionWindowHost } from '../views/session-window/host';
 import { installSidebarSessions } from '../views/sidebar/sessions-install';
@@ -198,8 +198,9 @@ step('installProjectPage', () => { installProjectPage(); });
 step('installSessionsTab', () => { installSessionsTab(); });
 // The Sessions tab's Chat mode: the chat host (views/chat/chat-host) is its own chunk, loaded when Chat first shows.
 chatHostSource.load = () => import('../views/chat/chat-host');
-// Insert of the Commands palette goes to the chat's box for a session in Chat mode.
+// Insert from the Commands window of its own brings the chat of a session in Chat mode on screen.
 chatModeSource.holds = isInChatMode;
+chatModeSource.show = showChat;
 // R19: a session in a window of its own (session-window.js: SESSION_WINDOW, body.session-window, muteTerminalInput,
 // beginTerminalReplay/endTerminalReplay, startSessionWindow, the relays to the main window, adoptMovedSession...): the
 // terminal-replayed listener in every window; in a session window its window.api listeners, and at DOMContentLoaded it

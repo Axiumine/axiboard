@@ -11,7 +11,7 @@
 import * as React from 'react';
 import { createPortal } from 'react-dom';
 import { CommandPaletteController } from './controller';
-import { insertIntoChat } from '../chat/chat-insert';
+import { insertFromElsewhere, insertIntoChat } from '../chat/chat-insert';
 import type { ChatInsertKind } from '../chat/chat-insert';
 import { InstallersBody, InstallersTools } from './InstallersTab';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
@@ -248,7 +248,7 @@ const insertFromWindow = (sessionId: string, text: string, kind: ChatInsertKind)
 /** The main window's side of that: it has the drafts, and says whether it took the text. */
 function answerChatInserts(): unknown {
   return maybeIpc()?.onChatInsertRequest?.(({ id, sessionId, text, kind }) => {
-    void ipc().answerChatInsert?.(id, insertIntoChat(sessionId, text, kind));
+    void ipc().answerChatInsert?.(id, insertFromElsewhere(sessionId, text, kind));
   });
 }
 

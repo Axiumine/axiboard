@@ -9,13 +9,14 @@
 import { categoriesOf, nameOf, searchInstallers } from '../../../common/installers/model';
 import type { Installer, InstallerFields } from '../../../common/installers/model';
 import { narrowed } from '../../../common/narrow';
-import { fieldsIn, isList, messageIn } from '../../../common/unknown-values';
+import { isList, messageIn } from '../../../common/unknown-values';
 import { cliName, engineFor, installPrompt } from '../../../common/installers/prompt';
 import type { InstallerSettings } from '../../../common/installers/prompt';
 import type { InstallerRun, InstallersState } from '../../../common/installers/state';
 import * as CatalogModel from '../../../../shared/src/command-catalog-model';
 import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-catalog-model';
-import { readTuiPrompt, rowsFromXterm, typeKeys } from '../prompt-improver/tui-prompt-reader';
+import { hidesPrompt } from '../prompt-improver/hides-prompt';
+import { typeKeys } from '../prompt-improver/tui-prompt-reader';
 import type { CommandPaletteController, Confirm, Palette } from './controller';
 
 export const INSTALLERS_TAB = 'installers';
@@ -24,10 +25,6 @@ const CATEGORIES_KEY = 'commandPalette.installerCategories';
 /** The actions a question is kept for, to run once it is answered. */
 const CONFIRMED: readonly unknown[] = ['run', 'insert', 'background', 'delete'];
 const isConfirmAction = (action: unknown): action is Confirm['action'] => CONFIRMED.includes(action);
-
-/** A terminal whose screen can be read (the page's xterm; not the stand-in of a window that has none). */
-type Screen = NonNullable<Parameters<typeof rowsFromXterm>[0]>;
-const isScreen = (terminal: object | undefined): terminal is Screen => typeof fieldsIn(terminal).rows === 'number';
 
 /** The prompt of an install, as the catalog's rules (canRun, stateNotice) see what is typed at a CLI's prompt. */
 export const AS_COMMAND: Pick<CommandDoc, 'kind'> = { kind: 'custom' };
@@ -231,7 +228,7 @@ export class InstallersController {
 
   private insertQuestion({ catalog, sessionId }: Moment): Question | null {
     if (this.owner.state(sessionId) === 'attention') return { question: CatalogModel.stateNotice(AS_COMMAND, 'attention') };
-    return this.hidesPrompt(catalog.cli) ? { question: `${NO_PROMPT}, and what you insert would answer it.` } : null;
+    return hidesPrompt(this.owner.target()?.entry, catalog.cli) ? { question: `${NO_PROMPT}, and what you insert would answer it.` } : null;
   }
 
   private runQuestion({ installer, catalog }: Moment): Question {
@@ -239,20 +236,6 @@ export class InstallersController {
       question: `The install prompt is typed in this session and sent. ${cliName(catalog.cli)} follows the steps of ${installer.url}.`,
       expect: 'You follow the install in the terminal of the session, where the agent can ask you something, and its answer there says how it went.',
     };
-  }
-
-  /**
-   * Whether the terminal has something else where the CLI's prompt goes: a menu ("Update now", "Trust this folder?")
-   * takes the keys of a prompt as its answer, and the session's state does not tell. Not known, so no, for a session
-   * whose terminal is in another window.
-   */
-  private hidesPrompt(cli: string): boolean {
-    const entry = this.owner.target()?.entry;
-    const terminal = entry?.terminal;
-    const rows = !entry?.shadow && isScreen(terminal) ? rowsFromXterm(terminal) : [];
-    if (rows.length === 0) return false;
-    const read = readTuiPrompt(rows, cli);
-    return !read.confident && read.text === '';
   }
 
   private backgroundQuestion({ installer, catalog, settings, runs }: Moment): Question {
@@ -288,7 +271,7 @@ export class InstallersController {
   }
 
   private typeAndSend(at: Moment): void {
-    if (this.hidesPrompt(at.catalog.cli)) this.fail(`${NO_PROMPT}: answer it first.`);
+    if (hidesPrompt(this.owner.target()?.entry, at.catalog.cli)) this.fail(`${NO_PROMPT}: answer it first.`);
     else if (this.canRun(at)) this.type(at, true);
   }
 

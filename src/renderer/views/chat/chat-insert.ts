@@ -6,25 +6,47 @@
 // through the main process (app/chat-insert-relay.ts).
 import { applyToDraft } from '../../../../shared/src/command-catalog-model';
 import { getChatDraft, setChatDraft } from './chat-drafts';
+import { wantChatFocus } from './chat-focus';
 
 /** A command takes the place of one already leading the draft; any other text goes after it. */
 export type ChatInsertKind = 'command' | 'text';
 
-/** Whether a session is in Chat mode here. islands/index.tsx says how to tell; a window without the Chat never is. */
-export const chatModeSource: { holds: (sessionId: string) => boolean } = { holds: () => false };
+/**
+ * Whether a session not on screen is shown as a Chat, and how to show it. islands/index.tsx
+ * fills them in; a window without the Chat never is.
+ */
+export const chatModeSource: { holds: (sessionId: string) => boolean; show: (sessionId: string) => void } = { holds: () => false, show: () => {} };
 
-function focusChatField(sessionId: string): void {
+/** Not behind the project's Cards (sessions-cards), the Overview or a viewer (the area is hidden). */
+function chatFieldOnScreen(sessionId: string): HTMLTextAreaElement | null {
   const panel = [...document.querySelectorAll<HTMLElement>('.chat-panel')].find((el) => el.dataset.sessionId === sessionId);
-  panel?.querySelector<HTMLTextAreaElement>('.chat-field')?.focus();
+  const area = panel?.closest<HTMLElement>('#terminal-area.sessions-chat:not(.sessions-cards)');
+  return panel && area && area.style.display !== 'none' ? panel.querySelector<HTMLTextAreaElement>('.chat-field') : null;
 }
 
 const appended = (draft: string, text: string): string => (draft.trim() ? `${draft.trimEnd()}\n${text}` : text);
 
-/** Puts `text` in the session's Chat and the focus there; false when the session is not in Chat mode. */
-export function insertIntoChat(sessionId: string, text: string, kind: ChatInsertKind): boolean {
-  if (!chatModeSource.holds(sessionId)) return false;
+function write(sessionId: string, text: string, kind: ChatInsertKind): void {
   const draft = getChatDraft(sessionId);
   setChatDraft(sessionId, kind === 'command' ? applyToDraft(draft, text) : appended(draft, text));
-  focusChatField(sessionId);
+}
+
+/** Puts `text` in the session's Chat and the focus there; false when that Chat is not on screen. */
+export function insertIntoChat(sessionId: string, text: string, kind: ChatInsertKind): boolean {
+  const field = chatFieldOnScreen(sessionId);
+  if (!field) return false;
+  write(sessionId, text, kind);
+  field.focus();
+  return true;
+}
+
+/** The same asked from a window of its own: a session shown as a Chat is brought on screen first. */
+export function insertFromElsewhere(sessionId: string, text: string, kind: ChatInsertKind): boolean {
+  if (insertIntoChat(sessionId, text, kind)) return true;
+  if (!chatModeSource.holds(sessionId)) return false;
+  chatModeSource.show(sessionId);
+  if (insertIntoChat(sessionId, text, kind)) return true;
+  write(sessionId, text, kind);
+  wantChatFocus(sessionId);
   return true;
 }

@@ -5,6 +5,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import type { ClipboardEvent, KeyboardEvent, RefObject } from 'react';
 import { setChatDraft } from './chat-drafts';
+import { takeChatFocus } from './chat-focus';
 import { CommandSuggestions, SUGGESTIONS_ID, suggestionId } from './CommandSuggestions';
 import { useCommandSuggestions } from './useCommandSuggestions';
 
@@ -34,6 +35,10 @@ export function ComposerField({ sessionId, cli, running, text, onSubmit, onPaste
 }>) {
   const field = useRef<HTMLTextAreaElement>(null);
   useGrowingField(field, text);
+  // An Insert that brought this chat on screen wants the focus here (chat-insert.ts).
+  useLayoutEffect(() => {
+    if (takeChatFocus(sessionId)) field.current?.focus();
+  }, [sessionId]);
   const commands = useCommandSuggestions(sessionId, text, running);
   const open = commands.items.length > 0;
   const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
@@ -54,7 +59,7 @@ export function ComposerField({ sessionId, cli, running, text, onSubmit, onPaste
         disabled={!running}
         placeholder={running ? `Message ${cli}…` : `${cli} is not running`}
         aria-label={`Message ${cli}`}
-        aria-autocomplete="list"
+        aria-autocomplete={commands.on ? 'list' : undefined}
         aria-controls={open ? SUGGESTIONS_ID : undefined}
         aria-activedescendant={open ? suggestionId(commands.active) : undefined}
         onChange={(event) => setChatDraft(sessionId, event.target.value)}

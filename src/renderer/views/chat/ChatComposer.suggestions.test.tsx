@@ -9,7 +9,7 @@ import type { CommandCatalog, CommandDoc } from '../../../../shared/src/command-
 import { sessionMap } from '../../app/shell/state';
 import { partly } from '../../../../testing/stand-in';
 import { ChatComposer } from './ChatComposer';
-import { dropChatDraft, getChatDraft } from './chat-drafts';
+import { dropChatDraft, getChatDraft, setChatDraft } from './chat-drafts';
 
 type SettingsChange = { settings: Record<string, unknown> | null; changed: string[] };
 
@@ -128,6 +128,33 @@ describe('the list', () => {
     expect(list()).not.toBeNull();
   });
 
+  test('after Escape the same text typed again opens it, and so does another session', async () => {
+    const view = (sessionId: string) => <ChatComposer sessionId={sessionId} cli="Codex" running activity="idle" onOpenTerminal={() => {}} />;
+    const shown = render(view('s1'));
+    await act(async () => {});
+    await type('/');
+    press('ArrowDown');
+    press('Escape');
+    await type('');
+    await type('/');
+    expect(active()).toBe('/compact');
+    press('Escape');
+    act(() => setChatDraft('s2', '/'));
+    shown.rerender(view('s2'));
+    await act(async () => {});
+    expect(list()).not.toBeNull();
+    dropChatDraft('s2');
+  });
+
+  test('keys with a modifier stay the field\'s', async () => {
+    await show();
+    await type('/co');
+    for (const init of [{ shiftKey: true }, { metaKey: true }, { altKey: true }, { ctrlKey: true }]) expect(press('ArrowDown', init)).toBe(false);
+    expect(press('Tab', { ctrlKey: true })).toBe(false);
+    expect(active()).toBe('/compact');
+    expect(getChatDraft('s1')).toBe('/co');
+  });
+
   test('keys that are not the list\'s are left alone', async () => {
     await show();
     await type('/co');
@@ -153,6 +180,7 @@ describe('nothing to suggest', () => {
     await type('/compact');
     expect(api.getCommandCatalog).not.toHaveBeenCalled();
     expect(list()).toBeNull();
+    expect(field().hasAttribute('aria-autocomplete')).toBe(false);
     press('Enter');
     expect(api.sendInput).toHaveBeenCalledWith('s1', '/compact');
   });

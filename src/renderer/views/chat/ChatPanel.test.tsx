@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 type Session = { cli: string; isShell: boolean; running: boolean; cwd?: string; activity: 'busy' | 'attention' | 'idle' };
 let session: Session;
 vi.mock('./session-source', () => ({
-  useChatSession: () => session,
+  useChatSession: () => session, sessionRuntime: () => 'claude',
   fileContextOf: () => ({ cwd: '/work', projectRoot: null, folders: [] }),
 }));
 // The message viewer's text path with the real marked and sanitizer (the page's registry is the window's here).

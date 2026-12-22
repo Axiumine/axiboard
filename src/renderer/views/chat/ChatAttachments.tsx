@@ -3,6 +3,7 @@
 // The attachments of the Chat's composer on screen: the «+» button that chooses
 // files, and above the field what is attached, each with its name and Remove.
 import { useRef } from 'react';
+import type { MouseEvent } from 'react';
 import type { ChatAttachment } from './chat-drafts';
 
 export function AttachButton({ disabled, onFiles }: Readonly<{ disabled: boolean; onFiles: (files: File[]) => void }>) {
@@ -25,6 +26,11 @@ export function AttachButton({ disabled, onFiles }: Readonly<{ disabled: boolean
   );
 }
 
+/** The button leaves with its attachment: the focus goes to the box, not to the page. */
+function focusField(event: MouseEvent<HTMLButtonElement>): void {
+  event.currentTarget.closest('.chat-composer')?.querySelector<HTMLTextAreaElement>('.chat-field')?.focus();
+}
+
 export function AttachmentStrip({ items, error, onRemove }: Readonly<{ items: readonly ChatAttachment[]; error: string; onRemove: (id: string) => void }>) {
   if (!items.length && !error) return null;
   return (
@@ -34,7 +40,7 @@ export function AttachmentStrip({ items, error, onRemove }: Readonly<{ items: re
           {item.preview ? <img src={item.preview} alt="" /> : null}
           <span className="chat-attachment-name">{item.name}</span>
           {item.path ? null : <span className="chat-attachment-saving">Saving…</span>}
-          <button type="button" aria-label={`Remove ${item.name}`} onClick={() => onRemove(item.id)}>Remove</button>
+          <button type="button" aria-label={`Remove ${item.name}`} onClick={(event) => { focusField(event); onRemove(item.id); }}>Remove</button>
         </div>
       ))}
       {error ? <div className="chat-attachment-error" role="alert">{error}</div> : null}

@@ -30,20 +30,33 @@ function useCatalog(sessionId: string, typing: boolean): CommandCatalog | null {
 
 const STEPS: Readonly<Record<string, number>> = { ArrowDown: 1, ArrowUp: -1 };
 
-/** Tab, or Enter with no modifier of its own: Shift+Enter is a new line and Shift+Tab moves back. */
+/** Tab or Enter with no Shift: Shift+Enter is a new line and Shift+Tab moves back. */
 const picks = (event: KeyboardEvent): boolean => (event.key === 'Tab' || event.key === 'Enter') && !event.shiftKey;
+
+/** Ctrl, Cmd and Alt are shortcuts, and Shift with an arrow selects text: never the list's. */
+const forTheField = (event: KeyboardEvent): boolean =>
+  event.ctrlKey || event.metaKey || event.altKey || (event.shiftKey && event.key in STEPS);
+
+interface Held { key: string; index: number; dismissed: boolean }
+const NOTHING_HELD: Held = { key: '', index: 0, dismissed: false };
+
+/** The active option and an Escape, for one text of one session: any change forgets them. */
+function useHeld(key: string): [Held, (change: Partial<Held>) => void] {
+  const [held, setHeld] = useState(NOTHING_HELD);
+  if (held !== NOTHING_HELD && held.key !== key) setHeld(NOTHING_HELD);
+  const current = held.key === key ? held : NOTHING_HELD;
+  return [current, (change) => setHeld({ ...current, ...change, key })];
+}
 
 export function useCommandSuggestions(sessionId: string, text: string, running: boolean) {
   const on = useFeatureSwitch('commandSuggestions');
   const typing = on && running && !!typedCommand(text);
   const catalog = useCatalog(sessionId, typing);
   const [focused, setFocused] = useState(false);
-  // The active option and an Escape hold for the text they were made on.
-  const [at, setAt] = useState({ text: '', index: 0 });
-  const [dismissed, setDismissed] = useState<string | null>(null);
+  const [held, hold] = useHeld(`${sessionId}\n${text}`);
   const found = useMemo(() => (typing ? suggestionsFor(catalog, text, { limit: Infinity }) : []), [typing, catalog, text]);
-  const items = focused && dismissed !== text ? found : [];
-  const active = at.text === text && at.index < items.length ? at.index : 0;
+  const items = focused && !held.dismissed ? found : [];
+  const active = held.index < items.length ? held.index : 0;
 
   // What the palette's Insert types for a command of the prompt: it and a space, never Enter.
   const pick = (entry: CommandDoc): void => setChatDraft(sessionId, cleanText(`${entry.command} `));
@@ -51,10 +64,10 @@ export function useCommandSuggestions(sessionId: string, text: string, running: 
   /** True when the key was the list's. */
   const onKeyDown = (event: KeyboardEvent): boolean => {
     const entry = items.at(active);
-    if (!entry || event.nativeEvent.isComposing) return false;
+    if (!entry || event.nativeEvent.isComposing || forTheField(event)) return false;
     const step = STEPS[event.key];
-    if (step) setAt({ text, index: (active + step + items.length) % items.length });
-    else if (event.key === 'Escape') setDismissed(text);
+    if (step) hold({ index: (active + step + items.length) % items.length });
+    else if (event.key === 'Escape') hold({ dismissed: true });
     else if (picks(event)) pick(entry);
     else return false;
     event.preventDefault();
@@ -62,5 +75,5 @@ export function useCommandSuggestions(sessionId: string, text: string, running: 
     return true;
   };
 
-  return { items, active, pick, onKeyDown, onFocus: () => setFocused(true), onBlur: () => setFocused(false) };
+  return { on, items, active, pick, onKeyDown, onFocus: () => setFocused(true), onBlur: () => setFocused(false) };
 }

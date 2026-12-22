@@ -307,3 +307,10 @@ describe('the Attachments switch', () => {
     await act(async () => {});
   });
 });
+
+test('Remove leaves the focus in the box', async () => {
+  await show();
+  await choose(file('a.txt', '/work/a.txt'));
+  fireEvent.click(screen.getByRole('button', { name: 'Remove a.txt' }));
+  expect(document.activeElement).toBe(field());
+});

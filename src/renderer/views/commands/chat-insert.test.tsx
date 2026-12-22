@@ -118,7 +118,7 @@ describe('an installer', () => {
 });
 
 test('the main window takes what the window of its own asks for, and says whether it did', () => {
-  render(<div className="chat-panel" data-session-id="s1"><textarea className="chat-field" /></div>);
+  render(<div id="terminal-area" className="sessions-chat"><div className="chat-panel" data-session-id="s1"><textarea className="chat-field" /></div></div>);
   const main = setupCommandsMain();
   asked({ id: 4, sessionId: 's1', text: '/compact ', kind: 'command' });
   expect(getChatDraft('s1')).toBe('/compact ');

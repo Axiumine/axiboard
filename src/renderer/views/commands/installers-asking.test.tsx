@@ -10,23 +10,13 @@ import type { CommandPaletteController, Palette, PaletteHost } from './controlle
 import { InstallersController } from './installers-controller';
 import { partly } from '../../../../testing/stand-in';
 import { callsOf } from '../../../../testing/must';
+import { codexScreen as terminal, MENU, PROMPT } from '../../../../testing/codex-screen';
 import type { CommandCatalog } from '../../../../shared/src/command-catalog-model';
 
 const list: InstallersState = {
   installers: [{ id: 'd1', origin: 'default', url: 'https://github.com/obra/superpowers', description: 'Skills.', category: 'Workflow' }],
   runs: {}, settings: { ...DEFAULT_SETTINGS, confirm: false }, changedDefaults: 0, clis: ['codex'],
 };
-const MENU = ['  Update available! 0.172.0 -> 0.177.4', '', '› 1. Update now', '  2. Skip'];
-const PROMPT = ['› Write tests for @filename', '', '  gpt-5 · ~/shop'];
-
-/** A terminal with these rows on its screen; `›` is inverse in a menu, as Codex draws the row chosen. */
-function terminal(rows: string[], inMenu = false) {
-  const cell = (char: string) => ({
-    getWidth: () => 1, getChars: () => char, isDim: () => false, isBold: () => char === '›', isInverse: () => inMenu && char === '›', isFgDefault: () => true, getFgColor: () => 0,
-  });
-  return { focus: vi.fn(), cols: 80, rows: rows.length, buffer: { active: { baseY: 0, getLine: (y: number) => ({ length: rows[y]?.length ?? 0, getCell: (x: number) => cell(rows[y]?.[x] ?? ' ') }) } } };
-}
-
 const send = vi.fn();
 function setup(entry: object | null) {
   const palette = partly<Palette>({ sessionId: 's1', catalog: partly<CommandCatalog>({ cli: 'codex', target: 'agent' }), tab: 'installers', query: '', selected: 0, confirm: null, pinned: true });

@@ -16,7 +16,7 @@ import type { Duplex } from 'stream';
 import { PROTOCOL_VERSION, KEY_BYTES, toBase64, fromBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
 import { narrowed } from '../common/narrow';
 import { fieldsOf, messageOf } from '../common/unknown-values';
-import { HANDSHAKE_TIMEOUT_MS, backlogVerdict, createPreAuthGate, endUnfinished } from './remote-limits';
+import { HANDSHAKE_TIMEOUT_MS, createBacklog, createPreAuthGate, endUnfinished } from './remote-limits';
 import { createListener } from './remote-listener';
 import type { Socket } from './remote-listener';
 import type { createRemoteApi } from './remote-api';
@@ -84,6 +84,8 @@ interface Client {
   pendingProjectsReason: string | null;
   projectsTimer: ReturnType<typeof setTimeout> | undefined;
   handle: ClientHandle;
+  /** What to do with an event, as what waits for this phone goes (remote-limits.ts). */
+  backlog: ReturnType<typeof createBacklog>;
 }
 
 // Cards that lead only to this computer's own virtual machines and containers:
@@ -170,12 +172,12 @@ function closeClient(client: Client, code: number, reason: string): void {
 
 /**
  * An event for a phone. One that is far behind (remote-limits.ts) is not sent
- * what it can read again, and past a point its connection ends: it comes back
- * and reads the state afresh, as after any lost connection.
+ * what it can read again, and when it stops reading its connection ends: it
+ * comes back and reads the state afresh, as after any lost connection.
  */
 function sendEvent(log: Logger, client: Client, event: string, args: unknown[]): void {
   if (client.ws.readyState !== client.ws.OPEN) return;
-  const verdict = backlogVerdict(event, client.ws.bufferedAmount);
+  const verdict = client.backlog(event, client.ws.bufferedAmount);
   if (verdict === 'send') send(client, { event, args });
   else if (verdict === 'close') {
     log.warn(`[remote] "${client.device.name}" is too far behind: ending its connection, it will connect again`);
@@ -246,7 +248,7 @@ function failing(log: Logger, remote: string | undefined, ws: Socket, known: () 
   };
 }
 
-export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {} }: {
+interface RemoteServerOptions {
   protocol: RemoteProtocol;
   auth: ReturnType<typeof createRemoteAuth>;
   api: ReturnType<typeof createRemoteApi>;
@@ -257,7 +259,11 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
   routes?: () => Record<string, string>;
   onStatus?: (status: RemoteStatus) => void;
   onClientClosed?: (handle: ClientHandle) => void;
-}) {
+  /** The clock of how long a phone has read nothing (tests set their own). */
+  now?: () => number;
+}
+
+export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {}, now = Date.now }: RemoteServerOptions) {
   let state: { running: boolean; port: number | null; error: string | null } = { running: false, port: null, error: null };
   const gate = createPreAuthGate({ log, sharedAddress: (address) => LOOPBACK.has(address) });
   const clients = new Set<Client>(); // { ws, channel, device, lastProjectsChangedAt, pendingProjectsReason, projectsTimer }
@@ -312,7 +318,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
           // What the methods that need to know the caller get: a way to send
           // to this phone, and how much it still has to receive.
           const handle: ClientHandle = { device, send: (message) => send(accepted, message), bufferedAmount: () => ws.bufferedAmount };
-          const accepted: Client = { ws, channel: verified.channel, device, lastProjectsChangedAt: 0, pendingProjectsReason: null, projectsTimer: undefined, handle };
+          const accepted: Client = { ws, channel: verified.channel, device, lastProjectsChangedAt: 0, pendingProjectsReason: null, projectsTimer: undefined, handle, backlog: createBacklog(now) };
           clients.add(accepted);
           client = accepted;
           auth.touchDevice(device.id);

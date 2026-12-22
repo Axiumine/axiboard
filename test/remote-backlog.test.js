@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the remote-access server does with the events for a phone that does not read (backlogVerdict in
-// src/main/remote-limits.ts, sendEvent in src/main/remote-server.ts): what the phone can ask for again is left out,
-// and when it is very far behind its connection ends and it connects again.
+// What the remote-access server does with the events for a phone that does not read (backlogVerdict and
+// createBacklog in src/main/remote-limits.ts, sendEvent in src/main/remote-server.ts): what the phone can ask for
+// again is left out, and when it is far behind and reads nothing for 30 seconds its connection ends and it
+// connects again. A phone far behind that is still reading keeps its connection.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -13,20 +14,62 @@ const { createRemoteProtocol } = require(srcPaths.file('shared/src/remote-protoc
 const { createRemoteAuth } = require(srcPaths.file('remote-auth'));
 const { createRemoteApi, allowEvent } = require(srcPaths.file('remote-api'));
 const { createRemoteServer, WS_PATH } = require(srcPaths.file('remote-server'));
-const { backlogVerdict } = require(srcPaths.file('remote-limits'));
+const { backlogVerdict, createBacklog } = require(srcPaths.file('remote-limits'));
 
 const protocol = createRemoteProtocol(nacl);
 const MiB = 1024 * 1024;
 
-test('below 1 MiB everything is sent, above it only what the phone can ask for again is left out, above 16 MiB the connection ends', () => {
+test('below 1 MiB everything is sent, above it only what the phone can ask for again is left out', () => {
   for (const event of ['task-output', 'cli-busy-state', 'projects-changed']) assert.equal(backlogVerdict(event, MiB), 'send', event);
   assert.equal(backlogVerdict('task-output', MiB + 1), 'skip');
   assert.equal(backlogVerdict('cli-busy-state', 16 * MiB), 'send');
-  assert.equal(backlogVerdict('task-output', 16 * MiB), 'skip');
-  for (const event of ['task-output', 'cli-busy-state', 'projects-changed']) assert.equal(backlogVerdict(event, 16 * MiB + 1), 'close', event);
+  assert.equal(backlogVerdict('task-output', 40 * MiB), 'skip');
+  assert.equal(backlogVerdict('cli-busy-state', 40 * MiB), 'send');
 });
 
-function build() {
+test('past 16 MiB the connection ends only when nothing has been read for 30 seconds', () => {
+  let now = 0;
+  const verdict = createBacklog(() => now);
+  // What a phone asks for when it connects can wait past 16 MiB on a slow link: it is sent, not cut.
+  assert.equal(verdict('cli-busy-state', 20 * MiB), 'send');
+  assert.equal(verdict('task-output', 20 * MiB), 'skip');
+  now = 29_999;
+  assert.equal(verdict('cli-busy-state', 21 * MiB), 'send');
+  now = 30_000;
+  for (const event of ['task-output', 'cli-busy-state', 'projects-changed']) assert.equal(verdict(event, 21 * MiB), 'close', event);
+});
+
+test('a backlog that goes down is read, so it is not cut; one back under 16 MiB counts afresh', () => {
+  let now = 0;
+  const verdict = createBacklog(() => now);
+  verdict('cli-busy-state', 40 * MiB);
+  now = 25_000;
+  assert.equal(verdict('cli-busy-state', 30 * MiB), 'send');
+  now = 54_999;
+  assert.equal(verdict('cli-busy-state', 31 * MiB), 'send');
+  now = 55_000;
+  assert.equal(verdict('cli-busy-state', 31 * MiB), 'close');
+
+  const again = createBacklog(() => now);
+  now = 0;
+  again('cli-busy-state', 20 * MiB);
+  now = 29_000;
+  assert.equal(again('cli-busy-state', MiB), 'send');
+  now = 40_000;
+  assert.equal(again('cli-busy-state', 20 * MiB), 'send');
+  now = 69_999;
+  assert.equal(again('cli-busy-state', 20 * MiB), 'send');
+  now = 70_000;
+  assert.equal(again('cli-busy-state', 20 * MiB), 'close');
+});
+
+test('past 64 MiB the connection ends at once, however recent the backlog', () => {
+  const verdict = createBacklog(() => 0);
+  assert.equal(verdict('cli-busy-state', 64 * MiB), 'send');
+  assert.equal(createBacklog(() => 0)('cli-busy-state', 64 * MiB + 1), 'close');
+});
+
+function build(now) {
   allowEvent('task-output');
   const settings = new Map();
   const auth = createRemoteAuth({
@@ -36,7 +79,7 @@ function build() {
   });
   const warns = [];
   const log = { info() {}, error() {}, warn: (message) => warns.push(message) };
-  const server = createRemoteServer({ protocol, auth, api: createRemoteApi({ getHandler: () => null }), log, appVersion: '9.9.9', desktopName: 'Test Mac' });
+  const server = createRemoteServer({ protocol, auth, api: createRemoteApi({ getHandler: () => null }), log, appVersion: '9.9.9', desktopName: 'Test Mac', ...(now ? { now } : {}) });
   return { server, auth, warns };
 }
 
@@ -102,18 +145,24 @@ test('a phone that is behind is not sent task output, which it can read again, a
   assert.deepEqual(phone.events.at(-1), ['task-output', '/p', 'build', 'three']);
 });
 
-test('a phone that is very far behind has its connection ended, once, and connects again to a server that is as it was', async (t) => {
+test('a phone far behind keeps its connection while it reads; once it has read nothing for 30 seconds the connection ends, once, and it connects again to a server that is as it was', async (t) => {
   const waiting = { bytes: 0 };
   stallServerSockets(t, waiting);
-  const { server, auth, warns } = build();
+  const clock = { now: 1_000_000 };
+  const { server, auth, warns } = build(() => clock.now);
   const { port } = await server.start(0);
   t.after(() => server.stop());
   const phone = await connectPhone(port, auth);
   waiting.bytes = 20 * MiB;
   server.eventSink('cli-busy-state', ['s1', true]);
+  await heard(phone, 1);
+  assert.deepEqual(phone.events, [['cli-busy-state', 's1', true]]);
+  assert.equal(phone.closeCode, null);
+  clock.now += 30_000;
   server.eventSink('process-exited', ['s1']);
+  server.eventSink('cli-busy-state', ['s1', false]);
   assert.equal(await closed(phone), 1006);
-  assert.deepEqual(phone.events, []);
+  assert.deepEqual(phone.events, [['cli-busy-state', 's1', true]]);
   assert.equal(warns.filter((line) => /too far behind/.test(line)).length, 1);
   waiting.bytes = 0;
   const again = await connectPhone(port, auth);
@@ -129,7 +178,7 @@ test('the events that go to one device, and the projects-changed ones, are held 
   const { port } = await server.start(0);
   t.after(() => server.stop());
   const phone = await connectPhone(port, auth);
-  waiting.bytes = 20 * MiB;
+  waiting.bytes = 65 * MiB;
   server.eventSink('projects-changed', ['sessions']);
   assert.equal(await closed(phone), 1006);
   const other = await connectPhone(port, auth);

@@ -66,7 +66,7 @@ function given<T extends object>(fields: { [K in keyof T]: T[K] | undefined }): 
 export function searchOf(raw: unknown): ActivitySearch {
   const asked = isRecord(raw) ? raw : {};
   return given<ActivitySearch>({
-    text: textIn(asked.text), tool: textIn(asked.tool), sessionId: textIn(asked.sessionId),
+    text: textIn(asked.text), tool: textIn(asked.tool), sessionId: textIn(asked.sessionId), agentType: textIn(asked.agentType),
     state: isState(asked.state) ? asked.state : undefined, signal: signalIn(asked.signal),
     since: timeOf(asked.since), until: timeOf(asked.until), after: countIn(asked.after), limit: countIn(asked.limit),
   });

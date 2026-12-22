@@ -15,11 +15,29 @@ type ActivitySettings = Record<ActivityUse, boolean>;
 /** `open`: no result yet. `stopped`: the user refused it or stopped it. */
 type ActionState = 'open' | 'ok' | 'error' | 'stopped';
 
+/** What Claude Code says of a subagent; each part may be unknown. */
+interface ActivityAgent {
+  type: string | null;
+  /** What it was asked to do, with its secrets masked, cut short. */
+  task: string | null;
+  model: string | null;
+}
+
+/** The actions of the subagents of one type. */
+interface ActivityAgentCount {
+  /** null for those whose type is not known. */
+  type: string | null;
+  count: number;
+  errors: number;
+}
+
 interface ActivityAction {
   id: number;
   sessionId: string;
   /** The subagent that did it, or null for the session itself. */
   agent: string | null;
+  /** What is known of that subagent. */
+  subagent?: ActivityAgent;
   /** The call's id in the transcript. */
   callId: string;
   /** ISO time of the call. */
@@ -144,6 +162,8 @@ interface ActivitySearch {
   tool?: string;
   state?: ActionState;
   sessionId?: string;
+  /** The subagents of one type; or MAIN_AGENT, or UNTYPED_AGENT (activity-text.ts). */
+  agentType?: string;
   /** The actions a signal was counted from. */
   signal?: Pick<ActivitySignal, 'kind' | 'subject'>;
   /** ISO times: from the first, up to the second (not included). */
@@ -158,6 +178,11 @@ interface ActivityPage {
   /** A session's from its first; everything else the newest first. */
   actions: ActivityAction[];
   more: boolean;
+  /**
+   * With a first page: the subagents' actions in its sessions and times, by type, whatever else was asked. Empty when no subagent did
+   * anything; absent from a computer that cannot search by `agentType`.
+   */
+  agents?: ActivityAgentCount[];
   /** The titles of their sessions, by id: a search finds sessions the overview does not list. */
   titles?: Record<string, string>;
 }
@@ -172,6 +197,6 @@ interface HistoryRequest {
 }
 
 export type {
-  ActionState, ActivityAction, ActivityCommand, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
+  ActionState, ActivityAction, ActivityAgent, ActivityAgentCount, ActivityCommand, ActivityOverview, ActivityPage, ActivityProgress, ActivityReview, ActivitySearch, ActivitySession, ActivitySettings,
   ActivitySignal, ActivityTokens, ActivityTool, ActivityTotals, ActivityUsage, ActivityUse, ActivityWeek, HistoryRequest, HistorySection, SignalKind,
 };

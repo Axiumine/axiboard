@@ -247,7 +247,7 @@ test('a phone has the activity of a project, and its fields are checked', async 
   assert.equal(api.forwardsEvent('activity-changed'), true);
   assert.deepEqual(await api.call('get-activity', ['p1']), { result: { channel: 'get-activity' } });
   assert.deepEqual(await api.call('get-activity', ['p1', { since: '2026-12-01T00:00:00Z' }]), { result: { channel: 'get-activity' } });
-  assert.deepEqual(await api.call('search-activity', ['p1', { text: 'npm', tool: 'Bash', state: 'error', sessionId: 's1', since: '2026-12-01', until: '2026-12-02', after: 4, limit: 100 }]), { result: { channel: 'search-activity' } });
+  assert.deepEqual(await api.call('search-activity', ['p1', { text: 'npm', tool: 'Bash', state: 'error', sessionId: 's1', agentType: 'Explore', since: '2026-12-01', until: '2026-12-02', after: 4, limit: 100 }]), { result: { channel: 'search-activity' } });
   assert.deepEqual(await api.call('get-activity-settings', ['p1']), { result: { channel: 'get-activity-settings' } });
   assert.deepEqual(await api.call('save-activity-setting', ['p1', 'cost', false]), { result: { channel: 'save-activity-setting' } });
   assert.deepEqual(await api.call('review-activity', ['p1']), { result: { channel: 'review-activity' } });
@@ -264,6 +264,7 @@ test('a phone is refused what is not well formed, and the history, which stays o
   assert.equal(await refused('search-activity', ['p1', { limit: 201 }]), 'Wrong parameter 2 for search-activity');
   assert.equal(await refused('search-activity', ['p1', { after: 0 }]), 'Wrong parameter 2 for search-activity');
   assert.equal(await refused('search-activity', ['p1', { unknown: 1 }]), 'Wrong parameter 2 for search-activity');
+  assert.equal(await refused('search-activity', ['p1', { agentType: 3 }]), 'Wrong parameter 2 for search-activity');
   assert.equal(await refused('save-activity-setting', ['p1', 'nope', true]), 'Wrong parameter 2 for save-activity-setting');
   assert.equal(await refused('save-activity-setting', ['p1', 'cost', 'yes']), 'Wrong parameter 3 for save-activity-setting');
   assert.equal(await refused('download-history', ['p1', {}]), 'Not available remotely: download-history');

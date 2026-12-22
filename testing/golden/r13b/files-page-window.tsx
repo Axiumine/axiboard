@@ -37,8 +37,7 @@ interface FilesWorld {
 function read(name: string | symbol): unknown {
   const own: unknown = Reflect.get(window, name);
   if (own !== undefined && own !== null) return own;
-  const realm: unknown = Reflect.get(globalThis, name);
-  return realm;
+  return Reflect.get(globalThis, name);
 }
 const world: FilesWorld = new Proxy({}, { get: (_t, name) => read(name) });
 

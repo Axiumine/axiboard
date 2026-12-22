@@ -33,16 +33,14 @@ export function pointFilesEnvAt(scope: Scope): void {
   for (const name of FUNCTIONS) {
     Reflect.set(filesEnv, name, (...args: unknown[]): unknown => {
       const fn = scope(name);
-      const answered: unknown = typeof fn === 'function' ? Reflect.apply(fn, undefined, args) : WITHOUT[name];
-      return answered;
+      return typeof fn === 'function' ? Reflect.apply(fn, undefined, args) : WITHOUT[name];
     });
   }
   // The roots' labels and basenames (files-common/paths.ts) are the scope's too.
   for (const name of ['folderChipLabel', 'pathBasename'] as const) {
     Reflect.set(filesPathsCalls, name, (...args: unknown[]): unknown => {
       const fn = scope(name);
-      const answered: unknown = typeof fn === 'function' ? Reflect.apply(fn, undefined, args) : undefined;
-      return answered;
+      return (typeof fn === 'function' ? Reflect.apply(fn, undefined, args) : undefined) as unknown;
     });
   }
   Reflect.set(filesEnv, 'projectWindow', (): unknown => scope('PROJECT_WINDOW') ?? null);

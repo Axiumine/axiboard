@@ -110,15 +110,13 @@ export interface StoredTab {
  */
 function editorTabs(host: HTMLElement, options: EditorTabsOptions): EditorTabsHandle;
 function editorTabs(host: HTMLElement, options: EditorTabsOptions): unknown {
-  const made: unknown = Reflect.construct(EditorTabs, [host, options]);
-  return made;
+  return Reflect.construct(EditorTabs, [host, options]) as unknown;
 }
 
 /** A real ViewerPanel as the Files tab's narrow panel sees it (its options say more than the tab gives: the overload says so). */
 function viewerPanel(host: HTMLElement, options: PanelOptions): FilePanel;
 function viewerPanel(host: HTMLElement, options: PanelOptions): unknown {
-  const made: unknown = Reflect.construct(ViewerPanel, [host, options]);
-  return made;
+  return Reflect.construct(ViewerPanel, [host, options]) as unknown;
 }
 
 /** The project tree as the Files tab reads it (none before the first one is read). */

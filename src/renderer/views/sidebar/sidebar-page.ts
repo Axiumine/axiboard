@@ -46,8 +46,7 @@ export interface SidebarPage {
 /** The MutationObserver class of `win` (the sidebar's window has its own). */
 function observerOf(win: Window): typeof MutationObserver;
 function observerOf(win: Window): unknown {
-  const found: unknown = Reflect.get(win, 'MutationObserver');
-  return found;
+  return Reflect.get(win, 'MutationObserver') as unknown;
 }
 
 /** A node added to the source's head: a style or a stylesheet link is copied to the target. */

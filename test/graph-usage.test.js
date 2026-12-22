@@ -323,8 +323,8 @@ test('the channels take what a page may give', async (t) => {
 });
 
 test('a listing whose entries are not what CBM gives keeps what can be read', async () => {
-  const listed = [{ name: 7, root_path: 4 }, null, { name: 'bare', root_path: '/no/such/folder', size_bytes: 'big' }];
-  let projects = listed;
+  /** @type {unknown} */
+  let projects = [{ name: 7, root_path: 4 }, null, { name: 'bare', root_path: '/no/such/folder', size_bytes: 'big' }];
   const usage = createGraphUsage({ listProjects: () => [], client: { call: async () => ({ projects, has_more: false }) }, knowledge: {} });
   usage.get();
   await usage.idle();

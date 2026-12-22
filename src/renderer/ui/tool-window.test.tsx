@@ -6,8 +6,7 @@ import { setupWindowPin } from './tool-window';
 // tool-window.js read the page's ICONS by name when called: the TypeScript twin imports ./icons, pointed here at it.
 vi.mock('./icons', () => ({
   get ICONS(): unknown {
-    const icons: unknown = Reflect.get(globalThis, 'ICONS');
-    return icons;
+    return Reflect.get(globalThis, 'ICONS') as unknown;
   },
 }));
 

@@ -32,11 +32,8 @@ const appOf = (/** @type {Ctx} */ ctx) => h.need(control(ctx).app, 'what the con
 /** @typedef {{ tools: import('../../src/main/main-types').SessionTools, options?: Record<string, unknown>, env: Record<string, string> | undefined, token?: string, proxyBypass?: string }} GivenTools what a session is given to reach Axiboard's tools */
 
 /** What gives a session its tools and takes them back, taken without the graph no scenario here launches with. */
-const toolsOf = (/** @type {Ctx} */ ctx) => {
-  /** @type {{ giveTools(sessionId: string, launch: { harnessId: string, projectPath: string }): GivenTools | null, endTools(tools: object | null | undefined): void, CLIS_WITH_TOOLS: Set<string> }} */
-  const deps = ctx.first('register', 'app/open-terminal').args[1]();
-  return deps;
-};
+const toolsOf = (/** @type {Ctx} */ ctx) => /** @type {{ giveTools(sessionId: string, launch: { harnessId: string, projectPath: string }): GivenTools | null, endTools(tools: object | null | undefined): void, CLIS_WITH_TOOLS: Set<string> }} */ (
+  ctx.first('register', 'app/open-terminal').args[1]());
 
 test('the control core reads the sessions of a project, its tracks too, and whether a folder has any', async () => {
   const ctx = await fresh();

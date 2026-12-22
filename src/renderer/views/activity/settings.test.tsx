@@ -107,7 +107,7 @@ describe('ActivitySettingsGroup', () => {
 
 describe('the history dialog', () => {
   const dialog = async (): Promise<HTMLElement> => {
-    act(() => showHistoryDialog('p1'));
+    await act(() => { showHistoryDialog('p1'); return Promise.resolve(); });
     const found = await screen.findByRole('dialog', { name: 'Download the history' });
     await flush();
     return found;

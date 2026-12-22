@@ -43,12 +43,14 @@ async function startServer(/** @type {ServerOptions['api']} */ api, /** @type {S
   return { server, auth, port };
 }
 
-/** A phone that pairs with the server and is ready (the hello is in `phone.hello`). */
+/**
+ * A phone that pairs with the server and is ready (the hello is in `phone.hello`).
+ * @returns {Promise<Phone>}
+ */
 function pairPhone(/** @type {{ auth: ReturnType<typeof createRemoteAuth>, port: number }} */ { auth, port }) {
   const device = nacl.box.keyPair();
   const { code } = auth.startPairing();
-  /** @type {Promise<Phone>} */
-  const paired = new Promise((resolve, reject) => {
+  return new Promise((resolve, reject) => {
     const ws = new WebSocket(`ws://127.0.0.1:${port}${WS_PATH}`);
     /** @type {Phone} */
     const phone = { ws, replies: new Map(), nextId: 1 };
@@ -80,7 +82,6 @@ function pairPhone(/** @type {{ auth: ReturnType<typeof createRemoteAuth>, port:
     });
     ws.on('error', reject);
   });
-  return paired;
 }
 
 /** The encrypted channel of a phone that has paired. */
@@ -89,15 +90,16 @@ function channelOf(/** @type {Phone} */ phone) {
   return phone.channel;
 }
 
-/** One request of the phone, and its answer (`{ id, result }` or `{ id, error }`). */
+/**
+ * One request of the phone, and its answer (`{ id, result }` or `{ id, error }`).
+ * @returns {Promise<Received>}
+ */
 function callOf(/** @type {Phone} */ phone, /** @type {string} */ method, /** @type {unknown} */ params) {
-  /** @type {Promise<Received>} */
-  const answered = new Promise((resolve) => {
+  return new Promise((resolve) => {
     const id = phone.nextId++;
     phone.replies.set(id, resolve);
     phone.ws.send(channelOf(phone).seal({ id, method, params }));
   });
-  return answered;
 }
 
 module.exports = { callOf, pairPhone, startServer };

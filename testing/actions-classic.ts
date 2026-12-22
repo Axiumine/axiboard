@@ -30,8 +30,7 @@ function functionOf(holder: unknown, name: string): (...args: unknown[]) => unkn
   const found = fieldOf(holder, name);
   if (typeof found !== 'function') throw new TypeError(`${name} is not a function`);
   return (...args) => {
-    const result: unknown = Reflect.apply(found, holder, args);
-    return result;
+    return Reflect.apply(found, holder, args) as unknown;
   };
 }
 

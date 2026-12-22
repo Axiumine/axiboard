@@ -354,7 +354,7 @@ async function loadAppPage(golden, opts = {}) {
    */
   const noMatchOnEngineError = win => {
     for (const proto of [win.Document.prototype, win.Element.prototype]) {
-      for (const name of /** @type {const} */ (['querySelector', 'querySelectorAll'])) {
+      for (const name of /** @type {('querySelector' | 'querySelectorAll')[]} */ (['querySelector', 'querySelectorAll'])) {
         const native = proto[name];
         Object.defineProperty(proto, name, {
           configurable: true, writable: true,

@@ -10,22 +10,14 @@ import { unchecked } from '../../../../../testing/stand-in';
 import { JobHead, JobPage, Log, Steps } from './JobPage';
 import type { StepsProps } from './JobPage';
 import type { JobInfo, RunInfo, StepInfo, StepLog } from './types';
+import { merged } from '../../../../../testing/merged';
+import type { Loose } from '../../../../../testing/merged';
 
 afterEach(cleanup);
 
 const NOW = new Date('2026-01-10T12:00:00Z');
 const RUN: RunInfo = { id: 1, number: 1, title: 'Build', workflow: 'CI', path: '.github/workflows/ci.yml', event: 'push', status: 'completed', conclusion: 'success', sha: 'abcdef1234', url: 'https://github.example/run/1' };
 const step = (number: number, patch: Partial<StepInfo> = {}): StepInfo => ({ number, name: `Step ${number}`, status: 'completed', conclusion: 'success', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:01:00Z', ...patch });
-/** `base` with `patch` laid over it, a property the patch gives as undefined being taken away (the strict options tell absent from undefined). */
-function merged<T extends object>(base: T, patch: { [K in keyof T]?: T[K] | undefined }): T {
-  const out = { ...base, ...patch };
-  for (const key of Object.keys(out)) {
-    const held: unknown = Reflect.get(out, key);
-    if (held === undefined) Reflect.deleteProperty(out, key);
-  }
-  return out;
-}
-type Loose<T> = { [K in keyof T]?: T[K] | undefined };
 const job = (patch: Loose<JobInfo> = {}): JobInfo => merged<JobInfo>({
   id: 5, name: 'build', status: 'completed', conclusion: 'success', createdAt: '2026-01-10T10:59:00Z', startedAt: '2026-01-10T11:00:00Z', completedAt: '2026-01-10T11:02:00Z',
   url: 'https://github.example/job/5', sha: 'abcdef1234', labels: [], steps: [step(1)],

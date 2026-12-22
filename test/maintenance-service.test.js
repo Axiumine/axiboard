@@ -153,7 +153,7 @@ test('a quit that could not compact goes on', () => {
   const { maintenance, logged, seen } = rig({ database: fakeDatabase({ bytes: 200 * MB, freeBytes: 60 * MB }) });
   maintenance.beforeClosing(); // its folder is not there: the room on the disk cannot be read
   assert.equal(seen.closed, 1);
-  assert.match(logged[0], /^\[database\] was not compacted .*ENOENT/);
+  assert.match(logged[0], /^\[database] was not compacted .*ENOENT/);
   const closed = rig({ database: fakeDatabase({ fails: 'The database connection is not open' }) });
   closed.maintenance.beforeClosing();
   assert.match(closed.logged[0], /not open/);

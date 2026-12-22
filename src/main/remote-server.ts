@@ -305,8 +305,8 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
           // to this phone, and how much it still has to receive.
           const handle: ClientHandle = { device, send: (message) => send(accepted, message), bufferedAmount: () => ws.bufferedAmount };
           const accepted: Client = { ws, channel: verified.channel, device, lastProjectsChangedAt: 0, pendingProjectsReason: null, projectsTimer: undefined, handle };
+          clients.add(accepted);
           client = accepted;
-          clients.add(client);
           auth.touchDevice(device.id);
           log.info(`[remote] "${device.name}" connected from ${remote}`);
           send(client, {

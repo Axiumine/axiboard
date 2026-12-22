@@ -30,8 +30,7 @@ describe('window.__ax', () => {
       "return (typeof window !== 'undefined' && window.__ax && window.__ax.state && window.__ax.state.sessionMap) || new Map();",
     );
     const take = (): unknown => {
-      const held: unknown = Reflect.apply(expression, undefined, []);
-      return held;
+      return Reflect.apply(expression, undefined, []);
     };
     const plain = take();
     expect(plain).toBeInstanceOf(Map);

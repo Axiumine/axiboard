@@ -71,6 +71,5 @@ export function windowGlobal(name: string): unknown {
 export function callWindowGlobal(name: string, ...args: unknown[]): unknown {
   const fn = windowGlobal(name);
   if (typeof fn !== 'function') throw new Error(`${name} is no function on the window`);
-  const answer: unknown = Reflect.apply(fn, window, args);
-  return answer;
+  return Reflect.apply(fn, window, args);
 }

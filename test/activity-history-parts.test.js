@@ -82,8 +82,8 @@ test('the PRD: the plan as requirements, the specs, the brief and the open todos
   assert.match(text, /- Backlog: 1 open todo\n/);
   assert.match(text, /### Context\n\nIntro\n#### Goals\nBe fast/);
   assert.ok(!text.includes('hidden'));
-  assert.match(text, /#### R1\. Foundations — done\n\n- \[x\] \*\*R1\.1\*\* Set up CI\n- \[x\] \*\*R1\.2\*\* Write docs/);
-  assert.match(text, /#### R2\. Features — open\n\n- \[x\] \*\*R2\.1\*\* Login\n- \[ \] \*\*R2\.2\*\* Logout/);
+  assert.match(text, /#### R1\. Foundations — done\n\n- \[x] \*\*R1\.1\*\* Set up CI\n- \[x] \*\*R1\.2\*\* Write docs/);
+  assert.match(text, /#### R2\. Features — open\n\n- \[x] \*\*R2\.1\*\* Login\n- \[ ] \*\*R2\.2\*\* Logout/);
   assert.match(text, /#### R3\. Everything done — done/);
   assert.match(text, /#### R4\. Empty — open$/m);
   assert.match(text, /#### Add login — merged · https:\/\/example\.com\/pr\/1\n\n##### Spec\nDetails/);

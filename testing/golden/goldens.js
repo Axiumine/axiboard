@@ -61,11 +61,7 @@ function compare(/** @type {string} */ file, /** @type {unknown} */ value, /** @
   /** @returns {[string, string][]} */
   const htmlOf = (/** @type {unknown} */ v, /** @type {string} */ at = '') => {
     if (!isObject(v)) return [];
-    return Object.entries(v).flatMap(([k, x]) => {
-      /** @type {[string, string][]} */
-      const found = isHtmlKey(k) && typeof x === 'string' ? [[at + k, x]] : htmlOf(x, `${at}${k}.`);
-      return found;
-    });
+    return Object.entries(v).flatMap(([k, x]) => /** @type {[string, string][]} */ (isHtmlKey(k) && typeof x === 'string' ? [[at + k, x]] : htmlOf(x, `${at}${k}.`)));
   };
   const want = new Map(htmlOf(expected));
   for (const [at, html] of htmlOf(actual)) {

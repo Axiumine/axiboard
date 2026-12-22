@@ -10,57 +10,26 @@
 process.env.TZ = 'UTC';
 
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import path from 'node:path';
-import fs from 'node:fs';
-import { createRequire } from 'node:module';
 import * as twin from './worktrees-changes';
 import { pagePart, pointPage, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import type { WtChange, WtChangesInfo, WtCommit, WtMergedResult, WtUnpushed } from './worktrees-changes';
 import type { LiveSession, WorktreeRepo } from './worktrees-list';
 import { golden } from '../../../../testing/golden-api';
 import { unchecked } from '../../../../testing/stand-in';
+import { GOLDENS, hasLegacy, loadLegacyWorktrees } from '../../../../testing/worktrees-legacy';
 
-
-const GOLDENS = path.join(import.meta.dirname, '../../../../testing/golden/r7/__goldens__');
-const LEGACY_DIR = path.join(import.meta.dirname, '../../legacy');
-// R23a: a helper the pages no longer load is read from testing/classic.
-const { legacyOrClassic } = createRequire(import.meta.url)('../../../../testing/classic/pages.js') as { legacyOrClassic(dir: string, ...parts: string[]): string };
-const hasLegacy = fs.existsSync(legacyOrClassic(LEGACY_DIR, 'project-worktrees-view.js')) && process.env.WORKTREES_GOLDENS_ONLY !== '1';
 
 type Helpers = Pick<typeof twin, 'wtChangeLetter' | 'wtChangeState' | 'wtUnpushedBase' | 'wtChangesVerdict' | 'wtStatsText' | 'wtChangeRowHtml'
   | 'wtChangesSectionHtml' | 'wtCommitRowHtml' | 'wtCommitsSectionHtml' | 'wtChangesBodyHtml' | 'wtDiffHtml' | 'wtPatternsText'> & {
   wtMergedListHtml(result: WtMergedResult, repo: WorktreeRepo, live?: Map<string, LiveSession[]>): string;
 };
 
-const read = (file: string) => fs.readFileSync(legacyOrClassic(LEGACY_DIR, file), 'utf8');
-
-function block(source: string, start: string, end: string): string {
-  const from = source.indexOf(start);
-  if (from < 0) throw new Error(`${start} not found`);
-  const to = source.indexOf(end, from);
-  return source.slice(from, to + end.length);
-}
-
 const EXPORTS = ['wtChangeLetter', 'wtChangeState', 'wtUnpushedBase', 'wtChangesVerdict', 'wtStatsText', 'wtChangeRowHtml', 'wtChangesSectionHtml',
   'wtCommitRowHtml', 'wtCommitsSectionHtml', 'wtChangesBodyHtml', 'wtDiffHtml', 'wtMergedListHtml', 'wtPatternsText'];
 
 let legacy: Helpers | null = null;
 
-function loadLegacy(): Helpers {
-  for (const file of ['session-config.js', 'repo-colors.js', 'repo-selection.js']) window.eval(read(file));
-  const view = read('project-worktrees-view.js');
-  const projects = read('projects-view.js');
-  const program = [
-    read('utils.js'),
-    block(projects, 'const PICONS = {', '\n};\n'),
-    block(projects, 'function pathBasename(', '\n}\n'),
-    block(projects, 'function isPathInside(', '\n}\n'),
-    view.slice(0, view.indexOf('// A worktree made outside the app')),
-    `;window.__legacyChanges = { ${EXPORTS.join(', ')} };`,
-  ].join('\n');
-  window.eval(program);
-  return unchecked<Helpers>(Reflect.get(window, '__legacyChanges')); // the global the eval'd script sets
-}
+const loadLegacy = (): Helpers => unchecked<Helpers>(loadLegacyWorktrees(`{ ${EXPORTS.join(', ')} }`));
 
 const NOW = Date.UTC(2026, 0, 1, 15, 30);
 const ago = (minutes: number) => NOW - minutes * 60_000;

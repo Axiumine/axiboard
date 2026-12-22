@@ -8,8 +8,7 @@ import { unchecked } from '../../../testing/stand-in';
 // outputs the pages' hand-frozen utils.js gave (frozen outputs of R23a: same inputs, same results), recorded below.
 vi.mock('./icons', () => ({
   get ICONS(): unknown {
-    const icons: unknown = Reflect.get(globalThis, 'ICONS');
-    return icons;
+    return Reflect.get(globalThis, 'ICONS') as unknown;
   },
 }));
 vi.mock('../../../shared/src/session-config', () => {

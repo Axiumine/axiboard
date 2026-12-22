@@ -194,7 +194,7 @@ test('the history tells the brief of the project\'s folder, its plan and who sta
   made.cached.set('s4', { firstPrompt: 'Only the prompt' });
   const { text } = await download(made);
   assert.match(text, /### Context\n\nThe brief of the app/);
-  assert.match(text, /#### R1\. Start — open\n\n- \[ \] \*\*R1\.1\*\* Ship/);
+  assert.match(text, /#### R1\. Start — open\n\n- \[ ] \*\*R1\.1\*\* Ship/);
   assert.match(text, /### Backlog\n\n- Open todo/);
   assert.match(text, /· Claude Code · One\n\n- Started by a schedule/);
   assert.match(text, /· Two\n\n- Started by another session/);

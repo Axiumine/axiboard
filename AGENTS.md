@@ -32,6 +32,7 @@ docs/      guide.md: what the app does, and how to work on it
 - The last job of `release.yml` attests the build provenance of every release file (`actions/attest`: SLSA, Sigstore); do not publish a release made by hand.
 - A change that a user or a packager would notice gets a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog: Added, Changed, Deprecated, Removed, Fixed, Security), in the pull request that makes it. A release moves those lines under its version and date.
 - Tags `vX.Y.Z` only on `main` (`release.yml` stops any other). Production installs and README install lines follow `main` or a release tag.
+- Whoever pushes a release tag watches `release.yml` to its end, fixes what fails, tags the next version, and is done only when the release is published with all its files.
 
 ## Rules
 

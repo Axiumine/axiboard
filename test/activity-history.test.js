@@ -127,7 +127,7 @@ test('the reviews, and a word when there are none', async () => {
   service.store.addReview({ id: 'r2', projectId: 'p1', sessionId: 'rv2', at: at(3), scope: { sessionIds: ['a'], until: at(3) } });
   const text = await tell(deps, { sections: ['reviews'] });
   assert.match(text, /### 2026-12-03 · 1 session read\n\nNo proposal\./);
-  assert.match(text, /### 2026-12-02 · 2 sessions read\n\n- \[x\] Make a script\n- \[ \] Open one/);
+  assert.match(text, /### 2026-12-02 · 2 sessions read\n\n- \[x] Make a script\n- \[ ] Open one/);
 });
 
 test('the sessions day by day, each with what was chosen of it', async () => {

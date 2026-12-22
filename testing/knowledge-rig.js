@@ -54,7 +54,10 @@ function makeProjects(/** @type {FakeDb} */ db) {
   };
 }
 
-/** handlers[tool](args) answers a call; calls are recorded; a tool without a handler fails like CBM. */
+/**
+ * handlers[tool](args) answers a call; calls are recorded; a tool without a handler fails like CBM.
+ * @returns {import('./knowledge-fakes').FakeClient}
+ */
 function makeClient(/** @type {Record<string, import('./knowledge-fakes').Handler>} */ handlers = {}) {
   /** @type {import('./knowledge-fakes').FakeClient['calls']} */
   const calls = [];
@@ -62,8 +65,7 @@ function makeClient(/** @type {Record<string, import('./knowledge-fakes').Handle
   const prompts = [];
   /** @type {import('./knowledge-fakes').Found} */
   let found = { path: '/opt/cbm/codebase-memory-mcp', version: '0.12.1', ok: true, source: 'installed' };
-  /** @type {import('./knowledge-fakes').FakeClient} */
-  const client = {
+  return {
     calls,
     prompts,
     handlers,
@@ -83,7 +85,6 @@ function makeClient(/** @type {Record<string, import('./knowledge-fakes').Handle
     reset() { this.resets += 1; },
     status: () => ({ running: true, binary: found, server: null, error: null, halted: false }),
   };
-  return client;
 }
 
 /** What a test says is registered. @type {Record<'claude' | 'codex' | 'opencode', unknown>} */

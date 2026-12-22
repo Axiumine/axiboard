@@ -52,6 +52,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The output of a `!` command typed in OpenCode now reaches the message viewer: the command shows once it has finished, with its output.
 - A session started in a worktree no longer gets the other attached checkouts of the same repository (such as its main checkout) as extra directories.
 - Worktrees tab: removing or moving a worktree also updates the other projects that had it attached, or started sessions inside it.
 - Worktrees tab: after an action the worktrees are read once, not twice.

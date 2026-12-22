@@ -496,8 +496,8 @@ const CONVERSATION = new Set<string>(['user', 'assistant']);
 /**
  * The viewer entries written after `cursor` (the seq of the last message sent),
  * and the cursor for the next read. An answer still being written is held back,
- * like a half JSONL line, unless the conversation moved on (a step cut short
- * records no end) or it asks. A cursor past the last message starts over (`reset`).
+ * like a half JSONL line, and so is a `!` command still running, unless the
+ * conversation moved on (either cut short records no end) or it asks. A cursor past the last message starts over (`reset`).
  */
 function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 0): EntriesSince {
   return entriesWithQuestion((seq) => readMessagesSince(row?.sessionId, seq), cursor, toViewerEntries);
@@ -522,7 +522,7 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
   let next = start;
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
-    if (m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: messages.slice(i, i + 1), cursor: next, reset };
+    if (m.type === 'shell' ? i > lastConversation && (!m.data.status || m.data.status === 'running') : m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: messages.slice(i, i + 1), cursor: next, reset };
     ready.push(m);
     next = m.seq;
   }

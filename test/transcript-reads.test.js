@@ -71,6 +71,25 @@ test('each read is a message to the worker with the read, the session\'s row and
   }
 });
 
+test('the size of an answer goes to the worker with the read, and a read with another size is another read', async (t) => {
+  const { reads, worker } = setup(t);
+  const window = reads.tail(row, 500);
+  const device = reads.tail(row, 500, 4096);
+  const others = [reads.since(row, 12, 4096), reads.before(row, 40, 10, 4096)];
+  assert.deepEqual(worker().posted, [
+    { id: 1, op: 'tail', row, count: 500 },
+    { id: 2, op: 'tail', row, count: 500, maxBytes: 4096 },
+    { id: 3, op: 'since', row, cursor: 12, maxBytes: 4096 },
+    { id: 4, op: 'before', row, before: 40, count: 10, maxBytes: 4096 },
+  ]);
+  worker().answer({ before: 0 }, 0);
+  worker().answer({ before: 9 }, 1);
+  assert.deepEqual([await window, await device], [{ before: 0 }, { before: 9 }]);
+  worker().answer({}, 2);
+  worker().answer({}, 3);
+  await Promise.all(others);
+});
+
 test('only what the worker needs of a cached row goes to it, not the text of the session', async (t) => {
   const { reads, worker } = setup(t);
   const cached = { ...row, projectPath: '/work/app', summary: 'Fix the bug', textContent: 'x'.repeat(100000), headTexts: '[]', tailTexts: '[]', fileMtime: 'a' };

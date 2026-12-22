@@ -72,6 +72,19 @@ test('more than an answer may hold since the cursor: the end of the conversation
   assert.deepEqual(await run(claudeLike, { op: 'since', row, cursor: read.cursor }), { entries: [says('user', 'later')], cursor: fs.statSync(file).size, reset: false });
 });
 
+test('a read that names the size of its answer holds no more than that, whichever part of the conversation it is', async (t) => {
+  const file = fixture(t, conversation(8, { result: 1000 }));
+  const row = { runtime: 'claude', file };
+  const all = wholeFile(file);
+  const maxBytes = 3000;
+  const tail = await run(claudeLike, { op: 'tail', row, count: 500, maxBytes });
+  assert.deepEqual(tail, { ...conversationTail(all, 500, maxBytes), cursor: fs.statSync(file).size });
+  assert.ok(tail.before > 0, 'the conversation is larger than the answer');
+  assert.deepEqual(await run(claudeLike, { op: 'before', row, before: tail.before, count: 100, maxBytes }), conversationBefore(all, tail.before, 100, maxBytes));
+  assert.deepEqual(await run(claudeLike, { op: 'since', row, cursor: 0, maxBytes }), { ...tail, reset: true });
+  assert.equal((await run(claudeLike, { op: 'since', row, cursor: 0 })).reset, false, 'without one, all of it still fits');
+});
+
 test('the tail, and the pages before it, are what the whole conversation gives', async (t) => {
   const file = fixture(t, conversation(60));
   const row = { runtime: 'claude', file };

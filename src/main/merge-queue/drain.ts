@@ -31,6 +31,8 @@ export class Drain {
   #failures = 0;
   /** The queued entries a drain was left with. */
   #settled: string | null = null;
+  /** The entries a paused queue was drained for, to take them out of a verification nobody runs. */
+  #recovered: string | null = null;
   #stopped = false;
 
   constructor(options: DrainOptions) {
@@ -45,8 +47,20 @@ export class Drain {
   consider(status: QueueStatus): void {
     const pending = status.entries.filter(entry => entry.state === 'queued' || entry.state === 'verifying').map(entry => entry.id).join(' ');
     if (!pending) this.reset();
-    if (!pending || status.paused || this.#abort || this.#timer || this.#stopped || pending === this.#settled) return;
+    if (!status.paused) this.#recovered = null;
+    if (!pending || this.#abort || this.#timer || this.#stopped || pending === this.#settled) return;
+    if (status.paused && !this.#recovers(status, pending)) return;
     void this.#run(pending, false);
+  }
+
+  /**
+   * A batch cut short while the queue is paused stays in verification on disk, and only a drain puts it back: the
+   * program does that before it looks at the pause, and verifies nothing then.
+   */
+  #recovers({ entries }: QueueStatus, pending: string): boolean {
+    if (this.#recovered === pending || !entries.some(entry => entry.state === 'verifying')) return false;
+    this.#recovered = pending;
+    return true;
   }
 
   /** Verifies again and pushes the batch that waits for approval. */
@@ -63,6 +77,7 @@ export class Drain {
     this.#timer = null;
     this.#failures = 0;
     this.#settled = null;
+    this.#recovered = null;
     this.error = null;
     if (!this.#abort) this.state = 'idle';
   }
@@ -100,6 +115,13 @@ export class Drain {
     const delays = this.#options.delays ?? RETRY_DELAYS_MS;
     // Another drain holds the repository: that is no failure of this one.
     const busy = err instanceof QueueError && err.code === 'busy';
+    const recovering = this.#recovered === pending;
+    // Whoever holds the repository puts the entries back.
+    if (recovering && busy) {
+      this.state = 'idle';
+      return;
+    }
+    if (recovering) this.#recovered = null;
     if (!busy) this.#failures += 1;
     this.error = messageOf(err);
     const delay = delays.at(busy ? 0 : this.#failures - 1);

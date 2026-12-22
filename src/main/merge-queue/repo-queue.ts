@@ -9,12 +9,13 @@ import path from 'path';
 import { messageOf } from '../../common/unknown-values';
 import { Drain } from './drain';
 import type { DrainState } from './drain';
+import { QueueError } from './engine';
 import type { QueueEngine, QueueEvent, QueueStatus } from './engine';
 import { newest, newEvents } from './events';
 import type { Repository } from './repositories';
-import { syncRoot } from './root-sync';
+import { catchUpRoot, syncRoot } from './root-sync';
 import type { RootState } from './root-sync';
-import { readCursor, saveCursor } from './settings';
+import { readCursor, readSettings, saveCursor } from './settings';
 import type { SettingsStore } from './settings';
 import type { RunGit } from './worktree-git';
 
@@ -26,6 +27,8 @@ export interface RepoQueueDeps {
   /** A new event of the queue, once, with the projects of the repository. */
   event: (projectIds: string[], repository: string, event: QueueEvent) => void;
   delays: readonly number[] | undefined;
+  /** How long until a main folder that was not updated is tried again. */
+  resyncMs: number | undefined;
 }
 
 export interface RepoView {
@@ -35,6 +38,8 @@ export interface RepoView {
   problem: string | null;
   mainFolder: RootState | null;
 }
+
+const RESYNC_MS = 30_000;
 
 /** The time and size of the files the queue writes when something happens. */
 function fingerprint(commonDir: string): string {
@@ -56,6 +61,7 @@ export class RepoQueue {
   #status: QueueStatus | null = null;
   #problem: string | null = null;
   #mainFolder: RootState | null = null;
+  #syncedAt = 0;
   #seen: string | null = null;
   #said = new Map<string, string>();
   #looking = false;
@@ -74,7 +80,15 @@ export class RepoQueue {
   }
 
   view(): RepoView {
-    return { status: this.#status, drain: this.drain.state, problem: this.#problem ?? this.drain.error, mainFolder: this.#mainFolder };
+    const problem = this.#elsewhere(this.#status) ?? this.#problem ?? this.drain.error;
+    return { status: this.#status, drain: this.drain.state, problem, mainFolder: this.#mainFolder };
+  }
+
+  /** Pushes the batch that waits for approval. */
+  async approve(): Promise<void> {
+    const elsewhere = this.#elsewhere(this.#status);
+    if (elsewhere) throw new QueueError('refused', elsewhere);
+    await this.drain.approve();
   }
 
   /** One look: cheap when nothing changed. */
@@ -84,9 +98,10 @@ export class RepoQueue {
     try {
       const now = fingerprint(this.repository.commonDir);
       if (now !== this.#seen) await this.#read(now);
+      else await this.#retrySync();
       // A status read before the last drain ended would start one for nothing.
       // A drain that is stopped starts nothing.
-      if (this.#status && this.#seen !== null) this.drain.consider(this.#status);
+      if (this.#status && this.#seen !== null && !this.#elsewhere(this.#status)) this.drain.consider(this.#status);
       this.#publish();
     } finally {
       this.#looking = false;
@@ -111,8 +126,9 @@ export class RepoQueue {
     try {
       const status = await engine.status(root);
       const landed = this.#deliver(await engine.events(root));
-      if (landed || (this.#mainFolder && this.#mainFolder.state !== 'synced')) {
-        this.#mainFolder = await syncRoot(this.#deps.git, root, status.targetBranch);
+      if (!this.#elsewhere(status)) {
+        if (landed || this.#leftBehind()) await this.#syncMain(status.targetBranch);
+        else if (!this.#mainFolder) await this.#syncMain(status.targetBranch, catchUpRoot);
       }
       this.#status = status;
       this.#problem = null;
@@ -121,6 +137,28 @@ export class RepoQueue {
     }
     // A failure too waits for the files to change.
     if (this.#changes === before) this.#seen = now;
+  }
+
+  /** Why nothing is done: the queue would land on another branch than the one it was set up for. */
+  #elsewhere(status: QueueStatus | null): string | null {
+    const chosen = this.projectIds.map(id => readSettings(this.#deps.store, id).target).find(target => target !== null);
+    if (!status || !chosen || status.targetBranch === chosen) return null;
+    return `The queue would land on ${status.targetBranch}, not on ${chosen}: nothing is verified. Turn the queue on again.`;
+  }
+
+  #leftBehind(): boolean {
+    return this.#mainFolder !== null && this.#mainFolder.state !== 'synced';
+  }
+
+  async #syncMain(target: string, sync = syncRoot): Promise<void> {
+    this.#mainFolder = await sync(this.#deps.git, this.repository.root, target);
+    this.#syncedAt = Date.now();
+  }
+
+  /** A folder that was not updated can be cleaned without a change in the queue. */
+  async #retrySync(): Promise<void> {
+    if (!this.#leftBehind() || Date.now() - this.#syncedAt < (this.#deps.resyncMs ?? RESYNC_MS)) return;
+    if (this.#status && !this.#elsewhere(this.#status)) await this.#syncMain(this.#status.targetBranch);
   }
 
   /** Gives the events not given yet; says whether something landed among them. */

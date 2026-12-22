@@ -16,9 +16,10 @@ import type { Activation, ActivationRequest, SwitchingDeps } from './switching';
 import { updateFromTarget } from './update';
 import type { Update } from './update';
 
-export interface ServiceDeps extends SwitchingDeps, Omit<RepoQueueDeps, 'event' | 'store' | 'git' | 'delays'> {
+export interface ServiceDeps extends SwitchingDeps, Omit<RepoQueueDeps, 'event' | 'store' | 'git' | 'delays' | 'resyncMs'> {
   /** The drain's waits after a failure; its own when left out. */
   delays?: readonly number[];
+  resyncMs?: number;
   warn: (message: string) => void;
   /** Ends at once the programs still running: the app is quitting. */
   endPrograms: () => void;
@@ -27,14 +28,17 @@ export interface ServiceDeps extends SwitchingDeps, Omit<RepoQueueDeps, 'event' 
 
 export type QueueListener = (projectIds: string[], repository: string, event: QueueEvent) => void;
 
-export type ProjectQueue = Omit<QueueSettings, 'written'> & Partial<RepoView> & { unsupported: string | null };
+export type ProjectQueue = Omit<QueueSettings, 'written' | 'target'> & Partial<RepoView> & { unsupported: string | null };
 
 const INTERVAL_MS = 2000;
+const GONE = 'This repository is not there any more.';
 
 export class MergeQueueService {
   readonly #deps: ServiceDeps;
   /** By main checkout. */
   readonly #queues = new Map<string, RepoQueue>();
+  /** The repositories with the queue on that are not found. */
+  readonly #gone = new Set<string>();
   readonly #listeners: QueueListener[] = [];
   #timer: ReturnType<typeof setInterval> | null = null;
   /** The look in progress: two at once would follow a repository twice, and drain it twice. */
@@ -60,6 +64,7 @@ export class MergeQueueService {
     this.#timer = null;
     for (const queue of this.#queues.values()) queue.stop();
     this.#queues.clear();
+    this.#gone.clear();
     this.#deps.endPrograms();
   }
 
@@ -74,7 +79,11 @@ export class MergeQueueService {
     this.#unfollow(wanted);
     await Promise.all([...wanted].map(async ([root, projectIds]) => {
       const queue = this.#queues.get(root) ?? await this.#follow(root);
-      if (!queue) return;
+      if (!queue) {
+        this.#lose(root, projectIds);
+        return;
+      }
+      this.#gone.delete(root);
       queue.projectIds = projectIds;
       await queue.tick();
     }));
@@ -87,16 +96,28 @@ export class MergeQueueService {
   view(projectId: string): ProjectQueue {
     const { enabled, repository, landing, strategy } = readSettings(this.#deps.store, projectId);
     const queue = enabled && repository ? this.#queues.get(repository)?.view() : undefined;
-    return { enabled, repository, landing, strategy, unsupported: queueUnsupportedReason(this.#deps.platform), ...queue };
+    const gone = enabled && repository && this.#gone.has(repository) ? { problem: GONE } : {};
+    return { enabled, repository, landing, strategy, unsupported: queueUnsupportedReason(this.#deps.platform), ...gone, ...queue };
   }
 
   repositories(projectId: string): Promise<string[]> {
     return choices(this.#deps, projectId);
   }
 
+  /** A queue that was followed with the old settings goes, with its drain, before and after they are written. */
   async activate(projectId: string, request?: ActivationRequest): Promise<Activation> {
+    this.#drop(readSettings(this.#deps.store, projectId).repository);
+    this.#drop(request?.repository);
     const result = await activate(this.#deps, projectId, request);
-    this.#changed(projectId);
+    if (!result.ok) {
+      this.#changed(projectId);
+      return result;
+    }
+    this.#drop(result.repository);
+    // The projects that share the repository have the new choice too.
+    this.#wanted().forEach((ids, root) => {
+      if (root === result.repository) for (const id of ids) this.#changed(id);
+    });
     return result;
   }
 
@@ -131,7 +152,7 @@ export class MergeQueueService {
 
   /** Pushes what was verified and waits for approval. */
   async approve(projectId: string): Promise<void> {
-    await this.#queueOf(projectId).drain.approve();
+    await this.#queueOf(projectId).approve();
   }
 
   /** Merges the target branch into a session's worktree. */
@@ -141,11 +162,21 @@ export class MergeQueueService {
 
   /** Stops the queues no project wants any more. */
   #unfollow(wanted: Map<string, string[]>): void {
-    for (const [root, queue] of this.#queues) {
-      if (wanted.has(root)) continue;
-      queue.stop();
-      this.#queues.delete(root);
-    }
+    for (const root of this.#queues.keys()) if (!wanted.has(root)) this.#drop(root);
+    for (const root of this.#gone) if (!wanted.has(root)) this.#gone.delete(root);
+  }
+
+  #drop(root: string | null | undefined): void {
+    if (!root) return;
+    this.#queues.get(root)?.stop();
+    this.#queues.delete(root);
+  }
+
+  /** Says once that a repository is not found; it is looked for again at every look. */
+  #lose(root: string, projectIds: string[]): void {
+    if (this.#stopped || this.#gone.has(root)) return;
+    this.#gone.add(root);
+    for (const id of projectIds) this.#changed(id);
   }
 
   #queueOf(projectId: string): RepoQueue {
@@ -182,13 +213,13 @@ export class MergeQueueService {
     const repository = await repositoryOf(this.#deps.git, root);
     // The app may have begun to quit meanwhile.
     if (!repository || this.#stopped) return null;
-    const { engine, git, store, emit, delays } = this.#deps;
+    const { engine, git, store, emit, delays, resyncMs } = this.#deps;
     const event: RepoQueueDeps['event'] = (projectIds, folder, happened) => {
       for (const listener of this.#listeners) {
         try { listener(projectIds, folder, happened); } catch (err) { this.#deps.warn(messageOf(err)); }
       }
     };
-    const queue = new RepoQueue({ engine, git, store, emit, event, delays }, repository);
+    const queue = new RepoQueue({ engine, git, store, emit, event, delays, resyncMs }, repository);
     this.#queues.set(root, queue);
     return queue;
   }

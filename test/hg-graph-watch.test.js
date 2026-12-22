@@ -96,8 +96,9 @@ test('a commit and an update send the change event; an add sends the working tre
   await quiet();
   events.length = 0;
   hg(dir, 'bookmark', 'mark');
-  await waitUntil(() => events.length > 0);
-  assert.deepEqual(events[0], [CHANNEL, dir]);
+  // A working tree event still on its way from the update may come first.
+  await waitUntil(() => events.some((event) => event.length === 2));
+  assert.deepEqual(events.find((event) => event.length === 2), [CHANNEL, dir]);
 });
 
 test('a dirstate written again with the same status sends nothing', { skip }, async () => {

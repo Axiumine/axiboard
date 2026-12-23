@@ -52,7 +52,7 @@ export const COMMANDS = list([
   { id: 'session-window', group: 'Session', label: 'Open session in new window', ...none },
   { id: 'stop', group: 'Session', label: 'Stop session', help: 'Asks first.', ...none },
   { id: 'rename', group: 'Session', label: 'Rename session', ...none },
-  { id: 'star', group: 'Session', label: 'Star or unstar session', ...none },
+  { id: 'star', group: 'Session', label: 'Pin or unpin session', ...none },
   { id: 'archive', group: 'Session', label: 'Archive or unarchive session', ...none },
   { id: 'unread', group: 'Session', label: 'Mark session as unread', ...none },
   { id: 'messages', group: 'Session', label: 'View messages', ...none },

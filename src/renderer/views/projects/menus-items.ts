@@ -292,7 +292,7 @@ export function sessionMenuItems(session: PSession): MenuItem[] {
   ].filter(Boolean);
   const stateActions: MenuEntry[] = [
     ...(E.splitMenuItems ? E.splitMenuItems(session) : []),
-    { label: session.starred ? 'Unstar session' : 'Star session', icon: E.starIconSvg(!session.starred, 14), onClick: () => E.toggleSessionStar(session) },
+    { label: session.starred ? 'Unpin session' : 'Pin session', icon: E.starIconSvg(!session.starred, 14), onClick: () => E.toggleSessionStar(session) },
     { label: 'Rename…', icon: PICONS.pencil(14), onClick: () => E.renameSessionFlow(session) },
     { label: 'Copy session ID', onClick: () => window.api.writeClipboard(session.sessionId) },
     E.isDismissibleSession(session.sessionId) ? { label: 'Dismiss', icon: PICONS.x(14), hint: 'never started', onClick: () => E.dismissSession(session.sessionId) } : null,

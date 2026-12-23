@@ -36,6 +36,7 @@ type Menu = { kind: 'workflows' } | { kind: 'status' } | { kind: 'remote' } | { 
 export function ActionsTab({ project, repositories, active = true }: { project: Project; repositories: RepoRef[]; active?: boolean }) {
   const pid = project.id;
   const supported = useCapability('get-actions-workflows');
+  const canList = useCapability('get-actions-pending');
   const online = useConnection((s) => s.status.state === 'online');
   const scroll = useTabScroll(pid, 'actions');
   const [gitRepo, patchUi] = useProjectUi(pid, (ui) => ui.gitRepo);
@@ -101,7 +102,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
     }
   };
 
-  const manage = (which: 'caches' | 'deployments' | 'runners') => {
+  const manage = (which: 'pending' | 'caches' | 'deployments' | 'runners') => {
     if (ref) router.push({ pathname: `/actions/${which}`, params: refParams(ref) });
   };
 
@@ -288,6 +289,7 @@ export function ActionsTab({ project, repositories, active = true }: { project: 
         <SheetRow key={w.id} label={w.name} hint={workflowStateText(w.state) ? 'Disabled' : undefined} chosen={w.id === workflowId} onPress={() => { chooseWorkflow(w.id); setMenu(null); }} />
       ))}
       <Text style={styles.sheetHead}>Management</Text>
+      {canList ? <SheetRow label="Pending jobs" icon="hourglass-outline" onPress={() => { setMenu(null); manage('pending'); }} /> : null}
       <SheetRow label="Caches" icon="albums-outline" onPress={() => { setMenu(null); manage('caches'); }} />
       <SheetRow label="Deployments" icon="rocket-outline" onPress={() => { setMenu(null); manage('deployments'); }} />
       <SheetRow label="Runners" icon="server-outline" onPress={() => { setMenu(null); manage('runners'); }} />

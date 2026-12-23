@@ -61,16 +61,20 @@ const PAGE = `<!doctype html><html lang="en" data-app-theme="dark" data-platform
   <button id="sidebar-expand-btn" title="Show sidebar">${ICON}</button>
   <div id="sidebar-header">
     <div id="sidebar-tabs">
-      <button class="sidebar-tab" data-tab="projects" data-tip="Projects" aria-label="Projects">${ICON}</button>
-      <button class="sidebar-tab active" data-tab="sessions" data-tip="Sessions" aria-label="Sessions">${ICON}</button>
-      <button class="sidebar-tab" data-tab="plans" data-tip="Plans" aria-label="Plans">${ICON}</button>
-      <button class="sidebar-tab" data-tab="memory" data-tip="Files" aria-label="Files">${ICON}</button>
-      <button class="sidebar-tab" data-tab="stats" data-tip="Stats" data-window="stats" aria-label="Stats">${ICON}</button>
-      <!-- These two open a page in the main area instead of changing the sidebar. -->
-      <button class="sidebar-tab" id="task-manager-tab" data-tip="Task Manager" data-window="task-manager" aria-label="Task Manager"></button>
-      <button class="sidebar-tab" id="global-settings-btn" data-tip="Global settings" aria-label="Global settings"></button>
-      <button id="remote-access-devices-btn" type="button" aria-label="Mobile devices" title="Mobile devices">${ICON}<span class="remote-access-count"></span></button>
-      <button id="sidebar-collapse-btn" title="Hide sidebar">${ICON}</button>
+      <div class="sidebar-pages">
+        <!-- These open a page or a window instead of changing the sidebar. -->
+        <button class="sidebar-tab" id="task-manager-tab" data-tip="Task Manager" data-window="task-manager" aria-label="Task Manager"></button>
+        <button class="sidebar-tab" data-tab="stats" data-tip="Stats" data-window="stats" aria-label="Stats">${ICON}</button>
+        <button class="sidebar-tab" id="global-settings-btn" data-tip="Global settings" aria-label="Global settings"></button>
+        <button id="remote-access-devices-btn" type="button" aria-label="Mobile devices" title="Mobile devices">${ICON}<span class="remote-access-count"></span></button>
+      </div>
+      <div class="sidebar-lists">
+        <button class="sidebar-tab" data-tab="projects" data-tip="Projects" aria-label="Projects">${ICON}</button>
+        <button class="sidebar-tab active" data-tab="sessions" data-tip="Sessions" aria-label="Sessions">${ICON}</button>
+        <button class="sidebar-tab" data-tab="plans" data-tip="Plans" aria-label="Plans">${ICON}</button>
+        <button class="sidebar-tab" data-tab="memory" data-tip="Files" aria-label="Files">${ICON}</button>
+        <button id="sidebar-collapse-btn" title="Hide sidebar">${ICON}</button>
+      </div>
     </div>
   </div>
   <div id="search-bar"><input id="search-input" type="text" placeholder="Search sessions..."></div>

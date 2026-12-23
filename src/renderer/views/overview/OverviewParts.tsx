@@ -16,6 +16,8 @@
 // and footer are drawn once.
 import type { MouseEvent } from 'react';
 import { ContextMeter } from '../../ui/ContextMeter';
+import { Icon } from '../../ui/Icon';
+import { ICONS } from '../../ui/icons';
 import { LaterMark } from '../../ui/LaterMark';
 import { PullRequestMark } from '../../ui/PullRequestMark';
 import { QuietMark } from '../../ui/QuietMark';
@@ -47,10 +49,30 @@ export interface OverviewHeaderProps {
   nextDisabled: boolean;
   /** A project's page has the project header's New session, and no title of its own. */
   newHidden: boolean;
+  /** None on the page, or a window that opens no other for a session. */
+  popOutHidden: boolean;
   titleHidden: boolean;
   onPrev(): void;
   onNext(): void;
   onNew(button: HTMLButtonElement): void;
+  /** Every session on screen, each in a window of its own. */
+  onPopOut(): void;
+}
+
+const POP_OUT_ALL = 'Open the sessions shown here, each in a window of its own';
+
+/** New session, and after it every session on screen in windows of their own. */
+function SessionButtons(props: Readonly<OverviewHeaderProps>) {
+  return (
+    <>
+      <button type="button" className="ov-new-btn" hidden={props.newHidden} onClick={e => props.onNew(e.currentTarget)}>
+        + New session
+      </button>
+      <button type="button" className="ov-pop-out-all" title={POP_OUT_ALL} aria-label={POP_OUT_ALL} hidden={props.popOutHidden} onClick={() => props.onPopOut()}>
+        <Icon svg={ICONS.popOut(13)} />
+      </button>
+    </>
+  );
 }
 
 /** The children of `.ov-header`. */
@@ -98,9 +120,7 @@ export function OverviewHeaderBar(props: OverviewHeaderProps) {
           &rsaquo;
         </button>
       </div>
-      <button type="button" className="ov-new-btn" hidden={props.newHidden} onClick={e => props.onNew(e.currentTarget)}>
-        + New session
-      </button>
+      <SessionButtons {...props} />
     </>
   );
 }

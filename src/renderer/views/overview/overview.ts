@@ -113,7 +113,7 @@ import { showProjectHome } from '../project-page/routing';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
 import { sessionMenuItems } from '../projects/menus-items';
 import { launchChip, launchGroupOf } from '../projects/session-launches';
-import { paintCardWindowButton, popOutSession, sessionWindowMenuItems } from '../session-window/host';
+import { paintCardWindowButton, popOutSession, sessionWindowMenuItems, sessionWindowsHere } from '../session-window/host';
 import { leaveProjectCards, refreshSessionsBar } from '../sessions-tab/sessions-tab';
 import { activeElementInPage, listenOnBothWindows, queryAllInPage, queryInPage } from '../sidebar/owner-document';
 import { sessionFolderLabel, sessionPinFilters, sessionStatusFilters } from '../sidebar/session-list';
@@ -135,8 +135,9 @@ import {
   OVERVIEW_PREFS_KEY, OVERVIEW_PROJECT_PREFS_KEY, buildOverview, createOverviewLifecycle, layoutGeometry, loadOverviewPrefs,
   normalizeOverviewPrefs, overviewFiltersActive, overviewPlaces, pageSlice, saveOverviewPrefs,
 } from './session-overview-model';
-import { OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader, OverviewHeaderBar } from './OverviewParts';
-import type { OverviewChip } from './OverviewParts';
+import { EMPTY_HEADER, paintOverviewHeader, popOutAll } from './overview-header';
+import type { OverviewHeaderActions } from './overview-header';
+import { OverviewCardFooter, OverviewCardHeader, OverviewGroupHeader } from './OverviewParts';
 import { present } from '../../../common/present';
 import { isObject, isRecord } from '../../../common/unknown-values';
 import { elementOf } from '../../ui/event-target';
@@ -597,7 +598,7 @@ export function mountSessionOverview(): void {
   root.append(header, body);
   headerElement = header;
   // The header's title, count, chips, pager and New session (OverviewParts.tsx): drawn again by every render.
-  paintOverviewHeader(header, EMPTY_HEADER);
+  paintOverviewHeader(header, EMPTY_HEADER, headerActions);
   root.classList.toggle('ov-in-project', inProject);
   (inProject ? el('terminalArea') : pageElement('main')).appendChild(root);
   ovState.root = root;
@@ -851,11 +852,11 @@ export function renderSessionOverview({ resort = false }: { resort?: boolean } =
   // The header counts every session on the page, the docked ones too; they are
   // no search results, so the results bar (ovState.results) leaves them out.
   const dockedRunning = docked.filter(id => ctx.isRunning(id)).length;
+  ovState.layout = { shown, grouped, carousels, paged };
   own.drawOverviewHeader({ total: model.total + docked.length, running: model.running + dockedRunning }, paged);
   own.drawOverviewCards(shown, { grouped, carousels, prefs });
   // After the cards: a session just docked has left its card, one just undocked has its card.
   drawOverviewDock();
-  ovState.layout = { shown, grouped, carousels, paged };
   own.layoutSessionOverview();
   // The moves above are this page's own, not news.
   ovState.terminalsObserver?.takeRecords();
@@ -878,34 +879,25 @@ export function drawOverviewHeader(counts: { total: number; running: number }, p
     nextDisabled: ovState.page >= ovState.pages - 1,
     // A project's page has the project header's New session, and the tab's name for a title.
     newHidden: typeof panel().showOverviewNewSession !== 'function' || !!overviewScope,
+    popOutHidden: !sessionWindowsHere() || !shownIds().length,
     titleHidden: !!overviewScope,
-  });
+  }, headerActions);
 }
 
-/** What `.ov-header` shows: the page's header as the classic script's markup made it, before the first render. */
-interface HeaderState {
-  count: string;
-  chips: OverviewChip[];
-  pagerHidden: boolean;
-  pageLabel: string;
-  prevDisabled: boolean;
-  nextDisabled: boolean;
-  newHidden: boolean;
-  titleHidden: boolean;
+/** The live sessions on screen: the one that fills the page, or the docked ones and the cards of this page. */
+function shownIds(): string[] {
+  const alone = own.overviewMaximizedId();
+  const cards = (ovState.layout?.shown ?? []).flatMap(group => group.cards.flatMap(card => card.id ?? []));
+  return (alone ? [alone] : [...pruneOverviewDock(), ...cards]).filter(id => openTerminals().get(id)?.closed === false);
 }
-const EMPTY_HEADER: HeaderState = {
-  count: '', chips: [], pagerHidden: true, pageLabel: '', prevDisabled: false, nextDisabled: false, newHidden: true, titleHidden: false,
+
+/** What the header's buttons do. */
+const headerActions: OverviewHeaderActions = {
+  onPrev: () => { own.turnOverviewPage(-1); },
+  onNext: () => { own.turnOverviewPage(1); },
+  onNew: button => { panel().showOverviewNewSession?.(button); },
+  onPopOut: () => { popOutAll(shownIds(), popOutSession); },
 };
-
-/** Draws OverviewHeaderBar into `header` (before its callers read the DOM: synchronously). */
-function paintOverviewHeader(header: HTMLElement, state: HeaderState): void {
-  mountIsland(header, createElement(OverviewHeaderBar, {
-    ...state,
-    onPrev: () => { own.turnOverviewPage(-1); },
-    onNext: () => { own.turnOverviewPage(1); },
-    onNew: button => { panel().showOverviewNewSession?.(button); },
-  }), { sync: true });
-}
 
 /**
  * The choices as the page on screen applies them: in a project's Cards a folder

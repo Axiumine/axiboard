@@ -35,8 +35,8 @@ describe('a window spec', () => {
     expect(parseWindowSpec('{"kind":"terminal"}')).toBeNull();
   });
 
-  it('offers the tabs the desktop pops out: not the Session tab, whose terminal stays in the main window', () => {
-    expect(WINDOW_TABS).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'hg', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings']);
+  it('offers the tabs the desktop pops out: not the Session tab, as a session has a window of its own', () => {
+    expect(WINDOW_TABS).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings']);
   });
 
   it('is titled as the desktop titles its windows', () => {
@@ -50,6 +50,14 @@ describe('a window spec', () => {
     expect(windowTitle({ kind: 'web', url: 'https://github.com/acme/widgets/pull/4', title: '#4 Add filters' })).toBe('#4 Add filters');
     expect(windowTitle({ kind: 'web', url: 'https://github.com/acme/widgets/pull/4', title: '' })).toBe('Pull request');
   });
+});
+
+it('a session in a window: its id alone, titled by the name it has now', () => {
+  expect(parseWindowSpec(JSON.stringify({ kind: 'session', sessionId: 's1', title: 'Old' }))).toEqual({ kind: 'session', sessionId: 's1' });
+  expect(windowTitle({ kind: 'session', sessionId: 's1' }, 'Fix the build')).toBe('Fix the build');
+  expect(windowTitle({ kind: 'session', sessionId: 's1' })).toBe('Session');
+  expect(parseWindowSpec('{"kind":"session"}')).toBeNull();
+  expect(parseWindowSpec('{"kind":"session","sessionId":""}')).toBeNull();
 });
 
 it('a session\'s Commands panel in a window: its session, its CLI, its title in the caption', () => {

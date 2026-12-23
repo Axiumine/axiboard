@@ -11,7 +11,7 @@ import { WINDOW_TABS, type WindowTab } from './window-spec';
 /**
  * The other tabs of a project, in the header of its window: choosing one
  * shows it in this window (the window's native title keeps the tab it was
- * opened with). Not Session: its terminal stays in the main window. Git and
+ * opened with). Not Session: a session has a window of its own. Git and
  * Mercurial each when the project has a repository of theirs, Queue when the
  * computer offers the merge queue to phones.
  */

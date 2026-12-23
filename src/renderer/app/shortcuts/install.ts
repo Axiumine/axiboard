@@ -10,7 +10,6 @@ import { commandOf, DIALOGS, startShortcuts } from './bindings';
 import { RUN } from './run';
 import type { CommandId } from '../../../common/shortcuts/commands';
 import { openCommandPalette } from '../../views/project-files/quick-open';
-import { startPaletteButton } from '../shell/palette-button';
 
 /** What the keys of a command run here, besides run.ts's: the command palette. */
 const HERE: Partial<Record<CommandId, () => unknown>> = { 'command-palette': openCommandPalette };
@@ -35,5 +34,4 @@ function startKeys(): void {
   } });
   window.api.onPlaceFolderAsked((id) => { window.api.answerPlaceFolder(id, currentFolder(), placeInFront()); });
   void startShortcuts();
-  startPaletteButton();
 }

@@ -33,7 +33,7 @@ describe('the status bar', () => {
     const { container } = render(<StatusBar onOpenQuota={() => {}} />);
     expect(container.querySelector('#status-bar-info')?.textContent).toBe('');
     const resources = first(container, '#status-bar-resources');
-    expect(resources.title).toBe('Open the Task Manager');
+    expect(resources.dataset.tip).toBe('Open the Task Manager');
     expect(resources.textContent).toBe('');
     expect((first(container, '#status-bar-quota')).style.display).toBe('none');
     expect(container.querySelector('#status-bar-quota .quota-track .quota-fill')).not.toBeNull();
@@ -52,7 +52,7 @@ describe('the status bar', () => {
     });
     expect(container.querySelector('#status-bar-info')?.textContent).toBe('3 sessions');
     const resources = first(container, '#status-bar-resources');
-    expect(resources.title).toBe('RAM and disk');
+    expect(resources.dataset.tip).toBe('RAM and disk');
     // The first part follows a no-break space, the next ones an ordinary one.
     expect(resources.textContent).toBe('\u00a0· RAM 4 GB · Disk 90%');
     expect(container.querySelector('.ax-res-high')?.textContent).toBe('Disk 90%');
@@ -96,19 +96,19 @@ describe('the status bar', () => {
     });
     const quota = first(container, '#status-bar-quota');
     expect(quota.style.display).toBe('');
-    expect(container.querySelector('.quota-account')?.getAttribute('title')).toBe('Claude account: /home/me/.claude-work');
-    expect(container.querySelector('.quota-note')?.getAttribute('title')).toBe('Sign in again');
+    expect(container.querySelector('.quota-account')?.getAttribute('data-tip')).toBe('Claude account: /home/me/.claude-work');
+    expect(container.querySelector('.quota-note')?.getAttribute('data-tip')).toBe('Sign in again');
     const items = [...container.querySelectorAll<HTMLElement>('.quota-item')];
-    expect(items.at(0)?.title).toBe('Claude — Session: 85% — resets in 2 h');
+    expect(items.at(0)?.dataset.tip).toBe('Claude — Session: 85% — resets in 2 h');
     expect(items.at(0)?.querySelector('.quota-fill')?.className).toBe('quota-fill quota-high');
     expect(items.at(1)?.querySelector('.quota-fill')?.className).toBe('quota-fill quota-mid');
     expect(items.at(2)?.className).toBe('quota-item');
     expect(items.at(2)?.querySelector('.quota-fill')?.className).toBe('quota-fill');
-    expect(items.at(3)?.title).toBe('Codex — Odd: 0%');
+    expect(items.at(3)?.dataset.tip).toBe('Codex — Odd: 0%');
     expect((first(nth(items, 3), '.quota-fill')).style.width).toBe('1%');
     expect((first(nth(items, 4), '.quota-fill')).style.width).toBe('100%');
-    expect(container.querySelector('.quota-group-codex .quota-runtime-icon')?.getAttribute('title')).toBe('Codex');
-    expect(container.querySelector('.quota-group-claude .quota-runtime-icon')?.getAttribute('title')).toBe('Claude');
+    expect(container.querySelector('.quota-group-codex .quota-runtime-icon')?.getAttribute('data-tip')).toBe('Codex');
+    expect(container.querySelector('.quota-group-claude .quota-runtime-icon')?.getAttribute('data-tip')).toBe('Claude');
     fireEvent.click(quota);
     expect(openQuota).toHaveBeenCalledTimes(1);
   });

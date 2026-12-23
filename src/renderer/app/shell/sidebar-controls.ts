@@ -209,7 +209,7 @@ export function startSidebarControls(): void {
   });
 
   // --- Global settings gear button ---
-  mountButtonIcon(el('globalSettingsBtn'), ICONS.gear(18));
+  mountButtonIcon(el('globalSettingsBtn'), ICONS.gear(15));
   el('globalSettingsBtn').addEventListener('click', () => {
     const settings = settingsMain();
     if (!settings) throw new TypeError('openSettingsViewer is not a function');
@@ -220,7 +220,7 @@ export function startSidebarControls(): void {
   // the main area instead of changing the sidebar. Their tab stays lit while the
   // page is on screen, however it was closed. The Task Manager and Stats also
   // open in a window of their own, from their tooltip (sidebar-tips.js).
-  mountButtonIcon(el('taskManagerTab'), ICONS.memory(18));
+  mountButtonIcon(el('taskManagerTab'), ICONS.memory(15));
   el('taskManagerTab').addEventListener('click', () => {
     const viewer = processViewerMain();
     if (!viewer) throw new TypeError('openProcessViewer is not a function');

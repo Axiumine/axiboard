@@ -4,7 +4,7 @@
       "step": "flashSaved marks \"Saved\"",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -467,7 +467,7 @@
       "step": "a redraw within the time keeps the mark (the 600 ms left)",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -863,7 +863,7 @@
       "step": "off",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -1206,7 +1206,7 @@
       "step": "a second flash restarts the time",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -1549,7 +1549,7 @@
       "step": "off 1.6 s after the second",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",

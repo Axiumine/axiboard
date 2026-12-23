@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The numbers on the icons of the sidebar's strip: drawn over each icon, as
-// wide as they are, and told by the version, the accounts and main's counts.
+// The numbers of the sidebar's strip: over the icons of the lower row, as wide as
+// they are, beside those of the upper one, and told by the version, the accounts and main's counts.
 import { act, createElement } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { mountIsland } from '../../app/mount';
@@ -22,6 +22,7 @@ const api = {
 
 const button = (selector: string): HTMLElement => unchecked<HTMLElement>(document.querySelector(selector));
 const figure = (selector: string): string | undefined => button(selector).querySelector('.tab-figure')?.textContent;
+const beside = (selector: string): string | undefined => button(selector).querySelector('.tab-number')?.textContent;
 const account = (id: string) => ({ id, dir: id, label: id, signedIn: true });
 
 beforeEach(() => {
@@ -47,14 +48,14 @@ test('before the Files view starts, the dropped files alone are counted', async 
   expect(tabFigures.get()).toEqual({ plans: '48', files: '2' });
 });
 
-test('the version is drawn over the gear at the size of the other numbers, and the button keeps its icon and name', async () => {
+test('the version stands beside the gear, whose icon stays whole, and the button keeps its name', async () => {
   await act(() => startTabFigures());
   const gear = button('#global-settings-btn');
-  expect(figure('#global-settings-btn')).toBe('1.11.0');
-  expect(gear.querySelector('.tab-figure')?.getAttribute('aria-hidden')).toBe('true');
-  expect(gear.querySelector('.tab-figure text')?.hasAttribute('textLength')).toBe(false);
-  expect(gear.style.getPropertyValue('--figure-side')).toBe('0.0%');
-  expect(gear.querySelectorAll('svg:not(.tab-figure)')).toHaveLength(1);
+  expect(beside('#global-settings-btn')).toBe('1.11.0');
+  expect(gear.querySelector('.tab-number')?.getAttribute('aria-hidden')).toBe('true');
+  expect(gear.querySelector('.tab-figure')).toBeNull();
+  expect(gear.style.getPropertyValue('--figure-side')).toBe('');
+  expect(gear.querySelectorAll('svg')).toHaveLength(1);
   expect(gear.getAttribute('aria-label')).toBe('Global settings');
 });
 
@@ -79,9 +80,9 @@ test('a number that stays the same tells nobody', () => {
 
 test('Stats has the number of accounts, and none before they are known', async () => {
   await act(() => startTabFigures());
-  expect(figure('[data-tab="stats"]')).toBeUndefined();
+  expect(beside('[data-tab="stats"]')).toBeUndefined();
   act(() => { claudeAccounts.set([account('default'), account('/work')]); });
-  expect(figure('[data-tab="stats"]')).toBe('2');
+  expect(beside('[data-tab="stats"]')).toBe('2');
 });
 
 test("main's counts: the plans, and the dropped files with the ones open in an editor, each once", async () => {
@@ -113,7 +114,7 @@ test('a page with no strip asks for nothing', async () => {
 
 test('installed, it starts once the page is parsed', async () => {
   installTabFigures();
-  expect(figure('#global-settings-btn')).toBeUndefined();
+  expect(beside('#global-settings-btn')).toBeUndefined();
   await act(async () => { window.dispatchEvent(new Event('DOMContentLoaded')); await Promise.resolve(); });
-  expect(figure('#global-settings-btn')).toBe('1.11.0');
+  expect(beside('#global-settings-btn')).toBe('1.11.0');
 });

@@ -76,6 +76,7 @@
 .ov-new-btn[hidden] { display: none; }
 
 /* ---- Hand tool (session-overview-pan.js) ---- */
+.ov-pop-out-all,
 .ov-pan-btn {
   display: flex;
   align-items: center;
@@ -90,6 +91,8 @@
   border-radius: 5px;
   cursor: pointer;
 }
+.ov-pop-out-all[hidden] { display: none; }
+.ov-pop-out-all:hover,
 .ov-pan-btn:hover { color: var(--axc-plain-e6e6f4); background: var(--axc-plain-ffffff14); }
 .ov-pan-btn.active {
   color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));

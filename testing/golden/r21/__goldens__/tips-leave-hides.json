@@ -12,7 +12,7 @@
         ".sidebar-tip": {
           "in": "main",
           "html": [
-            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 186px; top: 44px\">",
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 366px; top: 44px\">",
             "  <span class=\"sidebar-tip-label\">Files</span>",
             "</div>"
           ]
@@ -44,7 +44,7 @@
         ".sidebar-tip": {
           "in": "main",
           "html": [
-            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 186px; top: 44px\">",
+            "<div class=\"sidebar-tip\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 366px; top: 44px\">",
             "  <span class=\"sidebar-tip-label\">Files</span>",
             "</div>"
           ]
@@ -69,7 +69,7 @@
         ".sidebar-tip": {
           "in": "main",
           "html": [
-            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 186px; top: 44px\">",
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 366px; top: 44px\">",
             "  <span class=\"sidebar-tip-label\">Files</span>",
             "</div>"
           ]

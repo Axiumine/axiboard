@@ -16,7 +16,8 @@ import { isDuoModel, useHinge } from '@/layout/hinge';
 import { useAreaWidth } from '@/layout/size';
 import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
-import { useConnection } from '@/store/connection';
+import { useViewing } from '@/sessions/viewing';
+import { onTouch } from '@/shell/touch';
 import { colors, spacing } from '@/theme';
 
 type Props = {
@@ -72,13 +73,8 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
 
   // Read while on screen: the computer clears its unread and needs-you marks.
   const focused = useIsFocused();
-  const setViewing = useConnection((s) => s.setViewing);
   const shownId = data.sessionId;
-  useEffect(() => {
-    if (!focused || !active) return;
-    setViewing(shownId);
-    return () => { if (useConnection.getState().viewing === shownId) setViewing(null); };
-  }, [focused, active, shownId, setViewing]);
+  const touched = useViewing(shownId, focused && active);
 
   const hinge = useHinge();
   const width = useAreaWidth();
@@ -99,7 +95,7 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
   const subtitle = session ? sessionSubtitle(session, { track, state, working }) : '';
   const dot = STATE_COLORS[state];
   return (
-    <View style={styles.fill}>
+    <View style={styles.fill} {...onTouch(touched)}>
       <View style={styles.bar}>
         <Pressable
           onPress={onShowCards}

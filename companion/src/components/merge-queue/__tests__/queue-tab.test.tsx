@@ -4,13 +4,14 @@ import { act } from 'react';
 import { Alert } from 'react-native';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
-import type { MergeQueueStateDto, QueueItem } from '@axiboard/shared/remote/dto-merge-queue';
+import type { MergeQueueSetupDto, MergeQueueStateDto, QueueItem } from '@axiboard/shared/remote/dto-merge-queue';
 
 import { pressText, textsOf } from '@/activity/testing/press';
 import { QueueTab } from '@/components/project/tabs/QueueTab';
 import type { Project } from '@/projects/model';
 
 let mockSupported = true;
+let mockSwitches = true;
 let mockQuery: { data?: MergeQueueStateDto; isLoading?: boolean; error?: Error | null } = {};
 const mockRequest = jest.fn<(method: string, params: unknown[]) => Promise<unknown>>();
 const mockOpenSession = jest.fn<(sessionId: string) => void>();
@@ -18,15 +19,25 @@ let mockPull: () => unknown = () => undefined;
 const mockRefetch = jest.fn<() => void>();
 const mockInvalidate = jest.fn<(filter: unknown) => Promise<void>>(async () => {});
 let mockReadQueue: () => unknown = () => undefined;
+let mockSetup: { data?: MergeQueueSetupDto; error?: Error | null; isFetching?: boolean } = {};
+let mockReadSetup: () => unknown = () => undefined;
+const mockSetupAgain = jest.fn<() => void>();
 
 jest.mock('@tanstack/react-query', () => ({
-  useQuery: (options: { queryFn: () => unknown }) => {
+  useQuery: (options: { queryKey: unknown[]; queryFn: () => unknown }) => {
+    if (options.queryKey[0] === 'merge-queue-setup') {
+      mockReadSetup = options.queryFn;
+      return { ...mockSetup, refetch: mockSetupAgain };
+    }
     mockReadQueue = options.queryFn;
     return { ...mockQuery, refetch: mockRefetch };
   },
 }));
+jest.mock('@expo/vector-icons/Ionicons', () => 'Ionicons');
+jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@/remote/query', () => ({ queryClient: { invalidateQueries: (filter: unknown) => mockInvalidate(filter) } }));
-jest.mock('@/store/connection', () => ({ useCapability: () => mockSupported, useConnection: () => true }));
+jest.mock('@/store/connection', () => ({ useCapability: (method: string) => (method === 'activate-merge-queue' ? mockSwitches : mockSupported), useConnection: () => true }));
 jest.mock('@/projects/queries', () => ({
   useMinute: () => 0,
   act: async (method: string, params: unknown[]) => mockRequest(method, params),
@@ -44,6 +55,11 @@ const failure = { reason: 'check-failed' as const, summary: 'the check failed', 
 const state = (more: Partial<MergeQueueStateDto> = {}): MergeQueueStateDto => ({
   enabled: true, unsupported: null, repository: 'shop', landing: 'approve', target: 'main', paused: false, drain: 'idle',
   problem: null, autoFixer: false, mainFolder: null, check: null, items: [], sharedWith: [], ...more,
+});
+
+const setup = (more: Partial<MergeQueueSetupDto['repositories'][number]> = {}): MergeQueueSetupDto => ({
+  installed: true, installCommand: 'cargo install git-mq', integrationBranch: 'merge-queue',
+  repositories: [{ root: '/work/shop', branch: 'main', check: 'npm test', gate: 'cd shop && npm test', ownConfig: null, noHooks: null, shared: null, ...more }],
 });
 
 type Renderer = ReturnType<typeof createRoot>;
@@ -69,7 +85,10 @@ async function pressLabelled(label: string) {
 
 beforeEach(() => {
   mockSupported = true;
+  mockSwitches = true;
   mockQuery = { data: state() };
+  mockSetup = {};
+  mockSetupAgain.mockClear();
   mockRequest.mockReset();
   mockRequest.mockResolvedValue({ ok: true });
   mockOpenSession.mockClear();
@@ -101,10 +120,14 @@ describe('the Queue tab', () => {
     expect(texts()).toContain('There is no such project.');
   });
 
-  it('says a queue that is off is turned on from the computer, or why the computer cannot run one', async () => {
+  it('says to update an older computer to turn a queue on or off, or why the computer cannot run one', async () => {
+    mockSwitches = false;
+    await show();
+    expect(texts().join(' ')).toContain('To turn the queue off or change its automatic fixer from here, update Axiboard on the computer.');
+    expect(texts()).not.toContain('Turn off');
     mockQuery = { data: state({ enabled: false }) };
     await show();
-    expect(texts().join(' ')).toContain('Turn it on from the computer');
+    expect(texts().join(' ')).toContain('To turn it on from here, update Axiboard on the computer');
     expect(texts()).not.toContain('Pause');
     mockQuery = { data: state({ enabled: false, unsupported: 'Not on this system.' }) };
     await show();
@@ -116,7 +139,6 @@ describe('the Queue tab', () => {
     await show();
     expect(texts()).toContain('slow');
     expect(texts().join(' ')).toContain('It is brought up by itself');
-    expect(texts().join(' ')).toContain('A fixer starts by itself');
     // The yes names the commits it is for.
     expect(texts()).toContain('Waiting for your yes: feat: a.');
     expect(texts().join(' ')).toContain('The queue is shared with Other.');
@@ -128,6 +150,24 @@ describe('the Queue tab', () => {
     await press('Resume');
     expect(mockRequest.mock.calls.map((call) => (call[1] as unknown[])[1])).toEqual([{ op: 'approve', entryIds: ['a'] }, { op: 'pause' }, { op: 'resume' }, { op: 'resume' }]);
     expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['merge-queue', 'p'] });
+  });
+
+  it('turns the automatic fixer on and off', async () => {
+    await show();
+    await press('Start a fixer by itself when nobody deals with a rejected commit (one at a time, two at most for a commit)');
+    expect(mockRequest).toHaveBeenLastCalledWith('merge-queue-action', ['p', { op: 'auto-fixer', on: true }]);
+  });
+
+  it('turns the queue off only after the user confirms, with the commits that will not land', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    mockQuery = { data: state({ items: [item('b')] }) };
+    await show();
+    await press('Turn off');
+    expect(mockRequest).not.toHaveBeenCalled();
+    expect(alert.mock.calls[0]?.[1]).toContain('1 commit is waiting: it will not land.');
+    await act(async () => { alert.mock.calls[0]?.[2]?.[1]?.onPress?.(); });
+    expect(mockRequest).toHaveBeenCalledWith('deactivate-merge-queue', ['p']);
+    alert.mockRestore();
   });
 
   it('offers neither a pause of a queue that cannot be read nor a retry whose time has passed', async () => {
@@ -221,5 +261,86 @@ describe('the Queue tab', () => {
     await show();
     expect(texts()).not.toContain('Start a fixer');
     expect(texts()).not.toContain('Nobody is dealing with it.');
+  });
+});
+
+describe('a queue that is off', () => {
+  beforeEach(() => { mockQuery = { data: state({ enabled: false, repository: null }) }; });
+
+  it('reads what turning it on would meet, and says so while it does or when it cannot', async () => {
+    await show();
+    await mockReadSetup();
+    expect(mockRequest).toHaveBeenCalledWith('get-merge-queue-setup', ['p']);
+    expect(texts()).toContain("Looking at the project's repositories...");
+    mockSetup = { error: new Error('git is not there.') };
+    await show();
+    expect(texts()).toContain('git is not there.');
+    await press('Try again');
+    expect(mockSetupAgain).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows how to install the program the queue needs', async () => {
+    mockSetup = { data: { ...setup(), installed: false } };
+    await show();
+    expect(texts()).toContain('cargo install git-mq');
+    await press('Check again');
+    expect(mockSetupAgain).toHaveBeenCalledTimes(1);
+    expect(texts()).not.toContain('Turn on the merge queue');
+  });
+
+  it('is turned on with the way to land that was chosen, and shows the warnings until they are dismissed', async () => {
+    mockSetup = { data: setup() };
+    await show();
+    for (const text of ['Each batch is checked on the computer with this command:', 'cd shop && npm test', 'How commits land', 'Before you turn it on']) expect(texts()).toContain(text);
+    await press('Check, then wait for your yes before landing on main');
+    mockRequest.mockResolvedValueOnce({ ok: true, repository: '/work/shop', warnings: ['It has hooks of its own.'] });
+    await press('Turn on the merge queue');
+    expect(mockRequest).toHaveBeenCalledWith('activate-merge-queue', ['p', { repository: '/work/shop', landing: 'approve' }]);
+    expect(mockInvalidate).toHaveBeenCalledWith({ queryKey: ['merge-queue', 'p'] });
+    mockQuery = { data: state() };
+    await act(async () => { renderer.render(<QueueTab project={{ ...project }} />); });
+    expect(texts()).toContain('It has hooks of its own.');
+    await press('Dismiss');
+    expect(texts()).not.toContain('It has hooks of its own.');
+  });
+
+  it('keeps the choices and shows why when the computer refuses', async () => {
+    mockSetup = { data: setup() };
+    await show();
+    mockRequest.mockRejectedValueOnce(new Error('This repository is not there any more.'));
+    await press('Turn on the merge queue');
+    expect(texts()).toContain('This repository is not there any more.');
+    expect(texts()).toContain('Turn on the merge queue');
+  });
+
+  it('lands as the projects that share the repository chose, and says who they are', async () => {
+    mockSetup = { data: setup({ shared: { projects: ['Site'], landing: 'integration' } }) };
+    await show();
+    expect(texts().join(' ')).toContain('The queue of this repository is on for Site');
+    await press('Turn on the merge queue');
+    expect(mockRequest).toHaveBeenCalledWith('activate-merge-queue', ['p', { repository: '/work/shop', landing: 'integration' }]);
+  });
+
+  it('cannot be turned on with no check, no known branch or no repository', async () => {
+    for (const [more, why] of [[{ check: '', gate: '' }, 'No command that checks this repository was found.'], [{ branch: null }, 'The default branch of origin is not known.']] as const) {
+      mockSetup = { data: setup(more) };
+      await show();
+      expect(texts().join(' ')).toContain(why);
+      expect(await pressText(renderer, 'Turn on the merge queue')).toBe(false);
+    }
+    mockSetup = { data: { ...setup(), repositories: [] } };
+    await show();
+    expect(texts().join(' ')).toContain('No folder of this project is in a git repository');
+  });
+
+  it('is turned on for the repository chosen when the project has more', async () => {
+    const [first] = setup().repositories;
+    mockSetup = { data: { ...setup(), repositories: [first!, { ...first!, root: '/work/site', ownConfig: '[gate]' }] } };
+    await show();
+    await pressLabelled('Repository: shop');
+    await press('site');
+    expect(texts()).toContain('[gate]');
+    await press('Turn on the merge queue');
+    expect(mockRequest).toHaveBeenCalledWith('activate-merge-queue', ['p', { repository: '/work/site', landing: 'direct' }]);
   });
 });

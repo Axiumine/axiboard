@@ -279,6 +279,16 @@ test('a provider\'s pause holds over a restart, and is forgotten when the provid
   h.cleanup();
 });
 
+test('a kept pause that lost a part is left out, and the others hold', async () => {
+  const h = createRig();
+  h.enable();
+  const pause = { reason: 'Quota used up', until: new Date(h.clock.t + 10 * MINUTE).toISOString(), strikes: 0 };
+  h.store.saveNote(h.P, 'pauses', [null, ['claude', { ...pause, strikes: 'many' }], ['claude', { ...pause, until: 5 }], [7, pause], ['codex', pause]]);
+  await h.engine.tick();
+  assert.deepEqual(Object.keys(h.engine.state(h.P).providerPause ?? {}), ['codex']);
+  h.cleanup();
+});
+
 /** Fails `count` jobs in a row at their review, from the number `from`. */
 async function failJobs(h, from, count) {
   h.deps.stages.impl.review = async (job) => { throw new Error(`boom ${job.item.title}`); };

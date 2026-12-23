@@ -8,6 +8,9 @@ const path = require('path');
 const paths = require('./paths');
 const { memoryDatabase } = require('./memory-sqlite');
 
+/** @type {typeof import('../src/common/unknown-values')} */
+const { isRecord } = require(paths.file('src/common/unknown-values'));
+
 /** @type {typeof import('../src/main/factory/store')} */
 const { FactoryStore } = require(paths.file('src/main/factory/store'));
 /** @type {import('./factory-rig').EngineModule} */
@@ -59,9 +62,10 @@ function stageDefaults(/** @type {number} */ spent, /** @type {MemoryFiles} */ f
 
 /** The answer of a stage with the lists the schema asks for (acceptance criteria, assumptions): a test that says nothing of them has none. */
 async function withAcceptance(/** @type {unknown} */ answer) {
-  /** @type {any} */
+  /** @type {unknown} */
   const result = await answer;
-  return result?.output ? { ...result, output: { acceptance: [], questions: [], assumed: [], rest: [], ...result.output } } : result;
+  if (!isRecord(result) || !isRecord(result.output)) return result;
+  return { ...result, output: { acceptance: [], questions: [], assumed: [], rest: [], ...result.output } };
 }
 
 /** @returns {MemoryFiles} */

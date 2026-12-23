@@ -50,6 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
 - Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
 - Mobile app access: a connected phone or Axiboard Remote no longer keeps the computer busy while sessions work. Each device asked for the lists of sessions after every change, up to once a second, and for each of them the computer checked the folders of every session again, which could report one more change. The computer now checks them once every 30 seconds at most (what a session writes is still seen at once), and the phone app and Axiboard Remote read the lists every 10 seconds at most while sessions work. The open chat, the marks of the sessions and a session that just started do not wait.
+- Software factory: a damaged entry among the pauses of the providers, the decisions kept or the merges watched is left out; it kept the good ones from being used.
 - Activity: sessions on Claude Opus 5.6 and Claude Sonnet 5.6 show what they cost, for what they do from this version on.
 
 ## [1.24.6] - 2026-12-22

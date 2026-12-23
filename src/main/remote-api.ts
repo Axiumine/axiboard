@@ -56,7 +56,7 @@ export function allow(
 }
 
 // Any CLI the desktop has registered, or a plain terminal.
-const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some(h => h.id === r && h.buildLaunchArgs);
+export const isLaunchRuntime: Check = (r) => r === 'terminal' || (require('./harnesses') as { allHarnesses(): { id: string; buildLaunchArgs?: unknown }[] }).allHarnesses().some(h => h.id === r && h.buildLaunchArgs);
 
 const isLaunchSpec: Check = (v) => isPlainObject(v)
   && oneOf('new', 'resume', 'fork')(v.mode)

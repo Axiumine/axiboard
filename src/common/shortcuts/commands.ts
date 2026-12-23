@@ -47,6 +47,7 @@ export const COMMANDS = list([
   { id: 'improve-prompt', group: 'Session', label: 'Improve prompt', ...both('KeyB') },
   { id: 'split-right', group: 'Session', label: 'Split right', ...none },
   { id: 'split-down', group: 'Session', label: 'Split down', ...none },
+  { id: 'close-pane', group: 'Session', label: 'Close pane', help: 'The session in front leaves the split and keeps running, as Remove from split does.', ...none },
   { id: 'fork', group: 'Session', label: 'Fork session', ...none },
   { id: 'session-window', group: 'Session', label: 'Open session in new window', ...none },
   { id: 'stop', group: 'Session', label: 'Stop session', help: 'Asks first.', ...none },

@@ -29,6 +29,8 @@ vi.mock('./new-here', () => ({
 }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: world.selectProject }));
 const switchChat = vi.hoisted(() => vi.fn());
+const closed = vi.hoisted(() => vi.fn());
+vi.mock('./close-pane', () => ({ closePane: closed }));
 vi.mock('../../views/chat/chat-mode', () => ({ switchChatAndTerminal: switchChat }));
 vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: world.openPalette }));
 vi.mock('../nav/nav-back', async original => ({ ...await original<object>(), currentNavBack: () => (world.nav ? { goBack: world.goBack } : null) }));
@@ -123,6 +125,12 @@ test('Chat and Terminal are switched for the session in front, and for none with
   world.place = { kind: 'session', session: SESSION };
   run('chat-terminal');
   expect(callsOf(switchChat)).toEqual([['s1']]);
+});
+
+test('Close pane closes the pane of the session in front', () => {
+  world.place = { kind: 'session', session: SESSION };
+  run('close-pane');
+  expect(callsOf(closed)).toEqual([['s1']]);
 });
 
 test('the project: a track, a schedule, a squad, its note', () => {

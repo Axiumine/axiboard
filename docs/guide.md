@@ -846,7 +846,7 @@ They work in every window of Axiboard, also while you type in a terminal, and Se
 
 Anywhere else it does nothing.
 
-**Settings › Shortcuts** lists every command that can have keys, most of them with none until you set some (switching between Chat and Terminal is one). Press **Set** or **Change**, then the keys; `Escape` leaves them as they were. Keys that write text, or that the system, the menus or the editor already use, are refused. For keys a program in a terminal would get (`Ctrl` or `Alt` with a letter) it says what would no longer get them, and for keys of another command it offers to move them. A command whose first keys you had already given to another one starts with none. The shortcuts are this computer's, and change in every window at once.
+**Settings › Shortcuts** lists every command that can have keys, most of them with none until you set some (splitting right or down, Close pane and switching between Chat and Terminal are some). Press **Set** or **Change**, then the keys; `Escape` leaves them as they were. Keys that write text, or that the system, the menus or the editor already use, are refused. For keys a program in a terminal would get (`Ctrl` or `Alt` with a letter) it says what would no longer get them, and for keys of another command it offers to move them. A command whose first keys you had already given to another one starts with none. The shortcuts are this computer's, and change in every window at once.
 
 ### The editor's
 

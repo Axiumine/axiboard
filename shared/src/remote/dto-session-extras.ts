@@ -21,6 +21,17 @@ interface OpenQuestionDto {
   at: number;
 }
 
+/** A change a session made with its tools: what, and the values before and after, a line each. */
+interface SessionChangeDto {
+  id: number;
+  at: number;
+  what: string;
+  before: string[];
+  after: string[];
+  canUndo: boolean;
+  undoneAt: number | null;
+}
+
 /** Until when a session is set aside (ISO 8601), and why. */
 interface SetAsideDto {
   until: string;
@@ -33,4 +44,4 @@ interface SessionsLaterAnswer {
   bySession: Partial<Record<string, SetAsideDto>>;
 }
 
-export type { OpenQuestionDto, SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };
+export type { OpenQuestionDto, SessionChangeDto, SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };

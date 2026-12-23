@@ -254,7 +254,10 @@ export default function ProjectsScreen() {
       <Tabs.Screen
         options={{
           headerRight: () => (
-            <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
+            <View style={styles.headerButtons}>
+              <HeaderButton icon="calendar-outline" accessibilityLabel="Schedules" disabled={!online} onPress={() => router.push('/schedules')} />
+              <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New project" disabled={!online} onPress={newProject} />
+            </View>
           ),
         }}
       />
@@ -285,6 +288,7 @@ export default function ProjectsScreen() {
         {searching ? <SearchStopBar shown={shown.length} running={running} leftOut={leftOut} query={search} onRestore={restore} /> : null}
       </View>
       {ON_COMPUTER ? <SideAction label="New project" disabled={!online} onPress={newProject} /> : null}
+      {ON_COMPUTER ? <SideAction label="Schedules" disabled={!online} onPress={() => router.push('/schedules')} /> : null}
       <ReorderProvider onOrder={(group, ids) => { saveOrder(group as OrderGroup, ids); }} onDragChange={setDragging}>
         <FlatList
           ref={listRef}
@@ -363,6 +367,7 @@ function ProjectRow({ project, open, now, onToggle, onOpen, onLongPress, onNewSe
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: SIDE_BACKGROUND },
+  headerButtons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   controls: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.xs, gap: spacing.sm },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   search: { flex: 1, color: colors.text, backgroundColor: colors.surface, borderRadius: 8, paddingHorizontal: spacing.md, paddingVertical: 9, fontSize: 15, ...SIDE_FIELD },

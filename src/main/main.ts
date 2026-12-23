@@ -20,7 +20,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
-import { createMaintenance } from './app/maintenance-wiring'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
+import { createMaintenance } from './app/maintenance-wiring'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import './remote-genui'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -1543,7 +1543,7 @@ const remoteLocalMethods = {
 };
 
 function remoteClientClosed(client: ClientHandle) {
-  sessionNotices.clientClosed(client); terminalFanout.detachClient(client);
+  sessionNotices.clientClosed(client); terminalFanout.detachClient(client); closeDeviceDashboards(client);
   for (const session of new Set(activeSessions.values())) releaseRemoteFit(session, client);
 }
 

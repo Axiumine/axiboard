@@ -4,7 +4,7 @@
 // there once there is a copy, and puts it back after the user has seen which. What could not be done is said beside the buttons.
 import { useCallback, useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { times } from '../../../../shared/src/activity-text';
+import { SAME_AS_COPIES, restoreMemoryText } from '../../../../shared/src/activity-text';
 import type { ActivityMemory } from '../../../../shared/src/activity-types';
 import type { ActivityApi } from '../../../common/ipc/activity-api';
 import { confirmDestructive } from '../../ui/form-dialog';
@@ -12,13 +12,11 @@ import { NOT_HERE, activityApi, answerError, errorText, isAnswer } from './api';
 import { formatWhen } from './format';
 import { openStartedSession } from './openers';
 
-export const SAME_AS_COPIES = 'memory.md is the same as its copies: there is nothing to restore.';
+export { SAME_AS_COPIES };
 
 /** What the user is asked before a copy takes the place of the file. */
 export function restoreQuestion({ lines }: ActivityMemory, copy: NonNullable<ActivityMemory['copy']>): string {
-  const which = `the copy of ${formatWhen(copy.at)} (${times(copy.lines, 'line')})`;
-  if (lines === null) return `memory.md is not there. Bring back ${which}?`;
-  return `Replace memory.md (${times(lines, 'line')}) with ${which}? Everything written since then, by the update session, other sessions or you, is taken out. The current file is kept in .axiboard-backup. Stop the update session first if it is still working.`;
+  return restoreMemoryText(lines, copy.lines, formatWhen(copy.at));
 }
 
 /** What an action says when it is over: nothing, a reason, or what was done. */

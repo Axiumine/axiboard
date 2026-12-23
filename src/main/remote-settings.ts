@@ -62,4 +62,10 @@ allow('updater-state', []);
 allow('updater-check', []);
 allow('updater-download', []);
 allow('updater-install', [oneOf([true])]);
+// A project's language servers (the desktop's project Settings): which it uses, and the switch for the whole app.
+allow('get-language-servers', []);
+allow('set-language-servers', [oneOf([true, false])]);
+allow('lsp-project-servers', [isText(200)]);
+allow('lsp-detect', [isText(200)]);
+allow('set-project-lsp-server', [isText(200), isText(100), oneOf([true, false])]);
 allowEvent('global-settings-changed');

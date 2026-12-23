@@ -73,6 +73,23 @@ export type Schedule = {
   /** `every = 'once'`: the instant of its one run, ISO text; none from an older desktop. */
   runAt?: string | null;
   cli: string | null; enabled: boolean; lastRunAt: string | null; sessionConfig?: Record<string, Record<string, unknown>>;
+  catchUp?: boolean | number;
+  /** What a repeating task waits for before it starts, the last check of it, and whether conditions are off. */
+  condition?: ScheduleCondition | null;
+  lastCheck?: { at: string; text: string } | null;
+  conditionsOff?: boolean;
+};
+
+/** Any one of these being new starts a task; `command` is a command line run on the computer. */
+export type ScheduleCondition = { commits: boolean; checks: boolean; pulls: boolean; command: string | null };
+
+/** What test-schedule-check answers. */
+export type ScheduleCheckAnswer = { error?: string; starts?: boolean; lines?: string[] };
+
+/** A day of get-schedule-calendar, with the runs of the tasks on it (the computer's time). */
+export type ScheduleCalendarDay = {
+  key: string; start: number; day: number; inMonth: boolean; today: boolean;
+  runs: { scheduleId: string; name: string; at: number; allDay: boolean; state: 'planned' | 'done' | 'missed'; text: string }[];
 };
 
 /** A node of get-project-tree. */

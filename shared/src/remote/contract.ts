@@ -253,6 +253,9 @@ type RemoteMethods = {
   'reindex-graph': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'stop-owner': { params: [p1: unknown]; result: OwnerActionResult };
   // remote-settings.js
+  // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
+  'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
+  'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };

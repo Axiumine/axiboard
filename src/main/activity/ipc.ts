@@ -16,6 +16,7 @@ import type { ActivityService } from './service';
 import { isSignalKind } from './signal-kinds';
 import { dayOf, isActivityUse } from './store';
 import { isList, isWhole, saidBy } from '../../common/unknown-values';
+import { offerHistoryWriter } from '../download-history-writer';
 
 export interface ActivityIpcDeps {
   service: ActivityService;
@@ -83,9 +84,9 @@ function historyOf(raw: unknown): HistoryRequest {
 const fileName = (name: string): string => name.split(/[^\p{L}\p{N}]+/u).filter(Boolean).join('-') || 'project';
 
 /** Writes the history where the user says. A file that could not be written whole is not left there. */
-async function downloadHistory(deps: ActivityIpcDeps, event: IpcMainInvokeEvent, { project, request }: { project: HistoryProject; request: HistoryRequest }) {
-  const { service, history, askWhere } = deps;
-  const target = await askWhere(event, `${fileName(project.name)}-history-${dayOf(history.now().toISOString())}.md`);
+async function downloadHistory(deps: ActivityIpcDeps, askWhere: (name: string) => Promise<string | null>, { project, request }: { project: HistoryProject; request: HistoryRequest }) {
+  const { service, history } = deps;
+  const target = await askWhere(`${fileName(project.name)}-history-${dayOf(history.now().toISOString())}.md`);
   if (target === null) return { canceled: true as const };
   const partial = `${target}.partial`;
   try {
@@ -123,8 +124,11 @@ export function registerActivity(ipcMain: IpcMainLike, { guarded, guardedEvent }
     return started;
   })));
   registerMemory(ipcMain, { guarded }, deps);
-  ipcMain.handle('download-history', guardedEvent((event: IpcMainInvokeEvent, projectId: unknown, raw: unknown) => forProject(projectId, (project) => {
+  const download = (askWhere: (name: string) => Promise<string | null>, projectId: unknown, raw: unknown) => forProject(projectId, (project) => {
     const request = historyOf(raw);
-    return request.sections.length ? downloadHistory(deps, event, { project, request }) : NOTHING_CHOSEN;
-  })));
+    return request.sections.length ? downloadHistory(deps, askWhere, { project, request }) : NOTHING_CHOSEN;
+  });
+  ipcMain.handle('download-history', guardedEvent((event: IpcMainInvokeEvent, projectId: unknown, raw: unknown) => download(name => deps.askWhere(event, name), projectId, raw)));
+  // The same file for a paired device (remote-downloads.ts), where it says.
+  offerHistoryWriter((projectId, raw, fileFor) => download(name => Promise.resolve(fileFor(name)), projectId, raw));
 }

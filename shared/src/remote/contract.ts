@@ -12,6 +12,7 @@
 
 import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
+import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
@@ -210,6 +211,13 @@ type RemoteMethods = {
   'get-notifications': { params: [p1: NotificationBox, p2?: { lastAt: number; id: number } | null | undefined, p3?: boolean | null]; result: NotificationPage };
   'move-all-notifications': { params: [p1: NotificationBox, p2: NotificationBox, p3: number, p4?: boolean | null]; result: NotificationChange };
   'move-notifications': { params: [p1: number[], p2: NotificationBox]; result: NotificationChange };
+  // remote-downloads.ts: the computer writes a file, the device reads it with read-download-chunk and discards it.
+  'prepare-actions-artifact': { params: [p1: string, p2: string, p3: { remote?: string | null; artifactId: number; name?: string }]; result: PreparedDownload };
+  'prepare-actions-log': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId?: number; runId?: number; attempt?: number | null; name?: string }]; result: PreparedDownload };
+  'prepare-gitlab-download': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId: number; what: 'log' | 'artifacts'; name?: string }]; result: PreparedDownload };
+  'prepare-history-download': { params: [p1: string, p2: { sections: string[]; since?: string; until?: string }]; result: PreparedDownload };
+  'read-download-chunk': { params: [p1: string, p2: number]; result: FileChunk };
+  'discard-download': { params: [p1: string]; result: { ok: true } };
   // remote-sent.ts
   'get-send-targets': { params: []; result: SendTarget[] };
   'read-sent-file-chunk': { params: [p1: string, p2: number]; result: FileChunk };

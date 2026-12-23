@@ -163,6 +163,7 @@ const NO_TOOLS = "That session does not have Axiboard's tools, so it cannot read
 const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they started.';
 export const STOP_NOT_CONFIRMED = 'Axiboard could not confirm that this session stopped.';
 const CANCELLED = 'The call was cancelled.';
+const refuseIfCancelled = (signal?: AbortSignal): void => { if (signal?.aborted) refuse(CANCELLED); };
 const FAILED = 'Axiboard could not complete this call.';
 
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:\/@[\]-]{0,199}$/;
@@ -435,13 +436,11 @@ export function createSessionControl({
   }
 
   /**
-   * Everything is checked before the launch without waiting for anything, so
-   * what was checked is still true. Only a worktree is made, and Claude Code's
-   * answers are carried to the new folder, in between, once nothing else can
-   * refuse the start; no other start runs meanwhile (startInTurn).
+   * No other start runs meanwhile (startInTurn), and the only wait before the launch's last check is for the
+   * account's usage: a cancellation is looked for again after it. The worktree and Claude's answers come last.
    */
   async function startSession(caller: FollowedSession, args: StartArgs, signal?: AbortSignal) {
-    if (signal?.aborted) refuse(CANCELLED);
+    refuseIfCancelled(signal);
     const prompt = checkedPrompt(args.prompt);
     const session = runningSession(caller.id);
     if (!session) refuse(NOT_OPEN);
@@ -457,6 +456,7 @@ export function createSessionControl({
     const options = launchOptions(cli, settings, args);
     const projectId = project?.id ?? null;
     refuseIf(await limits.quotaRefusal(cli, projectId, callerSettings));
+    refuseIfCancelled(signal);
 
     const callerSquadId = db.getMeta(caller.id)?.squadId || null;
     const name = chooseName(args.name, cli, callerSquadId);

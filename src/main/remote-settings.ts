@@ -17,11 +17,11 @@
 // no new power: a paired phone already types into terminals (terminal-input)
 // and starts sessions.
 //
-// Still desktop-only: the generic get-setting and set-setting, which program
-// CBM runs (set-knowledge-global, knowledge-pick-binary,
-// knowledge-download-binary), its installer for the agents, the Lens
-// (ui_enabled and ui_port: a web page on the desktop, without a login), the
-// updater and open-path (which opens the Finder).
+// Still desktop-only: the generic get-setting and set-setting, a CBM program of
+// the device's choosing (set-knowledge-global, knowledge-pick-binary; a device
+// picks among those found, remote-knowledge.ts), the Lens (ui_enabled and
+// ui_port: a web page on the desktop, without a login), the updater and
+// open-path (which opens the Finder).
 
 import { allow, allowEvent } from './remote-api';
 // The shared settings model is still a plain script (the page loads it too).

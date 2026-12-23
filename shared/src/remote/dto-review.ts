@@ -315,6 +315,8 @@ export type KnowledgeStatus = {
     updateAvailable: boolean;
     canDownload: boolean;
     download: { step: string; error: string | null } | null;
+    installDir: string;
+    releasePage?: string;
   };
   client: { running: boolean; error: string | null; halted: boolean };
   // How each agent gets the graph: 'global', 'session' or null. A desktop without OpenCode's graph sends no `opencode`.
@@ -333,6 +335,18 @@ export interface KnowledgeBinary {
   pinned: string;
   installDir: string;
   canDownload: boolean;
+  releasePage?: string;
+  /** The download under way, or why the last one failed. */
+  download?: { step: string; error: string | null } | null;
+}
+
+/** A codebase-memory-mcp the computer found (list-knowledge-programs). */
+export interface KnowledgeProgram {
+  path: string;
+  version: string;
+  source: string;
+  ok: boolean;
+  inUse: boolean;
 }
 
 /** How a config key is edited, as the computer lists it (knowledge.js, CONFIG_KEYS). */

@@ -19,7 +19,8 @@ const reference = (/** @type {string} */ id) => `axiboard://factory/p1/${id}`;
 /** @typedef {{ id: string; state: string; reason: string | null; summary: string | null; commit: string | null; submittedBy: string; session: string; landedCommit: string | null }} Entry */
 
 /**
- * What a test sets and reads of the queue. @typedef {{
+ * What a test sets and reads of the queue.
+ * @typedef {{
  *   on: Record<string, unknown> | null; target: string; entries: Entry[]; events: Happened[]; cards: unknown[];
  *   submitted: Record<string, unknown>[]; cancelled: string[]; failSubmit: Error | null; failCancel: Error | null; ids: number;
  *   head: string; merge: string; pr: { state: string; mergeCommit?: string | null };

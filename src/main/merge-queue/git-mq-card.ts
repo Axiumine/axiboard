@@ -15,7 +15,7 @@ const MAX_TEST_NAME = 200;
 export const TAIL_BYTES = 512 * 1024;
 
 // eslint-disable-next-line no-control-regex, sonarjs/no-control-regex -- escape sequences are what it takes out
-const ESCAPES = /\x1b(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1b]*(?:\x07|\x1b\\)|[@-_])/g;
+const ESCAPES = /\x1b(?:\[[0-?]*[ -/]*[@-~]|][^\x07\x1b]*(?:\x07|\x1b\\)|[@-_])/g;
 /** What a cut in the middle of a colour code leaves at the start. */
 const HALF_ESCAPE = /^\[?[0-9;]*m/;
 
@@ -40,7 +40,7 @@ const NAMERS: ((line: string) => string | null | undefined)[] = [
 
 /** Output without colour codes, carriage returns and the program's own lines. */
 export function cleanLog(text: string): string {
-  return text.replace(ESCAPES, '').replace(HALF_ESCAPE, '').replace(/\r\n?/g, '\n').replace(/^\[git-mq\].*\n?/gm, '');
+  return text.replace(ESCAPES, '').replace(HALF_ESCAPE, '').replace(/\r\n?/g, '\n').replace(/^\[git-mq].*\n?/gm, '');
 }
 
 /** The last test the output names as failed, by the first kind of runner that names one. */

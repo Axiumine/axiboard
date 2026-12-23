@@ -23,7 +23,7 @@ function edit(/** @type {string} */ root, /** @type {(state: State) => void} */ 
 
 /** An engine whose git answers what `instead` returns for a command, when it returns something. */
 function engineWith(/** @type {(args: string[], folder: string) => GitOutput | undefined | Promise<GitOutput | undefined>} */ instead) {
-  const git = async (/** @type {string[]} */ args, /** @type {string} */ folder) => await instead(args, folder) ?? runGit(args, folder);
+  const git = async (/** @type {string[]} */ args, /** @type {string} */ folder) => (await instead(args, folder)) ?? (await runGit(args, folder));
   return createNativeEngine({ git });
 }
 

@@ -31,7 +31,6 @@ declare namespace NodeJS {
     (id: './app/wire-session-pty'): typeof import('./app/wire-session-pty');
     (id: './ipc/app'): typeof import('./ipc/app');
     (id: './ipc/claude-accounts'): typeof import('./ipc/claude-accounts');
-    (id: './ipc/claude-hooks'): typeof import('./ipc/claude-hooks');
     (id: './ipc/commands'): typeof import('./ipc/commands');
     (id: './ipc/drafts'): typeof import('./ipc/drafts');
     (id: './ipc/files'): typeof import('./ipc/files');

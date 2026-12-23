@@ -9,9 +9,6 @@ export interface TerminalEngineAnswer { engine?: string; version?: string; sourc
 /** What a save of settings answers: the settings as they are now, and `error` when it was refused. */
 export interface PatchSettingAnswer { ok?: boolean; settings: Record<string, unknown>; error?: string }
 
-/** Whether Claude Code's own settings file has Axiboard's hook, and which file it is. */
-export interface SideAnswersAnswer { on: boolean; file: string; error?: string }
-
 export interface KnowledgeBinaryAnswer {
   binary?: {
     found?: { version?: string; source?: string; ok?: boolean; path?: string } | null;

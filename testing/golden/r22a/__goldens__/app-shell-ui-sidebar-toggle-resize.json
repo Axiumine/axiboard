@@ -34,15 +34,14 @@
         "sidebarClass": "collapsed",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:active",
           "sessions:",
           "plans:",
-          "memory:",
-          "stats:",
-          "command-palette-btn:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",
@@ -196,15 +195,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:active",
           "sessions:",
           "plans:",
-          "memory:",
-          "stats:",
-          "command-palette-btn:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search projects and sessions...",
         "searchValue": "",

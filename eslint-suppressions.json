@@ -1147,9 +1147,6 @@
   "src/main/app/open-windows.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 7
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/app/page-windows.ts": {
@@ -4139,12 +4136,6 @@
       "count": 1
     },
     "complexity": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },

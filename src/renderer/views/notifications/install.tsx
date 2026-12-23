@@ -38,7 +38,7 @@ export function startNotifications(): void {
   const bell = byIdInPage('notifications-btn');
   if (!bell || projectWindow() || sessionWindow()) return;
   const shown = new ObservableValue(false);
-  mountIsland(bell, <Icon svg={bellIcon(18)} />, { sync: true });
+  mountIsland(bell, <Icon svg={bellIcon(15)} />, { sync: true });
   bell.setAttribute('aria-expanded', 'false');
   bell.addEventListener('click', () => { shown.set(!shown.get()); });
   const host = document.createElement('div');

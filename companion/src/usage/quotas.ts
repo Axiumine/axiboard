@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The quotas of the status bar: what get-usage and get-codex-usage answer, a bar for each limit, as the desktop's status bar
+// draws them (its shell/status-bar.ts and StatusBar.tsx).
+
+export type QuotaLevel = 'low' | 'mid' | 'high';
+export type QuotaRow = { short: string; percent: number; level: QuotaLevel; line: string };
+export type QuotaGroup = { cli: string; account: string | null; rows: QuotaRow[] };
+
+/** A limit as the desktop sends it: only the percentage is always there. */
+type Limit = { kind?: unknown; label?: unknown; short?: unknown; model?: unknown; percent: number; reset?: unknown };
+
+const fieldsOf = (value: unknown): Record<string, unknown> => (value && typeof value === 'object' ? { ...value } : {});
+const textOf = (value: unknown): string => (typeof value === 'string' ? value : '');
+const isLimit = (value: unknown): value is Limit => typeof fieldsOf(value).percent === 'number';
+
+/** The limits of an answer, each describing itself; else the session's alone, as older ones had it. */
+function limitsOf(usage: unknown): Limit[] {
+  const { limits, session, sessionReset } = fieldsOf(usage);
+  if (Array.isArray(limits) && limits.length) return limits.filter(isLimit);
+  return typeof session === 'number' ? [{ kind: 'session', label: 'Current session', percent: session, reset: sessionReset }] : [];
+}
+
+/** Codex names its windows by their length; Claude's have a kind, and the weekly one of a model its name. */
+function shortLabel({ kind, short, model }: Limit): string {
+  if (textOf(short)) return textOf(short);
+  if (kind === 'session') return '5h';
+  return kind === 'weekly_all' ? 'Week' : textOf(model) || 'Week';
+}
+
+function levelOf(percent: number): QuotaLevel {
+  if (percent >= 80) return 'high';
+  return percent >= 60 ? 'mid' : 'low';
+}
+
+/** The bars of one CLI; null when the computer has none (signed out, switched off, not read). `account` names Claude's, with more than one. */
+export function quotaGroup(cli: string, usage: unknown, account: string | null = null): QuotaGroup | null {
+  const who = account ? `${cli} (${account})` : cli;
+  const rows = limitsOf(usage).map((limit): QuotaRow => {
+    const short = shortLabel(limit);
+    const reset = textOf(limit.reset);
+    return { short, percent: limit.percent, level: levelOf(limit.percent), line: `${who} — ${textOf(limit.label) || short}: ${limit.percent}%${reset ? ` — resets ${reset}` : ''}` };
+  });
+  return rows.length ? { cli, account, rows } : null;
+}
+
+/** What the tooltip says: a line for each bar. */
+export const quotaTitle = (groups: readonly QuotaGroup[]): string => groups.flatMap((group) => group.rows.map((row) => row.line)).join('\n');

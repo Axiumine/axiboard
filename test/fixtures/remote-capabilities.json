@@ -1,4 +1,8 @@
 {
+ "activate-merge-queue": {
+  "params": 2,
+  "kind": "channel"
+ },
  "add-project-file-bytes": {
   "params": 3,
   "kind": "local"
@@ -81,6 +85,10 @@
  },
  "create-track": {
   "params": 2,
+  "kind": "channel"
+ },
+ "deactivate-merge-queue": {
+  "params": 1,
   "kind": "channel"
  },
  "delete-all-notifications": {
@@ -430,6 +438,10 @@
  "get-merge-queue": {
   "params": 1,
   "kind": "run"
+ },
+ "get-merge-queue-setup": {
+  "params": 1,
+  "kind": "channel"
  },
  "get-notifications": {
   "params": 3,

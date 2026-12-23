@@ -6,11 +6,12 @@ import { useState } from 'react';
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
-import type { MergeQueueRemoteAction, MergeQueueStateDto } from '@axiboard/shared/remote/dto-merge-queue';
+import type { MergeQueueStateDto } from '@axiboard/shared/remote/dto-merge-queue';
+import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
 // A project's merge queue, on the computer (remote-merge-queue.ts): its state and what the user does to it.
 
-/** A retry or a fixer writes in the repository: longer than a read takes. An approval is answered before its push ends. */
+/** A retry, a fixer or turning the queue on writes in the repository, and may push a branch: longer than a read takes. An approval is answered before its push ends. */
 const ACTION_TIMEOUT_MS = 120_000;
 
 /** Whether the computer has the merge queue for phones (a desktop older than it does not). */
@@ -35,23 +36,25 @@ export function readQueueLog(projectId: string, entryId: string): Promise<{ text
 }
 
 /**
- * What a button of the Queue tab does: the action is sent and the state read again, in the background. `busy` is true
- * while one is on its way; `error` holds the computer's last refusal until the next action goes out.
+ * What a button of the Queue tab does: the request is sent and the state read again, in the background. `busy` is true
+ * while one is on its way; `error` holds the computer's last refusal until the next one goes out. `run` gives the
+ * answer, or null when it was refused.
  */
-export function useQueueAction(projectId: string): { busy: boolean; error: string | null; send: (action: MergeQueueRemoteAction) => Promise<void> } {
+export function useQueueRequest(projectId: string) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const send = async (action: MergeQueueRemoteAction): Promise<void> => {
+  const run = async <T>(method: RemoteMethod, params: readonly unknown[] = []): Promise<T | null> => {
     setBusy(true);
     setError(null);
     try {
-      await act('merge-queue-action', [projectId, action], { timeoutMs: ACTION_TIMEOUT_MS });
+      return await act<T>(method, [projectId, ...params], { timeoutMs: ACTION_TIMEOUT_MS });
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+      return null;
     } finally {
       setBusy(false);
       void queryClient.invalidateQueries({ queryKey: ['merge-queue', projectId] });
     }
   };
-  return { busy, error, send };
+  return { busy, error, run };
 }

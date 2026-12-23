@@ -21,7 +21,7 @@ vi.mock('../projects/drawers-render', () => ({ selectProject: (...args: unknown[
 vi.mock('../sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 
 import { pick } from '../../../../testing/dom-query';
-import { paletteJumps } from './palette-jumps';
+import { paletteJumps, sessionsByName } from './palette-jumps';
 
 const labels = () => paletteJumps().map(jump => jump.label);
 const run = (label: string) => paletteJumps().find(jump => jump.label === label)?.run();
@@ -52,6 +52,8 @@ describe('the places', () => {
     expect(clicked).toHaveBeenCalledOnce();
     expect(h.selected).toEqual([['p2', {}]]);
     expect(h.shown).toEqual(['s2']);
+    // On their own (>!), by the name alone and with the same id, so that either one is remembered as the same.
+    expect(sessionsByName().map(({ id, label }) => [id, label])).toEqual([['session:s1', 'Fix login'], ['session:s2', 'Plan the release']]);
   });
 
   test('a window of a project or of a session lists no project; no page on screen, no tab; a summary names a session too', () => {

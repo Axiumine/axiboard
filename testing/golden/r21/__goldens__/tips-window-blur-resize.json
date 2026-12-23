@@ -12,7 +12,7 @@
         ".sidebar-tip": {
           "in": "main",
           "html": [
-            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 6px; top: 44px\">",
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 186px; top: 44px\">",
             "  <span class=\"sidebar-tip-label\">Projects</span>",
             "</div>"
           ]
@@ -42,7 +42,7 @@
         ".sidebar-tip": {
           "in": "main",
           "html": [
-            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 66px; top: 44px\">",
+            "<div class=\"sidebar-tip\" hidden=\"\" id=\"sidebar-tip\" role=\"tooltip\" style=\"left: 246px; top: 44px\">",
             "  <span class=\"sidebar-tip-label\">Sessions</span>",
             "</div>"
           ]

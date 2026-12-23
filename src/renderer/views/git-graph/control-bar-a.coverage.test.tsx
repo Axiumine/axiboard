@@ -25,7 +25,7 @@ vi.mock('./state', async (original) => ({ ...(await original<object>()), gitGrap
 import { pageDeps } from './page-deps';
 import {
   GitGraphCommitButton, GitGraphControlBar, GitGraphHeadBranches, GitGraphProjectFolderButton, gitGraphBranchesLabel, gitGraphHeadName,
-  gitGraphHeadUpstream,
+  gitGraphHeadUpstream, gitGraphRunNetworkAction,
 } from './control-bar';
 import { GgDrawContext } from './root';
 import type { GgProject, GgState } from './types';
@@ -204,6 +204,16 @@ test('a bar of a tab with no remote has no Fetch, fetches with no prune by defau
   const second = withTab(fetching, <GitGraphControlBar project={project} state={fetching} />);
   fireEvent.click(second.container.querySelectorAll('#gg-fetch-btn').item(0));
   expect(mocks.api).toHaveBeenCalledWith('runGitGraphAction', 'p1', SHOP.path, 'fetchAllRemotes', { prune: false, pruneTags: false });
+});
+
+test('while a pull or a fetch runs Fetch is off, and a second one does not start; Refresh stays on', () => {
+  const state = stateOf({ remotes: [{ name: 'origin' }] });
+  state.progress = { actionId: 'pullCurrentBranch', text: 'Running…', folderPath: SHOP.path };
+  const view = withTab(state, <GitGraphControlBar project={project} state={state} />);
+  expect(view.container.querySelector<HTMLButtonElement>('#gg-fetch-btn')?.disabled).toBe(true);
+  expect(view.container.querySelector<HTMLButtonElement>('#gg-refresh-btn')?.disabled).toBe(false);
+  gitGraphRunNetworkAction(project, state, view.body, 'fetchAllRemotes', {});
+  expect(mocks.api).not.toHaveBeenCalled();
 });
 
 test('drawn with no tab around it the bar\'s buttons do nothing', () => {

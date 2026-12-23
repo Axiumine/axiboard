@@ -4,7 +4,7 @@
       "step": "Settings of a project with folders, tracks, a shared branch and no icon",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -467,7 +467,7 @@
       "step": "a snoozed, done project with its own folder, branch, icon and a track with an unknown CLI",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -857,7 +857,7 @@
       "step": "a plain project: no folders, no tracks",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",

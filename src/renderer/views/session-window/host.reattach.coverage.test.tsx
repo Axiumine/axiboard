@@ -385,7 +385,9 @@ test('the main window registers what main tells it, and nothing in another windo
     mainApi[name] = vi.fn((cb: (...args: unknown[]) => unknown) => { handlers[name] = cb; });
   }
   const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  mainApi.getSetting = vi.fn().mockResolvedValue({});
   host.installSessionWindowHost();
+  await vi.waitFor(() => expect(stubs.dropStaleWindowLayouts).toHaveBeenCalled());
   const stale = unchecked<(scope: string) => boolean>(callArg(stubs.dropStaleWindowLayouts, 0, 0));
   expect(stale('window:a')).toBe(true);
   expect(stale('main')).toBe(false);

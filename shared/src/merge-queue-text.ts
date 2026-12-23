@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge queue in words, on the desktop and on a phone: each state says what happens and what the user can do.
-import type { MergeQueueStateDto, QueueCheck, QueueFix, QueueItem, QueueLanding, QueueRejection } from './remote/dto-merge-queue';
+import type { MergeQueueRepositoryDto, MergeQueueStateDto, QueueCheck, QueueFix, QueueItem, QueueLanding, QueueRejection } from './remote/dto-merge-queue';
 
 const WAITING_TITLE = 'Commits and decisions of the merge queue that wait for you';
 const WITHDRAW_QUESTION = 'Take this commit out of the queue? It stays in the worktree of its session.';
@@ -108,7 +108,75 @@ const isUnreadable = ({ target, problem }: MergeQueueStateDto): boolean => targe
 
 const mainFolderText = (why: string): string => `${why} It is brought up by itself once that is solved.`;
 
+// --- Turning it on and off ---
+
+const QUEUE_INTRO = 'When several sessions work on a repository at once, each sends its finished commit to the merge queue instead of pushing. '
+  + 'The queue checks the commits together, lands only those that pass, and hands a commit that breaks the check back to the session that sent it.';
+const NO_REPOSITORY = 'No folder of this project is in a git repository with a remote named origin, where the queue lands.';
+const NO_BRANCH = 'The default branch of origin is not known. Run "git remote set-head origin --auto" in the main folder first.';
+const AUTO_FIXER = 'Start a fixer by itself when nobody deals with a rejected commit (one at a time, two at most for a commit)';
+
+/** It needs the branch it starts from, and a check: the one found, or its own file's. */
+const canTurnOn = ({ branch, check, ownConfig }: MergeQueueRepositoryDto): boolean => branch !== null && (check !== '' || ownConfig !== null);
+
+/** What checks the batches, with its file or command under it. `computer` is how the app names the one it runs on: "this computer", or "the computer" from a phone. */
+function gateText({ ownConfig, check, gate }: MergeQueueRepositoryDto, computer: string): { text: string; code: string | null } {
+  if (ownConfig !== null) return { text: `This repository has its own .mq.toml: its checks, hooks and strategy are used as they are, and run on ${computer}.`, code: ownConfig };
+  if (check) return { text: `Each batch is checked on ${computer} with this command:`, code: gate };
+  return { text: "No command that checks this repository was found. Set the check command of this folder in the software factory's settings first: the queue is only as good as its check.", code: null };
+}
+
+/** The ways commits can land, in the order they are offered. */
+function landingChoices({ branch }: MergeQueueRepositoryDto, integration: string): { landing: QueueLanding; label: string }[] {
+  const target = branch ?? 'the default branch';
+  return [
+    { landing: 'direct', label: `Land on ${target} by itself` },
+    { landing: 'approve', label: `Check, then wait for your yes before landing on ${target}` },
+    { landing: 'integration', label: `Land on the branch ${integration} first, and take it to ${target} with one pull request` },
+  ];
+}
+
+/** The queue is the repository's: another project may have it on already, and its choice of how commits land is shared. */
+function sharedText({ shared }: MergeQueueRepositoryDto, landing: QueueLanding): string | null {
+  if (!shared) return null;
+  const names = shared.projects.join(', ');
+  const changes = landing === shared.landing ? '' : ` The way commits land that you chose changes it for ${names} too.`;
+  return `The queue of this repository is on for ${names}: its hooks stop direct pushes from this project too, and only a project that turns it on gets the tools for its sessions.${changes}`;
+}
+
+/** What turning it on writes; null when it writes nothing. */
+function writtenText({ ownConfig, noHooks }: MergeQueueRepositoryDto): string | null {
+  const config = ownConfig === null ? 'Writes .mq.toml in the main folder, kept out of git' : null;
+  if (noHooks !== null) return config && `${config}.`;
+  return config ? `${config}, and two git hooks in the repository.` : 'Installs two git hooks in the repository.';
+}
+
+/** What to know before turning it on, a line each. */
+function turnOnEffects(repository: MergeQueueRepositoryDto, landing: QueueLanding, integration: string): string[] {
+  const target = landing === 'integration' ? integration : repository.branch ?? 'the target branch';
+  const lines = [
+    writtenText(repository),
+    repository.noHooks ?? `The hooks stop a direct push to ${target}, yours too, and an agent's commit on it in the main folder. A repository with hooks of its own, or with core.hooksPath set, gets none.`,
+    landing === 'integration' ? `Creates the branch ${integration} on origin, if it is not there.` : null,
+    'Sessions of this project get tools to send their commits, and are told how to use them.',
+    `Turning the queue off takes back what was written${repository.shared ? ', once no project of this repository has it on' : ''}.`,
+  ];
+  return lines.filter(line => line !== null);
+}
+
+const TURN_OFF = 'Turn off the merge queue of this project?';
+const TAKEN_BACK = 'Its hooks and its .mq.toml are taken back, and sessions push again as before.';
+
+/** What is asked before it is turned off: who keeps it on, and the commits that will not land. */
+function turnOffQuestion({ items, sharedWith }: MergeQueueStateDto): string {
+  if (sharedWith.length) return `${TURN_OFF} The queue stays on for ${sharedWith.join(', ')}, which has the same repository: its hooks and its .mq.toml stay, and direct pushes stay stopped.`;
+  const waiting = pendingOf(items).length;
+  if (!waiting) return `${TURN_OFF} ${TAKEN_BACK}`;
+  const lost = waiting === 1 ? '1 commit is waiting: it will not land. It stays in its worktree.' : `${waiting} commits are waiting: they will not land. They stay in their worktrees.`;
+  return `${TURN_OFF} ${lost} ${TAKEN_BACK}`;
+}
+
 export {
-  WAITING_TITLE, WITHDRAW_QUESTION, adviceText, approvalText, checkText, fixText, headline, isUnreadable, landingText, mainFolderText, pendingOf,
-  rejectionText, waitText, waitingCount,
+  AUTO_FIXER, NO_BRANCH, NO_REPOSITORY, QUEUE_INTRO, WAITING_TITLE, WITHDRAW_QUESTION, adviceText, approvalText, canTurnOn, checkText, fixText, gateText, headline,
+  isUnreadable, landingChoices, landingText, mainFolderText, pendingOf, rejectionText, sharedText, turnOffQuestion, turnOnEffects, waitText, waitingCount,
 };

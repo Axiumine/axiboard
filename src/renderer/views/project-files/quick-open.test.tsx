@@ -15,6 +15,7 @@ const h = vi.hoisted(() => ({
   place: null as object | null,
   remember: vi.fn(),
   ran: [] as string[],
+  used: '',
   searched: [] as unknown[][],
   sessionCommands: [] as unknown[],
   symbols: [] as unknown[],
@@ -37,12 +38,14 @@ vi.mock('../palette/git-commands', () => ({ gitCommands: () => [] }));
 vi.mock('../palette/settings-commands', () => ({ settingsCommands: () => [] }));
 vi.mock('../palette/session-commands', () => ({ sessionCommands: (project: unknown) => (project ? h.sessionCommands : []) }));
 vi.mock('../palette/symbol-commands', () => ({ symbolCommands: () => h.symbols }));
-vi.mock('../palette/palette-jumps', () => ({ paletteJumps: () => [{ id: 'project:p2', label: 'Go to project Api', group: 'Projects', keys: '', run: () => { h.ran.push('api'); } }] }));
+vi.mock('../palette/palette-jumps', () => ({ paletteJumps: () => [{ id: 'project:p2', label: 'Go to project Api', group: 'Projects', keys: '', run: () => { h.ran.push('api'); } }],
+  sessionsByName: () => ['Fix login', 'Plan the release'].map(label => ({ id: `session:${label}`, label, group: 'Sessions', keys: '', run: () => { h.ran.push(label); } })) }));
 vi.mock('../palette/palette-commands', () => ({
   appCommands: () => [{ id: 'app:check-updates', label: 'Check for updates', group: 'App', keys: '', run: () => { h.ran.push('updates'); } }],
   paletteCommands: (_place: unknown, more: unknown[]) => [...h.commands, ...more],
   matchCommands: (commands: { label: string }[], query: string) => commands.filter(command => command.label.toLowerCase().includes(query.trim().toLowerCase())),
   rememberCommand: h.remember,
+  usedFirst: (commands: { id: string }[], jumps: { id: string }[]) => [...jumps.filter(jump => jump.id === h.used), ...commands],
 }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ selectedProject: () => h.selected }) }));
 
@@ -265,6 +268,28 @@ describe('the command palette', () => {
     expect(h.ran).toEqual(['api']);
   });
 
+  test('a place used last is among the first rows, and stays one row once something is typed', () => {
+    h.used = 'project:p2';
+    act(() => { openCommandPalette(); });
+    expect(rows()[0]).toBe('Go to project ApiProjects');
+    fireEvent.change(input(), { target: { value: '>api' } });
+    expect(rows()).toEqual(['Go to project ApiProjects']);
+    h.used = '';
+  });
+
+  test('>! lists the open sessions alone, by name; Enter goes to one and remembers it', () => {
+    act(() => { openCommandPalette(); });
+    fireEvent.change(input(), { target: { value: '>!' } });
+    expect(rows()).toEqual(['Fix loginSessions', 'Plan the releaseSessions']);
+    fireEvent.change(input(), { target: { value: '>!nothing' } });
+    expect(document.querySelector('.cmdp-empty')?.textContent).toBe('No open session matches.');
+    fireEvent.change(input(), { target: { value: '>! plan' } });
+    expect(rows()).toEqual(['Plan the releaseSessions']);
+    fireEvent.keyDown(input(), { key: 'Enter' });
+    expect(h.ran).toEqual(['Plan the release']);
+    expect(h.remember).toHaveBeenCalledWith('session:Plan the release');
+  });
+
   test('out of a project, deleting the > says there are no files to look in', () => {
     act(() => { openCommandPalette(); });
     expect(listProjectFileNames).not.toHaveBeenCalled();
@@ -364,6 +389,7 @@ describe('more than one choice, @ and ?', () => {
     fireEvent.change(input(), { target: { value: '?' } });
     expect(rows()).toEqual([
       'Go to a file of the projectno prefix', 'Run a command, or go to a tab, a project or a session>>',
+      'Go to an open session by its name>!>!',
       'Go to a symbol of the file open in the Files tab@@', 'These prefixes??',
     ]);
     fireEvent.keyDown(input(), { key: 'ArrowDown' });

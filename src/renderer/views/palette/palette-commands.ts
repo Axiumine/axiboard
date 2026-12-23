@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The commands of the command palette (⇧⌘P, Ctrl+Shift+P; project-files/quick-open.tsx draws it): the ones of Settings › Shortcuts
-// that can run where the user is, each with the keys it has now, the ones used last first, and how well a typed text names them.
+// that can run where the user is, each with the keys it has now, the five used last first, and how well a typed text names them.
 // What each runs is what its keys run: run.ts's, or for the keys other modules hear (the Overview, the order of the sessions,
 // Commands, Improve prompt, a new untitled file) the call those modules make.
 import { COMMANDS } from '../../../common/shortcuts/commands';
@@ -78,8 +78,9 @@ const OWN_CHECK: Partial<Record<CommandId, (place: Place | null) => boolean>> = 
 };
 
 const RECENT_KEY = 'commandPalette.recent';
-const RECENT_KEPT = 6;
-
+/** The ones on top of the list; more are kept, as some of them may not run where the user is. */
+const RECENT_SHOWN = 5;
+const RECENT_KEPT = 20;
 
 /** Whether a command can run where the user is: a session's in a session, a project's in a project, the main window's there. */
 function availableHere({ id, group }: (typeof COMMANDS)[number], place: Place | null): boolean {
@@ -102,19 +103,20 @@ export function rememberCommand(id: string): void {
   localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentCommands().filter(each => each !== id)].slice(0, RECENT_KEPT)));
 }
 
-/**
- * The commands for where the user is, with `more` (the palette's own ones for the place) after them: in a session Improve prompt
- * first, then the ones used last, then the rest in their order.
- */
+/** The commands for where the user is, with `more` (the palette's own ones for the place) after them. */
 export function paletteCommands(place: Place | null = currentPlace(), more: PaletteCommand[] = []): PaletteCommand[] {
   const mac = platformIsMac();
-  const here = COMMANDS.filter(command => availableHere(command, place)).flatMap((command): PaletteCommand[] => {
+  return COMMANDS.filter(command => availableHere(command, place)).flatMap((command): PaletteCommand[] => {
     const run = RUN[command.id] ?? ELSEWHERE[command.id];
     return run ? [{ id: command.id, label: command.label, group: command.group, keys: showKeys(keysNow(command.id), mac), run }] : [];
   }).concat(more);
-  const first: string[] = [...(inSession(place) ? ['improve-prompt' as const] : []), ...recentCommands()];
-  const rank = (id: string): number => (first.includes(id) ? first.indexOf(id) : first.length);
-  return here.map((command, at) => ({ command, at })).sort((a, b) => rank(a.command.id) - rank(b.command.id) || a.at - b.at).map(({ command }) => command);
+}
+
+/** The five used last among the commands and the places it goes to (`jumps`), the last one first, then the other commands in their order. */
+export function usedFirst(commands: PaletteCommand[], jumps: PaletteCommand[] = []): PaletteCommand[] {
+  const all = [...commands, ...jumps];
+  const used = recentCommands().flatMap(id => all.find(command => command.id === id) ?? []).slice(0, RECENT_SHOWN);
+  return [...used, ...commands.filter(command => !used.includes(command))];
 }
 
 /** The palette's own commands of the app, beside those of Settings › Shortcuts. */

@@ -1,13 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { useState } from 'react';
 import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { FailureCard } from '@/components/merge-queue/FailureCard';
+import { QueueGate } from '@/components/merge-queue/QueueGate';
 import { QueueRows } from '@/components/merge-queue/QueueRows';
+import { QueueSwitches } from '@/components/merge-queue/QueueSwitches';
 import { queueGroups } from '@/merge-queue/model';
-import { useMergeQueue, useMergeQueueSupported, useQueueAction } from '@/merge-queue/queries';
+import { useMergeQueue, useMergeQueueSupported, useQueueRequest } from '@/merge-queue/queries';
 import type { Project } from '@/projects/model';
 import { useMinute } from '@/projects/queries';
 import { colors, spacing } from '@/theme';
@@ -16,13 +19,10 @@ import type { MergeQueueRemoteAction, MergeQueueStateDto, QueueItem } from '@axi
 import { Section } from '../Section';
 import { useTabScroll } from '../useTabScroll';
 
-const OFF = 'The merge queue of this project is off. Turn it on from the computer, in the Queue tab of the project.';
-const AUTO_FIXER = 'A fixer starts by itself when nobody deals with a rejected commit. Change that on the computer.';
-
 type Act = (action: MergeQueueRemoteAction) => void;
 
 /** What the queue does now, pause or resume, the push to approve, and why it does not move. */
-function Status({ state, busy, act }: { state: MergeQueueStateDto; busy: boolean; act: Act }) {
+function Status({ state, busy, act, turnOff }: { state: MergeQueueStateDto; busy: boolean; act: Act; turnOff: () => void }) {
   const landing = landingText(state);
   // The yes is for the commits named above the button.
   const pending = state.drain === 'awaiting-approval' ? pendingOf(state.items) : null;
@@ -33,7 +33,6 @@ function Status({ state, busy, act }: { state: MergeQueueStateDto; busy: boolean
       {pending ? <Text style={styles.text}>{approvalText(pending)}</Text> : null}
       {state.problem ? <Text style={styles.error}>{state.problem}</Text> : null}
       {state.mainFolder ? <Text style={styles.note}>{mainFolderText(state.mainFolder)}</Text> : null}
-      {state.autoFixer ? <Text style={styles.note}>{AUTO_FIXER}</Text> : null}
       <View style={styles.buttons}>
         {pending
           ? <FactoryButton label={`Approve and land on ${state.target}`} disabled={busy} onPress={() => act({ op: 'approve', entryIds: pending.map((item) => item.id) })} />
@@ -41,6 +40,7 @@ function Status({ state, busy, act }: { state: MergeQueueStateDto; busy: boolean
         {state.drain === 'stopped' ? <FactoryButton label="Try again" disabled={busy} onPress={() => act({ op: 'resume' })} /> : null}
         {isUnreadable(state) ? null : <FactoryButton label={state.paused ? 'Resume' : 'Pause'} disabled={busy} onPress={() => act({ op: state.paused ? 'resume' : 'pause' })} />}
       </View>
+      <QueueSwitches state={state} busy={busy} onAutoFixer={(on) => act({ op: 'auto-fixer', on })} onTurnOff={turnOff} />
     </Section>
   );
 }
@@ -73,17 +73,24 @@ function Entries({ project, state, busy, act }: { project: Project; state: Merge
   );
 }
 
+/** What the computer had to say when the queue was turned on, until it is dismissed. */
+function Warnings({ warnings, onDismiss }: { warnings: readonly string[]; onDismiss: () => void }) {
+  if (!warnings.length) return null;
+  return <Section title="Turned on" action="Dismiss" onAction={onDismiss}>{warnings.map((warning) => <Text key={warning} style={styles.text}>{warning}</Text>)}</Section>;
+}
+
 /**
- * The Queue tab, as on the desktop: the commits the project's sessions sent, their checks and what landed, with what can
- * be done about them. Turning the queue on or off and its live dashboard stay on the computer.
+ * The Queue tab, as on the desktop: turning the queue on and off, the commits the project's sessions sent, their checks
+ * and what landed, with what can be done about them. Only its live dashboard, a terminal, stays on the computer.
  */
 export function QueueTab({ project, active = true }: { project: Project; active?: boolean }) {
   const supported = useMergeQueueSupported();
   const queue = useMergeQueue(project.id, active);
   const scroll = useTabScroll(project.id, 'queue');
   const pull = usePullRefresh(() => queue.refetch());
-  const { busy, error, send } = useQueueAction(project.id);
-  const act: Act = (action) => { void send(action); };
+  const { busy, error, run } = useQueueRequest(project.id);
+  const [warnings, setWarnings] = useState<readonly string[]>([]);
+  const act: Act = (action) => { void run('merge-queue-action', [action]); };
 
   if (!supported) {
     return <View style={styles.page}><Text style={styles.note}>The computer does not offer the merge queue to phones. Update Axiboard on it.</Text></View>;
@@ -95,10 +102,11 @@ export function QueueTab({ project, active = true }: { project: Project; active?
       {queue.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
       {queue.error ? <Text style={[styles.error, styles.inset]}>{queue.error.message}</Text> : null}
       {error ? <Text style={[styles.error, styles.inset]} accessibilityRole="alert">{error}</Text> : null}
-      {state && !state.enabled ? <Section title="Merge queue"><Text style={styles.text}>{state.unsupported ?? OFF}</Text></Section> : null}
+      {state && !state.enabled ? <QueueGate project={project} state={state} onTurnedOn={setWarnings} /> : null}
       {state?.enabled ? (
         <>
-          <Status state={state} busy={busy} act={act} />
+          <Warnings warnings={warnings} onDismiss={() => setWarnings([])} />
+          <Status state={state} busy={busy} act={act} turnOff={() => { void run('deactivate-merge-queue'); }} />
           <Entries project={project} state={state} busy={busy} act={act} />
         </>
       ) : null}

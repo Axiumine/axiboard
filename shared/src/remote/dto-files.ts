@@ -113,6 +113,8 @@ export type SessionAlert = {
   body: string;
   /** A change waiting for review. */
   diffId?: string;
+  /** The project whose agent setup changed, on the warning about it. */
+  setup?: string;
   /** When the computer raised it: the same alert has the same time. */
   at?: number;
   /**

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The IPC handlers of the Claude accounts (claude-accounts.ts): the known ones
 // and the one of a session, for the status bar, the Stats, the menus and a
-// phone; and adding or forgetting a folder, which only the app's windows can do.
+// phone; and adding or forgetting a folder, for the app's windows and a phone.
+// Choosing one with a dialog is the windows' alone.
 
 import path from 'path';
 import type { BrowserWindow, IpcMainInvokeEvent } from 'electron';

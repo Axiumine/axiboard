@@ -5,12 +5,14 @@ import * as Clipboard from 'expo-clipboard';
 import { useMemo, useState } from 'react';
 import { ActivityIndicator, Alert, FlatList, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
+import { useInstallersSupported, useSkillUsage } from '@/catalog/installers';
 import { runCommand, useCommandCatalog } from '@/catalog/queries';
+import { InstallersPanel } from '@/components/composer/InstallersPanel';
 import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useWindowInsets } from '@/layout/bottomInset';
 import type { SessionState } from '@/sessions/model';
 import {
-  badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor,
+  badgesOf, canRun, cliLabel, insertionFor, needsConfirm, searchCommands, stateNotice, tabsFor, usageText,
   type CatalogTab, type CommandBadge, type CommandDoc,
 } from '@axiboard/shared/command-catalog-model';
 import { colors, spacing } from '@/theme';
@@ -64,9 +66,17 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
 
   const tabs = useMemo(() => tabsFor(catalog), [catalog]);
   const tab = chosenTab && tabs.some((t) => t.id === chosenTab) ? chosenTab : tabs[0]?.id ?? null;
-  const entries = useMemo(() => (catalog
+  const found = useMemo(() => (catalog
     ? searchCommands(catalog.entries, query, { tab: query.trim() ? null : tab, tabs: tabs.map((t) => t.id) })
     : []), [catalog, query, tab, tabs]);
+  // The use of the user's own skills, and the desktop's "Not used" filter of their tab.
+  const usage = useSkillUsage(sessionId, catalog?.cli ?? '', !!catalog);
+  const [unused, setUnused] = useState(false);
+  const [now] = useState(() => Date.now());
+  const counted = tab === 'custom' && !query && !!usage && Object.values(usage).some((own) => own.used);
+  const entries = counted && unused ? found.filter((e) => usage[e.id]?.used?.count === 0) : found;
+  const installable = useInstallersSupported();
+  const [installing, setInstalling] = useState(false);
   const version = catalog?.version?.session || catalog?.version?.installed || null;
   const target = catalog?.target ?? (isTerminal ? 'terminal' : 'agent');
 
@@ -123,6 +133,7 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
           </View>
           {rowBadges.length ? <Badges badges={rowBadges} /> : null}
           <Text style={styles.desc} numberOfLines={open ? undefined : 2}>{item.description}</Text>
+          {usage?.[item.id] ? <Text style={styles.detailDim}>{usageText(usage[item.id].used, now)}</Text> : null}
         </Pressable>
         {open ? (
           <Details
@@ -150,6 +161,18 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
     <View style={docked ? [styles.dock, { height }] : styles.fill}>
       <View style={[styles.header, docked && styles.headerDocked]}>
         <Text style={[styles.title, docked && styles.titleDocked]} accessibilityRole="header" numberOfLines={1}>{catalog ? `${cliLabel(catalog.cli)} commands` : 'Commands'}</Text>
+        {installable ? (
+          <Pressable
+            onPress={() => setInstalling(!installing)}
+            hitSlop={6}
+            style={[styles.tool, installing && styles.toolOn]}
+            accessibilityRole="button"
+            accessibilityLabel="Installers"
+            accessibilityState={{ selected: installing }}
+          >
+            <Ionicons name="download-outline" size={19} color={installing ? colors.accent : colors.textDim} />
+          </Pressable>
+        ) : null}
         {onPin ? (
           <Pressable
             onPress={onPin}
@@ -173,37 +196,49 @@ export function CommandsPanel({ mode, onClose, onPin, onWindow, sessionId, runti
           </Pressable>
         ) : null}
       </View>
-      {isTerminal && clis.length > 1 ? (
-        <Chips items={clis.map((c) => ({ id: c, label: cliLabel(c) }))} value={shellCli} onChange={(id) => { setCli(id); setChosenTab(null); setOpenId(null); }} label="CLI" />
-      ) : null}
-      <View style={styles.searchRow}>
-        <Ionicons name="search" size={16} color={colors.textFaint} />
-        <TextInput
-          disableFullscreenUI
-          value={query}
-          onChangeText={(text) => { setQuery(text); setOpenId(null); }}
-          placeholder="Search commands"
-          placeholderTextColor={colors.textFaint}
-          autoCapitalize="none"
-          autoCorrect={false}
-          clearButtonMode="while-editing"
-          style={styles.search}
-          accessibilityLabel="Search commands"
+      {installing ? (
+        <InstallersPanel
+          sessionId={sessionId}
+          cli={shellCli || catalog?.cli || runtime || 'claude'}
+          insert={target === 'agent' ? (prompt) => { if (!stays) onClose?.(); onInsert(prompt); } : null}
+          run={target === 'agent' && canRun({ kind: 'custom' } as CommandDoc, { target, state }).ok ? (prompt) => { if (!stays) onClose?.(); runCommand(write, prompt).catch((err: any) => Alert.alert('Could not run it', err?.message || String(err))); } : null}
         />
-      </View>
-      {!query.trim() && tabs.length > 1 ? (
-        <Chips items={tabs} value={tab} onChange={(id) => { setChosenTab(id as CatalogTab['id']); setOpenId(null); }} label="Kind" />
-      ) : null}
-      <FlatList
-        data={entries}
-        keyExtractor={(item) => item.id}
-        renderItem={renderRow}
-        ListEmptyComponent={empty}
-        keyboardShouldPersistTaps="handled"
-        keyboardDismissMode="on-drag"
-        initialNumToRender={20}
-        contentContainerStyle={styles.list}
-      />
+      ) : (
+        <>
+          {isTerminal && clis.length > 1 ? (
+            <Chips items={clis.map((c) => ({ id: c, label: cliLabel(c) }))} value={shellCli} onChange={(id) => { setCli(id); setChosenTab(null); setOpenId(null); }} label="CLI" />
+          ) : null}
+          <View style={styles.searchRow}>
+            <Ionicons name="search" size={16} color={colors.textFaint} />
+            <TextInput
+              disableFullscreenUI
+              value={query}
+              onChangeText={(text) => { setQuery(text); setOpenId(null); }}
+              placeholder="Search commands"
+              placeholderTextColor={colors.textFaint}
+              autoCapitalize="none"
+              autoCorrect={false}
+              clearButtonMode="while-editing"
+              style={styles.search}
+              accessibilityLabel="Search commands"
+            />
+          </View>
+          {!query.trim() && tabs.length > 1 ? (
+            <Chips items={tabs} value={tab} onChange={(id) => { setChosenTab(id as CatalogTab['id']); setOpenId(null); }} label="Kind" />
+          ) : null}
+          {counted ? <Chips items={[{ id: 'all', label: 'All' }, { id: 'unused', label: 'Not used' }]} value={unused ? 'unused' : 'all'} onChange={(id) => setUnused(id === 'unused')} label="Use" /> : null}
+          <FlatList
+            data={entries}
+            keyExtractor={(item) => item.id}
+            renderItem={renderRow}
+            ListEmptyComponent={empty}
+            keyboardShouldPersistTaps="handled"
+            keyboardDismissMode="on-drag"
+            initialNumToRender={20}
+            contentContainerStyle={styles.list}
+          />
+        </>
+      )}
       {catalog && !docked ? (
         <Text style={styles.foot} numberOfLines={1}>
           {[`${cliLabel(catalog.cli)}${version ? ` ${version}` : ''}`, catalog.docs?.generatedAt ? `docs of ${formatDay(catalog.docs.refreshedAt || catalog.docs.generatedAt)}` : null].filter(Boolean).join(' · ')}

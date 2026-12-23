@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
@@ -9,8 +10,8 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { useShown } from '@/layout/shown';
 import { planStorage } from '@/plans/plan-prefs';
-import { act } from '@/projects/queries';
-import { request, useConnection } from '@/store/connection';
+import { act, useProjectTree } from '@/projects/queries';
+import { request, useCapability, useConnection } from '@/store/connection';
 import { SIDE_BACKGROUND } from '@/computer/look';
 import { colors, spacing } from '@/theme';
 import {
@@ -41,6 +42,11 @@ export default function PlansScreen() {
   const plans = useQuery({ queryKey: ['plans'], queryFn: () => request('get-plans'), enabled: online });
   const [prefs, setPrefs] = useState<PlanListPrefs>(() => loadPlanListPrefs(planStorage));
   const [menu, setMenu] = useState<Menu>(null);
+  // The plan being adopted into a project.
+  const [adopting, setAdopting] = useState<Plan | null>(null);
+  const canAdopt = useCapability('adopt-plan');
+  const tree = useProjectTree();
+  const targets = (tree.data?.projects || []).filter((p) => p.status === 'active');
 
   // Plans are written as sessions run: read them again each time the tab comes into sight.
   const shown = useShown();
@@ -68,6 +74,20 @@ export default function PlansScreen() {
       router.push({ pathname: '/file', params: { root: place.root, path: place.relativePath } });
     } catch (err: any) {
       Alert.alert(`Could not open ${plan.title || plan.filename}`, err?.message || String(err));
+    }
+  };
+
+  // The plan's phases are added at the end of the project's plan, as on the desktop.
+  const adopt = async (plan: Plan, project: { id: string; name: string }) => {
+    try {
+      const { phases = 0 } = await act<{ phases?: number }>('adopt-plan', [project.id, plan.filename, ...(plan.dir ? [{ dir: plan.dir }] : [])]);
+      tree.refetch();
+      Alert.alert(`Adopted into ${project.name}`, `${phases} ${phases === 1 ? 'phase' : 'phases'} added to its plan.`, [
+        { text: 'Stay', style: 'cancel' },
+        { text: 'Open the project', onPress: () => router.push({ pathname: '/project/[id]', params: { id: project.id, tab: 'plan' } }) },
+      ]);
+    } catch (err: any) {
+      Alert.alert('Could not adopt the plan', err?.message || String(err));
     }
   };
 
@@ -109,13 +129,32 @@ export default function PlansScreen() {
         ListEmptyComponent={empty ? <Text style={styles.empty}>{empty}</Text> : undefined}
         renderSectionHeader={({ section }) => (section.title ? <Text style={styles.sectionTitle}>{section.title}</Text> : null)}
         renderItem={({ item }) => (
-          <Pressable onPress={() => open(item)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={item.title || item.filename}>
+          <View style={styles.line}>
+          <Pressable
+            onPress={() => open(item)}
+            onLongPress={canAdopt ? () => setAdopting(item) : undefined}
+            style={({ pressed }) => [styles.row, pressed && styles.pressed]}
+            accessibilityRole="button"
+            accessibilityLabel={item.title || item.filename}
+          >
             <Text style={styles.title} numberOfLines={2}>{item.title || item.filename}</Text>
             <Text style={styles.meta} numberOfLines={1}>
               {[planPlaceLabel(item, prefs.group), item.modified ? new Date(item.modified).toLocaleDateString() : null].filter(Boolean).join(' · ')}
             </Text>
           </Pressable>
+          {canAdopt ? (
+            <Pressable onPress={() => setAdopting(item)} hitSlop={10} style={styles.more} accessibilityRole="button" accessibilityLabel={`Adopt ${item.title || item.filename} into a project`}>
+              <Ionicons name="ellipsis-horizontal" size={18} color={colors.textDim} />
+            </Pressable>
+          ) : null}
+          </View>
         )}
+      />
+      <Sheet
+        visible={!!adopting}
+        title="Adopt into project"
+        options={targets.map((p) => ({ label: p.name, onPress: () => { if (adopting) adopt(adopting, p); } }))}
+        onClose={() => setAdopting(null)}
       />
       <Sheet visible={!!menu} title={menu === 'group' ? 'Group' : menu === 'sort' ? 'Sort' : 'Project'} options={menuOptions()} onClose={() => setMenu(null)} />
     </View>
@@ -129,7 +168,9 @@ const styles = StyleSheet.create({
   chip: { height: 32, maxWidth: 220, paddingHorizontal: spacing.md, borderRadius: 16, borderWidth: 1, borderColor: colors.border, justifyContent: 'center', backgroundColor: colors.surface },
   chipText: { color: colors.text, fontSize: 13 },
   sectionTitle: { color: colors.textFaint, fontSize: 12, fontWeight: '600', textTransform: 'uppercase', paddingHorizontal: spacing.lg, paddingTop: spacing.lg, paddingBottom: spacing.xs },
-  row: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 52, justifyContent: 'center' },
+  line: { flexDirection: 'row', alignItems: 'center' },
+  more: { paddingHorizontal: spacing.lg },
+  row: { flex: 1, paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, minHeight: 52, justifyContent: 'center' },
   pressed: { backgroundColor: colors.raised },
   title: { color: colors.text, fontSize: 14.5 },
   meta: { color: colors.textFaint, fontSize: 12, marginTop: 2 },

@@ -21,8 +21,8 @@ import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChange
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
-import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
-import type { ForgesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer } from './dto-issues';
+import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
+import type { ForgesAnswer, GithubIssueCandidatesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer, IssueTemplatesAnswer } from './dto-issues';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
 import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, FileDiffAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
 import type { CommandCatalog } from '../command-catalog-model';
@@ -112,6 +112,7 @@ type RemoteMethods = {
   'get-confirmations': { params: []; result: Confirmation[] };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
+  'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };
   'mcp-diff-response': { params: [p1: string, p2: string, p3: unknown]; result: { ok: boolean } };
   'paste-project-entry': { params: [p1: string, p2: string, p3: string, p4: string, p5: 'copy' | 'move']; result: unknown };
   'project-env-files': { params: [p1: string]; result: EnvFilesState & { error?: string } };
@@ -122,6 +123,8 @@ type RemoteMethods = {
   'read-session-before': { params: [p1: string, p2: number, p3: number]; result: SessionRead };
   'read-session-entries': { params: [p1: string, p2?: number | null | undefined]; result: SessionRead };
   'read-session-tail': { params: [p1: string, p2: number]; result: SessionRead };
+  /** The statistics worked out again, or why not, with the account's usage. */
+  'refresh-stats': { params: [p1?: string | null | undefined]; result: { stats?: unknown; statsError?: string | null; usage?: unknown } | null };
   'remove-opened-file': { params: [p1: string]; result: OpenedFilesAnswer };
   'rename-session': { params: [p1: string, p2?: string | null | undefined]; result: unknown };
   'replace-in-project-files': { params: [p1: string, p2: { query: string; isRegex?: boolean | null | undefined; matchCase?: boolean | null | undefined; wholeWord?: boolean | null | undefined; include?: string | null | undefined; exclude?: string | null | undefined; replace: string; files: ({ path: string; matches?: ({ line: number; column: number; length?: number; text: string })[] | null | undefined })[] }]; result: ReplaceResult };
@@ -212,11 +215,12 @@ type RemoteMethods = {
   'edit-gitlab-pipelines': { params: [p1: string, p2: string, p3: object]; result: PipelinesEditAnswer };
   'get-gitlab-issue': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; number: number; page?: Maybe<number> }]; result: IssueAnswer };
   'get-gitlab-issue-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones'; query?: Maybe<string> }]; result: IssueCandidatesAnswer };
+  'get-gitlab-issue-templates': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: IssueTemplatesAnswer };
   'get-gitlab-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; filter?: Maybe<IssueFilter>; page?: Maybe<number> }>]; result: IssuesAnswer };
   'get-gitlab-job': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; jobId: number }]; result: GitlabJobAnswer };
   'get-gitlab-job-log': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; jobId: number }]; result: JobLogAnswer };
   'get-gitlab-merge-request': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; iid?: Maybe<number>; part?: Maybe<'overview' | 'commits' | 'changes' | 'pipelines' | 'jobs'>; pipeline?: Maybe<number> }]; result: MergeRequestAnswer };
-  'get-gitlab-merge-request-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones' | 'branches'; query?: Maybe<string> }]; result: MergeRequestCandidatesAnswer };
+  'get-gitlab-merge-request-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones' | 'branches' | 'templates' | 'template'; query?: Maybe<string>; path?: Maybe<string>; ref?: Maybe<string> }]; result: MergeRequestCandidatesAnswer | MergeRequestTemplatesAnswer };
   'get-gitlab-merge-requests': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; state?: Maybe<'opened' | 'merged' | 'closed' | 'all'>; page?: Maybe<number>; author?: Maybe<string>; assignee?: Maybe<string>; reviewer?: Maybe<string>; labels?: Maybe<string[]>; milestone?: Maybe<string>; draft?: Maybe<'yes' | 'no' | ''>; target?: Maybe<string>; search?: Maybe<string>; sort?: Maybe<'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc'> }>]; result: MergeRequestsAnswer };
   'get-gitlab-pipeline': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; pipelineId: number }]; result: PipelineAnswer };
   'get-gitlab-pipelines': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; page?: Maybe<number>; status?: Maybe<string>; ref?: Maybe<string>; source?: Maybe<string>; username?: Maybe<string> }>]; result: PipelinesAnswer };
@@ -224,6 +228,8 @@ type RemoteMethods = {
   // remote-issues.js
   'edit-issue': { params: [p1: string, p2: string, p3: object]; result: GithubIssueEditAnswer };
   'get-issue': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; number: number; after?: Maybe<string> }]; result: GithubIssueDetailAnswer };
+  'get-issue-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones'; query?: Maybe<string> }]; result: GithubIssueCandidatesAnswer };
+  'get-issue-templates': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: IssueTemplatesAnswer };
   'get-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; query?: Maybe<string>; after?: Maybe<string> }>]; result: GithubIssuesAnswer };
   // remote-pull-requests.js
   'edit-pull-request': { params: [p1: string, p2: string, p3: object]; result: ReviewEditAnswer };
@@ -252,6 +258,9 @@ type RemoteMethods = {
   'reindex-graph': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'stop-owner': { params: [p1: unknown]; result: OwnerActionResult };
   // remote-settings.js
+  // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
+  'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
+  'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };

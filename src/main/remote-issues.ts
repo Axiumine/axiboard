@@ -8,12 +8,13 @@
 // Every change goes through one channel, edit-issue, whose parameters are checked here against issue-edits.ts's own
 // table of kinds: what a phone may send is exactly what the desktop takes. The phone asks before closing one.
 //
-// The templates and what the sidebar picks from are not offered: the phone does not draw them.
+// The new issue page reads the repository's templates (and its id), and the pickers its labels, people and
+// milestones.
 
 import { MAX_QUERY_LENGTH } from '../common/issue-query';
 import { checkParams } from './issue-edits';
 import { allow } from './remote-api';
-import { fields, isPath, isPlainObject, isString, isText, optional, type Check } from './remote-checks';
+import { fields, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
 // A remote's name, never something that reads as an option.
@@ -23,8 +24,12 @@ const isCursor = isString(500);
 
 const LIST_OPTS = optional(fields({ remote: optional(isRemote), query: optional(isText(MAX_QUERY_LENGTH)), after: optional(isCursor) }));
 const ISSUE_OPTS = fields({ remote: optional(isRemote), number: isNumber, after: optional(isCursor) }, ['number']);
+const CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones'), query: optional(isText(200)) }, ['kind']);
+const TEMPLATE_OPTS = optional(fields({ remote: optional(isRemote) }));
 const EDIT_PARAMS: Check = v => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !('error' in checkParams(v));
 
 allow('get-issues', [isId, isPath, LIST_OPTS]);
 allow('get-issue', [isId, isPath, ISSUE_OPTS]);
+allow('get-issue-candidates', [isId, isPath, CANDIDATE_OPTS]);
+allow('get-issue-templates', [isId, isPath, TEMPLATE_OPTS]);
 allow('edit-issue', [isId, isPath, EDIT_PARAMS]);

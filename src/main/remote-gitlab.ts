@@ -14,8 +14,8 @@
 // what a phone may send is exactly what the desktop takes.
 //
 // The downloads (a job's log or artifacts) stay on the desktop: they write into a folder the desktop's own dialog
-// picks. The phone opens GitLab's page. The CI file, the run form, the Manage lists, the issue templates and the
-// merge request templates are not offered either: the phone does not draw them.
+// picks. The phone opens GitLab's page. The CI file, the run form and the Manage lists are not offered either: the
+// phone does not draw them.
 
 import { normalizeFilter } from '../common/gitlab-issue-filter';
 import { checkParams as checkIssue } from './gitlab/issues-edits';
@@ -59,8 +59,8 @@ const MR_OPTS = fields({
   part: optional(oneOf('overview', 'commits', 'changes', 'pipelines', 'jobs')),
   pipeline: optional(isBigId),
 });
-// The pickers a phone draws; the templates' kinds stay on the desktop.
-const MR_CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones', 'branches'), query: optional(isSearch) }, ['kind']);
+// What the pickers and the new merge request page read; `path` and `ref` name one template.
+const MR_CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones', 'branches', 'templates', 'template'), query: optional(isSearch), path: optional(isName), ref: optional(isName) }, ['kind']);
 
 const ISSUE_LIST_OPTS = optional(fields({
   remote: optional(isRemote),
@@ -95,6 +95,7 @@ allow('edit-gitlab-merge-request', [isId, isPath, editOf(checkMergeRequest)]);
 allow('get-gitlab-issues', [isId, isPath, ISSUE_LIST_OPTS]);
 allow('get-gitlab-issue', [isId, isPath, ISSUE_OPTS]);
 allow('get-gitlab-issue-candidates', [isId, isPath, ISSUE_CANDIDATE_OPTS]);
+allow('get-gitlab-issue-templates', [isId, isPath, REMOTE_ONLY]);
 allow('edit-gitlab-issue', [isId, isPath, editOf(checkIssue)]);
 allow('get-gitlab-pipelines', [isId, isPath, PIPELINES_OPTS]);
 allow('get-gitlab-pipeline', [isId, isPath, PIPELINE_OPTS]);

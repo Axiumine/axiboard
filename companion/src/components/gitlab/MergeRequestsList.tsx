@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { router } from 'expo-router';
 import { memo, useMemo, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -10,7 +11,7 @@ import { reloadGitlab, useMergeRequests } from '@/gitlab/queries';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { LabelPills, Loading, MrIcon, openMergeRequest, partStyles as p, Pills, Problem, s, StatusIcon } from './parts';
+import { LabelPills, Loading, MrIcon, openMergeRequest, partStyles as p, Pills, Problem, refParams, s, StatusIcon } from './parts';
 
 const Row = memo(function Row({ row, onPress }: { row: MergeRequestRow; onPress: (row: MergeRequestRow) => void }) {
   const badges = mrBadges(row);
@@ -49,6 +50,7 @@ export function MergeRequestsList({ gitlabRef, active }: { gitlabRef: GitlabRef;
       <View style={styles.bar}>
         <Chips items={MR_STATES} selected={state} onSelect={setState} />
         {counts ? <Text style={p.meta}>{counts}</Text> : null}
+        <Pressable onPress={() => router.push({ pathname: '/gitlab/new-mr', params: refParams(gitlabRef) })} disabled={!online} accessibilityRole="button"><Text style={s.link}>New merge request</Text></Pressable>
       </View>
       {query.error && !rows.length ? <Problem title="Merge requests" text={query.error.message} onRetry={() => query.refetch()} /> : null}
       {!query.error && !pages ? <Loading text="Reading the merge requests…" /> : null}

@@ -5,6 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { SignalKind } from '../activity-types';
+import type { SourceName } from './sources';
 
 /** A widget in the grid of 12 columns: `x` and `w` in columns, `y` and `h` in rows. */
 interface Placed {
@@ -77,7 +78,7 @@ type Action =
   | { op: 'index-folder'; folder: string }
   | { op: 'turn-on'; what: string }
   | { op: 'sign-in'; service: string }
-  | { op: 'read-again'; source: string };
+  | { op: 'read-again'; source: SourceName };
 
 interface RowButton {
   label: string;
@@ -143,7 +144,7 @@ type WidgetView =
   | ReadyView
   | { state: 'empty'; text: string; act?: RowButton }
   | { state: 'off' | 'missing'; text: string; act?: RowButton }
-  | { state: 'error'; text: string; last?: ReadyView };
+  | { state: 'error'; text: string; act?: RowButton; last?: ReadyView };
 
 export type {
   Action, Bar, Body, CatalogEntry, Cell, Figure, IconName, OverviewLayout, Placed, ProjectTabKey, ReadyView, Row, RowButton, Tone, WidgetView,

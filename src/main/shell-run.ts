@@ -47,6 +47,13 @@ type PipedChild = ChildProcessByStdio<Writable, Readable, Readable>;
 
 type Spawn = (command: string, args: string[], options: SpawnOptions) => ChildProcess;
 
+interface ShellRunDeps {
+  spawn?: Spawn;
+  platform?: string;
+  /** Hears of the process once there is one (low-priority.ts). */
+  started?: (pid: number) => void;
+}
+
 const MAX_OUTPUT = 4 * 1024 * 1024;
 const KILL_AFTER_MS = 2000;
 const SETTLE_AFTER_MS = 2000;
@@ -60,27 +67,34 @@ function launchOf(launch: Launch | null | undefined): Required<Launch> {
   return { shell: narrowed(shell, isText, 'a shell to run the command in'), extraArgs, envFiles, accountPrefix };
 }
 
+/** The shell of a run, and what it is given to run. */
+function commandOf({ binary, args, launch }: ShellRun): { shell: string; argv: string[] } {
+  const { shell, extraArgs, envFiles, accountPrefix } = launchOf(launch);
+  let cmd = quoteArgvForShell(shell, [binary, ...args]);
+  if (isPosixShell(shell)) cmd = `${envSourcePrefix(shell, envFiles)}${accountPrefix}exec ${cmd}`;
+  return { shell, argv: shellArgs(shell, cmd, extraArgs) };
+}
+
 /**
  * Runs `binary args` through the user's shell like a session's command:
  * `<shell> -l -i -c "<env files> exec <binary> <args>"`, the input on stdin.
  * Resolves `{ code, stdout, stderr, timedOut, cancelled }`; `onKill` gets a
  * function that stops the run (its whole process group on macOS and Linux).
  */
-export function runThroughShell(spec: ShellRun, { spawn = spawnProcess, platform = process.platform }: { spawn?: Spawn; platform?: string } = {}): Promise<ShellResult> {
-  const { binary, args, stdin, cwd, env, timeoutMs, onKill, onStdout } = spec;
+export function runThroughShell(spec: ShellRun, { spawn = spawnProcess, platform = process.platform, started: hear }: ShellRunDeps = {}): Promise<ShellResult> {
+  const { stdin, cwd, env, timeoutMs, onKill, onStdout } = spec;
   return new Promise<ShellResult>((resolve) => {
-    const { shell, extraArgs, envFiles, accountPrefix } = launchOf(spec.launch);
-    let cmd = quoteArgvForShell(shell, [binary, ...args]);
-    if (isPosixShell(shell)) cmd = `${envSourcePrefix(shell, envFiles)}${accountPrefix}exec ${cmd}`;
+    const { shell, argv } = commandOf(spec);
     let started: ChildProcess;
     try {
-      started = spawn(shell, shellArgs(shell, cmd, extraArgs), {
+      started = spawn(shell, argv, {
         cwd, env, stdio: ['pipe', 'pipe', 'pipe'], detached: platform !== 'win32', windowsHide: true,
       });
     } catch (err) {
       resolve({ code: -1, stdout: '', stderr: messageOf(err), timedOut: false, cancelled: false });
       return;
     }
+    if (started.pid) hear?.(started.pid);
     const child = narrowed(started, isPiped, 'a child process with three pipes');
     let stdout = '';
     let stderr = '';

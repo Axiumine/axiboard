@@ -709,7 +709,7 @@ async function startWholeApp(root, home) {
     knowledge: { sessionLaunch: () => ({}), sessionEnded: quiet },
     createProjectWorktree: async (...args) => ({ error: 'This app makes no worktrees.', args }),
     claudeTrust: load('claude-trust'),
-    sessionsReady: Promise.resolve(), mainWindow: {}, appIsQuitting: false, hcEngine: null, cleanPtyEnv: {},
+    sessionsReady: Promise.resolve(), mainWindow: {}, appIsQuitting: false, hcEngine: null, sessionBegan: () => {}, cleanPtyEnv: {},
     pty: {
       spawn(file, args, options) {
         const terminal = {

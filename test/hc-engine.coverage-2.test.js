@@ -313,6 +313,21 @@ test('a terminal found by list is adopted with what its record says, and with no
   engine.close();
 });
 
+test('each program it starts or picks up is told, with its labels; one with no pid is not', async () => {
+  const told = [];
+  const runs = [{ address: 't1', pid: 4242 }, { address: 't2' }];
+  const core = makeCore({ handlers: { 'terminal.run': () => runs.shift() } });
+  const engine = await createHcEngine({ connect: core.connect, log: quiet, began: (pid, labels) => told.push([pid, labels.kind]) });
+  const first = engine.spawn('claude', [], { labels: { kind: 'cli' } });
+  await until(() => first.channel !== null);
+  const second = engine.spawn('claude', [], { labels: { kind: 'cli' } });
+  await until(() => second.channel !== null);
+  await engine.adopt({ address: 'ta', pid: 5, labels: { kind: 'terminal' } });
+  await engine.adopt({ address: 'tb', labels: { kind: 'cli' } });
+  assert.deepEqual(told, [[4242, 'cli'], [5, 'terminal']]);
+  engine.close();
+});
+
 test('closing the engine does not fail when the connection cannot be killed', async () => {
   let tried = false;
   const engine = await connected(makeCore({ kill: () => { tried = true; throw new Error('already dead'); } }));

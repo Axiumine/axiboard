@@ -390,7 +390,7 @@ printf '%s\\0' "$@"
           return insidePty(file, args, options);
         },
       },
-      hcEngine: null, terminalEngineStatus: null, hcSessionName: () => 'test',
+      hcEngine: null, sessionBegan: () => {}, terminalEngineStatus: null, hcSessionName: () => 'test',
       locateHc: () => (engine === 'hc' ? { path: at('no-such-program'), version: '0', source: 'test' } : null),
       async createHcEngine() {
         app.engine = await hc.createHcEngine({ connect: core.connect, log });

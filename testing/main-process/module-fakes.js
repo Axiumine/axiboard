@@ -198,6 +198,8 @@ function createFakes(ctx) {
         return fakes.hc.engine;
       },
     }),
+    // The pids of the fakes are nobody's, or somebody else's: no real program is lowered.
+    'low-priority': (real) => ({ ...real, sessionBegan: () => {} }),
     'remote-server': (real) => ({ ...real, createRemoteServer: fakes.remote.make }),
     'session-control-mcp': (real) => ({ ...real, createMcpHttpServer: fakes.control.make }),
     'opencode-tools': (real) => ({ ...real, createOpencodeTools: fakes.opencode.make }),

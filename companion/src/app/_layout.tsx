@@ -76,11 +76,13 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
+            <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
             <Stack.Screen name="folders" options={{ title: 'Choose a folder' }} />
+            <Stack.Screen name="folder-settings" options={{ title: 'Folder settings' }} />
             <Stack.Screen name="files" options={{ title: 'Files' }} />
             <Stack.Screen name="file" options={{ title: 'File' }} />
             <Stack.Screen name="local-file" options={{ title: 'File' }} />

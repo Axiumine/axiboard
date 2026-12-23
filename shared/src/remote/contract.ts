@@ -121,6 +121,8 @@ type RemoteMethods = {
   'read-session-before': { params: [p1: string, p2: number, p3: number]; result: SessionRead };
   'read-session-entries': { params: [p1: string, p2?: number | null | undefined]; result: SessionRead };
   'read-session-tail': { params: [p1: string, p2: number]; result: SessionRead };
+  /** The statistics worked out again, or why not, with the account's usage. */
+  'refresh-stats': { params: [p1?: string | null | undefined]; result: { stats?: unknown; statsError?: string | null; usage?: unknown } | null };
   'remove-opened-file': { params: [p1: string]; result: OpenedFilesAnswer };
   'rename-session': { params: [p1: string, p2?: string | null | undefined]; result: unknown };
   'replace-in-project-files': { params: [p1: string, p2: { query: string; isRegex?: boolean | null | undefined; matchCase?: boolean | null | undefined; wholeWord?: boolean | null | undefined; include?: string | null | undefined; exclude?: string | null | undefined; replace: string; files: ({ path: string; matches?: ({ line: number; column: number; length?: number; text: string })[] | null | undefined })[] }]; result: ReplaceResult };
@@ -253,6 +255,9 @@ type RemoteMethods = {
   'reindex-graph': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'stop-owner': { params: [p1: unknown]; result: OwnerActionResult };
   // remote-settings.js
+  // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
+  'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
+  'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };

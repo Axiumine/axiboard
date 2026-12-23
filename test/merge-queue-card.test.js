@@ -47,7 +47,8 @@ test('the failed test is read in the log when the card\'s output does not name i
 });
 
 test('each runner\'s way of naming a failed test', () => {
-  const named = /** @type {const} */ ([
+  /** @type {[string, string | null][]} */
+  const named = [
     ['not ok 2 - tap test', 'tap test'],
     ['  ● suite › jest test', 'suite › jest test'],
     [' FAIL  src/a.test.ts > suite > vitest test', 'suite > vitest test'],
@@ -56,7 +57,7 @@ test('each runner\'s way of naming a failed test', () => {
     ['  Failed Namespace.DotnetTest [12 ms]', 'Namespace.DotnetTest'],
     [`not ok 1 - ${'x'.repeat(300)}`, 'x'.repeat(200)],
     ['all good', null],
-  ]);
+  ];
   for (const [tail, name] of named) assert.equal(readCard({ item_id: 'a', tail }).failedTest, name, tail);
 });
 

@@ -7,9 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.2] - 2026-12-23
+
+The first published version with everything listed under 1.26.0: the releases of 1.26.0 and 1.26.1 stopped at their code checks. The app is the same.
+
 ## [1.26.1] - 2026-12-23
 
-The first published version with everything listed under 1.26.0, whose release stopped at its code checks. The app is the same.
+Not published: its release stopped at its code checks. The app is the same as 1.26.0.
 
 ## [1.26.0] - 2026-12-23
 

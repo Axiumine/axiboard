@@ -32,6 +32,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
+import type { SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -310,6 +311,9 @@ type RemoteMethods = {
   'stop-all-tasks': { params: [p1: string]; result: unknown };
   'stop-task': { params: [p1: string, p2: string]; result: unknown };
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
+  // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
+  'get-sessions-later': { params: []; result: SessionsLaterAnswer };
+  'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };
   'deactivate-merge-queue': { params: [p1: string]; result: MergeQueueAnswer };

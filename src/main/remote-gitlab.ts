@@ -14,8 +14,8 @@
 // what a phone may send is exactly what the desktop takes.
 //
 // The downloads (a job's log or artifacts) stay on the desktop: they write into a folder the desktop's own dialog
-// picks. The phone opens GitLab's page. The CI file, the run form, the Manage lists, the issue templates and the
-// merge request templates are not offered either: the phone does not draw them.
+// picks. The phone opens GitLab's page. A phone runs a pipeline from the run form and looks after the pipeline
+// schedules. The CI file and the other Manage lists are not offered: the phone does not draw them.
 
 import { normalizeFilter } from '../common/gitlab-issue-filter';
 import { checkParams as checkIssue } from './gitlab/issues-edits';
@@ -59,8 +59,8 @@ const MR_OPTS = fields({
   part: optional(oneOf('overview', 'commits', 'changes', 'pipelines', 'jobs')),
   pipeline: optional(isBigId),
 });
-// The pickers a phone draws; the templates' kinds stay on the desktop.
-const MR_CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones', 'branches'), query: optional(isSearch) }, ['kind']);
+// What the pickers and the new merge request page read; `path` and `ref` name one template.
+const MR_CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones', 'branches', 'templates', 'template'), query: optional(isSearch), path: optional(isName), ref: optional(isName) }, ['kind']);
 
 const ISSUE_LIST_OPTS = optional(fields({
   remote: optional(isRemote),
@@ -81,6 +81,8 @@ const PIPELINES_OPTS = optional(fields({
 }));
 const PIPELINE_OPTS = fields({ remote: optional(isRemote), pipelineId: isBigId }, ['pipelineId']);
 const JOB_OPTS = fields({ remote: optional(isRemote), jobId: isBigId }, ['jobId']);
+const RUN_FORM_OPTS = optional(fields({ remote: optional(isRemote), ref: optional(isName), query: optional(isSearch) }));
+const MANAGE_OPTS = fields({ remote: optional(isRemote), section: oneOf('schedules'), page: optional(isPage) }, ['section']);
 
 /** One of an edits module's kinds, with its own fields and nothing else. */
 const editOf = (check: (params: unknown) => unknown): Check => v => isPlainObject(v)
@@ -95,9 +97,12 @@ allow('edit-gitlab-merge-request', [isId, isPath, editOf(checkMergeRequest)]);
 allow('get-gitlab-issues', [isId, isPath, ISSUE_LIST_OPTS]);
 allow('get-gitlab-issue', [isId, isPath, ISSUE_OPTS]);
 allow('get-gitlab-issue-candidates', [isId, isPath, ISSUE_CANDIDATE_OPTS]);
+allow('get-gitlab-issue-templates', [isId, isPath, REMOTE_ONLY]);
 allow('edit-gitlab-issue', [isId, isPath, editOf(checkIssue)]);
 allow('get-gitlab-pipelines', [isId, isPath, PIPELINES_OPTS]);
 allow('get-gitlab-pipeline', [isId, isPath, PIPELINE_OPTS]);
 allow('get-gitlab-job', [isId, isPath, JOB_OPTS]);
 allow('get-gitlab-job-log', [isId, isPath, JOB_OPTS]);
+allow('get-gitlab-run-form', [isId, isPath, RUN_FORM_OPTS]);
+allow('get-gitlab-pipelines-manage', [isId, isPath, MANAGE_OPTS]);
 allow('edit-gitlab-pipelines', [isId, isPath, editOf(checkPipelines)]);

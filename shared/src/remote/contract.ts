@@ -10,6 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
+import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
@@ -21,8 +22,8 @@ import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChange
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, FolderGitAnswer, FolderRepositories, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
-import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
-import type { ForgesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer } from './dto-issues';
+import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, PipelinesManageAnswer, RunFormAnswer, StatusAnswer } from './dto-gitlab';
+import type { ForgesAnswer, GithubIssueCandidatesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer, IssueTemplatesAnswer } from './dto-issues';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
 import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, FileDiffAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
 import type { CommandCatalog } from '../command-catalog-model';
@@ -32,6 +33,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
+import type { OpenQuestionDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -67,6 +69,9 @@ type RemoteMethods = {
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };
   'get-claude-accounts': { params: [p1?: string | null | undefined]; result: ClaudeAccountsAnswer };
+  // `confirm`: a folder with other files asks first, and takes `true` then.
+  'add-claude-folder': { params: [p1: string, p2?: boolean]; result: { ok: boolean; id?: string; added?: boolean; error?: string; confirm?: string } };
+  'forget-claude-folder': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'get-codex-models': { params: []; result: unknown };
   'get-codex-usage': { params: []; result: unknown };
   'get-command-catalog': { params: [p1: string, p2?: { cli?: string; runtime?: string } | null | undefined]; result: CommandCatalog | null };
@@ -112,8 +117,11 @@ type RemoteMethods = {
   'manage-project-entry': { params: [p1: string, p2: string, p3: 'rename' | 'trash', p4?: string | null | undefined]; result: { newRelativePath?: string } };
   'answer-confirmation': { params: [p1: string, p2: boolean]; result: { ok: boolean } };
   'get-confirmations': { params: []; result: Confirmation[] };
+  'accept-agent-setup': { params: [p1: string, p2: string]; result: { ok: boolean; error?: string } };
+  'get-agent-setup-changes': { params: [p1: string]; result: DeviceAgentSetupChanges };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
+  'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };
   'mcp-diff-response': { params: [p1: string, p2: string, p3: unknown]; result: { ok: boolean } };
   'paste-project-entry': { params: [p1: string, p2: string, p3: string, p4: string, p5: 'copy' | 'move']; result: unknown };
   'project-env-files': { params: [p1: string]; result: EnvFilesState & { error?: string } };
@@ -216,18 +224,23 @@ type RemoteMethods = {
   'edit-gitlab-pipelines': { params: [p1: string, p2: string, p3: object]; result: PipelinesEditAnswer };
   'get-gitlab-issue': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; number: number; page?: Maybe<number> }]; result: IssueAnswer };
   'get-gitlab-issue-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones'; query?: Maybe<string> }]; result: IssueCandidatesAnswer };
+  'get-gitlab-issue-templates': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: IssueTemplatesAnswer };
   'get-gitlab-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; filter?: Maybe<IssueFilter>; page?: Maybe<number> }>]; result: IssuesAnswer };
   'get-gitlab-job': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; jobId: number }]; result: GitlabJobAnswer };
   'get-gitlab-job-log': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; jobId: number }]; result: JobLogAnswer };
   'get-gitlab-merge-request': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; iid?: Maybe<number>; part?: Maybe<'overview' | 'commits' | 'changes' | 'pipelines' | 'jobs'>; pipeline?: Maybe<number> }]; result: MergeRequestAnswer };
-  'get-gitlab-merge-request-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones' | 'branches'; query?: Maybe<string> }]; result: MergeRequestCandidatesAnswer };
+  'get-gitlab-merge-request-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones' | 'branches' | 'templates' | 'template'; query?: Maybe<string>; path?: Maybe<string>; ref?: Maybe<string> }]; result: MergeRequestCandidatesAnswer | MergeRequestTemplatesAnswer };
   'get-gitlab-merge-requests': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; state?: Maybe<'opened' | 'merged' | 'closed' | 'all'>; page?: Maybe<number>; author?: Maybe<string>; assignee?: Maybe<string>; reviewer?: Maybe<string>; labels?: Maybe<string[]>; milestone?: Maybe<string>; draft?: Maybe<'yes' | 'no' | ''>; target?: Maybe<string>; search?: Maybe<string>; sort?: Maybe<'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc'> }>]; result: MergeRequestsAnswer };
   'get-gitlab-pipeline': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; pipelineId: number }]; result: PipelineAnswer };
   'get-gitlab-pipelines': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; page?: Maybe<number>; status?: Maybe<string>; ref?: Maybe<string>; source?: Maybe<string>; username?: Maybe<string> }>]; result: PipelinesAnswer };
+  'get-gitlab-pipelines-manage': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; section: 'schedules'; page?: Maybe<number> }]; result: PipelinesManageAnswer };
+  'get-gitlab-run-form': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; ref?: Maybe<string>; query?: Maybe<string> }>]; result: RunFormAnswer };
   'get-gitlab-status': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: StatusAnswer };
   // remote-issues.js
   'edit-issue': { params: [p1: string, p2: string, p3: object]; result: GithubIssueEditAnswer };
   'get-issue': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; number: number; after?: Maybe<string> }]; result: GithubIssueDetailAnswer };
+  'get-issue-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones'; query?: Maybe<string> }]; result: GithubIssueCandidatesAnswer };
+  'get-issue-templates': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: IssueTemplatesAnswer };
   'get-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; query?: Maybe<string>; after?: Maybe<string> }>]; result: GithubIssuesAnswer };
   // remote-pull-requests.js
   'edit-pull-request': { params: [p1: string, p2: string, p3: object]; result: ReviewEditAnswer };
@@ -256,6 +269,9 @@ type RemoteMethods = {
   'reindex-graph': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'stop-owner': { params: [p1: unknown]; result: OwnerActionResult };
   // remote-settings.js
+  // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
+  'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
+  'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };
@@ -306,6 +322,14 @@ type RemoteMethods = {
   'stop-all-tasks': { params: [p1: string]; result: unknown };
   'stop-task': { params: [p1: string, p2: string]; result: unknown };
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
+  // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
+  'get-sessions-later': { params: []; result: SessionsLaterAnswer };
+  'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
+  'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'get-open-questions': { params: []; result: OpenQuestionDto[] };
+  'dismiss-open-question': { params: [p1: string]; result: unknown };
+  'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };
   'deactivate-merge-queue': { params: [p1: string]; result: MergeQueueAnswer };

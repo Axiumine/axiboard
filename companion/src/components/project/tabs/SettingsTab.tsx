@@ -25,6 +25,7 @@ import { basename } from '@/worktrees/model';
 import type { Run } from '../actions';
 import { RemoveProjectPrompt } from '../RemoveProjectPrompt';
 import { Section } from '../Section';
+import { openFolderSettings, useFolderSettingsSupported } from '@/settings/folder';
 import { useTabScroll } from '../useTabScroll';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
@@ -54,6 +55,7 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
     enabled: online && project.folders.length > 0,
   });
   const { accounts } = useClaudeAccounts();
+  const canSetFolder = useFolderSettingsSupported();
   const [folderMenu, setFolderMenu] = useState<ProjectFolder | 'root' | null>(null);
   const [newTrack, setNewTrack] = useState(false);
   const [removing, setRemoving] = useState(false);
@@ -110,6 +112,7 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
       { label: 'Show in Files', onPress: () => showFiles(path, basename(path)) },
       { label: 'Copy path', onPress: () => { Clipboard.setStringAsync(path).catch(() => {}); } },
     ];
+    if (canSetFolder) options.push({ label: 'Folder settings', hint: 'for sessions in this folder', onPress: () => openFolderSettings(path) });
     if (target !== 'root') options.push({ label: 'Detach…', hint: target.mode === 'worktree' ? 'its checkout can go too' : 'nothing on disk changes', destructive: true, onPress: () => detachFolder(project, target) });
     return options;
   };
@@ -148,7 +151,7 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
 
           {accounts.length ? (
             <>
-              <FieldLabel title="Claude account" help="The folder Claude Code runs with. New ones are added on the computer." />
+              <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › Agents." />
               <SelectRow
                 title="Claude account"
                 choices={accountChoices(accounts).map((choice) => ({ key: choice.value || '', label: choice.label }))}

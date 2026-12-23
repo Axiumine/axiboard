@@ -115,9 +115,14 @@ allow('set-viewing', [optional(isId)], { local: true });
 allow('get-session-alerts', [], { local: true });
 
 // IDE diffs from sessions started with IDE emulation. The first answer wins,
-// from the window or any phone; editing the change stays on the desktop.
+// from the window or any phone, which may also accept it with its text edited.
 allow('list-pending-diffs', [], { local: true });
 allow('mcp-diff-response', [isId, isId, (v) => v === 'accept' || v === 'reject'], { local: true });
+allow('mcp-diff-accept-edited', [isId, isId, isString(MAX_PHONE_UPLOAD_BYTES)], { local: true });
+
+// What changed in a project's agent setup (ipc/agent-setup.ts): a device sees no line of local.sh.
+allow('get-agent-setup-changes', [isId], { channel: 'get-agent-setup-changes-device' });
+allow('accept-agent-setup', [isId, isString(64)]);
 
 // The questions of sessions (manage/confirmations.ts): a phone answers one as a window does.
 allow('get-confirmations');
@@ -305,6 +310,9 @@ allow('save-project-git-edit-file', [isId, isPath, isString(4096), isString(2_00
 // The Claude accounts of the computer, and which one a session has. The usage
 // and the stats are one account's: the app's own when a phone names none.
 allow('get-claude-accounts', [optional(isId)]);
+// An account is a folder of the computer: adding or forgetting one carries no sign-in, which happens in a session there.
+allow('add-claude-folder', [isString(4096), optional(isBool)]);
+allow('forget-claude-folder', [isString(4096)]);
 allow('get-usage', [optional(isString(4096))]);
 allow('get-codex-usage');
 allow('get-stats', [optional(isString(4096))]);

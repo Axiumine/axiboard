@@ -141,6 +141,9 @@ export type MergeRequestCandidatesAnswer = GitlabFailure | (GitlabProject & { ok
   | { kind: 'branches'; items: MrBranch[] }
 ));
 
+/** The kinds `templates` (the list, and the branch read) and `template` (one's text). */
+export type MergeRequestTemplatesAnswer = GitlabFailure | { ok: true; items?: { name: string; path: string }[]; ref?: string; text?: string };
+
 /** A change that worked: `message` is the sentence to show ('' shows nothing). */
 export type MergeRequestEditAnswer = GitlabFailure | { ok: true; kind: string; message: string; result: unknown };
 
@@ -345,3 +348,24 @@ export type JobAnswer = GitlabFailure | {
 export type JobLogAnswer = GitlabFailure | { ok: true; text: string; truncated: boolean };
 
 export type PipelinesEditAnswer = GitlabFailure | { ok: true; kind: string; message: string; pipelineId?: number; jobId?: number; url?: string | null };
+
+/** A variable the CI file declares, as the run form offers it. */
+export type RunVariable = { key: string; value: string; description: string; options: string[] };
+
+/** What "Run pipeline" needs: branches and tags to pick, and the variables declared at `ref`. */
+export type RunFormAnswer = GitlabFailure | { ok: true; defaultBranch: string; branches: string[]; tags: string[]; ref: string; variables: RunVariable[] };
+
+export type PipelineSchedule = {
+  id: number;
+  description: string;
+  ref: string;
+  cron: string;
+  timezone: string;
+  nextRunAt: string | null;
+  active: boolean;
+  owner: PipelinePerson | null;
+  lastPipeline: { id: number; status: string; webUrl: string | null } | null;
+};
+
+/** A page of a Manage list of the Pipelines view. */
+export type PipelinesManageAnswer = GitlabFailure | { ok: true; section: 'schedules'; items: PipelineSchedule[]; page: number; nextPage: number | null };

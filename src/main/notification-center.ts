@@ -291,7 +291,7 @@ class NotificationCenter implements NotificationCenterLike {
     const session = name || 'A session';
     const id = store.add({ sessionId, kind, title, body, session, project, at, ...(setup ? { setup } : {}) });
     this.#tell();
-    if (options.evenSeen === true || !isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at });
+    if (options.evenSeen === true || !isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at, setup });
     return { id };
   }
 
@@ -387,10 +387,10 @@ class NotificationCenter implements NotificationCenterLike {
   }
 
   /** The computer's notification and the phones'. */
-  #popUp(id: number, { at, ...words }: { sessionId: string; title: string; body: string; at: number }): void {
+  #popUp(id: number, { at, setup, ...words }: { sessionId: string; title: string; body: string; at: number; setup: string | undefined }): void {
     this.#show(id, words);
     // A phone from before the notification centre knows this event, and this kind.
-    this.#deps.emit('session-alert', { ...words, kind: 'attention', at, notificationId: id });
+    this.#deps.emit('session-alert', { ...words, kind: 'attention', at, notificationId: id, ...(setup ? { setup } : {}) });
   }
 
   #show(id: number, words: { sessionId: string; title: string; body: string }): void {

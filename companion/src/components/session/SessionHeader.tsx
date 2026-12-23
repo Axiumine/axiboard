@@ -15,11 +15,16 @@ import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { chrome, colors, spacing } from '@/theme';
 
 export type SessionTab = 'chat' | 'terminal';
+/** The project's Sessions tab has the desktop's third one. */
+export type SessionsSegment = SessionTab | 'cards';
 
-const TABS: { key: SessionTab; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
+const TABS: { key: SessionsSegment; label: string; icon: keyof typeof Ionicons.glyphMap }[] = [
   { key: 'chat', label: 'Chat', icon: 'book-outline' },
   { key: 'terminal', label: 'Terminal', icon: 'terminal-outline' },
+  { key: 'cards', label: 'Cards', icon: 'grid-outline' },
 ];
+
+const CHAT_TERMINAL: readonly SessionsSegment[] = ['chat', 'terminal'];
 
 function goBack() {
   if (router.canGoBack()) router.back();
@@ -28,20 +33,21 @@ function goBack() {
 
 /**
  * Chat | Terminal, 40pt, with an amber pip on Chat while the session waits for
- * the user. `compact` is the narrower one beside a title (a project's Session
- * tab): 34pt, and only the icons when `iconsOnly`.
+ * the user. `keys` picks other segments (a project's Sessions tab adds Cards).
+ * `compact` is the narrower one in that tab's bar: 34pt, and only the icons
+ * when `iconsOnly`.
  */
-export function SegmentedControl({ tab, onChange, waiting, compact, iconsOnly }: {
-  tab: SessionTab; onChange: (tab: SessionTab) => void; waiting: boolean; compact?: boolean; iconsOnly?: boolean;
+export function SegmentedControl<T extends SessionsSegment = SessionTab>({ tab, onChange, waiting, compact, iconsOnly, keys }: {
+  tab: T; onChange: (tab: T) => void; waiting: boolean; compact?: boolean; iconsOnly?: boolean; keys?: readonly T[];
 }) {
   return (
     <View style={[styles.segments, compact && styles.segmentsCompact]} accessibilityRole="tablist">
-      {TABS.map(({ key, label, icon }) => {
+      {TABS.filter(({ key }) => (keys ?? CHAT_TERMINAL).includes(key)).map(({ key, label, icon }) => {
         const on = key === tab;
         return (
           <Pressable
             key={key}
-            onPress={() => onChange(key)}
+            onPress={() => onChange(key as T)}
             style={[styles.segment, compact ? styles.segmentCompact : styles.segmentWide, on && styles.segmentOn]}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}

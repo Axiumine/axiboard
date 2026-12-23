@@ -15,6 +15,13 @@ export type Ticks = { unlock: boolean; force: boolean; deleteBranch: boolean };
 /** The worktrees ticked in each project's tab, by path; null while rows are not being picked. */
 export const useWorktreePicks = create<{ byProject: Record<string, readonly string[] | null> }>(() => ({ byProject: {} }));
 
+/** What the removal under way in a project is doing: it outlives the screen that started it. */
+export const useWorktreeRemovals = create<{ byProject: Record<string, string | null> }>(() => ({ byProject: {} }));
+
+export function setRemoving(projectId: string, progress: string | null) {
+  useWorktreeRemovals.setState((state) => ({ byProject: { ...state.byProject, [projectId]: progress } }));
+}
+
 export function setPicked(projectId: string, picked: readonly string[] | null) {
   useWorktreePicks.setState((state) => ({ byProject: { ...state.byProject, [projectId]: picked } }));
 }

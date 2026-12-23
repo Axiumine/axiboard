@@ -5,16 +5,17 @@ import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
 
 import RemoveManyWorktreesScreen from '@/app/worktrees/remove-many';
-import { setPicked, usePicked, useWorktreePicks } from '../selection';
+import { setPicked, setRemoving, usePicked, useWorktreePicks, useWorktreeRemovals } from '../selection';
 
 const mockRouter = { back: jest.fn() };
+let mockFocused = true;
 const mockAsk = jest.fn(async (..._args: unknown[]) => ({ ok: true }));
 const mockNotice = jest.fn();
 const mockReload = jest.fn();
 let mockData: unknown;
 let mockRunning = new Map<string, unknown[]>();
 
-jest.mock('expo-router', () => ({ router: { back: () => mockRouter.back() }, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }) }));
+jest.mock('expo-router', () => ({ router: { back: () => mockRouter.back() }, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }), useNavigation: () => ({ isFocused: () => mockFocused }) }));
 jest.mock('@/store/connection', () => ({ useConnection: (pick: (s: unknown) => unknown) => pick({ status: { state: 'online' } }) }));
 jest.mock('@/worktrees/queries', () => ({
   ask: (...args: unknown[]) => mockAsk(...args),
@@ -47,6 +48,9 @@ beforeEach(() => {
   mockRunning = new Map();
   setPicked('p', worktrees.map((w) => w.path));
   mockAsk.mockClear();
+  mockRouter.back.mockClear();
+  mockFocused = true;
+  setRemoving('p', null);
 });
 
 describe('removing the ticked worktrees from the phone', () => {
@@ -81,6 +85,29 @@ describe('removing the ticked worktrees from the phone', () => {
     expect(view.text()).toContain('their');
     await act(async () => { await (view.all('primary')[0].props.onPress as () => Promise<void>)(); });
     expect(mockAsk).toHaveBeenCalledWith('worktree-remove', ['p', worktrees[2].path, { unlock: false, force: false, deleteBranch: false }], 1);
+  });
+
+  it('left while it removes, goes back from no other screen', async () => {
+    mockFocused = false;
+    const view = await screen();
+    await act(async () => { await (view.all('primary')[0].props.onPress as () => Promise<void>)(); });
+    expect(mockNotice).toHaveBeenCalled();
+    expect(mockRouter.back).not.toHaveBeenCalled();
+  });
+
+  it('opened again while it removes, shows it and starts no second removal', async () => {
+    setRemoving('p', 'Removing loose…');
+    const view = await screen();
+    expect(view.all('primary')[0].props).toMatchObject({ busy: true, busyLabel: 'Removing loose…' });
+    await act(async () => { await (view.all('primary')[0].props.onPress as () => Promise<void>)(); });
+    expect(mockAsk).not.toHaveBeenCalled();
+  });
+
+  it('can be started again after one that failed', async () => {
+    mockAsk.mockRejectedValueOnce(new Error('gone'));
+    const view = await screen();
+    await act(async () => { await expect((view.all('primary')[0].props.onPress as () => Promise<void>)()).rejects.toThrow('gone'); });
+    expect(useWorktreeRemovals.getState().byProject.p).toBeNull();
   });
 
   it('reads the picks of a project', async () => {

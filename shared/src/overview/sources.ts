@@ -141,14 +141,15 @@ const SOURCE_KINDS = {
 /** How long the computer gives a source to be read, from its turn on, and how many heavy ones it reads at a time for a project. */
 const READ_LIMIT_MS: Readonly<Record<SourceKind, number>> = { now: 15_000, heavy: 60_000, network: 60_000 };
 const HEAVY_AT_ONCE = 2;
+/** More heavy sources than there are: a phone may be older than the computer it asks, which then has some it does not know. */
+const MOST_HEAVY = 16;
 
 /**
  * The longest a source can take to be answered. It may have to wait for the end of a read that began before a change, and
  * then for its turn, after all the other heavy ones. Who asks from another device gives up after this, never before.
  */
 function longestAnswerMs(kind: SourceKind): number {
-  const heavy = Object.values<SourceKind>(SOURCE_KINDS).filter((one) => one === 'heavy').length;
-  const turns = kind === 'heavy' ? Math.ceil(heavy / HEAVY_AT_ONCE) : 1;
+  const turns = kind === 'heavy' ? Math.ceil(MOST_HEAVY / HEAVY_AT_ONCE) : 1;
   return (1 + turns) * READ_LIMIT_MS[kind];
 }
 

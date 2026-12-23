@@ -154,7 +154,11 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
   return (
     <>
       {figures && parts.includes('figures') ? <View style={{ height: fit.heights.figures }}><Figures figures={figures} height={fit.heights.figures} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
-      {heading && parts.includes('line') ? <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1} accessibilityRole="header">{heading}</CardText> : null}
+      {heading && parts.includes('line') ? (
+        <Whole title={title} text={heading} isCut={scale.widthOf(heading, 15) > width} isHeading style={{ height: fit.heights.line }}>
+          <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1}>{heading}</CardText>
+        </Whole>
+      ) : null}
       {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} width={width} title={title} held={!settled} onAction={onAction} />)}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />
       {parts.includes('field') ? <TodoField onAction={onAction} /> : null}

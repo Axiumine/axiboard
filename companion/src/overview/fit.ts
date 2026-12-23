@@ -32,6 +32,10 @@ const LINE_GAIN = 16;
 
 /** How wide a letter is, as a part of the size of its text: a little more than most. */
 const LETTER = 0.52;
+/** Chinese, Japanese and Korean letters, and the full-width forms: each is as wide as two. The rarer ones and the emojis are two units long already. */
+const WIDE = /[\u1100-\u115f\u2e80-\ua4cf\ua960-\ua97f\uac00-\ud7ff\uf900-\ufaff\ufe30-\ufe6f\uff01-\uff60\uffe0-\uffe6]/g;
+
+const lettersIn = (text: string): number => text.length + (text.match(WIDE)?.length ?? 0);
 
 /** The sizes of the cards for how big the text is. */
 export type CardScale = {
@@ -81,7 +85,7 @@ export function cardScaleFor(textScale: number): CardScale {
     fit,
     font,
     line: (height) => height + more,
-    widthOf: (text, size) => text.length * font(size) * LETTER,
+    widthOf: (text, size) => lettersIn(text) * font(size) * LETTER,
     stacked: 96 + 2 * more,
     stackedText: 48 + 2 * more,
     quietBar: 32 + more,

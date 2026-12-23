@@ -6,6 +6,7 @@ import { HEIGHTS, useCardScale } from '@/overview/fit';
 import { colors } from '@/theme';
 import type { Cell } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
+import { Whole } from '../Whole';
 import { ActionArea, TONES, type RunAction } from './parts';
 
 // Strip: a cell for each day or run, column by column, and a line that says what they add up to.
@@ -51,17 +52,20 @@ function Block({ cells, rows, size }: { cells: readonly Cell[]; rows: number; si
   );
 }
 
-type StripProps = { cells: readonly Cell[]; rowsPerColumn: number; caption: string; height: number; width: number; onAction: RunAction };
+type StripProps = { cells: readonly Cell[]; rowsPerColumn: number; caption: string; /** The widget's. */ title: string; height: number; width: number; onAction: RunAction };
 
-export function Strip({ cells, rowsPerColumn, caption, height, width, onAction }: StripProps) {
-  const { line: captionHeight } = useCardScale().fit.heights;
+export function Strip({ cells, rowsPerColumn, caption, title, height, width, onAction }: StripProps) {
+  const { fit, widthOf } = useCardScale();
+  const { line: captionHeight } = fit.heights;
   const columns = Math.max(1, Math.ceil(cells.length / rowsPerColumn));
   const room = height - captionHeight;
   const size = Math.max(2, Math.floor(Math.min(MOST, (width + CELL_GAP) / columns - CELL_GAP, (room + CELL_GAP) / rowsPerColumn - CELL_GAP)));
   return (
     <>
       {rowsPerColumn === 1 ? <Line cells={cells} onAction={onAction} /> : <Block cells={cells} rows={rowsPerColumn} size={size} />}
-      <CardText style={[styles.caption, { height: captionHeight }]} numberOfLines={1}>{caption}</CardText>
+      <Whole title={title} text={caption} isCut={widthOf(caption, 13) > width} style={{ height: captionHeight }}>
+        <CardText style={[styles.caption, { height: captionHeight }]} numberOfLines={1}>{caption}</CardText>
+      </Whole>
     </>
   );
 }

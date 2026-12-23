@@ -282,7 +282,8 @@ test('a start asked for by a session window: the session starts here unseen and 
   expect(callArg(stubs.launchNewSession, 0, 2)).not.toHaveProperty('relayId');
   expect(callArg(stubs.launchNewSession, 0, 2)).toHaveProperty('onFailed', expect.any(Function));
   expect(made.unfitted).toBe(true);
-  expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1');
+  // With the token, so that window knows which of its launches this is.
+  expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1', 'launch-1');
 
   stubs.launchNewSession.mockClear();
   await runFor('launchNewSession', [{ id: 'p' }], 'win1');

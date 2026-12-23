@@ -332,13 +332,13 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     return true;
   }
 
-  /** The main window hands a session to a session window, which adopts it by reattaching it (move-session-to-window). */
-  function move(sender: WebContents | null | undefined, sessionId: unknown, windowId: number): boolean {
+  /** The main window hands a session to a session window, which adopts it by reattaching it (move-session-to-window); `token`: of the launch it was. */
+  function move(sender: WebContents | null | undefined, sessionId: unknown, windowId: number, token?: unknown): boolean {
     if (!sender || sender !== mainContents()) return false;
     if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200) return false;
     const entry = windows.get(windowId);
     if (!entry || !live(entry.win)) return false;
-    entry.win.webContents.send('move-session-to-window', sessionId);
+    entry.win.webContents.send('move-session-to-window', sessionId, ...(typeof token === 'string' && token.length <= 200 ? [token] : []));
     return true;
   }
 

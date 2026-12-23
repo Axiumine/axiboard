@@ -412,6 +412,9 @@ export function onSessionOwnerChangedHere(id: string, ownerKind: string): Promis
   return null;
 }
 
+/** The session goes to the window; a launch with its token, so the window knows which one it is. */
+const handOver = (id: string, windowId: unknown, token: string | null) => window.api.moveSessionToWindow(id, windowId, ...(token ? [token] : []));
+
 /** Whether the session window named a session: its row, with its id. */
 const isSessionRow = (row: SessionWindowArgs[0]): row is NonNullable<SessionWindowArgs[0]> & { sessionId: string } => !!row?.sessionId;
 
@@ -423,13 +426,14 @@ const isSessionRow = (row: SessionWindowArgs[0]): row is NonNullable<SessionWind
 export async function runForSessionWindow(name: string, args: SessionWindowArgs | null | undefined, windowId: unknown): Promise<void> {
   if (!Array.isArray(args)) return;
   let id: unknown = null;
+  let token: string | null = null; // of a launch: the window that asked knows it by this
   let existing: HostEntry | null = null; // a terminal it already had here, maybe laid out
   if (name === 'launchNewSession') {
     const [project, sessionOptions, opts] = args;
     // A start that fails is told to the window that asked for it, at once (it would wait for a session that never comes),
     // by the token (relayId) it sent with the start: it may have asked for another one meanwhile.
     const { relayId, ...options } = opts || {};
-    const token = typeof relayId === 'string' ? relayId : null;
+    token = typeof relayId === 'string' ? relayId : null;
     id = await launchNewSession(present(project, 'folder to start in'), sessionOptions, { ...options, focus: false, onFailed: error => tellStartFailed(windowId, token, error) });
   } else if (name === 'openRawTerminalSession') {
     const [session] = args;
@@ -446,7 +450,7 @@ export async function runForSessionWindow(name: string, args: SessionWindowArgs 
   // Started unseen: no layout here has sized a terminal made for it now.
   const entry = hostEntries().get(id);
   if (entry !== existing) own.markUnfitted(entry);
-  await window.api.moveSessionToWindow(tileCurrentId(id), windowId);
+  await handOver(tileCurrentId(id), windowId, token);
 }
 
 // ---- The page globals of the tests' worlds (testing/page-names) ----

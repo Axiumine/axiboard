@@ -55,6 +55,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Two sessions started at about the same time from a session window, such as two splits, no longer can take each other's place.
 - A main window that is loaded again no longer takes back the sessions that are in windows of their own: it shows them as being there.
 - After a restart, an OpenCode session that kept running shows at once that it is working or waiting for you, not only from its next change.
 - The output of a `!` command typed in OpenCode now reaches the message viewer: the command shows once it has finished, with its output.

@@ -108,9 +108,9 @@ contextBridge.exposeInMainWorld('api', {
   onSessionWindowRun: (callback) => {
     ipcRenderer.on('session-window-run', (_event, name, args, windowId) => callback(name, args, windowId));
   },
-  moveSessionToWindow: (sessionId, windowId) => ipcRenderer.invoke('move-session-to-window', sessionId, windowId),
+  moveSessionToWindow: (sessionId, windowId, relayId) => ipcRenderer.invoke('move-session-to-window', sessionId, windowId, relayId),
   onMoveSessionToWindow: (callback) => {
-    ipcRenderer.on('move-session-to-window', (_event, sessionId) => callback(sessionId));
+    ipcRenderer.on('move-session-to-window', (_event, sessionId, relayId) => callback(sessionId, relayId));
   },
   setSessionWindowViewing: (sessionId) => ipcRenderer.send('session-window-viewing', sessionId),
   // The end of a reattach's replay, after its terminal-data (public/session-window.js).

@@ -84,6 +84,7 @@ type RemoteMethods = {
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  'adopt-plan': { params: [p1: string, p2: string, p3?: { dir?: string }]; result: { ok?: boolean; error?: string; phases?: number } };
   'get-plans': { params: []; result: Plan[] };
   'get-project-forges': { params: [p1: string, p2?: Maybe<{ fresh?: Maybe<boolean> }>]; result: ForgesAnswer };
   'get-project-git-diff': { params: [p1: string, p2: string, p3: string, p4?: 'unstaged' | 'staged' | null | undefined]; result: SideDiff };
@@ -127,6 +128,7 @@ type RemoteMethods = {
   'merge-queue-dashboard-input': { params: [p1: string, p2: string]; result: unknown };
   'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
   'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
+  'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };

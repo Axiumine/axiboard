@@ -18,6 +18,8 @@ export interface GenUiRendererProps {
   source: string;
   onSend?: (text: string) => void;
   className?: string;
+  /** What a link of the interface opens with: the app's own way, unless the page it is drawn in has another. */
+  onOpenUrl?: (url: string) => unknown;
 }
 
 /** A theme the user sees as light (a light VS Code theme, or its high-contrast one); the app's own look is dark. */
@@ -46,7 +48,7 @@ function ErrorList({ errors }: { errors: OpenUIError[] }): ReactElement {
   );
 }
 
-export default function GenUiRenderer({ source, onSend, className }: GenUiRendererProps): ReactElement {
+export default function GenUiRenderer({ source, onSend, className, onOpenUrl = openExternal }: GenUiRendererProps): ReactElement {
   const appTheme = useAppTheme();
   const mode = isLightTheme(appTheme?.type) ? 'light' : 'dark';
   const [errors, setErrors] = useState<OpenUIError[]>([]);
@@ -57,8 +59,8 @@ export default function GenUiRenderer({ source, onSend, className }: GenUiRender
     setErrors(previous => (previous.length === 0 && found.length === 0 ? previous : found));
   }, []);
   const onAction = useCallback((event: GenUiActionEvent) => {
-    handleGenUiAction(event, { onSend, openExternal });
-  }, [onSend]);
+    handleGenUiAction(event, { onSend, openExternal: onOpenUrl });
+  }, [onSend, onOpenUrl]);
 
   const classes = useMemo(() => ['genui-root', className].filter(Boolean).join(' '), [className]);
   const failed = errors.length > 0;

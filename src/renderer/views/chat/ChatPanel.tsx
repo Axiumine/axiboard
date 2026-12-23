@@ -9,6 +9,7 @@ import { ChatComposer } from './ChatComposer';
 import { CodeColours } from './ChatMarkdown';
 import { ChatView } from './ChatView';
 import { QuestionCardsContext, useQuestionCards } from './QuestionCard';
+import { SessionKeysContext, useSessionKeys } from './session-keys';
 import { elapsedLabel } from './StateStrip';
 import { useChatSession } from './session-source';
 import { lastUserTime, useChatTranscript } from './useChatTranscript';
@@ -24,13 +25,13 @@ function useWorking(since: number | undefined, busy: boolean): string | undefine
   return busy && since !== undefined ? elapsedLabel(Date.now() - since) : undefined;
 }
 
-export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () => void }) {
-  const { sessionId, onOpenTerminal } = props;
+export function ChatPanel({ sessionId, onOpenTerminal }: { sessionId: string | null; onOpenTerminal: () => void }) {
   const session = useChatSession(sessionId);
   const transcript = useChatTranscript(sessionId && !session.isShell ? sessionId : null);
   const busy = session.activity === 'busy';
   const working = useWorking(lastUserTime(transcript.items), busy);
   const questionCards = useQuestionCards(session.running, onOpenTerminal);
+  const typeAnswer = useSessionKeys(sessionId, session);
 
   if (!sessionId) {
     return <div className="chat-panel" data-session-id=""><div className="chat-empty">No session selected</div></div>;
@@ -48,7 +49,7 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
     <div className="chat-panel" data-session-id={sessionId}>
       <ContextMeter sessionId={sessionId} className="chat-context" sentence /><QuietMark sessionId={sessionId} className="chat-context" sentence />
       <QuestionCardsContext.Provider value={questionCards}>
-        <CodeColours>
+        <SessionKeysContext.Provider value={typeAnswer}><CodeColours>
           <ChatView
             key={sessionId}
             items={transcript.items}
@@ -61,7 +62,7 @@ export function ChatPanel(props: { sessionId: string | null; onOpenTerminal: () 
             loadingEarlier={transcript.loadingEarlier}
             onLoadEarlier={transcript.loadEarlier}
           />
-        </CodeColours>
+        </CodeColours></SessionKeysContext.Provider>
       </QuestionCardsContext.Provider>
       <ChatComposer
         sessionId={sessionId}

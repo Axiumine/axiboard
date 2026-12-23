@@ -1,7 +1,7 @@
 {
   "name": "axiboard-remote",
   "productName": "Axiboard Remote",
-  "version": "1.27.0",
+  "version": "1.27.1",
   "private": true,
   "description": "Manage Axiboard on another computer, from Windows, macOS or Linux",
   "homepage": "https://github.com/Axiumine/axiboard",

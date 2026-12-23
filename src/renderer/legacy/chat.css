@@ -158,7 +158,14 @@ button.chat-notice-line:hover { color: var(--axc-plain-c0c0d0); }
 .chat-question-choice { display: flex; flex: 1; flex-direction: column; }
 .chat-question-mark { color: var(--axc-plain-5ec46a); font-size: 12px; font-weight: 600; }
 .chat-question-written { padding: 6px 8px; border-radius: 8px; border: 1px solid var(--axc-border-5ec46a); background: var(--axc-plain-3ecf5a1f); white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-question-actions { display: flex; }
+.chat-question-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.chat-question-form { display: flex; flex-direction: column; gap: 12px; }
+.chat-question-pick { width: 100%; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.chat-question-pick:hover:not(:disabled) { background: var(--axc-plain-ffffff14); }
+.chat-question-pick.chat-question-chosen, .chat-question-pick.chat-question-chosen:hover:not(:disabled) { background: var(--axc-plain-3ecf5a1f); }
+.chat-question-pick:disabled { cursor: default; }
+.chat-question-pick:focus-visible, .chat-answer-field:focus { outline: 1px solid var(--axc-border-8088ff); outline-offset: -1px; }
+.chat-answer-field { box-sizing: border-box; width: 100%; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--axc-border-ffffff14); background: var(--axc-plain-ffffff0f); color: inherit; font: inherit; resize: vertical; }
 
 /* Generative UI */
 .chat-genui { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--axc-border-ffffff24); background: var(--axc-plain-18181f); }

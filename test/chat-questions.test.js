@@ -63,6 +63,8 @@ test('OpenCode\'s result, an unanswered question, and the preview or notes of an
   const opencode = 'User has answered your questions: "Which database?"="SQLite", "What else?"="Unanswered". You can now continue with the user\'s answers in mind.';
   assert.deepEqual(reply([DB, EXTRAS], opencode).answers, [{ chosen: [0], written: '' }, none]);
   assert.deepEqual(reply([DB], answered('"Which database?"="SQLite" selected preview:\nx')).answers, [{ chosen: [0], written: '' }]);
+  // Claude Code's words when an answer was written by hand.
+  assert.deepEqual(reply([DB], 'The user answered: "Which database?"="DuckDB". Read the answers carefully.').answers, [{ chosen: [], written: 'DuckDB' }]);
   assert.deepEqual(reply([DB], answered('"Which database?"="SQLite" user notes: small')).answers, [{ chosen: [0], written: '' }]);
   assert.deepEqual(reply([DB], '"Which database?"="SQLite"').answers, [{ chosen: [0], written: '' }]);
 });
@@ -99,6 +101,11 @@ test('a question is open until it has a result or the conversation goes on, what
   assert.deepEqual(open([ask('a'), said, ask('b')]), ['b']);
   assert.deepEqual(open([ask('a'), { type: 'user', uuid: 'u', message: { content: 'no' } }]), []);
   assert.deepEqual(open([ask('a')], false), []);
+  // A plan is one too, with or without cards for the questions; the first is what the CLI's prompt shows.
+  const plan = call('p', 'ExitPlanMode', { plan: '# Ship it' });
+  assert.deepEqual(open([plan], false), ['p']);
+  const rows = groupTools(new Transcript().add([plan, ask('a')]));
+  assert.deepEqual(rows.map((row) => [row.id, row.open, !!row.next]), [['p', true, true], ['a', true, false]]);
 });
 
 test('the answers to long questions are not cut with the other results', () => {

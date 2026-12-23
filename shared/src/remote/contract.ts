@@ -33,7 +33,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
-import type { SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { OpenQuestionDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -69,6 +69,9 @@ type RemoteMethods = {
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };
   'get-claude-accounts': { params: [p1?: string | null | undefined]; result: ClaudeAccountsAnswer };
+  // `confirm`: a folder with other files asks first, and takes `true` then.
+  'add-claude-folder': { params: [p1: string, p2?: boolean]; result: { ok: boolean; id?: string; added?: boolean; error?: string; confirm?: string } };
+  'forget-claude-folder': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'get-codex-models': { params: []; result: unknown };
   'get-codex-usage': { params: []; result: unknown };
   'get-command-catalog': { params: [p1: string, p2?: { cli?: string; runtime?: string } | null | undefined]; result: CommandCatalog | null };
@@ -266,6 +269,12 @@ type RemoteMethods = {
   // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
   'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
   'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
+  // Axiboard's own update on the computer (app-updates.ts): `manual` cannot install it, `off` does not look.
+  'updater-state': { params: []; result: { mode: 'auto' | 'manual' | 'off'; phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed'; version?: string; percent?: number; problem?: string } };
+  'updater-check': { params: []; result: unknown };
+  'updater-download': { params: []; result: unknown };
+  // The device has asked its user before: the computer does not ask again.
+  'updater-install': { params: [p1: true]; result: unknown };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };
@@ -328,6 +337,8 @@ type RemoteMethods = {
   'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
   'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
   'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'get-open-questions': { params: []; result: OpenQuestionDto[] };
+  'dismiss-open-question': { params: [p1: string]; result: unknown };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };

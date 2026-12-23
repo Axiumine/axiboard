@@ -15,6 +15,10 @@
 // set-folder-settings: the desktop's Folder Settings, whose key is
 // 'project:<folder>' and no other).
 //
+// It may also update Axiboard (app-updates.ts): read where the update is, look
+// for one, download it and restart into it. The restart is confirmed on the
+// phone, so it must say so (`true`); unsaved text still asks on the computer.
+//
 // What this changes for security: a paired phone can now change the Pre-launch
 // Command, the Projects Folder, the permission mode and the sandbox. That is
 // no new power: a paired phone already types into terminals (terminal-input)
@@ -23,7 +27,7 @@
 // Still desktop-only: get-setting and set-setting of any other key, a CBM program
 // of the device's choosing (set-knowledge-global, knowledge-pick-binary; a
 // device picks among those found, remote-knowledge.ts), the Lens (ui_enabled and
-// ui_port: a web page on the desktop, without a login), the updater and
+// ui_port: a web page on the desktop, without a login) and
 // open-path (which opens the Finder).
 
 import { allow, allowEvent } from './remote-api';
@@ -54,4 +58,8 @@ allow('set-global-settings', [isPatch]);
 allow('get-knowledge-binary', []);
 allow('get-knowledge-config', []);
 allow('set-knowledge-config', [oneOf(KNOWLEDGE_CONFIG_FIELDS.map(field => field.key)), isText(64)]);
+allow('updater-state', []);
+allow('updater-check', []);
+allow('updater-download', []);
+allow('updater-install', [oneOf([true])]);
 allowEvent('global-settings-changed');

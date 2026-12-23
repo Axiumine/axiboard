@@ -10,6 +10,17 @@ interface SessionPullRequestsAnswer {
   error?: string;
 }
 
+/** A question a session still waits on; `more` counts the others of the same call. */
+interface OpenQuestionDto {
+  sessionId: string;
+  callId: string;
+  session: string;
+  project: string | null;
+  text: string;
+  more: number;
+  at: number;
+}
+
 /** Until when a session is set aside (ISO 8601), and why. */
 interface SetAsideDto {
   until: string;
@@ -22,4 +33,4 @@ interface SessionsLaterAnswer {
   bySession: Partial<Record<string, SetAsideDto>>;
 }
 
-export type { SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };
+export type { OpenQuestionDto, SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };

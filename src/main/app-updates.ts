@@ -121,8 +121,9 @@ export class AppUpdates {
     }
   }
 
-  async install(): Promise<void> {
-    if (this.state.phase !== 'ready' || !await this.agreed()) return;
+  /** `asked`: a paired device has confirmed the restart itself, so the computer does not ask about the sessions that stop. */
+  async install(asked = false): Promise<void> {
+    if (this.state.phase !== 'ready' || !(asked || await this.agreed())) return;
     await this.deps.settle(() => {
       this.tell({ ...this.state, phase: 'installing' });
       try {

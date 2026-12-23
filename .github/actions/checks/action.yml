@@ -1,5 +1,5 @@
 name: Checks
-description: One version in every file that carries it, the static checks of the pre-push hook, the tests with the coverage gate and type coverage (docs/quality-gates.md).
+description: One version in every file that carries it, the static checks of `npm run check`, the tests with the coverage gate and type coverage (docs/quality-gates.md).
 runs:
   using: composite
   steps:
@@ -26,7 +26,7 @@ runs:
       run: npm ci
     - shell: bash
       run: npm run typecheck
-    # The checks the pre-push hook runs (scripts/hooks.ts). A hook can be skipped; these cannot.
+    # The checks of `npm run check` (scripts/hooks.ts), the pre-push hook's among them. A hook can be skipped; these cannot.
     - name: Stricter compiler options, ratcheted (.strict-types-baseline.json)
       shell: bash
       run: npm run typecheck:strict

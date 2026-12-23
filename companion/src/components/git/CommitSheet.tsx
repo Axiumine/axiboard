@@ -7,6 +7,8 @@ import { ModalKeyboard } from '@/components/ModalKeyboard';
 import { useDialogRoom } from '@/layout/useModalKeyboard';
 import { canCommitWith, clearCommitDraft, commitDraft, MAX_MESSAGE, setCommitDraft } from '@/git/commit';
 import { commitStaged } from '@/git/stage-requests';
+import { useCapability } from '@/store/connection';
+import { ask } from '@/worktrees/queries';
 import { colors, spacing } from '@/theme';
 
 /**
@@ -42,6 +44,24 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
     setCommitDraft(projectId, folder, text);
   };
 
+  const canWrite = useCapability('get-project-git-commit-message');
+  const [writing, setWriting] = useState(false);
+  // As the desktop's button: the computer writes a message from what is staged, by rules.
+  const write = async () => {
+    setWriting(true);
+    setError('');
+    const answer = await ask<{ ok?: boolean; error?: string; empty?: boolean; message?: string }>('get-project-git-commit-message', [projectId, folder]);
+    setWriting(false);
+    if (answer.ok && answer.message) change(answer.message);
+    else setError(answer.empty ? 'Nothing is staged to write a message for.' : answer.error || 'No message could be written.');
+  };
+  const writeButton = canWrite ? (
+    <Pressable onPress={() => { void write(); }} disabled={running || writing} style={[styles.write, (running || writing) && styles.off]} accessibilityRole="button" accessibilityState={{ busy: writing }}>
+      {writing ? <ActivityIndicator size="small" color={colors.accent} /> : null}
+      <Text style={styles.buttonText}>{writing ? 'Writing…' : 'Write commit message'}</Text>
+    </Pressable>
+  ) : null;
+
   const submit = async () => {
     if (running || !canCommitWith(message)) return;
     setRunning(true);
@@ -56,7 +76,7 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
   };
 
   const close = () => { if (!running) onClose(); };
-  const ready = canCommitWith(message) && !running;
+  const ready = canCommitWith(message) && !running && !writing;
 
   const buttons = (
     <View style={styles.actions}>
@@ -78,7 +98,7 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
           <TextInput
             value={message}
             onChangeText={change}
-            editable={!running}
+            editable={!running && !writing}
             autoFocus
             disableFullscreenUI
             multiline
@@ -89,6 +109,7 @@ function CommitDialog({ projectId, folder, branch, summary, onClose, onCommitted
             style={[styles.input, tight && styles.inputTight]}
             accessibilityLabel="Commit message"
           />
+          {writeButton}
           {error ? <Text style={styles.error} accessibilityRole="alert" numberOfLines={tight ? 1 : undefined}>{error}</Text> : null}
           {tight ? null : buttons}
         </View>
@@ -122,5 +143,6 @@ const styles = StyleSheet.create({
   actions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-end', gap: spacing.sm },
   button: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm },
   off: { opacity: 0.4 },
+  write: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.sm, paddingVertical: spacing.xs },
   buttonText: { color: colors.accent, fontSize: 15, fontWeight: '600' },
 });

@@ -31,6 +31,8 @@
 // open-path (which opens the Finder).
 
 import { allow, allowEvent } from './remote-api';
+// The installers of the Commands palette, their settings and the use of the skills: listed with the app's settings.
+import './remote-installers';
 import { isPath } from './remote-checks';
 // The shared settings model is still a plain script (the page loads it too).
 const { KNOWLEDGE_CONFIG_FIELDS } = require('../../shared/src/settings-model') as { KNOWLEDGE_CONFIG_FIELDS: Array<{ key: string }> };

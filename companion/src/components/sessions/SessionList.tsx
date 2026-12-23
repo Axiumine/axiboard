@@ -62,7 +62,8 @@ export function SessionList({ projectId, onShown }: {
   const { projects, live, notices, reviewing, launches } = data.facts;
 
   const [earlierOpen, setEarlierOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const grouped = applied.group.by !== 'none';
+  // With no grouping there are headings too once some are under "Later".
+  const grouped = list.groups.some((group) => group.kind !== 'none');
   const sections = useMemo<Section[]>(() => {
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
     return list.groups.map((group) => {

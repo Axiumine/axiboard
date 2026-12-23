@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 
 import { GitGraphView } from '@/components/git/GitGraphView';
+import { InitGit } from '@/components/git/InitGit';
 import { useGitlabRepo } from '@/components/gitlab/useGitlabRepo';
 import { GithubIssues } from '@/components/issues/GithubIssues';
 import { forgesOf, olderForges, useProjectForges } from '@/git/forges';
@@ -110,6 +111,7 @@ export function GitTab({ project, active = true }: { project: Project; active?: 
         checkable={view === 'pulls' ? (path) => forges.of(path)?.github !== false : undefined}
         repoColors={tints}
       />
+      {hg ? null : <InitGit projectId={pid} />}
       <GitViewBar views={views} active={view} onChange={(next) => patchUi({ gitView: next })} />
       {!hg && on?.path && !on.github && !on.gitlab ? <NoForge hosts={on.otherHosts} reading={forges.reading} onRead={() => { forges.readAgain().catch(() => {}); }} /> : null}
       <View style={styles.body}>

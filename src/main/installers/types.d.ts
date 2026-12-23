@@ -99,6 +99,8 @@ export interface InstallersDeps {
 }
 
 export interface InstallersIpcModule {
+  installersForDevice: () => unknown;
+  installerPrompt: (id: string, cli: string) => { prompt: string } | { ok: false; error: string };
   registerInstallers: (ipcMain: Pick<IpcMainLike, 'handle'>, get: () => InstallersDeps) => void;
   /** What tells every window that the list, a run or the settings changed. */
   tellInstallers: (deps: InstallersDeps) => void;

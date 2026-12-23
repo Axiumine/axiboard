@@ -13,8 +13,8 @@
 // edit-gitlab-pipelines), whose parameters are checked here against the edits modules' own tables of kinds:
 // what a phone may send is exactly what the desktop takes.
 //
-// The downloads (a job's log or artifacts) stay on the desktop: they write into a folder the desktop's own dialog
-// picks. The phone opens GitLab's page. A phone runs a pipeline from the run form and looks after the pipeline
+// The downloads here write into a folder the desktop's own dialog picks; a device has its own, of a job's log and
+// artifacts (remote-downloads.ts). A phone runs a pipeline from the run form and looks after the pipeline
 // schedules. The CI file and the other Manage lists are not offered: the phone does not draw them.
 
 import { normalizeFilter } from '../common/gitlab-issue-filter';

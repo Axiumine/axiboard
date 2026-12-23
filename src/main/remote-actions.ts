@@ -11,7 +11,8 @@
 // these back would protect nothing. The phone asks before each of them.
 //
 // The downloads (an artifact, a log archive) stay on the desktop: they write
-// into a folder the desktop's own dialog picks. The phone opens GitHub's page.
+// into a folder the desktop's own dialog picks. A device has downloads of its own
+// (remote-downloads.ts).
 //
 // Every change goes through one channel, edit-actions, whose parameters are
 // checked here against actions-edits.js's own table of kinds: what a phone may

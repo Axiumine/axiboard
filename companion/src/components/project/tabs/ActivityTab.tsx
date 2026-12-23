@@ -4,6 +4,7 @@ import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ACTIVITY_VIEWS, PERIODS, offText, parseActivityView, parsePeriod, type ActivityPeriod, type ActivityView, type PickedSignal } from '@/activity/model';
 import { useActivity, useActivitySupported } from '@/activity/queries';
+import { ActivityDownload } from '@/components/activity/ActivityDownload';
 import { ActivityOverviewView } from '@/components/activity/ActivityOverview';
 import { ActivitySearchView } from '@/components/activity/ActivitySearch';
 import { ActivitySessionsView } from '@/components/activity/ActivitySessions';
@@ -52,6 +53,7 @@ export function ActivityTab({ project, active = true }: { project: Project; acti
       {query.isLoading && !overview ? <Loading /> : null}
       <View style={styles.error}><Failure error={query.error} /></View>
       {off ? <Text style={styles.off}>{off}</Text> : null}
+      {overview && !off ? <ActivityDownload projectId={project.id} settings={overview.settings} /> : null}
       {overview && !off && view === 'overview' ? <ActivityOverviewView project={project} overview={overview} onSignal={pick} /> : null}
       {overview && !off && view === 'sessions' ? <ActivitySessionsView project={project} overview={overview} openId={openId ?? null} onOpen={open} /> : null}
       {!off && view === 'search' && !(query.isLoading && !overview) ? <ActivitySearchView project={project} period={period} overview={overview} onOpen={open} signal={signal ?? null} onSignal={pick} /> : null}

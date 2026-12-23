@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // github-alerts.ts: the Dependabot alerts of a repository that are serious and have a fix. Their words end in a todo, so each is taken only in the
 // form such a name has.
-import { fieldsOf } from '../../common/unknown-values';
+import { fieldsOf, keysOf } from '../../common/unknown-values';
 import { str } from '../gql-read';
 import { fields, list, ok, parse, target } from './gh-call';
 import type { RunGh } from './gh-call';
@@ -32,7 +32,7 @@ async function securityAlerts(run: RunGh, repo: string): Promise<SecurityAlert[]
     };
     return { number: Number(alert.number), ...words };
   });
-  const known = alerts.filter((alert) => Object.entries(FORMS).every(([key, form]) => form.test(alert[key as keyof typeof FORMS])));
+  const known = alerts.filter((alert) => keysOf(FORMS).every((key) => FORMS[key].test(alert[key])));
   known.sort((a, b) => a.number - b.number);
   return known;
 }

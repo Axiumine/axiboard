@@ -10,7 +10,7 @@ import { PROVIDER_ORDER } from '../../../shared/src/factory-labels';
 import type { EngineCtx, Run } from './engine-core';
 import { commit, messageOf } from './engine-core';
 import { costOf, failedRunOf } from './stage-run';
-import { isList } from '../../common/unknown-values';
+import { fieldsOf, holdsTexts, isList, isWhole } from '../../common/unknown-values';
 
 type Pause = Required<ProviderPause> & { strikes: number };
 
@@ -151,6 +151,10 @@ function startPause(ctx: EngineCtx, target: { provider: StageProvider; projectId
 
 const NOTE = 'pauses';
 
+/** A pause as the note keeps it: its key, then what it is. */
+const isKeptPause = (one: unknown): one is [string, Pause] => isList(one) && typeof one[0] === 'string'
+  && holdsTexts(one[1], ['reason', 'until']) && isWhole(fieldsOf(one[1]).strikes);
+
 /** Keeps the pauses across restarts: the ones of the whole app with every project, the one of an account with its own. */
 function keepPauses(ctx: EngineCtx): void {
   const { store, projectIds } = ctx.deps;
@@ -166,7 +170,7 @@ function restorePauses(ctx: EngineCtx): void {
   ctx.restored = true;
   for (const projectId of ctx.deps.projectIds()) {
     const kept = ctx.deps.store.note(projectId, NOTE);
-    for (const [key, pause] of (isList(kept) ? kept : []) as [string, Pause][]) ctx.providerPauses.set(key, pause);
+    for (const [key, pause] of isList(kept) ? kept.filter(isKeptPause) : []) ctx.providerPauses.set(key, pause);
   }
 }
 

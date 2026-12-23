@@ -4,7 +4,7 @@
 // until they end; when one fails that did not fail before the merge, GitHub is asked for a draft pull request that undoes it, and the person
 // is told. The factory never merges that one: whether to undo or to repair is theirs to say.
 import { rulesOf } from '../../../shared/src/factory-rules';
-import { isList } from '../../common/unknown-values';
+import { holdsTexts, isList } from '../../common/unknown-values';
 import type { FactoryJob } from '../../common/factory/types';
 import type { EngineCtx } from './engine-core';
 import { apply, guard } from './engine-core';
@@ -21,9 +21,11 @@ interface Watched {
   at: string;
 }
 
+const isWatched = (one: unknown): one is Watched => holdsTexts(one, ['jobId', 'commit', 'at']);
+
 function watchedOf(ctx: EngineCtx, projectId: string): Watched[] {
   const kept = ctx.deps.store.note(projectId, NOTE);
-  return isList(kept) ? kept as Watched[] : [];
+  return isList(kept) ? kept.filter(isWatched) : [];
 }
 
 function keep(ctx: EngineCtx, projectId: string, watched: Watched[]): void {

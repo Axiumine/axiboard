@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const {
-  isRecord, isObject, isList, isWhole, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf,
+  isRecord, isObject, isList, isWhole, holdsTexts, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf,
 } = require(srcPaths.file('src/common/unknown-values'));
 
 test('an object with fields is a record, a list, null and a text are not', () => {
@@ -19,6 +19,11 @@ test('the fields of an object are its own, those of anything else are none', () 
   assert.equal(fieldsOf(value), value);
   assert.deepEqual(fieldsOf(null), {});
   assert.deepEqual(fieldsOf([1]), {});
+});
+
+test('a value holds texts when each field asked for is one', () => {
+  assert.equal(holdsTexts({ a: '', b: 'x', c: 3 }, ['a', 'b']), true);
+  for (const value of [{ a: 'x' }, { a: 'x', b: 3 }, null, ['a', 'b'], 'ab']) assert.equal(holdsTexts(value, ['a', 'b']), false);
 });
 
 test('the words of what was thrown', () => {

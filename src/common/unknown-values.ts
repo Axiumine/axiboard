@@ -26,6 +26,12 @@ function fieldsOf(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
 }
 
+/** Whether `value` is an object with a text in each of the fields `names`. */
+function holdsTexts(value: unknown, names: readonly string[]): boolean {
+  const fields = fieldsOf(value);
+  return names.every((name) => typeof fields[name] === 'string');
+}
+
 /** The words of what was thrown: its `message`, or itself when it has none. */
 function messageOf(thrown: unknown): string {
   return typeof thrown === 'object' && thrown !== null && 'message' in thrown ? String(thrown.message) : String(thrown);
@@ -77,4 +83,4 @@ function reasonOf(thrown: unknown): string {
   return (thrown === null || thrown === undefined ? '' : messageIn(thrown)) || String(thrown);
 }
 
-export { present, isRecord, isObject, isList, isWhole, keysOf, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf };
+export { present, isRecord, isObject, isList, isWhole, holdsTexts, keysOf, fieldsOf, fieldsIn, fieldOf, messageOf, messageIn, textIn, saidBy, reasonOf, codeOf };

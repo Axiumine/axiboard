@@ -5,21 +5,21 @@
 // the rest is one run at its end. So the last change is never lost, and a change after a quiet time never waits.
 
 /** The timers of whoever uses it: this module has none of its own (it runs in Node, on a phone and in a page). */
-interface Timers {
-  setTimeout(fn: () => void, ms: number): unknown;
-  clearTimeout(timer: unknown): void;
+interface Timers<T> {
+  setTimeout(fn: () => void, ms: number): T;
+  clearTimeout(timer: T): void;
 }
 
-interface RestingWork {
+interface RestingWork<T> {
   run: () => void;
   restMs: number;
-  timers: Timers;
+  timers: Timers<T>;
   /** A run at the end of a rest that threw: nobody is there to catch it. */
   onError: (err: unknown) => void;
 }
 
-function atMostEvery({ run, restMs, timers, onError }: RestingWork) {
-  let rest: { timer: unknown } | null = null;
+function atMostEvery<T>({ run, restMs, timers, onError }: RestingWork<T>) {
+  let rest: { timer: T } | null = null;
   let asked = false;
 
   /** Forget the rest and what waits for its end. */

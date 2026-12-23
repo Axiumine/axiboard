@@ -6,6 +6,7 @@
 const REMOTE_METHODS = [
   'accept-agent-setup',
   'activate-merge-queue',
+  'add-claude-folder',
   'add-project-file-bytes',
   'answer-confirmation',
   'append-plan-item',
@@ -53,6 +54,7 @@ const REMOTE_METHODS = [
   'factory-preflight',
   'fit-terminal',
   'force-stop-owner',
+  'forget-claude-folder',
   'get-actions-caches',
   'get-actions-deployments',
   'get-actions-dispatch-form',

@@ -306,6 +306,9 @@ allow('save-project-git-edit-file', [isId, isPath, isString(4096), isString(2_00
 // The Claude accounts of the computer, and which one a session has. The usage
 // and the stats are one account's: the app's own when a phone names none.
 allow('get-claude-accounts', [optional(isId)]);
+// An account is a folder of the computer: adding or forgetting one carries no sign-in, which happens in a session there.
+allow('add-claude-folder', [isString(4096), optional(isBool)]);
+allow('forget-claude-folder', [isString(4096)]);
 allow('get-usage', [optional(isString(4096))]);
 allow('get-codex-usage');
 allow('get-stats', [optional(isString(4096))]);

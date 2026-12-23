@@ -67,6 +67,9 @@ type RemoteMethods = {
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };
   'get-claude-accounts': { params: [p1?: string | null | undefined]; result: ClaudeAccountsAnswer };
+  // `confirm`: a folder with other files asks first, and takes `true` then.
+  'add-claude-folder': { params: [p1: string, p2?: boolean]; result: { ok: boolean; id?: string; added?: boolean; error?: string; confirm?: string } };
+  'forget-claude-folder': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'get-codex-models': { params: []; result: unknown };
   'get-codex-usage': { params: []; result: unknown };
   'get-command-catalog': { params: [p1: string, p2?: { cli?: string; runtime?: string } | null | undefined]; result: CommandCatalog | null };

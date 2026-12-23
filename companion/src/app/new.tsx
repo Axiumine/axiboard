@@ -49,7 +49,7 @@ function targetsOf(tree: ProjectNode[], folders: Folder[]): Target[] {
 export default function NewSessionScreen() {
   // target: a project (p:<id>) or track (t:<id>) to start in, from its page.
   // prompt: a first message to start from (a file added from the Files tab).
-  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string }>();
+  const params = useLocalSearchParams<{ mode?: 'new' | 'resume'; sessionId?: string; target?: string; prompt?: string; worktree?: string; folder?: string; projectId?: string; runtime?: string; account?: string }>();
   const resume = params.mode === 'resume' && !!params.sessionId;
   const online = useConnection((s) => s.status.state === 'online');
   const refreshLive = useConnection((s) => s.refreshLive);
@@ -98,7 +98,8 @@ export default function NewSessionScreen() {
     queryFn: () => request<Options>('get-effective-settings', [projectPath]),
     enabled: online && !!projectPath,
   });
-  const [edits, setEdits] = useState<Options>({});
+  // account: the Claude account to start with (Settings, to sign in there).
+  const [edits, setEdits] = useState<Options>(params.account ? { claudeConfigDir: params.account } : {});
   // A worktree already is a separate checkout: no worktree on top of it, unless asked here.
   const inWorktree = !!worktree && target?.key === `w:${worktree}`;
   // Only the options this CLI reads, as the desktop's form sends them.

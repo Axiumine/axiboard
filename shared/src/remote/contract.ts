@@ -18,7 +18,7 @@ import type {
   FactoryStateDto, FactoryWorkItemDto,
 } from './dto-factory';
 import type { FactorySource } from '../factory-types';
-import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
+import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan, ScheduleCalendarDay, ScheduleCheckAnswer, ScheduleCondition } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, FolderGitAnswer, FolderRepositories, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
@@ -53,7 +53,7 @@ type RemoteMethods = {
   'create-project-entry': { params: [p1: string, p2: string, p3: string, p4: 'file' | 'folder']; result: { relativePath: string } };
   'create-project-env-file': { params: [p1: string, p2: string]; result: unknown };
   'create-project-file': { params: [p1: string, p2: 'plan.md' | 'plan-tracker.md' | 'todos.md' | 'memory.md' | 'note.md', p3?: string | null | undefined]; result: OkAnswer };
-  'create-schedule': { params: [p1: { name: string; prompt: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object; projectId?: string | null | undefined; cwd?: string | null | undefined }]; result: unknown };
+  'create-schedule': { params: [p1: { name: string; prompt: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object; condition?: ScheduleCondition | null; projectId?: string | null | undefined; cwd?: string | null | undefined }]; result: unknown };
   'create-track': { params: [p1: string, p2: { name: string; cwd?: string | null | undefined; cli?: string | null | undefined }]; result: unknown };
   'delete-project': { params: [p1: string]; result: unknown };
   'delete-schedule': { params: [p1: string]; result: unknown };
@@ -111,6 +111,8 @@ type RemoteMethods = {
   'list-pending-diffs': { params: []; result: unknown };
   'list-project-directory': { params: [p1: string, p2: string]; result: ProjectDirectoryListing };
   'list-recent-project-files': { params: [p1: string]; result: unknown };
+  'get-schedule-calendar': { params: [p1: { year: number; month: number; firstDay: number; projectId?: string | null }]; result: { days: ScheduleCalendarDay[]; skipped: number } };
+  'test-schedule-check': { params: [p1: { projectId?: string | null; trackId?: string | null; cwd?: string | null; cli?: string | null; scheduleId?: string | null; condition: ScheduleCondition }]; result: ScheduleCheckAnswer };
   'list-schedules': { params: []; result: unknown };
   'list-templates': { params: []; result: unknown };
   'locate-file': { params: [p1: string, p2?: string | null | undefined]; result: LocatedFile };
@@ -166,7 +168,7 @@ type RemoteMethods = {
   'trash-project-entries': { params: [p1: string, p2: string[]]; result: unknown };
   'unfit-terminal': { params: [p1: string]; result: { cols: number; rows: number } | null };
   'update-project': { params: [p1: string, p2: { name?: string; status?: 'active' | 'done'; sharedBranch?: boolean; branchName?: string | null | undefined; defaultCwd?: string | null | undefined; claudeConfigDir?: string | null | undefined; snoozedUntil?: string | null | undefined; starred?: boolean }]; result: unknown };
-  'update-schedule': { params: [p1: string, p2: { name?: string; prompt?: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object }]; result: unknown };
+  'update-schedule': { params: [p1: string, p2: { name?: string; prompt?: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object; condition?: ScheduleCondition | null }]; result: unknown };
   'update-track': { params: [p1: string, p2: { name?: string; cwd?: string | null | undefined; cli?: string | null | undefined; status?: 'active' | 'done'; sortOrder?: number }]; result: unknown };
   'upload-project-file-chunk': { params: [p1: string, p2: string, p3: string, p4: { upload: string; offset: number; base64?: string | null | undefined; last?: boolean | null | undefined; conflict?: 'replace' | 'keep-both' | null | undefined; abort?: boolean | null | undefined }]; result: UploadAnswer };
   // remote-git-graph.js

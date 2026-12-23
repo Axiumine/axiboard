@@ -30,6 +30,8 @@ const PARSE_ERROR = { code: -32700, message: 'Parse error' };
 /** How many requests of one app are taken in a minute, and how many of its tools run at once. */
 const PER_MINUTE = 120;
 const AT_ONCE = 4;
+/** How many of its requests may still be sending their body: each holds up to 1 MB until it is whole. */
+const ARRIVING_AT_ONCE = 8;
 const MINUTE_MS = 60_000;
 /** How many refused requests may still be closing: beyond them a connection is cut without an answer. */
 const MAX_REFUSED = 50;
@@ -87,6 +89,7 @@ export class ExternalEntry {
   private readonly handleRpc: ReturnType<typeof createRpcHandler>;
   private readonly calls = new Set<Call>();
   private readonly pace = new Pace();
+  private readonly arriving = new Set<{ clientId: string }>();
   private refused = 0;
 
   constructor(deps: ExternalEntryDeps) {
@@ -143,7 +146,7 @@ export class ExternalEntry {
     }
     onAccepted();
     if (this.turnsDown(req, res, caller.id)) return;
-    const body = await readBody(req, res).catch(() => undefined);
+    const body = await this.bodyOf(req, res, caller.id);
     if (body === undefined || req.socket.destroyed) return; // nobody waits for the answer any more
     // A body can take minutes to arrive, and by now the app may have been removed.
     const client = clients.withToken(token);
@@ -157,10 +160,23 @@ export class ExternalEntry {
     const { now = Date.now } = this.deps;
     // No stream of its own to open (GET), and no session to end (DELETE).
     if (req.method !== 'POST') refuse(req, res, 405);
-    else if (!this.pace.take(clientId, now())) tooMany(req, res);
+    else if (!this.pace.take(clientId, now()) || this.arrivingOf(clientId) >= ARRIVING_AT_ONCE) tooMany(req, res);
     else if (headerValues(req, 'expect').length > 0 && !expectsContinue(req)) refuse(req, res, 417);
     else return false;
     return true;
+  }
+
+  private arrivingOf(clientId: string): number {
+    return [...this.arriving].filter(one => one.clientId === clientId).length;
+  }
+
+  /** A request's body, null when it is too long, or undefined when it did not arrive. */
+  private async bodyOf(req: http.IncomingMessage, res: http.ServerResponse, clientId: string): Promise<string | null | undefined> {
+    const one = { clientId };
+    this.arriving.add(one);
+    const body = await readBody(req, res).catch(() => undefined);
+    this.arriving.delete(one);
+    return body;
   }
 
   private async answer(req: http.IncomingMessage, res: http.ServerResponse, client: ExternalClient, body: string): Promise<void> {

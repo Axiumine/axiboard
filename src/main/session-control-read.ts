@@ -50,6 +50,8 @@ export interface SessionReadsDeps {
   titleOf?: (row: SessionRow) => string | null;
   /** Whether the caller may know who started a session; left out, always. */
   mayNameLauncher?: (launcherId: string) => boolean;
+  /** Whether the caller may know the folder a session runs in; left out, always. */
+  mayNameFolder?: (folder: string) => boolean;
   /** The sessions that finished and the user has not looked at. */
   unread: () => string[];
   /** Ends the call with a sentence for the agent. */
@@ -121,11 +123,16 @@ export class SessionReads {
       cli: row.runtime || null,
       projectId,
       projectName,
-      folder: row.projectPath || null,
+      folder: this.folderOf(row),
       launchedBy: this.launcherOf(row),
       state: this.deps.stateOf(row.sessionId),
       ...this.marks(row, project, callerId),
     };
+  }
+
+  private folderOf({ projectPath }: SessionRow): string | null {
+    const { mayNameFolder = () => true } = this.deps;
+    return projectPath && mayNameFolder(projectPath) ? projectPath : null;
   }
 
   private launcherOf({ launchedBy }: SessionRow): string | null {

@@ -125,6 +125,9 @@ test('a session an app outside Axiboard asked for has the guard even when it is 
   assert.deepEqual(rules.launchedSessionSettings('claude', { launch: { launchedBy: 'client:c1' } }, '/p', 'new'), guarded);
   assert.deepEqual(rules.launchedSessionSettings('claude', null, '/p', 'of-an-app'), guarded, 'resumed: what was kept of it says so');
   assert.equal(rules.launchedSessionSettings('codex', null, '/p', 'of-an-app'), null);
+  assert.equal(rules.guardAgain('/bin/zsh', null, 'of-an-app', guarded), ` '--settings' '${JSON.stringify(guarded)}'`, 'and again after the folder\'s own arguments');
+  assert.equal(rules.guardAgain('/bin/zsh', { launch: { launchedBy: 'client:c1' } }, 'new', '/run/guard.json'), " '--settings' '/run/guard.json'");
+  assert.deepEqual([rules.guardAgain('zsh', { launch: { launchedBy: 'lead' } }, 'new', guarded), rules.guardAgain('zsh', null, 'of-an-app', null)], ['', '']);
   assert.deepEqual(calls.written, [[file, 'forbid for /p'], [file, 'forbid for /p']]);
 });
 

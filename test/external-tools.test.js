@@ -146,6 +146,19 @@ test('how Axiboard is now: only its projects, and the words only with leave', as
   assert.deepEqual([full.waiting[0].asks, full.schedules[0].prompt, full.notifications], ['Allow rm?', 'secret words', []]);
 });
 
+test('a session\'s folder is told unless it is nearest to a project it does not see', async () => {
+  const world = createWorld();
+  const [{ root: app }, { root: shop }] = world.projects;
+  world.projects.push({ id: 'inner', name: 'Inner', root: `${app}/inner`, status: 'active' });
+  world.folders.shop = [{ path: `${app}/shared`, mode: 'in-place' }];
+  world.folders.app.push({ path: `${app}/shared`, mode: 'in-place' });
+  const folders = { own: `${app}/src`, both: `${app}/shared/x`, nobody: '/Users/demo/loose', hidden: `${shop}/client`, nested: `${app}/inner/x` };
+  for (const [id, folder] of Object.entries(folders)) addSession(world, id, { folder });
+  const rows = await createExternalApp({}, { world }).use('list_sessions', { project: 'App' });
+  const told = Object.fromEntries(rows.map(({ sessionId, folder }) => [sessionId, folder]));
+  assert.deepEqual(Object.keys(folders).map(id => told[id]), [folders.own, folders.both, folders.nobody, null, null]);
+});
+
 test('the tasks that run are counted only in its projects', async () => {
   const world = createWorld();
   const [app, shop] = world.projects.filter(({ id }) => id === 'app' || id === 'shop');

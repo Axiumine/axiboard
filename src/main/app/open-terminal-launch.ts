@@ -11,6 +11,7 @@ import { isClientSession } from '../external/client-id';
 import { continuations } from '../handoff/continuations';
 import { sessionLaunches } from './session-launches';
 import type { LaunchEngine } from './session-launch-store';
+import { quoteArgvForShell } from '../shell-profiles';
 import { messageIn } from '../../common/unknown-values';
 
 /** What open-terminal is given for a session; only what these read. */
@@ -176,6 +177,16 @@ export interface GuardRulesDeps {
   log: Log;
 }
 
+/**
+ * What goes after a folder's own arguments (customArgs): for a session of an app
+ * outside Axiboard, its --settings again. Claude takes only the last one of a
+ * command, so one among those arguments would take the guard away.
+ */
+const guardAgainOf = (get: () => Pick<GuardRulesDeps, 'getMeta'>) => (shell: string, sessionOptions: LaunchOptions | null | undefined, sessionId: string, settings: unknown): string => {
+  if (!settings || !isClientSession(sessionOptions?.launch, get().getMeta(sessionId))) return '';
+  return ` ${quoteArgvForShell(shell, ['--settings', typeof settings === 'string' ? settings : JSON.stringify(settings)])}`;
+};
+
 /** The command guard's rules, for the Claude sessions another one asked for (agent-guard.js). */
 export function createGuardRules(get: () => GuardRulesDeps) {
   /** Where the command guard's rules are: the hook of each session it checks reads them at every command. */
@@ -222,5 +233,5 @@ export function createGuardRules(get: () => GuardRulesDeps) {
     }
   }
 
-  return { guardRulesFile, launchedSessionSettings, guardRulesChanged };
+  return { guardRulesFile, launchedSessionSettings, guardAgain: guardAgainOf(get), guardRulesChanged };
 }

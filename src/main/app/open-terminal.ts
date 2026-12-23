@@ -176,6 +176,7 @@ export interface OpenTerminalDeps {
   reattachSession(sessionId: string, session: LaunchedSession, sender: unknown): OpenResult;
   launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null;
   launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string, sessionId: string): unknown;
+  guardAgain: (shell: string, sessionOptions: LaunchOptions | null | undefined, sessionId: string, settings: unknown) => string;
   recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: 'hc' | 'inside' }): void;
   endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
   mainWindow: unknown;
@@ -257,7 +258,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
       confirmFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path, encodeProjectPath,
       PROJECTS_DIR, readHead, endTools, closeMcpServer, opencodeTools, findOpenSession, cleanPtyEnv, shellArgs, shellEnv,
       shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer, launchedSessionError, giveTools,
-      launchedSessionSettings, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy,
+      launchedSessionSettings, guardAgain, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix, isTokenVar, bypassLoopbackProxy,
       withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows, startTerminalActivitySweep,
       wireSessionPty, endFailedStart, recordLaunchLink, accounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,
     } = get();
@@ -575,9 +576,8 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
           }
         }
 
-        // Argv is built by the harness and quoted here, so a value can never be
-        // spliced into the command line as shell syntax. Only this code gives
-        // --settings: no option of a window, a phone or a schedule can.
+        // Argv is built by the harness and quoted here, so a value can never be spliced into the command line as shell
+        // syntax. Only this code and the folder's own arguments give --settings: no option of a window, a phone or a schedule can.
         const launchInput: LaunchInput = { sessionId: launchId, isNew: startFresh, options: given ? { ...sessionOptions, ...given.options } : sessionOptions };
         const launchedSettings = launchedSessionSettings(cli.id, sessionOptions, projectPath, sessionId);
         if (launchedSettings) launchInput.settings = launchedSettings;
@@ -586,7 +586,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         let claudeCmd = cli.binary;
         if (cliArgs.length) claudeCmd += ' ' + quoteArgvForShell(shell, cliArgs);
         // The user's shell does the quoting of these two.
-        if (sessionOptions?.customArgs) claudeCmd += ' ' + String(sessionOptions.customArgs);
+        if (sessionOptions?.customArgs) claudeCmd += ' ' + String(sessionOptions.customArgs) + guardAgain(shell, sessionOptions, sessionId, launchedSettings);
         if (sessionOptions?.preLaunchCmd) claudeCmd = String(sessionOptions.preLaunchCmd) + ' ' + claudeCmd;
         if (opencodeLaunch?.script) {
           claudeCmd = opencodeTools.command(opencodeLaunch, {

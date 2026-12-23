@@ -121,12 +121,29 @@ test('what cannot start is refused before the user is asked', async () => {
   assert.match(await refusal((world) => { world.projects[0].status = 'done'; }), /only the user can open it again/);
   assert.match(await refusal(nothing, WORK, { isCliEnabled: () => false }), /Claude is turned off/);
   assert.match(await refusal((world) => { world.settings.agentSessions = false; }), /turned off for this folder/);
-  assert.match(await refusal((world) => { world.settings.agentSessionsMaxRunning = 0; }), /limit 0/);
+  assert.match(await refusal((world) => { world.settings.agentSessionsMaxRunning = 0; }), /^As many sessions as the user allows are already running/);
   assert.match(await refusal((world) => { world.settings.agentSessionsQuotaPercent = 80; }, WORK, { usage: async () => ({ sessionPercent: 90, weekPercent: 10, resetsAt: null }) }), /90% of the 5-hour limit/);
   assert.match(await refusal((_world, app) => {
     const { projects } = app.host;
     projects.resolveScheduleContext = () => ({ error: 'The folder is gone.', target: { projectPath: '' } });
   }), /The folder is gone/);
+});
+
+test('the limit of all sessions does not tell how many run in projects it does not see', async () => {
+  const app = make();
+  app.world.settings.agentSessionsMaxRunning = 1;
+  for (const id of ['s1', 's2']) addSession(app.world, id, { project: 'shop', launchedBy: 'stranger' });
+  assert.doesNotMatch(await app.refused('start_session', WORK), /\d/);
+});
+
+test('a project that is starred, or changes in what the question does not show, still starts', async () => {
+  const app = make();
+  const call = app.use('start_session', WORK);
+  const question = await openQuestion(app);
+  Object.assign(app.world.projects[0], { starred: 1, modified: 'later', icon: 'x' });
+  app.host.app.confirmations().answer(question.id, true);
+  assert.equal((await call).status, 'done');
+  assert.equal(app.launches.length, 1);
 });
 
 test('an app has three running at most; those that ended do not count', async () => {

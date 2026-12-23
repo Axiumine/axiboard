@@ -66,7 +66,7 @@ function fixture(/** @type {Partial<Over>} */ over = {}) {
     PROJECTS_DIR: path.join(os.tmpdir(), 'axiboard-no-projects'), endTools: nothing, closeMcpServer: nothing,
     cleanPtyEnv: { PATH: '/usr/bin:/bin' }, shellEnv: { ensureAccountFile: () => '/wrap/account.sh', terminalEnvLaunch: (/** @type {string} */ shell, /** @type {string[]} */ files, /** @type {{ args: string[], env: Record<string, string | undefined> }} */ o) => ({ args: o.args, env: o.env, files }) },
     shellEnvWrapperDir: () => '/wrap', CLIS_WITH_TOOLS: withTools, launchedSessionError: () => null, giveTools: () => null,
-    launchedSessionSettings: () => null, isTokenVar: () => false, withoutToken: (/** @type {unknown} */ text) => String(text), bypassLoopbackProxy: (/** @type {unknown} */ env, /** @type {unknown} */ address) => calls.bypass.push([env, address]),
+    launchedSessionSettings: () => null, guardAgain: () => '', isTokenVar: () => false, withoutToken: (/** @type {unknown} */ text) => String(text), bypassLoopbackProxy: (/** @type {unknown} */ env, /** @type {unknown} */ address) => calls.bypass.push([env, address]),
     createTerminalActivity: () => null, startTerminalActivitySweep: nothing, claimKnownClaudeId: nothing,
     sessionWindows: { takeOwnership: nothing }, wireSessionPty: nothing, recordLaunchLink: nothing, endFailedStart: nothing,
     knowledge: { sessionLaunch: () => ({}) }, startMcpServer: async () => null,

@@ -1819,7 +1819,7 @@ function launchedSessionError(sessionOptions: LaunchErrorOptions) {
 }
 
 // The command guard's rules, for the Claude sessions another one asked for (app/open-terminal-launch.ts).
-const { launchedSessionSettings, guardRulesChanged } = require('./app/open-terminal-launch').createGuardRules(() => ({
+const { launchedSessionSettings, guardAgain, guardRulesChanged } = require('./app/open-terminal-launch').createGuardRules(() => ({
   path, getMeta, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, followGuardRules, log,
 }));
 
@@ -1832,7 +1832,7 @@ require('./app/open-terminal').register(ipcMain, () => ({
   BrowserWindow, confirmFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path,
   encodeProjectPath, PROJECTS_DIR, readHead, endTools, closeMcpServer, opencodeTools, findOpenSession, cleanPtyEnv,
   shellArgs, shellEnv, shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer,
-  launchedSessionError, giveTools, launchedSessionSettings, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix,
+  launchedSessionError, giveTools, launchedSessionSettings, guardAgain, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix,
   isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows,
   startTerminalActivitySweep, wireSessionPty, endFailedStart, recordLaunchLink,
   accounts: claudeAccounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,

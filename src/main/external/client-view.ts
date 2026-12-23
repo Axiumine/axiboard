@@ -66,6 +66,21 @@ function scopeOf({ readsContent }: ExternalClient, sees: (projectId: string | nu
   };
 }
 
+/**
+ * Whether it may know a folder. A session of a project it sees may run in one of
+ * a project it does not see: of the projects that hold a folder, also one inside
+ * another, the nearest says it.
+ */
+function folderRule(projects: ControlDeps['projects'], sees: (projectId: string) => boolean): (folder: string) => boolean {
+  let known: { own: string; isSeen: boolean }[] | null = null;
+  return (folder) => {
+    known ??= projects.listProjects().flatMap(({ id, root }) => [root, ...projects.listProjectFolders(id).map(({ path }) => path)].map(own => ({ own, isSeen: sees(id) })));
+    const holding = known.filter(({ own }) => projects.isInside(folder, own));
+    const nearest = Math.max(...holding.map(({ own }) => own.length));
+    return holding.length === 0 || holding.some(({ own, isSeen }) => isSeen && own.length === nearest);
+  };
+}
+
 export function viewFor({ host, core }: ExternalSources, client: ExternalClient): ClientView {
   const { projects } = host;
   const { live, placeOf, projectByFolder } = core;
@@ -87,6 +102,7 @@ export function viewFor({ host, core }: ExternalSources, client: ExternalClient)
   const reads: SessionReads = new ClientReads({
     db: host.db, squads: host.squads, liveState: host.liveState, liveStates: host.liveStates, readTail: host.readTail, unread: () => host.app.unread(),
     projects: own, projectOf, scope, refuse, currentId: live.currentId, stateOf: live.stateOf,
+    mayNameFolder: folderRule(projects, sees),
     mayNameLauncher: id => id === callerId || scope.mayName(callerId, id),
     projectByFolder: (_rows, folder) => ifSeen(projectByFolder(projects.listProjects(), folder)),
     ...(client.readsContent ? {} : { titleOf: givenTitle }),

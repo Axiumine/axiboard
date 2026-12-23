@@ -25,6 +25,7 @@ export const MAX_RUNNING = 3;
 
 const CLI = 'claude';
 const CHANGED = 'The settings of the folder changed after the user was asked, so nothing was started. Ask again to show the user what they are now.';
+const FULL = 'As many sessions as the user allows are already running in Axiboard. Try again when some have ended.';
 const NOT_YOURS = 'You can only wait for the sessions you started, and stop them. There is none with this id.';
 /** Said in a line of their own, or of no use to who reads the question. */
 const TOLD_APART = new Set(['model', 'effort', 'permissionMode', 'dangerouslySkipPermissions', 'mcpEmulation']);
@@ -37,12 +38,15 @@ export interface StartArgs {
   effort?: string;
 }
 
-/** What would be started: as it was shown, it must still be when it is. */
+/** What would be started. */
 interface Plan {
   project: Project;
   folder: string;
   options: Record<string, unknown>;
 }
+
+/** What of it the user was shown: it must still be so when it is started. The rest of a project's row (its star, its icon) may change. */
+const asShown = ({ project: { id, name }, folder, options }: Plan): string => JSON.stringify([id, name, folder, options]);
 
 const isOn = (value: unknown): boolean => value !== undefined && value !== null && value !== '' && value !== false;
 const inWords = (value: unknown): string => (value === true ? 'yes' : visible(String(value)));
@@ -88,12 +92,12 @@ export class ClientSessions {
     this.links.chooseName(args.name, CLI, client.id);
     await this.room(view, plan);
     if (signal?.aborted) refuse(CANCELLED);
-    const shown = JSON.stringify(plan);
+    const shown = asShown(plan);
     const id = this.requests.ask(client, { tool: 'start_session', title: 'Start a Claude session', details: detailsOf(plan, { name: args.name, prompt }) }, () => (
       this.sources.core.inTurn(async () => {
         const now = viewNow();
         const planNow = this.planOf(now, args);
-        if (JSON.stringify(planNow) !== shown) refuse(CHANGED);
+        if (asShown(planNow) !== shown) refuse(CHANGED);
         await this.room(now, planNow);
         return this.launch(now, planNow, { name: args.name, prompt });
       })
@@ -105,9 +109,9 @@ export class ClientSessions {
     return this.sources.core.stop(this.own(view, sessionId));
   }
 
-  async wait(view: ClientView, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until?: string; timeoutSeconds: number }, signal?: AbortSignal) {
+  async wait(view: ClientView, { sessionIds, until, timeoutSeconds }: { sessionIds: string[]; until: string; timeoutSeconds: number }, signal?: AbortSignal) {
     const ids = sessionIds.map(id => this.own(view, id));
-    const result = await this.sources.core.live.waitFor(ids, { ...(until === undefined ? {} : { until }), seconds: timeoutSeconds, ...(signal ? { signal } : {}) });
+    const result = await this.sources.core.live.waitFor(ids, { until, seconds: timeoutSeconds, ...(signal ? { signal } : {}) });
     return result ?? refuse(CANCELLED);
   }
 
@@ -138,7 +142,9 @@ export class ClientSessions {
     const running = host.liveStates().filter(({ sessionId, exited }) => !exited && host.db.getMeta(sessionId)?.launchedBy === own).length;
     if (running >= MAX_RUNNING) refuse(`${running} sessions you started are already running (limit ${MAX_RUNNING}). Wait for one to end, or stop it.`);
     const settings = host.settingsFor(folder);
-    const refusal = limits.runningNow(settings.agentSessionsMaxRunning).refusal ?? await limits.quotaRefusal(CLI, project.id, settings);
+    // Without how many: some may be in projects it does not see.
+    if (limits.runningNow(settings.agentSessionsMaxRunning).refusal !== null) refuse(FULL);
+    const refusal = await limits.quotaRefusal(CLI, project.id, settings);
     if (refusal) refuse(refusal);
   }
 

@@ -876,7 +876,7 @@ Such a session:
 
 - is a Claude session, with the permissions of the folder's settings, and only where **Let sessions start other sessions** is on;
 - counts in the limits of [the settings](#settings) on running sessions and quota, and an app has three running at most;
-- has none of Axiboard's tools, and always has [the command guard](#the-command-guard-claude-only), also when it is resumed;
+- has none of Axiboard's tools, and always has [the command guard](#the-command-guard-claude-only), also when it is resumed. A fork of it is a session of yours, as any other;
 - says **Started from** and the app's name on its row.
 
 An app can wait for the sessions it started and stop them, not those of anyone else.
@@ -885,7 +885,7 @@ An app can wait for the sessions it started and stop them, not those of anyone e
 
 - Whoever has the token can do what you allowed the app. If it may have leaked, use **New token**.
 - Cloudflare or ngrok end the encrypted connection, so they can see what passes, the token too.
-- A request without a valid token gets nothing but an error. A page in a browser is refused: a request that carries an `Origin` header does not pass. An app has 120 requests a minute and four tool calls at once.
+- A request without a valid token gets nothing but an error. A page in a browser is refused: a request that carries an `Origin` header does not pass. An app has 120 requests a minute, four tool calls at once and eight requests on their way.
 - What an app reads may contain text written to steer it. Give the level **Read, plan and start** only to an app you follow, and read the prompt before you allow it.
 - Pages, files, terminals, Git and the settings of Axiboard are not among the tools.
 

@@ -196,6 +196,27 @@ test('an app that is removed while its request arrives is a stranger', async () 
   assert.equal(await world.status(PING, { token: app.token }), 401);
 });
 
+test('of the requests still on their way, an app has eight at most, and as many again once they are over', async () => {
+  const world = await start();
+  const sockets = Array.from({ length: 8 }, () => net.connect(world.port, '127.0.0.1'));
+  for (const socket of sockets) {
+    socket.on('error', () => {});
+    socket.write(`POST /mcp HTTP/1.1\r\nHost: ${HOST}\r\nAuthorization: Bearer ${world.app.token}\r\nContent-Length: 100\r\n\r\n{`);
+  }
+  // A minute later each time: the limit of a minute has no part in it.
+  const settled = async (wanted) => {
+    let status = 0;
+    for (let turn = 0; turn < 300 && status !== wanted; turn += 1) {
+      world.now += 60_000;
+      status = await world.status(PING);
+    }
+    return status;
+  };
+  assert.equal(await settled(429), 429);
+  for (const socket of sockets) socket.destroy();
+  assert.equal(await settled(200), 200);
+});
+
 test('a request that breaks off half way is dropped without a word', async () => {
   const world = await start();
   const socket = net.connect(world.port, '127.0.0.1');

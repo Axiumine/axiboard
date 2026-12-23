@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { ProgramActions, useProgramManaged } from '@/components/knowledge/program';
 import { KButton, KCard, KEmpty, KError, KLoading, KSection, KSeg, kstyles, SymbolRow, Chips } from '@/components/knowledge/parts';
 import { AdrView, CompareView, CoverageView, ImpactView, openSymbol, QueryView, SearchView, TraceView } from '@/components/knowledge/views';
 import { Sheet } from '@/components/Sheet';
@@ -65,12 +66,22 @@ export function KnowledgeTab({ project, active = true }: { project: Project; act
 
 /** What the view needs before it can show: CBM on the computer, a folder, a graph of it. */
 function Gate({ project, status, view, folder }: { project: Project; status: KnowledgeStatus; view: KnowledgeView; folder: KnowledgeFolder | null }) {
+  const managed = useProgramManaged();
   const found = status.binary.found;
   if (!found || !found.ok) {
     return (
-      <View style={kstyles.page}>
-        <KEmpty>{found ? `codebase-memory-mcp ${found.version} on the computer is too old (${status.binary.minimum} or later).` : 'The computer has no codebase-memory-mcp yet.'} Install it from the desktop&apos;s Node Knowledge tab.</KEmpty>
-      </View>
+      <ScrollView contentContainerStyle={kstyles.page}>
+        <KEmpty>{found ? `codebase-memory-mcp ${found.version} on the computer is too old (${status.binary.minimum} or later).` : 'The computer has no codebase-memory-mcp yet.'}{managed ? '' : ' Install it from the desktop\u2019s Node Knowledge tab.'}</KEmpty>
+        {managed ? <ProgramActions bin={status.binary} /> : null}
+      </ScrollView>
+    );
+  }
+  if (status.client.halted && managed) {
+    return (
+      <ScrollView contentContainerStyle={kstyles.page}>
+        <KEmpty>codebase-memory-mcp keeps stopping. {status.client.error}</KEmpty>
+        <KButton label="Start it again" primary onPress={() => knowledgeAction('knowledge-restart', []).catch((err) => Alert.alert('Not restarted', err.message))} />
+      </ScrollView>
     );
   }
   if (!folder) return <View style={kstyles.page}><KEmpty>This project has no folder to index yet.</KEmpty></View>;
@@ -213,7 +224,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
           </KCard>
         </>
       ) : null}
-      <Text style={kstyles.help}>The program the computer runs, codebase-memory-mcp&apos;s own settings and the Lens are on the desktop, in Settings › Node Knowledge.</Text>
+      <Text style={kstyles.help}>The program the computer runs and codebase-memory-mcp&apos;s own settings are in Settings › Node Knowledge. The Lens is on the desktop.</Text>
       <Sheet visible={mode} title="How much to read" onClose={() => setMode(false)} options={INDEX_MODES.map((m) => ({ label: m.label, hint: m.hint, onPress: () => { save({ mode: m.id }); setMode(false); } }))} />
       <Sheet visible={profile} title="Tools in the sessions" onClose={() => setProfile(false)} options={TOOL_PROFILES.map((p) => ({ label: p.label, hint: p.hint, onPress: () => { save({ toolProfile: p.id }); setProfile(false); } }))} />
     </ScrollView>

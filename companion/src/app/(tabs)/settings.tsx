@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { BackHandler, Keyboard, StyleSheet, View } from 'react-native';
 
@@ -37,6 +37,17 @@ export default function SettingsScreen() {
   const [selected, setSelected] = useState<PhoneSettingsTab>('computer');
   const [query, setQuery] = useState('');
   const [found, setFound] = useState<{ id: string } | null>(null);
+  // The command palette leads to a tab, or to one setting on it: `at` tells one asking from the next.
+  const asked = useLocalSearchParams<{ tab?: PhoneSettingsTab; setting?: string; at?: string }>();
+  const [went, setWent] = useState<string | undefined>(undefined);
+  if (asked.at !== went) {
+    setWent(asked.at);
+    if (asked.tab) {
+      setQuery('');
+      setSelected(asked.tab);
+      setFound(asked.setting ? { id: asked.setting } : null);
+    }
+  }
   const searching = !!query.trim();
 
   useEffect(() => {

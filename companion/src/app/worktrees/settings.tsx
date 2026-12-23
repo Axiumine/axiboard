@@ -4,9 +4,10 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Chips, Code, ErrorText, Field, formStyles, Hint, Label } from '@/components/form';
+import { Chips, Code, ErrorText, Field, formStyles, Hint, Label, SwitchRow } from '@/components/form';
 import { plainProjectId } from '@/git/vcs';
 import { useProject } from '@/projects/queries';
+import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import {
   DEFAULT_PATH_TEMPLATE, patternsList, patternsText, previewTemplate, START_OPTIONS,
@@ -37,6 +38,8 @@ function SettingsForm({ projectId, projectRoot, settings, sample }: { projectId:
   const [ignore, setIgnore] = useState(patternsText(settings.copyIgnores));
   const [post, setPost] = useState(settings.postCreateCmd || '');
   const [pre, setPre] = useState(settings.preRemoveCmd || '');
+  const [forAgents, setForAgents] = useState(settings.postCreateForAgents === true);
+  const canSetForAgents = useCapability('set-worktree-agent-hook');
   const [after, setAfter] = useState<StartAfter>(settings.startAfterCreate || 'none');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -44,7 +47,8 @@ function SettingsForm({ projectId, projectRoot, settings, sample }: { projectId:
   const save = async () => {
     setError('');
     setSaving(true);
-    const result = await ask<{ ok?: boolean; error?: string; settings?: WorktreeSettings }>('set-worktree-settings', [projectId, {
+    type Saved = { ok?: boolean; error?: string; settings?: WorktreeSettings };
+    let result = await ask<Saved>('set-worktree-settings', [projectId, {
       pathTemplate: template.trim(),
       copyPatterns: patternsList(copy),
       copyIgnores: patternsList(ignore),
@@ -52,6 +56,9 @@ function SettingsForm({ projectId, projectRoot, settings, sample }: { projectId:
       preRemoveCmd: pre,
       startAfterCreate: after,
     }]);
+    if (result.ok && canSetForAgents && forAgents !== (settings.postCreateForAgents === true)) {
+      result = await ask<Saved>('set-worktree-agent-hook', [projectId, { postCreateForAgents: forAgents }]);
+    }
     setSaving(false);
     if (!result.ok || !result.settings) { setError(result.error || 'Could not save the settings.'); return; }
     patchCachedSettings(projectId, result.settings);
@@ -90,6 +97,14 @@ function SettingsForm({ projectId, projectRoot, settings, sample }: { projectId:
 
         <Label>After creating, run</Label>
         <Field value={post} onChangeText={setPost} mono maxLength={2000} placeholder="npm install" />
+        {canSetForAgents ? (
+          <SwitchRow
+            label="Also run it in worktrees that agents create"
+            help="It runs in the new session's terminal before Claude or Codex starts, outside their sandbox. Not for OpenCode, on Windows, or in shells other than bash, zsh and sh."
+            value={forAgents}
+            onChange={setForAgents}
+          />
+        ) : null}
         <Label>Before removing, run</Label>
         <Field value={pre} onChangeText={setPre} mono maxLength={2000} placeholder="npm run teardown" />
         <Hint>Both run in the worktree, in your login shell on the computer, with AXIBOARD_WORKTREE, AXIBOARD_MAIN_WORKTREE and AXIBOARD_BRANCH set. If the one before removing fails, the worktree stays.</Hint>

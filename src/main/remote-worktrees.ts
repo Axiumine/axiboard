@@ -9,7 +9,9 @@
 // A phone may change the post-create and pre-remove commands in the worktree
 // settings. That is deliberate: a paired phone can already start a terminal
 // session and run any command, so locking these two fields would protect
-// nothing.
+// nothing. The same for "Also run it in worktrees that agents create", which
+// has a method of its own (set-worktree-agent-hook), so that a phone knows
+// whether this computer takes it.
 //
 // There are no events here: worktree changes reach phones through
 // projects-changed.
@@ -122,6 +124,7 @@ const realEnvFiles = envFilesForPhone({
 allow('get-project-worktrees', [isId]);
 allow('get-worktree-settings', [isId]);
 allow('set-worktree-settings', [isId, SETTINGS_PATCH]);
+allow('set-worktree-agent-hook', [isId, fields({ postCreateForAgents: isBool })], { channel: 'set-worktree-settings' });
 allow('list-worktree-branches', [isId, isPath]);
 allow('suggest-worktree-path', [isId, isPath, isString(300)]);
 allow('worktree-create', [isId, CREATE_SPEC]);

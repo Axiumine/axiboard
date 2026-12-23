@@ -323,6 +323,8 @@ type RemoteMethods = {
   'get-worktree-settings': { params: [p1: string]; result: unknown };
   'list-env-files': { params: [p1: string, p2: string]; result: WorktreeEnvFiles };
   'list-worktree-branches': { params: [p1: string, p2: string]; result: Branches };
+  // "Also run it in worktrees that agents create", beside the post-create command.
+  'set-worktree-agent-hook': { params: [p1: string, p2: { postCreateForAgents: boolean }]; result: WorktreeSettingsResult };
   'set-worktree-settings': { params: [p1: string, p2: { pathTemplate?: string; copyPatterns?: string[]; copyIgnores?: string[]; postCreateCmd?: string; preRemoveCmd?: string; startAfterCreate?: 'none' | 'claude' | 'codex' | 'opencode' | 'terminal'; sortOrder?: 'default' | 'modifiedDesc' | 'modifiedAsc' | 'createdDesc' | 'createdAsc' | 'nameAsc' | 'nameDesc' | 'changesFirst'; collapsedGroups?: string[] }]; result: WorktreeSettingsResult };
   'suggest-worktree-path': { params: [p1: string, p2: string, p3: string]; result: SuggestedWorktreePath };
   'worktree-attach': { params: [p1: string, p2: string]; result: unknown };

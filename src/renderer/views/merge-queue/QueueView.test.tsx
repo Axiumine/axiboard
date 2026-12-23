@@ -68,6 +68,13 @@ describe('the queue of a project', () => {
     expect(section('Being checked').textContent).toContain('feat: a');
   });
 
+  test('a request that fails is said', async () => {
+    show({ items: [itemOf('a')] }, { mergeQueueAction: vi.fn(() => Promise.reject(new Error('no answer from the app'))) });
+    fireEvent.click(button('Withdraw feat: a'));
+    await settle();
+    expect(document.body.textContent).toContain('no answer from the app');
+  });
+
   test('a waiting commit is withdrawn after a yes', async () => {
     const { api } = show({ items: [itemOf('a')] });
     confirmed = false;

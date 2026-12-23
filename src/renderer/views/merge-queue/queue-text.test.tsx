@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
 import { itemOf, offState, stateOf } from './merge-queue.scenarios';
-import { adviceText, checkText, headline, rejectionText, waitingCount } from '../../../../shared/src/merge-queue-text';
+import { adviceText, checkText, headline, landingText, rejectionText, waitingCount } from '../../../../shared/src/merge-queue-text';
 
 describe('what waits for the user', () => {
   test('is the rejected commits, a push to approve and a queue that gave up', () => {
@@ -58,4 +58,9 @@ test('the check says its step, and in plain words how a failing commit is looked
     'Fails the check: feat: b.',
     'Not checked yet: gone.',
   ]);
+});
+
+test('how commits land is said also for a branch of its own, and for a queue that several projects share', () => {
+  const dto = { ...stateOf({}), target: 'queue/main', landing: 'integration' as const, sharedWith: ['Shop'] };
+  expect(landingText(dto)).toBe('Commits that pass the check land on queue/main, which one pull request takes to the default branch. The queue is shared with Shop.');
 });

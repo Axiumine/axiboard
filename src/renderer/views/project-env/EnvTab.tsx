@@ -96,7 +96,7 @@ function ensureEnvEditor() {
 
 /** The saved file's running sessions are listed for a restart. */
 function sessionsToRestart(filePath: string): void {
-  const project = envEditor?.projectId ? envTabPage.findTreeProject(envEditor.projectId) : null;
+  const project = envTabPage.findTreeProject(String(envEditor?.projectId));
   if (!project) return;
   markStaleSessions(project, filePath);
   repaint?.();

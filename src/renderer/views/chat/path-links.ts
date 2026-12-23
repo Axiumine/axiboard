@@ -81,10 +81,7 @@ function ask(paths: string[], context: Context): void {
 export function findPaths(paths: string[], context: Context): Promise<unknown> {
   const stale = paths.filter(path => Date.now() - (answers.get(keyOf(context, path))?.at ?? -KNOWN_MS) >= KNOWN_MS);
   for (let i = 0; i < stale.length; i += AT_ONCE) ask(stale.slice(i, i + AT_ONCE), context);
-  const all = Promise.all(paths.flatMap((path) => {
-    const answer = answers.get(keyOf(context, path));
-    return answer ? [answer.asked] : [];
-  }));
+  const all = Promise.all(paths.map(async (path) => { await answers.get(keyOf(context, path))?.asked; }));
   for (const key of [...answers.keys()].slice(0, -KNOWN_MAX)) answers.delete(key);
   return all;
 }

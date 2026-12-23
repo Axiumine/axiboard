@@ -47,6 +47,16 @@ test('the computer is asked without the line, 32 at a time, once a minute, and a
   expect(resolve).toHaveBeenCalledTimes(3);
 });
 
+test('only the last answers are kept: a path asked about before many others is asked about again', async () => {
+  const context = { cwd: '/many', projectRoot: null, folders: [] };
+  await findPaths(Array.from({ length: 501 }, (_, i) => `g${i}.ts`), context);
+  resolve.mockClear();
+  await findPaths(['g500.ts'], context);
+  expect(resolve).not.toHaveBeenCalled();
+  await findPaths(['g0.ts'], context);
+  expect(resolve).toHaveBeenCalledTimes(1);
+});
+
 test('a path the computer finds is a link that opens it; a name that is no file stays text', async () => {
   render(<ChatMarkdown text={'<p>Open src/app.ts:12 with Node.js</p>'} sessionId="s1" />);
   const link = await waitFor(() => screen.getByText('src/app.ts:12'));

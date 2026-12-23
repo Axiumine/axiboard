@@ -104,11 +104,11 @@ test('a rejected entry carries why, with the files in conflict; a withdrawn one 
     e: new Error('the program failed'),
   });
   const state = await queueState(deps, 'p');
-  assert.deepEqual(state.items[0].failure, { reason: 'conflict', summary: 'rebase conflict in a.txt, src/b.js', gate: 'check', failedTest: null, files: ['a.txt', 'src/b.js'], hasLog: false });
-  assert.deepEqual(state.items[1].failure, { reason: 'check-failed', summary: 'the check failed', gate: 'check', failedTest: 'adds', files: [], hasLog: true });
+  assert.deepEqual(state.items[0].failure, { reason: 'conflict', summary: 'rebase conflict in a.txt, src/b.js', gate: 'check', failedTest: null, files: ['a.txt', 'src/b.js'], hasLog: false, retry: true });
+  assert.deepEqual(state.items[1].failure, { reason: 'check-failed', summary: 'the check failed', gate: 'check', failedTest: 'adds', files: [], hasLog: true, retry: true });
   assert.deepEqual(state.items.map(item => item.id), ['a', 'b', 'd', 'e']);
-  assert.deepEqual(state.items[2].failure, { reason: 'unknown', summary: '', gate: null, failedTest: null, files: [], hasLog: false });
-  assert.deepEqual(state.items[3].failure, { reason: 'timeout', summary: '', gate: null, failedTest: null, files: [], hasLog: false });
+  assert.deepEqual(state.items[2].failure, { reason: 'unknown', summary: '', gate: null, failedTest: null, files: [], hasLog: false, retry: true });
+  assert.deepEqual(state.items[3].failure, { reason: 'timeout', summary: '', gate: null, failedTest: null, files: [], hasLog: false, retry: true });
   assert.deepEqual(asked, ['a', 'b', 'd', 'e']);
 });
 

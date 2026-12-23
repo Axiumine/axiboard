@@ -56,6 +56,8 @@ test('what a call of the Mercurial tab attaches is trusted under the project\'s 
   assert.equal(await wrapped('p2', 'y'), 'p2 y');
   assert.deepEqual(seen, ['p1', 'p2']);
 
+  // Without Mercurial no test above has given the shares their database.
+  worktreesByVcs.init({ db: { getProject: () => null } });
   const create = worktreesByVcs.creating(trusting);
   await assert.rejects(create('hg:none', null), /Project not found/);
   await assert.rejects(create('none'), /Project not found/);

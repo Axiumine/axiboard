@@ -6,7 +6,8 @@ import { Alert } from 'react-native';
 
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { openNote } from '@/notes/panel';
-import { toggleProjectDone } from '@/projects/flows';
+import { exportPlan } from '@/projects/export-plan';
+import { stopAllInProject, toggleProjectDone } from '@/projects/flows';
 import { projectMenu, type ProjectMenuAction } from '@/projects/menu';
 import type { Project } from '@/projects/model';
 import { act } from '@/projects/queries';
@@ -50,6 +51,8 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
   const [removing, setRemoving] = useState(false);
   const [rename, setRename] = useState<Rename | null>(null);
   const canRunTasks = useCapability('start-task');
+  const canRemoveIcon = useCapability('remove-project-icon');
+  const [exporting, setExporting] = useState(false);
   if (!target) return null;
 
   const handlers: Record<ProjectMenuAction, () => void> = {
@@ -64,11 +67,18 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
     snooze: () => setSnoozing(true),
     // As on the desktop: marking done asks about running work, schedules and worktrees first.
     done: () => { toggleProjectDone(target); },
+    'stop-all': () => { stopAllInProject(target); },
+    'export-plan': () => setExporting(true),
+    'remove-icon': () => Alert.alert('Remove icon', `${target.name} shows its initials again.`, [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Remove', style: 'destructive', onPress: () => { run('remove-project-icon', [target.id]); } },
+    ]),
     settings: onSettings ?? (() => router.push({ pathname: '/project/[id]', params: { id: target.id, tab: 'settings' } })),
     remove: () => setRemoving(true),
   };
   const options: SheetOption[] = projectMenu(target, now)
     .filter(({ action }) => action !== 'tasks' || canRunTasks)
+    .filter(({ action }) => action !== 'remove-icon' || (canRemoveIcon && !!target.icon))
     .map(({ action, label, destructive }) => ({ label, destructive, onPress: handlers[action] }));
 
   return (
@@ -79,6 +89,16 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
         title="Snooze until"
         options={resolveSnoozePresets().map((preset) => ({ label: preset.label, hint: preset.whenLabel, onPress: () => run('update-project', [target.id, { snoozedUntil: preset.snoozedUntil }]) }))}
         onClose={() => setSnoozing(false)}
+      />
+      <Sheet
+        visible={exporting}
+        title="Export plan as Markdown"
+        options={[
+          { label: 'Save on this device', hint: 'plan-tracker.md, todos.md', onPress: () => { exportPlan(target, 'save'); } },
+          { label: 'Share the plan…', hint: 'plan-tracker.md', onPress: () => { exportPlan(target, 'plan-tracker.md'); } },
+          { label: 'Share the todos…', hint: 'todos.md', onPress: () => { exportPlan(target, 'todos.md'); } },
+        ]}
+        onClose={() => setExporting(false)}
       />
       <RemoveProjectPrompt project={target} visible={removing} onClose={() => setRemoving(false)} after={onRemoved} />
       <RenamePrompt rename={rename} run={run} onClose={() => setRename(null)} />

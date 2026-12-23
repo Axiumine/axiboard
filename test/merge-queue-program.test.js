@@ -44,10 +44,12 @@ test('the program is the override, then one on PATH, then one in ~/.cargo/bin', 
 
 test('it runs in the folder, without a shell, with an environment of its own', { skip }, async (t) => {
   const { dir, env } = fake(t, 'process.stdout.write(JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), env: process.env })); process.stderr.write("said"); process.exit(3);');
-  const run = createRunner({ env: { ...env, PATH: undefined, MQ_OWNER: 'x', GIT_MQ_ALLOW_DIRECT_PUSH: '1', GIT_DIR: '/elsewhere', CLAUDECODE: '1', KEPT: 'yes' } });
+  const begun = [];
+  const run = createRunner({ started: pid => begun.push(pid), env: { ...env, PATH: undefined, MQ_OWNER: 'x', GIT_MQ_ALLOW_DIRECT_PUSH: '1', GIT_DIR: '/elsewhere', CLAUDECODE: '1', KEPT: 'yes' } });
   const answer = await run(['status', '; echo no'], request(dir));
   assert.equal(answer.code, 3);
   assert.equal(answer.stderr, 'said');
+  assert.equal(begun.length, 1);
   const got = JSON.parse(answer.stdout);
   assert.deepEqual(got.args, ['status', '; echo no']);
   assert.equal(got.cwd, dir);

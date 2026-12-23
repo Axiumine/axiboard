@@ -69,6 +69,7 @@
     "zustand": "^5.1.0"
   },
   "overrides": {
+    "css-select": "^7.0.0",
     "markdown-it": "^14.3.3",
     "plist": "^5.2.2"
   },

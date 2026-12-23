@@ -34,3 +34,14 @@ test('onStdout gets every stdout chunk as text and the result still holds all of
   assert.equal(result.stdout, 'one\ntwo\n');
   assert.equal(result.code, 0);
 });
+
+test('`started` hears of the process as soon as there is one, and not of a spawn that gave none', async () => {
+  const heard = [];
+  for (const pid of [4242, undefined]) {
+    const child = Object.assign(fakeChild(), { pid });
+    const running = runThroughShell({ binary: 'claude', args: [], launch: { shell: '/bin/zsh' } }, { spawn: () => child, platform: 'linux', started: (id) => heard.push(id) });
+    child.emit('close', 0);
+    await running;
+  }
+  assert.deepEqual(heard, [4242]);
+});

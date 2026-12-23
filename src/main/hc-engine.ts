@@ -619,12 +619,13 @@ export interface HcEngine {
  * pair (tests pass a fake core). Resolves to the engine, or rejects when hc
  * cannot be reached or speaks another protocol generation.
  */
-export async function createHcEngine({ binary, env, log = console, connect, timing }: {
+export async function createHcEngine({ binary, env, log = console, connect, timing, began }: {
   binary?: string;
   env?: NodeJS.ProcessEnv;
   log?: HcLog;
   connect?: () => HcConnection;
   timing?: Partial<HcTiming>;
+  began?: (pid: number, labels: Record<string, string>) => void; // hears of each program it starts or picks up
 } = {}): Promise<HcEngine> {
   // Every token a terminal was started with: the core may quote it at any time, also once its program has ended.
   const tokens = new Set<string>();
@@ -713,6 +714,12 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
   });
   await link.connect();
 
+  /** A terminal of this engine from now on. */
+  function keep(address: string | undefined, pty: HcPty): void {
+    live.set(address, pty);
+    if (pty.pid) began?.(pty.pid, pty.labels);
+  }
+
   const engine: HcEngine = {
     get version() { return info?.version; },
     /** Would a request made now be sent without waiting for a reconnection? A drop not noticed yet does not show. */
@@ -727,14 +734,7 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
     _forget: (pty: HcPty) => { if (pty.address && live.get(pty.address) === pty) live.delete(pty.address); },
 
     /** Start a program in a new hc terminal; returns at once, like node-pty. */
-    spawn(file: string, args?: string[] | null, { cwd, env: termEnv = {}, cols = 120, rows = 30, labels = {}, privateToken }: {
-      cwd?: string;
-      env?: Record<string, string>;
-      cols?: number;
-      rows?: number;
-      labels?: Record<string, unknown>;
-      privateToken?: string;
-    } = {}): HcPty {
+    spawn(file, args, { cwd, env: termEnv = {}, cols = 120, rows = 30, labels = {}, privateToken } = {}) {
       // Each run has a label of its own: a run that is cut is looked for by it (hc-start.ts).
       const allLabels: Record<string, string> = { app: APP_LABEL, ...Object.fromEntries(Object.entries(labels).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)])), [RUN_LABEL]: crypto.randomUUID() };
       const pty = new HcPty(engine, { cols, rows, labels: allLabels, log });
@@ -748,7 +748,7 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
           pty.address = run.address;
           pty.pid = run.pid || null;
           launched.set(run.address, ownTokens.length ? allLabels.tokenHash : null);
-          live.set(run.address, pty);
+          keep(run.address, pty);
         },
         show: err => (ownTokens.length ? startError(err, clean) : err),
       });
@@ -775,7 +775,7 @@ export async function createHcEngine({ binary, env, log = console, connect, timi
     async adopt(record: TerminalRecord, { cols = record.cols || 120, rows = record.rows || 30, history = 1000 }: { cols?: number; rows?: number; history?: number } = {}): Promise<HcPty> {
       const pty = new HcPty(engine, { cols, rows, address: record.address, pid: record.pid || null, labels: record.labels || {}, log });
       if (record.foreground?.name) pty._foreground = record.foreground.name;
-      live.set(record.address, pty);
+      keep(record.address, pty);
       // In `live` from now on, so that what the core says of it meanwhile (its end) reaches it; one that cannot be attached is not kept.
       try { await pty._attach({ history }); } catch (err) { engine._forget(pty); throw err; }
       return pty;

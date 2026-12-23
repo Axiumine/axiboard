@@ -116,6 +116,7 @@ function startApp(t, { temp = fs.realpathSync(os.tmpdir()), engine = null } = {}
   };
 
   const context = vm.createContext({
+    sessionBegan: () => {},
     // The launch helpers are main.js's app/open-terminal-launch.ts.
     require: name => require(name.startsWith('.') ? srcPaths.fromMain(name) : name),
     // Read by the guard's getter there; called only with the command guard on, which it is not here.

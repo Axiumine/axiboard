@@ -76,7 +76,7 @@ export interface FactoryIo {
   platform: string;
   /** The load and the free memory of the computer (factory/machine.ts). */
   machine: () => MachineReading;
-  /** shell-run.ts runThroughShell. */
+  /** low-priority.ts runAtLowPriority. */
   runShell: (spec: ShellRun) => Promise<ShellResult>;
   findBinary: (name: string, options: { pathEnv: string }) => string | null;
   /** The variables of this process (PATH tells where `claude` is). */

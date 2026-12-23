@@ -196,11 +196,13 @@ test('the target and the trusted configuration are found', async () => {
 });
 
 test('a check says how it ended, and keeps the end of its output', async () => {
-  const programs = defaultPrograms();
+  const begun = [];
+  const programs = { ...defaultPrograms(), started: pid => begun.push(pid) };
   const passed = await runCheck(programs, check(node('console.log(process.env.NO_COLOR, process.env.MQ_SESSION)'), {}));
   assert.deepEqual([passed.code, passed.timedOut, passed.stopped, passed.log.trim()], [0, false, false, '1 undefined']);
   const failed = await runCheck(programs, check(node('console.error(7); process.exit(3)')));
   assert.deepEqual([failed.code, failed.log.trim()], [3, '7']);
+  assert.ok(begun.length === 2 && begun.every(pid => pid > 0));
   const long = await runCheck(programs, check(node('process.stdout.write(Buffer.alloc(1500000, 97).toString())')));
   assert.equal(long.log.length, 1024 * 1024);
 });

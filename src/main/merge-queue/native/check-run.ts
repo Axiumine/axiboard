@@ -23,6 +23,8 @@ export interface CheckPrograms {
   env: NodeJS.ProcessEnv;
   spawn: Spawn;
   graceMs: number;
+  /** Hears of each check once it runs. */
+  started?: (pid: number) => void;
 }
 
 export interface CheckRequest {
@@ -118,6 +120,7 @@ function follow(child: ChildProcess, programs: CheckPrograms, request: CheckRequ
 
 export function runCheck(programs: CheckPrograms, request: CheckRequest): Promise<CheckResult> {
   const child = start(programs, request);
+  child.once('spawn', () => programs.started?.(Number(child.pid)));
   running.set(child, programs);
   return follow(child, programs, request);
 }

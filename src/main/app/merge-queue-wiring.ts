@@ -18,8 +18,10 @@ import { createRoutedEngine } from '../merge-queue/engine-choice';
 import { Fixers, type FixerHost } from '../merge-queue/fixers';
 import { createGitMqEngine } from '../merge-queue/git-mq-engine';
 import { registerMergeQueue } from '../merge-queue/ipc';
+import { lower } from '../low-priority';
 import { createRunner, endPrograms, locateGitMq } from '../merge-queue/git-mq-program';
-import { endChecks } from '../merge-queue/native/check-run';
+import type { RunProgram } from '../merge-queue/git-mq-program';
+import { defaultPrograms, endChecks } from '../merge-queue/native/check-run';
 import { createNativeEngine } from '../merge-queue/native/native-engine';
 import { Outcomes } from '../merge-queue/outcomes';
 import { MergeQueueService } from '../merge-queue/service';
@@ -73,9 +75,12 @@ function checkCommands({ db }: Pick<MergeQueueWiringDeps, 'db'>): CheckCommand {
   return (projectId, repository) => new Map(Object.entries(factory.settings(projectId).folders)).get(repository)?.checkCommand ?? '';
 }
 
+/** git-mq; its checks, as those of the app's own engine, give way to the other programs of the computer. */
+const createProgram = (): RunProgram => createRunner({ started: lower });
+
 /** git-mq or the app's own, by the queue of each repository. */
 function createEngine({ db }: Pick<MergeQueueWiringDeps, 'db'>): QueueEngine {
-  const engines = { 'git-mq': createGitMqEngine(), native: createNativeEngine() };
+  const engines = { 'git-mq': createGitMqEngine({ run: createProgram() }), native: createNativeEngine({ programs: { ...defaultPrograms(), started: lower } }) };
   return createRoutedEngine({ engines, git: runGit, store: db, projects: () => db.listProjects().map(({ id }) => ({ id })) });
 }
 
@@ -84,7 +89,7 @@ function createService({ db, emit, ...deps }: MergeQueueWiringDeps, engine: Queu
   return new MergeQueueService({
     engine,
     git: runGit,
-    run: createRunner(),
+    run: createProgram(),
     program: () => locateGitMq(),
     store: db,
     projects: () => db.listProjects().map(({ id, name, root }) => ({ id, name, folders: [root, ...db.listProjectFolders(id).map(folder => folder.path)] })),

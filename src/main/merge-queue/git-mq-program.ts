@@ -162,8 +162,10 @@ const isFolder = (folder: string): boolean => {
   try { return fs.statSync(folder).isDirectory(); } catch { return false; }
 };
 
-/** The runner of the program found with `env` (process.env), which also gives it its environment. */
-export function createRunner({ env = process.env, graceMs = GRACE_MS }: { env?: NodeJS.ProcessEnv; graceMs?: number } = {}): RunProgram {
+/** The runner of the program found with `env` (process.env), which also gives it its environment; `started` hears of each run. */
+export function createRunner(
+  { env = process.env, graceMs = GRACE_MS, started }: { env?: NodeJS.ProcessEnv; graceMs?: number; started?: (pid: number) => void } = {},
+): RunProgram {
   return async (args, request) => {
     if (request.signal?.aborted) throw new QueueError('stopped', 'The merge queue operation was stopped.');
     // A folder that is not there would read as a missing program: spawn says ENOENT for both.
@@ -174,6 +176,7 @@ export function createRunner({ env = process.env, graceMs = GRACE_MS }: { env?: 
     const { pid } = child;
     if (pid) {
       running.add(pid);
+      started?.(pid);
       child.once('close', () => running.delete(pid));
     }
     return collect(child, request, graceMs);

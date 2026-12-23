@@ -43,7 +43,7 @@ import { appRoot } from '../app-paths';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
 import { bindRemoteFactory } from '../remote-factory';
-import { runThroughShell } from '../shell-run';
+import { runAtLowPriority } from '../low-priority';
 import { claudeUsage } from '../usage-cache';
 import { createOpenCodeService, systemFetch } from './factory-opencode';
 import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSandboxOf, createSetup, createShots, readFile, realpath, writeFile } from './factory-launch';
@@ -66,7 +66,7 @@ const REAL_IO: FactoryIo = {
   codexHome,
   platform: process.platform,
   machine: systemMachine,
-  runShell: runThroughShell,
+  runShell: runAtLowPriority,
   findBinary,
   env: process.env,
   home: os.homedir(),

@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The sessions in a window of their own come back in it when Axiboard starts again, each window where it was and with its panes. A window whose sessions have all ended stays closed: none is started for it.
 - The Sessions tab's page has a button after New session that opens every session shown there, each in a window of its own; more than six are asked about first.
 - Command palette: `>!` lists the open sessions alone, by their names.
 - The mouse over the memory or the quotas in the status bar shows their details and a button that opens the Task Manager or Stats in a window of its own.

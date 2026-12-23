@@ -60,6 +60,7 @@ import { destroySession, flushTerminalBuffer, persistedTerminalSessions, showSes
 import { wrapNavigateSession } from '../grid/grid-view';
 import { setupWindowPin } from '../../ui/tool-window';
 import { placeTileSplit, removeFromSplit, tileCurrentId, tileStore, tileViewState } from '../tiles/tile-view';
+import { restoredWindow } from './restored-window';
 import type { SessionStateAnswer } from '../../../common/ipc/types';
 import { present } from '../../../common/present';
 import { isList } from '../../../common/unknown-values';
@@ -200,11 +201,10 @@ export function rememberSessionRekey(oldId: unknown, newId: unknown): void {
 
 // ---- Window layouts left from before ----
 // A session window keeps its panes under the scope 'window:<id>' (tileLayouts.v1).
-// No session window outlives the main window (they close with it), so at a
-// main window's first load every such layout is left from before (an app
-// quit, a main window closed with one open), and at a session window's first
-// load so is its own scope's (an earlier window of the same session). A reload
-// keeps them: sessionStorage outlives it, and its windows are still open.
+// At a main window's first load those of the windows that do not come back
+// with it are left from before (restored-window.ts), and so is, at the first
+// load of a window the user opens, its own scope's (an earlier window of the
+// same session). A reload keeps them: sessionStorage outlives it.
 
 export const SESSION_WINDOW_LAYOUTS_CHECKED = 'sessionWindowLayouts.checked';
 
@@ -277,10 +277,11 @@ export async function startSessionWindow(): Promise<void> {
   // The window's own layouts, when the page has the tile view (every window of the app; not the goldens' pages
   // without tiles). Asked when called, as the script did.
   const tiles = tileViewState();
+  const restored = restoredWindow();
   if (tiles.tileState !== undefined) {
     const state = tiles.tileState;
-    state.scope = `window:${own.sessionId}`;
-    calls.dropStaleWindowLayouts(scope => scope === state.scope);
+    state.scope = `window:${restored?.scope ?? own.sessionId}`;
+    if (!restored) calls.dropStaleWindowLayouts(scope => scope === state.scope);
   }
   calls.installSessionWindowChrome();
   const id = calls.currentSessionId(own.sessionId);
@@ -290,6 +291,10 @@ export async function startSessionWindow(): Promise<void> {
     console.warn('[session window] Nothing to open for', id, '(it ended, or main could not say): the window closes');
     window.close();
     return;
+  }
+  // The other panes first: the window's own session is shown with them.
+  for (const other of restored?.others ?? []) {
+    await calls.adoptMovedSession(other).catch((err: unknown) => console.warn('[session window] Could not bring back', other, err));
   }
   await openSessionNow(session);
 }

@@ -54,7 +54,6 @@
     "src/main/app/open-terminal.ts::nesting::register.ipcMain.handle()": 5,
     "src/main/app/open-terminal.ts::params::createSpawnSessionPty.spawnSessionPty": 5,
     "src/main/app/open-terminal.ts::params::register.ipcMain.handle()": 5,
-    "src/main/app/open-windows.ts::function::createOpenWindows": 54,
     "src/main/app/page-windows.ts::function::createPageWindows": 118,
     "src/main/app/pending-launch.ts::function::createPendingLaunch": 114,
     "src/main/app/pending-launch.ts::nesting::createPendingLaunch.sweepPendingLaunches": 5,

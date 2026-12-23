@@ -314,7 +314,7 @@ A session's page can hold other sessions beside it, in panes, as in tmux. **Spli
 
 ### Session windows
 
-**Open in new window** (on a card, a pane, the terminal header, or in the session's menu) moves a session into a window of its own, and the button after **New session** in the Session Overview does it for every live session the page shows, asking first when they are more than six. The window is as large as the main window: the session's header with Commands, Improve prompt (for an agent) and Stop, its terminal, a pin that keeps the window above the others, and Split, which works there as in a project's Sessions tab. The window's title is the session's name. Its terminal carries on where it was, without losing or repeating output.
+**Open in new window** (on a card, a pane, the terminal header, or in the session's menu) moves a session into a window of its own, and the button after **New session** in the Session Overview does it for every live session the page shows, asking first when they are more than six. The window is as large as the main window: the session's header with Commands, Improve prompt (for an agent) and Stop, its terminal, a pin that keeps the window above the others, and Split, which works there as in a project's Sessions tab. The window's title is the session's name. Its terminal carries on where it was, without losing or repeating output. The windows open when you quit come back at the next start, where they were and with their panes, for the sessions that herdr-core kept running; one whose sessions have all ended stays closed.
 
 ![A docked session beside the cards, and a session in its own window](build/screenshot-session-window.png)
 

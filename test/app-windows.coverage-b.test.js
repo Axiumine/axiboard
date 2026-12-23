@@ -10,12 +10,12 @@ const { createPromptImproverWindow } = require(srcPaths.file('src/main/app/promp
 
 function openWindows(over = {}) {
   const log = { info: [], warn: [] };
-  const calls = { set: [], project: [], tool: [] };
+  const calls = { set: [], project: [], tool: [], session: [] };
   let settings = 'settings' in over ? over.settings : { openWindows: [{ kind: 'tool-a' }] };
   const api = createOpenWindows(() => ({
     getSetting: () => settings,
     setSetting: (key, value) => { calls.set.push([key, value]); if (over.setThrows) throw new Error('db locked'); },
-    describeOpenWindows: () => (over.describeThrows ? (() => { throw new Error('bad window'); })() : ['described']),
+    describeOpenWindows: (_tools, _projects, sessions) => (over.describeThrows ? (() => { throw new Error('bad window'); })() : ['described', ...sessions]),
     windowsToRestore: (list, options) => {
       if (over.restoreThrows) throw new Error('bad list');
       calls.options = options;
@@ -25,6 +25,7 @@ function openWindows(over = {}) {
     dbModule: { getProject: (id) => (id === 'p1' ? { id } : null) },
     openProjectWindow: (...args) => { calls.project.push(args); if (over.openThrows) throw new Error('no window'); },
     openToolWindow: (...args) => { calls.tool.push(args); if (over.openThrows) throw new Error('no window'); },
+    sessionWindows: { describe: () => over.sessions || [], runs: (id) => id === 's1', openAgain: (entry) => { calls.session.push(entry); } },
     log: { info: (...a) => log.info.push(a.join(' ')), warn: (...a) => log.warn.push(a.join(' ')) },
   }));
   return { api, log, calls, setSettings: (value) => { settings = value; } };
@@ -53,6 +54,15 @@ test('opening again starts each saved window inactive, then the list follows eve
   assert.equal(o.calls.set.length, 2, 'freezing takes the list as it is');
   o.api.rememberOpenWindows();
   assert.equal(o.calls.set.length, 2, 'and keeps it so');
+});
+
+test('a session window opens again as it was kept, and the open ones are in the list', () => {
+  const entry = { kind: 'session', scope: 's0', sessionIds: ['s1'], bounds: { x: 3 } };
+  const o = openWindows({ entries: [entry], sessions: ['a session window'] });
+  o.api.restoreOpenWindows();
+  assert.deepEqual(o.calls.session, [entry]);
+  assert.deepEqual([o.calls.options.sessionRuns('s1'), o.calls.options.sessionRuns('ended')], [true, false]);
+  assert.deepEqual(o.calls.set, [['global', { openWindows: ['described', 'a session window'] }]]);
 });
 
 test('a saved setting that is missing is an empty list, and nothing is logged for no window', () => {

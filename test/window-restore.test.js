@@ -19,6 +19,7 @@ const options = {
   toolKinds: new Set(['task-manager', 'stats']),
   projectTabs: new Set(['overview', 'plan', 'files', 'git', 'settings']),
   projectExists: id => id !== 'gone',
+  sessionRuns: id => !id.startsWith('ended'),
 };
 
 test('the open windows are kept with their place and size; closed ones are not', () => {
@@ -56,6 +57,18 @@ test('the saved list opens again what still can be, each window once', () => {
     { kind: 'project', projectId: 'p1', tab: 'git', bounds: { x: 100, y: 120, width: 1000, height: 760 } },
     { kind: 'project', projectId: 'p1', tab: 'files' },
   ]);
+});
+
+test('a session window is kept with its sessions, and opens again with those that still run', () => {
+  const bounds = { x: 5, y: 6, width: 900, height: 600 };
+  const kept = describeOpenWindows(null, null, [{ win: fakeWindow(bounds), scope: 's0', sessionIds: ['ended-1', 's1', 's2'] }]);
+  assert.deepEqual(kept, [{ kind: 'session', scope: 's0', sessionIds: ['ended-1', 's1', 's2'], bounds }]);
+  assert.deepEqual(windowsToRestore([...kept, ...kept, { kind: 'session', scope: 's1', sessionIds: ['s1'] }], options), [
+    { kind: 'session', scope: 's0', sessionIds: ['s1', 's2'], bounds },
+    { kind: 'session', scope: 's1', sessionIds: ['s1'] },
+  ]);
+  const bad = [{ scope: 's0', sessionIds: ['ended-1'] }, { scope: 's0' }, { sessionIds: ['s1'] }, { scope: 's0', sessionIds: [7, ''] }];
+  assert.deepEqual(windowsToRestore(bad.map(entry => ({ kind: 'session', ...entry })), options), [], 'one whose sessions all ended is not started again');
 });
 
 test('bounds that make no sense are dropped, the window itself is kept', () => {

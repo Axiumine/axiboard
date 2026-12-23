@@ -219,8 +219,9 @@ test('an approval counts the commits that wait and the ones being verified, not 
   const store = memoryStore();
   const { service, state } = serviceOf(one(repo), { store });
   await service.activate('p', { landing: 'approve' });
+  await service.tick();
   state.entries = [{ id: 'over', state: 'landed' }, { id: 'x', state: 'verifying' }];
-  await assert.rejects(service.approve('p', ['over']), QueueError);
+  await assert.rejects(service.approve('p', []), /More commits are waiting/);
   // The engine a queue was turned on with is said with its state.
   assert.equal(service.view('p').engine, undefined);
   saveSettings(store, 'p', { ...readSettings(store, 'p'), engine: 'native' });

@@ -181,7 +181,7 @@
                   "click": "fn"
                 },
                 {
-                  "label": "Star session",
+                  "label": "Pin session",
                   "icon": "svg:e3b1882e",
                   "click": "fn"
                 },

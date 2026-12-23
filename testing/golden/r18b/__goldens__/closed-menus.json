@@ -6,7 +6,7 @@
         "Resume",
         "-",
         "Rename S2",
-        "Star session"
+        "Pin session"
       ],
       "html": [
         "<div class=\"ov-cards ov-flow-down ov-layout-grid-down\">",
@@ -109,7 +109,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Resume | - | Rename S2 | Star session] anchor ov-btn ov-btn-more"
+        "menu [Resume | - | Rename S2 | Pin session] anchor ov-btn ov-btn-more"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -179,14 +179,14 @@
         "Resume",
         "-",
         "Rename S2",
-        "Star session"
+        "Pin session"
       ],
       "html": [
         "= the html of the step before"
       ],
       "calls": [],
       "log": [
-        "menu [Resume | - | Rename S2 | Star session] at 15,25"
+        "menu [Resume | - | Rename S2 | Pin session] at 15,25"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -327,7 +327,7 @@
         "Resume",
         "-",
         "Rename S3",
-        "Star session",
+        "Pin session",
         "-",
         "Leave out of this search"
       ],
@@ -337,7 +337,7 @@
       "calls": [],
       "log": [
         "updateRunningIndicators",
-        "menu [Resume | - | Rename S3 | Star session | - | Leave out of this search] anchor ov-btn ov-btn-more"
+        "menu [Resume | - | Rename S3 | Pin session | - | Leave out of this search] anchor ov-btn ov-btn-more"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",
@@ -411,7 +411,7 @@
         "Resume",
         "-",
         "Rename S1",
-        "Star session",
+        "Pin session",
         "-",
         "Leave out of this search"
       ],
@@ -420,7 +420,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Resume | - | Rename S1 | Star session | - | Leave out of this search] anchor ov-btn ov-btn-more"
+        "menu [Resume | - | Rename S1 | Pin session | - | Leave out of this search] anchor ov-btn ov-btn-more"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",

@@ -8,7 +8,10 @@ import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, Text
 import { durationMs, errorTitle, formatDuration, isActive, missingStepLog, stateOf, type Job, type Step } from '@/actions/model';
 import { editActions, useJob, useRun, useStepLog, useWorkflows, type ActionsRef } from '@/actions/queries';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { actionsLog } from '@/downloads/ci';
+import { DownloadButton } from '@/downloads/DownloadButton';
 import { relativeTime } from '@/sessions/model';
+import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { actionStyles as s, openGitHubHere, StateIcon, StepLog, useNow } from './parts';
 
@@ -28,6 +31,7 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
   const job = useJob(actionsRef, jobId);
   const run = useRun(actionsRef, runId ?? 0, null);
   const workflows = useWorkflows(actionsRef);
+  const canDownload = useCapability('prepare-actions-log');
   const canWrite = !!(workflows.data?.ok && workflows.data.repo.canWrite);
   const [open, setOpen] = useState<Set<number> | null>(null);
   const [search, setSearch] = useState('');
@@ -100,6 +104,7 @@ export function JobView({ actionsRef, jobId, runId, title }: { actionsRef: Actio
               <Ionicons name="refresh" size={14} color={colors.textDim} /><Text style={s.buttonText}>Re-run this job</Text>
             </Pressable>
           ) : null}
+          {canDownload && !active ? <DownloadButton prepare={actionsLog(actionsRef, { jobId: j.id }, j.name)} accessibilityLabel="Download the job's log" label="Log" style={s.button} textStyle={s.buttonText} /> : null}
           <Pressable onPress={() => setTimestamps(!timestamps)} style={({ pressed }) => [s.button, timestamps && s.primary, pressed && s.pressed]} accessibilityRole="switch" accessibilityState={{ checked: timestamps }}>
             <Ionicons name="time-outline" size={14} color={timestamps ? colors.accent : colors.textDim} /><Text style={[s.buttonText, timestamps && s.primaryText]}>Timestamps</Text>
           </Pressable>

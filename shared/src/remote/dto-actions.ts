@@ -122,6 +122,25 @@ export type Cache = { id: number; key: string; ref: string; version: string; siz
 export type CachesAnswer = { ok: true; caches: Cache[]; total: number; page: number; perPage: number; usage: { count: number; size: number } | null } | Failure;
 export type Runner = { id: number; name: string; os: string; status: 'idle' | 'active' | 'offline'; busy: boolean; ephemeral: boolean; labels: { name: string; custom: boolean }[] };
 export type RunnersAnswer = { ok: true; admin: boolean; runners: Runner[]; total: number; repo: ActionsRepo } | Failure;
+/** A job (or a whole run) that has not started: actions-pending.ts's PendingJob. */
+export type PendingJob = {
+  key: string;
+  runId: number;
+  attempt: number;
+  jobId: number | null;
+  workflow: string;
+  title: string;
+  job: string;
+  branch: string;
+  event: string;
+  actor: string;
+  labels: string[];
+  state: string;
+  reason: string;
+  url: string;
+  since: string;
+};
+export type PendingJobsAnswer = (Remotes & { ok: true; owner: string; repo: string; jobs: PendingJob[]; runs: number; truncated: boolean; runnersComplete: boolean; rate: Rate | null }) | (Failure & Remotes);
 export type Deployment = {
   id: number; environment: string; state: string; ref: string; sha: string; creator: string; createdAt: string | null;
   status: string; logUrl: string; environmentUrl: string; actions: { runId: number; jobId: number | null } | null;

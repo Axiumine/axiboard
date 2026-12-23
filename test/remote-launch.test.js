@@ -132,6 +132,12 @@ test('a trusted caller sets the launch, a phone cannot', async () => {
   assert.equal(opened[1][3].launch.launchedBy, 'p1');
 });
 
+test('the session a new one continues is said by the computer alone', async () => {
+  const { launcher, opened } = setup();
+  await launcher.launch({ mode: 'new', projectPath: '/p/app' }, { continueFrom: 'claude-1' });
+  assert.equal(opened[0][3].continueFrom, 'claude-1');
+});
+
 test('a launch in the options of a spec is dropped in every mode, without changing the caller\'s object', async () => {
   const { launcher, opened } = setup();
   for (const spec of [

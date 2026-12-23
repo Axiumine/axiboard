@@ -290,9 +290,27 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: mergeQueueChangedKey(args[0]) });
           return;
         }
+        if (event === 'installers-changed') {
+          // An install moved, or the list or its settings changed, on the computer or from another device.
+          queryClient.invalidateQueries({ queryKey: ['installers'] });
+          return;
+        }
         if (event === 'activity-changed') {
           // More of the past was read, a switch changed, or a review started, on the computer or from another phone.
           queryClient.invalidateQueries({ queryKey: activityChangedKey(args[0]) });
+          return;
+        }
+        if (event === 'sessions-later-changed') {
+          // Set aside or brought back, on the computer, by another phone or by its date.
+          queryClient.invalidateQueries({ queryKey: ['sessions-later'] });
+          return;
+        }
+        if (event === 'session-pull-requests-changed') {
+          queryClient.invalidateQueries({ queryKey: ['session-pull-requests'] });
+          return;
+        }
+        if (event === 'session-changes-changed') {
+          queryClient.invalidateQueries({ queryKey: ['session-changes'] });
           return;
         }
         if (event === 'confirmations-changed') {

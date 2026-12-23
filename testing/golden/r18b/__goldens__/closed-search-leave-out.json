@@ -213,7 +213,7 @@
         "Resume",
         "-",
         "Rename S2",
-        "Star session",
+        "Pin session",
         "-",
         "Leave out of this search"
       ],
@@ -222,7 +222,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Resume | - | Rename S2 | Star session | - | Leave out of this search] anchor ov-btn ov-btn-more"
+        "menu [Resume | - | Rename S2 | Pin session | - | Leave out of this search] anchor ov-btn ov-btn-more"
       ],
       "activeSessionId": null,
       "activeTab": "sessions",

@@ -1406,7 +1406,7 @@
         "fitAndScroll S3",
         "fitAndScroll S4",
         "updateRunningIndicators",
-        "menu [Open in project | Maximize | Open in new window | - | Split | New split session > 10 | - | Rename S2 | Star session] at 12,34"
+        "menu [Open in project | Maximize | Open in new window | - | Split | New split session > 10 | - | Rename S2 | Pin session] at 12,34"
       ],
       "activeSessionId": null,
       "activeTab": "projects",
@@ -1494,7 +1494,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Open in project | Maximize | Open in new window | - | Split | New split session > 10 | - | Rename S2 | Star session] anchor ov-btn ov-btn-more"
+        "menu [Open in project | Maximize | Open in new window | - | Split | New split session > 10 | - | Rename S2 | Pin session] anchor ov-btn ov-btn-more"
       ],
       "activeSessionId": null,
       "activeTab": "projects",

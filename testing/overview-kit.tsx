@@ -317,7 +317,7 @@ export function resetWorld(): void {
     return project ? { project } : null;
   });
   hoisted.sessionMenuItems.mockImplementation((session: unknown) => [
-    { label: 'Split', splitItem: true }, { label: `Rename ${unchecked<DemoSession>(session).sessionId}` }, { label: 'Star session' },
+    { label: 'Split', splitItem: true }, { label: `Rename ${unchecked<DemoSession>(session).sessionId}` }, { label: 'Pin session' },
   ]);
 }
 

@@ -6,6 +6,7 @@ import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, View } from 're
 import { usePullRefresh } from '@/components/PullRefresh';
 import { FactoryButton } from '@/components/factory/FactoryButton';
 import { FailureCard } from '@/components/merge-queue/FailureCard';
+import { LiveDashboard } from '@/components/merge-queue/LiveDashboard';
 import { QueueGate } from '@/components/merge-queue/QueueGate';
 import { QueueRows } from '@/components/merge-queue/QueueRows';
 import { QueueSwitches } from '@/components/merge-queue/QueueSwitches';
@@ -13,6 +14,7 @@ import { queueGroups } from '@/merge-queue/model';
 import { useMergeQueue, useMergeQueueSupported, useQueueRequest } from '@/merge-queue/queries';
 import type { Project } from '@/projects/model';
 import { useMinute } from '@/projects/queries';
+import { useCapability } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 import { WITHDRAW_QUESTION, approvalText, checkText, headline, isUnreadable, landingText, mainFolderText, pendingOf, waitText } from '@axiboard/shared/merge-queue-text';
 import type { MergeQueueRemoteAction, MergeQueueStateDto, QueueItem } from '@axiboard/shared/remote/dto-merge-queue';
@@ -22,7 +24,7 @@ import { useTabScroll } from '../useTabScroll';
 type Act = (action: MergeQueueRemoteAction) => void;
 
 /** What the queue does now, pause or resume, the push to approve, and why it does not move. */
-function Status({ state, busy, act, turnOff }: { state: MergeQueueStateDto; busy: boolean; act: Act; turnOff: () => void }) {
+function Status({ state, busy, act, turnOff, dashboard }: { state: MergeQueueStateDto; busy: boolean; act: Act; turnOff: () => void; dashboard?: () => void }) {
   const landing = landingText(state);
   // The yes is for the commits named above the button.
   const pending = state.drain === 'awaiting-approval' ? pendingOf(state.items) : null;
@@ -39,6 +41,7 @@ function Status({ state, busy, act, turnOff }: { state: MergeQueueStateDto; busy
           : null}
         {state.drain === 'stopped' ? <FactoryButton label="Try again" disabled={busy} onPress={() => act({ op: 'resume' })} /> : null}
         {isUnreadable(state) ? null : <FactoryButton label={state.paused ? 'Resume' : 'Pause'} disabled={busy} onPress={() => act({ op: state.paused ? 'resume' : 'pause' })} />}
+        {dashboard && !state.ownEngine ? <FactoryButton label="Live dashboard" disabled={busy} onPress={dashboard} /> : null}
       </View>
       <QueueSwitches state={state} busy={busy} onAutoFixer={(on) => act({ op: 'auto-fixer', on })} onTurnOff={turnOff} />
     </Section>
@@ -81,7 +84,7 @@ function Warnings({ warnings, onDismiss }: { warnings: readonly string[]; onDism
 
 /**
  * The Queue tab, as on the desktop: turning the queue on and off, the commits the project's sessions sent, their checks
- * and what landed, with what can be done about them. Only its live dashboard, a terminal, stays on the computer.
+ * and what landed, with what can be done about them, and the program's own live dashboard.
  */
 export function QueueTab({ project, active = true }: { project: Project; active?: boolean }) {
   const supported = useMergeQueueSupported();
@@ -90,6 +93,8 @@ export function QueueTab({ project, active = true }: { project: Project; active?
   const pull = usePullRefresh(() => queue.refetch());
   const { busy, error, run } = useQueueRequest(project.id);
   const [warnings, setWarnings] = useState<readonly string[]>([]);
+  const canWatch = useCapability('open-merge-queue-dashboard');
+  const [watching, setWatching] = useState(false);
   const act: Act = (action) => { void run('merge-queue-action', [action]); };
 
   if (!supported) {
@@ -106,7 +111,8 @@ export function QueueTab({ project, active = true }: { project: Project; active?
       {state?.enabled ? (
         <>
           <Warnings warnings={warnings} onDismiss={() => setWarnings([])} />
-          <Status state={state} busy={busy} act={act} turnOff={() => { void run('deactivate-merge-queue'); }} />
+          <Status state={state} busy={busy} act={act} turnOff={() => { void run('deactivate-merge-queue'); }} dashboard={canWatch ? () => setWatching(true) : undefined} />
+          {watching && active ? <LiveDashboard projectId={project.id} onClose={() => setWatching(false)} /> : null}
           <Entries project={project} state={state} busy={busy} act={act} />
         </>
       ) : null}

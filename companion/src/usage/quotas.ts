@@ -44,5 +44,12 @@ export function quotaGroup(cli: string, usage: unknown, account: string | null =
   return rows.length ? { cli, account, rows } : null;
 }
 
+/** Whether a CLI has no quota left: Claude at its 5-hour or weekly window (a model's own leaves the other models), Codex when it says so or a window of the account is full. */
+export function limitReached(cli: 'claude' | 'codex', usage: unknown): boolean {
+  const full = limitsOf(usage).filter((limit) => limit.percent >= 100);
+  if (cli === 'claude') return full.some(({ kind }) => kind === 'session' || kind === 'weekly_all');
+  return fieldsOf(usage).limitReached === true || full.some((limit) => !limit.model);
+}
+
 /** What the tooltip says: a line for each bar. */
 export const quotaTitle = (groups: readonly QuotaGroup[]): string => groups.flatMap((group) => group.rows.map((row) => row.line)).join('\n');

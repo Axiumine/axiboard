@@ -511,7 +511,7 @@ async function loadProjectPage(golden, opts = {}) {
       w.projectMenuItems = items('projectMenuItems', (/** @type {import('./types').Project} */ p, /** @type {{ fromPage?: boolean } | undefined} */ o) => [`Project menu${o && o.fromPage ? ' (page)' : ''}`, `Rename ${p.name}`]);
       w.trackMenuItems = items('trackMenuItems', (/** @type {import('./types').Project} */ p, /** @type {import('./types').Track | null} */ t) => [t ? `Track menu ${t.name}` : 'General menu', 'Rename track']);
       w.sessionMoveItems = items('sessionMoveItems', (/** @type {import('./types').Session} */ s) => (w.__moveTargets === undefined ? [`Move ${s.sessionId} to Alpha`, `Move ${s.sessionId} to Beta`] : w.__moveTargets));
-      w.sessionMenuItems = items('sessionMenuItems', (/** @type {import('./types').Session} */ s) => [`Rename ${s.sessionId}`, 'Star session']);
+      w.sessionMenuItems = items('sessionMenuItems', (/** @type {import('./types').Session} */ s) => [`Rename ${s.sessionId}`, 'Pin session']);
       w.sessionWindowMenuItems = items('sessionWindowMenuItems', (/** @type {import('./types').Session} */ s) => [`Open ${s.sessionId} in a window`]);
       w.showNewSessionMenu = rec('showNewSessionMenu');
       w.attachFolderAsk = rec('attachFolderAsk');

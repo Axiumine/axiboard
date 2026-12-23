@@ -39,7 +39,7 @@ export type ProjectUi = {
   gitlabRemotes?: Record<string, string>;
   /** The session the Session tab shows; it outlives a switch to another tab, as on the desktop. */
   session?: string | null;
-  /** Whether the Session tab opened on the chat or the terminal. */
+  /** The chat or the terminal, as last chosen for the project's sessions. */
   sessionView?: SessionView;
   /** Whether the Sessions tab shows that session or the cards of the project's sessions. */
   sessionsMode?: SessionsMode;

@@ -32230,6 +32230,8 @@
   },
   "command-catalog-model": {
    "keys": [
+    "timeAgo",
+    "usageText",
     "TABS",
     "tabOf",
     "tabsFor",
@@ -32250,6 +32252,16 @@
     "cliLabel"
    ],
    "values": {
+    "timeAgo": {
+     "$": "fn",
+     "name": "timeAgo",
+     "length": 2
+    },
+    "usageText": {
+     "$": "fn",
+     "name": "usageText",
+     "length": 2
+    },
     "TABS": [
      {
       "id": "commands",
@@ -32376,6 +32388,106 @@
     }
    },
    "probes": {
+    "timeAgo": [
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     },
+     {
+      "ok": "NaN minutes ago"
+     }
+    ],
+    "usageText": [
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not tracked"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     },
+     {
+      "ok": "Not used"
+     }
+    ],
     "tabOf": [
      {
       "ok": "commands"
@@ -39556,6 +39668,8 @@
    "error": null,
    "globals": {
     "CommandCatalogModel": [
+     "timeAgo",
+     "usageText",
      "TABS",
      "tabOf",
      "tabsFor",

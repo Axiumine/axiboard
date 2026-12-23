@@ -17,7 +17,8 @@ const labels = (p: Project) => projectMenu(p, NOW).map((entry) => entry.label);
 describe('projectMenu', () => {
   it('lists the actions of an active project in the order of its menu', () => {
     expect(labels(project())).toEqual([
-      'New session…', 'Rename…', 'New track…', 'Note', 'Attach a folder…', 'Star', 'Snooze…', 'Mark as done', 'Settings', 'Remove project…',
+      'New session…', 'Rename…', 'New track…', 'New squad…', 'Note', 'Tasks…', 'Export plan…', 'Attach a folder…', 'Star', 'Snooze…',
+      'Remove icon', 'Stop all', 'Mark as done', 'Settings', 'Remove project…',
     ]);
   });
 

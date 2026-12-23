@@ -20,7 +20,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
-import { createMaintenance } from './app/maintenance-wiring'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
+import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -44,7 +44,7 @@ const webPage: WebPagesSetup & typeof import('./web-page') = require('./web-page
 const { createRemoteTunnels }: TunnelsModule = require('./remote-tunnels'); const { sessionStates }: StatesModule = require('./session-states');
 const { subagentsDirFor, subagentsRunning } = require('./subagent-activity') as typeof import('./subagent-activity');
 const transcripts = (require('./transcript-reads') as typeof import('./transcript-reads')).createTranscriptReads(); watchContextUsage(addSink, () => ({ activeSessions, getCachedSession, getSetting, transcripts, emit, log }));
-const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions'); import { ANSWERS_FILE_NAME } from './side-answers';
+const { sideQuestionReader } = require('./side-questions') as typeof import('./side-questions'); 
 const { createPromptImprover } = require('./prompt-improver') as typeof import('./prompt-improver'); import { runThroughShell } from './shell-run';
 const { createPromptImproverWindows } = require('./prompt-improver-windows') as typeof import('./prompt-improver-windows');
 const PromptImproverModel = require('../../shared/src/prompt-improver-model') as typeof import('../../shared/src/prompt-improver-model');
@@ -173,10 +173,8 @@ const STATS_CACHE_PATH = path.join(CLAUDE_DIR, 'stats-cache.json');
 const PROMPT_HISTORY_PATH = path.join(CLAUDE_DIR, 'history.jsonl');
 // Every Claude account of the computer, one for each CLAUDE_CONFIG_DIR (claude-accounts.ts).
 const claudeAccounts = createClaudeAccounts({ getSetting, setSetting, defaultProjectsDir: PROJECTS_DIR });
-// The answers of side questions (/btw) our hook saves, in the projects folder.
-const sideAnswersFile = () => path.join(projects.projectsRoot(), ANSWERS_FILE_NAME);
 // A side question changes no transcript: the open chats are told to read again.
-const sideQuestions = sideQuestionReader(() => claudeAccounts.each(id => (id === 'default' ? PROMPT_HISTORY_PATH : claudeAccounts.historyFile(id))).map(entry => entry.path), () => notifyRendererProjectsChanged('sessions'), 2000, sideAnswersFile);
+const sideQuestions = sideQuestionReader(() => claudeAccounts.each(id => (id === 'default' ? PROMPT_HISTORY_PATH : claudeAccounts.historyFile(id))).map(entry => entry.path), () => notifyRendererProjectsChanged('sessions'));
 const MAX_BUFFER_SIZE = 256 * 1024;
 
 // Active PTY sessions
@@ -769,10 +767,10 @@ const formatter = createFormatter({ folderOf: f => lspProjects.folderOf(f), log 
 const { findDefinitionInGraph } = require('./lsp/graph-definition') as typeof import('./lsp/graph-definition');
 // The Node Knowledge tab's handlers (ipc/knowledge.ts).
 require('./ipc/knowledge').register(ipcMain, () => ({ knowledge, dialog, mainWindow, log }));
-// --- IPC: Claude Code's hooks (ipc/claude-hooks.ts) ---
-const sideAnswersHooks = require('./ipc/claude-hooks').register(ipcMain, {
-  settingsFiles: () => claudeAccounts.each(id => claudeAccounts.settingsFile(id)).map(entry => entry.path), answersFile: sideAnswersFile,
-  execPath: process.execPath, script: appPaths.sideAnswersScript(), isPackaged: app.isPackaged,
+// The hook of the saved /btw answers, a feature that is gone: taken out of Claude's settings (claude-hook-settings.ts).
+removeSideAnswersHooks({
+  installed: app.isPackaged && !isTestPackage(process.execPath),
+  files: () => claudeAccounts.each(id => claudeAccounts.settingsFile(id)).map(entry => entry.path),
 });
 
 // --- IPC: get-projects ---
@@ -1121,7 +1119,6 @@ function transcriptsIn(folder: string): Set<string> {
 /** An account was added or forgotten: its conversations come or go, and the windows read the list again. */
 function claudeAccountsChanged() {
   notifyRendererProjectsChanged('sessions');
-  sideAnswersHooks.accountsChanged();
   restartProjectsWatcher();
   try { reconcileCacheFromFilesystem(); } catch (err) { log.error('[claude-account]', messageIn(err)); }
   emit('claude-accounts-changed', null);
@@ -1539,11 +1536,11 @@ const remoteLocalMethods = {
   'save-session-attachment': (_client: ClientHandle, sessionId: string, name: string, base64: string) => phoneAttachments.save(sessionId, name, Buffer.from(base64, 'base64')),
   ...phoneTasks.methods, ...phoneNotificationMethods,
   'set-plan-item': remotePlanEdit('set-plan-item'), 'edit-plan-item': remotePlanEdit('edit-plan-item'),
-  'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }),
+  'mcp-diff-response': (_client: ClientHandle, sessionId: string, diffId: string, action: string) => ({ ok: resolvePendingDiff(sessionId, diffId, action, null) }), 'mcp-diff-accept-edited': (_client: ClientHandle, sessionId: string, diffId: string, content: string) => ({ ok: resolvePendingDiff(sessionId, diffId, 'accept-edited', content) }),
 };
 
 function remoteClientClosed(client: ClientHandle) {
-  sessionNotices.clientClosed(client); terminalFanout.detachClient(client);
+  sessionNotices.clientClosed(client); terminalFanout.detachClient(client); closeDeviceDashboards(client); deviceDownloadsGone(client);
   for (const session of new Set(activeSessions.values())) releaseRemoteFit(session, client);
 }
 
@@ -1619,7 +1616,7 @@ const remoteServer = createRemoteServer({
   onStatus: (status) => emit('remote-access-status', remoteAccessStatus(status)),
   onClientClosed: remoteClientClosed,
 });
-addSink(remoteServer.eventSink);
+addSink(remoteServer.eventSink); purgeDownloads();
 
 // Cloudflare and ngrok, for the Fork: they run while remote access is on.
 const remoteTunnels = createRemoteTunnels({

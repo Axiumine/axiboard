@@ -91,7 +91,7 @@ describe('what a row shows', () => {
     expect(row.querySelector('.pane-meta')?.textContent).toContain('Jan 5');
     expect(row.querySelector('.pane-sep')).toBeNull();
     expect(row.querySelector('.pane-pin')?.getAttribute('aria-pressed')).toBe('false');
-    expect(row.querySelector('.pane-pin')?.getAttribute('title')).toBe('Star session');
+    expect(row.querySelector('.pane-pin')?.getAttribute('title')).toBe('Pin session');
     expect(row.querySelector('.pane-row-archive')?.getAttribute('title')).toBe('Archive');
     expect(row.querySelector('.pane-row-fork')).not.toBeNull();
   });
@@ -168,7 +168,7 @@ describe('what a row shows', () => {
     expect(row.querySelector('.pane-row-archive')?.getAttribute('title')).toBe('Unarchive');
     const pin = first(row, '.pane-pin');
     expect(pin.className).toBe('pane-pin pinned');
-    expect(pin.getAttribute('title')).toBe('Unstar session');
+    expect(pin.getAttribute('title')).toBe('Unpin session');
     expect(pin.getAttribute('aria-pressed')).toBe('true');
     expect(pin.style.color).not.toBe('');
     expect(row.textContent).toContain('120 MB');
@@ -298,7 +298,7 @@ describe('a row that follows the sessions\' states', () => {
     expect(container.querySelector('.pane-title')?.textContent).toBe('First title');
     expect(container.querySelector('.session-status-dot')?.className).toBe('session-status-dot pane-dot needs-attention');
     expect(container.querySelector('.pane-pin')?.getAttribute('aria-pressed')).toBe('true');
-    expect(container.querySelector('.pane-pin')?.getAttribute('title')).toBe('Unstar session');
+    expect(container.querySelector('.pane-pin')?.getAttribute('title')).toBe('Unpin session');
 
     // Nothing changed: the same model again.
     act(() => { bumpSessionRowStatus(); });

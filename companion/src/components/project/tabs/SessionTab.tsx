@@ -8,19 +8,21 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { SessionBody } from '@/components/session/SessionBody';
-import { LaunchedBy, SegmentedControl } from '@/components/session/SessionHeader';
+import { LaunchedBy } from '@/components/session/SessionHeader';
 import { useSessionData, useSessionView } from '@/components/session/useSessionData';
 import { SessionActions } from '@/components/SessionActions';
 import { STATE_COLORS } from '@/components/SessionRow';
+import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
 import { isDuoModel, useHinge } from '@/layout/hinge';
-import { useAreaWidth } from '@/layout/size';
 import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
+import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
 import { colors, spacing } from '@/theme';
 
 type Props = {
+  projectId: string;
   sessionId: string;
   /** What to show first, when the tab was opened on purpose (a new session opens on its terminal). */
   view: SessionView | undefined;
@@ -34,15 +36,17 @@ type Props = {
   onSessionChange: (sessionId: string, view?: SessionView) => void;
   /** Show the cards of the project's sessions instead. */
   onShowCards: () => void;
+  /** The switch chose the chat or the terminal. */
+  onChooseView: () => void;
   /** Opens the session's actions from a button here; without it they are in the page's header. */
   onOpenActions?: () => void;
 };
 
 /**
  * The project's Session tab: the session opened in the project, under the
- * project's header and tabs, as on the desktop. A bar with the button to the
- * project's cards, its state, title and Chat | Terminal, then the same chat or terminal as the session's own
- * screen. On a Surface Duo the header's ⋯ has Split screen, which opens it on
+ * project's header and tabs, as on the desktop. A bar with Chat | Terminal |
+ * Cards, its state and title, then the same chat or terminal as the session's
+ * own screen. On a Surface Duo the header's ⋯ has Split screen, which opens it on
  * both screens (chat left, terminal right); One screen comes back here.
  */
 export function SessionTab(props: Props) {
@@ -56,8 +60,9 @@ export function SessionTab(props: Props) {
   return <EmbeddedSession key={props.sessionId} {...props} />;
 }
 
-function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCloseActions, onProjectActions, onSessionChange, onShowCards, onOpenActions }: Props) {
-  const { view, showView: setView, terminalOpened } = useSessionView(askedView);
+function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, active, actionsOpen, onCloseActions, onProjectActions, onSessionChange, onShowCards, onOpenActions }: Props) {
+  const { opening, remember } = useOpeningView(sessionId, askedView, projectId);
+  const { view, showView: setView, terminalOpened } = useSessionView(opening);
   // The find bar of what is shown: another view closes it.
   const [finding, setFinding] = useState(false);
   const showView = useCallback((next: SessionView) => { setFinding(false); setView(next); }, [setView]);
@@ -77,7 +82,6 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
   const touched = useViewing(shownId, focused && active);
 
   const hinge = useHinge();
-  const width = useAreaWidth();
   const canSplit = isDuoModel() && !!hinge && !isTerminal;
   const extra = canSplit
     ? [{ label: 'Split screen', hint: 'chat on the left, terminal on the right', onPress: () => router.push({ pathname: '/session/[id]', params: { id: shownId, split: '1', from: 'project' } }) }]
@@ -96,16 +100,18 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
   const dot = STATE_COLORS[state];
   return (
     <View style={styles.fill} {...onTouch(touched)}>
-      <View style={styles.bar}>
-        <Pressable
-          onPress={onShowCards}
-          hitSlop={8}
-          style={({ pressed }) => [styles.cards, pressed && styles.pressed]}
-          accessibilityRole="button"
-          accessibilityLabel="Cards of this project's sessions"
-        >
-          <Ionicons name="grid-outline" size={18} color={colors.textDim} />
-        </Pressable>
+      <SessionsSwitchBar
+        projectId={projectId}
+        value={isTerminal ? 'terminal' : view}
+        plain={isTerminal}
+        waiting={state === 'attention'}
+        onChange={(next) => {
+          if (next === 'cards') { onShowCards(); return; }
+          if (!isTerminal) remember(next);
+          onChooseView();
+          showView(next);
+        }}
+      >
         <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={subtitle ? `${title}, ${subtitle}` : title}>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -123,13 +129,12 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
             <Ionicons name={finding ? 'close' : 'search-outline'} size={18} color={colors.textDim} />
           </Pressable>
         ) : null}
-        {isTerminal ? null : <SegmentedControl tab={view} onChange={showView} waiting={state === 'attention'} compact iconsOnly={width < 460} />}
         {onOpenActions ? (
           <Pressable onPress={onOpenActions} hitSlop={8} style={({ pressed }) => [styles.find, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel="Session actions">
             <Ionicons name="ellipsis-horizontal" size={18} color={colors.textDim} />
           </Pressable>
         ) : null}
-      </View>
+      </SessionsSwitchBar>
       <LaunchedBy session={session} />
       <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} visible={active && focused} findOpen={finding} onFindOpen={setFinding} />
       <SessionActions
@@ -144,11 +149,6 @@ function EmbeddedSession({ sessionId, view: askedView, active, actionsOpen, onCl
 
 const styles = StyleSheet.create({
   fill: { flex: 1 },
-  bar: {
-    minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.lg, paddingVertical: 6,
-    backgroundColor: colors.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
-  },
-  cards: { width: 32, height: 32, marginLeft: -6, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   find: { width: 32, height: 32, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
   pressed: { opacity: 0.6 },
   dot: { width: 10, height: 10, borderRadius: 5, borderWidth: 1.5 },

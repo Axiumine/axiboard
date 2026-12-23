@@ -100,7 +100,27 @@ test('a side question is placed by its time, past a message that has none', () =
     { type: 'side-question', uuid: 's1', question: 'why?', answer: 7, timestamp: '2026-01-01T10:01:00Z' },
   ]);
   assert.deepEqual(items.map((i) => i.id), ['u1:0', 'a1:0', 's1', 'a2:0']);
-  assert.match(items[2].detail, /_No answer saved\./);
+  assert.equal(items[2].detail, 'why?', 'an answer that is not text is left out');
+});
+
+test('a side question that goes in before a tool leaves the tools above it where they are', () => {
+  const tool = (uuid, id, time) => ({ type: 'assistant', uuid, timestamp: time, message: { role: 'assistant', content: [{ type: 'tool_use', id, name: 'Bash', input: { command: 'ls' } }] } });
+  const result = (uuid, id, text) => ({ type: 'user', uuid, timestamp: '2026-01-01T10:06:00Z', message: { role: 'user', content: [{ type: 'tool_result', tool_use_id: id, content: text }] } });
+  const transcript = new Transcript();
+  transcript.add([
+    tool('a1', 'above', '2026-01-01T10:00:00Z'), tool('a2', 'below', '2026-01-01T10:05:00Z'),
+    { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:01:00Z' },
+  ]);
+  const items = transcript.add([result('u1', 'above', 'one'), result('u2', 'below', 'two')]);
+  assert.deepEqual(items.map((i) => [i.kind, i.result]), [['tool', 'one'], ['notice', undefined], ['tool', 'two']]);
+});
+
+test('a side question newer than everything read goes last', () => {
+  const items = new Transcript().add([
+    textEntry('assistant', 'a1', 'first', '2026-01-01T10:00:00Z'),
+    { type: 'side-question', uuid: 's1', question: 'why?', timestamp: '2026-01-01T10:09:00Z' },
+  ]);
+  assert.deepEqual(items.map((i) => i.id), ['a1:0', 's1']);
 });
 
 test('JSON that is not an object is no tool input', () => {

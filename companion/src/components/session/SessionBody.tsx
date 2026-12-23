@@ -16,6 +16,7 @@ import { baseName } from '@/files/computer-path';
 import type { SessionView } from '@/projects/tabs';
 import { canFork, cliLabel } from '@/sessions/model';
 import { colors, spacing } from '@/theme';
+import { LimitOffer } from '@/components/session-extras/LimitOffer';
 
 /** The bar that says a change waits for review, and opens it. */
 export function DiffBanner({ data }: { data: SessionData }) {
@@ -69,6 +70,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
   return (
     <>
       <DiffBanner data={data} />
+      <LimitOffer session={session} />
       {running && !isTerminal && visible ? <AttachDrop sessionId={sessionId} /> : null}
       <View style={styles.body}>
         {terminalMounted ? (
@@ -81,7 +83,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
             <TerminalView key={sessionId} sessionId={sessionId} visible={visible && shown === 'terminal'} cwd={session?.projectPath} findOpen={findOpen && shown === 'terminal'} onFindOpen={onFindOpen} />
           </View>
         ) : null}
-        {shown === 'chat' ? <ChatView items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={findOpen} onFindOpen={onFindOpen} onOpenTerminal={() => onView('terminal')} /> : null}
+        {shown === 'chat' ? <ChatView sessionId={sessionId} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={findOpen} onFindOpen={onFindOpen} onOpenTerminal={() => onView('terminal')} /> : null}
         {shown === 'terminal' && !running && !isTerminal ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
       {/* The bottom block rides on the keyboard; the body above shrinks. The

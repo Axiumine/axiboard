@@ -58,7 +58,7 @@ const sidebarHidden = (): boolean => !!byIdInPage('sidebar')?.classList.contains
 
 function search(): void {
   if (sidebarHidden()) byIdInPage('sidebar-expand-btn')?.click();
-  const field = [queryInPage<HTMLElement>('.ovp-search-input'), byIdInPage('search-input')].find(onScreen);
+  const field = [queryInPage<HTMLElement>('.ax-search'), queryInPage<HTMLElement>('.ovp-search-input'), byIdInPage('search-input')].find(onScreen);
   if (!field) return;
   if (field.ownerDocument !== document) void window.api.focusSidebarWindow();
   field.focus();
@@ -84,7 +84,7 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'session-window': inSession(/^(Open in new window|Show window)$/),
   stop: inSession(/^Stop$/),
   rename: inSession(/^Rename…$/),
-  star: inSession(/^(Star|Unstar) session$/),
+  star: inSession(/^(Pin|Unpin) session$/),
   archive: inSession(/^(Archive|Unarchive)$/),
   unread: inSession(/^Mark as unread$/),
   messages: inSession(/^View messages$/),

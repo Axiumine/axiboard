@@ -145,7 +145,7 @@ export function folderData(projectPath: string, sessions: SidebarSession[], extr
 export function rowData(sessionId: string, extra: Partial<SessionRowData> = {}): SessionRowData {
   return {
     kind: 'session', id: `si-${sessionId}`, sessionId, session: sessionData(sessionId), className: 'session-item', active: false,
-    folderLabel: '', title: `Summary of ${sessionId}`, starred: false, pinTitle: 'Star session', pinColor: '', starHtml: '<svg data-star="outline"></svg>',
+    folderLabel: '', title: `Summary of ${sessionId}`, starred: false, pinTitle: 'Pin session', pinColor: '', starHtml: '<svg data-star="outline"></svg>',
     markTitle: 'Claude session', markIconHtml: '<svg data-mark="claude"></svg>', dotRunning: false, leaveOut: false, timeTitle: sessionId,
     timeText: '1h ago', scheduleChipHtml: null, launchChipHtml: null, archiveButton: true, archiveTitle: 'Archive', forkButton: true,
     unreadTitle: 'Mark as unread', unreadIconHtml: '<svg data-unread="mark"></svg>', dismissible: false, stopTitle: 'Stop session',

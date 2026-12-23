@@ -184,7 +184,7 @@ describe('sessionRow', () => {
     const row = sessionRow(sessionData('a', { modified: '2026-06-15T11:00:00.000Z', messageCount: 12 }));
     expect(row).toMatchObject({
       kind: 'session', id: 'si-a', sessionId: 'a', className: 'session-item', active: false, folderLabel: '', title: 'Summary of a',
-      starred: false, pinTitle: 'Star session', pinColor: '', markTitle: 'Claude session', markIconHtml: harnessIcon('claude', 14),
+      starred: false, pinTitle: 'Pin session', pinColor: '', markTitle: 'Claude session', markIconHtml: harnessIcon('claude', 14),
       dotRunning: false, leaveOut: false, timeTitle: 'a', timeText: '1h ago · 12 msgs', scheduleChipHtml: null, launchChipHtml: null,
       archiveButton: true, archiveTitle: 'Archive', forkButton: true, unreadTitle: 'Mark as unread', dismissible: false,
       stopTitle: 'Stop session', owner: null, folder: null, middleClass: 'session-middle session-middle--bare',
@@ -246,7 +246,7 @@ describe('sessionRow', () => {
   test('a pinned session shows a filled star in its own color', () => {
     const row = sessionRow(sessionData('a', { starred: true, starTint: 1 }));
     expect(row.starred).toBe(true);
-    expect(row.pinTitle).toBe('Unstar session');
+    expect(row.pinTitle).toBe('Unpin session');
     expect(row.pinColor).toBe('#f59a4a');
     expect(row.starHtml).toBe(starIconSvg(true));
   });

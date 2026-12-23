@@ -27,7 +27,7 @@ const methodsOf = (/** @type {Ctx} */ ctx) => {
 /** @returns {Map<string, import('./types').FakeSession>} */
 const sessionsOf = (/** @type {Ctx} */ ctx) => ctx.first('init', 'session-cache').args[0].activeSessions;
 const tmpDir = (/** @type {string} */ name) => h.tmp(name);
-const client = { id: 'phone-1' };
+const client = { id: 'phone-1', device: { id: 'phone-1', name: 'Phone' } };
 
 /** Replaces the methods of `target` with ones that note their arguments and answer with a marker. */
 function recorder(/** @type {object} */ target, /** @type {string[]} */ names) {
@@ -114,6 +114,7 @@ test('the notices and the alerts a phone reads and marks go to the session notic
   ctx.fakes.bridge.diffs = [{ id: 'd1' }];
   assert.deepEqual(methods['list-pending-diffs'](), [{ id: 'd1' }]);
   assert.deepEqual(methods['mcp-diff-response'](client, 's1', 'd1', 'accept'), { ok: true });
+  assert.deepEqual(methods['mcp-diff-accept-edited'](client, 's1', 'd2', 'the text as edited'), { ok: true });
   assert.deepEqual(ctx.fakes.bridge.calls.find(([name]) => name === 'resolvePendingDiff'), ['resolvePendingDiff', 's1', 'd1', 'accept', null]);
 });
 

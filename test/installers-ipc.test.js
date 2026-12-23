@@ -11,7 +11,7 @@ const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { InstallerStore } = require(paths.file('src/main/installers/store'));
-const { installNotice, isInstallerCli, registerInstallers } = require(paths.file('src/main/installers/ipc'));
+const { installNotice, installerPrompt, installersForDevice, isInstallerCli, registerInstallers } = require(paths.file('src/main/installers/ipc'));
 const { createRemoteApi } = require(paths.file('remote-api'));
 const { DEFAULT_SETTINGS } = require(paths.file('src/common/installers/prompt'));
 
@@ -158,4 +158,14 @@ test('how an install ended, in a notification', () => {
   const failed = installNotice(ONE, { ...run, status: 'failed', summary: 'a'.repeat(900) });
   assert.equal(failed.title, 'Could not install one');
   assert.equal(failed.body.length, 300);
+});
+
+test('a paired device reads the list with its names, and the prompt of a listed entry only', (t) => {
+  const { store } = setup(t);
+  const [entry] = store.list();
+  const state = installersForDevice();
+  assert.deepStrictEqual(state.installers.map(one => one.url), [entry.url]);
+  assert.ok(state.installers[0].name);
+  assert.ok(installerPrompt(entry.id, 'claude').prompt.includes(entry.url));
+  assert.deepStrictEqual(installerPrompt('another', 'claude'), { ok: false, error: 'This entry is not in the list any more.' });
 });

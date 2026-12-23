@@ -15,6 +15,8 @@ import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
 import { COMPARE_MAX, compareBase, compareLabel, compareOrder, compareParams } from '@/git/compare';
 import { forceRetry, pushAction, rowActions, usesNetwork, type GraphAction } from '@/git/actions';
+import { graphOptions, useRepoConfigs } from '@/git/graph-settings';
+import { refExtras } from '@/git/ref-extras';
 import { detailsPanel, graphRows, laneColour, LANE_WIDTH, PANEL_EDGE, ROW_HEIGHT, type GraphRow } from '@/git/graph';
 import type { HistoryRow } from '@/git/history';
 import {
@@ -26,7 +28,7 @@ import { PULL_ACTION_ID, pullBranch, refreshRepo, useCanPull } from '@/git/stage
 import { vcsOf } from '@/git/vcs';
 import { badgeTexts, BADGE_GAP, BADGE_PADDING, BADGE_SIZE, estimateTextWidth, META_SIZE, SUBJECT_SIZE } from '@/git/row-width';
 import { relativeTime, shortProjectPath } from '@/sessions/model';
-import { onDesktopEvent, request, useConnection } from '@/store/connection';
+import { onDesktopEvent, request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 // The desktop's default palette (git-graph-service.js graphColours), until its preferences arrive.
@@ -88,14 +90,18 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
 
+  const configs = useRepoConfigs(projectId, folders);
+  const canSettings = useCapability('set-git-graph-repo-config') && !hg;
+  const canArchive = useCapability('create-git-graph-archive') && !hg;
   // One query per folder: the computer's API is per folder.
   const graphs = useQueries({
-    queries: folders.map((folder) => {
+    queries: folders.map((folder, index) => {
+      const options = graphOptions(configs[index]);
       const limit = limits[folder] ?? initial;
       return {
-        queryKey: ['git-graph', projectId, folder, limit],
+        queryKey: ['git-graph', projectId, folder, limit, options],
         queryFn: () => request<GraphData>('get-project-git-graph', [projectId, folder, {
-          limit, order: 'date', branches: 'all', showRemote: true, showTags: true, showStashes: true, showUncommittedChanges: true,
+          limit, branches: 'all', ...options,
         }]),
         enabled: online && !!projectId && !!folder,
         placeholderData: (previous: GraphData | undefined) => previous,
@@ -287,10 +293,14 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   };
 
   const pushCurrent = primaryInfo.currentBranch ? pushAction(primaryInfo.currentBranch, primaryInfo.upstreams[primaryInfo.currentBranch], remoteNames, hg) : null;
+  const primaryConfig = configs[folders.indexOf(primary)];
+  const fetchPrune = { prune: !!primaryConfig?.fetchAndPrune, pruneTags: !!primaryConfig?.fetchAndPruneTags };
   const toolbarOptions: SheetOption[] = [
     ...selectionOptions,
-    ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: {} }, primary) }] : []),
+    ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: fetchPrune }, primary) }] : []),
+    ...(remoteNames.length && !hg ? [{ label: 'Fetch from all remotes and prune', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: { ...fetchPrune, prune: true } }, primary) }] : []),
     ...(pushCurrent ? [{ label: pushCurrent.label, disabled: !!running, onPress: () => run(pushCurrent, primary) }] : []),
+    ...(canSettings ? [{ label: 'Git Graph settings…', onPress: () => router.push({ pathname: '/git-settings', params: { projectId, folder: primary } }) }] : []),
   ];
   /** What a long press on a row offers: compare, tick, and the actions of its repository (its branch, remotes, upstreams). */
   const rowOptions = (row: RepoRow): SheetOption[] => {
@@ -304,6 +314,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
       ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg })
         .map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
+      ...(canArchive ? refExtras(projectId, row.folder, plainRow(row)) : []),
     ];
   };
   const pullToRefresh = usePullRefresh(() => Promise.all(folders.map((folder) => queryClient.refetchQueries({ queryKey: ['git-graph', projectId, folder], type: 'active' }))));

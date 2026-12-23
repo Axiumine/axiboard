@@ -14,6 +14,7 @@ import { useFactorySend } from '@/factory/queries';
 import { countsText, githubLine, type IssueLine, type IssueState, type RepoRef } from '@/issues/model';
 import { reloadGithubIssues, useGithubIssues } from '@/issues/queries';
 import { useProjectUi } from '@/projects/ui-store';
+import { useCapability } from '@/store/connection';
 import { spacing } from '@/theme';
 import { IssueListView } from './IssueListView';
 import { partStyles } from './parts';
@@ -32,6 +33,7 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
   // A long press on an issue offers what the desktop's Start menu does: the factory builds it, while no job works on it.
   const factory = useFactoryMarks(projectId);
   const { send } = useFactorySend(projectId);
+  const canCreate = useCapability('get-issue-templates');
   const [menu, setMenu] = useState<IssueLine | null>(null);
   const buildKey = menu ? issueBuildKey(factory, folder, menu.number) : null;
   return (
@@ -51,6 +53,7 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
         onOpen={(row) => router.push({ pathname: '/issues/[number]', params: { number: String(row.number), ...refParams(ref), title: row.title } })}
         onLongPress={factory?.enabled ? setMenu : undefined}
         onReload={() => reloadGithubIssues(ref)}
+        onNew={canCreate ? () => router.push({ pathname: '/issues/new', params: refParams(ref) }) : undefined}
       />
       <Sheet
         visible={menu !== null}

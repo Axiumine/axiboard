@@ -14,6 +14,7 @@ const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<any>
 
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
 jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
+jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@/components/settings/found', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { SettingRow: View, SettingsScroll: View };

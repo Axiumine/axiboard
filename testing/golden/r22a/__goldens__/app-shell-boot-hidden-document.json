@@ -178,6 +178,12 @@
           ]
         },
         {
+          "method": "getSetting",
+          "args": [
+            "global"
+          ]
+        },
+        {
           "method": "onSessionOwnerChanged",
           "args": [
             "[fn]"

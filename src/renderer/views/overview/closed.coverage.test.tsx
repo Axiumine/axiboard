@@ -360,12 +360,12 @@ describe('Resume', () => {
 
 describe('the menus', () => {
   test('a closed card\'s menu is Resume, then the session\'s own items but its splits, and the search\'s leave-out', () => {
-    mocks.sessionMenuItems.mockReturnValue([{ label: 'Split', splitItem: true }, { label: 'Star session' }]);
+    mocks.sessionMenuItems.mockReturnValue([{ label: 'Split', splitItem: true }, { label: 'Pin session' }]);
     const el = draw(closedCard(2, { earlierIds: ['S9-0000'] }));
     expect(el.isConnected).toBe(false);
     const labels = (session: Parameters<typeof closed.overviewClosedMenuItems>[0]): (string | undefined)[] => closed.overviewClosedMenuItems(session).map(item => item.label);
     const session = sessionMap().get('S3-0000');
-    expect(labels(session)).toEqual(['Resume', undefined, 'Star session']);
+    expect(labels(session)).toEqual(['Resume', undefined, 'Pin session']);
     expect(closed.overviewClosedMenuItems(undefined)).toEqual([]);
     closed.overviewClosedMenuItems(session)[0]?.onClick?.();
     expect(closed.ovClosed.resuming.size).toBe(0);

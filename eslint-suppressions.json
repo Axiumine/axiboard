@@ -12,11 +12,6 @@
       "count": 1
     }
   },
-  "btw-hook.js": {
-    "security/detect-non-literal-require": {
-      "count": 1
-    }
-  },
   "scripts/after-pack-gh.js": {
     "complexity": {
       "count": 1
@@ -309,9 +304,6 @@
     }
   },
   "shared/src/chat/transcript.ts": {
-    "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
     },
@@ -1255,14 +1247,6 @@
       "count": 1
     }
   },
-  "src/main/btw-hook.ts": {
-    "@typescript-eslint/no-unsafe-argument": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 1
-    }
-  },
   "src/main/cbm-client.ts": {
     "@typescript-eslint/no-floating-promises": {
       "count": 1
@@ -1306,9 +1290,6 @@
       "count": 4
     },
     "max-lines-per-function": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     },
     "sonarjs/file-permissions": {
@@ -1369,9 +1350,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "no-empty": {
       "count": 1
     }
   },
@@ -2247,11 +2225,6 @@
       "count": 1
     }
   },
-  "src/main/ipc/claude-hooks.ts": {
-    "no-empty": {
-      "count": 2
-    }
-  },
   "src/main/ipc/files.ts": {
     "@typescript-eslint/no-base-to-string": {
       "count": 2
@@ -2622,7 +2595,7 @@
       "count": 1
     },
     "@typescript-eslint/no-require-imports": {
-      "count": 186
+      "count": 185
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 17
@@ -3862,14 +3835,6 @@
       "count": 1
     },
     "sonarjs/prefer-regexp-exec": {
-      "count": 1
-    }
-  },
-  "src/main/side-answers.ts": {
-    "complexity": {
-      "count": 1
-    },
-    "no-empty": {
       "count": 1
     }
   },
@@ -9520,14 +9485,8 @@
     }
   },
   "src/renderer/views/sessions-tab/SessionsBar.tsx": {
-    "@typescript-eslint/unbound-method": {
-      "count": 4
-    },
     "max-lines-per-function": {
       "count": 1
-    },
-    "sonarjs/prefer-read-only-props": {
-      "count": 3
     }
   },
   "src/renderer/views/sessions-tab/sessions-tab.ts": {
@@ -9565,19 +9524,11 @@
       "count": 1
     }
   },
-  "src/renderer/views/settings/ClaudeSection.test.tsx": {
-    "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    }
-  },
   "src/renderer/views/settings/ClaudeSection.tsx": {
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 2
     },
     "@typescript-eslint/use-unknown-in-catch-callback-variable": {
-      "count": 2
-    },
-    "max-lines-per-function": {
       "count": 1
     }
   },

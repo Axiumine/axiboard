@@ -111,3 +111,19 @@ test('the popover hosts the panel in one box and hands it to its owner', () => {
   expect(container.querySelector('.ovp-in-bar')).not.toBeNull();
   expect(panelRef).toHaveBeenCalledWith(container.querySelector('.ovp-in-bar'));
 });
+
+test('the search of the cards says what is searched, hands on what is typed, and is left alone while it is typed in', () => {
+  const search = { read: vi.fn(() => 'login'), type: vi.fn() };
+  const draw = (count: number) => <SessionsBar state={{ ...initialSessionsBarState(SORTS), mode: 'cards', badgeText: String(count) }} actions={actions()} search={search} />;
+  const { rerender } = render(draw(0));
+  const field = instance(screen.getByLabelText('Search sessions'), HTMLInputElement);
+  expect(field.value).toBe('login');
+  fireEvent.change(field, { target: { value: 'log' } });
+  expect(search.type).toHaveBeenCalledWith('log');
+  field.focus();
+  rerender(draw(1));
+  expect(field.value).toBe('log');
+  field.blur();
+  rerender(draw(2));
+  expect(field.value).toBe('login');
+});

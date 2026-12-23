@@ -138,7 +138,7 @@ function takes(session: WindowedSession, next: number | null, windows: Map<numbe
 
 /** A window with its sessions that still run, the one it was opened for first; that one alone when it has taken none yet. */
 function describeWindow({ sessionId, scope, win }: SessionWindowEntry, sessions: Map<string, WindowedSession>, idOf: (session: WindowedSession) => string | null): OpenSessionWindow {
-  const ids = [...new Set(sessions.values())].filter(s => s.owner === win.webContents.id && !s.exited).flatMap(s => idOf(s) ?? []);
+  const ids = [...new Set(sessions.values())].filter(s => s.owner === win.webContents.id && !s.exited).map(s => idOf(s)).filter(id => id !== null);
   ids.sort((a, b) => Number(b === sessionId) - Number(a === sessionId));
   return { win, scope, sessionIds: ids.length ? ids : [sessionId] };
 }

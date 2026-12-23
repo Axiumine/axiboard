@@ -300,7 +300,7 @@ describe('the menu of a session', () => {
     setup({ projectForSession: vi.fn(() => null) });
     const s = session({ starred: true, archived: 1 });
     const items = sessionMenuItems(s);
-    expect(labels(items)).toEqual(['Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', 'Link pull request…', 'Unstar session', 'Rename…', 'Copy session ID', 'Unarchive']);
+    expect(labels(items)).toEqual(['Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', 'Link pull request…', 'Unpin session', 'Rename…', 'Copy session ID', 'Unarchive']);
     named(items, 'Resume with config…').onClick?.();
     expect(m('showResumeSessionDialog')).toHaveBeenCalledWith(s);
     named(items, 'Mark as unread').onClick?.();
@@ -310,7 +310,7 @@ describe('the menu of a session', () => {
     expect(m('showJsonlViewer')).toHaveBeenCalledWith(s);
     named(items, 'Continue in…').onClick?.();
     expect(m('showContinueDialog')).toHaveBeenCalledWith('s1');
-    named(items, 'Unstar session').onClick?.();
+    named(items, 'Unpin session').onClick?.();
     expect(m('toggleSessionStar')).toHaveBeenCalledWith(s);
     named(items, 'Rename…').onClick?.();
     expect(m('renameSessionFlow')).toHaveBeenCalledWith(s);
@@ -341,7 +341,7 @@ describe('the menu of a session', () => {
   test('a terminal has no resume, fork, marks, messages or archive; one that never started can be dismissed', () => {
     setup({ isDismissibleSession: vi.fn(() => true), projectForSession: vi.fn(() => null) });
     const items = sessionMenuItems(session({ type: 'terminal' }));
-    expect(labels(items)).toEqual(['Star session', 'Rename…', 'Copy session ID', 'Dismiss']);
+    expect(labels(items)).toEqual(['Pin session', 'Rename…', 'Copy session ID', 'Dismiss']);
     named(items, 'Dismiss').onClick?.();
     expect(m('dismissSession')).toHaveBeenCalledWith('s1');
   });
@@ -355,7 +355,7 @@ describe('the menu of a session', () => {
     const items = sessionMenuItems(session());
     expect(labels(items)).toEqual([
       'Resume with config…', 'Fork', 'Mark as unread', 'View messages', 'Continue in…', 'Link pull request…', '---', 'Launched by x', '---', 'Move within Shop', 'General', 'New track from here…', '---', 'Filed by its folder', '---',
-      'Split right', 'Star session', 'Rename…', 'Copy session ID', 'Archive',
+      'Split right', 'Pin session', 'Rename…', 'Copy session ID', 'Archive',
     ]);
     expect(m('launchMenuItems')).toHaveBeenCalledWith(expect.anything(), {}, m('selectSession'));
   });
@@ -363,7 +363,7 @@ describe('the menu of a session', () => {
   test('a session with nothing to move and nothing to act on has only its state rows', () => {
     setup({ projectForSession: vi.fn(() => null) });
     const bare = sessionMenuItems(session({ type: 'terminal' }));
-    expect(labels(bare)[0]).toBe('Star session');
+    expect(labels(bare)[0]).toBe('Pin session');
     expect(bare.some(item => item.sep)).toBe(false);
   });
 

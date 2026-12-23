@@ -130,7 +130,7 @@ async function loadDockPage(golden, { sessions = 5, running, localStorage = {}, 
       w.cleanDisplayName = s => s;
       w.sessionTitle = s => `${s.name}`;
       w.sessionMenuItems = s => [
-        { label: 'Split', splitItem: true }, { label: `Rename ${short(s.sessionId)}` }, { label: 'Star session' }, { label: 'Split right', splitItem: true },
+        { label: 'Split', splitItem: true }, { label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }, { label: 'Split right', splitItem: true },
       ];
       // The module imports these (R23) where the script checked typeof: this page has no session window and no panel.
       w.sessionWindowMenuItems = () => [];

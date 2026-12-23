@@ -251,7 +251,7 @@ function sessionRowData(id: string, tint: number | null): SessionRowData {
   const starred = tint !== null;
   return {
     kind: 'session', id: `si-${id}`, sessionId: id, session: partly<SessionRowData['session']>({}), className: 'session-item', active: false, folderLabel: '',
-    title: `Session ${id}`, starred, pinTitle: starred ? 'Unstar session' : 'Star session', pinColor: starred ? starTintColor(tint, id) : '',
+    title: `Session ${id}`, starred, pinTitle: starred ? 'Unpin session' : 'Pin session', pinColor: starred ? starTintColor(tint, id) : '',
     starHtml: starIconSvg(starred), markTitle: 'Claude session', markIconHtml: '', dotRunning: false, leaveOut: false, timeTitle: id, timeText: '5m ago',
     scheduleChipHtml: null, launchChipHtml: null, archiveButton: true, archiveTitle: 'Archive', forkButton: false, unreadTitle: 'Mark as unread',
     unreadIconHtml: '', dismissible: false, stopTitle: 'Stop session', middleClass: 'session-middle session-middle--bare', owner: null, folder: null,

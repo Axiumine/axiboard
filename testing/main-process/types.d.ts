@@ -196,7 +196,6 @@ export interface WiredFns {
   'register app/open-terminal': typeof import('../../src/main/app/open-terminal').register;
   'register ipc/app': typeof import('../../src/main/ipc/app').register;
   'register ipc/claude-accounts': typeof import('../../src/main/ipc/claude-accounts').register;
-  'register ipc/claude-hooks': typeof import('../../src/main/ipc/claude-hooks').register;
   'register ipc/commands': typeof import('../../src/main/ipc/commands').register;
   'register ipc/github': typeof import('../../src/main/ipc/github').register;
   'register ipc/lsp': typeof import('../../src/main/ipc/lsp').register;

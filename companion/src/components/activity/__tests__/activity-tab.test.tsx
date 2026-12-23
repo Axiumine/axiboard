@@ -13,6 +13,7 @@ let mockSupported = true;
 let mockQuery: Record<string, unknown> = {};
 jest.mock('@/activity/queries', () => ({
   useActivitySupported: () => mockSupported,
+  useMemoryUpdates: () => false,
   useActivity: () => mockQuery,
   useTimeline: () => ({ data: undefined, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: jest.fn() }),
   useActionSearch: () => ({ data: undefined, isLoading: false, hasNextPage: false, isFetchingNextPage: false, fetchNextPage: jest.fn() }),

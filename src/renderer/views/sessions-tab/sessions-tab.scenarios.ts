@@ -37,7 +37,7 @@ export const m = {
   refreshSessionOverview: vi.fn(),
   setOverviewPrefs: vi.fn(),
   overview: { open: false, scope: null as string | null, prefs: basePrefs(), applied: basePrefs() },
-  panel: { search: '', showIn: vi.fn(), hideIn: vi.fn(), hasPanel: true },
+  panel: { search: '', typeSearch: vi.fn(), showIn: vi.fn(), hideIn: vi.fn(), hasPanel: true },
   ui: { working: true as unknown },
   project: null as { id: string; name?: string } | null,
   helpers: {
@@ -80,6 +80,7 @@ export const factories = {
   }),
   overviewPanel: () => ({
     getOverviewSearch: () => m.panel.search,
+    typeOverviewSearch: m.panel.typeSearch,
     showOverviewPanelIn: m.panel.showIn,
     hideOverviewPanelIn: m.panel.hideIn,
     overviewPanel: () => (m.panel.hasPanel ? { showOverviewPanelIn: m.panel.showIn } : {}),

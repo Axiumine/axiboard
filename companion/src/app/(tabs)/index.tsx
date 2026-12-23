@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { showPalette } from '@/palette/store';
 import { Redirect, router, Tabs } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -45,6 +46,7 @@ export default function SessionsScreen() {
           // Settings and the Task Manager are in the tab bar, as on the desktop's strip.
           headerRight: () => (
             <View style={styles.buttons}>
+              <HeaderButton icon="search" accessibilityLabel="Command palette" onPress={showPalette} />
               <HeaderButton icon="add" label="New" variant="primary" accessibilityLabel="New session" onPress={() => router.push('/new')} />
               {openAll ? <HeaderButton icon="open-outline" accessibilityLabel={OPEN_ALL} onPress={openAll} /> : null}
             </View>

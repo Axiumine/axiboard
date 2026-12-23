@@ -26,6 +26,7 @@ import { BottomInsetTaken } from '@/layout/bottomInset';
 import { SidebarDivider } from '@/layout/SidebarDivider';
 import { isDuoModel } from '@/layout/hinge';
 import { onFront } from '@/notifications/front';
+import { CommandPalette } from '@/palette/Palette';
 import { NotificationTaps } from '@/notifications/NotificationTaps';
 import { queryClient } from '@/remote/query';
 import { ShellCommands } from '@/shell/ShellCommands';
@@ -76,17 +77,25 @@ export default function RootLayout() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
+            <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
+            <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
+            <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
+            <Stack.Screen name="genui" options={{ title: 'Interface' }} />
+            <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
             <Stack.Screen name="folders" options={{ title: 'Choose a folder' }} />
+            <Stack.Screen name="folder-settings" options={{ title: 'Folder settings' }} />
             <Stack.Screen name="files" options={{ title: 'Files' }} />
             <Stack.Screen name="file" options={{ title: 'File' }} />
             <Stack.Screen name="local-file" options={{ title: 'File' }} />
             <Stack.Screen name="timeline" options={{ title: 'Timeline' }} />
             <Stack.Screen name="file-diff" options={{ title: 'Change' }} />
             <Stack.Screen name="schedule" options={{ title: 'Schedule' }} />
+            <Stack.Screen name="schedules" options={{ title: 'Schedules' }} />
             <Stack.Screen name="prompt-improver-template" options={{ title: 'Improver prompt' }} />
             <Stack.Screen name="git" options={{ title: 'Git' }} />
             <Stack.Screen name="diff" options={{ title: 'Diff' }} />
@@ -118,6 +127,7 @@ export default function RootLayout() {
             <Stack.Screen name="actions/job/[id]" options={{ title: 'Job' }} />
             <Stack.Screen name="actions/dispatch" options={{ title: 'Run workflow' }} />
             <Stack.Screen name="actions/review" options={{ title: 'Review deployments' }} />
+            <Stack.Screen name="actions/pending" options={{ title: 'Pending jobs' }} />
             <Stack.Screen name="actions/caches" options={{ title: 'Caches' }} />
             <Stack.Screen name="actions/runners" options={{ title: 'Runners' }} />
             <Stack.Screen name="actions/deployments" options={{ title: 'Deployments' }} />
@@ -130,6 +140,11 @@ export default function RootLayout() {
             <Stack.Screen name="gitlab/pipeline/[id]" options={{ title: 'Pipeline' }} />
             <Stack.Screen name="gitlab/job/[id]" options={{ title: 'Job' }} />
             <Stack.Screen name="gitlab/write" options={{ title: 'Comment' }} />
+            <Stack.Screen name="gitlab/run" options={{ title: 'Run pipeline' }} />
+            <Stack.Screen name="gitlab/schedules" options={{ title: 'Schedules' }} />
+            <Stack.Screen name="gitlab/schedule" options={{ title: 'Schedule' }} />
+            <Stack.Screen name="gitlab/manage" options={{ title: 'Manage' }} />
+            <Stack.Screen name="gitlab/ci" options={{ title: 'CI/CD file' }} />
           </Stack>
           <SidebarDivider />
         </WithDownloadBar>
@@ -145,6 +160,8 @@ export default function RootLayout() {
         <NoteFloating />
         {/* Send, and what another device sent: from the Notifications tab, the bell or a system notification. */}
         <NotificationDialogs />
+        {/* The command palette: from a keyboard's Ctrl+Shift+P (Cmd+Shift+P) or the Sessions tab's button. */}
+        <CommandPalette />
         {/* A photo on its way to a session, cropped and drawn on first. */}
         <PhotoEditor />
       </QueryClientProvider>

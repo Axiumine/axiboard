@@ -44,6 +44,8 @@ jest.mock('@/projects/queries', () => ({
 }));
 jest.mock('@/projects/open-session', () => ({ useOpenSession: () => mockOpenSession }));
 jest.mock('@/components/PullRefresh', () => ({ usePullRefresh: (refresh: () => unknown) => { mockPull = refresh; return undefined; } }));
+// The live dashboard is a terminal in a web page, with tests of its own.
+jest.mock('@/components/merge-queue/LiveDashboard', () => ({ LiveDashboardButton: () => null }));
 jest.mock('@/components/project/useTabScroll', () => ({ useTabScroll: () => ({}) }));
 
 const project = { id: 'p', sessions: [{ sessionId: 's1', name: 'Cart' }], tracks: [] } as unknown as Project;

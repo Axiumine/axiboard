@@ -31,7 +31,7 @@
         "New split session>10",
         "-",
         "Rename S1",
-        "Star session"
+        "Pin session"
       ]
     },
     {
@@ -67,7 +67,7 @@
         "Split down>10",
         "-",
         "Rename S1",
-        "Star session"
+        "Pin session"
       ]
     },
     {
@@ -313,7 +313,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Star session] anchor tile-btn tile-btn-more"
+        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Pin session] anchor tile-btn tile-btn-more"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
       "dock": {
@@ -595,7 +595,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Star session] at 40,50"
+        "menu [Open in project|Maximize|Remove from split|-|Split>10|Split right>10|Split down>10|-|Rename S1|Pin session] at 40,50"
       ],
       "activeSessionId": "S1-0000-aaaa-bbbb",
       "dock": {
@@ -1606,7 +1606,7 @@
       ],
       "calls": [],
       "log": [
-        "menu [Open in project|Maximize|-|Split|New split session>10|-|Rename S2|Star session] anchor ov-btn ov-btn-more"
+        "menu [Open in project|Maximize|-|Split|New split session>10|-|Rename S2|Pin session] anchor ov-btn ov-btn-more"
       ],
       "activeSessionId": "N1-0000-aaaa-bbbb",
       "dock": {

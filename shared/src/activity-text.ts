@@ -5,7 +5,7 @@
 // tokens and costs, so that they say the same everywhere.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { ActivityAgentCount, ActivityOverview, ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
+import type { ActivitySettings, ActivityAgentCount, ActivityOverview, ActivitySignal, ActivityTokens, ActivityUsage, ActivityUse, ActivityWeek, HistorySection } from './activity-types';
 
 /** What a project can switch, in the order the settings show it. */
 const ACTIVITY_USES: readonly { use: ActivityUse; label: string; hint: string }[] = [
@@ -29,6 +29,18 @@ const HISTORY_SECTIONS: readonly { id: HistorySection; label: string; hint: stri
   { id: 'timeline', label: 'Whole timeline', hint: 'Every action of each session: a long file in a big project', use: null },
   { id: 'legend', label: 'Legend', hint: 'How times and costs are counted, and what is not there', use: null },
 ];
+
+/** The sections that need nothing read from the transcripts: the brief and the legend. */
+const WITHOUT_INDEX: readonly HistorySection[] = ['prd', 'legend'];
+
+/** Why a section of the history cannot be had, or null when it can. Without the settings read yet, everything is on. */
+function historyUnavailable(id: HistorySection, settings: ActivitySettings | null): string | null {
+  const section = HISTORY_SECTIONS.find(one => one.id === id);
+  if (!settings || WITHOUT_INDEX.includes(id)) return null;
+  if (!settings.index) return 'Needs the index of the actions, which is off.';
+  if (section?.use && !settings[section.use]) return `Needs "${ACTIVITY_USES.find(one => one.use === section.use)?.label}", which is off.`;
+  return null;
+}
 
 /** The prompt of a scheduled task that is a review of the harness: what the session is told to do is written when it starts. */
 const REVIEW_PROMPT = '/review-sessions';
@@ -155,6 +167,16 @@ function signalText(signal: ActivitySignal): { subject: string; detail: string }
   }
 }
 
+/** Why "Restore memory.md" has nothing to do. */
+const SAME_AS_COPIES = 'memory.md is the same as its copies: there is nothing to restore.';
+
+/** What the user is asked before a copy (of `copied` lines, made at `when`) takes the place of memory.md (of `lines` lines, null when it is not there). */
+function restoreMemoryText(lines: number | null, copied: number, when: string): string {
+  const which = `the copy of ${when} (${times(copied, 'line')})`;
+  if (lines === null) return `memory.md is not there. Bring back ${which}?`;
+  return `Replace memory.md (${times(lines, 'line')}) with ${which}? Everything written since then, by the update session, other sessions or you, is taken out. The current file is kept in .axiboard-backup. Stop the update session first if it is still working.`;
+}
+
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, allSignals, cliLabel, costText, costTotal, formatCost, formatDuration, formatSize, formatTokens, percent, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
+  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, SAME_AS_COPIES, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, allSignals, cliLabel, costText, costTotal, formatCost, formatDuration, formatSize, formatTokens, historyUnavailable, percent, restoreMemoryText, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
 };

@@ -167,7 +167,7 @@ describe('the menu of a session', () => {
     demoSessions(2);
     ov.openSessionOverview();
     const items = ov.overviewCardMenuItems(makeSession(0));
-    expect(labels(items)).toEqual(['Open in project', 'Maximize', 'Open in new window', undefined, 'Split', 'New split session', undefined, 'Rename S1-0000', 'Star session']);
+    expect(labels(items)).toEqual(['Open in project', 'Maximize', 'Open in new window', undefined, 'Split', 'New split session', undefined, 'Rename S1-0000', 'Pin session']);
     items[0]?.onClick?.();
     expect(ov.isSessionOverviewOpen()).toBe(false);
   });

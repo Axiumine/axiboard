@@ -331,7 +331,7 @@ test('a change of a project\'s agent setup is warned of, and a click on the warn
   h.emit('cli-busy-state', 'a', false);
   const [item] = h.unread();
   assert.deepEqual([item.kind, item.title, item.setup, item.sessionId], ['agent', 'Agent setup changed: Filed', 'p1', 'a']);
-  assert.equal(item.body, 'Changed: local.sh, .mcp.json, .codex/hooks.json, .claude/hooks/a.sh and 1 more. See the differences on the computer.');
+  assert.equal(item.body, 'Changed: local.sh, .mcp.json, .codex/hooks.json, .claude/hooks/a.sh and 1 more. Review the differences.');
   h.popups.at(-1).click();
   assert.deepEqual(h.state.main.sent, [['open-agent-setup', 'p1']]);
   // A session of no project has no setup; a few files are all named.
@@ -340,10 +340,16 @@ test('a change of a project\'s agent setup is warned of, and a click on the warn
   fs.writeFileSync(path.join(root, 'local.sh'), 'ls\n');
   h.tick(GAP_MS);
   h.emit('cli-busy-state', 'a', false);
-  assert.equal(h.unread()[0].body, 'Changed: local.sh. See the differences on the computer.');
+  assert.equal(h.unread()[0].body, 'Changed: local.sh. Review the differences.');
   // The dialog asks what differs, and reviews it.
   const changes = h.ask('get-agent-setup-changes', 'p1');
   assert.equal(changes.files.length, 5);
+  // A paired device gets the same, without where a file is here and without what local.sh says.
+  const forDevice = h.ask('get-agent-setup-changes-device', 'p1').files;
+  assert.deepEqual(forDevice.map(file => file.path), changes.files.map(file => file.path));
+  const secret = forDevice.find(file => file.path === 'local.sh');
+  assert.deepEqual([secret.lines, secret.readOnComputer], [[], true]);
+  assert.ok(forDevice.find(file => file.path === '.mcp.json').lines.length > 0);
   assert.deepEqual(h.ask('accept-agent-setup', 'p1', 'stale'), { ok: false, error: 'CHANGED' });
   assert.deepEqual(h.ask('accept-agent-setup', 'p1', changes.hash), { ok: true });
   assert.deepEqual(h.ask('get-agent-setup-changes', 'p1').files, []);

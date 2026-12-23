@@ -28,9 +28,13 @@ export interface ProjectSessions {
   titleOf: (sessionId: string) => string;
 }
 
+/** The live session with this id, the one it was launched with or the one it has now. */
+export function liveSessionIn<S extends Pick<LiveSession, 'realSessionId'>>(live: ReadonlyMap<string, S>, sessionId: string): S | undefined {
+  return live.get(sessionId) ?? [...live.values()].find(session => session.realSessionId === sessionId);
+}
+
 export function createProjectSessions({ db, live }: ProjectSessionsDeps): ProjectSessions {
-  const liveOne = (sessionId: string): LiveSession | undefined =>
-    live.get(sessionId) ?? [...live.values()].find(session => session.realSessionId === sessionId);
+  const liveOne = (sessionId: string): LiveSession | undefined => liveSessionIn(live, sessionId);
 
   /** The project it is filed in and the folder it runs in; null for an id no session has. */
   function placeOf(sessionId: string): { filed: string | null | undefined; folder: string | null | undefined } | null {

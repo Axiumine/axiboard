@@ -23,4 +23,7 @@ type SaveOverviewLayoutAnswer = { ok: true; revision: number } | ({ stale: true 
 
 type ResetOverviewLayoutAnswer = { ok: true } | { error: string };
 
-export type { SavedLayout, OverviewLayoutDto, SaveOverviewLayoutAnswer, ResetOverviewLayoutAnswer };
+/** `sinceAt` is when the user last saw the project before this visit, on any device; null during the first one. */
+type SeeProjectAnswer = { sinceAt: string | null } | { error: string };
+
+export type { SavedLayout, OverviewLayoutDto, SaveOverviewLayoutAnswer, ResetOverviewLayoutAnswer, SeeProjectAnswer };

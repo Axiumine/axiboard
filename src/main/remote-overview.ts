@@ -8,6 +8,8 @@
 // They read a source of its widgets too, by its name: one this computer does not know is answered, not refused, so a
 // newer phone can say what to do. They hear 'overview-source-changed' with the project's id, or null for every project,
 // and the names of the sources to read again.
+//
+// They say when a project is on their screen, as the windows do: the last visit is one for every device.
 import type { WaitingItem } from '../../shared/src/overview/sources';
 import { COLUMNS, MAX_ITEMS, MAX_ROWS } from '../../shared/src/overview/layout';
 import { fieldsOf, isList } from '../common/unknown-values';
@@ -48,3 +50,4 @@ async function readSource(_client: unknown, projectId: string, source: string, o
 
 allow('read-overview-source', [isId, isString(MAX_SOURCE_NAME), optional(fields({ force: optional(isBool) }))], { run: readSource });
 allowEvent('overview-source-changed');
+allow('see-project', [isId, isBool]);

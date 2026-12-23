@@ -290,6 +290,7 @@ const REMOTE_METHODS = [
   'search-project-files',
   'search-session-ids',
   'search-sessions',
+  'see-project',
   'send-notification',
   'set-file-pinned',
   'set-folder-settings',

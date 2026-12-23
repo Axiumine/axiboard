@@ -3,7 +3,7 @@
 // What the database and the data folder hold of a project beside its own rows
 // (db.ts deletes those): the activity of its sessions, the copies of the
 // conversations that others continued, the jobs of its software factory,
-// what was accepted of its agent setup, what sessions changed in it and the layout of its Overview. They go with the
+// what was accepted of its agent setup, what sessions changed in it and what its Overview keeps. They go with the
 // project. The transcripts of its sessions are the CLIs', and stay.
 import type Database from 'better-sqlite3';
 import { giveUpProject, handoffSources } from '../activity/forget';
@@ -14,7 +14,7 @@ import type { JobFiles } from '../factory/job-files';
 import type { FactoryStore } from '../factory/store';
 import type { HandoffFiles } from '../handoff/files';
 import { forgetChanges } from '../manage/change-log';
-import type { OverviewLayouts } from '../overview/layouts';
+import { forgetOverview } from '../overview/forget';
 import type { BeforeDelete } from '../project-hooks';
 
 export interface ProjectDataDeps {
@@ -24,7 +24,6 @@ export interface ProjectDataDeps {
   factory: Pick<FactoryStore, 'listJobs' | 'forgetProject'>;
   files: Pick<JobFiles, 'remove'>;
   handoffs: Pick<HandoffFiles, 'remove'>;
-  overview: Pick<OverviewLayouts, 'forget'>;
 }
 
 /** The jobs that are over. A stopped one is not: it can be resumed, and keeps its worktree. */
@@ -43,7 +42,7 @@ export class ProjectData {
 
   /** Keeps a project whose factory has work that is not over: its worktrees would be left with nobody to finish or remove them. */
   beforeDelete({ id, name }: { id: string; name: string }): BeforeDelete {
-    const { database, factory, overview } = this.#deps;
+    const { database, factory } = this.#deps;
     const open = factory.listJobs(id).filter(job => !isOver(job));
     if (open.length > 0) {
       const names = open.slice(0, NAMED).map(({ id: job }) => job).join(', ');
@@ -59,7 +58,7 @@ export class ProjectData {
         factory.forgetProject(id);
         forgetAgentSetup(database, id);
         forgetChanges(database, id, sessionIds);
-        overview.forget(id);
+        forgetOverview(database, id, sessionIds);
       },
     };
   }

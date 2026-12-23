@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the sessions of the project wait for the user to answer: Axiboard's own questions, the agents' questions, the
-// changes they want reviewed, and the sessions that say they wait without the app knowing for what. Whether that is a
-// permission or a plan to approve is not known: the agents give both the same mark.
+// changes they want reviewed, and the sessions that wait for a permission or for the approval of a plan. Which of the
+// two, and since when, is in their marks (visits.ts); one that did not say what it waits for is told as it is.
 import type { WaitingItem, WaitingSource } from '../../../../shared/src/overview/sources';
 import type { Confirmation } from '../../../../shared/src/remote/dto';
 import type { OpenQuestionDto } from '../../../../shared/src/remote/dto-session-extras';
 import { ATTENTION_BODY } from '../../alert-words';
 import type { SessionState } from '../../session-states';
 import { listIn, type ReadTools, type SourceReader } from '../reading';
+import type { SessionMark, SessionMarks } from '../visits';
 
 /** A change an agent opened for review and nobody answered yet (mcp-bridge.ts). */
 export interface PendingDiff {
@@ -22,6 +23,7 @@ export interface PendingDiff {
 export interface WaitingDeps {
   pendingDiffs: () => readonly PendingDiff[];
   titleOf: (sessionId: string) => string;
+  marks: Pick<SessionMarks, 'of'>;
 }
 
 type Untitled = WaitingItem extends infer Item ? Item extends WaitingItem ? Omit<Item, 'session'> : never : never;
@@ -41,13 +43,22 @@ const ofQuestion = ({ sessionId, callId, text, more, at }: OpenQuestionDto): Unt
 const ofDiff = ({ sessionId, diffId, oldFilePath, tabName, openedAt }: PendingDiff): Untitled =>
   ({ kind: 'diff', sessionId, askedAt: openedAt, diffId, file: oldFilePath || tabName || null });
 
-/** The sessions that ask for the user, but for those whose question is already told. */
-function ofStates(states: readonly SessionState[], told: ReadonlySet<string>): Untitled[] {
-  return states.filter(({ sessionId, attention, exited }) => attention && !exited && !told.has(sessionId))
-    .map(({ sessionId }) => ({ kind: 'attention', sessionId }));
+function ofMark(sessionId: string, mark: SessionMark | undefined): Untitled {
+  if (!mark?.isAsking || mark.askedAt === null) return { kind: 'attention', sessionId };
+  // The text of a question is not in the mark: where it can be shown, it is told already.
+  const kind = mark.askedKind === 'permission' || mark.askedKind === 'plan' ? mark.askedKind : 'attention';
+  return { kind, sessionId, askedAt: Date.parse(mark.askedAt) };
 }
 
-export function waitingReader({ pendingDiffs, titleOf }: WaitingDeps): SourceReader<WaitingSource> {
+/** The sessions that ask for the user, but for those whose question is already told. */
+function ofStates(states: readonly SessionState[], told: ReadonlySet<string>, marks: WaitingDeps['marks']): Untitled[] {
+  const asking = states.filter(({ sessionId, attention, exited }) => attention && !exited && !told.has(sessionId)).map(({ sessionId }) => sessionId);
+  if (!asking.length) return [];
+  const known = marks.of(new Set(asking));
+  return asking.map(sessionId => ofMark(sessionId, known.get(sessionId)));
+}
+
+export function waitingReader({ pendingDiffs, titleOf, marks }: WaitingDeps): SourceReader<WaitingSource> {
   return {
     kind: 'now',
     events: [
@@ -61,7 +72,7 @@ export function waitingReader({ pendingDiffs, titleOf }: WaitingDeps): SourceRea
         listFrom<SessionState>(ask, 'get-session-states', 'the live sessions'),
       ]);
       const told = [...confirmations.map(ofConfirmation), ...questions.map(ofQuestion), ...pendingDiffs().map(ofDiff)];
-      const everywhere = [...told, ...ofStates(states, new Set(told.map(({ sessionId }) => sessionId)))];
+      const everywhere = [...told, ...ofStates(states, new Set(told.map(({ sessionId }) => sessionId)), marks)];
       // Most of the time nothing waits, and then the sessions of the project need not be listed.
       const own = everywhere.length ? sessionIds() : new Set<string>();
       const items = everywhere.filter(({ sessionId }) => own.has(sessionId)).map(item => ({ ...item, session: titleOf(item.sessionId) }));

@@ -8,6 +8,7 @@ export const OVERVIEW_TABLE = {
   saveOverviewLayout: { kind: 'invoke', channel: 'save-overview-layout', args: ['projectId', 'layout', 'revision'] },
   resetOverviewLayout: { kind: 'invoke', channel: 'reset-overview-layout', args: ['projectId'] },
   readOverviewSource: { kind: 'invoke', channel: 'read-overview-source', args: ['projectId', 'source', 'opts'] },
+  seeProject: { kind: 'invoke', channel: 'see-project', args: ['projectId', 'inView'] },
   onOverviewLayoutChanged: { kind: 'on', channel: 'overview-layout-changed', args: ['projectId'] },
   onOverviewSourceChanged: { kind: 'on', channel: 'overview-source-changed', args: ['projectId', 'sources'] },
 } as const;

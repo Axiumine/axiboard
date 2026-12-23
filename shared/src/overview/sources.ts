@@ -50,8 +50,8 @@ type SourceAnswer<T> =
 type SessionsSource = { sessions: { session: Session; live: LiveState | null }[] };
 
 /**
- * What a session waits for. The app cannot tell every kind today: `attention` is a session that says it waits without
- * saying for what, and `permission` and `plan` are for when it does.
+ * What a session waits for: `permission` and `plan` when its CLI says that much, `attention` when it says only that it
+ * waits, or asks something whose text is not known.
  */
 type WaitingFor =
   /** A question of Axiboard's own, to answer with yes or no. */

@@ -10,6 +10,7 @@ import { toggleProjectDone } from '@/projects/flows';
 import { projectMenu, type ProjectMenuAction } from '@/projects/menu';
 import type { Project } from '@/projects/model';
 import { act } from '@/projects/queries';
+import { useCapability } from '@/store/connection';
 import { queryClient } from '@/remote/query';
 import { resolveSnoozePresets } from '@axiboard/shared/snooze';
 import type { Rename, Run } from './actions';
@@ -48,6 +49,7 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
   const [snoozing, setSnoozing] = useState(false);
   const [removing, setRemoving] = useState(false);
   const [rename, setRename] = useState<Rename | null>(null);
+  const canRunTasks = useCapability('start-task');
   if (!target) return null;
 
   const handlers: Record<ProjectMenuAction, () => void> = {
@@ -55,6 +57,7 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
     rename: () => setRename({ kind: 'project', id: target.id, name: target.name }),
     'new-track': () => setRename({ kind: 'new-track', id: target.id, name: '' }),
     note: () => { openNote(target.id); },
+    tasks: () => router.push({ pathname: '/tasks', params: { projectId: target.id } }),
     'attach-folder': () => router.push({ pathname: '/folders', params: { projectId: target.id } }),
     star: () => run('update-project', [target.id, { starred: !target.starred }]),
     wake: () => run('update-project', [target.id, { snoozedUntil: null }]),
@@ -64,7 +67,9 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
     settings: onSettings ?? (() => router.push({ pathname: '/project/[id]', params: { id: target.id, tab: 'settings' } })),
     remove: () => setRemoving(true),
   };
-  const options: SheetOption[] = projectMenu(target, now).map(({ action, label, destructive }) => ({ label, destructive, onPress: handlers[action] }));
+  const options: SheetOption[] = projectMenu(target, now)
+    .filter(({ action }) => action !== 'tasks' || canRunTasks)
+    .map(({ action, label, destructive }) => ({ label, destructive, onPress: handlers[action] }));
 
   return (
     <>

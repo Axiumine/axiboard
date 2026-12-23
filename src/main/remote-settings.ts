@@ -10,20 +10,24 @@
 // What a phone may do here: read the global settings with the options its
 // fields need (get-global-settings), save a patch of them
 // (set-global-settings, the same patch as the desktop panel), read CBM's
-// program and settings, and change the CBM settings the shared catalog lists.
+// program and settings, and change the CBM settings the shared catalog lists,
+// and read and change one folder's own settings (get-folder-settings and
+// set-folder-settings: the desktop's Folder Settings, whose key is
+// 'project:<folder>' and no other).
 //
 // What this changes for security: a paired phone can now change the Pre-launch
 // Command, the Projects Folder, the permission mode and the sandbox. That is
 // no new power: a paired phone already types into terminals (terminal-input)
 // and starts sessions.
 //
-// Still desktop-only: the generic get-setting and set-setting, a CBM program of
-// the device's choosing (set-knowledge-global, knowledge-pick-binary; a device
-// picks among those found, remote-knowledge.ts), the Lens (ui_enabled and
+// Still desktop-only: get-setting and set-setting of any other key, a CBM program
+// of the device's choosing (set-knowledge-global, knowledge-pick-binary; a
+// device picks among those found, remote-knowledge.ts), the Lens (ui_enabled and
 // ui_port: a web page on the desktop, without a login), the updater and
 // open-path (which opens the Finder).
 
 import { allow, allowEvent } from './remote-api';
+import { isPath } from './remote-checks';
 // The shared settings model is still a plain script (the page loads it too).
 const { KNOWLEDGE_CONFIG_FIELDS } = require('../../shared/src/settings-model') as { KNOWLEDGE_CONFIG_FIELDS: Array<{ key: string }> };
 
@@ -40,6 +44,11 @@ const smallJson = (max: number) => (v: unknown): boolean => {
 const MAX_PATCH_BYTES = 64 * 1024;
 const isPatch = (v: unknown): boolean => isPlainObject(v) && smallJson(MAX_PATCH_BYTES)(v);
 
+const FOLDER_KEY = 'project:';
+const isFolderKey = (v: unknown): boolean => isText(4096)(v) && (v as string).startsWith(FOLDER_KEY) && isPath((v as string).slice(FOLDER_KEY.length));
+
+allow('get-folder-settings', [isFolderKey], { channel: 'get-setting' });
+allow('set-folder-settings', [isFolderKey, isPatch], { channel: 'patch-setting' });
 allow('get-global-settings', []);
 allow('set-global-settings', [isPatch]);
 allow('get-knowledge-binary', []);

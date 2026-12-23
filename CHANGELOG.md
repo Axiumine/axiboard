@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.28.0] - 2026-12-23
+
 ### Added
 
 - Settings › Agents › Apps outside Axiboard: Claude on the web or on your phone, or another app that uses MCP servers, can use Axiboard through the Cloudflare or ngrok tunnel of Mobile access. Each app has a token of its own, the projects it sees and what it may do: read, change the plans, start sessions. It is off until you turn it on.

@@ -8,18 +8,9 @@ export interface QuickOpenFile {
   /** Its path from there, with '/'. */
   rel: string;
 }
+import { inOrder } from '../../../../shared/src/palette-match';
 
 const NO_MATCH = -1;
-
-/** Are the letters in the text, in this order? */
-export function inOrder(text: string, letters: string): boolean {
-  let at = 0;
-  for (const letter of letters) {
-    at = text.indexOf(letter, at) + 1;
-    if (!at) return false;
-  }
-  return true;
-}
 
 /** How well a path answers: 0 is best (its name, whole), then the start of the name, a part of it, every word of it, a part of the path, and the letters in order. */
 function rankOf(rel: string, typed: string, words: string[]): number {

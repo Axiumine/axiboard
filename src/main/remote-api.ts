@@ -145,7 +145,7 @@ allow('get-project-tree', [optional(isBool)]);
 allow('get-projects-root');
 allow('list-templates');
 allow('create-project', [fields({
-  name: isName, folders: optional(arrayOf(isFolderSpec, 20)), branchName: optional(isName), sharedBranch: optional(isBool), template: optional(isName),
+  name: isName, folders: optional(arrayOf(isFolderSpec, 100)), branchName: optional(isName), sharedBranch: optional(isBool), template: optional(isName),
 }, ['name'])]);
 allow('update-project', [isId, fields({
   name: isName, status: oneOf('active', 'done'), sharedBranch: isBool, branchName: optional(isName),

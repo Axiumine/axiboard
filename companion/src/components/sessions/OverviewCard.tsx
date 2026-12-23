@@ -4,10 +4,13 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
 import { STATE_COLORS, STATE_LABELS } from '@/components/SessionRow';
 import { TerminalView } from '@/components/TerminalView';
 import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
+import { launchLabel } from '@/sessions/launches';
 import { CARD_HEIGHT } from '@/sessions/overview-layout';
+import { useLaunchIndex } from '@/sessions/useLaunchIndex';
 import { chrome, colors, spacing } from '@/theme';
 
 type Props = {
@@ -29,6 +32,7 @@ type Props = {
   onMaximize: (session: Session) => void;
   onMore: (session: Session) => void;
   onResume?: (session: Session) => void;
+  onStop: (session: Session) => void;
 };
 
 function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void }) {
@@ -41,15 +45,17 @@ function CardButton({ icon, label, onPress }: { icon: keyof typeof Ionicons.glyp
 
 /**
  * One session of the Session Overview page, as on the desktop: its header (state
- * dot, name, project and folder, then Maximize, Open in project and ⋯), its
- * live terminal, and its state and age. A session that is not running is a
+ * dot, name, project, folder and who launched it, then Maximize, Open in project,
+ * Stop while it runs and ⋯), its live terminal, and its state, age and context. A session that is not running is a
  * light card with its last message and Resume.
  */
 export const OverviewCard = memo(function OverviewCard({
-  session, state, live, width, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume,
+  session, state, live, width, attach, folder, project, preview, earlier, onOpen, onMaximize, onMore, onResume, onStop,
 }: Props) {
+  const context = useContextUsage(session.sessionId);
+  const launched = launchLabel(session, useLaunchIndex());
   const title = sessionTitle(session);
-  const where = [project, folder].filter(Boolean).join(' · ');
+  const where = [project, folder, launched].filter(Boolean).join(' · ');
   const dot = state === 'idle' ? (live ? colors.running : colors.textFaint) : STATE_COLORS[state];
   const footer = [STATE_LABELS[state] || (live ? 'running' : 'not running'), cliLabel(session), relativeTime(session.modified || session.created)];
   if (earlier) footer.push(`+ ${earlier} earlier`);
@@ -62,7 +68,8 @@ export const OverviewCard = memo(function OverviewCard({
           {where ? <Text style={styles.where} numberOfLines={1}>{where}</Text> : null}
         </View>
         {live ? <CardButton icon="expand-outline" label={`Maximize ${title}`} onPress={() => onMaximize(session)} /> : null}
-        <CardButton icon="open-outline" label={`Open ${title} in its project`} onPress={() => onOpen(session)} />
+        <CardButton icon="enter-outline" label={`Open ${title} in its project`} onPress={() => onOpen(session)} />
+        {live ? <CardButton icon="stop-circle-outline" label={`Stop ${title}`} onPress={() => onStop(session)} /> : null}
         <CardButton icon="ellipsis-horizontal" label={`More for ${title}`} onPress={() => onMore(session)} />
       </View>
       <View style={styles.body}>
@@ -83,6 +90,7 @@ export const OverviewCard = memo(function OverviewCard({
       </View>
       <View style={styles.footer}>
         <Text style={[styles.footerText, state === 'attention' && { color: colors.attention }]} numberOfLines={1}>{footer.join(' · ')}</Text>
+        <ContextMeter usage={context} />
       </View>
     </View>
   );
@@ -104,6 +112,6 @@ const styles = StyleSheet.create({
   preview: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   resume: { alignSelf: 'flex-start', minHeight: 32, justifyContent: 'center', paddingHorizontal: spacing.lg, borderRadius: 16, borderWidth: 1, borderColor: colors.accent },
   resumeText: { color: colors.accent, fontSize: 13, fontWeight: '600' },
-  footer: { height: 26, justifyContent: 'center', paddingHorizontal: spacing.md, backgroundColor: colors.surface },
-  footerText: { color: colors.textFaint, fontSize: 11 },
+  footer: { height: 26, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, paddingHorizontal: spacing.md, backgroundColor: colors.surface },
+  footerText: { flex: 1, color: colors.textFaint, fontSize: 11 },
 });

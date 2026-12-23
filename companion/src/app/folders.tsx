@@ -9,6 +9,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { TextPrompt } from '@/components/TextPrompt';
 import { baseName } from '@/files/computer-path';
+import { usePickedFolders } from '@/projects/picked';
 import { act } from '@/projects/queries';
 import { request, useCapability, useConnection } from '@/store/connection';
 import { chrome, colors, spacing } from '@/theme';
@@ -20,7 +21,14 @@ import { chrome, colors, spacing } from '@/theme';
  * inside the folder shown and opens it, as in the computer's own picker.
  */
 export default function FolderPickerScreen() {
-  const { projectId } = useLocalSearchParams<{ projectId: string }>();
+  const { projectId, pick } = useLocalSearchParams<{ projectId?: string; pick?: string }>();
+  // Pick mode (New project): folders are ticked or opened, and handed back instead of attached.
+  const picking = pick === '1';
+  const [ticked, setTicked] = useState<string[]>([]);
+  const give = () => {
+    usePickedFolders.getState().pick(ticked.length ? ticked : here ? [here] : []);
+    router.back();
+  };
   const insets = useSafeAreaInsets();
   const online = useConnection((s) => s.status.state === 'online');
   const [path, setPath] = useState<string | null>(null);
@@ -74,6 +82,17 @@ export default function FolderPickerScreen() {
           <Pressable onPress={() => setPath(item.path)} style={({ pressed }) => [styles.row, pressed && styles.pressed]} accessibilityRole="button">
             <Ionicons name={item.name === '..' ? 'arrow-up' : 'folder-outline'} size={18} color={colors.textDim} />
             <Text style={styles.name} numberOfLines={1}>{item.name === '..' ? 'Up' : item.name}</Text>
+            {picking && item.name !== '..' ? (
+              <Pressable
+                onPress={() => setTicked((all) => (all.includes(item.path) ? all.filter((p) => p !== item.path) : [...all, item.path]))}
+                hitSlop={12}
+                accessibilityRole="checkbox"
+                accessibilityLabel={`Add ${item.name}`}
+                accessibilityState={{ checked: ticked.includes(item.path) }}
+              >
+                <Ionicons name={ticked.includes(item.path) ? 'checkbox' : 'square-outline'} size={22} color={ticked.includes(item.path) ? colors.accent : colors.textDim} />
+              </Pressable>
+            ) : null}
           </Pressable>
         )}
         ListEmptyComponent={listing.isLoading ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.accent} /> : <Text style={styles.empty}>No folders inside.</Text>}
@@ -85,19 +104,24 @@ export default function FolderPickerScreen() {
             <Text style={styles.newFolderText}>New folder</Text>
           </Pressable>
         ) : null}
-        <View style={styles.modes}>
+        {picking ? (
+          <Pressable onPress={give} disabled={!here && !ticked.length} style={[styles.button, !here && !ticked.length && { opacity: 0.5 }]} accessibilityRole="button">
+            <Text style={styles.buttonText}>{ticked.length ? `Add ${ticked.length} folder${ticked.length === 1 ? '' : 's'}` : 'Add this folder'}</Text>
+          </Pressable>
+        ) : null}
+        {picking ? null : <View style={styles.modes}>
           {[{ key: false, label: 'In place' }, { key: true, label: 'New worktree' }].map((mode) => (
             <Pressable key={mode.label} onPress={() => setWorktree(mode.key)} style={[styles.chip, worktree === mode.key && styles.chipOn]} accessibilityRole="button" accessibilityState={{ selected: worktree === mode.key }}>
               <Text style={[styles.chipText, worktree === mode.key && styles.chipTextOn]}>{mode.label}</Text>
             </Pressable>
           ))}
-        </View>
-        {worktree ? (
+        </View>}
+        {worktree && !picking ? (
           <TextInput value={branch} onChangeText={setBranch} placeholder="Branch (optional)" placeholderTextColor={colors.textFaint} style={styles.input} autoCapitalize="none" autoCorrect={false} />
         ) : null}
-        <Pressable onPress={attach} disabled={!here || busy} style={[styles.button, (!here || busy) && { opacity: 0.5 }]} accessibilityRole="button">
+        {picking ? null : <Pressable onPress={attach} disabled={!here || busy} style={[styles.button, (!here || busy) && { opacity: 0.5 }]} accessibilityRole="button">
           <Text style={styles.buttonText}>{busy ? 'Attaching…' : 'Attach this folder'}</Text>
-        </Pressable>
+        </Pressable>}
       </View>
       <TextPrompt
         visible={naming}

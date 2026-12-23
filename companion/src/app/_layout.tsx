@@ -125,6 +125,7 @@ export default function RootLayout() {
             <Stack.Screen name="actions/job/[id]" options={{ title: 'Job' }} />
             <Stack.Screen name="actions/dispatch" options={{ title: 'Run workflow' }} />
             <Stack.Screen name="actions/review" options={{ title: 'Review deployments' }} />
+            <Stack.Screen name="actions/pending" options={{ title: 'Pending jobs' }} />
             <Stack.Screen name="actions/caches" options={{ title: 'Caches' }} />
             <Stack.Screen name="actions/runners" options={{ title: 'Runners' }} />
             <Stack.Screen name="actions/deployments" options={{ title: 'Deployments' }} />
@@ -140,6 +141,8 @@ export default function RootLayout() {
             <Stack.Screen name="gitlab/run" options={{ title: 'Run pipeline' }} />
             <Stack.Screen name="gitlab/schedules" options={{ title: 'Schedules' }} />
             <Stack.Screen name="gitlab/schedule" options={{ title: 'Schedule' }} />
+            <Stack.Screen name="gitlab/manage" options={{ title: 'Manage' }} />
+            <Stack.Screen name="gitlab/ci" options={{ title: 'CI/CD file' }} />
           </Stack>
           <SidebarDivider />
         </WithDownloadBar>

@@ -70,4 +70,5 @@ allow('get-actions-refs', [isId, isPath, REFS_OPTS]);
 allow('get-actions-caches', [isId, isPath, CACHES_OPTS]);
 allow('get-actions-runners', [isId, isPath, REMOTE_ONLY]);
 allow('get-actions-deployments', [isId, isPath, DEPLOYMENTS_OPTS]);
+allow('get-actions-pending', [isId, isPath, REMOTE_ONLY]);
 allow('edit-actions', [isId, isPath, EDIT_PARAMS]);

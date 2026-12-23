@@ -61,7 +61,8 @@ export function OverviewPage({ projectId, beside = false, onShown }: {
   const size = cardWidth(width - 2 * spacing.lg, columns);
   const onLayout = useCallback((event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width), []);
 
-  const grouped = applied.group.by !== 'none';
+  // With no grouping there are headings too once some are under "Later".
+  const grouped = list.groups.some((group) => group.kind !== 'none');
   const sections = useMemo<Section[]>(() => {
     const collapsed = new Set(grouped ? applied.group.collapsed : []);
     return list.groups.map((group) => {

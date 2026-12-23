@@ -367,5 +367,40 @@ export type PipelineSchedule = {
   lastPipeline: { id: number; status: string; webUrl: string | null } | null;
 };
 
+export type ProjectRunner = { id: number; description: string; shared: boolean; type: string; paused: boolean; online: boolean; status: string };
+
+export type ProjectDeployment = {
+  id: number;
+  iid: number | null;
+  status: string;
+  ref: string;
+  sha: string;
+  environment: string;
+  createdAt: string | null;
+  updatedAt: string | null;
+  user: PipelinePerson | null;
+  jobId: number | null;
+  jobName: string | null;
+  pipelineId: number | null;
+};
+
+export type ProjectEnvironment = { id: number; name: string; externalUrl: string | null; state: string; tier: string | null; lastDeployment: ProjectDeployment | null };
+
+type PipelinesLists = { schedules: PipelineSchedule; runners: ProjectRunner; environments: ProjectEnvironment; deployments: ProjectDeployment };
+export type PipelinesSection = keyof PipelinesLists;
+
 /** A page of a Manage list of the Pipelines view. */
-export type PipelinesManageAnswer = GitlabFailure | { ok: true; section: 'schedules'; items: PipelineSchedule[]; page: number; nextPage: number | null };
+export type PipelinesManageAnswer<S extends PipelinesSection = 'schedules'> = GitlabFailure | { ok: true; section: S; items: PipelinesLists[S][]; page: number; nextPage: number | null };
+
+/** The CI configuration at a ref, with GitLab's check of it. */
+export type CiFileAnswer = GitlabFailure | {
+  ok: true;
+  path: string;
+  ref: string;
+  defaultBranch: string;
+  /** Null when the file is not there or not readable; `note` says why. */
+  text: string | null;
+  note: string | null;
+  lint: { valid: boolean; errors: string[]; warnings: string[]; includes: { type: string; location: string }[]; mergedYaml: string | null } | null;
+  lintError: string | null;
+};

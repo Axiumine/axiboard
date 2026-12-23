@@ -279,7 +279,7 @@ export function sessionRow(session: SidebarSession, folderLabel = ''): SessionRo
     folderLabel,
     title: displayName,
     starred,
-    pinTitle: starred ? 'Unstar session' : 'Star session',
+    pinTitle: starred ? 'Unpin session' : 'Pin session',
     pinColor: starred ? sessionStarColor(session) : '',
     starHtml: starIconSvg(starred),
     markTitle: terminal ? 'Terminal session' : `${harnessLabel(session.runtime)} session`,

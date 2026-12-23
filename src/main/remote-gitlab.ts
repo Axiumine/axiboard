@@ -14,8 +14,8 @@
 // what a phone may send is exactly what the desktop takes.
 //
 // The downloads here write into a folder the desktop's own dialog picks; a device has its own, of a job's log and
-// artifacts (remote-downloads.ts). A phone runs a pipeline from the run form and looks after the pipeline
-// schedules. The CI file and the other Manage lists are not offered: the phone does not draw them.
+// artifacts (remote-downloads.ts). A phone runs a pipeline from the run form, reads the CI file with GitLab's
+// check of it, and has the Manage lists (schedules, runners, environments, deployments).
 
 import { normalizeFilter } from '../common/gitlab-issue-filter';
 import { checkParams as checkIssue } from './gitlab/issues-edits';
@@ -82,7 +82,8 @@ const PIPELINES_OPTS = optional(fields({
 const PIPELINE_OPTS = fields({ remote: optional(isRemote), pipelineId: isBigId }, ['pipelineId']);
 const JOB_OPTS = fields({ remote: optional(isRemote), jobId: isBigId }, ['jobId']);
 const RUN_FORM_OPTS = optional(fields({ remote: optional(isRemote), ref: optional(isName), query: optional(isSearch) }));
-const MANAGE_OPTS = fields({ remote: optional(isRemote), section: oneOf('schedules'), page: optional(isPage) }, ['section']);
+const MANAGE_OPTS = fields({ remote: optional(isRemote), section: oneOf('schedules', 'runners', 'environments', 'deployments'), page: optional(isPage), state: optional(oneOf('available', 'stopped', '')), environment: optional(isName) }, ['section']);
+const CI_FILE_OPTS = optional(fields({ remote: optional(isRemote), ref: optional(isName) }));
 
 /** One of an edits module's kinds, with its own fields and nothing else. */
 const editOf = (check: (params: unknown) => unknown): Check => v => isPlainObject(v)
@@ -103,6 +104,7 @@ allow('get-gitlab-pipelines', [isId, isPath, PIPELINES_OPTS]);
 allow('get-gitlab-pipeline', [isId, isPath, PIPELINE_OPTS]);
 allow('get-gitlab-job', [isId, isPath, JOB_OPTS]);
 allow('get-gitlab-job-log', [isId, isPath, JOB_OPTS]);
+allow('get-gitlab-ci-file', [isId, isPath, CI_FILE_OPTS]);
 allow('get-gitlab-run-form', [isId, isPath, RUN_FORM_OPTS]);
 allow('get-gitlab-pipelines-manage', [isId, isPath, MANAGE_OPTS]);
 allow('edit-gitlab-pipelines', [isId, isPath, editOf(checkPipelines)]);

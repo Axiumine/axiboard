@@ -124,7 +124,7 @@ const restingFolderCheck = (ctx: ProjectsDeps) => atMostEvery({
   run: () => { ctx.reconcileCacheFromFilesystem(); },
   restMs: FOLDER_CHECK_REST_MS,
   // It never keeps the process from ending.
-  timers: { setTimeout: (fn, ms) => setTimeout(fn, ms).unref(), clearTimeout: (timer) => { clearTimeout(timer); } },
+  timers: { setTimeout: (fn, ms) => setTimeout(fn, ms).unref(), clearTimeout: timer => clearTimeout(timer) },
   onError: err => ctx.console.error('Error checking the session folders:', err),
 });
 

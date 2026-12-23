@@ -16,7 +16,8 @@ function session(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'opencode-shell-'));
   const file = path.join(dir, 'opencode.db');
   const db = new DatabaseSync(file);
-  db.exec(`CREATE TABLE session_message (id text PRIMARY KEY, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);
+  db.exec(`CREATE TABLE session_v2 (id text PRIMARY KEY);
+    CREATE TABLE session_message (id text PRIMARY KEY, session_id text, type text, seq integer, time_created integer, time_updated integer, data text);
     CREATE TABLE session_part (message_id text, session_id text, ordinal integer, data text, time_updated integer)`);
   const before = process.env.OPENCODE_DB;
   process.env.OPENCODE_DB = file;

@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-23
+
 ### Added
 
 - Software factory: where a project's merge queue is on, a job that merges alone lands through the queue after all its checks, several at a time; a rejected commit goes back to the builder, and a withdrawn one, or a queue turned off, asks you. Stopping or rejecting a job, or taking back its consent, takes its commit out of the queue; one that lands anyway is told to you.
@@ -25,31 +27,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A limit on account usage for sessions started by sessions: from the percent set in Settings › Agents, a session starts no other one. It is off (0) until you set it, and never holds a session you start yourself.
 - Worktrees tab, on the computer and the phone: **Select** ticks several worktrees to remove them together. The confirmation lists every one; the main checkout is never offered, changed and locked ones stay unless you say otherwise, one that fails does not stop the others, and the result of each is shown.
 - Software factory: the builder can run on OpenCode, on a model of OpenRouter. It keeps its conversation from round to round, never gets your OpenRouter key, and a change to the git config, the hooks or the job's branch on the remote during a build stops the job for you. It has no system sandbox, and a free model does not reach the end of a job. A project that allowed OpenCode for its judges allows it again before its builder can run there.
-- Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
-- Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
-- Software factory: the check command runs on the base branch before a build, once for each new commit. While it fails, new jobs wait instead of spending their rounds on it; Start anyway lets the job that repairs it through.
-- Software factory: before a job stops for you, a second opinion reads what happened and may run the stage again, give the builder one more round with a new way, or have the spec written again. Never for safety, an escalation or a spec to read; once for the same stop and twice at most for a job. The report lists these jobs under "Went on by itself". Recover by itself, in the settings, turns it off with the recoveries below.
-- Software factory: checks that fail run once more on the same commit before they cost a round, and the pull request says when only the second run passed; a failure that comes back makes the builder take another way, and the last round gets a stronger Claude model.
-- Software factory: while the provider of a stage has no quota left, another one takes its stages: Claude Code, or Codex when the project agreed to it.
-- Software factory: caps in dollars for a job and for a day, with a notice at 80%, and a cap on the pull requests the autopilot leaves waiting for you. All three are off until you set them.
-- Software factory: a question can have a deadline (Wait for an answer, off until you set it). It then says what the factory would go on with, and when the time is up the job goes on with that, only if the choice can be undone. The pull request says what was assumed, such a job is never merged alone, and an answer that comes late on the issue becomes feedback.
-- Software factory: the intake reads what you answered and why you rejected earlier jobs of the project, so it does not ask the same thing twice. They are precedents, never permissions; the intake of an issue reads only what was already said on issues.
-- Software factory: a pull request that waits for you is followed. Its failed checks, and the changes asked for by reviewers who can write to the repository, go back to the builder, three times at most. Follow pull requests, in the settings, turns it off.
-- Software factory: after a merge of its own, the factory watches the checks of the base branch; when the merge broke them it prepares a draft pull request that undoes it, tells you, and merges nothing.
-- Software factory: with the autopilot on, the factory can find work by itself: the checks of the base branch that fail on GitHub, and the high or critical Dependabot alerts that have a fix. Each becomes a marked todo, one of each kind at a time. Off until you turn them on.
-- Software factory: an item that is larger than one pull request can be split: the parts left out go to the todos, five at most, and the autopilot goes on with them (Split large items, off until you turn it on). The parts of an issue wait for your mark.
-- Software factory: once a week the factory can read what went wrong in its last jobs and propose up to three small changes as todos; none starts before you mark it (Propose lessons, off until you turn it on).
-- Software factory: the report says what the jobs of the last 30 days took: rounds, cost and how often you stepped in.
-- Software factory: a stage that says nothing for 30 minutes with no command running, or makes the same failing call six times in a row, is stopped and started again.
-- Software factory: a folder can have a screenshot command. It runs before the UX and UI review, and those reviewers open the pictures it leaves instead of judging from the code alone.
-- Software factory: a message can be sent to a builder at work, from its panel: it stops, reads it and goes on in the same round.
-- Software factory: a builder on Claude Code can run in Claude Code's sandbox, where it writes only in its worktree and in what a commit and the package managers need (Sandbox the builder, off until you turn it on; macOS and Linux).
-- A session at work that has written nothing for 5 minutes, or whose command has been running that long, says so on its row, on its card and above its chat. After 30 minutes you are told, once a turn; nothing is stopped. Settings › Notifications sets the minutes, Settings › Features turns it off ("Show quiet sessions").
 - Sessions can put Axiboard in order: `update_sessions` renames, stars, archives and moves sessions, `update_project` renames or closes a project and adds, renames or closes its tracks, and `undo_change` takes such a change back. Each change is logged. A session changes only its own project, unless you let sessions read every project.
 - **Changes it made**, in the menu of a session that changed something with those tools, shows each change with the values before and after, and undoes it.
 - Sessions can show you a file at a line beside their terminal, a tab of a project or another session (`open_in_axiboard`), only while you are looking at the session that asks.
-- The pull requests of a session, on its row and its card, with their state on GitHub: Claude Code's are found by themselves, others are linked from the session's menu. “Next step”, a new grouping of the Session Overview and of the projects' sessions, tells what needs you, what works, what is in review and what is done (Settings › Features › Show the pull requests of a session).
-- A session can be set aside until later, from its menu: it leaves the lists for a group at their end, and comes back at the date you pick with a notification, or sooner when it asks you something. Stopping it too is up to you. Settings › Features turns it off.
 - Cmd/Ctrl+F finds in the diffs shown as text, in the Git tab and in a pull request.
 - Sessions can create a project or attach folders to one (`add_project_folder`), read and start the tasks of `tasks.json` (`read_tasks`, `run_task`), and make, change and run repeating scheduled tasks (`update_schedules`). What starts commands or cannot be taken back waits for your yes, and no answer in time is a no.
 - The questions of those sessions show in a corner of the window, on Axiboard Mobile and on Axiboard Remote, with **Allow** and **Don't allow**. The session that asks counts as one that needs you, and its notification leads to it. **Allow** waits a moment after the questions move and for the end of a long one, and the values read from an `envFile` are not shown.
@@ -62,12 +42,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A prompt that a session wrote for a scheduled task is sent to the CLI as text, so it runs no command such as `/clear`.
 - The sessions of the agents, the stages of the software factory and the checks of the merge queue run at a low priority, with every test and build they start: the other apps and Axiboard itself come first when the computer is busy. They still use every core that nobody else wants. A terminal of yours and the tasks keep their priority; a session that was already running gets it when Axiboard starts again, for what it runs from then on.
 - The project brief tells agents that the sessions' environment variables go in `local.sh`, and not to read or print what is in it.
-- Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
-- Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
-- Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
-- Software factory: the pause after 3 failed jobs ends by itself after an hour, with one job at a time; two that end well end it, and one that fails doubles the wait. A pause you make stays until you end it.
-- Software factory: the approver takes each acceptance criterion as not met until it finds the evidence.
-- Worktrees, "Remove merged" also lists the branches merged with a squash or a rebase, and those whose pull request GitHub merged, and says how each is known. It checks each again right before removing it, and keeps one that got new commits meanwhile.
 
 ### Removed
 
@@ -76,7 +50,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - A prompt given with a resume or a fork reaches Claude and Codex, and with a resume OpenCode: it was dropped before.
-- Axiboard no longer closes on its own (out of memory) when a phone or Axiboard Remote opens or follows a very long session. The device was sent all it had missed in one answer, hundreds of megabytes at times, and asked again after each failure. An answer to a device now holds 4 MB of a conversation at most, so that a slow link (a tunnel) keeps up with it, and one to the Chat on the computer 8 MB: past that comes the latest part, with the rest under the earlier messages. An answer that cannot be sent is an error of that request and no longer ends the connection.
 - Two sessions started at about the same time from a session window, such as two splits, no longer can take each other's place.
 - A main window that is loaded again no longer takes back the sessions that are in windows of their own: it shows them as being there.
 - After a restart, an OpenCode session that kept running shows at once that it is working or waiting for you, not only from its next change.
@@ -84,8 +57,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A session started in a worktree no longer gets the other attached checkouts of the same repository (such as its main checkout) as extra directories.
 - Worktrees tab: removing or moving a worktree also updates the other projects that had it attached, or started sessions inside it.
 - Worktrees tab: after an action the worktrees are read once, not twice.
-- Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
-- Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
 - Axiboard Mobile and Axiboard Remote: when a session's id changes (a fork, or Codex getting its own), the chat reads the new conversation from its start instead of going on from where the old one was.
 - Axiboard Mobile: on Android the keyboard no longer covers the fields of a schedule, or the last lines of a file while you edit it.
 - Axiboard Mobile: on Android the keyboard no longer covers the settings, the consents and the OpenRouter key of the Factory tab.
@@ -122,7 +93,52 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Security
 
 - Tasks that `schedule-*.md` files bring arrive turned off, with a notification: a file that anything can write no longer starts a session by itself.
+
+## [1.25.0] - 2026-12-23
+
+### Added
+
+- Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
+- Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
+- Software factory: the check command runs on the base branch before a build, once for each new commit. While it fails, new jobs wait instead of spending their rounds on it; Start anyway lets the job that repairs it through.
+- Software factory: before a job stops for you, a second opinion reads what happened and may run the stage again, give the builder one more round with a new way, or have the spec written again. Never for safety, an escalation or a spec to read; once for the same stop and twice at most for a job. The report lists these jobs under "Went on by itself". Recover by itself, in the settings, turns it off with the recoveries below.
+- Software factory: checks that fail run once more on the same commit before they cost a round, and the pull request says when only the second run passed; a failure that comes back makes the builder take another way, and the last round gets a stronger Claude model.
+- Software factory: while the provider of a stage has no quota left, another one takes its stages: Claude Code, or Codex when the project agreed to it.
+- Software factory: caps in dollars for a job and for a day, with a notice at 80%, and a cap on the pull requests the autopilot leaves waiting for you. All three are off until you set them.
+- Software factory: a question can have a deadline (Wait for an answer, off until you set it). It then says what the factory would go on with, and when the time is up the job goes on with that, only if the choice can be undone. The pull request says what was assumed, such a job is never merged alone, and an answer that comes late on the issue becomes feedback.
+- Software factory: the intake reads what you answered and why you rejected earlier jobs of the project, so it does not ask the same thing twice. They are precedents, never permissions; the intake of an issue reads only what was already said on issues.
+- Software factory: a pull request that waits for you is followed. Its failed checks, and the changes asked for by reviewers who can write to the repository, go back to the builder, three times at most. Follow pull requests, in the settings, turns it off.
+- Software factory: after a merge of its own, the factory watches the checks of the base branch; when the merge broke them it prepares a draft pull request that undoes it, tells you, and merges nothing.
+- Software factory: with the autopilot on, the factory can find work by itself: the checks of the base branch that fail on GitHub, and the high or critical Dependabot alerts that have a fix. Each becomes a marked todo, one of each kind at a time. Off until you turn them on.
+- Software factory: an item that is larger than one pull request can be split: the parts left out go to the todos, five at most, and the autopilot goes on with them (Split large items, off until you turn it on). The parts of an issue wait for your mark.
+- Software factory: once a week the factory can read what went wrong in its last jobs and propose up to three small changes as todos; none starts before you mark it (Propose lessons, off until you turn it on).
+- Software factory: the report says what the jobs of the last 30 days took: rounds, cost and how often you stepped in.
+- Software factory: a stage that says nothing for 30 minutes with no command running, or makes the same failing call six times in a row, is stopped and started again.
+- Software factory: a folder can have a screenshot command. It runs before the UX and UI review, and those reviewers open the pictures it leaves instead of judging from the code alone.
+- Software factory: a message can be sent to a builder at work, from its panel: it stops, reads it and goes on in the same round.
+- Software factory: a builder on Claude Code can run in Claude Code's sandbox, where it writes only in its worktree and in what a commit and the package managers need (Sandbox the builder, off until you turn it on; macOS and Linux).
+- A session at work that has written nothing for 5 minutes, or whose command has been running that long, says so on its row, on its card and above its chat. After 30 minutes you are told, once a turn; nothing is stopped. Settings › Notifications sets the minutes, Settings › Features turns it off ("Show quiet sessions").
+- The pull requests of a session, on its row and its card, with their state on GitHub: Claude Code's are found by themselves, others are linked from the session's menu. “Next step”, a new grouping of the Session Overview and of the projects' sessions, tells what needs you, what works, what is in review and what is done (Settings › Features › Show the pull requests of a session).
+- A session can be set aside until later, from its menu: it leaves the lists for a group at their end, and comes back at the date you pick with a notification, or sooner when it asks you something. Stopping it too is up to you. Settings › Features turns it off.
+
+### Changed
+
+- The sessions of the agents, and the stages of the software factory, run at a low priority, with every test and build they start: the other apps and Axiboard itself come first when the computer is busy. They still use every core that nobody else wants. A terminal of yours and the tasks keep their priority; a session that was already running gets it when Axiboard starts again, for what it runs from then on.
+- Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
+- Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
+- Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
+- Software factory: the pause after 3 failed jobs ends by itself after an hour, with one job at a time; two that end well end it, and one that fails doubles the wait. A pause you make stays until you end it.
+- Software factory: the approver takes each acceptance criterion as not met until it finds the evidence.
+- Worktrees, "Remove merged" also lists the branches merged with a squash or a rebase, and those whose pull request GitHub merged, and says how each is known. It checks each again right before removing it, and keeps one that got new commits meanwhile.
+
+### Fixed
+
+- Axiboard no longer closes on its own (out of memory) when a phone or Axiboard Remote opens or follows a very long session. The device was sent all it had missed in one answer, hundreds of megabytes at times, and asked again after each failure. An answer to a device now holds 4 MB of a conversation at most, so that a slow link (a tunnel) keeps up with it, and one to the Chat on the computer 8 MB: past that comes the latest part, with the rest under the earlier messages. An answer that cannot be sent is an error of that request and no longer ends the connection.
+- Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
+- Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
 - Mobile app access: a connected phone or Axiboard Remote no longer keeps the computer busy while sessions work. Each device asked for the lists of sessions after every change, up to once a second, and for each of them the computer checked the folders of every session again, which could report one more change. The computer now checks them once every 30 seconds at most (what a session writes is still seen at once), and the phone app and Axiboard Remote read the lists every 10 seconds at most while sessions work. The open chat, the marks of the sessions and a session that just started do not wait.
+- Software factory: a damaged entry among the pauses of the providers, the decisions kept or the merges watched is left out; it kept the good ones from being used.
+- Activity: sessions on Claude Opus 5.6 and Claude Sonnet 5.6 show what they cost, for what they do from this version on.
 
 ## [1.24.6] - 2026-12-22
 

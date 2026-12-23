@@ -14,6 +14,7 @@ export function useSettled(layout: string): boolean {
   // Before anything is drawn, also when the layout is one it was before.
   if (state.layout !== layout) setState({ layout, settled: false });
   useLayoutEffect(() => {
+    if (!layout) return undefined; // No question is open.
     const timer = setTimeout(() => { setState({ layout, settled: true }); }, SETTLE_MS);
     return () => { clearTimeout(timer); };
   }, [layout]);

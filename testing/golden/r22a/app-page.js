@@ -148,7 +148,7 @@ function makeResults(/** @type {AppConfig} */ cfg, /** @type {() => PageWindow} 
     getUsage: () => (cfg.usage instanceof Error ? Promise.reject(cfg.usage) : Promise.resolve(copy(cfg.usage))),
     getCodexUsage: () => (cfg.codexUsage instanceof Error ? Promise.reject(cfg.codexUsage) : Promise.resolve(copy(cfg.codexUsage))),
     listSchedules: () => Promise.resolve([]),
-    getHarnesses: () => Promise.resolve([]),
+    getHarnesses: () => Promise.resolve([]), getConfirmations: () => Promise.resolve([]),
     getPromptImproverSettings: () => Promise.resolve({}),
     getCommandCatalogClis: () => Promise.resolve(copy(cfg.catalogClis || [])),
     remoteAccessStatus: () => Promise.resolve({ enabled: false, running: false, port: 8787, error: null, clients: [], paired: 0, tunnels: {} }),

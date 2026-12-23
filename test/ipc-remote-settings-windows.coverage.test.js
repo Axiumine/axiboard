@@ -472,14 +472,14 @@ test('the pin and the session window channels are the ones of the pin and of ses
   assert.equal(rec.invoke('close-session-window', 's1'), 'close');
   assert.equal(rec.invokeWith('session-window-run', { sender: 'W' }, 'run-it', [1]), 'run');
   assert.equal(rec.invokeWith('session-window-run', null, 'run-it', [1]), 'run');
-  assert.equal(rec.invokeWith('move-session-to-window', { sender: 'W' }, 's1', 3), 'move');
+  assert.equal(rec.invokeWith('move-session-to-window', { sender: 'W' }, 's1', 3, 'relay'), 'move');
   assert.equal(rec.invokeWith('move-session-to-window', undefined, 's1', 3), 'move');
   rec.sendWith('session-window-viewing', { sender: 'W' }, 's1');
   rec.sendWith('session-window-viewing', null, 's1');
   assert.deepEqual(log, [
     ['open', 's1'], ['focus', 's1'], ['close', 's1'],
     ['run', 'W', 'run-it', [1]], ['run', undefined, 'run-it', [1]],
-    ['move', 'W', 's1', 3], ['move', undefined, 's1', 3],
+    ['move', 'W', 's1', 3, 'relay'], ['move', undefined, 's1', 3, undefined],
     ['viewing', 'W', 's1'], ['viewing', undefined, 's1'],
   ]);
 });

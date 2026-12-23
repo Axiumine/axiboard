@@ -482,9 +482,9 @@
         "            <span id=\"grid-viewer-count\"></span>",
         "          </div>",
         "        </div>",
-        "        <div id=\"chat-view\"></div>",
         "        <div id=\"terminal-split\">",
         "          <div id=\"terminals\"></div>",
+        "          <div id=\"chat-view\"></div>",
         "          <div id=\"file-panel-resize-handle\"></div>",
         "          <div id=\"file-panel\">",
         "            <div id=\"file-panel-content\">",
@@ -561,6 +561,7 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div></div>",
         "  <div hidden=\"\"></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
@@ -789,6 +790,16 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onConfirmationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getConfirmations",
+          "args": []
         },
         {
           "method": "onFileChanged",
@@ -1036,6 +1047,16 @@
         {
           "method": "getCommandCatalogClis",
           "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "onHandoffsChanged",

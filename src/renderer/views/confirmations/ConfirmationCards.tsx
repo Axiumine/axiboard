@@ -26,7 +26,7 @@ function useConfirmations(): Confirmation[] {
     setOpen(next);
   });
   useEffect(() => {
-    void optionalApi()?.getConfirmations?.().then((first) => { if (!heard.current) setOpen(first); });
+    void optionalApi()?.getConfirmations?.().then((first) => { if (!heard.current && first.length) setOpen(first); });
   }, []);
   return open;
 }

@@ -44,6 +44,9 @@ const GUARD_WORDS = {
   },
 };
 
+// The usage of the account at which they start no more: off until the user sets it.
+const QUOTA_KEY = 'agentSessionsQuotaPercent';
+
 // What a session may read of others: its squad, unless the user lets it read more.
 const READ_KEY = 'agentSessionsRead';
 const READ_WORDS = {
@@ -53,11 +56,11 @@ const READ_WORDS = {
 
 const field = key => M.FIELDS.find(f => f.key === key);
 
-test('the catalog has the seven settings, in the Agents tab and in this order, after Session Launch', () => {
+test('the catalog has the eight settings, in the Agents tab and in this order, after Session Launch', () => {
   const agents = M.FIELDS.filter(f => f.tab === 'agents');
-  const all = [...KEYS, READ_KEY, ...GUARD_KEYS];
-  assert.deepEqual(agents.slice(-7).map(f => f.key), all);
-  assert.deepEqual(agents.slice(-7).map(f => f.section), Array(7).fill(SECTION));
+  const all = [...KEYS, QUOTA_KEY, READ_KEY, ...GUARD_KEYS];
+  assert.deepEqual(agents.slice(-8).map(f => f.key), all);
+  assert.deepEqual(agents.slice(-8).map(f => f.section), Array(8).fill(SECTION));
   assert.deepEqual(M.FIELDS.filter(f => all.includes(f.key)).map(f => f.key), all);
 });
 
@@ -206,7 +209,7 @@ test('SETTING_DEFAULTS has the six settings with the catalog\'s defaults', () =>
   for (const [key, { default: d }] of Object.entries(LIMITS)) assert.equal(SETTING_DEFAULTS[key], d, key);
   assert.equal(SETTING_DEFAULTS.agentSessionsGuard, false);
   assert.equal(SETTING_DEFAULTS.agentSessionsForbid, '');
-  for (const key of [...KEYS, ...GUARD_KEYS]) assert.equal(SETTING_DEFAULTS[key], field(key).default, key);
+  for (const key of [...KEYS, QUOTA_KEY, ...GUARD_KEYS]) assert.equal(SETTING_DEFAULTS[key], field(key).default, key);
 });
 
 test('the guard is off and its rules are empty until saved; the saved values win', () => {

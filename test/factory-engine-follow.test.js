@@ -199,3 +199,14 @@ test('the checks before a merge are those of its first parent, and a revert is a
   assert.deepEqual(sent.variables, { id: 'PR_1', title: 'T', body: 'B' });
   assert.match(sent.query, /draft: true/);
 });
+
+test('a kept watch that lost a part is left out, and the others are looked at', async () => {
+  const { h, look } = await mergedAlone();
+  const [whole] = h.store.note(h.P, 'watched');
+  h.store.saveNote(h.P, 'watched', [null, { ...whole, at: 5 }, whole]);
+  const looked = [];
+  h.deps.github.commitChecks = async (_repo, commit) => { looked.push(commit); return { state: 'pass', commit, failed: [] }; };
+  await look();
+  assert.deepEqual([looked, h.store.note(h.P, 'watched')], [[whole.commit], undefined]);
+  h.cleanup();
+});

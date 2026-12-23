@@ -242,6 +242,16 @@
           ]
         },
         {
+          "method": "onConfirmationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getConfirmations",
+          "args": []
+        },
+        {
           "method": "onFileChanged",
           "args": [
             "[fn]"
@@ -479,6 +489,16 @@
         {
           "method": "getCommandCatalogClis",
           "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "onHandoffsChanged",

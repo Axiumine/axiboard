@@ -9,7 +9,7 @@
 //   https://developers.openai.com/api/docs/pricing (Standard)
 import type { TokenCounts } from './events';
 
-export const PRICES_READ = '2026-12-21';
+export const PRICES_READ = '2026-12-23';
 
 interface Rates {
   input: number;
@@ -44,6 +44,8 @@ const openaiFlat = (input: number, output: number, cacheRead: number): Price => 
 
 const FABLE_5_1 = claude(10, 50, 0.25);
 const FABLE_5_2 = claude(8, 40, 0.2, { fast: 2 });
+const OPUS_5_5 = claude(4, 20, 0.2, { fast: 2 });
+const SONNET_5_5 = claude(2, 10, 0.1);
 const OPUS_4_5 = claude(5, 25, 0.5);
 const SONNET_4 = claude(3, 15, 0.3);
 
@@ -54,7 +56,8 @@ const PRICES: Record<string, Price> = {
   'claude-mythos-5-1': FABLE_5_1,
   'claude-fable-5': claude(10, 50, 1),
   'claude-mythos-5': claude(10, 50, 1),
-  'claude-opus-5-5': claude(4, 20, 0.2, { fast: 2 }),
+  'claude-opus-5-6': OPUS_5_5,
+  'claude-opus-5-5': OPUS_5_5,
   'claude-opus-5': claude(5, 25, 0.5, { fast: 2 }),
   'claude-opus-4-8': OPUS_4_5,
   'claude-opus-4-7': OPUS_4_5,
@@ -62,7 +65,8 @@ const PRICES: Record<string, Price> = {
   'claude-opus-4-5': OPUS_4_5,
   'claude-opus-4-1': claude(15, 75, 1.5),
   'claude-opus-4': claude(15, 75, 1.5),
-  'claude-sonnet-5-5': claude(2, 10, 0.1),
+  'claude-sonnet-5-6': SONNET_5_5,
+  'claude-sonnet-5-5': SONNET_5_5,
   'claude-sonnet-5': claude(2, 10, 0.2),
   'claude-sonnet-4-6': SONNET_4,
   'claude-sonnet-4-5': SONNET_4,

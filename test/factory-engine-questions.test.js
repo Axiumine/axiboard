@@ -137,6 +137,18 @@ test('the intake reads what people decided before, the latest first; that of an 
   h.cleanup();
 });
 
+test('a kept decision that lost a part is left out, and the others stay', async () => {
+  const h = createRig();
+  h.enable();
+  const whole = { kind: 'answer', source: 'todo', title: 'whole', question: 'q', text: 'x', at: '2026-12-01T00:00:00.000Z' };
+  h.store.saveNote(h.P, 'decisions', [null, 'text', { ...whole, at: 5 }, whole]);
+  h.job({ stage: 'needs-info', question: 'q' });
+  await h.engine.act(h.P, '001-job', { op: 'answer', text: 'y' });
+  assert.deepEqual(h.store.note(h.P, 'decisions').map(({ text }) => text), ['x', 'y']);
+  await h.settle();
+  h.cleanup();
+});
+
 test('only the latest decisions are kept', async () => {
   const h = createRig();
   h.enable();

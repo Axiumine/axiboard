@@ -240,6 +240,9 @@ test('prices: by model, with the day and the window after its name', () => {
   assert.equal(costOf('claude-opus-4-5', tokens), 5 + 25 + 0.5 + 6.25 + 10);
   assert.equal(costOf('claude-opus-4-5-20251101', tokens), costOf('claude-opus-4-5', tokens));
   assert.equal(costOf('claude-opus-4-5[1m]', tokens), costOf('claude-opus-4-5', tokens));
+  // opus 5.6 and sonnet 5.6 cost what 5.5 does, the faster mode of opus too.
+  for (const isFast of [false, true]) assert.equal(costOf('claude-opus-5-6', tokens, isFast), (isFast ? 2 : 1) * (4 + 20 + 0.2 + 5 + 8));
+  assert.equal(costOf('claude-sonnet-5-6', tokens), 2 + 10 + 0.1 + 2.5 + 4);
   assert.equal(costOf('some-unknown-model', tokens), null);
   assert.equal(costOf('constructor', tokens), null);
 });

@@ -13,15 +13,19 @@
 // Folder, permission mode and sandbox. It is no new power, since a paired
 // phone already types into terminals and starts sessions.
 //
-// Left out on purpose, desktop-only: which program the desktop runs
-// (set-knowledge-global, the binary's pick and download), CBM's installer for
-// the agents, the Lens (a web page on the desktop, without a login) and the
-// native dialogs (the traces file, the program). The Lens keys ui_enabled and
+// The program itself too: download (install or update), restart, the agents'
+// installer (its dry run first, as on the desktop), and which one runs, only
+// among the programs the computer found (remote-knowledge-program.ts).
+//
+// Left out on purpose, desktop-only: set-knowledge-global with a path of the
+// device's choosing, the Lens (a web page on the desktop, without a login) and
+// the native dialogs (the traces file, the program). The Lens keys ui_enabled and
 // ui_port go through the desktop's own set-knowledge-config handler, but the
 // phone's allow list in remote-settings.js refuses them. A phone sends traces
 // as data instead.
 
 import { allow, allowEvent } from './remote-api';
+import { listKnowledgePrograms, useKnowledgeProgram } from './remote-knowledge-program';
 import { arrayOf, fields, isBool, isInt, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
@@ -70,6 +74,12 @@ allow('knowledge-modules', [isId, isPath]);
 allow('knowledge-delete-inner-graph', [isId, isPath, isText(200)]);
 allow('knowledge-adr', [isId, isPath, optional(ADR_OPTS)]);
 allow('knowledge-ingest-traces', [isId, isPath, fields({ traces: arrayOf(TRACE, 10000), label: isText(100) }, ['traces'])]);
+
+allow('knowledge-download-binary');
+allow('knowledge-restart');
+allow('knowledge-install-agents', [fields({ dryRun: isBool }, ['dryRun'])]);
+allow('list-knowledge-programs', [], { run: listKnowledgePrograms });
+allow('use-knowledge-program', [isText(4096)], { run: useKnowledgeProgram });
 
 // Index jobs, settings, ADR and traces: the phone's queries refresh on it.
 allowEvent('knowledge-changed');

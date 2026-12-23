@@ -4,7 +4,7 @@
       "step": "Enter blurs the field and saves: update-project, the \"Saved\" mark, the list refreshes",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -473,7 +473,7 @@
       "step": "the mark is still on at 1.5 s",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -816,7 +816,7 @@
       "step": "and gone after 1.6 s",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",

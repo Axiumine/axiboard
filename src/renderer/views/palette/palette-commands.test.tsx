@@ -41,7 +41,7 @@ import { must } from '../../../../testing/dom-query';
 import { dropApi, setApi } from '../../../../testing/apptest-window';
 import { partly } from '../../../../testing/stand-in';
 import type { PProject, PSession } from '../projects/types';
-import { appCommands, matchCommands, paletteCommands, rememberCommand } from './palette-commands';
+import { appCommands, matchCommands, paletteCommands, rememberCommand, usedFirst } from './palette-commands';
 import { promptSteps } from '../chat/prompt-steps';
 
 // The project beside the session is for the stand-in of projectOf, which reads it off the place.
@@ -59,9 +59,9 @@ beforeEach(() => {
 afterEach(() => { dropApi(); });
 
 describe('the commands that show', () => {
-  test('in a session: Improve prompt first, then the session’s and the project’s, with the keys they have now', () => {
+  test('in a session: the session’s and the project’s, with the keys they have now', () => {
     const here = paletteCommands(SESSION);
-    expect(here[0]).toMatchObject({ id: 'improve-prompt', label: 'Improve prompt', group: 'Session', keys: '⇧⌘B' });
+    expect(here.find(command => command.id === 'improve-prompt')).toMatchObject({ id: 'improve-prompt', label: 'Improve prompt', group: 'Session', keys: '⇧⌘B' });
     expect(here.map(command => command.id)).toEqual(expect.arrayContaining(['commands', 'fork', 'project-git', 'settings', 'session-overview', 'new']));
     expect(here.find(command => command.id === 'session-overview')?.keys).toBe('⇧⌘G');
     expect(here.find(command => command.id === 'fork')?.keys).toBe('');
@@ -119,23 +119,28 @@ describe('the commands that show', () => {
 });
 
 describe('the ones used last', () => {
-  test('come first, the last one first, after Improve prompt in a session; a wrong list is no list', () => {
-    rememberCommand('settings');
-    rememberCommand('back');
-    rememberCommand('settings');
-    expect(ids(PROJECT).slice(0, 2)).toEqual(['settings', 'back']);
-    expect(ids(SESSION).slice(0, 3)).toEqual(['improve-prompt', 'settings', 'back']);
-    localStorage.setItem('commandPalette.recent', '{');
-    expect(ids(PROJECT)[0]).not.toBe('settings');
-    localStorage.setItem('commandPalette.recent', '{"a":1}');
-    expect(ids(PROJECT)[0]).not.toBe('settings');
+  const jump = { id: 'session:s2', label: 'Go to session Fix login', group: 'Sessions', keys: '', run: () => undefined };
+  const listed = (place: Place | null) => usedFirst(paletteCommands(place), [jump]).map(command => command.id);
+
+  test('come first, the last one first, a place among them; a wrong list is no list', () => {
+    for (const id of ['settings', 'back', 'session:s2', 'settings']) rememberCommand(id);
+    expect(listed(PROJECT).slice(0, 3)).toEqual(['settings', 'session:s2', 'back']);
+    expect(listed(SESSION).slice(0, 3)).toEqual(['settings', 'session:s2', 'back']);
+    // Each once, and a place only when it was used.
+    expect(listed(PROJECT).filter(id => id === 'settings')).toHaveLength(1);
+    for (const wrong of ['{', '{"a":1}']) {
+      localStorage.setItem('commandPalette.recent', wrong);
+      expect(listed(PROJECT)).toEqual(ids(PROJECT));
+    }
     localStorage.setItem('commandPalette.recent', '["nothing", 5, "back"]');
-    expect(ids(PROJECT)[0]).toBe('back');
+    expect(listed(PROJECT)[0]).toBe('back');
   });
 
-  test('keep six, without the same twice', () => {
-    for (const id of ['new', 'back', 'settings', 'fork', 'project-git', 'commands', 'session-overview']) rememberCommand(id);
-    expect(JSON.parse(localStorage.getItem('commandPalette.recent') ?? '')).toEqual(['session-overview', 'commands', 'project-git', 'fork', 'settings', 'back']);
+  test('five at most, and one that cannot run here leaves its place to the one before', () => {
+    const used = ['new-project', 'session-overview', 'project-git', 'settings', 'back'];
+    for (const id of ['new', ...[...used].reverse(), 'fork']) rememberCommand(id);
+    expect(listed(PROJECT).slice(0, 5)).toEqual(used);
+    expect(listed(PROJECT).slice(5)).toEqual(ids(PROJECT).filter(id => !used.includes(id)));
   });
 });
 
@@ -186,7 +191,7 @@ describe('what each one runs', () => {
     const own = { id: 'files:search', label: 'Search in files', group: 'Files', keys: '', run: () => undefined };
     expect(paletteCommands(PROJECT, [own]).at(-1)).toBe(own);
     rememberCommand('files:search');
-    expect(paletteCommands(PROJECT, [own])[0]).toBe(own);
+    expect(usedFirst(paletteCommands(PROJECT, [own]))[0]).toBe(own);
   });
 
   test('the palette’s own command of the app looks for updates', () => {

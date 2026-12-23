@@ -34,15 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "420px",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:",
           "sessions:active",
           "plans:",
-          "memory:",
-          "stats:",
-          "command-palette-btn:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search sessions...",
         "searchValue": "",

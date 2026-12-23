@@ -14,6 +14,8 @@ import { useValue } from '../../state/useStore';
 import { svgElements } from '../../ui/Icon';
 import { ICONS } from '../../ui/icons';
 import { LimitOffer } from './limit-offer';
+import { useStatusTip } from './StatusTip';
+import type { StatusTip } from './StatusTip';
 
 /** One limit window of the usage API (the fields the gauge reads). */
 export interface QuotaRow {
@@ -37,6 +39,8 @@ export interface QuotaGroupView {
 export interface StatusBarView {
   /** #status-bar-info: the counts. */
   info: string;
+  /** What the counts' numbers are, over them. */
+  infoTip?: string;
   /** #status-bar-resources: RAM and disk, each with its level; null until the first measurement (the markup's title, no text). */
   resources: { parts: { text: string; level: string }[]; title: string } | null;
   /** #status-bar-quota: the bars of each CLI; null until a gauge had bars (index.html's empty track stays until then). */
@@ -75,7 +79,7 @@ function QuotaBar({ row }: { row: QuotaRow }) {
   const who = row.runtime === 'codex' ? 'Codex' : 'Claude';
   const title = `${who} — ${row.label}: ${pct}%` + (row.reset ? ` — resets ${row.reset}` : '');
   return (
-    <span className={row.runtime ? `quota-item quota-item-${row.runtime}` : 'quota-item'} title={title}>
+    <span className={row.runtime ? `quota-item quota-item-${row.runtime}` : 'quota-item'} data-tip={title}>
       <span className="quota-label">{shortQuotaLabel(row)}</span>
       <span className="quota-track">
         <span
@@ -98,11 +102,11 @@ function QuotaGroup({ group }: { group: QuotaGroupView }) {
   const codex = group.runtime === 'codex';
   return (
     <span className={'quota-group quota-group-' + group.runtime}>
-      <span className="quota-runtime-icon" title={codex ? 'Codex' : 'Claude'}>
+      <span className="quota-runtime-icon" data-tip={codex ? 'Codex' : 'Claude'}>
         {svgElements(codex ? ICONS.codex(12) : ICONS.claude(12))}
       </span>
-      {group.account ? <span className="quota-account" title={`Claude account: ${group.account.dir}`}>{group.account.label}</span> : null}
-      {group.account?.note ? <span className="quota-note" title={group.account.note}>n/a</span> : null}
+      {group.account ? <span className="quota-account" data-tip={`Claude account: ${group.account.dir}`}>{group.account.label}</span> : null}
+      {group.account?.note ? <span className="quota-note" data-tip={group.account.note}>n/a</span> : null}
       {group.rows.map((row, i) => <QuotaBar key={i} row={row} />)}
     </span>
   );
@@ -115,48 +119,73 @@ export interface StatusBarProps {
   onOpenQuota: () => void;
 }
 
+/** RAM and disk; a click, Enter or Space opens the Task Manager. */
+function Resources({ resources, onOpen, tip }: Readonly<{ resources: StatusBarView['resources']; onOpen: (() => void) | undefined; tip: StatusTip }>) {
+  const open = onOpen && (() => { tip.hide(); onOpen(); });
+  const onKeyDown = open && ((event: KeyboardEvent<HTMLSpanElement>) => {
+    if (event.key !== 'Enter' && event.key !== ' ') return;
+    event.preventDefault();
+    open();
+  });
+  return (
+    <span
+      id="status-bar-resources"
+      role="button"
+      tabIndex={0}
+      data-tip={resources ? resources.title : 'Open the Task Manager'}
+      data-window="task-manager"
+      onClick={open}
+      onKeyDown={onKeyDown}
+      onMouseOver={tip.over}
+      onMouseLeave={tip.leave}
+    >
+      {/* Each part in amber or red when it gets close to its limit. */}
+      {resources?.parts.map((part, i) => (
+        <Fragment key={i}>
+          {i ? ' · ' : '\u00a0· '}
+          <span className={`ax-res ax-res-${part.level}`}>{part.text}</span>
+        </Fragment>
+      ))}
+    </span>
+  );
+}
+
+/** The bars of each CLI; a click opens Stats. */
+function Quota({ view, onOpen, tip }: Readonly<{ view: StatusBarView; onOpen: () => void; tip: StatusTip }>) {
+  return (
+    <span
+      id="status-bar-quota"
+      data-window="stats"
+      style={view.quotaShown ? undefined : { display: 'none' }}
+      onClick={() => { tip.hide(); onOpen(); }}
+      onMouseOver={tip.over}
+      onMouseLeave={tip.leave}
+    >
+      {view.quota
+        ? view.quota.map((group) => <QuotaGroup key={group.runtime} group={group} />)
+        : (
+          <>
+            <span className="quota-track"><span className="quota-fill" /></span>
+            <span className="quota-pct" />
+          </>
+        )}
+    </span>
+  );
+}
+
 export function StatusBar({ onOpenResources, onOpenQuota }: StatusBarProps) {
   const view = useValue(statusBarView);
-  const onKeyDown = onOpenResources
-    ? (event: KeyboardEvent<HTMLSpanElement>) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      onOpenResources();
-    }
-    : undefined;
+  const tip = useStatusTip();
   return (
     <>
-      <span id="status-bar-info">{view.info}</span>
-      <span
-        id="status-bar-resources"
-        role="button"
-        tabIndex={0}
-        title={view.resources ? view.resources.title : 'Open the Task Manager'}
-        onClick={onOpenResources}
-        onKeyDown={onKeyDown}
-      >
-        {/* Each part in amber or red when it gets close to its limit. */}
-        {view.resources?.parts.map((part, i) => (
-          <Fragment key={i}>
-            {i ? ' · ' : ' · '}
-            <span className={`ax-res ax-res-${part.level}`}>{part.text}</span>
-          </Fragment>
-        ))}
-      </span>
-      <span id="status-bar-quota" style={view.quotaShown ? undefined : { display: 'none' }} onClick={onOpenQuota}>
-        {view.quota
-          ? view.quota.map((group) => <QuotaGroup key={group.runtime} group={group} />)
-          : (
-            <>
-              <span className="quota-track"><span className="quota-fill" /></span>
-              <span className="quota-pct" />
-            </>
-          )}
-      </span>
+      <span id="status-bar-info" data-tip={view.infoTip} onMouseOver={tip.over} onMouseLeave={tip.leave}>{view.info}</span>
+      <Resources resources={view.resources} onOpen={onOpenResources} tip={tip} />
+      <Quota view={view} onOpen={onOpenQuota} tip={tip} />
       {/* Outside the gauge, whose click opens Stats. */}
       <LimitOffer />
       <span id="status-bar-activity" className={view.activity.className}>{view.activity.text}</span>
       <span id="status-bar-updater">{view.updater}</span>
+      {tip.tip}
     </>
   );
 }

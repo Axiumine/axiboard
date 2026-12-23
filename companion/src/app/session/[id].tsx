@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { router, Stack, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, Stack, useIsFocused, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useNavigationState, useRoute, type NavigationProp } from 'expo-router/react-navigation';
 import { useCallback, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
@@ -20,7 +20,8 @@ import { isDuoModel, useHinge } from '@/layout/hinge';
 import { AreaWidth } from '@/layout/size';
 import { parseSessionView } from '@/projects/tabs';
 import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
-import { useConnection } from '@/store/connection';
+import { useViewing } from '@/sessions/viewing';
+import { onTouch } from '@/shell/touch';
 import { colors, spacing } from '@/theme';
 
 /** One session: its conversation, its live terminal, and resume or fork when it is not running. */
@@ -29,7 +30,6 @@ export default function SessionScreen() {
   const params = useLocalSearchParams<{ id: string; tab?: string; split?: string; from?: string }>();
   const data = useSessionData(params.id);
   const { sessionId, session, isTerminal, state, running, track, transcript, working } = data;
-  const setViewing = useConnection((s) => s.setViewing);
   const [actions, setActions] = useState<Session | null>(null);
   const { view, showView: setView, terminalOpened } = useSessionView(parseSessionView(params.tab));
   // The find bar of what is shown: another view closes it.
@@ -52,10 +52,7 @@ export default function SessionScreen() {
 
   // While this screen is in front: another screen pushed on top, or going
   // back to it, changes what is on screen without unmounting it.
-  useFocusEffect(useCallback(() => {
-    setViewing(sessionId);
-    return () => { if (useConnection.getState().viewing === sessionId) setViewing(null); };
-  }, [sessionId, setViewing]));
+  const touched = useViewing(sessionId, useIsFocused());
 
   const resume = async () => { if (await data.launch('resume')) showView('terminal'); };
   const fork = async () => {
@@ -74,7 +71,7 @@ export default function SessionScreen() {
 
   if (split && hinge) {
     return (
-      <View style={[styles.screen, styles.row]}>
+      <View style={[styles.screen, styles.row]} {...onTouch(touched)}>
         <Stack.Screen options={{ title, headerShown: false }} />
         <AreaWidth.Provider value={hinge.x}>
           <View style={{ width: hinge.x }}>
@@ -104,7 +101,7 @@ export default function SessionScreen() {
   }
 
   return (
-    <View style={styles.screen}>
+    <View style={styles.screen} {...onTouch(touched)}>
       <Stack.Screen options={{ title, headerShown: false }} />
       <SessionHeader
         title={title}

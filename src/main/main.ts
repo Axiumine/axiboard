@@ -1344,7 +1344,7 @@ require('./app/prompt-improver-window').createPromptImproverWindow(ipcMain, { cr
 // the app quits or the main window closes. main.js's state is read when they run.
 const { rememberOpenWindows, freezeOpenWindows, restoreOpenWindows } = require('./app/open-windows').createOpenWindows(() => ({
   getSetting, setSetting, describeOpenWindows, windowsToRestore, toolWindows, projectWindows, log, TOOL_WINDOWS, PROJECT_WINDOW_TABS,
-  dbModule, openProjectWindow, openToolWindow,
+  dbModule, openProjectWindow, openToolWindow, sessionWindows,
 }));
 
 // The pin of a window of its own: the kind of window a page runs in, and
@@ -1399,7 +1399,7 @@ addSink(sessionNotices.eventSink);
 // The window that shows a session gets its terminal output; a split in the
 // window is started by the main window, which then moves the session to it.
 // They close with the main window.
-const sessionWindows = createSessionWindows({ createPageWindow, getMainWindow: () => mainWindow, activeSessions, sessionNotices, emit, bringForward, log });
+const sessionWindows = createSessionWindows({ createPageWindow, getMainWindow: () => mainWindow, activeSessions, sessionNotices, emit, bringForward, changed: () => rememberOpenWindows(), quitting: () => appIsQuitting, log });
 addSink(sessionWindows.windowSink); registerSessionOwners(ipcMain, { activeSessions, sessionWindows });
 
 // A session that needs you, or finishes, while nobody looks at it, and what an agent

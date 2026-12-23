@@ -63,6 +63,7 @@ import { isSessionOverviewOpen, refreshSessionOverview } from '../overview/overv
 import { tileIds } from '../tiles/tile-layout-model';
 import { newTileLayoutId, refreshTileHeaderButtons, refreshTileView, syncTileLayout, tileCurrentId, tileState, tileViewState } from '../tiles/tile-view';
 import { PopOutPlaceholder } from './PopOutPlaceholder';
+import { dropClosedWindowLayouts } from './restored-window';
 import { dropStaleWindowLayouts, endTerminalReplay, holdTerminalReplies, muteTerminalInput, rememberSessionRekey } from './session-window';
 import type { ReplayEntry } from './session-window';
 import type { OpenTerminalAnswer, SessionWindowArgs } from '../../../common/ipc/types';
@@ -474,8 +475,8 @@ export const sessionWindowHostPage = { functions, calls: own };
 /** What session-window-host.js did when loaded, in the main window only. */
 export function installSessionWindowHost(): void {
   if (!own.sessionWindowsHere()) return;
-  // A new main window has no session window open: their layouts are left from before.
-  dropStaleWindowLayouts(scope => scope.startsWith('window:'));
+  // The layouts of the session windows that do not come back with this main window are left from before.
+  void dropClosedWindowLayouts(dropStaleWindowLayouts);
   window.api.onSessionOwnerChanged((id, ownerKind) => Promise.resolve(own.onSessionOwnerChangedHere(id, ownerKind))
     .catch((err: unknown) => console.warn('[session window] Could not follow the session', id, err)));
   window.api.onSessionWindowRun((name, args, windowId) => own.runForSessionWindow(name, args, windowId)

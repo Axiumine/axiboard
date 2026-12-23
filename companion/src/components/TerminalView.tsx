@@ -15,6 +15,7 @@ import type { FindTarget } from '@/files/find';
 import { useLayoutClass } from '@/layout/size';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
 import { useAppActive } from '@/terminal/app-active';
+import { attachTerminal, detachTerminal } from '@/terminal/attachments';
 import { onTerminalCommand } from '@/terminal/commands';
 import { cardFontSize } from '@/sessions/overview-layout';
 import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitNote, sizeLabel } from '@/terminal/defaults';
@@ -188,7 +189,7 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
   useEffect(() => {
     if (!attached) return;
     let cancelled = false;
-    request('attach-terminal', lastSeq.current === null ? [idRef.current] : [idRef.current, lastSeq.current])
+    attachTerminal(idRef, lastSeq.current)
       .then(() => {
         if (cancelled) return;
         setError('');
@@ -197,7 +198,7 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
       .catch((err) => { if (!cancelled) setError(err.message); });
     return () => {
       cancelled = true;
-      request('detach-terminal', [idRef.current]).catch(() => {});
+      detachTerminal(idRef, fitRef.current);
     };
   }, [attached, run]);
 

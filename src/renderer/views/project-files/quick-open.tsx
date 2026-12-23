@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Go to File and the command palette, as VS Code's ⌘P and ⇧⌘P (Ctrl+P, Ctrl+Shift+P): one field over the page. Without a > in
 // front it finds a file of the project by name, in all its folders, and opens it in the Files tab's editor (the names come from
-// the main process, quick-open.ts; the matching is quick-open-match.ts). With a > it runs a command (palette/palette-commands.ts).
+// the main process, quick-open.ts; the matching is quick-open-match.ts). With a > it runs a command (palette/palette-commands.ts),
+// and with >! it goes to an open session.
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { KeyboardEvent as ReactKeyboardEvent, ReactNode } from 'react';
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -15,8 +16,8 @@ import { activeElementInPage } from '../sidebar/owner-document';
 import { currentFilesRoot, filesRoots, filesUi, openFileInProjectEditor, renderFilesTab } from './files-tab';
 import { Html } from './HtmlNodes';
 import { matchFiles } from './quick-open-match';
-import { appCommands, matchCommands, paletteCommands, rememberCommand } from '../palette/palette-commands';
-import { paletteJumps } from '../palette/palette-jumps';
+import { appCommands, matchCommands, paletteCommands, rememberCommand, usedFirst } from '../palette/palette-commands';
+import { paletteJumps, sessionsByName } from '../palette/palette-jumps';
 import { editorCommands } from '../palette/editor-commands';
 import { gitCommands } from '../palette/git-commands';
 import { sessionCommands } from '../palette/session-commands';
@@ -43,9 +44,12 @@ interface FilesSource {
 interface QuickOpenProps {
   /** None out of a project: only the commands then. */
   files: FilesSource | null;
+  /** The ones used last first, a place among them too. */
   commands: PaletteCommand[];
   /** The places it goes to by name, among the commands once something is typed. */
   jumps: PaletteCommand[];
+  /** The open sessions by their names alone, for >!. */
+  sessions: PaletteCommand[];
   /** The symbols of the file open in the Files tab, for @. */
   symbols: () => PaletteCommand[];
   /** What the field starts with: '>' for the commands. */
@@ -92,9 +96,13 @@ function CommandRow({ command, selected, onClick }: Readonly<{ command: PaletteC
   );
 }
 
+/** The prefix of the open sessions. */
+const SESSIONS = '>!';
+
 /** What the list says when it has no row. */
 function emptyText(asCommands: boolean, files: QuickOpenFile[] | null | undefined, failed: boolean, query: string): string {
   if (query.startsWith('@')) return 'No symbol here: open a file in the Files tab.';
+  if (query.startsWith(SESSIONS)) return 'No open session matches.';
   if (asCommands) return 'No command matches.';
   if (files === undefined) return 'No project here: type > for the commands.';
   if (failed) return 'Could not read the files of the project.';
@@ -112,21 +120,22 @@ function useFiles(source: FilesSource | null): { files: QuickOpenFile[] | null |
 
 type Found = { kind: 'file'; file: QuickOpenFile } | { kind: 'command'; command: PaletteCommand };
 
-/** What the field's first character makes it do (the rows of ?). */
+/** What the start of the field makes it do (the rows of ?). */
 const PREFIXES: [string, string][] = [
-  ['', 'Go to a file of the project'], ['>', 'Run a command, or go to a tab, a project or a session'],
+  ['', 'Go to a file of the project'], ['>', 'Run a command, or go to a tab, a project or a session'], [SESSIONS, 'Go to an open session by its name'],
   ['@', 'Go to a symbol of the file open in the Files tab'], ['?', 'These prefixes'],
 ];
 
 const asRows = (commands: PaletteCommand[]): Found[] => commands.map(command => ({ kind: 'command', command }));
 
 /** What the rows come from: the commands, the places, the symbols of the open file and the project's files. */
-interface Sources { commands: PaletteCommand[]; jumps: PaletteCommand[]; symbols: () => PaletteCommand[]; files: QuickOpenFile[] | null | undefined; setQuery: (query: string) => void }
+interface Sources { commands: PaletteCommand[]; jumps: PaletteCommand[]; sessions: PaletteCommand[]; symbols: () => PaletteCommand[]; files: QuickOpenFile[] | null | undefined; setQuery: (query: string) => void }
 
-/** The rows for the field's text: > the commands (with the places once something is typed), @ the symbols, ? the prefixes, else the files. */
-function foundFor(query: string, { commands, jumps, symbols, files, setQuery }: Sources): Found[] {
+/** The rows for the field's text: >! the open sessions, > the commands (with the places once something is typed), @ the symbols, ? the prefixes, else the files. */
+function foundFor(query: string, { commands, jumps, sessions, symbols, files, setQuery }: Sources): Found[] {
   const typed = query.slice(1);
-  if (query.startsWith('>')) return asRows(matchCommands(typed.trim() ? [...commands, ...jumps] : commands, typed));
+  if (query.startsWith(SESSIONS)) return asRows(matchCommands(sessions, query.slice(SESSIONS.length)));
+  if (query.startsWith('>')) return asRows(matchCommands(typed.trim() ? [...commands, ...jumps.filter(jump => !commands.includes(jump))] : commands, typed));
   if (query.startsWith('@')) return asRows(matchCommands(symbols(), typed));
   if (query.startsWith('?')) {
     return asRows(PREFIXES.map(([prefix, label]) => ({ id: `prefix:${prefix}`, label, group: prefix || 'no prefix', keys: prefix, transient: true, stays: true, run: () => { setQuery(prefix); } })));
@@ -153,15 +162,15 @@ function useSteps(onRun: (command: PaletteCommand) => void, restart: (query: str
   return { step, choose };
 }
 
-function QuickOpen({ files: source, commands, jumps, symbols, initial, onRun, onClose }: Readonly<QuickOpenProps>) {
+function QuickOpen({ files: source, commands, jumps, sessions, symbols, initial, onRun, onClose }: Readonly<QuickOpenProps>) {
   const { files, failed } = useFiles(source);
   const [query, setQuery] = useState(initial);
   const [selected, setSelected] = useState(0);
   const restart = (text: string): void => { setQuery(text); setSelected(0); };
   const { step, choose } = useSteps(onRun, restart);
   const asCommands = query.startsWith('>') || !!step;
-  const found = useMemo(() => (step ? asRows(matchCommands(step.items, query)) : foundFor(query, { commands, jumps, symbols, files, setQuery: restart })),
-    [step, query, commands, jumps, symbols, files]);
+  const found = useMemo(() => (step ? asRows(matchCommands(step.items, query)) : foundFor(query, { commands, jumps, sessions, symbols, files, setQuery: restart })),
+    [step, query, commands, jumps, sessions, symbols, files]);
   const input = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => { input.current?.focus(); }, [step]);
 
@@ -262,7 +271,9 @@ export function openQuickOpen(project: TabProject | null, body: HTMLElement | nu
     if (!command.transient) rememberCommand(command.id);
     void command.run();
   };
-  mountIsland(overlay, <QuickOpen files={files} commands={paletteCommands(undefined, [...ownCommands(project, body), ...appCommands(), ...settingsCommands()])} jumps={paletteJumps()} symbols={() => (project ? symbolCommands(project) : [])} initial={initial} onRun={onRun} onClose={close} />, { sync: true });
+  const jumps = paletteJumps();
+  const commands = usedFirst(paletteCommands(undefined, [...ownCommands(project, body), ...appCommands(), ...settingsCommands()]), jumps);
+  mountIsland(overlay, <QuickOpen files={files} commands={commands} jumps={jumps} sessions={sessionsByName()} symbols={() => (project ? symbolCommands(project) : [])} initial={initial} onRun={onRun} onClose={close} />, { sync: true });
 }
 
 /** The Files tab of the project on screen, when it shows. */

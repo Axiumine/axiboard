@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View, type SectionListProps } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -52,10 +52,12 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * screen is wide, the Session Overview page (OverviewPage) shows the same
  * sessions as cards with their terminals.
  */
-export function SessionList({ projectId, onShowSession }: {
+export function SessionList({ projectId, onShowSession, onShown }: {
   projectId?: string;
   /** A project's cards: back to the session it was showing, when there is one. */
   onShowSession?: () => void;
+  /** Told of the open sessions it shows, in their order. */
+  onShown?: (ids: readonly string[]) => void;
 }) {
   const model = useSessionListModel(projectId);
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
@@ -75,6 +77,9 @@ export function SessionList({ projectId, onShowSession }: {
       return { key: group.key, group, data: collapsed.has(group.key) ? [] : items };
     });
   }, [list.groups, grouped, applied.group.collapsed, earlierOpen]);
+
+  const running = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'card' && item.card.live ? [item.card.id] : []))), [sections]);
+  useEffect(() => { onShown?.(running); }, [running, onShown]);
 
   const [inView, setInView] = useState<Session[]>([]);
   // One function for the list's life: React Native refuses a new one later.

@@ -11,11 +11,13 @@ import { StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { AppTabBar } from '@/components/AppTabBar';
+import { SideStrip } from '@/computer/SideStrip';
 import { hasSidebar, useHinge } from '@/layout/hinge';
 import { TabShown } from '@/layout/shown';
 import { useListUi } from '@/projects/list-ui';
 import { onTouch } from '@/shell/touch';
 import { useAreaWidth } from '@/layout/size';
+import { useCanOpenWindows } from '@/windows/open';
 
 // The tabs on a Surface Duo, and beside the sidebar in a wide window (DeX, a
 // tablet), where the sidebar is the left screen. With both screens to themselves (the root of the
@@ -23,7 +25,8 @@ import { useAreaWidth } from '@/layout/size';
 // on the left, the tab bar under it, and the other tab in use on the right:
 // Sessions at first, then whichever the bar picks. Otherwise (something open
 // on the right, or the Duo folded) the tab in use and the bar, on one screen:
-// the bar changes the left screen and leaves the right one alone.
+// the bar changes the left screen and leaves the right one alone. On DeX the
+// bar is the desktop's strip in two rows (SideStrip), on a Duo the phone's.
 //
 // Each tab hears through TabShown whether it is on screen, which focus does
 // not say here: two show at once, and the left one stays in sight while
@@ -61,6 +64,7 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
   // Across both panes: the area goes past the band between them.
   const both = !!hinge && width > hinge.x + hinge.width;
   const sidebar = hasSidebar();
+  const asOnComputer = useCanOpenWindows();
   // The tab on the right side by side: the last one in use other than Projects.
   const [rightTab, setRightTab] = useState(focused.name === 'projects' ? 'index' : focused.name);
   if (focused.name !== 'projects' && focused.name !== rightTab) setRightTab(focused.name);
@@ -112,7 +116,9 @@ function DuoTabsNavigator({ id, initialRouteName, children, screenOptions, backB
 
   // One tree for both ways, so spanning or folding the Duo does not remount
   // the tabs: the ones on screen show, the others stay mounted, hidden, as tabs do.
-  const bar = (
+  const bar = asOnComputer ? (
+    <SideStrip side={both ? 'projects' : focused.name} main={both ? rightTab : null} onTab={focus} bottomInset={insets.bottom} />
+  ) : (
     <AppTabBar selected={both ? ['projects', rightTab] : [focused.name]} onTab={focus} bottomInset={insets.bottom} />
   );
   return (

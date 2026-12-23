@@ -307,8 +307,8 @@ function mainWindow({ ids = ['S1'], live = ids, closes = true, storage = memoryS
     onSessionWindowRun: on('run'),
     onProcessExited: on('exited'),
     onSessionDetected: on('detected'),
-    onSessionForked: on('forked'),
-    onTerminalReplayed: on('replayed'),
+    onSessionForked: on('forked'), onTerminalReplayed: on('replayed'),
+    getSetting: async () => ({ openWindows: [{ kind: 'session', scope: 'back' }, { kind: 'stats' }] }),
   };
   const context = vm.createContext({
     console, Map, Set, JSON, Promise, URLSearchParams, Object, Array, ...reactGlobals,
@@ -584,7 +584,7 @@ test('a session resumed in a window is live there: its ended terminal here is no
   assert.equal(entries.get('S1').closed, false);
 });
 
-test('the window layouts an earlier run left go when the main window first loads; its reload keeps them', () => {
+test('the window layouts an earlier run left go when the main window first loads, but those of the windows that come back; its reload keeps them', async () => {
   const storage = memoryStorage();
   const tabStorage = memoryStorage();
   let store;
@@ -595,15 +595,15 @@ test('the window layouts an earlier run left go when the main window first loads
   };
   const before = context => {
     setup(context);
-    store.set('home', split('row', leaf('A'), leaf('B')), 'main');
-    store.set('old', split('row', leaf('X'), leaf('Y')), 'window:X');
+    for (const [id, a, b, scope] of [['home', 'A', 'B', 'main'], ['old', 'X', 'Y', 'window:X'], ['kept', 'P', 'Q', 'window:back']]) store.set(id, split('row', leaf(a), leaf(b)), scope);
   };
+  const layouts = async () => { await new Promise(resolve => setImmediate(resolve)); return plain(store.all().map(l => [l.id, l.scope])); };
   mainWindow({ storage, tabStorage, setup: before });
-  assert.deepEqual(plain(store.all().map(l => [l.id, l.scope])), [['home', 'main']]);
+  assert.deepEqual(await layouts(), [['home', 'main'], ['kept', 'window:back']]);
   // A reload of the same window: the session windows it has are still open.
   store.set('live', split('row', leaf('X'), leaf('Z')), 'window:X');
   mainWindow({ storage, tabStorage, setup });
-  assert.deepEqual(plain(store.all().map(l => [l.id, l.scope])), [['home', 'main'], ['live', 'window:X']]);
+  assert.deepEqual(await layouts(), [['home', 'main'], ['kept', 'window:back'], ['live', 'window:X']]);
 });
 
 // ---- A closed window's panes come back into the main window's layouts ----

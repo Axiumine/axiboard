@@ -26,6 +26,10 @@ export const TAB_BUTTONS = {
 } as const;
 
 export type TabFigureName = keyof typeof TAB_BUTTONS;
+
+/** The ones of the strip's upper row: their icons are too small for a number in them, so it goes beside. */
+export const BESIDE_ICON: ReadonlySet<TabFigureName> = new Set(['stats', 'tasks', 'notifications', 'settings']);
+
 export type TabFigureTexts = Partial<Record<TabFigureName, string>>;
 
 export const tabFigures = new ObservableValue<TabFigureTexts>({});

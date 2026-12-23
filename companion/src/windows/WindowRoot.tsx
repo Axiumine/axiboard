@@ -21,9 +21,11 @@ import { NotificationDialogs, SendHeaderButton } from '@/components/notification
 import { PullRequestWebPage } from '@/components/pulls/PullRequestWebPage';
 import { useProject } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
+import { useSessionTitle } from '@/sessions/titles';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, statusBarStyle } from '@/theme';
 import { ProjectWindow } from '@/windows/ProjectWindow';
+import { SessionWindow } from '@/windows/SessionWindow';
 import { parseWindowSpec, windowTitle, type WindowSpec, type WindowTab } from '@/windows/window-spec';
 import { WindowFrame } from '@/windows/WindowFrame';
 import { WindowNavigation } from '@/windows/WindowNavigation';
@@ -55,14 +57,16 @@ function Window({ spec }: { spec: WindowSpec }) {
   // A restart for a new theme would put the window back to where it opened. On a computer it is a page apart, which the main one's restart leaves alone.
   useReloadHold(!ON_COMPUTER);
   const { project } = useProject(spec.kind === 'project' || spec.kind === 'note' ? spec.projectId : undefined);
+  const sessionName = useSessionTitle(spec.kind === 'session' ? spec.sessionId : undefined);
   // A project's window can change tab in place: the one it was opened with is where it starts.
   const [tab, setTab] = useState<WindowTab>(spec.kind === 'project' ? spec.tab : 'overview');
   const shown: WindowSpec = spec.kind === 'project' ? { ...spec, tab } : spec;
-  const title = windowTitle(shown, project?.name);
+  const title = windowTitle(shown, spec.kind === 'session' ? sessionName : project?.name);
   return (
     <WindowFrame title={title}>
       <WindowNavigation
         title={title}
+        bare={spec.kind === 'session'}
         tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={setTab} /> : undefined}
         action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}
       >
@@ -75,6 +79,7 @@ function Window({ spec }: { spec: WindowSpec }) {
           {spec.kind === 'notifications' ? <><NotificationsScreen />{ON_COMPUTER ? <NotificationDialogs /> : null}</> : null}
           {spec.kind === 'web' ? <PullRequestWebPage url={spec.url} /> : null}
           {spec.kind === 'git-changes' ? <GitChanges projectId={spec.projectId} folder={spec.folder} /> : null}
+          {spec.kind === 'session' ? <SessionWindow sessionId={spec.sessionId} /> : null}
           {spec.kind === 'commands' ? <CommandsWindow sessionId={spec.sessionId} runtime={spec.runtime} type={spec.type} /> : null}
         </View>
       </WindowNavigation>

@@ -22,7 +22,7 @@ const SVG = (name: string): string => `<svg data-name="${name}"></svg>`;
 function headerProps(more: Partial<OverviewHeaderProps> = {}): OverviewHeaderProps {
   return {
     count: '3 sessions · 1 running', chips: [], pagerHidden: false, pageLabel: '2 / 3', prevDisabled: false, nextDisabled: false,
-    newHidden: false, titleHidden: false, onPrev: vi.fn(), onNext: vi.fn(), onNew: vi.fn(), ...more,
+    newHidden: false, popOutHidden: false, titleHidden: false, onPrev: vi.fn(), onNext: vi.fn(), onNew: vi.fn(), onPopOut: vi.fn(), ...more,
   };
 }
 
@@ -49,6 +49,10 @@ describe('the page header', () => {
     expect(props.onPrev).toHaveBeenCalledTimes(1);
     expect(props.onNext).toHaveBeenCalledTimes(1);
     expect(props.onNew).toHaveBeenCalledWith(button);
+    // Right after New session: every session on screen in a window of its own.
+    const popOut = queryOf(container, '.ov-new-btn + .ov-pop-out-all', HTMLButtonElement);
+    fireEvent.click(popOut);
+    expect(props.onPopOut).toHaveBeenCalledTimes(1);
     const chips = container.querySelectorAll('.ov-filter-chip');
     expect(chips).toHaveLength(2);
     const remove = first(container, '.ov-filter-chip-clear');

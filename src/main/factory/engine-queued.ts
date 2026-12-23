@@ -8,7 +8,7 @@ import { FINAL_STAGES } from '../../common/factory/transitions';
 import type { FactoryJob } from '../../common/factory/types';
 import type { FactoryQueueState, QueueEntry } from '../merge-queue/engine';
 import { reasonText } from '../merge-queue/outcome-text';
-import { LEVEL_LOWERED, mergeNote } from './engine-cap';
+import { heldBack } from './engine-cap';
 import type { EngineCtx, Run } from './engine-core';
 import { apply, commit, currentJob, guard, jobKey, needsHuman, rejectClosed } from './engine-core';
 import { finishMerged } from './engine-finish';
@@ -47,11 +47,6 @@ async function takeBack(look: Look, then: () => Promise<void>): Promise<void> {
 const askPerson = ({ run, job }: Look, question: string): Promise<unknown> =>
   // `queue` in the data: no second opinion sends the builder again (engine-opinion.ts).
   commit(run, job, { kind: 'merging', t: needsHuman(job, 'merge', question), data: { queue: true } });
-
-/** Why the job may no longer merge alone, as at the merge; null while it may. */
-async function heldBack({ run, job }: Look): Promise<string | null> {
-  return currentJob(run.ctx, job).level !== 'merge' ? LEVEL_LOWERED : mergeNote(run.ctx, job, 'cached');
-}
 
 /** An entry the queue no longer lists: its events say whether it landed. */
 async function gone(look: Look): Promise<void> {
@@ -119,7 +114,7 @@ async function stillOut(look: Look, queue: FactoryQueueState): Promise<void> {
   const status = await engineOf(run.ctx).status(job.folder);
   const entry = sentEntry(status.entries, job, sent);
   if (entry?.state === 'landed') return landed(look, entry.landedCommit);
-  const held = await heldBack(look);
+  const held = await heldBack(look.run.ctx, look.job);
   if (held !== null) return takeBack(look, () => leaveToPerson(run, job, { allowed: false }, held));
   if (entry === undefined) return gone(look);
   // Sent just before the app closed: its id is kept now, so that a withdrawal is seen for what it is.

@@ -84,16 +84,6 @@ test('an answer in time is the one that counts, and a question that asks again w
   h.cleanup();
 });
 
-test('a job that went on without an answer is not merged alone', async () => {
-  const h = createRig();
-  h.enable({ level: 'merge', autonomy: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
-  h.job({ stage: 'approve', level: 'merge', worktree: '/wt/job', branch: 'job/001-job', round: 1, roundLimit: 3, reviewers: {}, pr: { number: 7, url: 'u' }, recovery: { assumed: { text: 'Blue', at: '2026-12-18T00:00:00.000Z' } } });
-  await h.settle();
-  assert.deepEqual([h.stage('001-job'), h.names('mergePr').length], ['pr-ready', 0]);
-  assert.ok(h.notices().some((text) => /Nobody answered a question of this job/.test(text)), h.notices().join());
-  h.cleanup();
-});
-
 test('an answer that comes late on the issue is feedback, once', async () => {
   const h = createRig();
   h.enable();

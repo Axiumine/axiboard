@@ -5,6 +5,7 @@
 // path of this computer.
 import { isTestFile } from '../../common/factory/test-files';
 import type { FactoryJob, FactoryStage } from '../../common/factory/types';
+import { publicText } from './engine-text';
 import type { EngineDeps, Notice } from './engine-types';
 
 /** What a person is told about a merge the engine made alone. */
@@ -44,10 +45,18 @@ function mergedHead(job: FactoryJob, despite: FactoryStage | undefined): string 
   return `Landed on ${job.baseBranch} although the job ${left}: ${job.item.title}.${number} The merge queue did not let its commit go in time.`;
 }
 
+/** What the factory went on with when nobody answered a question of the job: said again now that it is merged. */
+function assumedLine(job: FactoryJob): string[] {
+  const assumed = publicText(job.recovery?.assumed?.text ?? '').replaceAll('\n', '; ');
+  if (assumed === '') return [];
+  return [`Nobody answered its question in time, so it went on with: ${assumed}${assumed.endsWith('.') ? '' : '.'}`];
+}
+
 /** The notice of a pull request the factory merged by itself, at the level where nobody reads a change before it is merged. */
 function mergedAloneText(job: FactoryJob, facts: MergedAlone): string {
   return [
     mergedHead(job, facts.despite),
+    ...assumedLine(job),
     testsLine(facts.tests),
     undoLine(facts.commit),
   ].join(' ');

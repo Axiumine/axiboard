@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Software factory: at L3 With merge a job goes on to the merge by itself also where the base branch does not require pull requests, in Axiboard's own repository, and when it went on with an answer of its own because nobody answered its question in time (the notice of the merge says which). A project already at L3 follows the new rule: lower its level to L2 to keep reading every pull request. Changes to CI, dependencies, migrations and the other protected files still go to you.
+
 ## [1.26.1] - 2026-12-23
 
 The first published version with everything listed under 1.26.0, whose release stopped at its code checks. The app is the same.

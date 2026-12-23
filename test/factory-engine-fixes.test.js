@@ -167,10 +167,9 @@ test('17: a merge step in flight when the consent is taken back is stopped, and 
   h.cleanup();
 });
 
-test('17: a merge is left to the person when GitHub no longer allows merging alone, and a pull request merged meanwhile is just finished', async () => {
+test('17: a merge is left to the person when the consent to merge alone is gone', async () => {
   const h = createRig();
-  h.enable({ level: 'merge', mergeConsentAt: CONSENT_AT });
-  h.state.preflight = () => ({ ok: true, local: false, maxLevel: 'pr', repo: 'o/r', items: [] });
+  h.enable({ level: 'merge' });
   h.job({ stage: 'merging', level: 'merge', round: 1, ...TREE, pr: { number: 7, url: 'u' } });
   await h.settle();
   assert.equal(h.stage('001-job'), 'pr-ready');

@@ -4,9 +4,8 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 
-const { codexStatus, createSigningProbe, execProgram, ownRepoOf, repoFromPackage } = require(srcPaths.file('src/main/factory/preflight-probes'));
+const { codexStatus, createSigningProbe, execProgram } = require(srcPaths.file('src/main/factory/preflight-probes'));
 
 const FOLDER = '/work/app';
 const OK = { code: 0, stdout: '', stderr: '' };
@@ -102,36 +101,6 @@ test('execProgram resolves with the exit code, the output and the input it was g
 test('the signing probe starts the real programs when it is given none', async () => {
   const git = async () => ({ code: 0, stdout: 'false\n', stderr: '' });
   assert.equal(await createSigningProbe({ git, home: '/home/me' })(FOLDER), true);
-});
-
-test('repoFromPackage reads owner/repo from the repository field, else the homepage', () => {
-  const read = (pkg) => repoFromPackage(JSON.stringify(pkg));
-  assert.equal(read({ repository: 'acme/app' }), 'acme/app');
-  assert.equal(read({ repository: 'github:acme/app' }), 'acme/app');
-  assert.equal(read({ repository: { type: 'git', url: 'git+https://github.com/acme/app.git' } }), 'acme/app');
-  assert.equal(read({ repository: { url: 'git@github.com:acme/my.app.git' } }), 'acme/my.app');
-  assert.equal(read({ repository: 'https://user@github.com/acme/app/' }), 'acme/app');
-  assert.equal(read({ repository: 'ssh://git@github.com/acme/app.git' }), 'acme/app');
-  assert.equal(read({ homepage: 'https://github.com/acme/app' }), 'acme/app');
-  assert.equal(read({ repository: 'https://gitlab.com/acme/app', homepage: 'https://github.com/acme/web' }), 'acme/web');
-  assert.equal(read({ repository: { type: 'git' }, homepage: 'https://example.com' }), null);
-  assert.equal(read({ repository: 7 }), null);
-  assert.equal(read({}), null);
-  assert.equal(read(null), null);
-  assert.equal(repoFromPackage('not json'), null);
-});
-
-test('ownRepoOf reads the package.json of the app root, and is null when it cannot', () => {
-  const seen = [];
-  const readText = (file) => {
-    seen.push(file);
-    return '{"homepage":"https://github.com/acme/app"}';
-  };
-  assert.equal(ownRepoOf('/app', readText), 'acme/app');
-  assert.deepEqual(seen, ['/app/package.json']);
-  assert.equal(ownRepoOf('/app', () => { throw new Error('ENOENT'); }), null);
-  assert.equal(ownRepoOf(path.resolve(__dirname, '..')), 'Axiumine/axiboard');
-  assert.equal(ownRepoOf('/nonexistent/axiboard-root'), null);
 });
 
 /** What a computer has of Codex: the program found (or not), what `--version` prints, the login and the system. */

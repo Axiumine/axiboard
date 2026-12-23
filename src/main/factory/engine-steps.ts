@@ -264,14 +264,14 @@ async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
 }
 
 /**
- * The level a job is approved at, and why it is lower than the one it asked for: merging alone needs GitHub, a preflight
- * that allows it, and the consent as it is now (the job and the settings are read again: the consent may have been taken back
+ * The level a job is approved at, and why it is lower than the one it asked for: merging alone needs a GitHub remote and
+ * the consent as it is now (the job and the settings are read again: the consent may have been taken back
  * while the approver ran).
  */
 async function levelFor(ctx: EngineCtx, job: FactoryJob): Promise<{ level: FactoryLevel; note?: string }> {
   const { level } = currentJob(ctx, job);
   if (level !== 'merge') return { level };
-  const note = await mergeNote(ctx, job, 'cached');
+  const note = await mergeNote(ctx, job);
   return note === null ? { level } : { level: 'pr', note };
 }
 

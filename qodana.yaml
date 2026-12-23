@@ -16,7 +16,8 @@ image: jetbrains/qodana-js:2026.3@sha256:b004b4a2739da8673aa819307ab1ac311430ede
 # The inspections ask one TypeScript service for types. Qodana starts it with 1024 MB, and a type check of this tree
 # needs more than 2 GB: it ran out of memory in scans. In MB, and more than any runner has, so there is no cap.
 # They ask it from a thread per processor. On a 32-processor runner a scan took 4 hours, its threads queued on that one
-# service, against 18 minutes on a 10-processor one with the same code: the JVM is told it has 10.
+# service, against 18 minutes on a 10-processor one with the same code: the JVM is told it has 10. With both, the
+# 32-processor runner scans in 9 minutes.
 # Both keys are written with their -, so that they are passed as they are and replace Qodana's own.
 properties:
   "-Dtypescript.service.node.defaultMemoryLimit": "1048576"

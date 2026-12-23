@@ -31,8 +31,8 @@ async function trustedHosts(fresh: boolean): Promise<ReadonlySet<string>> {
   return trusted.hosts;
 }
 
-/** The services and the hosts of one folder's remotes. A remote on GitHub's host that names no repository is passed over. */
-async function readForges(path: string): Promise<RepoForges> {
+/** The services and the hosts of one folder's remotes, by their names alone. A remote on GitHub's host that names no repository is passed over. */
+export async function readForges(path: string): Promise<RepoForges> {
   const forges: RepoForges = { path, github: false, gitlab: false, otherHosts: [] };
   for (const { url } of await git.remoteList(path)) {
     if (isGitHubHost(parseGitHubRemote(url)?.host)) { forges.github = true; continue; }
@@ -50,10 +50,15 @@ function withTrusted(forges: RepoForges, hosts: ReadonlySet<string>): RepoForges
   return { ...forges, gitlab: forges.gitlab || otherHosts.length < forges.otherHosts.length, otherHosts };
 }
 
+/** The same folders with glab's word on their other hosts; it is asked only when there are some. */
+export async function askedOfGlab(read: readonly RepoForges[], fresh = false): Promise<RepoForges[]> {
+  if (!read.some(forges => forges.otherHosts.length)) return [...read];
+  const hosts = await trustedHosts(fresh);
+  return read.map(forges => withTrusted(forges, hosts));
+}
+
 /** The services of each folder, in their order. `fresh` asks glab again: the user has just signed in to a server. */
 export async function projectForges(folders: readonly string[], { fresh = false }: { fresh?: boolean } = {}): Promise<{ ok: true; repositories: RepoForges[] }> {
   const read = await Promise.all(folders.map(readForges));
-  if (!read.some(forges => forges.otherHosts.length)) return { ok: true, repositories: read };
-  const hosts = await trustedHosts(fresh);
-  return { ok: true, repositories: read.map(forges => withTrusted(forges, hosts)) };
+  return { ok: true, repositories: await askedOfGlab(read, fresh) };
 }

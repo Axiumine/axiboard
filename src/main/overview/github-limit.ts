@@ -16,6 +16,8 @@ const LONGEST_WAIT_MS = HOUR + MINUTE;
 
 /** The channels whose handler asks GitHub, each with the project and the folder first. A new one goes here. */
 const GITHUB_CHANNELS = /^get-(?:pull-requests?|issues?|actions|overlapping-pulls)(?:-|$)/;
+/** GitLab has a limit of its own, which this file leaves alone. */
+const GITLAB_CHANNELS = /^get-gitlab-/;
 
 export interface GitHubLimitDeps {
   now: () => number;
@@ -23,6 +25,7 @@ export interface GitHubLimitDeps {
   hostOf: (folder: string) => Promise<string>;
   /** When the login of a host is answered again; null when GitHub does not say. */
   resetOf: (host: string) => Promise<number | null>;
+  warn: (message: string) => void;
 }
 
 export interface GitHubLimit {
@@ -30,11 +33,7 @@ export interface GitHubLimit {
   guard<R>(channel: string, args: readonly unknown[], call: () => Promise<R>): Promise<R>;
 }
 
-/** The folder a call asks GitHub about, or null for a call that does not reach GitHub. */
-function folderAsked(channel: string, [, folder, opts]: readonly unknown[]): string | null {
-  if (!GITHUB_CHANNELS.test(channel) || fieldsOf(opts)['forge'] === 'gitlab') return null;
-  return typeof folder === 'string' ? folder : '';
-}
+const isGitLabs = (channel: string, [, , opts]: readonly unknown[]): boolean => GITLAB_CHANNELS.test(channel) || fieldsOf(opts)['forge'] === 'gitlab';
 
 /** gh says it in GitHub's own words, the Actions with a code (actions.ts). */
 function limitIn(error: unknown): SourceError | null {
@@ -48,7 +47,7 @@ function limitError(until: number): SourceError {
 }
 
 /** The waits in force, one for each host. */
-function createWaits({ now, resetOf }: Pick<GitHubLimitDeps, 'now' | 'resetOf'>) {
+function createWaits({ now, resetOf }: Omit<GitHubLimitDeps, 'hostOf' | 'warn'>) {
   /** When each host is asked again. */
   const waits = new Map<string, number>();
   /** The waits being worked out, one for all the reads that hit the limit together. */
@@ -87,8 +86,25 @@ function createWaits({ now, resetOf }: Pick<GitHubLimitDeps, 'now' | 'resetOf'>)
   };
 }
 
-export function createGitHubLimit({ hostOf, ...deps }: GitHubLimitDeps): GitHubLimit {
+/** Tells once of a channel that hits a limit and is not in the list above: its reads would never wait. */
+function createWatch(warn: GitHubLimitDeps['warn']): <R>(channel: string, call: () => Promise<R>) => Promise<R> {
+  const told = new Set<string>();
+  return async (channel, call) => {
+    try {
+      return await call();
+    } catch (error) {
+      if (limitIn(error) && !told.has(channel)) {
+        told.add(channel);
+        warn(`${channel} hit a limit of requests, and is not among the channels that wait for GitHub's (github-limit.ts)`);
+      }
+      throw error;
+    }
+  };
+}
+
+export function createGitHubLimit({ hostOf, warn, ...deps }: GitHubLimitDeps): GitHubLimit {
   const waits = createWaits(deps);
+  const watched = createWatch(warn);
   const hostAsked = (folder: string): Promise<string> => hostOf(folder).catch(() => 'github.com');
 
   async function stopIfWaiting(folder: string): Promise<void> {
@@ -99,8 +115,9 @@ export function createGitHubLimit({ hostOf, ...deps }: GitHubLimitDeps): GitHubL
 
   return {
     async guard(channel, args, call) {
-      const folder = folderAsked(channel, args);
-      if (folder === null) return call();
+      if (isGitLabs(channel, args)) return call();
+      if (!GITHUB_CHANNELS.test(channel)) return watched(channel, call);
+      const folder = typeof args[1] === 'string' ? args[1] : '';
       await stopIfWaiting(folder);
       try {
         return await call();

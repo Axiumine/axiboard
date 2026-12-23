@@ -84,10 +84,28 @@ type PullItem = {
 };
 
 /**
- * The open ones of every repository that could be read. `total` is how many there are, more than the items when a
- * repository has too many to list; `failed` names what could not be read: a repository, or a service nobody is signed in to.
+ * What one repository gives to a source that reads several: each is read by itself, and one that fails keeps what it
+ * gave before, with its time. repo-parts.ts puts them together.
  */
-type PullsSource = { items: PullItem[]; total: number; failed: string[] };
+type RepoPart<T> = {
+  /** The same for every checkout of the repository. */
+  key: string;
+  name: string;
+  /** Null for a folder that could never be read: nobody knows what is in it. */
+  service: 'github' | 'gitlab' | null;
+  /** The folder it is read from; empty for a service nobody is signed in to, which is one part with its name. */
+  repoPath: string;
+  items: T[];
+  /** How many there are, more than the items when they are too many to list. It says nothing while `readAt` is null. */
+  total: number;
+  /** When these items were read; null when they never were. */
+  readAt: number | null;
+  /** Why the last try did not work, and until when when GitHub's limit of requests is why. The items are the earlier ones. */
+  failed?: { message: string; until?: number };
+};
+
+/** The open pull requests and merge requests of every repository. */
+type PullsSource = { parts: RepoPart<PullItem>[] };
 
 interface SourceData {
   plan: ProjectPlan;
@@ -106,5 +124,5 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   pulls: 'the pull requests',
 };
 
-export type { PullItem, PullsSource, SessionsSource, SourceAnswer, SourceData, SourceName, WaitingItem, WaitingSource };
+export type { PullItem, PullsSource, RepoPart, SessionsSource, SourceAnswer, SourceData, SourceName, WaitingItem, WaitingSource };
 export { SOURCE_LABELS };

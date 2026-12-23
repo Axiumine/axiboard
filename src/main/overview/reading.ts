@@ -15,23 +15,33 @@ export interface OverviewProject {
   folders: readonly string[];
 }
 
-/** What a reader found; what it could not read, it throws. */
-export type Answered<T> = { value: T } | { off: string; act?: RowButton } | { missing: string; act?: RowButton };
+/**
+ * What a reader found; what it could not read, it throws. `failure` is why a part of the value could not be read now:
+ * the value is given, but tried again as soon as an error is.
+ */
+export type Answered<T> = { value: T; failure?: unknown } | { off: string; act?: RowButton } | { missing: string; act?: RowButton };
 
-/** A repository of the project. `key` is the same for two worktrees of one repository, and for two folders inside it. */
+/**
+ * A repository of the project. `key` is the same for two worktrees of one repository, and for two folders inside it.
+ * A folder that could not be read is one too, with `unread`: what is in it is not known, and must not look like nothing.
+ */
 export interface OverviewRepo {
   /** The folder of the project it was found from, as the app's handlers take it. */
   path: string;
   name: string;
   key: string;
+  /** Why it could not be read. `isKnown`: the name and the key are those of the last time it was; else they are the folder's. */
+  unread?: { message: string; isKnown: boolean };
 }
 
 export type RepoService = 'github' | 'gitlab' | 'git' | 'hg';
 
-export interface ReadTools {
+export interface ReadTools<T = unknown> {
   /** Calls a handler as the window would; throws a SourceError when it answers that it failed. */
   ask: <R>(channel: string, ...args: unknown[]) => Promise<R>;
-  /** The project's repositories, each once. */
+  /** The last value this source gave, with its time; null when there is none. */
+  last: { value: T; readAt: number } | null;
+  /** The project's repositories, each once, and the folders that could not be read. */
   repos: (service: RepoService) => Promise<OverviewRepo[]>;
   /** Every session of the project, live or not. */
   sessionIds: () => Set<string>;
@@ -45,7 +55,7 @@ export interface SourceReader<T> {
   maxAge?: number;
   /** The events (broadcast.ts) after which it must be read again. */
   events: readonly string[];
-  read(project: OverviewProject, tools: ReadTools): Promise<Answered<T>>;
+  read(project: OverviewProject, tools: ReadTools<T>): Promise<Answered<T>>;
 }
 
 /** The sources that can be read: one without its reader is answered as one this version does not know. */

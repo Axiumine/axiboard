@@ -46,7 +46,7 @@ function createHub({ db, emit, activeSessions }: OverviewWiringDeps, warn: Warn)
       return project && { id: project.id, name: project.name, root: project.root, folders: db.listProjectFolders(projectId).map(({ path }) => path) };
     },
     ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args),
-    limit: createGitHubLimit({ now, hostOf: gitHubHostOf, resetOf: gitHubResetOf }),
+    limit: createGitHubLimit({ now, hostOf: gitHubHostOf, resetOf: gitHubResetOf, warn }),
     emit, now, sessions, warn,
   });
 }

@@ -11,7 +11,7 @@
 // combinators: a desktop test compares this list with them.
 
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
-import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
+import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
@@ -83,6 +83,7 @@ type RemoteMethods = {
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  'adopt-plan': { params: [p1: string, p2: string, p3?: { dir?: string }]; result: { ok?: boolean; error?: string; phases?: number } };
   'get-plans': { params: []; result: Plan[] };
   'get-project-forges': { params: [p1: string, p2?: Maybe<{ fresh?: Maybe<boolean> }>]; result: ForgesAnswer };
   'get-project-git-diff': { params: [p1: string, p2: string, p3: string, p4?: 'unstaged' | 'staged' | null | undefined]; result: SideDiff };
@@ -126,6 +127,7 @@ type RemoteMethods = {
   'merge-queue-dashboard-input': { params: [p1: string, p2: string]; result: unknown };
   'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
   'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
+  'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };
@@ -380,6 +382,10 @@ type RemoteMethods = {
   'save-factory-settings': { params: [p1: string, p2: FactorySettingsPatchDto]; result: FactorySaveAnswer };
   // remote-activity.ts: what the agents did in a project. A computer that lists get-activity has the Activity tab; the history is downloaded on the computer only.
   'get-activity': { params: [p1: string, p2?: { since?: string }]; result: ActivityOverview | { error: string } };
+  'get-activity-memory': { params: [p1: string]; result: ActivityMemory | { error: string } };
+  'start-memory-update': { params: [p1: string]; result: { sessionId: string } | { error: string } };
+  /** The copy by its name, and the hash of memory.md the user was asked about. */
+  'restore-memory': { params: [p1: string, p2: string, p3: string]; result: { saved: string | null } | { error: string } };
   'get-activity-settings': { params: [p1: string]; result: ActivitySettings | { error: string } };
   'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
   'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };

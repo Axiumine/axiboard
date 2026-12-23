@@ -11,6 +11,8 @@ import { ChatFindContext } from '@/components/chat/FindMarks';
 import { ImageViewer } from '@/components/chat/ImageViewer';
 import { LoadEarlier } from '@/components/chat/LoadEarlier';
 import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparator, UserBubble } from '@/components/chat/MessageRows';
+import { genUiOf } from '@axiboard/shared/chat/genui';
+import { ChatSessionContext, GenUiCard } from '@/components/chat/GenUiCard';
 import { OpenFileProvider } from '@/components/chat/OpenFile';
 import { PlanCard } from '@/components/chat/PlanCard';
 import { OpenTerminalContext, QuestionCard, useQuestionCards } from '@/components/chat/QuestionCard';
@@ -91,6 +93,8 @@ const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting
     case 'notice': return <View style={styles.groupRow}><NoticeLine item={item} width={width} onLongPress={onLongPress} /></View>;
     case 'thinking': return <ThinkingRow id={item.id} text={item.text} />;
     case 'tool': {
+      const ui = genUiOf(item);
+      if (ui) return <View style={styles.messageRow}><GenUiCard ui={ui} /></View>;
       const plan = planOf(item);
       if (plan) return <View style={styles.messageRow}><PlanCard tool={item} plan={plan} waiting={!!row.running && active} width={width} onLongPress={onLongPress} /></View>;
       const questions = cards ? questionsOf(item) : null;
@@ -116,8 +120,8 @@ const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting
  * folded too (chat-find). Going to a match opens the folds around it, which
  * stay open, scrolls to its row and marks it.
  */
-export function ChatView({ items, error, state, loading = false, cwd, earlier = 0, loadingEarlier = false, onLoadEarlier, findOpen = false, onFindOpen, onOpenTerminal }: {
-  items: ChatItem[]; error: string; state: SessionState; loading?: boolean; cwd?: string;
+export function ChatView({ sessionId = null, items, error, state, loading = false, cwd, earlier = 0, loadingEarlier = false, onLoadEarlier, findOpen = false, onFindOpen, onOpenTerminal }: {
+  sessionId?: string | null; items: ChatItem[]; error: string; state: SessionState; loading?: boolean; cwd?: string;
   earlier?: number; loadingEarlier?: boolean; onLoadEarlier?: (count: number) => void;
   findOpen?: boolean; onFindOpen?: (open: boolean) => void;
   onOpenTerminal?: () => void;
@@ -212,6 +216,7 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
 
   return (
     <OpenFileProvider cwd={cwd}>
+      <ChatSessionContext.Provider value={sessionId}>
       <ChatFindContext.Provider value={findContext}>
       <OpenTerminalContext.Provider value={onOpenTerminal}>
       <View style={styles.container}>
@@ -282,6 +287,7 @@ export function ChatView({ items, error, state, loading = false, cwd, earlier = 
       </View>
       </OpenTerminalContext.Provider>
       </ChatFindContext.Provider>
+      </ChatSessionContext.Provider>
     </OpenFileProvider>
   );
 }

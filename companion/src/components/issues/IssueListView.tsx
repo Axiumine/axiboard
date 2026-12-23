@@ -35,7 +35,7 @@ const Row = memo(function Row({ row, onPress, onLongPress }: { row: IssueLine; o
 export type Paged = { error: Error | null; refetch: () => unknown; hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => unknown };
 
 /** The issues of a repository, a page at a time, by state: Open, Closed, All. Tapping one opens its page. */
-export function IssueListView({ query, rows, state, onState, counts, onOpen, onLongPress, onReload }: {
+export function IssueListView({ query, rows, state, onState, counts, onOpen, onLongPress, onReload, onNew }: {
   query: Paged;
   /** Undefined until the first page came. */
   rows: readonly IssueLine[] | undefined;
@@ -46,6 +46,7 @@ export function IssueListView({ query, rows, state, onState, counts, onOpen, onL
   /** What a long press on a row does (a menu of what can be done to the issue). */
   onLongPress?: (row: IssueLine) => void;
   onReload: () => unknown;
+  onNew?: () => void;
 }) {
   const online = useConnection((c) => c.status.state === 'online');
   const pull = usePullRefresh(() => (online ? onReload() : undefined));
@@ -54,6 +55,7 @@ export function IssueListView({ query, rows, state, onState, counts, onOpen, onL
       <View style={styles.bar}>
         <Chips items={ISSUE_STATES} selected={state} onSelect={onState} />
         {counts ? <Text style={p.meta}>{counts}</Text> : null}
+        {onNew ? <Pressable onPress={onNew} disabled={!online} accessibilityRole="button"><Text style={s.link}>New issue</Text></Pressable> : null}
       </View>
       {query.error && !rows?.length ? <Problem title="Issues" text={query.error.message} onRetry={() => query.refetch()} /> : null}
       {!query.error && !rows ? <Loading text="Reading the issues…" /> : null}

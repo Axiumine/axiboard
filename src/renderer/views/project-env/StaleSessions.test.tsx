@@ -139,4 +139,20 @@ describe('what a restart leaves alone, and what needs none', () => {
     expect(listed()).toEqual(['name b']);
   });
 
+  test('an OpenCode session has no Restart: it is said why', () => {
+    add('a');
+    add('oc', { runtime: 'opencode' });
+    markStaleSessions(PROJECT, '/p/local.sh');
+    render(<StaleSessions projectId="p1" />);
+    expect(listed()).toEqual(['name a']);
+    expect(document.querySelector('.ws-env-stale')?.textContent).toContain('OpenCode sessions are not listed');
+  });
+
+  test('with only OpenCode sessions, only that is said', () => {
+    add('oc', { runtime: 'opencode' });
+    markStaleSessions(PROJECT, '/p/local.sh');
+    render(<StaleSessions projectId="p1" />);
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(document.querySelector('.ws-env-stale')?.textContent).not.toContain('Saved.');
+  });
 });

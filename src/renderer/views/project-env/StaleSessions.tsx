@@ -75,11 +75,15 @@ async function restart(id: string): Promise<boolean> {
   }
 }
 
+/** OpenCode runs the agent's tools in its shared service, which a restart of the session leaves as it is. */
+const inService = (id: string): boolean => sessionOf(id)?.runtime === 'opencode';
+
 export function StaleSessions({ projectId }: Readonly<{ projectId: string }>): React.ReactElement | null {
   const [busy, setBusy] = React.useState<string | null>(null);
   React.useSyncExternalStore(subscribeStale, staleVersion);
-  const ids = staleIds(projectId).filter(id => app.activePtyIds.has(id) && sessionOf(id));
-  if (!ids.length) return null;
+  const running = staleIds(projectId).filter(id => app.activePtyIds.has(id) && sessionOf(id));
+  if (!running.length) return null;
+  const ids = running.filter(id => !inService(id));
   const press = async (id: string) => {
     setBusy(id);
     try {
@@ -92,7 +96,7 @@ export function StaleSessions({ projectId }: Readonly<{ projectId: string }>): R
   };
   return (
     <div className="ws-env-stale" role="status">
-      <div>Saved. These running sessions still have the environment they started with:</div>
+      {ids.length > 0 && <div>Saved. These running sessions still have the environment they started with:</div>}
       {ids.map((id) => {
         const session = sessionOf(id);
         const name = cleanDisplayName(session?.name || session?.aiTitle || session?.summary || '') || id;
@@ -103,6 +107,9 @@ export function StaleSessions({ projectId }: Readonly<{ projectId: string }>): R
           </div>
         );
       })}
+      {ids.length < running.length && (
+        <div>OpenCode sessions are not listed: their tools run in OpenCode&apos;s shared service, which gets the new variables only after the service itself restarts.</div>
+      )}
     </div>
   );
 }

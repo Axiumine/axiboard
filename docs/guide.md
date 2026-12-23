@@ -361,7 +361,7 @@ The CLIs handle this differently:
 - **Codex** only reads `AGENTS.md` from the folder it starts in, so a Codex session that starts in an attached folder does not see the project brief. Codex also refuses extra directories unless its sandbox is `workspace-write` or `danger-full-access`, so Axiboard's global default for Codex is `workspace-write`. Choose "Default" in Settings to hand the choice back to Codex's own config. Under `read-only` the extra directories are left off, since read-only can read every path anyway.
 - **OpenCode** has no option for extra directories, so none are passed: it works in the folder the session starts in.
 
-A session's shell loads the `local.sh` files of its folders as it starts (the project's **Preload** tab). After you save one there, the running agent sessions that load it are listed with **Restart session**, which asks, stops the session and resumes it. Plain terminals, sessions in windows of their own and a file saved elsewhere are not listed.
+A session's shell loads the `local.sh` files of its folders as it starts (the project's **Preload** tab). After you save one there, the running agent sessions that load it are listed with **Restart session**, which asks, stops the session and resumes it. Plain terminals, sessions in windows of their own and a file saved elsewhere are not listed. OpenCode sessions are not offered it either: their tools run in OpenCode's shared service, which gets the new variables only after the service itself restarts.
 
 ### Overview, Sessions tab and sessions drawer
 

@@ -168,6 +168,25 @@ test('a merge held back because the level of the job was lowered says so', async
   lowered.cleanup();
 });
 
+test('a level lowered, or a consent taken back, while the checks of GitHub are read stops the merge at the last moment', async () => {
+  const changes = [
+    [(h) => h.deps.store.saveJob({ ...h.get('001-job'), level: 'pr' }), /Merging alone was turned off for this job/],
+    [(h) => h.enable({ level: 'merge' }), /./],
+  ];
+  for (const [change, reason] of changes) {
+    const h = rig();
+    github(h);
+    const read = h.deps.github.prChecks;
+    h.deps.github.prChecks = async (...args) => { change(h); return read(...args); };
+    h.job(merging(1));
+    await h.settle();
+    assert.equal(h.stage('001-job'), 'pr-ready');
+    assert.match(h.get('001-job').question, reason);
+    assert.ok(!h.calls.some(([name]) => name === 'mergePr'), 'nothing was merged');
+    h.cleanup();
+  }
+});
+
 /** A GitHub that shows the pull request open until `mergePr` was called, then `lag` more looks, then merged (or `last` when it never is). */
 function slowMerge(h, lag, last = 'MERGED') {
   let called = false;

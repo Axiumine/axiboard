@@ -295,7 +295,12 @@ test('the small callbacks main writes forward to the module that does the work',
   const ctx = await fresh({ 'git-graph-service.ensureRepoWatch': (/** @type {string} */ dir) => `watching ${dir}`, 'projects.resolveScheduleLaunch': (/** @type {string} */ id) => ({ schedule: { id } }) });
   assert.equal(ctx.first('createFormatter').args[0].folderOf('/nowhere/file.ts'), null);
   assert.equal(h.having(ctx.first('createGitWindows', 'app/git-windows').args[1](), 'watchRepo').watchRepo('/repo'), 'watching /repo');
-  assert.equal(ctx.first('createSessionWindows').args[0].getMainWindow(), mainOf(ctx));
+  const windowDeps = ctx.first('createSessionWindows').args[0];
+  assert.equal(windowDeps.getMainWindow(), mainOf(ctx));
+  assert.equal(windowDeps.quitting(), false);
+  db().setSetting('global', {});
+  windowDeps.changed();
+  assert.equal(db().getSetting('global').openWindows, undefined, 'nothing is noted until the windows of the last run are open again');
   assert.equal(ctx.first('createWireSessionPty').args[0].sessions(), sessionsOf(ctx));
   assert.deepEqual(await ctx.first('createLicenseDocuments').args[0].openPath('/licenses/x.txt'), '');
   assert.ok(ctx.electron.shell.opened.includes('/licenses/x.txt'));

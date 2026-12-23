@@ -32,6 +32,16 @@ interface SessionChangeDto {
   undoneAt: number | null;
 }
 
+/** What "Continue in…" shows before it starts: the old session, the part of the first prompt that stays, and the instructions to begin with. */
+interface ContinuationPlanDto {
+  title: string;
+  cli: string;
+  projectPath: string;
+  running: boolean;
+  head: string;
+  instructions: string;
+}
+
 /** Until when a session is set aside (ISO 8601), and why. */
 interface SetAsideDto {
   until: string;
@@ -44,4 +54,4 @@ interface SessionsLaterAnswer {
   bySession: Partial<Record<string, SetAsideDto>>;
 }
 
-export type { OpenQuestionDto, SessionChangeDto, SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };
+export type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SetAsideDto, SessionsLaterAnswer, SessionPullRequestsAnswer };

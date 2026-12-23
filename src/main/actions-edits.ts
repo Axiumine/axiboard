@@ -356,3 +356,19 @@ export async function saveLog(dir: string, { remote = null, jobId = null, runId 
   await fs.promises.writeFile(filePath, result.stdout);
   return { ok: true, path: filePath, message: 'Saved the run\'s log archive.' };
 }
+
+/** An artifact into `filePath`, as the zip GitHub keeps (a paired device takes one file, not the unpacked folder). */
+export async function saveArtifactZip(dir: string, { remote = null, artifactId, filePath }: { remote?: string | null; artifactId: unknown; filePath: string }) {
+  if (!isId(artifactId)) return { error: 'Not an artifact', code: 'bad-request' };
+  const { target, failure } = await actions.withTarget(dir, remote);
+  if (failure) return failure;
+  let result: GhResult<Buffer>;
+  try {
+    result = await pr.run(['api', '--hostname', target.host, `repos/${target.owner}/${target.repo}/actions/artifacts/${artifactId}/zip`], { timeoutMs: 10 * 60_000, binary: true });
+  } catch (err) {
+    return actions.reword(pr.thrownFailure(err));
+  }
+  if (result.code !== 0) return actions.reword(pr.ghFailure({ ...result, stdout: result.stdout.toString('utf8') }, target), 'GitHub no longer has this artifact (it may have expired), or your account cannot see it.');
+  await fs.promises.writeFile(filePath, result.stdout);
+  return { ok: true, path: filePath, message: 'Saved the artifact.' };
+}

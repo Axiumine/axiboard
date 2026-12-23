@@ -19,11 +19,11 @@ const normal = (value: unknown) => (value === '' || value === undefined ? null :
  * options" until they have a value, as on the desktop. On resume the fields
  * only a new session reads are left out.
  */
-export function OptionsForm({ runtime, values, onChange, resume = false }: { runtime: string; values: Options; onChange: (values: Options) => void; resume?: boolean }) {
+export function OptionsForm({ runtime, values, onChange, resume = false, without = [] }: { runtime: string; values: Options; onChange: (values: Options) => void; resume?: boolean; without?: readonly string[] }) {
   const [showMore, setShowMore] = useState(false);
   const { fields, behindMore } = optionFields(runtime, values, { resume });
   const { accounts } = useClaudeAccounts();
-  const visible = withAccounts(fields, accounts).filter((f) => showMore || !behindMore.has(f.key));
+  const visible = withAccounts(fields, accounts).filter((f) => !without.includes(f.key) && (showMore || !behindMore.has(f.key)));
   const set = (key: string, value: unknown) => onChange({ ...values, [key]: value });
 
   return (

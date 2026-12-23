@@ -196,8 +196,6 @@ contextBridge.exposeInMainWorld('api', {
   detachProjectFolder: (id, folderPath, opts) => ipcRenderer.invoke('detach-project-folder', id, folderPath, opts),
   setSessionAssignment: (sessionId, projectId, trackId) => ipcRenderer.invoke('set-session-assignment', sessionId, projectId, trackId),
   getProjectsRoot: () => ipcRenderer.invoke('get-projects-root'),
-  getSideAnswers: () => ipcRenderer.invoke('get-side-answers'),
-  setSideAnswers: (on) => ipcRenderer.invoke('set-side-answers', on),
   getProjectGitStatus: (id, opts) => ipcRenderer.invoke('get-project-git-status', id, opts),
   getProjectVcs: (id) => ipcRenderer.invoke('get-project-vcs', id),
   getProjectForges: (id, opts) => ipcRenderer.invoke('get-project-forges', id, opts),

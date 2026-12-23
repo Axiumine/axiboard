@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { router } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
@@ -20,7 +21,7 @@ import { colors, spacing } from '@/theme';
 
 /**
  * The Node Knowledge tab: the project's attached folders as code graphs kept
- * by codebase-memory-mcp on the computer (the desktop's tab, but the Lens).
+ * by codebase-memory-mcp on the computer (the desktop's tab; for the Lens, the Overview has a map of the code).
  * Every view asks the computer, which names the CBM project itself.
  */
 export function KnowledgeTab({ project, active = true }: { project: Project; active?: boolean }) {
@@ -152,7 +153,7 @@ function OverviewView({ project, status, folder }: { project: Project; status: K
         );
       })}
       <KSection>Architecture of {baseName(folder.path)}</KSection>
-      <View style={kstyles.bar}><AskAgent projectId={project.id} folder={folder.path} kind="explore" /></View>
+      <View style={kstyles.bar}><AskAgent projectId={project.id} folder={folder.path} kind="explore" />{folder.indexed ? <KButton label="Code map" onPress={() => router.push({ pathname: '/knowledge/map', params: { projectId: project.id, folder: folder.path } })} /> : null}</View>
       {arch.isLoading ? <KLoading text="Reading the architecture…" /> : null}
       <KError error={arch.error} />
       {languages ? <KCard title="Languages"><Chips items={languages.rows.map((r: any) => ({ key: String(r.language), label: String(r.language), count: Number(r.files) || 0 }))} /></KCard> : null}
@@ -231,7 +232,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
           </KCard>
         </>
       ) : null}
-      <Text style={kstyles.help}>The program the computer runs and codebase-memory-mcp&apos;s own settings are in Settings › Node Knowledge. The Lens is on the desktop.</Text>
+      <Text style={kstyles.help}>The program the computer runs and codebase-memory-mcp&apos;s own settings are in Settings › Node Knowledge. The Lens is on the desktop; here the Overview has a map of the code.</Text>
       <Sheet visible={mode} title="How much to read" onClose={() => setMode(false)} options={INDEX_MODES.map((m) => ({ label: m.label, hint: m.hint, onPress: () => { save({ mode: m.id }); setMode(false); } }))} />
       <Sheet visible={profile} title="Tools in the sessions" onClose={() => setProfile(false)} options={TOOL_PROFILES.map((p) => ({ label: p.label, hint: p.hint, onPress: () => { save({ toolProfile: p.id }); setProfile(false); } }))} />
     </ScrollView>

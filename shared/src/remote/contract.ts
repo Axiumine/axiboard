@@ -10,7 +10,9 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
+import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
+import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
@@ -20,7 +22,7 @@ import type {
 } from './dto-factory';
 import type { FactorySource } from '../factory-types';
 import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan, ScheduleCalendarDay, ScheduleCheckAnswer, ScheduleCondition } from './dto';
-import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
+import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, PendingJobsAnswer, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, FolderGitAnswer, FolderRepositories, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
 import type { CiFileAnswer, IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, PipelinesManageAnswer, PipelinesSection, RunFormAnswer, StatusAnswer } from './dto-gitlab';
@@ -35,7 +37,7 @@ import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { LanguageServersAnswer } from './dto-lsp';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
-import type { OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -130,6 +132,8 @@ type RemoteMethods = {
   'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
   'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
   'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
+  'get-squad-presets': { params: []; result: SquadPresets };
+  'start-squad': { params: [p1: SquadRequest]; result: SquadStarted };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };
@@ -207,6 +211,13 @@ type RemoteMethods = {
   'get-notifications': { params: [p1: NotificationBox, p2?: { lastAt: number; id: number } | null | undefined, p3?: boolean | null]; result: NotificationPage };
   'move-all-notifications': { params: [p1: NotificationBox, p2: NotificationBox, p3: number, p4?: boolean | null]; result: NotificationChange };
   'move-notifications': { params: [p1: number[], p2: NotificationBox]; result: NotificationChange };
+  // remote-downloads.ts: the computer writes a file, the device reads it with read-download-chunk and discards it.
+  'prepare-actions-artifact': { params: [p1: string, p2: string, p3: { remote?: string | null; artifactId: number; name?: string }]; result: PreparedDownload };
+  'prepare-actions-log': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId?: number; runId?: number; attempt?: number | null; name?: string }]; result: PreparedDownload };
+  'prepare-gitlab-download': { params: [p1: string, p2: string, p3: { remote?: string | null; jobId: number; what: 'log' | 'artifacts'; name?: string }]; result: PreparedDownload };
+  'prepare-history-download': { params: [p1: string, p2: { sections: string[]; since?: string; until?: string }]; result: PreparedDownload };
+  'read-download-chunk': { params: [p1: string, p2: number]; result: FileChunk };
+  'discard-download': { params: [p1: string]; result: { ok: true } };
   // remote-sent.ts
   'get-send-targets': { params: []; result: SendTarget[] };
   'read-sent-file-chunk': { params: [p1: string, p2: number]; result: FileChunk };
@@ -224,6 +235,7 @@ type RemoteMethods = {
   'get-actions-dispatch-form': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; workflowId: string; ref?: string | null | undefined }]; result: DispatchAnswer };
   'get-actions-job': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: JobAnswer };
   'get-actions-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: unknown };
+  'get-actions-pending': { params: [p1: string, p2: string, p3?: { remote?: string | null } | null]; result: PendingJobsAnswer };
   'get-actions-refs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: RefsAnswer };
   'get-actions-run': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; runId: number; attempt?: number | null | undefined }]; result: RunAnswer };
   'get-actions-runners': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: RunnersAnswer };
@@ -376,6 +388,9 @@ type RemoteMethods = {
   'get-changed-sessions': { params: []; result: string[] };
   'get-session-changes': { params: [p1: string]; result: SessionChangeDto[] };
   'undo-session-change': { params: [p1: string, p2: number]; result: { ok: true } | { ok: false; error: string } };
+  // remote-handoff.js: a new session that carries on the work of another and may read it.
+  'plan-continuation': { params: [p1: string]; result: ContinuationPlanDto | { error: string } };
+  'continue-session': { params: [p1: string, p2: { runtime: string; options: Record<string, unknown>; instructions: string }]; result: { sessionId?: string; error?: string } };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };

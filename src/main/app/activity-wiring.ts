@@ -29,7 +29,7 @@ import { onSessionFiled } from '../project-hooks';
 import type * as Projects from '../projects';
 import type { TranscriptReads } from '../transcript-reads';
 import '../remote-activity';
-import { wireHandoffs } from './handoff-wiring';
+import { wireHandoffs, type HandoffWiringDeps } from './handoff-wiring';
 import { wireSessionPullRequests, type SessionPullRequestsWiringDeps } from './session-pull-requests-wiring';
 
 /** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
@@ -37,7 +37,7 @@ export interface ActivityWiringDeps {
   db: DbModule;
   projects: typeof Projects & ScheduleReaders;
   indexer: SessionPullRequestsWiringDeps['indexer'] & { activity(scope?: 'found' | 'all'): unknown };
-  launcher: ReviewDeps['launcher'];
+  launcher: ReviewDeps['launcher'] & HandoffWiringDeps['launcher'];
   settingsFor: ReviewDeps['settingsFor'];
   transcripts: Pick<TranscriptReads, 'action' | 'lastMessages'>;
   wrappers: Wrappers;

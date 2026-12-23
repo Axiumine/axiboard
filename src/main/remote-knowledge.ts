@@ -18,7 +18,8 @@
 // among the programs the computer found (remote-knowledge-program.ts).
 //
 // Left out on purpose, desktop-only: set-knowledge-global with a path of the
-// device's choosing, the Lens (a web page on the desktop, without a login) and
+// device's choosing, the Lens (a web page on the desktop, without a login: a
+// device draws a map of its own from knowledge-query) and
 // the native dialogs (the traces file, the program). The Lens keys ui_enabled and
 // ui_port go through the desktop's own set-knowledge-config handler, but the
 // phone's allow list in remote-settings.js refuses them. A phone sends traces

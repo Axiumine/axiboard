@@ -81,6 +81,8 @@ export default function RootLayout() {
             <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
+            <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
+            <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
@@ -125,6 +127,7 @@ export default function RootLayout() {
             <Stack.Screen name="actions/job/[id]" options={{ title: 'Job' }} />
             <Stack.Screen name="actions/dispatch" options={{ title: 'Run workflow' }} />
             <Stack.Screen name="actions/review" options={{ title: 'Review deployments' }} />
+            <Stack.Screen name="actions/pending" options={{ title: 'Pending jobs' }} />
             <Stack.Screen name="actions/caches" options={{ title: 'Caches' }} />
             <Stack.Screen name="actions/runners" options={{ title: 'Runners' }} />
             <Stack.Screen name="actions/deployments" options={{ title: 'Deployments' }} />

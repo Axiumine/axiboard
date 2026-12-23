@@ -28,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote: the interfaces an agent shows with `show_ui` are drawn in the chat.
 - Axiboard Mobile and Axiboard Remote: the live dashboard of the merge queue, and a Refresh button on Stats.
 - Axiboard Mobile and Axiboard Remote: the project's Sessions tab has one Chat, Terminal, Cards switch and opens on the view you chose last; cards have Resume, Stop, the context used and who launched the session, and a phone has New session in the header.
+- Axiboard Mobile and Axiboard Remote: **Continue in…** carries a session's work on with another CLI, also from the notice that a limit is reached; **New squad…** is in a project's menu.
+- Axiboard Mobile and Axiboard Remote: download CI logs and artifacts (GitHub and GitLab) and a project's activity history to the device.
+- Axiboard Mobile and Axiboard Remote: Node Knowledge has a Code map of an indexed folder, its most called functions and the calls between them.
 
 ### Changed
 
@@ -40,6 +43,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote: the Queue tab comes before Factory.
 - On the desktop a session is pinned ("Pin session"), as in the companion apps; projects are still starred.
 - Axiboard Mobile and Axiboard Remote: on a computer the Sessions sidebar and its cards share one toolbar and one search, and Stop N running is in the bar of a project's Sessions tab in every view.
+- On the desktop, a project's Cards have the search field always in sight, in the bar.
+
+### Removed
+
+- Saving the answers of side questions (`/btw`), in every app: Axiboard takes its hook out of the Claude Code settings by itself, and the answers already saved stay on disk.
 
 ### Fixed
 

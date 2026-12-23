@@ -16,6 +16,7 @@ import { baseName } from '@/files/computer-path';
 import type { SessionView } from '@/projects/tabs';
 import { canFork, cliLabel } from '@/sessions/model';
 import { colors, spacing } from '@/theme';
+import { LimitOffer } from '@/components/session-extras/LimitOffer';
 
 /** The bar that says a change waits for review, and opens it. */
 export function DiffBanner({ data }: { data: SessionData }) {
@@ -69,6 +70,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
   return (
     <>
       <DiffBanner data={data} />
+      <LimitOffer session={session} />
       {running && !isTerminal && visible ? <AttachDrop sessionId={sessionId} /> : null}
       <View style={styles.body}>
         {terminalMounted ? (

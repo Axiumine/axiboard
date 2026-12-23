@@ -83,6 +83,7 @@ type RemoteMethods = {
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  'adopt-plan': { params: [p1: string, p2: string, p3?: { dir?: string }]; result: { ok?: boolean; error?: string; phases?: number } };
   'get-plans': { params: []; result: Plan[] };
   'get-project-forges': { params: [p1: string, p2?: Maybe<{ fresh?: Maybe<boolean> }>]; result: ForgesAnswer };
   'get-project-git-diff': { params: [p1: string, p2: string, p3: string, p4?: 'unstaged' | 'staged' | null | undefined]; result: SideDiff };

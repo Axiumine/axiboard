@@ -8,6 +8,7 @@ const REMOTE_METHODS = [
   'activate-merge-queue',
   'add-claude-folder',
   'add-project-file-bytes',
+  'adopt-plan',
   'answer-confirmation',
   'append-plan-item',
   'apply-plan-ops',

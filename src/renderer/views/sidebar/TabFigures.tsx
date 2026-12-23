@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Draws the numbers of tab-figures.ts, each in the lower part of its icon
-// (ui/Figure.tsx). A number takes no room of its own.
+// Draws the numbers of tab-figures.ts. On the strip's lower row each is in the
+// lower part of its icon (ui/Figure.tsx) and takes no room of its own; on the
+// upper row, whose icons are smaller, it stands beside its icon.
 import { useLayoutEffect } from 'react';
 import type { ReactElement } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,7 +12,7 @@ import { useValue } from '../../state/useStore';
 import { FIGURE_SIDE, Figure, figureSide } from '../../ui/Figure';
 import { queryInPage } from './page-lookups';
 import { refreshSidebarCounts } from './sidebar-counts';
-import { TAB_BUTTONS, setTabFigure, tabFigures } from './tab-figures';
+import { BESIDE_ICON, TAB_BUTTONS, setTabFigure, tabFigures } from './tab-figures';
 import type { TabFigureName } from './tab-figures';
 
 function TabFigure({ text, button }: Readonly<{ text: string; button: HTMLElement }>): ReactElement {
@@ -23,11 +24,24 @@ function TabFigure({ text, button }: Readonly<{ text: string; button: HTMLElemen
   return <>{createPortal(<Figure text={text} />, button)}</>;
 }
 
+/** The number beside a small icon; the button's name says what it is, so it is not read out. */
+function NumberBeside({ text, button }: Readonly<{ text: string; button: HTMLElement }>): ReactElement {
+  return <>{createPortal(<span className="tab-number" aria-hidden="true">{text}</span>, button)}</>;
+}
+
 type Buttons = [TabFigureName, HTMLElement][];
 
 function TabFigures({ buttons }: Readonly<{ buttons: Buttons }>): ReactElement {
   const texts = useValue(tabFigures);
-  return <>{buttons.map(([name, button]) => (texts[name] ? <TabFigure key={name} text={texts[name]} button={button} /> : null))}</>;
+  return (
+    <>
+      {buttons.map(([name, button]) => {
+        const text = texts[name];
+        if (!text) return null;
+        return BESIDE_ICON.has(name) ? <NumberBeside key={name} text={text} button={button} /> : <TabFigure key={name} text={text} button={button} />;
+      })}
+    </>
+  );
 }
 
 /** The tabs and the selector of their buttons (Object.entries, typed as the table's own names). */

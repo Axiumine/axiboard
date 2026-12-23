@@ -405,7 +405,7 @@
       "step": "the answer came after the user went to Settings: Settings stays",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",

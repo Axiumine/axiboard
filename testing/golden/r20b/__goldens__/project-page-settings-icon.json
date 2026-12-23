@@ -4,7 +4,7 @@
       "step": "Choose image with no file picked does nothing",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -464,7 +464,7 @@
       "step": "a picked file is made into a picture and saved: set-project-icon, both trees updated, the page drawn again, the list refreshed",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",
@@ -848,7 +848,7 @@
       "step": "Remove goes back to the initials",
       "html": [
         "<div class=\"ws-body\" id=\"ws-body\">",
-        "  <div class=\"ws-rows ws-settings\">",
+        "  <div class=\"ws-project-settings ws-rows ws-settings\">",
         "    <div class=\"ws-sec\">Project</div>",
         "    <div class=\"ws-card\">",
         "      <div class=\"ws-row\">",

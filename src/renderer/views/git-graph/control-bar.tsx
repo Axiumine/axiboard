@@ -178,11 +178,11 @@ export function GitGraphCommitButton({ state }: { state: GgState }) {
 }
 
 /** A toolbar button that holds one icon. */
-function IconButton({ id, title, icon, size = 14, className = 'gg-icon-btn', ariaLabel, onClick }: {
-  id: string; title: string; icon: string; size?: number; className?: string; ariaLabel?: string;
+function IconButton({ id, title, icon, size = 14, className = 'gg-icon-btn', ariaLabel, disabled, onClick }: {
+  id: string; title: string; icon: string; size?: number; className?: string; ariaLabel?: string; disabled?: boolean;
   onClick?: (e: ReactMouseEvent<HTMLButtonElement>) => void;
 }) {
-  return <button type="button" className={className} id={id} title={title} aria-label={ariaLabel} onClick={onClick} dangerouslySetInnerHTML={{ __html: gitGraphIcon(icon, size) }} />;
+  return <button type="button" className={className} id={id} title={title} aria-label={ariaLabel} disabled={disabled} onClick={onClick} dangerouslySetInnerHTML={{ __html: gitGraphIcon(icon, size) }} />;
 }
 
 export function GitGraphControlBar({ project, state }: { project: GgProject; state: GgState }) {
@@ -218,7 +218,7 @@ export function GitGraphControlBar({ project, state }: { project: GgProject; sta
           <GitGraphCommitButton state={state} />
           <IconButton id="gg-find-btn" title="Find (Ctrl/Cmd+F)" icon="search" onClick={onFind} />
           <IconButton id="gg-settings-btn" title="Repository Settings" icon="gear" onClick={onSettings} />
-          {state.remotes.length ? <IconButton id="gg-fetch-btn" title="Fetch from Remote(s)" icon="fetch" onClick={onFetch} /> : null}
+          {state.remotes.length ? <IconButton id="gg-fetch-btn" title="Fetch from Remote(s)" icon="fetch" disabled={!!state.progress} onClick={onFetch} /> : null}
           <IconButton id="gg-refresh-btn" title="Refresh" icon="refresh" className={state.loading ? 'gg-icon-btn gg-spin' : 'gg-icon-btn'} onClick={onRefresh} />
           <IconButton id="gg-terminal-btn" title="Open a Terminal for this Repository" icon="terminal" onClick={onTerminal} />
           <GitGraphSelectedCount state={state} />
@@ -498,10 +498,10 @@ export function gitGraphOpenBranchesMenu(project: GgProject, state: GgState, bod
   };
 }
 
-/** A network action (Fetch, Pull) on the primary repository, or on `repoPath` (a Pull beside another repository's branch). */
+/** A network action (Fetch, Pull), one at a time, on the primary repository, or on `repoPath` (a Pull beside another repository's branch). */
 export function gitGraphRunNetworkAction(project: GgProject, state: GgState, body: GgBody, actionId: string, params: Record<string, unknown>, repoPath: string | null = null): void {
   const repo = (state.repositories || []).find(r => r.path === (repoPath || state.selectedRepo));
-  if (!repo) return;
+  if (!repo || state.progress) return;
   // The progress events name the folder the action runs in.
   state.progress = { actionId, text: `Running ${actionId}…`, folderPath: repo.path } as GgProgress;
   state.error = '';

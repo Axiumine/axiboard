@@ -101,11 +101,11 @@ function TailTabs({ tab, project }: Readonly<{ tab: TabButton; project: ShellPro
     <>
       {tab('files', 'ws-tab', 'The project folder: the brief and anything else the project keeps', 'Files')}
       <VcsTabs tab={tab} project={project} />
+      {tab('queue', 'ws-tab', 'The merge queue: the commits sessions sent, their checks and what landed', <QueueTabLabel projectId={projectId} />)}
       {tab('factory', 'ws-tab', 'Plan items, todos and issues taken from intake to a pull request, alone and within the level you choose', <FactoryTabLabel projectId={projectId} />)}
       <ActivityTabEntry projectId={projectId} tab={tab} />
       {tab('knowledge', 'ws-tab', 'The attached folders as code graphs (codebase-memory-mcp): architecture, search, call traces, the impact of a change, Cypher queries and more', 'Node Knowledge')}
       {tab('env', 'ws-tab', 'The local.sh of the project folder and of each attached folder, which a session sources before it starts', 'Preload')}
-      {tab('queue', 'ws-tab', 'The merge queue: the commits sessions sent, their checks and what landed', <QueueTabLabel projectId={projectId} />)}
       {tab('settings', 'ws-tab', undefined, 'Settings')}
     </>
   );

@@ -7,6 +7,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Sessions tab's page has a button after New session that opens every session shown there, each in a window of its own; more than six are asked about first.
+- Command palette: `>!` lists the open sessions alone, by their names.
+- The mouse over the memory or the quotas in the status bar shows their details and a button that opens the Task Manager or Stats in a window of its own.
+
+### Changed
+
+- The icons on top of the sidebar are in two rows: above, smaller, the Task Manager, Stats, Notifications, Global settings, Mobile devices and the sidebar's own window; below, Projects, Sessions, Plans, Files and Hide sidebar. The command palette has no icon there any more: its keys are in Settings › Shortcuts.
+- The command palette lists the last five commands you used first, a session, project or tab you went to among them.
+- The status bar counts the running sessions out of all of them (`13/406 sessions`), and the mouse over them says how many are active and archived.
+- A project's Queue tab comes right after Git, before Factory.
+- A project's Settings tab is as wide as the page, with the same sides as the global Settings.
+
+### Fixed
+
+- Git tab, History: Fetch is off while a pull or another fetch runs, as Pull was, so the two no longer collide.
+
 ## [1.26.1] - 2026-12-23
 
 The first published version with everything listed under 1.26.0, whose release stopped at its code checks. The app is the same.

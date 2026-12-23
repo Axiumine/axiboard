@@ -9,13 +9,15 @@ import ScheduleScreen from '@/app/schedule';
 import { FileView } from '@/components/files/FileView';
 import { FactoryTab } from '@/components/project/tabs/FactoryTab';
 
+jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-native-keyboard-controller/jest'));
+jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, bottom: 0, left: 0, right: 0 }), useBottomInset: () => 0 }));
 jest.mock('@/components/composer/KeyboardSpacer', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
   return { KeyboardSpacer: () => <View testID="keyboard-spacer" /> };
 });
 jest.mock('@tanstack/react-query', () => ({ useQuery: () => ({ data: undefined, isLoading: true }) }));
 jest.mock('expo-router', () => ({ router: {}, Stack: { Screen: () => null }, useLocalSearchParams: () => ({ projectId: 'p' }) }));
-jest.mock('@/store/connection', () => ({ request: jest.fn(), useConnection: () => true }));
+jest.mock('@/store/connection', () => ({ request: jest.fn(), useCapability: () => false, useConnection: () => true }));
 jest.mock('@/projects/queries', () => ({ act: jest.fn(), useProject: () => ({ project: undefined }), useMinute: () => 0 }));
 
 // What the file view shows, none of which moves for the keyboard.

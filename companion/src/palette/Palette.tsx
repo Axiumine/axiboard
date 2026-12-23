@@ -63,6 +63,7 @@ function PaletteBox() {
             onKeyPress={onKeyPress}
             onSubmitEditing={() => run(rows[lit])}
             autoFocus
+            disableFullscreenUI
             autoCapitalize="none"
             autoCorrect={false}
             placeholder="Type a command, or >! for open sessions"

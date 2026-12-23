@@ -94,6 +94,19 @@ export async function buildThemeBoot() {
   fs.writeFileSync(path.join(META_DIR, 'theme-boot.json'), JSON.stringify(result.metafile));
 }
 
+/**
+ * The theme comes from the package OpenUI's own components take it from, not through react-ui's main file, which only
+ * passes it on: esbuild would keep that file's chat too, never used here and left out of the window's pages by Vite.
+ * @type {import('esbuild').Plugin}
+ */
+const THEME_ALONE = {
+  name: 'theme-alone',
+  setup(builder) {
+    const resolveDir = path.join(APP_DIR, 'node_modules/@openuidev/react-ui');
+    builder.onResolve({ filter: /^@openuidev\/react-ui$/ }, () => builder.resolve('@openuidev/react-components/theme', { resolveDir, kind: 'import-statement' }));
+  },
+};
+
 /** The style sheets of the page a paired device draws an agent's interface in, the last one winning. */
 const DEVICE_GENUI_STYLES = ['node_modules/@openuidev/react-ui/dist/styles/index.css', 'src/renderer/legacy/palette.css', 'src/renderer/legacy/genui.css'];
 
@@ -105,7 +118,7 @@ export async function buildDeviceGenUi() {
   const result = await build({
     absWorkingDir: APP_DIR, entryPoints: ['src/renderer/genui/device-page.tsx'], bundle: true, format: 'iife', platform: 'browser',
     target: 'es2020', minify: true, write: false, metafile: true, outdir: 'out/renderer', jsx: 'automatic',
-    tsconfig: 'tsconfig.renderer.json', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error',
+    tsconfig: 'tsconfig.renderer.json', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error', plugins: [THEME_ALONE],
   });
   const script = (result.outputFiles[0]?.text ?? '').replace(/<\/script/gi, '<\\/script');
   const styles = DEVICE_GENUI_STYLES.map(file => fs.readFileSync(path.join(APP_DIR, file), 'utf8')).join('\n').replace(/<\/style/gi, '<\\/style');

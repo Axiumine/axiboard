@@ -86,7 +86,7 @@ export const SCENARIOS: Record<string, Scenario> = {
       ];
       for (const [label, s] of cases) d.snap(label, { items: plain(await menu(d, 'sessionMenuItems', s)) });
       const items = await menu(d, 'sessionMenuItems', sessionIn(d, 'a1'));
-      for (const labels of [['Stop'], ['Fork'], ['Mark as unread'], ['View messages'], ['Open in split'], ['Star session'], ['Rename…'], ['Copy session ID'], ['Archive']]) {
+      for (const labels of [['Stop'], ['Fork'], ['Mark as unread'], ['View messages'], ['Open in split'], ['Pin session'], ['Rename…'], ['Copy session ID'], ['Archive']]) {
         await pressItem(items, ...labels);
         await d.settle();
         d.snap(`click: ${labels.join(' > ')}`);

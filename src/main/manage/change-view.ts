@@ -57,7 +57,7 @@ const LINES = new Map<string, (names: Names, value: unknown, values: Values) => 
   archived: (_names: Names, value: unknown) => `Archived: ${yesNo(value)}`,
   enabled: (_names: Names, value: unknown) => `On: ${yesNo(value)}`,
   folders: (_names: Names, value: unknown) => `Folders: ${[value].flat().join(', ')}`,
-  starred: (_names: Names, value: unknown) => `Starred: ${yesNo(value)}`,
+  starred: (_names: Names, value: unknown) => `Pinned: ${yesNo(value)}`,
   status: (_names: Names, value: unknown) => `Status: ${String(value)}`,
   snoozedUntil: (_names: Names, value: unknown) => `Snoozed until: ${String(value)}`,
   projectId: (names: Names, value: unknown) => `Project: ${typeof value === 'string' ? projectName(names, value) : 'none'}`,
@@ -66,7 +66,7 @@ const LINES = new Map<string, (names: Names, value: unknown, values: Values) => 
     : 'Track: none'),
 }));
 
-/** A star's colour and place are kept for the undo only. */
+/** A pin's colour and place are kept for the undo only. */
 const lines = (names: Names, values: Values): string[] => Object.entries(values)
   .flatMap(([key, value]) => LINES.get(key)?.(names, value, values) ?? []);
 

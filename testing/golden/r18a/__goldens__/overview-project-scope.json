@@ -973,7 +973,7 @@
         "New split session",
         "-",
         "Rename S1",
-        "Star session"
+        "Pin session"
       ],
       "html": [
         "= the html of the step before"

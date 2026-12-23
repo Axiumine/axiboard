@@ -11,7 +11,7 @@
         "New split session",
         "-",
         "Rename S1",
-        "Star session"
+        "Pin session"
       ],
       "html": [
         "<div id=\"main\">",
@@ -369,7 +369,7 @@
         "New split session",
         "-",
         "Rename S1",
-        "Star session",
+        "Pin session",
         "-",
         "Leave out of this search"
       ],
@@ -1197,7 +1197,7 @@
         "Split down",
         "-",
         "Rename S3",
-        "Star session"
+        "Pin session"
       ],
       "html": [
         "<div id=\"main\">",

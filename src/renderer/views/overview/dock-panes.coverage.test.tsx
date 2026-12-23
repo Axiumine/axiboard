@@ -12,6 +12,7 @@ import { first } from '../../../../testing/must';
 import { menuRow } from '../../../../testing/overview-stand-ins';
 import { partly } from '../../../../testing/stand-in';
 import { showContextMenu } from '../../ui/context-menu';
+import { sessionWindowsHere } from '../session-window/host';
 
 const flush = async (): Promise<void> => { await Promise.resolve(); await Promise.resolve(); };
 const pane = (id: string): NonNullable<ReturnType<typeof dock.overviewDockPaneOf>> => {
@@ -44,6 +45,23 @@ afterEach(() => {
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
   Reflect.deleteProperty(window, 'api');
+});
+
+test('the button beside New session opens each session on screen in a window of its own, a filled page its one', () => {
+  vi.mocked(sessionWindowsHere).mockReturnValue(true);
+  sideBySide();
+  for (const entry of openSessions.values()) Object.assign(entry, { closed: false });
+  ov.renderSessionOverview();
+  const all = document.querySelector<HTMLButtonElement>('.ov-pop-out-all');
+  expect(all?.hidden).toBe(false);
+  all?.click();
+  const asked = (): string[] => mocks.popOutSession.mock.calls.map((call: unknown[]) => String(call[0])).sort((a, b) => a.localeCompare(b));
+  expect(asked()).toEqual(['S1-0000', 'S2-0000', 'S3-0000']);
+  mocks.popOutSession.mockClear();
+  press('S2-0000', 'max');
+  document.querySelector<HTMLButtonElement>('.ov-pop-out-all')?.click();
+  expect(asked()).toEqual(['S2-0000']);
+  vi.mocked(sessionWindowsHere).mockReset();
 });
 
 describe('a docked pane', () => {

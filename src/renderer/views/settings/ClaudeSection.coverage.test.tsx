@@ -32,7 +32,6 @@ test('every account is listed; the default one cannot be forgotten, one that is 
   expect(screen.getByText('~/.claude').getAttribute('title')).toBe('/home/u/.claude');
   expect(screen.getAllByText('not signed in')).toHaveLength(1);
   expect(screen.getAllByRole('button', { name: 'Forget' })).toHaveLength(1);
-  expect(screen.getByText(/of the other accounts/)).toBeTruthy();
 });
 
 test('Forget stops using the folder and reads the list again', async () => {

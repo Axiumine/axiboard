@@ -172,3 +172,16 @@ test("the window's call reads the session's own entries, and needs a session", (
   assert.deepEqual(asked, [{ sessionId: 's1', runtime: 'opencode' }, { sessionId: 's1', runtime: 'codex' }]);
   assert.equal(ipc.invoke('get-skill-usage', '', 'claude'), null);
 });
+
+test('a paired device gets the counts, never where a skill is on the computer', (t) => {
+  const home = counts(t, { skillUsage: { deploy: { usageCount: 12, lastUsedAt: 5000 } } });
+  commands.register(fakeIpc().ipcMain, () => ({
+    commandCatalog: { ownEntries: () => mine },
+    commandCatalogContext: (_sessionId, hint) => ({ runtime: hint ?? 'claude', configDir: home }),
+    getSetting: () => null,
+  }));
+  const used = commands.skillUsageForDevice('s1', 'claude');
+  assert.deepEqual(used.a, { used: { count: 12, lastUsedAt: 5000 } });
+  assert.deepEqual(commands.skillUsageForDevice('s1', 'codex').a, {});
+  assert.equal(commands.skillUsageForDevice('', 'claude'), null);
+});

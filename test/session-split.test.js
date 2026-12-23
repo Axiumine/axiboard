@@ -349,7 +349,7 @@ test('the split hooks are in place', () => {
   // (views/projects/menus-items.ts since R20a.)
   const menu = body(fs.readFileSync(srcPaths.file('src/renderer/views/projects/menus-items.ts'), 'utf8'), 'export function sessionMenuItems(');
   const spread = menu.indexOf('...(E.splitMenuItems ? E.splitMenuItems(session) : []),');
-  assert.ok(spread !== -1 && spread < menu.indexOf("session.starred ? 'Unstar session'"), menu);
+  assert.ok(spread !== -1 && spread < menu.indexOf("session.starred ? 'Unpin session'"), menu);
   // The new session dialog takes a filled form and a start of the caller's.
   const dialogs = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/dialogs.tsx'), 'utf8');
   const launch2 = fs.readFileSync(srcPaths.file('src/renderer/views/dialogs/session-launch.ts'), 'utf8');

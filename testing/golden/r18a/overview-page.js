@@ -327,7 +327,7 @@ async function loadOverviewPage(golden, opts = {}) {
       w.projectRootLabel = () => null;
       w.sessionTitle = s => `${s.name}`;
       w.sessionMenuItems = s => [
-        { label: 'Split', splitItem: true }, { label: `Rename ${short(s.sessionId)}` }, { label: 'Star session' }, { label: 'Split right', splitItem: true },
+        { label: 'Split', splitItem: true }, { label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }, { label: 'Split right', splitItem: true },
       ];
       w.sessionWindowMenuItems = s => [{ label: 'Open in new window', onClick: () => log.push(`openInWindow ${short(s.sessionId)}`) }];
       w.showContextMenu = (items, at) => {

@@ -90,7 +90,7 @@ describe('what a row shows', () => {
 
   test('a pinned, running session with its owner, folder, memory and chips', () => {
     const { container } = draw(rowData('a', {
-      starred: true, pinTitle: 'Unstar session', pinColor: '#f5be3c', dotRunning: true, leaveOut: true, dismissible: true, stopTitle: 'Dismiss session',
+      starred: true, pinTitle: 'Unpin session', pinColor: '#f5be3c', dotRunning: true, leaveOut: true, dismissible: true, stopTitle: 'Dismiss session',
       owner: { name: 'Demo' }, folder: { text: 'work/demo', title: '/work/demo' }, ram: { props: { className: 'session-ram has-ram' }, text: '1.2 GB' },
       scheduleChipHtml: '<i class="sched">S</i>', launchChipHtml: '<i class="launch">L</i>',
     }));

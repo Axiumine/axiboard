@@ -25,8 +25,11 @@ const { createRemoteApi } = desktop('remote-api');
 const REMOTE_MODULES = [
   'remote-git-graph', 'remote-worktrees', 'remote-knowledge', 'remote-prompt-improver', 'remote-settings',
   'remote-pull-requests', 'remote-actions', 'remote-gitlab', 'remote-issues', 'remote-process-usage', 'remote-tasks', 'remote-notifications', 'remote-sent', 'remote-factory', 'remote-activity', 'remote-maintenance', 'remote-merge-queue',
+  'remote-downloads', 'remote-genui', 'remote-handoff', 'remote-installers', 'remote-merge-queue-dashboard', 'remote-new-project', 'remote-schedules', 'remote-session-extras', 'remote-squad',
 ];
 for (const name of REMOTE_MODULES) desktop(name);
+// Its methods come with what main gives it (app/handoff-wiring.ts).
+desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }), write: async () => ({ error: '' }), launch: async () => ({ error: '' }) });
 const protocol = desktop('shared/src/remote-protocol');
 
 const FIXTURES = path.join(__dirname, 'fixtures');
@@ -54,6 +57,9 @@ async function currentCapabilities() {
   return out;
 }
 
+/** What a device hears of its own dashboard, sent to it alone and never to every phone (remote-merge-queue-dashboard.ts). */
+const SENT_TO_ONE = ['merge-queue-dashboard-data', 'merge-queue-dashboard-exit'];
+
 /** The events phones hear: the built-in ones of remote-api.js and those allowEvent() adds. */
 function currentEvents() {
   const names = new Set();
@@ -65,7 +71,8 @@ function currentEvents() {
   }
   const api = createRemoteApi({ getHandler: () => null });
   for (const name of names) assert.ok(api.forwardsEvent(name), name);
-  return [...names].sort();
+  for (const name of SENT_TO_ONE) assert.ok(!api.forwardsEvent(name), name);
+  return [...names, ...SENT_TO_ONE].sort();
 }
 
 /** A handshake with fixed keys and nonces: the messages both ends send. */

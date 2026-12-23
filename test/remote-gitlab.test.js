@@ -67,7 +67,7 @@ test('the options may be left out, or sent empty', async () => {
   assert.deepEqual(await api.call('get-gitlab-issue', ['p1', REPO, { number: 3 }]), ok);
   assert.deepEqual(await api.call('get-gitlab-issue-candidates', ['p1', REPO, { kind: 'users' }]), ok);
   assert.deepEqual(await api.call('get-gitlab-issue-candidates', ['p1', REPO, { kind: 'labels' }]), ok);
-  assert.deepEqual(await api.call('get-gitlab-merge-request-candidates', ['p1', REPO, { kind: 'labels' }]), ok);
+  for (const kind of ['labels', 'branches', 'templates']) assert.deepEqual(await api.call('get-gitlab-merge-request-candidates', ['p1', REPO, { kind }]), ok, kind);
 });
 
 test('a shape the desktop would not take never reaches it', async () => {
@@ -95,7 +95,7 @@ test('a shape the desktop would not take never reaches it', async () => {
     ['get-gitlab-merge-request', ['p1', REPO, { pipeline: 1.5 }]],
     ['get-gitlab-merge-request', ['p1', REPO, { pipeline: -1 }]],
     ['get-gitlab-merge-request', ['p1', REPO, 5]],
-    ['get-gitlab-merge-request-candidates', ['p1', REPO, { kind: 'templates' }]],
+    ['get-gitlab-merge-request-candidates', ['p1', REPO, { kind: 'pipelines' }]],
     ['get-gitlab-merge-request-candidates', ['p1', REPO, { query: 'x' }]],
     ['get-gitlab-merge-request-candidates', ['p1', REPO, { kind: 'labels', query: 'x'.repeat(201) }]],
     ['edit-gitlab-merge-request', ['p1', REPO, { kind: 'nope' }]],

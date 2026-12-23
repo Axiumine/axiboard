@@ -29,6 +29,7 @@ jest.mock('@/layout/bottomInset', () => ({ useWindowInsets: () => ({ top: 0, bot
 jest.mock('@/projects/open-session', () => ({ useOpenSession: () => mockOpenSession }));
 jest.mock('@/activity/queries', () => ({
   useActivitySupported: () => mockSupported,
+  useMemoryUpdates: () => false,
   useActivitySettings: () => ({ data: mockSettings, error: null }),
   reviewActivity: (projectId: string) => mockReview(projectId),
   saveActivitySetting: (projectId: string, use: string, on: boolean) => mockSave(projectId, use, on),

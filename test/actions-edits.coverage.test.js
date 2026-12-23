@@ -177,3 +177,19 @@ test('the log archive of a run: refused ids, attempts, failures and a missing ar
   setup(() => ({ code: 4, stderr: 'gh auth login required', stdout: Buffer.from('bytes') }));
   assert.equal((await edits.saveLog(DIR, { runId: 1, filePath: file })).code, 'gh-auth');
 }));
+
+test('an artifact as the zip GitHub keeps: one file, or why there is none', (t) => withTmp(t, async (tmp) => {
+  const file = path.join(tmp, 'build.zip');
+  const zip = Buffer.from([0x50, 0x4b]);
+  const calls = setup(() => ({ code: 0, stderr: '', stdout: zip }));
+  assert.deepEqual(await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file }), { ok: true, path: file, message: 'Saved the artifact.' });
+  assert.deepEqual([...fs.readFileSync(file)], [...zip]);
+  assert.equal(calls[0].args.at(-1), 'repos/acme/widgets/actions/artifacts/7/zip');
+  assert.equal((await edits.saveArtifactZip(DIR, { artifactId: 'x', filePath: file })).code, 'bad-request');
+  setup(() => { throw new Error('timed out'); });
+  assert.deepEqual(await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file }), { error: 'timed out', code: 'gh-failed' });
+  setup(() => ({ code: 1, stderr: 'gone (HTTP 404)', stdout: Buffer.from('') }));
+  assert.match((await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file })).error, /may have expired/);
+  setup(() => OK, { remotes: [] });
+  assert.equal((await edits.saveArtifactZip(DIR, { artifactId: 7, filePath: file })).code, 'no-github-remote');
+}));

@@ -52,7 +52,7 @@ test('each change says what it was, newest first, with the values before and aft
     ['Renamed the session “Title of neighbour”', ['Name: Tidy up'], ['Name: its own title']],
     ['Moved the session “Old work”', ['Project: App', 'Track: none'], ['Project: Store', 'Track: Till']],
     ['Archived the session “Old work”', ['Archived: no'], ['Archived: yes']],
-    ['Starred the session “Title of neighbour”', ['Starred: no'], ['Starred: yes']],
+    ['Pinned the session “Title of neighbour”', ['Pinned: no'], ['Pinned: yes']],
     ['Renamed the session “Title of neighbour”', ['Name: its own title'], ['Name: Tidy up']],
   ]);
   assert.deepEqual(view.list('lead').map(row => [row.canUndo, row.undoneAt]), Array(8).fill([true, null]));
@@ -132,7 +132,7 @@ test('the colour and the place of a star are kept for the undo and not shown', a
   const { world, view, change } = setup();
   Object.assign(world.rows.get('neighbour'), { starred: 1, starTint: 4, pinRank: 1 });
   await change('unstar');
-  assert.deepEqual(said(view.list('lead'))[0].slice(1), [['Starred: yes'], ['Starred: no']]);
+  assert.deepEqual(said(view.list('lead'))[0].slice(1), [['Pinned: yes'], ['Pinned: no']]);
 });
 
 test('what was done to a task, a schedule or folders is told in words, and what cannot be undone has no undo', () => {

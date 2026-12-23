@@ -90,6 +90,7 @@
   "handle get-activity-memory",
   "handle get-activity-settings",
   "handle get-agent-setup-changes",
+  "handle get-agent-setup-changes-device",
   "handle get-app-version",
   "handle get-changed-sessions",
   "handle get-claude-accounts",

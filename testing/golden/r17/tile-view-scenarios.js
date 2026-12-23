@@ -93,7 +93,7 @@ async function loadTilePage(golden, { sessions = 4, running, extra = {} } = {}) 
       w.fitAndScroll = e => log.push(`fitAndScroll ${short(e.session.sessionId)}`);
       w.cleanDisplayName = s => s;
       w.sessionTitle = s => `${s.name}`;
-      w.sessionMenuItems = s => [{ label: `Rename ${short(s.sessionId)}` }, { label: 'Star session' }];
+      w.sessionMenuItems = s => [{ label: `Rename ${short(s.sessionId)}` }, { label: 'Pin session' }];
       w.showContextMenu = (items, at) => {
         const where = at && at.anchor ? `anchor ${at.anchor.className || at.anchor.id}` : `at ${at && at.x},${at && at.y}`;
         log.push(`menu [${items.map(item => (item.sep ? '-' : item.label + (item.submenu ? `>${item.submenu.length}` : ''))).join('|')}] ${where}`);

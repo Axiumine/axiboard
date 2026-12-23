@@ -101,6 +101,7 @@ function EmbeddedSession({ projectId, onChooseView, sessionId, view: askedView, 
   return (
     <View style={styles.fill} {...onTouch(touched)}>
       <SessionsSwitchBar
+        projectId={projectId}
         value={isTerminal ? 'terminal' : view}
         plain={isTerminal}
         waiting={state === 'attention'}

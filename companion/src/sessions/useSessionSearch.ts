@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from 'react';
 
 import { request, useConnection } from '@/store/connection';
 import type { Session } from './model';
@@ -55,8 +55,9 @@ export function useSessionSearch(scope: string, sessions: Session[]) {
 }
 
 /** What was left out of the search for `search` with its X. It belongs to that query: another one sees none. */
-export function useLeftOut(search: string) {
-  const [left, setLeft] = useState<Excluded>(NONE);
+export function useLeftOut(search: string, shared?: [Excluded, Dispatch<SetStateAction<Excluded>>]) {
+  const own = useState<Excluded>(NONE);
+  const [left, setLeft] = shared ?? own;
   const current = left.query === search ? left : NONE;
   const leaveOut = useCallback(({ sessionId, projectId }: { sessionId?: string; projectId?: string }) => {
     setLeft((prev) => {
@@ -67,13 +68,13 @@ export function useLeftOut(search: string) {
         projects: projectId ? new Set(base.projects).add(projectId) : base.projects,
       };
     });
-  }, [search]);
-  const restore = useCallback(() => setLeft(NONE), []);
+  }, [search, setLeft]);
+  const restore = useCallback(() => setLeft(NONE), [setLeft]);
   const queryChanged = useCallback((text: string) => {
     setLeft((prev) => (prev.query === null || prev.query === text.trim() ? prev : NONE));
-  }, []);
+  }, [setLeft]);
   return { current, leaveOut, restore, queryChanged };
 }
 
-type Excluded = { query: string | null; sessions: Set<string>; projects: Set<string> };
-const NONE: Excluded = { query: null, sessions: new Set(), projects: new Set() };
+export type Excluded = { query: string | null; sessions: Set<string>; projects: Set<string> };
+export const NONE: Excluded = { query: null, sessions: new Set(), projects: new Set() };

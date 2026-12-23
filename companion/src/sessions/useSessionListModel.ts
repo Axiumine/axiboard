@@ -16,6 +16,7 @@ import { useViewPrefs, type ViewPatch, type ViewScope } from './list-prefs';
 import type { Session } from './model';
 import { useOverviewSearch } from './overview-search';
 import { refreshSessionLists } from './refresh';
+import { useShared } from './shared-search';
 import { useListData } from './useListData';
 import { appliedView, buildSessionList, projectOf, resortKey, samePlaces, type Places } from './view';
 
@@ -29,22 +30,20 @@ export function useSessionListModel(projectId?: string) {
   const online = useConnection((s) => s.status.state === 'online');
 
   // Searching looks through the archived sessions too, so they are read as soon as something is typed.
-  const [typed, setTyped] = useState(false);
-  const data = useListData(prefs.showArchived || typed);
+  const shared = projectId ?? 'all';
+  const [query] = useShared(shared, 'query');
+  const data = useListData(prefs.showArchived || !!query.trim());
   const { projects } = data.facts;
   const sessions = useMemo(
     () => (projectId ? data.sessions.filter((s) => projectOf(s, projects)?.id === projectId) : data.sessions),
     [data.sessions, projects, projectId],
   );
-  const search = useOverviewSearch({ sessions, projects, search: prefs.search });
-  const changeQuery = (text: string) => {
-    setTyped(!!text.trim());
-    search.setQuery(text);
-  };
+  const search = useOverviewSearch({ scope: shared, sessions, projects, search: prefs.search });
+  const changeQuery = search.setQuery;
   const applied = useMemo(() => appliedView(prefs, sessions, projects, inProject), [prefs, sessions, projects, inProject]);
 
   const now = useMinute();
-  const [turn, setTurn] = useState(0);
+  const [turn, setTurn] = useShared(shared, 'turn');
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   // Cards and groups keep their places until a re-sort, so nothing moves under your finger.
   const key = resortKey(prefs, `${search.search}|${search.settled}|${data.withArchived}`, turn);
@@ -87,7 +86,7 @@ export function useSessionListModel(projectId?: string) {
     }
   }, [open, resuming]);
 
-  const resort = useCallback(() => setTurn((t) => t + 1), []);
+  const resort = useCallback(() => setTurn((t) => t + 1), [setTurn]);
 
   return {
     projectId, inProject, prefs, update, online, data, sessions, search, changeQuery, applied,

@@ -20,7 +20,7 @@ import type { FactorySource } from '../factory-types';
 import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
-import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
+import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, FolderGitAnswer, FolderRepositories, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
 import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
 import type { ForgesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer } from './dto-issues';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
@@ -99,6 +99,9 @@ type RemoteMethods = {
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean, p5?: string[]]; result: IgnoreResult | null };
   'import-project-icon': { params: [p1: string, p2: string, p3: string]; result: OkAnswer };
   'launch-session': { params: [p1: object]; result: unknown };
+  'find-folder-repositories': { params: [p1: string]; result: FolderRepositories };
+  'get-folder-git-status': { params: [p1: string]; result: FolderGitAnswer };
+  'list-folder-env-files': { params: [p1: string]; result: WorktreeEnvFiles };
   'list-folders': { params: [p1?: string | null | undefined, p2?: boolean | null | undefined]; result: FolderListing };
   'list-pending-diffs': { params: []; result: unknown };
   'list-project-directory': { params: [p1: string, p2: string]; result: ProjectDirectoryListing };

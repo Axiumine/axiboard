@@ -145,7 +145,7 @@ allow('prepare-gitlab-download', [isId, isPath, fields({ remote: optional(isRemo
   }),
 });
 
-allow('prepare-history-download', [isId, fields({ sections: arrayOf(isString(40)), since: optional(isString(40)), until: optional(isString(40)) }, ['sections'])], {
+allow('prepare-history-download', [isId, fields({ sections: arrayOf(isString(40), 20), since: optional(isString(40)), until: optional(isString(40)) }, ['sections'])], {
   run: run((client, projectId: string, request: unknown) => {
     const write = historyWriter();
     if (!write) return { ok: false, error: 'The history cannot be written now.' };

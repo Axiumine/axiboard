@@ -12,6 +12,7 @@ import { SIDE_BACKGROUND } from '@/computer/look';
 import { rowState, sessionTitle, type Session } from '@/sessions/model';
 import { attachedIds, cardWidth, CARD_GAP, columnsFor, rowsOf } from '@/sessions/overview-layout';
 import { previewText, useSessionPreviews } from '@/sessions/previews';
+import { askToStopOne } from '@/sessions/stop';
 import { useSessionListModel } from '@/sessions/useSessionListModel';
 import { emptyLabel, filterChips, folderOf, projectOf, type Card, type ListGroup } from '@/sessions/view';
 import { defaults, includesClosed } from '@axiboard/shared/session-view-model';
@@ -134,6 +135,7 @@ export function OverviewPage({ projectId, beside = false, onShown }: {
               onOpen={press}
               onMaximize={maximize}
               onMore={showActions}
+              onStop={askToStopOne}
               onResume={!card.live && session.type !== 'terminal' ? resumable : undefined}
             />
           );

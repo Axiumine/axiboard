@@ -86,16 +86,53 @@ interface MergeQueueStateDto {
   sharedWith: string[];
 }
 
-/** What a phone may ask of the queue; turning it on or off, and the automatic fixer, are the computer's. */
+/** What a phone may ask of a queue that is on. */
 type MergeQueueRemoteAction =
   | { op: 'retry' | 'cancel' | 'start-fixer'; entryId: string }
   /** The yes is for these commits, the ones that were shown: with more waiting, nothing is pushed. */
   | { op: 'approve'; entryIds: string[] }
-  | { op: 'pause' | 'resume' };
+  | { op: 'pause' | 'resume' }
+  /** Whether a fixer starts by itself. A desktop that does not offer activate-merge-queue refuses it. */
+  | { op: 'auto-fixer'; on: boolean };
 
 type MergeQueueAnswer = { ok: true } | { error: string };
 
+/** A repository the queue can be turned on for, and what turning it on would meet there. */
+interface MergeQueueRepositoryDto {
+  /** Its folder, which names it in the request. */
+  root: string;
+  /** The default branch of origin, or null when it is not known. */
+  branch: string | null;
+  /** The command that will check each batch; '' when none was found. */
+  check: string;
+  /** The whole command of the check that will be written; '' when none was found. */
+  gate: string;
+  /** The text of the .mq.toml of its own, which is used as it is; null when it has none. */
+  ownConfig: string | null;
+  /** Why no hooks would be installed, or null when they will be. */
+  noHooks: string | null;
+  /** The projects that have its queue on already, and how its commits land for them. */
+  shared: { projects: string[]; landing: QueueLanding } | null;
+}
+
+interface MergeQueueSetupDto {
+  /** Whether the program the queue needs is on the computer. */
+  installed: boolean;
+  /** How to install it there. */
+  installCommand: string;
+  integrationBranch: string;
+  repositories: MergeQueueRepositoryDto[];
+}
+
+/** The queue to turn on: only a repository the set-up of the project lists is taken. */
+interface MergeQueueRequestDto {
+  repository: string;
+  landing: QueueLanding;
+}
+
+type MergeQueueActivationDto = { ok: true; repository: string; warnings: string[] } | { ok: false; error: string };
+
 export type {
-  MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueStateDto, QueueCheck, QueueDrainState, QueueFailure, QueueFix,
-  QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch,
+  MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRepositoryDto, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto,
+  QueueCheck, QueueDrainState, QueueFailure, QueueFix, QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch,
 };

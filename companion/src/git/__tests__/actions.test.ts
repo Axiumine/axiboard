@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { expect, test } from '@jest/globals';
 
-import { forceRetry, rowActions } from '../actions';
+import { forceRetry, rowActions, usesNetwork } from '../actions';
 
 const row = (extra = {}) => ({ hash: 'abc1234def', shortHash: 'abc1234', parents: ['p1'], kind: 'commit' as const, subject: 'Fix login', ...extra });
 
@@ -20,6 +20,14 @@ test('a commit with branches offers the branch actions, never deleting the curre
   expect(actions.find((a) => a.label === 'Push main to origin (and track it)')?.params).toEqual({ branch: 'main', remotes: ['origin'], setUpstream: true, force: 'none' });
   expect(actions.find((a) => a.label === 'Push tag v1 to origin')?.params).toEqual({ tagName: 'v1', remotes: ['origin'] });
   expect(actions.find((a) => a.label === 'Delete tag v1')?.confirm).toBe('Delete tag v1?');
+});
+
+test('the actions that talk to a remote wait for one another, the others do not', () => {
+  const actions = rowActions(row({ refs: { heads: ['main', 'feature'], remotes: [{ remote: 'origin', name: 'feature' }], tags: ['v1'] } }), { currentBranch: 'main', remotes: ['origin'] });
+  const network = actions.filter(usesNetwork).map((a) => a.label);
+  expect(network).toEqual(expect.arrayContaining(['Pull origin/feature into main', 'Push main to origin (and track it)', 'Push tag v1 to origin', 'Delete origin/feature']));
+  expect(network).not.toContain('Check out feature');
+  expect(usesNetwork({ actionId: 'fetchAllRemotes' })).toBe(true);
 });
 
 test('a merge commit picks its first parent for cherry-pick and revert, and cannot be dropped', () => {

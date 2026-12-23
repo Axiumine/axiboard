@@ -23,7 +23,7 @@ import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, L
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
 import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
 import type { ForgesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer } from './dto-issues';
-import type { MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueStateDto } from './dto-merge-queue';
+import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
 import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, FileDiffAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
 import type { CommandCatalog } from '../command-catalog-model';
 import type { DiskFolderAnswer } from '../disk-tree';
@@ -301,8 +301,11 @@ type RemoteMethods = {
   'stop-all-tasks': { params: [p1: string]; result: unknown };
   'stop-task': { params: [p1: string, p2: string]; result: unknown };
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
-  // remote-merge-queue.js
+  // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
+  'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };
+  'deactivate-merge-queue': { params: [p1: string]; result: MergeQueueAnswer };
   'get-merge-queue': { params: [p1: string]; result: MergeQueueStateDto | { error: string } };
+  'get-merge-queue-setup': { params: [p1: string]; result: MergeQueueSetupDto | { error: string } };
   'merge-queue-action': { params: [p1: string, p2: MergeQueueRemoteAction]; result: MergeQueueAnswer };
   'read-merge-queue-log': { params: [p1: string, p2: string]; result: { text: string } | { error: string } };
   // remote-factory.js

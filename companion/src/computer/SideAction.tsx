@@ -1,29 +1,45 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { colors } from '@/theme';
 
-/** The sidebar's main action on a computer, across its width as on the desktop: New project, New session. */
-export function SideAction({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+type Beside = { icon: keyof typeof Ionicons.glyphMap; label: string; onPress: () => void };
+
+/** The sidebar's main action on a computer, across its width as on the desktop: New project, New session. `beside` is a smaller button after it. */
+export function SideAction({ label, onPress, disabled, beside }: { label: string; onPress: () => void; disabled?: boolean; beside?: Beside }) {
   return (
-    <Pressable
-      onPress={onPress}
-      disabled={disabled}
-      style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && styles.off]}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-    >
-      <Ionicons name="add" size={17} color={colors.accent} />
-      <Text style={styles.label}>{label}</Text>
-    </Pressable>
+    <View style={styles.row}>
+      <Pressable
+        onPress={onPress}
+        disabled={disabled}
+        style={({ pressed }) => [styles.action, pressed && styles.pressed, disabled && styles.off]}
+        accessibilityRole="button"
+        accessibilityLabel={label}
+      >
+        <Ionicons name="add" size={17} color={colors.accent} />
+        <Text style={styles.label}>{label}</Text>
+      </Pressable>
+      {beside ? (
+        <Pressable
+          onPress={beside.onPress}
+          style={({ pressed }) => [styles.beside, pressed && styles.pressed]}
+          accessibilityRole="button"
+          accessibilityLabel={beside.label}
+        >
+          <Ionicons name={beside.icon} size={17} color={colors.textDim} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 8, marginHorizontal: 12, marginTop: 10, marginBottom: 4 },
+  beside: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: colors.border },
   action: {
-    height: 36, marginHorizontal: 12, marginTop: 10, marginBottom: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
+    flex: 1, height: 36, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6,
     borderRadius: 8, borderWidth: 1, borderColor: 'rgba(128,136,255,0.4)', backgroundColor: 'rgba(128,136,255,0.12)',
   },
   label: { color: colors.accent, fontSize: 15, fontWeight: '600' },

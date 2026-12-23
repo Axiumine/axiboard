@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, SectionList, StyleSheet, Text, View, type LayoutChangeEvent, type SectionListProps } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
@@ -43,7 +43,12 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * shares its choices. With `projectId` it is that project's cards. A card's
  * Maximize gives its terminal the whole page.
  */
-export function OverviewPage({ projectId, onShowSession }: { projectId?: string; onShowSession?: () => void }) {
+export function OverviewPage({ projectId, onShowSession, onShown }: {
+  projectId?: string;
+  onShowSession?: () => void;
+  /** Told of the open sessions it shows, in their order. */
+  onShown?: (ids: readonly string[]) => void;
+}) {
   const model = useSessionListModel(projectId);
   const { update, online, data, applied, search, list, inProject, open, resume, setExpanded, resort } = model;
   const { projects, live, notices, reviewing } = data.facts;
@@ -65,6 +70,7 @@ export function OverviewPage({ projectId, onShowSession }: { projectId?: string;
 
   // The live cards in page order, and the ones on screen: only those show their terminal.
   const order = useMemo(() => sections.flatMap((s) => s.data.flatMap((item) => (item.kind === 'row' ? item.cards.filter((c) => c.live).map((c) => c.id) : []))), [sections]);
+  useEffect(() => { onShown?.(order); }, [order, onShown]);
   const [inView, setInView] = useState<ReadonlySet<string>>(() => new Set());
   // One function for the list's life: React Native refuses a new one later.
   const [onViewable] = useState((): OnViewable => ({ viewableItems }) => {

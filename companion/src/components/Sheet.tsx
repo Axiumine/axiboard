@@ -11,7 +11,7 @@ import { menuPlace, type MenuPlace } from '@/shell/pointer';
 import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 
-export type SheetOption = { label: string; onPress: () => void; destructive?: boolean; hint?: string };
+export type SheetOption = { label: string; onPress: () => void; destructive?: boolean; hint?: string; disabled?: boolean };
 
 const MENU_WIDTH = 300;
 const CARD_WIDTH = 480;
@@ -54,8 +54,10 @@ export function Sheet({ visible, title, options, onClose, children, footer, clos
               // Labels can repeat (two sessions with the same title).
               key={`${index}:${option.label}`}
               onPress={() => { onClose(); option.onPress(); }}
-              style={({ pressed }) => [styles.option, ON_COMPUTER && styles.row, pressed && styles.pressed]}
+              disabled={option.disabled}
+              style={({ pressed }) => [styles.option, ON_COMPUTER && styles.row, pressed && styles.pressed, option.disabled && styles.off]}
               accessibilityRole="button"
+              accessibilityState={{ disabled: !!option.disabled }}
             >
               <Text style={[styles.label, ON_COMPUTER && styles.rowLabel, option.destructive && { color: colors.danger }]}>{option.label}</Text>
               {option.hint ? <Text style={styles.hint}>{option.hint}</Text> : null}
@@ -96,6 +98,7 @@ const styles = StyleSheet.create({
   option: { paddingHorizontal: spacing.xl, paddingVertical: 14, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },
   cancel: { marginTop: spacing.xs },
   pressed: { backgroundColor: colors.surface },
+  off: { opacity: 0.4 },
   label: { color: colors.text, fontSize: 16 },
   hint: { color: colors.textFaint, fontSize: 12, marginTop: 2 },
   footer: { color: colors.textFaint, fontSize: 13, lineHeight: 18, paddingHorizontal: spacing.xl, paddingVertical: spacing.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border },

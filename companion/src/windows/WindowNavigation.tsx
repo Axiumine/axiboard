@@ -45,8 +45,11 @@ function windowNavigation(setOptions: (options: HeaderOptions) => void) {
  * `children` under the header their screen asks for, `title` until it asks.
  * `tabs` sit in the header after the title, before the screen's buttons;
  * `action` is a button the window itself has, which its screen does not.
+ * `bare`: no header here, the screen draws its own.
  */
-export function WindowNavigation({ title, tabs, action, children }: { title: string; tabs?: ReactNode; action?: ReactNode; children: ReactNode }) {
+export function WindowNavigation({ title, tabs, action, bare = false, children }: {
+  title: string; tabs?: ReactNode; action?: ReactNode; bare?: boolean; children: ReactNode;
+}) {
   const insets = useSafeAreaInsets();
   const [options, setOptions] = useState<HeaderOptions>({});
   const navigation = useMemo(() => windowNavigation((next) => setOptions((now) => ({ ...now, ...next }))), []);
@@ -57,11 +60,13 @@ export function WindowNavigation({ title, tabs, action, children }: { title: str
         <IsFocusedContext.Provider value>
         <FocusedRouteKeyContext.Provider value={ROUTE.key}>
         <View style={styles.screen}>
-          <View style={[styles.header, { paddingTop: insets.top }]}>
-            <Text style={[styles.title, !tabs && styles.titleFills]} numberOfLines={1}>{options.title || title}</Text>
-            {tabs}
-            {action || options.headerRight ? <View style={styles.right}>{action}{options.headerRight?.()}</View> : null}
-          </View>
+          {bare ? null : (
+            <View style={[styles.header, { paddingTop: insets.top }]}>
+              <Text style={[styles.title, !tabs && styles.titleFills]} numberOfLines={1}>{options.title || title}</Text>
+              {tabs}
+              {action || options.headerRight ? <View style={styles.right}>{action}{options.headerRight?.()}</View> : null}
+            </View>
+          )}
           <View style={styles.body}>{children}</View>
         </View>
         </FocusedRouteKeyContext.Provider>

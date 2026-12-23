@@ -101,6 +101,11 @@ export function rowActions(row: Target, { currentBranch, remotes, upstreams = {}
   return actions;
 }
 
+const NETWORK_ACTIONS: readonly string[] = ['fetchAllRemotes', 'pullBranch', 'pushBranch', 'pushTag', 'deleteRemoteBranch'];
+
+/** Whether an action talks to a remote, as Pull does: one of them at a time, as on the desktop. */
+export const usesNetwork = ({ actionId }: Pick<GraphAction, 'actionId'>): boolean => NETWORK_ACTIONS.includes(actionId);
+
 /** deleteBranch failed because the branch is not merged: the desktop offers to force it. */
 export function forceRetry(action: GraphAction, error: string): GraphAction | null {
   if (action.actionId !== 'deleteBranch' || !/not fully merged/i.test(error)) return null;

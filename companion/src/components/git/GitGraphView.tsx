@@ -14,7 +14,7 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
 import { COMPARE_MAX, compareBase, compareLabel, compareOrder, compareParams } from '@/git/compare';
-import { forceRetry, pushAction, rowActions, type GraphAction } from '@/git/actions';
+import { forceRetry, pushAction, rowActions, usesNetwork, type GraphAction } from '@/git/actions';
 import { detailsPanel, graphRows, laneColour, LANE_WIDTH, PANEL_EDGE, ROW_HEIGHT, type GraphRow } from '@/git/graph';
 import type { HistoryRow } from '@/git/history';
 import {
@@ -244,7 +244,11 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
     router.push({ pathname: '/compare', params: { projectId, folder, ...compareParams(rows, rows.map((row) => row.hash)) } });
   }
 
+  // Fetch, Pull and Push one at a time: off while anything runs, as on the desktop. Reading the history again never is.
+  const waits = (action: Pick<GraphAction, 'actionId'>) => !!running && usesNetwork(action);
+
   async function run(action: GraphAction, folder: string) {
+    if (waits(action)) return;
     setRunning({ label: action.label, actionId: action.actionId, folder, progress: '' });
     try {
       const result = await request<{ ok?: boolean; error?: string }>('run-git-graph-action', [projectId, folder, action.actionId, action.params], { timeoutMs: ACTION_TIMEOUT_MS });
@@ -285,8 +289,8 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
   const pushCurrent = primaryInfo.currentBranch ? pushAction(primaryInfo.currentBranch, primaryInfo.upstreams[primaryInfo.currentBranch], remoteNames, hg) : null;
   const toolbarOptions: SheetOption[] = [
     ...selectionOptions,
-    ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: {} }, primary) }] : []),
-    ...(pushCurrent ? [{ label: pushCurrent.label, onPress: () => run(pushCurrent, primary) }] : []),
+    ...(remoteNames.length ? [{ label: multi ? `Fetch ${repoLabel(primary, repos)} from all remotes` : 'Fetch from all remotes', disabled: !!running, onPress: () => run({ label: 'Fetch', actionId: 'fetchAllRemotes', params: {} }, primary) }] : []),
+    ...(pushCurrent ? [{ label: pushCurrent.label, disabled: !!running, onPress: () => run(pushCurrent, primary) }] : []),
   ];
   /** What a long press on a row offers: compare, tick, and the actions of its repository (its branch, remotes, upstreams). */
   const rowOptions = (row: RepoRow): SheetOption[] => {
@@ -299,7 +303,7 @@ export function GitGraphView({ projectId, folders, primary: primaryFolder, repoC
         : []),
       { label: ticked.has(row.hash) ? 'Unselect for Compare' : 'Select for Compare', onPress: () => toggleCheck(row.hash) },
       ...rowActions(plainRow(row), { currentBranch: info.currentBranch, remotes: remoteNames, upstreams: info.upstreams, hg })
-        .map((action) => ({ label: action.label, destructive: action.destructive, onPress: () => choose(action, row.folder) })),
+        .map((action) => ({ label: action.label, destructive: action.destructive, disabled: waits(action), onPress: () => choose(action, row.folder) })),
     ];
   };
   const pullToRefresh = usePullRefresh(() => Promise.all(folders.map((folder) => queryClient.refetchQueries({ queryKey: ['git-graph', projectId, folder], type: 'active' }))));

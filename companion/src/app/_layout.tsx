@@ -140,6 +140,8 @@ export default function RootLayout() {
             <Stack.Screen name="gitlab/run" options={{ title: 'Run pipeline' }} />
             <Stack.Screen name="gitlab/schedules" options={{ title: 'Schedules' }} />
             <Stack.Screen name="gitlab/schedule" options={{ title: 'Schedule' }} />
+            <Stack.Screen name="gitlab/manage" options={{ title: 'Manage' }} />
+            <Stack.Screen name="gitlab/ci" options={{ title: 'CI/CD file' }} />
           </Stack>
           <SidebarDivider />
         </WithDownloadBar>

@@ -115,6 +115,14 @@ export function openScheduleForm(ref: GitlabRef, id?: number) {
   router.push({ pathname: '/gitlab/schedule', params: { ...refParams(ref), id: id ? String(id) : '' } });
 }
 
+export function openManage(ref: GitlabRef, section: 'runners' | 'environments' | 'deployments') {
+  router.push({ pathname: '/gitlab/manage', params: { ...refParams(ref), section } });
+}
+
+export function openCiFile(ref: GitlabRef) {
+  router.push({ pathname: '/gitlab/ci', params: refParams(ref) });
+}
+
 /** Writing on a merge request or an issue (app/gitlab/write.tsx): a comment, or a reply to a thread. */
 export function openWrite(ref: GitlabRef, target: 'mr' | 'issue', number: number, thread?: string) {
   router.push({ pathname: '/gitlab/write', params: { ...refParams(ref), target, number: String(number), thread: thread ?? '' } });

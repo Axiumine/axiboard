@@ -107,6 +107,7 @@ const REMOTE_METHODS = [
   'get-git-graph-repo-config',
   'get-git-graph-tag-details',
   'get-git-graph-user-details',
+  'get-gitlab-ci-file',
   'get-gitlab-issue',
   'get-gitlab-issue-candidates',
   'get-gitlab-issue-templates',

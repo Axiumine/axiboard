@@ -11,6 +11,7 @@
   "session-overview.css",
   "session-overview-panel.css",
   "session-overview-closed.css",
+  "overview.css",
   "tiles.css",
   "stopped-session.css",
   "sessions-tab.css",

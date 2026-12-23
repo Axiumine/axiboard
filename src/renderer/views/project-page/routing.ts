@@ -11,6 +11,7 @@ import { own } from './shell-calls';
 import { asSession, mainEl, projectViewerEl, ui } from './shell-state';
 import { present } from '../../../common/present';
 import { projectForTab } from '../git-workspace/vcs-scope';
+import { followVisit } from './project-visit';
 import { redrawTrackCard } from './TrackCard';
 import type { ShellProject, ShellSession } from './shell-state';
 import { activeElementInPage, queryAllInPage } from '../sidebar/owner-document';
@@ -22,6 +23,7 @@ export function hideProjectChrome(): void {
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';
   own.leaveWorking();
+  followVisit();
 }
 
 /** Restore this project's own last view without relaunching a closed session. */
@@ -58,6 +60,7 @@ export function leaveProjectViews(): void {
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';
   own.leaveWorking();
+  followVisit();
 }
 
 /**
@@ -90,7 +93,7 @@ export function refreshProjectViews({ reason = 'project' }: { reason?: string } 
     } else own.leaveWorking();
   } else if (viewer && viewer.style.display !== 'none') {
     const project = call.selectedProject();
-    if (!project) { viewer.style.display = 'none'; el('placeholder').style.display = ''; }
+    if (!project) { viewer.style.display = 'none'; el('placeholder').style.display = ''; followVisit(); }
     else if (reason === 'sessions' || own.editingInPage()) own.applySessionStatus(project);
     else {
       // A save re-renders the page; keep the field the user is in.

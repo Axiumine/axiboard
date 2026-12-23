@@ -19,20 +19,58 @@ export interface RepoForges {
   otherHosts: string[];
 }
 
-/** How long glab's word on its servers holds: asking again contacts each of them. */
-const TRUSTED_MS = 5 * 60_000;
-let trusted: { hosts: ReadonlySet<string>; at: number } | null = null;
-
-/** The servers glab holds a login for; none when glab is missing or does not answer. */
-async function trustedHosts(fresh: boolean): Promise<ReadonlySet<string>> {
-  if (!fresh && trusted && Date.now() - trusted.at < TRUSTED_MS) return trusted.hosts;
-  const listed = await glabHosts();
-  trusted = { hosts: listed.ok ? knownHosts(listed.hosts) : new Set<string>(), at: Date.now() };
-  return trusted.hosts;
+/** What glab says of the servers it is set up for. */
+export interface GlabWord {
+  /** Those it holds a login for. */
+  hosts: ReadonlySet<string>;
+  /** Those it has no login for, or no longer: GitLab's all the same. */
+  signedOut: ReadonlySet<string>;
+  /** It did not answer the last time: this is what it said before, if it ever did, and a host missing here may be GitLab's. */
+  isSilent: boolean;
 }
 
-/** The services and the hosts of one folder's remotes. A remote on GitHub's host that names no repository is passed over. */
-async function readForges(path: string): Promise<RepoForges> {
+/** How long glab's word on its servers holds: asking again contacts each of them. */
+const TRUSTED_MS = 5 * 60_000;
+/** How long glab is left alone after it gave no answer: one that hangs takes half a minute each time. */
+const SILENT_MS = 60_000;
+let word: GlabWord = { hosts: new Set(), signedOut: new Set(), isSilent: true };
+let askAgainAt = 0;
+let asking: Promise<GlabWord> | null = null;
+
+/** Asks glab. That it is not there, or that nobody is signed in, is an answer: it has no login for any server. */
+async function askGlab(): Promise<GlabWord> {
+  const listed = await glabHosts();
+  if (!listed.ok && listed.code !== 'glab-missing' && listed.code !== 'glab-auth') return { ...word, isSilent: true };
+  const logins = listed.ok ? listed.hosts : [];
+  const hosts = knownHosts(logins);
+  const named = [...logins.map(({ host }) => host), ...word.hosts, ...word.signedOut];
+  return { hosts, signedOut: new Set(named.filter(host => !hosts.has(host))), isSilent: false };
+}
+
+/** The last thing glab said, without asking. */
+export const lastGlabWord = (): GlabWord => word;
+
+/** glab's word, asked again when it is old. No answer does not take the place of the last one: it is only tried again sooner. */
+export async function glabWord(fresh = false): Promise<GlabWord> {
+  if (!fresh && Date.now() < askAgainAt) return word;
+  if (!fresh && asking) return asking;
+  const mine = askGlab();
+  asking = mine;
+  try {
+    const heard = await mine;
+    // A later question, asked after a login, knows better.
+    if (asking === mine) {
+      word = heard;
+      askAgainAt = Date.now() + (heard.isSilent ? SILENT_MS : TRUSTED_MS);
+    }
+    return heard;
+  } finally {
+    if (asking === mine) asking = null;
+  }
+}
+
+/** The services and the hosts of one folder's remotes, by their names alone. A remote on GitHub's host that names no repository is passed over. */
+export async function readForges(path: string): Promise<RepoForges> {
   const forges: RepoForges = { path, github: false, gitlab: false, otherHosts: [] };
   for (const { url } of await git.remoteList(path)) {
     if (isGitHubHost(parseGitHubRemote(url)?.host)) { forges.github = true; continue; }
@@ -45,7 +83,7 @@ async function readForges(path: string): Promise<RepoForges> {
 }
 
 /** The same, once glab has said which of the other hosts are GitLab servers. */
-function withTrusted(forges: RepoForges, hosts: ReadonlySet<string>): RepoForges {
+export function withTrusted(forges: RepoForges, hosts: ReadonlySet<string>): RepoForges {
   const otherHosts = forges.otherHosts.filter(host => !hosts.has(host));
   return { ...forges, gitlab: forges.gitlab || otherHosts.length < forges.otherHosts.length, otherHosts };
 }
@@ -54,6 +92,6 @@ function withTrusted(forges: RepoForges, hosts: ReadonlySet<string>): RepoForges
 export async function projectForges(folders: readonly string[], { fresh = false }: { fresh?: boolean } = {}): Promise<{ ok: true; repositories: RepoForges[] }> {
   const read = await Promise.all(folders.map(readForges));
   if (!read.some(forges => forges.otherHosts.length)) return { ok: true, repositories: read };
-  const hosts = await trustedHosts(fresh);
+  const { hosts } = await glabWord(fresh);
   return { ok: true, repositories: read.map(forges => withTrusted(forges, hosts)) };
 }

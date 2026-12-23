@@ -42,6 +42,7 @@ import { useProjectTab } from '@/components/project/useProjectTab';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { openNote } from '@/notes/panel';
+import { useProjectVisit } from '@/overview/visit';
 import { projectSessions } from '@/projects/model';
 import { PROJECT_TABS, planTabMeta, shownTab, vcsTabShown, type ProjectTab } from '@/projects/tabs';
 import { ProjectSessionContext } from '@/projects/open-session';
@@ -99,6 +100,8 @@ export default function ProjectScreen() {
   );
   // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
   const tab = shownTab(tabs, nav.tab);
+  const tabKeys = useMemo(() => tabs.map(({ key }) => key), [tabs]);
+  useProjectVisit(project ? id : null);
   usePaletteTabs(tabs, selectTab);
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
@@ -131,7 +134,7 @@ export default function ProjectScreen() {
   const attachFolder = () => router.push({ pathname: '/folders', params: { projectId: project.id } });
 
   const bodies: Record<ProjectTab, ReactNode> = {
-    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
+    overview: <OverviewTab project={project} active={tab === 'overview'} tabs={tabKeys} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,

@@ -10,6 +10,7 @@ import { listOptions } from './filters';
 import { loadMr, openNewMr } from './mr-controller';
 import { emptyData, emptyDetail, emptyFilters } from './model';
 import type { Filters, ListAnswer, MrDetail, MrState, MrsData, Notice, Page, PlanLink } from './model';
+import { takeWantedMr, type WantedMr } from './wanted-mr';
 
 /** Showing the view again reads the list once it is older than this. */
 export const MRS_STALE_MS = 60_000;
@@ -90,6 +91,8 @@ export class MrsController {
   /** Read what the view needs when it comes on screen. */
   async open(): Promise<void> {
     void readLinks(this.project.id).then((links) => { this.data.links = links; this.bump(); });
+    const wanted = takeWantedMr(this.project.id, this.path);
+    if (wanted) void this.showWanted(wanted);
     const { data } = this;
     if (data.loading || (!data.error && Date.now() - data.loadedAt < MRS_STALE_MS)) return;
     await this.load();
@@ -142,12 +145,28 @@ export class MrsController {
     this.bump();
   }
 
+  private turnTo(page: Page): void {
+    this.data.view = page;
+    this.data.notice = null;
+    this.bump();
+  }
+
+  /** The page of a merge request asked for from elsewhere: it is read now, and tells whether that is still open. */
+  private async showWanted({ iid, onGone }: WantedMr): Promise<void> {
+    const page: Page = { kind: 'mr', iid };
+    this.turnTo(page);
+    await loadMr(this, iid);
+    const { head, error, loading } = this.detailOf(iid);
+    // Still loading: the user asked for it again meanwhile, and its page will tell.
+    if (loading || (head?.state === 'opened' && !error)) return;
+    onGone();
+    // One that could not be read says why in its page.
+    if (!error && this.data.view === page) this.notice({ kind: 'error', text: `!${iid} is no longer open.` });
+  }
+
   /** Open a page: the list, a merge request or the new one. */
   go(page: Page): void {
-    const { data } = this;
-    data.view = page;
-    data.notice = null;
-    this.bump();
+    this.turnTo(page);
     if (page.kind === 'mr') void loadMr(this, page.iid);
     else if (page.kind === 'new') void openNewMr(this);
     else void this.open();

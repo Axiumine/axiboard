@@ -8,6 +8,7 @@ import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { backFromLeft, cardFrame, opensSplit, trimForLeftTouch } from '@/layout/carousel';
 import { hasSidebar, splitNow, useHinge, useTwoPanes } from '@/layout/hinge';
+import { ScreenShown } from '@/layout/shown';
 import { AreaWidth } from '@/layout/size';
 import { onTouch } from '@/shell/touch';
 import { ON_COMPUTER } from '@/shell/words';
@@ -71,7 +72,14 @@ function lastTouched(): string | null {
   return touched && Date.now() - touched.at < TOUCH_COUNTS_MS ? touched.key : null;
 }
 
-/** Around every screen on a Duo: the width it has, and a note of the touches it gets. */
+/** The last screen is in sight, and so is the one before it on a Duo's left screen, unless the last one takes both. */
+function isShown(state: StackState, at: number, isDuoOpen: boolean): boolean {
+  if (at === state.index) return true;
+  const top = state.routes[state.index];
+  return isDuoOpen && at === state.index - 1 && !!top && !wantsBoth(top);
+}
+
+/** Around every screen on a Duo: the width it has, whether it is in sight, and a note of the touches it gets. */
 function DuoCard({ route, children }: { route: StackRoute; children: ReactNode }) {
   const state = useNavigationState((s) => s) as unknown as StackState;
   const hinge = useHinge();
@@ -80,9 +88,11 @@ function DuoCard({ route, children }: { route: StackRoute; children: ReactNode }
   const frame = cardFrame({ windowWidth: width, hinge, index: at, top: at === state.index, full: wantsBoth(route), sidebar: hasSidebar() });
   return (
     <AreaWidth.Provider value={frame.width}>
-      <View style={styles.card} {...onTouch(() => noteTouch(route.key))}>
-        {children}
-      </View>
+      <ScreenShown.Provider value={isShown(state, at, !!hinge && !hasSidebar())}>
+        <View style={styles.card} {...onTouch(() => noteTouch(route.key))}>
+          {children}
+        </View>
+      </ScreenShown.Provider>
     </AreaWidth.Provider>
   );
 }

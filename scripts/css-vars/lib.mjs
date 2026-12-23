@@ -22,7 +22,7 @@ export const MANIFEST = join(DESKTOP, 'src', 'renderer', 'theme', 'palette.gener
 export const OWN_SHEETS = ['app-theme.css', 'app-font.css'];
 export const SHEETS = [
   'style.css', 'git-graph.css', 'pull-requests.css', 'actions.css', 'factory.css', 'activity.css', 'web-page.css',
-  'command-catalog.css', 'session-overview.css', 'session-overview-panel.css', 'session-overview-closed.css',
+  'command-catalog.css', 'session-overview.css', 'session-overview-panel.css', 'session-overview-closed.css', 'overview.css',
   'tiles.css', 'stopped-session.css', 'sessions-tab.css', 'pptx-preview.css',
   'chat.css', 'genui.css', 'genui-dialog.css',
 ];

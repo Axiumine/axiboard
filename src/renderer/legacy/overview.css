@@ -1,0 +1,196 @@
+/* A project's Overview: its widgets in a grid (views/overview/OverviewGrid.tsx and WidgetCard.tsx). The names start with
+   ov-w-, as those of ov- alone are the Session Overview's. The heights of the rows, of the lines and of the head, and the
+   widths of the figures, are in views/overview/fit.ts too, which counts how much a card has room for: change them in both. */
+
+.ov-w-grid { display: grid; gap: 12px; }
+.ov-w-grid.is-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 28px; }
+.ov-w-grid.is-two { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 28px; }
+.ov-w-grid.is-one { grid-template-columns: minmax(0, 1fr); }
+
+/* --- The card --- */
+.ov-w-card {
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-width: 0;
+  overflow: hidden;
+  background: var(--axc-plain-18181f);
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 10px;
+  color: var(--axc-plain-c8c8dc);
+  font-size: 13px;
+  line-height: 20px;
+  container-type: inline-size;
+}
+.ov-w-head { display: flex; align-items: center; gap: 8px; flex: none; height: 40px; padding: 0 6px 0 14px; }
+.ov-w-title { flex: 0 1 auto; min-width: 48px; margin: 0; color: var(--axc-plain-e0e0f0); font-size: 13px; font-weight: 700; }
+.ov-w-count { flex: 1 1 0; color: var(--axc-plain-9090a8); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ov-w-title, .ov-w-count, .ov-w-text, .ov-w-under, .ov-w-detail, .ov-w-heading, .ov-w-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The time of what is read again comes after a moment, as the new answer is mostly there before that. */
+.ov-w-time { animation: ov-w-come 0.2s 0.3s both; }
+.ov-w-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 14px 10px; }
+.ov-w-card p { margin: 0; }
+.ov-w-card ul { margin: 0; padding: 0; list-style: none; }
+
+/* --- What can be pressed --- */
+.ov-w-card button { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ov-w-card button:focus-visible, .ov-w-tick:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.8); outline-offset: -2px; border-radius: 6px; }
+.ov-w-card .ov-w-tick:focus-visible { outline-offset: 2px; border-radius: 2px; }
+.ov-w-card button.is-running { opacity: 0.55; cursor: progress; }
+.ov-w-card .ov-w-link { flex: none; height: 24px; padding: 0 8px; border-radius: 6px; color: var(--axc-plain-9090a8); font-size: 12px; font-weight: 600; }
+.ov-w-card .ov-w-sign { display: inline-flex; align-items: center; }
+.ov-w-card .ov-w-link:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); }
+.ov-w-card .ov-w-button {
+  flex: none;
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--axc-border-ffffff24);
+  border-radius: 6px;
+  color: var(--axc-plain-d0d0e0);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.ov-w-card .ov-w-button:hover { background: var(--axc-plain-ffffff14); color: var(--axc-plain-e0e0f0); }
+.ov-w-card .ov-w-more { flex: none; align-self: flex-start; height: 24px; margin-inline-start: -6px; padding: 0 6px; border-radius: 6px; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 24px; }
+.ov-w-card p.ov-w-more { margin-inline-start: 0; padding: 0; }
+.ov-w-card button.ov-w-more:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); }
+
+/* --- Tones: the colour of a mark, of a state and of a value, which say the same in words or with their figure --- */
+.ov-w-card .is-good { color: var(--axc-plain-59d46d); }
+.ov-w-card .is-warn { color: var(--axc-plain-e8b04a); }
+.ov-w-card .is-bad { color: var(--axc-plain-e36a78); }
+.ov-w-card .is-busy { color: var(--axc-plain-6cb6ff); }
+.ov-w-card .is-info { color: var(--axc-plain-a8b9f0); }
+
+/* --- Rows --- */
+.ov-w-rows, .ov-w-bars { flex: none; }
+.ov-w-heading { flex: none; height: 24px; color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 24px; }
+.ov-w-row { display: flex; align-items: center; gap: 8px; height: 28px; }
+.ov-w-row.is-tall { height: 48px; }
+/* The word of a button without a frame ends where the card's texts do. */
+.ov-w-row > .ov-w-link:last-child { margin-inline-end: -8px; }
+/* A row that opens something is lit a little wider than its text. */
+.ov-w-main { display: flex; align-items: center; gap: 8px; flex: 1 1 0; min-width: 0; height: 28px; }
+.is-tall > .ov-w-main { height: 44px; }
+.ov-w-card .ov-w-main.ov-w-open { margin-inline-start: -6px; padding: 0 6px; border-radius: 6px; }
+.ov-w-row > .ov-w-main.ov-w-open:last-child { margin-inline-end: -6px; }
+.ov-w-main.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
+.ov-w-mark { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 14px; height: 14px; color: var(--axc-plain-9090a8); }
+.ov-w-dot { width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+.ov-w-ring { box-sizing: border-box; width: 11px; height: 11px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: ov-w-turn 1s linear infinite; }
+@keyframes ov-w-turn { to { transform: rotate(360deg); } }
+.ov-w-words { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.ov-w-first { display: flex; align-items: center; gap: 8px; }
+.ov-w-first > .ov-w-text { flex: 0 1 auto; }
+.is-tall .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 19px; }
+.ov-w-under { color: var(--axc-plain-9a9ab0); font-size: 12.5px; line-height: 18px; }
+.ov-w-detail { flex: 0 1 auto; max-width: 40%; color: var(--axc-plain-9090a8); font-size: 12px; }
+.ov-w-state, .ov-w-meta { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ov-w-state:not([class*=' is-']), .ov-w-meta { color: var(--axc-plain-9090a8); }
+.ov-w-extra { min-width: 60px; text-align: end; }
+@container (max-width: 559px) {
+  .ov-w-detail, .ov-w-extra { display: none; }
+}
+.ov-w-tick { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+.ov-w-row.is-done .ov-w-text { color: var(--axc-plain-9090a8); text-decoration: line-through; }
+.ov-w-field { flex: none; margin-top: auto; padding-top: 6px; }
+.ov-w-field .ws-input { box-sizing: border-box; width: 100%; }
+.ov-w-field .ws-input:focus { border-color: rgb(from var(--accent) r g b / 0.8); }
+
+/* --- Figures: as many in a line as fit (bodies/Figures.tsx makes the columns), and only whole lines --- */
+.ov-w-figures { display: grid; grid-auto-rows: 43px; gap: 8px 12px; flex: none; }
+.ov-w-figures + :is(.ov-w-heading, .ov-w-rows, .ov-w-more, .ov-w-field) { margin-top: 8px; }
+.ov-w-figure { display: flex; flex-direction: column; min-width: 0; }
+.ov-w-card .ov-w-figure.ov-w-open { margin-inline-start: -6px; padding: 0 2px 0 6px; border-radius: 6px; }
+.ov-w-figure.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
+.ov-w-value { overflow: hidden; color: var(--axc-plain-e0e0f0); font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 28px; text-overflow: ellipsis; white-space: nowrap; }
+.ov-w-value.is-long { font-size: 18px; letter-spacing: -0.01em; }
+.ov-w-value.is-more { color: var(--axc-plain-9090a8); }
+.ov-w-unit { overflow: hidden; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
+@container (max-width: 459px) {
+  .ov-w-value { font-size: 20px; }
+  .ov-w-value.is-long { font-size: 15px; }
+}
+
+/* --- Bars --- */
+.ov-w-bars { display: grid; grid-template-columns: minmax(72px, 32%) minmax(40px, 1fr) auto; column-gap: 10px; }
+.ov-w-bars > li, .ov-w-card .ov-w-bar { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; height: 26px; }
+.ov-w-bars .ov-w-meta { text-align: end; }
+.ov-w-bar.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
+.ov-w-track { height: 6px; overflow: hidden; border-radius: 3px; background: var(--axc-plain-ffffff14); }
+.ov-w-track > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
+.ov-w-track[class*=' is-'] > span { background: currentColor; }
+.ov-w-card .ov-w-columns { display: flex; gap: 8px; min-height: 0; }
+.ov-w-columns > li { display: flex; flex: 1 1 0; min-width: 0; }
+.ov-w-column { display: flex; flex-direction: column; flex: 1 1 0; gap: 4px; min-width: 0; align-items: center; }
+.ov-w-column .ov-w-unit { max-width: 100%; }
+.ov-w-fill { display: flex; flex-direction: column; flex: 1 1 0; justify-content: flex-end; align-items: center; width: 100%; min-height: 0; padding-top: 18px; }
+.ov-w-top { flex: none; height: 18px; margin-top: -18px; color: var(--axc-plain-d0d0e0); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.ov-w-body { width: 60%; max-width: 28px; min-height: 2px; border-radius: 4px 4px 0 0; background: rgb(from var(--accent) r g b / 0.55); }
+.ov-w-columns > li:last-child .ov-w-body { background: var(--accent); }
+.ov-w-fill[class*=' is-'] .ov-w-body { background: currentColor; }
+
+/* --- Strip --- */
+.ov-w-strip { display: grid; grid-auto-flow: column; gap: 3px; flex: 0 1 auto; max-height: 112px; min-height: 0; aspect-ratio: 26 / 7; }
+.ov-w-strip.is-single { flex: none; height: 28px; aspect-ratio: auto; }
+.ov-w-card .ov-w-cell { position: relative; min-width: 0; min-height: 0; padding: 0; border-radius: 3px; background: var(--axc-plain-ffffff0f); }
+.ov-w-card .ov-w-cell.is-level-1 { background: rgb(from var(--accent) r g b / 0.3); }
+.ov-w-card .ov-w-cell.is-level-2 { background: rgb(from var(--accent) r g b / 0.5); }
+.ov-w-card .ov-w-cell.is-level-3 { background: rgb(from var(--accent) r g b / 0.75); }
+.ov-w-card .ov-w-cell.is-level-4 { background: var(--accent); }
+.ov-w-card .ov-w-cell:is(.is-good, .is-warn, .is-bad, .is-busy, .is-info) { background: rgb(from currentColor r g b / 0.75); }
+/* One that went wrong is shorter too: its colour is not the only sign. */
+.ov-w-strip.is-single > .ov-w-cell.is-bad { height: 60%; align-self: end; }
+
+/* --- Text --- */
+.ov-w-lines { display: -webkit-box; flex: none; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
+.ov-w-lines .is-strong { color: var(--axc-plain-e0e0f0); font-weight: 600; }
+.ov-w-note { flex: none; height: 24px; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 24px; }
+
+/* --- In place of the content: that there is none, or why --- */
+.ov-w-message { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; color: var(--axc-plain-9a9ab0); }
+.ov-w-message > .ov-w-mark { margin-top: 3px; }
+.ov-w-message .ov-w-button { margin-top: -3px; margin-bottom: 1px; }
+.ov-w-said { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.ov-w-said.is-strong { color: var(--axc-plain-d0d0e0); }
+.ov-w-why { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 18px; overflow-wrap: anywhere; }
+
+/* --- Under it: what could not be read --- */
+.ov-w-trouble { flex: none; margin-top: auto; }
+.ov-w-trouble-line { display: flex; align-items: center; gap: 8px; height: 24px; color: var(--axc-plain-c8c8dc); font-size: 12px; }
+.ov-w-trouble-line .ov-w-text { flex: 1 1 0; }
+.ov-w-trouble-line .ov-w-link { margin-inline-end: -8px; }
+.ov-w-trouble .ov-w-why { -webkit-line-clamp: 1; padding-inline-start: 22px; }
+
+/* --- A card two rows high: one line under its title, or a text of two; what can be done in place of the content is in the head --- */
+.is-low > .ov-w-head { height: 30px; }
+.is-low > .ov-w-content { padding-bottom: 6px; }
+.ov-w-figures.is-inline { grid-auto-rows: 28px; }
+.is-inline > .ov-w-figure { flex-direction: row; align-items: baseline; gap: 6px; }
+.is-inline .ov-w-value { flex: none; font-size: 18px; }
+.is-inline .ov-w-value.is-long { font-size: 15px; }
+.is-inline .ov-w-unit { line-height: 28px; }
+.is-low .ov-w-message { gap: 6px; padding-top: 0; font-size: 12px; line-height: 15px; }
+.is-low .ov-w-message > .ov-w-mark { margin-top: 0; }
+.is-low .ov-w-said:not(:last-child) { -webkit-line-clamp: 1; }
+.is-low .ov-w-why { line-height: 15px; }
+.is-low .ov-w-skeleton.is-figures > span { height: 14px; margin: 7px 0; }
+
+/* --- While it is read: it comes after a moment, as most of it is there before --- */
+.ov-w-skeleton { display: flex; flex-direction: column; animation: ov-w-come 0.2s 0.25s both; }
+.ov-w-skeleton > span { flex: none; height: 10px; margin: 9px 0; border-radius: 5px; background: var(--axc-plain-ffffff0f); }
+.ov-w-skeleton.is-figures { flex-direction: row; gap: 24px; }
+.ov-w-skeleton.is-figures > span { width: 56px; height: 34px; margin: 4px 0; }
+@keyframes ov-w-come { from { opacity: 0; } }
+
+/* --- In one column an empty widget is a line --- */
+.ov-w-card.is-line .ov-w-count { text-align: end; }
+
+/* Said to a screen reader only. */
+.ov-w-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  .ov-w-ring, .ov-w-skeleton { animation: none; }
+  .ov-w-time { animation-duration: 0s; }
+}

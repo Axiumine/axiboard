@@ -39,6 +39,10 @@ type RemoteEvents = {
   'notification-sent': [notification: UserNotification];
   /** How many every device shows, and what each has of its own (countsFor). */
   'notifications-changed': [counts: NotificationCounts, own?: OwnCounts];
+  /** The layout of a project's Overview was saved or removed: its id, or null for the common layout. Read it again. */
+  'overview-layout-changed': [projectId: string | null];
+  /** Sources of a project's Overview changed: its id, or null for every project, and their names. Read again the ones on screen. */
+  'overview-source-changed': [projectId: string | null, sources: string[]];
   'process-exited': unknown[];
   'project-plan-changed': unknown[];
   'projects-changed': unknown[];
@@ -104,6 +108,8 @@ const REMOTE_EVENTS = [
   'merge-queue-dashboard-exit',
   'notification-sent',
   'notifications-changed',
+  'overview-layout-changed',
+  'overview-source-changed',
   'process-exited',
   'project-plan-changed',
   'projects-changed',

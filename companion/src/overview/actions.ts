@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { router } from 'expo-router';
+import { Alert } from 'react-native';
+
+import { REVIEW_CONFIRM } from '@/activity/model';
+import { factoryAction } from '@/factory/queries';
+import type { ProjectPlan } from '@/projects/model';
+import { act } from '@/projects/queries';
+import { request } from '@/store/connection';
+import type { Action } from '@axiboard/shared/overview/types';
+import { hasActive } from '@axiboard/shared/plan-entries';
+import type { PlanChange } from '@axiboard/shared/remote/dto';
+import { OPENERS } from './action-openers';
+import { Gone, type ActionOrigin, type Handlers, type OverviewPage, type Run } from './action-run';
+import { failureText } from './failure-text';
+import { readSourcesAgain } from './queries';
+
+// Runs what a widget asks for: one table from the name of an action (shared/src/overview/types.ts) to what the app does.
+// The ones that open something are in action-openers.ts; here are the ones that change something.
+//
+// The table has no handler yet for restart-session, index-folder, turn-on, open-symbol, commit and new-pull-request: they
+// come with their widgets.
+
+/** A task may take its time to stop. */
+const TASK_TIMEOUT_MS = 60_000;
+/** A retry or a fixer writes in the repository (merge-queue/queries.ts). */
+const QUEUE_TIMEOUT_MS = 120_000;
+
+/** The answer is on screen when it ends, so that a box ticked here does not go back for a moment. */
+async function changePlan({ page }: Run, change: PlanChange): Promise<void> {
+  await act('apply-plan-ops', [page.project.id, [change]]);
+  await readSourcesAgain(page.project.id, ['plan']);
+}
+
+/** An item another session deleted, or finished with its phase, cannot be ticked: the plan on screen is an old one. */
+async function tick({ id, done }: Extract<Action, { op: 'set-plan-item' }>, run: Run): Promise<void> {
+  try {
+    await changePlan(run, { op: 'set_done', id, done });
+  } catch (error) {
+    const data = await act<ProjectPlan>('get-project-plan', [run.page.project.id]).catch(() => null);
+    throw data && !hasActive(data, id) ? new Gone('This item is no longer in the plan.') : error;
+  }
+}
+
+async function runTask({ do: what, folder, name }: Extract<Action, { op: 'task' }>): Promise<void> {
+  if (what === 'log') {
+    router.push({ pathname: '/task-log', params: { projectPath: folder, label: name } });
+    return;
+  }
+  if (what === 'stop') {
+    await act('stop-task', [folder, name], { timeoutMs: TASK_TIMEOUT_MS });
+    return;
+  }
+  const run = await request<{ running?: boolean; error?: string } | null>(what === 'restart' ? 'restart-task' : 'start-task', [folder, name], { timeoutMs: TASK_TIMEOUT_MS });
+  if (!run || (run.error && !run.running)) throw new Error(run?.error || 'The task did not start.');
+}
+
+const CHANGES: Handlers = {
+  'set-plan-item': tick,
+  'add-todo': ({ text }, run) => changePlan(run, { op: 'add_todo', text }),
+  'task': runTask,
+  'answer-confirmation': async ({ id, yes }, { page, sources }) => {
+    const { ok } = await request('answer-confirmation', [id, yes]);
+    if (!ok) throw new Gone('This question is no longer open.');
+    await readSourcesAgain(page.project.id, sources);
+  },
+  'queue': ({ do: what, entryId }, { page }) => act('merge-queue-action', [page.project.id, { op: what, entryId }], { timeoutMs: QUEUE_TIMEOUT_MS }),
+  'factory': ({ do: what, jobId }, { page }) => {
+    if (what !== 'approve-spec') return factoryAction(page.project.id, { op: 'pause', on: what === 'pause' });
+    if (!jobId) throw new Error('This job is no longer there.');
+    return factoryAction(page.project.id, { op: 'job', jobId, action: { op: 'approve-spec' } });
+  },
+  'bring-back': ({ id }) => act('set-session-later', [id, null]),
+  'undo-change': ({ sessionId, changeId }) => act('undo-session-change', [sessionId, changeId]),
+  'read-again': ({ sources }, { page }) => readSourcesAgain(page.project.id, sources),
+};
+
+const HANDLERS: Handlers = { ...OPENERS, ...CHANGES };
+
+/** The handler of an action, which takes that action: the table says so by name. */
+const handlerOf = (action: Action) => HANDLERS[action.op] as ((action: Action, run: Run) => unknown) | undefined;
+
+/** The question before an action, its first line as the title. A review asks with the words of the Activity tab. */
+function questionOf(action: Action, { confirm, label }: ActionOrigin): { title: string; message: string; yes: string } | null {
+  if (confirm) {
+    const [title = '', ...rest] = confirm.split('\n');
+    return { title, message: rest.join('\n').trim(), yes: label ?? 'OK' };
+  }
+  return action.op === 'review-activity' ? { ...REVIEW_CONFIRM, yes: REVIEW_CONFIRM.confirm } : null;
+}
+
+function isWanted(question: { title: string; message: string; yes: string }): Promise<boolean> {
+  return new Promise((resolve) => {
+    Alert.alert(question.title, question.message, [
+      { text: 'Cancel', style: 'cancel', onPress: () => resolve(false) },
+      { text: question.yes, onPress: () => resolve(true) },
+    ], { cancelable: true, onDismiss: () => resolve(false) });
+  });
+}
+
+/** Does what a widget asks. It never rejects: false when it was not done, after telling the user why. */
+export async function runAction(page: OverviewPage, action: Action, origin: ActionOrigin): Promise<boolean> {
+  const handler = handlerOf(action);
+  if (!handler) {
+    Alert.alert('This cannot be opened from here yet.');
+    return false;
+  }
+  const question = questionOf(action, origin);
+  if (question && !(await isWanted(question))) return false;
+  try {
+    await handler(action, { page, sources: origin.sources });
+    return true;
+  } catch (error) {
+    Alert.alert('That did not work', failureText(error));
+    if (error instanceof Gone) await readSourcesAgain(page.project.id, origin.sources);
+    return false;
+  }
+}

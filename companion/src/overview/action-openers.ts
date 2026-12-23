@@ -1,0 +1,100 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { router } from 'expo-router';
+import { Linking } from 'react-native';
+
+import { reviewActivity } from '@/activity/queries';
+import { openMergeRequest } from '@/components/gitlab/parts';
+import { useJobStore } from '@/factory/job-store';
+import { carryRepoPatch } from '@/git/repo-choice';
+import { openNote } from '@/notes/panel';
+import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
+import { act } from '@/projects/queries';
+import { parseGitView } from '@/projects/tabs';
+import { useProjectUiStore } from '@/projects/ui-store';
+import { useConnection } from '@/store/connection';
+import { placeOfFile } from '@axiboard/shared/overview/paths';
+import type { Action } from '@axiboard/shared/overview/types';
+import { active } from '@axiboard/shared/plan-entries';
+import { Gone, showTab, type Handlers, type Run } from './action-run';
+
+// The actions of the widgets that open something: a tab, a session, a file, a screen, a sheet.
+
+type Of<O extends Action['op']> = Extract<Action, { op: O }>;
+
+/** A view of the Git tab, on one repository when it is named. */
+function showGit(run: Run, view: string, repoPath?: string): void {
+  const { id } = run.page.project;
+  showTab(run, 'git', () => {
+    const { get, patch } = useProjectUiStore.getState();
+    patch(id, { gitView: parseGitView(view) ?? 'history', ...(repoPath && carryRepoPatch(get(id), repoPath)) });
+  });
+}
+
+/** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
+const placeOf = ({ page }: Run, repoPath: string) => ({ projectId: page.project.id, folder: repoPath });
+
+/** A file of the project's folder or of an attached one: `path` is whole, or from the project's folder. */
+function openFile({ path }: { path: string }, { page: { project } }: Run): void {
+  const file = placeOfFile([project.root, ...project.folders.map((folder) => folder.path)], path);
+  if (!file) throw new Error('This file is not in a folder of the project.');
+  router.push({ pathname: '/file', params: { root: file.root ?? project.root, path: file.path } });
+}
+
+function openSession({ id }: Of<'open-session'>, { page }: Run): void {
+  const isHere = projectSessions(page.project).some(({ sessionId }) => sessionId === id) || id in useConnection.getState().live;
+  if (!isHere) throw new Gone('This session is no longer here.');
+  page.openSession(id);
+}
+
+function openUrl({ url }: Of<'open-url'>): Promise<unknown> {
+  if (!/^https?:\/\//i.test(url)) throw new Error('This link cannot be opened.');
+  return Linking.openURL(url);
+}
+
+/** The sheet of the CLIs that can start on a phase, an item or a todo, as in their own tab. */
+async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run): Promise<void> {
+  const data = await act<ProjectPlan>('get-project-plan', [page.project.id]);
+  if (file === 'todos') {
+    const todo = active(data.todos).find((one) => one.id === id);
+    if (!todo) throw new Gone('This todo is no longer there.');
+    page.start({ title: todo.text, prompt: todoPrompt(data, todo), planItem: { file, itemText: todo.text } }, id);
+    return;
+  }
+  for (const phase of active(data.plan.phases)) {
+    const item = phase.items.find((one) => one.id === id);
+    if (item) page.start({ title: item.text, prompt: phaseItemPrompt(data, phase, item), planItem: { file, itemText: item.text } }, id);
+    else if (phase.id === id) page.start({ title: phase.title, prompt: phasePrompt(data, phase), planItem: { file, itemText: phase.title } }, id);
+    else continue;
+    return;
+  }
+  throw new Gone('This item is no longer in the plan.');
+}
+
+export const OPENERS: Handlers = {
+  'open-tab': ({ tab, view, repoPath }, run) => (tab === 'git' && view ? showGit(run, view, repoPath) : showTab(run, tab)),
+  'open-session': openSession,
+  'open-file': openFile,
+  'open-url': openUrl,
+  'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
+  'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest({ ...placeOf(run, repoPath), remote: undefined }, iid); },
+  'open-issue': ({ repoPath, number }, run) => { router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
+  'open-run': ({ repoPath, runId }, run) => { router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } }); },
+  'open-job': ({ jobId }, run) => showTab(run, 'factory', () => {
+    const jobs = useJobStore.getState();
+    jobs.view(run.page.project.id, 'jobs');
+    jobs.show(run.page.project.id, jobId);
+  }),
+  'open-signal': (signal, run) => showTab(run, 'activity', () => {
+    useProjectUiStore.getState().patch(run.page.project.id, { activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
+  }),
+  'open-schedule': ({ id }, { page }) => { router.push({ pathname: '/schedule', params: { projectId: page.project.id, id } }); },
+  'open-agent-setup': (_, { page }) => { router.push({ pathname: '/agent-setup', params: { id: page.project.id } }); },
+  'new-session': (_, { page }) => { router.push({ pathname: '/new', params: { target: `p:${page.project.id}` } }); },
+  'pick-task': (_, { page }) => { router.push({ pathname: '/tasks', params: { projectId: page.project.id } }); },
+  'write-file': ({ name }, run) => (name === 'note.md' ? openNote(run.page.project.id) : openFile({ path: name }, run)),
+  'start-plan-item': startPlanItem,
+  'review-activity': async (_, { page }) => { page.openSession(await reviewActivity(page.project.id)); },
+  // This app has no login of a service: the view says how to sign in, on the computer.
+  'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
+};

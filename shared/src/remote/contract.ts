@@ -36,6 +36,9 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { LanguageServersAnswer } from './dto-lsp';
+import type { SourceAnswer } from '../overview/sources';
+import type { OverviewLayout } from '../overview/types';
+import type { OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
 import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
@@ -425,6 +428,13 @@ type RemoteMethods = {
   'get-database-space': { params: []; result: DatabaseState | { error: string } };
   'get-project-data': { params: [p1: string, p2?: string | null]; result: ProjectDataState | { error: string } };
   'get-project-vcs': { params: [p1: string]; result: ProjectVcs };
+  // remote-overview.ts: the layout of a project's Overview, saved from the revision it was read with; null saves the common one. A computer that lists get-overview-layout has the Overview made of widgets. Its sources are read by name (SourceData has the type of each value); a name the computer does not know is answered as missing.
+  'get-overview-layout': { params: [p1: string]; result: OverviewLayoutDto | { error: string } };
+  'read-overview-source': { params: [p1: string, p2: string, p3?: Maybe<{ force?: Maybe<boolean> }>]; result: SourceAnswer<unknown> };
+  'reset-overview-layout': { params: [p1: string]; result: ResetOverviewLayoutAnswer };
+  'save-overview-layout': { params: [p1: string | null, p2: OverviewLayout, p3: number]; result: SaveOverviewLayoutAnswer };
+  /** The project came on the phone's screen (again about once a minute while it stays there), or with false was left. */
+  'see-project': { params: [p1: string, p2: boolean]; result: SeeProjectAnswer };
 };
 
 type RemoteMethod = keyof RemoteMethods;

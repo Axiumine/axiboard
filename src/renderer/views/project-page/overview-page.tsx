@@ -13,12 +13,12 @@
 // bar kept where it was scrolled to, the repository links, the window pin, the folder chip labels)
 // is done after the tree is committed, in the order it was.
 import type { ReactElement } from 'react';
-import { mountIsland } from '../../app/mount';
+import { mountIsland, unmountIsland } from '../../app/mount';
 import { ProjectHeader } from './ProjectHeader';
 import { ProjectWindowHeader, windowHeaderModel } from './ProjectWindowHeader';
 import type { WindowHeaderModel } from './ProjectWindowHeader';
-import { OverviewBody } from './OverviewBody';
-import { TrackCards } from './TrackCard';
+import { OverviewGrid } from '../overview/OverviewGrid';
+import { followVisit } from './project-visit';
 import { paintFolderChipLabels, loadProjectGit } from './folder-git';
 import { projectWindow } from './project-window';
 import { renderVcsBody, shownTab } from './vcs-body';
@@ -83,6 +83,8 @@ export function renderOverview(): void {
   const inPlace = !(win && win.tab === 'note') && (IN_PLACE_TABS.has(tabName) || pageState.planTabs().has(tabName));
   const bodyKey = inPlace ? `tab:${project.id}:${tabName}` : `draw:${draws}`;
   mountIsland(viewer, <ProjectPage project={project} tabName={tabName} tabSession={tabSession} showSessionTab={showSessionTab} running={running} state={state} tabsScroll={tabsScroll} windowHeader={windowHeader} bodyKey={bodyKey} draw={draws} />, { sync: true });
+  leaveOverviewBody();
+  followVisit();
   if (!win) paintFolderChipLabels(project, present(viewer.querySelector('.ws-chips'), 'folder chips'));
   maybe.bindRepoWebLinks?.(viewer.querySelector('.ws-chips'));
 
@@ -119,16 +121,18 @@ export function renderPlanMeta(project: ShellProject): void {
   if (todosMeta) todosMeta.textContent = open ? String(open) : '';
 }
 
+/** The body the Overview's widgets are in, a React root of its own. */
+let overviewBody: HTMLElement | null = null;
+
+/** The page took that body away, for another tab or project: what listens and reads in it ends with it. */
+function leaveOverviewBody(): void {
+  if (!overviewBody || overviewBody.isConnected) return;
+  unmountIsland(overviewBody);
+  overviewBody = null;
+}
+
+/** The Overview keeps itself up to date (OverviewGrid): it stays as it is when the page is drawn again around it. */
 export function renderOverviewBody(project: ShellProject, body: HTMLElement): void {
-  const tracks = project.tracks || [];
-  const hint = !tracks.length && !project.sessions.length;
-  // The cards: General, then the live tracks and the finished ones below (TrackCards).
-  mountIsland(body, <OverviewBody hint={hint} cards={<TrackCards project={project} />} onNewTrack={() => { void call.promptNewTrack(project); }} />, { sync: true });
-  call.renderSideCards(project, present(body.querySelector<HTMLElement>('#ws-side'), 'side cards'));
-  call.loadProjectFiles(project).then(() => {
-    if (call.selectedProject()?.id !== project.id || call.projectTab(project) !== 'overview') return;
-    if (own.editingInPage()) return;
-    const side = present(projectViewerEl(), 'project page').querySelector<HTMLElement>('#ws-side');
-    if (side) call.renderSideCards(project, side);
-  });
+  overviewBody = body;
+  mountIsland(body, <OverviewGrid project={project} />, { sync: true });
 }

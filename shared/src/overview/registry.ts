@@ -1,0 +1,45 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// registry.ts — the widgets that can be drawn, and the view of each.
+//
+// Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import type { WidgetId } from './catalog';
+import { isWidgetId } from './layout';
+import type { SourceName } from './sources';
+import type { WidgetView } from './types';
+import { withTime } from './view-state';
+import type { WidgetDef, WidgetInput } from './widget';
+import { prs } from './widgets/forge';
+import { phase } from './widgets/plan';
+import { waiting } from './widgets/sessions';
+
+/** Partial until every widget of the catalogue has its definition. */
+const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = { waiting, phase, prs };
+
+/** What a widget reads; nothing for one of a newer version. */
+const sourcesOf = (id: string): readonly SourceName[] => (isWidgetId(id) && WIDGETS[id]?.sources) || [];
+
+/** Where the app that draws logs why a widget failed: nothing here can. */
+type Report = (id: WidgetId, error: unknown) => void;
+
+function tell(report: Report | undefined, id: WidgetId, error: unknown): void {
+  try {
+    report?.(id, error);
+  } catch {
+    // The widget shows its error all the same.
+  }
+}
+
+/** The view of a widget. It never throws: a widget that fails shows an error, and the others are not touched. */
+function viewOf(id: WidgetId, input: WidgetInput, report?: Report): WidgetView {
+  const widget = WIDGETS[id];
+  if (!widget) return { state: 'error', text: 'This widget is not available.' };
+  try {
+    return withTime(widget.view(input), input, widget.sources);
+  } catch (error) {
+    tell(report, id, error);
+    return { state: 'error', text: 'Could not show this widget.' };
+  }
+}
+
+export { WIDGETS, sourcesOf, viewOf };

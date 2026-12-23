@@ -12,6 +12,7 @@ import type { NotificationCenterLike } from '../notification-center-types';
 import { createOpenQuestions, registerOpenQuestions } from '../open-questions';
 import { createSessionAlerts } from '../session-alerts';
 import { watchSessionQuiet } from '../session-quiet';
+import { sessionTitle } from '../session-title';
 import { createTurnText } from '../turn-text';
 import { createWorkSigns } from '../work-signs';
 import { wireAgentSetup } from './agent-setup-wiring';
@@ -25,9 +26,7 @@ const SWEEP_MS = 24 * 60 * 60 * 1000;
 
 /** A session's name as the lists show it, on one short line; '' without one. An app outside Axiboard has its own. */
 function titleIn({ live, row, meta }: AlertWiringDeps['sessions'], sessionId: string): string {
-  const known = row(sessionId);
-  const name = clientName(sessionId) || meta(sessionId)?.name || known?.aiTitle || known?.summary || live(sessionId)?._cliTitle || '';
-  return name.replace(/<\/?[a-zA-Z][^>]*>/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  return sessionTitle({ client: clientName(sessionId), meta: meta(sessionId), row: row(sessionId), live: live(sessionId) });
 }
 
 /** The project a session is filed in, else the one its folder is in. */

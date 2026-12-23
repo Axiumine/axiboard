@@ -1,0 +1,186 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// types.ts — what the widgets of a project's Overview are made of: where each one sits in the grid, the few shapes
+// every app draws, and the actions they ask the app for.
+//
+// Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import type { SignalKind } from '../activity-types';
+import type { SourceName } from './sources';
+
+/** A widget in the grid of 12 columns: `x` and `w` in columns, `y` and `h` in rows. */
+interface Placed {
+  id: string;
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface OverviewLayout {
+  version: 1;
+  items: Placed[];
+}
+
+/** A tab of a project, by the key the apps already use. */
+type ProjectTabKey = 'overview' | 'session' | 'plan' | 'todos' | 'files' | 'git' | 'hg' | 'queue' | 'factory' | 'activity' | 'knowledge' | 'env' | 'settings';
+
+/** What the catalogue says of a widget, before it reads anything. */
+interface CatalogEntry<Id extends string = string> {
+  id: Id;
+  /** The tab it comes from. */
+  tab: ProjectTabKey;
+  title: string;
+  about: string;
+  /** The size it is added with. */
+  size: { w: number; h: number };
+  /** The smallest it can be resized to. */
+  min: { w: number; h: number };
+}
+
+/** An icon by name: each app has its own figure for it. */
+type IconName =
+  | 'session' | 'question' | 'check' | 'cross' | 'clock' | 'play' | 'pause' | 'branch' | 'pull' | 'merge' | 'issue' | 'file'
+  | 'folder' | 'commit' | 'tree' | 'job' | 'money' | 'tool' | 'server' | 'shield' | 'graph' | 'phase' | 'todo' | 'note' | 'dot'
+  | 'github' | 'gitlab';
+
+type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'busy' | 'info';
+
+/** What a row, a button, a figure or a bar asks the app to do. */
+type Action =
+  | { op: 'open-tab'; tab: ProjectTabKey; view?: string; repoPath?: string }
+  | { op: 'open-session'; id: string }
+  | { op: 'open-file'; path: string }
+  | { op: 'open-url'; url: string }
+  | { op: 'open-pull-request'; repoPath: string; number: number }
+  | { op: 'open-merge-request'; repoPath: string; iid: number }
+  | { op: 'open-issue'; repoPath: string; number: number }
+  | { op: 'open-run'; repoPath: string; runId: number }
+  | { op: 'open-job'; jobId: string }
+  | { op: 'open-signal'; kind: SignalKind; subject: string }
+  | { op: 'open-symbol'; folder: string; name: string }
+  | { op: 'open-schedule'; id: string }
+  | { op: 'open-agent-setup' }
+  | { op: 'new-session' }
+  | { op: 'commit'; repoPath?: string }
+  | { op: 'new-pull-request'; repoPath?: string }
+  | { op: 'pick-task' }
+  | { op: 'write-file'; name: 'note.md' | 'CLAUDE.md' }
+  | { op: 'set-plan-item'; id: string; done: boolean }
+  | { op: 'add-todo'; text: string }
+  | { op: 'start-plan-item'; file: 'plan' | 'todos'; id: string }
+  | { op: 'task'; do: 'start' | 'stop' | 'restart' | 'log'; folder: string; name: string }
+  | { op: 'answer-confirmation'; id: string; yes: boolean }
+  | { op: 'queue'; do: 'retry' | 'start-fixer'; entryId: string }
+  | { op: 'factory'; do: 'approve-spec' | 'pause' | 'resume'; jobId?: string }
+  | { op: 'restart-session'; id: string; busy: boolean }
+  | { op: 'bring-back'; id: string }
+  | { op: 'undo-change'; sessionId: string; changeId: number }
+  | { op: 'review-activity' }
+  | { op: 'index-folder'; folder: string }
+  | { op: 'turn-on'; what: string }
+  | { op: 'sign-in'; service: string }
+  | { op: 'read-again'; sources: SourceName[] };
+
+interface RowButton {
+  label: string;
+  action: Action;
+  /** The question to ask before the action. */
+  confirm?: string;
+}
+
+/**
+ * A line of a widget. With `detail` and `buttons` it takes two lines, the detail under the text; else it is one line, and
+ * a narrow card leaves out the detail, and the `meta` of a row that has a `state`: those are in the row's tooltip.
+ */
+interface Row {
+  key: string;
+  icon: IconName;
+  /** The colour of the icon and of `state`. Never alone: the icon or the state says the same. */
+  tone?: Tone;
+  text: string;
+  detail?: string;
+  /** The one word that says how it is, always in sight: “approved”, “checks failed”. */
+  state?: string;
+  /** What is good to know of it: how long ago, how many. */
+  meta?: string;
+  indent?: number;
+  check?: { done: boolean; action: Action };
+  open?: Action;
+  buttons?: RowButton[];
+}
+
+interface Figure {
+  key: string;
+  value: string;
+  label: string;
+  tone?: Tone;
+  hint?: string;
+  open?: Action;
+}
+
+interface Bar {
+  key: string;
+  label: string;
+  /** From 0 to 1. */
+  share: number;
+  text: string;
+  /** The colour of the bar, and nothing else shows it: `label` or `text` has to say the same (“4 failed”). */
+  tone?: Tone;
+  open?: Action;
+}
+
+interface Cell {
+  key: string;
+  level: 0 | 1 | 2 | 3 | 4;
+  /** The colour of the cell, and nothing else shows it: `title` has to say the same (“Run 812: failed”). */
+  tone?: Tone;
+  /** All that it stands for: its tooltip, and its name for a screen reader. */
+  title: string;
+  open?: Action;
+}
+
+/** The content of a widget, in one of the shapes every app draws; `own` is a component of the app. */
+type Body =
+  /** `heading` is what the rows are of, in one strong line over them; `addTodo` puts the field for a new todo under them. */
+  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; addTodo?: true }
+  | { kind: 'figures'; figures: Figure[] }
+  | { kind: 'bars'; bars: Bar[]; as: 'list' | 'columns' }
+  | { kind: 'strip'; cells: Cell[]; rowsPerColumn: number; caption: string }
+  | { kind: 'text'; lines: { text: string; strong?: boolean }[] }
+  | { kind: 'own' };
+
+/** What could not be read: what it is, why when the source said it, and what can be done. */
+interface Trouble {
+  text: string;
+  /** One reason a line. */
+  why?: string;
+  act?: RowButton;
+}
+
+type ReadyView = {
+  state: 'ready';
+  body: Body;
+  /** Beside the title: “4 open”. */
+  count?: string;
+  /** All the rows there are, for “+N more”; with `isLeast`, there may be more than that. */
+  total?: number;
+  isLeast?: true;
+  /** A line under the content. */
+  note?: string;
+  /** When it was read, or with `trouble` the oldest part of it, when that is not now. */
+  asOf?: number;
+  /** A part of it could not be read; the rest is in the body. */
+  trouble?: Trouble;
+};
+
+type WidgetView =
+  | { state: 'loading' }
+  | ReadyView
+  /** `asOf` as in a ready one. */
+  | { state: 'empty'; text: string; act?: RowButton; asOf?: number }
+  | { state: 'off' | 'missing'; text: string; act?: RowButton }
+  | ({ state: 'error'; last?: ReadyView } & Trouble);
+
+export type {
+  Action, Bar, Body, CatalogEntry, Cell, Figure, IconName, OverviewLayout, Placed, ProjectTabKey, ReadyView, Row, RowButton, Tone, Trouble, WidgetView,
+};

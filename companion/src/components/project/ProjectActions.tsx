@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { Sheet, type SheetOption } from '@/components/Sheet';
+import { useProjectVcs } from '@/git/vcs';
 import { openNote } from '@/notes/panel';
 import { toggleProjectDone } from '@/projects/flows';
 import { projectMenu, type ProjectMenuAction } from '@/projects/menu';
@@ -51,6 +52,8 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
   const [rename, setRename] = useState<Rename | null>(null);
   const canRunTasks = useCapability('start-task');
   const canStartSquad = useCapability('start-squad');
+  const canInit = useCapability('init-project-folder-git');
+  const vcs = useProjectVcs(target?.id);
   if (!target) return null;
 
   const handlers: Record<ProjectMenuAction, () => void> = {
@@ -72,6 +75,10 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
   const options: SheetOption[] = projectMenu(target, now)
     .filter(({ action }) => (action !== 'tasks' || canRunTasks) && (action !== 'new-squad' || canStartSquad))
     .map(({ action, label, destructive }) => ({ label, destructive, onPress: handlers[action] }));
+  // As the desktop's menu: a project with no Git repository has no Git tab, so git init is offered here.
+  if (canInit && !vcs.git) {
+    options.push({ label: 'Initialize Git in the project folder', onPress: () => { run('init-project-folder-git', [target.id], () => { queryClient.invalidateQueries({ queryKey: ['project-vcs', target.id] }); }); } });
+  }
 
   return (
     <>

@@ -27,6 +27,22 @@ export interface CommandsDeps {
   commandDocs: { maybeRefresh: (cli: string) => Promise<unknown> };
 }
 
+/** What register was given, for the devices' call below. */
+let registered: () => CommandsDeps;
+
+function readSkillUsage(sessionId: unknown, runtime: unknown): ReturnType<typeof skillUsageOf> {
+  const { commandCatalog, commandCatalogContext, getSetting } = registered();
+  if (typeof sessionId !== 'string' || !sessionId) return null;
+  const context = commandCatalogContext(sessionId, typeof runtime === 'string' ? runtime : null);
+  return skillUsageOf(context, { getSetting, ownEntries: commandCatalog.ownEntries });
+}
+
+/** The use of the skills for a paired device: the counts only, the files' paths stay on this computer. */
+export function skillUsageForDevice(sessionId: unknown, runtime: unknown): Record<string, { used?: { count: number; lastUsedAt?: number } }> | null {
+  const usage = readSkillUsage(sessionId, runtime);
+  return usage && Object.fromEntries(Object.entries(usage).map(([id, { used }]) => [id, used ? { used } : {}]));
+}
+
 export function register(ipcMain: IpcMainLike, get: () => CommandsDeps): void {
   ipcMain.handle('get-command-catalog-clis', () => get().commandCatalog.clis().filter(get().harnessEnabled));
   ipcMain.handle('get-command-catalog', (_event: unknown, sessionId: unknown, options: CommandCatalogOptions | null | undefined) => {
@@ -40,10 +56,6 @@ export function register(ipcMain: IpcMainLike, get: () => CommandsDeps): void {
     return catalog;
   });
   // Its own call, and not part of the catalog: the file paths stay on this computer.
-  ipcMain.handle('get-skill-usage', (_event: unknown, sessionId: unknown, runtime: unknown) => {
-    const { commandCatalog, commandCatalogContext, getSetting } = get();
-    if (typeof sessionId !== 'string' || !sessionId) return null;
-    const context = commandCatalogContext(sessionId, typeof runtime === 'string' ? runtime : null);
-    return skillUsageOf(context, { getSetting, ownEntries: commandCatalog.ownEntries });
-  });
+  registered = get;
+  ipcMain.handle('get-skill-usage', (_event: unknown, sessionId: unknown, runtime: unknown) => readSkillUsage(sessionId, runtime));
 }

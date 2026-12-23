@@ -211,6 +211,8 @@ allow('list-recent-project-files', [isId]);
 // Claude's plans, for the Plans tab (get-plans gives no text): a plan is read and saved with
 // read-project-file and save-project-file in Claude's plans folder, which locate-file names.
 allow('get-plans');
+// A plan's steps added to a project's plan; `dir` names the plans folder of another account.
+allow('adopt-plan', [isId, isString(255), optional(fields({ dir: isString(4096) }))]);
 // How many plans and opened files there are, for the numbers on the tabs' icons.
 allow('get-sidebar-counts');
 allow('list-project-directory', [isPath, isRelative], { local: true });

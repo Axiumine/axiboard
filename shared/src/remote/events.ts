@@ -5,7 +5,7 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
-import type { Confirmation, ContextUsage } from './dto';
+import type { Confirmation, ContextUsage, SessionQuiet } from './dto';
 
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
@@ -24,6 +24,7 @@ type RemoteEvents = {
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
   'harnesses-changed': unknown[];
+  'installers-changed': [state: unknown];
   'knowledge-changed': unknown[];
   'mcp-close-all-diffs': unknown[];
   'mcp-close-tab': unknown[];
@@ -51,6 +52,8 @@ type RemoteEvents = {
   'session-detected': unknown[];
   'session-forked': unknown[];
   'session-notices-changed': unknown[];
+  /** A working session went quiet, or is heard again (null). */
+  'session-quiet': [sessionId: string, quiet: SessionQuiet | null];
   /** The pull requests of the sessions, or their state, changed. Read them again. */
   'session-pull-requests-changed': [];
   /** A session was set aside or came back. Read them again. */
@@ -90,6 +93,7 @@ const REMOTE_EVENTS = [
   'git-graph-repo-changed',
   'global-settings-changed',
   'harnesses-changed',
+  'installers-changed',
   'knowledge-changed',
   'mcp-close-all-diffs',
   'mcp-close-tab',
@@ -112,6 +116,7 @@ const REMOTE_EVENTS = [
   'session-forked',
   'session-notices-changed',
   'session-pull-requests-changed',
+  'session-quiet',
   'sessions-later-changed',
   'task-output',
   'task-state-changed',

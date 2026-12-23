@@ -9,11 +9,13 @@
 // folders, filters and counts.
 
 import {
-  CLI_LABELS, CLIS, filtersActive, fixedGroups, groupCards, includesClosed, isListed, lastGroupsLast,
+  CLI_LABELS, CLIS, filtersActive, fixedGroups, includesClosed, isListed,
   passesFilters, PERIODS, PIN_FILTERS, scopeView, sessionCard, sortCards, STATUS_FILTERS,
   type Cli, type ListContext as ModelContext, type Place, type SessionCard, type SessionFilters,
   type SessionGroup, type SessionView,
 } from '@axiboard/shared/session-view-model';
+import { groupWithLater, LATER_KEY, laterGroupLast } from '@axiboard/shared/session-later-group';
+import type { SessionPullRequest } from '@axiboard/shared/session-next-step';
 import { launchGroupOf } from './launches';
 import type { LiveState, Notices, Session } from './model';
 
@@ -29,6 +31,10 @@ export type SessionFacts = {
   projects: readonly PlaceProject[];
   /** The launch index (launches.ts): who started whom. */
   launches: ReadonlyMap<string, Session>;
+  /** The pull requests of a session, for "Next step"; left out where they are not known. */
+  pullRequestsOf?: (id: string) => readonly SessionPullRequest[];
+  /** Whether a session is set aside until later: it waits under "Later". */
+  isSetAside?: (session: Session) => boolean;
 };
 
 export type Card = SessionCard<Session> & {
@@ -131,11 +137,13 @@ export function projectOf(session: Pick<Session, 'projectId' | 'projectPath'>, p
  * session is open, and running, while the computer has a live process for it.
  * A working one keeps the time its turn began, as on the desktop.
  */
-export function modelContext(facts: SessionFacts, options: Pick<ListOptions, 'inProject' | 'searchIds' | 'now'>): ModelContext<Session> {
-  const { live, notices, reviewing, projects, launches } = facts;
+export function modelContext(facts: SessionFacts, options: Pick<ListOptions, 'inProject' | 'searchIds' | 'now'>): ModelContext<Session> & Pick<SessionFacts, 'isSetAside'> {
+  const { live, notices, reviewing, projects, launches, pullRequestsOf, isSetAside } = facts;
   const isRunning = (id: string) => !!live[id] && !live[id].exited;
   return {
     now: options.now,
+    pullRequestsOf,
+    isSetAside,
     inProject: !!options.inProject,
     searchIds: options.searchIds ? new Set(options.searchIds) : null,
     isOpen: isRunning,
@@ -230,7 +238,7 @@ export function buildSessionList(sessions: readonly Session[], view: SessionView
   }
   for (const card of folded.sort((a, b) => b.sortTime - a.sortTime)) latest.get(card.session.slug!)!.earlier.push(card.session);
 
-  let groups: ListGroup[] = groupCards<Session, Card>(sortCards<Session, Card>(standing, applied.sort), applied.group.by, ctx)
+  let groups: ListGroup[] = groupWithLater<Session, Card>(sortCards<Session, Card>(standing, applied.sort), applied.group.by, ctx)
     .map((group) => ({ ...group, older: [] }));
   // Groups ordered by their first card keep the places of the last list, new ones on top.
   if (!fixedGroups(applied.group.by) && places) {
@@ -243,14 +251,14 @@ export function buildSessionList(sessions: readonly Session[], view: SessionView
       if (aPos !== undefined && bPos === undefined) return 1;
       return b.cards[0].sortTime - a.cards[0].sortTime;
     });
-    groups = lastGroupsLast(groups);
+    groups = laterGroupLast(groups);
   }
 
   const kept: Places = { cards: new Map(), groups: groups.map((group) => group.key) };
   const showAll = searching || filtersActive(applied.filters);
   for (const group of groups) {
     const ordered = orderCards(group.cards, applied, places?.cards.get(group.key));
-    const cut = showAll || options.expanded?.has(group.key) ? { shown: ordered, older: [] } : cutOlder(ordered, options);
+    const cut = showAll || group.key === LATER_KEY || options.expanded?.has(group.key) ? { shown: ordered, older: [] } : cutOlder(ordered, options);
     group.cards = cut.shown;
     group.older = cut.older;
     // Held-back and earlier sessions keep a place too, or they would count as new when they show.

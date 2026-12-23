@@ -12,6 +12,7 @@
 
 import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
+import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
@@ -84,6 +85,7 @@ type RemoteMethods = {
   'get-harnesses': { params: []; result: Harness[] };
   'get-memories': { params: []; result: MemoriesAnswer };
   'get-opened-files': { params: []; result: OpenedFilesAnswer };
+  'adopt-plan': { params: [p1: string, p2: string, p3?: { dir?: string }]; result: { ok?: boolean; error?: string; phases?: number } };
   'get-plans': { params: []; result: Plan[] };
   'get-project-forges': { params: [p1: string, p2?: Maybe<{ fresh?: Maybe<boolean> }>]; result: ForgesAnswer };
   'get-project-git-diff': { params: [p1: string, p2: string, p3: string, p4?: 'unstaged' | 'staged' | null | undefined]; result: SideDiff };
@@ -192,6 +194,8 @@ type RemoteMethods = {
   'get-git-graph-repo-config': { params: [p1: string, p2: string]; result: unknown };
   'get-git-graph-tag-details': { params: [p1: string, p2: string, p3: string]; result: unknown };
   'get-git-graph-user-details': { params: [p1: string, p2: string]; result: unknown };
+  'init-project-folder-git': { params: [p1: string]; result: { ok?: boolean; error?: string; path?: string } };
+  'get-project-git-commit-message': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string; empty?: boolean; message?: string } };
   'pull-project-git-branch': { params: [p1: string, p2: string, p3: string]; result: PullBranchResult };
   'get-project-git-graph': { params: [p1: string, p2: string, p3?: { limit?: number; skip?: number; order?: unknown; branches?: unknown[]; tags?: unknown[]; showRemote?: boolean; showTags?: boolean; includeReflogCommits?: boolean; firstParentOnly?: boolean; refsUnchanged?: boolean; showStashes?: boolean; showUncommittedChanges?: boolean } | null | undefined]; result: GraphData };
   'run-git-graph-action': { params: [p1: string, p2: string, p3: unknown, p4: object]; result: GitGraphActionResult };
@@ -307,6 +311,15 @@ type RemoteMethods = {
   'knowledge-compare': { params: [p1: string, p2: string, p3: string, p4?: { limit?: number; scan_limit?: number } | null | undefined]; result: unknown };
   'knowledge-delete-index': { params: [p1: string, p2: string]; result: unknown };
   'knowledge-delete-inner-graph': { params: [p1: string, p2: string, p3: string]; result: unknown };
+  // remote-installers.ts: an install names an entry of the computer's list, never a command or a prompt of the device's.
+  'get-installers': { params: []; result: DeviceInstallers };
+  'get-installer-prompt': { params: [p1: string, p2: 'claude' | 'codex' | 'opencode']; result: { prompt: string } | { ok: false; error: string } };
+  'run-installer': { params: [p1: string, p2: { sessionId: string; cli: string }]; result: { ok: boolean; error?: string } };
+  'cancel-installer': { params: [p1: string]; result: { ok: boolean } };
+  'delete-installer': { params: [p1: string]; result: { ok: boolean } };
+  'restore-default-installers': { params: []; result: { ok: boolean } };
+  'set-installer-settings': { params: [p1: Partial<DeviceInstallerSettings>]; result: { ok: boolean; error?: string } };
+  'get-skill-usage': { params: [p1: string, p2?: string]; result: DeviceSkillUsage | null };
   'knowledge-download-binary': { params: []; result: { error?: string; already?: boolean } };
   /** CBM's installer for the agents: `dryRun` answers what it would change, without changing it. */
   'knowledge-install-agents': { params: [p1: { dryRun: boolean }]; result: { ok?: boolean; output?: string; error?: string | null } };
@@ -327,6 +340,8 @@ type RemoteMethods = {
   'get-worktree-settings': { params: [p1: string]; result: unknown };
   'list-env-files': { params: [p1: string, p2: string]; result: WorktreeEnvFiles };
   'list-worktree-branches': { params: [p1: string, p2: string]; result: Branches };
+  // "Also run it in worktrees that agents create", beside the post-create command.
+  'set-worktree-agent-hook': { params: [p1: string, p2: { postCreateForAgents: boolean }]; result: WorktreeSettingsResult };
   'set-worktree-settings': { params: [p1: string, p2: { pathTemplate?: string; copyPatterns?: string[]; copyIgnores?: string[]; postCreateCmd?: string; preRemoveCmd?: string; startAfterCreate?: 'none' | 'claude' | 'codex' | 'opencode' | 'terminal'; sortOrder?: 'default' | 'modifiedDesc' | 'modifiedAsc' | 'createdDesc' | 'createdAsc' | 'nameAsc' | 'nameDesc' | 'changesFirst'; collapsedGroups?: string[] }]; result: WorktreeSettingsResult };
   'suggest-worktree-path': { params: [p1: string, p2: string, p3: string]; result: SuggestedWorktreePath };
   'worktree-attach': { params: [p1: string, p2: string]; result: unknown };

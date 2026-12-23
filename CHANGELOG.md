@@ -16,6 +16,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Mobile and Axiboard Remote: the merge queue of a project, and its automatic fixer, can be turned on and off from the Queue tab.
 - Axiboard Remote, and Axiboard Mobile on DeX and wide tablets: a session opens in a window of its own from its menu, and a button after New session opens all the running ones shown.
 - Axiboard Mobile on DeX: the status bar of the computer. There and in Axiboard Remote it also shows the quotas of Claude and Codex, and the mouse over a part shows its details and a button that opens its page in a window of its own.
+- Axiboard Mobile and Axiboard Remote: set up the computer from the app: Node Knowledge's program (install, update, choose, set up for the agents), a folder's own settings, Claude accounts, a project's language servers, the memory updates and the worktree command for agents' worktrees.
+- Axiboard Mobile and Axiboard Remote: update Axiboard on the computer (Settings › Application): check, download, and restart to install.
+- Axiboard Mobile and Axiboard Remote: schedules get the one-time date, catch-up, session settings, conditions (with Test check), templates, a list of all tasks and the month calendar.
+- Axiboard Mobile and Axiboard Remote: create pull requests, merge requests and issues, and edit the title, labels, assignees and milestone of issues and merge requests (and a merge request's reviewers).
+- Axiboard Mobile and Axiboard Remote: GitLab pipelines: run one with variables, manage schedules, and see runners, environments (with Stop), deployments and the CI file with its check. GitHub Actions: the Pending jobs page.
+- Axiboard Mobile and Axiboard Remote: the Git Graph has the repository's settings and remotes, squash merge, force push with lease, tag details and archives; Init Git in a project folder, and Write commit message in the Commit dialog.
+- Axiboard Mobile and Axiboard Remote: the full New project form (several folders, worktrees, repositories found inside, template and icon), Tasks… to run a folder's tasks, adopting and exporting a plan, stopping everything in a project and removing its icon.
+- Axiboard Mobile and Axiboard Remote: sessions can be set aside until later, show their pull requests (with link and unlink) and the changes they made in Axiboard, with Undo; the lists offer Group by → Next step, Later and the pull request and quiet marks.
+- Axiboard Mobile and Axiboard Remote: the open questions in the notification center, the review of the agent setup warnings, editing a proposed file change before accepting it, and restarting sessions after a `local.sh` is saved there.
+- Axiboard Mobile and Axiboard Remote: the Installers of a session's commands (run, update, cancel), the use of your skills, and a command palette (Ctrl/Cmd+Shift+P with a keyboard, or a button on the Sessions tab).
+- Axiboard Mobile and Axiboard Remote: the interfaces an agent shows with `show_ui` are drawn in the chat.
+- Axiboard Mobile and Axiboard Remote: the live dashboard of the merge queue, and a Refresh button on Stats.
+- Axiboard Mobile and Axiboard Remote: the project's Sessions tab has one Chat, Terminal, Cards switch and opens on the view you chose last; cards have Resume, Stop, the context used and who launched the session, and a phone has New session in the header.
+- Axiboard Mobile and Axiboard Remote: **Continue in…** carries a session's work on with another CLI, also from the notice that a limit is reached; **New squad…** is in a project's menu.
+- Axiboard Mobile and Axiboard Remote: download CI logs and artifacts (GitHub and GitLab) and a project's activity history to the device.
+- Axiboard Mobile and Axiboard Remote: Node Knowledge has a Code map of an indexed folder, its most called functions and the calls between them.
 
 ### Changed
 
@@ -27,6 +43,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - A project's Settings tab is as wide as the page, with the same sides as the global Settings.
 - Axiboard Remote, and Axiboard Mobile on DeX: the icons of the sidebar are in two rows, the pages above and the lists below, and the status bar counts the running sessions out of all of them.
 - Axiboard Mobile and Axiboard Remote: the Queue tab comes before Factory.
+- On the desktop a session is pinned ("Pin session"), as in the companion apps; projects are still starred.
+- Axiboard Mobile and Axiboard Remote: on a computer the Sessions sidebar and its cards share one toolbar and one search, and Stop N running is in the bar of a project's Sessions tab in every view.
+- On the desktop, a project's Cards have the search field always in sight, in the bar.
+
+### Removed
+
+- Saving the answers of side questions (`/btw`), in every app: Axiboard takes its hook out of the Claude Code settings by itself, and the answers already saved stay on disk.
 
 ### Fixed
 

@@ -204,9 +204,9 @@ export function conversationOpens(project: Project, sessionId: string): boolean 
   return projectSessions(project).some((session) => session.sessionId === sessionId);
 }
 
-/** The switches the computer has, as the desktop lists them, without the one for the memory updates, whose buttons are only on the computer. All but the index are off while the index is off. */
-export function settingRows(settings: ActivitySettings): { use: ActivityUse; label: string; hint: string; on: boolean; disabled: boolean }[] {
-  return ACTIVITY_USES.filter(({ use }) => use !== 'memory' && use in settings).map(({ use, label, hint }) => ({ use, label, hint, on: settings[use] === true, disabled: use !== 'index' && !settings.index }));
+/** The switches the computer has, as the desktop lists them; the one for the memory updates only when its buttons can be had here (`memory`). All but the index are off while the index is off. */
+export function settingRows(settings: ActivitySettings, memory = false): { use: ActivityUse; label: string; hint: string; on: boolean; disabled: boolean }[] {
+  return ACTIVITY_USES.filter(({ use }) => (use !== 'memory' || memory) && use in settings).map(({ use, label, hint }) => ({ use, label, hint, on: settings[use] === true, disabled: use !== 'index' && !settings.index }));
 }
 
 /** Turning the index off deletes what is kept: it asks first. */

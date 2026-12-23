@@ -7,6 +7,7 @@ import { Alert, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 're
 
 import { MarkdownPreview } from '@/components/files/MarkdownPreview';
 import { Sheet } from '@/components/Sheet';
+import { AskAgent, IgnoreRules } from '@/components/knowledge/ask';
 import { baseName } from '@/files/computer-path';
 import { act } from '@/projects/queries';
 import { knowledgeAction, knowledgeQuery, useKnowledgeModules, useKnowledgeQuery, type KnowledgeStatus } from '@/knowledge/queries';
@@ -237,7 +238,10 @@ export function ImpactView({ projectId, folder }: ViewProps) {
         <Switch value={tests} onValueChange={setTests} accessibilityLabel="Tests to run" />
         <Text style={kstyles.help}>Tests to run (experimental)</Text>
       </View>
-      <KButton label="Analyse" primary onPress={run} busy={busy} />
+      <View style={kstyles.bar}>
+        <KButton label="Analyse" primary onPress={run} busy={busy} />
+        <AskAgent projectId={projectId} folder={folder} kind="review" defaults={{ change: against === 'uncommitted' ? 'the uncommitted changes' : ref.trim() || 'this branch', base_branch: against === 'branch' ? ref.trim() : '' }} />
+      </View>
       <KError error={error} />
       {testResult ? (
         <KCard title="Tests to run" meta="experimental">
@@ -449,7 +453,7 @@ export function CoverageView({ projectId, folder, status }: ViewProps) {
       {list('Read in part', g.partial, g.counts.partial, 'In the graph, but codebase-memory-mcp\'s parser could not read the lines shown: what is on them may be missing. Read those lines in the file.', g.partialByFolder)}
       {list('Could not read', g.unusable, g.counts.unusable, 'None of their code is in the graph: read them directly.')}
       {list('Skipped', g.skipped, g.counts.skipped)}
-      <KCard title="Left out on purpose" meta={`${countText(g.counts.notIndexed, g.listed.notIndexed)} files · ${countText(g.counts.notIndexedDirs, g.listed.notIndexedDirs)} folders`}>
+      <KCard title="Left out on purpose" meta={`${countText(g.counts.notIndexed, g.listed.notIndexed)} files · ${countText(g.counts.notIndexedDirs, g.listed.notIndexedDirs)} folders`} right={<IgnoreRules folder={folder} />}>
         <Text style={[kstyles.help, styles.pad]}>The same rule leaves a folder out wherever it is: the folders are counted by name.</Text>
         <Chips items={g.dirsByName.slice(0, 40).map((d) => ({ key: d.name, label: d.name, count: d.count }))} />
         <Chips items={g.reasons.map((r) => ({ key: r.reason, label: r.reason, count: r.count }))} />

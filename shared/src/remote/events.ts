@@ -29,6 +29,9 @@ type RemoteEvents = {
   'mcp-close-tab': unknown[];
   'mcp-diff-resolved': unknown[];
   'mcp-open-diff': unknown[];
+  /** What the dashboard a device opened draws, and that it ended. Only that device hears them. */
+  'merge-queue-dashboard-data': [id: string, data: string];
+  'merge-queue-dashboard-exit': [id: string];
   /** A project's merge queue changed: its id. Read its state again. */
   'merge-queue-changed': [projectId: string];
   /** Only the device it was sent to hears it. */
@@ -41,11 +44,15 @@ type RemoteEvents = {
   'prompt-improver-settings-changed': unknown[];
   'session-alert': unknown[];
   'session-alert-cleared': unknown[];
+  /** A session changed something with its tools, or a change was undone: the sessions that changed something. */
+  'session-changes-changed': [sessionIds: string[]];
   /** The tokens in an open session's context changed; null when they are no longer known. */
   'session-context': [sessionId: string, context: ContextUsage | null];
   'session-detected': unknown[];
   'session-forked': unknown[];
   'session-notices-changed': unknown[];
+  /** The pull requests of the sessions, or their state, changed. Read them again. */
+  'session-pull-requests-changed': [];
   /** A session was set aside or came back. Read them again. */
   'sessions-later-changed': [];
   'task-output': unknown[];
@@ -88,6 +95,8 @@ const REMOTE_EVENTS = [
   'mcp-close-tab',
   'mcp-diff-resolved',
   'mcp-open-diff',
+  'merge-queue-dashboard-data',
+  'merge-queue-dashboard-exit',
   'merge-queue-changed',
   'notification-sent',
   'notifications-changed',
@@ -97,10 +106,12 @@ const REMOTE_EVENTS = [
   'prompt-improver-settings-changed',
   'session-alert',
   'session-alert-cleared',
+  'session-changes-changed',
   'session-context',
   'session-detected',
   'session-forked',
   'session-notices-changed',
+  'session-pull-requests-changed',
   'sessions-later-changed',
   'task-output',
   'task-state-changed',

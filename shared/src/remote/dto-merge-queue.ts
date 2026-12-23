@@ -71,6 +71,8 @@ interface MergeQueueStateDto {
   /** The repository the queue is on for: a phone gets the name of its folder, the desktop's own pages its path. */
   repository: string | null;
   landing: QueueLanding;
+  /** The queue runs on the app's own engine, which has no dashboard. */
+  ownEngine?: boolean;
   /** The branch it lands on, once the queue has been read. */
   target: string | null;
   paused: boolean;

@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { COST_NOTE, totalsOf, usageRow, weekRow, weekShares, type PickedSignal } from '@/activity/model';
+import { useMemoryUpdates } from '@/activity/queries';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
 import { formatSize, percent, times, toolLabel } from '@axiboard/shared/activity-text';
 import type { ActivityOverview as Overview } from '@axiboard/shared/activity-types';
 import { Section } from '../project/Section';
+import { ActivityMemoryUpdates } from './ActivityMemory';
 import { ActivityReview } from './ActivityReview';
 import { Bar, Empty, Line, Note, StatGrid } from './ActivityParts';
 
@@ -95,12 +97,14 @@ function Commands({ overview }: { overview: Overview }) {
 /** The Overview view: the totals of the period, the signals and reviews, the tokens and cost, the tools and the commands that come back. */
 export function ActivityOverviewView({ project, overview, onSignal }: { project: Project; overview: Overview; onSignal: (signal: PickedSignal) => void }) {
   const { settings } = overview;
+  const memoryUpdates = useMemoryUpdates();
   return (
     <>
       <Section title="Totals">
         <StatGrid stats={totalsOf(overview)} />
       </Section>
       {settings.review ? <ActivityReview project={project} overview={overview} onSignal={onSignal} /> : null}
+      {settings.memory && memoryUpdates ? <ActivityMemoryUpdates project={project} /> : null}
       {settings.cost ? <Costs overview={overview} /> : null}
       <Tools overview={overview} />
       <Commands overview={overview} />

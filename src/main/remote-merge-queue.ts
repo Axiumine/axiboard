@@ -5,7 +5,7 @@
 // and turning it on and off (activate-merge-queue, deactivate-merge-queue). Each is the Queue tab's own handler
 // (merge-queue/ipc.ts), which checks the project and the action; this file only checks the shape of each parameter. The
 // queue goes on only for a repository the set-up lists for the project (switching.ts, pick): any other is refused there.
-// The live dashboard is not offered: it is a terminal of the computer.
+// The live dashboard is remote-merge-queue-dashboard.ts.
 // Phones hear 'merge-queue-changed' with the project's id and read the state again.
 
 import path from 'path';

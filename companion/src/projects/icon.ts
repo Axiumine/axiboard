@@ -40,10 +40,13 @@ export function iconFileName({ name, mimeType }: Pick<PickedFile, 'name' | 'mime
   return extension ? attachmentName(`${name || 'icon'}.${extension}`) : null;
 }
 
-/** Pick a file in the phone's file browser and make it the project's picture. False when cancelled. */
-export async function chooseProjectIcon(projectId: string, io: IconIO = deviceIO): Promise<boolean> {
+/** A picture picked and checked, ready to send to the computer. */
+export type PickedIcon = { name: string; base64: string };
+
+/** Pick a file in the phone's file browser. Null when cancelled. */
+export async function pickIcon(io: IconIO = deviceIO): Promise<PickedIcon | null> {
   const picked = await io.pick();
-  if (!picked) return false;
+  if (!picked) return null;
   const name = iconFileName(picked);
   if (!name) throw new Error('Choose a PNG, JPG or SVG image.');
   if ((picked.size ?? 0) > MAX_ATTACHMENT_BYTES) throw new Error(TOO_LARGE);
@@ -51,7 +54,19 @@ export async function chooseProjectIcon(projectId: string, io: IconIO = deviceIO
   // The size can be unknown to the picker: the file says.
   if (file.size > MAX_ATTACHMENT_BYTES) throw new Error(TOO_LARGE);
   if (!file.size) throw new Error('The file is empty');
-  const answer = await io.request('import-project-icon', [projectId, name, await file.base64()], { timeoutMs: UPLOAD_TIMEOUT_MS });
+  return { name, base64: await file.base64() };
+}
+
+/** Make a picked picture the project's. */
+export async function uploadIcon(projectId: string, icon: PickedIcon, io: IconIO = deviceIO): Promise<void> {
+  const answer = await io.request('import-project-icon', [projectId, icon.name, icon.base64], { timeoutMs: UPLOAD_TIMEOUT_MS });
   if (!answer?.ok) throw new Error(answer?.error || 'The computer did not save the icon');
+}
+
+/** Pick a file in the phone's file browser and make it the project's picture. False when cancelled. */
+export async function chooseProjectIcon(projectId: string, io: IconIO = deviceIO): Promise<boolean> {
+  const icon = await pickIcon(io);
+  if (!icon) return false;
+  await uploadIcon(projectId, icon, io);
   return true;
 }

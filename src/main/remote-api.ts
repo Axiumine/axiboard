@@ -120,6 +120,10 @@ allow('list-pending-diffs', [], { local: true });
 allow('mcp-diff-response', [isId, isId, (v) => v === 'accept' || v === 'reject'], { local: true });
 allow('mcp-diff-accept-edited', [isId, isId, isString(MAX_PHONE_UPLOAD_BYTES)], { local: true });
 
+// What changed in a project's agent setup (ipc/agent-setup.ts): a device sees no line of local.sh.
+allow('get-agent-setup-changes', [isId], { channel: 'get-agent-setup-changes-device' });
+allow('accept-agent-setup', [isId, isString(64)]);
+
 // The questions of sessions (manage/confirmations.ts): a phone answers one as a window does.
 allow('get-confirmations');
 allow('answer-confirmation', [isId, isBool]);
@@ -141,7 +145,7 @@ allow('get-project-tree', [optional(isBool)]);
 allow('get-projects-root');
 allow('list-templates');
 allow('create-project', [fields({
-  name: isName, folders: optional(arrayOf(isFolderSpec, 20)), branchName: optional(isName), sharedBranch: optional(isBool), template: optional(isName),
+  name: isName, folders: optional(arrayOf(isFolderSpec, 100)), branchName: optional(isName), sharedBranch: optional(isBool), template: optional(isName),
 }, ['name'])]);
 allow('update-project', [isId, fields({
   name: isName, status: oneOf('active', 'done'), sharedBranch: isBool, branchName: optional(isName),
@@ -268,12 +272,15 @@ allow('add-project-file-bytes', [isId, isString(255), isBase64], { local: true }
 // A photo or file for a session, saved under the data folder (remote-attachments.js); the answer carries the path to paste.
 allow('save-session-attachment', [isId, isString(255), isBase64], { local: true });
 
+const isScheduleCondition = fields({ commits: isBool, checks: isBool, pulls: isBool, command: optional(isString(4000)) });
 // Schedules: the timings the window offers (no cron, which only comes from imported files).
 const scheduleFields = {
   name: isName, prompt: isString(100000), trackId: optional(isId),
   every: oneOf('15m', '30m', 'hour', 'day', 'weekdays', 'week', 'once'),
   atHour: optional(isInt(0, 23)), atMinute: optional(isInt(0, 59)), weekday: optional(isInt(0, 6)), runAt: optional(isString(40)),
   cli: optional(isString(40)), enabled: isBool, catchUp: isBool, sessionConfig: isPlainObject,
+  // A command in it runs on the computer: a paired device can run any command already, and its app shows it in full first.
+  condition: optional(isScheduleCondition),
 };
 allow('list-schedules');
 allow('create-schedule', [fields({ ...scheduleFields, projectId: optional(isId), cwd: optional(isPath) }, ['name', 'prompt'])]);
@@ -306,6 +313,9 @@ allow('save-project-git-edit-file', [isId, isPath, isString(4096), isString(2_00
 // The Claude accounts of the computer, and which one a session has. The usage
 // and the stats are one account's: the app's own when a phone names none.
 allow('get-claude-accounts', [optional(isId)]);
+// An account is a folder of the computer: adding or forgetting one carries no sign-in, which happens in a session there.
+allow('add-claude-folder', [isString(4096), optional(isBool)]);
+allow('forget-claude-folder', [isString(4096)]);
 allow('get-usage', [optional(isString(4096))]);
 allow('get-codex-usage');
 allow('get-stats', [optional(isString(4096))]);

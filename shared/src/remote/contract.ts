@@ -10,29 +10,31 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
-import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
+import type { DeviceAgentSetupChanges } from './dto-agent-setup';
+import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
   FactoryStateDto, FactoryWorkItemDto,
 } from './dto-factory';
 import type { FactorySource } from '../factory-types';
-import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
+import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan, ScheduleCalendarDay, ScheduleCheckAnswer, ScheduleCondition } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
-import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
-import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
+import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, FolderGitAnswer, FolderRepositories, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
+import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, PipelinesManageAnswer, RunFormAnswer, StatusAnswer } from './dto-gitlab';
 import type { ForgesAnswer, GithubIssueCandidatesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer, IssueTemplatesAnswer } from './dto-issues';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
-import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, FileDiffAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
+import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, FileDiffAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer, KnowledgeProgram } from './dto-review';
 import type { CommandCatalog } from '../command-catalog-model';
 import type { DiskFolderAnswer } from '../disk-tree';
 import type { GraphState, GraphUsage, GraphsDeleted } from '../graph-groups';
 import type { NotificationBox, NotificationChange, NotificationPage } from '../notifications-model';
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
+import type { LanguageServersAnswer } from './dto-lsp';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
-import type { SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -52,7 +54,7 @@ type RemoteMethods = {
   'create-project-entry': { params: [p1: string, p2: string, p3: string, p4: 'file' | 'folder']; result: { relativePath: string } };
   'create-project-env-file': { params: [p1: string, p2: string]; result: unknown };
   'create-project-file': { params: [p1: string, p2: 'plan.md' | 'plan-tracker.md' | 'todos.md' | 'memory.md' | 'note.md', p3?: string | null | undefined]; result: OkAnswer };
-  'create-schedule': { params: [p1: { name: string; prompt: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object; projectId?: string | null | undefined; cwd?: string | null | undefined }]; result: unknown };
+  'create-schedule': { params: [p1: { name: string; prompt: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object; condition?: ScheduleCondition | null; projectId?: string | null | undefined; cwd?: string | null | undefined }]; result: unknown };
   'create-track': { params: [p1: string, p2: { name: string; cwd?: string | null | undefined; cli?: string | null | undefined }]; result: unknown };
   'delete-project': { params: [p1: string]; result: unknown };
   'delete-schedule': { params: [p1: string]; result: unknown };
@@ -68,6 +70,9 @@ type RemoteMethods = {
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };
   'get-claude-accounts': { params: [p1?: string | null | undefined]; result: ClaudeAccountsAnswer };
+  // `confirm`: a folder with other files asks first, and takes `true` then.
+  'add-claude-folder': { params: [p1: string, p2?: boolean]; result: { ok: boolean; id?: string; added?: boolean; error?: string; confirm?: string } };
+  'forget-claude-folder': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'get-codex-models': { params: []; result: unknown };
   'get-codex-usage': { params: []; result: unknown };
   'get-command-catalog': { params: [p1: string, p2?: { cli?: string; runtime?: string } | null | undefined]; result: CommandCatalog | null };
@@ -100,16 +105,28 @@ type RemoteMethods = {
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean, p5?: string[]]; result: IgnoreResult | null };
   'import-project-icon': { params: [p1: string, p2: string, p3: string]; result: OkAnswer };
   'launch-session': { params: [p1: object]; result: unknown };
+  'find-folder-repositories': { params: [p1: string]; result: FolderRepositories };
+  'get-folder-git-status': { params: [p1: string]; result: FolderGitAnswer };
+  'list-folder-env-files': { params: [p1: string]; result: WorktreeEnvFiles };
   'list-folders': { params: [p1?: string | null | undefined, p2?: boolean | null | undefined]; result: FolderListing };
   'list-pending-diffs': { params: []; result: unknown };
   'list-project-directory': { params: [p1: string, p2: string]; result: ProjectDirectoryListing };
   'list-recent-project-files': { params: [p1: string]; result: unknown };
+  'get-schedule-calendar': { params: [p1: { year: number; month: number; firstDay: number; projectId?: string | null }]; result: { days: ScheduleCalendarDay[]; skipped: number } };
+  'test-schedule-check': { params: [p1: { projectId?: string | null; trackId?: string | null; cwd?: string | null; cli?: string | null; scheduleId?: string | null; condition: ScheduleCondition }]; result: ScheduleCheckAnswer };
   'list-schedules': { params: []; result: unknown };
   'list-templates': { params: []; result: unknown };
   'locate-file': { params: [p1: string, p2?: string | null | undefined]; result: LocatedFile };
   'manage-project-entry': { params: [p1: string, p2: string, p3: 'rename' | 'trash', p4?: string | null | undefined]; result: { newRelativePath?: string } };
   'answer-confirmation': { params: [p1: string, p2: boolean]; result: { ok: boolean } };
   'get-confirmations': { params: []; result: Confirmation[] };
+  'accept-agent-setup': { params: [p1: string, p2: string]; result: { ok: boolean; error?: string } };
+  'get-agent-setup-changes': { params: [p1: string]; result: DeviceAgentSetupChanges };
+  'open-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: { id?: string; error?: string } };
+  'merge-queue-dashboard-input': { params: [p1: string, p2: string]; result: unknown };
+  'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
+  'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
+  'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };
@@ -153,7 +170,7 @@ type RemoteMethods = {
   'trash-project-entries': { params: [p1: string, p2: string[]]; result: unknown };
   'unfit-terminal': { params: [p1: string]; result: { cols: number; rows: number } | null };
   'update-project': { params: [p1: string, p2: { name?: string; status?: 'active' | 'done'; sharedBranch?: boolean; branchName?: string | null | undefined; defaultCwd?: string | null | undefined; claudeConfigDir?: string | null | undefined; snoozedUntil?: string | null | undefined; starred?: boolean }]; result: unknown };
-  'update-schedule': { params: [p1: string, p2: { name?: string; prompt?: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object }]; result: unknown };
+  'update-schedule': { params: [p1: string, p2: { name?: string; prompt?: string; trackId?: string | null | undefined; every?: '15m' | '30m' | 'hour' | 'day' | 'weekdays' | 'week' | 'once'; atHour?: number | null | undefined; atMinute?: number | null | undefined; weekday?: number | null | undefined; runAt?: Maybe<string>; cli?: string | null | undefined; enabled?: boolean; catchUp?: boolean; sessionConfig?: object; condition?: ScheduleCondition | null }]; result: unknown };
   'update-track': { params: [p1: string, p2: { name?: string; cwd?: string | null | undefined; cli?: string | null | undefined; status?: 'active' | 'done'; sortOrder?: number }]; result: unknown };
   'upload-project-file-chunk': { params: [p1: string, p2: string, p3: string, p4: { upload: string; offset: number; base64?: string | null | undefined; last?: boolean | null | undefined; conflict?: 'replace' | 'keep-both' | null | undefined; abort?: boolean | null | undefined }]; result: UploadAnswer };
   // remote-git-graph.js
@@ -224,6 +241,8 @@ type RemoteMethods = {
   'get-gitlab-merge-requests': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; state?: Maybe<'opened' | 'merged' | 'closed' | 'all'>; page?: Maybe<number>; author?: Maybe<string>; assignee?: Maybe<string>; reviewer?: Maybe<string>; labels?: Maybe<string[]>; milestone?: Maybe<string>; draft?: Maybe<'yes' | 'no' | ''>; target?: Maybe<string>; search?: Maybe<string>; sort?: Maybe<'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc'> }>]; result: MergeRequestsAnswer };
   'get-gitlab-pipeline': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; pipelineId: number }]; result: PipelineAnswer };
   'get-gitlab-pipelines': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; page?: Maybe<number>; status?: Maybe<string>; ref?: Maybe<string>; source?: Maybe<string>; username?: Maybe<string> }>]; result: PipelinesAnswer };
+  'get-gitlab-pipelines-manage': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; section: 'schedules'; page?: Maybe<number> }]; result: PipelinesManageAnswer };
+  'get-gitlab-run-form': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; ref?: Maybe<string>; query?: Maybe<string> }>]; result: RunFormAnswer };
   'get-gitlab-status': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: StatusAnswer };
   // remote-issues.js
   'edit-issue': { params: [p1: string, p2: string, p3: object]; result: GithubIssueEditAnswer };
@@ -261,6 +280,18 @@ type RemoteMethods = {
   // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
   'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
   'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
+  // Axiboard's own update on the computer (app-updates.ts): `manual` cannot install it, `off` does not look.
+  'updater-state': { params: []; result: { mode: 'auto' | 'manual' | 'off'; phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed'; version?: string; percent?: number; problem?: string } };
+  'updater-check': { params: []; result: unknown };
+  'updater-download': { params: []; result: unknown };
+  // The device has asked its user before: the computer does not ask again.
+  'updater-install': { params: [p1: true]; result: unknown };
+  // A project's language servers (lsp/project-servers.ts), and whether they run at all.
+  'get-language-servers': { params: []; result: boolean };
+  'set-language-servers': { params: [p1: boolean]; result: { ok: boolean; error?: string } };
+  'lsp-project-servers': { params: [p1: string]; result: LanguageServersAnswer };
+  'lsp-detect': { params: [p1: string]; result: LanguageServersAnswer };
+  'set-project-lsp-server': { params: [p1: string, p2: string, p3: boolean]; result: { ok?: boolean; error?: string } };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };
@@ -273,6 +304,13 @@ type RemoteMethods = {
   'knowledge-compare': { params: [p1: string, p2: string, p3: string, p4?: { limit?: number; scan_limit?: number } | null | undefined]; result: unknown };
   'knowledge-delete-index': { params: [p1: string, p2: string]; result: unknown };
   'knowledge-delete-inner-graph': { params: [p1: string, p2: string, p3: string]; result: unknown };
+  'knowledge-download-binary': { params: []; result: { error?: string; already?: boolean } };
+  /** CBM's installer for the agents: `dryRun` answers what it would change, without changing it. */
+  'knowledge-install-agents': { params: [p1: { dryRun: boolean }]; result: { ok?: boolean; output?: string; error?: string | null } };
+  'knowledge-restart': { params: []; result: { error?: string } };
+  'list-knowledge-programs': { params: []; result: { programs: KnowledgeProgram[] } };
+  /** One of the programs listed; '' is the default again. */
+  'use-knowledge-program': { params: [p1: string]; result: { error?: string } };
   'knowledge-index': { params: [p1: string, p2: string, p3?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-index-all': { params: [p1: string, p2?: { mode?: 'full' | 'moderate' | 'fast' } | null | undefined]; result: unknown };
   'knowledge-ingest-traces': { params: [p1: string, p2: string, p3: { traces: object[]; label?: string }]; result: unknown };
@@ -313,6 +351,14 @@ type RemoteMethods = {
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
   // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
   'get-sessions-later': { params: []; result: SessionsLaterAnswer };
+  'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
+  'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'get-open-questions': { params: []; result: OpenQuestionDto[] };
+  'dismiss-open-question': { params: [p1: string]; result: unknown };
+  'get-changed-sessions': { params: []; result: string[] };
+  'get-session-changes': { params: [p1: string]; result: SessionChangeDto[] };
+  'undo-session-change': { params: [p1: string, p2: number]; result: { ok: true } | { ok: false; error: string } };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };
@@ -333,6 +379,10 @@ type RemoteMethods = {
   'save-factory-settings': { params: [p1: string, p2: FactorySettingsPatchDto]; result: FactorySaveAnswer };
   // remote-activity.ts: what the agents did in a project. A computer that lists get-activity has the Activity tab; the history is downloaded on the computer only.
   'get-activity': { params: [p1: string, p2?: { since?: string }]; result: ActivityOverview | { error: string } };
+  'get-activity-memory': { params: [p1: string]; result: ActivityMemory | { error: string } };
+  'start-memory-update': { params: [p1: string]; result: { sessionId: string } | { error: string } };
+  /** The copy by its name, and the hash of memory.md the user was asked about. */
+  'restore-memory': { params: [p1: string, p2: string, p3: string]; result: { saved: string | null } | { error: string } };
   'get-activity-settings': { params: [p1: string]; result: ActivitySettings | { error: string } };
   'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
   'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };

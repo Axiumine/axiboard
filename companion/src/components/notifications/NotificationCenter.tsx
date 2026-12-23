@@ -12,6 +12,7 @@ import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 import { NotificationRow } from './NotificationRow';
+import { OpenQuestions } from './OpenQuestions';
 
 const MINUTE_MS = 60_000;
 
@@ -67,6 +68,7 @@ export function NotificationCenter({ fitted, onOpened }: { fitted?: boolean; onO
   return (
     <View style={fitted ? styles.fitted : styles.screen}>
       <TabBar tabs={BOXES} active={box} onChange={setBox} meta={counts && { unread: String(counts.unread), read: String(counts.read), archived: String(counts.archived) }} />
+      <OpenQuestions now={now} onOpened={onOpened} />
       {newest ? (
         <View style={styles.all}>
           {actionsFor(box).all.map((action) => (

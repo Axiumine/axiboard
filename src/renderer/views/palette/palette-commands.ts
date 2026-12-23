@@ -21,7 +21,7 @@ import { promptSteps } from '../chat/prompt-steps';
 import { sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-calls';
 import { navigateSession, toggleGridView } from '../grid/grid-view';
 import { improverMain } from '../prompt-improver/PromptImproverMain';
-import { inOrder } from '../project-files/quick-open-match';
+import { matchCommands, recentFirst, usedNow } from '../../../../shared/src/palette-match';
 import { isList } from '../../../common/unknown-values';
 
 export interface PaletteCommand {
@@ -78,9 +78,6 @@ const OWN_CHECK: Partial<Record<CommandId, (place: Place | null) => boolean>> = 
 };
 
 const RECENT_KEY = 'commandPalette.recent';
-/** The ones on top of the list; more are kept, as some of them may not run where the user is. */
-const RECENT_SHOWN = 5;
-const RECENT_KEPT = 20;
 
 /** Whether a command can run where the user is: a session's in a session, a project's in a project, the main window's there. */
 function availableHere({ id, group }: (typeof COMMANDS)[number], place: Place | null): boolean {
@@ -100,7 +97,7 @@ function recentCommands(): string[] {
 }
 
 export function rememberCommand(id: string): void {
-  localStorage.setItem(RECENT_KEY, JSON.stringify([id, ...recentCommands().filter(each => each !== id)].slice(0, RECENT_KEPT)));
+  localStorage.setItem(RECENT_KEY, JSON.stringify(usedNow(recentCommands(), id)));
 }
 
 /** The commands for where the user is, with `more` (the palette's own ones for the place) after them. */
@@ -114,9 +111,7 @@ export function paletteCommands(place: Place | null = currentPlace(), more: Pale
 
 /** The five used last among the commands and the places it goes to (`jumps`), the last one first, then the other commands in their order. */
 export function usedFirst(commands: PaletteCommand[], jumps: PaletteCommand[] = []): PaletteCommand[] {
-  const all = [...commands, ...jumps];
-  const used = recentCommands().flatMap(id => all.find(command => command.id === id) ?? []).slice(0, RECENT_SHOWN);
-  return [...used, ...commands.filter(command => !used.includes(command))];
+  return recentFirst(recentCommands(), commands, jumps);
 }
 
 /** The palette's own commands of the app, beside those of Settings › Shortcuts. */
@@ -124,24 +119,4 @@ export function appCommands(): PaletteCommand[] {
   return [{ id: 'app:check-updates', label: 'Check for updates', group: 'App', keys: '', run: () => window.api.updaterCheck() }];
 }
 
-/** How well a command answers what was typed: 0 is best, -1 not at all. */
-function rankOf(command: PaletteCommand, typed: string, words: string[]): number {
-  const label = command.label.toLowerCase();
-  const all = `${command.group} ${command.label}`.toLowerCase();
-  const ranks = [label.startsWith(typed), label.includes(` ${typed}`), label.includes(typed), words.every(word => all.includes(word))];
-  const rank = ranks.indexOf(true);
-  if (rank >= 0) return rank;
-  return inOrder(label, words.join('')) ? ranks.length : -1;
-}
-
-/** The commands a typed text names, the likeliest first; nothing typed is the whole list. */
-export function matchCommands(commands: PaletteCommand[], query: string): PaletteCommand[] {
-  const typed = query.trim().toLowerCase();
-  if (!typed) return commands;
-  const words = typed.split(/\s+/);
-  return commands
-    .map((command, at) => ({ command, at, rank: rankOf(command, typed, words) }))
-    .filter(found => found.rank >= 0)
-    .sort((a, b) => a.rank - b.rank || a.at - b.at)
-    .map(({ command }) => command);
-}
+export { matchCommands };

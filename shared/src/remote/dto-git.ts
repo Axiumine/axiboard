@@ -259,6 +259,12 @@ export type WorktreeSettingsResult = { ok?: boolean; error?: string; settings?: 
 /** What suggest-worktree-path answers. */
 export type SuggestedWorktreePath = { ok?: boolean; path?: string };
 
+/** What get-folder-git-status answers. */
+export type FolderGitAnswer = { git: boolean; branch?: string | null };
+
+/** What find-folder-repositories answers: each repository inside a folder. */
+export type FolderRepositories = { ok?: boolean; error?: string; repos?: { path: string; rel: string; kind?: string }[]; limited?: boolean };
+
 /** What list-env-files answers: the env files a new worktree can copy, and the ones it copies by default. */
 export type WorktreeEnvFiles = { files: string[]; defaults: string[] };
 

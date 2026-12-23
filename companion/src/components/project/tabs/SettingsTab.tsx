@@ -9,6 +9,7 @@ import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-nat
 
 import { ActivitySettings } from '@/components/activity/ActivitySettings';
 import { ProjectData } from '@/components/database/ProjectData';
+import { LanguageServers } from '@/components/project/LanguageServers';
 import { Field, MONO, SelectRow } from '@/components/form';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
@@ -151,7 +152,7 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
 
           {accounts.length ? (
             <>
-              <FieldLabel title="Claude account" help="The folder Claude Code runs with. New ones are added on the computer." />
+              <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › Agents." />
               <SelectRow
                 title="Claude account"
                 choices={accountChoices(accounts).map((choice) => ({ key: choice.value || '', label: choice.label }))}
@@ -246,6 +247,7 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
           {!project.tracks.length ? <Text style={styles.empty}>No tracks. A track is one line of work with its own sessions, start folder and CLI.</Text> : null}
         </Section>
 
+        <LanguageServers projectId={project.id} />
         <ActivitySettings project={project} />
         <ProjectData project={project} />
 

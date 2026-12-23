@@ -3,6 +3,8 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { AskAgent, IgnoreRules, IndexAll } from '@/components/knowledge/ask';
+import { ProgramActions, useProgramManaged } from '@/components/knowledge/program';
 import { KButton, KCard, KEmpty, KError, KLoading, KSection, KSeg, kstyles, SymbolRow, Chips } from '@/components/knowledge/parts';
 import { AdrView, CompareView, CoverageView, ImpactView, openSymbol, QueryView, SearchView, TraceView } from '@/components/knowledge/views';
 import { Sheet } from '@/components/Sheet';
@@ -65,12 +67,22 @@ export function KnowledgeTab({ project, active = true }: { project: Project; act
 
 /** What the view needs before it can show: CBM on the computer, a folder, a graph of it. */
 function Gate({ project, status, view, folder }: { project: Project; status: KnowledgeStatus; view: KnowledgeView; folder: KnowledgeFolder | null }) {
+  const managed = useProgramManaged();
   const found = status.binary.found;
   if (!found || !found.ok) {
     return (
-      <View style={kstyles.page}>
-        <KEmpty>{found ? `codebase-memory-mcp ${found.version} on the computer is too old (${status.binary.minimum} or later).` : 'The computer has no codebase-memory-mcp yet.'} Install it from the desktop&apos;s Node Knowledge tab.</KEmpty>
-      </View>
+      <ScrollView contentContainerStyle={kstyles.page}>
+        <KEmpty>{found ? `codebase-memory-mcp ${found.version} on the computer is too old (${status.binary.minimum} or later).` : 'The computer has no codebase-memory-mcp yet.'}{managed ? '' : ' Install it from the desktop\u2019s Node Knowledge tab.'}</KEmpty>
+        {managed ? <ProgramActions bin={status.binary} /> : null}
+      </ScrollView>
+    );
+  }
+  if (status.client.halted && managed) {
+    return (
+      <ScrollView contentContainerStyle={kstyles.page}>
+        <KEmpty>codebase-memory-mcp keeps stopping. {status.client.error}</KEmpty>
+        <KButton label="Start it again" primary onPress={() => knowledgeAction('knowledge-restart', []).catch((err) => Alert.alert('Not restarted', err.message))} />
+      </ScrollView>
     );
   }
   if (!folder) return <View style={kstyles.page}><KEmpty>This project has no folder to index yet.</KEmpty></View>;
@@ -105,7 +117,10 @@ function IndexPrompt({ project, status, folder }: { project: Project; status: Kn
       <KCard title={`${baseName(folder.path)} has no code graph yet`}>
         <Text style={[kstyles.help, styles.pad]}>Indexing reads the folder&apos;s source into a graph of its functions, classes, routes and the calls between them, on the computer.</Text>
         {folder.job?.state === 'failed' ? <View style={styles.pad}><KError error={jobText(folder.job)} /></View> : null}
-        <View style={styles.pad}><KButton label={`Index ${baseName(folder.path)}`} primary busy={busy} onPress={index} /></View>
+        <View style={[kstyles.bar, styles.pad]}>
+          <KButton label={`Index ${baseName(folder.path)}`} primary busy={busy} onPress={index} />
+          {status.folders.length > 1 ? <IndexAll projectId={project.id} mode={status.settings.mode} /> : null}
+        </View>
       </KCard>
     </ScrollView>
   );
@@ -137,6 +152,7 @@ function OverviewView({ project, status, folder }: { project: Project; status: K
         );
       })}
       <KSection>Architecture of {baseName(folder.path)}</KSection>
+      <View style={kstyles.bar}><AskAgent projectId={project.id} folder={folder.path} kind="explore" /></View>
       {arch.isLoading ? <KLoading text="Reading the architecture…" /> : null}
       <KError error={arch.error} />
       {languages ? <KCard title="Languages"><Chips items={languages.rows.map((r: any) => ({ key: String(r.language), label: String(r.language), count: Number(r.files) || 0 }))} /></KCard> : null}
@@ -183,6 +199,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
         {row('Tools in the sessions', 'When the computer adds the server to a session.', <KButton label={TOOL_PROFILES.find((p) => p.id === settings.toolProfile)?.label || 'All tools'} onPress={() => setProfile(true)} />)}
       </KCard>
       <KSection>Folders</KSection>
+      {status.folders.length > 1 ? <View style={kstyles.bar}><IndexAll projectId={project.id} mode={settings.mode} /></View> : null}
       <KCard>
         {status.folders.map((f) => (
           <View key={f.path} style={styles.folder}>
@@ -197,6 +214,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
             )}
             <View style={kstyles.bar}>
               <KButton label={f.indexed ? 'Re-index' : 'Index'} onPress={() => knowledgeAction('knowledge-index', [project.id, f.path, {}]).catch((err) => Alert.alert('Not started', err.message))} />
+              <IgnoreRules folder={f.path} />
               {f.indexed && f.mode !== 'project' ? <KButton label="Delete graph…" danger onPress={() => remove(f)} /> : null}
             </View>
           </View>
@@ -213,7 +231,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
           </KCard>
         </>
       ) : null}
-      <Text style={kstyles.help}>The program the computer runs, codebase-memory-mcp&apos;s own settings and the Lens are on the desktop, in Settings › Node Knowledge.</Text>
+      <Text style={kstyles.help}>The program the computer runs and codebase-memory-mcp&apos;s own settings are in Settings › Node Knowledge. The Lens is on the desktop.</Text>
       <Sheet visible={mode} title="How much to read" onClose={() => setMode(false)} options={INDEX_MODES.map((m) => ({ label: m.label, hint: m.hint, onPress: () => { save({ mode: m.id }); setMode(false); } }))} />
       <Sheet visible={profile} title="Tools in the sessions" onClose={() => setProfile(false)} options={TOOL_PROFILES.map((p) => ({ label: p.label, hint: p.hint, onPress: () => { save({ toolProfile: p.id }); setProfile(false); } }))} />
     </ScrollView>

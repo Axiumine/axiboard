@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { Alert } from 'react-native';
 
 import { INDEX_OFF_CONFIRM, needsConfirm, settingRows } from '@/activity/model';
-import { saveActivitySetting, useActivitySettings, useActivitySupported } from '@/activity/queries';
+import { saveActivitySetting, useActivitySettings, useActivitySupported, useMemoryUpdates } from '@/activity/queries';
 import { SwitchRow } from '@/components/form';
 import type { Project } from '@/projects/model';
 import type { ActivityUse } from '@axiboard/shared/activity-types';
@@ -17,6 +17,7 @@ import { Failure } from './ActivityParts';
  */
 export function ActivitySettings({ project }: { project: Project }) {
   const supported = useActivitySupported();
+  const memoryUpdates = useMemoryUpdates();
   const query = useActivitySettings(project.id);
   const [error, setError] = useState<unknown>(null);
   const settings = query.data;
@@ -40,7 +41,7 @@ export function ActivitySettings({ project }: { project: Project }) {
 
   return (
     <Section title="Activity">
-      {settings ? settingRows(settings).map(({ use, label, hint, on, disabled }) => (
+      {settings ? settingRows(settings, memoryUpdates).map(({ use, label, hint, on, disabled }) => (
         <SwitchRow key={use} label={label} help={hint} value={on && !disabled} disabled={disabled} onChange={(value) => choose(use, value)} />
       )) : null}
       <Failure error={error ?? query.error} />

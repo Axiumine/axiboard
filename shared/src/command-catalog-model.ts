@@ -329,7 +329,31 @@ function cliLabel(cli: string): string {
   return CLI_LABELS[cli] || cli || 'CLI';
 }
 
+/** How often a skill or command of the user's was used, and when last. */
+export type SkillUse = { count: number; lastUsedAt?: number };
+
+/** "3 days ago", of a time in milliseconds. */
+function timeAgo(at: number, now: number): string {
+  const minutes = Math.floor((now - at) / 60_000);
+  if (minutes < 1) return 'just now';
+  const hours = Math.floor(minutes / 60);
+  let [count, unit] = [minutes, 'minute'];
+  if (hours >= 24) [count, unit] = [Math.floor(hours / 24), 'day'];
+  else if (hours) [count, unit] = [hours, 'hour'];
+  return `${count} ${unit}${count === 1 ? '' : 's'} ago`;
+}
+
+/** The line of one of the user's own skills or commands. */
+function usageText(used: SkillUse | undefined, now: number): string {
+  if (!used) return 'Not tracked';
+  if (!used.count) return 'Not used';
+  const times = `Used ${used.count} time${used.count === 1 ? '' : 's'}`;
+  return used.lastUsedAt ? `${times} · last ${timeAgo(used.lastUsedAt, now)}` : times;
+}
+
 export {
+  timeAgo,
+  usageText,
   TABS,
   tabOf,
   tabsFor,

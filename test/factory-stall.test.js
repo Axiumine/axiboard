@@ -42,6 +42,34 @@ test('a run that prints nothing for the time given stalls, once, and whatever it
   assert.equal(w.why.length, 1);
 });
 
+const step = (type) => line({ type, part: {} });
+const tool = (status, command = 'npm test') => line({ type: 'tool_use', part: { id: 'p1', tool: 'shell', state: { status, input: { command } } } });
+
+test('a step of the OpenCode builder holds the clock; for a judge it does not', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const why = [];
+  const builder = createStallWatch({ ms: 10 * MIN, holdSteps: true, onStall: (text) => why.push(text) });
+  builder.push(step('step_start'));
+  t.mock.timers.tick(50 * MIN);
+  builder.push(tool('completed') + step('step_finish'));
+  t.mock.timers.tick(9 * MIN);
+  assert.deepEqual(why, []);
+  t.mock.timers.tick(MIN);
+  assert.equal(why.length, 1);
+  // An event of OpenCode with nothing in it stops nothing.
+  builder.push(line({ type: 'tool_use' }));
+  const judge = createStallWatch({ ms: 10 * MIN, onStall: (text) => why.push(text) });
+  judge.push(step('step_start'));
+  t.mock.timers.tick(10 * MIN);
+  assert.equal(why.length, 2);
+});
+
+test('the same failing call of OpenCode, with its steps between, is a loop', (t) => {
+  const w = watch(t);
+  for (let n = 0; n < MAX_REPEATS; n += 1) w.push(step('step_start') + tool('error') + step('step_finish'));
+  assert.deepEqual(w.why, [`made the same failing call ${MAX_REPEATS} times`]);
+});
+
 test('the clock stands still while a call runs, for Claude Code and for Codex', (t) => {
   const w = watch(t);
   w.push(uses('a'));

@@ -282,7 +282,8 @@ test('a start asked for by a session window: the session starts here unseen and 
   expect(callArg(stubs.launchNewSession, 0, 2)).not.toHaveProperty('relayId');
   expect(callArg(stubs.launchNewSession, 0, 2)).toHaveProperty('onFailed', expect.any(Function));
   expect(made.unfitted).toBe(true);
-  expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1');
+  // With the token, so that window knows which of its launches this is.
+  expect(api().moveSessionToWindow).toHaveBeenCalledWith('cur:new-id', 'win1', 'launch-1');
 
   stubs.launchNewSession.mockClear();
   await runFor('launchNewSession', [{ id: 'p' }], 'win1');
@@ -344,6 +345,30 @@ test('a terminal this window already had keeps what it knows about its layout', 
   stubs.openRawTerminalSession.mockResolvedValue({ ok: true });
   await runFor('openRawTerminalSession', [{ sessionId: 'raw' }], 'w');
   expect(had.unfitted).toBeUndefined();
+});
+
+test('a main window loaded again shows what is in a session window as being there, and leaves the rest', async () => {
+  const sessions = [{ sessionId: 'away' }, { sessionId: 'here' }, { sessionId: 'open' }];
+  const made = entry('away');
+  stubs.createTerminalEntry.mockImplementation(() => { keepOpen('away', made); return made; });
+  keepOpen('open', entry('open'));
+  api().getSessionOwners = vi.fn().mockResolvedValue(['away', 'open']);
+  expect(await host.shadowSessionsInWindows(sessions)).toEqual([{ sessionId: 'here' }]);
+  expect(callsOf(stubs.createTerminalEntry)).toEqual([[{ sessionId: 'away' }]]);
+  expect(stubs.endTerminalReplay).toHaveBeenCalledWith(made, null);
+  expect(made.shadow).toBe(true);
+});
+
+test('with nothing to ask about, in another window or with no answer, every session is left', async () => {
+  const sessions = [{ sessionId: 'a' }];
+  api().getSessionOwners = vi.fn().mockRejectedValue(new Error('gone'));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect(await host.shadowSessionsInWindows(sessions)).toBe(sessions);
+  expect(warn).toHaveBeenCalled();
+  expect(await host.shadowSessionsInWindows([])).toEqual([]);
+  setProjectWindowInfo({});
+  expect(await host.shadowSessionsInWindows(sessions)).toBe(sessions);
+  expect(api().getSessionOwners).toHaveBeenCalledTimes(1);
 });
 
 test('the main window registers what main tells it, and nothing in another window', async () => {

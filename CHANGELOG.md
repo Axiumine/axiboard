@@ -7,6 +7,93 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-23
+
+### Added
+
+- Software factory: where a project's merge queue is on, a job that merges alone lands through the queue after all its checks, several at a time; a rejected commit goes back to the builder, and a withdrawn one, or a queue turned off, asks you. Stopping or rejecting a job, or taking back its consent, takes its commit out of the queue; one that lands anyway is told to you.
+- Merge queue: a Queue tab in each project, off until you turn it on, checks the commits its sessions send and lands those that pass; rejected ones show why, with Retry, Withdraw and Open session (on Windows it runs on an engine of Axiboard's own).
+- Axiboard Mobile and Axiboard Remote show a project's merge queue on a Queue tab, with Retry, Withdraw, Pause, Resume, approving a landing, Start a fixer and the session that sent each commit; turning the queue on or off stays on the computer.
+- With a project's merge queue on, its sessions get tools to send their commit (land), follow it, withdraw it and update their worktree; each is told by a message whether it landed, was rejected or was withdrawn.
+- Merge queue: a rejected commit that no session deals with offers Start a fixer (a new session in its worktree, or in a new one from that commit), can start one by itself if you turn that on, and tells you when nobody is on it.
+- The macOS and Linux apps carry the program of the merge queue (git-mq), so it needs no install; the Linux one runs whatever the distribution's C library. It is used before one installed on the computer. Building the app from the source now needs Rust, or `AXIBOARD_SKIP_GIT_MQ=1`.
+- Installers: git-mq, a local merge queue for agents that work at the same time, at the commit the merge queue of Axiboard is written for (macOS and Linux).
+- Preload tab: after you save a `local.sh`, the running agent sessions that load it are listed, each with **Restart session**, which stops it and resumes it with the new variables. Nothing restarts by itself. OpenCode sessions are not offered it: their tools run in OpenCode's shared service.
+- In the desktop's Chat, a file named in the text of a message (`src/app.ts:12`) is a link that opens it, when the computer finds it, as on the phone.
+- **Close pane**, a shortcut with no keys until you give it some: the session in front leaves the split and keeps running.
+- A shortcut to switch from the Chat of a session to its terminal and back: give it keys in Settings › Shortcuts.
+- A scheduled task with a condition lists its skipped starts, each with the reason: Skipped starts in the task's menu.
+- The software factory asks you when its reviewers find the same problem in two reviews in a row, without using up the rounds that are left.
+- A limit on account usage for sessions started by sessions: from the percent set in Settings › Agents, a session starts no other one. It is off (0) until you set it, and never holds a session you start yourself.
+- Worktrees tab, on the computer and the phone: **Select** ticks several worktrees to remove them together. The confirmation lists every one; the main checkout is never offered, changed and locked ones stay unless you say otherwise, one that fails does not stop the others, and the result of each is shown.
+- Software factory: the builder can run on OpenCode, on a model of OpenRouter. It keeps its conversation from round to round, never gets your OpenRouter key, and a change to the git config, the hooks or the job's branch on the remote during a build stops the job for you. It has no system sandbox, and a free model does not reach the end of a job. A project that allowed OpenCode for its judges allows it again before its builder can run there.
+- Sessions can put Axiboard in order: `update_sessions` renames, stars, archives and moves sessions, `update_project` renames or closes a project and adds, renames or closes its tracks, and `undo_change` takes such a change back. Each change is logged. A session changes only its own project, unless you let sessions read every project.
+- **Changes it made**, in the menu of a session that changed something with those tools, shows each change with the values before and after, and undoes it.
+- Sessions can show you a file at a line beside their terminal, a tab of a project or another session (`open_in_axiboard`), only while you are looking at the session that asks.
+- Cmd/Ctrl+F finds in the diffs shown as text, in the Git tab and in a pull request.
+- Sessions can create a project or attach folders to one (`add_project_folder`), read and start the tasks of `tasks.json` (`read_tasks`, `run_task`), and make, change and run repeating scheduled tasks (`update_schedules`). What starts commands or cannot be taken back waits for your yes, and no answer in time is a no.
+- The questions of those sessions show in a corner of the window, on Axiboard Mobile and on Axiboard Remote, with **Allow** and **Don't allow**. The session that asks counts as one that needs you, and its notification leads to it. **Allow** waits a moment after the questions move and for the end of a long one, and the values read from an `envFile` are not shown.
+- `start_session` can go on from another session: `resume` opens a closed one again with a new prompt, and `forkFrom` starts a new one with a copy of its conversation (Claude and Codex). The same limits hold, and it takes the settings of that session's folder.
+
+### Changed
+
+- With the merge queue on, a new worktree branch starts from the target branch as origin has it.
+- Sessions can reopen a project or a track that has scheduled tasks, after your yes to starting them again.
+- A prompt that a session wrote for a scheduled task is sent to the CLI as text, so it runs no command such as `/clear`.
+- The sessions of the agents, the stages of the software factory and the checks of the merge queue run at a low priority, with every test and build they start: the other apps and Axiboard itself come first when the computer is busy. They still use every core that nobody else wants. A terminal of yours and the tasks keep their priority; a session that was already running gets it when Axiboard starts again, for what it runs from then on.
+- The project brief tells agents that the sessions' environment variables go in `local.sh`, and not to read or print what is in it.
+
+### Removed
+
+- Intel Macs are no longer supported: Axiboard and Axiboard Remote for macOS are for Apple silicon only. An Axiboard already installed on an Intel Mac keeps working, but cannot install this version or a later one.
+
+### Fixed
+
+- A prompt given with a resume or a fork reaches Claude and Codex, and with a resume OpenCode: it was dropped before.
+- Two sessions started at about the same time from a session window, such as two splits, no longer can take each other's place.
+- A main window that is loaded again no longer takes back the sessions that are in windows of their own: it shows them as being there.
+- After a restart, an OpenCode session that kept running shows at once that it is working or waiting for you, not only from its next change.
+- The output of a `!` command typed in OpenCode now reaches the message viewer: the command shows once it has finished, with its output.
+- A session started in a worktree no longer gets the other attached checkouts of the same repository (such as its main checkout) as extra directories.
+- Worktrees tab: removing or moving a worktree also updates the other projects that had it attached, or started sessions inside it.
+- Worktrees tab: after an action the worktrees are read once, not twice.
+- Axiboard Mobile and Axiboard Remote: when a session's id changes (a fork, or Codex getting its own), the chat reads the new conversation from its start instead of going on from where the old one was.
+- Axiboard Mobile: on Android the keyboard no longer covers the fields of a schedule, or the last lines of a file while you edit it.
+- Axiboard Mobile: on Android the keyboard no longer covers the settings, the consents and the OpenRouter key of the Factory tab.
+- Axiboard Mobile: a file of this phone opened again is read again, so it shows what another app wrote in it, and a save that finds such a change offers to reload the file as well as to write over it.
+- Claude sessions: after a first `/branch` or accepted plan, the app follows the later ones of the same session too, instead of staying on an earlier conversation.
+- Tasks from `tasks.json` and a worktree's post-create and pre-remove commands now load the project's `local.sh` files, as sessions do.
+- Axiboard Mobile and Axiboard Remote: a setting saved while the settings cannot be read again shows what the computer stored, not the value from before beside "Saved".
+- Axiboard Mobile and Axiboard Remote: quick changes to the same Node Knowledge setting are saved one after the other, and the settings are read again after each save.
+- Search in messages (First, Last) runs beside the app instead of holding up its windows and terminals while it reads.
+- Axiboard Mobile: saving a file another app opened it with asks before writing over a change that app made since you opened it.
+- Axiboard Mobile: on Android, choosing a photo or a file to attach no longer detaches the terminal and turns off "Fit to phone" (for two minutes at most).
+- A file opened with Axiboard or dropped on the sidebar is listed under its real path: opening it through a symbolic link, as `/var` for `/private/var` on macOS or in another letter case on Windows no longer gives two entries and two windows.
+- Axiboard Mobile and Axiboard Remote: a pull request's or a commit's file that GitHub takes for binary, but that reads as text, shows its diff when you open it, as on the desktop (with a computer that has this version).
+- Stop on a Claude, Codex or terminal session now ends what the session started too, also a child that ignores the hangup, as the Task Manager's Stop does.
+- Claude accounts on macOS: a folder written once with a final slash and once without no longer shows its usage as n/a.
+- Projects Folder now refuses a path that is not a full one on this computer, such as a Windows path on macOS or Linux, instead of creating projects in an unexpected place.
+- OpenCode and Codex sessions show up and are followed live also when the CLI's database or sessions folder is made while the app is open, as on its first run.
+- OpenCode: a first prompt that starts with a dash now reaches the session instead of being read as an option.
+- "Continue in…" tells the new session that the last turn may have stopped halfway, so it checks before running a command again.
+- Windows: uninstalling no longer leaves an empty registry key for Axiboard under Applications.
+- Actions: the Workflow file tab of a finished run shows the file as soon as it is read, instead of staying on “Reading the workflow file…” until something else redraws the page.
+- Editor: a view with the minimap inside a scrolling box no longer gets a horizontal scrollbar one pixel wide.
+- In a narrow window, such as the detached sidebar, a submenu with no room on either side opens under its row (or over it) instead of covering the menu it comes from.
+- Chat: an interface that shows its own title no longer has that title repeated in the head of its card.
+- Settings › Node Knowledge: after a save, a field shows the value codebase-memory-mcp kept (a number too large for it is lowered), and a field that was skipped while you were in it shows the saved value when you leave it.
+- A CLI turned off in Settings › CLI Agents is no longer offered by the New session, split, track, plan item and Add File to New Chat menus.
+- Session Overview: a session started or resumed from the page while Settings or the Task Manager covered it before it was up no longer switches to the Projects tab; it is there, in focus, when the page comes back.
+- Session Overview: during a search, only the sessions started from the page join the results, not those a schedule, the phone or another window starts meanwhile.
+- Session windows: bringing back a split that was started while the Session Overview was open sizes its terminal at once, even when it is hidden.
+- Session windows: in the placeholder of a session in its own window the focus goes to Show window, so that an Enter meant for the terminal no longer closes that window; the window button of its Overview card says Show window; and its window follows changes of the prompt improver's settings.
+- Split sessions: a split made while the Session Overview is open no longer changes the session in front; a session's window no longer takes a session that ended out of the other windows' layouts; and a session missing from the list for a moment keeps its pane in the saved layout.
+- Chat: the file panel stays open beside the chat, so a file opened from the chat is on screen.
+
+### Security
+
+- Tasks that `schedule-*.md` files bring arrive turned off, with a notification: a file that anything can write no longer starts a session by itself.
+
 ## [1.25.0] - 2026-12-23
 
 ### Added

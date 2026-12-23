@@ -113,7 +113,7 @@ import { showProjectHome } from '../project-page/routing';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
 import { sessionMenuItems } from '../projects/menus-items';
 import { launchChip, launchGroupOf } from '../projects/session-launches';
-import { popOutSession, sessionWindowMenuItems } from '../session-window/host';
+import { paintCardWindowButton, popOutSession, sessionWindowMenuItems } from '../session-window/host';
 import { leaveProjectCards, refreshSessionsBar } from '../sessions-tab/sessions-tab';
 import { activeElementInPage, listenOnBothWindows, queryAllInPage, queryInPage } from '../sidebar/owner-document';
 import { sessionFolderLabel, sessionPinFilters, sessionStatusFilters } from '../sidebar/session-list';
@@ -129,6 +129,7 @@ import {
 } from './dock';
 import { decorateOverviewGroupHeader } from './groups';
 import { mountOverviewPan, resetOverviewPan, unmountOverviewPan } from './pan';
+import { takeStartedHere } from './started-here';
 import { getOverviewSearch, overviewLeaveOutItems, overviewPanel, setOverviewSearch } from './panel';
 import {
   OVERVIEW_PREFS_KEY, OVERVIEW_PROJECT_PREFS_KEY, buildOverview, createOverviewLifecycle, layoutGeometry, loadOverviewPrefs,
@@ -674,8 +675,8 @@ export function unmountSessionOverview(reason?: unknown): void {
   ovState.root?.remove();
   ovState.root = ovState.cardsEl = null;
   ovState.maximized = null;
-  ovState.adopted.clear();
-  ovState.bornHere = new WeakSet();
+  // Covered for now, the page still waits for what was started or resumed from it.
+  if (!ovState.covered) { ovState.adopted.clear(); ovState.bornHere = new WeakSet(); }
   ovState.newIds.clear();
   ovState.layout = null;
   ovState.results = null;
@@ -689,9 +690,8 @@ export function unmountSessionOverview(reason?: unknown): void {
  * Terminals made while the page is open (createTerminalEntry adds them to
  * #terminals); true when there are some. One made for a session launched just
  * now (pending, no PTY yet: not a resumed one, nor a terminal from an earlier
- * run) is new: the next render puts it on top of its group (newIds), and while
- * a search is on it is one of the results (keepInOverviewSearch, panel.ts), or
- * it would get no card.
+ * run) is new: the next render puts it on top of its group (newIds). It joins a
+ * search only when the page is asked to show it (takeStartedHere).
  */
 export function noteNewTerminals(records: MutationRecord[]): boolean {
   const added: (Node | HTMLElement)[] = records.flatMap(r => [...r.addedNodes]).filter(n => elementOf(n)?.classList.contains('terminal-container'));
@@ -700,10 +700,7 @@ export function noteNewTerminals(records: MutationRecord[]): boolean {
     ovState.bornHere.add(entry);
     const id = entry.session?.sessionId;
     const pending = id ? pendingStarts().get(id) : null;
-    if (pending && !pending.restored && !app.activePtyIds.has(id)) {
-      ovState.newIds.add(id);
-      panel().keepInOverviewSearch?.(id);
-    }
+    if (pending && !pending.restored && !app.activePtyIds.has(id)) ovState.newIds.add(id);
   }
   return added.length > 0;
 }
@@ -1119,6 +1116,7 @@ export function ensureOverviewCard(card: OverviewCard<OverviewSession>, prefs: O
 /** A card's name and chips: its folder, and its project unless the groups are projects or it reads as the folder. Closed cards too. */
 export function fillOverviewCardHeader(cardEl: Element, session: OverviewSession, prefs: { group: { by: string } }): void {
   part(cardEl, '.grid-card-name').textContent = sessionTitle(session);
+  paintCardWindowButton(cardEl, session.sessionId);
   const folder = part(cardEl, '.ov-chip-folder');
   folder.textContent = own.overviewFolderOf(session).label;
   folder.title = session.projectPath || '';
@@ -1509,17 +1507,16 @@ export function onOverviewPageReady(): void {
         exit.shown = true;
         return original(sessionId, ...rest);
       }
-      if (!own.isSessionOverviewOpen()) {
+      // Resumed from the page, or started while it is open: it stays on it, also while another page covers it.
+      const open = own.isSessionOverviewOpen();
+      if ((open || (ovState.covered && own.overviewOwnsSessionsTab())) && takeStartedHere(ovState, sessionId, { open, keep: id => panel().keepInOverviewSearch?.(id) })) {
+        if (open) return own.overviewFocus(sessionId);
+        setActiveSession(sessionId);
+        return undefined;
+      }
+      if (!open) {
         // Another page covers it on the Sessions tab (the Task Manager, Settings): the same way out.
         return sessionId && own.overviewOwnsSessionsTab() ? own.openSessionNormally(sessionId) : original(sessionId, ...rest);
-      }
-      // A session resumed from the page, or just started while it is open, stays
-      // on it. (Plain terminals stay pending for good: only one made just now counts.)
-      const entry = sessionId ? openTerminals().get(sessionId) : null;
-      const justStarted = pendingStarts().has(sessionId) && !!entry && ovState.bornHere.has(entry);
-      if (sessionId && (ovState.adopted.has(sessionId) || justStarted)) {
-        ovState.adopted.delete(sessionId);
-        return own.overviewFocus(sessionId);
       }
       // A project's Cards: a session with a card or a pane here is focused there.
       if (overviewScope && sessionId && ovState.root?.contains(own.overviewHolderOf(sessionId) || null)) {

@@ -20,6 +20,8 @@ const SETUP = `
   const { SessionPullRequests } = require(${file('src/main/session-pull-requests')});
   const { SessionLater } = require(${file('src/main/session-later')});
   const setups = createSetupStore(database);
+  const { ChangeLog } = require(${file('src/main/manage/change-log')});
+  const changes = new ChangeLog(database);
   const store = new ActivityStore(database);
   const factory = new FactoryStore(database);
   const files = createJobFiles(path.join(db.DATA_DIR, 'factory', 'jobs'));
@@ -51,6 +53,7 @@ const SETUP = `
     factory.setMark(id, 'todo:1', true);
     job(id, 1, 'merged');
     setups.save(id, '/work/' + id, new Map());
+    changes.record({ sessionId: 'x', projectId: id, tool: 't', op: 'o', targetType: 'project', targetId: id, targetProjectId: id, before: {}, after: {} });
   }
   did('in-folder', '/work/p1/api', 12001);
   did('filed', '/elsewhere', 3);
@@ -93,7 +96,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
   await Promise.all([
     t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
       wire();
-      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs', 'agent_setup'].every(name => tables.includes(name)), tables.join());
+      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs', 'agent_setup', 'session_changes'].every(name => tables.includes(name)), tables.join());
       assert.equal(remove('p1'), null);
       for (const table of tables) assert.equal(count(table, "projectId = 'p1'"), 0, table);
       assert.deepEqual(database.prepare('SELECT sessionId FROM activity_gone ORDER BY 1').all().map(row => row.sessionId), ['filed', 'in-folder', 'quiet']);
@@ -107,7 +110,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       }
       assert.equal(count('activity_actions'), 5);
       assert.equal(hasGone(database), false);
-      for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
+      for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks', 'session_changes']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
       assert.deepEqual(store.handoffs().map(link => link.sessionId), ['next-2']);
       assert.deepEqual(Object.keys(pullRequests.all()), ['other']);

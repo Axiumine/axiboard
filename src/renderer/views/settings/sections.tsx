@@ -167,27 +167,42 @@ export class KnowledgeStore extends Store<KnowledgeSnap> {
   }
 
   async change(input: HTMLInputElement | HTMLSelectElement): Promise<void> {
+    input.onblur = null; // What was typed is saved now: nothing older is put back when the field is left.
     const key = String(input.dataset.knKey);
     const value = input.type === 'checkbox' ? String((input as HTMLInputElement).checked) : input.value.trim();
     const r = maybe(await kapi().setKnowledgeConfig(key, value));
     if (r?.error) { this.say(r.error, true); if (input.type !== 'checkbox' && this.values) input.value = this.values[key] ?? ''; return; }
     this.values = isValues(r?.values) ? r.values : null;
+    this.showKept(input, value);
     this.say(`Saved ${key.replace(/_/g, ' ')}.`);
   }
+
+  /** CBM may keep another value than the typed one (a number too large for it): show it, unless more was typed. */
+  private showKept(input: HTMLInputElement | HTMLSelectElement, sent: string): void {
+    if (!this.values) return;
+    const typing = activeElementInPage();
+    this.showValues(typing === input && input.value.trim() === sent ? null : typing);
+  }
+}
+
+/** One of CBM's settings into its control. */
+function knShowValue(input: HTMLInputElement, values: Record<string, string>): void {
+  input.onblur = null;
+  const key = String(input.dataset.knKey);
+  if (input.type === 'checkbox') input.checked = values[key] === 'true';
+  else if (key === 'ui_port') input.value = values[key] || '9749';
+  else input.value = values[key] ?? '';
 }
 
 /**
  * Put CBM's settings as read (`values`) into the section's controls, all but a
- * field being typed in (`focused`), which keeps what is typed. A switch or a
- * choice follows even with the focus: it is not being typed in.
+ * field being typed in (`focused`), which keeps what is typed until it is left.
+ * A switch or a choice follows even with the focus: it is not being typed in.
  */
 export function knShowConfigValues(el: Pick<Element, 'querySelectorAll'>, values: Record<string, string>, focused: Element | null): void {
   el.querySelectorAll<HTMLInputElement>('[data-kn-key]').forEach(input => {
-    if (input === focused && input.type === 'text') return;
-    const key = String(input.dataset.knKey);
-    if (input.type === 'checkbox') input.checked = values[key] === 'true';
-    else if (key === 'ui_port') input.value = values[key] || '9749';
-    else input.value = values[key] ?? '';
+    if (input === focused && input.type === 'text') input.onblur = () => knShowValue(input, values);
+    else knShowValue(input, values);
   });
 }
 

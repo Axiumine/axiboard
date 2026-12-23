@@ -12,13 +12,13 @@
 import path from 'path';
 import { fileURLToPath } from 'url';
 import type { BrowserWindow, Dialog } from 'electron';
-import type { OpenedFilesState } from '../opened-files';
+import type { DroppedPaths, OpenedFilesState } from '../opened-files';
 import { saidBy } from '../../common/unknown-values';
 
 export interface OpenWithDeps {
   openedFiles: {
-    checkDroppedPaths(paths: unknown): Promise<{ files: string[]; rejected: { filePath: string; reason: string }[] }>;
-    addOpened(state: unknown, filePaths: unknown): OpenedFilesState;
+    checkDroppedPaths(paths: unknown): Promise<DroppedPaths>;
+    addOpened(state: unknown, filePaths: unknown, now: undefined, linked: DroppedPaths['linked']): OpenedFilesState;
   };
   readOpenedFilesState(): OpenedFilesState;
   saveOpenedFilesState(state: OpenedFilesState, options: { reindex?: boolean }): unknown;
@@ -67,11 +67,11 @@ export function createOpenWith(get: () => OpenWithDeps) {
   async function openNow(paths: readonly string[]): Promise<void> {
     if (!paths.length) return;
     const deps = get();
-    const { files, rejected } = await deps.openedFiles.checkDroppedPaths([...paths]);
+    const { files, rejected, linked } = await deps.openedFiles.checkDroppedPaths([...paths]);
     // Read again: the window may not be the one there was before a long look.
     tellRefused(get(), rejected);
     if (!files.length) return;
-    const described = deps.saveOpenedFilesState(deps.openedFiles.addOpened(deps.readOpenedFilesState(), files), { reindex: true });
+    const described = deps.saveOpenedFilesState(deps.openedFiles.addOpened(deps.readOpenedFilesState(), files, undefined, linked), { reindex: true });
     deps.emit('opened-files-changed');
     for (const file of files) deps.openFileWindow(file, { reuse: true });
     // Saved and opened at once; the lists' description, which looks the files up, fails here if it does.

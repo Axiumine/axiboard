@@ -346,6 +346,15 @@ test('a moved session finds the start that waits for it by its new id, or the fi
   expect(any).toHaveBeenCalledWith('new');
 });
 
+test('a launch is matched by its token, not by order; one no longer waited for takes nobody\'s', async () => {
+  sessionMap().set('m', { sessionId: 'm' });
+  stubs.openSession.mockImplementation(() => { keepOpen('m', entry('m')); return Promise.resolve(); });
+  const [first, second] = ['launch-a', 'launch-b'].map((token) => { const settle = vi.fn(); sw.sessionWindowRelays.push({ id: null, token, timer: 0, settle }); return settle; });
+  for (const token of ['launch-b', 'launch-gone']) await sw.adoptMovedSession('m', token);
+  expect(second).toHaveBeenCalledWith('m');
+  expect(first).not.toHaveBeenCalled();
+});
+
 test('a moved session that cannot be opened settles its start with none, or nothing waits', async () => {
   Reflect.set(window, 'api', { getSessionStates: vi.fn().mockResolvedValue([]) });
   const settle = settleSpy('m');

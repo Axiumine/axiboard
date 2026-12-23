@@ -9,6 +9,7 @@ import { attributionProblems, commitProblems } from '../../common/factory/attrib
 import { checksFile } from '../../common/factory/stage-files';
 import type { FactoryJob, StageProvider } from '../../common/factory/types';
 import { runnerOf } from './agent-run';
+import { branchOf, brokenBy, checkedBuild, leftBroken, reportBroken, watchBuild } from './builder-watch';
 import { heldByRedBase } from './engine-base';
 import type { EngineCtx, Moved, Run } from './engine-core';
 import {
@@ -19,7 +20,6 @@ import {
   folderOf,
   guard,
   killOpts,
-  needsHuman,
   outcomeMove,
   outdated,
   stackedParent,
@@ -40,9 +40,6 @@ interface Verdict {
   t: Moved;
   patch?: Partial<FactoryJob>;
 }
-
-const SAFETY_QUESTION =
-  'A branch or a tag on the remote changed while the builder ran, and it holds a commit of the job branch. Check what was pushed before anything else runs.';
 
 /** The first line of a commit message. */
 function subject(message: string): string {
@@ -93,27 +90,6 @@ async function failedRound(ctx: EngineCtx, job: FactoryJob, problems: string[], 
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.md`, checksFile(report, job.round));
   deps.files.write(job.projectId, job.id, `round-${job.round}/checks.log`, `${text}\n`);
   return { t: outcomeMove(ctx, { ...job, stage: 'gate' }, { stage: 'gate', pass: false, ...(why === undefined ? {} : { why }) }), patch: { gate: 'FAIL', ...failedFor(ctx, job, text) } };
-}
-
-/** The branches and tags of the remote that point elsewhere than before (ref and commit), the job branch itself left out. */
-function movedRefs(before: Record<string, string>, after: Record<string, string>, own: string): [string, string][] {
-  return Object.entries(after).filter(([ref, oid]) => ref !== own && before[ref] !== oid);
-}
-
-/** A branch or a tag of the remote (the job branch apart) moved while the builder ran, to a commit the job branch holds: the builder pushed. */
-async function pushedOffBranch(ctx: EngineCtx, job: FactoryJob, before: Record<string, string>): Promise<boolean> {
-  const { gitOps } = ctx.deps;
-  const after = await gitOps.remoteRefs(job.folder);
-  const moved = movedRefs(before, after, `refs/heads/${branchOf(job)}`);
-  if (moved.length === 0) return false;
-  await gitOps.fetch(job.folder, moved.map(([ref]) => ref));
-  const held = await Promise.all(moved.map(([, oid]) => gitOps.isAncestor(treeOf(job), oid, 'HEAD')));
-  return held.some(Boolean);
-}
-
-/** The branch of the job: the one it names, or the one its id gives. */
-function branchOf(job: FactoryJob): string {
-  return job.branch ?? `job/${job.id}`;
 }
 
 const OFF_BRANCH = 'The builder moved HEAD off the job branch, so the commit that was checked is not the branch.';
@@ -207,19 +183,6 @@ async function runBuilder(run: Run, session: BuilderSession): Promise<{ res: Bui
   }
 }
 
-/**
- * The builder pushed outside the job branch (whatever its answer was): the job waits for a person. Also when a person wrote to it
- * meanwhile, which starts the next build by itself: that one would take what was pushed for the state of the remote, and nobody would hear of it.
- */
-async function reportPush(run: Run, job: FactoryJob, built: { res: Built } | { failure: unknown }): Promise<void> {
-  const cost = 'res' in built ? built.res.costUsd : costOf(built.failure);
-  run.ctx.deps.log(`factory: ${job.id}: the remote received a commit of the job branch outside its branch`);
-  const now = currentJob(run.ctx, job);
-  const change = { kind: 'build', t: needsHuman(now, 'safety', SAFETY_QUESTION), cost, data: { status: 'PUSHED' } };
-  if (!outdated(run)) await commit(run, job, change);
-  else if (now.stage === 'build') apply(run.ctx, now, change);
-}
-
 /** A stacked job whose parent ended, or whose parent's branch conflicts, waits for a person instead of building. */
 async function heldBeforeBuild(run: Run, job: FactoryJob): Promise<boolean> {
   if (await dependencyGone(run, job)) return true;
@@ -236,13 +199,17 @@ function builtPatch(session: BuilderSession, res: Built, verdict: Verdict | null
 
 async function buildStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
-  const { deps } = ctx;
-  if (await heldBeforeBuild(run, job) || await heldByRedBase(run, job, killOpts(run))) return;
+  // First: what an unchecked build left behind must be seen before this step runs any git command.
+  if (await leftBroken(run, job) || await heldBeforeBuild(run, job) || await heldByRedBase(run, job, killOpts(run))) return;
   const session = await beginSession(run, job);
-  const onRemote = (await deps.repoOf(job.folder)) !== null;
-  const before = onRemote ? await deps.gitOps.remoteRefs(job.folder) : undefined;
+  const before = await watchBuild(run, session.job, session.agent.provider);
   const built = await runBuilder(run, session);
-  if (before !== undefined && (await pushedOffBranch(ctx, job, before))) return reportPush(run, session.job, built);
+  const broken = await brokenBy(ctx, session.job, before);
+  if (broken !== null) {
+    const cost = 'res' in built ? built.res.costUsd : costOf(built.failure);
+    return reportBroken(run, session.job, broken, cost);
+  }
+  checkedBuild(run, session.job);
   if ('failure' in built) throw built.failure;
   const { res } = built;
   const verdict = res.output.status === 'READY' ? await inspect(ctx, job, res.output) : null;

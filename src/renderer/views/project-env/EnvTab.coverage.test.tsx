@@ -17,7 +17,9 @@ const h = vi.hoisted(() => ({
   selectedProject: vi.fn<() => unknown>(),
   shortPathLabel: vi.fn<(path: string) => string | undefined>(),
   bindFilesDivider: vi.fn<(project: unknown, container: unknown) => void>(),
+  markStale: vi.fn(),
 }));
+vi.mock('./StaleSessions', () => ({ StaleSessions: () => null, markStaleSessions: h.markStale, resetStaleSessions: () => {} }));
 
 vi.mock('../../ui/icons', () => ({ PICONS: new Proxy({}, { get: (_t, name) => (size: number) => `<i class="${String(name)}-${size}"></i>` }) }));
 vi.mock('../viewer/viewer-panel', () => ({
@@ -351,4 +353,17 @@ describe('drawing over and tearing down', () => {
   test('the page entry has nothing to start', () => {
     expect(() => installEnvTab()).not.toThrow();
   });
+});
+
+test('a saved file marks the running sessions that load it; a refused save marks none', async () => {
+  await open();
+  api.saveFileForPanel.mockResolvedValueOnce({ ok: false, error: 'changed' });
+  await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+  expect(h.markStale).not.toHaveBeenCalled();
+  await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+  expect(h.markStale).toHaveBeenCalledWith(PROJECT, '/p/local.sh');
+  h.findTreeProject.mockReturnValue(null);
+  h.markStale.mockClear();
+  await act(async () => { await editor().onSave('/p/local.sh', 'A=2', {}); });
+  expect(h.markStale).not.toHaveBeenCalled();
 });

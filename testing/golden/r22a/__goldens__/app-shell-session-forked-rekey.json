@@ -233,6 +233,10 @@
           "args": []
         },
         {
+          "method": "getSessionOwners",
+          "args": []
+        },
+        {
           "method": "openTerminal",
           "args": [
             "a1",
@@ -246,8 +250,8 @@
       ],
       "terminal": [
         "term#1 focus",
-        "term#2 created",
-        "term#1 focus"
+        "term#1 focus",
+        "term#2 created"
       ],
       "windowCloses": [],
       "dialogs": [],

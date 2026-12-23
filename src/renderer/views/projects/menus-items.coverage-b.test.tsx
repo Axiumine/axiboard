@@ -7,6 +7,9 @@ import type { Mock } from 'vitest';
 
 vi.mock('../claude-account/ClaudeDirPicker', () => ({ openNewAccountDialog: vi.fn(), openProjectAccountPicker: vi.fn() }));
 vi.mock('./menus-ask', () => ({ askRepoMode: vi.fn() }));
+const made = vi.hoisted(() => ({ ids: new Set<string>(), show: vi.fn() }));
+vi.mock('../../state/session-changes', () => ({ hasSessionChanges: (id: string) => made.ids.has(id) }));
+vi.mock('../session-changes/SessionChangesDialog', () => ({ showSessionChanges: made.show }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn(), confirmOnTarget: vi.fn(() => true) }));
 
 import type { MenuItem } from '../../ui/menu-model';
@@ -283,6 +286,16 @@ describe('forking a session', () => {
 });
 
 describe('the menu of a session', () => {
+  test('one that changed something in Axiboard shows what', () => {
+    setup({ projectForSession: vi.fn(() => null) });
+    made.ids.add('s1');
+    const items = sessionMenuItems(session());
+    made.ids.clear();
+    expect(labels(items).slice(3, 6)).toEqual(['View messages', 'Changes it made', 'Continue in…']);
+    named(items, 'Changes it made').onClick?.();
+    expect(made.show).toHaveBeenCalledWith('s1', 'Fix it');
+  });
+
   test('a Claude session that is not running: resume, fork, mark, view, then the state rows', () => {
     setup({ projectForSession: vi.fn(() => null) });
     const s = session({ starred: true, archived: 1 });

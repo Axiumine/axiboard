@@ -60,5 +60,7 @@ export const schema = (properties: Record<string, ToolProperty>, required: strin
 
 // These say what a tool really does. They are not there to avoid a CLI's questions.
 export const READS: ToolAnnotations = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+/** Changes what Axiboard keeps, in a way that can be undone. */
+export const CHANGES: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };
 export const MAKES_OTHERS_ACT: ToolAnnotations = { readOnlyHint: false, destructiveHint: false, openWorldHint: true };
 export const STOPS: ToolAnnotations = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };

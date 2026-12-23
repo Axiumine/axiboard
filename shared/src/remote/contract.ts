@@ -17,13 +17,14 @@ import type {
   FactoryStateDto, FactoryWorkItemDto,
 } from './dto-factory';
 import type { FactorySource } from '../factory-types';
-import type { ClaudeAccountsAnswer, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
+import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
 import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
 import type { ForgesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer } from './dto-issues';
-import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
+import type { MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueStateDto } from './dto-merge-queue';
+import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, FileDiffAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
 import type { CommandCatalog } from '../command-catalog-model';
 import type { DiskFolderAnswer } from '../disk-tree';
 import type { GraphState, GraphUsage, GraphsDeleted } from '../graph-groups';
@@ -106,6 +107,8 @@ type RemoteMethods = {
   'list-templates': { params: []; result: unknown };
   'locate-file': { params: [p1: string, p2?: string | null | undefined]; result: LocatedFile };
   'manage-project-entry': { params: [p1: string, p2: string, p3: 'rename' | 'trash', p4?: string | null | undefined]; result: { newRelativePath?: string } };
+  'answer-confirmation': { params: [p1: string, p2: boolean]; result: { ok: boolean } };
+  'get-confirmations': { params: []; result: Confirmation[] };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-response': { params: [p1: string, p2: string, p3: unknown]; result: { ok: boolean } };
@@ -229,6 +232,7 @@ type RemoteMethods = {
   'get-pull-request-commit-files': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; sha: string }]; result: CommitFilesAnswer };
   'get-pull-request-commits': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: CommitsAnswer };
   'get-pull-request-conversation': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number; after?: string | null | undefined }]; result: ConversationAnswer };
+  'get-pull-request-file-diff': { params: [p1: string, p2: string, p3: { remote?: string | null; number?: number; sha?: string; path: string; oldPath?: string | null; status?: 'added' | 'deleted' | 'modified' | 'renamed' }]; result: FileDiffAnswer };
   'get-pull-request-files': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: FilesAnswer };
   'get-pull-request-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: ReviewLogAnswer };
   'get-pull-request-viewed': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: ViewedAnswer };
@@ -297,6 +301,10 @@ type RemoteMethods = {
   'stop-all-tasks': { params: [p1: string]; result: unknown };
   'stop-task': { params: [p1: string, p2: string]; result: unknown };
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
+  // remote-merge-queue.js
+  'get-merge-queue': { params: [p1: string]; result: MergeQueueStateDto | { error: string } };
+  'merge-queue-action': { params: [p1: string, p2: MergeQueueRemoteAction]; result: MergeQueueAnswer };
+  'read-merge-queue-log': { params: [p1: string, p2: string]; result: { text: string } | { error: string } };
   // remote-factory.js
   'ask-factory': { params: [p1: string, p2: string]; result: FactoryAskAnswerDto | { error: string } };
   'factory-action': { params: [p1: string, p2: FactoryRemoteAction]; result: FactoryActionAnswer };

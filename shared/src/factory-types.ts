@@ -10,10 +10,7 @@
 /** Where a piece of work comes from. */
 export type FactorySource = 'plan' | 'todo' | 'issue';
 
-/**
- * Where a job is. Running stages hold a slot; waiting ones wait for a person or
- * for another job; final ones are done.
- */
+/** Where a job is. Running stages hold a slot; waiting ones wait for a person or for another job; final ones are done. */
 export type FactoryStage =
   | 'queued' // waiting for a free slot, the quota or a job it depends on
   | 'intake' // deciding whether and how much to build
@@ -184,8 +181,10 @@ export interface WorkProvenance {
 export interface JobRecovery {
   /** Rounds given to a conflict with another branch, or to checks that failed once the base branch came in. */
   mergeRounds?: number;
-  /** The commit whose checks on GitHub the merge waits for and since when it does, the head of the base branch it holds, and since when any commit is waited for. */
-  awaiting?: { commit: string; from: string; base: string | null; since: string };
+  /** The commit whose checks on GitHub the merge waits for and since when it does, the head of the base branch it holds, and since when any commit is waited for; `unmergeable` since when GitHub does not say the pull request may be merged now. */
+  awaiting?: { commit: string; from: string; base: string | null; since: string; unmergeable?: string };
+  /** The commit sent to the project's merge queue, its entry there, and the test files it changes; `left`: not waited for, but the queue did not let it go. */
+  queued?: { commit: string; entry?: string; tests: number | null; left?: boolean };
   /** The commit of the base branch whose own checks fail: the job waits in the queue until the branch moves. */
   redBase?: string;
   /** A person started the job although the checks of the base branch fail. */
@@ -244,13 +243,18 @@ export interface FactoryJob {
   builderSessionId?: string;
   /** Who runs the builder's session (claude when not set): a session is never resumed on another provider. */
   builderProvider?: StageProvider;
+  /**
+   * How the repository was before an OpenCode build, until the build has been checked: a hash of its git config and hooks, and
+   * the job branch on the remote (null: not there; left out: no remote). `reported`: the job stopped for a person over it.
+   */
+  builderBaseline?: { config: string; branch?: string | null; reported?: boolean };
   /** Who ran each stage of the job, with which model and at what cost, in the order they ran. */
   runs?: StageRunRecord[];
   /** What the user must answer or decide (needs-info, needs-human). */
   question?: string;
   humanReason?: HumanReason;
   /** What a job waits for from outside the factory: the base branch, whose own checks fail (in the queue), or the checks of its pull request (at the merge). */
-  waitsFor?: 'base' | 'checks';
+  waitsFor?: 'base' | 'checks' | 'queue';
   recovery?: JobRecovery;
   /** The last error, for a stage that failed to run. */
   error?: string;
@@ -335,7 +339,8 @@ export interface FactorySettings {
   /** The model of each stage that runs on Codex or OpenCode (for OpenCode: provider/model, such as openrouter/<id>). */
   providerModels?: Partial<Record<ProviderStage, string>>;
   /** Consent that this project's code may go to the provider (Codex: OpenAI; OpenCode: the provider of each model). */
-  providerConsents?: Partial<Record<'codex' | 'opencode', string>>;
+  /** `opencodeBuilder`: the consent for OpenCode was given knowing it may build (an earlier one covered the judges only). */
+  providerConsents?: Partial<Record<'codex' | 'opencode' | 'opencodeBuilder', string>>;
   /** Paused by the user or by the breaker: no new stage starts (kept across restarts). */
   paused?: boolean;
   /** Why it is paused, when the engine paused it (the breaker, Stop all): the tab shows it beside the chip. */
@@ -383,7 +388,7 @@ export type StageOutcome =
   | { stage: 'spec' }
   | { stage: 'build'; status: 'READY' | 'BLOCKED'; blocked?: string }
   | { stage: 'gate'; pass: boolean; why?: string }
-  | { stage: 'review'; changes: ReviewerRole[] }
+  | { stage: 'review'; changes: ReviewerRole[]; repeated?: string }
   /** `unmet`: the acceptance criteria an approver who approves says are not met: the change goes back to the builder. */
   | { stage: 'approve'; decision: 'APPROVE' | 'ESCALATE'; question?: string; unmet?: string[] }
   /** `again`: the builder can put right what stopped the merge, and still has a round for it. */

@@ -119,6 +119,10 @@ allow('get-session-alerts', [], { local: true });
 allow('list-pending-diffs', [], { local: true });
 allow('mcp-diff-response', [isId, isId, (v) => v === 'accept' || v === 'reject'], { local: true });
 
+// The questions of sessions (manage/confirmations.ts): a phone answers one as a window does.
+allow('get-confirmations');
+allow('answer-confirmation', [isId, isBool]);
+
 // Terminals: output comes per session, to the phones attached to it.
 allow('attach-terminal', [isId, optional(isInt(0, Number.MAX_SAFE_INTEGER))], { local: true });
 allow('detach-terminal', [isId], { local: true });
@@ -311,6 +315,7 @@ allow('get-app-version');
  * goes to the phones attached to that session (terminal-fanout.js).
  */
 const EVENTS = new Set([
+  'confirmations-changed',
   'projects-changed',
   'harnesses-changed',
   'cli-busy-state',

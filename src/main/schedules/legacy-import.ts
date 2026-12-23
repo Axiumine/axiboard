@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The scheduled tasks of the old runner, one schedule-*.md file each, brought into the database once.
+// Each arrives turned off: anything that can write in a folder, an agent too,
+// can put such a file there, and only the user turns its task on.
 import crypto from 'crypto';
 import path from 'path';
 import { normalizeByCli } from '../../../shared/src/session-config';
@@ -21,6 +23,8 @@ interface ImportContext {
   db: Pick<SchedulesDb, 'getImportedScheduleFiles' | 'importLegacySchedule'>;
   log: { error?: (...args: unknown[]) => void };
   isDirectory: (p: string) => boolean;
+  /** A new task was made, with this name. */
+  imported?: (name: string) => void;
 }
 
 /** Preserve the old runner's options without inheriting new folder defaults. */
@@ -55,7 +59,7 @@ function legacyRow(file: ScannedSchedule & { filePath: string; projectPath: stri
     projectId: null, trackId: null, cwd: file.projectPath,
     prompt: `Run the scheduled task defined in ${file.filePath}. Read that file and follow its instructions.`,
     ...legacyTiming(file.cron),
-    cli: 'claude', sessionConfig: config, enabled: file.enabled !== false, catchUp: false,
+    cli: 'claude', sessionConfig: config, enabled: false, catchUp: false,
     sourceFile: file.filePath,
     created: new Date().toISOString(),
   };
@@ -71,7 +75,10 @@ function importOne(ctx: ImportContext, file: ScannedSchedule & { filePath: strin
     ctx.log.error?.(`[schedule] Failed to import ${file.filePath}: ${messageOf(err)}`);
     return null;
   }
-  return ctx.db.importLegacySchedule(legacyRow(file, config));
+  const row = legacyRow(file, config);
+  const made = ctx.db.importLegacySchedule(row);
+  if (made) ctx.imported?.(row.name);
+  return made;
 }
 
 /** Import each old file-based schedule once. Returns how many were imported. */

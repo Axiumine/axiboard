@@ -5,7 +5,7 @@
 // allowEvent(). Their arguments are what the desktop's IPC event carries.
 
 import type { NotificationCounts, OwnCounts, UserNotification } from '../notifications-model';
-import type { ContextUsage } from './dto';
+import type { Confirmation, ContextUsage } from './dto';
 
 /** Each event, by name, with its arguments. */
 type RemoteEvents = {
@@ -16,6 +16,8 @@ type RemoteEvents = {
   'command-catalog-updated': unknown[];
   /** The room the computer's database takes changed, or it is being compacted. Read it again. */
   'database-changed': [];
+  /** The questions of sessions that wait for a yes or no: all of them. */
+  'confirmations-changed': [open: Confirmation[]];
   /** A project's factory changed: its id. Read its state again. */
   'factory-changed': [projectId: string];
   'git-graph-action-progress': unknown[];
@@ -27,6 +29,8 @@ type RemoteEvents = {
   'mcp-close-tab': unknown[];
   'mcp-diff-resolved': unknown[];
   'mcp-open-diff': unknown[];
+  /** A project's merge queue changed: its id. Read its state again. */
+  'merge-queue-changed': [projectId: string];
   /** Only the device it was sent to hears it. */
   'notification-sent': [notification: UserNotification];
   /** How many every device shows, and what each has of its own (countsFor). */
@@ -70,6 +74,7 @@ const REMOTE_EVENTS = [
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',
+  'confirmations-changed',
   'database-changed',
   'factory-changed',
   'git-graph-action-progress',
@@ -81,6 +86,7 @@ const REMOTE_EVENTS = [
   'mcp-close-tab',
   'mcp-diff-resolved',
   'mcp-open-diff',
+  'merge-queue-changed',
   'notification-sent',
   'notifications-changed',
   'process-exited',

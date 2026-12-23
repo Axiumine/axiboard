@@ -152,7 +152,6 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
         options = { type: 'terminal' };
       } else {
         options = { ...(spec.options || defaultOptions(projectPath)), runtime: spec.runtime || 'claude' };
-        if (spec.initialPrompt) options.initialPrompt = spec.initialPrompt;
         if (spec.scheduleId) options.scheduleId = spec.scheduleId;
       }
       if (spec.projectId) {
@@ -165,6 +164,7 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
       return { error: `Unknown launch mode: ${mode}` };
     }
 
+    if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
     dropTrusted(options);
     if (trusted?.launch && options.type !== 'terminal') options.launch = { ...trusted.launch };
 

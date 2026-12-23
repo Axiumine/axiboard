@@ -19,6 +19,7 @@ const VALID = {
   'get-pull-request-conversation': ['p1', REPO, { remote: 'origin', number: 7, after: 'Y3Vyc29yOjEw' }],
   'get-pull-request-commits': ['p1', REPO, { number: 7 }],
   'get-pull-request-commit-files': ['p1', REPO, { sha: HEAD }],
+  'get-pull-request-file-diff': ['p1', REPO, { remote: 'origin', number: 7, path: 'prompts/a.txt', oldPath: null, status: 'modified' }],
   'get-pull-request-checks': ['p1', REPO, { number: 7 }],
   'get-pull-request-job-log': ['p1', REPO, { jobId: 131772433205 }],
   'get-pull-request-viewed': ['p1', REPO, { number: 7 }],
@@ -58,6 +59,8 @@ test('every pull request channel is callable by a phone', async () => {
     { kind: 'rerun-job', jobId: 131772433205 },
   ]) assert.deepEqual(await api.call('edit-pull-request', ['p1', REPO, params]), { result: { ok: true } }, params.kind);
   assert.deepEqual(await api.call('get-pull-request-branches', ['p1', REPO]), { result: { ok: true } });
+  // A commit's file, renamed.
+  assert.deepEqual(await api.call('get-pull-request-file-diff', ['p1', REPO, { sha: HEAD, path: 'b.txt', oldPath: 'a.txt', status: 'renamed' }]), { result: { ok: true } });
   const capabilities = api.capabilities();
   for (const method of CHANNELS) assert.ok(capabilities.includes(method), method);
 });
@@ -84,6 +87,11 @@ test('wrong parameters are refused before the handler runs', async () => {
     ['run-pull-request-action', ['p1', REPO, { number: 7, action: 'close' }, 'extra']],
     ['get-pull-request-conversation', ['p1', REPO, { number: 7, full: true }]],
     ['get-pull-request-commit-files', ['p1', REPO, { sha: 'main' }]],
+    ['get-pull-request-file-diff', ['p1', REPO, { number: 7 }]],
+    ['get-pull-request-file-diff', ['p1', REPO, { sha: 'main', path: 'a.txt' }]],
+    ['get-pull-request-file-diff', ['p1', REPO, { number: 7, path: 'x'.repeat(4097) }]],
+    ['get-pull-request-file-diff', ['p1', REPO, { number: 7, path: 'a.txt', status: 'copied' }]],
+    ['get-pull-request-file-diff', ['p1', REPO, { number: 7, path: 'a.txt', remote: '-x' }]],
     ['get-pull-request-job-log', ['p1', REPO, { jobId: '5/../../x' }]],
     ['get-pull-request-job-log', ['p1', REPO, { jobId: 1.5 }]],
     ['get-pull-request-candidates', ['p1', REPO, { kind: 'teams' }]],

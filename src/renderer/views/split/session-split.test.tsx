@@ -17,6 +17,9 @@ const mocks = vi.hoisted(() => ({
   placeTileSplit: vi.fn<(targetId: string, newId: string, options: unknown) => boolean>(),
   layouts: vi.fn((): unknown[] => []),
   windowItems: vi.fn((): unknown[] => []),
+  overviewOpen: vi.fn((): boolean => false),
+  keepInSearch: vi.fn<(id: string) => void>(),
+  refreshOverview: vi.fn<() => void>(),
 }));
 
 vi.mock('../../app/shell/open-session', () => ({ launchNewSession: mocks.launchNew }));
@@ -24,6 +27,8 @@ vi.mock('../dialogs/dialogs', () => ({ showNewSessionDialog: mocks.showDialog })
 vi.mock('../dialogs/session-launch', () => ({ launchTerminalSession: mocks.launchTerminal, resolveDefaultSessionOptions: mocks.resolveDefaults }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession: mocks.projectForSession }) }));
 vi.mock('../session-window/host', () => ({ sessionWindowMenuItems: mocks.windowItems }));
+vi.mock('../overview/overview', () => ({ isSessionOverviewOpen: mocks.overviewOpen, scheduleOverviewRefresh: mocks.refreshOverview }));
+vi.mock('../overview/panel', () => ({ keepInOverviewSearch: mocks.keepInSearch }));
 vi.mock('../tiles/tile-view', () => ({
   TILE_ICONS: { split: (size: number) => `split:${size}`, splitRight: (size: number) => `right:${size}`, splitDown: (size: number) => `down:${size}` },
   placeTileSplit: mocks.placeTileSplit,
@@ -168,6 +173,16 @@ describe('where a split runs and what it launches', () => {
   test('defaultSplitPlace puts the new pane beside the target', () => {
     split.defaultSplitPlace('S1', { direction: 'right', scope: 'main' })('S2');
     expect(mocks.placeTileSplit).toHaveBeenCalledWith('S1', 'S2', { direction: 'right', scope: 'main' });
+  });
+
+  test('with the Overview open, the new session is a result of its search: it has a card', () => {
+    split.defaultSplitPlace('S1', {})('S2');
+    expect(mocks.keepInSearch).not.toHaveBeenCalled();
+    mocks.overviewOpen.mockReturnValueOnce(true);
+    split.defaultSplitPlace('S1', {})('S3');
+    expect(mocks.keepInSearch.mock.calls).toEqual([['S3']]);
+    expect(mocks.refreshOverview).toHaveBeenCalledTimes(1);
+    expect(mocks.placeTileSplit).toHaveBeenCalledWith('S1', 'S3', { direction: undefined, scope: undefined });
   });
 
   test('normalizeSplitKind keeps the four kinds, with the path of a terminal, and reads anything else as none', () => {

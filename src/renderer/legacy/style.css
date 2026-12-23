@@ -1961,6 +1961,9 @@ body { display: flex; flex-direction: column; }
 }
 /* The find bar of the terminal, the chat and the message viewer (ui/find/FindWidget): one row, no Replace toggle. */
 .find-widget.cm-find-bar { align-items: center; padding-left: 6px; }
+/* Find in a diff (views/diff-find): the bar stays at the top of what scrolls. */
+.diff-find { position: sticky; top: 0; height: 0; z-index: 20; }
+.diff-find > .diff-find-bar { top: 4px; right: 12px; max-width: calc(100% - 24px); }
 /* The matches on the scrollbar, as VS Code's overview ruler. */
 .cm-find-ruler { position: absolute; right: 0; width: 8px; pointer-events: none; z-index: 4; }
 .cm-find-ruler-mark { position: absolute; left: 1px; right: 1px; height: 2px; border-radius: 1px; background: var(--axc-plain-eaa5498c); }
@@ -7015,6 +7018,11 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .wt-top-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }
 
 .wt-toolbar { display: flex; align-items: center; gap: 8px; }
+.wt-select-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wt-select-count { font-size: 12px; margin-right: auto; }
+.wt-row-icon .wt-pick { margin: 0; accent-color: var(--accent); cursor: pointer; }
+.wt-remove-list { max-height: 260px; overflow-y: auto; margin: 10px 0; padding: 0; list-style: none; font-size: 11.5px; }
+.wt-remove-list li { padding: 3px 0; overflow-wrap: anywhere; }
 .wt-search {
   flex: 1;
   display: flex;
@@ -8589,6 +8597,10 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-env-create:hover { color: var(--axc-plain-ffffff-3); background: rgb(from var(--accent) r g b / 0.25); border-color: rgb(from var(--accent) r g b / 0.5); }
 .ws-env-create:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .ws-env-create:disabled { opacity: 0.5; cursor: default; }
+.ws-env-stale { margin: 8px; font-size: 12px; color: var(--axc-plain-c8c8dc); }
+.ws-env-stale-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.ws-env-stale-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .ws-env-warn {
   grid-column: 1 / -1;
   margin: 0 8px 6px 30px;
@@ -11245,3 +11257,56 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .context-meter.chat-context .context-meter-track { width: 80px; }
 .context-meter.chat-context.is-warn { color: var(--axc-plain-f0a050); }
 .context-meter.chat-context.is-full { color: var(--axc-plain-e36a78); }
+
+/* --- The project's Queue tab (views/merge-queue): the lists of commits, the output of a check and the live dashboard.
+   Its buttons, notes and the screen that turns it on are the Factory tab's (factory.css). --- */
+.mq-list { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.mq-list > .ws-card { padding-bottom: 2px; }
+.mq-modes { border: 0; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.mq-command, .mq-log {
+  font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 11.5px; color: var(--axc-plain-a8a8bc);
+  background: var(--axc-plain-ffffff0a); border-radius: 7px; padding: 8px 10px; overflow-wrap: anywhere; user-select: text;
+}
+.mq-log { margin: 6px 0 0; max-height: 280px; overflow: auto; white-space: pre-wrap; }
+.mq-dashboard { height: 420px; border: 1px solid var(--axc-border-ffffff0f); border-radius: 10px; overflow: hidden; }
+.mq-terminal-slot, .mq-terminal { height: 100%; }
+
+/* The questions of sessions that wait for a yes or no (views/confirmations). */
+.confirm-stack {
+  position: fixed;
+  right: 14px;
+  bottom: 34px;
+  z-index: 940;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(420px, calc(100vw - 28px));
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  color-scheme: var(--axc-scheme-dark);
+}
+.confirm-card {
+  flex: none;
+  padding: 12px 14px;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 9px;
+  background: var(--axc-plain-1b1b26);
+  box-shadow: 0 14px 40px var(--axc-plain-0000007a);
+  overflow-wrap: anywhere;
+}
+.confirm-from, .confirm-note, .confirm-details dt { font-size: 11px; color: var(--axc-plain-8a8aa0); }
+.confirm-title { margin: 2px 0 0; font-size: 13px; font-weight: 600; color: var(--axc-plain-d0d0e8); }
+.confirm-details { margin: 8px 0; max-height: 40vh; overflow-y: auto; }
+.confirm-details dt { margin-top: 6px; }
+.confirm-details dd {
+  margin: 2px 0 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--axc-plain-ffffff0a);
+  color: var(--axc-plain-d0d0e8);
+  font: 11.5px/1.5 var(--mono-font, monospace);
+  white-space: pre-wrap;
+  user-select: text;
+}
+.confirm-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.confirm-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }

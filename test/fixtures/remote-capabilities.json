@@ -3,6 +3,10 @@
   "params": 3,
   "kind": "local"
  },
+ "answer-confirmation": {
+  "params": 2,
+  "kind": "channel"
+ },
  "append-plan-item": {
   "params": 3,
   "kind": "channel"
@@ -267,6 +271,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-confirmations": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-database-space": {
   "params": 0,
   "kind": "channel"
@@ -419,6 +427,10 @@
   "params": 0,
   "kind": "local"
  },
+ "get-merge-queue": {
+  "params": 1,
+  "kind": "run"
+ },
  "get-notifications": {
   "params": 3,
   "kind": "local"
@@ -516,6 +528,10 @@
   "kind": "channel"
  },
  "get-pull-request-conversation": {
+  "params": 3,
+  "kind": "channel"
+ },
+ "get-pull-request-file-diff": {
   "params": 3,
   "kind": "channel"
  },
@@ -707,6 +723,10 @@
   "params": 3,
   "kind": "local"
  },
+ "merge-queue-action": {
+  "params": 2,
+  "kind": "run"
+ },
  "move-all-notifications": {
   "params": 4,
   "kind": "local"
@@ -734,6 +754,10 @@
  "read-listed-file": {
   "params": 1,
   "kind": "local"
+ },
+ "read-merge-queue-log": {
+  "params": 2,
+  "kind": "channel"
  },
  "read-project-file": {
   "params": 2,

@@ -24,7 +24,7 @@ const buttons = (/** @type {Ctx} */ ctx) => h.list(h.record(h.last(ctx.dialog.ca
 
 test('the app quits with its last window, except on macOS', async () => {
   const ctx = await fresh();
-  ctx.electron.app.emit('window-all-closed');
+  await ctx.platformAs('linux', () => ctx.electron.app.emit('window-all-closed'));
   assert.equal(ctx.app.quits, 1);
   await ctx.platformAs('darwin', () => ctx.electron.app.emit('window-all-closed'));
   assert.equal(ctx.app.quits, 1);

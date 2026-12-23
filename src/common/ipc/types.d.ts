@@ -11,6 +11,8 @@ import type { Stats, Usage } from '../../renderer/views/stats/types';
 import type { TaskListing, TaskRun } from '../../renderer/views/task-runner/model';
 import type { ActivityApi } from './activity-api';
 import type { AgentSetupApi } from './agent-setup-api';
+import type { ConfirmationsApi } from './confirmations-api';
+import type { SessionChangesApi } from './session-changes-api';
 import type { CommandsApi } from './commands-api';
 import type { FactoryApi } from './factory-api';
 import type { ForgeApi } from './forge-api';
@@ -19,6 +21,7 @@ import type { SessionLaterApi } from './session-later-api';
 import type { SessionPullRequestsApi } from './session-pull-requests-api';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
 import type { MaintenanceApi } from './maintenance-api';
+import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
 import type {
   EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer,
@@ -128,7 +131,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, NotificationsApi, SentApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, MergeQueueApi, NotificationsApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -189,8 +192,8 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Fact
   onSessionOwnerChanged(callback: (sessionId: string, ownerKind: string, mine: boolean) => void): Unsubscribe;
   sessionWindowRun(name?: unknown, args?: unknown): Promise<unknown>;
   onSessionWindowRun(callback: (name: string, args: SessionWindowArgs | null | undefined, windowId: unknown) => void): Unsubscribe;
-  moveSessionToWindow(sessionId?: unknown, windowId?: unknown): Promise<unknown>;
-  onMoveSessionToWindow(callback: (sessionId: string) => void): Unsubscribe;
+  moveSessionToWindow(sessionId?: unknown, windowId?: unknown, relayId?: unknown): Promise<unknown>;
+  onMoveSessionToWindow(callback: (sessionId: string, relayId?: string) => void): Unsubscribe;
   setSessionWindowViewing(sessionId?: unknown): void;
   onTerminalReplayed(callback: (sessionId: string) => void): Unsubscribe;
   getWindowOnTop(): Promise<boolean>;
@@ -217,6 +220,7 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Fact
   readSessionBefore(sessionId?: unknown, before?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
   getSquadStory(sessionId?: unknown): Promise<{ file?: string; error?: string }>;
   startSquad(request?: unknown): Promise<SquadResult | null | undefined>;
+  getSessionOwners(): Promise<string[]>;
   getSessionStates(): Promise<SessionStateAnswer[] | null | undefined>;
   remoteAccessStatus(): Promise<RemoteStatus>;
   setRemoteAccessEnabled(enabled?: unknown): Promise<RemoteStatus>;

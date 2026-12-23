@@ -45,9 +45,15 @@ function isSpent(recovery: JobRecovery | undefined, signature: string): boolean 
   return opinions.length >= MAX_OPINIONS || opinions.some((one) => one.signature === signature);
 }
 
+/** Why the change stops the job for a person; not for a commit withdrawn from the merge queue, or a queue that is off or gave up: those are a person's. */
+function reasonOf({ t, data }: Change): HumanReason | undefined {
+  return t?.stage === 'needs-human' && data?.queue !== true ? t.humanReason : undefined;
+}
+
 /** The stop a change makes, when a second opinion on it is allowed now. */
-function stopOf(ctx: EngineCtx, job: FactoryJob, { t }: Change): Stop | null {
-  const reason = t?.stage === 'needs-human' ? t.humanReason : undefined;
+function stopOf(ctx: EngineCtx, job: FactoryJob, change: Change): Stop | null {
+  const { t } = change;
+  const reason = reasonOf(change);
   const moves = reason === undefined ? undefined : ALLOWED[reason];
   if (reason === undefined || moves === undefined || !rulesOf(ctx.deps.store.settings(job.projectId)).recover) return null;
   const question = String(t?.question);

@@ -77,3 +77,10 @@ test('a timer that was taken back as the wait ended, and runs all the same, chan
   assert.deepEqual(await wait, { done: [], pending: ['oc'], timedOut: true });
   assert.equal(app.questions.length, 1, 'no more asked');
 });
+
+test('a question of Axiboard\'s makes an OpenCode session wait for the user, though its service sees a tool at work', async () => {
+  const app = world();
+  app.open('oc', { busy: true, attention: true, confirming: true });
+  assert.deepEqual(await app.live.waitFor(['oc'], idle), { done: [{ sessionId: 'oc', state: 'waiting' }], pending: [], timedOut: false });
+  assert.equal(app.questions.length, 0, 'the service is not asked');
+});

@@ -43,6 +43,7 @@ const JOB_FIELDS: Record<keyof FactoryJobView, readonly (keyof FactoryJobDto)[]>
   stages: ['stages'],
   pr: ['prNumber', 'prUrl'],
   builderSessionId: ['builderSessionId'],
+  builderBaseline: [],
   question: ['question'],
   humanReason: ['humanReason'],
   error: ['error'],

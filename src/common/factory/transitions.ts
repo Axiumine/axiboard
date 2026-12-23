@@ -150,8 +150,10 @@ function afterGate(job: JobState, outcome: Extract<StageOutcome, { stage: 'gate'
   return nextRound(job, 'gate', outcome.why ?? 'The checks still fail after the last round.');
 }
 
-function afterReview(job: JobState, changes: readonly unknown[]): Transition {
+/** `repeated`: a problem the review before this one reported too: a person is asked, whatever rounds are left. */
+function afterReview(job: JobState, changes: readonly unknown[], repeated?: string): Transition {
   if (changes.length === 0) return move(job, 'approve');
+  if (repeated !== undefined) return needsHuman(job, 'rounds', `The reviewers found the same problem in two reviews in a row. Say what to do about it, or reject the job. ${repeated}`);
   return nextRound(job, 'rounds', 'The reviewers still ask for changes after the last round.');
 }
 
@@ -175,7 +177,7 @@ function afterOutcome(job: JobState, outcome: StageOutcome, ctx: Rounds): Transi
     case 'gate':
       return afterGate(job, outcome);
     case 'review':
-      return afterReview(job, outcome.changes);
+      return afterReview(job, outcome.changes, outcome.repeated);
     case 'approve':
       return afterApprove(job, outcome);
     case 'merging':

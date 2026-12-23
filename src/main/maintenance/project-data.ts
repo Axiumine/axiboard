@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the database and the data folder hold of a project beside its own rows
 // (db.ts deletes those): the activity of its sessions, the copies of the
-// conversations that others continued, the jobs of its software factory and
-// what was accepted of its agent setup. They go with the project. The transcripts of its sessions
+// conversations that others continued, the jobs of its software factory,
+// what was accepted of its agent setup and what sessions changed in it. They go with the project. The transcripts of its sessions
 // are the CLIs', and stay.
 import type Database from 'better-sqlite3';
 import { giveUpProject, handoffSources } from '../activity/forget';
@@ -13,6 +13,7 @@ import { forgetAgentSetup } from '../agent-setup/store';
 import type { JobFiles } from '../factory/job-files';
 import type { FactoryStore } from '../factory/store';
 import type { HandoffFiles } from '../handoff/files';
+import { forgetChanges } from '../manage/change-log';
 import type { BeforeDelete } from '../project-hooks';
 
 export interface ProjectDataDeps {
@@ -55,6 +56,7 @@ export class ProjectData {
         giveUpProject(database, id, sessionIds);
         factory.forgetProject(id);
         forgetAgentSetup(database, id);
+        forgetChanges(database, id, sessionIds);
       },
     };
   }

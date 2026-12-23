@@ -55,6 +55,7 @@ import { loadProjects } from '../../app/shell/projects';
 import { app, openSessions, projectWindow, sessionMap, sessionWindow } from '../../app/shell/state';
 import { pageGpu } from '../../terminal/terminal-gpu';
 import { createTerminalEntry, safeFit, terminalWriteBuffers } from '../../terminal/terminal-manager';
+import { terminalInitialRows } from '../../terminal/terminal-zoom';
 import { ICONS } from '../../ui/icons';
 import { setSessionMcpActive } from '../files/file-panel';
 import { overviewDock, saveOverviewDock } from '../overview/dock';
@@ -193,6 +194,15 @@ export function buildPopOutPlaceholder(entry: HostEntry): HTMLElement {
   return placeholder;
 }
 
+/** An Overview card's window button says what it does, as the menus do. */
+export function paintCardWindowButton(card: Element | null | undefined, sessionId: string): void {
+  const button = card?.querySelector<HTMLElement>('.ov-btn-window');
+  if (!button) return;
+  const label = hostEntries().get(sessionId)?.shadow ? 'Show window' : 'Open in new window';
+  button.title = label;
+  button.setAttribute('aria-label', label);
+}
+
 /** Another window shows the session now: the terminal here is a shadow under the placeholder. */
 export function markPoppedOut(entry: HostEntry): void {
   entry.shadow = true;
@@ -210,11 +220,13 @@ export function markPoppedOut(entry: HostEntry): void {
   if (!entry.popOutFocusGuard) {
     // The keys go to the placeholder, not to the terminal under it (showSession focuses the terminal).
     entry.popOutFocusGuard = () => {
-      if (entry.shadow) entry.popOutPlaceholder?.querySelector('button')?.focus();
+      if (entry.shadow) // Show window, not Bring back: an Enter meant for the terminal must not close the session's window.
+      entry.popOutPlaceholder?.querySelector<HTMLElement>('.session-popout-show')?.focus();
     };
     entry.terminal.textarea?.addEventListener('focus', entry.popOutFocusGuard);
   }
   if (container.contains(document.activeElement)) entry.popOutFocusGuard();
+  paintCardWindowButton(container.parentElement, entry.session.sessionId); // its card's, on the Overview
   refreshTileHeaderButtons();
 }
 
@@ -230,6 +242,7 @@ export function clearPoppedOut(entry: HostEntry): void {
     placeholder.remove();
   }
   entry.popOutPlaceholder = null;
+  paintCardWindowButton(entry.element.parentElement, entry.session.sessionId);
   refreshTileHeaderButtons();
 }
 
@@ -243,14 +256,19 @@ export function terminalHere(id: string): HostEntry | null | undefined {
   return made;
 }
 
+/** The columns xterm makes a terminal with (its rows: terminalInitialRows). */
+const XTERM_COLS = 80;
+
 /**
- * A terminal made here and never shown has xterm's starting size, which no
- * layout here gave it: reattachHere does not size the PTY from it. Its first
- * fit changes that size, which sizes the PTY (terminal-manager onResize), and
- * from then on it counts as laid out.
+ * A terminal made here and never shown has its starting size, which no layout
+ * here gave it: reattachHere does not size the PTY from it. Its first fit
+ * changes that size, which sizes the PTY (terminal-manager onResize), and from
+ * then on it counts as laid out. One already at another size was fitted before
+ * it was marked (the Overview's card of a split the window asked for).
  */
 export function markUnfitted(entry: HostEntry | null | undefined): void {
   if (!entry || entry.unfitted !== undefined) return;
+  if (entry.terminal.cols !== XTERM_COLS || entry.terminal.rows !== terminalInitialRows()) return;
   entry.unfitted = true;
   const listener = entry.terminal.onResize?.(() => {
     entry.unfitted = false;
@@ -307,6 +325,33 @@ export async function reattachHere(id: string): Promise<OpenTerminalAnswer | nul
   } finally {
     entry.reattaching = false;
   }
+}
+
+// ---- A main window loaded again ----
+
+/**
+ * The sessions of `sessions` with no window of their own. One that is in a
+ * session window gets its shadow and placeholder here: reattaching it, or
+ * starting it, would take it out of that window.
+ */
+export async function shadowSessionsInWindows<S extends HostSession>(sessions: S[]): Promise<S[]> {
+  if (!sessions.length || !own.sessionWindowsHere()) return sessions;
+  let owned: Set<string>;
+  try {
+    owned = new Set(await window.api.getSessionOwners());
+  } catch (err) {
+    console.warn('[session window] Could not ask main which sessions are in windows:', err);
+    return sessions;
+  }
+  for (const session of sessions) {
+    if (!owned.has(session.sessionId) || hostEntries().has(session.sessionId)) continue;
+    const made: HostEntry = createTerminalEntry(session);
+    // No replay comes: it is not reattached here.
+    endTerminalReplay(made, null);
+    own.markUnfitted(made);
+    own.markPoppedOut(made);
+  }
+  return sessions.filter(session => !owned.has(session.sessionId));
 }
 
 // ---- A closed window's panes ----
@@ -367,6 +412,9 @@ export function onSessionOwnerChangedHere(id: string, ownerKind: string): Promis
   return null;
 }
 
+/** The session goes to the window; a launch with its token, so the window knows which one it is. */
+const handOver = (id: string, windowId: unknown, token: string | null) => window.api.moveSessionToWindow(id, windowId, ...(token ? [token] : []));
+
 /** Whether the session window named a session: its row, with its id. */
 const isSessionRow = (row: SessionWindowArgs[0]): row is NonNullable<SessionWindowArgs[0]> & { sessionId: string } => !!row?.sessionId;
 
@@ -378,13 +426,14 @@ const isSessionRow = (row: SessionWindowArgs[0]): row is NonNullable<SessionWind
 export async function runForSessionWindow(name: string, args: SessionWindowArgs | null | undefined, windowId: unknown): Promise<void> {
   if (!Array.isArray(args)) return;
   let id: unknown = null;
+  let token: string | null = null; // of a launch: the window that asked knows it by this
   let existing: HostEntry | null = null; // a terminal it already had here, maybe laid out
   if (name === 'launchNewSession') {
     const [project, sessionOptions, opts] = args;
     // A start that fails is told to the window that asked for it, at once (it would wait for a session that never comes),
     // by the token (relayId) it sent with the start: it may have asked for another one meanwhile.
     const { relayId, ...options } = opts || {};
-    const token = typeof relayId === 'string' ? relayId : null;
+    token = typeof relayId === 'string' ? relayId : null;
     id = await launchNewSession(present(project, 'folder to start in'), sessionOptions, { ...options, focus: false, onFailed: error => tellStartFailed(windowId, token, error) });
   } else if (name === 'openRawTerminalSession') {
     const [session] = args;
@@ -401,7 +450,7 @@ export async function runForSessionWindow(name: string, args: SessionWindowArgs 
   // Started unseen: no layout here has sized a terminal made for it now.
   const entry = hostEntries().get(id);
   if (entry !== existing) own.markUnfitted(entry);
-  await window.api.moveSessionToWindow(tileCurrentId(id), windowId);
+  await handOver(tileCurrentId(id), windowId, token);
 }
 
 // ---- The page globals of the tests' worlds (testing/page-names) ----

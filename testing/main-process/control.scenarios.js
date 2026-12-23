@@ -70,6 +70,8 @@ test('what the tools read of the app is what its window shows, asked of the same
   assert.equal(await place, null);
   const harnesses = h.list(await app.ask('get-harnesses'));
   assert.ok(harnesses.some((harness) => h.record(harness).id === 'claude'));
+  // What open_in_axiboard asks before it opens something.
+  assert.deepEqual([app.screen.inOwnWindow('s1'), app.screen.hasPendingDiff('s1')], [false, false]);
 });
 
 test('what the user has in front is asked of the main window, and a window that does not answer has nothing', async () => {

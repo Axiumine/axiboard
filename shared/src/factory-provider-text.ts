@@ -38,7 +38,8 @@ const PROVIDER_CONSENT: Readonly<Record<ConsentProvider, ProviderConsentText>> =
     points: [
       'Where the code goes: to the provider of each model you choose (for an OpenRouter model, OpenRouter and the company that serves it), under that provider\'s terms.',
       "Free models: the provider's data policy is not guaranteed, they may keep what you send, and OpenRouter allows about 50 free requests a day.",
-      'Which stages: only the ones you set to OpenCode in the settings. The builder is not offered yet. Every other stage stays on Claude Code.',
+      'Which stages: only the ones you set to OpenCode in the settings. Every other stage stays on Claude Code.',
+      'The builder, if you set it to OpenCode, edits, runs commands and commits without a system sandbox: its shell can read and write outside the worktree.',
       `You can take this back at any time. ${BACK_TO_CLAUDE}`,
     ],
     allow: 'Allow OpenCode...',

@@ -32,7 +32,7 @@ vi.mock('../../views/overview/overview', () => ({ onAppRestored: mocks.fns.onApp
 vi.mock('../../views/project-page/reveal', () => ({ revealSessionInProjects: mocks.fns.revealSessionInProjects }));
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: mocks.fns.refreshSidebar }));
 vi.mock('./projects', () => ({ loadProjects: mocks.fns.loadProjects, restorePersistedTerminalProcesses: mocks.fns.restorePersistedTerminalProcesses }));
-vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.fns.showSession }));
+vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.fns.showSession, persistedTerminalSessions: () => [] })); vi.mock('../../views/session-window/host', () => ({ shadowSessionsInWindows: () => Promise.resolve([]) }));
 vi.mock('../../views/stopped-session/stopped-session', () => ({ selectSession: mocks.fns.selectSession }));
 vi.mock('../../views/dialogs/session-launch', () => ({ openRawTerminalSession: mocks.fns.openRawTerminalSession, tellTerminalFailed: mocks.fns.tellTerminalFailed }));
 vi.mock('../../views/files/files-view', () => ({ loadFiles: mocks.fns.loadFiles }));

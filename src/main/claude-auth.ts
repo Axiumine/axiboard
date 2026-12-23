@@ -69,14 +69,16 @@ function getKeychainServiceName(configDir: ConfigDir): string {
 const KEYCHAIN_TIMEOUT_MS = 10_000;
 // Reads of the Keychain wait for each other, so a locked one is asked once and not once for each usage fetch.
 let keychainQueue: Promise<unknown> = Promise.resolve();
-const keychainReads = new Map<string, Promise<ClaudeCredentials | null>>();
+const keychainReads = new Map<string, Promise<ClaudeCredentials | null | undefined>>();
+// security's exit code for an entry that is not there.
+const KEYCHAIN_NOT_FOUND = 44;
 
-/** One question to the Keychain; it never rejects. */
-function askKeychain(service: string): Promise<ClaudeCredentials | null> {
+/** One question to the Keychain; it never rejects. undefined: there is no such entry. null: it could not be read. */
+function askKeychain(service: string): Promise<ClaudeCredentials | null | undefined> {
   return new Promise((resolve) => {
     const fail = (err: unknown): void => {
       console.error('[claude-auth] Keychain read error:', messageOf(err));
-      resolve(null);
+      resolve(fieldsOf(err).code === KEYCHAIN_NOT_FOUND ? undefined : null);
     };
     try {
       const user = process.env.USER || os.userInfo().username;
@@ -94,7 +96,7 @@ function askKeychain(service: string): Promise<ClaudeCredentials | null> {
   });
 }
 
-function readFromKeychain(configDir: ConfigDir): Promise<ClaudeCredentials | null> {
+function readEntry(configDir: ConfigDir): Promise<ClaudeCredentials | null | undefined> {
   if (process.platform !== 'darwin') return Promise.resolve(null);
   const service = getKeychainServiceName(configDir);
   const asked = keychainReads.get(service);
@@ -103,6 +105,17 @@ function readFromKeychain(configDir: ConfigDir): Promise<ClaudeCredentials | nul
   keychainReads.set(service, read);
   keychainQueue = read;
   return read;
+}
+
+/**
+ * The entry of a folder. Claude Code names it after the text of CLAUDE_CONFIG_DIR, and the same folder is written with a
+ * final slash in one place and without it in another: where the text given has no entry, the other spelling is asked for.
+ */
+async function readFromKeychain(configDir: ConfigDir): Promise<ClaudeCredentials | null> {
+  const found = await readEntry(configDir);
+  if (found !== undefined || !configDir) return found ?? null;
+  const other = configDir.endsWith('/') || configDir.endsWith('\\') ? configDir.slice(0, -1) : `${configDir}/`;
+  return (await readEntry(other)) ?? null;
 }
 
 function readFromFile(configDir: ConfigDir): ClaudeCredentials | null {

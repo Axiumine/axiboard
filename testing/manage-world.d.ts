@@ -2,7 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The world of testing/manage-app.js, what a test fills in: declarations only.
 import type { UserNotification } from '../shared/src/notifications-model';
+import type { Confirmation } from '../src/common/ipc/confirmations-api';
+import type { Confirmations } from '../src/main/manage/confirmations';
+import type { NormalizedTask } from '../src/main/task-config';
 import type { ActionText } from '../src/main/activity/read-action';
+import type { ChangeLog } from '../src/main/manage/change-log';
 import type { ActivitySource } from '../src/main/manage/activity-tools';
 import type { ManageSources, PlaceInFront, ScheduleInfo } from '../src/main/manage/manage-types';
 import type { TextHit, TextQuery } from '../src/main/manage/session-text-index';
@@ -53,6 +57,22 @@ export interface World {
   notifications: UserNotification[];
   found: (query: TextQuery) => TextHit[];
   activity?: ActivitySource;
+  /** The session the user looks at, those in a window of their own, those with a diff waiting, and what was sent to the window. */
+  looking: string | null;
+  ownWindows: string[];
+  pendingDiffs: string[];
+  shown: unknown[][];
+  /** The undo of the window, as the core offers it. */
+  userUndo?: Parameters<NonNullable<ManageSources['offerUndo']>>[0];
+  changes?: ChangeLog;
+  /** The questions the user was asked, and what they answer: nothing leaves one open. */
+  questions: Confirmation[];
+  confirmations?: Confirmations;
+  reply?: (question: Confirmation) => boolean | undefined;
+  /** The tasks of each folder's tasks.json. */
+  taskFiles: Record<string, NormalizedTask[]>;
+  /** The scheduled tasks marked as written by a session. */
+  marked: [string, string][];
   /** By call id. */
   actionTexts?: Record<string, ActionText>;
 }

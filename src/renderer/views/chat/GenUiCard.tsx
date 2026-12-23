@@ -10,14 +10,27 @@ import { GenUiView } from '../../genui/GenUiView';
 import { openGenUiDialog } from '../genui/genui-dialog';
 import { sendLine } from './send-line';
 
+/** The first argument of a header component of the library, as the source writes it. */
+const HEADER_TITLE = /\b(?:CardHeader|InlineHeader)\(\s*("(?:[^"\\\n]|\\.)*")/g;
+
+/** Whether the interface heads itself with `title`. A string that cannot be read is another title. */
+function headsItself(source: string, title: string): boolean {
+  return [...source.matchAll(HEADER_TITLE)].some(([, written = '']) => {
+    try { return (JSON.parse(written) as string).trim().toLowerCase() === title.toLowerCase(); } catch { return false; }
+  });
+}
+
 export function GenUiCard({ ui, sessionId }: { ui: GenUiRef; sessionId: string | null }) {
   const [showSource, setShowSource] = useState(false);
   const failed = ui.error !== null;
+  // Drawn under this head, such an interface would say its title twice.
+  const titled = !failed && !ui.running && headsItself(ui.source, ui.title);
   return (
     <div className={'chat-genui' + (failed ? ' chat-genui-failed' : '')} data-testid="chat-genui">
       <div className="chat-genui-head">
         <span className="chat-genui-label">Interactive UI</span>
-        <span className="chat-genui-title" title={ui.title}>{ui.title}</span>
+        {/* Empty, it still keeps the buttons at the right. */}
+        <span className="chat-genui-title" title={titled ? undefined : ui.title}>{titled ? '' : ui.title}</span>
         <button
           type="button"
           className="chat-btn"

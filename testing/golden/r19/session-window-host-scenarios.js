@@ -545,10 +545,10 @@ SCENARIOS['listener-failures'] = golden => run(golden, {}, async (p, add) => {
 
 SCENARIOS['mark-unfitted'] = golden => run(golden, {}, async (p, add) => {
   const { w } = p;
-  const a = p.makeEntry('S1');
-  const b = p.makeEntry('S2');
+  const a = p.makeEntry('S1', {}, { cols: 80, rows: 24 });
+  const b = p.makeEntry('S2', {}, { cols: 80, rows: 24 });
   b.unfitted = false;
-  const c = p.makeEntry('S3');
+  const c = p.makeEntry('S3', {}, { cols: 80, rows: 24 });
   c.terminal.onResize = undefined;
   w.markUnfitted(null);
   w.markUnfitted(undefined);

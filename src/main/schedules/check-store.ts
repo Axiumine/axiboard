@@ -27,6 +27,14 @@ CREATE TABLE IF NOT EXISTS schedule_checks (
 );
 CREATE TRIGGER IF NOT EXISTS schedule_checks_gone AFTER DELETE ON schedules
   BEGIN DELETE FROM schedule_checks WHERE scheduleId = OLD.id; END;
+CREATE TABLE IF NOT EXISTS schedule_skips (
+  scheduleId TEXT NOT NULL,
+  at TEXT NOT NULL,
+  text TEXT NOT NULL,
+  times INTEGER NOT NULL DEFAULT 1
+);
+CREATE TRIGGER IF NOT EXISTS schedule_skips_gone AFTER DELETE ON schedules
+  BEGIN DELETE FROM schedule_skips WHERE scheduleId = OLD.id; END;
 CREATE TRIGGER IF NOT EXISTS schedule_checks_ran AFTER UPDATE OF lastRunAt ON schedules
   BEGIN UPDATE schedule_checks SET state = NULL, awaiting = NEW.lastSessionId WHERE scheduleId = NEW.id; END;
 `;
@@ -35,6 +43,15 @@ interface SavedCheck {
   condition: Condition | null;
   /** The last check and what it said, null before the first one. */
   lastCheck: { at: string; text: string } | null;
+  /** The checks that did not start the task, the latest first; left out when there are none. */
+  skips?: Skip[];
+}
+
+interface Skip {
+  at: string;
+  text: string;
+  /** How many checks in a row said it; `at` is the last one. */
+  times: number;
 }
 
 function savedCheck(row: unknown): SavedCheck {
@@ -42,6 +59,34 @@ function savedCheck(row: unknown): SavedCheck {
   return {
     condition: normalizeCondition(JSON.parse(String(condition))),
     lastCheck: typeof checkedAt === 'string' ? { at: checkedAt, text: String(checkedText) } : null,
+  };
+}
+
+/** How many skipped starts are kept for a task; checks in a row that say the same are one. */
+const MAX_SKIPS = 20;
+
+/** The checks that did not start a task, the latest first. */
+function skipStatements(database: CheckDatabase) {
+  const last = database.prepare('SELECT rowid AS id, text FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT 1');
+  const list = database.prepare('SELECT at, text, times FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC');
+  const insert = database.prepare('INSERT INTO schedule_skips (scheduleId, at, text) VALUES (?, ?, ?)');
+  const again = database.prepare('UPDATE schedule_skips SET at = ?, times = times + 1 WHERE rowid = ?');
+  const trim = database.prepare(`DELETE FROM schedule_skips WHERE scheduleId = ? AND rowid NOT IN
+    (SELECT rowid FROM schedule_skips WHERE scheduleId = ? ORDER BY rowid DESC LIMIT ${MAX_SKIPS})`);
+  const clear = database.prepare('DELETE FROM schedule_skips WHERE scheduleId = ?');
+  return {
+    skips: (scheduleId: string): Skip[] => list.all(scheduleId).map((row) => {
+      const { at, text, times } = fieldsOf(row);
+      return { at: String(at), text: String(text), times: Number(times) };
+    }),
+    skip: (scheduleId: string, at: string, text: string): void => {
+      const latest = last.get(scheduleId);
+      const { id, text: said } = fieldsOf(latest);
+      if (latest && said === text) again.run(at, String(id));
+      else insert.run(scheduleId, at, text);
+      trim.run(scheduleId, scheduleId);
+    },
+    clearSkips: (scheduleId: string): void => { clear.run(scheduleId); },
   };
 }
 
@@ -107,21 +152,26 @@ function createCheckStore(database: CheckDatabase) {
   const write = database.prepare(`INSERT INTO schedule_checks (scheduleId, condition) VALUES (?, ?)
     ON CONFLICT(scheduleId) DO UPDATE SET condition = excluded.condition, state = NULL, awaiting = NULL, checkedAt = NULL, checkedText = NULL`);
 
+  const skipped = skipStatements(database);
+
   function get(scheduleId: string): SavedCheck | null {
     const row = select.get(scheduleId);
-    return row ? savedCheck(row) : null;
+    if (!row) return null;
+    const skips = skipped.skips(scheduleId);
+    return { ...savedCheck(row), ...(skips.length ? { skips } : {}) };
   }
 
   /** Saves or, with null, removes it. False when it was already so: the same one saved again touches nothing. */
   function saveCondition(scheduleId: string, condition: Condition | null): boolean {
     const before = get(scheduleId)?.condition ?? null;
     if (JSON.stringify(before) === JSON.stringify(condition)) return false;
+    skipped.clearSkips(scheduleId);
     if (condition) write.run(scheduleId, JSON.stringify(condition));
     else remove.run(scheduleId);
     return true;
   }
 
-  return { get, saveCondition, ...runStatements(database) };
+  return { get, saveCondition, skip: skipped.skip, ...runStatements(database) };
 }
 
 export { createCheckStore };

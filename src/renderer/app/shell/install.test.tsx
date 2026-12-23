@@ -33,6 +33,7 @@ vi.mock('./open-session', () => ({ startOpenSession: part('open-session') }));
 vi.mock('./tabs', () => ({ startTabs: part('tabs') }));
 vi.mock('./init', () => ({ startInit: part('init') }));
 vi.mock('./status-bar', () => ({ startStatusBar: part('status-bar') }));
+vi.mock('../../ui/utils', () => ({ followMenuClis: part('menu-clis') }));
 
 beforeEach(() => {
   delete window.__ax;
@@ -52,10 +53,10 @@ describe('the boot of the shell', () => {
     const state = await import('./state');
     expect(window.__ax?.state.values.size ?? 0).toBe(0);
     bootAppShell();
-    expect(mocks.order).toEqual(['core', 'activity', 'ipc', 'sidebar-controls', 'running', 'projects', 'open-session', 'tabs', 'init', 'status-bar']);
+    expect(mocks.order).toEqual(['core', 'activity', 'ipc', 'sidebar-controls', 'running', 'projects', 'open-session', 'tabs', 'init', 'status-bar', 'menu-clis']);
     expect(window.__ax?.state.values.size).toBe(Object.keys(state.app).length);
     bootAppShell();
-    expect(mocks.order).toHaveLength(10);
+    expect(mocks.order).toHaveLength(11);
     expect(mocks.offerContinuationWith).toHaveBeenLastCalledWith(mocks.showContinueDialog);
   });
 
@@ -64,8 +65,8 @@ describe('the boot of the shell', () => {
     mocks.failing.part = 'ipc';
     const { bootAppShell } = await import('./install');
     expect(() => bootAppShell()).not.toThrow();
-    expect(mocks.order).toHaveLength(10);
-    expect(mocks.order.at(-1)).toBe('status-bar');
+    expect(mocks.order).toHaveLength(11);
+    expect(mocks.order.at(-1)).toBe('menu-clis');
     expect(consoleError).toHaveBeenCalledWith('[page] step (ipc)', expect.objectContaining({ message: 'ipc failed' }));
     consoleError.mockRestore();
   });
@@ -75,9 +76,9 @@ describe('the boot of the shell', () => {
     installAppShell();
     expect(mocks.order).toEqual([]);
     window.dispatchEvent(new Event('DOMContentLoaded'));
-    expect(mocks.order).toHaveLength(10);
+    expect(mocks.order).toHaveLength(11);
     window.dispatchEvent(new Event('DOMContentLoaded'));
-    expect(mocks.order).toHaveLength(10);
+    expect(mocks.order).toHaveLength(11);
   });
 });
 

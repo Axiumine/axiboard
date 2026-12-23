@@ -182,7 +182,14 @@ test("the chip goes on an overview card's header, open or closed, and leaves it 
   const context = load(squad());
   const chips = {};
   const element = () => ({ textContent: '', title: '', hidden: false });
-  const card = { querySelector: selector => (chips[selector] ||= element()) };
+  // This card has no button for its window (views/session-window/host.ts, paintCardWindowButton).
+  const card = {
+    querySelector(selector) {
+      if (selector === '.ov-btn-window') return null;
+      chips[selector] ||= element();
+      return chips[selector];
+    },
+  };
   // The overview is TypeScript now (R18a): the script that stands for the deleted classic script defines its functions
   // first; the stubs of what the page gives come after, and are what its functions find.
   vm.runInContext(legacyScript('session-overview.js'), context);

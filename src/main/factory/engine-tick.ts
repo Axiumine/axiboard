@@ -31,6 +31,8 @@ import { checksLookedAt, mergingStep } from './engine-merge';
 import { findWork } from './engine-finds';
 import { lookForLessons } from './engine-lessons';
 import { assumeAnswers } from './engine-questions';
+import { queueLookedAt } from './engine-queue';
+import { queuedStep, sweepQueued } from './engine-queued';
 import { readReplies, repliesDue } from './engine-replies';
 import { forgetProviderQuotas, otherProviders, pauseOnError, readProviderQuotas, restorePauses } from './engine-provider';
 import type { QuotaViews } from './engine-provider';
@@ -49,7 +51,8 @@ const STEPS = {
   gate: gateStep,
   review: reviewStep,
   approve: approveStep,
-  merging: mergingStep,
+  // A job whose commit is in the merge queue waits for it there.
+  merging: (run, job) => (job.recovery?.queued === undefined || job.recovery.queued.left === true ? mergingStep(run, job) : queuedStep(run, job)),
 } satisfies Record<string, Step>;
 const isStep = (stage: string): stage is keyof typeof STEPS => Object.hasOwn(STEPS, stage);
 
@@ -116,19 +119,21 @@ function startStep(ctx: EngineCtx, job: FactoryJob): void {
 }
 
 /** Whether a merge is under way: its step runs, or it waits for the checks of its pull request. */
-const mergeUnderWay = (ctx: EngineCtx, other: FactoryJob, job: FactoryJob): boolean => ctx.inflight.has(jobKey(other)) || (other.waitsFor === 'checks' && job.waitsFor !== 'checks');
+const mergeUnderWay = (ctx: EngineCtx, other: FactoryJob, job: FactoryJob): boolean =>
+  other.waitsFor !== 'queue' && (ctx.inflight.has(jobKey(other)) || (other.waitsFor === 'checks' && job.waitsFor !== 'checks'));
 
-/** Whether another job of the project is merging now into the same base branch of the same folder: merges go one at a time, each on top of the one before. */
+/** Whether another job of the project is merging now into the same base branch of the same folder: merges go one at a time, each on top of the one before. Jobs in the merge queue do not count: it takes several at once. */
 function mergeBusy(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJob): boolean {
   return (
     job.stage === 'merging' &&
+    job.waitsFor !== 'queue' &&
     holding.some((other) => other.id !== job.id && other.stage === 'merging' && other.folder === job.folder && other.baseBranch === job.baseBranch && mergeUnderWay(ctx, other, job))
   );
 }
 
 /** Whether something other than a slot holds a job in a running stage back now: its own step, the quota, another merge, or checks on GitHub that were just looked at. */
 function heldNow(ctx: EngineCtx, holding: readonly FactoryJob[], job: FactoryJob, gates: Gates): boolean {
-  if (ctx.inflight.has(jobKey(job)) || mergeBusy(ctx, holding, job) || checksLookedAt(ctx, job)) return true;
+  if (ctx.inflight.has(jobKey(job)) || mergeBusy(ctx, holding, job) || checksLookedAt(ctx, job) || queueLookedAt(ctx, job)) return true;
   return AGENT_STAGES.has(job.stage) && (dayLeft(ctx.deps, job.projectId) <= 0 || nobodyFor(ctx, gates.quota, job.projectId, job.stage));
 }
 
@@ -198,9 +203,9 @@ function startedCount(jobs: FactoryJob[], now: Date): number {
 function advanceQueue(ctx: EngineCtx, projectId: string, settings: FactorySettings, gates: Gates): void {
   const jobs = ctx.deps.store.listJobs(projectId);
   const queued = jobs.filter((job) => job.stage === 'queued');
-  // A merge that waits, for its checks or for the merge before it, takes no slot from other work.
+  // A merge that waits, for its checks, in the merge queue or for the merge before it, takes no slot from other work.
   const slots: Slots = {
-    free: settings.concurrency - jobs.filter((job) => RUNNING_STAGES.has(job.stage) && job.waitsFor !== 'checks' && !mergeBusy(ctx, jobs, job)).length,
+    free: settings.concurrency - jobs.filter((job) => RUNNING_STAGES.has(job.stage) && job.waitsFor !== 'checks' && job.waitsFor !== 'queue' && !mergeBusy(ctx, jobs, job)).length,
     started: startedCount(jobs, ctx.deps.now()),
     dailyJobs: settings.dailyJobs,
     paused: dayLeft(ctx.deps, projectId) <= 0 || nobodyFor(ctx, gates.quota, projectId, 'intake'),
@@ -252,6 +257,8 @@ function noteRoom(ctx: EngineCtx, projectId: string, gates: Gates, machine: Mach
 
 async function tickProject(ctx: EngineCtx, projectId: string): Promise<void> {
   const { store } = ctx.deps;
+  // Before anything else: what a stopped job or a paused project left in the merge queue must not land.
+  if (!ctx.closed) await sweepQueued(ctx, projectId);
   if (!store.settings(projectId).enabled || ctx.closed) {
     rest(ctx, projectId);
     return;

@@ -80,6 +80,7 @@
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"activity\" type=\"button\">Activity</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>",
+        "          <button class=\"ws-window-tab-btn\" data-window-tab=\"queue\" type=\"button\">Queue</button>",
         "          <button class=\"ws-window-tab-btn\" data-window-tab=\"settings\" type=\"button\">Settings</button>",
         "        </nav>",
         "        <span class=\"ws-flex\"></span>",

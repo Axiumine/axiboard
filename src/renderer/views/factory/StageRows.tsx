@@ -77,6 +77,7 @@ function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowP
   const provider = draft.providers[stage] ?? 'claude';
   const Control = MODEL_CONTROLS[provider];
   const choices = providerChoices(stage, settings, providers);
+  const note = choices.find(choice => choice.provider === provider)?.note;
   const choose = (next: string): void => {
     onChange(chooseProvider(draft, stage, present(choices.find(choice => choice.provider === next), 'provider').provider));
   };
@@ -92,7 +93,10 @@ function StageRow({ stage, settings, providers, draft, onChange }: Readonly<RowP
           <option key={one} value={one} disabled={reason !== undefined && one !== provider} title={reason}>{PROVIDER_LABELS[one]}</option>
         ))}
       </select>
-      <span id={`fx-help-${stage}`} className="settings-description fx-model-help">{STAGE_HELP[stage]}</span>
+      <span id={`fx-help-${stage}`} className="settings-description fx-model-help">
+        {STAGE_HELP[stage]}
+        {note === undefined ? null : <span className="fx-hint fx-stage-note">{` ${note}`}</span>}
+      </span>
     </div>
   );
 }

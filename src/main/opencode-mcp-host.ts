@@ -96,7 +96,7 @@ const isObject = (value: unknown): value is Json => typeof value === 'object' &&
 const isId = (value: unknown): value is Id => typeof value === 'string' || typeof value === 'number';
 
 /** The answer of the handler to a message; null when it gives none, or is no handler. */
-async function replyOf(handleRpc: unknown, message: unknown, options: { resolveCaller: () => unknown; signal: AbortSignal }): Promise<RpcReply | null> {
+async function replyOf(handleRpc: unknown, message: unknown, options: { resolveCaller: () => unknown; signal: AbortSignal; folder: string }): Promise<RpcReply | null> {
   const reply: unknown = typeof handleRpc === 'function' ? await Reflect.apply(handleRpc, undefined, [message, options]) : null;
   return isObject(reply) ? reply : null;
 }
@@ -300,7 +300,7 @@ export function createOpencodeMcpHost({ service, handleRpc, callerOf, name, WebS
     }
     let reply: RpcReply | null | undefined;
     try {
-      reply = await replyOf(handleRpc, message, { resolveCaller: () => callerOf(fieldsOf(msg.params)._meta, entry.folder), signal: controller.signal });
+      reply = await replyOf(handleRpc, message, { resolveCaller: () => callerOf(fieldsOf(msg.params)._meta, entry.folder), signal: controller.signal, folder: entry.folder });
     } finally {
       const controllers = link.calls.get(id);
       controllers?.delete(controller);

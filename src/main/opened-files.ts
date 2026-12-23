@@ -22,6 +22,7 @@ interface StatLike { isFile(): boolean; isDirectory(): boolean; mtime: Date }
 type StatSync = (filePath: string) => StatLike;
 /** A stat off the main thread, which rejects for a path that is missing or does not answer. */
 type StatFile = (filePath: string) => Promise<StatLike>;
+type RealPath = (filePath: string) => Promise<string>;
 /** `again`: told once a file refused untried can be looked up, so the lists are read again. */
 interface DescribeOptions { home?: string; stat?: StatFile; again?: () => void }
 /** `unreachable`: it does not answer, which is not to say it is gone (`exists` is false for both). */
@@ -31,7 +32,8 @@ interface DescribedOpenedFiles {
   pinned: DescribedFile[];
   pinnedProjects: string[];
 }
-interface DroppedPaths { files: string[]; rejected: Array<{ filePath: string; reason: string }> }
+/** `linked`: [path asked, real path] of the files that came under another path; left out when there is none. */
+interface DroppedPaths { files: string[]; rejected: Array<{ filePath: string; reason: string }>; linked?: Array<[string, string]> }
 
 const OPENED_FILES_SETTING = 'openedFiles';
 // Opened files the list keeps. Pinned ones are kept beyond it.
@@ -95,9 +97,22 @@ function normalizeOpenedFiles(value: unknown): OpenedFilesState {
   return { opened: capOpened(opened, pinned), pinned, pinnedProjects };
 }
 
-/** These files opened now: at the top of the list, in the order given. */
-function addOpened(state: unknown, filePaths: unknown, now: Date = new Date()): OpenedFilesState {
+/** The state with each opened entry saved under a linked path, and its pin, under the real one. */
+function underRealPaths(state: unknown, linked: NonNullable<DroppedPaths['linked']>): OpenedFilesState {
   const current = normalizeOpenedFiles(state);
+  const saved = new Set(current.opened.map(entry => entry.filePath));
+  const real = new Map(linked.filter(([asked]) => saved.has(asked)));
+  const under = (filePath: string): string => real.get(filePath) ?? filePath;
+  return normalizeOpenedFiles({
+    ...current,
+    opened: current.opened.map(entry => ({ ...entry, filePath: under(entry.filePath) })),
+    pinned: current.pinned.map(under),
+  });
+}
+
+/** These files opened now: at the top of the list, in the order given, in place of what was saved under a link to one. */
+function addOpened(state: unknown, filePaths: unknown, now: Date = new Date(), linked: NonNullable<DroppedPaths['linked']> = []): OpenedFilesState {
+  const current = underRealPaths(state, linked);
   const fresh: string[] = [];
   for (const filePath of (Array.isArray(filePaths) ? filePaths : []) as unknown[]) {
     if (isFilePath(filePath) && !fresh.includes(filePath)) fresh.push(filePath);
@@ -220,12 +235,19 @@ function existingFilePath(filePath: unknown, { statSync = fs.statSync }: { statS
   try { return statSync(filePath).isFile() ? filePath : null; } catch { return null; }
 }
 
-/** What a dropped path is: a file to open, or why it is not one. */
-async function droppedPath(filePath: unknown, stat: StatFile): Promise<{ filePath: string; reason?: string }> {
+/** Where a path really is, off the main thread and with the same patience as the stat of a file the user opens. */
+const realPathAsked = (filePath: string): Promise<string> =>
+  fileLookup.run(filePath, () => fs.promises.realpath(filePath), { timeoutMs: 30000, spare: 1 });
+
+/**
+ * What a dropped path is: a file to open, under its real path (a link to it, /var on macOS or another case on Windows would
+ * else list it twice), or why it is not one.
+ */
+async function droppedPath(filePath: unknown, stat: StatFile, realpath: RealPath): Promise<{ filePath: string; reason?: string; asked?: string }> {
   if (!isFilePath(filePath)) return { filePath: String(filePath || ''), reason: 'Not an absolute path' };
   try {
     const found = await stat(filePath);
-    if (found.isFile()) return { filePath };
+    if (found.isFile()) return { filePath: await realpath(filePath).catch(() => filePath), asked: filePath };
     return { filePath, reason: found.isDirectory() ? 'Folders cannot be opened' : 'Not a file' };
   } catch (err) {
     // Refused untried or not: the user is told, and drops it again.
@@ -243,17 +265,19 @@ const dropInTurn = inTurns();
  * looked up at once, so one before it that does not answer costs it no more
  * than that one's own time.
  */
-function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked }: { stat?: StatFile } = {}): Promise<DroppedPaths> {
-  const looking = Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat)));
+function checkDroppedPaths(paths: unknown, { stat = fileLookup.statAsked, realpath = realPathAsked }: { stat?: StatFile; realpath?: RealPath } = {}): Promise<DroppedPaths> {
+  const looking = Promise.all(((Array.isArray(paths) ? paths : []) as unknown[]).map(filePath => droppedPath(filePath, stat, realpath)));
   return dropInTurn(async () => {
     const looked = await looking;
     const files: string[] = [];
     const rejected: DroppedPaths['rejected'] = [];
-    for (const { filePath, reason } of looked) {
-      if (reason) rejected.push({ filePath, reason });
-      else if (!files.includes(filePath)) files.push(filePath);
+    const linked: NonNullable<DroppedPaths['linked']> = [];
+    for (const { filePath, reason, asked } of looked) {
+      if (reason) { rejected.push({ filePath, reason }); continue; }
+      if (asked && asked !== filePath) linked.push([asked, filePath]);
+      if (!files.includes(filePath)) files.push(filePath);
     }
-    return { files, rejected };
+    return { files, rejected, ...(linked.length ? { linked } : {}) };
   });
 }
 

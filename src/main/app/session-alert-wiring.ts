@@ -137,7 +137,8 @@ function createAlertCentre(deps: AlertWiringDeps) {
   app.on('browser-window-focus', () => sessionAlerts.refresh());
   notifications.sweep();
   setInterval(() => { notifications.sweep(); }, SWEEP_MS).unref();
-  return { sessionAlerts, notifications };
+  // isLooking too: open_in_axiboard shows something only to who looks at the session that asks.
+  return { sessionAlerts, notifications, isLooking };
 }
 
 Object.assign(module, { exports: { createAlertCentre, SWEEP_MS } }); // module.exports itself would be untyped (`any`)

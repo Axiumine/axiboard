@@ -367,6 +367,7 @@ test('the command line, in a repository of its own: the hooks and check pass and
   const dir = copyScripts(t, ['hooks.ts', 'check-node.mjs']);
   put(dir, 'package.json', fs.readFileSync(path.join(REPO, 'package.json'), 'utf8'));
   isolateGit(t);
+  delete process.env.AXIBOARD_SKIP_SLOW_CHECKS; // isolateGit puts it back.
   initRepo(dir);
   const stubs = pathStubs(t, ['npm', 'shellcheck', 'actionlint']);
   put(dir, 'node_modules/.bin/secretlint', '#!/bin/sh\nexit 0\n', 0o755);

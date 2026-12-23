@@ -29,6 +29,7 @@ import { listeningPort } from './listening-port';
 import type { ControlTokens } from './session-control-tokens';
 import type { SessionControl } from './session-control';
 import { INSTRUCTIONS } from './session-control-tools';
+import type { Asker } from './merge-queue/session-bridge';
 
 /** A JSON-RPC message as far as it is read here: anything may come in. */
 type RpcMessage = Record<string, unknown>;
@@ -44,7 +45,15 @@ type Caller = { ok: true; callerId: string } | { ok: false; error: string };
 interface RpcContext {
   resolveCaller: () => Caller | Promise<Caller>;
   signal: AbortSignal;
+  /** The folder of a connection that serves a whole folder (OpenCode's). */
+  folder?: string;
 }
+
+/** The control core, and what it says to some callers only (merge-queue/session-bridge.ts). */
+type RpcControl = SessionControl & {
+  toolsFor?: (asker: Asker) => Promise<unknown[]>;
+  instructionsFor?: (asker: Asker) => Promise<string>;
+};
 
 export type RpcAnswer = { jsonrpc: '2.0'; id: unknown; result?: unknown; error?: RpcError };
 
@@ -99,8 +108,9 @@ function isToolCall(params: unknown): params is { name: string; arguments?: Reco
  *                    with the reason for the agent (control.checkCaller). It may be async,
  *                    and is asked only to run a tool. Nothing in the message says who calls.
  *   signal           aborted when the call is cancelled
+ *   folder           the folder the connection serves, when it serves one
  */
-export function createRpcHandler({ control, log, appVersion }: { control: SessionControl; log: Logger; appVersion: string }) {
+export function createRpcHandler({ control, log, appVersion }: { control: RpcControl; log: Logger; appVersion: string }) {
   async function callTool({ name, arguments: args = {} }: { name: string; arguments?: Record<string, unknown> }, { resolveCaller, signal }: RpcContext) {
     const caller = await resolveCaller();
     const outcome = caller.ok ? await control.call(caller.callerId, name, args, { signal }) : caller;
@@ -109,22 +119,29 @@ export function createRpcHandler({ control, log, appVersion }: { control: Sessio
     return { content: [{ type: 'text', text }], isError: !outcome.ok };
   }
 
-  function initialize(params: unknown) {
+  /** Who asks what there is to use. */
+  async function askerOf({ resolveCaller, folder }: RpcContext): Promise<Asker> {
+    const caller = await resolveCaller();
+    return { callerId: caller.ok ? caller.callerId : null, ...(folder === undefined ? {} : { folder }) };
+  }
+
+  async function initialize(params: unknown, context: RpcContext) {
     const asked = PROTOCOL_VERSIONS.find(version => version === fieldsOf(params).protocolVersion);
+    const more = control.instructionsFor ? await control.instructionsFor(await askerOf(context)) : '';
     return {
       protocolVersion: asked ?? PROTOCOL_VERSIONS[0],
       capabilities: { tools: {} },
       serverInfo: { name: 'axiboard', version: appVersion },
-      instructions: INSTRUCTIONS,
+      instructions: more ? `${INSTRUCTIONS}\n${more}` : INSTRUCTIONS,
     };
   }
 
   /** A request's { result } or { error }. */
   async function answerTo({ method, params }: RpcMessage, context: RpcContext): Promise<{ result?: unknown; error?: RpcError }> {
     switch (method) {
-      case 'initialize': return { result: initialize(params) };
+      case 'initialize': return { result: await initialize(params, context) };
       case 'ping': return { result: {} };
-      case 'tools/list': return { result: { tools: control.tools() } };
+      case 'tools/list': return { result: { tools: control.toolsFor ? await control.toolsFor(await askerOf(context)) : control.tools() } };
       case 'tools/call': return isToolCall(params) ? { result: await callTool(params, context) } : { error: INVALID_PARAMS };
       default: return { error: METHOD_NOT_FOUND };
     }

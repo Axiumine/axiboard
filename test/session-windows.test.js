@@ -341,7 +341,7 @@ test('schedule-due and remote events never reach a session window', async () => 
   assert.deepEqual(SESSION_WINDOW_EVENTS, [
     'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
     'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
-    'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-pull-requests-changed', 'sessions-later-changed',
+    'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed', 'prompt-improver-settings-changed', 'confirmations-changed',
   ]);
 });
 
@@ -402,8 +402,8 @@ test('a session window relays its launches, the main window moves the new sessio
   assert.deepEqual(take(main), []);
 
   const s2 = session('s2');
-  assert.equal(windows.move(main, 's2', win.webContents.id), true);
-  assert.deepEqual(take(win.webContents), [['move-session-to-window', 's2']]);
+  for (const token of [undefined, 'launch-1']) assert.equal(windows.move(main, 's2', win.webContents.id, token), true);
+  assert.deepEqual(take(win.webContents), [['move-session-to-window', 's2'], ['move-session-to-window', 's2', 'launch-1']]); // a launch's token goes along
   assert.equal(windows.move(win.webContents, 's2', win.webContents.id), false, 'only the main window moves sessions');
   assert.equal(windows.move(main, 's2', 999), false);
   assert.equal(windows.move(main, '', win.webContents.id), false);

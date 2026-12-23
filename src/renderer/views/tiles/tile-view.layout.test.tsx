@@ -239,7 +239,29 @@ describe('reading a layout', () => {
     expect(tileLayoutFor('A')).toBeNull();
   });
 
-  it('takes the archived and unknown sessions out of it, and drops it when it is left with one', () => {
+  it('keeps in the store a session that is only not listed now, and draws the layout without it', () => {
+    addSession('A');
+    addSession('B');
+    const saved = row(leaf('A'), row(leaf('X'), leaf('B'), 0.3));
+    tileStore().set('L1', saved, 'main');
+    const drawnLayout = tileLayoutFor('A');
+    expect(drawnLayout?.tree).toEqual(row(leaf('A'), leaf('B')));
+    expect(tileLayoutFor('X')).toBeNull();
+    expect(tileStore().layoutOf('A', 'main')?.tree).toEqual(saved);
+    addSession('X');
+    expect(tileLayoutFor('A')?.tree).toEqual(saved);
+  });
+
+  it('draws again and sizes the saved layout while a session of it is not listed', () => {
+    drawn(['A', 'B'], row(leaf('A'), row(leaf('X'), row(leaf('B'), leaf('Y'), 0.2), 0.3)));
+    refreshTileView();
+    expect([...tileState.panes.keys()]).toEqual(['A', 'B']);
+    saveTileRatio([], 0.7);
+    expect(tileStore().layoutOf('X', 'main')?.tree).toEqual(row(leaf('A'), row(leaf('X'), row(leaf('B'), leaf('Y'), 0.2), 0.3), 0.7));
+    expect(tileState.tree).toEqual(row(leaf('A'), leaf('B'), 0.7));
+  });
+
+  it('takes the archived sessions out of it for good, and draws none with one session left to show', () => {
     addSession('A');
     addSession('B');
     addSession('C', { archived: true });

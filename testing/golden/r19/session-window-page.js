@@ -230,7 +230,7 @@ async function loadSessionWindowPage(golden, opts = {}) {
         if (config.openMode !== 'none') {
           let entry = w.openSessions.get(id);
           if (!entry) {
-            entry = makeEntry(id);
+            entry = makeEntry(id, {}, { cols: 80, rows: 24 }); // as createTerminalEntry makes it
             w.beginTerminalReplay(entry); // createTerminalEntry's hook
           }
           const result = await w.api.openTerminal(id, session.projectPath, false, null);
@@ -243,13 +243,13 @@ async function loadSessionWindowPage(golden, opts = {}) {
         L('launchNewSession', project, options ?? null, o ?? null);
         if (config.launch === 'none') return undefined;
         const id = `N${++launched}`;
-        makeEntry(id, { projectPath: project && project.projectPath });
+        makeEntry(id, { projectPath: project && project.projectPath }, { cols: 80, rows: 24 });
         w.activePtyIds.add(id);
         return id;
       };
       w.openRawTerminalSession = async (session, options) => {
         L('openRawTerminalSession', session && session.sessionId, options ?? null);
-        if (session && session.sessionId && !w.openSessions.has(session.sessionId)) makeEntry(session.sessionId, session);
+        if (session && session.sessionId && !w.openSessions.has(session.sessionId)) makeEntry(session.sessionId, session, { cols: 80, rows: 24 });
         return config.rawResult;
       };
       w.navigateSession = (...a) => L('navigateSession', a);

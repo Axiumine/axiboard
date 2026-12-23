@@ -60,6 +60,16 @@ const LOG_OPTS = fields({ remote: optional(isRemote), jobId: isJobId }, ['jobId'
 const BRANCH_OPTS = optional(fields({ remote: optional(isRemote), query: optional(isQuery) }));
 const CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users'), query: optional(isQuery) }, ['kind']);
 const MARKDOWN_OPTS = fields({ remote: optional(isRemote), text: isText }, ['text']);
+// A file of a pull request or of one of its commits; pull-request-file-diff.js checks what its paths say.
+const isFilePath: Check = v => typeof v === 'string' && v.length <= 4096;
+const FILE_DIFF_OPTS = fields({
+  remote: optional(isRemote),
+  number: optional(isNumber),
+  sha: optional(isHash),
+  path: isFilePath,
+  oldPath: optional(isFilePath),
+  status: optional(oneOf('added', 'deleted', 'modified', 'renamed')),
+}, ['path']);
 // One of pull-request-edits.js's kinds, with its own fields and nothing else.
 const EDIT_PARAMS: Check = v => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !fieldsOf(checkParams(v)).error;
 
@@ -70,6 +80,7 @@ allow('run-pull-request-action', [isId, isPath, ACTION_PARAMS]);
 allow('get-pull-request-conversation', [isId, isPath, CONVERSATION_OPTS]);
 allow('get-pull-request-commits', [isId, isPath, NUMBER_OPTS]);
 allow('get-pull-request-commit-files', [isId, isPath, COMMIT_OPTS]);
+allow('get-pull-request-file-diff', [isId, isPath, FILE_DIFF_OPTS]);
 allow('get-pull-request-checks', [isId, isPath, NUMBER_OPTS]);
 allow('get-pull-request-job-log', [isId, isPath, LOG_OPTS]);
 allow('get-pull-request-viewed', [isId, isPath, NUMBER_OPTS]);

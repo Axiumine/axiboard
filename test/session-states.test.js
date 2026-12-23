@@ -47,3 +47,9 @@ test('a session at work that has gone quiet says since when', () => {
   assert.deepEqual(quiet.quiet, { workingSince: 1, since: 5 });
   assert.equal('quiet' in moving, false);
 });
+
+test('an attention for a question of Axiboard\'s says that it is one', () => {
+  const [asking, other] = sessionStates(new Map([['a', { _confirming: true }], ['b', { _needsAttention: true }]]));
+  assert.deepEqual([asking.attention, asking.confirming], [true, true]);
+  assert.equal('confirming' in other, false);
+});

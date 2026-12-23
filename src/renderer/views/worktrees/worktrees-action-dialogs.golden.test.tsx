@@ -45,7 +45,7 @@ function block(source: string, start: string, end: string): string {
 
 const clone = <T,>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)) as T);
 const norm = (node: Node) => golden.normalizeHtml(node, { inner: true, formState: true }) as string;
-const stateView = (state: WtTabState) => clone({ ...state, rows: undefined });
+const stateView = (state: WtTabState) => clone({ ...state, rows: undefined, askedAt: undefined });
 
 // --- The world ---
 

@@ -228,7 +228,7 @@ export function initFilePanel(): void {
   splitRootEl = document.createElement('div');
   paintShell();
   terminalArea.removeChild(terminalsEl);
-  (terminalSplitEl as HTMLElement | null)?.prepend(terminalsEl);
+  (terminalSplitEl as HTMLElement | null)?.prepend(terminalsEl, ...terminalArea.querySelectorAll(':scope > #chat-view')); // Chat keeps the panel
 
   wireIpcListeners();
   addHeaderControls();

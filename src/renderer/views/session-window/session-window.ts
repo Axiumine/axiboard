@@ -387,13 +387,14 @@ export function terminalFromSessionWindow<S extends { sessionId: string } | null
 /**
  * move-session-to-window: a session the main window started for this one
  * comes in. It is reattached here, which makes this window its owner, and
- * the start that asked for it resolves; one nobody here waits for any more
+ * the start that asked for it resolves (a terminal's by its id, a launch's by
+ * its token: two can come in either order); one nobody here waits for any more
  * goes beside the session in focus.
  */
-export async function adoptMovedSession(movedId: string): Promise<void> {
+export async function adoptMovedSession(movedId: string, token?: string): Promise<void> {
   const id = calls.currentSessionId(movedId);
   const relay = sessionWindowRelays.find(r => r.id === movedId || r.id === id)
-    || sessionWindowRelays.find(r => !r.id);
+    || sessionWindowRelays.find(r => (token ? r.token === token : !r.id));
   const session = await calls.sessionToOpen(id);
   if (!session) {
     relay?.settle(null);
@@ -482,7 +483,7 @@ export function installSessionWindow(): void {
   if (!SESSION_WINDOW) return;
   // Every script has run by then: the chains are wrapped at that moment, as project-window.js does.
   document.addEventListener('DOMContentLoaded', () => onSessionWindowPageReady(), { once: true });
-  window.api.onMoveSessionToWindow(id => calls.adoptMovedSession(id)
+  window.api.onMoveSessionToWindow((id, token) => calls.adoptMovedSession(id, token)
     .catch((err: unknown) => console.warn('[session window] Could not adopt the session', id, err)));
   window.api.onRelayedStartFailed((startId, error) => relayedStartFailed(startId, error));
   window.api.onSessionOwnerChanged((id, _kind, mine) => { if (!mine) calls.leaveSessionWindow(id); });

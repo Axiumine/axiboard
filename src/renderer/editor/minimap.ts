@@ -173,6 +173,8 @@ const minimapTheme = EditorView.theme({
     backgroundColor: 'var(--cm-minimap-bg, #22232e)',
     borderLeft: '1px solid var(--cm-border, rgba(255, 255, 255, 0.05))',
     boxSizing: 'border-box',
+    // The canvas is as wide as the minimap, border included: its last (empty) column is clipped.
+    overflow: 'hidden',
   },
   '.cm-minimap canvas': { display: 'block' },
   '.cm-minimap-slider': {

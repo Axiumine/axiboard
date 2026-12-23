@@ -38,6 +38,8 @@ export interface Over {
   cbmTools?: unknown[];
   cbmBinary?: string;
   graphs?: unknown;
+  /** The merge queue the app hands over. */
+  queue?: unknown;
   git?(args: string[], cwd: string): unknown;
   gh?(args: string[]): unknown;
   target?: unknown;

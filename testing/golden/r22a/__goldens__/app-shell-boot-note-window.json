@@ -384,9 +384,9 @@
         "            <span id=\"grid-viewer-count\"></span>",
         "          </div>",
         "        </div>",
-        "        <div id=\"chat-view\"></div>",
         "        <div id=\"terminal-split\">",
         "          <div id=\"terminals\"></div>",
+        "          <div id=\"chat-view\"></div>",
         "          <div id=\"file-panel-resize-handle\"></div>",
         "          <div id=\"file-panel\">",
         "            <div id=\"file-panel-content\">",
@@ -439,6 +439,7 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
       ],

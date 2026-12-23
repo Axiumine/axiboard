@@ -79,5 +79,5 @@ export interface AlertWiringDeps {
 }
 
 export interface AlertWiringModule {
-  createAlertCentre: (deps: AlertWiringDeps) => { sessionAlerts: ReturnType<typeof createSessionAlerts>; notifications: NotificationCenterLike };
+  createAlertCentre: (deps: AlertWiringDeps) => { sessionAlerts: ReturnType<typeof createSessionAlerts>; notifications: NotificationCenterLike; isLooking: (sessionId: string) => boolean };
 }

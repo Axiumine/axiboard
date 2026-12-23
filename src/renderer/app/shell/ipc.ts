@@ -24,6 +24,7 @@ import { refreshSidebar } from './sidebar-controls';
 import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
 import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
 import { dropChatDraft, rekeyChatDraft } from '../../views/chat/chat-drafts';
+import { forgetStale, isRestarting } from '../../views/project-env/stale-store';
 import { rekeyFilePanelState } from '../../views/files/file-panel';
 import { loadProjects } from './projects';
 import { gridCards } from '../../views/grid/grid-view';
@@ -75,6 +76,18 @@ function endLiveFigures(sessionId: string): void {
   if (sessionSubagentState.has(sessionId)) setSubagentActivity(sessionId, false);
   setSessionContext(sessionId, null);
   setSessionQuiet(sessionId, null);
+}
+
+/**
+ * What every ended process takes with it. True when it was stopped to be resumed at once (StaleSessions.tsx):
+ * its terminal, its row and what is typed in its Chat then stay.
+ */
+function endedToBeResumed(sessionId: string): boolean {
+  endLiveFigures(sessionId);
+  forgetStale(sessionId);
+  if (!isRestarting(sessionId)) return false;
+  void pollActiveSessions();
+  return true;
 }
 
 /** They are shown even for a session this window has no terminal of. */
@@ -191,10 +204,10 @@ export function startIpc(): void {
   });
 
   window.api.onProcessExited((sessionId, exitCode, signal, userStopped) => {
-    endLiveFigures(sessionId);
     const entry = openSessions.get(sessionId);
     const session = sessionMap().get(sessionId);
     if (entry) entry.closed = true;
+    if (endedToBeResumed(sessionId)) return;
 
     const intentional = wasIntentionalExit({ exitCode, signal, userStopped });
 

@@ -393,3 +393,12 @@ test('the list is read again when Conditions is switched, and only then', async 
   Reflect.deleteProperty(window, 'api');
   expect(() => model.followConditionsSwitch()).not.toThrow();
 });
+
+test('the menu lists the skipped starts of a task that has some', () => {
+  const day = '2026-01-05T12:00:00.000Z';
+  const skips = [{ at: day, text: 'nothing new', times: 3 }, { at: day, text: 'the last run has not finished', times: 1 }];
+  const [, row] = model.scheduleMenuItems([{ ...A, skips }], { projectId: 'p' }, { id: 'p' });
+  const item = must(row).submenu?.find((entry) => entry.label === 'Skipped starts…');
+  must(item).onClick?.();
+  expect(stubs.alertOnTarget).toHaveBeenCalledWith(expect.stringMatching(/did not start:\n\nJan 5, .*: nothing new \(3 checks in a row\)\nJan 5, .*: the last run has not finished$/));
+});

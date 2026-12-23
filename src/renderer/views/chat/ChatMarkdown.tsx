@@ -15,6 +15,7 @@ import { present } from '../../../common/present';
 import { useFeatureSwitch } from '../../state/useFeatureSwitch';
 import { openGenUiDialog } from '../genui/genui-dialog';
 import { openFileRef } from './open-file';
+import { usePathLinks } from './path-links';
 import { elementOf } from '../../ui/event-target';
 import { unescapeHtml, withCodeBlocks } from './code-blocks';
 import type { Waits } from './code-blocks';
@@ -32,7 +33,8 @@ export function CodeColours({ children }: Readonly<{ children: ReactNode }>) {
 
 /**
  * The sanitized HTML with three additions: `code` that names a file gets
- * `chat-path` and `data-path`, a bare `axiboard-ui://<id>` becomes a link, and
+ * `chat-path` and `data-path` (a file named in the running text too, once
+ * path-links.ts has found it), a bare `axiboard-ui://<id>` becomes a link, and
  * a code block gets its head and colours. All only touch text the sanitizer
  * already cleaned, and add only fixed markup and escaped text.
  */
@@ -66,8 +68,8 @@ export function onMarkdownClick(event: MouseEvent<HTMLElement>, sessionId: strin
     }
     return;
   }
-  const code = target?.closest?.('code.chat-path');
-  const path = code?.getAttribute('data-path');
+  const named = target?.closest?.('.chat-path');
+  const path = named?.getAttribute('data-path');
   if (path && sessionId) void openFileRef(sessionId, path, { x: event.clientX, y: event.clientY });
 }
 
@@ -103,7 +105,10 @@ function useMarkup(text: string, colours: boolean) {
 
 export const ChatMarkdown = memo(function ChatMarkdown({ text, sessionId, small = false }: { text: string; sessionId: string | null; small?: boolean }) {
   const colours = useContext(CodeColoursContext);
-  const markup = useMarkup(text, colours);
+  const made = useMarkup(text, colours);
+  const html = usePathLinks(made.__html, sessionId);
+  // The same object until the HTML changes (see useMarkup).
+  const markup = useMemo(() => ({ __html: html }), [html]);
   const root = useRef<HTMLDivElement>(null);
   const [slots, setSlots] = useState(NO_SLOTS);
   useLayoutEffect(() => { setSlots(copySlots(present(root.current, 'the message'))); }, [markup]);

@@ -24,6 +24,8 @@ export interface LiveSessionState {
   subagents?: boolean;
   starting?: boolean;
   attention?: boolean;
+  /** A question of Axiboard's waits for the user: OpenCode's service only sees a tool at work. */
+  confirming?: boolean;
   exited?: boolean;
 }
 
@@ -69,6 +71,9 @@ function isDone({ state, hasWorked }: Look, until: string | undefined): boolean 
   if (state === 'exited' || state === 'closed') return true;
   return until === 'idle' && hasWorked && (state === 'idle' || state === 'waiting');
 }
+
+/** Does a wait for this ask the service about a session in this state? */
+const asksService = (until: string | undefined, state: SessionStateName): boolean => until === 'idle' && (state === 'idle' || state === 'waiting');
 
 /**
  * The service's answer applied to what the terminal says, for a wait: the
@@ -198,7 +203,7 @@ export function createLiveSessions({ liveState, agentState = () => null, setTime
      * and has not confirmed is pending.
      */
     function confirmed<T extends Look & { sessionId: string }>(session: T, isFinal: boolean): T | null {
-      if (until !== 'idle' || (session.state !== 'idle' && session.state !== 'waiting')) return session;
+      if (!asksService(until, session.state) || liveState(session.sessionId)?.confirming) return session;
       const known = answers.get(session.sessionId);
       if (known) return 'answer' in known ? withAgent(known.answer, session) : null;
       if (!isFinal) return ask(session.sessionId) ? null : session;

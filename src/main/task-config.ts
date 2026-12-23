@@ -34,6 +34,8 @@ export interface NormalizedTask {
   isBackground: boolean;
   cwd: string;
   env: Record<string, string | null>;
+  /** The env file, and the variables whose values are read from it: secrets, never to be shown. */
+  envFile?: { path: string; names: string[] };
   presentation: TaskPresentation;
   problemMatcher: unknown;
   supported: boolean;
@@ -163,14 +165,14 @@ function loadEnvFile(
   envFile: unknown,
   context: TaskContext,
   readFile: (file: string, encoding: 'utf8') => string = fs.readFileSync,
-): Record<string, string> {
-  if (!envFile) return {};
+): { values: Record<string, string>; filePath?: string } {
+  if (!envFile) return { values: {} };
   const expanded = expandText(String(envFile), context);
   const filePath = path.isAbsolute(expanded)
     ? expanded
     : path.resolve(context.workspaceFolder, expanded);
   try {
-    return dotenv.parse(readFile(filePath, 'utf8'));
+    return { values: dotenv.parse(readFile(filePath, 'utf8')), filePath };
   } catch (error) {
     if (codeOf(error) === 'ENOENT' && context.fallbackWorkspaceFolder) {
       const fallbackContext = { ...context, workspaceFolder: context.fallbackWorkspaceFolder };
@@ -179,11 +181,33 @@ function loadEnvFile(
         ? fallbackExpanded
         : path.resolve(context.fallbackWorkspaceFolder, fallbackExpanded);
       try {
-        return dotenv.parse(readFile(fallbackPath, 'utf8'));
+        return { values: dotenv.parse(readFile(fallbackPath, 'utf8')), filePath: fallbackPath };
       } catch {}
     }
     throw new Error(`Could not read task env file ${filePath}: ${messageOf(error)}`);
   }
+}
+
+/** Is a value of options.env written with a variable of the env file? */
+function usesFile(value: unknown, fileEnv: Record<string, string>): boolean {
+  return typeof value === 'string' && [...value.matchAll(/\$\{env:([^}]+)}/g)].some(([found]) => Object.hasOwn(fileEnv, found.slice('${env:'.length, -1)));
+}
+
+/** The variables a task sets, the context its other strings are expanded in, and what came from its env file. */
+function taskEnv(envFile: unknown, options: Json, context: TaskContext) {
+  const base: TaskContext = { ...context, env: { ...(context.env || process.env) } };
+  const { values: fileEnv, filePath } = loadEnvFile(envFile, base, context.readFile);
+  const own = isRecord(options.env) ? options.env : {};
+  const env: Record<string, string | null> = {};
+  for (const [name, value] of Object.entries({ ...fileEnv, ...own })) {
+    env[name] = value === null ? null : String(expandValue(value, { ...base, env: { ...base.env, ...fileEnv } }));
+  }
+  const names = Object.keys(env).filter(name => (Object.hasOwn(own, name) ? usesFile(own[name], fileEnv) : true));
+  return {
+    env,
+    variableContext: { ...base, env: { ...base.env, ...fileEnv, ...env } },
+    fromFile: filePath && names.length ? { envFile: { path: filePath, names } } : {},
+  };
 }
 
 function normalizeArgs(args: unknown, context: TaskContext): string[] {
@@ -211,19 +235,7 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
   const label = task.label || task.taskName;
   if (!label || typeof label !== 'string') throw new Error('Every task must have a string label');
 
-  const variableContext: TaskContext = {
-    ...context,
-    env: { ...(context.env || process.env) },
-  };
-  const envFile = options.envFile || task.envFile;
-  const fileEnv = loadEnvFile(envFile, variableContext, context.readFile);
-  const rawEnv: Json = { ...fileEnv, ...(isRecord(options.env) ? options.env : {}) };
-  const expandedEnv: Record<string, string | null> = {};
-  for (const [name, value] of Object.entries(rawEnv)) {
-    if (value === null) expandedEnv[name] = null;
-    else expandedEnv[name] = String(expandValue(value, { ...variableContext, env: { ...variableContext.env, ...fileEnv } }));
-  }
-  variableContext.env = { ...variableContext.env, ...fileEnv, ...expandedEnv };
+  const { env, variableContext, fromFile } = taskEnv(options.envFile || task.envFile, options, context);
 
   const dependsOn = task.dependsOn == null
     ? []
@@ -241,7 +253,8 @@ export function normalizeTask(rawTask: unknown, root: Json, context: TaskContext
     dependsOrder: task.dependsOrder === 'sequence' ? 'sequence' : 'parallel',
     isBackground: task.isBackground === true,
     cwd,
-    env: expandedEnv,
+    env,
+    ...fromFile,
     presentation,
     problemMatcher: task.problemMatcher,
     supported: true,

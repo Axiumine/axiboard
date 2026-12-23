@@ -46,4 +46,4 @@ const { lower, sessionBegan } = createLowPriority({ setPriority: os.setPriority,
 /** runThroughShell for the stages and the checks of the software factory. */
 const runAtLowPriority = (spec: ShellRun): Promise<ShellResult> => runThroughShell(spec, { started: lower });
 
-export { createLowPriority, runAtLowPriority, sessionBegan };
+export { createLowPriority, lower, runAtLowPriority, sessionBegan };

@@ -1,0 +1,30 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+
+/** One thing of what a question is about: a name, a path, a command. It may hold several lines. */
+export interface ConfirmationDetail {
+  label: string;
+  value: string;
+}
+
+/** A question that waits for the user's yes or no. */
+export interface Confirmation {
+  id: string;
+  /** The session that asks, and its name. */
+  sessionId: string;
+  from: string;
+  tool: string;
+  title: string;
+  details: ConfirmationDetail[];
+  askedAt: number;
+  /** After this it counts as a no. */
+  expiresAt: number;
+}
+
+/** The part of window.api for the questions of sessions (src/main/ipc/confirmations.ts). */
+export interface ConfirmationsApi {
+  getConfirmations(): Promise<Confirmation[]>;
+  /** `ok` is false when the question is not open any more. */
+  answerConfirmation(id: string, yes: boolean): Promise<{ ok: boolean }>;
+  onConfirmationsChanged: (callback: (open: Confirmation[]) => void) => () => void;
+}

@@ -11,6 +11,7 @@
 // What main.ts keeps in a `let` comes as a function: it is read when something
 // happens, not when this is made.
 
+import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import os from 'node:os';
 import path from 'node:path';
@@ -19,10 +20,27 @@ import type { NotificationPage } from '../../../shared/src/notifications-model';
 import type { ControlDeps, DbModule, HarnessesModule, ScheduleReaders, StatesModule } from '../main-types';
 import { narrowed } from '../../common/narrow';
 import type { ManageSources } from '../manage/manage-types';
+import { registerSessionChanges } from '../ipc/session-changes';
+import { signalTree } from '../kill-tree';
+import type { Confirmations } from '../manage/confirmations';
+import { createAgentPrompts } from '../schedules/agent-prompts';
+import { loadProjectTasks } from '../task-config';
+import { createConfirmations } from './confirmation-wiring';
+import type { IpcMainLike } from '../ipc/handler-types';
+import type { UserUndo } from '../manage/change-control';
+import { ChangeLog } from '../manage/change-log';
+import { createChangeView } from '../manage/change-view';
 import { createSessionTextIndex } from '../manage/session-text-index';
+import { restoreStarPlace } from '../manage/star-place';
 import { newMessageId } from '../opencode-sessions';
 import type { createOpencodeTools } from '../opencode-tools';
-import { lastMessages, type createSessionControl, type SessionControl } from '../session-control';
+import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
+import { createLaunchQuota } from '../launch-quota';
+import { claudeUsage } from '../usage-cache';
+import { lastMessages, type createSessionControl } from '../session-control';
+import { withQueueTools, type QueueSessions } from '../merge-queue/session-bridge';
+import type { SessionHost } from '../merge-queue/session-place';
+import type { FixerHost } from '../merge-queue/fixers';
 import type { createMcpHttpServer, createRpcHandler } from '../session-control-mcp';
 import type { ControlTokens, createControlTokens } from '../session-control-tokens';
 import type { ProjectSessionRow } from '../session-control-types';
@@ -65,7 +83,8 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
     createSquadStore: typeof createSquadStore;
     createSquadDelivery: typeof createSquadDelivery;
   };
-  app: Pick<App, 'getVersion'>;
+  app: Pick<App, 'getVersion'> & Partial<Pick<App, 'on'>>;
+  claudeAccounts: import('../launch-quota').LaunchQuotaDeps['accounts'];
   log: { info(...args: unknown[]): void; warn(...args: unknown[]): void; error(...args: unknown[]): void };
   db: DbModule;
   projects: typeof import('../projects') & ScheduleReaders;
@@ -80,10 +99,16 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
   activity: ManageSources['activity'];
   /** The app's own handler of a channel, as a window calls it (ipc-registry.ts). */
   ask: (channel: string, ...args: unknown[]) => unknown;
-  taskManager: { listProcesses(): { projectPath: string; label: string }[] };
+  taskManager: { listProcesses(): { projectPath: string; label: string; pid?: number }[] };
   places: Pick<PlaceAsker, 'inFront'>;
   mainWindow: () => BrowserWindow | null;
   notices: () => { ready: string[] };
+  /** The channels of the changes of sessions, for the computer's windows only. */
+  ipcMain: Pick<IpcMainLike, 'handle'>;
+  /** Whether someone looks at a session on this computer, whether it has a window of its own, and whether a diff waits in its panel. */
+  isLooking: (sessionId: string) => boolean;
+  inOwnWindow: (sessionId: string) => boolean;
+  hasPendingDiff: (sessionId: string) => boolean;
   alerts: () => SessionAlert[];
   notify: ControlDeps['notify'];
   createWorktree: (projectId: string, spec: Record<string, unknown>) => Promise<unknown>;
@@ -98,10 +123,20 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
 // What may change whether a session can take a wake line now.
 const DELIVERY_EVENTS = new Set(['cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
 
+/** A folder's tasks as the task manager reads them, and the end of one that does not stop. */
+function taskSources(projects: SessionControlWiringDeps['projects']): Pick<ManageSources, 'tasksIn' | 'killTask'> {
+  return {
+    tasksIn: folder => loadProjectTasks(folder, { parentPath: projects.worktreeParentFor(folder) }),
+    killTask: (pid) => { signalTree({ pid, kill: () => process.kill(pid, 'SIGKILL') }, 'SIGKILL', { platform: process.platform, spawn }); },
+  };
+}
+
 export class SessionControlWiring {
   readonly squads: SquadStore;
   readonly delivery: ReturnType<typeof createSquadDelivery>;
-  readonly control: SessionControl;
+  readonly control: ReturnType<typeof withQueueTools>;
+  /** The merge queue's tools, once the app has made the queue (merge-queue-wiring.ts). */
+  private queueSessions: QueueSessions | null = null;
   readonly tokens: ControlTokens;
   readonly opencode: OpencodeTools;
   /** The MCP server, and what each session gets to reach it. */
@@ -109,6 +144,10 @@ export class SessionControlWiring {
   private readonly deps: SessionControlWiringDeps;
   /** The settings that apply in a folder, also in a worktree a session was started in. */
   private readonly folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
+  private readonly confirmations: Confirmations;
+  private changeLog: ChangeLog | null = null;
+  /** The user's undo of a change, which the core offers when it is made. */
+  private userUndo: UserUndo = () => Promise.resolve({ ok: false, error: 'Axiboard cannot undo changes now.' });
 
   constructor(deps: SessionControlWiringDeps) {
     const { make, db, log, addSink, app } = deps;
@@ -117,10 +156,13 @@ export class SessionControlWiring {
     const appVersion = app.getVersion();
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
-    this.control = make.createSessionControl(this.controlDeps());
+    this.confirmations = createConfirmations(deps);
+    this.control = withQueueTools(make.createSessionControl(this.controlDeps()), () => this.queueSessions);
+    this.registerChanges();
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
     addSink((channel, args) => { this.wakeOn(channel, args); });
+    addSink((channel, args) => { this.followIds(channel, args); });
     this.tokens = make.createControlTokens({ db });
     const server = make.createMcpHttpServer({ control: this.control, tokens: this.tokens, log, appVersion });
     this.opencode = make.createOpencodeTools(this.opencodeOptions(make.createRpcHandler({ control: this.control, log, appVersion })));
@@ -128,6 +170,43 @@ export class SessionControlWiring {
       if (channel === 'session-detected') this.opencode.rekey(...args);
     });
     this.server = new SessionToolsServer({ ...deps, settingsFor: this.folderSettings.settingsFor, server, tokens: this.tokens, opencode: this.opencode });
+  }
+
+  // --- The merge queue ---
+
+  /** What the queue asks about sessions. */
+  get queueHost(): SessionHost {
+    const { db } = this.deps;
+    return {
+      liveSession: (id) => {
+        const state = this.liveStateOf(id);
+        return state ? { folder: state.projectPath, projectId: db.getMeta(id)?.projectId ?? state.projectId } : null;
+      },
+      getMeta: id => db.getMeta(id),
+      setSessionLaunch: (id, link) => db.setSessionLaunch(id, link),
+      squadMembers: squadId => db.squadMembers(squadId),
+      post: message => this.squads.post(message),
+      wake: (id, line) => { this.delivery.enqueue(id, line); },
+      hasTools: id => this.sessionHasTools(id),
+    };
+  }
+
+  /** What starting a fixer asks of the app. */
+  get fixerHost(): FixerHost {
+    const { db, isCliEnabled, launcher, notify, sessionsReady, sessionStates, activeSessions } = this.deps;
+    return {
+      ready: sessionsReady, isCliEnabled, launcher, notify,
+      running: () => sessionStates(activeSessions).filter(state => !state.exited && state.type === 'cli')
+        .map(state => ({ sessionId: state.sessionId, folder: state.projectPath })),
+      settingsFor: this.folderSettings.settingsFor,
+      runtimeOf: id => db.getCachedSessionInfo(id)?.runtime ?? null,
+      createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
+      carryAnswers: (from, to) => this.carryClaudeAnswers(from, to),
+    };
+  }
+
+  serveQueue(sessions: QueueSessions): void {
+    this.queueSessions = sessions;
   }
 
   // --- What the parts ask of the app ---
@@ -171,6 +250,7 @@ export class SessionControlWiring {
       agentState: id => this.opencode.state(id),
       stopEnded: (id, folder) => this.opencode.stopEnded(id, folder),
       settingsFor: this.folderSettings.settingsFor, isCliEnabled, log, notify,
+      usage: this.launchQuota(),
       newId: () => randomUUID(),
       squads: this.squads,
       wake: (id, line) => { this.delivery.enqueue(id, line); },
@@ -183,6 +263,14 @@ export class SessionControlWiring {
     };
   }
 
+  private launchQuota(): ReturnType<typeof createLaunchQuota> {
+    const { claudeAccounts, projects } = this.deps;
+    return createLaunchQuota({
+      claudeUsage: claudeUsage.raw, codexUsage: fetchCodexUsage, codexAuthMode: getAuthMode, accounts: claudeAccounts,
+      claudeAccountOf: id => projects.claudeAccountOf(id), now: () => Date.now(),
+    });
+  }
+
   /** What the tools that look at Axiboard itself read of it (manage/). */
   private sources(): ManageSources {
     const { activity, alerts, ask, db, mainWindow, notices, places, projects, taskManager } = this.deps;
@@ -192,7 +280,17 @@ export class SessionControlWiring {
       unread: () => notices().ready,
       place: () => places.inFront(mainWindow()),
       now: () => Date.now(),
+      changes: () => this.changes(),
+      offerUndo: (undo) => { this.userUndo = undo; },
+      restoreStar: (id, place) => {
+        restoreStarPlace(db.database, id, place);
+        this.deps.emit('projects-changed');
+      },
+      screen: this.screen(),
       runningTasks: () => taskManager.listProcesses(),
+      ...taskSources(projects),
+      confirmations: () => this.confirmations,
+      markAgentPrompt: (id, prompt) => { createAgentPrompts(db.database).mark(id, prompt); },
       schedules: () => projects.listSchedules().map(schedule => ({ ...schedule, paused: projects.schedulePausedReason(schedule) })),
       notifications: () => narrowed(ask('get-notifications', 'unread'), isNotificationPage, 'a page of notifications').items,
       findText(query) {
@@ -200,6 +298,41 @@ export class SessionControlWiring {
         return find(query);
       },
     };
+  }
+
+  /** The windows, as open_in_axiboard sees them. */
+  private screen(): ManageSources['screen'] {
+    const { emit, hasPendingDiff, inOwnWindow, isLooking } = this.deps;
+    return { isLooking, inOwnWindow, hasPendingDiff, send: emit };
+  }
+
+  /** The log of what sessions changed, made with its table when it is first asked for. */
+  private changes(): ChangeLog {
+    this.changeLog ??= new ChangeLog(this.deps.db.database, Date.now, () => { this.deps.emit('session-changes-changed', this.changes().sessions()); });
+    return this.changeLog;
+  }
+
+  /** What the window shows of that log, with the user's undo. */
+  private registerChanges(): void {
+    const { db, ipcMain } = this.deps;
+    registerSessionChanges(ipcMain, createChangeView({
+      log: () => this.changes(),
+      names: {
+        session: (id) => {
+          const cached = db.getCachedSessionInfo(id);
+          return db.getMeta(id)?.name || cached?.aiTitle || cached?.summary || id;
+        },
+        project: id => db.listProjects().find(project => project.id === id)?.name,
+        track: (projectId, id) => db.listTracks(projectId).find(track => track.id === id)?.name,
+      },
+      undo: (sessionId, id) => this.userUndo(sessionId, id),
+    }));
+  }
+
+  /** A session that changes its id keeps its changes in that log; a detected id is the same conversation under its real one. */
+  private followIds(channel: string, [from, to]: unknown[]): void {
+    if (channel !== 'session-detected' && channel !== 'session-forked') return;
+    if (typeof from === 'string' && typeof to === 'string' && to && from !== to) this.changes().rekey(from, to, channel === 'session-detected');
   }
 
   private opencodeOptions(handleRpc: unknown): OpencodeToolsOptions {

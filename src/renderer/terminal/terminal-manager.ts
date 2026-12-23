@@ -256,7 +256,7 @@ export function safeFit(entry: { terminal: Pick<Terminal, 'resize'>; fitAddon: P
 
 // Fit a terminal that just became visible (from display:none or reparent).
 // Defers to requestAnimationFrame so the container has dimensions.
-export function fitAndScroll(entry: TerminalEntry): void {
+export function fitAndScroll(entry: Pick<TerminalEntry, 'terminal' | 'element' | 'fitAddon'>): void {
   const wasAtBottom = isAtBottom(entry.terminal);
   requestAnimationFrame(() => {
     // A session stopped between the call and this frame has no renderer left;

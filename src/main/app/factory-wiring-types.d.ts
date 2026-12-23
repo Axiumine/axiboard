@@ -11,6 +11,7 @@ import type { SecretBox } from '../secret-box';
 import type { GitOutput } from '../factory/git-run';
 import type { GraphDeps } from '../factory/graph';
 import type { GraphServerDeps } from '../factory/graph-server';
+import type { FactoryQueue } from '../merge-queue/engine';
 import type { ModelsDeps } from '../factory/openrouter-models';
 import type { createGithub } from '../factory/github';
 import type { Wrappers } from '../ipc/handler-types';
@@ -50,6 +51,8 @@ export interface FactoryWiringDeps {
   setSetting: (key: string, value: unknown) => void;
   /** The app's one session with codebase-memory-mcp (cbm-client.ts): the factory asks it for the graphs of its worktrees, and the graph server for what the runs read. */
   cbm: { call: GraphDeps['client']['call']; request: GraphServerDeps['cbm']['request']; refresh: () => { path: string; ok: boolean } | null };
+  /** merge-queue/service.ts: a job of a repository whose queue is on lands through it. */
+  queue?: FactoryQueue;
   /** knowledge.ts: the name and the state of the graph the Node Knowledge tab keeps for a folder. */
   knowledge: { settingsFor: (projectId: string) => { names: Partial<Record<string, string>>; indexed: Partial<Record<string, true>> } };
 }

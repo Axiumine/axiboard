@@ -108,9 +108,9 @@ contextBridge.exposeInMainWorld('api', {
   onSessionWindowRun: (callback) => {
     ipcRenderer.on('session-window-run', (_event, name, args, windowId) => callback(name, args, windowId));
   },
-  moveSessionToWindow: (sessionId, windowId) => ipcRenderer.invoke('move-session-to-window', sessionId, windowId),
+  moveSessionToWindow: (sessionId, windowId, relayId) => ipcRenderer.invoke('move-session-to-window', sessionId, windowId, relayId),
   onMoveSessionToWindow: (callback) => {
-    ipcRenderer.on('move-session-to-window', (_event, sessionId) => callback(sessionId));
+    ipcRenderer.on('move-session-to-window', (_event, sessionId, relayId) => callback(sessionId, relayId));
   },
   setSessionWindowViewing: (sessionId) => ipcRenderer.send('session-window-viewing', sessionId),
   // The end of a reattach's replay, after its terminal-data (public/session-window.js).
@@ -145,6 +145,7 @@ contextBridge.exposeInMainWorld('api', {
   getSquadStory: (sessionId) => ipcRenderer.invoke('get-squad-story', sessionId),
   startSquad: (request) => ipcRenderer.invoke('start-squad', request),
   getSessionStates: () => ipcRenderer.invoke('get-session-states'),
+  getSessionOwners: () => ipcRenderer.invoke('get-session-owners'),
   // Remote access (the mobile companion app)
   remoteAccessStatus: () => ipcRenderer.invoke('remote-access-status'),
   setRemoteAccessEnabled: (enabled) => ipcRenderer.invoke('remote-access-set-enabled', enabled),
@@ -531,6 +532,22 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('mcp-diff-resolved', (_event, sessionId, diffId, action) => callback(sessionId, diffId, action));
   },
 
+  // What sessions change and show with their tools
+  getChangedSessions: () => ipcRenderer.invoke('get-changed-sessions'),
+  getSessionChanges: (sessionId) => ipcRenderer.invoke('get-session-changes', sessionId),
+  getConfirmations: () => ipcRenderer.invoke('get-confirmations'),
+  answerConfirmation: (id, yes) => ipcRenderer.invoke('answer-confirmation', id, yes),
+  onConfirmationsChanged: (callback) => {
+    ipcRenderer.on('confirmations-changed', (_event, open) => callback(open));
+  },
+  undoSessionChange: (sessionId, changeId) => ipcRenderer.invoke('undo-session-change', sessionId, changeId),
+  onSessionChangesChanged: (callback) => {
+    ipcRenderer.on('session-changes-changed', (_event, sessionIds) => callback(sessionIds));
+  },
+  onOpenInApp: (callback) => {
+    ipcRenderer.on('open-in-app', (_event, request) => callback(request));
+  },
+
   // MCP bridge (renderer → main)
   // Resolves whether this answer was the one taken (the first answer wins).
   mcpDiffResponse: (sessionId, diffId, action, editedContent) =>
@@ -711,5 +728,30 @@ contextBridge.exposeInMainWorld('api', {
   deleteOldProjectData: (projectId, day, parts) => ipcRenderer.invoke('delete-old-project-data', projectId, day, parts),
   onDatabaseChanged: (callback) => {
     ipcRenderer.on('database-changed', () => callback());
+  },
+  getMergeQueue: (projectId) => ipcRenderer.invoke('get-merge-queue', projectId),
+  getMergeQueueSetup: (projectId) => ipcRenderer.invoke('get-merge-queue-setup', projectId),
+  activateMergeQueue: (projectId, request) => ipcRenderer.invoke('activate-merge-queue', projectId, request),
+  deactivateMergeQueue: (projectId) => ipcRenderer.invoke('deactivate-merge-queue', projectId),
+  mergeQueueAction: (projectId, action) => ipcRenderer.invoke('merge-queue-action', projectId, action),
+  readMergeQueueLog: (projectId, entryId) => ipcRenderer.invoke('read-merge-queue-log', projectId, entryId),
+  openMergeQueueDashboard: (projectId, size) => ipcRenderer.invoke('open-merge-queue-dashboard', projectId, size),
+  sendMergeQueueDashboardInput: (id, data) => {
+    ipcRenderer.send('merge-queue-dashboard-input', id, data);
+  },
+  resizeMergeQueueDashboard: (id, size) => {
+    ipcRenderer.send('resize-merge-queue-dashboard', id, size);
+  },
+  closeMergeQueueDashboard: (id) => {
+    ipcRenderer.send('close-merge-queue-dashboard', id);
+  },
+  onMergeQueueChanged: (callback) => {
+    ipcRenderer.on('merge-queue-changed', (_event, projectId) => callback(projectId));
+  },
+  onMergeQueueDashboardData: (callback) => {
+    ipcRenderer.on('merge-queue-dashboard-data', (_event, id, data) => callback(id, data));
+  },
+  onMergeQueueDashboardExit: (callback) => {
+    ipcRenderer.on('merge-queue-dashboard-exit', (_event, id) => callback(id));
   },
 });

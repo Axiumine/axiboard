@@ -2,9 +2,15 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the tools that look at Axiboard itself take from the app, and what its
 // handlers answer, as far as it is read there.
+import type { StarPlace } from './star-place';
 import type { UserNotification } from '../../../shared/src/notifications-model';
 import type { SessionAlert } from '../session-alerts';
+import type { NormalizedTask } from '../task-config';
+import type { Confirmations } from './confirmations';
 import type { ActivitySource } from './activity-tools';
+import type { UserUndo } from './change-control';
+import type { ScreenSources } from './open-in-app';
+import type { ChangeLog } from './change-log';
 import type { TextHit, TextQuery } from './session-text-index';
 
 /** What the main window has in front (src/renderer/app/nav/current-place.ts). */
@@ -18,6 +24,7 @@ export interface ScheduleInfo {
   trackId: string | null;
   cwd: string | null;
   prompt: string;
+  condition?: { commits: boolean; checks: boolean; pulls: boolean; command: string | null } | null;
   every: string;
   atHour: number | null;
   atMinute: number | null;
@@ -25,6 +32,7 @@ export interface ScheduleInfo {
   cron: string | null;
   runAt: string | null;
   cli: string | null;
+  enabled: boolean;
   sessionConfig: Record<string, unknown>;
   sourceFile: string | null;
   lastRunAt: string | null;
@@ -45,7 +53,15 @@ export interface ManageSources {
   unread: () => string[];
   alerts: () => SessionAlert[];
   place: () => Promise<PlaceInFront | null>;
-  runningTasks: () => { projectPath: string; label: string }[];
+  runningTasks: () => { projectPath: string; label: string; pid?: number }[];
+  /** The tasks of a folder's tasks.json, read now, as the task manager reads them. */
+  tasksIn: (folder: string) => NormalizedTask[];
+  /** Ends the processes of a task that does not stop. */
+  killTask: (pid: number) => void;
+  /** The questions to the user. */
+  confirmations: () => Confirmations;
+  /** A session wrote the prompt of this scheduled task. */
+  markAgentPrompt: (scheduleId: string, prompt: string) => void;
   schedules: () => ScheduleInfo[];
   /** The unread ones, newest first. */
   notifications: () => UserNotification[];
@@ -53,6 +69,14 @@ export interface ManageSources {
   /** What the agents did, and a review's sessions. */
   activity: () => ActivitySource;
   now: () => number;
+  /** Where the changes of sessions are kept. */
+  changes: () => ChangeLog;
+  /** Takes the undo the window has for the user, made with the tools. */
+  offerUndo?: (undo: UserUndo) => void;
+  /** Gives a star its colour and place again (star-place.ts). */
+  restoreStar: (sessionId: string, place: StarPlace) => void;
+  /** The windows, for open_in_axiboard. */
+  screen: ScreenSources;
 }
 
 /** get-process-usage's answer (main.ts measureProcessUsage). */

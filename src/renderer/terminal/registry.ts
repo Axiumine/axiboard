@@ -33,6 +33,9 @@ import type { TerminalEntry } from './terminal-manager';
 import { pageGpu } from './terminal-gpu';
 import type { GpuBudget } from './terminal-gpu';
 
+/** What placing and fitting a terminal needs of it: all that one which is no session's has. */
+export type PlacedTerminal = Pick<TerminalEntry, 'terminal' | 'element' | 'fitAddon'>;
+
 /** Who holds a terminal: given by adopt, handed back to release. */
 export interface TerminalOwnership {
   /** The session id the terminal was adopted by. */
@@ -69,10 +72,21 @@ export class TerminalRegistry {
   private readonly homes = new WeakMap<HTMLElement, Home>();
   /** How many times the registry has moved a terminal's element (adopt, release, restore): what the tests count. */
   moves = 0;
+  private readonly own: Pick<Map<string, PlacedTerminal>, 'get' | 'values'> | undefined;
+
+  /** Over the sessions' terminals; a view with terminals that are no session's (the merge queue's dashboard) has a registry of its own. */
+  constructor(own?: Pick<Map<string, PlacedTerminal>, 'get' | 'values'>) {
+    this.own = own;
+  }
+
+  /** Read when asked: the shell's map may not be made yet when the page's registry is. */
+  private get sessions(): Pick<Map<string, PlacedTerminal>, 'get' | 'values'> {
+    return this.own ?? openSessions;
+  }
 
   /** The session's terminal (openSessions), if it has one. */
-  entry(id: string): TerminalEntry | undefined {
-    return openSessions.get(id);
+  entry(id: string): PlacedTerminal | undefined {
+    return this.sessions.get(id);
   }
 
   /** The page's WebGL budget. */
@@ -157,7 +171,7 @@ export class TerminalRegistry {
     else element.remove();
   }
 
-  private place(token: TerminalOwnership, entry: TerminalEntry, { before = null, fit = true }: AdoptOptions): void {
+  private place(token: TerminalOwnership, entry: PlacedTerminal, { before = null, fit = true }: AdoptOptions): void {
     const element = entry.element;
     if (element.parentNode !== token.host) {
       if (!this.homes.has(element) && element.parentNode) this.homes.set(element, { parent: element.parentNode });
@@ -168,10 +182,10 @@ export class TerminalRegistry {
   }
 
   /** The entry whose element the token holds, whatever its session id is now (Codex, a fork). */
-  private entryOf(token: TerminalOwnership): TerminalEntry | undefined {
+  private entryOf(token: TerminalOwnership): PlacedTerminal | undefined {
     const byId = this.entry(token.id);
     if (byId && byId.element === token.element) return byId;
-    return [...openSessions.values()].find(entry => entry.element === token.element);
+    return [...this.sessions.values()].find(entry => entry.element === token.element);
   }
 }
 

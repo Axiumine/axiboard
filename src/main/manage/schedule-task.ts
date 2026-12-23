@@ -8,6 +8,7 @@
 import { isReviewPrompt } from '../activity/scheduled-review';
 import { NOT_OPEN, TURNED_OFF } from '../session-control-messages';
 import type { Cli, ControlLiveState, Project } from '../session-control-types';
+import type { PlaceArgs } from './destination';
 import type { ScheduleStore } from './manage-types';
 
 /** The arguments of schedule_task, checked by readArguments. */
@@ -29,8 +30,10 @@ export interface ScheduleTaskDeps {
   settingsFor: (folder: string) => { agentSessions?: boolean };
   isCliEnabled: (cli: string) => boolean;
   /** Where a new session goes, from what the agent named and where its caller is (session-control.ts). */
-  destination: (callerId: string, callerFolder: string, args: ScheduleArgs) => { project: Project | null | undefined; trackId: string | null; folder: string };
+  destination: (callerId: string, callerFolder: string, args: PlaceArgs) => { project: Project | null | undefined; trackId: string | null; folder: string };
   checkedPrompt: (prompt: string) => string;
+  /** The task's prompt is a session's: it is sent as text when the task starts. */
+  written: (scheduleId: string, prompt: string) => void;
 }
 
 const USER_ONLY = 'Only the user can schedule a review of the harness: they do it from the Activity tab of the project.';
@@ -39,7 +42,7 @@ const USER_ONLY = 'Only the user can schedule a review of the harness: they do i
 export const MAX_AHEAD_MS = 366 * 24 * 60 * 60 * 1000;
 export const MAX_WAITING = 50;
 
-export function createScheduleTask({ projects, refuse, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt }: ScheduleTaskDeps) {
+export function createScheduleTask({ projects, refuse, runningSession, settingsFor, isCliEnabled, destination, checkedPrompt, written }: ScheduleTaskDeps) {
   /** The instant of `at`, if it is a date that exists and is not more than a year away. */
   function instantOf(text: string): number {
     const at = Date.parse(text);
@@ -74,6 +77,7 @@ export function createScheduleTask({ projects, refuse, runningSession, settingsF
     // catchUp: a task for a time must not be lost because Axiboard was closed then.
     const made = projects.createSchedule({ name: args.name, prompt, every: 'once', runAt: new Date(at).toISOString(), cli, catchUp: true, ...place });
     const schedule = made.schedule ?? refuse(made.error ?? 'Axiboard could not schedule this task.');
+    written(schedule.id, prompt);
     return { scheduleId: schedule.id, runsAt: schedule.runAt, project: project?.name ?? null, folder, cli };
   };
 }

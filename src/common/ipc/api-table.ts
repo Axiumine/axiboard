@@ -8,7 +8,10 @@
 // IPC member goes here, with its line in types.d.ts. Members that do more than
 // forward (a default, a cast) are written by hand in src/preload/index.ts.
 
+import { FACTORY_TABLE } from './api-table-factory';
 import { GITLAB_TABLE } from './api-table-gitlab';
+import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
+import { SESSIONS_TABLE } from './api-table-sessions';
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
 
@@ -74,14 +77,15 @@ export const API_TABLE = {
   onProjectWindowRun: { kind: 'on', channel: 'project-window-run', args: ['name', 'args', 'windowId'] },
   relayedStartFailed: { kind: 'invoke', channel: 'relayed-start-failed', args: ['windowId', 'startId', 'error'] },
   onRelayedStartFailed: { kind: 'on', channel: 'relayed-start-failed', args: ['startId', 'error'] },
+  getSessionOwners: { kind: 'invoke', channel: 'get-session-owners', args: [] },
   openSessionWindow: { kind: 'invoke', channel: 'open-session-window', args: ['sessionId'] },
   focusSessionWindow: { kind: 'invoke', channel: 'focus-session-window', args: ['sessionId'] },
   closeSessionWindow: { kind: 'invoke', channel: 'close-session-window', args: ['sessionId'] },
   onSessionOwnerChanged: { kind: 'on', channel: 'session-owner-changed', args: ['sessionId', 'ownerKind', 'mine'] },
   sessionWindowRun: { kind: 'invoke', channel: 'session-window-run', args: ['name', 'args'] },
   onSessionWindowRun: { kind: 'on', channel: 'session-window-run', args: ['name', 'args', 'windowId'] },
-  moveSessionToWindow: { kind: 'invoke', channel: 'move-session-to-window', args: ['sessionId', 'windowId'] },
-  onMoveSessionToWindow: { kind: 'on', channel: 'move-session-to-window', args: ['sessionId'] },
+  moveSessionToWindow: { kind: 'invoke', channel: 'move-session-to-window', args: ['sessionId', 'windowId', 'relayId'] },
+  onMoveSessionToWindow: { kind: 'on', channel: 'move-session-to-window', args: ['sessionId', 'relayId'] },
   setSessionWindowViewing: { kind: 'send', channel: 'session-window-viewing', args: ['sessionId'] },
   onTerminalReplayed: { kind: 'on', channel: 'terminal-replayed', args: ['sessionId'] },
   getWindowOnTop: { kind: 'invoke', channel: 'get-window-on-top', args: [] },
@@ -462,36 +466,15 @@ export const API_TABLE = {
   getActivityMemory: { kind: 'invoke', channel: 'get-activity-memory', args: ['projectId'] },
   startMemoryUpdate: { kind: 'invoke', channel: 'start-memory-update', args: ['projectId'] },
   restoreMemory: { kind: 'invoke', channel: 'restore-memory', args: ['projectId', 'name', 'hash'] },
-  // A session that continues another one (src/main/app/handoff-wiring.ts, src/common/ipc/handoff-answers.d.ts).
-  getHandoffs: { kind: 'invoke', channel: 'get-handoffs', args: [] },
-  planHandoff: { kind: 'invoke', channel: 'plan-handoff', args: ['sessionId'] },
-  writeHandoff: { kind: 'invoke', channel: 'write-handoff', args: ['sessionId'] },
-  onHandoffsChanged: { kind: 'on', channel: 'handoffs-changed', args: [] },
-  // The pull requests of the sessions (src/main/app/session-pull-requests-wiring.ts, src/common/ipc/session-pull-requests-api.d.ts).
-  getSessionPullRequests: { kind: 'invoke', channel: 'get-session-pull-requests', args: [] },
-  linkPullRequest: { kind: 'invoke', channel: 'link-pull-request', args: ['sessionId', 'address'] },
-  unlinkPullRequest: { kind: 'invoke', channel: 'unlink-pull-request', args: ['sessionId', 'url'] },
-  onSessionPullRequestsChanged: { kind: 'on', channel: 'session-pull-requests-changed', args: [] },
-  // The sessions set aside until later (src/main/app/session-later-wiring.ts, src/common/ipc/session-later-api.d.ts).
-  getSessionsLater: { kind: 'invoke', channel: 'get-sessions-later', args: [] },
-  setSessionLater: { kind: 'invoke', channel: 'set-session-later', args: ['sessionId', 'later'] },
-  onSessionsLaterChanged: { kind: 'on', channel: 'sessions-later-changed', args: [] },
   // The room the database takes (src/main/maintenance/ipc.ts, src/common/ipc/maintenance-api.d.ts).
   getDatabaseSpace: { kind: 'invoke', channel: 'get-database-space', args: [] },
   compactDatabase: { kind: 'invoke', channel: 'compact-database', args: [] },
   getProjectData: { kind: 'invoke', channel: 'get-project-data', args: ['projectId', 'day'] },
   deleteOldProjectData: { kind: 'invoke', channel: 'delete-old-project-data', args: ['projectId', 'day', 'parts'] },
   onDatabaseChanged: { kind: 'on', channel: 'database-changed', args: [] },
-  // The software factory (src/main/factory/ipc.ts, src/common/ipc/factory-api.d.ts).
-  getFactoryState: { kind: 'invoke', channel: 'get-factory-state', args: ['projectId'] },
-  getFactoryWorkItems: { kind: 'invoke', channel: 'get-factory-work-items', args: ['projectId', 'source'] },
-  factoryAction: { kind: 'invoke', channel: 'factory-action', args: ['projectId', 'action'] },
-  saveFactorySettings: { kind: 'invoke', channel: 'save-factory-settings', args: ['projectId', 'patch'] },
-  readFactoryJobFile: { kind: 'invoke', channel: 'read-factory-job-file', args: ['projectId', 'jobId', 'name'] },
-  factoryPreflight: { kind: 'invoke', channel: 'factory-preflight', args: ['projectId', 'folder'] },
-  askFactory: { kind: 'invoke', channel: 'ask-factory', args: ['projectId', 'text'] },
-  factoryModels: { kind: 'invoke', channel: 'factory-models', args: ['provider', 'options'] },
-  onFactoryChanged: { kind: 'on', channel: 'factory-changed', args: ['projectId'] },
+  ...SESSIONS_TABLE,
+  ...FACTORY_TABLE,
+  ...MERGE_QUEUE_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

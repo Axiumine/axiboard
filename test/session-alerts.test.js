@@ -176,6 +176,19 @@ test('a question that is answered or dropped is taken back, and a change to revi
   assert.deepEqual([...h.shown.keys()], ['c', 'e'], 'a finished turn is no question');
 });
 
+test('a turn that goes on after its question was answered still tells of its end', () => {
+  for (const delay of [0, ATTENTION_DELAY_MS]) {
+    const h = harness();
+    h.send('cli-busy-state', 'a', true);
+    h.send('terminal-notification', 'a', 'Red or blue?', 'attention');
+    h.advance(delay);
+    h.send('terminal-notification', 'a', '', 'answered');
+    h.send('cli-busy-state', 'a', false);
+    h.advance(FINISHED_DELAY_MS);
+    assert.equal(h.said().at(-1).kind, 'finished');
+  }
+});
+
 test('a change to review is announced and goes when it is answered', () => {
   const h = harness();
   h.send('mcp-open-diff', 'a', 'd1', { oldFilePath: '/work/app/index.js' });

@@ -63,6 +63,8 @@ import { installSidebarSessions } from '../views/sidebar/sessions-install';
 import { installTabFigures } from '../views/sidebar/TabFigures';
 import { installNotifications } from '../views/notifications/install';
 import { installAgentSetup } from '../views/agent-setup/install';
+import { installSessionChanges } from '../views/session-changes/install';
+import { installConfirmations } from '../views/confirmations/install';
 import { installSidebarWindow } from '../views/sidebar/install';
 import { installProjectPage } from '../views/project-page/install';
 import { installNav } from '../app/nav/install';
@@ -223,6 +225,10 @@ step('installShortcuts', () => { installShortcuts(); });
 step('installNotifications', () => { installNotifications(); });
 // The dialog of a project's agent setup, opened by the warning's notification.
 step('installAgentSetup', () => { installAgentSetup(); });
+// Which sessions changed something in Axiboard, for their menus, and what a session shows with open_in_axiboard.
+step('installSessionChanges', () => { installSessionChanges(); });
+// The questions of sessions that wait for the user's yes or no.
+step('installConfirmations', () => { installConfirmations(); });
 // The numbers on the icons of the sidebar's strip, once the shell has drawn the icons.
 step('installTabFigures', () => { installTabFigures(); });
 // R21: the sidebar in two windows (sidebar-bridge.js, files-drop.js, sidebar-tips.js, sidebar-undock.js): the page's

@@ -26,8 +26,18 @@ export interface JobFiles {
   read(projectId: string, jobId: string, name: string): string | null;
   /** The files of the job, relative to its folder, sorted. */
   list(projectId: string, jobId: string): string[];
-  /** Deletes the files of a job, or of every job of a project. */
+  /** Deletes the files of a job, or of every job of a project, with the conversations kept for them. */
   remove(projectId: string, jobId?: string): void;
+  /** Deletes the conversation kept for a job's builder (the job ended). */
+  forgetSession(projectId: string, jobId: string): void;
+}
+
+/**
+ * Where the conversation of a job's OpenCode builder is kept between rounds: `<data>/factory/opencode/<projectId>/<jobId>`, beside
+ * the jobs' folder and outside the job folder, which the judges read.
+ */
+function builderStateDir(jobDir: string): string {
+  return path.join(jobDir, '..', '..', '..', 'opencode', path.basename(path.dirname(jobDir)), path.basename(jobDir));
 }
 
 function checkIds(projectId: string, jobId: string): void {
@@ -49,6 +59,8 @@ function filesUnder(base: string, prefix = ''): string[] {
     return entry.isFile() && isName(name) ? [name] : [];
   });
 }
+
+const removeTreeAt = (dir: string): void => fs.rmSync(dir, { recursive: true, force: true });
 
 export function createJobFiles(root: string): JobFiles {
   const dir = (projectId: string, jobId: string): string => {
@@ -76,7 +88,14 @@ export function createJobFiles(root: string): JobFiles {
       return filesUnder(dir(projectId, jobId)).sort((a, b) => Number(a > b) - Number(a < b));
     },
     remove(projectId, jobId) {
-      fs.rmSync(jobId === undefined ? path.dirname(dir(projectId, 'any')) : dir(projectId, jobId), { recursive: true, force: true });
+      const target = dir(projectId, jobId ?? 'any');
+      const state = builderStateDir(target);
+      for (const one of [target, state]) removeTreeAt(jobId === undefined ? path.dirname(one) : one);
+    },
+    forgetSession(projectId, jobId) {
+      removeTreeAt(builderStateDir(dir(projectId, jobId)));
     },
   };
 }
+
+export { builderStateDir };

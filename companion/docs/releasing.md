@@ -112,7 +112,7 @@ Sideloadly or AltStore signs it with your own Apple ID and puts it on your iPhon
 
 ```bash
 npm run desktop:install     # once: Electron and its tools, in desktop/node_modules
-npm run desktop:build:mac   # on a Mac: a dmg and a zip, for Apple silicon and Intel
+npm run desktop:build:mac   # on a Mac: a dmg and a zip, for Apple silicon
 npm run desktop:build:win   # an installer, for x64 and arm64
 npm run desktop:build:linux # an AppImage, a deb and a pacman package, x64
 ```

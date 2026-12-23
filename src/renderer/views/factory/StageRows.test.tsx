@@ -60,12 +60,13 @@ describe('the rows', () => {
     expect(options[2]?.title).toMatch(/Allow OpenCode for this project first/);
   });
 
-  test('the build never offers OpenCode, whatever the project agreed to', () => {
+  test('the build offers OpenCode, and says what to know once it is chosen', () => {
     setup();
     const options = within(provider('build')).getAllByRole<HTMLOptionElement>('option');
-    expect(options.map(option => option.disabled)).toEqual([false, false, true]);
-    expect(options[2]?.title).toBe('The OpenCode builder is not ready yet');
-    expect(within(provider('review')).getAllByRole<HTMLOptionElement>('option')[2]?.disabled).toBe(false);
+    expect(options.map(option => option.disabled)).toEqual([false, false, false]);
+    expect(screen.queryByText(/A free model does not reach the end of a job/)).toBeNull();
+    fireEvent.change(provider('build'), { target: { value: 'opencode' } });
+    expect(screen.getByText(/A free model does not reach the end of a job/)).toBeInTheDocument();
   });
 
   test('before the computer was read only Claude Code is offered', () => {

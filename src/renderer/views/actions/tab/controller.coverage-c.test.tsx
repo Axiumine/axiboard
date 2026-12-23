@@ -231,6 +231,18 @@ describe('the controller: the dispatch form and the file', () => {
     await ctl.loadFile('ci.yml', 'main');
   });
 
+  test('paints a file read for the Workflow file tab of a run, and not for its other tabs', async () => {
+    const ctl = started();
+    const data = ctl.repoData(REPO);
+    data.page = { kind: 'run', runId: 5, attempt: null, tab: 'workflow' };
+    const epoch = ctl.epoch;
+    await ctl.loadFile('ci.yml', 'abc');
+    expect(ctl.epoch).toBe(epoch + 2);
+    data.page = { kind: 'run', runId: 5, attempt: null, tab: 'usage' };
+    await ctl.loadFile('ci.yml', 'abc');
+    expect(ctl.epoch).toBe(epoch + 3);
+  });
+
   test('a failed file read keeps its error, and none without a repository', async () => {
     const ctl = started();
     h.api.getActionsWorkflowFile.mockResolvedValue({ ok: false, error: 'Gone', code: 'not-found' });

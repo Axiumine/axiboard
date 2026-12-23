@@ -530,6 +530,7 @@
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"activity\" type=\"button\">Activity</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"knowledge\" type=\"button\">Node Knowledge</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"env\" type=\"button\">Preload</button>",
+        "              <button class=\"ws-window-tab-btn\" data-window-tab=\"queue\" type=\"button\">Queue</button>",
         "              <button class=\"ws-window-tab-btn\" data-window-tab=\"settings\" type=\"button\">Settings</button>",
         "            </nav>",
         "            <span class=\"ws-flex\"></span>",
@@ -684,9 +685,9 @@
         "            <span id=\"grid-viewer-count\"></span>",
         "          </div>",
         "        </div>",
-        "        <div id=\"chat-view\"></div>",
         "        <div id=\"terminal-split\">",
         "          <div id=\"terminals\"></div>",
+        "          <div id=\"chat-view\"></div>",
         "          <div id=\"file-panel-resize-handle\"></div>",
         "          <div id=\"file-panel\">",
         "            <div id=\"file-panel-content\">",
@@ -739,6 +740,7 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
         "</body>"
       ],
@@ -866,6 +868,26 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "getChangedSessions",
+          "args": []
+        },
+        {
+          "method": "onSessionChangesChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onConfirmationsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getConfirmations",
+          "args": []
         },
         {
           "method": "onFileChanged",
@@ -1082,6 +1104,16 @@
         {
           "method": "getCommandCatalogClis",
           "args": []
+        },
+        {
+          "method": "getHarnesses",
+          "args": []
+        },
+        {
+          "method": "onHarnessesChanged",
+          "args": [
+            "[fn]"
+          ]
         },
         {
           "method": "onHandoffsChanged",

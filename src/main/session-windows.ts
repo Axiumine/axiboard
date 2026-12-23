@@ -28,6 +28,8 @@
 //   whether the window that receives it is the owner.
 
 import type { BrowserWindow, WebContents } from 'electron';
+import { handle } from '../common/ipc/handle';
+import type { HandleTarget } from '../common/ipc/handle';
 import { page } from './app-paths';
 import { fieldsOf, isList } from '../common/unknown-values';
 
@@ -41,7 +43,8 @@ export const ROUTED_CHANNELS = ['terminal-data', 'mcp-open-diff', 'mcp-open-file
 export const SESSION_WINDOW_EVENTS = [
   'projects-changed', 'harnesses-changed', 'global-settings-changed', 'session-detected', 'session-forked',
   'process-exited', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'command-catalog-updated',
-  'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-pull-requests-changed', 'sessions-later-changed',
+  'installers-changed', 'file-changed', 'session-owner-changed', 'session-context', 'session-quiet', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed',
+  'prompt-improver-settings-changed', 'confirmations-changed',
 ];
 
 /** What a session window asks the main window to start for it (a split in the window). */
@@ -329,13 +332,13 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     return true;
   }
 
-  /** The main window hands a session to a session window, which adopts it by reattaching it (move-session-to-window). */
-  function move(sender: WebContents | null | undefined, sessionId: unknown, windowId: number): boolean {
+  /** The main window hands a session to a session window, which adopts it by reattaching it (move-session-to-window); `token`: of the launch it was. */
+  function move(sender: WebContents | null | undefined, sessionId: unknown, windowId: number, token?: unknown): boolean {
     if (!sender || sender !== mainContents()) return false;
     if (typeof sessionId !== 'string' || !sessionId || sessionId.length > 200) return false;
     const entry = windows.get(windowId);
     if (!entry || !live(entry.win)) return false;
-    entry.win.webContents.send('move-session-to-window', sessionId);
+    entry.win.webContents.send('move-session-to-window', sessionId, ...(typeof token === 'string' && token.length <= 200 ? [token] : []));
     return true;
   }
 
@@ -351,4 +354,19 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     ownerOf, ownerWindow, windowFor, isSessionWindow, takeOwnership, reattach, mayControl, routesAway, windowSink,
     open, focus, close, closeAll, onClosed, run, move, viewing,
   };
+}
+
+/**
+ * get-session-owners: the sessions session windows own now, by the id the
+ * windows know them by. A main window that was loaded again asks, so it shows
+ * them as being in their windows instead of taking them back.
+ */
+export function registerSessionOwners(ipcMain: HandleTarget, { activeSessions, sessionWindows }: {
+  activeSessions: Map<string, WindowedSession>;
+  sessionWindows: { ownerOf(session: WindowedSession): WebContents | typeof RETURNING | null };
+}): void {
+  handle(ipcMain, 'getSessionOwners', () => [...activeSessions].flatMap(([key, session]) => {
+    const owner = sessionWindows.ownerOf(session);
+    return owner && owner !== RETURNING ? [session.realSessionId || key] : [];
+  }));
 }

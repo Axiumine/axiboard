@@ -16,7 +16,7 @@ export function statusOf(over: Partial<ProviderStatus> = {}): ProviderStatus {
 
 /** Settings where the project offers OpenCode and agreed to Codex and OpenCode. */
 export const consentedSettings = (over: Partial<FactorySettings> = {}): FactorySettings =>
-  settingsOf({ opencodeOffered: true, providerConsents: { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z' }, ...over });
+  settingsOf({ opencodeOffered: true, providerConsents: { codex: '2026-12-18T10:00:00.000Z', opencode: '2026-12-18T10:00:00.000Z', opencodeBuilder: '2026-12-18T10:00:00.000Z' }, ...over });
 
 export function modelOf(over: Partial<ProviderModel> = {}): ProviderModel {
   return {

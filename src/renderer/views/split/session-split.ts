@@ -32,9 +32,11 @@ import * as SessionConfig from '../../../../shared/src/session-config';
 import { launchNewSession } from '../../app/shell/open-session';
 import { openSessions, projectWindow, sessionMap } from '../../app/shell/state';
 import { ICONS } from '../../ui/icons';
-import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel } from '../../ui/utils';
+import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';
 import { showNewSessionDialog } from '../dialogs/dialogs';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
+import { isSessionOverviewOpen, scheduleOverviewRefresh } from '../overview/overview';
+import { keepInOverviewSearch } from '../overview/panel';
 import { projectHelpers } from '../projects/helpers-island';
 import type { PSession } from '../projects/types';
 import { terminalFolders } from '../projects/terminal-folders';
@@ -179,6 +181,10 @@ export function splitSourceSession(id: unknown): SplitSourceSession | null {
 export function defaultSplitPlace(targetId: string, { direction, scope }: { direction?: string; scope?: string }): (newId: string) => void {
   return newId => {
     placeTileSplit(targetId, newId, { direction, scope });
+    // The Overview stays on screen: the new session gets a card only as a result of its search, if one is on.
+    if (!isSessionOverviewOpen()) return;
+    keepInOverviewSearch(newId);
+    scheduleOverviewRefresh();
   };
 }
 
@@ -317,7 +323,7 @@ function splitTerminalItems(session: SplitSourceSession | null | undefined, star
  * every split menu and behind every Split button.
  */
 export function splitKindItems(session: SplitSourceSession | null | undefined, start: (kind: SplitKind) => unknown): SplitMenuItem[] {
-  const clis = launchClis();
+  const clis = menuClis();
   const label = (cli: string): string => harnessLabel(cli);
   const cliIcon = (cli: string): string => harnessIcon(cli, 14, cliIconClass(cli));
   const terminalIcon = ICONS.terminal(14);

@@ -45,6 +45,7 @@
           "activity",
           "knowledge",
           "env",
+          "queue",
           "settings"
         ],
         "plan": [

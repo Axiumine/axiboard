@@ -14,14 +14,18 @@ const h = vi.hoisted(() => ({
   improver: true,
   commands: true,
   runner: (name: string) => () => { h.ran.push(name); },
+  canChat: false,
+  canClose: false,
 }));
+vi.mock('../../app/shortcuts/close-pane', () => ({ canClosePane: () => h.canClose }));
+vi.mock('../chat/chat-mode', () => ({ canSwitchChat: () => h.canChat }));
 vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => h.projectWindow, sessionWindow: () => h.sessionWindow }));
 vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { kind?: string; project?: object } | null) => (place?.kind === 'project' || place?.kind === 'session' ? place.project ?? null : null) }));
 vi.mock('../../app/shortcuts/bindings', () => ({ keysNow: (id: string) => ({ 'session-overview': 'Cmd+Shift+KeyG', 'improve-prompt': 'Cmd+Shift+KeyB' } as Record<string, string>)[id] ?? null }));
 vi.mock('../../terminal/platform', () => ({ platformIsMac: () => true }));
 vi.mock('../../app/shortcuts/run', () => ({
-  RUN: { fork: h.runner('fork'), 'project-git': h.runner('project-git'), settings: h.runner('settings'), back: h.runner('back'), 'new-project': h.runner('new-project'), new: h.runner('new') },
+  RUN: { fork: h.runner('fork'), 'project-git': h.runner('project-git'), settings: h.runner('settings'), back: h.runner('back'), 'new-project': h.runner('new-project'), new: h.runner('new'), 'chat-terminal': h.runner('chat-terminal'), 'close-pane': h.runner('close-pane') },
 }));
 vi.mock('../grid/grid-view', () => ({ toggleGridView: h.runner('overview'), navigateSession: (step: number) => { h.ran.push(`step ${step}`); } }));
 vi.mock('../commands/page-calls', () => ({ sessionCanImprove: () => h.improver && h.canImprove, sessionHasCommandCatalog: () => h.commands && h.hasCatalog }));
@@ -91,6 +95,21 @@ describe('the commands that show', () => {
     h.sessionWindow = true;
     expect(ids(SESSION)).not.toContain('settings');
     expect(ids(SESSION)).toContain('back');
+  });
+
+  test('Switch Chat and Terminal shows for a session that has a chat', () => {
+    expect(ids(SESSION)).not.toContain('chat-terminal');
+    h.canChat = true;
+    expect(ids(SESSION)).toContain('chat-terminal');
+    expect(ids(PROJECT)).not.toContain('chat-terminal');
+    h.canChat = false;
+  });
+
+  test('Close pane shows for a session that is in a split', () => {
+    expect(ids(SESSION)).not.toContain('close-pane');
+    h.canClose = true;
+    expect(ids(SESSION)).toContain('close-pane');
+    h.canClose = false;
   });
 
   test('without a place it asks where the user is', () => {

@@ -30,6 +30,7 @@ import type { PlanFile, PlanMigration } from './plan-migration';
 import { planLineText } from './remote-plan';
 import { writeFileThrough } from './atomic-write';
 import { isInside, realOrResolved } from './real-path';
+import { withoutOtherCheckouts } from './other-checkouts';
 import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
 import { briefRules } from './brief-rules';
@@ -408,7 +409,7 @@ const PROJECT_FILES = ['plan.md', 'plan-tracker.md', 'todos.md', 'memory.md', 'n
 function managedBlock(name: string, root: string, folderPaths: string[] = [], extra = '') {
   return `${MANAGED_START}
 ${MANAGED_NOTE}
-# ${name}
+# ${name.replace(/<(?=[<!])/g, '').replace(/\s+/g, ' ')}
 Project folder: ${root}
 
 ${briefRules(root, NOTE_FILE)}
@@ -1696,22 +1697,20 @@ async function moveFolderPath(projectId: string, fromPath: unknown, toPath: unkn
 // --- Launch context ---
 
 /**
- * Extra directories for a session that belongs to a project: the project
- * folder and every attached folder, except the cwd itself and anything
- * already under it. A parent of the cwd (the project folder above a worktree,
- * a repo above a track that starts in one of its subfolders) is added too:
- * the CLI only edits under the cwd unless told otherwise, and the plan and
- * todos live in the project folder. Claude loads CLAUDE.md from added
- * directories when CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD is set, so a
- * session started in a repo still gets the brief and a session started in the
- * project folder sees each repo's instructions.
+ * Extra directories for a session that belongs to a project: the project folder and every attached folder, except
+ * the cwd itself and anything already under it, and, for a session in a linked worktree, the other checkouts of its
+ * repository. A parent of the cwd (the project folder above a worktree, a repo above a track that starts in one of
+ * its subfolders) is added too: the CLI only edits under the cwd unless told otherwise, and the plan and todos live
+ * in the project folder. Claude loads CLAUDE.md from added directories when
+ * CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD is set, so a session started in a repo still gets the brief and a
+ * session started in the project folder sees each repo's instructions.
  */
 function launchContext(projectId: string, cwd?: string | null) {
   const project = db.getProject(projectId);
   if (!project) return null;
   const real = realOrResolved(cwd || project.root);
   const folders = db.listProjectFolders(projectId);
-  const candidates = [project.root, ...folders.map(f => f.path)];
+  const candidates = [project.root, ...withoutOtherCheckouts(real, folders.map(f => f.path))];
   const addDirs: string[] = [];
   for (const p of candidates) {
     const realP = realOrResolved(p);

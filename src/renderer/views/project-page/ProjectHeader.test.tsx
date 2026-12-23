@@ -29,7 +29,7 @@ const h = vi.hoisted(() => ({
 
 vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
-vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', settings: 'Settings' } }));
+vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', queue: 'Queue', settings: 'Settings' } }));
 vi.mock('./folder-git', () => ({ FolderChip: ({ folder }: { folder: { path: string } }) => <span className="stub-chip">{folder.path}</span> }));
 
 import { ProjectHeader, TabGroup } from './ProjectHeader';
@@ -138,7 +138,7 @@ describe('ProjectHeader', () => {
   test('the tabs: the open one is active, a click shows it, the window button opens it apart', () => {
     const view = render(<ProjectHeader {...base({ tabName: 'plan' })} />);
     const tabs = [...view.container.querySelectorAll<HTMLElement>('.ws-tab')].map(tab => tab.dataset.tab);
-    expect(tabs).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'factory', 'activity', 'knowledge', 'env', 'settings']);
+    expect(tabs).toEqual(['overview', 'plan', 'todos', 'files', 'git', 'factory', 'activity', 'knowledge', 'env', 'queue', 'settings']);
     expect(pick(view.container, '[data-tab="git"]').textContent).toBe('Git');
     expect(view.container.querySelector('.ws-tab.active')?.getAttribute('data-tab')).toBe('plan');
     expect(view.container.querySelector('[data-tab="plan"]')?.getAttribute('title')).toBe('The phases of the plan, with the sessions that worked on them');

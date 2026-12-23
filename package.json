@@ -1,7 +1,7 @@
 {
   "name": "axiboard",
   "productName": "Axiboard",
-  "version": "1.25.0",
+  "version": "1.26.0",
   "private": true,
   "description": "Axiboard: a desktop app for running and managing coding-agent sessions across projects",
   "homepage": "https://github.com/Axiumine/axiboard",
@@ -74,6 +74,7 @@
     "node-pty": "^1.0.0",
     "prettier": "^3.10.3",
     "qrcode-generator": "^2.0.4",
+    "smol-toml": "^1.9.1",
     "tweetnacl": "^1.0.3",
     "ws": "^8.23.2",
     "zod": "^4.6.7"
@@ -205,15 +206,13 @@
         {
           "target": "dmg",
           "arch": [
-            "arm64",
-            "x64"
+            "arm64"
           ]
         },
         {
           "target": "zip",
           "arch": [
-            "arm64",
-            "x64"
+            "arm64"
           ]
         }
       ],

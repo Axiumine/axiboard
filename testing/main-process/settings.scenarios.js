@@ -230,10 +230,11 @@ test('the settings in force for a folder are the defaults, the global ones and t
   db().setSetting('project:/work/a', { shellProfile: null });
   assert.equal(profileOf('/work/a'), profileOf(null));
   db().deleteSetting('project:/work/a');
-  const tasks = h.having(ctx.first('createTaskManager').args[0], 'getShellProfile', 'resolveWorktreeParent');
+  const tasks = h.having(ctx.first('createTaskManager').args[0], 'getShellProfile', 'resolveWorktreeParent', 'envFiles');
   setGlobal({ shellProfile: 'bash' });
   assert.equal(h.record(tasks.getShellProfile('/work/other')).id, 'bash');
   assert.deepEqual(tasks.resolveWorktreeParent('/not/a/worktree'), null);
+  assert.deepEqual(tasks.envFiles('/not/a/project'), []);
   assert.equal(tasks.baseEnv, ctx.first('register', 'ipc/app').args[1].cleanPtyEnv);
   setGlobal({});
 });

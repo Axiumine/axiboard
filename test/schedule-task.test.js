@@ -37,6 +37,7 @@ function setup(over = {}) {
     settingsFor: folder => state.folders[folder] || { agentSessions: true },
     isCliEnabled: cli => !state.cliOff.has(cli),
     destination: (...args) => { destinations.push(args); return state.place; },
+    written: () => {},
     checkedPrompt: (prompt) => {
       if (!prompt.trim()) throw new Refused('blank');
       return prompt;

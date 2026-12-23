@@ -8,14 +8,14 @@ const assert = require('node:assert/strict');
 const { capabilitiesOf } = require(srcPaths.file('shared/src/factory-capabilities'));
 const { normalizeFactorySettings } = require(srcPaths.file('src/common/factory/settings'));
 
-test('every provider says what it can do: Claude Code everything, Codex everything but the graph, OpenCode only to judge', () => {
+test('every provider says what it can do: Claude Code everything, Codex and OpenCode everything but the graph', () => {
   assert.deepEqual(capabilitiesOf('claude'), { resume: true, canCommit: true, graph: true, readOnlyJudge: true });
   assert.deepEqual(capabilitiesOf('codex'), { resume: true, canCommit: true, graph: false, readOnlyJudge: true });
-  assert.deepEqual(capabilitiesOf('opencode'), { resume: false, canCommit: false, graph: false, readOnlyJudge: true });
+  assert.deepEqual(capabilitiesOf('opencode'), { resume: true, canCommit: true, graph: false, readOnlyJudge: true });
 });
 
-test('a provider that cannot commit is never kept as the builder of the settings, and judges stay', () => {
+test('every provider that is offered may be the builder of the settings', () => {
   const settings = normalizeFactorySettings({ opencodeOffered: true, providers: { build: 'opencode', intake: 'opencode', review: 'codex', spec: 'claude' } });
-  assert.deepEqual(settings.providers, { intake: 'opencode', review: 'codex', spec: 'claude' });
-  assert.deepEqual(normalizeFactorySettings({ providers: { build: 'codex' } }).providers, { build: 'codex' });
+  assert.deepEqual(settings.providers, { intake: 'opencode', build: 'opencode', review: 'codex', spec: 'claude' });
+  assert.deepEqual(normalizeFactorySettings({ providers: { build: 'opencode' } }).providers, undefined);
 });

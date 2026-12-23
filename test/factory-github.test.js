@@ -187,6 +187,16 @@ test('findOpenPr never takes the pull request of a fork that uses the same branc
   assert.deepEqual(await setup(json([fork, gone, mine])).gh.findOpenPr('git.example.com/acme/widgets', 'job/003-x'), { number: 12, url: mine.url });
 });
 
+test('mergedPr says whether a merged pull request of the repository itself ended at that commit', async () => {
+  const mine = { headRefOid: OID, headRepositoryOwner: { login: 'ACME' } };
+  const found = setup(json([mine]));
+  assert.equal(await found.gh.mergedPr(REPO, 'feature/x', OID), true);
+  assert.deepEqual(found.calls[0].args, ['pr', 'list', '-R', REPO, '--head', 'feature/x', '--state', 'merged', '--json', 'headRefOid,headRepositoryOwner', '--limit', '100']);
+  const others = [{ ...mine, headRefOid: 'f'.repeat(40) }, { ...mine, headRepositoryOwner: { login: 'stranger' } }];
+  assert.equal(await setup(json(others)).gh.mergedPr(REPO, 'feature/x', OID), false);
+  await assert.rejects(setup(json([])).gh.mergedPr(REPO, '-x', OID), /Not a branch name/);
+});
+
 test('closePr closes the pull request by number', async () => {
   const { gh, calls } = setup([0]);
   await gh.closePr(REPO, 8);
@@ -314,4 +324,11 @@ test('issue does not trust a comment GitHub gave no edit time for', async () => 
   const page = { data: { repository: { issue: { lastEditedAt: null, comments: { nodes: [{ id: 'c1' }] } } } } };
   const { gh } = setup(view, json({ author_association: 'NONE' }), json([page]));
   assert.equal((await gh.issue(REPO, 7)).comments[0].editedAt, '9999-12-31T23:59:59Z');
+});
+
+test('mergeState reads what GitHub says of merging a pull request now, and nothing when it says nothing', async () => {
+  const { gh, calls } = setup(json({ mergeStateStatus: 'CLEAN' }), json({}));
+  assert.equal(await gh.mergeState(REPO, 7), 'CLEAN');
+  assert.deepEqual(calls[0].args, ['pr', 'view', '7', '-R', REPO, '--json', 'mergeStateStatus']);
+  assert.equal(await gh.mergeState(REPO, 7), '');
 });

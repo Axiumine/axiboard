@@ -129,7 +129,7 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
 
   ipcMain.handle('session-window-run', (event: IpcMainInvokeEvent | null | undefined, name: string, args: unknown) => ctx.sessionWindows.run(event?.sender, name, args));
 
-  ipcMain.handle('move-session-to-window', (event: IpcMainInvokeEvent | null | undefined, sessionId: string, windowId: number) => ctx.sessionWindows.move(event?.sender, sessionId, windowId));
+  ipcMain.handle('move-session-to-window', (event: IpcMainInvokeEvent | null | undefined, sessionId: string, windowId: number, token: unknown) => ctx.sessionWindows.move(event?.sender, sessionId, windowId, token));
 
   ipcMain.on('zoom-page', (event: IpcMainEvent | null | undefined, step: unknown) => { zoomPage(event?.sender, step); });
   ipcMain.on('session-window-viewing', (event: IpcMainEvent | null | undefined, sessionId: unknown) => ctx.sessionWindows.viewing(event?.sender, sessionId));

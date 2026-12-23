@@ -9,9 +9,10 @@ import { ask } from './ask';
 import { act, enqueue, haltAll, openSession, setPaused, stopAll } from './engine-actions';
 import { dayLeft, spentToday } from './engine-budget';
 import type { EngineCtx } from './engine-core';
-import { createCtx, freshPreflight, jobKey, startOfDay } from './engine-core';
+import { createCtx, freshPreflight, guard, jobKey, startOfDay } from './engine-core';
 import { folderViews } from './engine-folders';
 import { providerFields } from './engine-provider';
+import { sweepQueued } from './engine-queued';
 import { buildReport, mergedCount } from './engine-report';
 import { secondOpinion } from './engine-opinion';
 import { recordRuns } from './engine-runs';
@@ -64,6 +65,17 @@ function readFile(ctx: EngineCtx, projectId: string, jobId: string, name: string
   }
 }
 
+/** What a person just took back leaves the merge queue at once rather than at the next tick: it may land meanwhile. */
+function withdrawing<T>(ctx: EngineCtx, projectId: string, done: T): T {
+  void guard(ctx, 'withdraw from the merge queue', () => sweepQueued(ctx, projectId));
+  return done;
+}
+
+function stopEverything(ctx: EngineCtx, projectId: string): void {
+  stopAll(ctx, projectId);
+  withdrawing(ctx, projectId, null);
+}
+
 function createFactoryEngine(deps: EngineDeps): FactoryEngine {
   const timers = deps.timers ?? { setInterval, clearInterval };
   let timer: ReturnType<typeof setInterval> | undefined;
@@ -91,23 +103,23 @@ function createFactoryEngine(deps: EngineDeps): FactoryEngine {
     state: (projectId) => stateOf(ctx, projectId),
     workItems: (projectId: string, source: FactorySource) => deps.sources.list(projectId, source),
     enqueue: (projectId, keys, opts) => enqueue(ctx, projectId, keys, opts),
-    act: (projectId, jobId, action) => act(ctx, projectId, jobId, action),
+    act: (projectId, jobId, action) => withdrawing(ctx, projectId, act(ctx, projectId, jobId, action)),
     pause: (projectId, on) => setPaused(ctx, projectId, on),
-    stopAll: (projectId) => stopAll(ctx, projectId),
+    stopAll: (projectId) => stopEverything(ctx, projectId),
     setMark(projectId, key, on) {
       deps.store.setMark(projectId, key, on);
       deps.emit(projectId);
       ctx.wake();
     },
     consent: (projectId, what, typed) => consent(ctx, projectId, what, typed),
-    revoke: (projectId, what) => revoke(ctx, projectId, what),
+    revoke: (projectId, what) => withdrawing(ctx, projectId, revoke(ctx, projectId, what)),
     providerConsent: (projectId, provider, on) => providerConsent(ctx, projectId, provider, on),
     offerOpencode: (projectId, on) => offerOpencode(ctx, projectId, on),
-    setAutonomy: (projectId, to, opts) => setAutonomy(ctx, projectId, to, opts),
+    setAutonomy: (projectId, to, opts) => withdrawing(ctx, projectId, setAutonomy(ctx, projectId, to, opts)),
     trustBot: (projectId, login) => trustBot(ctx, projectId, login),
     seen: (projectId) => seen(ctx, projectId),
     ask: (projectId, text) => ask(ctx, projectId, text),
-    saveSettings: (projectId, patch) => saveSettings(ctx, projectId, patch),
+    saveSettings: (projectId, patch) => withdrawing(ctx, projectId, saveSettings(ctx, projectId, patch)),
     readFile: (projectId, jobId, name) => readFile(ctx, projectId, jobId, name),
     preflight: (projectId, folder) => freshPreflight(ctx, projectId, folder),
     openSession: (projectId, jobId) => openSession(ctx, projectId, jobId),

@@ -13,6 +13,8 @@ interface MergedAlone {
   commit: string | null;
   /** How many files of tests the change touched, or null when git could not say. */
   tests: number | null;
+  /** The stage of a job that no longer waited for its commit when the merge queue landed it. */
+  despite?: FactoryStage;
 }
 
 /** How many of the changed paths are tests. */
@@ -34,11 +36,18 @@ function undoLine(commit: string | null): string {
     : `To undo it, run git revert -m 1 ${commit.slice(0, 7)}.`;
 }
 
+/** What the notice says first: a merge made alone, or a commit that landed although its job had left the merge. */
+function mergedHead(job: FactoryJob, despite: FactoryStage | undefined): string {
+  const number = job.pr === undefined ? '' : ` Pull request #${job.pr.number}.`;
+  if (despite === undefined) return `Merged by itself into ${job.baseBranch}: ${job.item.title}.${number} Nobody read it before it was merged.`;
+  const left = despite === 'stopped' || despite === 'rejected' ? `was ${despite}` : 'had left the merge';
+  return `Landed on ${job.baseBranch} although the job ${left}: ${job.item.title}.${number} The merge queue did not let its commit go in time.`;
+}
+
 /** The notice of a pull request the factory merged by itself, at the level where nobody reads a change before it is merged. */
 function mergedAloneText(job: FactoryJob, facts: MergedAlone): string {
-  const number = job.pr === undefined ? '' : ` Pull request #${job.pr.number}.`;
   return [
-    `Merged by itself into ${job.baseBranch}: ${job.item.title}.${number} Nobody read it before it was merged.`,
+    mergedHead(job, facts.despite),
     testsLine(facts.tests),
     undoLine(facts.commit),
   ].join(' ');

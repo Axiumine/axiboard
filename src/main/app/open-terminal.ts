@@ -17,7 +17,7 @@ import type { HcPty } from '../hc-engine'; import type { PlanChoice } from '../o
 import type * as SessionLaunchModule from '../session-launch';
 import type * as ShellProfilesModule from '../shell-profiles';
 import type { TerminalActivity } from '../terminal-activity';
-import { launchEngineOf, sessionLaunches } from './session-launches'; import { fieldOf, messageIn, saidBy, present } from '../../common/unknown-values'; import { postCreatePrefix } from '../worktree-setup';
+import { launchEngineOf } from './session-launches'; import { optionsToStart } from './open-terminal-launch'; import { fieldOf, messageIn, saidBy, present } from '../../common/unknown-values'; import { postCreatePrefix } from '../worktree-setup';
 
 /** What a session's PTY is started with: node-pty's options, of which herdr-core takes the size, the folder and the environment. */
 export interface SessionPtyOptions {
@@ -306,7 +306,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
     // starts and the agent can edit the repos. New sessions say which project
     // in their options; resumed ones are looked up by their assignment.
     let projectEnv: Record<string, string | undefined> = {};
-    sessionOptions = withForkProject(startFresh && !isNew ? sessionLaunches.startWith(sessionId, sessionOptions) : sessionOptions, isPlainTerminal);
+    sessionOptions = withForkProject(optionsToStart(sessionId, sessionOptions, { event: _event, isNew, startFresh }), isPlainTerminal);
     if (!isPlainTerminal) {
       const launchProjectId = sessionOptions?.projectId || getMeta(sessionId)?.projectId || null;
       if (launchProjectId) {

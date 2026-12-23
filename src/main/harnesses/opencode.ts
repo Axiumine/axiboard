@@ -496,8 +496,8 @@ const CONVERSATION = new Set<string>(['user', 'assistant']);
 /**
  * The viewer entries written after `cursor` (the seq of the last message sent),
  * and the cursor for the next read. An answer still being written is held back,
- * like a half JSONL line, unless the conversation moved on (a step cut short
- * records no end) or it asks. A cursor past the last message starts over (`reset`).
+ * like a half JSONL line, and so is a `!` command still running, unless the
+ * conversation moved on (either cut short records no end) or it asks. A cursor past the last message starts over (`reset`).
  */
 function readEntriesSince(row: Partial<SessionRow> | null | undefined, cursor = 0): EntriesSince {
   return entriesWithQuestion((seq) => readMessagesSince(row?.sessionId, seq), cursor, toViewerEntries);
@@ -520,9 +520,8 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
 
   const ready: typeof messages = [];
   let next = start;
-  for (let i = 0; i < messages.length; i++) {
-    const m = messages[i];
-    if (m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: messages.slice(i, i + 1), cursor: next, reset };
+  for (const [i, m] of messages.entries()) {
+    if (m.type === 'shell' ? i > lastConversation && (!m.data.status || m.data.status === 'running') : m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: [m], cursor: next, reset };
     ready.push(m);
     next = m.seq;
   }
@@ -678,12 +677,12 @@ const canFork = false;
  * Argv for the opencode binary. The project directory is the PTY's cwd, so it
  * is not repeated. Claude's and Codex's options (permission modes, extra
  * directories, model) have no OpenCode flag at the root and are ignored.
- * OpenCode's own model and effort have no flag either: the app sets them
- * through OpenCode's service before the TUI opens the session (opencode-tools.js).
+ * OpenCode's own model and effort have no flag either: the app sets them through its service first (opencode-tools.js).
  */
-function buildLaunchArgs({ sessionId, isNew, options }: LaunchArgsInput): string[] {
+function buildLaunchArgs({ sessionId, options }: LaunchArgsInput): string[] {
   const args = ['--session', String(sessionId)];
-  if (isNew && options?.initialPrompt) args.push('--prompt', String(options.initialPrompt));
+  const prompt = options?.initialPrompt ? String(options.initialPrompt) : ''; // one that starts with "-" is read as a flag unless joined
+  if (prompt) args.push(...(prompt.startsWith('-') ? [`--prompt=${prompt}`] : ['--prompt', prompt]));
   if (options?.dangerouslySkipPermissions) args.push('--auto');
   return args;
 }

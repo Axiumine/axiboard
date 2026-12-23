@@ -170,6 +170,15 @@ async function findOpenPr(run: RunGh, repo: string, head: string): Promise<{ num
   return found ? { number: num(found.number), url: str(found.url) } : null;
 }
 
+/** Whether a merged pull request of the repository itself had `head` as its branch and `oid` as its last commit. */
+async function mergedPr(run: RunGh, repo: string, head: string, oid: string): Promise<boolean> {
+  const t = target(repo);
+  const owner = t.owner.toLowerCase();
+  const args = ['pr', 'list', '-R', t.repo, '--head', branchName(head), '--state', 'merged', '--json', 'headRefOid,headRepositoryOwner', '--limit', '100'];
+  const rows = list(parse(await ok(run, args), 'the pull request list')).map(fields);
+  return rows.some((row) => row.headRefOid === oid && login(row.headRepositoryOwner).toLowerCase() === owner);
+}
+
 /** The commit GitHub made of a merged pull request (`{ oid }`), or null while there is none or when it is not a commit id. */
 function mergeCommitOf(value: unknown): string | null {
   const oid = fieldsOf(value).oid;
@@ -196,6 +205,12 @@ async function editBase(run: RunGh, repo: string, n: number, base: string): Prom
 async function mergePr(run: RunGh, repo: string, n: number, headOid: string): Promise<void> {
   if (!OID.test(headOid)) throw new Error(`Not a commit id (40 hex characters): "${headOid}".`);
   await ok(run, ['pr', 'merge', number(n), '-R', target(repo).repo, '--merge', '--match-head-commit', headOid], { timeoutMs: WRITE_MS });
+}
+
+/** What GitHub says of merging a pull request now (`CLEAN`, `BLOCKED`, `BEHIND`...). */
+async function mergeState(run: RunGh, repo: string, n: number): Promise<string> {
+  const args = ['pr', 'view', number(n), '-R', target(repo).repo, '--json', 'mergeStateStatus'];
+  return str(fields(parse(await ok(run, args), 'the pull request')).mergeStateStatus);
 }
 
 /**
@@ -259,9 +274,11 @@ export function createGithub(run: RunGh, sleep?: Sleep) {
     commentIssue: (repo: string, n: number, body: string) => commentIssue(run, repo, n, body),
     createDraftPr: (repo: string, params: DraftPrParams) => createDraftPr(run, repo, params),
     findOpenPr: (repo: string, head: string) => findOpenPr(read, repo, head),
+    mergedPr: (repo: string, head: string, oid: string) => mergedPr(read, repo, head, oid),
     closePr: (repo: string, n: number) => closePr(run, repo, n),
     prView: (repo: string, n: number) => prView(read, repo, n),
     prChecks: (repo: string, n: number) => prChecks(read, repo, n),
+    mergeState: (repo: string, n: number) => mergeState(read, repo, n),
     commitChecks: (repo: string, ref: string) => commitChecks(read, repo, ref),
     checkLog: (repo: string, url: string) => checkLog(read, repo, url),
     checksBefore: (repo: string, commit: string) => checksBefore(read, repo, commit),

@@ -62,8 +62,8 @@
 .chat-code-lang { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chat-code .chat-copy { opacity: 1; align-self: center; }
 .chat-markdown .chat-code pre { margin: 0; background: none; border-radius: 0; }
-.chat-markdown code.chat-path { cursor: pointer; color: var(--axc-plain-8088ff); }
-.chat-markdown code.chat-path:hover { text-decoration: underline; }
+.chat-markdown .chat-path { cursor: pointer; color: var(--axc-plain-8088ff); }
+.chat-markdown .chat-path:hover { text-decoration: underline; }
 .chat-markdown a { color: var(--axc-plain-8088ff); }
 .chat-command { align-items: center; }
 .chat-chip { padding: 3px 10px; border-radius: 9px; background: var(--axc-plain-ffffff0f); border: 1px solid var(--axc-border-ffffff24); color: var(--axc-plain-c0c0d0); font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12.5px; }

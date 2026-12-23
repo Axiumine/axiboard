@@ -117,7 +117,8 @@ async function reconcile(ctx: EngineCtx, projectId: string): Promise<void> {
     const { pr } = job;
     const due = now - (ctx.reconciled.get(key) ?? 0) >= RECONCILE_MS;
     const local = pr === undefined && job.stage === 'pr-ready';
-    if ((pr === undefined && !local) || FINAL_STAGES.has(job.stage) || ctx.inflight.has(key) || !due) continue;
+    // A job in the merge queue is looked at by its merge step (engine-queued.ts), which tells of a merge made alone.
+    if ((pr === undefined && !local) || FINAL_STAGES.has(job.stage) || job.waitsFor === 'queue' || ctx.inflight.has(key) || !due) continue;
     ctx.reconciled.set(key, now);
     await guard(ctx, `pull request of ${job.id}`, () => (pr === undefined ? reconcileLocal(ctx, job) : reconcileJob(ctx, job, pr)));
   }

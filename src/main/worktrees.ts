@@ -25,12 +25,14 @@ import os from 'os';
 import path from 'path';
 import type { Readable } from 'stream';
 import { buildPtyEnv } from './pty-env';
+import { withEnvFiles, type EnvFilesDb } from './command-env-files';
 import { findNestedRepos, hasGitEntry } from './repo-nested';
 import { codeOf, fieldsOf, isList } from '../common/unknown-values';
 import { normalizeSettings, postCreateOf } from './worktree-options';
 import type { WorktreeSettings } from './worktree-options';
 import { deleteMergedBranch, listMerged, mergedNoMore } from './worktree-merged';
 import type { MergedClaim } from './worktree-merged';
+import { leaveEveryProject, moveInEveryProject, worktreeUses, type FolderDb } from './worktree-folders';
 
 /** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
 export { DEFAULT_PATH_TEMPLATE, normalizeSettings } from './worktree-options';
@@ -50,7 +52,8 @@ interface ProjectFolder {
   branch?: string | null;
 }
 
-interface WorktreeDb {
+interface WorktreeDb extends EnvFilesDb, FolderDb {
+  listProjects(): { id: string; root: string; defaultCwd?: string | null }[];
   getProject(projectId: string): ProjectRow | null | undefined;
   listProjectFolders(projectId: string): ProjectFolder[];
   getSetting(key: string): unknown;
@@ -58,10 +61,7 @@ interface WorktreeDb {
 }
 
 /** The answer of a projects.js action: an error, or what the action returns. */
-interface ActionResult {
-  error?: string;
-  [key: string]: unknown;
-}
+interface ActionResult { error?: string; [key: string]: unknown }
 
 interface WorktreeProjects {
   realOrResolved(p: string): string;
@@ -732,7 +732,7 @@ export function runUserCommand(command: string, cwd: string, extraEnv: Record<st
   return new Promise((resolve) => {
     const isWindows = process.platform === 'win32';
     const file = isWindows ? (process.env.ComSpec || 'cmd.exe') : (process.env.SHELL || '/bin/sh');
-    const args = isWindows ? ['/d', '/s', '/c', command] : ['-lc', command];
+    const args = isWindows ? ['/d', '/s', '/c', command] : ['-lc', withEnvFiles(db, file, command, { folder: cwd, mainPath: extraEnv.AXIBOARD_MAIN_WORKTREE })];
     let output = '';
     let timedOut = false;
     let settled = false;
@@ -772,8 +772,7 @@ export function runUserCommand(command: string, cwd: string, extraEnv: Record<st
       timers.push(setTimeout(() => finish({ ok: false, code: null }), HOOK_KILL_GRACE_MS + HOOK_PIPE_WAIT_MS));
     }, timeoutMs));
     child.on('error', (err: Error) => { output += `\n${err.message}`; finish({ ok: false, code: null }); });
-    // The shell can exit while something it left in the background still
-    // holds the pipes open: answer shortly after the exit, not when they close.
+    // Something left in the background may hold the pipes open: answer shortly after the exit, not when they close.
     child.on('exit', (code: number | null) => {
       timers.push(setTimeout(() => finish({ ok: code === 0 && !timedOut, code }), HOOK_PIPE_WAIT_MS));
     });
@@ -799,9 +798,8 @@ export async function runPostCreate(projectId: string, worktreePath: unknown) {
 // --- Remove ---
 
 /**
- * Remove a worktree. Options: force (lose local changes), unlock (a locked
- * one), deleteBranch / forceDeleteBranch. A dirty worktree is refused with
- * dirty: true before anything runs, so the caller can ask. The pre-remove
+ * Remove a worktree. Options: force (lose local changes), unlock (a locked one), deleteBranch / forceDeleteBranch.
+ * A dirty worktree is refused with dirty: true before anything runs, so the caller can ask. The pre-remove
  * command runs next and a failure keeps the worktree.
  */
 export interface RemoveWorktreeOptions {
@@ -816,7 +814,7 @@ export interface RemoveWorktreeOptions {
 
 export async function removeWorktree(projectId: string, worktreePath: unknown, opts: RemoveWorktreeOptions = {}) {
   const context = await requireProjectWorktree(projectId, worktreePath);
-  const { worktree, mainPath, folder } = context;
+  const { worktree, mainPath } = context;
   if (worktree.locked && !opts.unlock) {
     return { error: `The worktree is locked${worktree.lockReason ? `: ${worktree.lockReason}` : ''}`, locked: true };
   }
@@ -836,6 +834,7 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     }
   }
   if (worktree.locked) await git.worktreeUnlock(mainPath, worktree.path);
+  const uses = worktreeUses(db, worktree.path);
   try {
     // Only this worktree: a prune would also drop the records of others whose
     // folder is missing for now (moved by hand, on a drive not mounted).
@@ -846,8 +845,7 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     return { error: messageOf(err), dirty: git.isDirtyWorktreeError(err) };
   }
   log.info?.(`[worktrees] removed ${worktree.path}`);
-  // The project row goes too, with any cwd that pointed into it.
-  if (folder) await projects.detachFolder(projectId, folder.path);
+  await leaveEveryProject(projects, uses);
 
   const result = { ok: true, branch: worktree.branch, branchDeleted: false, branchError: null as string | null, unmerged: false };
   if (opts.deleteBranch && worktree.branch) {
@@ -864,9 +862,8 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
 }
 
 /**
- * Drop git's record of one worktree whose folder is gone. Newer git does this
- * with worktree remove; an older one refuses, so the record's own folder under
- * .git/worktrees (the one whose gitdir file points at this worktree) goes.
+ * Drop git's record of one worktree whose folder is gone. Newer git does this with worktree remove; an older
+ * one refuses, so the record's own folder under .git/worktrees (the one whose gitdir file points here) goes.
  */
 async function removeMissingRecord(context: RepositoryContext): Promise<void> {
   const { mainPath, worktree, group } = context;
@@ -923,16 +920,17 @@ export async function unlockWorktree(projectId: string, worktreePath: unknown) {
   return { ok: true };
 }
 
-/** Move a worktree, carrying the project's row and cwds along. */
+/** Move a worktree, carrying every project's row and cwds along. */
 export async function moveWorktree(projectId: string, worktreePath: unknown, newPath: unknown) {
   const context = await requireProjectWorktree(projectId, worktreePath);
-  const { worktree, mainPath, folder } = context;
+  const { worktree, mainPath } = context;
   if (worktree.locked) return { error: 'Unlock the worktree before moving it', locked: true };
   if (!isDirectory(worktree.path)) return { error: 'The worktree folder is missing: repair or prune it instead' };
   const target = resolveUserPath(newPath, path.dirname(worktree.path));
   if (!target) return { error: 'Choose where to move the worktree' };
   if (samePath(target, worktree.path)) return { ok: true, path: worktree.path };
   if (fs.existsSync(target)) return { error: `${target} already exists` };
+  const uses = worktreeUses(db, worktree.path);
   try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     await git.worktreeMove(mainPath, worktree.path, target);
@@ -940,7 +938,7 @@ export async function moveWorktree(projectId: string, worktreePath: unknown, new
     return { error: messageOf(err) };
   }
   log.info?.(`[worktrees] moved ${worktree.path} to ${target}`);
-  await projects.moveFolderPath(projectId, folder ? folder.path : worktree.path, target);
+  await moveInEveryProject(projects, uses, target);
   return { ok: true, path: target };
 }
 

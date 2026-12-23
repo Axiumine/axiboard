@@ -16,7 +16,7 @@ vi.mock('./tabs-page', () => ({ more: bags.more }));
 const factory = vi.hoisted(() => ({ actOnFactory: vi.fn() }));
 vi.mock('../factory/marks', () => factory);
 
-import { LAUNCH_CLIS, harnessLabel } from '../../ui/utils';
+import { LAUNCH_CLIS, followMenuClis, harnessLabel } from '../../ui/utils';
 import type { MenuItem } from '../../ui/context-menu';
 import { showStartItemMenu, startItemRows } from './start-menu';
 import type { ShellProject, ShellTrack } from './shell-state';
@@ -36,6 +36,16 @@ describe('startItemRows', () => {
     expect(rows.map(row => row.label)).toEqual(LAUNCH_CLIS.map(harnessLabel));
     expect(rows.every(row => row.icon.length > 0)).toBe(true);
     expect(more.launchTargetFor).toHaveBeenCalledWith(project, null);
+  });
+
+  test('leaves out a CLI switched off in Settings', async () => {
+    Object.assign(window, { api: { getHarnesses: () => Promise.resolve([{ id: 'codex', enabled: false }]), onHarnessesChanged: () => {} } });
+    followMenuClis();
+    await new Promise(resolve => { setTimeout(resolve, 0); });
+    expect(startItemRows(project, null, 'prompt', planItem).map(row => row.label)).toEqual(['claude', 'opencode'].map(harnessLabel));
+    Object.assign(window, { api: { getHarnesses: () => Promise.resolve([]), onHarnessesChanged: () => {} } });
+    followMenuClis();
+    await new Promise(resolve => { setTimeout(resolve, 0); });
   });
 
   test('a row starts a session of its CLI, with the prompt and the plan item, on the target', async () => {

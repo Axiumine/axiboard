@@ -225,3 +225,16 @@ test('a patch that fails does not hold the ones after it', async () => {
   await assert.rejects(failed, /no shells/);
   assert.equal((await next).ok, true);
 });
+
+test('a Projects Folder that is not a full path on this computer is refused, and nothing is written', async () => {
+  const { patcher, writes } = setup();
+  // Full paths of Windows are relative ones elsewhere, and the other way round for none: ~user is expanded nowhere.
+  const foreign = process.platform === 'win32' ? ['~someone'] : ['C:\\Code', 'D:/Code', '\\\\server\\share', '~someone'];
+  for (const projectsRoot of foreign) {
+    assert.deepEqual(await patcher.patch('global', { projectsRoot }), { ok: false, error: 'Projects Folder must be a full path on this computer, like ~/Code' }, projectsRoot);
+  }
+  assert.deepEqual(writes, []);
+  for (const projectsRoot of ['', '~', '~/Code', require('node:path').resolve('/demo/Code')]) {
+    assert.equal((await patcher.patch('global', { projectsRoot })).ok, true, projectsRoot);
+  }
+});

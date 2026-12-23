@@ -76,7 +76,7 @@ describe('a file to show and edit', () => {
     mockDocuments.resolveDocument.mockResolvedValue('content://a/1');
     mockDocuments.describeDocument.mockResolvedValue({ canWrite: true });
     mockDocuments.readDocumentText.mockResolvedValue('# A');
-    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# A', canWrite: true, fromCopy: false });
+    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# A', canWrite: true, fromCopy: false, version: '# A' });
     expect(mockDocuments.readDocumentText).toHaveBeenCalledWith('content://a/1', 2 * 1024 * 1024);
   });
 
@@ -85,7 +85,7 @@ describe('a file to show and edit', () => {
     mockDocuments.resolveDocument.mockResolvedValue('content://a/1');
     mockDocuments.describeDocument.mockResolvedValue({ canWrite: true });
     mockDocuments.readDocumentText.mockRejectedValue(coded('NOT_FOUND'));
-    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# Kept', canWrite: false, fromCopy: true });
+    expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toEqual({ ok: true, previewType: 'text', content: '# Kept', canWrite: false, fromCopy: true, version: '# Kept' });
     mockDocuments.resolveDocument.mockResolvedValue(null);
     expect(await readSource({ kind: 'local', uri: 'content://a/1' })).toMatchObject({ ok: true, content: '# Kept', fromCopy: true });
   });
@@ -103,6 +103,26 @@ describe('a file to show and edit', () => {
     await saveSource({ kind: 'local', uri: 'content://a/1' }, '# New');
     expect(mockDocuments.writeDocumentText).toHaveBeenLastCalledWith('content://a/1', '# New');
     expect(mockCopies[mockEntry.copy]).toBe('# New');
+  });
+
+  it('does not write over a local file that another app changed since it was read', async () => {
+    mockDocuments.resolveDocument.mockResolvedValue('content://a/1');
+    mockDocuments.writeDocumentText.mockReset().mockResolvedValue();
+    const save = () => saveSource({ kind: 'local', uri: 'content://a/1' }, '# Mine', '# Read');
+    mockDocuments.readDocumentText.mockResolvedValue('# Theirs');
+    await expect(save()).rejects.toMatchObject({ code: 'CHANGED' });
+    // Grown past what can be read: changed too.
+    mockDocuments.readDocumentText.mockRejectedValue(coded('TOO_LARGE'));
+    await expect(save()).rejects.toMatchObject({ code: 'CHANGED' });
+    expect(mockDocuments.writeDocumentText).not.toHaveBeenCalled();
+    // As it was read, already what is being saved, or unreadable: written.
+    mockDocuments.readDocumentText.mockResolvedValue('# Read');
+    await save();
+    mockDocuments.readDocumentText.mockResolvedValue('# Mine');
+    await save();
+    mockDocuments.readDocumentText.mockRejectedValue(coded('NO_PERMISSION'));
+    await save();
+    expect(mockDocuments.writeDocumentText).toHaveBeenCalledTimes(3);
   });
 
   it('a read-only local file asks for a copy', async () => {

@@ -33,13 +33,13 @@ const path = require('path');
 
 /**
  * A package or copied work in the notices. `used` is set by describePackages.
- * @typedef {{ name: string, version?: string, license?: string | undefined, path?: string, url?: string | undefined, note?: string | undefined, texts: TextFile[], used?: string }} Component
+ * @typedef {{ name: string, version?: string, license?: string | undefined, path?: string, purl?: string | undefined, url?: string | undefined, note?: string | undefined, texts: TextFile[], used?: string }} Component
  */
 
 /**
  * What third-party-extra.js holds: the licence chosen where a package offers
  * several, the text of packages that ship none, and the work copied by hand.
- * @typedef {{ choices: Record<string, string>, texts: Record<string, string>, copied: { name: string, license: string, url?: string, note?: string, text: string }[] }} Extra
+ * @typedef {{ choices: Record<string, string>, texts: Record<string, string>, copied: { name: string, version?: string, license: string, url?: string, note?: string, purl?: string, text: string }[] }} Extra
  */
 
 /**
@@ -195,8 +195,8 @@ function describePackages({ appDir, places, extra }) {
       texts: own.length || !written ? own : [{ file: 'LICENSE', text: written }],
     });
   }
-  for (const { name, license, url, note, text } of extra.copied) {
-    add({ name, license, url, note, texts: [{ file: 'LICENSE', text }] });
+  for (const { name, version, license, url, note, purl, text } of extra.copied) {
+    add({ name, ...(version ? { version } : {}), license, url, note, purl, texts: [{ file: 'LICENSE', text }] });
   }
 
   if (problems.length) throw new Error(`The licences of what the app ships have problems:\n  ${problems.join('\n  ')}`);
@@ -219,7 +219,8 @@ function renderNotices(components, { productName }) {
     '',
     `${productName} includes the software below, each part under its own licence.`,
     'The programs it carries have theirs in files of their own: Electron and',
-    'Chromium (FFmpeg included), the GitHub CLI, the GitLab CLI and, on macOS and Linux, herdr-core.',
+    'Chromium (FFmpeg included), the GitHub CLI, the GitLab CLI and, on macOS and Linux, herdr-core and',
+    'git-mq, whose Rust crates and libraries are listed below.',
     '',
   ];
   for (const c of components) {
@@ -248,11 +249,12 @@ const sbomLicense = license => (/ (AND|OR) /.test(license) ? { expression: licen
 function renderSbom(components, { productName, version, programs }) {
   const entries = components.map(c => ({
     type: 'library',
-    'bom-ref': c.path || `copied:${c.name}`,
+    'bom-ref': c.path || c.purl || `copied:${c.name}`,
     name: c.name,
     ...(c.version ? { version: c.version } : {}),
     licenses: [sbomLicense(String(c.used))],
     ...(c.path ? { purl: `pkg:npm/${c.name.replace(/^@/, '%40')}@${c.version}` } : {}),
+    ...(c.purl ? { purl: c.purl } : {}),
   }));
   for (const p of programs) {
     entries.push({ type: 'application', 'bom-ref': p.purl, name: p.name, version: p.version, licenses: [sbomLicense(p.license)], purl: p.purl });
@@ -279,12 +281,17 @@ function shippedPrograms(platform = process.platform) {
   const { GH_VERSION } = require(path.join(__dirname, 'after-pack-gh'));
   /** @type {{ GLAB_VERSION: string }} */
   const { GLAB_VERSION } = require(path.join(__dirname, 'after-pack-glab'));
+  /** @type {{ GIT_MQ_REV: string }} */
+  const { GIT_MQ_REV } = require(path.join(__dirname, 'after-pack-git-mq'));
   const electron = require('electron/package.json').version;
   return [
     { name: 'Electron', version: electron, license: 'MIT', purl: `pkg:npm/electron@${electron}` },
     { name: 'GitHub CLI', version: GH_VERSION, license: 'MIT', purl: `pkg:github/cli/cli@v${GH_VERSION}` },
     { name: 'GitLab CLI', version: GLAB_VERSION, license: 'MIT', purl: `pkg:gitlab/gitlab-org/cli@v${GLAB_VERSION}` },
-    ...(platform === 'win32' ? [] : [{ name: 'herdr-core', version: HC_VERSION, license: 'Apache-2.0', purl: `pkg:github/herdrdev/herdr-core@v${HC_VERSION}` }]),
+    ...(platform === 'win32' ? [] : [
+      { name: 'herdr-core', version: HC_VERSION, license: 'Apache-2.0', purl: `pkg:github/herdrdev/herdr-core@v${HC_VERSION}` },
+      { name: 'git-mq', version: GIT_MQ_REV, license: 'MIT', purl: `pkg:github/stefanpenner/git-mq@${GIT_MQ_REV}` },
+    ]),
   ];
 }
 

@@ -8,7 +8,8 @@ const assert = require('node:assert/strict');
 const { ABSENT_APP, squadNameOf } = require(srcPaths.file('src/main/session-control-guards'));
 
 test('whatever is asked of an app that is not there fails', () => {
-  for (const ask of Object.values(ABSENT_APP)) assert.throws(() => ask(), TypeError);
+  const { screen, ...rest } = ABSENT_APP;
+  for (const ask of [...Object.values(rest), ...Object.values(screen)]) assert.throws(() => ask(), TypeError);
 });
 
 test('a member of a squad has a name', () => {

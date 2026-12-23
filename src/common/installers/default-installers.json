@@ -80,6 +80,11 @@
       "url": "https://github.com/hindsightai/hindsight",
       "description": "Long-term memory for coding agents: keeps decisions from past sessions and git history and brings them back in new ones.\nAsk me where to store it before installing: Hindsight Cloud, my own server or a local daemon. Set optInOnly and list the projects I choose in optInPaths, so that it works only there.\nAdds hooks and an MCP server to your user configuration. Prompts and answers go to the server you choose.",
       "category": "Memory"
+    },
+    {
+      "url": "https://github.com/stefanpenner/git-mq",
+      "description": "A local merge queue for agents that work at the same time: each commits in its own worktree and submits, the queue verifies the commits in batches with your tests and lands only what passes.\nInstall exactly this commit, the one Axiboard is written for: cargo install --git https://github.com/stefanpenner/git-mq --rev f77195b3d0d77eb9443562eae8894c0a2ec45974 --locked\nNeeds Rust (cargo) and Git 2.38 or later. It is tried on macOS and Linux, not on Windows. Do not run git mq init or git mq hook install unless asked.",
+      "category": "Development workflow"
     }
   ]
 }

@@ -10,6 +10,7 @@ import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import {
   binaryText,
   commitKnowledgeField,
+  currentKnowledgeConfig,
   knowledgeControl,
   knowledgeFields,
   knowledgeTextAfterSave,
@@ -89,7 +90,8 @@ type Saves = ReturnType<typeof useSaves>;
 type ControlProps = Saves & { field: KnowledgeConfigField; kind: KnowledgeKeyKind | undefined; value: string | undefined };
 
 /**
- * The saves of the tab. A switch or a choice shows its new state (`pending`)
+ * The saves of the tab: one at a time per setting, so a quick second change is
+ * compared with what the first saved. A switch or a choice shows its new state (`pending`)
  * until its save is done and the settings are read again, which is also how a
  * refused one goes back; a note says "Saved" for a moment, or why not.
  */
@@ -99,6 +101,7 @@ function useSaves() {
   const timers = useRef<Record<string, ReturnType<typeof setTimeout>>>({});
   const counts = useRef<Record<string, number>>({});
   const mounted = useRef(true);
+  const queues = useRef<Record<string, Promise<unknown>>>({});
   useEffect(() => {
     mounted.current = true;
     const live = timers.current;
@@ -120,13 +123,19 @@ function useSaves() {
     if (value && 'saved' in value) timers.current[key] = setTimeout(() => note(key, null), SAVED_MS);
   };
 
+  const inTurn = <T,>(key: string, job: () => Promise<T>): Promise<T> => {
+    const run = (queues.current[key] || Promise.resolve()).then(job);
+    queues.current[key] = run.catch(() => {});
+    return run;
+  };
+
   /** Save `value` for `key`; true when it was saved. `shown` keeps it on screen until the save is done. */
   const change = async (key: string, value: string, shown: boolean): Promise<boolean> => {
     const count = (counts.current[key] = (counts.current[key] || 0) + 1);
     if (shown) setPending((p) => ({ ...p, [key]: value }));
     let saved = false;
     try {
-      await saveKnowledgeConfig(key, value);
+      await inTurn(key, () => saveKnowledgeConfig(key, value));
       saved = true;
       note(key, { saved: true });
     } catch (err) {
@@ -144,7 +153,11 @@ function useSaves() {
 
   /** End the edit of a count or limit field; `saved` is the value in force. */
   const commit = async (key: string, kind: KnowledgeKeyKind | undefined, raw: string, saved: string | undefined): Promise<KnowledgeCommit> => {
-    const result = await commitKnowledgeField(key, kind, raw, saved, saveKnowledgeConfig);
+    // In force once the earlier edits are saved: a limit that is not listed there is off.
+    const result = await inTurn(key, () => {
+      const now = currentKnowledgeConfig();
+      return commitKnowledgeField(key, kind, raw, now ? now.values[key] : saved, saveKnowledgeConfig);
+    });
     if (result.error) note(key, { error: result.error });
     else if (result.saved) note(key, { saved: true });
     return result;

@@ -210,6 +210,7 @@ describe('rekeyTile', () => {
     layoutOf(['A', 'B']);
     app.activeSessionId = 'A';
     addSession('Z', { open: false });
+    addSession('B2'); // the shell has re-keyed the list of sessions when the layout follows
     rekeyTile('B', 'B2');
     expect(fns.showTerminalHeader).toHaveBeenCalledWith(expect.objectContaining({ sessionId: 'A' }));
   });
@@ -251,6 +252,16 @@ describe('onTileProcessExited', () => {
     onTileProcessExited('B', { onScreen: true, focused: false });
     expect(tileStore().layoutOf('A', 'main')?.tree).toEqual(row(leaf('A'), leaf('C')));
     expect(forget).toHaveBeenCalledWith('B');
+  });
+
+  it('in a session\'s window it leaves this window\'s layout only: the others are not its to change', () => {
+    setSessionWindowInfo({ sessionId: 'A' });
+    layoutOf(['A', 'B', 'C']);
+    sessionMap().delete('B');
+    const forget = vi.spyOn(tileStore(), 'forget');
+    onTileProcessExited('B', { onScreen: true, focused: false });
+    expect(forget).not.toHaveBeenCalled();
+    setSessionWindowInfo(null);
   });
 
   it('a stopped session keeps its pane, and the live pane beside it takes the focus when it was in focus on screen', () => {

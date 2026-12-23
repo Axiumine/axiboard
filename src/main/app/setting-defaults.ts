@@ -30,6 +30,8 @@ export const SETTING_DEFAULTS = {
   agentSessionsMaxChildren: 6,
   agentSessionsMaxDepth: 2,
   agentSessionsMaxRunning: 10,
+  // The usage percent from which they start none; 0 for no such limit.
+  agentSessionsQuotaPercent: 0,
   // What a session may read of others: its squad, its project or all of them.
   agentSessionsRead: 'squad',
   // The command guard of the Claude sessions they start (agent-guard.js): off,

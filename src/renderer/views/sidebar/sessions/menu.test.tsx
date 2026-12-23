@@ -16,8 +16,11 @@ const env = vi.hoisted(() => ({
   isDismissibleSession: undefined as undefined | ((id: string) => boolean),
 }));
 const running = vi.hoisted(() => ({ ids: new Set<string>() }));
+const made = vi.hoisted(() => ({ ids: new Set<string>(), show: vi.fn() }));
 
 vi.mock('./env', () => ({ env }));
+vi.mock('../../../state/session-changes', () => ({ hasSessionChanges: (id: string) => made.ids.has(id) }));
+vi.mock('../../session-changes/SessionChangesDialog', () => ({ showSessionChanges: made.show }));
 vi.mock('./model', () => ({ isSessionRunning: (id: string) => running.ids.has(id) }));
 
 import { sessionMoreMenuItems } from './menu';
@@ -29,6 +32,7 @@ const labels = (items: { label?: string }[]) => items.map(item => item.label);
 beforeEach(() => {
   vi.clearAllMocks();
   running.ids.clear();
+  made.ids.clear();
   env.isDismissibleSession = undefined;
   env.launchMenuItems.mockReturnValue([{ label: 'Launched by x' }]);
   window.api = unchecked<typeof window.api>({ writeClipboard: vi.fn() });
@@ -80,4 +84,14 @@ test('a session that is not dismissible has no dismiss item', () => {
   env.launchMenuItems.mockReturnValue([]);
   const items = sessionMoreMenuItems(session({ type: 'terminal' }), { anchor: document.body, rename: vi.fn() });
   expect(labels(items)).toEqual(['Rename session', 'Copy session ID']);
+});
+
+test('a session that changed something in Axiboard shows what, under the name it has', () => {
+  made.ids.add('s1');
+  for (const [extra, title] of [[{ name: 'Mine', aiTitle: 'A' }, 'Mine'], [{ aiTitle: 'A title' }, 'A title'], [{ summary: 'A summary' }, 'A summary'], [{}, 's1']] as const) {
+    const items = sessionMoreMenuItems(session(extra), { anchor: document.body, rename: vi.fn() });
+    expect(labels(items).slice(3, 6)).toEqual(['View messages', 'Changes it made', 'Continue in…']);
+    items.find(item => item.label === 'Changes it made')?.onClick?.();
+    expect(made.show).toHaveBeenLastCalledWith('s1', title);
+  }
 });

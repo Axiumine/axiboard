@@ -45,7 +45,7 @@ import { repoArg, run as runGh, targetFor } from '../pull-requests';
 import { bindRemoteFactory } from '../remote-factory';
 import { runAtLowPriority } from '../low-priority';
 import { claudeUsage } from '../usage-cache';
-import { createOpenCodeService } from './factory-opencode';
+import { createOpenCodeService, systemFetch } from './factory-opencode';
 import { appendLog, configDirOf, createClaudeFinder, createCodexEnvOf, createCodexFinder, createGateRunner, createGitLayoutOf, createLaunchFor, createSandboxOf, createSetup, createShots, readFile, realpath, writeFile } from './factory-launch';
 import type { FactoryIo, FactoryWiringDeps } from './factory-wiring-types';
 import { isObject } from '../../common/unknown-values';
@@ -191,7 +191,7 @@ interface Parts {
   graphServer: ReturnType<typeof createGraphServer>;
 }
 
-/** OpenCode as the app has it: its key in the app's settings, its program on the computer, OpenRouter through the global fetch. */
+/** OpenCode as the app has it: its key in the app's settings, its program on the computer, OpenRouter through the global fetch and, for the builder, Electron's. */
 function opencodeOf(deps: FactoryWiringDeps, io: FactoryIo, extra: { limit: Parts['limit']; offered: () => boolean }): Parts['opencode'] {
   return createOpenCodeService({
     dataDir: deps.dataDir,
@@ -200,6 +200,7 @@ function opencodeOf(deps: FactoryWiringDeps, io: FactoryIo, extra: { limit: Part
     setSetting: deps.setSetting,
     secrets: io.secrets,
     fetch: io.fetch,
+    forward: systemFetch,
     runShell: io.runShell,
     findBinary: io.findBinary,
     env: io.env,
@@ -370,6 +371,7 @@ function engineDepsOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, proj
     machine: io.machine,
     worktreesRoot: path.join(deps.dataDir, 'factory', 'worktrees'),
     graph: parts.graph,
+    ...(deps.queue === undefined ? {} : { queue: deps.queue }),
     now: io.now,
     newId: io.newId,
     log: (message) => deps.log.warn('[factory]', message),

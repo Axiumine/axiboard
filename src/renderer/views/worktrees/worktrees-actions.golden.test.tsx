@@ -61,7 +61,7 @@ const world: World = {
 
 const clone = <T,>(value: T): T => (value === undefined ? value : JSON.parse(JSON.stringify(value)) as T);
 const norm = (node: Node) => golden.normalizeHtml(node, { inner: true });
-const stateView = (state: WtTabState) => clone({ ...state, rows: undefined });
+const stateView = (state: WtTabState) => clone({ ...state, rows: undefined, askedAt: undefined });
 
 const gitTabStates = new Map<string, { selectedRepo: string | null }>();
 const gitGraphStates = new Map<string, { selectedRepo: string | null; selectedHash: string | null; detailsData: unknown; repositories: unknown }>();

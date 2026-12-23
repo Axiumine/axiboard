@@ -77,6 +77,7 @@ function memoryFiles(/** @type {Map<string, string>} */ store) {
     write: (p, j, n, t) => { store.set(key(p, j, n), t); },
     read: (p, j, n) => store.get(key(p, j, n)) ?? null,
     list: (p, j) => [...store.keys()].filter(k => k.startsWith(`${p}/${j}/`)).map(k => k.slice(`${p}/${j}/`.length)).sort(),
+    forgetSession: () => {},
   };
 }
 
@@ -143,6 +144,7 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     canWrite: asyncRec('canWrite', true),
     commentIssue: asyncRec('commentIssue', undefined),
     findOpenPr: asyncRec('findOpenPr', null),
+    mergedPr: asyncRec('mergedPr', false),
     createDraftPr: asyncRec('createDraftPr', { number: 7, url: 'https://example.test/pull/7' }),
     prView: asyncRec('prView', { number: 7, url: 'https://example.test/pull/7', state: 'OPEN', isDraft: true, headRefOid: HEAD, baseRefName: 'main', mergeable: 'MERGEABLE', mergeCommit: null }),
     markReady: asyncRec('markReady', undefined),

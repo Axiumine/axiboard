@@ -98,6 +98,7 @@ export function renderOverview(): void {
   else if (tabName === 'activity') call.renderActivityTab(project, body, () => own.showProjectTab(project, 'overview'));
   else if (tabName === 'knowledge') call.renderKnowledgeTab(project, body);
   else if (tabName === 'env') call.renderEnvTab(project, body);
+  else if (tabName === 'queue') call.renderMergeQueueTab(project, body);
   else own.renderOverviewBody(project, body);
 
   if (win) call.setupWindowPin(viewer.querySelector<HTMLElement>('#tool-window-pin'));

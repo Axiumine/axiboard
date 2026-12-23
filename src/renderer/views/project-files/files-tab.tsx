@@ -55,7 +55,7 @@ import type { PProject, PSession } from '../projects/types';
 import { app, sessionWindow } from '../../app/shell/state';
 import { sessionEventTime } from '../../app/shell/activity';
 import { ICONS, PICONS } from '../../ui/icons';
-import { LAUNCH_CLIS, cliIconClass, harnessIcon, harnessLabel, shellEscape } from '../../ui/utils';
+import { cliIconClass, harnessIcon, harnessLabel, menuClis, shellEscape } from '../../ui/utils';
 // The editor's factories, looked up on the editor bundle when called (editor/factories.ts): a value
 // import of editor/core would put a second copy of @codemirror in the islands bundle.
 import { editor } from '../../editor/factories';
@@ -164,7 +164,7 @@ export const filesEnv: FilesEnv = {
   get cachedProjectTreeAll() { return app.cachedProjectTreeAll; },
   get activePtyIds() { return app.activePtyIds; },
   get activeTab() { return app.activeTab; },
-  get LAUNCH_CLIS() { return LAUNCH_CLIS; },
+  get LAUNCH_CLIS() { return menuClis(); },
   get EditorTabs() { return EditorTabs; },
   get ViewerPanel() { return ViewerPanel; },
   selectedProject: () => projectHelpers().selectedProject(),

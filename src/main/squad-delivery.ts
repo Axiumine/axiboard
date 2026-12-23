@@ -32,6 +32,9 @@ const TERMINAL_TRIES = 2;
 
 type Timer = ReturnType<typeof setTimeout>;
 
+/** The line for message `number` of a squad. */
+export const wakeLine = (number: number, from: string): string => `axiboard: message ${String(number).padStart(4, '0')} from ${from}. Run the read_messages tool.`;
+
 /** What a session is, as stateOf tells: only these fields are read. */
 export interface SquadDeliveryState {
   live?: boolean;

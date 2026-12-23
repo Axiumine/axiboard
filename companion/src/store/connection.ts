@@ -304,6 +304,10 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: ['session-pull-requests'] });
           return;
         }
+        if (event === 'session-changes-changed') {
+          queryClient.invalidateQueries({ queryKey: ['session-changes'] });
+          return;
+        }
         if (event === 'confirmations-changed') {
           // A session asked for a yes or no, or a question was answered or closed.
           queryClient.invalidateQueries({ queryKey: ['confirmations'] });

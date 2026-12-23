@@ -9,7 +9,7 @@ import { fieldsOf, isList } from '../common/unknown-values';
 import { ATTENTION_BODY } from './alert-words';
 import { getHandler } from './ipc-registry';
 import { allow, allowEvent } from './remote-api';
-import { fields, isString, optional, type Check } from './remote-checks';
+import { fields, isInt, isString, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
 const isSetAside = fields({ until: isString(40), note: optional(isString(1000)) }, ['until']);
@@ -36,3 +36,9 @@ async function getOpenQuestions(): Promise<unknown> {
 
 allow('get-open-questions', [], { run: getOpenQuestions });
 allow('dismiss-open-question', [isId]);
+
+// What a session changed with its tools, and its undo (ipc/session-changes.ts): the handler refuses what cannot be undone.
+allow('get-changed-sessions');
+allow('get-session-changes', [isId]);
+allow('undo-session-change', [isId, isInt(0, Number.MAX_SAFE_INTEGER)]);
+allowEvent('session-changes-changed');

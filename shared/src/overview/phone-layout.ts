@@ -29,7 +29,7 @@ function inTwoColumns(items: readonly Placed[]): { id: string; wide: boolean }[]
 }
 
 /** How far a result is from what was asked: each number counts only when those before it are equal. */
-type Miss = readonly [index: number, swapped: number, column: number];
+type Miss = readonly [index: number, column: number, swapped: number];
 
 const isBetter = (a: Miss, b: Miss): boolean => (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0;
 
@@ -55,7 +55,7 @@ function moveInOrder(items: readonly Placed[], id: string, toIndex: number): Pla
   for (let x = 0; x + moved.w <= COLUMNS; x++) {
     const result = stack(others.toSpliced(to, 0, { ...moved, x }));
     const index = result.findIndex((item) => item.id === id);
-    const miss: Miss = [Math.abs(index - to), swappedPairs(others, result), Math.abs(x - wanted)];
+    const miss: Miss = [Math.abs(index - to), Math.abs(x - wanted), swappedPairs(others, result)];
     if (!best || isBetter(miss, best.miss)) best = { result, miss };
   }
   return best?.result ?? stack(order);

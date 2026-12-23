@@ -3,6 +3,7 @@
 // What the Queue tab's tests share: states, a project and a fake window.api with its events.
 import { act } from '@testing-library/react';
 import { vi } from 'vitest';
+import { partly } from '../../../../testing/stand-in';
 import type { MergeQueueRepository, MergeQueueSetup, MergeQueueState, QueueItem } from '../../../common/ipc/merge-queue-api';
 import type { PProject } from '../projects/types';
 
@@ -25,7 +26,7 @@ export const setupOf = (over: Partial<MergeQueueSetup> = {}): MergeQueueSetup =>
   installed: true, installCommand: 'cargo install queue', integrationBranch: 'merge-queue', repositories: [repositoryOf()], ...over,
 });
 
-export const project = { id: 'p1', name: 'Shop', root: '/work', sessions: [{ sessionId: 's1', name: 'Fix login' }] } as PProject;
+export const project = partly<PProject>({ id: 'p1', name: 'Shop', root: '/work', sessions: [{ sessionId: 's1', name: 'Fix login' }] });
 
 type Listener = (...args: unknown[]) => void;
 
@@ -42,7 +43,7 @@ export function installQueueApi(over: Record<string, unknown> = {}) {
     getMergeQueueSetup: vi.fn().mockResolvedValue(setupOf()),
     activateMergeQueue: vi.fn().mockResolvedValue({ ok: true, repository: '/work/shop', warnings: [] }),
     deactivateMergeQueue: vi.fn().mockResolvedValue({ ok: true }),
-    mergeQueueAction: vi.fn().mockResolvedValue({ ok: true }),
+    mergeQueueAction: vi.fn<(projectId: string, action: unknown) => Promise<unknown>>().mockResolvedValue({ ok: true }),
     readMergeQueueLog: vi.fn().mockResolvedValue({ text: 'not ok 1 - adds' }),
     openMergeQueueDashboard: vi.fn().mockResolvedValue({ id: 'd1' }),
     sendMergeQueueDashboardInput: vi.fn(),

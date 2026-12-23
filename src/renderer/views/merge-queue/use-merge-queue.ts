@@ -25,6 +25,8 @@ function errorOf(answer: MergeQueueState | { error: string } | null | undefined)
   return 'error' in answer ? answer.error : null;
 }
 
+const isState = (answer: MergeQueueState | { error: string } | null | undefined): answer is MergeQueueState => errorOf(answer) === null;
+
 /**
  * One request from a button of the queue's view: busy while it runs, and its failure, which is kept outside the root so
  * that a redraw of the page does not lose it.
@@ -60,9 +62,8 @@ export function useMergeQueue(projectId: string): MergeQueueLoad {
       return undefined;
     }
     api.getMergeQueue(projectId).then((answer) => {
-      const why = errorOf(answer);
-      done(why);
-      if (why === null && live) setState(answer as MergeQueueState);
+      done(errorOf(answer));
+      if (live && isState(answer)) setState(answer);
     }, (cause: unknown) => done(errorMessage(cause)));
     return () => { live = false; };
   }, [api, projectId, round, setState]);

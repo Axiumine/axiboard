@@ -6,9 +6,8 @@ import type { MergeQueueState, QueueFailure } from '../../../common/ipc/merge-qu
 import { installQueueApi, itemOf, project, removeQueueApi, settle, stateOf } from './merge-queue.scenarios';
 import { QueueView } from './QueueView';
 import { resetTabState } from '../factory/tab-state';
-import type { PProject } from '../projects/types';
 
-const h = vi.hoisted(() => ({ opened: vi.fn() }));
+const h = vi.hoisted(() => ({ opened: vi.fn<(...args: unknown[]) => void>() }));
 vi.mock('../activity/openers', () => ({ openStartedSession: h.opened }));
 vi.mock('./Dashboard', () => ({ Dashboard: ({ onClose }: { onClose: () => void }) => <button type="button" onClick={onClose}>stub dashboard</button> }));
 
@@ -216,7 +215,7 @@ describe('the queue of a project', () => {
   });
 
   test('a sender in a track is named by its title', () => {
-    const inTrack = { ...project, tracks: [{ id: 't', sessions: [{ sessionId: 't1', name: 'Fix search' }] }] } as PProject;
+    const inTrack = { ...project, tracks: [{ id: 't', name: 'Track', sessions: [{ sessionId: 't1', name: 'Fix search' }] }] };
     installQueueApi();
     render(<QueueView project={inTrack} state={stateOf({ items: [itemOf('a', { sessionId: 't1', sender: 'lead' })] })} onChanged={onChanged} />);
     expect(button('Fix search')).toBeTruthy();

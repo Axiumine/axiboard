@@ -6,7 +6,7 @@
 import { Terminal } from '@xterm/xterm';
 import { FitAddon } from '@xterm/addon-fit';
 import { TerminalRegistry } from '../../terminal/registry';
-import type { TerminalEntry } from '../../terminal/terminal-manager';
+import type { PlacedTerminal } from '../../terminal/registry';
 import { terminalContrast, terminalTheme } from '../../terminal/terminal-themes';
 import { terminalFontSize } from '../../terminal/terminal-zoom';
 import { errorMessage } from '../factory/use-request';
@@ -28,7 +28,7 @@ export interface DashboardView {
 
 const CLOSED = 'The dashboard closed.';
 
-const entries = new Map<string, TerminalEntry>();
+const entries = new Map<string, PlacedTerminal>();
 let registry: TerminalRegistry | null = null;
 
 /** Made when first asked for: this module is loaded from the project page, which the registry's imports lead back to. */
@@ -64,7 +64,7 @@ class Dashboard implements DashboardView {
     // xterm takes Tab both ways: Shift+Tab goes to the page, so that the keyboard can leave the terminal.
     this.#terminal.attachCustomKeyEventHandler(event => !(event.key === 'Tab' && event.shiftKey));
     // The registry moves the element and nothing else (the slot does not fit: fit() does).
-    entries.set(this.key, { element: this.#element, terminal: this.#terminal, fitAddon: this.#fitAddon } as unknown as TerminalEntry);
+    entries.set(this.key, { element: this.#element, terminal: this.#terminal, fitAddon: this.#fitAddon });
   }
 
   start(): void {

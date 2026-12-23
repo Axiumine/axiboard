@@ -42,23 +42,23 @@ function waitingCount({ enabled, items, drain }: MergeQueueStateDto): number {
 
 const commits = (count: number): string => (count === 1 ? '1 commit' : `${count} commits`);
 
-const SENTENCES: [(state: MergeQueueStateDto) => boolean, (state: MergeQueueStateDto, pending: number) => string][] = [
-  [state => state.target === null && state.problem === null, () => 'Reading the queue...'],
-  [state => state.target === null, () => 'The queue cannot be read, so what waits in it is not known.'],
-  [state => state.paused, () => 'Paused: nothing is checked and nothing lands. Sessions can still send commits. Resume to go on.'],
-  [state => state.drain === 'awaiting-approval', state => `The check passed. Nothing lands on ${state.target} until you approve it.`],
-  [state => state.drain === 'stopped', () => 'The queue gave up after several failures. Read why below, then try again.'],
-  [state => state.drain === 'retrying', () => 'The last attempt failed. The queue tries again by itself.'],
-  [state => state.check !== null, state => `Checking ${commits((state.check as QueueCheck).entries.length)}. Those that pass land on ${state.target}.`],
-  [state => state.drain === 'running', () => 'Starting the check.'],
-  [(state) => state.items.some(item => item.state === 'queued'), (state, pending) => `${commits(pending)} waiting to be checked.`],
+const SENTENCES: ((state: MergeQueueStateDto, pending: number) => string | false)[] = [
+  state => state.target === null && state.problem === null && 'Reading the queue...',
+  state => state.target === null && 'The queue cannot be read, so what waits in it is not known.',
+  state => state.paused && 'Paused: nothing is checked and nothing lands. Sessions can still send commits. Resume to go on.',
+  state => state.drain === 'awaiting-approval' && `The check passed. Nothing lands on ${state.target} until you approve it.`,
+  state => state.drain === 'stopped' && 'The queue gave up after several failures. Read why below, then try again.',
+  state => state.drain === 'retrying' && 'The last attempt failed. The queue tries again by itself.',
+  state => state.check !== null && `Checking ${commits(state.check.entries.length)}. Those that pass land on ${state.target}.`,
+  state => state.drain === 'running' && 'Starting the check.',
+  (_state, pending) => pending > 0 && `${commits(pending)} waiting to be checked.`,
 ];
+const NOTHING_WAITS = 'Nothing is waiting. Sessions send their commits here when they are ready to land.';
 
-/** What the queue does now, in one line. */
+/** What the queue does now, in one line: the first sentence that holds. */
 function headline(state: MergeQueueStateDto): string {
-  const found = SENTENCES.find(([is]) => is(state));
   const pending = state.items.filter(item => item.state === 'queued').length;
-  return found ? found[1](state, pending) : 'Nothing is waiting. Sessions send their commits here when they are ready to land.';
+  return SENTENCES.map(sentence => sentence(state, pending)).find(said => said !== false) ?? NOTHING_WAITS;
 }
 
 /** The step of the check and, when a batch failed, how the failing commit is looked for. */

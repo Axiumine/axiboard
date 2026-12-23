@@ -3,6 +3,7 @@
 // The program's own dashboard in a terminal inside the tab, read only. It ends when the tab goes.
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { present } from '../../../common/present';
 import { TerminalSlot } from '../../terminal/TerminalSlot';
 import { dashboardRegistry, holdDashboard } from './dashboard-terminals';
 import type { DashboardView } from './dashboard-terminals';
@@ -27,7 +28,7 @@ export function Dashboard({ projectId, onClose }: Readonly<{ projectId: string; 
     if (!view) return undefined;
     view.start();
     const stop = view.watch(setOver);
-    const element = host.current as HTMLDivElement;
+    const element = present(host.current, 'dashboard element');
     // Another tab replaces the page's body without unmounting this root: the terminal is then out of the page.
     const observer = new ResizeObserver(() => { if (element.isConnected) view.fit(); else close.current(); });
     observer.observe(element);

@@ -13,12 +13,25 @@ const NEXT = 'b'.repeat(40);
 const LANDED = 'c'.repeat(40);
 const RECORD = { commit: HEAD, entry: 'e1', tests: 0 };
 const WAITING = { ...MERGING, waitsFor: 'queue', recovery: { queued: RECORD } };
-const reference = (id) => `axiboard://factory/p1/${id}`;
+const reference = (/** @type {string} */ id) => `axiboard://factory/p1/${id}`;
 
+/** @typedef {{ kind: string; entryId: string; commit: string | null }} Happened */
+/** @typedef {{ id: string; state: string; reason: string | null; summary: string | null; commit: string | null; submittedBy: string; session: string; landedCommit: string | null }} Entry */
+
+/**
+ * What a test sets and reads of the queue. @typedef {{
+ *   on: Record<string, unknown> | null; target: string; entries: Entry[]; events: Happened[]; cards: unknown[];
+ *   submitted: Record<string, unknown>[]; cancelled: string[]; failSubmit: Error | null; failCancel: Error | null; ids: number;
+ *   head: string; merge: string; pr: { state: string; mergeCommit?: string | null };
+ * }} QueueDouble
+ */
+
+/** @param {Partial<Entry>} [over] @returns {Entry} */
 const entry = (over = {}) => ({ id: 'e1', state: 'queued', reason: null, summary: null, commit: HEAD, submittedBy: 'factory', session: reference('001-job'), landedCommit: null, ...over });
 
 /** A rig whose project has a queue the test drives: `q.on` null is a queue that is off. */
 function rig({ state = {}, queue = true } = {}) {
+  /** @type {QueueDouble} */
   const q = {
     on: { target: 'main', strategy: 'merge', gaveUp: null, ...state }, target: 'main', entries: [], events: [], cards: [],
     submitted: [], cancelled: [], failSubmit: null, failCancel: null, ids: 0, head: HEAD, merge: 'CLEAN',
@@ -26,7 +39,7 @@ function rig({ state = {}, queue = true } = {}) {
   };
   const engine = {
     status: async () => ({ targetBranch: q.target, entries: q.entries.map((one) => ({ ...one })) }),
-    submit: async (folder, request) => {
+    submit: async (/** @type {string} */ folder, /** @type {import('../src/main/merge-queue/engine').SubmitRequest} */ request) => {
       if (q.failSubmit) throw q.failSubmit;
       q.submitted.push({ folder, ...request });
       q.ids += 1;
@@ -34,7 +47,7 @@ function rig({ state = {}, queue = true } = {}) {
       q.entries.push(made);
       return { id: made.id, name: made.id, commit: made.commit, overlaps: [] };
     },
-    cancel: async (_folder, id) => {
+    cancel: async (/** @type {string} */ _folder, /** @type {string} */ id) => {
       const found = q.entries.find((one) => one.id === id);
       if (q.failCancel || !found || found.state === 'landed' || found.state === 'verifying') throw q.failCancel ?? new QueueError('refused', 'no');
       q.entries = q.entries.filter((one) => one !== found);
@@ -48,7 +61,7 @@ function rig({ state = {}, queue = true } = {}) {
   h.enable({ level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
   Object.assign(h.deps.gitOps, {
     head: async () => q.head,
-    resolveRef: async (_dir, ref) => (ref.startsWith('refs/remotes/') ? 'r1' : q.head),
+    resolveRef: async (/** @type {string} */ _dir, /** @type {string} */ ref) => (ref.startsWith('refs/remotes/') ? 'r1' : q.head),
   });
   Object.assign(h.deps.github, {
     prView: async () => ({ number: 7, url: PR.url, isDraft: false, headRefOid: q.head, baseRefName: 'main', mergeable: 'MERGEABLE', ...q.pr }),
@@ -62,7 +75,7 @@ function rig({ state = {}, queue = true } = {}) {
   return { h, q, later, holdBuilder, get: (id = '001-job') => h.get(id) };
 }
 
-/** A job that waits in the queue for an entry that is there. */
+/** A job that waits in the queue for an entry that is there. @param {Parameters<typeof rig>[0]} [options] @param {Partial<Entry>} [over] @param {Record<string, unknown>} [extra] */
 function waiting(options, over = {}, extra = {}) {
   const made = rig(options);
   made.q.entries.push(entry(over));

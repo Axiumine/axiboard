@@ -23,6 +23,7 @@ const question = (id: string, sessionId: string, more: Partial<Confirmation> = {
   askedAt: 0, expiresAt: Date.UTC(2026, 0, 5, 10), ...more,
 });
 
+let front = new ObservableValue<string | null>('s1');
 let first: Confirmation[] = [];
 let listener: ((open: Confirmation[]) => void) | null = null;
 const api = {
@@ -50,7 +51,8 @@ beforeEach(() => {
   vi.clearAllMocks();
   fns.open.clear();
   Object.assign(fns.mode, { project: false, session: false });
-  fns.front = new ObservableValue<string | null>('s1');
+  front = new ObservableValue<string | null>('s1');
+  fns.front = front;
   first = [question('one', 's1'), question('two', 's2')];
   listener = null;
   Object.assign(window, { api });
@@ -79,7 +81,7 @@ test('the question of the session in front says all of it; another one says who 
 
 test('the session in front changes, and its question opens', async () => {
   await install();
-  await settle(() => { (fns.front as ObservableValue<string | null>).set('s2'); });
+  await settle(() => { front.set('s2'); });
   expect(texts('.confirm-card .confirm-actions button')).toEqual(['Show', "Don't allow", 'Allow']);
 });
 

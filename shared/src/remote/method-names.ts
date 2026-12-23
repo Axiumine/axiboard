@@ -67,6 +67,7 @@ const REMOTE_METHODS = [
   'get-actions-dispatch-form',
   'get-actions-job',
   'get-actions-job-log',
+  'get-actions-pending',
   'get-actions-refs',
   'get-actions-run',
   'get-actions-runners',

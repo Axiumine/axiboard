@@ -39,7 +39,7 @@ test('the main process, the hooks, the bridge and every worker are built, then t
   const [main, preload] = entriesOf(run.stdout);
   const workers = fs.readdirSync(path.join(ROOT, 'src', 'workers')).filter((f) => /\.(ts|js)$/.test(f)).map((f) => f.replace(/\.(ts|js)$/, ''));
   assert.deepEqual(main.entries.map(([name]) => name), [
-    'main/index', 'main/agent-guard', 'main/btw-hook', 'main/ide-bridge', ...workers.map((w) => `workers/${w}`),
+    'main/index', 'main/agent-guard', 'main/ide-bridge', ...workers.map((w) => `workers/${w}`),
   ]);
   assert.ok(main.entries.every(([, file]) => /^src[\\/](main|workers)[\\/].+\.ts$/.test(file)));
   assert.deepEqual([main.outdir, main.packages, main.external], ['out', 'external', ['electron', 'original-fs']]);

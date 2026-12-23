@@ -1,36 +1,6 @@
 [
   {
     "type": "cycle",
-    "from": "src/main/side-answers.ts",
-    "to": "src/main/side-questions.ts",
-    "unresolvedTo": "./side-questions",
-    "dependencyTypes": [
-      "local",
-      "import"
-    ],
-    "rule": {
-      "severity": "error",
-      "name": "no-circular"
-    },
-    "cycle": [
-      {
-        "name": "src/main/side-questions.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      },
-      {
-        "name": "src/main/side-answers.ts",
-        "dependencyTypes": [
-          "local",
-          "import"
-        ]
-      }
-    ]
-  },
-  {
-    "type": "cycle",
     "from": "src/renderer/app/nav/nav-back.ts",
     "to": "src/renderer/app/shell/tabs.ts",
     "unresolvedTo": "../shell/tabs",

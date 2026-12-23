@@ -9,7 +9,7 @@ import { ask } from '@/worktrees/queries';
 import {
   isActive, pollDelay, runStillGoing,
   type CachesAnswer, type DeploymentsAnswer, type DispatchAnswer, type EditAnswer, type EditParams, type FileAnswer, type JobAnswer,
-  type LogAnswer, type RefsAnswer, type RunAnswer, type RunnersAnswer, type RunsAnswer, type WorkflowsAnswer,
+  type LogAnswer, type PendingJobsAnswer, type RefsAnswer, type RunAnswer, type RunnersAnswer, type RunsAnswer, type WorkflowsAnswer,
 } from './model';
 
 // GitHub through gh on the computer: a run with its jobs, artifacts and annotations is a few requests.
@@ -158,6 +158,18 @@ export function useDeployments(ref: ActionsRef, environment: string | null) {
     queryFn: () => ask<DeploymentsAnswer>('get-actions-deployments', [ref.projectId, ref.folder, opts(ref, environment ? { environment } : {})], READ_TIMEOUT_MS),
     enabled: online,
     staleTime: STALE_MS,
+  });
+}
+
+/** The jobs that have not started, and why; read again every 30 s while shown, as on the desktop. */
+export function usePendingJobs(ref: ActionsRef, active: boolean) {
+  const online = useOnline();
+  return useQuery({
+    queryKey: key('pending', ref),
+    queryFn: () => ask<PendingJobsAnswer>('get-actions-pending', [ref.projectId, ref.folder, opts(ref)], READ_TIMEOUT_MS),
+    enabled: online && active,
+    staleTime: 20_000,
+    refetchInterval: active ? 30_000 : false,
   });
 }
 

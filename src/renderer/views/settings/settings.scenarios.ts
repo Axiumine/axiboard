@@ -65,7 +65,6 @@ export function defaultApi(): Api {
     getKnowledgeBinary: vi.fn(ok({ binary: { found: { version: '0.6.0', source: 'path', ok: true }, minimum: '0.5.0', pinned: '0.6.0' } })),
     getKnowledgeConfig: vi.fn(ok({ values: KNOWLEDGE_VALUES, keys: KNOWLEDGE_KEYS })),
     setKnowledgeConfig: vi.fn((key: string, value: string) => Promise.resolve({ values: { ...KNOWLEDGE_VALUES, [key]: value } })),
-    getSideAnswers: vi.fn(ok({ on: false, file: '/answers.jsonl' })),
     getClaudeAccounts: vi.fn(ok({ accounts: [] })),
     getInstallers: vi.fn(ok({ installers: [], runs: {}, settings: { ...DEFAULT_SETTINGS }, changedDefaults: 0, clis: ['claude', 'codex'] })),
     onInstallersChanged: vi.fn(() => () => {}),

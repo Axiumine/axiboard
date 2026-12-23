@@ -125,6 +125,7 @@ export default function RootLayout() {
             <Stack.Screen name="actions/job/[id]" options={{ title: 'Job' }} />
             <Stack.Screen name="actions/dispatch" options={{ title: 'Run workflow' }} />
             <Stack.Screen name="actions/review" options={{ title: 'Review deployments' }} />
+            <Stack.Screen name="actions/pending" options={{ title: 'Pending jobs' }} />
             <Stack.Screen name="actions/caches" options={{ title: 'Caches' }} />
             <Stack.Screen name="actions/runners" options={{ title: 'Runners' }} />
             <Stack.Screen name="actions/deployments" options={{ title: 'Deployments' }} />

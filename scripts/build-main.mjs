@@ -5,7 +5,6 @@
 //
 //   out/main/index.js        the main process (package.json "main"), from src/main/index.ts
 //   out/main/agent-guard.js  the guard Claude hooks run, through the root agent-guard.js stub
-//   out/main/btw-hook.js     the hook that saves /btw answers, through the root btw-hook.js stub
 //   out/main/ide-bridge.js   the IDE bridge, a process that keeps the sessions' IDE servers across restarts
 //   out/workers/<name>.js    the worker threads, from src/workers/
 //   out/preload/index.js     the preload of every window, from src/preload/index.ts
@@ -54,7 +53,6 @@ const main = await esbuild.build({
   entryPoints: {
     'main/index': entry('main', 'index'),
     'main/agent-guard': entry('main', 'agent-guard'),
-    'main/btw-hook': entry('main', 'btw-hook'),
     'main/ide-bridge': entry('main', 'ide-bridge'),
     ...Object.fromEntries(workers.map((w) => [`workers/${w}`, entry('workers', w)])),
   },

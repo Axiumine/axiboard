@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { router } from 'expo-router';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert } from 'react-native';
 
 import { refParams } from '@/components/gitlab/parts';
@@ -10,6 +10,8 @@ import { useFactoryMarks } from '@/factory/mark-queries';
 import { useFactorySend } from '@/factory/queries';
 import { githubChanges, githubEntry, githubPage, mayComment, type IssueChange, type RepoRef } from '@/issues/model';
 import { editGithubIssue, reloadGithubIssues, setIssuesNotice, useGithubIssue, useIssuesNotice } from '@/issues/queries';
+import { TextPrompt } from '@/components/TextPrompt';
+import { GithubIssueSide } from './GithubIssueSide';
 import { IssuePageView } from './IssuePageView';
 
 /** An issue of GitHub: its page, with Comment and Close (as completed or as not planned) or Reopen where the account may. Each change asks first. */
@@ -25,7 +27,8 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
   const head = useMemo(() => pages?.find((page) => page.issue)?.issue, [pages]);
   const entries = useMemo(() => (pages ?? []).flatMap((page) => page.timeline?.items ?? []).map(githubEntry), [pages]);
 
-  const change = async ({ title: doing, params }: IssueChange) => {
+  const [renaming, setRenaming] = useState(false);
+  const change = async ({ title: doing, params }: Pick<IssueChange, 'title' | 'params'>) => {
     setIssuesNotice(issueRef.projectId, { kind: 'busy', text: `${doing}…` });
     const answer = await editGithubIssue(issueRef, params);
     setIssuesNotice(issueRef.projectId, answer.ok ? { kind: 'ok', text: answer.message || 'Done.' } : { kind: 'error', text: answer.error || 'GitHub did not do it.' });
@@ -41,10 +44,14 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
       ...changes.map((item) => ({ text: item.confirm, onPress: () => { change(item).catch(() => {}); } })),
     ]),
   }] : [];
-  const buttons = [...build, ...closing];
+  const rename = head?.can.update ? [{ label: 'Edit title', onPress: () => setRenaming(true) }] : [];
+  const buttons = [...build, ...rename, ...closing];
+  const save = (doing: string, params: Record<string, unknown>) => { change({ title: doing, params }).catch(() => {}); };
 
   return (
+    <>
     <IssuePageView
+      side={head && <GithubIssueSide issueRef={issueRef} head={head} onChange={save} />}
       number={number}
       title={title}
       query={query}
@@ -58,5 +65,7 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
       buttons={buttons}
       service="GitHub"
     />
+    <TextPrompt visible={renaming} title="Edit title" initialValue={head?.title} autoCapitalize="sentences" onClose={() => setRenaming(false)} onSubmit={(text) => { if (head && text && text !== head.title) save('Saving the title', { kind: 'title', issueId: head.id, title: text }); }} />
+    </>
   );
 }

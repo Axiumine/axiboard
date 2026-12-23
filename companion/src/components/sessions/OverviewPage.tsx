@@ -43,9 +43,8 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * shares its choices. With `projectId` it is that project's cards. A card's
  * Maximize gives its terminal the whole page.
  */
-export function OverviewPage({ projectId, onShowSession, onShown }: {
+export function OverviewPage({ projectId, onShown }: {
   projectId?: string;
-  onShowSession?: () => void;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
@@ -164,7 +163,7 @@ export function OverviewPage({ projectId, onShowSession, onShown }: {
 
   return (
     <View style={styles.fill} onLayout={onLayout}>
-      <ListControls model={model} onShowSession={onShowSession} />
+      <ListControls model={model} />
       <SectionList
         sections={sections}
         keyExtractor={keyOf}

@@ -295,6 +295,15 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: activityChangedKey(args[0]) });
           return;
         }
+        if (event === 'sessions-later-changed') {
+          // Set aside or brought back, on the computer, by another phone or by its date.
+          queryClient.invalidateQueries({ queryKey: ['sessions-later'] });
+          return;
+        }
+        if (event === 'session-pull-requests-changed') {
+          queryClient.invalidateQueries({ queryKey: ['session-pull-requests'] });
+          return;
+        }
         if (event === 'confirmations-changed') {
           // A session asked for a yes or no, or a question was answered or closed.
           queryClient.invalidateQueries({ queryKey: ['confirmations'] });

@@ -21,7 +21,7 @@ import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChange
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
 import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
-import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, StatusAnswer } from './dto-gitlab';
+import type { IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, PipelinesManageAnswer, RunFormAnswer, StatusAnswer } from './dto-gitlab';
 import type { ForgesAnswer, GithubIssueCandidatesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer, IssueTemplatesAnswer } from './dto-issues';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
 import type { ActionAnswer, BranchesAnswer, CandidatesAnswer, ChecksAnswer, CommitFilesAnswer, FileDiffAnswer, CommitsAnswer, ConversationAnswer, EditAnswer as ReviewEditAnswer, FilesAnswer, GlobalSettingsInfo, ImproveResult, KnowledgeBinary, KnowledgeConfig, KnowledgeStatus, LogAnswer as ReviewLogAnswer, MarkdownAnswer, OpenListing, PageListing, PromptImproverInfo, SavedGlobalSettings, ViewedAnswer } from './dto-review';
@@ -32,6 +32,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
+import type { SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -226,6 +227,8 @@ type RemoteMethods = {
   'get-gitlab-merge-requests': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; state?: Maybe<'opened' | 'merged' | 'closed' | 'all'>; page?: Maybe<number>; author?: Maybe<string>; assignee?: Maybe<string>; reviewer?: Maybe<string>; labels?: Maybe<string[]>; milestone?: Maybe<string>; draft?: Maybe<'yes' | 'no' | ''>; target?: Maybe<string>; search?: Maybe<string>; sort?: Maybe<'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc'> }>]; result: MergeRequestsAnswer };
   'get-gitlab-pipeline': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; pipelineId: number }]; result: PipelineAnswer };
   'get-gitlab-pipelines': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; page?: Maybe<number>; status?: Maybe<string>; ref?: Maybe<string>; source?: Maybe<string>; username?: Maybe<string> }>]; result: PipelinesAnswer };
+  'get-gitlab-pipelines-manage': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; section: 'schedules'; page?: Maybe<number> }]; result: PipelinesManageAnswer };
+  'get-gitlab-run-form': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; ref?: Maybe<string>; query?: Maybe<string> }>]; result: RunFormAnswer };
   'get-gitlab-status': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: StatusAnswer };
   // remote-issues.js
   'edit-issue': { params: [p1: string, p2: string, p3: object]; result: GithubIssueEditAnswer };
@@ -313,6 +316,12 @@ type RemoteMethods = {
   'stop-all-tasks': { params: [p1: string]; result: unknown };
   'stop-task': { params: [p1: string, p2: string]; result: unknown };
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
+  // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
+  'get-sessions-later': { params: []; result: SessionsLaterAnswer };
+  'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
+  'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };
   'deactivate-merge-queue': { params: [p1: string]; result: MergeQueueAnswer };

@@ -19,11 +19,13 @@ import {
   type GitlabRef, type MergeRequestHead, type MrAction, type MrApprovals, type MrFile, type MrNote, type MrTimelineItem,
 } from '@/gitlab/model';
 import { editMergeRequest, reloadGitlab, setGitlabNotice, useGitlabNotice, useMergeRequestPart } from '@/gitlab/queries';
+import { TextPrompt } from '@/components/TextPrompt';
 import { useAreaWidth } from '@/layout/size';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
-import { GitlabLink, LabelPills, Loading, MrIcon, openGitlabPage, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
+import { GitlabLink, Loading, MrIcon, openGitlabPage, openPipeline, openWrite, Pills, s, StatusIcon } from './parts';
+import { MergeRequestSide } from './MergeRequestSide';
 
 type Tab = 'overview' | 'changes' | 'pipelines';
 
@@ -37,6 +39,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
   const [tab, setTab] = useState<Tab>('overview');
   const [visited, setVisited] = useState<ReadonlySet<Tab>>(new Set(['overview']));
   const [menu, setMenu] = useState(false);
+  const [renaming, setRenaming] = useState(false);
   const notice = useGitlabNotice(gitlabRef.projectId);
   const overview = useMergeRequestPart(gitlabRef, iid, 'overview');
   const changes = useMergeRequestPart(gitlabRef, iid, 'changes', visited.has('changes'));
@@ -78,10 +81,16 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
     ]);
   };
 
+  const save = async (doing: string, params: Record<string, unknown>) => {
+    setGitlabNotice(gitlabRef.projectId, { kind: 'busy', text: `${doing}…` });
+    const answer = await editMergeRequest(gitlabRef, params);
+    setGitlabNotice(gitlabRef.projectId, noticeOf(answer, 'Done.', 'GitLab did not do it.'));
+  };
   const advice = mergeAdvice(head);
   const actions = mrActions(head, part.approvals);
   const menuOptions: SheetOption[] = [
     ...actions.filter((action) => action !== 'approve').map((action) => ({ label: MR_ACTION_COPY[action].title, onPress: () => run(action), destructive: !!MR_ACTION_COPY[action].destructive })),
+    { label: 'Edit title', onPress: () => setRenaming(true) },
     { label: 'Open in GitLab', onPress: () => openGitlabPage(head.url) },
     { label: 'Copy link', onPress: () => { Clipboard.setStringAsync(head.url).catch(() => {}); } },
   ];
@@ -91,6 +100,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
       <Stack.Screen options={{ title: `!${head.iid}` }} />
       <ScrollView refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         <Head head={head} />
+        <MergeRequestSide gitlabRef={gitlabRef} head={head} onChange={(doing, params) => { save(doing, params).catch(() => {}); }} />
         <View style={[s.buttons, styles.pad]}>
           {head.state === 'opened' && advice.allowed ? (
             <Pressable onPress={() => run(advice.auto ? 'merge-auto' : 'merge')} disabled={!online} style={({ pressed }) => [s.button, s.primary, pressed && s.pressed]} accessibilityRole="button">
@@ -127,6 +137,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
         <View style={[s.buttons, styles.pad]}><GitlabLink url={head.url} /></View>
       </ScrollView>
       <Sheet visible={menu} title={`!${head.iid}`} options={menuOptions} onClose={() => setMenu(false)} />
+      <TextPrompt visible={renaming} title="Edit title" initialValue={head.title} autoCapitalize="sentences" onClose={() => setRenaming(false)} onSubmit={(text) => { if (text && text !== head.title) save('Saving the title', { kind: 'title', iid: head.iid, title: text }).catch(() => {}); }} />
     </View>
   );
 }
@@ -140,9 +151,6 @@ function Head({ head }: { head: MergeRequestHead }) {
         <Text style={s.faint}>{head.ref} · {head.author.name || head.author.username} · {relativeTime(head.createdAt)}</Text>
         <Text style={styles.branches}>{head.sourceBranch} → {head.targetBranch}</Text>
         <Pills badges={mrBadges(head)} />
-        <LabelPills labels={head.labels} />
-        {head.assignees.length ? <Text style={s.faint}>Assigned to {head.assignees.map((person) => person.username).join(', ')}</Text> : null}
-        {head.reviewers.length ? <Text style={s.faint}>Reviewers: {head.reviewers.map((person) => person.username).join(', ')}</Text> : null}
       </View>
     </View>
   );

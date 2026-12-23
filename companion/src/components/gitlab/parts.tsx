@@ -102,6 +102,19 @@ export function openJob(ref: GitlabRef, id: number, title = '') {
   router.push({ pathname: '/gitlab/job/[id]', params: { id: String(id), ...refParams(ref), title } });
 }
 
+export function openRunPipeline(ref: GitlabRef) {
+  router.push({ pathname: '/gitlab/run', params: refParams(ref) });
+}
+
+export function openSchedules(ref: GitlabRef) {
+  router.push({ pathname: '/gitlab/schedules', params: refParams(ref) });
+}
+
+/** A schedule's form: a new one without an id. */
+export function openScheduleForm(ref: GitlabRef, id?: number) {
+  router.push({ pathname: '/gitlab/schedule', params: { ...refParams(ref), id: id ? String(id) : '' } });
+}
+
 /** Writing on a merge request or an issue (app/gitlab/write.tsx): a comment, or a reply to a thread. */
 export function openWrite(ref: GitlabRef, target: 'mr' | 'issue', number: number, thread?: string) {
   router.push({ pathname: '/gitlab/write', params: { ...refParams(ref), target, number: String(number), thread: thread ?? '' } });

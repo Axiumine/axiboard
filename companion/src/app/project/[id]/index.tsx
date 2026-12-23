@@ -35,6 +35,7 @@ import { SessionTab } from '@/components/project/tabs/SessionTab';
 import { SettingsTab } from '@/components/project/tabs/SettingsTab';
 import { STATE_COLORS } from '@/components/SessionRow';
 import { OverviewPage } from '@/components/sessions/OverviewPage';
+import { SessionsSwitchBar } from '@/components/sessions/SessionsSwitchBar';
 import { SessionList } from '@/components/sessions/SessionList';
 import { useCardsPage } from '@/components/sessions/useCardsPage';
 import { useProjectTab } from '@/components/project/useProjectTab';
@@ -50,6 +51,7 @@ import { isLive } from '@/sessions/search-stop';
 import { ProjectHeader } from '@/computer/ProjectHeader';
 import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
+import { useOpeningView } from '@/sessions/session-view';
 import { colors } from '@/theme';
 import { openWindow, useCanOpenWindows } from '@/windows/open';
 import { WINDOW_TABS } from '@/windows/window-spec';
@@ -108,6 +110,8 @@ export default function ProjectScreen() {
   const [rename, setRename] = useState<Rename | null>(null);
 
   const refresh = useCallback(() => Promise.all([refetch(), plan.refetch()]), [refetch, plan]);
+  const { remember } = useOpeningView(sessionId ?? '', nav.view, id);
+  const plainSession = !!project && projectSessions(project).find((x) => x.sessionId === sessionId)?.type === 'terminal';
   // The folders button's chips: the branch git reports, else the one the project stored (what is cached is enough here).
   const gitInfo = useGitInfo(id, false);
   const chips = useMemo(() => (project ? folderChips(project, gitInfo.data?.repositories) : []), [project, gitInfo.data?.repositories]);
@@ -138,11 +142,25 @@ export default function ProjectScreen() {
     queue: <QueueTab project={project} active={tab === 'queue'} />,
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,
     session: cards || !sessionId ? (
-      cardsPage
-        ? <OverviewPage projectId={project.id} onShowSession={sessionId ? () => showMode('session') : undefined} />
-        : <SessionList projectId={project.id} onShowSession={sessionId ? () => showMode('session') : undefined} />
+      <View style={styles.pane}>
+        {sessionId ? (
+          <SessionsSwitchBar
+            value="cards"
+            plain={plainSession}
+            waiting={sessionState === 'attention'}
+            onChange={(next) => {
+              if (next === 'cards') return;
+              if (!plainSession) remember(next);
+              nav.chooseView();
+              showMode('session');
+            }}
+          />
+        ) : null}
+        {cardsPage ? <OverviewPage projectId={project.id} /> : <SessionList projectId={project.id} />}
+      </View>
     ) : (
       <SessionTab
+        projectId={project.id}
         sessionId={sessionId}
         view={nav.view}
         active={tab === 'session'}
@@ -151,6 +169,7 @@ export default function ProjectScreen() {
         onProjectActions={() => setActions(true)}
         onSessionChange={nav.openSession}
         onShowCards={() => showMode('cards')}
+        onChooseView={nav.chooseView}
         onOpenActions={ON_COMPUTER ? () => setSessionActions(true) : undefined}
       />
     ),

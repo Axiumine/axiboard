@@ -51,6 +51,7 @@ const global: GlobalSettingsInfo = {
     agentSessionsMaxChildren: 6,
     agentSessionsMaxDepth: 2,
     agentSessionsMaxRunning: 10,
+    agentSessionsQuotaPercent: 0,
     agentSessionsRead: 'squad',
     agentSessionsGuard: false,
     agentSessionsForbid: '',

@@ -5,6 +5,7 @@
 
 import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import { useGlobalEvent } from '../sidebar/owner-document';
 
 const SETTLE_MS = 1000;
 
@@ -31,10 +32,7 @@ export function useUnread(box: RefObject<HTMLElement | null>, shown: boolean): {
     read.current ||= element.scrollHeight - element.scrollTop - element.clientHeight < 2;
     setUnread(!read.current);
   }, [box]);
-  useLayoutEffect(() => {
-    look();
-    window.addEventListener('resize', look);
-    return () => { window.removeEventListener('resize', look); };
-  }, [look, shown]);
+  useLayoutEffect(look, [look, shown]);
+  useGlobalEvent('window', 'resize', look);
   return { unread, look };
 }

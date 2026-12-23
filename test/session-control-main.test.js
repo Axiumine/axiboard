@@ -175,7 +175,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     ...require(srcPaths.file('squad-store')), ...require(srcPaths.file('squad-delivery')), newMessageId: require(srcPaths.file('opencode-sessions')).newMessageId,
     lastMessages: nothing, sessionLauncher: {}, dbModule: db, sessionStates: () => [], activeSessions: new Map(),
     buildProjectsFromCache: () => [], getCachedSession: nothing, readViewerEntriesSince: nothing, getHarness: nothing,
-    getHandler: nothing, places: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(), ipcMain: { handle: nothing }, isLooking: () => false, listPendingDiffs: () => [], sessionWindows: { windowFor: () => null },
+    getHandler: nothing, places: {}, claudeAccounts: {}, effectiveSettings: nothing, disabledHarnessIds: () => new Set(), ipcMain: { handle: nothing }, isLooking: () => false, listPendingDiffs: () => [], sessionWindows: { windowFor: () => null },
 
     // When Electron is ready
     protocol: { handle: nothing }, PREVIEW_SCHEME: 'preview', handlePreviewAssetRequest: nothing,
@@ -829,7 +829,7 @@ function onWholeApp(body) {
 test('the core gets the app\'s own functions', () => {
   onWholeApp(`
     assert.deepEqual(Object.keys(deps).sort(), ['agentState', 'app', 'carryClaudeAnswers', 'createWorktree', 'db', 'hasTools', 'isCliEnabled', 'launcher',
-      'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'wake']);
+      'liveState', 'liveStates', 'log', 'newId', 'notify', 'plans', 'projects', 'readTail', 'settingsFor', 'squads', 'stopEnded', 'stopSession', 'usage', 'wake']);
     // read_plan and update_plan: projects.js's plan tools.
     assert.deepEqual(Object.keys(deps.plans).sort(), ['applyOps', 'read']);
     assert.equal(deps.launcher, app.read('sessionLauncher'));

@@ -119,6 +119,10 @@ type RemoteMethods = {
   'get-confirmations': { params: []; result: Confirmation[] };
   'accept-agent-setup': { params: [p1: string, p2: string]; result: { ok: boolean; error?: string } };
   'get-agent-setup-changes': { params: [p1: string]; result: DeviceAgentSetupChanges };
+  'open-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: { id?: string; error?: string } };
+  'merge-queue-dashboard-input': { params: [p1: string, p2: string]; result: unknown };
+  'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
+  'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };

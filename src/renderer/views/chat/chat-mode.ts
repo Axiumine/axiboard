@@ -5,6 +5,7 @@
 // not be on screen: showChat brings it there.
 import { openSessions, sessionMap } from '../../app/shell/state';
 import { projectHelpers } from '../projects/helpers-island';
+import { focusChatField } from './chat-insert';
 import { sessionsTabMode, sessionsTabUnavailable, showProjectChat, showProjectTerminal } from '../sessions-tab/sessions-tab';
 
 /** The project of a session that can have a Chat here. */
@@ -32,6 +33,11 @@ export function canSwitchChat(sessionId: string): boolean {
 /** From the session's Chat to its terminal, and back. */
 export function switchChatAndTerminal(sessionId: string): void {
   if (!canSwitchChat(sessionId)) return;
-  if (isInChatMode(sessionId)) showProjectTerminal(chatProject(sessionId), sessionId);
-  else showChat(sessionId);
+  if (isInChatMode(sessionId)) {
+    showProjectTerminal(chatProject(sessionId), sessionId);
+    return;
+  }
+  showChat(sessionId);
+  // Showing the session focused its terminal, which is now hidden behind the chat.
+  focusChatField(sessionId);
 }

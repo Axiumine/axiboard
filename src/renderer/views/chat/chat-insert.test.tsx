@@ -94,6 +94,24 @@ function screenWith(classes = 'sessions-chat', display = ''): void {
   );
 }
 
+describe('from the terminal to the Chat, the focus goes to its box', () => {
+  test('a box already drawn takes it at once', () => {
+    open({});
+    screenWith();
+    tab.mode = 'terminal';
+    switchChatAndTerminal('s1');
+    expect(document.activeElement?.id).toBe('mine');
+    expect(takeChatFocus('s1')).toBe(false);
+  });
+
+  test('a box not drawn yet takes it when it is', () => {
+    open({});
+    tab.mode = 'terminal';
+    switchChatAndTerminal('s1');
+    expect(takeChatFocus('s1')).toBe(true);
+  });
+});
+
 describe('insertIntoChat', () => {
   test('leaves a session alone when its chat is not on screen', () => {
     for (const hidden of [[''], ['sessions-chat sessions-cards'], ['sessions-chat', 'none']] as const) {

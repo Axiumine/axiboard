@@ -4,6 +4,7 @@
 // against the desktop's whitelist, and contract.ts that each has its types.
 
 const REMOTE_METHODS = [
+  'accept-agent-setup',
   'activate-merge-queue',
   'add-project-file-bytes',
   'answer-confirmation',
@@ -68,6 +69,7 @@ const REMOTE_METHODS = [
   'get-active-terminals',
   'get-activity',
   'get-activity-settings',
+  'get-agent-setup-changes',
   'get-app-version',
   'get-claude-accounts',
   'get-codex-models',

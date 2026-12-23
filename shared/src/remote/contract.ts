@@ -10,6 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
+import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
@@ -109,6 +110,8 @@ type RemoteMethods = {
   'manage-project-entry': { params: [p1: string, p2: string, p3: 'rename' | 'trash', p4?: string | null | undefined]; result: { newRelativePath?: string } };
   'answer-confirmation': { params: [p1: string, p2: boolean]; result: { ok: boolean } };
   'get-confirmations': { params: []; result: Confirmation[] };
+  'accept-agent-setup': { params: [p1: string, p2: string]; result: { ok: boolean; error?: string } };
+  'get-agent-setup-changes': { params: [p1: string]; result: DeviceAgentSetupChanges };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };

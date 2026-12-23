@@ -19,7 +19,7 @@ export const sessionOfNotification = (id: string): string | null => (id.startsWi
 /** An alert as the computer sends it, or as a notification carries it; null for anything else. */
 export function readAlert(value: unknown): SessionAlert | null {
   if (!value || typeof value !== 'object') return null;
-  const { sessionId, kind, title, body, diffId, at, notificationId } = value as Record<string, unknown>;
+  const { sessionId, kind, title, body, diffId, setup, at, notificationId } = value as Record<string, unknown>;
   if (typeof sessionId !== 'string' || !sessionId) return null;
   if (kind !== 'attention' && kind !== 'finished') return null;
   return {
@@ -28,6 +28,7 @@ export function readAlert(value: unknown): SessionAlert | null {
     title: typeof title === 'string' && title ? title : 'A session',
     body: typeof body === 'string' ? body : '',
     ...(typeof diffId === 'string' ? { diffId } : {}),
+    ...(typeof setup === 'string' ? { setup } : {}),
     ...(typeof at === 'number' ? { at } : {}),
     ...(typeof notificationId === 'number' ? { notificationId } : {}),
   };

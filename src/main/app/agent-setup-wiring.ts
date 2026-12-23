@@ -30,10 +30,10 @@ export interface AgentSetupWiringDeps extends Pick<AgentSetupDeps, 'isOn' | 'pro
   ipcMain: IpcMainLike;
 }
 
-/** The names of the files alone: what is in them stays on the computer. */
+/** The names of the files alone: what differs in them is asked for in the dialog. */
 function bodyOf(files: readonly string[]): string {
   const more = files.length > NAMED ? ` and ${files.length - NAMED} more` : '';
-  return `Changed: ${files.slice(0, NAMED).join(', ')}${more}. See the differences on the computer.`;
+  return `Changed: ${files.slice(0, NAMED).join(', ')}${more}. Review the differences.`;
 }
 
 export function wireAgentSetup({ db, byId, addSink, notifications, ipcMain, ...deps }: AgentSetupWiringDeps): void {

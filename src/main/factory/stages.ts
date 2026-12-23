@@ -125,7 +125,7 @@ async function approve(deps: StageDeps, job: FactoryJob, hook: RunHook): Promise
   const diffCut = diffWasCut(deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
   const run = await judge<ApproveOutput>(deps, job, {
     name: 'approve',
-    cwd: worktreeOf(job), prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut, provider: providerOf(deps, job, 'approve', hook) })), schema: APPROVE_SCHEMA,
+    cwd: worktreeOf(job), prompt: approvePrompt(await promptContext(deps, job, { feedback, diffCut, alone: job.level === 'merge', provider: providerOf(deps, job, 'approve', hook) })), schema: APPROVE_SCHEMA,
   }, hook);
   deps.files.write(job.projectId, job.id, 'decision.md', decisionFile(run.output));
   return { outcome: approveOutcome(run.output), output: run.output, costUsd: run.costUsd, runs: [run.run] };

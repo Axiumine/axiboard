@@ -39,6 +39,8 @@ interface PromptContext {
   role?: ReviewerRole;
   /** The diff the reviewers read was cut: the approver is told. */
   diffCut?: boolean;
+  /** The job merges alone: no person reads the change, and ESCALATE sends it back to the builder. */
+  alone?: boolean;
   /** The diff was cut: every changed file, a line each, which the reviewers are told. */
   cutFiles?: string[];
   /** The code graph the run may ask, null when there is none; left out, the prompt says nothing of a graph. */

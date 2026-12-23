@@ -5,7 +5,7 @@
 import fs from 'fs';
 import path from 'path';
 import { mandatoryEscalations } from '../../common/factory/escalation';
-import type { ApproveOutput } from '../../common/factory/outputs';
+import type { ApproveOutput, ReviewFinding } from '../../common/factory/outputs';
 import { routeReviewers } from '../../common/factory/route';
 import type { FactoryJob, FactoryLevel } from '../../common/factory/types';
 import { FINAL_STAGES } from '../../common/factory/transitions';
@@ -27,7 +27,7 @@ import {
   stackedParent,
   treeOf,
 } from './engine-core';
-import { diffWasCut } from './diff-cut';
+import { delicateFile } from './engine-notices';
 import { writeDecisions } from './decisions';
 import { mergeNote } from './engine-cap';
 import { stageOpts } from './engine-fallback';
@@ -89,9 +89,10 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
     reviewers: routeReviewers(output.risk, output.surfaces),
     dependsOn: output.dependsOn,
   };
+  let silent = false;
   if (t.stage === 'needs-info') {
     const asked = askedUntil(ctx, job, t, output);
-    t = asked.t;
+    ({ t, silent } = asked);
     patch = { ...patch, ...asked.patch };
   }
   const parents = t.stage === 'spec' ? parentsOf(ctx, job, output.dependsOn) : [];
@@ -100,8 +101,8 @@ async function intakeStep(run: Run, job: FactoryJob): Promise<void> {
     t = stacked.t;
     patch = { ...patch, ...stacked.patch };
   }
-  const next = await commit(run, job, { kind: 'intake', t, patch, cost: costUsd, data: { decision: output.decision } });
-  if (next.stage === 'needs-info') await askOnIssue(ctx, next);
+  const next = await commit(run, job, { kind: 'intake', t, patch, cost: costUsd, data: { decision: output.decision }, silent });
+  if (next.stage === 'needs-info' && !silent) await askOnIssue(ctx, next);
   if (output.decision === 'ACCEPT') await addParts(ctx, next, output.rest);
 }
 
@@ -264,18 +265,18 @@ async function reviewStep(run: Run, job: FactoryJob): Promise<void> {
 }
 
 /**
- * The level a job is approved at, and why it is lower than the one it asked for: merging alone needs GitHub, a preflight
- * that allows it, and the consent as it is now (the job and the settings are read again: the consent may have been taken back
+ * The level a job is approved at, and why it is lower than the one it asked for: merging alone needs a GitHub remote and
+ * the consent as it is now (the job and the settings are read again: the consent may have been taken back
  * while the approver ran).
  */
 async function levelFor(ctx: EngineCtx, job: FactoryJob): Promise<{ level: FactoryLevel; note?: string }> {
   const { level } = currentJob(ctx, job);
   if (level !== 'merge') return { level };
-  const note = await mergeNote(ctx, job, 'cached');
+  const note = await mergeNote(ctx, job);
   return note === null ? { level } : { level: 'pr', note };
 }
 
-/** The rules of the engine that send a change to a person whatever the approver said. */
+/** What the change touches that is worth a person's eyes: it sends the change to one whatever the approver said, but at the level that merges alone, where the notice of the merge names it. */
 async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
   const worktree = treeOf(job);
   const base = await baseRefFor(ctx.deps, job);
@@ -288,46 +289,75 @@ async function mandatoryReasons(ctx: EngineCtx, job: FactoryJob): Promise<string
   return mandatoryEscalations(changes, { ...pkg, submodules: moved.length > 0 }, folderOf(ctx, job));
 }
 
-const CUT_NOTE =
-  'The diff the reviewers read was cut, so the engine does not merge this job on its own. Look at the whole change before you merge.';
-
-/** The level the approval takes effect at, and the note when a guard held the job back from merging alone: a cut diff, or the one `levelFor` gives. */
-async function approvedAt(ctx: EngineCtx, job: FactoryJob): Promise<{ level: FactoryLevel; note?: string }> {
-  const approved = await levelFor(ctx, job);
-  const cut = diffWasCut(ctx.deps.files.read(job.projectId, job.id, `round-${job.round}/diff.patch`));
-  return approved.level === 'merge' && cut ? { level: 'pr', note: CUT_NOTE } : approved;
+/** What the approver sends back to the builder. */
+interface SentBack {
+  decision: 'UNMET' | 'SENT-BACK';
+  summary: string;
+  findings: ReviewFinding[];
+  outcome: Parameters<typeof outcomeMove>[2];
 }
 
-/** An approval that says a criterion is not met is no approval: the criteria go back to the builder, or to a person when no round is left. */
-async function sendUnmet(run: Run, job: FactoryJob, unmet: ApproveOutput['acceptance'], costUsd: number): Promise<void> {
+const unmetFindings = (unmet: ApproveOutput['acceptance']): ReviewFinding[] =>
+  unmet.map(({ criterion, how }) => ({ where: criterion, problem: `Not met: ${how}`, fix: 'Meet the criterion, and give the evidence that shows it.' }));
+
+/** An approval that says a criterion is not met is no approval. */
+const notMet = (unmet: ApproveOutput['acceptance']): SentBack => ({
+  decision: 'UNMET',
+  summary: 'The approver found acceptance criteria that are not met.',
+  findings: unmetFindings(unmet),
+  outcome: { stage: 'approve', decision: 'APPROVE', unmet: unmet.map(({ criterion }) => criterion) },
+});
+
+/** What the approver of a job that merges alone does not let through: nobody is asked, so it is work for the builder. */
+function refused(output: ApproveOutput, unmet: ApproveOutput['acceptance'], outcome: SentBack['outcome']): SentBack {
+  const problem = output.forHuman.trim() || output.why.trim() || 'The approver gave no reason.';
+  return {
+    decision: 'SENT-BACK',
+    summary: 'The approver did not let the change through, and nobody is asked at this level.',
+    findings: [...unmetFindings(unmet), { where: 'The whole change', problem, fix: 'Put it right. Where it is a choice, take the one that fits the spec and is the easiest to undo, and say in the summary which one you took.' }],
+    outcome,
+  };
+}
+
+/** Another round of the builder with what the approver found, or a person when no round is left. */
+async function sendBack(run: Run, job: FactoryJob, { decision, summary, findings, outcome }: SentBack, costUsd: number): Promise<void> {
   const { ctx } = run;
-  writeFindings(ctx, job, 'approver', {
-    summary: 'The approver found acceptance criteria that are not met.',
-    findings: unmet.map(({ criterion, how }) => ({ where: criterion, problem: `Not met: ${how}`, fix: 'Meet the criterion, and give the evidence that shows it.' })),
-  });
-  const t = outcomeMove(ctx, job, { stage: 'approve', decision: 'APPROVE', unmet: unmet.map(({ criterion }) => criterion) });
-  await commit(run, job, { kind: 'approve', t, cost: costUsd, data: { decision: 'UNMET' } });
+  writeFindings(ctx, job, 'approver', { summary, findings });
+  await commit(run, job, { kind: 'approve', t: outcomeMove(ctx, job, outcome), cost: costUsd, data: { decision } });
+}
+
+/** What a change that merges alone touches is kept with its round, for the notice of the merge. */
+function keepDelicate(ctx: EngineCtx, job: FactoryJob, reasons: string[]): void {
+  if (reasons.length > 0) ctx.deps.files.write(job.projectId, job.id, delicateFile(job), `${reasons.join('\n')}\n`);
+}
+
+/** What the approver of a job at `level` sends back to the builder, or null: criteria that are not met, and any no where nobody is asked. */
+function sentBack(output: ApproveOutput, outcome: SentBack['outcome'], level: FactoryLevel): SentBack | null {
+  const unmet = output.acceptance.filter(({ met }) => !met);
+  if (output.decision === 'ESCALATE') return level === 'merge' ? refused(output, unmet, outcome) : null;
+  return unmet.length > 0 ? notMet(unmet) : null;
+}
+
+/** The question of an approved change that needs a person, or null; a job that merges alone asks nobody, and keeps what it touches for the notice of the merge. */
+async function personNeeded(ctx: EngineCtx, job: FactoryJob, level: FactoryLevel): Promise<string | null> {
+  const reasons = await mandatoryReasons(ctx, job);
+  if (level === 'merge') keepDelicate(ctx, job, reasons);
+  if (level === 'merge' || reasons.length === 0) return null;
+  return `This change needs a person: ${reasons.map((reason) => reason.replace(/\.$/, '')).join('; ')}.`;
 }
 
 async function approveStep(run: Run, job: FactoryJob): Promise<void> {
   if (await dependencyGone(run, job)) return;
   const { ctx } = run;
   const { output, outcome, costUsd } = await ctx.deps.stages.approve(job, stageOpts(run, job));
-  const unmet = output.decision === 'APPROVE' ? output.acceptance.filter(({ met }) => !met) : [];
-  if (unmet.length > 0) return sendUnmet(run, job, unmet, costUsd);
-  const reasons = output.decision === 'APPROVE' ? await mandatoryReasons(ctx, job) : [];
-  const verdict =
-    reasons.length === 0
-      ? outcome
-      : {
-          stage: 'approve' as const,
-          decision: 'ESCALATE' as const,
-          question: `This change needs a person: ${reasons.map((reason) => reason.replace(/\.$/, '')).join('; ')}.`,
-        };
-  const { level, note } = await approvedAt(ctx, job);
+  const { level, note } = await levelFor(ctx, job);
+  const back = sentBack(output, outcome, level);
+  if (back !== null) return sendBack(run, { ...job, level }, back, costUsd);
+  const question = output.decision === 'APPROVE' ? await personNeeded(ctx, job, level) : null;
+  const verdict = question === null ? outcome : { stage: 'approve' as const, decision: 'ESCALATE' as const, question };
   const moved = outcomeMove(ctx, { ...job, level }, verdict);
   const t = note !== undefined && moved.stage === 'pr-ready' ? { ...moved, question: note } : moved;
-  await commit(run, job, { kind: 'approve', t, cost: costUsd, data: { decision: reasons.length === 0 ? output.decision : 'ESCALATE' } });
+  await commit(run, job, { kind: 'approve', t, cost: costUsd, data: { decision: question === null ? output.decision : 'ESCALATE' } });
 }
 
 export { approveStep, intakeStep, reviewStep, specStep };

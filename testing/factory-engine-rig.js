@@ -115,6 +115,7 @@ function buildDeps(/** @type {Record<string, unknown>} */ over, /** @type {impor
     changes: asyncRec('changes', []),
     diff: asyncRec('diff', ''),
     commitMessages: asyncRec('commitMessages', ['feat(x): do it']),
+    addedPaths: async () => [],
     isClean: asyncRec('isClean', true),
     push: asyncRec('push', undefined),
     remoteHead: asyncRec('remoteHead', 'r1'),

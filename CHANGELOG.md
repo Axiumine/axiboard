@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- The sessions in a window of their own come back in it when Axiboard starts again, each window where it was and with its panes. A window whose sessions have all ended stays closed: none is started for it.
 - The Sessions tab's page has a button after New session that opens every session shown there, each in a window of its own; more than six are asked about first.
 - Command palette: `>!` lists the open sessions alone, by their names.
 - The mouse over the memory or the quotas in the status bar shows their details and a button that opens the Task Manager or Stats in a window of its own.
@@ -18,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Software factory: L3 With merge is fully autonomous. It merges also where the base branch does not require pull requests, in Axiboard's own repository, when nobody answered its question (one whose answer can be undone is no longer asked), when the change is too long for the reviewers to read whole, and when it touches CI, dependencies, migrations, `shared/`, authentication, payments and the other delicate files: the notice of the merge names them, with the answer it gave itself. What the approver does not let through goes back to the builder instead of to you, and a job stacked on another goes on to its merge by itself. A project already at L3 follows the new rule: lower its level to L2 to keep reading every pull request.
 - The icons on top of the sidebar are in two rows: above, smaller, the Task Manager, Stats, Notifications, Global settings, Mobile devices and the sidebar's own window; below, Projects, Sessions, Plans, Files and Hide sidebar. The command palette has no icon there any more: its keys are in Settings › Shortcuts.
 - The command palette lists the last five commands you used first, a session, project or tab you went to among them.
 - The status bar counts the running sessions out of all of them (`13/406 sessions`), and the mouse over them says how many are active and archived.
@@ -28,8 +30,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A session of Claude Code or Codex starts also when its first prompt begins with "-", such as a list of things to do: the prompt was taken for an option and the session ended at once.
 - Git tab, History: Fetch is off while a pull or another fetch runs, as Pull was, so the two no longer collide.
 - Axiboard Mobile and Axiboard Remote: in Git › History, Fetch, Pull and Push can no longer run at the same time.
+
+### Security
+
+- Software factory: a commit of the builder with a file that may hold a secret (`.env`, keys, certificates, credentials) no longer reaches GitHub. The branch was sent after the checks and before the review; now it goes back to the builder first, also when a later commit took the file away.
 
 ## [1.26.2] - 2026-12-23
 

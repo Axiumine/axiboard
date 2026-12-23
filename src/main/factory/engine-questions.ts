@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // engine-questions.ts: a question of the intake that nobody answers in time. With the rule `questionHours` set, the question says what the
 // factory would go on with, and until when it waits; then the job goes back to intake with that as an assumption. Only when every choice can
-// be undone, by the judge's word, and once for a job. The pull request says what was assumed, and an answer that comes later is feedback.
+// be undone, by the judge's word, and once for a job. A job that merges alone does not wait at all, unless the rule gives it hours. The pull
+// request says what was assumed, and an answer that comes later is feedback.
 import { rulesOf } from '../../../shared/src/factory-rules';
 import type { IntakeOutput } from '../../common/factory/outputs';
 import type { FactoryJob, JobRecovery } from '../../common/factory/types';
@@ -26,15 +27,24 @@ function assumption({ questions, assumed }: Pick<IntakeOutput, 'questions' | 'as
   return safe ? answers.join('\n') : null;
 }
 
+interface Asked {
+  t: Moved;
+  patch: Partial<FactoryJob>;
+  /** Nobody is asked: the job goes on at the next look of the engine. */
+  silent: boolean;
+}
+
 /** The question of a job that needs an answer, with how long it waits when it does not wait for ever. */
-function askedUntil(ctx: EngineCtx, job: FactoryJob, t: Moved, output: Pick<IntakeOutput, 'questions' | 'assumed'>): { t: Moved; patch: Partial<FactoryJob> } {
-  const { recovery } = currentJob(ctx, job);
+function askedUntil(ctx: EngineCtx, job: FactoryJob, t: Moved, output: Pick<IntakeOutput, 'questions' | 'assumed'>): Asked {
+  const { recovery, level } = currentJob(ctx, job);
   const { questionHours } = rulesOf(ctx.deps.store.settings(job.projectId));
-  const text = questionHours === 0 || recovery?.assumed !== undefined ? null : assumption(output);
-  if (text === null) return { t, patch: recovery?.assume === undefined ? {} : { recovery: withoutWait(recovery) } };
+  const forEver = questionHours === 0 && level !== 'merge';
+  const text = forEver || recovery?.assumed !== undefined ? null : assumption(output);
+  if (text === null) return { t, patch: recovery?.assume === undefined ? {} : { recovery: withoutWait(recovery) }, silent: false };
   const until = new Date(ctx.deps.now().getTime() + questionHours * HOUR_MS).toISOString();
+  if (questionHours === 0) return { t, patch: { recovery: { ...recovery, assume: { text, until } } }, silent: true };
   const wait = `${NO_ANSWER}${questionHours} ${questionHours === 1 ? 'hour' : 'hours'} the factory goes on with:\n${text}`;
-  return { t: { ...t, question: `${String(t.question)}${wait}` }, patch: { recovery: { ...recovery, assume: { text, until } } } };
+  return { t: { ...t, question: `${String(t.question)}${wait}` }, patch: { recovery: { ...recovery, assume: { text, until } } }, silent: false };
 }
 
 /** The question without what the factory said of its wait. */

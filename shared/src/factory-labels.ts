@@ -49,7 +49,7 @@ const BY_AUTONOMY: Readonly<Record<FactoryAutonomy, AutonomyInfo>> = {
   },
   merge: {
     value: 'merge', code: 'L3', name: 'With merge',
-    description: 'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first, on base branches that require pull requests.',
+    description: 'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first.',
   },
 };
 const AUTONOMY_LEVELS: readonly AutonomyInfo[] = Object.values(BY_AUTONOMY);

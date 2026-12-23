@@ -84,7 +84,7 @@ describe('the risks of merging alone', () => {
     ]);
     expect(MERGE_POINTS.join(' ')).not.toMatch(/\b10\b|ten /);
     expect(autonomyInfo('merge').description).toBe(
-      'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first, on base branches that require pull requests.',
+      'The full autopilot: it starts work by itself and merges the pull requests its approver lets through, with nobody reading them first.',
     );
   });
 });

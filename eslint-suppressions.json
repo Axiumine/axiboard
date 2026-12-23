@@ -1139,9 +1139,6 @@
   "src/main/app/open-windows.ts": {
     "@typescript-eslint/unbound-method": {
       "count": 7
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/app/page-windows.ts": {
@@ -1872,7 +1869,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 6
+      "count": 5
     },
     "complexity": {
       "count": 5
@@ -1913,7 +1910,7 @@
       "count": 2
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
-      "count": 7
+      "count": 6
     },
     "@typescript-eslint/no-unsafe-assignment": {
       "count": 4
@@ -4104,12 +4101,6 @@
       "count": 1
     },
     "complexity": {
-      "count": 1
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
       "count": 1
     }
   },

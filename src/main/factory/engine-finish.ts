@@ -9,7 +9,7 @@ import { apply, guard, jobKey, moveTo, needsHuman, rejectClosed, removeTree } fr
 import { followPr } from './engine-follow';
 import { alive } from './engine-guard';
 import type { MergedAlone } from './engine-notices';
-import { mergedAloneText } from './engine-notices';
+import { delicateFile, mergedAloneText } from './engine-notices';
 import { conflictFindings, conflictQuestion, hasMergeRound, mergeRoundTaken, writeFindings } from './engine-rounds';
 import { watchMerge } from './engine-watch';
 
@@ -37,6 +37,12 @@ function childConflict(ctx: EngineCtx, child: FactoryJob, merge: { conflict: str
   apply(ctx, child, { kind: 'rebase', ...again, patch: mergeRoundTaken(ctx, child), drop: ['parentJobId'], data: { files: merge.files } });
 }
 
+/** The stages in which the branch may hold commits that never went through the checks. */
+const UNCHECKED: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['build', 'gate', 'needs-human', 'stopped']);
+
+/** Ready, and only its parent kept it from merging alone: it goes to the merge, which reads its level and the consent again. */
+const mergesNow = (child: FactoryJob): boolean => child.stage === 'pr-ready' && child.level === 'merge' && child.pr !== undefined;
+
 /** A stacked job moves onto the base branch: its pull request, its worktree, the push. Nothing goes out for a stopped job. */
 async function rebaseChild(run: Run, child: FactoryJob): Promise<void> {
   const { ctx } = run;
@@ -54,9 +60,10 @@ async function rebaseChild(run: Run, child: FactoryJob): Promise<void> {
       return;
     }
     alive(run);
-    await deps.gitOps.push(child.worktree, child.branch);
+    // What was not checked yet stays here: the branch goes out when its checks pass.
+    if (!UNCHECKED.has(child.stage)) await deps.gitOps.push(child.worktree, child.branch);
   }
-  apply(ctx, child, { kind: 'rebase', drop: ['parentJobId'] });
+  apply(ctx, child, { kind: 'rebase', ...(mergesNow(child) ? { t: moveTo(child, 'merging') } : {}), drop: ['parentJobId'] });
 }
 
 /** The jobs stacked on a parent that was merged: each moves onto the base branch, once it is not running. */
@@ -86,7 +93,7 @@ async function finishMerged(ctx: EngineCtx, job: FactoryJob, alone?: MergedAlone
     ...(alone === undefined ? {} : { silent: true, data: { alone: true, ...(alone.commit === null ? {} : { commit: alone.commit }) } }),
   });
   if (alone !== undefined) {
-    ctx.deps.notify(job.projectId, merged, 'merged-alone', mergedAloneText(job, alone));
+    ctx.deps.notify(job.projectId, merged, 'merged-alone', mergedAloneText(job, alone, ctx.deps.files.read(job.projectId, job.id, delicateFile(job))));
     watchMerge(ctx, job, alone.commit);
   }
   await removeTree(ctx, job);

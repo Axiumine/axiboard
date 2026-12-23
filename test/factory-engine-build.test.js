@@ -283,10 +283,10 @@ test('a rule of the engine sends a change the approver accepted to the person, w
   h.cleanup();
 });
 
-test('merging alone needs GitHub and a preflight that allows it, otherwise the job ends at the pull request', async () => {
+test('merging alone needs a GitHub remote, not a protected base branch; without one the job ends at the pull request', async () => {
   const cases = [
     { name: 'allowed', repo: 'o/r', maxLevel: 'merge', expected: 'merging' },
-    { name: 'preflight caps at pr', repo: 'o/r', maxLevel: 'pr', expected: 'pr-ready' },
+    { name: 'base not protected, or not read', repo: 'o/r', maxLevel: null, expected: 'merging' },
     { name: 'local', repo: null, maxLevel: 'pr', expected: 'pr-ready' },
   ];
   for (const { name, repo, maxLevel, expected } of cases) {

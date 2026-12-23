@@ -94,7 +94,7 @@ const REVIEW_SCHEMA: AnswerSchema<ReviewOutput> = object({
 });
 
 const APPROVE_SCHEMA: AnswerSchema<ApproveOutput> = object({
-  decision: choice(['APPROVE', 'ESCALATE'], 'APPROVE to go on without a person; ESCALATE when a person must decide.'),
+  decision: choice(['APPROVE', 'ESCALATE'], 'APPROVE to go on; ESCALATE when the change must not go on as it is, as the prompt says.'),
   summary,
   why: text('Two or three sentences on the decision.'),
   acceptance: list(
@@ -105,7 +105,7 @@ const APPROVE_SCHEMA: AnswerSchema<ApproveOutput> = object({
     }),
     'One entry per acceptance criterion of the spec.',
   ),
-  forHuman: text('ESCALATE: the one decision or check the person must give, and the files to look at. Empty otherwise.'),
+  forHuman: text('ESCALATE: the one decision or check the person must give and the files to look at or, where the prompt says that nobody is asked, what the builder must put right. Empty otherwise.'),
   kind: choice(
     ['product', 'rule', 'quality', 'none'],
     'ESCALATE: a product decision, a rule of the factory, or the quality of the change. none on APPROVE.',

@@ -213,7 +213,7 @@ test('a phone checks a folder of the project, and only one', async (t) => {
   assert.deepEqual(await phone.call('factory-preflight', 'nope', '/repo'), { result: { error: 'There is no such project.' } });
 });
 
-test('Axiboard\'s own repository never merges alone, whoever asks: the preflight a phone reads caps it at the pull request', async (t) => {
+test('Axiboard\'s own repository is as any other: the preflight a phone reads lets it merge', async (t) => {
   const answer = (args) => {
     const joined = args.join(' ');
     if (args[0] === 'repo') return { stdout: JSON.stringify({ nameWithOwner: 'x/y', mergeCommitAllowed: true, viewerPermission: 'WRITE' }), stderr: '', code: 0 };
@@ -224,10 +224,10 @@ test('Axiboard\'s own repository never merges alone, whoever asks: the preflight
     const r = rig(t, { target, gh: answer });
     await r.ipc.invoke('save-factory-settings', 'p1', SETTINGS);
     const { result } = await phoneWith(r).call('factory-preflight', 'p1', '/repo');
-    return [result.maxLevel, result.items.some((item) => item.key === 'own-repo')];
+    return result.maxLevel;
   };
-  assert.deepEqual(await levelOf({ ...GITHUB, owner: 'someone', repo: 'else' }), ['merge', false], 'another repository may merge alone');
-  assert.deepEqual(await levelOf({ ...GITHUB, owner: 'Axiumine', repo: 'axiboard' }), ['pr', true], 'Axiboard\'s own does not');
+  assert.deepEqual(await levelOf({ ...GITHUB, owner: 'someone', repo: 'else' }), 'merge');
+  assert.deepEqual(await levelOf({ ...GITHUB, owner: 'Axiumine', repo: 'axiboard' }), 'merge');
 });
 
 test('a phone reads the files of a job from the job\'s folder: the names, a text, its tail, and a cut for what is too long', async (t) => {

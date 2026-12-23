@@ -33,7 +33,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
-import type { OpenQuestionDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -342,6 +342,9 @@ type RemoteMethods = {
   'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
   'get-open-questions': { params: []; result: OpenQuestionDto[] };
   'dismiss-open-question': { params: [p1: string]; result: unknown };
+  'get-changed-sessions': { params: []; result: string[] };
+  'get-session-changes': { params: [p1: string]; result: SessionChangeDto[] };
+  'undo-session-change': { params: [p1: string, p2: number]; result: { ok: true } | { ok: false; error: string } };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };

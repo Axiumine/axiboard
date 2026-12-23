@@ -46,6 +46,8 @@ type RemoteEvents = {
   'session-detected': unknown[];
   'session-forked': unknown[];
   'session-notices-changed': unknown[];
+  /** The pull requests of the sessions, or their state, changed. Read them again. */
+  'session-pull-requests-changed': [];
   /** A session was set aside or came back. Read them again. */
   'sessions-later-changed': [];
   'task-output': unknown[];
@@ -101,6 +103,7 @@ const REMOTE_EVENTS = [
   'session-detected',
   'session-forked',
   'session-notices-changed',
+  'session-pull-requests-changed',
   'sessions-later-changed',
   'task-output',
   'task-state-changed',

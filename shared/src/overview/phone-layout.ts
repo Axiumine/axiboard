@@ -4,7 +4,7 @@
 // and a list to put in order, whose order the grid then follows.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { byPlace, COLUMNS, sharesColumns, stack } from './layout';
+import { byPlace, COLUMNS, stack } from './layout';
 import type { Placed } from './types';
 
 /** How an Overview is drawn: the composed grid, two columns or one. */
@@ -28,25 +28,37 @@ function inTwoColumns(items: readonly Placed[]): { id: string; wide: boolean }[]
   return readingOrder(items).map((item) => ({ id: item.id, wide: item.w > COLUMNS / 2 }));
 }
 
-/** The column for a widget put last: its own when that leaves it below every other, else that of the lowest one. */
-function lastColumn(others: readonly Placed[], item: Placed): number {
-  const top = Math.max(0, ...others.map((other) => other.y));
-  if (others.some((other) => sharesColumns(other, item) && other.y + other.h > top)) return item.x;
-  const lowest = others.reduce((low, other) => (other.y + other.h > low.y + low.h ? other : low), item);
-  return Math.min(lowest.x, COLUMNS - item.w);
+/** How far a result is from what was asked: each number counts only when those before it are equal. */
+type Miss = readonly [index: number, swapped: number, column: number];
+
+const isBetter = (a: Miss, b: Miss): boolean => (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) < 0;
+
+/** How many pairs of `before` come the other way round in `after`, which holds them all. */
+function swappedPairs(before: readonly Placed[], after: readonly Placed[]): number {
+  const places = before.map((item) => after.findIndex((other) => other.id === item.id));
+  return places.reduce((sum, place, i) => sum + places.slice(i + 1).filter((later) => later < place).length, 0);
 }
 
-/** Puts a widget at `toIndex` of the reading order: it takes the place of the one that now follows it. */
+/**
+ * Puts a widget at `toIndex` of the reading order, trying it in every column it fits in.
+ * A grid that compacts upwards cannot always hit that index: callers read the order from the result.
+ */
 function moveInOrder(items: readonly Placed[], id: string, toIndex: number): Placed[] {
   const order = readingOrder(items);
   const moved = order.find((item) => item.id === id);
   const to = Math.max(0, Math.min(order.length - 1, toIndex));
   if (!moved || order.indexOf(moved) === to) return stack(order);
   const others = order.filter((item) => item !== moved);
-  const next = others.at(to);
-  const x = next ? Math.min(next.x, COLUMNS - moved.w) : lastColumn(others, moved);
-  others.splice(to, 0, { ...moved, x });
-  return stack(others);
+  // The column it would best keep: that of the widget that now follows it, its own at the end of the list.
+  const wanted = others.at(to)?.x ?? moved.x;
+  let best: { result: Placed[]; miss: Miss } | undefined;
+  for (let x = 0; x + moved.w <= COLUMNS; x++) {
+    const result = stack(others.toSpliced(to, 0, { ...moved, x }));
+    const index = result.findIndex((item) => item.id === id);
+    const miss: Miss = [Math.abs(index - to), swappedPairs(others, result), Math.abs(x - wanted)];
+    if (!best || isBetter(miss, best.miss)) best = { result, miss };
+  }
+  return best?.result ?? stack(order);
 }
 
 export type { OverviewShape };

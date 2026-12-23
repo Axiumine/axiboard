@@ -132,4 +132,4 @@ function checkLayout(value: unknown): LayoutCheck {
 }
 
 export type { LayoutCheck };
-export { COLUMNS, byPlace, sharesColumns, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };
+export { COLUMNS, byPlace, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };

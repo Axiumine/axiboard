@@ -7,6 +7,8 @@ import type { SourceData, SourceName } from '../../../shared/src/overview/source
 import type { RowButton } from '../../../shared/src/overview/types';
 import { isList, isRecord } from '../../common/unknown-values';
 
+const RETRY_MS = 60_000;
+
 export interface OverviewProject {
   id: string;
   name: string;
@@ -16,10 +18,14 @@ export interface OverviewProject {
 }
 
 /**
- * What a reader found; what it could not read, it throws. `failure` is why a part of the value could not be read now:
- * the value is given, but tried again as soon as an error is.
+ * What a reader found; what it could not read, it throws. `failures` are why some parts of the value could not be read
+ * now: the value is given, but tried again as soon as the first of them can be. `isSignedOut`: what is missing is a login,
+ * so nothing says that what was read before is no more.
  */
-export type Answered<T> = { value: T; failure?: unknown } | { off: string; act?: RowButton } | { missing: string; act?: RowButton };
+export type Answered<T> =
+  | { value: T; failures?: readonly unknown[] }
+  | { off: string; act?: RowButton }
+  | { missing: string; act?: RowButton; isSignedOut?: boolean };
 
 /**
  * A repository of the project. `key` is the same for two worktrees of one repository, and for two folders inside it.
@@ -30,7 +36,10 @@ export interface OverviewRepo {
   path: string;
   name: string;
   key: string;
-  /** Why it could not be read. `isKnown`: the name and the key are those of the last time it was; else they are the folder's. */
+  /**
+   * Why it could not be read, or could not be told to be on the service. `isKnown`: the name and the key are those of the
+   * last time it was; else they are the folder's.
+   */
   unread?: { message: string; isKnown: boolean };
 }
 
@@ -73,6 +82,12 @@ export class SourceError extends Error {
     this.code = typeof code === 'string' ? code : null;
     this.resetAt = typeof resetAt === 'number' && Number.isFinite(resetAt) ? resetAt : null;
   }
+}
+
+/** In how long something that failed is tried again: a minute, or when a limit of requests ends. */
+export function retryIn(failure: unknown, now: number): number {
+  const left = failure instanceof SourceError && failure.resetAt !== null ? failure.resetAt - now : 0;
+  return left > 0 ? left : RETRY_MS;
 }
 
 /** The error an answer holds: `{ error }`, with or without `ok: false`. Null for an answer that is good. */

@@ -4,7 +4,7 @@
 import { SourceError } from './reading';
 
 export interface TimeLimit {
-  /** The work's result, or an error once the time is over: what comes later is dropped, and no work begins any more. */
+  /** The work's result, or an error once the time is over: what comes later is dropped. No work begins after the time, or after `end`. */
   within<T>(work: () => Promise<T>): Promise<T>;
   /** The work is done: the clock stops. */
   end(): void;
@@ -25,7 +25,13 @@ export function startTimeLimit(ms: number, late: string): TimeLimit {
   over.catch(() => undefined);
 
   return {
-    within: async work => (isOver ? over : Promise.race([work(), over])),
-    end() { clearTimeout(timer); },
+    async within(work) {
+      if (isOver) throw new SourceError(late);
+      return Promise.race([work(), over]);
+    },
+    end() {
+      isOver = true;
+      clearTimeout(timer);
+    },
   };
 }

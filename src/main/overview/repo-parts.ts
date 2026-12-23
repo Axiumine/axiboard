@@ -6,7 +6,7 @@
 import type { RepoPart } from '../../../shared/src/overview/sources';
 import { messageOf } from '../../common/unknown-values';
 import { mapLimit } from '../disk-usage';
-import { SourceError, type Answered, type OverviewRepo, type ReadTools } from './reading';
+import { retryIn, SourceError, type Answered, type OverviewRepo, type ReadTools } from './reading';
 import { startTimeLimit, type TimeLimit } from './time-limit';
 
 /** Repositories read at a time: each is a program and its network. */
@@ -23,9 +23,9 @@ const SIGNED_OUT = new Set(['gh-missing', 'gh-auth', 'glab-missing', 'glab-auth'
 /** What one repository gives: `total` is how many there are, more than the items when they are too many to list. */
 export interface PartRead<T> { items: T[]; total: number }
 
-/** How a source reads a repository of one service. */
+/** How a source reads a repository of one service: with the `ask` it is given, which ends with its time. */
 export interface ServicePlan<T> {
-  read: (repo: OverviewRepo) => Promise<PartRead<T>>;
+  read: (repo: OverviewRepo, ask: ReadTools['ask']) => Promise<PartRead<T>>;
   /** What to say while nobody is signed in: "Sign in to GitHub to see pull requests". */
   signIn: string;
 }
@@ -52,13 +52,13 @@ async function placesOf<T>({ repos }: ReadTools<PartsValue<T>>, { services }: Pa
   return [...new Map(lists.flat().map(place => [place.repo.key, place])).values()];
 }
 
-async function readPlace<T>(place: Place, plan: PartsPlan<T>, limit: TimeLimit, now: () => number): Promise<Outcome<T>> {
+async function readPlace<T>(place: Place, { services }: PartsPlan<T>, tools: ReadTools<PartsValue<T>>, limit: TimeLimit): Promise<Outcome<T>> {
   const { repo, service } = place;
   try {
-    const how = service && plan.services[service];
+    const how = service && services[service];
     if (repo.unread || !how) throw new SourceError(repo.unread?.message ?? 'It could not be read.');
-    const { items, total } = await limit.within(() => how.read(repo));
-    return { ...place, part: { key: repo.key, name: repo.name, service, repoPath: repo.path, items, total, readAt: now() } };
+    const { items, total } = await limit.within(() => how.read(repo, (channel, ...args) => limit.within(() => tools.ask(channel, ...args))));
+    return { ...place, part: { key: repo.key, name: repo.name, service, repoPath: repo.path, items, total, readAt: tools.now() } };
   } catch (error) {
     return { ...place, error };
   }
@@ -66,19 +66,13 @@ async function readPlace<T>(place: Place, plan: PartsPlan<T>, limit: TimeLimit, 
 
 const isSignedOut = ({ error }: Failed): boolean => error instanceof SourceError && error.code !== null && SIGNED_OUT.has(error.code);
 
-/** The part of a repository that failed: what it gave before, if it did, and why it gives nothing now. */
-function failedPart<T>({ repo, service, error }: Failed, last: PartsValue<T> | undefined): RepoPart<T> {
-  const before = last?.parts.find(({ key }) => key === repo.key);
-  const until = error instanceof SourceError ? error.resetAt : null;
+/** The part of a repository that failed: what it gave before, when it did, and why it gives nothing now. */
+function failedPart<T>({ repo, service }: Place, before: RepoPart<T> | undefined, { message, until }: { message: string; until?: number | null }): RepoPart<T> {
   return {
     key: repo.key, name: repo.name, service, repoPath: repo.path, items: before?.items ?? [], total: before?.total ?? 0, readAt: before?.readAt ?? null,
-    failed: { message: messageOf(error), ...(until === null ? {} : { until }) },
+    failed: { message, ...(typeof until === 'number' ? { until } : {}) },
   };
 }
-
-/** A service nobody is signed in to is one part, with its name: its repositories have all the same to say. */
-const signedOutPart = <T>(service: Service, message: string): RepoPart<T> =>
-  ({ key: service, name: SERVICE_NAMES[service], service, repoPath: '', items: [], total: 0, readAt: null, failed: { message } });
 
 /** The services whose repositories were all asked for in vain, for want of a login. */
 function signedOutOf<T>(outcomes: readonly Outcome<T>[]): Service[] {
@@ -88,12 +82,29 @@ function signedOutOf<T>(outcomes: readonly Outcome<T>[]): Service[] {
   });
 }
 
-/** None could be read: a login is missing, or the first real error is the source's. */
-function noneOf<T>(failed: readonly Failed[], { services }: PartsPlan<T>): Answered<PartsValue<T>> {
-  const broken = failed.find(one => !isSignedOut(one));
-  if (broken) throw broken.error;
+/** Puts together what was read now and, for what was not, what there was before. */
+function partsOf<T>(outcomes: readonly Outcome<T>[], { services }: PartsPlan<T>, last: PartsValue<T> | undefined): RepoPart<T>[] {
+  const before = new Map(last?.parts.filter(({ readAt }) => readAt !== null).map(part => [part.key, part]));
+  const signedOut = signedOutOf(outcomes);
+  // A service nobody is signed in to, and that never gave anything, is one part: its repositories have all the same to say.
+  const silent = signedOut.filter(service => !outcomes.some(one => one.service === service && !one.repo.unread && before.has(one.repo.key)));
+  const parts = outcomes.filter(({ repo, service }) => repo.unread || !service || !silent.includes(service)).map((one) => {
+    if ('part' in one) return one.part;
+    const { repo, service, error } = one;
+    const signIn = !repo.unread && service && signedOut.includes(service) ? services[service]?.signIn : undefined;
+    const until = error instanceof SourceError ? error.resetAt : null;
+    return failedPart(one, before.get(repo.key), signIn === undefined ? { message: messageOf(error), until } : { message: signIn });
+  });
+  return [...parts, ...silent.map(service =>
+    failedPart<T>({ repo: { key: service, name: SERVICE_NAMES[service], path: '' }, service }, undefined, { message: services[service]?.signIn ?? '' }))];
+}
+
+/** None could be read: a login is missing, or the source fails with the error that can be tried again first. */
+function noneOf<T>(failed: readonly Failed[], { services }: PartsPlan<T>, now: number): Answered<PartsValue<T>> {
+  const first = failed.filter(one => !isSignedOut(one)).sort((a, b) => retryIn(a.error, now) - retryIn(b.error, now)).at(0);
+  if (first) throw first.error;
   const service = failed.some(one => one.service === 'github') ? 'github' : 'gitlab';
-  return { missing: services[service]?.signIn ?? '', act: { label: 'Sign in', action: { op: 'sign-in', service } } };
+  return { missing: services[service]?.signIn ?? '', act: { label: 'Sign in', action: { op: 'sign-in', service } }, isSignedOut: true };
 }
 
 /** Reads every repository of the plan's services, and puts together what they give. */
@@ -102,17 +113,11 @@ export async function readParts<T>(tools: ReadTools<PartsValue<T>>, plan: PartsP
   try {
     const places = await placesOf(tools, plan);
     if (!places.length) return { missing: plan.none };
-    const outcomes = await mapLimit(places, AT_ONCE, place => readPlace(place, plan, limit, tools.now));
+    const outcomes = await mapLimit(places, AT_ONCE, place => readPlace(place, plan, tools, limit));
     const failed = outcomes.filter(one => 'error' in one);
-    if (failed.length === outcomes.length) return noneOf(failed, plan);
-    const signedOut = signedOutOf(outcomes);
-    const told = outcomes.filter(({ repo, service }) => repo.unread || !service || !signedOut.includes(service));
-    const parts = [
-      ...told.map(one => ('part' in one ? one.part : failedPart(one, tools.last?.value))),
-      ...signedOut.map(service => signedOutPart<T>(service, plan.services[service]?.signIn ?? '')),
-    ];
-    const broken = failed.find(one => !isSignedOut(one));
-    return { value: { parts }, ...(broken ? { failure: broken.error } : {}) };
+    if (failed.length === outcomes.length) return noneOf(failed, plan, tools.now());
+    const failures = failed.filter(one => !isSignedOut(one)).map(({ error }) => error);
+    return { value: { parts: partsOf(outcomes, plan, tools.last?.value) }, failures };
   } finally {
     limit.end();
   }

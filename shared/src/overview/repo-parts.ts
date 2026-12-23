@@ -12,10 +12,14 @@ function itemsOf<T>(parts: readonly RepoPart<T>[]): T[] {
   return parts.flatMap(({ items }) => items);
 }
 
-/** How many there are, more than the items when a repository has too many to list; null when none was ever read. */
-function totalOf(parts: readonly RepoPart<unknown>[]): number | null {
+/** How many there are in all. A repository that was never read may have any number: then only the least is known, and 0 is not a number to show. */
+type PartsTotal = { isWhole: true; count: number } | { isWhole: false; atLeast: number };
+
+/** How many there are, more than the items when a repository has too many to list. */
+function totalOf(parts: readonly RepoPart<unknown>[]): PartsTotal {
   const read = parts.filter(({ readAt }) => readAt !== null);
-  return read.length ? read.reduce((sum, { total }) => sum + total, 0) : null;
+  const count = read.reduce((sum, { total }) => sum + total, 0);
+  return read.length === parts.length ? { isWhole: true, count } : { isWhole: false, atLeast: count };
 }
 
 /** The parts whose last try did not work, each with why. */
@@ -23,4 +27,5 @@ function failedParts<T>(parts: readonly RepoPart<T>[]): FailedPart<T>[] {
   return parts.filter((part): part is FailedPart<T> => part.failed !== undefined);
 }
 
+export type { PartsTotal };
 export { failedParts, itemsOf, totalOf };

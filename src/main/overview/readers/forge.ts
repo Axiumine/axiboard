@@ -66,8 +66,8 @@ export const pullsReader: SourceReader<PullsSource> = {
   read: ({ id }, tools) => readParts<PullItem>(tools, {
     none: 'No GitHub repository in this project',
     services: {
-      github: { read: repo => pullsOfGitHub(tools.ask, id, repo), signIn: 'Sign in to GitHub to see pull requests' },
-      gitlab: { read: repo => pullsOfGitLab(tools.ask, id, repo), signIn: 'Sign in to GitLab to see merge requests' },
+      github: { read: (repo, ask) => pullsOfGitHub(ask, id, repo), signIn: 'Sign in to GitHub to see pull requests' },
+      gitlab: { read: (repo, ask) => pullsOfGitLab(ask, id, repo), signIn: 'Sign in to GitLab to see merge requests' },
     },
   }),
 };

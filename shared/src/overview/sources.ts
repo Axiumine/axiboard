@@ -91,9 +91,9 @@ type RepoPart<T> = {
   /** The same for every checkout of the repository. */
   key: string;
   name: string;
-  /** Null for a folder that could never be read: nobody knows what is in it. */
+  /** Null for a folder that could never be read, or on a server nobody can tell to be GitLab's: nobody knows what is in it. */
   service: 'github' | 'gitlab' | null;
-  /** The folder it is read from; empty for a service nobody is signed in to, which is one part with its name. */
+  /** The folder it is read from; empty for a service nobody is signed in to and that never gave anything: it is one part, with its name. */
   repoPath: string;
   items: T[];
   /** How many there are, more than the items when they are too many to list. It says nothing while `readAt` is null. */

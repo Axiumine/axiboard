@@ -5,7 +5,7 @@
 //
 // - who asks for a source while it is being read waits for that read;
 // - an answer of `heavy` and `network` holds a minute, or what its reader says; one of `now` is never kept. An error, or
-//   a value with a part that failed, holds a minute at most, or to the end of GitHub's limit when that is why;
+//   a value with parts that failed, holds a minute at most, or to the end of GitHub's limit when that alone is why;
 // - `force` reads again, but not within 5 seconds of the last read, whatever that one gave;
 // - an event of the reader marks its answers as old and tells the windows, which ask again for what they show. An event
 //   heard during a read may be about what was read before it: the answer is given, and the next who asks reads again;
@@ -17,14 +17,13 @@ import { messageOf } from '../../common/unknown-values';
 import { createAnnouncer, type Announcer } from './announcer';
 import { projectsTouched } from './event-scope';
 import type { GitHubLimit } from './github-limit';
-import { checked, SourceError, type Answered, type OverviewProject, type ReadTools, type SourceReader, type SourceReaders } from './reading';
+import { checked, retryIn, type Answered, type OverviewProject, type ReadTools, type SourceReader, type SourceReaders } from './reading';
 import { createRepos, foldersOf, type ReposOf } from './repos';
 import { startTimeLimit, type TimeLimit } from './time-limit';
 import { createTurns, type InTurn } from './turns';
 
 const KEPT_MS = 60_000;
 const FORCE_MS = 5000;
-const FAILURE_MS = 60_000;
 /** How long a read may take, from its turn on. */
 const LIMIT_MS: Record<SourceReader<unknown>['kind'], number> = { now: 15_000, heavy: 60_000, network: 60_000 };
 const HEAVY_AT_ONCE = 2;
@@ -99,7 +98,7 @@ function answerOf(entry: Entry, found: Answered<unknown>, readAt: number): Answe
     entry.last = { value: found.value, readAt };
     return { state: 'ready', ...entry.last };
   }
-  entry.last = null;
+  if (!('isSignedOut' in found && found.isSignedOut)) entry.last = null;
   const act = found.act ? { act: found.act } : {};
   return 'off' in found ? { state: 'off', text: found.off, ...act } : { state: 'missing', text: found.missing, ...act };
 }
@@ -107,12 +106,9 @@ function answerOf(entry: Entry, found: Answered<unknown>, readAt: number): Answe
 const failureOf = ({ last }: Entry, error: unknown): Answer =>
   ({ state: 'error', message: messageOf(error) || 'It could not be read.', ...(last ? { last } : {}) });
 
-/** What failed, all of it or a part, is tried again sooner: in a minute, or when GitHub's limit ends. */
-function holdsFor({ maxAge = KEPT_MS }: SourceReader<unknown>, failure: unknown, now: number): number {
-  if (!failure) return maxAge;
-  const left = failure instanceof SourceError && failure.resetAt !== null ? failure.resetAt - now : 0;
-  return Math.min(maxAge, left > 0 ? left : FAILURE_MS);
-}
+/** What failed, all of it or some parts, is tried again as soon as the first of them can be. */
+const holdsFor = ({ maxAge = KEPT_MS }: SourceReader<unknown>, failures: readonly unknown[], now: number): number =>
+  Math.min(maxAge, ...failures.map(failure => retryIn(failure, now)));
 
 /** The sources by the event that makes them old. */
 function sourcesByEvent(readers: ReadonlyMap<string, SourceReader<unknown>>): Map<string, string[]> {
@@ -244,20 +240,20 @@ class Hub implements SourceHub {
     const { now } = this.#deps;
     const begin = (): Promise<Answered<unknown> | null> => this.#begin(held, entry);
     let answer: Answer;
-    let failure: unknown;
+    let failures: readonly unknown[];
     try {
       const found = await (entry.reader.kind === 'heavy' ? held.inTurn(begin) : begin());
       if (!found) return NO_PROJECT;
       answer = answerOf(entry, found, now());
-      failure = 'value' in found ? found.failure : undefined;
+      failures = 'value' in found ? found.failures ?? [] : [];
     } catch (error) {
       answer = failureOf(entry, error);
-      failure = error;
+      failures = [error];
     }
     entry.answer = answer;
     entry.readAt = now();
-    entry.holds = holdsFor(entry.reader, failure, entry.readAt);
-    if (failure) this.#warnOnce(held, entry, failure);
+    entry.holds = holdsFor(entry.reader, failures, entry.readAt);
+    if (failures.length) this.#warnOnce(held, entry, failures);
     else entry.hasWarned = false;
     return answer;
   }
@@ -280,10 +276,10 @@ class Hub implements SourceHub {
   }
 
   /** The log hears of a source that fails once, until it reads again. */
-  #warnOnce({ id, isGone }: Held, entry: Entry, error: unknown): void {
+  #warnOnce({ id, isGone }: Held, entry: Entry, failures: readonly unknown[]): void {
     if (entry.hasWarned || isGone) return;
     entry.hasWarned = true;
-    this.#deps.warn(`${entry.source} of project ${id}: ${messageOf(error)}`);
+    this.#deps.warn(`${entry.source} of project ${id}: ${[...new Set(failures.map(messageOf))].join('; ')}`);
   }
 
   /** What a read asks with ends with its time: one that took too long asks nothing more. */

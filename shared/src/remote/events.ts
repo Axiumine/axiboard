@@ -24,6 +24,7 @@ type RemoteEvents = {
   'git-graph-repo-changed': unknown[];
   'global-settings-changed': unknown[];
   'harnesses-changed': unknown[];
+  'installers-changed': [state: unknown];
   'knowledge-changed': unknown[];
   'mcp-close-all-diffs': unknown[];
   'mcp-close-tab': unknown[];
@@ -90,6 +91,7 @@ const REMOTE_EVENTS = [
   'git-graph-repo-changed',
   'global-settings-changed',
   'harnesses-changed',
+  'installers-changed',
   'knowledge-changed',
   'mcp-close-all-diffs',
   'mcp-close-tab',

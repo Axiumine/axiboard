@@ -345,7 +345,7 @@ Every project gets a real folder under `~/Axiboard/` (change it under **Projects
 | Follow-ups and ideas (todos) | Axiboard's database, through `update_plan` |
 | Anything worth remembering across sessions | `memory.md` in the project folder |
 
-The brief also asks the agent to search `memory.md` before it relies on an earlier decision, to date each entry with its source (session or commit), and to mark a decision that changed as superseded.
+The brief also asks the agent to search `memory.md` before it relies on an earlier decision, to date each entry with its source (session or commit), and to mark a decision that changed as superseded. It also says where the sessions' environment variables go (`local.sh`), and asks the agent not to read or print that file, as it can hold secrets; this is a request to the agent, not a block.
 
 The plan and the todos are kept in Axiboard's database, not in files, and the plan is only its phases and their items (it has no free text: notes go in `note.md`), so that two sessions changing them at the same time never undo each other's change: every change is applied on its own, to what is there at that moment. A session gets the tools from Axiboard's `axiboard` MCP server (Claude, Codex and OpenCode sessions started in Axiboard all have it). A session without them, such as one started outside Axiboard, is told not to write plan files and to say so to the user instead. None of this is read at the start of a session, only when the plan or the todos come up. `read_plan` gives an index first (the active phases and how many items are open), then the items of a phase, the open todos or the archive when the session asks for them.
 

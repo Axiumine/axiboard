@@ -120,6 +120,10 @@ const LENS: Record<ReviewerRole, { name: string; looks: string[] }> = {
 const DIFF_CUT =
   'diff.patch ends with a "[diff cut" line: the change is bigger than the part the reviewers and you can read in it, and what is after the cut was never reviewed. Read the changed files in the worktree, except those its list marks “no content”: do not open these. APPROVE only if you have seen everything that changed; otherwise ESCALATE and say what was not seen. A cut diff never merges on its own.';
 
+/** The same where nobody reads the change after the approver: what it does not open, nobody does. */
+const DIFF_CUT_ALONE =
+  'diff.patch ends with a "[diff cut" line: the change is bigger than the part the reviewers and you can read in it. Read every other changed file in the worktree before you decide, except those its list marks “no content”: do not open these. Nobody reads after you what you leave out.';
+
 const DIFF_CUT_REVIEW =
   'diff.patch ends with a "[diff cut" line: it holds only the first part of the change. Read in the worktree every file of the list below that you do not see in full in the diff, except those marked “no content”: do not open these. Say in your summary what you could not review.';
 
@@ -127,6 +131,12 @@ const DIFF_CUT_REVIEW =
 function cutForReviewer(files: string[] | undefined): string[] {
   return files === undefined ? [] : [section('The diff was cut', [DIFF_CUT_REVIEW, 'Every changed file:', ...bullets(files)])];
 }
+
+/** What ESCALATE does, for a job that ends with a person and for one that merges alone. */
+const ESCALATE_ASKS =
+  'ESCALATE hands the change to a person. Do not escalate just to be safe: the person should get a real decision to make, not a second review of a change that is fine.';
+const ESCALATE_SENDS_BACK =
+  'Nobody reads this change, before or after it is merged, and nobody answers a question: ESCALATE sends it back to the builder, for another round. Use it for what must be put right, never to ask for a decision: where the spec made a sensible choice, take it.';
 
 const APPROVE_ESCALATE = bullets([
   'money, access or identity: payments, auth, permissions, storage or database security rules;',
@@ -289,8 +299,10 @@ function reviewPrompt(ctx: PromptContext): string {
 
 function approvePrompt(ctx: PromptContext): string {
   const dir = `${ctx.jobDir}/round-${ctx.round}`;
+  const alone = ctx.alone === true;
   return assemble([
-    'You are the last gate of one software factory job. APPROVE means the factory goes on without a person looking: it opens the pull request for merging, or merges it. Approve only what you would merge yourself. ESCALATE hands the change to a person. Do not escalate just to be safe: the person should get a real decision to make, not a second review of a change that is fine.',
+    'You are the last gate of one software factory job. APPROVE means the factory goes on without a person looking: it opens the pull request for merging, or merges it. Approve only what you would merge yourself. ' +
+      (alone ? ESCALATE_SENDS_BACK : ESCALATE_ASKS),
     section('Where things are', whereIs(ctx)),
     section(
       'Read',
@@ -302,17 +314,19 @@ function approvePrompt(ctx: PromptContext): string {
     ),
     ...graphPart(ctx),
     ...userFiles(ctx, 'Feedback from the user (the change must address it)', ctx.feedback),
-    ...(ctx.diffCut === true ? [section('The diff was cut', bullets([DIFF_CUT]))] : []),
+    ...(ctx.diffCut === true ? [section('The diff was cut', bullets([alone ? DIFF_CUT_ALONE : DIFF_CUT]))] : []),
     section('APPROVE only if all of these hold', bullets([
       'Every acceptance criterion of the spec is met. Take each one as not done until you find the evidence: the code that does it, the test that covers it, the output in checks.log or build.md that shows it. What build.md claims is where to look, not the proof. A criterion you find no evidence for has met false.',
       `The gate passed on the final round (${dir}/checks.md), every review of that round passed, and no note in them describes a real problem.`,
       'The change stays inside the scope of intake.',
     ])),
-    section('ESCALATE with one specific question if any of them fails, or if the change touches', APPROVE_ESCALATE),
+    ...(alone
+      ? [section('ESCALATE if any of them fails. Look twice, and in the code itself, where the change touches', APPROVE_ESCALATE)]
+      : [section('ESCALATE with one specific question if any of them fails, or if the change touches', APPROVE_ESCALATE)]),
     section('Answer', bullets([
       'decision is APPROVE or ESCALATE. acceptance has one entry per criterion; how names the evidence you found (path:line, a test, a line of a log).',
-      'On ESCALATE, forHuman is the one decision or check the person must give and the files to look at, and kind says whether it is a product decision, a rule of the factory or the quality of the change. On APPROVE, forHuman is empty and kind is none.',
-      'forHuman is for the person: write it in the language of the work item (item.md), whatever language your own settings or instructions use.',
+      `On ESCALATE, forHuman is ${alone ? 'what the builder must put right: the problem, where it is (path:line) and the fix you want' : 'the one decision or check the person must give and the files to look at'}, and kind says whether it is a product decision, a rule of the factory or the quality of the change. On APPROVE, forHuman is empty and kind is none.`,
+      ...(alone ? [] : ['forHuman is for the person: write it in the language of the work item (item.md), whatever language your own settings or instructions use.']),
       READ_ONLY,
       ONLY_THE_ANSWER,
     ])),

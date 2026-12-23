@@ -18,6 +18,15 @@ interface MergedAlone {
   despite?: FactoryStage;
 }
 
+/** The file of a job that says what its approved change touches that is worth a person's eyes, one reason a line. */
+const delicateFile = (job: Pick<FactoryJob, 'round'>): string => `round-${job.round}/delicate.md`;
+
+/** What a person may want to look at after a merge nobody was asked about: the content of `delicateFile`, or null. */
+function delicateLine(delicate: string | null): string[] {
+  const reasons = publicText(delicate ?? '').split('\n').map((reason) => reason.trim().replace(/\.$/, '')).filter(Boolean);
+  return reasons.length === 0 ? [] : [`Worth a look: ${reasons.join('; ')}.`];
+}
+
 /** How many of the changed paths are tests. */
 function testsAmong(paths: readonly string[]): number {
   return new Set(paths.filter(isTestFile)).size;
@@ -49,13 +58,14 @@ function mergedHead(job: FactoryJob, despite: FactoryStage | undefined): string 
 function assumedLine(job: FactoryJob): string[] {
   const assumed = publicText(job.recovery?.assumed?.text ?? '').replaceAll('\n', '; ');
   if (assumed === '') return [];
-  return [`Nobody answered its question in time, so it went on with: ${assumed}${assumed.endsWith('.') ? '' : '.'}`];
+  return [`Nobody answered its question, so it went on with: ${assumed}${assumed.endsWith('.') ? '' : '.'}`];
 }
 
 /** The notice of a pull request the factory merged by itself, at the level where nobody reads a change before it is merged. */
-function mergedAloneText(job: FactoryJob, facts: MergedAlone): string {
+function mergedAloneText(job: FactoryJob, facts: MergedAlone, delicate: string | null): string {
   return [
     mergedHead(job, facts.despite),
+    ...delicateLine(delicate),
     ...assumedLine(job),
     testsLine(facts.tests),
     undoLine(facts.commit),
@@ -94,5 +104,5 @@ const NOTICES: Partial<Record<FactoryStage, (job: FactoryJob) => [Notice, string
   rejected: (job) => ['rejected', `Rejected: ${job.item.title}`],
 };
 
-export { NOTICES, mergeAloneIsOn, mergedAloneText, testsAmong };
+export { NOTICES, delicateFile, mergeAloneIsOn, mergedAloneText, testsAmong };
 export type { MergedAlone };

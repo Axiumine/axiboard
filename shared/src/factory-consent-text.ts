@@ -25,7 +25,7 @@ interface ConsentText {
 /** The six points of starting work by itself (L2 and L3), in the order the design gives them. */
 const AUTOPILOT_POINTS: readonly string[] = [
   'What starts by itself: marked plan items and todos, issues labeled by people with write access or by trusted bots, and production errors that arrive as such issues.',
-  "How far it goes: L2 stops at the pull request; only L3 merges, and only with the project's typed consent. The mandatory escalations always stop it.",
+  "How far it goes: L2 stops at the pull request; only L3 merges, and only with the project's typed consent. At L2 a change to delicate files (CI, dependencies, migrations, payments and the like) still waits for you; at L3 nothing does.",
   'Its limits: the slots, the quota threshold, the jobs a day and, if you set them, the hours in which it may queue new work.',
   'What it needs: Axiboard running. On Windows and Linux it works only while the app is open.',
   'How it stops: choose L0 Manual or L1 Assisted, Pause and Stop all.',
@@ -36,8 +36,9 @@ const AUTOPILOT_POINTS: readonly string[] = [
 const MERGE_POINTS: readonly string[] = [
   'It merges the pull requests the approver approves, after the checks pass twice.',
   'It merges into any base branch it works on, also one that does not require pull requests. GitHub still has the last word: it does not merge what its rules refuse.',
-  'It merges also a job that went on with an answer of its own, because nobody answered its question in time. The notice of the merge says which answer.',
-  'It leaves the merge to you where a person has to look: a folder with no GitHub remote, a change too long for the reviewers to read whole, or one that touches the files that check it. The notice says why.',
+  'It merges also a job that went on with an answer of its own, because nobody answered its question. A choice that cannot be undone still waits for you. The notice of the merge says which answer.',
+  'It merges also a change to delicate files (CI, dependencies, migrations, shared code, authentication, payments) and one too long for the reviewers to read whole. The notice of the merge names the delicate ones.',
+  'What the approver does not let through goes back to the builder, not to you. A job stops for you only when the factory finds no way on: its rounds are used up, GitHub refuses the merge, or the folder has no GitHub remote.',
 ];
 
 /** What merging alone risks, in plain words: shown under "The risks" when the user goes to L3 and in the consent that allows it. */

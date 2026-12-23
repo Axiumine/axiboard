@@ -61,7 +61,8 @@ const MOVES: Readonly<Record<FactoryStage, readonly FactoryStage[]>> = {
   // Back to the builder: a criterion that is not met, a conflict with the base branch, checks that fail once it came in.
   approve: ['merging', 'pr-ready', 'build', 'needs-human'],
   merging: ['build', 'needs-human'],
-  'pr-ready': ['build'],
+  // To the merge: the job it was stacked on is merged, and it may merge alone.
+  'pr-ready': ['build', 'merging'],
   // A person's answer: feedback or the spec's approval build again, a retry runs the stage it failed in.
   'needs-human': [...RUNNING_STAGES],
   merged: [],
@@ -136,10 +137,14 @@ function afterBuild(job: JobState, outcome: Extract<StageOutcome, { stage: 'buil
   return needsHuman(job, 'blocked', outcome.blocked ?? 'The build is blocked.');
 }
 
+/** What the approver does not let through: a person decides, but at the level that merges alone the builder puts it right in another round. */
+function notApproved(job: JobState, question: string | undefined): Transition {
+  if (job.level !== 'merge') return needsHuman(job, 'escalation', question ?? 'The change needs a person to look at it.');
+  return nextRound(job, 'rounds', `The approver did not let the change through after the last round: ${question ?? 'it gave no reason.'}`);
+}
+
 function afterApprove(job: JobState, outcome: Extract<StageOutcome, { stage: 'approve' }>): Transition {
-  if (outcome.decision === 'ESCALATE') {
-    return needsHuman(job, 'escalation', outcome.question ?? 'The change needs a person to look at it.');
-  }
+  if (outcome.decision === 'ESCALATE') return notApproved(job, outcome.question);
   const unmet = outcome.unmet ?? [];
   if (unmet.length > 0) return nextRound(job, 'rounds', `Acceptance criteria are not met after the last round: ${unmet.join('; ')}.`);
   return move(job, job.level === 'merge' ? 'merging' : 'pr-ready');

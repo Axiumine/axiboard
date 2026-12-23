@@ -460,6 +460,12 @@ test('16: the approver is told when the diff of the round was cut, and only then
   assert.match(cut.specs[0].prompt, /## The diff was cut/);
   assert.match(cut.specs[0].prompt, /ESCALATE and say what was not seen/);
 
+  const alone = setup({ answers: [ok(APPROVE)] });
+  alone.files.write('p1', '007-add-filter', 'round-2/diff.patch', 'diff --git a b\n[diff cut at 409600 bytes]\n');
+  await alone.stages.approve(makeJob({ stage: 'approve', round: 2, level: 'merge' }));
+  assert.match(alone.specs[0].prompt, /Read every other changed file in the worktree before you decide/);
+  assert.match(alone.specs[0].prompt, /sends it back to the builder/);
+
   const whole = setup({ answers: [ok(APPROVE), ok(APPROVE)] });
   await whole.stages.approve(makeJob({ stage: 'approve', round: 2 }));
   whole.files.write('p1', '007-add-filter', 'round-2/diff.patch', 'diff --git a b\n');

@@ -44,7 +44,7 @@ const FIELD_TEXT = {
   },
   review: {
     label: 'Review',
-    hint: 'The reviewers get a list of every changed file and then the diff. A lock file left out of it cannot push code past the part they read; a change to one still goes to you. A job that removes test files can ask you even when its approver agrees.',
+    hint: 'The reviewers get a list of every changed file and then the diff. A lock file left out of it cannot push code past the part they read; a change to one still goes to you. A job that removes test files can ask you even when its approver agrees. At L3 neither waits for you: the notice of the merge says it.',
   },
 } as const satisfies Record<string, FieldText>;
 

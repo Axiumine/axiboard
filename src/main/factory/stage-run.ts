@@ -153,6 +153,7 @@ interface ContextExtras {
   role?: ReviewerRole;
   /** The diff the reviewers read was cut (the approver is told). */
   diffCut?: boolean;
+  alone?: boolean;
   /** Every changed file of a cut diff (the reviewers are told). */
   cutFiles?: string[];
   shots?: Shots;
@@ -194,9 +195,9 @@ async function graphKey(deps: StageDeps, job: FactoryJob, extras: Pick<ContextEx
   return deps.graph === undefined ? {} : { graph: await graphOf(deps, job) };
 }
 
-/** What a cut diff adds to a context: the flag of the approver, or the files a reviewer is told. */
-function cutOf({ diffCut, cutFiles }: ContextExtras): Pick<PromptContext, 'diffCut' | 'cutFiles'> {
-  return { ...(diffCut === true ? { diffCut } : {}), ...(cutFiles === undefined ? {} : { cutFiles }) };
+/** What the approver is told of its job, a cut diff and that nobody reads after it, and the files of a cut diff a reviewer is told. */
+function judgedOf({ diffCut, alone, cutFiles }: ContextExtras): Pick<PromptContext, 'diffCut' | 'alone' | 'cutFiles'> {
+  return { ...(diffCut === true ? { diffCut } : {}), ...(alone === true ? { alone } : {}), ...(cutFiles === undefined ? {} : { cutFiles }) };
 }
 
 /** What the extras tell the prompts as it is: nothing that was not given, and no list of files that is empty. */
@@ -221,7 +222,7 @@ async function promptContext(deps: StageDeps, job: FactoryJob, extras: ContextEx
     commitStyle: folder.commitStyle,
     openItems: deps.openItems(job.projectId, job.id),
     ...toldOf(extras),
-    ...cutOf(extras),
+    ...judgedOf(extras),
   };
 }
 

@@ -177,6 +177,12 @@ test('the approver approves on evidence and escalates a real decision, not out o
   ]);
 });
 
+test('the approver of a job that merges alone asks nobody: its no is work for the builder', () => {
+  const text = prompts.approvePrompt(withContext({ round: 2, alone: true, diffCut: true }));
+  includesAll(text, ['nobody answers a question', 'sends it back to the builder', 'what the builder must put right', 'Look twice', 'money, access or identity', 'Nobody reads after you']);
+  for (const gone of ['hands the change to a person', 'the person must give', 'forHuman is for the person', 'never merges on its own']) assert.ok(!text.includes(gone), gone);
+});
+
 test('the intake is told what was assumed and what was decided before, each for what it is', () => {
   const text = prompts.intakePrompt(withContext({ assumed: ['assumed-1.md'], precedents: ['decisions.md'] }));
   includesAll(text, ['assumed-1.md', 'not the word of the user', 'decisions.md', 'a precedent and never a permission', 'give in assumed the answer you would go on with']);

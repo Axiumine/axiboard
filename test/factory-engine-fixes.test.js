@@ -259,8 +259,8 @@ test('14: a tag, a branch or the base moved on the remote to a commit of the job
   }
 });
 
-test('16: a job whose diff was cut never merges alone: it goes to a pull request with a note; a whole diff merges', async () => {
-  for (const [diff, stage, level] of [[CUT_DIFF, 'pr-ready', 'merge'], ['diff --git a/x b/x\n', 'merged', 'merge']]) {
+test('16: a job that merges alone does so also when its diff was cut; at a pull request it is just ready', async () => {
+  for (const [diff, stage, level] of [[CUT_DIFF, 'merged', 'merge'], ['diff --git a/x b/x\n', 'merged', 'merge']]) {
     const h = createRig();
     h.enable({ level: 'merge', mergeConsentAt: CONSENT_AT });
     h.deps.files.write(h.P, '001-job', 'round-1/diff.patch', diff);
@@ -272,10 +272,6 @@ test('16: a job whose diff was cut never merges alone: it goes to a pull request
     const job = h.get('001-job');
     assert.equal(job.stage, stage, diff);
     assert.equal(job.level, level);
-    if (stage === 'pr-ready') {
-      assert.match(job.question, /diff the reviewers read was cut/);
-      assert.deepEqual(h.names('mergePr'), []);
-    }
     h.cleanup();
   }
   // A cut diff at level pr is just a ready pull request, with no note of its own.

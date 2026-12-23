@@ -99,7 +99,7 @@ test('at the level that merges, a base with no protection, one GitHub did not an
   const assumed = { assumed: { text: 'Blue\nSmall', at: '2026-12-18T00:00:00.000Z' } };
   const cases = [
     ['protection gone while the checks ran', { maxLevel: null, ok: false }, {}, /into main: Item t1\. Pull request #7\. Nobody read it before it was merged\. No test/],
-    ['an assumed answer', { maxLevel: 'merge', ok: true }, { recovery: assumed }, /Nobody answered its question in time, so it went on with: Blue; Small\. No test/],
+    ['an assumed answer', { maxLevel: 'merge', ok: true }, { recovery: assumed }, /Nobody answered its question, so it went on with: Blue; Small\. No test/],
     ['an assumed answer that is a sentence', { maxLevel: 'merge', ok: true }, { recovery: { assumed: { ...assumed.assumed, text: 'Use blue.' } } }, /went on with: Use blue\. No test/],
   ];
   for (const [name, preflight, over, told] of cases) {
@@ -115,6 +115,46 @@ test('at the level that merges, a base with no protection, one GitHub did not an
     assert.equal(h.stage('001-job'), 'merged', name);
     assert.equal(h.names('mergePr').length, 1, name);
     assert.match(h.notices().at(-1), told, name);
+    h.cleanup();
+  }
+});
+
+test('at the level that merges, a change to delicate files is merged, and the notice names them', async () => {
+  const h = rig();
+  github(h);
+  h.deps.gitOps.changes = async () => [{ status: 'M', path: 'db/migrations/1.sql' }, { status: 'M', path: 'src/auth.ts' }, { status: 'D', path: 'test/a.test.js' }];
+  h.deps.gitOps.packageChanges = async () => ({ dependencies: true, scripts: false });
+  h.job({ ...APPROVING, item: h.item('todo:t1') });
+  await h.settle();
+  assert.equal(h.stage('001-job'), 'merged');
+  assert.match(h.deps.files.read(h.P, '001-job', 'round-1/delicate.md'), /^Dependencies changed\.\nA database migration changed\.\n/);
+  assert.match(h.notices().at(-1), /Worth a look: Dependencies changed; A database migration changed; A security-sensitive path changed \(.+\); Test files were removed \(test\/a\.test\.js\)\. /);
+  h.cleanup();
+});
+
+test('at the level that merges, a no of the approver is work for the builder: it gets the reason, and the job goes on to the merge', async () => {
+  const unmet = [{ criterion: 'It says so', met: false, how: 'No test.' }];
+  const cases = [
+    [{ forHuman: ' Look at src/a.ts:3. ', why: 'A bug.', acceptance: unmet }, [/Not met: No test\./, /Look at src\/a\.ts:3\./]],
+    [{ forHuman: ' ', why: 'A bug.', acceptance: [] }, [/A bug\./]],
+    [{ forHuman: '', why: '', acceptance: [] }, [/The approver gave no reason\./]],
+  ];
+  for (const [output, told] of cases) {
+    const h = rig();
+    github(h);
+    const { approve } = h.deps.stages.impl;
+    let asked = 0;
+    h.deps.stages.impl.approve = async (job, opts) => {
+      asked += 1;
+      return asked > 1 ? approve(job, opts) : { outcome: { stage: 'approve', decision: 'ESCALATE' }, output: { decision: 'ESCALATE', ...output }, costUsd: 0 };
+    };
+    h.job({ ...APPROVING, item: h.item('todo:t1') });
+    await h.settle();
+    const job = h.get('001-job');
+    assert.deepEqual([job.stage, job.round, asked], ['merged', 2, 2]);
+    const sent = h.deps.files.list(h.P, job.id).map((name) => h.deps.files.read(h.P, job.id, name)).join('\n');
+    for (const text of told) assert.match(sent, text);
+    assert.ok(!h.notices().some((notice) => notice.startsWith('needs-human')));
     h.cleanup();
   }
 });

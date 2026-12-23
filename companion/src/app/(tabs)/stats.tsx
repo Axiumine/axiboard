@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { ErrorText, PrimaryButton } from '@/components/form';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { useShown } from '@/layout/shown';
 import { useClaudeAccounts } from '@/usage/accounts';
 import { limitRows, recentActivity, type LimitRow } from '@/usage/model';
-import { request, useConnection } from '@/store/connection';
+import { request, useCapability, useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
 const DAYS = 14;
+// The computer runs `/stats` in the account's CLI and reads its usage: longer than a usual call.
+const REFRESH_TIMEOUT_MS = 60_000;
 
 /** The Stats tab: usage limits of Claude and Codex on the computer, and Claude's recent activity. */
 export default function UsageScreen() {
@@ -24,6 +27,7 @@ export default function UsageScreen() {
   const claude = useQuery({ queryKey: ['usage', 'claude', account], queryFn: () => request('get-usage', params), enabled: online });
   const codex = useQuery({ queryKey: ['usage', 'codex'], queryFn: () => request('get-codex-usage'), enabled: online });
   const stats = useQuery({ queryKey: ['stats', account], queryFn: () => request('get-stats', params), enabled: online });
+  const refresh = useStatsRefresh(account);
   // Limits change as sessions run: read them again each time the tab comes into sight.
   const shown = useShown();
   const { refetch: refetchClaude } = claude;
@@ -56,6 +60,8 @@ export default function UsageScreen() {
           ))}
         </View>
       ) : null}
+      {refresh.offered ? <PrimaryButton label="Refresh" busyLabel="Updating stats…" busy={refresh.busy} disabled={!online} compact onPress={refresh.run} /> : null}
+      {refresh.error ? <ErrorText>{`Stats refresh failed. ${refresh.error}`}</ErrorText> : null}
       <Limits title="Claude" loading={claude.isLoading} usage={claude.data} />
       <Limits title="Codex" loading={codex.isLoading} usage={codex.data} />
       {s ? (
@@ -77,6 +83,24 @@ export default function UsageScreen() {
       ) : null}
     </ScrollView>
   );
+}
+
+/** The desktop's forced refresh: the account's statistics worked out again. Not offered by an older Axiboard. */
+function useStatsRefresh(account: string | null) {
+  const offered = useCapability('refresh-stats');
+  const client = useQueryClient();
+  const refresh = useMutation({
+    mutationFn: async (id: string | null) => ({ id, result: await request('refresh-stats', id ? [id] : [], { timeoutMs: REFRESH_TIMEOUT_MS }) }),
+    onSuccess: ({ id, result }) => {
+      if (result?.stats) client.setQueryData(['stats', id], result.stats);
+      if (result?.usage && Object.keys(result.usage).length) client.setQueryData(['usage', 'claude', id], result.usage);
+      client.invalidateQueries({ queryKey: ['usage', 'codex'] });
+    },
+  });
+  // A failure is its account's: not shown on another one's tab.
+  const mine = refresh.variables === account;
+  const failed = refresh.error ? refresh.error.message : refresh.data?.result?.statsError;
+  return { offered, busy: refresh.isPending && mine, error: mine ? failed : null, run: () => refresh.mutate(account) };
 }
 
 function Limits({ title, loading, usage }: { title: string; loading: boolean; usage: unknown }) {

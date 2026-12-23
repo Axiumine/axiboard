@@ -207,6 +207,7 @@ const REMOTE_METHODS = [
   'read-session-before',
   'read-session-entries',
   'read-session-tail',
+  'refresh-stats',
   'reindex-graph',
   'remove-opened-file',
   'rename-session',

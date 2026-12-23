@@ -272,6 +272,12 @@ type RemoteMethods = {
   // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
   'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
   'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
+  // Axiboard's own update on the computer (app-updates.ts): `manual` cannot install it, `off` does not look.
+  'updater-state': { params: []; result: { mode: 'auto' | 'manual' | 'off'; phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed'; version?: string; percent?: number; problem?: string } };
+  'updater-check': { params: []; result: unknown };
+  'updater-download': { params: []; result: unknown };
+  // The device has asked its user before: the computer does not ask again.
+  'updater-install': { params: [p1: true]; result: unknown };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };

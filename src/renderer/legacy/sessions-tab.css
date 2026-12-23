@@ -89,6 +89,21 @@ body.session-window #sessions-bar { display: none !important; }
 }
 .ax-icon-btn:hover,
 .ax-icon-btn.active { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-d0d0e8); }
+.ax-search {
+  flex: 0 1 200px;
+  min-width: 120px;
+  height: 26px;
+  box-sizing: border-box;
+  padding: 0 8px;
+  background: var(--axc-plain-ffffff0a);
+  border: 1px solid var(--axc-border-ffffff0f);
+  border-radius: 6px;
+  color: var(--axc-plain-c0c0d0);
+  font: inherit;
+  font-size: 12px;
+  outline: none;
+}
+.ax-search:focus { border-color: rgb(from var(--accent) r g b / 0.4); }
 .ax-sort { flex: 0 1 170px; min-width: 110px; height: 26px; }
 .ax-badge {
   min-width: 16px;
@@ -131,6 +146,8 @@ body.session-window #sessions-bar { display: none !important; }
   color: var(--axc-plain-a0a0b4);
 }
 .ovp-in-bar [hidden] { display: none !important; }
+/* The Cards' search is in the bar, always in sight. */
+.ovp-in-bar .ovp-search-field { display: none; }
 /* The bar has the switch, the sort and Re-sort. */
 .ovp-in-bar .ovp-actions { display: none !important; }
 

@@ -307,6 +307,12 @@ async function runOverviewSearch(query: unknown): Promise<void> {
   own.setOverviewSearch({ query: q, ids });
 }
 
+/** A query typed in a search field (the panel's, a project's Cards bar's): run once the typing pauses. */
+export function typeOverviewSearch(query: string): void {
+  clearTimeout(ovPanel.timer);
+  ovPanel.timer = setTimeout(() => { void own.runOverviewSearch(query); }, OVP_SEARCH_DEBOUNCE_MS);
+}
+
 /** The page's setOverviewSearch (published by that name): swaps the search and redraws; the exported setOverviewSearch above only assigns the variable. */
 function changeOverviewSearch(next: OverviewSearch | null): void {
   // A new query starts with nothing left out and nothing kept; the same query keeps what was.
@@ -349,8 +355,7 @@ function followOverviewSearchRekey(oldId: string, newId: string): void {
 function rerunOverviewSearch(): Promise<void> | undefined {
   clearTimeout(ovPanel.timer);
   const input = ovPanel.el?.querySelector<HTMLInputElement>('.ovp-search-input');
-  if (input) return own.runOverviewSearch(input.value);
-  return undefined;
+  return input ? own.runOverviewSearch(input.value) : undefined;
 }
 
 /**
@@ -508,11 +513,7 @@ function buildOverviewPanel(el: HTMLElement): void {
   input.value = overviewSearch?.query || '';
   clear.hidden = !input.value;
   const searchNow = (): void => { clearTimeout(ovPanel.timer); void own.runOverviewSearch(input.value); };
-  input.addEventListener('input', () => {
-    clear.hidden = !input.value;
-    clearTimeout(ovPanel.timer);
-    ovPanel.timer = setTimeout(() => { void own.runOverviewSearch(input.value); }, OVP_SEARCH_DEBOUNCE_MS);
-  });
+  input.addEventListener('input', () => { clear.hidden = !input.value; typeOverviewSearch(input.value); });
   input.addEventListener('keydown', e => {
     if (e.key === 'Enter') searchNow();
     if (e.key === 'Escape' && input.value) {
@@ -537,7 +538,6 @@ function buildOverviewPanel(el: HTMLElement): void {
   // Sessions.
   onChecked(q<HTMLInputElement>('.ovp-include-closed'), includeClosed => change({ includeClosed }));
   onChecked(q<HTMLInputElement>('.ovp-show-archived'), showArchived => change({ showArchived }));
-
   // Filter.
   onValue(q<HTMLSelectElement>('.ovp-status'), status => change({ filters: { status } }));
   onValue(q<HTMLSelectElement>('.ovp-pinned'), pinned => change({ filters: { pinned } }));

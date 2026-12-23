@@ -267,6 +267,11 @@ allow('pull-project-git-branch', [isId, isPath, isBranch], {
   run: (client: unknown, projectId: string, folderPath: string, expectedBranch: string) => pullForPhone(getHandler)(client, projectId, folderPath, expectedBranch),
 });
 
+// git init of a project folder that is not a repository (projects.ts refuses one that is), and the message the
+// window's Write commit message button writes from what is staged (rules, no AI).
+allow('init-project-folder-git', [isId]);
+allow('get-project-git-commit-message', [isId, isPath]);
+
 // The host gets this repository's commit author addresses for avatar lookups,
 // so the phone confirms it with its user, naming the host, before it calls.
 const isHostName = (v: unknown): boolean => v === null || (isString(253)(v) && /^[A-Za-z0-9.-]+(:\d{1,5})?$/.test(v));

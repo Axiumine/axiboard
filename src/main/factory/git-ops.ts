@@ -233,6 +233,12 @@ async function commitMessages(git: Git, dir: string, baseRef: string): Promise<s
   return out.split('\0').map(message => message.trim()).filter(Boolean);
 }
 
+/** Every path a commit of the branch added, also one that a later commit took away again: what a push would send. A merge counts for what it added itself. */
+async function addedPaths(git: Git, dir: string, baseRef: string): Promise<string[]> {
+  const out = await must(git, ['log', '-c', '--no-show-signature', '--format=', '--name-only', '--no-renames', '--diff-filter=A', '-z', `${baseRef}..HEAD`], dir);
+  return [...new Set(out.split('\0').filter(Boolean))];
+}
+
 interface NewWorktree {
   repoDir: string;
   path: string;
@@ -253,6 +259,7 @@ function createGitOps(git: Git, sleep?: Sleep) {
     changes: async (dir: string, baseRef: string): Promise<FileChange[]> => parseNameStatus(await must(git, ['diff', '--name-status', '-z', SHOW_SUBMODULES, `${baseRef}...HEAD`], dir)),
     diff: (dir: string, baseRef: string, options: DiffOptions) => diff(git, dir, baseRef, options),
     commitMessages: (dir: string, baseRef: string) => commitMessages(git, dir, baseRef),
+    addedPaths: (dir: string, baseRef: string) => addedPaths(git, dir, baseRef),
     isClean: async (dir: string): Promise<boolean> => (await must(git, ['status', '--porcelain'], dir)).trim() === '',
     push: async (dir: string, branch: string): Promise<void> => { await must(git, ['push', '-u', 'origin', branch], dir); },
     remoteHead: (repoDir: string, branch: string) => remoteHead(read, repoDir, branch),

@@ -274,6 +274,19 @@ test('a job that merges alone and was left at its pull request because of its pa
   h.cleanup();
 });
 
+test('a stacked job with work that was not checked moves onto the base branch without being sent', async () => {
+  const h = rigWithMerge();
+  h.enable({ concurrency: 1, level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
+  seven(h);
+  h.job({ seq: 1, ...MERGING });
+  h.job({ seq: 2, stage: 'needs-human', humanReason: 'gate', worktree: '/wt/child', branch: 'job/002-job', pr: { number: 8, url: 'u' }, parentJobId: '001-job', baseBranch: 'main' });
+  await h.settle();
+  assert.equal(h.get('002-job').parentJobId, undefined);
+  assert.deepEqual(h.names('merge').filter(([, dir]) => dir === '/wt/child').length, 1);
+  assert.deepEqual(h.names('push').filter(([, dir]) => dir === '/wt/child'), []);
+  h.cleanup();
+});
+
 test('a stacked job that conflicts with the base goes to a person, and one that is running waits for its step to end', async () => {
   const h = rigWithMerge();
   h.enable({ concurrency: 3, level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });

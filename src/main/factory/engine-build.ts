@@ -6,6 +6,7 @@
 // run again after a crash or a stop: a session id, a worktree and a pull request are saved as soon as they exist.
 import type { BuildOutput } from '../../common/factory/outputs';
 import { attributionProblems, commitProblems } from '../../common/factory/attribution';
+import { isSecretPath } from '../../common/factory/escalation';
 import { checksFile } from '../../common/factory/stage-files';
 import type { FactoryJob, StageProvider } from '../../common/factory/types';
 import { runnerOf } from './agent-run';
@@ -103,6 +104,21 @@ async function offBranch(ctx: EngineCtx, job: FactoryJob): Promise<string | null
     gitOps.resolveRef(worktree, `refs/heads/${branchOf(job)}`),
   ]);
   return head === tip ? null : OFF_BRANCH;
+}
+
+/**
+ * The files a commit of the branch added whose name says they may hold a secret. The branch goes to the remote right after the checks,
+ * before anybody reads it, and what a commit holds stays in the history: so such a branch never leaves the computer.
+ */
+async function secretsAdded(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
+  const added = await ctx.deps.gitOps.addedPaths(treeOf(job), await baseRefFor(ctx.deps, job));
+  return added.filter(isSecretPath).map((file) => `${file}: a file with this name may hold a secret, so the branch was not sent. Take it out of every commit that has it, not only in a new one (those commits are only on this computer: amend them, or reset to the one before and commit the rest again), and keep it out of git. If the work cannot be done without it, answer BLOCKED and say why.`);
+}
+
+/** What keeps the branch from its checks, and so from the remote: HEAD off the branch, or a file that may hold a secret. */
+async function heldFromGate(ctx: EngineCtx, job: FactoryJob): Promise<string[]> {
+  const off = await offBranch(ctx, job);
+  return off === null ? secretsAdded(ctx, job) : [off];
 }
 
 /** Looks at the work of a build that said READY; null when it can go to the gate. */
@@ -323,9 +339,9 @@ async function gateStep(run: Run, job: FactoryJob): Promise<void> {
   const { ctx } = run;
   const { deps } = ctx;
   if (await dependencyGone(run, job)) return;
-  const off = await offBranch(ctx, job);
-  if (off !== null) {
-    const verdict = await failedRound(ctx, job, [off]);
+  const held = await heldFromGate(ctx, job);
+  if (held.length > 0) {
+    const verdict = await failedRound(ctx, job, held);
     await commit(run, job, { kind: 'gate', ...verdict, data: { pass: false, exitCode: 1 } });
     return;
   }

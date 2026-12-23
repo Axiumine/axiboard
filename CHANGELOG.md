@@ -34,6 +34,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git tab, History: Fetch is off while a pull or another fetch runs, as Pull was, so the two no longer collide.
 - Axiboard Mobile and Axiboard Remote: in Git › History, Fetch, Pull and Push can no longer run at the same time.
 
+### Security
+
+- Software factory: a commit of the builder with a file that may hold a secret (`.env`, keys, certificates, credentials) no longer reaches GitHub. The branch was sent after the checks and before the review; now it goes back to the builder first, also when a later commit took the file away.
+
 ## [1.26.2] - 2026-12-23
 
 The first published version with everything listed under 1.26.0: the releases of 1.26.0 and 1.26.1 stopped at their code checks. The app is the same.

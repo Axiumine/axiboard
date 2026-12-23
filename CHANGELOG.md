@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The sessions in a window of their own come back in it when Axiboard starts again, each window where it was and with its panes. A window whose sessions have all ended stays closed: none is started for it.
+
 ## [1.26.1] - 2026-12-23
 
 The first published version with everything listed under 1.26.0, whose release stopped at its code checks. The app is the same.

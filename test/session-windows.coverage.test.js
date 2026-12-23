@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // src/main/session-windows.ts where test/session-windows.test.js does not go: a main window that is gone, windows that
-// are gone and not yet taken off the list, ids that are not a session's, and a page that fails to load with no message.
+// are gone and not yet taken off the list, ids that are not a session's, a page that fails to load with no message, and
+// what is kept of the open windows for the next start.
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -25,10 +26,10 @@ function contents(id) {
 function fakeWindow(webContents, load) {
   const handlers = {};
   return {
-    webContents, closed: false,
+    webContents, closed: false, query: null, options: null,
     on(event, fn) { handlers[event] = [...(handlers[event] ?? []), fn]; },
     isDestroyed() { return this.closed; },
-    loadFile() { return load(); },
+    loadFile(_file, { query }) { this.query = query; return load(); },
     close() {
       this.closed = true;
       webContents.destroy();
@@ -44,9 +45,11 @@ function setup() {
   const activeSessions = new Map();
   const created = [];
   const logged = [];
+  const changes = { count: 0 };
   const windows = createSessionWindows({
-    createPageWindow: () => {
+    createPageWindow: (_kind, _spec, options) => {
       const win = fakeWindow(contents(created.length + 2), () => state.load());
+      win.options = options;
       created.push(win);
       return win;
     },
@@ -55,6 +58,7 @@ function setup() {
     sessionNotices: { clientClosed() {}, setViewing() {} },
     emit() {},
     bringForward() {},
+    changed() { changes.count += 1; },
     log: { error: (message) => logged.push(message) },
   });
   const session = (id, extra = {}) => {
@@ -62,8 +66,34 @@ function setup() {
     activeSessions.set(id, s);
     return s;
   };
-  return { windows, state, main, activeSessions, created, logged, session };
+  return { windows, state, main, activeSessions, created, logged, changes, session };
 }
+
+test('the open windows are described with the sessions they show, and one opens again where it was, with those', async () => {
+  const { windows, session, created, changes } = setup();
+  const s1 = session('s1', { projectPath: '/p', runtime: 'claude' });
+  const s2 = session('temp', { realSessionId: 's2' });
+  session('s3', { exited: true, owner: 2 });
+  await windows.open('s1');
+  const [win] = created;
+  assert.deepEqual(windows.describe(), [{ win, scope: 's1', sessionIds: ['s1'] }], 'one that has taken no session yet');
+  windows.takeOwnership(s2, win.webContents);
+  windows.takeOwnership(s1, win.webContents);
+  assert.deepEqual(windows.describe(), [{ win, scope: 's1', sessionIds: ['s1', 's2'] }], 'its own first, then the others that run');
+  assert.equal(changes.count, 3);
+  assert.deepEqual(['s1', 's2', 's3', 'gone'].map((id) => windows.runs(id)), [true, true, false, false]);
+  windows.closeAll();
+  assert.deepEqual([windows.describe(), changes.count], [[], 4]);
+
+  await windows.openAgain({ scope: 'first', sessionIds: ['s1', 's2', 's4'], bounds: { x: 7, y: 8, width: 900, height: 600 } });
+  assert.deepEqual(created[1].options, { bounds: { x: 7, y: 8, width: 900, height: 600 }, inactive: true });
+  assert.deepEqual(created[1].query, { sessionWindow: 's1', windowScope: 'first', windowSessions: 's2\ns4', projectPath: '/p', kind: 'cli', runtime: 'claude' });
+  assert.equal(windows.describe()[0].scope, 'first', 'the name of its panes stays through another restart');
+  await windows.openAgain({ scope: 'other' });
+  assert.equal(created.length, 2, 'with no session there is nothing to open');
+  await windows.open('s9', { scope: 's9' });
+  assert.equal(created[2].query.windowSessions, '');
+});
 
 test('a session window is 1000 by 700 and does not stay on top', () => {
   assert.deepEqual(SESSION_WINDOW_SPEC, { title: 'Session', width: 1000, height: 700, minWidth: 420, minHeight: 280, onTop: false });

@@ -72,7 +72,7 @@ function setup() {
     activeSessions,
     sessionNotices,
     emit,
-    bringForward: (win) => forward.push(win),
+    bringForward: (win) => forward.push(win), changed() {},
     log: { error: (...args) => logged.push(args.join(' ')) },
   });
   sinks.push((channel, args) => { if (!windows.routesAway(channel, args)) main.send(channel, ...args); });

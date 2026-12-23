@@ -92,20 +92,9 @@ const { GENUI_ID_PATTERN, genUiIdIn, genUiOf, isShowUiName } = shared('genui');
     assert.deepEqual(items.map((i) => i.kind), ['user', 'notice', 'tool']);
     assert.deepEqual(items[1], {
       kind: 'notice', id: 'btw:1', text: '/btw what is a cursor?', time: at(1),
-      detail: 'what is a cursor?\nin short\n\n_No answer saved. Turn on "Save /btw answers" in Settings › Claude Code to keep the next ones._',
+      detail: 'what is a cursor?\nin short',
     });
     assert.equal(items[2].result, 'done');
-  });
-
-  test('an answer that arrives later fills the line of its question, which says so while it has none', () => {
-    const t = new Transcript();
-    const asked = aside('btw:1', at(1), 'why?');
-    const before = t.add([{ ...user('u1', 'Start'), timestamp: at(0) }, asked]);
-    const after = t.add([{ ...asked, answer: 'Because **so**.' }]);
-    assert.notStrictEqual(after, before);
-    assert.equal(after.length, 2);
-    assert.equal(after[1].detail, 'why?\n\n**Answer**\n\nBecause **so**.');
-    assert.strictEqual(t.add([{ ...asked, answer: 'Because **so**.' }]), after);
   });
 
   test('a side question older than what was read waits for the earlier messages', () => {

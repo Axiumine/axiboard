@@ -293,9 +293,6 @@ test('the disks and the shell wrappers a session needs are read from the app fol
 
 test('the small callbacks main writes forward to the module that does the work', async () => {
   const ctx = await fresh({ 'git-graph-service.ensureRepoWatch': (/** @type {string} */ dir) => `watching ${dir}`, 'projects.resolveScheduleLaunch': (/** @type {string} */ id) => ({ schedule: { id } }) });
-  /** @type {typeof import('../../src/main/projects')} */
-  const projects = require(h.src('projects.ts'));
-  assert.equal(ctx.first('register', 'ipc/claude-hooks').args[1].answersFile(), path.join(projects.projectsRoot(), 'btw-answers.jsonl'));
   assert.equal(ctx.first('createFormatter').args[0].folderOf('/nowhere/file.ts'), null);
   assert.equal(h.having(ctx.first('createGitWindows', 'app/git-windows').args[1](), 'watchRepo').watchRepo('/repo'), 'watching /repo');
   assert.equal(ctx.first('createSessionWindows').args[0].getMainWindow(), mainOf(ctx));

@@ -1,8 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// @ts-check
-// The SubagentStop hook in the user's Claude settings calls this exact path (claude-hook-settings.js). Never move it.
-const fs = require('fs'); const path = require('path');
-const built = path.join(__dirname, 'out', 'main', 'btw-hook.js');
-const source = path.join(__dirname, 'src', 'main', 'btw-hook.ts');
-require(process.env.AXIBOARD_GUARD_FROM_SOURCE === '1' && fs.existsSync(source) ? source : built);
+// Does nothing and ends with 0. Earlier versions could add a SubagentStop hook to the user's Claude settings that
+// calls this exact path; the app takes it out at its start (claude-hook-settings.ts), but a session opened before the
+// update still has it and must not run a missing file. Never move or remove it.
+process.exitCode = 0;

@@ -36,7 +36,7 @@ import type { Harness, SidebarCounts } from '../../../shared/src/remote/dto-file
 import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections';
 import type { TerminalFileTarget } from './terminal-answers';
 import type { AddedFilesAnswer, DraftAnswer, McpDiffData, OpenedFilesAnswer } from './files-answers';
-import type { ImproverInfoAnswer, ImproverSavedAnswer, ImproverSettingsAnswer, KnowledgeBinaryAnswer, KnowledgeConfigAnswer, LicenseDocument, PatchSettingAnswer, SideAnswersAnswer, TerminalEngineAnswer } from './settings-answers';
+import type { ImproverInfoAnswer, ImproverSavedAnswer, ImproverSettingsAnswer, KnowledgeBinaryAnswer, KnowledgeConfigAnswer, LicenseDocument, PatchSettingAnswer, TerminalEngineAnswer } from './settings-answers';
 
 export type Unsubscribe = () => void; // what every on* returns: removes the listener it added
 export type { FoundReposAnswer, GitGraphActionAnswer } from './forge-api';
@@ -259,8 +259,6 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   detachProjectFolder(id?: unknown, folderPath?: unknown, opts?: unknown): Promise<{ error?: string; dirty?: boolean } | undefined>;
   setSessionAssignment(sessionId?: unknown, projectId?: unknown, trackId?: unknown): Promise<{ error?: string } | undefined>;
   getProjectsRoot(): Promise<string | null | undefined>;
-  getSideAnswers(): Promise<SideAnswersAnswer>;
-  setSideAnswers(on?: unknown): Promise<SideAnswersAnswer>;
   listEnvFiles(folderPath?: unknown): Promise<EnvFilesAnswer | null | undefined>;
   saveProjectBrief(id?: unknown, content?: unknown, read?: unknown): Promise<FileSaveAnswer | null | undefined>;
   createProjectFile(id?: unknown, name?: unknown, content?: unknown): Promise<{ ok?: boolean; error?: string; filePath?: string } | null | undefined>;

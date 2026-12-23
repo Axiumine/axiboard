@@ -64,20 +64,6 @@ test('once a session has been read, says when a side question is asked, and not 
   assert.equal(calls, 1);
 });
 
-test('a saved answer goes with its question, and its arrival is told', async (t) => {
-  const file = historyFile(t, line('/btw why?'));
-  const answers = path.join(path.dirname(file), 'btw-answers.jsonl');
-  let calls = 0;
-  const read = sideQuestionReader(file, () => { calls++; }, 20, () => answers);
-  t.after(read.stop);
-  assert.equal(read('s1')[0].answer, undefined);
-  await new Promise((resolve) => setTimeout(resolve, 100));
-  fs.writeFileSync(answers, `${JSON.stringify({ sessionId: 's1', askedAt: new Date(AT).toISOString(), answer: 'Because.' })}\n`);
-  await new Promise((resolve) => setTimeout(resolve, 150));
-  assert.equal(calls, 1);
-  assert.equal(read('s1')[0].answer, 'Because.');
-});
-
 test('the tail and the later reads of a session carry its side questions', async () => {
   const handlers = {};
   const aside = { type: 'side-question', uuid: 'btw:1', timestamp: '2026-01-02T10:00:00.000Z', question: 'why?' };

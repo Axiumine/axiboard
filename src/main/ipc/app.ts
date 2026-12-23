@@ -494,5 +494,5 @@ export function register(ipcMain: IpcMainLike, ctx: AppDeps): void {
   ipcMain.handle('updater-state', () => ctx.appUpdates.state);
   ipcMain.handle('updater-check', () => ctx.appUpdates.check());
   ipcMain.handle('updater-download', () => ctx.appUpdates.download());
-  ipcMain.handle('updater-install', () => ctx.appUpdates.install());
+  ipcMain.handle('updater-install', (_event: unknown, asked?: unknown) => ctx.appUpdates.install(asked === true));
 }

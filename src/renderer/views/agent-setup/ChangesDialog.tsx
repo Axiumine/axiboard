@@ -6,14 +6,10 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { AgentSetupChanges, AgentSetupFile, AgentSetupLine } from '../../../common/ipc/agent-setup-api';
+import { leavesOut } from '../../../../shared/src/agent-setup-text';
 import { FormDialog } from '../../ui/FormDialog';
 
 const KINDS: Record<AgentSetupLine['sign'], string> = { '+': 'added', '-': 'removed', '~': 'changed' };
-
-/** What stands for something that was left out of a line. */
-const LEFT_OUT = /••••|…|\(hidden\)|\(runs a command\)|unfinished statement|too large to compare/;
-
-const leavesOut = (files: readonly AgentSetupFile[]): boolean => files.some(file => file.lines.some(line => LEFT_OUT.test(line.text)));
 
 function Line({ sign, text, line }: Readonly<AgentSetupLine>): ReactElement {
   return (

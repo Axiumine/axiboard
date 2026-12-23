@@ -10,6 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
+import type { SquadPresets, SquadRequest, SquadStarted } from './dto-squad';
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
@@ -131,6 +132,8 @@ type RemoteMethods = {
   'resize-merge-queue-dashboard': { params: [p1: string, p2: { cols: number; rows: number }]; result: unknown };
   'close-merge-queue-dashboard': { params: [p1: string]; result: unknown };
   'get-gen-ui-page': { params: []; result: { html?: string; error?: string } };
+  'get-squad-presets': { params: []; result: SquadPresets };
+  'start-squad': { params: [p1: SquadRequest]; result: SquadStarted };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };

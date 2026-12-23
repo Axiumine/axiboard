@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The places the command palette goes to by their names, among its commands once something is typed: the tabs of the project on
-// screen, the projects (in the main window) and the open sessions.
+// screen, the projects (in the main window) and the open sessions, which >! lists on their own.
 import { cleanDisplayName } from '../../ui/utils';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
@@ -29,16 +29,16 @@ function projects(): PaletteCommand[] {
   ));
 }
 
-/** The sessions open in this window, by the name the sidebar gives them. */
-function sessions(): PaletteCommand[] {
+/** The sessions open in this window, by the name the sidebar gives them: what >! lists. */
+export function sessionsByName(): PaletteCommand[] {
   return [...openSessions.keys()].flatMap((id) => {
     const session = sessionMap().get(id);
     const named = [session?.name, session?.aiTitle, session?.summary].find((value): value is string => typeof value === 'string' && value !== '');
     const name = cleanDisplayName(named);
-    return name ? [jump(`session:${id}`, `Go to session ${name}`, 'Sessions', () => { showSession(id); })] : [];
+    return name ? [jump(`session:${id}`, name, 'Sessions', () => { showSession(id); })] : [];
   });
 }
 
 export function paletteJumps(): PaletteCommand[] {
-  return [...projectTabs(), ...projects(), ...sessions()];
+  return [...projectTabs(), ...projects(), ...sessionsByName().map(session => ({ ...session, label: `Go to session ${session.label}` }))];
 }

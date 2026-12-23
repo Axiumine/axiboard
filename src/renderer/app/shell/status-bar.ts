@@ -29,6 +29,7 @@ import { initFilePanel } from '../../views/files/file-panel';
 import { claudeAccounts, loadClaudeAccounts, sessionInFront, severalAccounts } from '../../state/claude-accounts';
 import type { UsageAnswer } from '../../../common/ipc/types';
 import { ramShare } from '../../../../shared/src/icon-figure';
+import { sessionCounts } from '../../../../shared/src/status-counts';
 import * as UsageChart from '../../../../shared/src/usage-chart';
 import { processViewerMain } from '../../views/task-manager/island';
 import { commandsMain } from '../../views/commands/CommandPalette';
@@ -47,16 +48,11 @@ function openProcessViewer(): void {
 let activityTimer: ReturnType<typeof setTimeout> | null = null;
 
 export function renderDefaultStatus(): void {
-  const totalSessions = app.cachedAllProjects.reduce((n, p) => n + p.sessions.length, 0);
-  const totalProjects = app.cachedAllProjects.length;
-  const running = app.activePtyIds.size;
-  const parts: string[] = [];
-  if (running > 0) parts.push(`${running} running`);
-  parts.push(`${totalSessions} sessions`);
-  parts.push(`${totalProjects} folders`);
+  const sessions = sessionCounts(app.activePtyIds.size, app.cachedAllProjects.flatMap(p => p.sessions));
+  const parts = [sessions.text, `${app.cachedAllProjects.length} folders`];
   const projectCount = (app.cachedProjectTreeAll?.projects || []).filter(p => p.status === 'active').length;
   if (projectCount > 0) parts.push(`${projectCount} project${projectCount === 1 ? '' : 's'}`);
-  updateStatusBar({ info: parts.join(' \u00b7 ') });
+  updateStatusBar({ info: parts.join(' \u00b7 '), infoTip: sessions.title });
   setTabFigure('projects', projectCount);
 }
 

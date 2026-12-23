@@ -34,15 +34,14 @@
         "sidebarClass": "",
         "sidebarWidth": "",
         "tabs": [
+          "task-manager-tab:",
+          "stats:",
+          "notifications-btn:",
+          "global-settings-btn:",
           "projects:",
           "sessions:active",
           "plans:",
-          "memory:",
-          "stats:",
-          "command-palette-btn:",
-          "task-manager-tab:",
-          "notifications-btn:",
-          "global-settings-btn:"
+          "memory:"
         ],
         "searchPlaceholder": "Search sessions...",
         "searchValue": "",
@@ -384,9 +383,9 @@
       ],
       "statusBarHtml": [
         "<div id=\"status-bar\">",
-        "  <span id=\"status-bar-info\">12 sessions · 4 folders</span>",
-        "  <span id=\"status-bar-resources\" role=\"button\" tabindex=\"0\" title=\"Open the Task Manager\"></span>",
-        "  <span id=\"status-bar-quota\" style=\"display: none\">",
+        "  <span data-tip=\"0 running out of 12 sessions: 10 active, 2 archived\" id=\"status-bar-info\">0/12 sessions · 4 folders</span>",
+        "  <span data-tip=\"Open the Task Manager\" data-window=\"task-manager\" id=\"status-bar-resources\" role=\"button\" tabindex=\"0\"></span>",
+        "  <span data-window=\"stats\" id=\"status-bar-quota\" style=\"display: none\">",
         "    <span class=\"quota-track\">",
         "      <span class=\"quota-fill\"></span>",
         "    </span>",

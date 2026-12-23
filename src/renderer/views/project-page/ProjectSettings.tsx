@@ -153,7 +153,7 @@ export function ProjectSettings({ project }: { project: ShellProject }): ReactEl
   const tracks = project.tracks || [];
   const snoozed = more.isProjectSnoozed(project);
   return (
-    <div className="ws-settings ws-rows">
+    <div className="ws-settings ws-rows ws-project-settings">
       <div className="ws-sec">Project</div>
       <div className="ws-card">
         <NameRow project={project} />

@@ -221,7 +221,9 @@ function start() {
     if (!kind) return;
     const open = [...views.values()].find((view) => view.spec === spec);
     if (open) { bringToFront(open.window); return; }
-    const place = from.getBounds();
+    // Several opened together (the sessions of a list) go down as steps, not one over the other.
+    const last = [...views.values()].filter((view) => view.spec !== null && kindOf(view.spec) === kind).at(-1);
+    const place = (last?.window ?? from).getBounds();
     const view = openView(spec, title, placeBeside(state.owned[kind], place, screen.getDisplayMatching(place).workArea));
     const created = view.window;
     let stuck = false;

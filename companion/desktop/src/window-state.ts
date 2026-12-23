@@ -39,7 +39,7 @@ export function usableBounds(bounds: unknown, screens: readonly Bounds[]): Bound
   return seen ? { x: Math.round(b.x), y: Math.round(b.y), ...size } : null;
 }
 
-/** Where a window of its own opens: at the size its kind had last, a step down and right of the one it was asked from, inside its screen. */
+/** Where a window of its own opens: at the size its kind had last, a step down and right of `from` (the last one of its kind, or the one it was asked from), inside its screen. */
 export function placeBeside(size: Size | undefined, from: Bounds, screen: Bounds): Bounds {
   const STEP = 36;
   const width = Math.min(screen.width, Math.max(MIN_SIZE.width, Math.round(isNumber(size?.width) ? size.width : OWNED_SIZE.width)));

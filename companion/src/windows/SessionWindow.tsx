@@ -1,0 +1,78 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { SessionBody } from '@/components/session/SessionBody';
+import { SessionHeader } from '@/components/session/SessionHeader';
+import { useSessionData, useSessionView } from '@/components/session/useSessionData';
+import { SessionActions } from '@/components/SessionActions';
+import { inFront, onFront } from '@/notifications/front';
+import { useOpenSession } from '@/projects/open-session';
+import type { SessionView } from '@/projects/tabs';
+import { sessionSubtitle, sessionTitle } from '@/sessions/model';
+import { useViewing } from '@/sessions/viewing';
+import { ON_COMPUTER } from '@/shell/words';
+import { onTouch } from '@/shell/touch';
+import { useConnection } from '@/store/connection';
+import { colors } from '@/theme';
+import { useSessionInWindow } from './session-windows';
+
+/** On a computer this window has a connection of its own, and is looked at while it has the focus. Elsewhere the app says it for all. */
+function useOwnForeground() {
+  useEffect(() => {
+    if (!ON_COMPUTER) return;
+    const { setForeground } = useConnection.getState();
+    setForeground(inFront());
+    return onFront(setForeground);
+  }, []);
+}
+
+/**
+ * A session in a window of its own: its screen (src/app/session/[id].tsx), its
+ * header with no way back. A fork opens in the main window, as all that a
+ * window opens.
+ */
+export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
+  const data = useSessionData(opened);
+  const { sessionId, session, isTerminal, state, running, track, working } = data;
+  const { view, showView: setView, terminalOpened } = useSessionView(undefined);
+  const [finding, setFinding] = useState(false);
+  const [actions, setActions] = useState(false);
+  const openSession = useOpenSession();
+  useSessionInWindow(sessionId);
+  useOwnForeground();
+  const touched = useViewing(sessionId, true);
+
+  // The find bar of what is shown: another view closes it.
+  const showView = (next: SessionView) => { setFinding(false); setView(next); };
+  const shown = isTerminal ? 'terminal' : view;
+  const resume = async () => { if (await data.launch('resume')) showView('terminal'); };
+  const fork = async () => {
+    const id = await data.launch('fork');
+    if (id) openSession(id, 'terminal');
+  };
+  return (
+    <View style={styles.fill} {...onTouch(touched)}>
+      <SessionHeader
+        back={false}
+        title={session ? sessionTitle(session) : 'Session'}
+        subtitle={session ? sessionSubtitle(session, { track, state, working }) : ''}
+        state={state}
+        onMore={session ? () => setActions(true) : undefined}
+        onFind={shown === 'chat' || running ? () => setFinding(!finding) : undefined}
+        finding={finding}
+        tab={shown}
+        onTab={showView}
+        showTabs={!isTerminal}
+        session={session}
+      />
+      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} findOpen={finding} onFindOpen={setFinding} />
+      <SessionActions session={actions && session ? session : null} onClose={() => setActions(false)} inWindow />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fill: { flex: 1, backgroundColor: colors.background },
+});

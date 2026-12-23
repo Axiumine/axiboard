@@ -222,11 +222,11 @@
         "files",
         "git",
         "hg",
+        "queue",
         "factory",
         "activity",
         "knowledge",
         "env",
-        "queue",
         "settings"
       ],
       "ttl": 30000,

@@ -4,6 +4,7 @@
 // against the desktop's whitelist, and contract.ts that each has its types.
 
 const REMOTE_METHODS = [
+  'activate-merge-queue',
   'add-project-file-bytes',
   'answer-confirmation',
   'append-plan-item',
@@ -25,6 +26,7 @@ const REMOTE_METHODS = [
   'create-project-file',
   'create-schedule',
   'create-track',
+  'deactivate-merge-queue',
   'delete-all-notifications',
   'delete-graphs',
   'delete-notifications',
@@ -112,6 +114,7 @@ const REMOTE_METHODS = [
   'get-knowledge-status',
   'get-memories',
   'get-merge-queue',
+  'get-merge-queue-setup',
   'get-notifications',
   'get-opened-files',
   'get-plans',

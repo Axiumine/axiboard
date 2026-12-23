@@ -7,6 +7,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The Sessions tab's page has a button after New session that opens every session shown there, each in a window of its own; more than six are asked about first.
+- Command palette: `>!` lists the open sessions alone, by their names.
+- The mouse over the memory or the quotas in the status bar shows their details and a button that opens the Task Manager or Stats in a window of its own.
+- Axiboard Mobile and Axiboard Remote: the merge queue of a project, and its automatic fixer, can be turned on and off from the Queue tab.
+- Axiboard Remote, and Axiboard Mobile on DeX and wide tablets: a session opens in a window of its own from its menu, and a button after New session opens all the running ones shown.
+- Axiboard Mobile on DeX: the status bar of the computer. There and in Axiboard Remote it also shows the quotas of Claude and Codex, and the mouse over a part shows its details and a button that opens its page in a window of its own.
+
+### Changed
+
+- The icons on top of the sidebar are in two rows: above, smaller, the Task Manager, Stats, Notifications, Global settings, Mobile devices and the sidebar's own window; below, Projects, Sessions, Plans, Files and Hide sidebar. The command palette has no icon there any more: its keys are in Settings › Shortcuts.
+- The command palette lists the last five commands you used first, a session, project or tab you went to among them.
+- The status bar counts the running sessions out of all of them (`13/406 sessions`), and the mouse over them says how many are active and archived.
+- A project's Queue tab comes right after Git, before Factory.
+- A project's Settings tab is as wide as the page, with the same sides as the global Settings.
+- Axiboard Remote, and Axiboard Mobile on DeX: the icons of the sidebar are in two rows, the pages above and the lists below, and the status bar counts the running sessions out of all of them.
+- Axiboard Mobile and Axiboard Remote: the Queue tab comes before Factory.
+
+### Fixed
+
+- Git tab, History: Fetch is off while a pull or another fetch runs, as Pull was, so the two no longer collide.
+- Axiboard Mobile and Axiboard Remote: in Git › History, Fetch, Pull and Push can no longer run at the same time.
+
 ## [1.26.2] - 2026-12-23
 
 The first published version with everything listed under 1.26.0: the releases of 1.26.0 and 1.26.1 stopped at their code checks. The app is the same.

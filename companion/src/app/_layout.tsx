@@ -29,7 +29,7 @@ import { onFront } from '@/notifications/front';
 import { NotificationTaps } from '@/notifications/NotificationTaps';
 import { queryClient } from '@/remote/query';
 import { ShellCommands } from '@/shell/ShellCommands';
-import { StatusBar as ComputerStatusBar } from '@/computer/StatusBar';
+import { StatusBar as ComputerStatusBar, useStatusBarShown } from '@/computer/StatusBar';
 import { ON_COMPUTER } from '@/shell/words';
 import { useConnection } from '@/store/connection';
 import { useDonateUsage } from '@/store/donate';
@@ -155,7 +155,8 @@ export default function RootLayout() {
 /**
  * The screens, and under them the questions of sessions, the download bar while a file comes down from
  * the computer or goes up to it, whatever screen is open, and the notice of a
- * new theme that waits for a restart. Not while typing: the keyboard covers
+ * new theme that waits for a restart. Last, on a computer and on DeX, the
+ * status bar. Not while typing: the keyboard covers
  * that part of the window, and the composer must sit right on it.
  */
 function WithDownloadBar({ children }: { children: ReactNode }) {
@@ -166,13 +167,16 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const notice = waiting && !typing;
   const count = useAsking();
   const asking = count > 0 && !typing;
+  const status = useStatusBarShown() && !typing;
   return (
     <View style={styles.screens}>
-      <BottomInsetTaken taken={shown || notice || asking}><View style={styles.screens}>{children}</View></BottomInsetTaken>
-      {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice} /> : null}
-      {notice ? <ThemeNotice atBottom={!shown} /> : null}
-      {shown ? <DownloadBar /> : null}
-      {ON_COMPUTER ? <ComputerStatusBar /> : null}
+      <BottomInsetTaken taken={shown || notice || asking || status}><View style={styles.screens}>{children}</View></BottomInsetTaken>
+      <BottomInsetTaken taken={status}>
+        {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice} /> : null}
+        {notice ? <ThemeNotice atBottom={!shown} /> : null}
+        {shown ? <DownloadBar /> : null}
+      </BottomInsetTaken>
+      {status ? <ComputerStatusBar /> : null}
     </View>
   );
 }

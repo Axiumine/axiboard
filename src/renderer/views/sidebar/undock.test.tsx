@@ -45,14 +45,13 @@ interface Fixture {
   sidebar: HTMLElement;
   handle: HTMLElement;
   strip: HTMLElement;
-  collapse: HTMLElement;
   bridge: FakeBridge;
   frame: HTMLIFrameElement;
   other: Window;
 }
 
 function fixture(): Fixture {
-  document.body.innerHTML = '<div id="main"><div id="sidebar"><div id="sidebar-tabs"><button id="sidebar-collapse-btn"></button></div></div><div id="sidebar-resize-handle"></div></div>';
+  document.body.innerHTML = '<div id="main"><div id="sidebar"><div id="sidebar-tabs"><div class="sidebar-pages"><button id="remote-access-devices-btn"></button></div><div class="sidebar-lists"><button id="sidebar-collapse-btn"></button></div></div></div><div id="sidebar-resize-handle"></div></div>';
   const main = byId('main');
   const frame = document.createElement('iframe');
   document.body.append(frame);
@@ -75,8 +74,7 @@ function fixture(): Fixture {
     main, frame, other, bridge,
     sidebar: byId('sidebar'),
     handle: byId('sidebar-resize-handle'),
-    strip: byId('sidebar-tabs'),
-    collapse: byId('sidebar-collapse-btn'),
+    strip: must(document.querySelector<HTMLElement>('.sidebar-pages')),
   };
 }
 
@@ -255,12 +253,12 @@ describe('the controller', () => {
 
 describe('the buttons and the rail', () => {
   function controls(strip: Element | null = fx.strip, railHost: Element | null = fx.main) {
-    return render(<SidebarUndockControls undock={undock} collapseButton={fx.collapse} strip={strip} railHost={railHost} />);
+    return render(<SidebarUndockControls undock={undock} strip={strip} railHost={railHost} />);
   }
 
-  test('the pin and the detach button go before "Hide sidebar", the rail before the sidebar', () => {
+  test('the pin and the detach button go last on the upper row, the rail before the sidebar', () => {
     controls();
-    expect([...fx.strip.children].map(el => el.id)).toEqual(['sidebar-pin-btn', 'sidebar-detach-btn', 'sidebar-collapse-btn']);
+    expect([...fx.strip.children].map(el => el.id)).toEqual(['remote-access-devices-btn', 'sidebar-pin-btn', 'sidebar-detach-btn']);
     expect(fx.sidebar.previousElementSibling?.id).toBe('sidebar-dock-rail');
     expect(document.querySelector('#sidebar-dock-rail')?.children).toHaveLength(2);
   });
@@ -316,9 +314,9 @@ describe('the buttons and the rail', () => {
 describe('startSidebarUndock', () => {
   test('a page with no bridge, or without its elements, has no undock', () => {
     expect(startSidebarUndock(null)).toBeNull();
-    for (const id of ['sidebar', 'sidebar-resize-handle', 'sidebar-collapse-btn']) {
+    for (const part of ['#sidebar', '#sidebar-resize-handle', '.sidebar-pages']) {
       const fresh = fixture();
-      fresh.main.querySelector(`#${id}`)?.remove();
+      fresh.main.querySelector(part)?.remove();
       expect(startSidebarUndock(fresh.bridge)).toBeNull();
     }
   });

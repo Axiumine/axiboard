@@ -229,18 +229,27 @@ body { display: flex; flex-direction: column; }
 }
 
 #sidebar-header {
-  padding: 16px 20px 12px;
+  padding: 8px 20px 12px;
   display: flex;
   flex-direction: column;
   gap: 10px;
 }
 
 /* ---- Sidebar tabs ---- */
+/* Two rows, each as wide as the sidebar: what opens a page or a window, smaller, then the lists. */
 #sidebar-tabs {
   display: flex;
-  gap: 0;
+  flex-direction: column;
+  gap: 2px;
   border-bottom: 1px solid var(--axc-border-ffffff0f);
+}
+.sidebar-pages,
+.sidebar-lists {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  /* The first and the last icon stand at the edges of the row, not their padding. */
+  margin: 0 -5px;
 }
 
 .sidebar-tab {
@@ -277,8 +286,30 @@ body { display: flex; flex-direction: column; }
   width: 18px;
   height: 18px;
 }
+.sidebar-pages .sidebar-tab {
+  gap: 4px;
+  padding-top: 4px;
+  padding-bottom: 4px;
+  border-bottom: none;
+}
+.sidebar-pages .sidebar-tab svg,
+.sidebar-pages .sidebar-window-btn svg {
+  width: 15px;
+  height: 15px;
+}
+/* The number beside an icon of the upper row (views/sidebar/TabFigures.tsx). */
+.tab-number {
+  color: var(--axc-plain-b0b0c4);
+  font-size: 10.5px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  line-height: 1;
+}
+.sidebar-tab.active .tab-number,
+.sidebar-tab.open .tab-number { color: currentColor; }
 
-/* The number in the lower part of an icon of the strip (views/sidebar/TabFigures.tsx),
+/* The number in the lower part of an icon of the lower row (views/sidebar/TabFigures.tsx),
    as high as the icon: the icon opens behind the digits, as wide as they are, and
    a number wider than it, such as the version, comes out of it at both sides.
    The digits have the colour of a lit icon, a little fainter until theirs is lit. */
@@ -293,8 +324,7 @@ body { display: flex; flex-direction: column; }
   opacity: 0.8;
   pointer-events: none;
 }
-#sidebar-tabs:not(:has(.sidebar-tab.open.selected)) .sidebar-tab.active .tab-figure { opacity: 1; }
-.sidebar-tab.open .tab-figure { fill: currentColor; opacity: 1; }
+.sidebar-tab.active .tab-figure { opacity: 1; }
 .tab-figure text {
   font-weight: 700;
   letter-spacing: 0;
@@ -315,16 +345,13 @@ body { display: flex; flex-direction: column; }
   border-bottom-color: var(--accent);
 }
 
-/* The Task Manager or Global settings page is on screen: lit. Opened, it takes
-   the underline like any tab clicked; another tab clicked takes it back, and
-   the page, still on screen, stays lit (app/shell/sidebar-controls.ts lightWhileShown). */
+/* The page a button of the upper row opens is on screen: lit by its colour alone, as the underline
+   is the list's under the strip. Stats stays the sidebar's tab under a page opened over it: not lit then
+   (app/shell/sidebar-controls.ts lightWhileShown). */
+.sidebar-pages .sidebar-tab.active,
 .sidebar-tab.open { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-.sidebar-tab.open.selected { color: var(--axc-plain-b0b0c4); border-bottom-color: var(--accent); }
-#sidebar-tabs:has(.sidebar-tab.open.selected) .sidebar-tab.active {
-  color: var(--axc-plain-7a7a90);
-  border-bottom-color: transparent;
-}
-#sidebar-tabs:has(.sidebar-tab.open.selected) .sidebar-tab.active:hover { color: var(--axc-plain-8888a0); }
+.sidebar-pages:has(.sidebar-tab.open.selected) .sidebar-tab.active { color: var(--axc-plain-7a7a90); }
+.sidebar-pages:has(.sidebar-tab.open.selected) .sidebar-tab.active:hover { color: var(--axc-plain-8888a0); }
 
 /* A tab's tooltip (sidebar-tips.js): its name, and for the Task Manager and
    Stats the button that opens them in a window of their own. */
@@ -358,6 +385,31 @@ body { display: flex; flex-direction: column; }
   cursor: pointer;
 }
 .sidebar-tip-window:hover, .sidebar-tip-window:focus-visible { background: rgb(from var(--accent) r g b / 0.26); color: color-mix(in srgb, var(--accent) 34%, var(--axc-plain-ffffff)); outline: none; }
+
+/* Over the status bar (app/shell/StatusTip.tsx): the message, and under it the button of the window. */
+.sidebar-tip.status-tip {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  max-width: calc(100vw - 12px);
+  padding: 8px 10px;
+  line-height: 1.5;
+  white-space: pre-line;
+}
+.status-tip-window {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border: none;
+  border-radius: 5px;
+  background: rgb(from var(--accent) r g b / 0.12);
+  color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff));
+  font: inherit;
+  cursor: pointer;
+}
+.status-tip-window:hover, .status-tip-window:focus-visible { background: rgb(from var(--accent) r g b / 0.26); color: color-mix(in srgb, var(--accent) 34%, var(--axc-plain-ffffff)); outline: none; }
 
 /* Two rows: the three combos share the first, so each shrinks with the
    sidebar (344px at least) and cuts its text; the second holds the grouping
@@ -1580,8 +1632,7 @@ body { display: flex; flex-direction: column; }
   border: none;
   color: var(--axc-plain-7a7a90);
   cursor: pointer;
-  padding: 4px;
-  margin-right: -5px;
+  padding: 4px 5px;
   border-radius: 6px;
   display: flex;
   align-items: center;
@@ -7589,9 +7640,6 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 
 /* Settings: the two attach choices, each with a line saying what it does. */
 
-/* Tab strip: the seven tabs, then the phone and the collapse button at the right edge. */
-#sidebar-tabs #sidebar-collapse-btn { margin-left: auto; }
-
 /* ========== The sidebar in a window of its own (sidebar-undock.js) ========== */
 .sidebar-window-btn {
   background: none;
@@ -7608,7 +7656,6 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 }
 .sidebar-window-btn:hover { color: var(--axc-plain-9090a8); background: var(--axc-plain-ffffff0a); }
 .sidebar-window-btn.on { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }
-/* The detach button needs room in the narrowest strip (344px). */
 #sidebar-tabs .sidebar-tab { padding-left: 5px; padding-right: 5px; }
 #sidebar-tabs #sidebar-pin-btn,
 #sidebar-dock-rail { display: none; }
@@ -7636,11 +7683,7 @@ body.sidebar-window #sidebar-tabs #sidebar-pin-btn { display: flex; }
 body.sidebar-window #sidebar-collapse-btn { display: none; }
 
 /* ========== Mobile app access ========== */
-/* The devices button sits just before the collapse button and takes over its
-   push to the right; the switch is in the dialog it opens. */
-#sidebar-tabs #remote-access-devices-btn { margin-left: auto; }
-/* Between them: detach and keep-on-top (sidebar-undock.js). */
-#sidebar-tabs #remote-access-devices-btn ~ #sidebar-collapse-btn { margin-left: 2px; }
+/* The devices button is in the strip's upper row; the switch is in the dialog it opens. */
 #remote-access-devices-btn {
   background: none;
   border: none;
@@ -9075,6 +9118,9 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   color: var(--axc-plain-7a7a90);
 }
 .ws-rows > .ws-sec:first-child { padding-top: 2px; }
+/* A project's Settings: as wide as the page, with the sides of the global Settings page (#settings-viewer-body). */
+.ws-project-settings { max-width: none; }
+.ws-body:has(> .ws-project-settings) { padding-left: 6.25%; padding-right: 6.25%; }
 .ws-sec .ws-ghost { text-transform: none; letter-spacing: 0; }
 .ws-ghost--accent { color: var(--accent); }
 .ws-ghost--accent:hover { color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff)); }

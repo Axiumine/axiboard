@@ -81,8 +81,10 @@ export function LaunchedBy({ session }: { session: Session | undefined }) {
  * what it does, the session actions; under it the session that started it,
  * when another one did, and Chat | Terminal (not for a plain terminal, which
  * has no chat). `onFind` adds a search button (find in what is shown).
+ * `back` false: a window of its own, which goes nowhere.
  */
-export function SessionHeader({ title, subtitle, state, onMore, onFind, finding = false, tab, onTab, showTabs, session }: {
+export function SessionHeader({ back = true, title, subtitle, state, onMore, onFind, finding = false, tab, onTab, showTabs, session }: {
+  back?: boolean;
   title: string;
   subtitle: string;
   state: SessionState;
@@ -101,10 +103,12 @@ export function SessionHeader({ title, subtitle, state, onMore, onFind, finding 
   const context = useContextUsage(session?.sessionId);
   return (
     <View style={[styles.container, { paddingTop: top }]}>
-      <View style={styles.bar}>
-        <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
-          <Ionicons name="chevron-back" size={24} color={chrome.header.text} />
-        </Pressable>
+      <View style={[styles.bar, !back && styles.barAlone]}>
+        {back ? (
+          <Pressable onPress={goBack} style={styles.back} accessibilityRole="button" accessibilityLabel="Back">
+            <Ionicons name="chevron-back" size={24} color={chrome.header.text} />
+          </Pressable>
+        ) : null}
         <View style={[styles.dot, { backgroundColor: dot, borderColor: state === 'idle' ? colors.textFaint : dot }]} />
         <View style={styles.titles} accessible accessibilityRole="header" accessibilityLabel={`${title}, ${subtitle}`}>
           <Text style={styles.title} numberOfLines={1}>{title}</Text>
@@ -127,6 +131,7 @@ export function SessionHeader({ title, subtitle, state, onMore, onFind, finding 
 const styles = StyleSheet.create({
   container: { backgroundColor: chrome.header.background, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
   bar: { height: 56, flexDirection: 'row', alignItems: 'center', paddingStart: 6, paddingEnd: spacing.md },
+  barAlone: { paddingStart: spacing.lg },
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 11, height: 11, borderRadius: 6, borderWidth: 1.5, marginStart: 2, marginEnd: spacing.sm },
   titles: { flex: 1, minWidth: 0 },

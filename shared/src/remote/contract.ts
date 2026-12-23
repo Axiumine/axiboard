@@ -190,6 +190,8 @@ type RemoteMethods = {
   'get-git-graph-repo-config': { params: [p1: string, p2: string]; result: unknown };
   'get-git-graph-tag-details': { params: [p1: string, p2: string, p3: string]; result: unknown };
   'get-git-graph-user-details': { params: [p1: string, p2: string]; result: unknown };
+  'init-project-folder-git': { params: [p1: string]; result: { ok?: boolean; error?: string; path?: string } };
+  'get-project-git-commit-message': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string; empty?: boolean; message?: string } };
   'pull-project-git-branch': { params: [p1: string, p2: string, p3: string]; result: PullBranchResult };
   'get-project-git-graph': { params: [p1: string, p2: string, p3?: { limit?: number; skip?: number; order?: unknown; branches?: unknown[]; tags?: unknown[]; showRemote?: boolean; showTags?: boolean; includeReflogCommits?: boolean; firstParentOnly?: boolean; refsUnchanged?: boolean; showStashes?: boolean; showUncommittedChanges?: boolean } | null | undefined]; result: GraphData };
   'run-git-graph-action': { params: [p1: string, p2: string, p3: unknown, p4: object]; result: GitGraphActionResult };

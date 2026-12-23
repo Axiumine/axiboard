@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Runs a program for the scripts of the quality gates (qodana.mjs, semgrep.mjs): no shell, output kept, never an exception.
+// Runs a program for the scripts of the quality gates (semgrep.mjs): no shell, output kept, never an exception.
 import { spawnSync } from 'node:child_process';
 
 /** @typedef {{ status: number | null, stdout: string, stderr: string }} RunResult */

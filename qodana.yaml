@@ -2,9 +2,8 @@
 #               Qodana analysis is configured by qodana.yaml file               #
 #             https://www.jetbrains.com/help/qodana/qodana-yaml.html            #
 #-------------------------------------------------------------------------------#
-# The release-time scan: it runs on a version tag (the Qodana job of the release workflow) and on a computer with
-# `npm run qodana` (scripts/qodana.mjs, which reads QODANA_TOKEN from Infisical, .env or the environment). Never on a
-# pull request or a push to dev. docs/quality-gates.md says where each gate runs.
+# The release-time scan: it runs only on a version tag, in the Qodana job of the release workflow. Never on a computer,
+# a pull request or a push to dev. docs/quality-gates.md says where each gate runs.
 version: '1.0'
 
 # Qodana for JS/TS is the Ultimate linter (there is no community one): QODANA_TOKEN unlocks it.
@@ -140,7 +139,7 @@ exclude:
 #
 # Zero problems of any severity and every line covered: the owner's rule. The coverage is the one of the test suites,
 # merged into coverage/lcov.info by `npm run coverage:lcov` after `npm run test:coverage` (scripts/merge-lcov.mjs), which
-# the release job and `npm run qodana` do before the scan. `fresh` counts the code of a pull request, so it applies
+# the release job does before the scan. `fresh` counts the code of a pull request, so it applies
 # where Qodana runs in that mode; `total` counts the whole project.
 #
 # .qodana-baseline.sarif.json is a report with no results, on purpose: every scan passes it as --baseline, so a finding is

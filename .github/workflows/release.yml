@@ -136,7 +136,7 @@ jobs:
   # project: the job logs in there with GitHub's OIDC token, as the machine identity that INFISICAL_IDENTITY_ID names.
   # The address is the secret INFISICAL_URL (masked in this public log), the rest are the variables
   # INFISICAL_IDENTITY_ID, INFISICAL_PROJECT_ID and INFISICAL_ENVIRONMENT; no token is stored on GitHub. Without them the scan is left out, with a warning, and the release goes on (the other gates
-  # still hold it). `npm run qodana` runs the same scan on a computer, with the token from Infisical. The baseline
+  # still hold it). The scan runs nowhere else. The baseline
   # is empty on purpose, so nothing is tolerated (docs/quality-gates.md).
   qodana:
     name: qodana

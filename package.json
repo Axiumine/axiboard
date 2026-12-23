@@ -33,7 +33,6 @@
     "coverage:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-coverage.ts",
     "test:e2e": "playwright test",
     "test:mutation": "stryker run",
-    "qodana": "node scripts/qodana.mjs",
     "semgrep": "node scripts/semgrep.mjs",
     "electron": "electron .",
     "electron-dev": "npm run bundle && AXIBOARD_DATA_DIR=\"$HOME/.axiboard-dev\" electron .",

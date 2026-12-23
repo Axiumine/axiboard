@@ -25,7 +25,7 @@ export const staleVersion = (): number => version;
 
 export const staleIds = (projectId: string): string[] => [...stale.get(projectId) ?? []];
 
-export function addStale(projectId: string, ids: Iterable<string>): void {
+export function addStale(projectId: string, ids: ReadonlySet<string> | readonly string[]): void {
   stale.set(projectId, new Set([...staleIds(projectId), ...ids]));
   changed();
 }

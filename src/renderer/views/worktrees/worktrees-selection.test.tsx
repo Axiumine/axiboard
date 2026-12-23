@@ -6,6 +6,7 @@
 import { act } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { must } from '../../../../testing/cov24-helpers';
+import { unchecked } from '../../../../testing/stand-in';
 import { pointWorktreesPageFrom, resetWorktreesPage } from '../../../../testing/worktrees-page';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { wtPickable, WtPickingContext, wtPickedRows, wtPickShown, wtTogglePicked } from './worktrees-pick';
@@ -38,8 +39,8 @@ function state(picked: string[] | null = all().map(w => w.path)): WtPickState {
 function hostFor(tab: WtPickState, preRemoveCmd: string | undefined = 'make clean') {
   return {
     state: Object.assign(tab, { dialogOpen: false, settings: preRemoveCmd ? { preRemoveCmd } : null }),
-    setNotice: vi.fn(),
-    reload: vi.fn(),
+    setNotice: vi.fn<WtRemoveHost['setNotice']>(),
+    reload: vi.fn<WtRemoveHost['reload']>(),
     sessions: (): Map<string, { sessionId: string }[]> => new Map([['/work/app.worktrees/clean', [{ sessionId: 's1' }]]]),
   } satisfies WtRemoveHost;
 }
@@ -52,7 +53,7 @@ const answers: Record<string, unknown> = {
 const removeWorktree = vi.fn((_id: string, path: string): Promise<unknown> => Promise.resolve(answers[path.split('/').pop() ?? ''] ?? { ok: true }));
 
 beforeEach(() => {
-  pointWorktreesPageFrom(() => window as unknown as Record<string, unknown>);
+  pointWorktreesPageFrom(() => unchecked<Record<string, unknown>>(window));
   Reflect.set(window, 'api', { platform: 'linux', removeWorktree });
   removeWorktree.mockClear();
 });
@@ -143,10 +144,10 @@ describe('removing the ticked worktrees', () => {
     await done;
     expect(removeWorktree).toHaveBeenCalledTimes(4);
     expect(removeWorktree).toHaveBeenCalledWith('p', '/work/app.worktrees/clean', { unlock: false, force: false, deleteBranch: true });
-    const notice = host.setNotice.mock.calls[0]?.[0] as { kind: string; text: string; output: string };
+    const notice = must(host.setNotice.mock.calls[0]?.[0]);
     expect(notice.kind).toBe('error');
     expect(notice.text).toBe('Removed 3 of 6 worktrees');
-    expect(notice.output.split('\n')).toEqual([
+    expect(notice.output?.split('\n')).toEqual([
       'app · clean: removed with its branch',
       'app · dirty: kept, uncommitted changes',
       'app · held: kept, locked',
@@ -169,7 +170,7 @@ describe('removing the ticked worktrees', () => {
     await click('#wt-rm-unlock');
     await click('.add-project-add-btn');
     await done;
-    expect(removeWorktree.mock.calls.map(call => (call as unknown[])[2])).toEqual([
+    expect(removeWorktree.mock.calls.map(call => call.at(2))).toEqual([
       { unlock: false, force: true, deleteBranch: false },
       { unlock: true, force: false, deleteBranch: false },
     ]);

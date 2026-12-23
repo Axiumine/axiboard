@@ -10,6 +10,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { MockInstance } from 'vitest';
 import { must, pick, pickOf } from '../../../../testing/cov24-helpers';
 import type { WtAction, WtTarget } from './WorktreesList';
+import type { WtRemoveHost } from './worktrees-selection';
 
 const h = vi.hoisted(() => ({
   picking: null as null | { picked: ReadonlySet<string>; toggle(path: string): void },
@@ -19,7 +20,7 @@ const h = vi.hoisted(() => ({
   settings: vi.fn(),
   changes: vi.fn(),
   create: vi.fn(),
-  removeMany: vi.fn(() => Promise.resolve()),
+  removeMany: vi.fn<(project: unknown, host: WtRemoveHost) => Promise<void>>(() => Promise.resolve()),
   repoMenu: vi.fn((): unknown[] => [{ label: 'repo' }]),
   rowMenu: vi.fn((): unknown[] => [{ label: 'row' }]),
   runningMenu: vi.fn((): unknown[] => [{ label: 'running' }]),
@@ -389,7 +390,7 @@ describe('ticking rows to remove them together', () => {
     expect([...must(picking()).picked]).toEqual([linked.path]);
     await act(async () => { click('wt-pick-remove'); await Promise.resolve(); });
     expect(h.removeMany).toHaveBeenCalledWith(project, expect.anything());
-    const host = (h.removeMany.mock.calls[0] as unknown as [unknown, { setNotice(n: unknown): void; reload(): unknown; sessions(): Map<string, unknown> }])[1];
+    const host = must(h.removeMany.mock.calls[0])[1];
     const setNotice = vi.spyOn(wtActions(), 'setNotice').mockImplementation(() => {});
     host.setNotice({ kind: 'ok', text: 'x' });
     host.reload();

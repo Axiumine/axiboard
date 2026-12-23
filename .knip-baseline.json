@@ -15,7 +15,6 @@
     "scripts/after-pack-licenses.js::unlisted::@electron/asar": 1,
     "scripts/after-pack-licenses.js::unlisted::@electron/get": 1,
     "scripts/after-pack.js::unlisted::app-builder-lib": 1,
-    "src/common/ipc/handle.ts::files::src/common/ipc/handle.ts": 1,
     "src/main/actions-edits.ts::exports::downloadArtifact": 1,
     "src/main/actions-edits.ts::exports::edit": 1,
     "src/main/actions-edits.ts::exports::saveLog": 1,

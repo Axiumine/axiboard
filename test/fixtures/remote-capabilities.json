@@ -725,7 +725,7 @@
  },
  "merge-queue-action": {
   "params": 2,
-  "kind": "channel"
+  "kind": "run"
  },
  "move-all-notifications": {
   "params": 4,

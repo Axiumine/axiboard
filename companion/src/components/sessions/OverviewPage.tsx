@@ -19,6 +19,7 @@ import { colors, spacing } from '@/theme';
 import { GroupHeader, GroupMenu } from './Groups';
 import { ListControls } from './ListControls';
 import { OverviewCard } from './OverviewCard';
+import { OverviewHeader } from './OverviewHeader';
 
 type Item =
   | { kind: 'row'; key: string; cards: Card[] }
@@ -43,8 +44,10 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * shares its choices. With `projectId` it is that project's cards. A card's
  * Maximize gives its terminal the whole page.
  */
-export function OverviewPage({ projectId, onShown }: {
+export function OverviewPage({ projectId, beside = false, onShown }: {
   projectId?: string;
+  /** The page beside the sidebar, which has the toolbar and the search. */
+  beside?: boolean;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
@@ -163,7 +166,7 @@ export function OverviewPage({ projectId, onShown }: {
 
   return (
     <View style={styles.fill} onLayout={onLayout}>
-      <ListControls model={model} />
+      {beside ? <OverviewHeader model={model} shown={order} /> : <ListControls model={model} />}
       <SectionList
         sections={sections}
         keyExtractor={keyOf}

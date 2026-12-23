@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Merge queue: a rejected commit that no session deals with offers Start a fixer (a new session in its worktree, or in a new one from that commit), can start one by itself if you turn that on, and tells you when nobody is on it.
 - The macOS and Linux apps carry the program of the merge queue (git-mq), so it needs no install; the Linux one runs whatever the distribution's C library. It is used before one installed on the computer. Building the app from the source now needs Rust, or `AXIBOARD_SKIP_GIT_MQ=1`.
 - Installers: git-mq, a local merge queue for agents that work at the same time, at the commit the merge queue of Axiboard is written for (macOS and Linux).
+- A scheduled task with a condition lists its skipped starts, each with the reason: Skipped starts in the task's menu.
+- The software factory asks you when its reviewers find the same problem in two reviews in a row, without using up the rounds that are left.
+- A limit on account usage for sessions started by sessions: from the percent set in Settings › Agents, a session starts no other one. It is off (0) until you set it, and never holds a session you start yourself.
+- Worktrees tab, on the computer and the phone: **Select** ticks several worktrees to remove them together. The confirmation lists every one; the main checkout is never offered, changed and locked ones stay unless you say otherwise, one that fails does not stop the others, and the result of each is shown.
 - Software factory: the builder can run on OpenCode, on a model of OpenRouter. It keeps its conversation from round to round, never gets your OpenRouter key, and a change to the git config, the hooks or the job's branch on the remote during a build stops the job for you. It has no system sandbox, and a free model does not reach the end of a job. A project that allowed OpenCode for its judges allows it again before its builder can run there.
 - Software factory: the computer does not go to sleep on its own while a stage runs, or while a merge waits for its checks.
 - Software factory: a merge the factory makes itself waits for the checks of the pull request on GitHub, on the very commit it merges, up to the time you set (Wait for checks, two hours).
@@ -67,6 +71,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A prompt given with a resume or a fork reaches Claude and Codex, and with a resume OpenCode: it was dropped before.
 - Axiboard no longer closes on its own (out of memory) when a phone or Axiboard Remote opens or follows a very long session. The device was sent all it had missed in one answer, hundreds of megabytes at times, and asked again after each failure. An answer to a device now holds 4 MB of a conversation at most, so that a slow link (a tunnel) keeps up with it, and one to the Chat on the computer 8 MB: past that comes the latest part, with the rest under the earlier messages. An answer that cannot be sent is an error of that request and no longer ends the connection.
+- After a restart, an OpenCode session that kept running shows at once that it is working or waiting for you, not only from its next change.
+- The output of a `!` command typed in OpenCode now reaches the message viewer: the command shows once it has finished, with its output.
+- A session started in a worktree no longer gets the other attached checkouts of the same repository (such as its main checkout) as extra directories.
+- Worktrees tab: removing or moving a worktree also updates the other projects that had it attached, or started sessions inside it.
+- Worktrees tab: after an action the worktrees are read once, not twice.
 - Software factory: the pause of a provider whose quota is used up is kept when the app restarts, and ends when the provider said, also when it named a date.
 - Mobile app access: a phone or Axiboard Remote on a slow link (a tunnel) no longer reconnects every few seconds, with the computer busy answering it each time. The computer ends a connection that is far behind only when the device has read nothing for 30 seconds (or past 64 MiB waiting), and Axiboard Mobile and Axiboard Remote wait longer before each try when a connection keeps dropping soon after it opens.
 - Axiboard Mobile and Axiboard Remote: when a session's id changes (a fork, or Codex getting its own), the chat reads the new conversation from its start instead of going on from where the old one was.

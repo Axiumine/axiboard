@@ -48,7 +48,7 @@ export const CONTROL_IDS: Record<string, string> = {
   showOpenQuestions: 'sv-show-open-questions',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children', agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
-  agentSessionsMaxRunning: 'sv-agent-sessions-max-running', agentSessionsRead: 'sv-agent-sessions-read', agentSessionsGuard: 'sv-agent-sessions-guard', agentSessionsForbid: 'sv-agent-sessions-forbid',
+  agentSessionsMaxRunning: 'sv-agent-sessions-max-running', agentSessionsQuotaPercent: 'sv-agent-sessions-quota', agentSessionsRead: 'sv-agent-sessions-read', agentSessionsGuard: 'sv-agent-sessions-guard', agentSessionsForbid: 'sv-agent-sessions-forbid',
 };
 
 type Follower<E> = { follow(onChange: (event: E) => void, isLive: () => boolean): void; stop(): void };

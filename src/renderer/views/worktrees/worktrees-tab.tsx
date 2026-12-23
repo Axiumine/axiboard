@@ -19,15 +19,14 @@ import { WorkspaceRepoTabs } from '../git-workspace/WorkspaceRepoTabs';
 import { gitRepoSelectOnly, gitRepoTabsHtml, gitRepoToggle } from './repo-tabs';
 import type { RepoTabRepo } from './repo-tabs';
 import { SvgIcon } from './SvgIcon';
-import { PICONS, WT_ICONS } from './worktrees-icons';
 import {
-  wtGroupColors, wtListModel, wtListRows, wtShownGroups, wtSummaryText, wtTabRepos,
+  wtGroupColors, wtListModel, wtListRows, wtSessionsByWorktree, wtShownGroups, wtSummaryText, wtTabRepos,
   wtTabSelection,
 } from './worktrees-list';
 import type { WorktreeRepo, WorktreesProject, WorktreesState, WtEnv } from './worktrees-list';
 import { WorktreesList } from './WorktreesList';
 import type { WtAction, WtTarget } from './WorktreesList';
-import { createWorktreeActions, wtActiveBody, wtApi, wtHomeDir, wtPaintNotice, wtTabState } from './worktrees-actions';
+import { createWorktreeActions, wtActiveBody, wtApi, wtHomeDir, wtJustRead, wtPaintNotice, wtTabState } from './worktrees-actions';
 import type { WtActionProject, WtActions, WtTabState } from './worktrees-actions';
 import { wtPickRepository, wtRepoMenuItems, wtRowMenuItems, wtRunningMenuItems, wtSessionMenuItems } from './worktrees-menus';
 import type { WtMenuItem } from './worktrees-menus';
@@ -38,7 +37,11 @@ import { createWorktreeActionDialogs } from './worktrees-action-dialogs';
 import type { WtActionDialogs } from './worktrees-action-dialogs';
 import { wtChangesDialog } from './worktrees-changes-dialog';
 import { defaultCreateHost, wtCreateDialog } from './worktrees-create-dialog';
-import { wtBranchWord, wtFiltersFor, wtIsHg, wtSortsFor } from './worktrees-vcs';
+import { wtBranchWord, wtFiltersFor, wtSortsFor } from './worktrees-vcs';
+import { wtPickShown, WtPickingContext, wtTogglePicked } from './worktrees-pick';
+import { wtRemoveManyDialog } from './worktrees-selection';
+import type { WtRemoveHost } from './worktrees-selection';
+import { WtSelectionBar, WtTopActions } from './WtTopBar';
 
 /** The project the tab is drawn for. */
 export type WtProject = WtActionProject & WorktreesProject;
@@ -81,13 +84,20 @@ function wtTabsHtml(project: WtProject, state: WorktreesState): string {
   return gitRepoTabsHtml(wtTabRepos(state.repositories), wtTabSelection(state), { multi: true, colors: wtGroupColors(project, state) });
 }
 
-/** The two icons of legacy PICONS the toolbar draws that the list does not (projects-view.js). */
-const TOOLBAR_ICONS = {
-  refresh: (s = 14): string => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 7v5h-5"/><path d="M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-2L20 8M4 16l2.3 3A7 7 0 0 0 17.9 17"/></svg>`,
-  search: (s = 13): string => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`,
-};
+/** The search's icon, of legacy PICONS (projects-view.js). */
+const SEARCH_ICON = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>';
 
 const showMenu = (items: WtMenuItem[], position: MenuPosition): void => { pageDeps.showContextMenu(items, position); };
+
+/** What removing the ticked worktrees needs of the tab. */
+function removeHost(project: WtProject, state: WtTabState): WtRemoveHost {
+  return {
+    state,
+    setNotice: (notice) => { wtActions().setNotice(project, notice); },
+    reload: () => wtActions().reload(project),
+    sessions: () => wtSessionsByWorktree(state.repositories),
+  };
+}
 
 // --- The tab ---
 
@@ -170,27 +180,18 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
       </div>
       <div className="git-tab-top">
         <div><div className="git-tab-title">Worktrees</div><div className="git-tab-path" id="wt-summary">{wtSummaryText(shown)}</div></div>
-        <div className="wt-top-actions">
-          <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" id="wt-new" disabled={!hasRepos} onClick={() => { void wtCreateDialog(project, null, defaultCreateHost, wtHomeDir()); }}>
-            <SvgIcon html={PICONS.plus(11)} /><span>New worktree</span>
-          </button>
-          <button type="button" className="ws-btn ws-btn--sm" id="wt-merged" disabled={!hasRepos} title={`Remove the worktrees whose ${wtBranchWord(project.id)} is already merged`} onClick={pick(repo => wtActionDialogs().merged(project, repo))}>
-            <SvgIcon html={WT_ICONS.merge(12)} /><span>Remove merged</span>
-          </button>
-          {wtIsHg(project.id) ? null : <button type="button" className="ws-btn ws-btn--sm" id="wt-prune" disabled={!hasRepos} title="Drop git's records of worktrees whose folder is gone" onClick={pick(repo => wtActionDialogs().prune(project, repo))}>
-            <SvgIcon html={WT_ICONS.prune(12)} /><span>Prune</span>
-          </button>}
-          <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="wt-refresh" title="Refresh" onClick={() => { void wtActions().reload(project, { notice: true }); }}>
-            <SvgIcon html={TOOLBAR_ICONS.refresh(13)} />
-          </button>
-          <button type="button" className="ws-btn ws-btn--sm ws-btn--icon" id="wt-settings" title="Worktree settings" onClick={() => { void wtActionDialogs().settings(project); }}>
-            <SvgIcon html={WT_ICONS.sliders(13)} />
-          </button>
-        </div>
+        <WtTopActions
+          projectId={project.id} hasRepos={hasRepos} picking={!!state.picked}
+          onNew={() => { void wtCreateDialog(project, null, defaultCreateHost, wtHomeDir()); }}
+          onMerged={pick(repo => wtActionDialogs().merged(project, repo))} onPrune={pick(repo => wtActionDialogs().prune(project, repo))}
+          onSelect={() => { state.picked = state.picked ? null : new Set(); repaint(); }}
+          onRefresh={() => { void wtActions().reload(project, { notice: true }); }}
+          onSettings={() => { void wtActionDialogs().settings(project); }}
+        />
       </div>
       <div className="wt-toolbar">
         <label className="wt-search">
-          <SvgIcon html={TOOLBAR_ICONS.search(12)} />
+          <SvgIcon html={SEARCH_ICON} />
           <input
             type="search" id="wt-search" placeholder={`Filter by ${wtBranchWord(project.id)}, folder or kind`} autoComplete="off" spellCheck="false"
             defaultValue={start.query}
@@ -216,9 +217,16 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
           {wtFiltersFor(project.id).map(([value, label]) => <Option key={value} value={value} label={label} selected={value === start.filter} />)}
         </select>
       </div>
+      <WtSelectionBar
+        state={state} onRemove={() => { void wtRemoveManyDialog(project, removeHost(project, state)).then(repaint); }}
+        onAll={() => { wtPickShown(project, state); repaint(); }}
+        onClear={() => { state.picked = new Set(); repaint(); }} onCancel={() => { state.picked = null; repaint(); }}
+      />
       <div id="wt-notice" />
       <div className="wt-list" id="wt-list">
-        <WorktreesList project={project} state={state} env={env} onAction={onAction} onContextMenu={onContextMenu} />
+        <WtPickingContext.Provider value={state.picked ? { picked: state.picked, toggle: (path) => { wtTogglePicked(state, path); repaint(); } } : null}>
+          <WorktreesList project={project} state={state} env={env} onAction={onAction} onContextMenu={onContextMenu} />
+        </WtPickingContext.Provider>
       </div>
     </div>
   );
@@ -279,7 +287,8 @@ export function renderProjectWorktreesTab(project: WtProject, body: HTMLElement)
     mountedTabs.delete(body);
     mountIsland(body, <div className="git-loading"><span className="git-loading-dot" />Reading worktrees…</div>, { sync: true });
   }
-  void wtActions().reload(project);
+  // What an action read a moment ago is not read a second time when its change draws the view again.
+  if (!wtJustRead(state)) void wtActions().reload(project, { passive: true });
 }
 
 /** Session counts change without the project changing: repaint just the list. */

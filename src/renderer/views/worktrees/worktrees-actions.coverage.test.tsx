@@ -7,7 +7,7 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { pageDeps, pageHas } from './page-deps';
 import { pickOf } from '../../../../testing/cov24-helpers';
-import { createWorktreeActions, defaultEnv, wtActiveBody, wtApi, wtHomeDir, wtTabState } from './worktrees-actions';
+import { createWorktreeActions, defaultEnv, wtActiveBody, wtApi, wtHomeDir, wtJustRead, wtTabState } from './worktrees-actions';
 import type { WtActionProject, WtApiResult } from './worktrees-actions';
 
 const project: WtActionProject = { id: 'cov-actions', folders: [{ path: '/code/app' }] };
@@ -113,5 +113,20 @@ describe('opening a folder in the Git views', () => {
     expect(tab).toHaveBeenCalledWith(project.id);
     expect(graph).not.toHaveBeenCalled();
     expect(view).not.toHaveBeenCalled();
+  });
+});
+
+describe('a read just asked for', () => {
+  test('is remembered for a moment, and only when somebody asked', async () => {
+    const state = wtTabState('just-read');
+    const actions = createWorktreeActions({ activeBody: () => null });
+    await actions.reload({ id: 'just-read' }, { passive: true });
+    state.repositories = [];
+    expect(wtJustRead(state)).toBe(false);
+    await actions.reload({ id: 'just-read' });
+    state.repositories = [];
+    expect(wtJustRead(state)).toBe(true);
+    state.repositories = null;
+    expect(wtJustRead(state)).toBe(false);
   });
 });

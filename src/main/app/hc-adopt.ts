@@ -13,6 +13,7 @@ import type * as FsModule from 'fs';
 import { homedir } from 'os';
 import { dirname, join } from 'path';
 import { claudeFolderPath, otherAccountFolder } from '../claude-accounts';
+import { adoptOpencode, type KeptStateDeps } from './opencode-kept-state';
 import { fieldOf, messageIn, present } from '../../common/unknown-values';
 
 /** A record's labels, as herdr-core keeps them (hc-engine.js). */
@@ -64,7 +65,8 @@ export interface HcAdoptDeps {
   activeSessions: Map<string, unknown>;
   claimSessionId(id: string): void;
   wireSessionPty(sessionId: string, session: object, harness: unknown): void;
-  opencodeTools: { adopted(sessionId: string, session: object, labels: HcLabels, options: { graph: unknown }): void };
+  opencodeTools: KeptStateDeps['opencodeTools'];
+  emit: KeptStateDeps['emit'];
   /** Its IDE server in the bridge, under the key its labels kept (mcp-bridge.ts); null without one. */
   adoptMcpServer(sessionId: string, key: string | undefined, port: number): { port: number; key: string } | null;
   /** Finds out its Claude account (claude-account-watch.ts). */
@@ -205,7 +207,7 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
   async function adoptHcSessions(): Promise<void> {
     const {
       process, DEFAULT_HARNESS, encodeProjectPath, getHarness, getMeta, createTerminalActivity, startTerminalActivitySweep,
-      activeSessions, wireSessionPty, opencodeTools, log, hcEngine: engine, adoptMcpServer, getCachedSession, accountWatch,
+      activeSessions, wireSessionPty, log, hcEngine: engine, adoptMcpServer, getCachedSession, accountWatch,
     } = get(); const hcEngine = present(engine, 'herdr-core engine');
     const records = await hcEngine.list();
     claimKeptClaudeIds(records);
@@ -265,7 +267,7 @@ export function createHcAdopt(get: () => HcAdoptDeps) {
         wireSessionPty(sessionId, session, harness);
         accountWatch?.watch(session);
         // Its tools come back on a new connection to OpenCode's service, and its code graph there (opencode-tools.js).
-        if (runtimeId === 'opencode') opencodeTools.adopted(sessionId, session, labels, { graph: opencodeGraphFor(session.projectId) });
+        if (runtimeId === 'opencode') adoptOpencode(get(), { sessionId, session, labels }, opencodeGraphFor(session.projectId));
         log.info(`[hc] picked up ${sessionId} (${labels.kind || 'cli'}) running in ${record.address}`);
       } catch (err) {
         log.error(`[hc] could not pick up ${sessionId || 'a session'}`, err);

@@ -32,6 +32,7 @@ import { normalizeSettings, postCreateOf } from './worktree-options';
 import type { WorktreeSettings } from './worktree-options';
 import { deleteMergedBranch, listMerged, mergedNoMore } from './worktree-merged';
 import type { MergedClaim } from './worktree-merged';
+import { leaveEveryProject, moveInEveryProject, type FolderDb } from './worktree-folders';
 
 /** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
 export { DEFAULT_PATH_TEMPLATE, normalizeSettings } from './worktree-options';
@@ -51,7 +52,8 @@ interface ProjectFolder {
   branch?: string | null;
 }
 
-interface WorktreeDb extends EnvFilesDb {
+interface WorktreeDb extends EnvFilesDb, FolderDb {
+  listProjects(): { id: string; root: string; defaultCwd?: string | null }[];
   getProject(projectId: string): ProjectRow | null | undefined;
   listProjectFolders(projectId: string): ProjectFolder[];
   getSetting(key: string): unknown;
@@ -59,10 +61,7 @@ interface WorktreeDb extends EnvFilesDb {
 }
 
 /** The answer of a projects.js action: an error, or what the action returns. */
-interface ActionResult {
-  error?: string;
-  [key: string]: unknown;
-}
+interface ActionResult { error?: string; [key: string]: unknown }
 
 interface WorktreeProjects {
   realOrResolved(p: string): string;
@@ -816,7 +815,7 @@ export interface RemoveWorktreeOptions {
 
 export async function removeWorktree(projectId: string, worktreePath: unknown, opts: RemoveWorktreeOptions = {}) {
   const context = await requireProjectWorktree(projectId, worktreePath);
-  const { worktree, mainPath, folder } = context;
+  const { worktree, mainPath } = context;
   if (worktree.locked && !opts.unlock) {
     return { error: `The worktree is locked${worktree.lockReason ? `: ${worktree.lockReason}` : ''}`, locked: true };
   }
@@ -846,8 +845,7 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     return { error: messageOf(err), dirty: git.isDirtyWorktreeError(err) };
   }
   log.info?.(`[worktrees] removed ${worktree.path}`);
-  // The project row goes too, with any cwd that pointed into it.
-  if (folder) await projects.detachFolder(projectId, folder.path);
+  await leaveEveryProject(db, projects, worktree.path);
 
   const result = { ok: true, branch: worktree.branch, branchDeleted: false, branchError: null as string | null, unmerged: false };
   if (opts.deleteBranch && worktree.branch) {
@@ -923,10 +921,10 @@ export async function unlockWorktree(projectId: string, worktreePath: unknown) {
   return { ok: true };
 }
 
-/** Move a worktree, carrying the project's row and cwds along. */
+/** Move a worktree, carrying every project's row and cwds along. */
 export async function moveWorktree(projectId: string, worktreePath: unknown, newPath: unknown) {
   const context = await requireProjectWorktree(projectId, worktreePath);
-  const { worktree, mainPath, folder } = context;
+  const { worktree, mainPath } = context;
   if (worktree.locked) return { error: 'Unlock the worktree before moving it', locked: true };
   if (!isDirectory(worktree.path)) return { error: 'The worktree folder is missing: repair or prune it instead' };
   const target = resolveUserPath(newPath, path.dirname(worktree.path));
@@ -940,7 +938,7 @@ export async function moveWorktree(projectId: string, worktreePath: unknown, new
     return { error: messageOf(err) };
   }
   log.info?.(`[worktrees] moved ${worktree.path} to ${target}`);
-  await projects.moveFolderPath(projectId, folder ? folder.path : worktree.path, target);
+  await moveInEveryProject(db, projects, worktree.path, target);
   return { ok: true, path: target };
 }
 

@@ -27,7 +27,7 @@ export const FALLBACKS: Record<string, unknown> = {
   codexSandbox: '', codexApproval: '', codexModel: '', preLaunchCmd: '',
   visibleSessionCount: 10, sessionMaxAgeDays: 3, navBackDepth: 20, appTheme: 'axiboard', uiFont: 'default', codeFont: 'default', mcpEmulation: true, ideBasePort: 49746, shellProfile: 'auto',
   desktopNotifications: true,
-  agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10,
+  agentSessions: true, agentSessionsMaxChildren: 6, agentSessionsMaxDepth: 2, agentSessionsMaxRunning: 10, agentSessionsQuotaPercent: 0,
   agentSessionsRead: 'squad', agentSessionsGuard: false, agentSessionsForbid: '',
 };
 
@@ -153,6 +153,9 @@ function AgentSessionsSection() {
           </Field>
           <Field slot="agentSessionsMaxRunning" label="Most sessions started by sessions running at once" description="Across all projects. Sessions you start yourself do not count.">
             <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-max-running" min="1" max="1000" defaultValue={String(fieldValue('agentSessionsMaxRunning'))} />
+          </Field>
+          <Field slot="agentSessionsQuotaPercent" label="Usage at which sessions start no more sessions (%)" description="Percent of the 5-hour or weekly limit of the account the new session would use. 0 turns this off. Sessions you start yourself are never held.">
+            <input type="number" className="settings-input settings-input-compact" id="sv-agent-sessions-quota" min="0" max="100" defaultValue={String(fieldValue('agentSessionsQuotaPercent'))} />
           </Field>
           <Field slot="agentSessionsRead" label="What sessions can read of other sessions" description="What was said in them, and what their agents tell you. A session always sees the names and the state of those of its project.">
             <select className="settings-select" id="sv-agent-sessions-read" defaultValue={selectedValue(SettingsModel.SESSION_READ_CHOICES.map(c => String(c.value)), fieldValue('agentSessionsRead'))}>

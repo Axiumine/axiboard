@@ -247,13 +247,16 @@ test('where a task cannot run, and a start for a caller that is gone', async () 
   assert.throws(placed, /No such folder/);
 
   const folders = [];
+  const limits = { refusalFor: () => null, quotaRefusal: async () => null };
   const run = createRunSchedule({
     runningSession: () => null, settingsFor: folder => { folders.push(folder); return {}; }, db: { getMeta: () => null }, newId: () => 'squad',
-    limits: { roomFor: () => ({ more: 1 }) }, squadLinks: { chooseName: () => 'dev', join: () => {} }, live: { noteStarted: id => id },
+    limits, refuse: message => { throw new Error(message); }, squadLinks: { chooseName: () => 'dev', join: () => {} }, live: { noteStarted: id => id },
     launcher: { launch: async () => ({ sessionId: 'new' }) },
   });
   await run({ id: 'gone' }, task(), { project: null, folder: APP, cli: 'claude' });
   assert.deepEqual(folders, [APP, APP]);
+  limits.quotaRefusal = async (cli, projectId) => `${cli} of ${projectId} is at its usage limit`;
+  await assert.rejects(run({ id: 'gone' }, task(), { project: { id: 'app' }, folder: APP, cli: 'claude' }), /^Error: claude of app is at its usage limit$/);
 });
 
 test('a time with no hour reads as midnight', () => {

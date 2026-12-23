@@ -9,7 +9,7 @@ import type { Caller } from '../session-control-read';
 import { TURNED_OFF } from '../session-control-messages';
 import { carryAnswers, startingPrompt } from '../session-control-worktree';
 import type { CachedSession, Cli, Project, SessionMeta } from '../session-control-types';
-import type { LimitSettings } from '../launch-limits';
+import type { LaunchLimits, LimitSettings } from '../launch-limits';
 import type { createSquadLinks, LaunchLink } from './squad-link';
 import { isCli } from './update-schedules';
 
@@ -53,7 +53,7 @@ interface ResumeSessionDeps<Settings> {
   /** The id to read of a session the caller named, or the call ends (session-control-read.ts). */
   reads: { readableId(caller: Caller, givenId: string): string };
   live: { stateOf(id: string): string; isRunning(id: string): boolean; noteStarted(id: string): string };
-  limits: { roomFor(callerId: string, settings: LimitSettings, again?: boolean): { more: number } | { refusal: string }; launchersOf(id: string): string[] };
+  limits: Pick<LaunchLimits, 'refusalFor' | 'quotaRefusal' | 'launchersOf'>;
   squadLinks: ReturnType<typeof createSquadLinks>;
   hasFolder: (project: Project, folder: string) => boolean;
   placeOf: (id: string, folder: string) => { project: Project | null | undefined };
@@ -80,12 +80,13 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
     this.checkFolder(source.folder, callerFolder);
     const settings = deps.settingsFor(source.folder);
     if (!settings.agentSessions) deps.refuse(TURNED_OFF);
-    this.checkRoom(caller.id, callerSettings, !!source.member);
+    this.refuseIf(deps.limits.refusalFor(caller.id, callerSettings, !!source.member));
     // Claude's Worktree option would give a fork a folder where its conversation is not found.
     const options = { ...deps.launchOptions(source.cli, settings, args), ...(source.cli === 'claude' && { worktree: false }) };
+    const { project } = deps.placeOf(source.id, source.folder);
+    this.refuseIf(await deps.limits.quotaRefusal(source.cli, project?.id ?? null, callerSettings));
     const callerWas = caller.id;
     const { link, hadSquad } = this.linkFor(callerWas, source, args.name);
-    const { project } = deps.placeOf(source.id, source.folder);
     if (source.cli === 'claude') await carryAnswers(deps.carryClaudeAnswers, callerFolder, source.folder, deps.log);
     const sessionId = await this.launch(source, prompt, options, link);
     deps.squadLinks.join(caller.id, { sessionId, link, callerWas, hadSquad });
@@ -142,9 +143,8 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
     if (!owned) refuse(`The folder of that session, ${folder}, is not in a project any more.`);
   }
 
-  private checkRoom(callerId: string, settings: LimitSettings, again: boolean): void {
-    const room = this.deps.limits.roomFor(callerId, settings, again);
-    if ('refusal' in room) this.deps.refuse(room.refusal);
+  private refuseIf(why: string | null): void {
+    if (why) this.deps.refuse(why);
   }
 
   /** A member keeps its link; any other session, and a fork, becomes a child of the caller. */

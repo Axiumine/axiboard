@@ -19,7 +19,7 @@ function build(over = {}) {
     getMeta: () => null, getCachedSession: () => null,
     createTerminalActivity: (options) => { calls.activity.push(options); return { options }; },
     startTerminalActivitySweep: () => {}, activeSessions: new Map(), claimSessionId: (id) => calls.claimed.push(id),
-    wireSessionPty: () => {}, opencodeTools: { adopted: (id, session, labels, options) => calls.graph.push({ id, graph: options.graph }) },
+    wireSessionPty: () => {}, opencodeTools: { adopted: (id, session, labels, options) => calls.graph.push({ id, graph: options.graph }), state: () => null },
     adoptMcpServer: () => null,
     knowledge: { sessionLaunch: () => ({ opencodeServer: { url: 'http://graph' } }) },
     log: { info: (...a) => calls.info.push(a.join(' ')), warn: (...a) => calls.warn.push(a.join(' ')), error: (...a) => calls.error.push(a.join(' ')) },

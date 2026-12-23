@@ -143,11 +143,12 @@ describe('settingsEntries', () => {
 
   it('finds the settings of sessions started by sessions, last in Agents, with the desktop\'s words', () => {
     const rows = settingsEntries(tabs, all);
-    expect(rows.filter((e) => e.tab === 'agents').slice(-7).map((e) => [e.id, e.title, e.where])).toEqual([
+    expect(rows.filter((e) => e.tab === 'agents').slice(-8).map((e) => [e.id, e.title, e.where])).toEqual([
       ['agentSessions', 'Let sessions start other sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxChildren', 'Most sessions one session can start', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxDepth', 'Most levels of sessions started by sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsMaxRunning', 'Most sessions started by sessions running at once', 'Agents › Sessions started by sessions'],
+      ['agentSessionsQuotaPercent', 'Usage at which sessions start no more sessions (%)', 'Agents › Sessions started by sessions'],
       ['agentSessionsRead', 'What sessions can read of other sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsGuard', 'Hold dangerous commands in Claude sessions started by sessions', 'Agents › Sessions started by sessions'],
       ['agentSessionsForbid', 'Commands to hold (one regular expression per line; empty for the built-in list)', 'Agents › Sessions started by sessions'],

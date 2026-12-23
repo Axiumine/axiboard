@@ -7018,6 +7018,11 @@ div.git-file-row.tree { padding: 4px 8px 4px calc(10px + var(--depth, 0) * 14px)
 .wt-top-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }
 
 .wt-toolbar { display: flex; align-items: center; gap: 8px; }
+.wt-select-bar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.wt-select-count { font-size: 12px; margin-right: auto; }
+.wt-row-icon .wt-pick { margin: 0; accent-color: var(--accent); cursor: pointer; }
+.wt-remove-list { max-height: 260px; overflow-y: auto; margin: 10px 0; padding: 0; list-style: none; font-size: 11.5px; }
+.wt-remove-list li { padding: 3px 0; overflow-wrap: anywhere; }
 .wt-search {
   flex: 1;
   display: flex;

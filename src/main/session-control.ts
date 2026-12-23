@@ -100,6 +100,7 @@ export type CallerCheck = { ok: true; callerId: string } | { ok: false; error: s
 
 /** The dependencies of createSessionControl, as far as they are read here. */
 interface SessionControlDeps {
+  usage?: import('./launch-quota').ReadUsage;
   launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup }): Promise<{ error?: string; sessionId: string }> };
   db: {
     getMeta(id: string): SessionMeta | null | undefined;
@@ -270,10 +271,10 @@ function launchOptions(cli: Cli, settings: FolderSettings, { model, effort }: { 
  */
 export function createSessionControl({
   launcher, db, projects, liveState, liveStates, readTail, stopSession, agentState, stopEnded = () => null, settingsFor, isCliEnabled, newId, log,
-  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans, app,
+  setTimer, clearTimer, squads, wake, hasTools, notify, createWorktree, carryClaudeAnswers = async () => {}, genUi = genUiStore, plans, app, usage,
 }: SessionControlDeps) {
   const live = createLiveSessions({ liveState, agentState, setTimer, clearTimer });
-  const limits = new LaunchLimits({ db, liveStates });
+  const limits = new LaunchLimits({ db, liveStates, usage });
   const squadLinks = createSquadLinks({ db, refuse });
 
   // --- Who may call ---
@@ -306,16 +307,13 @@ export function createSessionControl({
 
   // --- start_session ---
 
-  function checkLimits(callerId: string, settings: FolderSettings): void {
-    const room = limits.roomFor(callerId, settings);
-    if ('refusal' in room) refuse(room.refusal);
-  }
+  const refuseIf = (why: string | null | undefined): void => { if (why) refuse(why); };
 
   /**
-   * Everything is checked before the launch without waiting for anything, so
-   * what was checked is still true. Only a worktree is made, and Claude Code's
-   * answers are carried to the new folder, in between, once nothing else can
-   * refuse the start; no other start runs meanwhile (startInTurn).
+   * Everything is checked before the launch, so what was checked is still true:
+   * no other start runs meanwhile (startInTurn). Only the account's usage is
+   * waited for, then a worktree is made and Claude Code's answers are carried to
+   * the new folder, once nothing else can refuse the start.
    */
   async function startSession(caller: FollowedSession, args: StartArgs, signal?: AbortSignal) {
     if (signal?.aborted) refuse(CANCELLED);
@@ -325,7 +323,7 @@ export function createSessionControl({
     const callerSettings = settingsFor(session.projectPath);
     if (!callerSettings.agentSessions) refuse(TURNED_OFF);
     if ((args.resume ?? args.forkFrom) !== undefined) return resumed.start(caller, args, { prompt, callerFolder: session.projectPath, callerSettings });
-    checkLimits(caller.id, callerSettings);
+    refuseIf(limits.refusalFor(caller.id, callerSettings));
 
     const { project, trackId, folder } = destination(caller.id, session.projectPath, args);
     const settings = settingsFor(folder);
@@ -333,11 +331,12 @@ export function createSessionControl({
     const cli = args.cli ?? session.runtime ?? DEFAULT_CLI;
     if (!isCliEnabled(cli)) refuse(`${CLI_NAMES[cli]} is turned off in Axiboard's settings.`);
     const options = launchOptions(cli, settings, args);
+    const projectId = project?.id ?? null;
+    refuseIf(await limits.quotaRefusal(cli, projectId, callerSettings));
 
     const callerSquadId = db.getMeta(caller.id)?.squadId || null;
     const name = squadLinks.chooseName(args.name, cli, callerSquadId);
     const link = { launchedBy: caller.id, squadId: callerSquadId || newId(), squadName: name };
-    const projectId = project?.id ?? null;
     const made = args.worktree === undefined ? null : await newWorktree(createWorktree, project, { folder, branch: args.worktree, cli }, refuse);
     // A new folder has no settings of its own, so the global ones would apply: the options stay those of the start folder.
     // Claude's own Worktree option would make a second worktree inside this one.

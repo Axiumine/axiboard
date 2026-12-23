@@ -56,6 +56,16 @@ test('resume: a session of the squad is not one more child, but the other limits
   assert.equal(await app.refused({ resume: 'done' }, 'child'), 'Sessions started this deep cannot start more (limit 1).');
 });
 
+test('resume and fork: the usage limit of the account the session runs on holds too', async () => {
+  const asked = [];
+  const usage = async (cli, projectId) => { asked.push([cli, projectId]); return { sessionPercent: 91, weekPercent: 10, resetsAt: null }; };
+  const app = setUp({ settings: { agentSessionsQuotaPercent: 90 }, usage });
+  assert.match(await app.refused({ resume: 'done' }), /at 91% of the 5-hour limit/);
+  assert.match(await app.refused({ forkFrom: 'mine' }), /from 90%/);
+  assert.deepEqual(asked, [['claude', 'app'], ['claude', 'app']]);
+  assert.deepEqual(app.launches, []);
+});
+
 test('resume: a session with no squad becomes one more child, filed under the caller', async () => {
   const app = setUp();
   const { name } = await app.resume('mine', { name: 'helper' });

@@ -5,7 +5,7 @@
 // squad and has Claude's commands held back as any other.
 
 import * as sessionConfig from '../../../shared/src/session-config';
-import type { LimitSettings } from '../launch-limits';
+import type { LaunchLimits, LimitSettings } from '../launch-limits';
 import type { Caller } from '../session-control-read';
 import type { SessionMeta } from '../session-control-types';
 import { startingPrompt } from '../session-control-worktree';
@@ -17,7 +17,7 @@ export interface LinkedStartDeps {
   launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink }): Promise<{ error?: string; sessionId: string }> };
   db: { getMeta(id: string): SessionMeta | null | undefined };
   live: { noteStarted(id: string): string };
-  limits: { roomFor(callerId: string, settings: LimitSettings): { more: number } | { refusal: string } };
+  limits: Pick<LaunchLimits, 'refusalFor' | 'quotaRefusal'>;
   squadLinks: ReturnType<typeof createSquadLinks>;
   newId: () => string;
   /** Runs it when no other start of the app is running. */
@@ -40,16 +40,17 @@ function placeInSquad({ db, squadLinks, newId }: RunScheduleDeps, callerId: stri
 /** Call it inside inTurn: what is checked here must still be so at the launch. */
 export function createRunSchedule(deps: RunScheduleDeps) {
   /** The options of the session, once there is room for one more. */
-  function optionsFor(callerId: string, schedule: ScheduleInfo, { folder, cli }: Placed): Record<string, unknown> {
+  async function optionsFor(callerId: string, schedule: ScheduleInfo, { project, folder, cli }: Placed): Promise<Record<string, unknown>> {
     const callerFolder = deps.runningSession(callerId)?.projectPath ?? folder;
-    const room = deps.limits.roomFor(callerId, deps.settingsFor(callerFolder));
-    if ('refusal' in room) deps.refuse(room.refusal);
+    const settings = deps.settingsFor(callerFolder);
+    const refusal = deps.limits.refusalFor(callerId, settings) ?? await deps.limits.quotaRefusal(cli, project?.id ?? null, settings);
+    if (refusal) deps.refuse(refusal);
     return sessionConfig.resolveOptions(cli, { ...deps.settingsFor(folder) }, schedule.sessionConfig[cli] ?? {});
   }
 
   return async (caller: Caller, schedule: ScheduleInfo, place: Placed) => {
     const { project, folder, cli } = place;
-    const options = optionsFor(caller.id, schedule, place);
+    const options = await optionsFor(caller.id, schedule, place);
     const callerWas = caller.id;
     const { link, hadSquad } = placeInSquad(deps, callerWas, cli);
     const launched = await deps.launcher.launch({

@@ -26,6 +26,7 @@ import { BottomInsetTaken } from '@/layout/bottomInset';
 import { SidebarDivider } from '@/layout/SidebarDivider';
 import { isDuoModel } from '@/layout/hinge';
 import { onFront } from '@/notifications/front';
+import { CommandPalette } from '@/palette/Palette';
 import { NotificationTaps } from '@/notifications/NotificationTaps';
 import { queryClient } from '@/remote/query';
 import { ShellCommands } from '@/shell/ShellCommands';
@@ -152,6 +153,8 @@ export default function RootLayout() {
         <NoteFloating />
         {/* Send, and what another device sent: from the Notifications tab, the bell or a system notification. */}
         <NotificationDialogs />
+        {/* The command palette: from a keyboard's Ctrl+Shift+P (Cmd+Shift+P) or the Sessions tab's button. */}
+        <CommandPalette />
         {/* A photo on its way to a session, cropped and drawn on first. */}
         <PhotoEditor />
       </QueryClientProvider>

@@ -94,6 +94,31 @@ export async function buildThemeBoot() {
   fs.writeFileSync(path.join(META_DIR, 'theme-boot.json'), JSON.stringify(result.metafile));
 }
 
+/** The style sheets of the page a paired device draws an agent's interface in, the last one winning. */
+const DEVICE_GENUI_STYLES = ['node_modules/@openuidev/react-ui/dist/styles/index.css', 'src/renderer/legacy/palette.css', 'src/renderer/legacy/genui.css'];
+
+/**
+ * out/renderer/genui-device.html: the interfaces of show_ui as one page with everything inside, which a paired device
+ * asks for (remote-genui.ts) and draws in a frame of its own. No network: its policy allows nothing from outside.
+ */
+export async function buildDeviceGenUi() {
+  const result = await build({
+    absWorkingDir: APP_DIR, entryPoints: ['src/renderer/genui/device-page.tsx'], bundle: true, format: 'iife', platform: 'browser',
+    target: 'es2020', minify: true, write: false, metafile: true, outdir: 'out/renderer', jsx: 'automatic',
+    tsconfig: 'tsconfig.renderer.json', define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'error',
+  });
+  const script = (result.outputFiles[0]?.text ?? '').replace(/<\/script/gi, '<\\/script');
+  const styles = DEVICE_GENUI_STYLES.map(file => fs.readFileSync(path.join(APP_DIR, file), 'utf8')).join('\n').replace(/<\/style/gi, '<\\/style');
+  const policy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:";
+  fs.writeFileSync(path.join(OUT_DIR, 'genui-device.html'), [
+    '<!doctype html><html><head><meta charset="utf-8">', `<meta http-equiv="Content-Security-Policy" content="${policy}">`,
+    '<meta name="viewport" content="width=device-width, initial-scale=1">', `<style>${styles}</style>`,
+    '<style>html, body { margin: 0; background: var(--genui-bg, #111118); } #root { padding: 12px; }</style>',
+    '</head><body><div id="root"></div>', `<script>${script}</script></body></html>`,
+  ].join('\n'));
+  fs.writeFileSync(path.join(META_DIR, 'genui-device.json'), JSON.stringify(result.metafile));
+}
+
 /** The pages, their islands entries and the copied files, by Vite (vite.config.mts); fails on an editor chunk that is wrong. */
 export async function buildPages() {
   const { build: viteBuild } = await import('vite');
@@ -110,6 +135,7 @@ export async function buildRenderer() {
   // Vite empties out/renderer first: what is built apart comes after it.
   await buildPages();
   await buildThemeBoot();
+  await buildDeviceGenUi();
   const common = copyCommon();
   const pages = fs.readdirSync(OUT_DIR).filter(f => f.endsWith('.html'));
   return { pages, common };

@@ -41,6 +41,8 @@ type RemoteEvents = {
   'prompt-improver-settings-changed': unknown[];
   'session-alert': unknown[];
   'session-alert-cleared': unknown[];
+  /** A session changed something with its tools, or a change was undone: the sessions that changed something. */
+  'session-changes-changed': [sessionIds: string[]];
   /** The tokens in an open session's context changed; null when they are no longer known. */
   'session-context': [sessionId: string, context: ContextUsage | null];
   'session-detected': unknown[];
@@ -99,6 +101,7 @@ const REMOTE_EVENTS = [
   'prompt-improver-settings-changed',
   'session-alert',
   'session-alert-cleared',
+  'session-changes-changed',
   'session-context',
   'session-detected',
   'session-forked',

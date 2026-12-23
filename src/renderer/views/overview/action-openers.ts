@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
+import { placeOfFile } from '../../../../shared/src/overview/paths';
 import type { Action } from '../../../../shared/src/overview/types';
 import { openInApp } from '../../app/shell/open-in-app';
 import { openSessions, sessionMap } from '../../app/shell/state';
@@ -26,16 +27,12 @@ const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): 
 /** What was pressed is not open any more, as the view it opened found out: the widget's row is old. */
 const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
 
-const inside = (root: string, path: string): boolean => path.startsWith(root) && /^[\\/]/.test(path.slice(root.length));
-
 /** A file of the project's folder or of an attached one, in the Files tab: `path` is whole, or from the project's folder. */
 function openFile({ path }: { path: string }, run: Run): Promise<void> {
   const { project } = run;
-  const roots = [project.root, ...(project.folders ?? []).map(folder => folder.path)].filter(one => inside(one, path));
-  // The innermost: a folder can be inside another.
-  const root = roots.toSorted((a, b) => b.length - a.length).at(0);
-  if (!root && /^([\\/]|[A-Za-z]:)/.test(path)) throw new Error('This file is not in a folder of the project.');
-  return showTab(run, 'files', () => selectProjectFile(project, root ? path.slice(root.length + 1) : path, root));
+  const file = placeOfFile([project.root, ...(project.folders ?? []).map(folder => folder.path)], path);
+  if (!file) throw new Error('This file is not in a folder of the project.');
+  return showTab(run, 'files', () => selectProjectFile(project, file.path, file.root));
 }
 
 function openSession({ id }: { id: string }): void {

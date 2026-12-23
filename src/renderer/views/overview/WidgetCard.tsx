@@ -4,9 +4,9 @@
 // (shared/src/overview/types.ts, WidgetView): being read, ready, empty, off, not connected, or failed.
 import { useId } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import type { Action, Body, CatalogEntry, ReadyView, RowButton, Trouble, WidgetView } from '../../../../shared/src/overview/types';
-import { clockText } from '../../../../shared/src/overview/when';
-import type { WidgetDef } from '../../../../shared/src/overview/widget';
+import { actOf, opensOf, readOf, spaceOf, timeText, underOf, type CardDef } from '../../../../shared/src/overview/card';
+import { rowsThatFit } from '../../../../shared/src/overview/fit';
+import type { Action, Body, ReadyView, RowButton, Trouble, WidgetView } from '../../../../shared/src/overview/types';
 import { Icon } from '../../ui/Icon';
 import { Bars } from './bodies/Bars';
 import { Figures } from './bodies/Figures';
@@ -14,13 +14,12 @@ import { Lines } from './bodies/Lines';
 import { ActionButton, type RunAction } from './bodies/parts';
 import { Rows } from './bodies/Rows';
 import { Strip } from './bodies/Strip';
-import { HEIGHTS, heightOf, isLow, LEAST, roomOf, rowsThatFit } from './fit';
+import { cardFit } from './fit';
 import { WIDGET_ATTRIBUTE } from './use-area';
 import { TROUBLE_ICON } from './widget-icons';
 
 type CardProps = Readonly<{
-  /** What the catalogue says of it, and its definition when there is one. */
-  def: CatalogEntry & Partial<Pick<WidgetDef, 'shape' | 'opens'>>;
+  def: CardDef;
   view: WidgetView;
   /** Its height in rows. */
   h: number;
@@ -32,9 +31,6 @@ type CardProps = Readonly<{
   own?: (room: number) => ReactNode;
   onAction: RunAction;
 }>;
-
-/** A widget of the Overview itself has no tab to open. */
-const opensOf = ({ opens, tab }: CardProps['def']): Action | null => opens ?? (tab === 'overview' ? null : { op: 'open-tab', tab });
 
 type HeadProps = Readonly<{ id: string; title: string; count: string; time: string; opens: Action | null; children?: ReactNode; onAction: RunAction }>;
 
@@ -57,7 +53,7 @@ const Act = ({ act, className, onAction }: Readonly<{ act: RowButton | undefined
   (act ? <ActionButton className={className} action={act.action} {...(act.confirm && { confirm: act.confirm })} onAction={onAction}>{act.label}</ActionButton> : null);
 
 /** The lines `why` has room for, under a text of two lines at most. */
-const whyLines = (room: number): number => Math.max(1, Math.floor((room - 2 * 20) / HEIGHTS.why));
+const whyLines = (room: number): number => Math.max(1, Math.floor((room - 2 * 20) / cardFit.heights.why));
 
 /** What stands in the place of the content: that there is none, or why. In a low card it is two lines, and the button is in the head. */
 function Message({ text, why, act, isTrouble, room, onAction }: Readonly<Omit<Trouble, 'act'> & { act: RowButton | undefined; isTrouble: boolean; room: number; onAction: RunAction }>): ReactElement {
@@ -92,7 +88,7 @@ const BARS = [72, 54, 64, 40];
 /** The shape of the content, in grey: it comes after a moment, as most sources answer before that. */
 function Skeleton({ shape, room }: Readonly<{ shape: Body['kind']; room: number }>): ReactElement | null {
   if (shape === 'own') return null;
-  const count = shape === 'figures' ? BARS.length : rowsThatFit(room, BARS.map(() => HEIGHTS.row));
+  const count = shape === 'figures' ? BARS.length : rowsThatFit(room, BARS.map(() => cardFit.heights.row));
   return (
     <div className={`ov-w-skeleton is-${shape}`} aria-hidden="true">
       {BARS.slice(0, count).map((width, index) => <span key={index} style={shape === 'figures' ? undefined : { width: `${width}%` }} />)}
@@ -115,41 +111,13 @@ function Content({ def, view, room, own, onAction }: ContentProps): ReactElement
   }
 }
 
-/** What there is to draw, and what could not be read of it: a view that failed still has the last one that did not. */
-function readOf(view: WidgetView): { ready: ReadyView | null; trouble: Trouble | undefined; saysWhy: boolean } {
-  if (view.state === 'ready') return { ready: view, trouble: view.trouble, saysWhy: false };
-  if (view.state === 'error' && view.last) return { ready: view.last, trouble: view, saysWhy: !!view.why };
-  return { ready: null, trouble: undefined, saysWhy: false };
-}
-
-interface Under { height: number; note: string | undefined; trouble: Trouble | undefined; saysWhy: boolean }
-
-/** What there is room for under the content, which comes first: a low card has what could not be read in its head. */
-function underOf(view: WidgetView, room: number): Under {
-  const { ready, trouble, saysWhy } = readOf(view);
-  let height = 0;
-  const take = (line: number): boolean => {
-    if (room - height - line < LEAST) return false;
-    height += line;
-    return true;
-  };
-  const hasTrouble = !!trouble && take(HEIGHTS.line);
-  const hasWhy = hasTrouble && saysWhy && take(HEIGHTS.why);
-  const note = ready?.note;
-  const hasNote = !!note && take(HEIGHTS.line);
-  return { height, note: hasNote ? note : undefined, trouble: hasTrouble ? trouble : undefined, saysWhy: hasWhy };
-}
-
 type InsideProps = Omit<CardProps, 'grows' | 'style' | 'h'> & Readonly<{ titleId: string; room: number; low: boolean }>;
-
-/** What can be done where there is no content. */
-const actOf = (view: WidgetView): RowButton | undefined => (view.state === 'loading' || view.state === 'ready' || readOf(view).ready ? undefined : view.act);
 
 function CardBody({ def, view, room, low, own, onAction }: Omit<InsideProps, 'now' | 'titleId'>): ReactElement | null {
   if (view.state === 'loading') return <><Skeleton shape={def.shape ?? 'rows'} room={room} /><span className="ov-w-hidden">Reading…</span></>;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message isTrouble={view.state === 'error'} room={room} onAction={onAction} {...view} act={low ? undefined : view.act} />;
-  const { height, note, trouble, saysWhy } = underOf(view, room);
+  const { height, note, trouble, saysWhy } = underOf(cardFit, view, room);
   return (
     <>
       <Content def={def} view={ready} room={room - height} {...(own && { own })} onAction={onAction} />
@@ -162,19 +130,12 @@ function CardBody({ def, view, room, low, own, onAction }: Omit<InsideProps, 'no
 /** In the head of a card too low for a line of its own: the sign, which says it all, and reads again. */
 function TroubleSign({ view, room, onAction }: Pick<InsideProps, 'view' | 'room' | 'onAction'>): ReactElement | null {
   const { trouble } = readOf(view);
-  if (!trouble || underOf(view, room).trouble) return null;
+  if (!trouble || underOf(cardFit, view, room).trouble) return null;
   const { text, why, act } = trouble;
   const all = [text, why].filter(Boolean).join('\n');
   const icon = <span className="ov-w-mark is-warn" aria-hidden="true"><Icon svg={TROUBLE_ICON} /></span>;
   if (!act) return <span className="ov-w-sign" title={all}>{icon}<span className="ov-w-hidden">{all}</span></span>;
   return <ActionButton className="ov-w-link ov-w-sign" action={act.action} label={`${all}\n${act.label}`} title={`${all}\n${act.label}`} onAction={onAction}>{icon}</ActionButton>;
-}
-
-/** “as of 14:05”, when that is not now: with a part that failed, only some of what is shown is of that time. */
-function timeText(view: WidgetView, now: number): string {
-  const asOf = view.state === 'empty' ? view.asOf : readOf(view).ready?.asOf;
-  if (asOf === undefined) return '';
-  return `${view.state === 'ready' && view.trouble ? 'some ' : ''}as of ${clockText(asOf, now)}`;
 }
 
 /** In one column an empty widget is a line: its title, and that there is nothing. */
@@ -199,33 +160,22 @@ function HeadAndBody({ now, titleId, ...body }: InsideProps): ReactElement {
   );
 }
 
-interface Space { room: number; layout: '' | 'is-low' | 'is-line'; maxHeight?: number }
-
-/** The room in a card, and its layout: low when it is two rows high. In one column an empty one is a line, and figures have all the lines they need. */
-function spaceOf({ view, h, grows }: Pick<CardProps, 'view' | 'h' | 'grows'>): Space {
-  const space: Space = { room: roomOf(h), layout: isLow(h) ? 'is-low' : '' };
-  if (!grows) return space;
-  if (view.state === 'empty') return { ...space, layout: 'is-line' };
-  if (readOf(view).ready?.body.kind === 'figures') return { room: Infinity, layout: '' };
-  return { ...space, maxHeight: heightOf(h) };
-}
-
 /** The section stays the same element whatever is in it: that is how the grid knows that it is in sight (use-area.ts). */
 export function WidgetCard({ h, grows = false, style, ...inside }: CardProps): ReactElement {
   const titleId = useId();
   const { def, view, now, onAction } = inside;
-  const { room, layout, maxHeight } = spaceOf({ view, h, grows });
+  const { room, layout, maxHeight } = spaceOf(cardFit, { view, h, grows });
   return (
     <section
-      className={layout ? `ov-w-card ${layout}` : 'ov-w-card'}
+      className={layout === 'full' ? 'ov-w-card' : `ov-w-card is-${layout}`}
       style={maxHeight === undefined ? style : { ...style, maxHeight }}
       aria-labelledby={titleId}
       aria-busy={view.state === 'loading' || undefined}
       {...{ [WIDGET_ATTRIBUTE]: def.id }}
     >
-      {layout === 'is-line' && view.state === 'empty'
+      {layout === 'line' && view.state === 'empty'
         ? <EmptyLine def={def} view={view} now={now} titleId={titleId} onAction={onAction} />
-        : <HeadAndBody {...inside} titleId={titleId} room={room} low={layout === 'is-low'} />}
+        : <HeadAndBody {...inside} titleId={titleId} room={room} low={layout === 'low'} />}
     </section>
   );
 }

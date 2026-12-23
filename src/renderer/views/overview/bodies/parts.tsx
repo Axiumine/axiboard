@@ -3,6 +3,7 @@
 // What the bodies of the widgets share: a button that runs an action, the figure of a row, the line of what is left out.
 import { useRef, useState } from 'react';
 import type { ReactElement, ReactNode } from 'react';
+import { moreText } from '../../../../../shared/src/overview/content';
 import type { Action, IconName, Tone } from '../../../../../shared/src/overview/types';
 import { Icon } from '../../../ui/Icon';
 import { WIDGET_ICONS } from '../widget-icons';
@@ -94,9 +95,7 @@ type MoreProps = Readonly<{
 /** “+3 more”, which opens the tab of the widget; only said by a widget that has no other place to show them. */
 export function More({ more, shown, isLeast, title, opens, onAction }: MoreProps): ReactElement | null {
   if (more <= 0) return null;
-  const count = more.toLocaleString('en-US');
-  const [beside, alone] = isLeast ? [`At least ${count} more`, `${count}+ to see`] : [`+${count} more`, `${count} to see`];
-  const text = shown ? beside : alone;
+  const text = moreText({ more, shown, isLeast });
   if (!opens) return <p className="ov-w-more">{text}</p>;
   return <ActionButton className="ov-w-more" action={opens} label={`${text}: open ${title}`} onAction={onAction}>{text}</ActionButton>;
 }

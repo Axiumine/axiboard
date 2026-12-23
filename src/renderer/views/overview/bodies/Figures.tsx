@@ -4,18 +4,17 @@
 // says how many there are more.
 import { useRef } from 'react';
 import type { ReactElement } from 'react';
+import { isLong, placeFigures, wordsOf } from '../../../../../shared/src/overview/content';
 import type { Action, Figure } from '../../../../../shared/src/overview/types';
-import { figuresIn, inlineFiguresIn, isInline, linesOfFigures } from '../fit';
+import { cardFit } from '../fit';
 import { useOfWidth } from '../use-area';
 import { ActionButton, toneClass, type RunAction } from './parts';
-
-const wordsOf = ({ value, label }: Figure): string => `${value} ${label}`;
 
 function FigureItem({ figure, onAction }: Readonly<{ figure: Figure; onAction: RunAction }>): ReactElement {
   const { value, label, tone, hint, open } = figure;
   const inside = (
     <>
-      <span className={`ov-w-value${value.length > LONG ? ' is-long' : ''}${toneClass(tone)}`}>{value}</span>
+      <span className={`ov-w-value${isLong(figure) ? ' is-long' : ''}${toneClass(tone)}`}>{value}</span>
       <span className="ov-w-unit">{label}</span>
     </>
   );
@@ -36,9 +35,6 @@ function MoreFigures({ rest, title, opens, onAction }: MoreFiguresProps): ReactE
   return <span className="ov-w-figure" title={which}>{inside}<span className="ov-w-hidden">{which}</span></span>;
 }
 
-/** A value longer than this is written smaller: it is cut only where that is not enough. */
-const LONG = 7;
-
 type FiguresProps = Readonly<{
   figures: readonly Figure[];
   /** Infinity where the card grows with them. */
@@ -50,11 +46,9 @@ type FiguresProps = Readonly<{
 
 export function Figures({ figures, height, title, opens, onAction }: FiguresProps): ReactElement {
   const box = useRef<HTMLDivElement>(null);
-  const inline = isInline(height);
-  const columns = useOfWidth(box, Infinity, inline ? inlineFiguresIn : figuresIn);
-  const places = columns * linesOfFigures(height);
-  const shown = figures.length > places ? figures.slice(0, places - 1) : figures;
-  const rest = figures.slice(shown.length);
+  const inline = cardFit.isInline(height);
+  const columns = useOfWidth(box, Infinity, inline ? cardFit.inlineFiguresIn : cardFit.figuresIn);
+  const { shown, rest } = placeFigures(figures, columns * cardFit.linesOfFigures(height));
   return (
     <div ref={box} className={inline ? 'ov-w-figures is-inline' : 'ov-w-figures'} style={{ gridTemplateColumns: `repeat(${Math.min(columns, figures.length)}, minmax(0, 1fr))` }}>
       {shown.map(figure => <FigureItem key={figure.key} figure={figure} onAction={onAction} />)}

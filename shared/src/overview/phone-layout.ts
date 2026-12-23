@@ -63,7 +63,8 @@ function moveInOrder(items: readonly Placed[], id: string, toIndex: number): Pla
   const wanted = others.at(to)?.x ?? moved.x;
   let best: { result: Placed[]; miss: Miss } | undefined;
   for (let x = 0; x + moved.w <= COLUMNS; x++) {
-    const result = stack(others.toSpliced(to, 0, { ...moved, x }));
+    // Not toSpliced: the engine of the phone app has none.
+    const result = stack([...others.slice(0, to), { ...moved, x }, ...others.slice(to)]);
     const index = result.findIndex((item) => item.id === id);
     const miss: Miss = [Math.abs(index - to), Math.abs(x - wanted), swappedPairs(others, result)];
     if (!best || isBetter(miss, best.miss)) best = { result, miss };

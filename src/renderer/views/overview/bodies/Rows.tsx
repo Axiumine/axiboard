@@ -3,17 +3,11 @@
 // Rows: a figure, a text, what is good to know of it, and what can be done. The ones that fit, each of them whole.
 import { useState } from 'react';
 import type { KeyboardEvent, MouseEvent, SubmitEvent, ReactElement } from 'react';
-import type { Action, Body, Row } from '../../../../../shared/src/overview/types';
-import { fitRows, HEIGHTS, roomForRows, type Fit } from '../fit';
+import { allOf, isTall, partsOf, placeRows, type RowsBody } from '../../../../../shared/src/overview/content';
+import type { Action, Row } from '../../../../../shared/src/overview/types';
+import { cardFit } from '../fit';
 import { Figures } from './Figures';
 import { ActionButton, isSecondPress, Mark, More, toneClass, useRunning, type RunAction } from './parts';
-
-type RowsBody = Extract<Body, { kind: 'rows' }>;
-
-const isTall = ({ detail, buttons }: Row): boolean => !!detail && !!buttons?.length;
-
-/** All that a row says: its tooltip, as a narrow card leaves some of it out and a long text is cut. */
-const allOf = ({ text, state, detail, meta }: Row): string => [text, state, detail, meta].filter(Boolean).join(' · ');
 
 function RowText({ row, tall }: Readonly<{ row: Row; tall: boolean }>): ReactElement {
   const { text, detail, state, meta, tone } = row;
@@ -100,22 +94,15 @@ function TodoField({ onAction }: Readonly<{ onAction: RunAction }>): ReactElemen
 
 type RowsProps = Readonly<{ body: RowsBody; height: number; title: string; total: number; isLeast: boolean; opens: Action | null; onAction: RunAction }>;
 
-/** The rows that fit; in a card too low for the first of two lines, each of them takes one. */
-function placeRows(rows: readonly Row[], room: number, total: number): Fit & { allShort: boolean } {
-  const firstOpen = rows.findIndex(({ check }) => !check?.done);
-  const counts = { total, done: Math.max(0, firstOpen) };
-  const fit = fitRows(room, rows.map(row => (isTall(row) ? HEIGHTS.tall : HEIGHTS.row)), counts);
-  return fit.count ? { ...fit, allShort: false } : { ...fitRows(room, rows.map(() => HEIGHTS.row), counts), allShort: true };
-}
+const heightOf = (row: Row): number => (isTall(row) ? cardFit.heights.tall : cardFit.heights.row);
 
 export function Rows({ body, height, title, total, isLeast, opens, onAction }: RowsProps): ReactElement {
-  const { rows, heading, figures, addTodo } = body;
-  const wanted = [addTodo ? 'field' as const : null, heading ? 'line' as const : null, figures ? 'figures' as const : null].filter(part => part !== null);
-  const { room, parts } = roomForRows(height, wanted);
-  const { from, count, more, allShort } = placeRows(rows, room, total);
+  const { rows, heading, figures } = body;
+  const { room, parts } = cardFit.roomForRows(height, partsOf(body));
+  const { from, count, more, allShort } = placeRows(cardFit, rows, { room, total, heightOf });
   return (
     <>
-      {figures && parts.includes('figures') ? <Figures figures={figures} height={HEIGHTS.figures} title={title} opens={opens} onAction={onAction} /> : null}
+      {figures && parts.includes('figures') ? <Figures figures={figures} height={cardFit.heights.figures} title={title} opens={opens} onAction={onAction} /> : null}
       {heading && parts.includes('line') ? <p className="ov-w-heading" title={heading}>{heading}</p> : null}
       {count > 0
         ? <ul className="ov-w-rows">{rows.slice(from, from + count).map(row => <RowLine key={row.key} row={row} tall={!allShort && isTall(row)} onAction={onAction} />)}</ul>

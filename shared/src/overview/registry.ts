@@ -4,6 +4,8 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { WidgetId } from './catalog';
+import { isWidgetId } from './layout';
+import type { SourceName } from './sources';
 import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
@@ -13,6 +15,9 @@ import { waiting } from './widgets/sessions';
 
 /** Partial until every widget of the catalogue has its definition. */
 const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = { waiting, phase, prs };
+
+/** What a widget reads; nothing for one of a newer version. */
+const sourcesOf = (id: string): readonly SourceName[] => (isWidgetId(id) && WIDGETS[id]?.sources) || [];
 
 /** Where the app that draws logs why a widget failed: nothing here can. */
 type Report = (id: WidgetId, error: unknown) => void;
@@ -37,4 +42,4 @@ function viewOf(id: WidgetId, input: WidgetInput, report?: Report): WidgetView {
   }
 }
 
-export { WIDGETS, viewOf };
+export { WIDGETS, sourcesOf, viewOf };

@@ -17,6 +17,7 @@ import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
 import { diffLines } from '@/git/model';
 import { useAreaWidth } from '@/layout/size';
+import { useClosedPull } from '@/overview/queries';
 import {
   ACTION_COPY, badges, canEdit, checkDuration, checkFinishedJob, checkGroups, checksSummaryText, commentType, commitDays, DETAIL_TABS, detailCounts,
   eventText, HIDE_REASONS, hunkTail, labelColor, logLines, mergeBlock, messageActions, messageVerb, prStatus, quoteText, REACTIONS, statusRows,
@@ -78,6 +79,7 @@ export function PullRequestDetail({ pullRef, title }: { pullRef: PullRef; title?
   const conversation = useConversation(pullRef);
   const pages = conversation.data?.pages;
   const head = pages?.[0]?.pr;
+  useClosedPull(pullRef.projectId, pullRef.folder, pullRef.number, !!head && head.state !== 'OPEN');
   const commits = useCommits(pullRef, visited.has('commits'));
   const checks = useChecks(pullRef, visited.has('checks'));
   const viewed = useViewed(pullRef, visited.has('files'));

@@ -19,6 +19,7 @@ const UNKNOWN_MIN = { w: 3, h: 3 };
 
 type LayoutCheck = { ok: true; layout: OverviewLayout } | { ok: false; error: string };
 
+/** A layout may hold widgets that this version does not have. */
 const isWidgetId = (id: string): id is WidgetId => (WIDGET_IDS as readonly string[]).includes(id);
 
 /** Top to bottom, then left to right. */
@@ -80,6 +81,12 @@ function addWidget(items: readonly Placed[], id: string): Placed[] {
 
 function removeWidget(items: readonly Placed[], id: string): Placed[] {
   return settle(items.filter((item) => item.id !== id));
+}
+
+/** The widgets this version has, up in the places the others leave free: only to be drawn, as a saved layout keeps them all. */
+function knownWidgets(items: readonly Placed[]): readonly Placed[] {
+  const known = items.filter(({ id }) => isWidgetId(id));
+  return known.length === items.length ? items : settle(known);
 }
 
 /** Puts the widget `id` as `change` says and settles the others around it. */
@@ -144,4 +151,4 @@ function checkLayout(value: unknown): LayoutCheck {
 }
 
 export type { LayoutCheck };
-export { COLUMNS, MAX_ROWS, MAX_ITEMS, byPlace, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };
+export { COLUMNS, MAX_ROWS, MAX_ITEMS, isWidgetId, knownWidgets, byPlace, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };

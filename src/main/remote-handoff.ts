@@ -36,7 +36,7 @@ async function start(deps: ContinuationDeps, sessionId: string, { runtime, optio
   const own = Object.fromEntries(Object.entries(options).filter(([key]) => key !== 'worktree' && key !== 'worktreeName'));
   return deps.launch({
     mode: 'new', runtime, options: own, projectPath: plan.projectPath,
-    projectId: plan.projectId ?? undefined, trackId: plan.trackId ?? undefined,
+    ...(plan.projectId ? { projectId: plan.projectId } : {}), ...(plan.trackId ? { trackId: plan.trackId } : {}),
     initialPrompt: composeContinuationPrompt(plan.head, instructions),
   }, { continueFrom: sessionId });
 }

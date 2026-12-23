@@ -8597,6 +8597,10 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-env-create:hover { color: var(--axc-plain-ffffff-3); background: rgb(from var(--accent) r g b / 0.25); border-color: rgb(from var(--accent) r g b / 0.5); }
 .ws-env-create:focus-visible { outline: 1px solid var(--accent); outline-offset: 1px; }
 .ws-env-create:disabled { opacity: 0.5; cursor: default; }
+.ws-env-stale { margin: 8px; font-size: 12px; color: var(--axc-plain-c8c8dc); }
+.ws-env-stale-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.ws-env-stale-row span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
 .ws-env-warn {
   grid-column: 1 / -1;
   margin: 0 8px 6px 30px;

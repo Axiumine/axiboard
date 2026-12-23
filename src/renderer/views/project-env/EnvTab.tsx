@@ -22,6 +22,7 @@ import { projectHelpers } from '../projects/helpers-island';
 import { ViewerPanel as PageViewerPanel } from '../viewer/viewer-panel';
 import type { ViewerPanelOptions } from '../viewer/viewer-panel';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
+import { StaleSessions, markStaleSessions, resetStaleSessions } from './StaleSessions';
 
 export type Project = FilesProject & { name: string };
 type Root = { path: string; label: string; kind: string };
@@ -62,6 +63,7 @@ export function resetEnvTabs(): void {
   envEditor = null;
   envTabs.clear();
   listSeq = 0;
+  resetStaleSessions();
 }
 
 function envTabState(project: Project): TabState {
@@ -83,11 +85,20 @@ function ensureEnvEditor() {
     onSave: async (filePath: string, content: string, options: unknown) => {
       const result = await api().saveFileForPanel(filePath, content, options);
       if (!result || result.error || result.ok === false) return saveRefused(result, message => showEnvError(envEditor?.projectId ?? null, message), 'Could not save the file.');
+      sessionsToRestart(filePath);
       return saveWritten(result);
     },
   });
   envEditor = { host, panel, projectId: null, dir: null };
   return envEditor;
+}
+
+/** The saved file's running sessions are listed for a restart. */
+function sessionsToRestart(filePath: string): void {
+  const project = envEditor?.projectId ? envTabPage.findTreeProject(envEditor.projectId) : null;
+  if (!project) return;
+  markStaleSessions(project, filePath);
+  repaint?.();
 }
 
 /** The sidebar's rows: the project folder, then each attached folder in the project's order, with what main knows of each file. */
@@ -251,7 +262,7 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
   return (
     <div className="ws-files ws-env" ref={filesRef}>
       <div className="ws-files-side ws-env-side">
-        <Rules />
+        <Rules /><StaleSessions projectId={project.id} />
         <div className="ws-env-error" id="ws-env-error" role="alert" hidden={!state.error}>{state.error || ''}</div>
         <div className="ws-env-list" id="ws-env-list" role="list" aria-label="Preload files">
           {entries.length

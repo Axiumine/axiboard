@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Preload tab: after you save a `local.sh`, the running agent sessions that load it are listed, each with **Restart session**, which stops it and resumes it with the new variables. Nothing restarts by itself.
 - In the desktop's Chat, a file named in the text of a message (`src/app.ts:12`) is a link that opens it, when the computer finds it, as on the phone.
 - **Close pane**, a shortcut with no keys until you give it some: the session in front leaves the split and keeps running.
 - A shortcut to switch from the Chat of a session to its terminal and back: give it keys in Settings › Shortcuts.

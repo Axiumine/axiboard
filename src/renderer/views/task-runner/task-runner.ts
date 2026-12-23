@@ -370,7 +370,7 @@ export async function runProjectTask(projectPath: string, label: string, { showL
   }
 }
 
-export async function restartProjectTask(projectPath: string, label: string, { showLog = true }: { showLog?: boolean } = {}): Promise<void> {
+export async function restartProjectTask(projectPath: string, label: string, { showLog = true }: { showLog?: boolean } = {}): Promise<TaskRun | null> {
   const entry = taskLogViews.get(taskViewKey(projectPath, label));
   if (entry) {
     entry.terminal.reset();
@@ -381,6 +381,7 @@ export async function restartProjectTask(projectPath: string, label: string, { s
   const run = await window.api.restartTask(projectPath, label);
   if (run) applyTaskRun(run);
   if (showLog) await showTaskLog(projectPath, label);
+  return run;
 }
 
 export function applyTaskRun(run: TaskRun | null | undefined): void {

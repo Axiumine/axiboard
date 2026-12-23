@@ -3,13 +3,17 @@
 // The components of the widgets that no common shape can draw: those whose view is of kind `own`.
 import type { ComponentType } from 'react';
 import type { WidgetId } from '../../../../../shared/src/overview/catalog';
+import type { WidgetInput } from '../../../../../shared/src/overview/widget';
 import type { PProject } from '../../projects/types';
 import type { RunAction } from '../bodies/parts';
 
 export type OwnProps = Readonly<{
   project: PProject;
-  /** Its height in rows (fit.ts has the room there is in it). */
-  h: number;
+  /** The answers of the sources its definition names, which the grid keeps up to date: it asks for none by itself. */
+  sources: WidgetInput['sources'];
+  now: number;
+  /** The height there is for it, in pixels: the lines under the content are already taken off. */
+  room: number;
   onAction: RunAction;
 }>;
 

@@ -4,7 +4,7 @@
 // grid. It is a React root of its own, which stays while the project's page is drawn again around it: it reads its layout
 // (use-layout.ts) and the sources of the widgets on screen (use-sources.ts) by itself.
 import { memo, useCallback, useMemo, useRef } from 'react';
-import type { ReactElement, ReactNode } from 'react';
+import type { ReactElement } from 'react';
 import { CATALOG, type WidgetId } from '../../../../shared/src/overview/catalog';
 import { viewOf, WIDGETS } from '../../../../shared/src/overview/registry';
 import type { SourceName } from '../../../../shared/src/overview/sources';
@@ -46,8 +46,8 @@ function WidgetView({ id, cell, project, sources, now }: WidgetProps): ReactElem
   const def = WIDGETS[id] ?? CATALOG[id];
   const onAction = useCallback<RunAction>((action, from) => gridDeps.runAction(project, action, { ...from, sources: sourcesOfWidget(id) }), [project, id]);
   const Own = OWN[id];
-  const own: ReactNode = Own ? <Own project={project} h={cell.h} onAction={onAction} /> : null;
-  return <WidgetCard def={def} view={viewOf(id, { sources, now }, reportOnce)} h={cell.h} grows={cell.grows} style={cell.style} now={now} own={own} onAction={onAction} />;
+  const own = Own && ((room: number) => <Own project={project} sources={sources} now={now} room={room} onAction={onAction} />);
+  return <WidgetCard def={def} view={viewOf(id, { sources, now }, reportOnce)} h={cell.h} grows={cell.grows} style={cell.style} now={now} {...(own && { own })} onAction={onAction} />;
 }
 
 /** Drawn again when it moved, its project changed, time went by, or one of its own sources did. */

@@ -40,13 +40,16 @@ function signsOf(pull: PullItem): Sign[] {
 
 const sizeText = ({ additions, deletions }: PullItem): string => (additions === null || deletions === null ? '' : `+${additions} −${deletions}`);
 
-/** What the rows of a project need to say, and those of another do not: which repository, and which service. */
+/**
+ * What the rows of a project need to say, and those of another do not: which repository, and which service. It depends on
+ * the repositories it has, and not on which of them have pull requests now.
+ */
 interface Told { repository: boolean; service: boolean }
 
-function toldOf(parts: PullsSource['parts']): Told {
-  const services = new Set(parts.map(({ service }) => service).filter(Boolean));
-  return { repository: parts.filter(({ items }) => items.length).length > 1, service: services.size > 1 };
-}
+const isMoreThanOne = (values: readonly (string | null)[]): boolean => new Set(values.filter(Boolean)).size > 1;
+
+const toldOf = (parts: PullsSource['parts']): Told =>
+  ({ repository: isMoreThanOne(parts.map(({ repoPath }) => repoPath)), service: isMoreThanOne(parts.map(({ service }) => service)) });
 
 function pullRow(pull: PullItem, part: RepoPart<PullItem>, told: Told, now: number): Row {
   const { service, repoPath, number, title, author, updatedAt } = pull;

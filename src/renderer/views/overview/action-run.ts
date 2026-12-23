@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the handlers of the widgets' actions share (actions.ts runs them).
 import type { SourceName } from '../../../../shared/src/overview/sources';
-import type { Action } from '../../../../shared/src/overview/types';
+import type { Action, ProjectTabKey } from '../../../../shared/src/overview/types';
 import { fieldsOf } from '../../../common/unknown-values';
 import { own as page } from '../project-page/shell-calls';
 import { projectWindow } from '../project-page/project-window';
@@ -12,6 +12,7 @@ import type { ShellProject } from '../project-page/shell-state';
 /** An action on its way. */
 export interface Run {
   project: ShellProject;
+  action: Action;
   /** What was pressed: a menu opens beside it. */
   anchor: HTMLElement;
   /** The sources of the widget it comes from. */
@@ -33,14 +34,22 @@ export function done(answer: unknown, otherwise = 'It could not be done.'): void
   if (error || ok === false) throw new Error(otherwise);
 }
 
-/** Opens a tab of the project, in the window it is in: a tab's own window moves to it. */
-export async function showTab(project: ShellProject, tab: string): Promise<void> {
-  if (projectWindow()) {
+/**
+ * Opens a tab of the project; `prepare` says to it what to show, before it is drawn. In a tab's own window the window moves
+ * to it, unless that tab has a window too: then the whole action is done there, where the tab is.
+ */
+export async function showTab({ project, action, sources }: Run, tab: ProjectTabKey, prepare?: () => void): Promise<void> {
+  const here = projectWindow();
+  if (here) {
     if (tab === 'session') throw new Error('The sessions are in the main window.');
-    await page.switchProjectWindowTab(project, tab);
+    if (await window.api.askTabWindow(tab, action, sources)) return;
+    prepare?.();
+    if (here.tab === tab) page.showProjectTab(project, tab);
+    else await page.switchProjectWindowTab(project, tab);
     return;
   }
   // There is no Session tab without a session: the page would stay as it is, without a word.
   if (tab === 'session' && !call.projectTabSession(project) && !maybe.projectHasOpenSessions(project)) throw new Error('No session of this project is open.');
+  prepare?.();
   page.showProjectTab(project, tab);
 }

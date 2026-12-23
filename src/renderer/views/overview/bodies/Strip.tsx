@@ -14,7 +14,7 @@ export function Strip({ cells, rowsPerColumn, caption, onAction }: Readonly<{ ce
           const className = `ov-w-cell is-level-${level}${toneClass(tone)}`;
           return open
             ? <ActionButton key={key} className={className} action={open} label={title} title={title} onAction={onAction}>{null}</ActionButton>
-            : <span key={key} className={className} title={title} />;
+            : <span key={key} className={className} role="img" aria-label={title} title={title} />;
         })}
       </div>
       <p className="ov-w-note">{caption}</p>

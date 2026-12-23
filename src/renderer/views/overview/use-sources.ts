@@ -10,22 +10,22 @@ import { sourcesOf } from './source-store';
 
 const MINUTE = 60_000;
 
-/** Every answer this window has of the project, while it keeps up to date the ones in `names`: those of the widgets on screen. */
+/** Every answer this window has of the project, while it keeps up to date the ones in `names`: those of what the caller has on screen. */
 export function useSources(projectId: string, names: readonly SourceName[]): WidgetInput['sources'] {
   const [store] = useState(() => sourcesOf(projectId));
+  const [viewer] = useState(() => Symbol('viewer'));
   const answers = useSyncExternalStore(store.subscribe, store.answers, store.answers);
   useEffect(() => {
-    store.open();
     const onVisibility = (): void => { if (document.visibilityState === 'visible') store.back(); };
     document.addEventListener('visibilitychange', onVisibility);
     const timer = setInterval(() => store.tick(), MINUTE);
     return () => {
       document.removeEventListener('visibilitychange', onVisibility);
       clearInterval(timer);
-      store.show([]);
+      store.leave(viewer);
     };
-  }, [store]);
-  useEffect(() => { store.show(names); }, [store, names]);
+  }, [store, viewer]);
+  useEffect(() => { store.show(viewer, names); }, [store, viewer, names]);
   useIpcEvent(optionalApi()?.onOverviewSourceChanged, (changed, sources) => { if (changed === null || changed === projectId) store.changed(sources); });
   return answers;
 }

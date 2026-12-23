@@ -104,8 +104,8 @@ export async function appendTodo(project: ShellProject, text: string): Promise<b
   return true;
 }
 
-/** Open one of the project's own files on the Files tab, in the page's editor; `name` is its path in `root`, the project's folder or an attached one. */
-export function openProjectFileInEditor(project: ShellProject, name: string, root = project.root): void {
+/** Make one of the project's own files the one the Files tab shows; `name` is its path in `root`, the project's folder or an attached one. */
+export function selectProjectFile(project: ShellProject, name: string, root = project.root): void {
   more.filesUi(project).root = root;
   const state = more.filesState(project, root);
   state.selected = name;
@@ -113,5 +113,10 @@ export function openProjectFileInEditor(project: ShellProject, name: string, roo
   const sep = name.includes('/') ? '/' : '\\';
   const parts = name.split(sep);
   for (let i = 1; i < parts.length; i++) state.expanded.add(parts.slice(0, i).join(sep));
+}
+
+/** Open it on the Files tab, in the page's editor. */
+export function openProjectFileInEditor(project: ShellProject, name: string, root = project.root): void {
+  selectProjectFile(project, name, root);
   shell.showProjectTab(project, 'files');
 }

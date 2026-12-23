@@ -5,21 +5,27 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import type { RefObject } from 'react';
 import { shapeFor, type OverviewShape } from '../../../../shared/src/overview/phone-layout';
 
-/** The shape for the width of the area, as it changes. An area that is not displayed has no width: it keeps the shape it had. */
-export function useShape(area: RefObject<HTMLElement | null>): OverviewShape {
-  const [shape, setShape] = useState<OverviewShape>('grid');
+/**
+ * What `read` says of the width of an element, as it changes; `start` before that. An element that is not displayed has no
+ * width: it keeps what it had. `read` stays the same function from one draw to the next.
+ */
+export function useOfWidth<T extends string | number>(ref: RefObject<HTMLElement | null>, start: T, read: (width: number) => T): T {
+  const [value, setValue] = useState(start);
   useLayoutEffect(() => {
-    const element = area.current;
+    const element = ref.current;
     if (!element) return undefined;
-    const measure = (width: number): void => { if (width > 0) setShape(shapeFor(width)); };
+    const measure = (width: number): void => { if (width > 0) setValue(read(width)); };
     measure(element.getBoundingClientRect().width);
     if (typeof ResizeObserver !== 'function') return undefined;
     const observer = new ResizeObserver(entries => measure(entries.at(-1)?.contentRect.width ?? 0));
     observer.observe(element);
     return () => observer.disconnect();
-  }, [area]);
-  return shape;
+  }, [ref, read]);
+  return value;
 }
+
+/** The shape for the width of the area. */
+export const useShape = (area: RefObject<HTMLElement | null>): OverviewShape => useOfWidth<OverviewShape>(area, 'grid', shapeFor);
 
 /** The attribute of a card with the id of its widget. */
 export const WIDGET_ATTRIBUTE = 'data-widget';

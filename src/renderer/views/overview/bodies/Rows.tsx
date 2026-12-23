@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Rows: a figure, a text, what is good to know of it, and what can be done. The ones that fit, each of them whole.
 import { useState } from 'react';
-import type { SubmitEvent, ReactElement } from 'react';
+import type { KeyboardEvent, MouseEvent, SubmitEvent, ReactElement } from 'react';
 import type { Action, Body, Row } from '../../../../../shared/src/overview/types';
 import { fitRows, HEIGHTS, roomForRows, type Fit } from '../fit';
-import { FigureGrid } from './Figures';
-import { ActionButton, Mark, More, toneClass, useRunning, type RunAction } from './parts';
+import { Figures } from './Figures';
+import { ActionButton, isSecondPress, Mark, More, toneClass, useRunning, type RunAction } from './parts';
 
 type RowsBody = Extract<Body, { kind: 'rows' }>;
 
@@ -34,20 +34,28 @@ function RowText({ row, tall }: Readonly<{ row: Row; tall: boolean }>): ReactEle
   );
 }
 
-/** The box takes its new state at once, and goes back when the change was not made. */
+/** The box takes its new state at once and keeps it while the change is made, whatever comes meanwhile; it goes back when it was not made. */
 function Tick({ row, check, onAction }: Readonly<{ row: Row; check: NonNullable<Row['check']>; onAction: RunAction }>): ReactElement {
   const [isRunning, run] = useRunning();
+  const [wanted, setWanted] = useState<boolean | null>(null);
+  const press = (anchor: HTMLInputElement): void => run(async () => {
+    setWanted(!check.done);
+    await onAction(check.action, { anchor, confirm: undefined });
+    setWanted(null);
+  });
+  const onClick = (event: MouseEvent<HTMLInputElement>): void => { if (!isSecondPress(event)) press(event.currentTarget); };
+  // Space is a click already; Enter would do nothing.
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>): void => { if (event.key === 'Enter' && !event.repeat) press(event.currentTarget); };
   return (
     <input
       type="checkbox"
       className="ov-w-tick"
       aria-label={row.text}
       aria-busy={isRunning || undefined}
-      checked={isRunning ? !check.done : check.done}
-      onChange={(event) => {
-        const anchor = event.currentTarget;
-        run(() => onAction(check.action, { anchor, confirm: undefined }));
-      }}
+      checked={wanted ?? check.done}
+      readOnly
+      onClick={onClick}
+      onKeyDown={onKeyDown}
     />
   );
 }
@@ -107,7 +115,7 @@ export function Rows({ body, height, title, total, isLeast, opens, onAction }: R
   const { from, count, more, allShort } = placeRows(rows, room, total);
   return (
     <>
-      {figures && parts.includes('figures') ? <FigureGrid figures={figures} onAction={onAction} /> : null}
+      {figures && parts.includes('figures') ? <Figures figures={figures} height={HEIGHTS.figures} title={title} opens={opens} onAction={onAction} /> : null}
       {heading && parts.includes('line') ? <p className="ov-w-heading" title={heading}>{heading}</p> : null}
       {count > 0
         ? <ul className="ov-w-rows">{rows.slice(from, from + count).map(row => <RowLine key={row.key} row={row} tall={!allShort && isTall(row)} onAction={onAction} />)}</ul>

@@ -7,6 +7,9 @@ import { SOURCE_LABELS, type SourceAnswer, type SourceData, type SourceName } fr
 import type { WidgetView } from './types';
 import type { WidgetInput } from './widget';
 
+/** What was read longer ago than this is told with its time. */
+const RECENT_MS = 5 * 60_000;
+
 type Read<N extends SourceName> = [N, SourceAnswer<SourceData[N]> | undefined];
 
 /** The value of a ready source, or the last one of a failed source, with its time. */
@@ -75,4 +78,14 @@ function fromSources<N extends SourceName>(input: WidgetInput, names: N[], build
   return values ? build(values) : { state: 'loading' };
 }
 
-export { fromSources, softSource };
+/** The view with its time, while some of what it is made of is from before, not recent, and still being read again. */
+function withTime(view: WidgetView, { sources, now }: WidgetInput, names: readonly SourceName[]): WidgetView {
+  if (view.state !== 'ready' && view.state !== 'empty') return view;
+  const times = names.flatMap((name) => {
+    const answer = sources[name];
+    return answer?.state === 'ready' && answer.isEarlier && now - answer.readAt > RECENT_MS ? answer.readAt : [];
+  });
+  return times.length ? { ...view, asOf: Math.min(...times, view.asOf ?? Infinity) } : view;
+}
+
+export { fromSources, softSource, withTime };

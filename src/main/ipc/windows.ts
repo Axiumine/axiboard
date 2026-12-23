@@ -43,6 +43,47 @@ function runInMainWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, name: unkn
   return true;
 }
 
+/** The project and the tab of the window a request comes from: null when it is not a project's own window. */
+function projectWindowOf({ projectWindows }: WindowsDeps, event: IpcMainInvokeEvent): { key: string; win: BrowserWindow; projectId: string | undefined; tab: string | undefined } | null {
+  const entry = [...projectWindows].find(([, win]) => !win.isDestroyed() && win.webContents === event.sender);
+  if (!entry) return null;
+  const [key, win] = entry;
+  const [projectId, tab] = key.split('\n');
+  return { key, win, projectId, tab };
+}
+
+/**
+ * A tab's window moving to another tab from the strip in its header. When that tab has a window already, that one comes
+ * forward and this one stays.
+ */
+function switchTab(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: string): { switched: boolean } {
+  const { PROJECT_WINDOW_TABS, bringForward, projectWindows, rememberOpenWindows } = ctx;
+  if (!PROJECT_WINDOW_TABS.has(tab) || tab === 'note') return { switched: false };
+  const asking = projectWindowOf(ctx, event);
+  if (!asking || asking.tab === 'note') return { switched: false };
+  const target = `${asking.projectId}\n${tab}`;
+  if (target === asking.key) return { switched: true };
+  const other = projectWindows.get(target);
+  if (other && !other.isDestroyed()) {
+    bringForward(other);
+    return { switched: false };
+  }
+  projectWindows.delete(asking.key);
+  projectWindows.set(target, asking.win);
+  rememberOpenWindows();
+  return { switched: true };
+}
+
+/** What a project window asks of a tab that has a window of its own: that one comes forward and does it. False when there is none. */
+function askTabWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: unknown, request: readonly unknown[]): boolean {
+  const asking = projectWindowOf(ctx, event);
+  const other = asking && ctx.projectWindows.get(`${asking.projectId}\n${String(tab)}`);
+  if (!other || other === asking.win || other.isDestroyed()) return false;
+  ctx.bringForward(other);
+  other.webContents.send('tab-window-action', ...request);
+  return true;
+}
+
 /** The contents of a project window or a session window, by the id it has: where a start the main window ran for it is told. */
 function askerById(ctx: WindowsDeps, windowId: unknown) {
   const asker = typeof windowId === 'number' ? ctx.webContents.fromId(windowId) : undefined;
@@ -91,28 +132,9 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
     return true;
   });
 
-  // A tab's window moving to another tab from the strip in its header. When
-  // that tab has a window already, that one comes forward and this one stays.
-  ipcMain.handle('switch-project-window-tab', (event: IpcMainInvokeEvent, tab: string) => {
-    const { PROJECT_WINDOW_TABS, bringForward, projectWindows, rememberOpenWindows } = ctx;
-    if (!PROJECT_WINDOW_TABS.has(tab) || tab === 'note') return { switched: false };
-    const entry = [...projectWindows].find(([, win]) => !win.isDestroyed() && win.webContents === event.sender);
-    if (!entry) return { switched: false };
-    const [key, win] = entry;
-    const [projectId, current] = key.split('\n');
-    if (current === 'note') return { switched: false };
-    const target = `${projectId}\n${tab}`;
-    if (target === key) return { switched: true };
-    const other = projectWindows.get(target);
-    if (other && !other.isDestroyed()) {
-      bringForward(other);
-      return { switched: false };
-    }
-    projectWindows.delete(key);
-    projectWindows.set(target, win);
-    rememberOpenWindows();
-    return { switched: true };
-  });
+  ipcMain.handle('switch-project-window-tab', (event: IpcMainInvokeEvent, tab: string) => switchTab(ctx, event, tab));
+
+  ipcMain.handle('ask-tab-window', (event: IpcMainInvokeEvent, tab: unknown, ...request: unknown[]) => askTabWindow(ctx, event, tab, request));
 
   ipcMain.handle('project-window-run', (event: IpcMainInvokeEvent, name: unknown, args: unknown) => runInMainWindow(ctx, event, name, args));
 

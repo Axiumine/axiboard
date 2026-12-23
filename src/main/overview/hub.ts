@@ -6,7 +6,8 @@
 // - who asks for a source while it is being read waits for that read;
 // - an answer of `heavy` and `network` holds a minute, or what its reader says; one of `now` is never kept. An error, or
 //   a value with parts that failed, holds a minute at most, or to the end of GitHub's limit when that alone is why;
-// - `force` reads again, but not within 5 seconds of the last read, whatever that one gave;
+// - `force` reads again, but not within 5 seconds of the last read, whatever that one gave; the other windows and the phones
+//   that show the source are told, as they have the old answer;
 // - an event of the reader marks its answers as old and tells the windows, which ask again for what they show. An event
 //   heard during a read may be about what was read before it: the answer is given, and the next who asks reads again;
 // - two `heavy` reads at most run at a time for a project;
@@ -149,7 +150,11 @@ class Hub implements SourceHub {
       const held = this.#hold(projectId);
       const entry = held.entries.get(source) ?? newEntry(source, reader);
       held.entries.set(source, entry);
-      return this.#keptAnswer(entry, foldersOf(project), force) ?? await this.#readOnce(held, entry);
+      const kept = this.#keptAnswer(entry, foldersOf(project), force);
+      if (kept) return kept;
+      const answer = await this.#readOnce(held, entry);
+      if (force && !held.isGone) this.#announcer.add(projectId, [source]);
+      return answer;
     } catch (error) {
       return { state: 'error', message: messageOf(error) };
     }

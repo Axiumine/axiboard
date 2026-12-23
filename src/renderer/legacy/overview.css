@@ -1,6 +1,6 @@
 /* A project's Overview: its widgets in a grid (views/overview/OverviewGrid.tsx and WidgetCard.tsx). The names start with
-   ov-w-, as those of ov- alone are the Session Overview's. The heights of the rows, of the lines and of the head are in
-   views/overview/fit.ts too, which counts how many rows a card has room for: change them in both. */
+   ov-w-, as those of ov- alone are the Session Overview's. The heights of the rows, of the lines and of the head, and the
+   widths of the figures, are in views/overview/fit.ts too, which counts how much a card has room for: change them in both. */
 
 .ov-w-grid { display: grid; gap: 12px; }
 .ov-w-grid.is-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 28px; }
@@ -26,6 +26,8 @@
 .ov-w-title { flex: 0 1 auto; min-width: 48px; margin: 0; color: var(--axc-plain-e0e0f0); font-size: 13px; font-weight: 700; }
 .ov-w-count { flex: 1 1 0; color: var(--axc-plain-9090a8); font-size: 12px; font-variant-numeric: tabular-nums; }
 .ov-w-title, .ov-w-count, .ov-w-text, .ov-w-under, .ov-w-detail, .ov-w-heading, .ov-w-note { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* The time of what is read again comes after a moment, as the new answer is mostly there before that. */
+.ov-w-time { animation: ov-w-come 0.2s 0.3s both; }
 .ov-w-content { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; overflow: hidden; padding: 0 14px 10px; }
 .ov-w-card p { margin: 0; }
 .ov-w-card ul { margin: 0; padding: 0; list-style: none; }
@@ -96,17 +98,17 @@
 .ov-w-field .ws-input { box-sizing: border-box; width: 100%; }
 .ov-w-field .ws-input:focus { border-color: rgb(from var(--accent) r g b / 0.8); }
 
-/* --- Figures: as many in a line as fit, and only whole lines --- */
-.ov-w-figures { display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); grid-auto-rows: 43px; gap: 8px 12px; flex: none; overflow: hidden; }
+/* --- Figures: as many in a line as fit (bodies/Figures.tsx makes the columns), and only whole lines --- */
+.ov-w-figures { display: grid; grid-auto-rows: 43px; gap: 8px 12px; flex: none; }
 .ov-w-figures + :is(.ov-w-heading, .ov-w-rows, .ov-w-more, .ov-w-field) { margin-top: 8px; }
 .ov-w-figure { display: flex; flex-direction: column; min-width: 0; }
-.ov-w-card .ov-w-figure.ov-w-open { margin-inline-start: -6px; padding: 0 6px; border-radius: 6px; }
+.ov-w-card .ov-w-figure.ov-w-open { margin-inline-start: -6px; padding: 0 2px 0 6px; border-radius: 6px; }
 .ov-w-figure.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
 .ov-w-value { overflow: hidden; color: var(--axc-plain-e0e0f0); font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 28px; text-overflow: ellipsis; white-space: nowrap; }
 .ov-w-value.is-long { font-size: 18px; letter-spacing: -0.01em; }
+.ov-w-value.is-more { color: var(--axc-plain-9090a8); }
 .ov-w-unit { overflow: hidden; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 459px) {
-  .ov-w-figures { grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); }
   .ov-w-value { font-size: 20px; }
   .ov-w-value.is-long { font-size: 15px; }
 }
@@ -161,6 +163,20 @@
 .ov-w-trouble-line .ov-w-link { margin-inline-end: -8px; }
 .ov-w-trouble .ov-w-why { -webkit-line-clamp: 1; padding-inline-start: 22px; }
 
+/* --- A card two rows high: one line under its title, or a text of two; what can be done in place of the content is in the head --- */
+.is-low > .ov-w-head { height: 30px; }
+.is-low > .ov-w-content { padding-bottom: 6px; }
+.ov-w-figures.is-inline { grid-auto-rows: 28px; }
+.is-inline > .ov-w-figure { flex-direction: row; align-items: baseline; gap: 6px; }
+.is-inline .ov-w-value { flex: none; font-size: 18px; }
+.is-inline .ov-w-value.is-long { font-size: 15px; }
+.is-inline .ov-w-unit { line-height: 28px; }
+.is-low .ov-w-message { gap: 6px; padding-top: 0; font-size: 12px; line-height: 15px; }
+.is-low .ov-w-message > .ov-w-mark { margin-top: 0; }
+.is-low .ov-w-said:not(:last-child) { -webkit-line-clamp: 1; }
+.is-low .ov-w-why { line-height: 15px; }
+.is-low .ov-w-skeleton.is-figures > span { height: 14px; margin: 7px 0; }
+
 /* --- While it is read: it comes after a moment, as most of it is there before --- */
 .ov-w-skeleton { display: flex; flex-direction: column; animation: ov-w-come 0.2s 0.25s both; }
 .ov-w-skeleton > span { flex: none; height: 10px; margin: 9px 0; border-radius: 5px; background: var(--axc-plain-ffffff0f); }
@@ -176,4 +192,5 @@
 
 @media (prefers-reduced-motion: reduce) {
   .ov-w-ring, .ov-w-skeleton { animation: none; }
+  .ov-w-time { animation-duration: 0s; }
 }

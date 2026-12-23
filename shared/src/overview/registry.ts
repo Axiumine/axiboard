@@ -5,6 +5,7 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { WidgetId } from './catalog';
 import type { WidgetView } from './types';
+import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
 import { prs } from './widgets/forge';
 import { phase } from './widgets/plan';
@@ -29,7 +30,7 @@ function viewOf(id: WidgetId, input: WidgetInput, report?: Report): WidgetView {
   const widget = WIDGETS[id];
   if (!widget) return { state: 'error', text: 'This widget is not available.' };
   try {
-    return widget.view(input);
+    return withTime(widget.view(input), input, widget.sources);
   } catch (error) {
     tell(report, id, error);
     return { state: 'error', text: 'Could not show this widget.' };

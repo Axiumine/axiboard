@@ -41,9 +41,12 @@ import type { Confirmation, LiveState, ProjectPlan, Session } from '../remote/dt
 import type { PullRequest } from '../remote/dto-review';
 import type { RowButton } from './types';
 
-/** What a source answers. An error keeps the last value read, when there is one. */
+/**
+ * What a source answers. An error keeps the last value read, when there is one. `isEarlier` is put by the app that
+ * keeps the answers: this one is from before it came back in sight, and is being read again.
+ */
 type SourceAnswer<T> =
-  | { state: 'ready'; value: T; readAt: number }
+  | { state: 'ready'; value: T; readAt: number; isEarlier?: true }
   | { state: 'off' | 'missing'; text: string; act?: RowButton }
   | { state: 'error'; message: string; last?: { value: T; readAt: number } };
 

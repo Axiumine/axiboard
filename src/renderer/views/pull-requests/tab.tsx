@@ -52,6 +52,8 @@ import {
   type PrTexts, type PromptKind, type PromptRepo, type Search, type SearchWhere,
 } from './search';
 import { prOpenNewPullRequest } from './new-pr';
+import { prRemotesKey, prSavedRemote, prSaveRemote } from './saved-remote';
+import { showWantedPr } from './wanted-pr';
 import { prChangeBaseDialog, prdContext, prdRepaint, prdState, prFindPr, prFlushPending, prTypingIn } from './detail';
 import { closeCheckMenu, openCheckMenu } from './check-menu';
 import { PrTabCtl, itemKey, type PickerSnap, type TabActions } from './tab-ctl';
@@ -66,7 +68,7 @@ export {
   PR_DEFAULT_FILTER, PR_FILTERS, PR_ICONS, PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, PR_STATE_LABELS,
   prCanEdit, prEmptyText, prFilterLabel, prIsDefaultFilter, prMergeBlock, prMergeLists, prMultiSummaryText,
   prPageStates, prPagedWords, prStatus, prToggleFilter, prVisible, prWebTitle, prWebUrl, prWhenText, prWordList,
-  PR_ACTION_COPY, PR_METHOD_LABELS,
+  PR_ACTION_COPY, PR_METHOD_LABELS, prRemotesKey, prSavedRemote, prSaveRemote,
 };
 export type { PrAction };
 
@@ -242,27 +244,6 @@ export function prRepoState(projectId: string, state: PrTabState, path: string):
   const data = state.repos.get(path) ?? prRepoData(prSavedRemote(projectId, path));
   state.repos.set(path, data);
   return data;
-}
-
-// --- The remote chosen per repository, kept in localStorage ---
-
-export function prRemotesKey(projectId: string): string {
-  return `pullRequests.remotes.${projectId}`;
-}
-
-export function prSavedRemote(projectId: string, path: string): string | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(prRemotesKey(projectId)) || '{}') as Record<string, unknown>;
-    return typeof saved[path] === 'string' ? saved[path] : null;
-  } catch { return null; }
-}
-
-export function prSaveRemote(projectId: string, path: string, remote: string): void {
-  try {
-    const saved = JSON.parse(localStorage.getItem(prRemotesKey(projectId)) || '{}') as Record<string, unknown>;
-    saved[path] = remote;
-    localStorage.setItem(prRemotesKey(projectId), JSON.stringify(saved));
-  } catch { /* storage refused */ }
 }
 
 /** escapeHtml leaves quotes alone; attribute values need them escaped too. */
@@ -1116,6 +1097,7 @@ export async function prLoad(project: Project, state: PrTabState, repoPath: stri
   data.open = { repo: result.repo, items: result.items || [], totalCount: result.totalCount || 0, truncated: !!result.truncated };
   data.loadedAt = Date.now();
   prRepaint(project, state, repoPath);
+  prShowWanted(project, state, repoPath, true);
   const states = prPageStates(state.filter);
   if (states.length) {
     const key = states.join(',');
@@ -1313,8 +1295,26 @@ export function prEnsureLoaded(project: Project, state: PrTabState): void {
     const data = prRepoState(project.id, state, repo.path);
     if (data.loading) continue;
     if (!data.open) { void prLoad(project, state, repo.path); continue; }
-    if (Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path);
+    if (prShowWanted(project, state, repo.path, false) || Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path);
   }
+}
+
+/** The pull request asked for from elsewhere (wanted-pr.ts), in the list there is; `isRead` once it was read again. True while one is asked for. */
+function prShowWanted(project: Project, state: PrTabState, repoPath: string, isRead: boolean): boolean {
+  const body = prActiveBody(project);
+  const data = prRepoState(project.id, state, repoPath);
+  if (!body || !data.open || !prIsShown(state, repoPath)) return false;
+  return showWantedPr(project.id, repoPath, isRead, {
+    open: data.open,
+    show: (number) => {
+      data.expanded.add(number);
+      const isListed = prShownView(data, state).items.some(pr => pr.number === number);
+      if (!isListed) Object.assign(state, { search: '', people: [], filter: [...PR_DEFAULT_FILTER], notice: { kind: 'ok', text: `The search and the filters were cleared to show #${number}.` } });
+      (isListed ? prPaintList : prPaint)(project, state, body);
+      body.querySelector(prItemSelectorFor(state, repoPath, number))?.scrollIntoView({ block: 'start' });
+    },
+    say: (text) => { prSetNotice(project, state, { kind: 'error', text }); body.querySelector('.wt-notice')?.scrollIntoView({ block: 'center' }); },
+  });
 }
 
 export function renderProjectPullRequestsTab(project: Project, body: HTMLElement): void {

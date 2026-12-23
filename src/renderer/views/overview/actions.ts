@@ -4,10 +4,13 @@
 // The ones that open something are in action-openers.ts; here are the ones that change something.
 //
 // The table has no handler yet for the actions that no widget there is asks for: they come with their widgets.
+import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Action } from '../../../../shared/src/overview/types';
 import { textIn } from '../../../common/unknown-values';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
-import { changePlan, type PlanOp } from '../project-page/plan-model';
+import { active, changePlan, loadProjectPlan, type PlanOp } from '../project-page/plan-model';
+import { projectWindow } from '../project-page/project-window';
+import { call } from '../project-page/shell-page';
 import type { ShellProject } from '../project-page/shell-state';
 import { applyTaskRun, restartProjectTask, showTaskLog } from '../task-runner/task-runner';
 import { OPENERS } from './action-openers';
@@ -22,17 +25,31 @@ async function changePlanHere(project: ShellProject, op: PlanOp): Promise<void> 
   await readSourcesAgain(project.id, ['plan']);
 }
 
+/** An item another session deleted, or finished with its phase, cannot be ticked: the plan on screen is an old one. */
+async function tick({ id, done: isDone }: Extract<Action, { op: 'set-plan-item' }>, { project }: Run): Promise<void> {
+  try {
+    await changePlanHere(project, { op: 'set_done', id, done: isDone });
+  } catch (error) {
+    const { data } = await loadProjectPlan(project);
+    const ids = [...active(data?.todos), ...active(data?.plan?.phases).flatMap(phase => [phase, ...phase.items])].map(entry => entry.id);
+    throw data && !ids.includes(id) ? new Gone('This item is no longer in the plan.') : error;
+  }
+}
+
 async function runTask({ do: what, folder, name }: Extract<Action, { op: 'task' }>): Promise<void> {
   if (what === 'log') return showTaskLog(folder, name);
-  if (what === 'restart') return restartProjectTask(folder, name, { showLog: false });
-  if (what === 'stop') done(await window.api.stopTask(folder, name), 'The task did not stop.');
-  const run = await (what === 'stop' ? window.api.getTaskRun(folder, name) : window.api.startTask(folder, name));
+  if (what === 'stop') {
+    done(await window.api.stopTask(folder, name), 'The task did not stop.');
+    applyTaskRun(await window.api.getTaskRun(folder, name));
+    return;
+  }
+  const run = await (what === 'restart' ? restartProjectTask(folder, name, { showLog: false }) : window.api.startTask(folder, name));
   applyTaskRun(run);
-  if (what === 'start' && run?.error && !run.running) throw new Error(run.error);
+  if (!run || (run.error && !run.running)) throw new Error(run?.error || 'The task did not start.');
 }
 
 const CHANGES: Handlers = {
-  'set-plan-item': ({ id, done: isDone }, { project }) => changePlanHere(project, { op: 'set_done', id, done: isDone }),
+  'set-plan-item': tick,
   'add-todo': ({ text }, { project }) => changePlanHere(project, { op: 'add_todo', text }),
   'task': runTask,
   'answer-confirmation': async ({ id, yes }, { sources, project }) => {
@@ -66,11 +83,17 @@ export async function runAction(project: ShellProject, action: Action, { anchor,
     return false;
   }
   try {
-    await handler(action, { project, anchor, sources });
+    await handler(action, { project, action, anchor, sources });
     return true;
   } catch (error) {
     alertOnTarget(textIn(error));
     if (error instanceof Gone) await readSourcesAgain(project.id, sources);
     return false;
   }
+}
+
+/** Does what the Overview in another window asked for: this window is the one with the tab it is about. The question before it was asked there. */
+export async function runForOverview(action: Action, sources: readonly SourceName[]): Promise<void> {
+  const project = call.findTreeProject(projectWindow()?.projectId);
+  if (project) await runAction(project, action, { anchor: document.body, confirm: undefined, sources });
 }

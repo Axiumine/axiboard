@@ -124,6 +124,7 @@ interface Bar {
   /** From 0 to 1. */
   share: number;
   text: string;
+  /** The colour of the bar, and nothing else shows it: `label` or `text` has to say the same (“4 failed”). */
   tone?: Tone;
   open?: Action;
 }
@@ -131,7 +132,9 @@ interface Bar {
 interface Cell {
   key: string;
   level: 0 | 1 | 2 | 3 | 4;
+  /** The colour of the cell, and nothing else shows it: `title` has to say the same (“Run 812: failed”). */
   tone?: Tone;
+  /** All that it stands for: its tooltip, and its name for a screen reader. */
   title: string;
   open?: Action;
 }
@@ -173,7 +176,8 @@ type ReadyView = {
 type WidgetView =
   | { state: 'loading' }
   | ReadyView
-  | { state: 'empty'; text: string; act?: RowButton }
+  /** `asOf` as in a ready one. */
+  | { state: 'empty'; text: string; act?: RowButton; asOf?: number }
   | { state: 'off' | 'missing'; text: string; act?: RowButton }
   | ({ state: 'error'; last?: ReadyView } & Trouble);
 

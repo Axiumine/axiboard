@@ -13,6 +13,12 @@ export interface ActionFrom { anchor: HTMLElement; confirm: string | undefined }
 /** Runs an action of a widget. It never rejects: false when it was not done, and then the user was told why. */
 export type RunAction = (action: Action, from: ActionFrom) => Promise<boolean>;
 
+/**
+ * The second press of a double click. When the first one took its row away, it lands on the row that slid under the
+ * pointer: it must not act on that one.
+ */
+export const isSecondPress = ({ detail }: Pick<UIEvent, 'detail'>): boolean => detail > 1;
+
 /** One run at a time: another press while it lasts does nothing. */
 export function useRunning(): [isRunning: boolean, run: (job: () => Promise<unknown>) => void] {
   const [isRunning, setIsRunning] = useState(false);
@@ -53,6 +59,7 @@ export function ActionButton({ action, confirm, className, label, title, onActio
       aria-disabled={isRunning || undefined}
       aria-busy={isRunning || undefined}
       onClick={(event) => {
+        if (isSecondPress(event)) return;
         const anchor = event.currentTarget;
         run(() => onAction(action, { anchor, confirm }));
       }}

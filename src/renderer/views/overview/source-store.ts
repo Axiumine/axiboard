@@ -6,6 +6,7 @@
 // - The Overview opens: each source on screen is asked for once, however many widgets need it. The last answer stays until
 //   the new one comes, and a source that no widget on screen needs waits for one. One that comes back on screen is asked for
 //   when it is older than a minute.
+// - What comes back in sight and is asked for is marked as earlier until its new answer: the widgets tell its time.
 // - A source changed: it is asked for again when it is on screen, else when it comes there.
 // - The window is hidden: nothing is asked. It can be seen again: what is older than a minute, or changed since.
 // - Every five minutes in sight: the sources of the network, which have no event that says that they changed.
@@ -21,7 +22,7 @@ const NETWORK_MS = 5 * 60_000;
 
 interface Held {
   askedAt: number;
-  /** It changed after it was asked for, or the Overview was closed since. */
+  /** It changed after it was asked for, or nobody looked for a while. */
   isOld: boolean;
   reading: Promise<void> | null;
   /** The forced read that follows the one in progress. */
@@ -42,7 +43,8 @@ export class SourceStore {
   readonly #projectId: string;
   readonly #held = new Map<SourceName, Held>();
   readonly #listeners = new Set<() => void>();
-  #onScreen: readonly SourceName[] = [];
+  /** What each of those who look at the project has on screen. */
+  readonly #shown = new Map<symbol, readonly SourceName[]>();
   #answers: Answers = {};
 
   constructor(projectId: string) {
@@ -56,16 +58,16 @@ export class SourceStore {
 
   readonly answers = (): Answers => this.#answers;
 
-  /** The Overview opens: what this window heard of before may have changed since. */
-  open(): void {
-    for (const held of this.#held.values()) held.isOld = true;
+  /** The sources of what `viewer` has on screen, from now on, until it leaves. Each viewer has its own. */
+  show(viewer: symbol, names: readonly SourceName[]): void {
+    if (!this.#shown.size) this.#open();
+    const before = this.#onScreen();
+    this.#shown.set(viewer, names);
+    this.#askFor((held, name) => !before.has(name) && isStale(held), { isBack: true });
   }
 
-  /** The sources of the widgets on screen, from now on. */
-  show(names: readonly SourceName[]): void {
-    const before = this.#onScreen;
-    this.#onScreen = names;
-    this.#askFor((held, name) => !before.includes(name) && isStale(held));
+  leave(viewer: symbol): void {
+    this.#shown.delete(viewer);
   }
 
   changed(names: readonly SourceName[]): void {
@@ -78,7 +80,7 @@ export class SourceStore {
 
   /** The window can be seen again. */
   back(): void {
-    this.#askFor(isStale);
+    this.#askFor(isStale, { isBack: true });
   }
 
   /** Time went by with the Overview in sight. */
@@ -91,13 +93,38 @@ export class SourceStore {
     await Promise.all(names.map(name => this.#force(name)));
   }
 
+  /** Nobody looked until now: what this window has may have changed since. */
+  #open(): void {
+    for (const held of this.#held.values()) held.isOld = true;
+    this.#markEarlier([...this.#held.keys()]);
+  }
+
+  #onScreen(): ReadonlySet<SourceName> {
+    return new Set([...this.#shown.values()].flat());
+  }
+
   /** Asks for what is on screen and was never read, changed, or `isDue`. */
-  #askFor(isDue: (held: Held, name: SourceName) => boolean): void {
+  #askFor(isDue: (held: Held, name: SourceName) => boolean, { isBack = false } = {}): void {
     if (!isInSight()) return;
-    for (const name of this.#onScreen) {
+    const due = [...this.#onScreen()].filter((name) => {
       const held = this.#of(name);
-      if (!held.reading && (held.isOld || isDue(held, name))) void this.#read(name, held, false);
-    }
+      return !held.reading && (held.isOld || isDue(held, name));
+    });
+    if (isBack) this.#markEarlier(due);
+    for (const name of due) void this.#read(name, this.#of(name), false);
+  }
+
+  #markEarlier(names: readonly SourceName[]): void {
+    const marked = names.flatMap((name) => {
+      const answer = this.#answers[name];
+      return answer?.state === 'ready' ? [[name, { ...answer, isEarlier: true }]] : [];
+    });
+    if (marked.length) this.#keep(Object.fromEntries(marked) as Answers);
+  }
+
+  #keep(answers: Answers): void {
+    this.#answers = { ...this.#answers, ...answers };
+    for (const listener of [...this.#listeners]) listener();
   }
 
   #of(name: SourceName): Held {
@@ -122,8 +149,7 @@ export class SourceStore {
     held.askedAt = Date.now();
     held.reading = this.#ask(name, force).then((answer) => {
       held.reading = null;
-      this.#answers = { ...this.#answers, [name]: answer };
-      for (const listener of [...this.#listeners]) listener();
+      this.#keep({ [name]: answer });
       // It changed while it was read; one that is about to be forced is read anyway.
       if (!held.next) this.#askFor(() => false);
     });

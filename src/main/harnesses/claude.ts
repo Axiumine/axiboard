@@ -21,6 +21,7 @@ import { claudeFolderPath } from '../claude-accounts';
 import { encodeProjectPath } from '../encode-project-path';
 import { emptyMessageWindows, pushMessageWindow, messageWindowColumns, parseMessageWindows } from '../message-windows';
 import { parseTitleState, titleFromTerminal, classifyNotification, parseStatusReport, statusId, liveStatus } from './claude-signals';
+import { promptArgument } from './prompt-argument';
 import type { Harness, LaunchArgsInput, PendingLaunch, SessionRow } from './types';
 
 /** One block of a message's content array. */
@@ -495,10 +496,9 @@ function buildLaunchArgs({ sessionId, isNew, options, settings }: LaunchArgsInpu
     args.push('--append-system-prompt', String(options.appendSystemPrompt));
   }
 
-  // A prompt, as the positional argument: the first one of a new session, or
-  // the next message of a resumed or a forked one.
+  // A prompt, last: the first of a new session, or the next of a resumed or forked one.
   if (options?.initialPrompt) {
-    args.push(String(options.initialPrompt));
+    args.push(promptArgument(options.initialPrompt));
   }
 
   return args;

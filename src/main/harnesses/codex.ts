@@ -18,6 +18,7 @@ import { basename, join, resolve } from 'node:path';
 import { scanLines } from '../jsonl-scan';
 import { messageWindowsOf, messageWindowColumns } from '../message-windows';
 import { SERVER_NAME } from '../session-mcp-config';
+import { promptArgument } from './prompt-argument';
 import type { Harness, LaunchOptions, PendingLaunch, SessionRow } from './types'; import { fieldsIn, isList, isObject } from '../../common/unknown-values'; import { partText } from '../activity/events';
 
 // --- Shapes of what codex writes and what this file returns (local, not exported) ---
@@ -875,10 +876,9 @@ function buildLaunchArgs({ sessionId, isNew, options }: CodexLaunchInput): strin
     }
   }
 
-  // A prompt, as codex's positional argument: the first one of a new session,
-  // or the next message of a resumed or a forked one.
+  // A prompt, last: the first of a new session, or the next of a resumed or forked one.
   if (options?.initialPrompt) {
-    args.push(String(options.initialPrompt));
+    args.push(promptArgument(options.initialPrompt));
   }
 
   return args;

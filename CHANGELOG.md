@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- A session of Claude Code or Codex starts also when its first prompt begins with "-", such as a list of things to do: the prompt was taken for an option and the session ended at once.
+
 ## [1.26.1] - 2026-12-23
 
 The first published version with everything listed under 1.26.0, whose release stopped at its code checks. The app is the same.

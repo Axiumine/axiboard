@@ -285,6 +285,7 @@ const REMOTE_METHODS = [
   'set-session-later',
   'set-starred-order',
   'set-viewing',
+  'set-worktree-agent-hook',
   'set-worktree-settings',
   'stage-project-git-files',
   'stage-project-git-lines',

@@ -50,6 +50,7 @@ import { rowState } from '@/sessions/model';
 import { isLive } from '@/sessions/search-stop';
 import { ProjectHeader } from '@/computer/ProjectHeader';
 import { ON_COMPUTER } from '@/shell/words';
+import { usePaletteTabs } from '@/palette/store';
 import { useConnection } from '@/store/connection';
 import { useOpeningView } from '@/sessions/session-view';
 import { colors } from '@/theme';
@@ -98,6 +99,7 @@ export default function ProjectScreen() {
   );
   // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
   const tab = shownTab(tabs, nav.tab);
+  usePaletteTabs(tabs, selectTab);
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
@@ -143,19 +145,19 @@ export default function ProjectScreen() {
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,
     session: cards || !sessionId ? (
       <View style={styles.pane}>
-        {sessionId ? (
-          <SessionsSwitchBar
-            value="cards"
-            plain={plainSession}
-            waiting={sessionState === 'attention'}
-            onChange={(next) => {
-              if (next === 'cards') return;
-              if (!plainSession) remember(next);
-              nav.chooseView();
-              showMode('session');
-            }}
-          />
-        ) : null}
+        <SessionsSwitchBar
+          projectId={project.id}
+          value="cards"
+          only={!sessionId}
+          plain={plainSession}
+          waiting={sessionState === 'attention'}
+          onChange={(next) => {
+            if (next === 'cards') return;
+            if (!plainSession) remember(next);
+            nav.chooseView();
+            showMode('session');
+          }}
+        />
         {cardsPage ? <OverviewPage projectId={project.id} /> : <SessionList projectId={project.id} />}
       </View>
     ) : (

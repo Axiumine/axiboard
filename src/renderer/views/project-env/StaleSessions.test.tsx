@@ -18,7 +18,8 @@ vi.mock('../../ui/overlay-target', () => ({ confirmOnTarget: h.confirm, alertOnT
 vi.mock('../../ui/utils', () => ({ cleanDisplayName: (name: string) => name }));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession: (s: { project: string }) => ({ project: { id: s.project } }) }) }));
 
-import { StaleSessions, markStaleSessions, resetStaleSessions } from './StaleSessions';
+import { StaleSessions, markStaleSessions } from './StaleSessions';
+import { forgetStale, isRestarting, resetStaleSessions } from './stale-store';
 
 const PROJECT = { id: 'p1', root: '/p' };
 const api = { stopSession: vi.fn(), getActiveSessions: vi.fn() };
@@ -114,4 +115,28 @@ describe('Restart session', () => {
     expect(h.alert).toHaveBeenCalledWith('Could not restart the session.');
     expect(warn).toHaveBeenCalled();
   });
+});
+
+describe('what a restart leaves alone, and what needs none', () => {
+  test('the session is marked as restarting until it is resumed, so that its end is not for good', async () => {
+    add('a');
+    markStaleSessions(PROJECT, '/p/local.sh');
+    render(<StaleSessions projectId="p1" />);
+    const seen: boolean[] = [];
+    api.stopSession.mockImplementationOnce(() => { seen.push(isRestarting('a')); return Promise.resolve({ ok: true }); });
+    h.openSession.mockImplementationOnce(() => { seen.push(isRestarting('a')); return Promise.resolve(); });
+    await press();
+    expect(seen).toEqual([true, true]);
+    expect(isRestarting('a')).toBe(false);
+  });
+
+  test('a session whose process ended by another way leaves the list, also once resumed by hand', () => {
+    add('a');
+    add('b');
+    markStaleSessions(PROJECT, '/p/local.sh');
+    render(<StaleSessions projectId="p1" />);
+    act(() => { forgetStale('a'); forgetStale('unknown'); });
+    expect(listed()).toEqual(['name b']);
+  });
+
 });

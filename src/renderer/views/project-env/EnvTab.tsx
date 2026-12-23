@@ -22,7 +22,8 @@ import { projectHelpers } from '../projects/helpers-island';
 import { ViewerPanel as PageViewerPanel } from '../viewer/viewer-panel';
 import type { ViewerPanelOptions } from '../viewer/viewer-panel';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
-import { StaleSessions, markStaleSessions, resetStaleSessions } from './StaleSessions';
+import { StaleSessions, markStaleSessions } from './StaleSessions';
+import { resetStaleSessions } from './stale-store';
 
 export type Project = FilesProject & { name: string };
 type Root = { path: string; label: string; kind: string };

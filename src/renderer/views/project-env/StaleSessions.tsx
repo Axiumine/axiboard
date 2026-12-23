@@ -13,16 +13,10 @@ import { destroySession } from '../../terminal/terminal-manager';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { cleanDisplayName } from '../../ui/utils';
 import { projectHelpers } from '../projects/helpers-island';
+import { addStale, forgetStale, markRestarting, staleIds, staleVersion, subscribeStale } from './stale-store';
 
 /** How long a stopped session is waited for before giving up: 50 times this. */
 const STOP_STEP_MS = 200;
-
-/** By project: the sessions that started before a local.sh they load was saved. */
-const stale = new Map<string, Set<string>>();
-
-export function resetStaleSessions(): void {
-  stale.clear();
-}
 
 const sessionOf = (id: string): AppSession | undefined => sessionMap().get(id) ?? openSessions.get(id)?.session;
 
@@ -47,9 +41,7 @@ function loads(id: string, project: { id: string; root: string }, dir: string): 
 export function markStaleSessions(project: { id: string; root: string }, filePath: string): void {
   const dir = filePath.replace(/[\\/]local\.sh$/, '');
   if (dir === filePath) return;
-  const ids = stale.get(project.id) ?? new Set<string>();
-  for (const id of openSessions.keys()) if (loads(id, project, dir)) ids.add(id);
-  stale.set(project.id, ids);
+  addStale(project.id, [...openSessions.keys()].filter(id => loads(id, project, dir)));
 }
 
 /** Whether main has seen the session end. */
@@ -65,26 +57,33 @@ async function ended(id: string): Promise<boolean> {
 async function restart(id: string): Promise<boolean> {
   const session = sessionOf(id);
   if (!session || !confirmOnTarget('Restart this session? It stops now, with whatever it is doing, and is resumed with the new local.sh.')) return false;
-  const stopped = await window.api.stopSession(id);
-  if (!stopped?.ok || !await ended(id)) {
-    alertOnTarget(stopped?.error || 'The session did not stop, so it was not resumed.');
-    return false;
+  // Its end is not for good: the terminal's history and what is typed in its Chat stay (ipc.ts).
+  const restarted = markRestarting(id);
+  try {
+    const stopped = await window.api.stopSession(id);
+    if (!stopped?.ok || !await ended(id)) {
+      alertOnTarget(stopped?.error || 'The session did not stop, so it was not resumed.');
+      return false;
+    }
+    app.activePtyIds.delete(id);
+    // Its ended terminal goes: opening it then resumes it.
+    destroySession(id, { forgetPersisted: false, preserveHistory: true });
+    await openSession(session);
+    return true;
+  } finally {
+    restarted();
   }
-  app.activePtyIds.delete(id);
-  // Its ended terminal goes: opening it then resumes it.
-  destroySession(id, { forgetPersisted: false, preserveHistory: true });
-  await openSession(session);
-  return true;
 }
 
 export function StaleSessions({ projectId }: Readonly<{ projectId: string }>): React.ReactElement | null {
   const [busy, setBusy] = React.useState<string | null>(null);
-  const ids = [...stale.get(projectId) ?? []].filter(id => app.activePtyIds.has(id) && sessionOf(id));
+  React.useSyncExternalStore(subscribeStale, staleVersion);
+  const ids = staleIds(projectId).filter(id => app.activePtyIds.has(id) && sessionOf(id));
   if (!ids.length) return null;
   const press = async (id: string) => {
     setBusy(id);
     try {
-      if (await restart(id)) stale.get(projectId)?.delete(id);
+      if (await restart(id)) forgetStale(id);
     } catch (err) {
       console.warn('[preload] Could not restart the session', id, err);
       alertOnTarget('Could not restart the session.');

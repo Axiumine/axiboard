@@ -25,7 +25,7 @@ vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { kind?: str
 vi.mock('../../app/shortcuts/bindings', () => ({ keysNow: (id: string) => ({ 'session-overview': 'Cmd+Shift+KeyG', 'improve-prompt': 'Cmd+Shift+KeyB' } as Record<string, string>)[id] ?? null }));
 vi.mock('../../terminal/platform', () => ({ platformIsMac: () => true }));
 vi.mock('../../app/shortcuts/run', () => ({
-  RUN: { fork: h.runner('fork'), 'project-git': h.runner('project-git'), settings: h.runner('settings'), back: h.runner('back'), 'new-project': h.runner('new-project'), new: h.runner('new') },
+  RUN: { fork: h.runner('fork'), 'project-git': h.runner('project-git'), settings: h.runner('settings'), back: h.runner('back'), 'new-project': h.runner('new-project'), new: h.runner('new'), 'chat-terminal': h.runner('chat-terminal'), 'close-pane': h.runner('close-pane') },
 }));
 vi.mock('../grid/grid-view', () => ({ toggleGridView: h.runner('overview'), navigateSession: (step: number) => { h.ran.push(`step ${step}`); } }));
 vi.mock('../commands/page-calls', () => ({ sessionCanImprove: () => h.improver && h.canImprove, sessionHasCommandCatalog: () => h.commands && h.hasCatalog }));

@@ -6,7 +6,7 @@
 // of the last review are kept with the job's files.
 import type { ReviewFinding, ReviewOutput } from '../../common/factory/outputs';
 import type { FactoryJob, StageOutcome } from '../../common/factory/types';
-import { isList } from '../../common/unknown-values';
+import { fieldsOf, holdsTexts, isList } from '../../common/unknown-values';
 import type { EngineCtx } from './engine-core';
 
 const FILE = 'review-findings.json';
@@ -19,6 +19,8 @@ interface Mark {
   file: string;
   words: string[];
 }
+
+const isMark = (one: unknown): one is Mark => holdsTexts(one, ['file']) && isList(fieldsOf(one).words);
 
 /** A finding as it is compared: its file without the line, and the words of its problem, each once. */
 function markOf({ where, problem }: ReviewFinding): Mark {
@@ -38,9 +40,9 @@ function same(one: Mark, other: Mark): boolean {
 function before(ctx: EngineCtx, job: FactoryJob): Mark[] {
   try {
     const kept: unknown = JSON.parse(ctx.deps.files.read(job.projectId, job.id, FILE) ?? 'null');
-    const { round, marks } = kept as { round: number; marks: Mark[] };
+    const { round, marks } = fieldsOf(kept);
     // A build that started again from its first round (a new spec) is not compared with the one before it.
-    return round < job.round && isList(marks) ? marks : [];
+    return typeof round === 'number' && round < job.round && isList(marks) ? marks.filter(isMark) : [];
   } catch {
     return [];
   }

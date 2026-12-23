@@ -5,6 +5,7 @@ import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import { STATE_COLORS, STATE_LABELS } from '@/components/SessionRow';
 import { TerminalView } from '@/components/TerminalView';
 import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
@@ -90,6 +91,7 @@ export const OverviewCard = memo(function OverviewCard({
       </View>
       <View style={styles.footer}>
         <Text style={[styles.footerText, state === 'attention' && { color: colors.attention }]} numberOfLines={1}>{footer.join(' · ')}</Text>
+        <SessionMarks sessionId={session.sessionId} />
         <ContextMeter usage={context} />
       </View>
     </View>

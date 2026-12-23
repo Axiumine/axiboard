@@ -193,7 +193,7 @@ function opencodeRegistered({ env = process.env, home = os.homedir(), readFile =
 
 /** Where a CBM may be, in the order locateCbm takes them. */
 function candidatesOf({ override, configured, home, platform, env, pathEnv, exists, registered }: {
-  override?: string;
+  override: string | undefined;
   configured: string | null;
   home: string;
   platform: string;

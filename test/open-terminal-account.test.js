@@ -50,7 +50,7 @@ beforeEach(() => {
     PROJECTS_DIR: path.join(home, '.claude', 'projects'), readHead: () => '', endTools: nothing, closeMcpServer: nothing,
     cleanPtyEnv: { HOME: home, PATH: `${path.join(home, 'bin')}:/usr/bin:/bin` },
     shellEnv, shellEnvWrapperDir: () => path.join(home, 'wrappers'), CLIS_WITH_TOOLS: new Set(['claude']), launchedSessionError: () => null,
-    giveTools: () => given, launchedSessionSettings: () => null, isTokenVar: () => false, withoutToken: t => t,
+    giveTools: () => given, launchedSessionSettings: () => null, guardAgain: () => '', isTokenVar: () => false, withoutToken: t => t,
     loopbackProxyPrefix: () => '', bypassLoopbackProxy: nothing,
     createTerminalActivity: () => null, claimKnownClaudeId: nothing, sessionWindows: { takeOwnership: nothing }, wireSessionPty: nothing, recordLaunchLink: nothing,
     knowledge: { sessionLaunch: () => ({}) }, log: { info: nothing, warn: nothing, error: (...a) => { throw new Error(a.join(' ')); } },

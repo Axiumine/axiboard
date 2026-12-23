@@ -17,8 +17,8 @@ import { PROTOCOL_VERSION, KEY_BYTES, toBase64, fromBase64, encodeUtf8 } from '.
 import { narrowed } from '../common/narrow';
 import { fieldsOf, messageOf } from '../common/unknown-values';
 import { HANDSHAKE_TIMEOUT_MS, createBacklog, createPreAuthGate, endUnfinished } from './remote-limits';
-import { createListener } from './remote-listener';
-import type { Socket } from './remote-listener';
+import { createListener, isLoopback } from './remote-listener';
+import type { Socket, WebHandler } from './remote-listener';
 import type { createRemoteApi } from './remote-api';
 import type { createRemoteAuth, KeyPair, RemoteDevice } from './remote-auth';
 
@@ -143,8 +143,6 @@ export function pairingLink({ name, addresses, port, publicKey, code, expiresAt,
 
 const isBuffer = (value: unknown): value is Buffer => Buffer.isBuffer(value);
 
-const LOOPBACK = new Set<string | undefined>(['127.0.0.1', '::1', '::ffff:127.0.0.1']);
-
 /**
  * Whether a connection may start the handshake. A tunnel (cloudflared, ngrok)
  * reaches the server from this computer, so a connection from here comes from
@@ -154,7 +152,7 @@ const LOOPBACK = new Set<string | undefined>(['127.0.0.1', '::1', '::ffff:127.0.
  */
 export function admits({ remoteAddress, given, key }: { remoteAddress?: string; given: string | null; key: string | null | undefined }): boolean {
   if (!key) return true;
-  if (given === null) return !LOOPBACK.has(remoteAddress);
+  if (given === null) return !isLoopback(remoteAddress);
   const a = Buffer.from(String(given));
   const b = Buffer.from(key);
   return a.length === b.length && crypto.timingSafeEqual(a, b);
@@ -269,13 +267,15 @@ interface RemoteServerOptions {
   routes?: () => Record<string, string>;
   onStatus?: (status: RemoteStatus) => void;
   onClientClosed?: (handle: ClientHandle) => void;
+  /** Answers the requests of the apps outside Axiboard that come through a tunnel (external/entry.ts). */
+  web?: WebHandler;
   /** The clock of how long a phone has read nothing (tests set their own). */
   now?: () => number;
 }
 
-export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {}, now = Date.now }: RemoteServerOptions) {
+export function createRemoteServer({ protocol, auth, api, log, appVersion, desktopName, accessKey = () => null, routes = () => ({}), onStatus = () => {}, onClientClosed = () => {}, web, now = Date.now }: RemoteServerOptions) {
   let state: { running: boolean; port: number | null; error: string | null } = { running: false, port: null, error: null };
-  const gate = createPreAuthGate({ log, sharedAddress: (address) => LOOPBACK.has(address) });
+  const gate = createPreAuthGate({ log, sharedAddress: isLoopback });
   const clients = new Set<Client>(); // { ws, channel, device, lastProjectsChangedAt, pendingProjectsReason, projectsTimer }
 
   function status(): RemoteStatus {
@@ -395,7 +395,7 @@ export function createRemoteServer({ protocol, auth, api, log, appVersion, deskt
    * The sockets and the server they belong to (remote-listener.ts). It hands
    * an upgrade to `admit`, and a WebSocket it accepted to handleConnection.
    */
-  const listener = createListener({ log, maxPayload: MAX_FRAME_BYTES, admit, onConnection: handleConnection });
+  const listener = createListener({ log, maxPayload: MAX_FRAME_BYTES, admit, onConnection: handleConnection, ...(web ? { web } : {}) });
 
   /** Start listening on every interface. Resolves with the status. */
   async function start(port: number): Promise<RemoteStatus> {

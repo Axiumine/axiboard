@@ -230,6 +230,8 @@ test('the history tells the brief of the project\'s folder, its plan and who sta
   commit(made.parts.service.store, { sessionId: 's4', projectPath: made.app, title: 'Four' }, [call('d', at(1, 13), 'Bash', 'ls')]);
   made.meta.set('s1', { scheduleId: 'sch', projectId: 'p1' });
   made.meta.set('s2', { launchedBy: 'another', projectId: 'p1' });
+  commit(made.parts.service.store, { sessionId: 's5', projectPath: made.app, title: 'Five' }, [call('e', at(1, 14), 'Bash', 'ls')]);
+  made.meta.set('s5', { launchedBy: 'client:c1', projectId: 'p1' });
   made.meta.set('s3', { projectId: 'p1' });
   made.cached.set('s3', { headTexts: JSON.stringify(['Fix the build with AKIA' + 'IOSFODNN7EXAMPLE']), firstPrompt: 'ignored' });
   made.cached.set('s4', { firstPrompt: 'Only the prompt' });
@@ -240,6 +242,7 @@ test('the history tells the brief of the project\'s folder, its plan and who sta
   assert.match(text, /· Claude Code · One\n\n- Started by a schedule/);
   assert.match(text, /· Two\n\n- Started by another session/);
   assert.match(text, /· Three\n\n- Started by you/);
+  assert.match(text, /· Five\n\n- Started by an app outside Axiboard/);
   assert.match(text, /> Fix the build with \*\*\*/);
   assert.match(text, /> Only the prompt/);
   assert.ok(!text.includes('IOSFODNN7'));

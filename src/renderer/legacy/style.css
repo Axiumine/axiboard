@@ -11356,3 +11356,10 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 }
 .confirm-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
 .confirm-actions .ws-btn:disabled { opacity: 0.45; cursor: default; }
+
+/* --- Settings › Agents › Apps outside Axiboard (views/settings/ExternalAppDialogs.tsx) --- */
+.external-app-tick { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--axc-plain-bcbccc); }
+.external-app-how p + p { margin-top: 8px; }
+.external-app-projects { max-height: 180px; overflow-y: auto; }
+.external-app-copy { display: flex; align-items: center; gap: 8px; }
+.external-app-copy code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; user-select: all; }

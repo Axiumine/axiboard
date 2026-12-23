@@ -7,6 +7,7 @@
 // main.ts's state is read through the functions of `deps` when it is needed.
 
 import { createDesktopNotifications, createLookingCheck } from '../desktop-notifications';
+import { clientName, isClientId } from '../external/client-id';
 import type { NotificationCenterLike } from '../notification-center-types';
 import { createOpenQuestions, registerOpenQuestions } from '../open-questions';
 import { createSessionAlerts } from '../session-alerts';
@@ -23,9 +24,9 @@ import '../remote-session-extras';
 /** How often what is too old leaves the notification centre. */
 const SWEEP_MS = 24 * 60 * 60 * 1000;
 
-/** A session's name as the lists show it, on one short line; '' without one. */
+/** A session's name as the lists show it, on one short line; '' without one. An app outside Axiboard has its own. */
 function titleIn({ live, row, meta }: AlertWiringDeps['sessions'], sessionId: string): string {
-  return sessionTitle({ meta: meta(sessionId), row: row(sessionId), live: live(sessionId) });
+  return sessionTitle({ client: clientName(sessionId), meta: meta(sessionId), row: row(sessionId), live: live(sessionId) });
 }
 
 /** The project a session is filed in, else the one its folder is in. */
@@ -121,7 +122,8 @@ function createAlertCentre(deps: AlertWiringDeps) {
     isSeen: sessionId => isLooking(sessionId) || sessions.onPhone(sessionId),
     alerts: { standing: () => sessionAlerts.snapshot().map(alert => alert.sessionId), read: sessionAlerts.read },
     openSession: (sessionId) => {
-      if (!sessions.live(sessionId) && !sessions.row(sessionId)) return false;
+      // For an app outside Axiboard there is only the main window, where its question is.
+      if (!isClientId(sessionId) && !sessions.live(sessionId) && !sessions.row(sessionId)) return false;
       bringSession(sessionId);
       return true;
     },

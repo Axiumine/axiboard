@@ -20,6 +20,7 @@ import { withReviews } from '../activity/scheduled-review';
 import { ActivityService } from '../activity/service';
 import type { Sink } from '../broadcast';
 import type { DbModule, ScheduleReaders } from '../main-types';
+import { isClientId } from '../external/client-id';
 import { createJobFiles } from '../factory/job-files';
 import { FactoryStore } from '../factory/store';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
@@ -118,8 +119,9 @@ function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<
       const { launchedBy, scheduleId } = db.getMeta(sessionId) ?? {};
       const cached = db.getCachedSessionInfo(sessionId);
       const prompt = cached && (parseMessageWindows(cached).head[0] ?? cached.firstPrompt);
+      const starter = isClientId(launchedBy) ? 'an app outside Axiboard' : 'another session';
       const startedBy = scheduleId ? 'a schedule' : 'you';
-      return { startedBy: launchedBy ? 'another session' : startedBy, firstPrompt: prompt ? redact(prompt) : null };
+      return { startedBy: launchedBy ? starter : startedBy, firstPrompt: prompt ? redact(prompt) : null };
     },
   };
 }

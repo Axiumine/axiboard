@@ -68,6 +68,16 @@ test('a session with an open question waits for the user, and no more once it is
   assert.deepEqual(said().at(-1), ['forked', '', 'answered']);
 });
 
+test('the question of an app outside Axiboard is told to the alerts alone: no session waits', () => {
+  const session = {};
+  const { confirmations, emitted } = wired({}, new Map([['a', session]]));
+  const asked = confirmations.request({ ...question('client:c1'), client: 'Claude web' });
+  assert.equal(confirmations.list()[0].client, 'Claude web');
+  confirmations.answer(asked.id, true);
+  assert.deepEqual(emitted.filter(([channel]) => channel !== 'confirmations-changed'), [['client-question', 'client:c1', 'Waits for your answer: t'], ['client-question-over', 'client:c1']]);
+  assert.deepEqual(session, {});
+});
+
 test('the mark stays while the CLI itself asks, and a session not running here is only said', () => {
   const { confirmations, emitted } = wired({}, new Map([['a', { _needsAttention: true }], ['b', { _titleAttention: true }]]));
   for (const id of ['a', 'b', 'gone']) confirmations.answer(confirmations.request(question(id)).id, true);

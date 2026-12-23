@@ -20,6 +20,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
+import { createExternalApps } from './app/external-apps-wiring';
 import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
@@ -1603,6 +1604,7 @@ function stopSessions() {
 }
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
+const externalApps = createExternalApps({ ipcMain, database: dbModule.database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
 const remoteServer = createRemoteServer({
   protocol: createRemoteProtocol(nacl),
   auth: remoteAuth,
@@ -1614,7 +1616,7 @@ const remoteServer = createRemoteServer({
   accessKey: () => remoteAuth.accessKey(),
   routes: () => remoteTunnels.routes(),
   onStatus: (status) => emit('remote-access-status', remoteAccessStatus(status)),
-  onClientClosed: remoteClientClosed,
+  onClientClosed: remoteClientClosed, web: externalApps.serve,
 });
 addSink(remoteServer.eventSink); purgeDownloads();
 
@@ -1817,8 +1819,8 @@ function launchedSessionError(sessionOptions: LaunchErrorOptions) {
 }
 
 // The command guard's rules, for the Claude sessions another one asked for (app/open-terminal-launch.ts).
-const { launchedSessionSettings, guardRulesChanged } = require('./app/open-terminal-launch').createGuardRules(() => ({
-  path, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, followGuardRules, log,
+const { launchedSessionSettings, guardAgain, guardRulesChanged } = require('./app/open-terminal-launch').createGuardRules(() => ({
+  path, getMeta, sessionMcpDir, effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, followGuardRules, log,
 }));
 
 // A session's launch, from a window, a phone, a schedule or another session
@@ -1830,7 +1832,7 @@ require('./app/open-terminal').register(ipcMain, () => ({
   BrowserWindow, confirmFolderTrust, effectiveShellProfileId, resolveShell, isWslShell, windowsToWslPath, path,
   encodeProjectPath, PROJECTS_DIR, readHead, endTools, closeMcpServer, opencodeTools, findOpenSession, cleanPtyEnv,
   shellArgs, shellEnv, shellEnvWrapperDir, spawnSessionPty, os, knowledge, CLIS_WITH_TOOLS, startMcpServer,
-  launchedSessionError, giveTools, launchedSessionSettings, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix,
+  launchedSessionError, giveTools, launchedSessionSettings, guardAgain, quoteArgvForShell, envSourcePrefix, loopbackProxyPrefix,
   isTokenVar, bypassLoopbackProxy, withoutToken, createTerminalActivity, process, claimKnownClaudeId, sessionWindows,
   startTerminalActivitySweep, wireSessionPty, endFailedStart, recordLaunchLink,
   accounts: claudeAccounts, accountWatch, claudeAccountPrefix, claudeConversationPrefix,

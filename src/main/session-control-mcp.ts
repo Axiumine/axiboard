@@ -49,10 +49,13 @@ interface RpcContext {
   folder?: string;
 }
 
-/** The control core, and what it says to some callers only (merge-queue/session-bridge.ts). */
-type RpcControl = SessionControl & {
+/** What runs the tools: the sessions' core, with what it says to some callers only (merge-queue/session-bridge.ts), or that of the apps outside Axiboard (external/). */
+type RpcControl = Pick<SessionControl, 'call' | 'tools'> & {
   toolsFor?: (asker: Asker) => Promise<unknown[]>;
+  /** What is said after INSTRUCTIONS. */
   instructionsFor?: (asker: Asker) => Promise<string>;
+  /** What is said in place of INSTRUCTIONS, which are for a session. */
+  instructions?: (asker: Asker) => string;
 };
 
 export type RpcAnswer = { jsonrpc: '2.0'; id: unknown; result?: unknown; error?: RpcError };
@@ -101,6 +104,13 @@ function isToolCall(params: unknown): params is { name: string; arguments?: Reco
   return isObject(params) && typeof params.name === 'string' && (params.arguments === undefined || isObject(params.arguments));
 }
 
+/** What who connects is told of the tools. */
+async function instructionsOf(control: RpcControl, asker: () => Promise<Asker>): Promise<string> {
+  if (control.instructions) return control.instructions(await asker());
+  const more = control.instructionsFor ? await control.instructionsFor(await asker()) : '';
+  return more ? `${INSTRUCTIONS}\n${more}` : INSTRUCTIONS;
+}
+
 /**
  * Returns handleRpc(message, { resolveCaller, signal }), which resolves the
  * answer to a parsed message, or null when it gets none. It never rejects.
@@ -127,12 +137,11 @@ export function createRpcHandler({ control, log, appVersion }: { control: RpcCon
 
   async function initialize(params: unknown, context: RpcContext) {
     const asked = PROTOCOL_VERSIONS.find(version => version === fieldsOf(params).protocolVersion);
-    const more = control.instructionsFor ? await control.instructionsFor(await askerOf(context)) : '';
     return {
       protocolVersion: asked ?? PROTOCOL_VERSIONS[0],
       capabilities: { tools: {} },
       serverInfo: { name: 'axiboard', version: appVersion },
-      instructions: more ? `${INSTRUCTIONS}\n${more}` : INSTRUCTIONS,
+      instructions: await instructionsOf(control, () => askerOf(context)),
     };
   }
 

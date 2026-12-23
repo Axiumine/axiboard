@@ -720,6 +720,15 @@ contextBridge.exposeInMainWorld('api', {
   onSessionsLaterChanged: (callback) => {
     ipcRenderer.on('sessions-later-changed', () => callback());
   },
+  getExternalApps: () => ipcRenderer.invoke('external-apps-state'),
+  setExternalAppsOn: (isOn) => ipcRenderer.invoke('external-apps-set-on', isOn),
+  addExternalApp: (spec) => ipcRenderer.invoke('external-apps-add', spec),
+  updateExternalApp: (id, spec) => ipcRenderer.invoke('external-apps-update', id, spec),
+  renewExternalApp: (id) => ipcRenderer.invoke('external-apps-renew', id),
+  removeExternalApp: (id) => ipcRenderer.invoke('external-apps-remove', id),
+  onExternalAppsChanged: (callback) => {
+    ipcRenderer.on('external-apps-changed', () => callback());
+  },
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

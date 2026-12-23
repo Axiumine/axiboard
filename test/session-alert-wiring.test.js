@@ -13,6 +13,7 @@ const { memoryDatabase } = require('../testing/memory-sqlite');
 const { ActivityStore } = require(paths.file('activity/store'));
 const { GAP_MS } = require(paths.file('agent-setup/service'));
 const { createAlertCentre, SWEEP_MS } = require(paths.file('app/session-alert-wiring'));
+const { readClientNames } = require(paths.file('src/main/external/client-id'));
 const { NotificationCenter, NotificationStore } = require(paths.file('notification-center'));
 const { FINISHED_DELAY_MS, ATTENTION_DELAY_MS, WORDS_DELAY_MS } = require(paths.file('session-alerts'));
 const { RETRY_AFTER_MS } = require(paths.file('turn-text'));
@@ -106,6 +107,23 @@ test('a notification has the name of its session and project as the lists show t
   assert.deepEqual(said('new'), ['Just started', 'Shop']);
   assert.deepEqual(said('nameless'), ['A session', null]);
   assert.deepEqual(said('lost'), ['Session lost', null]);
+});
+
+test('the question of an app outside Axiboard has its name, and opens the main window, where it is', (t) => {
+  t.after(() => readClientNames(() => null));
+  readClientNames(() => 'Claude web');
+  const h = harness(t);
+  h.state.rows['client:c1'] = null;
+  h.emit('client-question', 'client:c1', 'Waits for your answer: Start a Claude session');
+  h.tick(ATTENTION_DELAY_MS);
+  assert.deepEqual([h.popups[0].title, h.popups[0].body], ['Claude web', 'Waits for your answer: Start a Claude session']);
+  const [item] = h.unread();
+  h.did.length = 0;
+  h.popups[0].click();
+  assert.equal(h.did[0], 'show the main window');
+  h.did.length = 0;
+  h.centre.open(item.id);
+  assert.equal(h.did[0], 'show the main window');
 });
 
 test('a session that finishes while nobody looks is shown, sent and kept', async (t) => {

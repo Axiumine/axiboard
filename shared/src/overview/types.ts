@@ -78,7 +78,7 @@ type Action =
   | { op: 'index-folder'; folder: string }
   | { op: 'turn-on'; what: string }
   | { op: 'sign-in'; service: string }
-  | { op: 'read-again'; source: SourceName };
+  | { op: 'read-again'; sources: SourceName[] };
 
 interface RowButton {
   label: string;

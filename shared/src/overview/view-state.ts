@@ -34,12 +34,13 @@ function valuesOf<N extends SourceName>(reads: Read<N>[]): Pick<SourceData, N> |
 /** The error of the sources that failed, over the view of their last values when that view has a content. */
 function failedView<N extends SourceName>(reads: Read<N>[], build: (values: Pick<SourceData, N>) => WidgetView): WidgetView | null {
   const failed = reads.filter(([, answer]) => answer?.state === 'error');
-  const first = failed.map(([name]) => name).find(Boolean);
+  const sources = failed.map(([name]) => name);
+  const first = sources.find(Boolean);
   if (!first) return null;
   const error = {
     state: 'error' as const,
     text: `Could not read ${SOURCE_LABELS[first]}`,
-    act: { label: 'Retry', action: { op: 'read-again' as const, source: first } },
+    act: { label: 'Retry', action: { op: 'read-again' as const, sources } },
   };
   const values = valuesOf(reads);
   if (!values) return error;

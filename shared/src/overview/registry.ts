@@ -10,13 +10,25 @@ import type { WidgetDef, WidgetInput } from './widget';
 /** Partial until every widget of the catalogue has its definition. */
 const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {};
 
+/** Where the app that draws logs why a widget failed: nothing here can. */
+type Report = (id: WidgetId, error: unknown) => void;
+
+function tell(report: Report | undefined, id: WidgetId, error: unknown): void {
+  try {
+    report?.(id, error);
+  } catch {
+    // The widget shows its error all the same.
+  }
+}
+
 /** The view of a widget. It never throws: a widget that fails shows an error, and the others are not touched. */
-function viewOf(id: WidgetId, input: WidgetInput): WidgetView {
+function viewOf(id: WidgetId, input: WidgetInput, report?: Report): WidgetView {
   const widget = WIDGETS[id];
   if (!widget) return { state: 'error', text: 'This widget is not available.' };
   try {
     return widget.view(input);
-  } catch {
+  } catch (error) {
+    tell(report, id, error);
     return { state: 'error', text: 'Could not show this widget.' };
   }
 }

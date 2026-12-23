@@ -20,6 +20,9 @@ interface CostPart {
 /** A number counted from the tokens, not paid: with a plan, or when how it is paid is not known. */
 const isEstimate = (billing: Billing): boolean => billing === 'plan' || billing === 'unknown';
 
+/** Zero with models left out means nothing could be priced: not known, never $0.00. */
+const isUnknown = (usd: number, unpriced: number): boolean => !usd && unpriced > 0;
+
 const written = (usd: number, estimate: boolean): string => (estimate ? `(${formatCost(usd)})` : formatCost(usd));
 
 function unpricedHint(count: number): { hint?: string } {
@@ -33,7 +36,8 @@ function figureOf(parts: CostPart[], estimate: boolean, when: string): Figure[] 
   const unpriced = own.reduce((sum, part) => sum + part.unpriced, 0);
   if (!usd && !unpriced) return [];
   const key = estimate ? 'estimated' : 'cost';
-  return [{ key, value: written(usd, estimate), label: `${key} · ${when}`, ...unpricedHint(unpriced) }];
+  const value = isUnknown(usd, unpriced) ? '–' : written(usd, estimate);
+  return [{ key, value, label: `${key} · ${when}`, ...unpricedHint(unpriced) }];
 }
 
 /** The figures of a period (`when`: "this week"): the cost, the estimate, or both. */
@@ -44,7 +48,8 @@ function costFigures(parts: CostPart[], when: string): Figure[] {
 }
 
 /** One part on one line, for a row or a bar. */
-function costText({ usd, billing }: CostPart): string {
+function costText({ usd, billing, unpriced }: CostPart): string {
+  if (isUnknown(usd, unpriced)) return '–';
   if (!usd) return formatCost(0);
   return isEstimate(billing) ? `${written(usd, true)} estimated` : written(usd, false);
 }

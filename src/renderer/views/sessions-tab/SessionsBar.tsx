@@ -53,8 +53,12 @@ export interface SessionsBarActions {
   onView: (anchor: HTMLButtonElement) => void;
   onResort: () => void;
   onStop: () => void;
-  /** The search of the project's cards: what is searched now, and a new query. */
-  search?: { read: () => string; type: (query: string) => void };
+}
+
+/** The search of the project's cards: what is searched now, and a new query. */
+export interface CardsSearchActions {
+  read: () => string;
+  type: (query: string) => void;
 }
 
 function SegButton({ mode, current, title, label, disabled }: Readonly<{ mode: SessionsTabMode; current: SessionsTabMode | null; title: string; label: string; disabled?: boolean }>) {
@@ -74,7 +78,7 @@ function SegButton({ mode, current, title, label, disabled }: Readonly<{ mode: S
 }
 
 /** The search of the cards, always in sight. The bar is drawn again as the page changes: the field then says what is searched. */
-function CardsSearch({ search }: Readonly<Pick<SessionsBarActions, 'search'>>) {
+function CardsSearch({ search }: Readonly<{ search: CardsSearchActions | undefined }>) {
   const field = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
     const input = field.current;
@@ -110,7 +114,7 @@ function AddToSplit({ disabled, onAdd }: Readonly<{ disabled: boolean; onAdd: Se
   );
 }
 
-export function SessionsBar({ state, actions }: Readonly<{ state: SessionsBarState; actions: SessionsBarActions }>) {
+export function SessionsBar({ state, actions, search }: Readonly<{ state: SessionsBarState; actions: SessionsBarActions; search?: CardsSearchActions }>) {
   return (
     <>
       <div className="ax-seg" role="group" aria-label="Show the sessions as" onClick={actions.onSegClick}>
@@ -126,7 +130,7 @@ export function SessionsBar({ state, actions }: Readonly<{ state: SessionsBarSta
       </div>
       <AddToSplit disabled={state.addDisabled} onAdd={actions.onAdd} />
       <div className="ax-tools ax-cards-tools">
-        <CardsSearch search={actions.search} />
+        <CardsSearch search={search} />
         <select
           className="session-filter-select ax-sort"
           aria-label="Sort by"

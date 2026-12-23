@@ -301,17 +301,17 @@ const barActions: SessionsBarActions = {
   onAdd: anchor => own.showAddToSplitMenu(anchor),
   onSort: value => setOverviewPrefs({ sort: { by: value } }),
   onDir: () => setOverviewPrefs({ sort: { dir: ensureOverviewPrefs().sort.dir === 'asc' ? 'desc' : 'asc' } }),
-  search: { read: () => getOverviewSearch()?.query || '', type: typeOverviewSearch },
   onView: anchor => own.toggleSessionsViewPopover(anchor),
   onResort: () => refreshSessionOverview({ resort: true }),
   onStop: () => { void own.stopProjectSessions(own.sessionsBarProject()); },
 };
 
+const barSearch = { read: () => getOverviewSearch()?.query || '', type: typeOverviewSearch };
 /** The bar drawn as `barState` says (sync: callers read it right after). */
 function renderSessionsBar(patch: Partial<SessionsBarState> = {}): void {
   barState = { ...barState, ...patch };
   const bar = sessionsTab.bar;
-  if (bar) mountIsland(bar, createElement(SessionsBar, { state: barState, actions: barActions }), { sync: true });
+  if (bar) mountIsland(bar, createElement(SessionsBar, { state: barState, actions: barActions, search: barSearch }), { sync: true });
 }
 
 export function buildSessionsBar(): void {

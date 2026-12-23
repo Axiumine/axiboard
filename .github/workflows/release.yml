@@ -231,6 +231,13 @@ jobs:
           docker pull --quiet "$image" > /dev/null || true
           # The scan starts from an empty folder. A runner that keeps its temp folder between jobs hands the CLI an old
           # cache: it takes the unpacked JBR that is there as it is, and stops when files are missing from it.
+          # A scan that was cut off can leave its container running, and the CLI names the next one the same, which stops it
+          # at its launch. A runner runs one job at a time: a scan that mounts this one's temp folder is such a leftover.
+          for container in $(docker ps -aq --filter name=qodana-cli-); do
+            if docker inspect -f '{{range .Mounts}}{{.Source}}{{println}}{{end}}' "$container" | grep -qF "${RUNNER_TEMP:?}/"; then
+              docker rm -f "$container" || true
+            fi
+          done
           rm -rf "${RUNNER_TEMP:?}/qodana"
           probe=$(mktemp -d "$RUNNER_TEMP/qodana-probe-XXXXXX")
           status=0

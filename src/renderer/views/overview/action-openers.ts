@@ -7,7 +7,6 @@ import { openInApp } from '../../app/shell/open-in-app';
 import { openSessions, sessionMap } from '../../app/shell/state';
 import { scheduleReview } from '../activity/open-session';
 import { wantJob } from '../factory/pending-job';
-import { setProjectGitView } from '../git-workspace/workspace';
 import { wantMr } from '../gitlab/mrs/wanted-mr';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectProjectFile } from '../project-page/project-files';
@@ -16,19 +15,13 @@ import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
-import { readSourcesAgain } from './use-sources';
+import { GIT_OPENERS, rowIsOld, showRepositories } from './git-openers';
 
 /** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
-const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<void> => showTab(run, 'git', () => {
-  setProjectGitView(run.project, view, repoPath);
-  want?.();
-});
-
-/** What was pressed is not open any more, as the view it opened found out: the widget's row is old. */
-const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
+const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<boolean> => showRepositories(run, { view, repoPath }, want);
 
 /** A file of the project's folder or of an attached one, in the Files tab: `path` is whole, or from the project's folder. */
-function openFile({ path }: { path: string }, run: Run): Promise<void> {
+function openFile({ path }: { path: string }, run: Run): Promise<boolean> {
   const { project } = run;
   const file = placeOfFile([project.root, ...(project.folders ?? []).map(folder => folder.path)], path);
   if (!file) throw new Error('This file is not in a folder of the project.');
@@ -61,7 +54,8 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
 }
 
 export const OPENERS: Handlers = {
-  'open-tab': ({ tab, view, repoPath }, run) => (tab === 'git' && view ? showGit(run, view, repoPath) : showTab(run, tab)),
+  ...GIT_OPENERS,
+  'open-tab': ({ tab, view, repoPath }, run) => ((tab === 'git' || tab === 'hg') && view ? showRepositories(run, { vcs: tab, view, repoPath }) : showTab(run, tab)),
   'open-session': openSession,
   'open-file': openFile,
   'open-url': async ({ url }) => { await window.api.openExternal(url); },

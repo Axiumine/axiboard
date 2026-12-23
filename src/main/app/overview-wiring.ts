@@ -6,6 +6,8 @@
 // the rest (overview/forget.ts).
 import type { Sink } from '../broadcast';
 import { present } from '../../common/unknown-values';
+import { ensureRepoWatch as watchGit } from '../git-graph-service';
+import { ensureRepoWatch as watchHg } from '../hg-graph-watch';
 import { getHandler } from '../ipc-registry';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
@@ -17,10 +19,14 @@ import { OverviewLayouts } from '../overview/layouts';
 import { createMarksRecorder, type MarkedSession } from '../overview/marks-recorder';
 import { createProjectSessions, type LiveSession, type ProjectSessionsDeps } from '../overview/project-sessions';
 import { pullsReader } from '../overview/readers/forge';
+import { daysReader, gitReader, graphReader } from '../overview/readers/git';
+import { hgReader } from '../overview/readers/hg';
 import { planReader } from '../overview/readers/plan';
 import { waitingReader } from '../overview/readers/sessions';
+import { mergedReader, worktreesReader } from '../overview/readers/worktrees';
 import type { OverviewProject } from '../overview/reading';
 import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
+import { projectGitFolders } from '../projects';
 import '../remote-overview';
 
 export interface OverviewWiringDeps {
@@ -45,11 +51,23 @@ function createHub({ db, emit, activeSessions }: OverviewWiringDeps, marks: Sess
   const sessions = createProjectSessions({ db, live: activeSessions });
   const now = Date.now;
   return createSourceHub({
-    readers: { plan: planReader, waiting: waitingReader({ pendingDiffs: listPendingDiffs, titleOf: sessions.titleOf, marks }), pulls: pullsReader },
+    readers: {
+      plan: planReader,
+      waiting: waitingReader({ pendingDiffs: listPendingDiffs, titleOf: sessions.titleOf, marks }),
+      git: gitReader,
+      graph: graphReader,
+      worktrees: worktreesReader(sessions),
+      merged: mergedReader,
+      days: daysReader,
+      hg: hgReader,
+      pulls: pullsReader,
+    },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);
       return project && { id: project.id, name: project.name, root: project.root, folders: db.listProjectFolders(projectId).map(({ path }) => path) };
     },
+    gitFolders: projectId => projectGitFolders(projectId).map(({ path }) => path),
+    watch: (by, folder, ms) => (by === 'git' ? watchGit : watchHg)(folder, ms),
     ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args),
     limit: createGitHubLimit({ now, hostOf: gitHubHostOf, resetOf: gitHubResetOf, warn }),
     emit, now, sessions, warn,

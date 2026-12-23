@@ -5,12 +5,15 @@
 //
 // Which service a folder is on comes from its remotes, as for the Git tab (repo-forges.ts), and there the repository is
 // what its remote names: two clones of it have the same pull requests. For Git and Mercurial it is the store the
-// checkouts share.
+// checkouts share; the checkouts of Git can also be asked for, each by itself.
+//
+// The folders under git are those of the Git tab, by the paths its handlers take.
 //
 // Each folder is looked at by itself (folder-look.ts). One that is not there, that cannot be opened, that git cannot read
 // or that does not answer is given too, marked, as the repositories it had when it was last read: it must not look like a
 // folder without any. So is one on a server that only glab can tell to be GitLab's, while glab does not say.
 import path from 'node:path';
+import { codeOf } from '../../common/unknown-values';
 import * as git from '../git';
 import { parseGitLabRemote, resolveProject } from '../gitlab/remote';
 import { hgFolders } from '../hg-folders';
@@ -20,11 +23,12 @@ import { checkoutOf, type Checkout } from '../other-checkouts';
 import { isGitHubHost, resolveRepo } from '../pull-requests';
 import { realOrResolved } from '../real-path';
 import { glabWord, lastGlabWord, readForges, withTrusted, type GlabWord, type RepoForges } from '../repo-forges';
-import { hasGitEntry } from '../repo-nested';
 import { isHgRoot } from '../vcs-detect';
 import { FOLDER_MS, hasEntry, holderOf, look, whyClosed, type Looked } from './folder-look';
 import { SourceError, type OverviewProject, type OverviewRepo, type RepoService } from './reading';
 import { startTimeLimit } from './time-limit';
+
+export const GIT_MISSING = 'Git is not installed on this computer, or not on its PATH.';
 
 /** How long the repositories found hold, unless the project's folders change first. */
 const KEPT_MS = 60_000;
@@ -35,6 +39,8 @@ interface Found extends OverviewRepo {
   fullName: string;
   /** A second checkout: a worktree, or a share. */
   isExtra: boolean;
+  /** The folder of the checkout, for git's. */
+  top?: string;
   /** Null outside the services, and for a folder nobody knows the service of. */
   service: 'github' | 'gitlab' | null;
 }
@@ -53,22 +59,41 @@ export type ReposOf = (project: OverviewProject, service: RepoService) => Promis
 /** The project's folders, as one text to tell whether they changed. */
 export const foldersOf = ({ root, folders }: OverviewProject): string => JSON.stringify([root, ...folders]);
 
+/** What the look needs of the app. */
+interface ReposDeps {
+  now: () => number;
+  /** The folders of the Git tab (projects.ts, projectGitFolders), in its order. */
+  gitFolders: () => string[];
+}
+
 /**
- * The project's folder and the attached ones, in the order and by the paths of the Git tab (projects.ts,
- * projectGitFolders), which the app's handlers take. The project's folder is always looked at: without a look, one that
- * cannot be opened is no different from one that is no repository.
+ * The folders of a list to look into, by their paths there. The project's own is always looked at: without a look, one
+ * that cannot be opened is no different from one that is no repository.
  */
-function foldersToRead({ root, folders }: OverviewProject, isRepo: (folder: string) => boolean): Target[] {
-  const attached = folders.map(folder => ({ folder, isOwn: false }));
+function targetsOf({ root, folders }: OverviewProject, listed: readonly string[]): Target[] {
+  const targets = listed.map(folder => ({ folder, isOwn: !folders.includes(folder) }));
   const real = realOrResolved(root);
-  const twin = attached.find(({ folder }) => realOrResolved(folder) === real);
-  if (!twin) return [{ folder: root, isOwn: true }, ...attached];
-  return isRepo(root) ? [twin, ...attached.filter(one => one !== twin)] : attached;
+  return listed.some(folder => realOrResolved(folder) === real) ? targets : [{ folder: root, isOwn: true }, ...targets];
+}
+
+/** The same list for Mercurial: the project's folder, when it is a repository, before the others. */
+function hgTargets(project: OverviewProject): Target[] {
+  const { root, folders } = project;
+  const real = realOrResolved(root);
+  const twin = isHgRoot(root) ? folders.find(folder => realOrResolved(folder) === real) : undefined;
+  return targetsOf(project, twin === undefined ? folders : [twin, ...folders.filter(folder => folder !== twin)]);
 }
 
 const unreadable = (folder: string): SourceError => new SourceError(`Git could not read the folder ${path.basename(folder)}.`);
 
-const askGit = async (folder: string): Promise<void> => { await git.gitCommonDir(folder).catch(() => { throw unreadable(folder); }); };
+/** Asks git about a folder that is there and can be opened. */
+async function askGit(folder: string): Promise<void> {
+  try {
+    await git.gitCommonDir(folder);
+  } catch (error) {
+    throw codeOf(error) === 'ENOENT' ? new SourceError(GIT_MISSING) : unreadable(folder);
+  }
+}
 
 /** Whether it is a repository by its files, a bare one too: then git must be able to read it. */
 const isRepository = async (folder: string, holder: string | null): Promise<boolean> =>
@@ -133,8 +158,8 @@ function untold(otherHosts: readonly string[], { signedOut, isSilent }: GlabWord
 const searchOf = (one: Looked<Found[]>): Search =>
   ('found' in one ? one : { folder: one.folder, found: [], unread: { message: one.unread, service: null } });
 
-async function lookOnServices(project: OverviewProject): Promise<Search[]> {
-  const read = await Promise.all(foldersToRead(project, hasGitEntry).map(target => look(target.folder, () => forgesIn(target))));
+async function lookOnServices(targets: readonly Target[]): Promise<Search[]> {
+  const read = await Promise.all(targets.map(target => look(target.folder, () => forgesIn(target))));
   const isGlabNeeded = read.some(one => 'found' in one && one.found.otherHosts.length > 0);
   const word = isGlabNeeded ? await toldByGlab() : lastGlabWord();
   return Promise.all(read.map(async (one) => {
@@ -158,7 +183,7 @@ async function inGit({ folder, isOwn }: Target): Promise<Found[]> {
   if (checkout?.top !== holder) throw unreadable(folder);
   await askGit(folder);
   const main = mainFolder(checkout);
-  return [{ path: folder, name: path.basename(main), fullName: main, key: checkout.common, isExtra: checkout.linked, service: null }];
+  return [{ path: folder, name: path.basename(main), fullName: main, key: checkout.common, isExtra: checkout.linked, top: checkout.top, service: null }];
 }
 
 /**
@@ -180,14 +205,21 @@ async function inMercurial({ folder, isOwn }: Target): Promise<Found[]> {
 
 type Family = 'services' | 'git' | 'hg';
 
-const LOOKS: Record<Family, (project: OverviewProject) => Promise<Search[]>> = {
-  services: lookOnServices,
-  git: project => Promise.all(foldersToRead(project, hasGitEntry).map(async target => searchOf(await look(target.folder, () => inGit(target))))),
-  hg: project => Promise.all(foldersToRead(project, isHgRoot).map(async target => searchOf(await look(target.folder, () => inMercurial(target))))),
-};
+const eachIn = (targets: readonly Target[], work: (target: Target) => Promise<Found[]>): Promise<Search[]> =>
+  Promise.all(targets.map(async target => searchOf(await look(target.folder, () => work(target)))));
+
+function lookFor(family: Family, project: OverviewProject, { gitFolders }: ReposDeps): Promise<Search[]> {
+  if (family === 'hg') return eachIn(hgTargets(project), inMercurial);
+  const targets = targetsOf(project, gitFolders());
+  return family === 'git' ? eachIn(targets, inGit) : lookOnServices(targets);
+}
 
 /** One that was read before one that was not, then a main checkout before a second one. */
 const rankOf = ({ unread, isExtra }: Found): number => (unread ? 2 : 0) + (isExtra ? 1 : 0);
+
+/** Each checkout once, called as its folder is: two of one repository have the repository's name in common. */
+const asCheckouts = (found: readonly Found[]): Found[] =>
+  found.map(repo => ({ ...repo, key: repo.top ?? repo.path, name: path.basename(repo.path), fullName: repo.path, isExtra: false }));
 
 /** Each repository once, by its best folder, else by its first. */
 function eachOnce(found: readonly Found[]): OverviewRepo[] {
@@ -223,7 +255,7 @@ async function lostOf(search: Search, before: readonly Found[]): Promise<Found[]
 }
 
 /** Looks for the repositories of one project, and keeps what each folder had for when it cannot be read. */
-function createSearch(): (project: OverviewProject, family: Family) => Promise<Found[]> {
+function createSearch(deps: ReposDeps): (project: OverviewProject, family: Family) => Promise<Found[]> {
   const known: Record<Family, Map<string, Found[]>> = { services: new Map(), git: new Map(), hg: new Map() };
 
   async function settle(search: Search, had: Map<string, Found[]>): Promise<Found[]> {
@@ -234,15 +266,16 @@ function createSearch(): (project: OverviewProject, family: Family) => Promise<F
     return isTold ? all : [...all, unknownIn(folder, unread)];
   }
 
-  return async (project, family) => (await Promise.all((await LOOKS[family](project)).map(one => settle(one, known[family])))).flat();
+  return async (project, family) => (await Promise.all((await lookFor(family, project, deps)).map(one => settle(one, known[family])))).flat();
 }
 
 /**
  * Finds the repositories of one project and remembers them for a minute, while its folders stay the same. None found,
  * or a folder that could not be read, is not remembered.
  */
-export function createRepos({ now }: { now: () => number }): ReposOf {
-  const search = createSearch();
+export function createRepos(deps: ReposDeps): ReposOf {
+  const { now } = deps;
+  const search = createSearch(deps);
   const kept = new Map<Family, { folders: string; at: number; found: Promise<Found[]> }>();
 
   function find(project: OverviewProject, family: Family): Promise<Found[]> {
@@ -259,6 +292,7 @@ export function createRepos({ now }: { now: () => number }): ReposOf {
 
   return async (project, service) => {
     if (service === 'git' || service === 'hg') return eachOnce(await find(project, service));
+    if (service === 'checkout') return eachOnce(asCheckouts(await find(project, 'git')));
     // A folder nobody knows the service of may be on either.
     return eachOnce((await find(project, 'services')).filter(repo => repo.service === service || repo.service === null));
   };

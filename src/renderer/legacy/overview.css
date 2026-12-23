@@ -94,6 +94,7 @@
 }
 .ov-w-tick { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .ov-w-row.is-done .ov-w-text { color: var(--axc-plain-9090a8); text-decoration: line-through; }
+.ov-w-row.is-heading .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; }
 .ov-w-field { flex: none; margin-top: auto; padding-top: 6px; }
 .ov-w-field .ws-input { box-sizing: border-box; width: 100%; }
 .ov-w-field .ws-input:focus { border-color: rgb(from var(--accent) r g b / 0.8); }
@@ -147,6 +148,19 @@
 .ov-w-lines { display: -webkit-box; flex: none; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
 .ov-w-lines .is-strong { color: var(--axc-plain-e0e0f0); font-weight: 600; }
 .ov-w-note { flex: none; height: 24px; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 24px; }
+
+/* --- The latest commits: the graph's lines are those of the History (git-graph.css) --- */
+.ov-w-card .ov-w-picker { flex: none; align-self: flex-start; max-width: 100%; margin-bottom: 6px; }
+.ov-w-graph { display: flex; flex: none; gap: 8px; min-width: 0; }
+.ov-w-graph > .ov-w-rows { flex: 1 1 0; min-width: 0; }
+.ov-w-lanes { flex: 0 1 auto; max-width: 30%; overflow: hidden; }
+/* As high as own/Graph.tsx counts them. */
+.ov-w-graph .ov-w-row, .ov-w-graph .ov-w-main { height: 24px; }
+/* What is checked out is a ring. */
+.ov-w-lanes .gg-node-head { fill: var(--axc-plain-18181f); }
+.ov-w-refs { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 45%; }
+.ov-w-refs > .gg-pill { flex: 0 1 auto; min-width: 24px; margin: 0; overflow: hidden; }
+.ov-w-refs > .gg-pill > span { overflow: hidden; text-overflow: ellipsis; }
 
 /* --- In place of the content: that there is none, or why --- */
 .ov-w-message { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; color: var(--axc-plain-9a9ab0); }

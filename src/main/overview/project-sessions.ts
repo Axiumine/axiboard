@@ -12,7 +12,12 @@ export interface LiveSession {
   projectId?: string | null;
   projectPath?: string | null;
   _cliTitle?: string | null;
+  exited?: boolean;
+  isPlainTerminal?: boolean;
 }
+
+/** A session that runs now, of whatever project, and the folder it runs in. */
+export interface RunningSession { id: string; title: string; folder: string }
 
 export interface ProjectSessionsDeps {
   db: Pick<DbModule, 'getProject' | 'listProjects' | 'getMeta' | 'getAllMeta' | 'getAllCached' | 'getCachedSessionInfo'>;
@@ -26,6 +31,7 @@ export interface ProjectSessions {
   ownerOf: (sessionId: string) => string | null | undefined;
   /** Its title on one line, '' when it has none. */
   titleOf: (sessionId: string) => string;
+  running: () => RunningSession[];
 }
 
 /** The live session with this id, the one it was launched with or the one it has now. */
@@ -67,5 +73,11 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
   const titleOf = (sessionId: string): string =>
     sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: liveOne(sessionId) });
 
-  return { idsOf, ownerOf, titleOf };
+  const running = (): RunningSession[] => [...live].flatMap(([key, { realSessionId, projectPath, exited, isPlainTerminal }]) => {
+    if (exited || isPlainTerminal || !projectPath) return [];
+    const id = realSessionId ?? key;
+    return [{ id, title: titleOf(id), folder: projectPath }];
+  });
+
+  return { idsOf, ownerOf, titleOf, running };
 }

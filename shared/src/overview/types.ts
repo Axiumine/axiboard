@@ -5,7 +5,9 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { SignalKind } from '../activity-types';
+import type { Vcs } from '../vcs-id';
 import type { SourceName } from './sources';
+import type { ChangedFile } from './sources-git';
 
 /** A widget in the grid of 12 columns: `x` and `w` in columns, `y` and `h` in rows. */
 interface Placed {
@@ -47,7 +49,13 @@ type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'busy' | 'info';
 
 /** What a row, a button, a figure or a bar asks the app to do. */
 type Action =
+  /** `view` and `repoPath` are for the tabs that have views of repositories, Git's and Mercurial's. */
   | { op: 'open-tab'; tab: ProjectTabKey; view?: string; repoPath?: string }
+  | { op: 'open-commit'; vcs: Vcs; repoPath: string; hash: string }
+  /** What is not committed in a repository, or in the one the tab has open; with `file`, on what changed in it. */
+  | { op: 'open-changes'; vcs: Vcs; repoPath?: string; file?: Pick<ChangedFile, 'path' | 'oldPath' | 'code' | 'kind' | 'side'> }
+  /** The list of the worktrees of a repository whose branch is merged, to remove some; `mainPath` is its main worktree. */
+  | { op: 'open-merged'; repoPath: string; mainPath: string }
   | { op: 'open-session'; id: string }
   | { op: 'open-file'; path: string }
   | { op: 'open-url'; url: string }
@@ -94,6 +102,8 @@ interface RowButton {
  */
 interface Row {
   key: string;
+  /** It says what the rows under it are of, up to the next such row: it is not counted, and never the last in sight. */
+  isHeading?: true;
   icon: IconName;
   /** The colour of the icon and of `state`. Never alone: the icon or the state says the same. */
   tone?: Tone;

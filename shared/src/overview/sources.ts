@@ -28,17 +28,18 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: folders, cost.
+// Not in the design's list: folders, cost, hg.
 //
 // Read again, by kind:
 //   now:     plan, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
 //            visits, recent, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
-//   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, activity, graphs, architecture
+//   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, hg, activity, graphs, architecture
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { Confirmation, LiveState, ProjectPlan, Session } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
+import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
 import type { RowButton } from './types';
 
 /**
@@ -95,9 +96,12 @@ type RepoPart<T> = {
   /** The same for every checkout of the repository. */
   key: string;
   name: string;
-  /** Null for a folder that could never be read, or on a server nobody can tell to be GitLab's: nobody knows what is in it. */
-  service: 'github' | 'gitlab' | null;
-  /** The folder it is read from; empty for a service nobody is signed in to and that never gave anything: it is one part, with its name. */
+  /**
+   * `git` and `hg` for what is read on the computer. Null for a folder that could never be read, or on a server nobody can
+   * tell to be GitLab's: nobody knows what is in it.
+   */
+  service: 'github' | 'gitlab' | 'git' | 'hg' | null;
+  /** The folder it is read from; empty for a service nobody is signed in to, or a program that is missing, and that never gave anything: it is one part, with its name. */
   repoPath: string;
   items: T[];
   /** How many there are, more than the items when they are too many to list. It says nothing while `readAt` is null. */
@@ -115,6 +119,12 @@ interface SourceData {
   plan: ProjectPlan;
   waiting: WaitingSource;
   sessions: SessionsSource;
+  git: GitSource;
+  graph: GraphSource;
+  worktrees: WorktreesSource;
+  merged: MergedSource;
+  days: DaysSource;
+  hg: HgSource;
   pulls: PullsSource;
 }
 
@@ -125,6 +135,12 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   plan: 'the plan',
   waiting: 'what waits for you',
   sessions: 'the sessions',
+  git: 'the repositories',
+  graph: 'the commits',
+  worktrees: 'the worktrees',
+  merged: 'the merged worktrees',
+  days: 'the days of the commits',
+  hg: 'the Mercurial repositories',
   pulls: 'the pull requests',
 };
 
@@ -135,8 +151,20 @@ const SOURCE_KINDS = {
   plan: 'now',
   waiting: 'now',
   sessions: 'now',
+  git: 'heavy',
+  graph: 'heavy',
+  worktrees: 'heavy',
+  merged: 'heavy',
+  days: 'heavy',
+  hg: 'heavy',
   pulls: 'network',
 } as const satisfies Readonly<Record<SourceName, SourceKind>>;
+
+/**
+ * The sources of repositories the computer keeps an eye on, while somebody asks for them: it stops 2 minutes after the last
+ * time. So an app with their widgets on screen asks for them every minute, and is given what is known when nothing changed.
+ */
+const WATCHED_SOURCES: ReadonlySet<SourceName> = new Set(['git', 'graph', 'worktrees', 'merged', 'days', 'hg']);
 
 /** How long the computer gives a source to be read, from its turn on, and how many heavy ones it reads at a time for a project. */
 const READ_LIMIT_MS: Readonly<Record<SourceKind, number>> = { now: 15_000, heavy: 60_000, network: 60_000 };
@@ -153,4 +181,4 @@ function longestAnswerMs(kind: SourceKind): number {
 }
 
 export type { PullItem, PullsSource, RepoPart, SessionsSource, SourceAnswer, SourceData, SourceKind, SourceName, WaitingItem, WaitingSource };
-export { HEAVY_AT_ONCE, longestAnswerMs, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS };
+export { HEAVY_AT_ONCE, longestAnswerMs, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS, WATCHED_SOURCES };

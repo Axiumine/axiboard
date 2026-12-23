@@ -15,6 +15,8 @@ const CELL_GAP = 3;
 const SINGLE = 48;
 /** A cell is not drawn larger than this, or a few of them would fill the card. */
 const MOST = 16;
+/** Smaller than this they are dots that tell nothing: the caption stays alone, as in the lowest cards of the computer. */
+const LEAST = 4;
 const LEVELS = [0, 0.3, 0.5, 0.75, 1] as const;
 
 /** Its colour, and how much of it. */
@@ -57,10 +59,11 @@ export function Strip({ cells, rowsPerColumn, caption, height, width, onAction }
   const { line: captionHeight } = useCardScale().fit.heights;
   const columns = Math.max(1, Math.ceil(cells.length / rowsPerColumn));
   const room = height - captionHeight;
-  const size = Math.max(2, Math.floor(Math.min(MOST, (width + CELL_GAP) / columns - CELL_GAP, (room + CELL_GAP) / rowsPerColumn - CELL_GAP)));
+  const size = Math.floor(Math.min(MOST, (width + CELL_GAP) / columns - CELL_GAP, (room + CELL_GAP) / rowsPerColumn - CELL_GAP));
+  const block = size < LEAST ? null : <Block cells={cells} rows={rowsPerColumn} size={size} />;
   return (
     <>
-      {rowsPerColumn === 1 ? <Line cells={cells} onAction={onAction} /> : <Block cells={cells} rows={rowsPerColumn} size={size} />}
+      {rowsPerColumn === 1 ? <Line cells={cells} onAction={onAction} /> : block}
       <CardText style={[styles.caption, { height: captionHeight }]} numberOfLines={1}>{caption}</CardText>
     </>
   );

@@ -21,15 +21,28 @@ function partsOf({ addTodo, heading, figures }: RowsBody): ('field' | 'line' | '
 /** Ticked, or said to be done where nothing can be ticked. */
 const isDone = ({ check, state }: Row): boolean => check?.done ?? state === 'done';
 
+const headingsIn = (rows: readonly Row[]): number => rows.filter(({ isHeading }) => isHeading).length;
+
+/** What was placed without a heading that has nothing under it, and with the headings out of what is counted. */
+function withoutHeadings({ from, count, more }: Fit, rows: readonly Row[]): Fit {
+  const shown = rows.slice(from, from + count);
+  const kept = more > 0 ? shown.slice(0, shown.findLastIndex(({ isHeading }) => !isHeading) + 1) : shown;
+  return { from, count: kept.length, more: more - (headingsIn(rows) - headingsIn(shown)) };
+}
+
 /**
  * The rows that fit in `room`, with the height `heightOf` gives each; in a card too low for the first of two lines, each of
- * them takes one.
+ * them takes one. `total` is without the headings.
  */
 function placeRows(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: { room: number; total: number; heightOf: (row: Row) => number }): Fit & { allShort: boolean } {
   const firstOpen = rows.findIndex((row) => !isDone(row));
-  const counts = { total, done: Math.max(0, firstOpen) };
-  const placed = fit.fitRows(room, rows.map(heightOf), counts);
-  return placed.count ? { ...placed, allShort: false } : { ...fit.fitRows(room, rows.map(() => fit.heights.row), counts), allShort: true };
+  const counts = { total: total + headingsIn(rows), done: Math.max(0, firstOpen) };
+  const placed = withoutHeadings(fit.fitRows(room, rows.map(heightOf), counts), rows);
+  if (placed.count) return { ...placed, allShort: false };
+  const short = fit.fitRows(room, rows.map(() => fit.heights.row), counts);
+  // Where only a heading fits, the first row under it takes its place.
+  const from = short.count === 1 && short.more > 0 && rows[short.from]?.isHeading ? short.from + 1 : short.from;
+  return { ...withoutHeadings({ ...short, from }, rows), allShort: true };
 }
 
 /** “+3 more”; when no row has room beside it, only how many there are to see. */

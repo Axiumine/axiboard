@@ -12,19 +12,28 @@
 //   heard during a read may be about what was read before it: the answer is given, and the next who asks reads again;
 // - two `heavy` reads at most run at a time for a project;
 // - a read that takes too long is an error, and gives its turn to the next: what it answers later is dropped;
-// - a source that fails keeps the last value it gave, and says why it failed.
+// - a source that fails keeps the last value it gave, and says why it failed;
+// - the repositories a source reads are watched for 2 minutes after somebody asks for it. What changes in them then makes it
+//   old, and is told; one nobody asked for in that time is read again when it is. After a read comes a rest, five times
+//   as long as the read was, a minute at most: an agent at work changes a repository all the time.
 import { HEAVY_AT_ONCE, READ_LIMIT_MS, type SourceAnswer } from '../../../shared/src/overview/sources';
-import { messageOf } from '../../common/unknown-values';
+import { fieldsOf, messageOf } from '../../common/unknown-values';
 import { createAnnouncer, type Announcer } from './announcer';
 import { projectsTouched } from './event-scope';
 import type { GitHubLimit } from './github-limit';
-import { checked, retryIn, type Answered, type OverviewProject, type ReadTools, type SourceReader, type SourceReaders } from './reading';
+import { checked, retryIn, type Answered, type OverviewProject, type ReadTools, type SourceReader, type SourceReaders, type WatchedBy } from './reading';
 import { createRepos, foldersOf, type ReposOf } from './repos';
 import { startTimeLimit, type TimeLimit } from './time-limit';
 import { createTurns, type InTurn } from './turns';
 
 const KEPT_MS = 60_000;
 const FORCE_MS = 5000;
+/** How long a repository is watched for a source after somebody asked for it. */
+const ASKED_MS = 2 * 60_000;
+const REPO_CHANGED = 'git-graph-repo-changed';
+/** From a read to when a change in a repository is told: the least, and the most. */
+const REST_MS = 3000;
+const LONG_REST_MS = 60_000;
 
 type Answer = SourceAnswer<unknown>;
 
@@ -44,6 +53,10 @@ export interface SourceHubDeps {
     /** Null for a session in no project, undefined for an id no session has. */
     ownerOf: (sessionId: string) => string | null | undefined;
   };
+  /** The folders the Git tab has as repositories. */
+  gitFolders: (projectId: string) => string[];
+  /** Watches a repository for that long at least, and says what changes in it with REPO_CHANGED. */
+  watch: (by: WatchedBy, folder: string, ms: number) => Promise<unknown>;
   limit: GitHubLimit;
   warn: (message: string) => void;
 }
@@ -77,6 +90,13 @@ interface Entry {
   hasBegun: boolean;
   next: Promise<Answer> | null;
   hasWarned: boolean;
+  askedAt: number;
+  /** The folders watched for it. */
+  watched: Map<string, WatchedBy>;
+  /** How long it rests after its last read. */
+  rest: number;
+  /** A change in a repository waits to be told. */
+  isTelling: boolean;
 }
 
 interface Held {
@@ -89,6 +109,7 @@ interface Held {
 
 const newEntry = (source: string, reader: SourceReader<unknown>): Entry => ({
   source, reader, answer: null, readAt: 0, holds: 0, last: null, heard: 0, seen: 0, folders: '', running: null, hasBegun: false, next: null, hasWarned: false,
+  askedAt: 0, watched: new Map(), rest: 0, isTelling: false,
 });
 
 function answerOf(entry: Entry, found: Answered<unknown>, readAt: number): Answer {
@@ -107,6 +128,8 @@ const failureOf = ({ last }: Entry, error: unknown): Answer =>
 /** What failed, all of it or some parts, is tried again as soon as the first of them can be. */
 const holdsFor = ({ maxAge = KEPT_MS }: SourceReader<unknown>, failures: readonly unknown[], now: number): number =>
   Math.min(maxAge, ...failures.map(failure => retryIn(failure, now)));
+
+const wait = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms).unref(); });
 
 /** The sources by the event that makes them old. */
 function sourcesByEvent(readers: ReadonlyMap<string, SourceReader<unknown>>): Map<string, string[]> {
@@ -148,7 +171,11 @@ class Hub implements SourceHub {
       const entry = held.entries.get(source) ?? newEntry(source, reader);
       held.entries.set(source, entry);
       const kept = this.#keptAnswer(entry, foldersOf(project), force);
-      if (kept) return kept;
+      entry.askedAt = this.#deps.now();
+      if (kept) {
+        this.#watchOn(entry);
+        return kept;
+      }
       const answer = await this.#readOnce(held, entry);
       if (force && !held.isGone) this.#announcer.add(projectId, [source]);
       return answer;
@@ -160,6 +187,7 @@ class Hub implements SourceHub {
   hear(channel: string, args: readonly unknown[]): void {
     // 'sessions' is for the lists of sessions, many times a minute: the projects are as they were.
     if (channel === 'projects-changed' && args[0] !== 'sessions') this.#followProjects();
+    if (channel === REPO_CHANGED) this.#hearRepository(args);
     const sources = this.#byEvent.get(channel);
     if (!sources) return;
     const holding = [...this.#held.values()].filter(({ entries }) => sources.some(source => entries.has(source)));
@@ -180,10 +208,43 @@ class Hub implements SourceHub {
     this.#announcer.drop(projectId);
   }
 
+  /** A repository changed: `detail` says when only its files did. */
+  #hearRepository([folder, detail]: readonly unknown[]): void {
+    if (typeof folder !== 'string') return;
+    const isFilesOnly = fieldsOf(detail)['workingTree'] === true;
+    for (const held of this.#held.values()) {
+      for (const entry of held.entries.values()) {
+        if (!entry.watched.has(folder) || (isFilesOnly && entry.reader.watches !== 'files')) continue;
+        entry.heard += 1;
+        void this.#tellRested(held, entry);
+      }
+    }
+  }
+
+  /** Says that a source is old once it has rested, if somebody still asks for it. */
+  async #tellRested(held: Held, entry: Entry): Promise<void> {
+    if (entry.isTelling) return;
+    entry.isTelling = true;
+    await entry.running;
+    const left = entry.readAt + entry.rest - this.#deps.now();
+    if (left > 0) await wait(Math.min(left, entry.rest));
+    entry.isTelling = false;
+    if (!held.isGone && this.#isAskedFor(entry)) this.#announcer.add(held.id, [entry.source]);
+  }
+
+  #isAskedFor({ askedAt }: Entry): boolean {
+    return Math.abs(this.#deps.now() - askedAt) <= ASKED_MS;
+  }
+
+  /** Somebody still looks at it: its repositories stay watched. */
+  #watchOn({ watched }: Entry): void {
+    for (const [folder, by] of watched) void this.#deps.watch(by, folder, ASKED_MS);
+  }
+
   #hold(projectId: string): Held {
     const known = this.#held.get(projectId);
     if (known) return known;
-    const held: Held = { id: projectId, entries: new Map(), inTurn: createTurns(HEAVY_AT_ONCE), repos: createRepos({ now: this.#deps.now }), isGone: false };
+    const held: Held = { id: projectId, entries: new Map(), inTurn: createTurns(HEAVY_AT_ONCE), repos: createRepos({ now: this.#deps.now, gitFolders: () => this.#deps.gitFolders(projectId) }), isGone: false };
     this.#held.set(projectId, held);
     return held;
   }
@@ -211,8 +272,11 @@ class Hub implements SourceHub {
     }
   }
 
-  #keptAnswer({ reader, answer, readAt, holds, heard, seen, folders }: Entry, foldersNow: string, force: boolean): Answer | null {
+  #keptAnswer(entry: Entry, foldersNow: string, force: boolean): Answer | null {
+    const { reader, answer, readAt, holds, heard, seen, folders } = entry;
     if (reader.kind === 'now' || heard !== seen || folders !== foldersNow) return null;
+    // Nobody watched its repositories for a while: they may have changed without a word.
+    if (reader.watches && !this.#isAskedFor(entry)) return null;
     const age = this.#deps.now() - readAt;
     const most = force ? Math.min(FORCE_MS, holds) : holds;
     // Before its own time: the computer's clock went back.
@@ -240,6 +304,7 @@ class Hub implements SourceHub {
 
   async #perform(held: Held, entry: Entry): Promise<Answer> {
     const { now } = this.#deps;
+    entry.rest = REST_MS;
     const begin = (): Promise<Answered<unknown> | null> => this.#begin(held, entry);
     let answer: Answer;
     let failures: readonly unknown[];
@@ -268,12 +333,15 @@ class Hub implements SourceHub {
     entry.answer = null;
     entry.seen = entry.heard;
     entry.folders = foldersOf(project);
+    entry.watched = new Map();
+    const from = this.#deps.now();
     const ms = READ_LIMIT_MS[entry.reader.kind];
     const limit = startTimeLimit(ms, `It did not answer within ${ms / 1000} seconds.`);
     try {
-      return await limit.within(() => entry.reader.read(project, this.#toolsFor(held, project, entry.last, limit)));
+      return await limit.within(() => entry.reader.read(project, this.#toolsFor(held, project, entry, limit)));
     } finally {
       limit.end();
+      entry.rest = Math.min(LONG_REST_MS, Math.max(REST_MS, 5 * (this.#deps.now() - from)));
     }
   }
 
@@ -285,12 +353,17 @@ class Hub implements SourceHub {
   }
 
   /** What a read asks with ends with its time: one that took too long asks nothing more. */
-  #toolsFor(held: Held, project: OverviewProject, last: Entry['last'], limit: TimeLimit): ReadTools {
-    const { sessions, now } = this.#deps;
+  #toolsFor(held: Held, project: OverviewProject, { reader, last, watched }: Entry, limit: TimeLimit): ReadTools {
+    const { sessions, now, watch } = this.#deps;
     return {
       ask: (channel, ...args) => limit.within(() => this.#ask(channel, ...args)),
       last,
       repos: service => held.repos(project, service),
+      watch: async (by, folder) => {
+        if (!reader.watches) return;
+        watched.set(folder, by);
+        await limit.within(() => watch(by, folder, ASKED_MS));
+      },
       sessionIds: () => sessions.idsOf(project.id),
       now,
     };

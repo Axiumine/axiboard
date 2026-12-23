@@ -160,7 +160,7 @@ describe('the toolbar', () => {
     click('wt-new');
     expect(h.create).toHaveBeenCalledWith(project, null, { host: true }, '');
     click('wt-refresh');
-    expect(reload).toHaveBeenCalledWith(project, { notice: true });
+    expect(reload).toHaveBeenCalledWith(project, { notice: true, passive: true });
     click('wt-settings');
     expect(h.settings).toHaveBeenCalledWith(project);
   });
@@ -359,7 +359,7 @@ describe('session counts and the focus refresh', () => {
     expect(reload).not.toHaveBeenCalled();
     state.dialogOpen = false;
     focus();
-    expect(reload).toHaveBeenCalledWith(project);
+    expect(reload).toHaveBeenCalledWith(project, { passive: true });
     expect(wtActiveBody(project)).toBe(body);
     expect(wtApi).toBeTypeOf('function');
   });

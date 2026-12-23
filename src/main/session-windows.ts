@@ -81,6 +81,8 @@ interface SessionWindowEntry {
   adopted: boolean;
   /** The name its panes' layout is kept under (`window:<scope>`): the session it was first opened for, also after a restart. */
   scope: string;
+  /** Of a window opened again: the sessions its page, still loading, has not asked for yet. */
+  awaits: Set<WindowedSession>;
 }
 
 interface WindowBounds { x: number; y: number; width: number; height: number }
@@ -99,6 +101,7 @@ export interface SessionWindowsDeps {
   emit: (channel: string, ...args: unknown[]) => void;
   bringForward: (win: BrowserWindow) => void;
   changed: () => void;
+  quitting: () => boolean;
   log: { error(message: string): void };
 }
 
@@ -113,9 +116,29 @@ function pageQuery(sessionId: string, session: WindowedSession | null, kept: Kep
   return query;
 }
 
+/**
+ * A window in the list. One opened again has its sessions at once, before its page asks for them: at the start the
+ * main window takes back every running session it finds free, and it would take these too.
+ */
+function windowEntry(win: BrowserWindow, sessionId: string, kept: KeptWindow | null, sessionFor: (id: string) => WindowedSession | null): SessionWindowEntry {
+  const awaits = new Set((kept?.sessionIds ?? []).map(sessionFor).filter(session => session !== null));
+  for (const session of awaits) session.owner = win.webContents.id;
+  return { win, sessionId, adopted: false, scope: kept?.scope ?? sessionId, awaits };
+}
+
+/**
+ * Whether the window `next` (null: the main one) becomes the session's owner. While the page of a window opened again
+ * has not asked for it, the main window does not; that page does when it asks, though the session is its already.
+ */
+function takes(session: WindowedSession, next: number | null, windows: Map<number, SessionWindowEntry>): boolean {
+  const previous = session.owner ?? null;
+  const awaits = windows.get(Number(previous))?.awaits;
+  return awaits?.has(session) ? next !== null && awaits.delete(session) : previous !== next;
+}
+
 /** A window with its sessions that still run, the one it was opened for first; that one alone when it has taken none yet. */
-function describeWindow({ sessionId, scope, win }: SessionWindowEntry, sessions: Iterable<WindowedSession>, idOf: (session: WindowedSession) => string | null): OpenSessionWindow {
-  const ids = [...new Set(sessions)].filter(s => s.owner === win.webContents.id && !s.exited).flatMap(s => idOf(s) ?? []);
+function describeWindow({ sessionId, scope, win }: SessionWindowEntry, sessions: Map<string, WindowedSession>, idOf: (session: WindowedSession) => string | null): OpenSessionWindow {
+  const ids = [...new Set(sessions.values())].filter(s => s.owner === win.webContents.id && !s.exited).flatMap(s => idOf(s) ?? []);
   ids.sort((a, b) => Number(b === sessionId) - Number(a === sessionId));
   return { win, scope, sessionIds: ids.length ? ids : [sessionId] };
 }
@@ -129,9 +152,11 @@ function describeWindow({ sessionId, scope, win }: SessionWindowEntry, sessions:
  *   emit(channel, ...args)                   broadcast.js
  *   bringForward(win)                        shows a window again (main.js)
  *   changed()                                a window opened, closed or took a session (app/open-windows.ts)
+ *   quitting()                               the app is quitting: its windows close to come back, so the main window,
+ *                                            still open for a moment, is not told to take their sessions and panes
  *   log                                      { error }
  */
-export function createSessionWindows({ createPageWindow, getMainWindow, activeSessions, sessionNotices, emit, bringForward, changed, log }: SessionWindowsDeps) {
+export function createSessionWindows({ createPageWindow, getMainWindow, activeSessions, sessionNotices, emit, bringForward, changed, quitting, log }: SessionWindowsDeps) {
   const windows = new Map<number, SessionWindowEntry>(); // webContents id → { win, sessionId (opened for), adopted }
 
   const live = (win: BrowserWindow | null | undefined): win is BrowserWindow => !!win && !win.isDestroyed() && !win.webContents.isDestroyed();
@@ -213,8 +238,8 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     if (!session || !sender || sender.isDestroyed()) return false;
     const entry = entryOf(sender);
     const next = entry ? sender.id : null;
-    const previous = session.owner ?? null;
-    if (previous === next) return false;
+    const previous = session.owner;
+    if (!takes(session, next, windows)) return false;
     session.owner = next;
     if (entry) entry.adopted = true;
     ownerChanged(session, entry ? 'window' : 'main');
@@ -298,7 +323,7 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
       bounds: { x: b.x + offset, y: b.y + offset, width: b.width, height: b.height, ...kept?.bounds }, inactive: !!kept,
     });
     const wcId = win.webContents.id;
-    windows.set(wcId, { win, sessionId, adopted: false, scope: kept?.scope ?? sessionId });
+    windows.set(wcId, windowEntry(win, sessionId, kept, sessionFor));
     changed();
     // Its sessions are on their way back as soon as its page is gone, not only
     // at the window's closed event: no output streams to the main window in
@@ -318,7 +343,7 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
   }
 
   /** The open windows as the next start opens them again. */
-  const describe = (): OpenSessionWindow[] => [...windows.values()].filter(e => live(e.win)).map(e => describeWindow(e, activeSessions.values(), idOf));
+  const describe = (): OpenSessionWindow[] => [...windows.values()].filter(e => live(e.win)).map(e => describeWindow(e, activeSessions, idOf));
   const runs = (sessionId: string): boolean => sessionFor(sessionId)?.exited === false;
 
   function focus(sessionId: unknown): boolean {
@@ -346,7 +371,7 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     for (const session of new Set(activeSessions.values())) {
       if (session.owner !== wcId) continue;
       session.owner = RETURNING;
-      ownerChanged(session, RETURNING);
+      if (!quitting()) ownerChanged(session, RETURNING);
     }
     sessionNotices.clientClosed(client(wcId));
     changed();

@@ -41,11 +41,12 @@ function fakeWindow(webContents, load) {
 /** The windows over a main window that can be taken away, and pages that load or fail as the test says. */
 function setup() {
   const main = contents(1);
-  const state = { main: { webContents: main, isDestroyed: () => false, getBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) }, load: () => Promise.resolve() };
+  const state = { main: { webContents: main, isDestroyed: () => false, getBounds: () => ({ x: 0, y: 0, width: 800, height: 600 }) }, load: () => Promise.resolve(), quitting: false };
   const activeSessions = new Map();
   const created = [];
   const logged = [];
   const changes = { count: 0 };
+  const told = [];
   const windows = createSessionWindows({
     createPageWindow: (_kind, _spec, options) => {
       const win = fakeWindow(contents(created.length + 2), () => state.load());
@@ -56,7 +57,8 @@ function setup() {
     getMainWindow: () => state.main,
     activeSessions,
     sessionNotices: { clientClosed() {}, setViewing() {} },
-    emit() {},
+    emit: (...args) => { told.push(args); },
+    quitting: () => state.quitting,
     bringForward() {},
     changed() { changes.count += 1; },
     log: { error: (message) => logged.push(message) },
@@ -66,8 +68,40 @@ function setup() {
     activeSessions.set(id, s);
     return s;
   };
-  return { windows, state, main, activeSessions, created, logged, changes, session };
+  return { windows, state, main, activeSessions, created, logged, changes, told, session };
 }
+
+test('a window opened again has its sessions before its page loads: the main window, which takes the running ones at the start, leaves them', async () => {
+  const { windows, main, session, created, told } = setup();
+  const [s1, s2] = [session('s1'), session('s2')];
+  const opening = windows.openAgain({ scope: 's1', sessionIds: ['s1', 's2', 'gone'] });
+  const page = created[0].webContents;
+  assert.deepEqual(windows.describe()[0].sessionIds, ['s1', 's2'], 'a quit now would keep them all');
+  windows.reattach('s2', s2, main);
+  assert.deepEqual([windows.ownerOf(s1), windows.ownerOf(s2)], [page, page]);
+  assert.deepEqual(main.sent, [], 'nothing is replayed to the main window');
+  await opening;
+  assert.deepEqual(told, []);
+  windows.reattach('s2', s2, page);
+  windows.reattach('s2', s2, page);
+  assert.deepEqual(told, [['session-owner-changed', 's2', 'window', false]], 'the main window is told once, when the page has it');
+  assert.equal(windows.takeOwnership(s2, main), true, 'from then on it is as any other window');
+  assert.equal(created[0].closed, false, 'it still has the first one');
+});
+
+test('a window closed by the user gives its sessions back to the main window; one closed by a quit keeps them for the next start', async () => {
+  for (const quitting of [false, true]) {
+    const { windows, state, session, created, told } = setup();
+    const s1 = session('s1');
+    await windows.open('s1');
+    windows.takeOwnership(s1, created[0].webContents);
+    told.length = 0;
+    state.quitting = quitting;
+    created[0].close();
+    assert.equal(s1.owner, 'returning', 'its output goes to nobody meanwhile');
+    assert.deepEqual(told, quitting ? [] : [['session-owner-changed', 's1', 'returning', false]]);
+  }
+});
 
 test('the open windows are described with the sessions they show, and one opens again where it was, with those', async () => {
   const { windows, session, created, changes } = setup();

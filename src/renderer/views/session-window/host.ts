@@ -327,6 +327,33 @@ export async function reattachHere(id: string): Promise<OpenTerminalAnswer | nul
   }
 }
 
+// ---- A main window loaded again ----
+
+/**
+ * The sessions of `sessions` with no window of their own. One that is in a
+ * session window gets its shadow and placeholder here: reattaching it, or
+ * starting it, would take it out of that window.
+ */
+export async function shadowSessionsInWindows<S extends HostSession>(sessions: S[]): Promise<S[]> {
+  if (!sessions.length || !own.sessionWindowsHere()) return sessions;
+  let owned: Set<string>;
+  try {
+    owned = new Set(await window.api.getSessionOwners());
+  } catch (err) {
+    console.warn('[session window] Could not ask main which sessions are in windows:', err);
+    return sessions;
+  }
+  for (const session of sessions) {
+    if (!owned.has(session.sessionId) || hostEntries().has(session.sessionId)) continue;
+    const made: HostEntry = createTerminalEntry(session);
+    // No replay comes: it is not reattached here.
+    endTerminalReplay(made, null);
+    own.markUnfitted(made);
+    own.markPoppedOut(made);
+  }
+  return sessions.filter(session => !owned.has(session.sessionId));
+}
+
 // ---- A closed window's panes ----
 
 /**

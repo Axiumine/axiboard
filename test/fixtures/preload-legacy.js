@@ -145,6 +145,7 @@ contextBridge.exposeInMainWorld('api', {
   getSquadStory: (sessionId) => ipcRenderer.invoke('get-squad-story', sessionId),
   startSquad: (request) => ipcRenderer.invoke('start-squad', request),
   getSessionStates: () => ipcRenderer.invoke('get-session-states'),
+  getSessionOwners: () => ipcRenderer.invoke('get-session-owners'),
   // Remote access (the mobile companion app)
   remoteAccessStatus: () => ipcRenderer.invoke('remote-access-status'),
   setRemoteAccessEnabled: (enabled) => ipcRenderer.invoke('remote-access-set-enabled', enabled),

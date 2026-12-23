@@ -217,6 +217,7 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Fact
   readSessionBefore(sessionId?: unknown, before?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
   getSquadStory(sessionId?: unknown): Promise<{ file?: string; error?: string }>;
   startSquad(request?: unknown): Promise<SquadResult | null | undefined>;
+  getSessionOwners(): Promise<string[]>;
   getSessionStates(): Promise<SessionStateAnswer[] | null | undefined>;
   remoteAccessStatus(): Promise<RemoteStatus>;
   setRemoteAccessEnabled(enabled?: unknown): Promise<RemoteStatus>;

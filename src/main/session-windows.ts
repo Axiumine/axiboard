@@ -28,6 +28,8 @@
 //   whether the window that receives it is the owner.
 
 import type { BrowserWindow, WebContents } from 'electron';
+import { handle } from '../common/ipc/handle';
+import type { HandleTarget } from '../common/ipc/handle';
 import { page } from './app-paths';
 import { fieldsOf, isList } from '../common/unknown-values';
 
@@ -352,4 +354,19 @@ export function createSessionWindows({ createPageWindow, getMainWindow, activeSe
     ownerOf, ownerWindow, windowFor, isSessionWindow, takeOwnership, reattach, mayControl, routesAway, windowSink,
     open, focus, close, closeAll, onClosed, run, move, viewing,
   };
+}
+
+/**
+ * get-session-owners: the sessions session windows own now, by the id the
+ * windows know them by. A main window that was loaded again asks, so it shows
+ * them as being in their windows instead of taking them back.
+ */
+export function registerSessionOwners(ipcMain: HandleTarget, { activeSessions, sessionWindows }: {
+  activeSessions: Map<string, WindowedSession>;
+  sessionWindows: { ownerOf(session: WindowedSession): WebContents | typeof RETURNING | null };
+}): void {
+  handle(ipcMain, 'getSessionOwners', () => [...activeSessions].flatMap(([key, session]) => {
+    const owner = sessionWindows.ownerOf(session);
+    return owner && owner !== RETURNING ? [session.realSessionId || key] : [];
+  }));
 }

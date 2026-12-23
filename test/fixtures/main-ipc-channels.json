@@ -189,6 +189,7 @@
   "handle get-session-changes",
   "handle get-session-last-message",
   "handle get-session-launch",
+  "handle get-session-owners",
   "handle get-session-previews",
   "handle get-session-pull-requests",
   "handle get-session-states",

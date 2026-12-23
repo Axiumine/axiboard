@@ -202,6 +202,7 @@
   "getSessionLaunch": "invoke get-session-launch",
   "getSessionPreviews": "invoke get-session-previews",
   "getSessionPullRequests": "invoke get-session-pull-requests",
+  "getSessionOwners": "invoke get-session-owners",
   "getSessionStates": "invoke get-session-states",
   "getSetting": "invoke get-setting",
   "getShellProfiles": "invoke get-shell-profiles",

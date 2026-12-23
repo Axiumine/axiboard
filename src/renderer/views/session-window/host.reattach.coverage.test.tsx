@@ -346,6 +346,30 @@ test('a terminal this window already had keeps what it knows about its layout', 
   expect(had.unfitted).toBeUndefined();
 });
 
+test('a main window loaded again shows what is in a session window as being there, and leaves the rest', async () => {
+  const sessions = [{ sessionId: 'away' }, { sessionId: 'here' }, { sessionId: 'open' }];
+  const made = entry('away');
+  stubs.createTerminalEntry.mockImplementation(() => { keepOpen('away', made); return made; });
+  keepOpen('open', entry('open'));
+  api().getSessionOwners = vi.fn().mockResolvedValue(['away', 'open']);
+  expect(await host.shadowSessionsInWindows(sessions)).toEqual([{ sessionId: 'here' }]);
+  expect(callsOf(stubs.createTerminalEntry)).toEqual([[{ sessionId: 'away' }]]);
+  expect(stubs.endTerminalReplay).toHaveBeenCalledWith(made, null);
+  expect(made.shadow).toBe(true);
+});
+
+test('with nothing to ask about, in another window or with no answer, every session is left', async () => {
+  const sessions = [{ sessionId: 'a' }];
+  api().getSessionOwners = vi.fn().mockRejectedValue(new Error('gone'));
+  const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  expect(await host.shadowSessionsInWindows(sessions)).toBe(sessions);
+  expect(warn).toHaveBeenCalled();
+  expect(await host.shadowSessionsInWindows([])).toEqual([]);
+  setProjectWindowInfo({});
+  expect(await host.shadowSessionsInWindows(sessions)).toBe(sessions);
+  expect(api().getSessionOwners).toHaveBeenCalledTimes(1);
+});
+
 test('the main window registers what main tells it, and nothing in another window', async () => {
   setProjectWindowInfo({});
   const mainApi = api();

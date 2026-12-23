@@ -76,6 +76,7 @@ export const API_TABLE = {
   onProjectWindowRun: { kind: 'on', channel: 'project-window-run', args: ['name', 'args', 'windowId'] },
   relayedStartFailed: { kind: 'invoke', channel: 'relayed-start-failed', args: ['windowId', 'startId', 'error'] },
   onRelayedStartFailed: { kind: 'on', channel: 'relayed-start-failed', args: ['startId', 'error'] },
+  getSessionOwners: { kind: 'invoke', channel: 'get-session-owners', args: [] },
   openSessionWindow: { kind: 'invoke', channel: 'open-session-window', args: ['sessionId'] },
   focusSessionWindow: { kind: 'invoke', channel: 'focus-session-window', args: ['sessionId'] },
   closeSessionWindow: { kind: 'invoke', channel: 'close-session-window', args: ['sessionId'] },

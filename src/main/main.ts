@@ -20,7 +20,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
-import { createMaintenance } from './app/maintenance-wiring'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import './remote-genui'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
+import { createMaintenance } from './app/maintenance-wiring'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';

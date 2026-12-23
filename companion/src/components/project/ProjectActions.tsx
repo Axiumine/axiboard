@@ -50,12 +50,14 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
   const [removing, setRemoving] = useState(false);
   const [rename, setRename] = useState<Rename | null>(null);
   const canRunTasks = useCapability('start-task');
+  const canStartSquad = useCapability('start-squad');
   if (!target) return null;
 
   const handlers: Record<ProjectMenuAction, () => void> = {
     'new-session': () => router.push({ pathname: '/new', params: { target: `p:${target.id}` } }),
     rename: () => setRename({ kind: 'project', id: target.id, name: target.name }),
     'new-track': () => setRename({ kind: 'new-track', id: target.id, name: '' }),
+    'new-squad': () => router.push({ pathname: '/new-squad', params: { projectId: target.id } }),
     note: () => { openNote(target.id); },
     tasks: () => router.push({ pathname: '/tasks', params: { projectId: target.id } }),
     'attach-folder': () => router.push({ pathname: '/folders', params: { projectId: target.id } }),
@@ -68,7 +70,7 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
     remove: () => setRemoving(true),
   };
   const options: SheetOption[] = projectMenu(target, now)
-    .filter(({ action }) => action !== 'tasks' || canRunTasks)
+    .filter(({ action }) => (action !== 'tasks' || canRunTasks) && (action !== 'new-squad' || canStartSquad))
     .map(({ action, label, destructive }) => ({ label, destructive, onPress: handlers[action] }));
 
   return (

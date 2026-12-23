@@ -16,6 +16,8 @@ import { createWorkSigns } from '../work-signs';
 import { wireAgentSetup } from './agent-setup-wiring';
 import type { AlertWiringDeps } from './session-alert-wiring-types';
 import { wireSessionsLater } from './session-later-wiring';
+// A paired phone's part of the sessions set aside.
+import '../remote-session-extras';
 
 /** How often what is too old leaves the notification centre. */
 const SWEEP_MS = 24 * 60 * 60 * 1000;

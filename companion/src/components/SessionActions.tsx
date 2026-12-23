@@ -9,6 +9,7 @@ import { refreshSessionLists } from '@/sessions/refresh';
 import { request, useConnection } from '@/store/connection';
 import { useCanOpenWindows } from '@/windows/open';
 import { openSessionWindow } from '@/windows/session-windows';
+import { useSessionExtras } from './session-extras/useSessionExtras';
 import { Sheet, type SheetOption } from './Sheet';
 import { TextPrompt } from './TextPrompt';
 
@@ -41,6 +42,7 @@ export function SessionActions({ session, onClose, extra = [], trailing = [], in
   const [renaming, setRenaming] = useState<Session | null>(null);
   const [moving, setMoving] = useState<Session | null>(null);
   const running = sessionState(live) !== 'idle';
+  const extras = useSessionExtras(session, running);
 
   const options: SheetOption[] = [...extra];
   if (session) {
@@ -51,6 +53,7 @@ export function SessionActions({ session, onClose, extra = [], trailing = [], in
     if (session.type !== 'terminal') options.push({ label: 'Move to project…', onPress: () => setMoving(session) });
     // The desktop answers with its new marks (session-notices-changed).
     if (session.type !== 'terminal') options.push({ label: unread ? 'Mark as read' : 'Mark as unread', onPress: () => run(request(unread ? 'mark-read' : 'mark-unread', [id])) });
+    options.push(...extras.options);
     if (running) {
       options.push({
         label: 'Stop', destructive: true,
@@ -91,6 +94,7 @@ export function SessionActions({ session, onClose, extra = [], trailing = [], in
         }}
       />
       <MovePicker session={moving} onClose={() => setMoving(null)} />
+      {extras.dialogs}
     </>
   );
 }

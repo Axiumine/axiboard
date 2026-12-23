@@ -120,7 +120,6 @@
     "src/main/mcp-bridge.ts::exports::resetForTests": 1,
     "src/main/mcp-bridge.ts::exports::shutdownMcpServer": 1,
     "src/main/message-windows.ts::exports::lastMessageText": 1,
-    "src/main/message-windows.ts::exports::searchMessageWindows": 1,
     "src/main/opened-files.ts::exports::OPENED_FILES_SETTING": 1,
     "src/main/opened-files.ts::exports::addOpened": 1,
     "src/main/opened-files.ts::exports::checkDroppedPaths": 1,

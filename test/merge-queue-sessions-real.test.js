@@ -6,7 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { file, underElectron } = require('../testing/electron-db');
+const { underElectron } = require('../testing/electron-db');
 const { locateGitMq } = require('../src/main/merge-queue/git-mq-program');
 
 const asked = process.env.AXIBOARD_TEST_GIT_MQ === '1';
@@ -17,7 +17,7 @@ else if (!found) skip = 'no git-mq on this computer';
 
 test('two sessions send, a conflict and a broken check are solved, and each outcome is told once', { skip, timeout: 300000 }, async () => {
   await assert.doesNotReject(underElectron(`
-    const { round } = require(${file('test/helpers/merge-queue-round')});
+    const { round } = require(${JSON.stringify(require.resolve('./helpers/merge-queue-round'))});
     await round(db, ${JSON.stringify(found)});
   `));
 });

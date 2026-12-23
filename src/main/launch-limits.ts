@@ -22,7 +22,7 @@ interface LaunchLimitsDeps {
   };
   liveStates: () => { sessionId: string; exited?: boolean }[];
   /** launch-quota.ts; none leaves the usage out. */
-  usage?: ReadUsage;
+  usage: ReadUsage | undefined;
 }
 
 /** The fullest of the two windows of a reading that is at `limit` or over, in words; null when neither is. */

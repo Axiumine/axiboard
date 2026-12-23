@@ -520,9 +520,8 @@ function readMessagesSince(sessionId: string | undefined, cursor: number): { mes
 
   const ready: typeof messages = [];
   let next = start;
-  for (let i = 0; i < messages.length; i++) {
-    const m = messages[i];
-    if (m.type === 'shell' ? i > lastConversation && (!m.data.status || m.data.status === 'running') : m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: messages.slice(i, i + 1), cursor: next, reset };
+  for (const [i, m] of messages.entries()) {
+    if (m.type === 'shell' ? i > lastConversation && (!m.data.status || m.data.status === 'running') : m.type === 'assistant' && !m.data.time?.completed && i === lastConversation) return { messages: ready, held: [m], cursor: next, reset };
     ready.push(m);
     next = m.seq;
   }

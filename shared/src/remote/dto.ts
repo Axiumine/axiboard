@@ -61,7 +61,7 @@ export type SessionQuiet = { workingSince: number; since: number; command?: stri
  * busy; an older desktop never says, which reads as false. `context` is absent
  * while unknown or switched off, and from an older desktop.
  */
-export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean; context?: ContextUsage };
+export type LiveState = { busy: boolean; attention: boolean; exited: boolean; starting: boolean; busySince?: number; subagents?: boolean; context?: ContextUsage; quiet?: SessionQuiet };
 
 export type Track = { id: string; name: string; status: 'active' | 'done'; cwd: string | null; cli: string | null; sessions: Session[] };
 export type ProjectFolder = { path: string; mode: 'in-place' | 'worktree'; sourcePath?: string | null; branch?: string | null };

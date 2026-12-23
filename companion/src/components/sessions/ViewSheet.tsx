@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { Sheet } from '@/components/Sheet';
 import { SEARCH_N_MAX, SEARCH_N_MIN, type ViewPatch, type ViewPrefs } from '@/sessions/list-prefs';
+import { useKnowsPullRequests } from '@/session-extras/list';
 import { samePlace, type PlaceChoice } from '@/sessions/view';
 import {
   CLI_LABELS, defaults, filtersActive, groupChoices, includesClosed, PERIODS, PIN_FILTERS,
@@ -37,6 +38,7 @@ const WHICH: [ViewPrefs['search']['which'], string][] = [['first', 'First'], ['l
  */
 export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, places, windows }: Props) {
   const [placesOpen, setPlacesOpen] = useState(false);
+  const knowsPullRequests = useKnowsPullRequests();
   const { filters, sort, group, search } = view;
   const closed = includesClosed(view);
   const forced = filters.status === 'stopped';
@@ -119,7 +121,7 @@ export function ViewSheet({ visible, view, onChange, onClose, inProject, clis, p
       </Section>
 
       <Section title="Group">
-        <Choices label="Group by" choices={groupChoices(inProject)} value={group.by} onChange={(by) => onChange({ group: { by } })} />
+        <Choices label="Group by" choices={groupChoices(inProject, knowsPullRequests)} value={group.by} onChange={(by) => onChange({ group: { by } })} />
       </Section>
     </Sheet>
   );

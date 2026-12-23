@@ -5,6 +5,7 @@ import { memo } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { ContextMeter, useContextUsage } from '@/components/ContextMeter';
+import { SessionMarks } from '@/components/session-extras/SessionMarks';
 import { memoryFigure } from '@/processes/session-memory';
 import { cliLabel, relativeTime, sessionTitle, type RowState, type Session } from '@/sessions/model';
 import { refreshSessionLists } from '@/sessions/refresh';
@@ -190,6 +191,7 @@ export const SessionRow = memo(function SessionRow({
             {meta.join(' · ')}
           </Text>
           <ContextMeter usage={context} />
+          <SessionMarks sessionId={session.sessionId} />
           <LaunchChip label={launch} />
         </View>
         {extra ? (

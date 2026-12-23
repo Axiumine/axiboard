@@ -32,6 +32,7 @@ import type { GraphState, GraphUsage, GraphsDeleted } from '../graph-groups';
 import type { NotificationBox, NotificationChange, NotificationPage } from '../notifications-model';
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
+import type { LanguageServersAnswer } from './dto-lsp';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
 import type { OpenQuestionDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
@@ -275,6 +276,12 @@ type RemoteMethods = {
   'updater-download': { params: []; result: unknown };
   // The device has asked its user before: the computer does not ask again.
   'updater-install': { params: [p1: true]; result: unknown };
+  // A project's language servers (lsp/project-servers.ts), and whether they run at all.
+  'get-language-servers': { params: []; result: boolean };
+  'set-language-servers': { params: [p1: boolean]; result: { ok: boolean; error?: string } };
+  'lsp-project-servers': { params: [p1: string]; result: LanguageServersAnswer };
+  'lsp-detect': { params: [p1: string]; result: LanguageServersAnswer };
+  'set-project-lsp-server': { params: [p1: string, p2: string, p3: boolean]; result: { ok?: boolean; error?: string } };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };

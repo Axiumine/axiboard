@@ -29,6 +29,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- A session of Claude Code or Codex starts also when its first prompt begins with "-", such as a list of things to do: the prompt was taken for an option and the session ended at once.
 - Git tab, History: Fetch is off while a pull or another fetch runs, as Pull was, so the two no longer collide.
 - Axiboard Mobile and Axiboard Remote: in Git › History, Fetch, Pull and Push can no longer run at the same time.
 

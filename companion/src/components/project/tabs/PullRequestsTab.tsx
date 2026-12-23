@@ -227,6 +227,11 @@ export function PullRequestsTab({ project, repositories, shownPaths, active = tr
           <Text style={styles.toolbarTitle}>Pull requests</Text>
           <Text style={styles.summary} numberOfLines={1}>{summaryTextMany(targets.map(({ folder }) => listings[folder])) || ' '}</Text>
         </View>
+        {editable && readable[0] ? (
+          <Pressable onPress={() => router.push({ pathname: '/pulls/new', params: { projectId: pid, folder: readable[0].folder, remote: remoteOf(readable[0].folder) ?? '' } })} disabled={!online} style={({ pressed }) => [styles.control, pressed && styles.pressed]} accessibilityRole="button">
+            <Text style={styles.controlText}>New pull request</Text>
+          </Pressable>
+        ) : null}
       </View>
       <View style={styles.controls}>
         {remoteChoices.length ? (

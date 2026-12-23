@@ -248,6 +248,7 @@ export type EditAnswer = PullRequestAnswer & { kind?: string; message?: string }
 
 /** One change to a pull request: the kinds pull-request-edits.js on the desktop takes. */
 export type EditParams =
+  | { kind: 'create'; base: string; head: string; title: string; body: string; draft: boolean }
   | { kind: 'title'; pullRequestId: string; title: string }
   | { kind: 'body'; pullRequestId: string; body: string }
   | { kind: 'base'; pullRequestId: string; base: string }

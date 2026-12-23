@@ -115,9 +115,10 @@ allow('set-viewing', [optional(isId)], { local: true });
 allow('get-session-alerts', [], { local: true });
 
 // IDE diffs from sessions started with IDE emulation. The first answer wins,
-// from the window or any phone; editing the change stays on the desktop.
+// from the window or any phone, which may also accept it with its text edited.
 allow('list-pending-diffs', [], { local: true });
 allow('mcp-diff-response', [isId, isId, (v) => v === 'accept' || v === 'reject'], { local: true });
+allow('mcp-diff-accept-edited', [isId, isId, isString(MAX_PHONE_UPLOAD_BYTES)], { local: true });
 
 // The questions of sessions (manage/confirmations.ts): a phone answers one as a window does.
 allow('get-confirmations');

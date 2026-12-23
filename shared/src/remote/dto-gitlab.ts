@@ -141,6 +141,9 @@ export type MergeRequestCandidatesAnswer = GitlabFailure | (GitlabProject & { ok
   | { kind: 'branches'; items: MrBranch[] }
 ));
 
+/** The kinds `templates` (the list, and the branch read) and `template` (one's text). */
+export type MergeRequestTemplatesAnswer = GitlabFailure | { ok: true; items?: { name: string; path: string }[]; ref?: string; text?: string };
+
 /** A change that worked: `message` is the sentence to show ('' shows nothing). */
 export type MergeRequestEditAnswer = GitlabFailure | { ok: true; kind: string; message: string; result: unknown };
 

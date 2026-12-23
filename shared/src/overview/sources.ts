@@ -38,7 +38,6 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { Confirmation, LiveState, ProjectPlan, Session } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
-import type { OpenQuestionDto } from '../remote/dto-session-extras';
 import type { RowButton } from './types';
 
 /** What a source answers. An error keeps the last value read, when there is one. */
@@ -50,8 +49,24 @@ type SourceAnswer<T> =
 /** The sessions of the project, each with its terminal when it has one. */
 type SessionsSource = { sessions: { session: Session; live: LiveState | null }[] };
 
+/**
+ * What a session waits for. The app cannot tell every kind today: `attention` is a session that says it waits without
+ * saying for what, and `permission` and `plan` are for when it does.
+ */
+type WaitingFor =
+  /** A question of Axiboard's own, to answer with yes or no. */
+  | { kind: 'confirmation'; confirmation: Confirmation }
+  /** A question of the agent's. `text` is null where it cannot be shown; `more` is how many come with it. */
+  | { kind: 'question'; callId: string; text: string | null; more: number }
+  /** A change to a file the agent wants reviewed; `file` is null when it did not say which. */
+  | { kind: 'diff'; diffId: string; file: string | null }
+  | { kind: 'permission' | 'plan' | 'attention' };
+
+/** `session` is the title of the session, empty when it has none; `askedAt` is left out while it is not known. */
+type WaitingItem = { sessionId: string; session: string; askedAt?: number } & WaitingFor;
+
 /** What the sessions of the project wait for the user to answer. */
-type WaitingSource = { confirmations: Confirmation[]; questions: OpenQuestionDto[] };
+type WaitingSource = { items: WaitingItem[] };
 
 /** A pull request of GitHub or a merge request of GitLab; a number that could not be read is null. */
 type PullItem = {
@@ -68,8 +83,11 @@ type PullItem = {
   updatedAt: string | null;
 };
 
-/** The open ones of every repository; `failed` names the repositories that could not be read. */
-type PullsSource = { items: PullItem[]; failed: string[] };
+/**
+ * The open ones of every repository that could be read. `total` is how many there are, more than the items when a
+ * repository has too many to list; `failed` names what could not be read: a repository, or a service nobody is signed in to.
+ */
+type PullsSource = { items: PullItem[]; total: number; failed: string[] };
 
 interface SourceData {
   plan: ProjectPlan;
@@ -88,5 +106,5 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   pulls: 'the pull requests',
 };
 
-export type { PullItem, PullsSource, SessionsSource, SourceAnswer, SourceData, SourceName, WaitingSource };
+export type { PullItem, PullsSource, SessionsSource, SourceAnswer, SourceData, SourceName, WaitingItem, WaitingSource };
 export { SOURCE_LABELS };

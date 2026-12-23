@@ -1,0 +1,269 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The hub of the Overview's sources: each source of a project is read once, for every widget, window and phone that
+// shows it. The readers (readers/) say how; this file says when:
+//
+// - who asks for a source while it is being read waits for that read;
+// - an answer of `heavy` and `network` holds a minute, or what its reader says; one of `now` is never kept;
+// - `force` reads again, but not within 5 seconds of the last read, whatever that one gave;
+// - an event of the reader marks its answers as old and tells the windows, which ask again for what they show. An event
+//   heard during a read may be about what was read before it: the answer is given, and the next who asks reads again;
+// - two `heavy` reads at most run at a time for a project;
+// - a source that fails keeps the last value it gave, and says why it failed.
+import type { SourceAnswer } from '../../../shared/src/overview/sources';
+import { messageOf } from '../../common/unknown-values';
+import { createAnnouncer, type Announcer } from './announcer';
+import { projectsTouched } from './event-scope';
+import type { GitHubLimit } from './github-limit';
+import { checked, type Answered, type OverviewProject, type ReadTools, type SourceReader, type SourceReaders } from './reading';
+import { createRepos, foldersOf, type ReposOf } from './repos';
+import { createTurns, type InTurn } from './turns';
+
+const KEPT_MS = 60_000;
+const FORCE_MS = 5000;
+const HEAVY_AT_ONCE = 2;
+
+type Answer = SourceAnswer<unknown>;
+
+const NO_READER: Answer = { state: 'missing', text: 'Update Axiboard on the computer to see this.' };
+const NO_PROJECT: Answer = { state: 'error', message: 'There is no such project.' };
+
+export interface SourceHubDeps {
+  readers: SourceReaders;
+  /** Null for a project that is not there. */
+  projectOf: (projectId: string) => OverviewProject | null;
+  /** Calls the handler of a channel and gives its answer as it is. */
+  ask: (channel: string, ...args: unknown[]) => unknown;
+  emit: (channel: string, ...args: unknown[]) => void;
+  now: () => number;
+  sessions: {
+    idsOf: (projectId: string) => Set<string>;
+    /** Null for a session in no project, undefined for an id no session has. */
+    ownerOf: (sessionId: string) => string | null | undefined;
+  };
+  limit: GitHubLimit;
+  warn: (message: string) => void;
+}
+
+export interface SourceHub {
+  /** Never rejects: what goes wrong is in the answer. */
+  read(projectId: string, source: string, opts?: { force?: boolean }): Promise<Answer>;
+  /** Every event of the app comes here. */
+  hear(channel: string, args: readonly unknown[]): void;
+  /** Drops what is held of a project that is gone. */
+  forget(projectId: string): void;
+}
+
+/** A source of a project. Its reads never overlap: one that must follow another waits in `next`. */
+interface Entry {
+  source: string;
+  reader: SourceReader<unknown>;
+  /** What the last read gave; none while the next one runs. */
+  answer: Answer | null;
+  readAt: number;
+  last: { value: unknown; readAt: number } | null;
+  /** How many events touched it, and how many had when the last read began. */
+  heard: number;
+  seen: number;
+  /** The project's folders when the last read began. */
+  folders: string;
+  running: Promise<Answer> | null;
+  /** The running read has its turn, and what it reads is from now on. */
+  hasBegun: boolean;
+  next: Promise<Answer> | null;
+  hasWarned: boolean;
+}
+
+interface Held {
+  id: string;
+  entries: Map<string, Entry>;
+  inTurn: InTurn;
+  repos: ReposOf;
+  isGone: boolean;
+}
+
+const newEntry = (source: string, reader: SourceReader<unknown>): Entry => ({
+  source, reader, answer: null, readAt: 0, last: null, heard: 0, seen: 0, folders: '', running: null, hasBegun: false, next: null, hasWarned: false,
+});
+
+function answerOf(entry: Entry, found: Answered<unknown>, readAt: number): Answer {
+  if ('value' in found) {
+    entry.last = { value: found.value, readAt };
+    return { state: 'ready', ...entry.last };
+  }
+  entry.last = null;
+  const act = found.act ? { act: found.act } : {};
+  return 'off' in found ? { state: 'off', text: found.off, ...act } : { state: 'missing', text: found.missing, ...act };
+}
+
+const failureOf = ({ last }: Entry, error: unknown): Answer =>
+  ({ state: 'error', message: messageOf(error) || 'It could not be read.', ...(last ? { last } : {}) });
+
+/** The sources by the event that makes them old. */
+function sourcesByEvent(readers: ReadonlyMap<string, SourceReader<unknown>>): Map<string, string[]> {
+  const byEvent = new Map<string, string[]>();
+  for (const [source, { events }] of readers) for (const event of events) byEvent.set(event, [...byEvent.get(event) ?? [], source]);
+  return byEvent;
+}
+
+class Hub implements SourceHub {
+  readonly #deps: SourceHubDeps;
+  readonly #readers: ReadonlyMap<string, SourceReader<unknown>>;
+  readonly #byEvent: ReadonlyMap<string, string[]>;
+  readonly #announcer: Announcer;
+  readonly #held = new Map<string, Held>();
+
+  /** What the readers ask the app with. */
+  readonly #ask = async <R>(channel: string, ...args: unknown[]): Promise<R> => {
+    const { ask, limit } = this.#deps;
+    return limit.guard(channel, args, async () => checked(await ask(channel, ...args)) as R);
+  };
+
+  constructor(deps: SourceHubDeps) {
+    this.#deps = deps;
+    this.#readers = new Map(Object.entries(deps.readers));
+    this.#byEvent = sourcesByEvent(this.#readers);
+    this.#announcer = createAnnouncer(deps.emit);
+  }
+
+  async read(projectId: string, source: string, { force = false }: { force?: boolean } = {}): Promise<Answer> {
+    const reader = this.#readers.get(source);
+    if (!reader) return NO_READER;
+    try {
+      const project = this.#deps.projectOf(projectId);
+      if (!project) {
+        this.forget(projectId);
+        return NO_PROJECT;
+      }
+      const held = this.#hold(projectId);
+      const entry = held.entries.get(source) ?? newEntry(source, reader);
+      held.entries.set(source, entry);
+      return this.#keptAnswer(entry, foldersOf(project), force) ?? await this.#readOnce(held, entry);
+    } catch (error) {
+      return { state: 'error', message: messageOf(error) };
+    }
+  }
+
+  hear(channel: string, args: readonly unknown[]): void {
+    // 'sessions' is for the lists of sessions, many times a minute: the projects are as they were.
+    if (channel === 'projects-changed' && args[0] !== 'sessions') this.#followProjects();
+    const sources = this.#byEvent.get(channel);
+    if (!sources) return;
+    const holding = [...this.#held.values()].filter(({ entries }) => sources.some(source => entries.has(source)));
+    if (!holding.length) return;
+    const ids = projectsTouched(args, { isProject: id => this.#held.has(id) || this.#deps.projectOf(id) !== null, ownerOf: this.#deps.sessions.ownerOf });
+    if (ids === null) {
+      this.#announcer.add(null, holding.flatMap(held => this.#touch(held, sources)));
+      return;
+    }
+    for (const held of holding) if (ids.includes(held.id)) this.#announcer.add(held.id, this.#touch(held, sources));
+  }
+
+  forget(projectId: string): void {
+    const held = this.#held.get(projectId);
+    if (!held) return;
+    held.isGone = true;
+    this.#held.delete(projectId);
+    this.#announcer.drop(projectId);
+  }
+
+  #hold(projectId: string): Held {
+    const known = this.#held.get(projectId);
+    if (known) return known;
+    const held: Held = { id: projectId, entries: new Map(), inTurn: createTurns(HEAVY_AT_ONCE), repos: createRepos({ ask: this.#ask, now: this.#deps.now }), isGone: false };
+    this.#held.set(projectId, held);
+    return held;
+  }
+
+  /** Marks as old what is held of these sources, and says which there were. */
+  #touch({ entries }: Held, sources: readonly string[]): string[] {
+    return sources.filter((source) => {
+      const entry = entries.get(source);
+      if (entry) entry.heard += 1;
+      return entry !== undefined;
+    });
+  }
+
+  /** A project was added, changed or deleted, or its folders were: what was read of the folders before is old. */
+  #followProjects(): void {
+    for (const held of [...this.#held.values()]) {
+      const project = this.#deps.projectOf(held.id);
+      if (!project) {
+        this.forget(held.id);
+        continue;
+      }
+      const folders = foldersOf(project);
+      const moved = [...held.entries.values()].filter(entry => entry.folders && entry.folders !== folders);
+      this.#announcer.add(held.id, this.#touch(held, moved.map(({ source }) => source)));
+    }
+  }
+
+  #keptAnswer({ reader, answer, readAt, heard, seen, folders }: Entry, foldersNow: string, force: boolean): Answer | null {
+    if (reader.kind === 'now' || heard !== seen || folders !== foldersNow) return null;
+    const holds = Math.min(reader.maxAge ?? KEPT_MS, force ? FORCE_MS : Infinity);
+    const age = this.#deps.now() - readAt;
+    // Before its own time: the computer's clock went back.
+    return age >= 0 && age < holds ? answer : null;
+  }
+
+  /** Joins the read in progress; when an event came since it began, the one that follows it, which is one for all too. */
+  #readOnce(held: Held, entry: Entry): Promise<Answer> {
+    if (entry.next) return entry.next;
+    if (!entry.running) return this.#start(held, entry);
+    if (!entry.hasBegun || entry.heard === entry.seen) return entry.running;
+    entry.next = entry.running.then(() => {
+      entry.next = null;
+      return this.#start(held, entry);
+    });
+    return entry.next;
+  }
+
+  #start(held: Held, entry: Entry): Promise<Answer> {
+    entry.hasBegun = false;
+    entry.running = this.#perform(held, entry).finally(() => { entry.running = null; });
+    return entry.running;
+  }
+
+  async #perform(held: Held, entry: Entry): Promise<Answer> {
+    const { now } = this.#deps;
+    const begin = (): Promise<Answered<unknown> | null> => this.#begin(held, entry);
+    try {
+      const found = await (entry.reader.kind === 'heavy' ? held.inTurn(begin) : begin());
+      if (!found) return NO_PROJECT;
+      entry.answer = answerOf(entry, found, now());
+      entry.hasWarned = false;
+    } catch (error) {
+      entry.answer = failureOf(entry, error);
+      this.#warnOnce(held, entry, error);
+    }
+    entry.readAt = now();
+    return entry.answer;
+  }
+
+  /** The reader starts; null when the project went while the read waited for its turn. */
+  async #begin(held: Held, entry: Entry): Promise<Answered<unknown> | null> {
+    const project = held.isGone ? null : this.#deps.projectOf(held.id);
+    if (!project) return null;
+    entry.hasBegun = true;
+    entry.answer = null;
+    entry.seen = entry.heard;
+    entry.folders = foldersOf(project);
+    return entry.reader.read(project, this.#toolsFor(held, project));
+  }
+
+  /** The log hears of a source that fails once, until it reads again. */
+  #warnOnce({ id, isGone }: Held, entry: Entry, error: unknown): void {
+    if (entry.hasWarned || isGone) return;
+    entry.hasWarned = true;
+    this.#deps.warn(`${entry.source} of project ${id}: ${messageOf(error)}`);
+  }
+
+  #toolsFor(held: Held, project: OverviewProject): ReadTools {
+    const { sessions, now } = this.#deps;
+    return { ask: this.#ask, repos: service => held.repos(project, service), sessionIds: () => sessions.idsOf(project.id), now };
+  }
+}
+
+export function createSourceHub(deps: SourceHubDeps): SourceHub {
+  return new Hub(deps);
+}

@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the hub (hub.ts) and the readers of the Overview's sources (readers/) have in common: what a reader is, what it
+// is given to read with, and the error it throws. A reader asks the app what a window would ask it, and an answer that
+// says it failed becomes an error here, so that none is taken for an empty list.
+import type { SourceData, SourceName } from '../../../shared/src/overview/sources';
+import type { RowButton } from '../../../shared/src/overview/types';
+import { isList, isRecord } from '../../common/unknown-values';
+
+export interface OverviewProject {
+  id: string;
+  name: string;
+  root: string;
+  /** The attached folders, in their order. */
+  folders: readonly string[];
+}
+
+/** What a reader found; what it could not read, it throws. */
+export type Answered<T> = { value: T } | { off: string; act?: RowButton } | { missing: string; act?: RowButton };
+
+/** A repository of the project. `key` is the same for two worktrees of one repository, and for two folders inside it. */
+export interface OverviewRepo {
+  /** The folder of the project it was found from, as the app's handlers take it. */
+  path: string;
+  name: string;
+  key: string;
+}
+
+export type RepoService = 'github' | 'gitlab' | 'git' | 'hg';
+
+export interface ReadTools {
+  /** Calls a handler as the window would; throws a SourceError when it answers that it failed. */
+  ask: <R>(channel: string, ...args: unknown[]) => Promise<R>;
+  /** The project's repositories, each once. */
+  repos: (service: RepoService) => Promise<OverviewRepo[]>;
+  /** Every session of the project, live or not. */
+  sessionIds: () => Set<string>;
+  now: () => number;
+}
+
+export interface SourceReader<T> {
+  /** `now` is quick and never kept; `heavy` takes the computer's time and `network` a server's. */
+  kind: 'now' | 'heavy' | 'network';
+  /** How long an answer holds, for a kind that is kept; a minute when left out. */
+  maxAge?: number;
+  /** The events (broadcast.ts) after which it must be read again. */
+  events: readonly string[];
+  read(project: OverviewProject, tools: ReadTools): Promise<Answered<T>>;
+}
+
+/** The sources that can be read: one without its reader is answered as one this version does not know. */
+export type SourceReaders = { readonly [S in SourceName]?: SourceReader<SourceData[S]> };
+
+/** Why a source could not be read, with the code the handler gave when it gave one. */
+export class SourceError extends Error {
+  override readonly name = 'SourceError';
+  readonly code: string | null;
+  /** For a limit of requests: when it answers again. */
+  readonly resetAt: number | null;
+
+  constructor(message: string, { code, resetAt }: { code?: unknown; resetAt?: unknown } = {}) {
+    super(message);
+    this.code = typeof code === 'string' ? code : null;
+    this.resetAt = typeof resetAt === 'number' && Number.isFinite(resetAt) ? resetAt : null;
+  }
+}
+
+/** The error an answer holds: `{ error }`, with or without `ok: false`. Null for an answer that is good. */
+function failureIn(answer: unknown): SourceError | null {
+  if (!isRecord(answer)) return null;
+  const { error, ok, code, resetAt } = answer;
+  if (!error && ok !== false) return null;
+  return new SourceError(typeof error === 'string' && error ? error : 'The computer could not read it.', { code, resetAt });
+}
+
+/** The answer, unless it says it failed. */
+export function checked(answer: unknown): unknown {
+  const failure = failureIn(answer);
+  if (failure) throw failure;
+  return answer;
+}
+
+/** The answer as a list; anything else is an error, never an empty list. */
+export function listIn(answer: unknown, what: string): unknown[] {
+  if (!isList(answer)) throw new SourceError(`The computer did not list ${what}.`);
+  return answer;
+}

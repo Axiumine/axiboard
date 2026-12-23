@@ -251,6 +251,7 @@ const REMOTE_METHODS = [
   'read-factory-job-file',
   'read-listed-file',
   'read-merge-queue-log',
+  'read-overview-source',
   'read-project-file',
   'read-project-file-chunk',
   'read-project-git-edit-file',

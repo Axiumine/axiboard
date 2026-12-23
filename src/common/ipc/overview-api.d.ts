@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What a project's Overview reads and saves of its layout (src/main/overview/ipc.ts).
+// What a project's Overview reads and saves of its layout, and the sources its widgets read (src/main/overview/ipc.ts).
 
+import type { SourceAnswer, SourceData, SourceName } from '../../../shared/src/overview/sources';
 import type { OverviewLayout } from '../../../shared/src/overview/types';
 import type { OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer } from '../../../shared/src/remote/dto-overview';
 
@@ -14,4 +15,8 @@ export interface OverviewApi {
   resetOverviewLayout(projectId: string): Promise<ResetOverviewLayoutAnswer>;
   /** A layout was saved or removed: a project's, or with null the common one. Read it again. */
   onOverviewLayoutChanged(callback: (projectId: string | null) => void): () => void;
+  /** What a source of the project says. The main process reads it once for every window; `force` reads it again now, if the last read was not a moment ago. */
+  readOverviewSource<S extends SourceName>(projectId: string, source: S, opts?: { force?: boolean }): Promise<SourceAnswer<SourceData[S]>>;
+  /** These sources of a project changed, or with null of every project. Read again the ones on screen. */
+  onOverviewSourceChanged(callback: (projectId: string | null, sources: SourceName[]) => void): () => void;
 }

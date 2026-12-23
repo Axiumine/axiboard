@@ -13,11 +13,14 @@ version: '1.0'
 # `image:` and not `linter:`, which makes the CLI warn that the linter has an image.
 image: jetbrains/qodana-js:2026.3@sha256:b004b4a2739da8673aa819307ab1ac311430edee3a462d67320f16bd41034796
 
-# No cap on the memory of the TypeScript service that the inspections ask for types. Qodana starts it with 1024 MB, and
-# on this tree it then spends its time collecting garbage while the rest of the scan waits for it. The figure is in MB
-# and more than any runner has. The key is written with its -D, so that it replaces Qodana's own.
+# The inspections ask one TypeScript service for types. Qodana starts it with 1024 MB, and a type check of this tree
+# needs more than 2 GB: it ran out of memory in scans. In MB, and more than any runner has, so there is no cap.
+# They ask it from a thread per processor. On a 32-processor runner a scan took 4 hours, its threads queued on that one
+# service, against 18 minutes on a 10-processor one with the same code: the JVM is told it has 10.
+# Both keys are written with their -, so that they are passed as they are and replace Qodana's own.
 properties:
   "-Dtypescript.service.node.defaultMemoryLimit": "1048576"
+  "-XX:ActiveProcessorCount": "10"
 
 # The full Ultimate inspection set: code quality, plus the security (taint) and dependency checks the licence unlocks.
 profile:

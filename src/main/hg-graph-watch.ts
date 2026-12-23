@@ -41,7 +41,8 @@ interface WatchState {
   treeMark: string;
   timer: NodeJS.Timeout;
   debounceTimer: NodeJS.Timeout | undefined;
-  lastAccess: number;
+  /** When it ends, unless somebody asks for it before. */
+  until: number;
   statusSignature: string | null;
   statusTimer: NodeJS.Timeout | undefined;
   statusRunning: boolean;
@@ -158,10 +159,7 @@ function stopRepoWatch(dir: string): void {
 }
 
 function sweepIdleWatches(): void {
-  const now = Date.now();
-  for (const [folderPath, state] of watches) {
-    if (now - state.lastAccess > times.idle) stopRepoWatch(folderPath);
-  }
+  for (const [folderPath, state] of watches) if (Date.now() > state.until) stopRepoWatch(folderPath);
 }
 
 function startRepoWatch(dir: string, root: string): void {
@@ -172,7 +170,7 @@ function startRepoWatch(dir: string, root: string): void {
   timer.unref();
   const state: WatchState = {
     hgDir, graphFiles, treeFiles, graphMark: graphMarkOf({ hgDir, graphFiles }), treeMark: markOf(treeFiles), timer,
-    debounceTimer: undefined, lastAccess: Date.now(), statusSignature: null, statusTimer: undefined,
+    debounceTimer: undefined, until: 0, statusSignature: null, statusTimer: undefined,
     statusRunning: false, statusAsked: 0, treeWatcher: null,
   };
   watches.set(dir, state);
@@ -184,14 +182,16 @@ function startRepoWatch(dir: string, root: string): void {
   }
 }
 
-/** Watch a repository while its History is looked at: each ask keeps it from being swept as idle. */
-function ensureRepoWatch(dir: string): Promise<void> {
-  const existing = watches.get(dir);
-  if (existing) existing.lastAccess = Date.now();
-  else {
-    const root = hgRootOf(dir);
-    if (root) startRepoWatch(dir, root);
-  }
+/**
+ * Watch a repository while its History is looked at: each ask keeps it from being swept as idle. With `keepMs` it is
+ * kept that long; who asked for longer keeps it.
+ */
+function ensureRepoWatch(dir: string, keepMs?: number): Promise<void> {
+  const root = watches.has(dir) ? null : hgRootOf(dir);
+  if (root) startRepoWatch(dir, root);
+  const state = watches.get(dir);
+  if (state) state.until = Math.max(state.until, Date.now() + (keepMs ?? times.idle));
+  if (keepMs !== undefined) setTimeout(sweepIdleWatches, keepMs + 1).unref();
   return Promise.resolve();
 }
 

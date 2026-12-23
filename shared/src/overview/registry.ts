@@ -10,11 +10,25 @@ import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
 import { prs } from './widgets/forge';
+import { changes, graph, heat, repos } from './widgets/git';
+import { hg } from './widgets/hg';
 import { phase } from './widgets/plan';
 import { waiting } from './widgets/sessions';
+import { cleanup, worktrees } from './widgets/worktrees';
 
 /** Partial until every widget of the catalogue has its definition. */
-const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = { waiting, phase, prs };
+const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
+  waiting,
+  phase,
+  repos,
+  changes,
+  graph,
+  worktrees,
+  cleanup,
+  prs,
+  heat,
+  hg,
+};
 
 /** What a widget reads; nothing for one of a newer version. */
 const sourcesOf = (id: string): readonly SourceName[] => (isWidgetId(id) && WIDGETS[id]?.sources) || [];

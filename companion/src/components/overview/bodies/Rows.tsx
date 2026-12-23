@@ -33,10 +33,10 @@ const Meta = ({ children }: { children: string | undefined }) => (children ? <Ca
 /** What does not fit is left out: the detail first, then the meta of a row with a state. A screen reader is told all of it. */
 function ShortText({ row, width }: { row: Row; width: number }) {
   const { fit, detailFrom } = useCardScale();
-  const { text, detail, state, meta, tone = 'neutral', check } = row;
+  const { text, detail, state, meta, tone = 'neutral', check, isHeading } = row;
   return (
     <>
-      <CardText style={[styles.text, check?.done && styles.done]} numberOfLines={1}>{text}</CardText>
+      <CardText style={[styles.text, check?.done && styles.done, isHeading && styles.strong]} numberOfLines={1}>{text}</CardText>
       {detail && width >= detailFrom ? <CardText style={styles.detail} numberOfLines={1}>{detail}</CardText> : null}
       {state ? <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>{state}</CardText> : null}
       {state && fit.isNarrow(width) ? null : <Meta>{meta}</Meta>}
@@ -179,6 +179,7 @@ const styles = StyleSheet.create({
   under: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   text: { flex: 1, color: colors.text, fontSize: 15 },
   done: { color: colors.textDim, textDecorationLine: 'line-through' },
+  strong: { fontWeight: '600' },
   detail: { flexShrink: 1, maxWidth: '40%', color: colors.textDim, fontSize: 13 },
   // With a large text it leaves room for the words before it.
   state: { flexShrink: 0, maxWidth: '55%', fontSize: 13, fontWeight: '600' },

@@ -61,7 +61,7 @@ function RowLine({ row, tall, onAction }: Readonly<{ row: Row; tall: boolean; on
       <RowText row={row} tall={tall} />
     </>
   );
-  const names = ['ov-w-row', tall ? 'is-tall' : '', row.check?.done ? 'is-done' : ''].filter(Boolean).join(' ');
+  const names = ['ov-w-row', tall ? 'is-tall' : '', row.check?.done ? 'is-done' : '', row.isHeading ? 'is-heading' : ''].filter(Boolean).join(' ');
   return (
     <li className={names} style={row.indent ? { paddingInlineStart: row.indent * 16 } : undefined}>
       {row.check ? <Tick row={row} check={row.check} onAction={onAction} /> : null}

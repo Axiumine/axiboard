@@ -6,30 +6,23 @@ import { Linking } from 'react-native';
 import { reviewActivity } from '@/activity/queries';
 import { openMergeRequest } from '@/components/gitlab/parts';
 import { useJobStore } from '@/factory/job-store';
-import { carryRepoPatch } from '@/git/repo-choice';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
-import { parseGitView } from '@/projects/tabs';
 import { useProjectUiStore } from '@/projects/ui-store';
 import { useConnection } from '@/store/connection';
 import { placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
 import { active } from '@axiboard/shared/plan-entries';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { GIT_OPENERS, showRepositories } from './git-openers';
 
 // The actions of the widgets that open something: a tab, a session, a file, a screen, a sheet.
 
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 
 /** A view of the Git tab, on one repository when it is named. */
-function showGit(run: Run, view: string, repoPath?: string): void {
-  const { id } = run.page.project;
-  showTab(run, 'git', () => {
-    const { get, patch } = useProjectUiStore.getState();
-    patch(id, { gitView: parseGitView(view) ?? 'history', ...(repoPath && carryRepoPatch(get(id), repoPath)) });
-  });
-}
+const showGit = (run: Run, view: string, repoPath?: string): void => showRepositories(run, { vcs: 'git', view, repoPath });
 
 /** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
 const placeOf = ({ page }: Run, repoPath: string) => ({ projectId: page.project.id, folder: repoPath });
@@ -72,7 +65,8 @@ async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run)
 }
 
 export const OPENERS: Handlers = {
-  'open-tab': ({ tab, view, repoPath }, run) => (tab === 'git' && view ? showGit(run, view, repoPath) : showTab(run, tab)),
+  ...GIT_OPENERS,
+  'open-tab': ({ tab, view, repoPath }, run) => ((tab === 'git' || tab === 'hg') && view ? showRepositories(run, { vcs: tab, view, repoPath }) : showTab(run, tab)),
   'open-session': openSession,
   'open-file': openFile,
   'open-url': openUrl,

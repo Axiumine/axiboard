@@ -43,7 +43,11 @@ export interface OverviewRepo {
   unread?: { message: string; isKnown: boolean };
 }
 
-export type RepoService = 'github' | 'gitlab' | 'git' | 'hg';
+/** Where the repositories are looked for: on a service, or on this computer. A `checkout` is a folder under git: two worktrees of one repository are two. */
+export type RepoService = 'github' | 'gitlab' | 'git' | 'checkout' | 'hg';
+
+/** The programs whose repositories the app watches. */
+export type WatchedBy = 'git' | 'hg';
 
 export interface ReadTools<T = unknown> {
   /** Calls a handler as the window would; throws a SourceError when it answers that it failed. */
@@ -52,6 +56,8 @@ export interface ReadTools<T = unknown> {
   last: { value: T; readAt: number } | null;
   /** The project's repositories, each once, and the folders that could not be read. */
   repos: (service: RepoService) => Promise<OverviewRepo[]>;
+  /** Has a folder watched while somebody asks for this source: a change in it makes the answer old. To call before it is read. */
+  watch: (by: WatchedBy, folder: string) => Promise<void>;
   /** Every session of the project, live or not. */
   sessionIds: () => Set<string>;
   now: () => number;
@@ -64,6 +70,8 @@ export interface SourceReader<T, K extends SourceKind = SourceKind> {
   maxAge?: number;
   /** The events (broadcast.ts) after which it must be read again. */
   events: readonly string[];
+  /** What makes it old in the folders it has watched: a commit, a branch, what is staged or, with `files`, any changed file too. */
+  watches?: 'commits' | 'files';
   read(project: OverviewProject, tools: ReadTools<T>): Promise<Answered<T>>;
 }
 

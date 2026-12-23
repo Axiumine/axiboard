@@ -10,3 +10,8 @@ export function openNativeWindow(window: string, title: string): boolean {
   shell?.windows.open(window, title);
   return !!shell;
 }
+
+/** A page hears its own keys (src/palette/key.web.ts). */
+export function watchPaletteKey(_onKey: () => void): () => void {
+  return () => {};
+}

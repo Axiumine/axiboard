@@ -78,7 +78,6 @@ const OWN_CHECK: Partial<Record<CommandId, (place: Place | null) => boolean>> = 
 };
 
 const RECENT_KEY = 'commandPalette.recent';
-const RECENT_KEY = 'commandPalette.recent';
 
 /** Whether a command can run where the user is: a session's in a session, a project's in a project, the main window's there. */
 function availableHere({ id, group }: (typeof COMMANDS)[number], place: Place | null): boolean {

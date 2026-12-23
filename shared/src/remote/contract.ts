@@ -11,7 +11,7 @@
 // combinators: a desktop test compares this list with them.
 
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
-import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
+import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
@@ -378,6 +378,10 @@ type RemoteMethods = {
   'save-factory-settings': { params: [p1: string, p2: FactorySettingsPatchDto]; result: FactorySaveAnswer };
   // remote-activity.ts: what the agents did in a project. A computer that lists get-activity has the Activity tab; the history is downloaded on the computer only.
   'get-activity': { params: [p1: string, p2?: { since?: string }]; result: ActivityOverview | { error: string } };
+  'get-activity-memory': { params: [p1: string]; result: ActivityMemory | { error: string } };
+  'start-memory-update': { params: [p1: string]; result: { sessionId: string } | { error: string } };
+  /** The copy by its name, and the hash of memory.md the user was asked about. */
+  'restore-memory': { params: [p1: string, p2: string, p3: string]; result: { saved: string | null } | { error: string } };
   'get-activity-settings': { params: [p1: string]; result: ActivitySettings | { error: string } };
   'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
   'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };

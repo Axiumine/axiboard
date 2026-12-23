@@ -5,7 +5,7 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { act } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
-import type { ActivityOverview, ActivityPage, ActivitySettings, ActivityUse } from '@axiboard/shared/activity-types';
+import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySettings, ActivityUse } from '@axiboard/shared/activity-types';
 import { actionSearch, activityParams, nextAfter, timelineSearch, type ActivityPeriod, type PickedSignal } from './model';
 
 // What the agents did in a project, on the computer (remote-activity.ts): the overview of a period, the search in the actions, the
@@ -102,4 +102,24 @@ export async function reviewActivity(projectId: string): Promise<string> {
   } finally {
     void queryClient.invalidateQueries({ queryKey: ['activity', projectId] });
   }
+}
+
+/** Whether the computer offers the updates of memory.md to a device (an older Axiboard does not). */
+export function useMemoryUpdates(): boolean {
+  return useCapability('start-memory-update');
+}
+
+/** What the computer says of memory.md and its copies. */
+export function memoryState(projectId: string): Promise<ActivityMemory> {
+  return act<ActivityMemory>('get-activity-memory', [projectId]);
+}
+
+/** Starts the session that updates memory.md; its id, or the computer's refusal thrown. */
+export async function startMemoryUpdate(projectId: string): Promise<string> {
+  return (await act<{ sessionId: string }>('start-memory-update', [projectId], { timeoutMs: REVIEW_TIMEOUT_MS })).sessionId;
+}
+
+/** Puts the named copy back; `seen` is the hash of the file the user was asked about. */
+export function restoreMemory(projectId: string, name: string, seen: string): Promise<{ saved: string | null }> {
+  return act<{ saved: string | null }>('restore-memory', [projectId, name, seen]);
 }

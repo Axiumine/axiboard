@@ -28,6 +28,8 @@ vi.mock('./new-here', () => ({
   projectOf: (place: { project?: object } | null) => place?.project ?? null,
 }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: world.selectProject }));
+const switchChat = vi.hoisted(() => vi.fn());
+vi.mock('../../views/chat/chat-mode', () => ({ switchChatAndTerminal: switchChat }));
 vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: world.openPalette }));
 vi.mock('../nav/nav-back', async original => ({ ...await original<object>(), currentNavBack: () => (world.nav ? { goBack: world.goBack } : null) }));
 
@@ -112,6 +114,15 @@ test('what the menu does not offer is not done: a stopped session is not stopped
   expect(run('stop')).toEqual([]);
   world.place = { kind: 'projects' };
   for (const id of ['stop', 'fork', 'split-right', 'new-track', 'project-note', 'project-git'] as const) expect(run(id), id).toEqual([]);
+});
+
+test('Chat and Terminal are switched for the session in front, and for none without one', () => {
+  world.place = { kind: 'projects' };
+  run('chat-terminal');
+  expect(switchChat).not.toHaveBeenCalled();
+  world.place = { kind: 'session', session: SESSION };
+  run('chat-terminal');
+  expect(callsOf(switchChat)).toEqual([['s1']]);
 });
 
 test('the project: a track, a schedule, a squad, its note', () => {

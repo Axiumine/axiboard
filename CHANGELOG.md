@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- A shortcut to switch from the Chat of a session to its terminal and back: give it keys in Settings › Shortcuts.
 - A scheduled task with a condition lists its skipped starts, each with the reason: Skipped starts in the task's menu.
 - The software factory asks you when its reviewers find the same problem in two reviews in a row, without using up the rounds that are left.
 - A limit on account usage for sessions started by sessions: from the percent set in Settings › Agents, a session starts no other one. It is off (0) until you set it, and never holds a session you start yourself.

@@ -14,6 +14,7 @@ import { projectOf } from '../../app/shortcuts/new-here';
 import { RUN } from '../../app/shortcuts/run';
 import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { platformIsMac } from '../../terminal/platform';
+import { canSwitchChat } from '../chat/chat-mode';
 import { commandsMain } from '../commands/CommandPalette';
 import { promptSteps } from '../chat/prompt-steps';
 import { sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-calls';
@@ -69,6 +70,7 @@ const OWN_CHECK: Partial<Record<CommandId, (place: Place | null) => boolean>> = 
   'command-palette': () => false,
   'improve-prompt': place => inSession(place) && sessionCanImprove(place.session),
   commands: place => inSession(place) && sessionHasCommandCatalog(place.session),
+  'chat-terminal': place => inSession(place) && canSwitchChat(place.session.sessionId),
   'previous-prompt': chatOnScreen,
   'next-prompt': chatOnScreen,
 };

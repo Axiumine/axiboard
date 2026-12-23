@@ -14,7 +14,9 @@ const h = vi.hoisted(() => ({
   improver: true,
   commands: true,
   runner: (name: string) => () => { h.ran.push(name); },
+  canChat: false,
 }));
+vi.mock('../chat/chat-mode', () => ({ canSwitchChat: () => h.canChat }));
 vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => h.projectWindow, sessionWindow: () => h.sessionWindow }));
 vi.mock('../../app/shortcuts/new-here', () => ({ projectOf: (place: { kind?: string; project?: object } | null) => (place?.kind === 'project' || place?.kind === 'session' ? place.project ?? null : null) }));
@@ -91,6 +93,14 @@ describe('the commands that show', () => {
     h.sessionWindow = true;
     expect(ids(SESSION)).not.toContain('settings');
     expect(ids(SESSION)).toContain('back');
+  });
+
+  test('Switch Chat and Terminal shows for a session that has a chat', () => {
+    expect(ids(SESSION)).not.toContain('chat-terminal');
+    h.canChat = true;
+    expect(ids(SESSION)).toContain('chat-terminal');
+    expect(ids(PROJECT)).not.toContain('chat-terminal');
+    h.canChat = false;
   });
 
   test('without a place it asks where the user is', () => {

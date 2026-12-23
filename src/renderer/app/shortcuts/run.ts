@@ -5,6 +5,7 @@
 // of the sidebar, which only the main window has.
 import type { CommandId } from '../../../common/shortcuts/commands';
 import type { MenuItem } from '../../ui/menu-model';
+import { switchChatAndTerminal } from '../../views/chat/chat-mode';
 import { selectProject } from '../../views/projects/drawers-render';
 import { E } from '../../views/projects/list-env';
 import { sessionMenuItems } from '../../views/projects/menus-items';
@@ -27,6 +28,11 @@ const inSession = (label: RegExp): Run => () => {
   const row = sessionMenuItems(place.session).find((item: MenuItem) => label.test(String(item.label)));
   const first = row?.submenu?.[0] || row;
   if (first) first.onClick?.();
+};
+
+const forSession = (run: (sessionId: string) => unknown): Run => () => {
+  const place = currentPlace();
+  if (place?.kind === 'session') run(place.session.sessionId);
 };
 
 const inProject = (run: (project: PProject) => unknown): Run => () => {
@@ -69,6 +75,7 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'new-opencode-session': () => { startCli('opencode'); },
   'new-terminal': newTerminal,
 
+  'chat-terminal': forSession(switchChatAndTerminal),
   'split-right': inSession(/^Split right$/),
   'split-down': inSession(/^Split down$/),
   fork: inSession(/^Fork$/),

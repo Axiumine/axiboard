@@ -11,7 +11,7 @@
 // combinators: a desktop test compares this list with them.
 
 import type { DeviceAgentSetupChanges } from './dto-agent-setup';
-import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
+import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
@@ -32,6 +32,7 @@ import type { GraphState, GraphUsage, GraphsDeleted } from '../graph-groups';
 import type { NotificationBox, NotificationChange, NotificationPage } from '../notifications-model';
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
+import type { LanguageServersAnswer } from './dto-lsp';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
 import type { OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
@@ -285,6 +286,12 @@ type RemoteMethods = {
   'updater-download': { params: []; result: unknown };
   // The device has asked its user before: the computer does not ask again.
   'updater-install': { params: [p1: true]; result: unknown };
+  // A project's language servers (lsp/project-servers.ts), and whether they run at all.
+  'get-language-servers': { params: []; result: boolean };
+  'set-language-servers': { params: [p1: boolean]; result: { ok: boolean; error?: string } };
+  'lsp-project-servers': { params: [p1: string]; result: LanguageServersAnswer };
+  'lsp-detect': { params: [p1: string]; result: LanguageServersAnswer };
+  'set-project-lsp-server': { params: [p1: string, p2: string, p3: boolean]; result: { ok?: boolean; error?: string } };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };
@@ -372,6 +379,10 @@ type RemoteMethods = {
   'save-factory-settings': { params: [p1: string, p2: FactorySettingsPatchDto]; result: FactorySaveAnswer };
   // remote-activity.ts: what the agents did in a project. A computer that lists get-activity has the Activity tab; the history is downloaded on the computer only.
   'get-activity': { params: [p1: string, p2?: { since?: string }]; result: ActivityOverview | { error: string } };
+  'get-activity-memory': { params: [p1: string]; result: ActivityMemory | { error: string } };
+  'start-memory-update': { params: [p1: string]; result: { sessionId: string } | { error: string } };
+  /** The copy by its name, and the hash of memory.md the user was asked about. */
+  'restore-memory': { params: [p1: string, p2: string, p3: string]; result: { saved: string | null } | { error: string } };
   'get-activity-settings': { params: [p1: string]; result: ActivitySettings | { error: string } };
   'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
   'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };

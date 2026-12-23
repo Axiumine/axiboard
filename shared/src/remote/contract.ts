@@ -105,6 +105,7 @@ type RemoteMethods = {
   'get-stats': { params: [p1?: string | null | undefined]; result: unknown };
   'get-usage': { params: [p1?: string | null | undefined]; result: unknown };
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean, p5?: string[]]; result: IgnoreResult | null };
+  'remove-project-icon': { params: [p1: string]; result: OkAnswer };
   'import-project-icon': { params: [p1: string, p2: string, p3: string]; result: OkAnswer };
   'launch-session': { params: [p1: object]; result: unknown };
   'find-folder-repositories': { params: [p1: string]; result: FolderRepositories };

@@ -250,6 +250,7 @@ const REMOTE_METHODS = [
   'refresh-stats',
   'reindex-graph',
   'remove-opened-file',
+  'remove-project-icon',
   'rename-session',
   'render-pull-request-markdown',
   'replace-in-project-files',

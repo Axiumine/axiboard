@@ -157,6 +157,8 @@ allow('set-starred-order', [arrayOf(isId, 1000)]);
 // file picked on the phone (a name and its bytes), which the computer makes into the icon.
 allow('get-project-icon', [isId]);
 allow('import-project-icon', [isId, isString(255), isBase64]);
+// Back to the initials: the window's set-project-icon with no picture.
+allow('remove-project-icon', [isId], { channel: 'set-project-icon', added: [null] });
 // Forgets the project; its folder stays on disk.
 allow('delete-project', [isId]);
 allow('create-track', [isId, fields({ name: isName, cwd: optional(isPath), cli: optional(isString(40)) }, ['name'])]);

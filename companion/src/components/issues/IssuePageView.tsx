@@ -25,7 +25,7 @@ export type IssueButton = { label: string; destructive?: boolean; onPress: () =>
  * An issue as its service's page shows it: its head (state, labels, assignees, milestone, due date), its description and
  * its comments and events, oldest first, with Comment and the changes of its state where the account may.
  */
-export function IssuePageView({ number, title, query, loaded, page, entries, notice, onCloseNotice, onReload, onComment, buttons, service, children }: {
+export function IssuePageView({ number, title, query, loaded, page, entries, notice, onCloseNotice, onReload, onComment, buttons, service, children, side }: {
   number: number;
   title?: string;
   query: Paged;
@@ -42,6 +42,8 @@ export function IssuePageView({ number, title, query, loaded, page, entries, not
   service: 'GitHub' | 'GitLab';
   /** What the service adds under the description. */
   children?: ReactNode;
+  /** The rows that change labels, assignees and milestone; with them the head does not repeat those. */
+  side?: ReactNode;
 }) {
   const online = useConnection((c) => c.status.state === 'online');
   const pull = usePullRefresh(() => (online ? onReload() : undefined));
@@ -68,8 +70,8 @@ export function IssuePageView({ number, title, query, loaded, page, entries, not
           <View style={s.flex}>
             <Text style={styles.title}>{page.confidential ? '🔒 ' : ''}{page.title}</Text>
             <Text style={s.faint}>{page.byline} · {relativeTime(page.createdAt)}{page.marks}</Text>
-            <LabelPills labels={page.labels} />
-            {page.facts.map((fact) => <Text key={fact} style={s.faint}>{fact}</Text>)}
+            {side ? null : <LabelPills labels={page.labels} />}
+            {side ? null : page.facts.map((fact) => <Text key={fact} style={s.faint}>{fact}</Text>)}
           </View>
         </View>
         <View style={[s.buttons, styles.pad]}>
@@ -90,6 +92,7 @@ export function IssuePageView({ number, title, query, loaded, page, entries, not
             </Pressable>
           ) : null}
         </View>
+        {side ? <View style={styles.pad}>{side}</View> : null}
         {notice ? <NoticeBar notice={notice} onClose={onCloseNotice} /> : null}
         <View style={styles.pad}>
           {page.body.trim() ? <ChatMarkdown text={page.body} width={width} /> : <Text style={s.faint}>No description.</Text>}

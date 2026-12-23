@@ -188,6 +188,7 @@ const REMOTE_METHODS = [
   'manage-project-entry',
   'mark-read',
   'mark-unread',
+  'mcp-diff-accept-edited',
   'mcp-diff-response',
   'merge-queue-action',
   'move-all-notifications',

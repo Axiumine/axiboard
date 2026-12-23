@@ -28,7 +28,8 @@ import { ResumeSession } from './manage/resume-session';
 import { createDestination } from './manage/destination';
 import { createManageControl } from './manage/manage-control';
 import type { ManageSources, ScheduleStore } from './manage/manage-types';
-import { NOT_OPEN, TURNED_OFF } from './session-control-messages';
+import { CANCELLED, FAILED, NOT_OPEN, Refusal, STOP_NOT_CONFIRMED, TURNED_OFF, refuse } from './session-control-messages';
+import { createStopSession, type StopResult } from './manage/stop-session';
 import { ReadScope, isGivenBy, levelOf } from './manage/read-scope';
 import type { FollowedSession } from './session-control-live';
 import { createLiveSessions } from './session-control-live';
@@ -65,13 +66,6 @@ interface FolderSettings extends LimitSettings {
 
 interface Logger {
   error: (...args: unknown[]) => void;
-}
-
-interface StopResult {
-  ok: boolean;
-  error?: string;
-  automations?: unknown;
-  unconfirmed?: boolean;
 }
 
 /** The arguments of start_session, checked by readArguments. */
@@ -151,10 +145,7 @@ const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
 const NOT_IN_SQUAD = 'That session is not in your squad.';
 const NO_TOOLS = "That session does not have Axiboard's tools, so it cannot read messages.";
 const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they started.';
-export const STOP_NOT_CONFIRMED = 'Axiboard could not confirm that this session stopped.';
-const CANCELLED = 'The call was cancelled.';
 const refuseIfCancelled = (signal?: AbortSignal): void => { if (signal?.aborted) refuse(CANCELLED); };
-const FAILED = 'Axiboard could not complete this call.';
 
 const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:\/@[\]-]{0,199}$/;
 // OpenCode's model is "provider/model", and its effort one of that model's
@@ -171,23 +162,16 @@ const MODEL_OPTIONS: Record<Cli, { model: string; effort: string; efforts: strin
   opencode: { model: 'opencodeModel', effort: 'opencodeEffort', efforts: null },
 };
 
-/** A call that ends with a sentence for the agent. Any other error is a bug: it is logged. */
-class Refusal extends Error {}
-
-function refuse(message: string): never {
-  throw new Refusal(message);
-}
-
 // --- What an agent may choose ---
 
 /** The agent's prompt, checked as it was written. */
-function checkedPrompt(prompt: string): string {
+export function checkedPrompt(prompt: string): string {
   if (!prompt.trim() || prompt.includes('\0')) refuse('"prompt" must not be blank or contain NUL characters.');
   return prompt;
 }
 
 /** The new session's options: its folder's settings, then the model and the effort the agent chose. */
-function launchOptions(cli: Cli, settings: FolderSettings, { model, effort }: { model?: string; effort?: string }): Record<string, unknown> {
+export function launchOptions(cli: Cli, settings: FolderSettings, { model, effort }: { model?: string; effort?: string }): Record<string, unknown> {
   const options = sessionConfig.resolveOptions(cli, settings, {});
   if (model === undefined && effort === undefined) return options;
   const keys = MODEL_OPTIONS[cli];
@@ -269,6 +253,7 @@ function launchOptions(cli: Cli, settings: FolderSettings, { model, effort }: { 
  *                           the start of the app
  *   squadStory(id)          the story.md of a session's squad, written now: { file },
  *                           or { error }
+ *   shared                  what the apps outside Axiboard use of all this (external/)
  */
 export function createSessionControl({
   launcher, db, projects, liveState, liveStates, readTail, stopSession, agentState, stopEnded = () => null, settingsFor, isCliEnabled, newId, log,
@@ -394,52 +379,13 @@ export function createSessionControl({
     return result ?? refuse(CANCELLED);
   }
 
-  /** stopSession, where an error is one more way to fail. */
-  async function tryToStop(id: string): Promise<StopResult> {
-    try {
-      return await stopSession(id);
-    } catch (err) {
-      log.error('[session-control] could not stop a session', err);
-      return { ok: false };
-    }
-  }
-
-  /**
-   * A session whose terminal has closed. An OpenCode agent may go on in
-   * OpenCode's service: it is stopped there as the Stop button does (R83), and
-   * stopped only if the service confirms it. Where there is no service to ask,
-   * and for the other CLIs, it is over.
-   */
-  async function stopEndedOne(id: string): Promise<{ stopped: true; automations?: unknown }> {
-    const { runtime, projectPath } = reads.rowOf(id);
-    if (runtime !== 'opencode') return { stopped: true };
-    let result: Awaited<ReturnType<typeof stopEnded>>;
-    try {
-      result = await stopEnded(id, projectPath);
-    } catch (err) {
-      log.error('[session-control] could not stop a session in its service', err);
-      refuse(STOP_NOT_CONFIRMED);
-    }
-    if (!result) return { stopped: true };
-    if (!result.stopped) refuse(STOP_NOT_CONFIRMED);
-    return { stopped: true, automations: result.automations };
-  }
+  const stop = createStopSession({ stopSession, stopEnded, live, rowOf: id => reads.rowOf(id), log, refuse });
 
   async function stopOne(caller: FollowedSession, args: { sessionId: string }) {
     const id = reachableId(caller, args.sessionId);
     // Never true for the caller itself: launchersOf leaves the session out.
     if (!limits.launchersOf(id).includes(caller.id)) refuse(NOT_YOURS_TO_STOP);
-    if (!live.isRunning(id)) return stopEndedOne(id);
-    const session = live.follow(id); // its id may change while it stops
-    try {
-      const { ok, automations, unconfirmed } = await tryToStop(id);
-      if (!ok && (unconfirmed || live.isRunning(session.id))) refuse(STOP_NOT_CONFIRMED);
-      // Its terminal closed before this stop could close it: as for one that had.
-      if (!ok) return stopEndedOne(session.id);
-      return automations === undefined ? { stopped: true } : { stopped: true, automations };
-    } finally {
-      session.release();
-    }
+    return stop(id);
   }
 
   // --- Messages (design 8) ---
@@ -619,7 +565,8 @@ export function createSessionControl({
     }
   }
 
-  return { call, checkCaller, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory };
+  // `shared` is for the apps outside Axiboard (external/): the same sessions, limits and turns, without a session that calls.
+  return { call, checkCaller, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory, shared: { live, limits, inTurn, stop, placeOf, projectByFolder } };
 }
 
 export type SessionControl = ReturnType<typeof createSessionControl>;
@@ -770,4 +717,4 @@ function lastMessages(entries: (Entry | null | undefined)[] | null | undefined, 
   return n > 0 ? messages.slice(-n).map(({ role, text }) => ({ role, text })) : [];
 }
 
-export { lastMessages };
+export { STOP_NOT_CONFIRMED, lastMessages };

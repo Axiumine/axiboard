@@ -366,8 +366,8 @@ export function planView(
 /** What the plan's tools use of the projects' plans (projects.js planTools). */
 export interface PlanTools {
   read(projectId: string): { ok: true; phases: PlanEntryView[]; todos: PlanEntryView[] } | { error: string };
-  /** The changes as they came: plan-store.ts checks each one. */
-  applyOps(projectId: string, ops: Record<string, unknown>[], sessionId: string): OpsResult;
+  /** The changes as they came: plan-store.ts checks each one. `sessionId` is the session that makes them, null for no session. */
+  applyOps(projectId: string, ops: Record<string, unknown>[], sessionId: string | null): OpsResult;
 }
 
 interface NamedProject {
@@ -381,6 +381,8 @@ interface PlanControlDeps {
   listProjects: () => NamedProject[];
   /** The project a session is in, or null. */
   projectOf: (sessionId: string) => NamedProject | null | undefined;
+  /** The session a change is written under; left out, the one that calls. */
+  writerOf?: (callerId: string) => string | null;
   /** Ends the call with a sentence for the agent. */
   refuse: (message: string) => never;
 }
@@ -396,7 +398,7 @@ function opOf(change: Record<string, unknown>): Record<string, unknown> {
   return op;
 }
 
-export function createPlanControl({ plans, listProjects, projectOf, refuse }: PlanControlDeps) {
+export function createPlanControl({ plans, listProjects, projectOf, writerOf = id => id, refuse }: PlanControlDeps) {
   /** The project an agent named (by id, or by name), or the caller's own. */
   function planProject(callerId: string, given: string | undefined): NamedProject {
     if (given === undefined) return projectOf(callerId) || refuse('This session is not in a project. Name one with "project" (list_projects lists them).');
@@ -425,7 +427,7 @@ export function createPlanControl({ plans, listProjects, projectOf, refuse }: Pl
 
   function updatePlan(caller: { id: string }, { project: given, changes }: { project?: string; changes: Record<string, unknown>[] }) {
     const tools = plans ?? refuse(NO_PLANS);
-    const result = tools.applyOps(planProject(caller.id, given).id, changes.map(opOf), caller.id);
+    const result = tools.applyOps(planProject(caller.id, given).id, changes.map(opOf), writerOf(caller.id));
     return result.ok ? { changed: result.changed, added: result.created, refs: result.ids } : refuse(result.error);
   }
 

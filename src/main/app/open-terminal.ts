@@ -175,7 +175,7 @@ export interface OpenTerminalDeps {
   withForkProject(sessionOptions: LaunchOptions | null | undefined, isPlainTerminal: boolean): LaunchOptions | null | undefined;
   reattachSession(sessionId: string, session: LaunchedSession, sender: unknown): OpenResult;
   launchedSessionError(sessionOptions: LaunchOptions | null | undefined): string | null;
-  launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string): unknown;
+  launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string, sessionId: string): unknown;
   recordLaunchLink(sessionId: string, launch: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: 'hc' | 'inside' }): void;
   endFailedStart(sessionId: string, session: LaunchedSession, error: unknown): OpenResult;
   mainWindow: unknown;
@@ -225,7 +225,7 @@ export interface OpenTerminalDeps {
   PROJECTS_DIR: string;
   cleanPtyEnv: Record<string, string | undefined>;
   CLIS_WITH_TOOLS: Set<string>;
-  giveTools(sessionId: string, input: { harnessId: string; projectPath: string; graph: GraphLaunch }): GivenTools | null;
+  giveTools(sessionId: string, input: { harnessId: string; projectPath: string; graph: GraphLaunch; launch?: unknown }): GivenTools | null;
   endTools(tools: GivenTools['tools'] | undefined): void;
   isTokenVar(name: string): boolean;
   withoutToken(text: unknown, token?: string | null): string;
@@ -561,7 +561,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
           undoLaunch();
           return { ok: false, error: launchError };
         }
-        given = giveTools(sessionId, { harnessId: cli.id, projectPath, graph });
+        given = giveTools(sessionId, { harnessId: cli.id, projectPath, graph, launch: sessionOptions?.launch });
         // OpenCode gets them from the app once it has started, and the code
         // graph's server in its service; with either, or with a model chosen, it
         // starts through its launch script (opencode-tools.js).
@@ -579,7 +579,7 @@ export function register(ipcMain: { handle(channel: string, listener: (...args: 
         // spliced into the command line as shell syntax. Only this code gives
         // --settings: no option of a window, a phone or a schedule can.
         const launchInput: LaunchInput = { sessionId: launchId, isNew: startFresh, options: given ? { ...sessionOptions, ...given.options } : sessionOptions };
-        const launchedSettings = launchedSessionSettings(cli.id, sessionOptions, projectPath);
+        const launchedSettings = launchedSessionSettings(cli.id, sessionOptions, projectPath, sessionId);
         if (launchedSettings) launchInput.settings = launchedSettings;
         const cliArgs = present(cli.buildLaunchArgs?.(launchInput), 'launch arguments'); // a harness without them was refused above
 

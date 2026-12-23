@@ -64,6 +64,13 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
+test('the question of an app outside Axiboard says all of it at once: there is no session to show', async () => {
+  first = [question('one', 'client:c1', { client: 'c1' })];
+  await install();
+  expect(texts('.confirm-details dt')).toEqual(['Command', 'Folder']);
+  expect(texts('.confirm-actions button')).toEqual(["Don't allow", 'Allow']);
+});
+
 test('the question of the session in front says all of it; another one says who asks and leads there', async () => {
   await install();
   expect(texts('.confirm-from')).toEqual(['Session s1 asks', 'Session s2 asks']);

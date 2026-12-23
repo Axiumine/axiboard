@@ -18,6 +18,8 @@ export interface Question {
   sessionId: string;
   /** The name of the session that asks. */
   from: string;
+  /** The name of the app outside Axiboard that asks, when it is not a session (external/). */
+  client?: string;
   tool: string;
   title: string;
   details: ConfirmationDetail[];

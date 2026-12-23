@@ -10,7 +10,7 @@ import type { Values } from './change-log';
 import { CHANNELS, nameProblem, type SessionOp } from './change-tools';
 import type { Applied } from './change-types';
 import type { ManageSources } from './manage-types';
-import type { ReadScope } from './read-scope';
+import type { ScopeRules } from './read-scope';
 
 /** A change as the agent asks for it (update_sessions). */
 export interface SessionChange { sessionId: string; op: SessionOp; name?: string; project?: string; track?: string }
@@ -30,7 +30,7 @@ export interface SessionChangesDeps {
     rowOf(id: string): { projectPath?: string | null };
     projectOfSession(id: string): Project | null | undefined;
   };
-  scope: ReadScope;
+  scope: ScopeRules;
   app: Pick<ManageSources, 'ask' | 'restoreStar'>;
 }
 

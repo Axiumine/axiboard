@@ -384,3 +384,12 @@ test('that a session is quiet hides neither its question nor the end of its turn
   h.advance(FINISHED_DELAY_MS);
   assert.equal(h.said().at(-1).kind, 'finished');
 });
+
+test('the question of an app outside Axiboard is told of, and taken back with its answer', () => {
+  const h = harness();
+  h.send('client-question', 'client:c1', 'Waits for your answer: Start a Claude session');
+  h.advance(ATTENTION_DELAY_MS);
+  assert.deepEqual([h.shown.get('client:c1').kind, h.shown.get('client:c1').body], ['attention', 'Waits for your answer: Start a Claude session']);
+  h.send('client-question-over', 'client:c1');
+  assert.equal(h.shown.has('client:c1'), false);
+});

@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The questions of sessions that wait for the user's yes or no, in a corner of
 // the window, over whatever is in sight. The one of the session in front says
-// all it is about; another one says who asks, and Show leads there. Nothing
+// all it is about, and so does one of an app outside Axiboard; another one says
+// who asks, and Show leads there. Nothing
 // here takes the focus, so that no key pressed for something else is a yes, and
 // Allow waits a moment after the cards move, and for the end of a long one.
 // The words are the main process's.
@@ -84,7 +85,8 @@ export function ConfirmationCards(): ReactElement | null {
   const front = useValue(appValue('activeSessionId'));
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
   const own = projectWindow() || sessionWindow() ? open.filter(question => openSessions.has(question.sessionId)) : open;
-  const isFull = ({ id, sessionId }: Confirmation): boolean => sessionId === front || shown.has(id);
+  // An app outside Axiboard has no session to show: its question says it all at once.
+  const isFull = ({ id, sessionId, client }: Confirmation): boolean => client !== undefined || sessionId === front || shown.has(id);
   const settled = useSettled(own.map(question => `${question.id}:${String(isFull(question))}`).join());
   if (!own.length) return null;
   const show = ({ id, sessionId }: Confirmation): void => {

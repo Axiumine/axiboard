@@ -7,6 +7,7 @@
 // they run, so it may be declared after these are made.
 
 import type * as PathModule from 'path';
+import { isClientSession } from '../external/client-id';
 import { continuations } from '../handoff/continuations';
 import { sessionLaunches } from './session-launches';
 import type { LaunchEngine } from './session-launch-store';
@@ -163,6 +164,7 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
 }
 
 export interface GuardRulesDeps {
+  getMeta: (sessionId: string) => { launchedBy?: string | null } | null | undefined;
   path: Pick<typeof PathModule, 'join'>;
   sessionMcpDir(): string;
   effectiveSettings(projectPath: string | null): { agentSessionsGuard?: unknown; agentSessionsForbid?: unknown };
@@ -185,13 +187,15 @@ export function createGuardRules(get: () => GuardRulesDeps) {
   /**
    * The --settings of a Claude session that another one asked for: only the
    * app's own hooks (launched-settings.js), the command guard's while it is on,
-   * with its rules written first. null for any other, or with the guard off.
+   * with its rules written first. null for any other. One that an app outside
+   * Axiboard asked for has the guard always, also when it is resumed.
    */
-  function launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string | null): unknown {
-    const { effectiveSettings, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, log } = get();
-    if (!sessionOptions?.launch || harnessId !== 'claude') return null;
+  function launchedSessionSettings(harnessId: string, sessionOptions: LaunchOptions | null | undefined, projectPath: string | null, sessionId: string): unknown {
+    const { effectiveSettings, getMeta, launchedClaudeSettings, writeGuardRules, guardHooks, settingsArgument, log } = get();
+    const isClients = isClientSession(sessionOptions?.launch, getMeta(sessionId));
+    if (harnessId !== 'claude' || !(sessionOptions?.launch || isClients)) return null;
     const { agentSessionsGuard, agentSessionsForbid } = effectiveSettings(projectPath);
-    if (!agentSessionsGuard) return launchedClaudeSettings();
+    if (!agentSessionsGuard && !isClients) return launchedClaudeSettings();
     const file = guardRulesFile();
     try {
       writeGuardRules(file, agentSessionsForbid);

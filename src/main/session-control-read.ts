@@ -5,7 +5,7 @@
 // what was said in one.
 
 import type { CachedSession, ControlLiveState, Project, ProjectFolder, ProjectSessionRow, SessionMeta, SessionRow, Track } from './session-control-types';
-import { OWN_PROJECT_ONLY, type ReadScope } from './manage/read-scope';
+import { OWN_PROJECT_ONLY, type ScopeRules } from './manage/read-scope';
 import type { SquadStore } from './squad-store';
 
 /** A message of a conversation, as the tools give it. */
@@ -19,7 +19,7 @@ export interface Caller { id: string }
 
 interface ListOptions { scope: string; project?: string; archived?: boolean; offset?: number }
 
-interface SessionReadsDeps {
+export interface SessionReadsDeps {
   db: {
     getMeta(id: string): SessionMeta | null | undefined;
     readonly getCachedSessionInfo: (id: string) => CachedSession | null | undefined;
@@ -45,7 +45,11 @@ interface SessionReadsDeps {
   projectByFolder: (rows: Project[], folder: string | null | undefined) => Project | null;
   /** The id a session has now, whatever it had before. */
   currentId: (id: string) => string;
-  scope: ReadScope;
+  scope: ScopeRules;
+  /** The title a row is shown with; left out, the one it has in the app. */
+  titleOf?: (row: SessionRow) => string | null;
+  /** Whether the caller may know who started a session; left out, always. */
+  mayNameLauncher?: (launcherId: string) => boolean;
   /** The sessions that finished and the user has not looked at. */
   unread: () => string[];
   /** Ends the call with a sentence for the agent. */
@@ -60,7 +64,7 @@ const PAGE = 50;
 export const isOpenProject = (project: Project): boolean => project.status !== 'done';
 
 /** The title a session's row has in the app. */
-const titleOf = (row: SessionRow): string | null => row.name || row.aiTitle || row.summary || row.firstPrompt || null;
+const titleInApp = (row: SessionRow): string | null => row.name || row.aiTitle || row.summary || row.firstPrompt || null;
 
 /** What was saved of a session by name: null for what was not. */
 const savedFields = ({ name = null, squadName = null, launchedBy = null }: SessionMeta) => ({ name, squadName, launchedBy });
@@ -69,7 +73,10 @@ const markFields = ({ trackId = null, starred = null, archived = null }: Session
 
 const sameName = (a: string, b: string): boolean => a.toLowerCase() === b.toLowerCase();
 /** The project an agent named, by its id or by its name, or null. */
-const projectNamed = <P extends Project>(rows: P[], given: string): P | null => rows.find(row => row.id === given) ?? rows.find(row => sameName(row.name, given)) ?? null;
+export const projectNamed = <P extends Project>(rows: P[], given: string): P | null => rows.find(row => row.id === given) ?? rows.find(row => sameName(row.name, given)) ?? null;
+/** The first project whose root or attached folder has a folder. */
+export const holderOf = ({ listProjects, listProjectFolders, isInside }: Pick<SessionReadsDeps['projects'], 'listProjects' | 'listProjectFolders' | 'isInside'>, folder: string): Project | null => (
+  listProjects().find(project => [project.root, ...listProjectFolders(project.id).map(({ path }) => path)].some(own => isInside(folder, own))) ?? null);
 /** Said only when it holds: most rows have none of it. */
 const ifSo = <K extends string>(key: K, value: unknown): Partial<Record<K, true>> => {
   const said: Partial<Record<K, true>> = {};
@@ -106,6 +113,7 @@ export class SessionReads {
   /** A session's row for list_sessions, with what is worth saying of it for `callerId`. */
   private listed(row: SessionRow, project: Project | null | undefined, callerId: string) {
     const { id: projectId = null, name: projectName = null } = project ?? {};
+    const { titleOf = titleInApp } = this.deps;
     return {
       sessionId: row.sessionId,
       name: row.squadName || null,
@@ -114,10 +122,15 @@ export class SessionReads {
       projectId,
       projectName,
       folder: row.projectPath || null,
-      launchedBy: row.launchedBy || null,
+      launchedBy: this.launcherOf(row),
       state: this.deps.stateOf(row.sessionId),
       ...this.marks(row, project, callerId),
     };
+  }
+
+  private launcherOf({ launchedBy }: SessionRow): string | null {
+    const { mayNameLauncher = () => true } = this.deps;
+    return launchedBy && mayNameLauncher(launchedBy) ? launchedBy : null;
   }
 
   private marks(row: SessionRow, project: Project | null | undefined, callerId: string) {
@@ -157,9 +170,7 @@ export class SessionReads {
 
   /** The project whose root or attached folder has a folder. */
   projectHolding(folder: string): Project | null {
-    const { projects } = this.deps;
-    return projects.listProjects().find(project => [project.root, ...projects.listProjectFolders(project.id).map(({ path }) => path)]
-      .some(own => projects.isInside(folder, own))) ?? null;
+    return holderOf(this.deps.projects, folder);
   }
 
   /** The project an agent asks about: its own unless it names one, which it may look into only as the user decided. */

@@ -30,6 +30,8 @@ export type Session = {
   trackId?: string | null;
   /** The session that started it with Axiboard's tools (launches.ts); none from an older desktop. */
   launchedBy?: string | null;
+  /** The name of the app outside Axiboard that started it; none for any other session, and from an older desktop. */
+  launchedFrom?: string;
   /** Its name in the squad of the sessions started by sessions ('lead' for the first one). */
   squadName?: string | null;
 };
@@ -43,7 +45,11 @@ export type Folder = { folder: string; projectPath: string; sessions: Session[] 
  * says it (Codex), else null.
  */
 /** A question of a session that waits for the user's yes or no (the desktop's common/ipc/confirmations-api.d.ts). */
-export type Confirmation = { id: string; sessionId: string; from: string; tool: string; title: string; details: { label: string; value: string }[]; askedAt: number; expiresAt: number };
+export type Confirmation = {
+  id: string; sessionId: string; from: string; tool: string; title: string; details: { label: string; value: string }[]; askedAt: number; expiresAt: number;
+  /** The id of the app outside Axiboard that asks, when it is no session (client-id.ts); none from an older desktop. */
+  client?: string;
+};
 export type ContextUsage = { tokens: number; window: number | null };
 
 /**

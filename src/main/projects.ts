@@ -2290,7 +2290,7 @@ function planTools() {
       const shot = parts.store.snapshot(parts.project.id);
       return { ok: true as const, phases: shot.plan.phases, todos: shot.todos };
     },
-    applyOps(projectId: string, ops: PlanOp[], sessionId: string) {
+    applyOps(projectId: string, ops: PlanOp[], sessionId: string | null) {
       const parts = planInDb(projectId);
       if ('error' in parts) return { ok: false as const, error: parts.error };
       return parts.store.applyOps(parts.project.id, ops, sessionId);

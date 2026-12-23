@@ -9,7 +9,7 @@ import { isSessionOp, type SessionOp } from './change-tools';
 import { refusedBy } from './channel-answer';
 import type { ManageSources } from './manage-types';
 import type { ProjectChanges, Target } from './project-changes';
-import type { ReadScope } from './read-scope';
+import type { ScopeRules } from './read-scope';
 import { holds, NOT_YOURS as NOT_YOUR_PROJECT, type SessionChanges } from './session-changes';
 
 export interface UndoDeps {
@@ -18,7 +18,7 @@ export interface UndoDeps {
   sessions: SessionChanges;
   projects: ProjectChanges;
   refuse: (message: string) => never;
-  scope: ReadScope;
+  scope: ScopeRules;
   /** The user's own undo, from the window: no project is out of their reach. */
   byUser: boolean | undefined;
 }

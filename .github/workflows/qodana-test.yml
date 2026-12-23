@@ -63,6 +63,11 @@ jobs:
             args="$args --user 0:0"
           fi
           echo "args=$args" >> "$GITHUB_OUTPUT"
+      # A scan that was cut off leaves its container behind, and the CLI names the next one the same.
+      - name: Leftover containers
+        run: |
+          docker ps -a --filter name=qodana-cli- --format '{{.Names}} | {{.Status}} | {{.CreatedAt}}'
+          docker ps -a --filter name=qodana-cli-8e7c147f-2ffa071e --format '{{.ID}}' | xargs -r docker rm -f
       - uses: JetBrains/qodana-action@ebc36052f1e11cb3d0c02c2de950d70d538d9e30 # v2026.3.2
         # QODANA_TOKEN is in the environment since the Infisical step.
         with:

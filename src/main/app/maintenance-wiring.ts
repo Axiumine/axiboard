@@ -18,6 +18,7 @@ import { registerMaintenance } from '../maintenance/ipc';
 import { OldProjectData } from '../maintenance/old-data';
 import { ProjectData } from '../maintenance/project-data';
 import { DatabaseMaintenance, type MaintenanceDeps } from '../maintenance/service';
+import { OverviewLayouts } from '../overview/layouts';
 import { beforeProjectDeleted } from '../project-hooks';
 import type * as Projects from '../projects';
 import '../remote-maintenance';
@@ -51,7 +52,7 @@ function projectData({ db, projects, activity, indexer, emit }: MaintenanceWirin
   const { database } = db;
   const factory = new FactoryStore(database);
   const files = createJobFiles(path.join(db.DATA_DIR, 'factory', 'jobs'));
-  const data = new ProjectData({ database, db, queries: activity.queries, factory, files, handoffs: createHandoffFiles(db.DATA_DIR) });
+  const data = new ProjectData({ database, db, queries: activity.queries, factory, files, handoffs: createHandoffFiles(db.DATA_DIR), overview: new OverviewLayouts(database) });
   const forget = (): void => { void indexer.maintain({ kind: 'forget-gone' }); };
   beforeProjectDeleted(project => data.beforeDelete(project));
   projects.onProjectDeleted(({ projectId }) => {

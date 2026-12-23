@@ -39,7 +39,7 @@ export const PROJECT_WINDOW_EVENTS = new Set([
   'knowledge-changed', 'factory-changed', 'activity-changed', 'database-changed',
   'merge-queue-changed', 'merge-queue-dashboard-data', 'merge-queue-dashboard-exit',
   'session-context', 'session-quiet', 'session-detected', 'session-forked', 'handoffs-changed', 'session-changes-changed', 'session-pull-requests-changed', 'sessions-later-changed',
-  'confirmations-changed',
+  'confirmations-changed', 'overview-layout-changed',
 ]);
 
 export function createProjectWindows(addSink: (sink: (channel: string, args: unknown[]) => void) => unknown, get: () => ProjectWindowsDeps) {

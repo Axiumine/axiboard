@@ -11,6 +11,8 @@ import type { WidgetId } from './catalog';
 import type { OverviewLayout, Placed } from './types';
 
 const COLUMNS = 12;
+/** How far down a saved widget can end: far more than anyone fills, and little enough for every app to draw. */
+const MAX_ROWS = 1000;
 const MAX_ITEMS = 200;
 /** The smallest size of a widget the catalogue does not have. */
 const UNKNOWN_MIN = { w: 3, h: 3 };
@@ -101,6 +103,12 @@ function resizeWidget(items: readonly Placed[], id: string, w: number, h: number
   });
 }
 
+/** Why a widget does not fit in the grid, or null. */
+function whyOutside({ id, x, y, w, h }: Placed): string | null {
+  if (x + w > COLUMNS) return `${id}: it goes past the ${COLUMNS} columns`;
+  return y + h > MAX_ROWS ? `${id}: it goes past the ${MAX_ROWS} rows` : null;
+}
+
 /** One saved widget, or why it cannot be one. */
 function checkItem(value: unknown): { item: Placed } | { error: string } {
   if (typeof value !== 'object' || value === null) return { error: 'a widget is not an object' };
@@ -108,8 +116,9 @@ function checkItem(value: unknown): { item: Placed } | { error: string } {
   if (typeof id !== 'string' || id === '') return { error: 'a widget has no id' };
   const whole = (n: unknown, low: number): n is number => Number.isSafeInteger(n) && (n as number) >= low;
   if (!whole(x, 0) || !whole(y, 0) || !whole(w, 1) || !whole(h, 1)) return { error: `${id}: its place and size must be whole numbers` };
-  if (x + w > COLUMNS) return { error: `${id}: it goes past the ${COLUMNS} columns` };
-  return { item: { id, x, y, w, h } };
+  const item = { id, x, y, w, h };
+  const error = whyOutside(item);
+  return error ? { error } : { item };
 }
 
 /** A layout read from outside (the database, a phone), checked and settled; unknown ids stay. */
@@ -128,8 +137,11 @@ function checkLayout(value: unknown): LayoutCheck {
     if (checked.has(item.id)) return fail(`${item.id}: it is there twice`);
     checked.set(item.id, item);
   }
-  return { ok: true, layout: { version: 1, items: settle([...checked.values()]) } };
+  // Widgets saved one over the other end up one under the other, lower than they were.
+  const settled = settle([...checked.values()]);
+  const error = settled.map(whyOutside).find((why) => why !== null);
+  return error ? fail(error) : { ok: true, layout: { version: 1, items: settled } };
 }
 
 export type { LayoutCheck };
-export { COLUMNS, byPlace, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };
+export { COLUMNS, MAX_ROWS, MAX_ITEMS, byPlace, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };

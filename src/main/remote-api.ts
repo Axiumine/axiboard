@@ -308,6 +308,8 @@ allow('get-claude-accounts', [optional(isId)]);
 allow('get-usage', [optional(isString(4096))]);
 allow('get-codex-usage');
 allow('get-stats', [optional(isString(4096))]);
+// The Stats tab's Refresh: the account's statistics worked out again (`claude "/stats"` on the computer), and its usage read.
+allow('refresh-stats', [optional(isString(4096))]);
 allow('get-app-version');
 
 /**

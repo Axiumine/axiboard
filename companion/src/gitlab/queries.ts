@@ -11,7 +11,7 @@ import {
   isActive, pollDelay,
   type GitlabRef, type IssueAnswer, type IssueEditAnswer, type IssuesAnswer, type JobAnswer, type JobLogAnswer,
   type MergeRequestAnswer, type MergeRequestEditAnswer, type MergeRequestsAnswer, type MrState, type PipelineAnswer, type PipelinesAnswer,
-  type PipelinesEditAnswer, type StatusAnswer,
+  type PipelinesEditAnswer, type PipelinesManageAnswer, type RunFormAnswer, type StatusAnswer,
 } from './model';
 
 // GitLab through glab on the computer: a merge request page, a pipeline with its jobs are a few requests.
@@ -169,6 +169,33 @@ export function useJobLog(ref: GitlabRef, id: number, going: boolean) {
     enabled: online && id > 0,
     staleTime: going ? 0 : 60_000,
     refetchInterval: going ? 5_000 : false,
+  });
+}
+
+/** The branches and tags that match `query`, and the variables the CI file declares at `at` (the default branch without it). */
+export function useRunForm(ref: GitlabRef, at: string | undefined, query: string) {
+  const online = useOnline();
+  return useQuery({
+    queryKey: key('run-form', ref, at ?? '', query),
+    queryFn: () => ask<RunFormAnswer>('get-gitlab-run-form', [ref.projectId, ref.folder, opts(ref, { ref: at, query })], READ_TIMEOUT_MS),
+    enabled: online,
+    staleTime: STALE_MS,
+  });
+}
+
+/** The project's pipeline schedules, a page at a time. */
+export function useSchedules(ref: GitlabRef) {
+  const online = useOnline();
+  return useInfiniteQuery({
+    queryKey: key('schedules', ref),
+    initialPageParam: 1,
+    queryFn: async ({ pageParam }) => okOrThrow(
+      await ask<PipelinesManageAnswer>('get-gitlab-pipelines-manage', [ref.projectId, ref.folder, { ...opts(ref), section: 'schedules', page: pageParam }], READ_TIMEOUT_MS),
+      'The schedules could not be read.',
+    ),
+    getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
+    enabled: online,
+    staleTime: STALE_MS,
   });
 }
 

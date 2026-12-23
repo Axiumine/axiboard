@@ -3,7 +3,7 @@
 // The activity of a project for a paired phone: what the Activity tab shows, the
 // search in the actions, what the project turned off, the review of the
 // harness, and the update and restore of memory.md. The Activity tab's own handlers answer (activity/ipc.ts), after every
-// field is checked here. A history is downloaded on the computer only. Phones
+// field is checked here. A device downloads a history through remote-downloads.ts. Phones
 // hear 'activity-changed' with the project's id, or null for every project.
 import { SIGNAL_KINDS } from './activity/signal-kinds';
 import { allow, allowEvent } from './remote-api';

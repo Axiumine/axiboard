@@ -6,9 +6,10 @@
 // The table has no handler yet for the actions that no widget there is asks for: they come with their widgets.
 import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Action } from '../../../../shared/src/overview/types';
+import { hasActive } from '../../../../shared/src/plan-entries';
 import { textIn } from '../../../common/unknown-values';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
-import { active, changePlan, loadProjectPlan, type PlanOp } from '../project-page/plan-model';
+import { changePlan, loadProjectPlan, type PlanOp } from '../project-page/plan-model';
 import { projectWindow } from '../project-page/project-window';
 import { call } from '../project-page/shell-page';
 import type { ShellProject } from '../project-page/shell-state';
@@ -31,8 +32,7 @@ async function tick({ id, done: isDone }: Extract<Action, { op: 'set-plan-item' 
     await changePlanHere(project, { op: 'set_done', id, done: isDone });
   } catch (error) {
     const { data } = await loadProjectPlan(project);
-    const ids = [...active(data?.todos), ...active(data?.plan?.phases).flatMap(phase => [phase, ...phase.items])].map(entry => entry.id);
-    throw data && !ids.includes(id) ? new Gone('This item is no longer in the plan.') : error;
+    throw data && !hasActive(data, id) ? new Gone('This item is no longer in the plan.') : error;
   }
 }
 

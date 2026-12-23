@@ -2,7 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 
-import { cardFit, GAP } from './fit';
+import type { CardFit } from '@axiboard/shared/overview/fit';
+import { GAP } from './fit';
 import type { CardFrame } from './frames';
 
 /** A card this far from the screen is read already: it has its content when the finger brings it in. */
@@ -10,10 +11,12 @@ const CLOSE = 240;
 
 const NONE: ReadonlySet<string> = new Set();
 
+type Heights = { measured: ReadonlyMap<string, number>; fit: CardFit };
+
 /** The cards with a part between `from` and `to`. One not measured yet counts as high as it can be. */
-function cardsBetween(frames: readonly CardFrame[], heights: ReadonlyMap<string, number>, from: number, to: number): string[] {
+function cardsBetween(frames: readonly CardFrame[], { measured, fit }: Heights, from: number, to: number): string[] {
   let next = 0;
-  return frames.flatMap(({ id, h, top = next, height = heights.get(id) ?? cardFit.heightOf(h) }) => {
+  return frames.flatMap(({ id, h, top = next, height = measured.get(id) ?? fit.heightOf(h) }) => {
     next = top + height + GAP;
     return top < to && top + height > from ? id : [];
   });
@@ -30,7 +33,7 @@ export type Sight = {
 };
 
 /** Which widgets are on screen or close to it; none until the page knows how high it is. */
-export function useOnScreen(frames: readonly CardFrame[]): [ReadonlySet<string>, Sight] {
+export function useOnScreen(frames: readonly CardFrame[], fit: CardFit): [ReadonlySet<string>, Sight] {
   const heights = useRef(new Map<string, number>());
   const view = useRef({ start: 0, offset: 0, height: 0 });
   const [seen, setSeen] = useState(NONE);
@@ -38,9 +41,9 @@ export function useOnScreen(frames: readonly CardFrame[]): [ReadonlySet<string>,
     const { start, offset, height } = view.current;
     if (!height) return;
     const from = offset - start - CLOSE;
-    const next = cardsBetween(frames, heights.current, from, from + height + 2 * CLOSE);
+    const next = cardsBetween(frames, { measured: heights.current, fit }, from, from + height + 2 * CLOSE);
     setSeen((before) => (isSame(before, next) ? before : new Set(next)));
-  }, [frames]);
+  }, [frames, fit]);
   useEffect(look, [look]);
   const sight = useMemo<Sight>(() => {
     const put = (change: Partial<{ start: number; offset: number; height: number }>) => {
@@ -48,10 +51,15 @@ export function useOnScreen(frames: readonly CardFrame[]): [ReadonlySet<string>,
       look();
     };
     return {
-      measured: (id, height) => { heights.current.set(id, height); look(); },
+      // On a computer what is in a tab that is not in view tells that it is 0 high.
+      measured: (id, height) => {
+        if (!height) return;
+        heights.current.set(id, height);
+        look();
+      },
       started: (start) => put({ start }),
       scrolled: (offset) => put({ offset }),
-      sized: (height) => put({ height }),
+      sized: (height) => { if (height) put({ height }); },
     };
   }, [look]);
   return [seen, sight];

@@ -11,6 +11,7 @@ import { lexical } from './tabs-page';
 import type { PSession } from './tabs-page';
 import type { ShellProject } from './shell-state';
 import { rememberPlanFiles } from './project-files';
+import { active } from '../../../../shared/src/plan-entries';
 import { present } from '../../../common/present';
 import { fieldsOf, textIn } from '../../../common/unknown-values';
 import type { PlanArchive, PlanData, PlanItem, PlanLink, PlanPhase, PlanSummary } from '../../../common/ipc/plan-api';
@@ -53,8 +54,7 @@ export interface PlanTabState {
   writers?: PlanWriter[];
 }
 
-/** The phases and todos that are not in the archive. */
-export const active = <T extends { archivedAt?: string | null }>(entries: T[] | undefined): T[] => (entries || []).filter(entry => !entry.archivedAt);
+export { active };
 
 const SHOW_ARCHIVED_KEY = 'projects.showArchivedPhases';
 

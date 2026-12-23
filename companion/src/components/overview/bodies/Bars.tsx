@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { cardFit, QUIET_BAR } from '@/overview/fit';
+import { useCardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
 import { columnsWithText, percentOf } from '@axiboard/shared/overview/content';
 import type { Action, Bar } from '@axiboard/shared/overview/types';
@@ -24,9 +24,10 @@ function BarBox({ bar, style, onAction, children }: { bar: Bar; style: StyleProp
 }
 
 function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as'>) {
+  const { fit, quietBar } = useCardScale();
   // As high as each other: with one that can be pressed, all are as high as a finger needs.
-  const row = bars.some(({ open }) => open) ? cardFit.heights.bar : QUIET_BAR;
-  const { count, more } = cardFit.fitRows(height, bars.map(() => row));
+  const row = bars.some(({ open }) => open) ? fit.heights.bar : quietBar;
+  const { count, more } = fit.fitRows(height, bars.map(() => row));
   return (
     <>
       {bars.slice(0, count).map((bar) => (
@@ -43,16 +44,18 @@ function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as'>
 
 /** The texts of the tallest column and of the last one are in sight, the others are only read out: there is no room for all. */
 function Columns({ bars, height, onAction }: Pick<BarsProps, 'bars' | 'height' | 'onAction'>) {
+  const { line } = useCardScale();
+  const top = line(TOP);
   const withText = columnsWithText(bars);
   return (
     <View style={[styles.columns, { height }]}>
       {bars.map((bar, index) => (
         <BarBox key={bar.key} bar={bar} style={styles.column} onAction={onAction}>
-          <View style={styles.fill}>
-            {withText.has(index) ? <CardText style={styles.top} numberOfLines={1}>{bar.text}</CardText> : null}
+          <View style={[styles.fill, { paddingTop: top }]}>
+            {withText.has(index) ? <CardText style={[styles.top, { height: top, marginTop: -top }]} numberOfLines={1} adjustsFontSizeToFit>{bar.text}</CardText> : null}
             <View style={[styles.body, { height: percentOf(bar.share), backgroundColor: colorOf(bar) }, index < bars.length - 1 && !bar.tone && styles.earlier]} />
           </View>
-          <CardText style={styles.unit} numberOfLines={1}>{bar.label}</CardText>
+          <CardText style={[styles.unit, { height: line(UNIT) }]} numberOfLines={1} adjustsFontSizeToFit>{bar.label}</CardText>
         </BarBox>
       ))}
     </View>
@@ -63,7 +66,9 @@ export function Bars({ as, ...props }: BarsProps) {
   return as === 'list' ? <BarList {...props} /> : <Columns {...props} />;
 }
 
+/** Over a column, for its text, and under it for its name. A large text shrinks to the width of the column. */
 const TOP = 18;
+const UNIT = 16;
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
@@ -73,9 +78,9 @@ const styles = StyleSheet.create({
   text: { minWidth: 40, maxWidth: '34%', color: colors.textDim, fontSize: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
   columns: { flexDirection: 'row', gap: spacing.sm },
   column: { flex: 1, alignItems: 'center', gap: 4, borderRadius: 6 },
-  fill: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end', paddingTop: TOP },
-  top: { height: TOP, marginTop: -TOP, color: colors.text, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
+  fill: { flex: 1, alignSelf: 'stretch', alignItems: 'center', justifyContent: 'flex-end' },
+  top: { color: colors.text, fontSize: 12, lineHeight: 16, fontVariant: ['tabular-nums'] },
   body: { width: '60%', maxWidth: 32, minHeight: 2, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   earlier: { opacity: 0.55 },
-  unit: { maxWidth: '100%', color: colors.textDim, fontSize: 12 },
+  unit: { maxWidth: '100%', color: colors.textDim, fontSize: 12, lineHeight: UNIT },
 });

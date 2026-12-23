@@ -3,6 +3,7 @@
 // plan.ts — the widgets of the Plan tab.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { active } from '../../plan-entries';
 import type { Phase, PlanItem, ProjectPlan } from '../../remote/dto';
 import { CATALOG } from '../catalog';
 import type { Row, WidgetView } from '../types';
@@ -31,7 +32,7 @@ function closingRow({ id, items }: Phase): Row | undefined {
 
 function phaseView(plan: ProjectPlan): WidgetView {
   const { phases } = plan.plan;
-  const current = phases.find(({ done, archivedAt }) => !done && !archivedAt);
+  const current = active(phases).find(({ done }) => !done);
   if (!current) return { state: 'empty', text: phases.length ? 'Every phase is done' : 'No plan yet' };
   const canChange = !isReadOnly(plan);
   const closing = canChange ? closingRow(current) : undefined;

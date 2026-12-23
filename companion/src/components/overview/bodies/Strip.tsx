@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { StyleSheet, View } from 'react-native';
 
-import { cardFit } from '@/overview/fit';
+import { HEIGHTS, useCardScale } from '@/overview/fit';
 import { colors } from '@/theme';
 import type { Cell } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
@@ -54,13 +54,14 @@ function Block({ cells, rows, size }: { cells: readonly Cell[]; rows: number; si
 type StripProps = { cells: readonly Cell[]; rowsPerColumn: number; caption: string; height: number; width: number; onAction: RunAction };
 
 export function Strip({ cells, rowsPerColumn, caption, height, width, onAction }: StripProps) {
+  const { line: captionHeight } = useCardScale().fit.heights;
   const columns = Math.max(1, Math.ceil(cells.length / rowsPerColumn));
-  const room = height - cardFit.heights.line;
+  const room = height - captionHeight;
   const size = Math.max(2, Math.floor(Math.min(MOST, (width + CELL_GAP) / columns - CELL_GAP, (room + CELL_GAP) / rowsPerColumn - CELL_GAP)));
   return (
     <>
       {rowsPerColumn === 1 ? <Line cells={cells} onAction={onAction} /> : <Block cells={cells} rows={rowsPerColumn} size={size} />}
-      <CardText style={styles.caption} numberOfLines={1}>{caption}</CardText>
+      <CardText style={[styles.caption, { height: captionHeight }]} numberOfLines={1}>{caption}</CardText>
     </>
   );
 }
@@ -73,5 +74,5 @@ const styles = StyleSheet.create({
   block: { flexDirection: 'row', gap: CELL_GAP },
   column: { gap: CELL_GAP },
   square: { borderRadius: 3 },
-  caption: { height: cardFit.heights.line, color: colors.textDim, fontSize: 13, lineHeight: cardFit.heights.line },
+  caption: { color: colors.textDim, fontSize: 13, lineHeight: HEIGHTS.line },
 });

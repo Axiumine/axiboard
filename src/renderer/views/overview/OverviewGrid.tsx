@@ -6,7 +6,7 @@
 import { memo, useCallback, useMemo, useRef } from 'react';
 import type { ReactElement } from 'react';
 import { CATALOG, type WidgetId } from '../../../../shared/src/overview/catalog';
-import { isWidgetId } from '../../../../shared/src/overview/layout';
+import { isWidgetId, knownWidgets } from '../../../../shared/src/overview/layout';
 import { sourcesOf, viewOf, WIDGETS } from '../../../../shared/src/overview/registry';
 import type { Placed } from '../../../../shared/src/overview/types';
 import type { WidgetInput } from '../../../../shared/src/overview/widget';
@@ -54,8 +54,7 @@ export function OverviewGrid({ project }: Readonly<{ project: PProject }>): Reac
   const layout = useLayout(project.id);
   const shape = useShape(area);
   const items = layout.state === 'ready' ? layout.answer.layout.items : NO_ITEMS;
-  // A widget that this version does not have keeps its place, and is not drawn.
-  const cells = useMemo(() => cellsOf(items, shape).filter(({ id }) => isWidgetId(id)), [items, shape]);
+  const cells = useMemo(() => cellsOf(knownWidgets(items), shape), [items, shape]);
   const ids = useMemo(() => cells.map(({ id }) => id), [cells]);
   const onScreen = useOnScreen(area, ids);
   const names = useMemo(() => [...new Set([...onScreen].flatMap(sourcesOf))], [onScreen]);

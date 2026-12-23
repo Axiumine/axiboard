@@ -18,12 +18,15 @@ function partsOf({ addTodo, heading, figures }: RowsBody): ('field' | 'line' | '
   return [addTodo ? 'field' as const : null, heading ? 'line' as const : null, figures ? 'figures' as const : null].filter((part) => part !== null);
 }
 
+/** Ticked, or said to be done where nothing can be ticked. */
+const isDone = ({ check, state }: Row): boolean => check?.done ?? state === 'done';
+
 /**
  * The rows that fit in `room`, with the height `heightOf` gives each; in a card too low for the first of two lines, each of
  * them takes one.
  */
 function placeRows(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: { room: number; total: number; heightOf: (row: Row) => number }): Fit & { allShort: boolean } {
-  const firstOpen = rows.findIndex(({ check }) => !check?.done);
+  const firstOpen = rows.findIndex((row) => !isDone(row));
   const counts = { total, done: Math.max(0, firstOpen) };
   const placed = fit.fitRows(room, rows.map(heightOf), counts);
   return placed.count ? { ...placed, allShort: false } : { ...fit.fitRows(room, rows.map(() => fit.heights.row), counts), allShort: true };

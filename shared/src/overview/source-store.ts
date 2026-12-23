@@ -53,7 +53,7 @@ function failed(message: string, before: SourceAnswer<unknown> | undefined): Sou
 class SourceStore {
   readonly #projectId: string;
   readonly #reader: SourceReader;
-  readonly #held = new Map<SourceName, Held>();
+  #held = new Map<SourceName, Held>();
   readonly #listeners = new Set<() => void>();
   /** What each of those who look at the project has on screen. */
   readonly #shown = new Map<symbol, readonly SourceName[]>();
@@ -81,6 +81,19 @@ class SourceStore {
 
   leave(viewer: symbol): void {
     this.#shown.delete(viewer);
+  }
+
+  /** Somebody looks at the project, or has its Overview open where it is not in sight. */
+  get isInUse(): boolean {
+    return this.#shown.size + this.#listeners.size > 0;
+  }
+
+  /** What there is was read from another computer: it goes, and what is on screen is asked for again. */
+  reset(): void {
+    this.#held = new Map();
+    this.#answers = {};
+    this.#keep({});
+    this.#askFor(() => false);
   }
 
   changed(names: readonly SourceName[]): void {
@@ -168,6 +181,7 @@ class SourceStore {
     held.askedAt = Date.now();
     held.reading = this.#ask(name, force).then((answer) => {
       held.reading = null;
+      if (this.#held.get(name) !== held) return;
       if (answer) this.#keep({ [name]: answer });
       else held.isOld = true;
       // It changed while it was read; one that is about to be forced is read anyway.
@@ -201,7 +215,8 @@ class SourceStores {
     const store = this.#stores.get(projectId) ?? new SourceStore(projectId, this.#reader);
     this.#stores.delete(projectId);
     this.#stores.set(projectId, store);
-    for (const id of [...this.#stores.keys()].slice(0, -KEPT)) this.#stores.delete(id);
+    // One in use stays, however old: who has it would hear nothing more.
+    for (const [id, one] of [...this.#stores].slice(0, -KEPT)) if (!one.isInUse) this.#stores.delete(id);
     return store;
   }
 
@@ -212,7 +227,10 @@ class SourceStores {
 
   /** What they hold is of a computer that is not in use any more. */
   clear(): void {
-    this.#stores.clear();
+    for (const [id, store] of [...this.#stores]) {
+      if (store.isInUse) store.reset();
+      else this.#stores.delete(id);
+    }
   }
 }
 

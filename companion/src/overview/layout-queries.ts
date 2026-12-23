@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { act } from '@/projects/queries';
 import { hasCapability, useConnection } from '@/store/connection';
 import type { OverviewLayoutDto } from '@axiboard/shared/remote/dto-overview';
+import { failureText } from './failure-text';
 import { overviewLayoutKey } from './keys';
 
 // The layout of a project's Overview, its own or the common one, read again when either is saved anywhere
@@ -30,5 +31,5 @@ export function useLayout(projectId: string, inView: boolean): LayoutRead & { re
     enabled: online && inView,
   });
   if (data) return { state: 'ready', answer: data, readAgain: refetch };
-  return error ? { state: 'error', message: error.message, readAgain: refetch } : { state: 'reading', readAgain: refetch };
+  return error ? { state: 'error', message: failureText(error), readAgain: refetch } : { state: 'reading', readAgain: refetch };
 }

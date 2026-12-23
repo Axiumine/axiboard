@@ -15,6 +15,7 @@ import { useProjectUiStore } from '@/projects/ui-store';
 import { useConnection } from '@/store/connection';
 import { placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
+import { active } from '@axiboard/shared/plan-entries';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
 
 // The actions of the widgets that open something: a tab, a session, a file, a screen, a sheet.
@@ -55,12 +56,12 @@ function openUrl({ url }: Of<'open-url'>): Promise<unknown> {
 async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run): Promise<void> {
   const data = await act<ProjectPlan>('get-project-plan', [page.project.id]);
   if (file === 'todos') {
-    const todo = data.todos.find((one) => one.id === id);
+    const todo = active(data.todos).find((one) => one.id === id);
     if (!todo) throw new Gone('This todo is no longer there.');
     page.start({ title: todo.text, prompt: todoPrompt(data, todo), planItem: { file, itemText: todo.text } }, id);
     return;
   }
-  for (const phase of data.plan.phases) {
+  for (const phase of active(data.plan.phases)) {
     const item = phase.items.find((one) => one.id === id);
     if (item) page.start({ title: item.text, prompt: phaseItemPrompt(data, phase, item), planItem: { file, itemText: item.text } }, id);
     else if (phase.id === id) page.start({ title: phase.title, prompt: phasePrompt(data, phase), planItem: { file, itemText: phase.title } }, id);

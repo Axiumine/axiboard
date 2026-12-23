@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { cardFit } from '@/overview/fit';
+import { useCardScale } from '@/overview/fit';
 import { colors } from '@/theme';
 import { isLong, placeFigures, wordsOf } from '@axiboard/shared/overview/content';
 import type { Action, Figure } from '@axiboard/shared/overview/types';
@@ -15,12 +15,11 @@ import { ActionArea, TONES, type RunAction } from './parts';
 
 const COLUMN_GAP = 12;
 const LINE_GAP = 8;
-const HEIGHT = cardFit.heights.figures - LINE_GAP;
 
-type FigureBoxProps = { value: string; word: string; color: string; long: boolean; inline: boolean; label: string; width: number; open?: Action | null | undefined; onAction: RunAction };
+type FigureBoxProps = { value: string; word: string; color: string; long: boolean; inline: boolean; label: string; width: number; height: number; open?: Action | null | undefined; onAction: RunAction };
 
-function FigureBox({ value, word, color, long, inline, label, width, open, onAction }: FigureBoxProps) {
-  const box = [styles.figure, inline && styles.inline, { width }];
+function FigureBox({ value, word, color, long, inline, label, width, height, open, onAction }: FigureBoxProps) {
+  const box = [styles.figure, inline && styles.inline, { width, height }];
   const inside: ReactNode = (
     <>
       <CardText style={[styles.value, inline && styles.valueInline, long && styles.valueLong, { color }]} numberOfLines={1}>{value}</CardText>
@@ -42,11 +41,12 @@ type FiguresProps = {
 };
 
 export function Figures({ figures, height, width, title, opens, onAction }: FiguresProps) {
-  const inline = cardFit.isInline(height);
-  const columns = inline ? cardFit.inlineFiguresIn(width) : cardFit.figuresIn(width);
-  const { shown, rest } = placeFigures(figures, columns * cardFit.linesOfFigures(height));
+  const { fit } = useCardScale();
+  const inline = fit.isInline(height);
+  const columns = inline ? fit.inlineFiguresIn(width) : fit.figuresIn(width);
+  const { shown, rest } = placeFigures(figures, columns * fit.linesOfFigures(height));
   const places = Math.min(columns, figures.length);
-  const common = { inline, width: Math.floor((width - (places - 1) * COLUMN_GAP) / places), onAction };
+  const common = { inline, width: Math.floor((width - (places - 1) * COLUMN_GAP) / places), height: fit.heights.figures - LINE_GAP, onAction };
   const count = `+${rest.length}`;
   return (
     <View style={styles.figures}>
@@ -69,7 +69,7 @@ export function Figures({ figures, height, width, title, opens, onAction }: Figu
 
 const styles = StyleSheet.create({
   figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: COLUMN_GAP, rowGap: LINE_GAP },
-  figure: { height: HEIGHT, justifyContent: 'center', borderRadius: 8 },
+  figure: { justifyContent: 'center', borderRadius: 8 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6 },
   value: { fontSize: 23, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },
   valueInline: { flexShrink: 0, fontSize: 19 },

@@ -3,12 +3,13 @@
 import { useState } from 'react';
 import { StyleSheet, TextInput, View } from 'react-native';
 
-import { cardFit, MOST_TEXT_SCALE } from '@/overview/fit';
+import { HEIGHTS, useCardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
 import { useRunning, type RunAction } from './parts';
 
 /** The field for a new todo: Enter adds it, and the text stays when it could not be added. */
 export function TodoField({ onAction }: { onAction: RunAction }) {
+  const { font } = useCardScale();
   const [text, setText] = useState('');
   const [isRunning, run] = useRunning();
   const add = () => {
@@ -18,8 +19,8 @@ export function TodoField({ onAction }: { onAction: RunAction }) {
   return (
     <View style={styles.box}>
       <TextInput
-        style={[styles.field, isRunning && styles.running]}
-        maxFontSizeMultiplier={MOST_TEXT_SCALE}
+        style={[styles.field, { fontSize: font(15) }, isRunning && styles.running]}
+        allowFontScaling={false}
         value={text}
         onChangeText={setText}
         onSubmitEditing={add}
@@ -36,7 +37,7 @@ export function TodoField({ onAction }: { onAction: RunAction }) {
 }
 
 const styles = StyleSheet.create({
-  box: { height: cardFit.heights.field, justifyContent: 'flex-end' },
-  field: { height: 48, paddingHorizontal: spacing.md, borderRadius: 8, color: colors.text, fontSize: 15, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
+  box: { height: HEIGHTS.field, justifyContent: 'flex-end' },
+  field: { height: 48, paddingVertical: 0, paddingHorizontal: spacing.md, borderRadius: 8, color: colors.text, backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border },
   running: { opacity: 0.55 },
 });

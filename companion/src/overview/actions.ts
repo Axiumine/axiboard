@@ -9,9 +9,11 @@ import type { ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { request } from '@/store/connection';
 import type { Action } from '@axiboard/shared/overview/types';
+import { hasActive } from '@axiboard/shared/plan-entries';
 import type { PlanChange } from '@axiboard/shared/remote/dto';
 import { OPENERS } from './action-openers';
 import { Gone, type ActionOrigin, type Handlers, type OverviewPage, type Run } from './action-run';
+import { failureText } from './failure-text';
 import { readSourcesAgain } from './queries';
 
 // Runs what a widget asks for: one table from the name of an action (shared/src/overview/types.ts) to what the app does.
@@ -37,8 +39,7 @@ async function tick({ id, done }: Extract<Action, { op: 'set-plan-item' }>, run:
     await changePlan(run, { op: 'set_done', id, done });
   } catch (error) {
     const data = await act<ProjectPlan>('get-project-plan', [run.page.project.id]).catch(() => null);
-    const entries = data ? [...data.todos, ...data.plan.phases.flatMap((phase) => [phase, ...phase.items])] : [];
-    throw data && !entries.some((entry) => entry.id === id) ? new Gone('This item is no longer in the plan.') : error;
+    throw data && !hasActive(data, id) ? new Gone('This item is no longer in the plan.') : error;
   }
 }
 
@@ -111,7 +112,7 @@ export async function runAction(page: OverviewPage, action: Action, origin: Acti
     await handler(action, { page, sources: origin.sources });
     return true;
   } catch (error) {
-    Alert.alert('That did not work', error instanceof Error ? error.message : String(error));
+    Alert.alert('That did not work', failureText(error));
     if (error instanceof Gone) await readSourcesAgain(page.project.id, origin.sources);
     return false;
   }

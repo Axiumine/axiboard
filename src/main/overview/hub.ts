@@ -13,7 +13,7 @@
 // - two `heavy` reads at most run at a time for a project;
 // - a read that takes too long is an error, and gives its turn to the next: what it answers later is dropped;
 // - a source that fails keeps the last value it gave, and says why it failed.
-import type { SourceAnswer } from '../../../shared/src/overview/sources';
+import { HEAVY_AT_ONCE, READ_LIMIT_MS, type SourceAnswer } from '../../../shared/src/overview/sources';
 import { messageOf } from '../../common/unknown-values';
 import { createAnnouncer, type Announcer } from './announcer';
 import { projectsTouched } from './event-scope';
@@ -25,9 +25,6 @@ import { createTurns, type InTurn } from './turns';
 
 const KEPT_MS = 60_000;
 const FORCE_MS = 5000;
-/** How long a read may take, from its turn on. */
-const LIMIT_MS: Record<SourceReader<unknown>['kind'], number> = { now: 15_000, heavy: 60_000, network: 60_000 };
-const HEAVY_AT_ONCE = 2;
 
 type Answer = SourceAnswer<unknown>;
 
@@ -271,7 +268,7 @@ class Hub implements SourceHub {
     entry.answer = null;
     entry.seen = entry.heard;
     entry.folders = foldersOf(project);
-    const ms = LIMIT_MS[entry.reader.kind];
+    const ms = READ_LIMIT_MS[entry.reader.kind];
     const limit = startTimeLimit(ms, `It did not answer within ${ms / 1000} seconds.`);
     try {
       return await limit.within(() => entry.reader.read(project, this.#toolsFor(held, project, entry.last, limit)));

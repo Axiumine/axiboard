@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
-import { cardFit } from '@/overview/fit';
+import { HEIGHTS, useCardScale } from '@/overview/fit';
 import { WIDGET_ICONS } from '@/overview/icons';
 import { colors, spacing } from '@/theme';
 import { moreText } from '@axiboard/shared/overview/content';
@@ -102,10 +102,11 @@ type ActionButtonProps = Omit<ActionAreaProps, 'style' | 'pressedStyle' | 'child
 
 /** A button with a text, as high as a finger needs; a ring turns over it while it runs. */
 export function ActionButton({ text, confirm, label = text, boxed = false, ...area }: ActionButtonProps) {
+  const { button } = useCardScale();
   return (
     <ActionArea {...area} from={{ label: text, confirm }} label={label} style={boxed ? styles.boxedArea : styles.linkArea} pressedStyle={styles.faded}>
       {(isRunning) => (
-        <View style={boxed ? styles.box : null}>
+        <View style={boxed ? [styles.box, { height: button }] : null}>
           <CardText style={[styles.buttonText, boxed && styles.boxText]} numberOfLines={1}>{text}</CardText>
           {isRunning ? <ActivityIndicator size="small" color={colors.accent} style={StyleSheet.absoluteFill} /> : null}
         </View>
@@ -144,17 +145,21 @@ export function More({ more, shown, isLeast, title, opens, onAction }: MoreProps
   return <ActionArea action={opens} label={`${text}: open ${title}`} style={styles.more} onAction={onAction}><CardText style={styles.moreText}>{text}</CardText></ActionArea>;
 }
 
+/** How high what is pressed is around a button, and what the button has on each side of its words. */
+export const BUTTON_AREA = 48;
+export const BOX_PADDING = spacing.md;
+
 const styles = StyleSheet.create({
   pressed: { backgroundColor: 'rgba(255,255,255,0.05)' },
   faded: { opacity: 0.6 },
   running: { opacity: 0.55 },
-  linkArea: { minWidth: 48, height: 48, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center' },
-  boxedArea: { minWidth: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  box: { height: 34, paddingHorizontal: spacing.md, justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.05)' },
+  linkArea: { minWidth: 48, height: BUTTON_AREA, paddingHorizontal: spacing.sm, alignItems: 'center', justifyContent: 'center' },
+  boxedArea: { minWidth: 48, height: BUTTON_AREA, alignItems: 'center', justifyContent: 'center' },
+  box: { paddingHorizontal: BOX_PADDING, justifyContent: 'center', borderRadius: 8, borderWidth: 1, borderColor: colors.border, backgroundColor: 'rgba(255,255,255,0.05)' },
   buttonText: { color: colors.accent, fontSize: 14, fontWeight: '600' },
   boxText: { color: colors.text },
   mark: { width: 20, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 9, height: 9, borderRadius: 5 },
-  more: { height: cardFit.heights.more, justifyContent: 'center', borderRadius: 8 },
+  more: { height: HEIGHTS.more, justifyContent: 'center', borderRadius: 8 },
   moreText: { color: colors.textDim, fontSize: 13 },
 });

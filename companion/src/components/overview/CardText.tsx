@@ -3,15 +3,14 @@
 import type { ComponentProps } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
-import { useTextScale } from '@/layout/size';
-import { MOST_TEXT_SCALE } from '@/overview/fit';
+import { useCardScale } from '@/overview/fit';
 
 /**
- * The text of a card, bigger when the phone asks for it, as far as its line has room. A card has as many lines as its height
- * holds (overview/fit), so the lines keep their height: the scaling of the system would make them higher too.
+ * The text of a card, and its line, as big as the phone asks for. The card does it and not the system, which would not say
+ * by how much: a card has as many lines as its height holds (overview/fit).
  */
 export function CardText({ style, ...props }: ComponentProps<typeof Text>) {
-  const scale = Math.min(useTextScale(), MOST_TEXT_SCALE);
-  const { fontSize } = StyleSheet.flatten(style) ?? {};
-  return <Text allowFontScaling={false} style={fontSize && scale !== 1 ? [style, { fontSize: fontSize * scale }] : style} {...props} />;
+  const { font, line } = useCardScale();
+  const { fontSize, lineHeight } = StyleSheet.flatten(style) ?? {};
+  return <Text allowFontScaling={false} style={[style, fontSize !== undefined && { fontSize: font(fontSize) }, lineHeight !== undefined && { lineHeight: line(lineHeight) }]} {...props} />;
 }

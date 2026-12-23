@@ -5,11 +5,13 @@ import { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 import { useSettled } from '@/components/confirmations/use-settled';
-import { CARD_PADDING, cardFit, DETAIL_FROM, STACKED } from '@/overview/fit';
+import { CARD_PADDING, useCardScale, type CardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
 import { allOf, isTall, partsOf, placeRows, type RowsBody } from '@axiboard/shared/overview/content';
 import type { Action, Row, RowButton } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
+import { wholeText } from '../explain';
+import { Whole } from '../Whole';
 import { Figures } from './Figures';
 import { ActionArea, ActionButton, isSecondPress, Mark, More, TONES, useRunning, type RunAction } from './parts';
 import { TodoField } from './TodoField';
@@ -24,19 +26,20 @@ function shapeOf(row: Row, isNarrow: boolean): Shape {
   return isNarrow && (row.buttons?.length ?? 0) > 1 ? 'stacked' : 'tall';
 }
 
-const HEIGHTS: Readonly<Record<Shape, number>> = { short: cardFit.heights.row, tall: cardFit.heights.tall, stacked: STACKED };
+const heightOf = (shape: Shape, { fit, stacked }: CardScale): number => ({ short: fit.heights.row, tall: fit.heights.tall, stacked })[shape];
 
 const Meta = ({ children }: { children: string | undefined }) => (children ? <CardText style={styles.meta} numberOfLines={1}>{children}</CardText> : null);
 
 /** What does not fit is left out: the detail first, then the meta of a row with a state. A screen reader is told all of it. */
 function ShortText({ row, width }: { row: Row; width: number }) {
+  const { fit, detailFrom } = useCardScale();
   const { text, detail, state, meta, tone = 'neutral', check } = row;
   return (
     <>
       <CardText style={[styles.text, check?.done && styles.done]} numberOfLines={1}>{text}</CardText>
-      {detail && width >= DETAIL_FROM ? <CardText style={styles.detail} numberOfLines={1}>{detail}</CardText> : null}
+      {detail && width >= detailFrom ? <CardText style={styles.detail} numberOfLines={1}>{detail}</CardText> : null}
       {state ? <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>{state}</CardText> : null}
-      {state && cardFit.isNarrow(width) ? null : <Meta>{meta}</Meta>}
+      {state && fit.isNarrow(width) ? null : <Meta>{meta}</Meta>}
     </>
   );
 }
@@ -57,7 +60,7 @@ function TallText({ row: { text, detail, state, meta, tone = 'neutral' } }: { ro
 }
 
 /** The box takes its new state at once and keeps it while the change is made, whatever comes meanwhile; it goes back when it was not made. */
-function Tick({ row, check, onAction }: { row: Row; check: NonNullable<Row['check']>; onAction: RunAction }) {
+function Tick({ row, check, title, onAction }: { row: Row; check: NonNullable<Row['check']>; title: string; onAction: RunAction }) {
   const [isRunning, run] = useRunning();
   const [wanted, setWanted] = useState<boolean | null>(null);
   const isDone = wanted ?? check.done;
@@ -72,6 +75,7 @@ function Tick({ row, check, onAction }: { row: Row; check: NonNullable<Row['chec
   return (
     <Pressable
       onPress={press}
+      {...(row.open ? null : wholeText(title, allOf(row)))}
       style={({ pressed }) => [styles.tick, pressed && styles.pressed]}
       accessibilityRole="checkbox"
       accessibilityLabel={row.open ? row.text : allOf(row)}
@@ -84,9 +88,9 @@ function Tick({ row, check, onAction }: { row: Row; check: NonNullable<Row['chec
   );
 }
 
-type MainProps = { row: Row; shape: Shape; width: number; onAction: RunAction };
+type MainProps = { row: Row; shape: Shape; width: number; /** The widget's. */ title: string; onAction: RunAction };
 
-function Main({ row, shape, width, onAction }: MainProps) {
+function Main({ row, shape, width, title, onAction }: MainProps) {
   const inside = (
     <>
       {row.check ? null : <Mark icon={row.icon} tone={row.tone} />}
@@ -94,10 +98,8 @@ function Main({ row, shape, width, onAction }: MainProps) {
     </>
   );
   if (row.open) return <ActionArea action={row.open} label={allOf(row)} style={styles.main} onAction={onAction}>{inside}</ActionArea>;
-  // The box of a row that has one says all of it already.
-  return row.check
-    ? <View style={styles.main} aria-hidden>{inside}</View>
-    : <View style={styles.main} accessible accessibilityLabel={allOf(row)}>{inside}</View>;
+  // The box of a row that has one says all of it already. What a row leaves out counts as cut.
+  return <Whole isCut title={title} text={allOf(row)} isHidden={!!row.check} style={styles.main}>{inside}</Whole>;
 }
 
 type ButtonsProps = { row: Row; buttons: readonly RowButton[]; shape: Shape; held: boolean; onAction: RunAction };
@@ -115,21 +117,22 @@ const Buttons = ({ row, buttons, shape, held, onAction }: ButtonsProps) => butto
   />
 ));
 
-function RowLine({ row, shape, width, held, onAction }: MainProps & { held: boolean }) {
-  const main = <Main row={row} shape={shape} width={width} onAction={onAction} />;
+function RowLine({ row, shape, width, title, held, onAction }: MainProps & { held: boolean }) {
+  const scale = useCardScale();
+  const main = <Main row={row} shape={shape} width={width} title={title} onAction={onAction} />;
   const buttons = row.buttons ? <Buttons row={row} buttons={row.buttons} shape={shape} held={held} onAction={onAction} /> : null;
   const indent = row.indent ? { paddingLeft: row.indent * 16 } : null;
   if (shape === 'stacked') {
     return (
-      <View style={[styles.stacked, indent]}>
-        <View style={styles.over}>{main}</View>
+      <View style={[{ height: scale.stacked }, indent]}>
+        <View style={[styles.over, { height: scale.stackedText }]}>{main}</View>
         <View style={styles.buttons}>{buttons}</View>
       </View>
     );
   }
   return (
-    <View style={[styles.row, { height: HEIGHTS[shape] }, indent, shape === 'tall' ? styles.apart : !!row.buttons && styles.toEdge]}>
-      {row.check ? <Tick row={row} check={row.check} onAction={onAction} /> : null}
+    <View style={[styles.row, { height: heightOf(shape, scale) }, indent, shape === 'tall' ? styles.apart : !!row.buttons && styles.toEdge]}>
+      {row.check ? <Tick row={row} check={row.check} title={title} onAction={onAction} /> : null}
       {main}
       {buttons}
     </View>
@@ -139,18 +142,20 @@ function RowLine({ row, shape, width, held, onAction }: MainProps & { held: bool
 type RowsProps = { body: RowsBody; height: number; width: number; title: string; total: number; isLeast: boolean; opens: Action | null; onAction: RunAction };
 
 export function Rows({ body, height, width, title, total, isLeast, opens, onAction }: RowsProps) {
+  const scale = useCardScale();
+  const { fit } = scale;
   const { rows, heading, figures } = body;
-  const isNarrow = cardFit.isNarrow(width);
-  const { room, parts } = cardFit.roomForRows(height, partsOf(body));
-  const { from, count, more, allShort } = placeRows(cardFit, rows, { room, total, heightOf: (row) => HEIGHTS[shapeOf(row, isNarrow)] });
+  const isNarrow = fit.isNarrow(width);
+  const { room, parts } = fit.roomForRows(height, partsOf(body));
+  const { from, count, more, allShort } = placeRows(fit, rows, { room, total, heightOf: (row) => heightOf(shapeOf(row, isNarrow), scale) });
   const shown = rows.slice(from, from + count);
   // An answer given to a question that has just come under the finger may be meant for another.
   const settled = useSettled(shown.map(({ key }) => key).join());
   return (
     <>
-      {figures && parts.includes('figures') ? <View style={styles.figures}><Figures figures={figures} height={cardFit.heights.figures} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
-      {heading && parts.includes('line') ? <CardText style={styles.heading} numberOfLines={1} accessibilityRole="header">{heading}</CardText> : null}
-      {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} width={width} held={!settled} onAction={onAction} />)}
+      {figures && parts.includes('figures') ? <View style={{ height: fit.heights.figures }}><Figures figures={figures} height={fit.heights.figures} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
+      {heading && parts.includes('line') ? <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1} accessibilityRole="header">{heading}</CardText> : null}
+      {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} width={width} title={title} held={!settled} onAction={onAction} />)}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />
       {parts.includes('field') ? <TodoField onAction={onAction} /> : null}
     </>
@@ -160,14 +165,12 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
 const MARK_AND_GAP = 20 + spacing.sm;
 
 const styles = StyleSheet.create({
-  figures: { height: cardFit.heights.figures },
-  heading: { height: cardFit.heights.line, color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
+  heading: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
   row: { flexDirection: 'row', alignItems: 'center' },
   apart: { gap: spacing.sm },
   // The words of a link end where the card's title row does.
   toEdge: { marginRight: -spacing.sm },
-  stacked: { height: STACKED },
-  over: { flexDirection: 'row', height: 48 },
+  over: { flexDirection: 'row' },
   buttons: { flexDirection: 'row', height: 48, gap: spacing.sm, paddingLeft: MARK_AND_GAP },
   main: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
   words: { flex: 1 },
@@ -177,7 +180,8 @@ const styles = StyleSheet.create({
   text: { flex: 1, color: colors.text, fontSize: 15 },
   done: { color: colors.textDim, textDecorationLine: 'line-through' },
   detail: { flexShrink: 1, maxWidth: '40%', color: colors.textDim, fontSize: 13 },
-  state: { flexShrink: 0, fontSize: 13, fontWeight: '600' },
+  // With a large text it leaves room for the words before it.
+  state: { flexShrink: 0, maxWidth: '55%', fontSize: 13, fontWeight: '600' },
   meta: { flexShrink: 0, color: colors.textDim, fontSize: 13, fontVariant: ['tabular-nums'] },
   // 48 wide with the padding of the card on its left.
   tick: { width: 48, height: 48, marginLeft: -CARD_PADDING, paddingLeft: CARD_PADDING, justifyContent: 'center' },

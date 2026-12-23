@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type { ComponentType } from 'react';
 
+import type { CardScale } from '@/overview/fit';
 import type { Project } from '@/projects/model';
 import type { WidgetId } from '@axiboard/shared/overview/catalog';
 import type { WidgetInput } from '@axiboard/shared/overview/widget';
@@ -18,6 +19,8 @@ export type OwnProps = {
   room: number;
   /** The width of the content. */
   width: number;
+  /** The sizes for how big the text is: its heights follow them, and its texts are `CardText`. */
+  scale: CardScale;
   onAction: RunAction;
 };
 

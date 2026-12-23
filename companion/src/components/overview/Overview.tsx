@@ -10,10 +10,10 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { buildKeyOf, itemKeyOf } from '@/factory/mark-model';
 import { useFactoryMarks } from '@/factory/mark-queries';
 import { useScreenShown } from '@/layout/shown';
-import { useAreaWidth } from '@/layout/size';
+import { useAreaWidth, useTextScale } from '@/layout/size';
 import type { OverviewPage } from '@/overview/action-run';
 import { runAction } from '@/overview/actions';
-import { GAP } from '@/overview/fit';
+import { CardScaleContext, cardScaleFor, GAP, useCardScale } from '@/overview/fit';
 import { framesOf, heightOfAll, type CardFrame } from '@/overview/frames';
 import { useLayout } from '@/overview/layout-queries';
 import { useNow } from '@/overview/now';
@@ -65,6 +65,7 @@ type WidgetProps = {
 
 function WidgetView({ id, frame, project, sources, now, sight, run }: WidgetProps) {
   const { h, grows, left, top, width, height } = frame;
+  const scale = useCardScale();
   const onAction: RunAction = (action, from) => run(id, action, from);
   const Own = OWN[id];
   return (
@@ -76,7 +77,7 @@ function WidgetView({ id, frame, project, sources, now, sight, run }: WidgetProp
       width={width}
       style={top === undefined ? null : { position: 'absolute', left, top, height }}
       now={now}
-      own={Own && ((room, inside) => <Own project={project} sources={sources} now={now} room={room} width={inside} onAction={onAction} />)}
+      own={Own && ((room, inside) => <Own project={project} sources={sources} now={now} room={room} width={inside} scale={scale} onAction={onAction} />)}
       onHeight={(measured) => sight.measured(id, measured)}
       onAction={onAction}
     />
@@ -138,8 +139,10 @@ export function Overview({ project, active, tabs, onSelectTab, onRefresh }: Over
   const width = Math.min(area, inside);
   const layout = useLayout(project.id, inView && awake);
   const items = layout.state === 'ready' ? layout.answer.layout.items : NO_ITEMS;
-  const frames = useMemo(() => framesOf(cellsOf(knownWidgets(items), shapeFor(area)), width), [items, area, width]);
-  const [onScreen, sight] = useOnScreen(frames);
+  const textScale = useTextScale();
+  const scale = useMemo(() => cardScaleFor(textScale), [textScale]);
+  const frames = useMemo(() => framesOf(cellsOf(knownWidgets(items), shapeFor(area)), width, scale.fit), [items, area, width, scale]);
+  const [onScreen, sight] = useOnScreen(frames, scale.fit);
   const names = useMemo(() => [...new Set([...onScreen].flatMap(sourcesOf))], [onScreen]);
   const sources = useSources(project.id, names, inView);
 
@@ -154,7 +157,7 @@ export function Overview({ project, active, tabs, onSelectTab, onRefresh }: Over
         {...scroll}
         refreshControl={pull}
         onLayout={(event) => { scroll.onLayout(event); sight.sized(event.nativeEvent.layout.height); }}
-        onContentSizeChange={(content, height) => { scroll.onContentSizeChange(content, height); setInside(content - 2 * GAP); }}
+        onContentSizeChange={(content, height) => { scroll.onContentSizeChange(content, height); if (content) setInside(content - 2 * GAP); }}
         onScroll={(event) => sight.scrolled(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={100}
         contentContainerStyle={styles.content}
@@ -163,8 +166,10 @@ export function Overview({ project, active, tabs, onSelectTab, onRefresh }: Over
       >
         <Instead message={layout.state === 'error' ? layout.message : null} isEmpty={layout.state === 'ready' && !frames.length} onAgain={layout.readAgain} />
         {layout.state === 'reading' ? <Later><ActivityIndicator color={colors.accent} style={styles.reading} /></Later> : null}
-        <View style={[styles.cards, { height: heightOfAll(frames) }]} onLayout={(event) => sight.started(event.nativeEvent.layout.y)}>
-          {frames.map((frame) => (isWidgetId(frame.id) ? <Widget key={frame.id} id={frame.id} frame={frame} project={project} sources={sources} now={now} sight={sight} run={run} /> : null))}
+        <View style={[styles.cards, { height: heightOfAll(frames) }]} onLayout={({ nativeEvent: { layout: { y, height } } }) => { if (height) sight.started(y); }}>
+          <CardScaleContext.Provider value={scale}>
+            {frames.map((frame) => (isWidgetId(frame.id) ? <Widget key={frame.id} id={frame.id} frame={frame} project={project} sources={sources} now={now} sight={sight} run={run} /> : null))}
+          </CardScaleContext.Provider>
         </View>
       </ScrollView>
       <ScreenKeyboardSpacer />

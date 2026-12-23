@@ -221,3 +221,13 @@ test('a name is one line of plain text', async () => {
   }
   assert.deepEqual(world.asked, []);
 });
+
+test('a move from no project is taken back only while the session is in the caller\'s reach', async () => {
+  const { world, use, only } = appWith();
+  await only('done', 'star');
+  world.changes.record({
+    sessionId: 'lead', projectId: 'app', tool: 'update_sessions', op: 'move', targetType: 'session', targetId: 'elsewhere', targetProjectId: 'gone',
+    before: { projectId: null, trackId: null }, after: { projectId: 'gone', trackId: null }, confirmed: false,
+  });
+  await assert.rejects(use('undo_change'));
+});

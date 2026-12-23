@@ -457,3 +457,10 @@ test('a state of another version is left where it is', async () => {
   await assert.rejects(engine.status(root), { code: 'failed' });
   assert.equal(fs.readFileSync(file, 'utf8'), '{"version":2,"entries":[]}');
 });
+
+test('an entry that was withdrawn cannot be withdrawn again while the state still holds it', async () => {
+  const { root, work } = contractRepo();
+  const { id } = await engine.submit(work('one'), by('s1'));
+  edit(root, (state) => { Object.assign(state.entries[0], { state: 'rejected', reason: 'cancelled' }); });
+  await assert.rejects(engine.cancel(root, id), { code: 'not-found' });
+});

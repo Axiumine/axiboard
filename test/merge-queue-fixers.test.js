@@ -8,6 +8,8 @@ const fs = require('node:fs');
 const { git, ownGitConfig } = require('../testing/merge-queue-repo');
 const { fixerWorld } = require('../testing/merge-queue-fixers');
 const { head } = require('../testing/merge-queue-sessions');
+const { isLeft } = require('../src/main/merge-queue/orphans');
+const { readSettings, saveSettings } = require('../src/main/merge-queue/settings');
 
 ownGitConfig();
 
@@ -377,4 +379,26 @@ test('a rejected commit of the software factory gets no fixer and no notificatio
   await assert.rejects(w.fixers.start('p', id), /software factory sent it/);
   assert.deepEqual(w.sessions.launched, []);
   assert.deepEqual(w.sessions.notices, []);
+});
+
+test('two projects of one repository are followed once, and a commit nothing was tried for replaces nothing', async () => {
+  const both = [];
+  const w = fixerWorld({ projects: () => both });
+  both.push({ id: 'p', root: w.repo.root }, { id: 'q', root: w.repo.root });
+  saveSettings(w.store, 'q', readSettings(w.store, 'p'));
+  const id = await w.rejected();
+  await w.look();
+  w.fixers.replaced('p', 'never-sent', id);
+  assert.equal(w.fixers.fixOf(w.repo.root, w.engine.find('none') ?? { ...w.engine.find(id), id: 'none' }), null);
+});
+
+test('only a rejected entry is left to somebody', () => {
+  assert.equal(isLeft({}, { state: 'queued' }, undefined, 0), false);
+});
+
+test('a session takes its rejected commit also when nothing more is known of it', async () => {
+  const w = fixerWorld();
+  const id = await w.rejected();
+  w.engine.cards.delete(id);
+  assert.ok((await w.call('s1', 'take_failure')).text.includes(`Entry ${id} was rejected`));
 });

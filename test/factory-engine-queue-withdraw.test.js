@@ -301,3 +301,53 @@ test('a pull request shown merged is told as the queue\'s once the queue says it
     h.cleanup();
   }
 });
+
+test('a job lowered while the queue is being asked takes its commit back, or ends as merged when it just landed', async () => {
+  for (const lands of [false, true]) {
+    const { h, q, get } = waiting();
+    const { engine } = h.deps.queue;
+    const status = engine.status.bind(engine);
+    engine.status = async (...args) => {
+      if (get().level !== 'pr') h.store.saveJob({ ...get(), level: 'pr' });
+      return status(...args);
+    };
+    if (lands) {
+      engine.cancel = async () => {
+        land(q);
+        throw new QueueError('refused', 'This entry has landed already.');
+      };
+    }
+    await h.settle();
+    assert.equal(get().stage, lands ? 'merged' : 'pr-ready');
+    h.cleanup();
+  }
+});
+
+/** The job's record without the id of its entry: the app stopped between the send and the note. */
+function forgetEntry({ h, get }) {
+  const queued = { ...get().recovery.queued };
+  delete queued.entry;
+  h.store.saveJob({ ...get(), recovery: { ...get().recovery, queued } });
+}
+
+test('an entry that was sent and not noted is found by its commit when the job is stopped', async () => {
+  const w = waiting();
+  forgetEntry(w);
+  await w.h.engine.act(w.h.P, '001-job', { op: 'stop' });
+  await w.h.settle();
+  assert.deepEqual(w.q.cancelled, ['e1']);
+  w.h.cleanup();
+});
+
+test('a pull request shown merged ends the job also when the queue knows nothing of its commit, or not which commit landed', async () => {
+  for (const noted of [false, true]) {
+    const w = rig();
+    w.h.job(WAITING);
+    if (!noted) forgetEntry(w);
+    w.q.events = noted ? [{ kind: 'landed', entryId: 'e1', commit: null }] : [];
+    w.q.pr = { state: 'MERGED', mergeCommit: LANDED };
+    await w.h.settle();
+    assert.equal(w.get().stage, 'merged');
+    w.h.cleanup();
+  }
+});

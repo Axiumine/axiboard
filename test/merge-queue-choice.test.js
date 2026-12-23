@@ -14,7 +14,7 @@ ownGitConfig();
 
 const { runGit } = require('../src/main/factory/git-run');
 const { createRoutedEngine, defaultEngine } = require('../src/main/merge-queue/engine-choice');
-const { activate, deactivate } = require('../src/main/merge-queue/switching');
+const { activate, deactivate, sharing } = require('../src/main/merge-queue/switching');
 const { readSettings, saveSettings } = require('../src/main/merge-queue/settings');
 const { gateCommand } = require('../src/main/merge-queue/config-file');
 const { createNativeEngine } = require('../src/main/merge-queue/native/native-engine');
@@ -52,6 +52,11 @@ test('the engine is chosen when the queue is turned on, kept until it is off, an
   assert.equal(readSettings(on.store, 'a').engine, 'native');
   assert.equal((await activate(on, 'b')).ok, true);
   assert.equal(readSettings(on.store, 'b').engine, 'native');
+  // A project that left the list keeps its id for a name, and settings with nothing written have no configuration.
+  saveSettings(on.store, 'b', { ...readSettings(on.store, 'b'), written: null });
+  let asked = 0;
+  const leaving = { store: on.store, projects: () => (asked++ === 0 ? [] : projects) };
+  assert.deepEqual(sharing(leaving, 'a', repo.root).map(other => [other.name, other.config]), [['b', null]]);
 
   await deactivate(on, 'a');
   await deactivate(on, 'b');

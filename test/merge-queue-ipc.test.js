@@ -63,7 +63,7 @@ test('the actions of the tab, and nothing else; a failure is answered', async ()
     assert.deepEqual(await call('merge-queue-action', 'p', action), { ok: true });
   }
   assert.deepEqual(asked, [['pause', 'p'], ['resume', 'p'], ['approve', 'p', ['a']], ['retry', 'p', 'a'], ['cancel', 'p', 'b']]);
-  for (const action of [null, { op: 'drop' }, { op: 'retry' }, { op: 'constructor' }, { op: 'approve' }, { op: 'approve', entryIds: [1] }]) {
+  for (const action of [null, { op: 'drop' }, { op: 'drop', entryId: 'a' }, { op: 'retry' }, { op: 'constructor' }, { op: 'approve' }, { op: 'approve', entryIds: [1] }]) {
     assert.deepEqual(await call('merge-queue-action', 'p', action), { error: 'This is not an action of the merge queue.' });
   }
   service.pause = async () => { throw new Error('busy'); };

@@ -11,6 +11,7 @@ const { ownGitConfig, git, makeRepo, commit, memoryStore, fakeProgram } = requir
 ownGitConfig();
 
 const { runGit } = require('../src/main/factory/git-run');
+const { readSettings, saveSettings } = require('../src/main/merge-queue/settings');
 const { QueueError } = require('../src/main/merge-queue/engine');
 const { MergeQueueService } = require('../src/main/merge-queue/service');
 
@@ -211,4 +212,18 @@ test('a repository that went while the app was closed is said, once, and followe
   await later.service.tick();
   await later.service.deactivate('p');
   assert.equal(later.service.view('p').problem, undefined);
+});
+
+test('an approval counts the commits that wait and the ones being verified, not those that are over', async () => {
+  const repo = makeRepo(PACKAGE);
+  const store = memoryStore();
+  const { service, state } = serviceOf(one(repo), { store });
+  await service.activate('p', { landing: 'approve' });
+  state.entries = [{ id: 'over', state: 'landed' }, { id: 'x', state: 'verifying' }];
+  await assert.rejects(service.approve('p', ['over']), QueueError);
+  // The engine a queue was turned on with is said with its state.
+  assert.equal(service.view('p').engine, undefined);
+  saveSettings(store, 'p', { ...readSettings(store, 'p'), engine: 'native' });
+  assert.equal(service.view('p').engine, 'native');
+  service.stop();
 });

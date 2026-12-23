@@ -37,6 +37,8 @@ test('an abandoned entry that was dropped reads as withdrawn, until the same com
   // A file that cannot be read drops nothing.
   fs.writeFileSync(path.join(repo.root, '.git', 'mq', 'axiboard-dropped.json'), '{');
   assert.equal((await dropped.read(repo.root, entries))[0].reason, 'abandoned');
+  fs.writeFileSync(path.join(repo.root, '.git', 'mq', 'axiboard-dropped.json'), '{}');
+  assert.equal((await dropped.read(repo.root, entries))[0].reason, 'abandoned');
 });
 
 test('outside a repository nothing is dropped', async () => {

@@ -33,7 +33,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
-import type { SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { OpenQuestionDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -69,6 +69,9 @@ type RemoteMethods = {
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };
   'get-claude-accounts': { params: [p1?: string | null | undefined]; result: ClaudeAccountsAnswer };
+  // `confirm`: a folder with other files asks first, and takes `true` then.
+  'add-claude-folder': { params: [p1: string, p2?: boolean]; result: { ok: boolean; id?: string; added?: boolean; error?: string; confirm?: string } };
+  'forget-claude-folder': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'get-codex-models': { params: []; result: unknown };
   'get-codex-usage': { params: []; result: unknown };
   'get-command-catalog': { params: [p1: string, p2?: { cli?: string; runtime?: string } | null | undefined]; result: CommandCatalog | null };
@@ -321,6 +324,8 @@ type RemoteMethods = {
   'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
   'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
   'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'get-open-questions': { params: []; result: OpenQuestionDto[] };
+  'dismiss-open-question': { params: [p1: string]; result: unknown };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };

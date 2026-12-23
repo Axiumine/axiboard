@@ -41,11 +41,11 @@
           "files",
           "git",
           "hg",
+          "queue",
           "factory",
           "activity",
           "knowledge",
           "env",
-          "queue",
           "settings"
         ],
         "plan": [

@@ -114,6 +114,7 @@ test('the notices and the alerts a phone reads and marks go to the session notic
   ctx.fakes.bridge.diffs = [{ id: 'd1' }];
   assert.deepEqual(methods['list-pending-diffs'](), [{ id: 'd1' }]);
   assert.deepEqual(methods['mcp-diff-response'](client, 's1', 'd1', 'accept'), { ok: true });
+  assert.deepEqual(methods['mcp-diff-accept-edited'](client, 's1', 'd2', 'the text as edited'), { ok: true });
   assert.deepEqual(ctx.fakes.bridge.calls.find(([name]) => name === 'resolvePendingDiff'), ['resolvePendingDiff', 's1', 'd1', 'accept', null]);
 });
 

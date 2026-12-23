@@ -10,10 +10,10 @@ import { fields, isPlainObject, isString, optional, type Check } from './remote-
 
 type Presets = { SQUAD_CLIS: string[]; SQUAD_PRESETS: Record<string, { name: string; cli: string }[]> };
 
-/** common/squad-presets.ts is a UMD module: its module.exports may be the default export. */
+/** common/squad-presets.ts is a UMD module: its module.exports is the default export, here and in the built app. */
 const presets = (): Presets => {
   const module: { default?: unknown } = SquadPresetsModule;
-  return fieldsOf(module.default ?? module) as unknown as Presets;
+  return fieldsOf(module.default) as unknown as Presets;
 };
 
 const isId = isString(200);

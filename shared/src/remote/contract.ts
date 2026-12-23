@@ -10,6 +10,7 @@
 // stays 1 (hello.ts). The desktop still checks parameters with its own
 // combinators: a desktop test compares this list with them.
 
+import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
@@ -20,7 +21,7 @@ import type { FactorySource } from '../factory-types';
 import type { ClaudeAccountsAnswer, Confirmation, Folder, PlanChange, PlanChangesAnswer, Project, ProjectPlan } from './dto';
 import type { CachesAnswer, DeploymentsAnswer, DispatchAnswer, EditAnswer as ActionsEditAnswer, FileAnswer, JobAnswer, LogAnswer as ActionsLogAnswer, OwnerActionResult, ProcessUsage, ProjectDiskUsage, ProjectTasksAnswer, RefsAnswer, RunAnswer, RunnersAnswer, RunsAnswer, TaskRunAnswer, WorkflowsAnswer } from './dto-actions';
 import type { CreatedProject, DetachResult, FileChunk, FolderListing, Harness, LocatedFile, MemoriesAnswer, OkAnswer, OpenedFilesAnswer, ProjectDirectoryListing, ProjectFile, ProjectIcon, ReplaceResult, SavedAttachment, SearchResult, SentUploadAnswer, SessionAlert, SessionRead, SidebarCounts, UploadAnswer } from './dto-files';
-import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
+import type { Branches, CommitDetail, CommitStagedResult, DiscardResult, EnvFilesState, FileDiff, FileDiffBetween, FileTimelineDiff, GitGraphActionResult, GitInfo, GitRemotes, GraphData, IgnoreResult, MergedList, ProjectGitStatus, ProjectVcs, PrunePreview, PruneResult, PullBranchResult, ReadEditFileResult, RemoveResult, SaveEditFileResult, SideDiff, SuggestedWorktreePath, Timeline, FolderGitAnswer, FolderRepositories, WorktreeChanges, WorktreeEnvFiles, WorktreeListing, WorktreeMoveResult, WorktreeSettingsResult } from './dto-git';
 import type { CiFileAnswer, IssueAnswer, IssueCandidatesAnswer, IssueEditAnswer, IssueFilter, IssuesAnswer, JobAnswer as GitlabJobAnswer, JobLogAnswer, MergeRequestAnswer, MergeRequestCandidatesAnswer, MergeRequestEditAnswer, MergeRequestsAnswer, MergeRequestTemplatesAnswer, PipelineAnswer, PipelinesAnswer, PipelinesEditAnswer, PipelinesManageAnswer, PipelinesSection, RunFormAnswer, StatusAnswer } from './dto-gitlab';
 import type { ForgesAnswer, GithubIssueCandidatesAnswer, GithubIssueDetailAnswer, GithubIssueEditAnswer, GithubIssuesAnswer, IssueTemplatesAnswer } from './dto-issues';
 import type { MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto } from './dto-merge-queue';
@@ -32,7 +33,7 @@ import type { NotificationBox, NotificationChange, NotificationPage } from '../n
 import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
-import type { SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { OpenQuestionDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -68,6 +69,9 @@ type RemoteMethods = {
   'get-active-terminals': { params: []; result: unknown };
   'get-app-version': { params: []; result: unknown };
   'get-claude-accounts': { params: [p1?: string | null | undefined]; result: ClaudeAccountsAnswer };
+  // `confirm`: a folder with other files asks first, and takes `true` then.
+  'add-claude-folder': { params: [p1: string, p2?: boolean]; result: { ok: boolean; id?: string; added?: boolean; error?: string; confirm?: string } };
+  'forget-claude-folder': { params: [p1: string]; result: { ok: boolean; error?: string } };
   'get-codex-models': { params: []; result: unknown };
   'get-codex-usage': { params: []; result: unknown };
   'get-command-catalog': { params: [p1: string, p2?: { cli?: string; runtime?: string } | null | undefined]; result: CommandCatalog | null };
@@ -100,6 +104,9 @@ type RemoteMethods = {
   'ignore-project-git-paths': { params: [p1: string, p2: string, p3: string[], p4: boolean, p5?: string[]]; result: IgnoreResult | null };
   'import-project-icon': { params: [p1: string, p2: string, p3: string]; result: OkAnswer };
   'launch-session': { params: [p1: object]; result: unknown };
+  'find-folder-repositories': { params: [p1: string]; result: FolderRepositories };
+  'get-folder-git-status': { params: [p1: string]; result: FolderGitAnswer };
+  'list-folder-env-files': { params: [p1: string]; result: WorktreeEnvFiles };
   'list-folders': { params: [p1?: string | null | undefined, p2?: boolean | null | undefined]; result: FolderListing };
   'list-pending-diffs': { params: []; result: unknown };
   'list-project-directory': { params: [p1: string, p2: string]; result: ProjectDirectoryListing };
@@ -110,6 +117,8 @@ type RemoteMethods = {
   'manage-project-entry': { params: [p1: string, p2: string, p3: 'rename' | 'trash', p4?: string | null | undefined]; result: { newRelativePath?: string } };
   'answer-confirmation': { params: [p1: string, p2: boolean]; result: { ok: boolean } };
   'get-confirmations': { params: []; result: Confirmation[] };
+  'accept-agent-setup': { params: [p1: string, p2: string]; result: { ok: boolean; error?: string } };
+  'get-agent-setup-changes': { params: [p1: string]; result: DeviceAgentSetupChanges };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
   'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };
@@ -264,6 +273,12 @@ type RemoteMethods = {
   // A folder's own settings, by its key ('project:<folder>'): only the fields it overrides.
   'get-folder-settings': { params: [p1: string]; result: Record<string, unknown> | null };
   'set-folder-settings': { params: [p1: string, p2: object]; result: SavedGlobalSettings | { ok: false; error?: string } };
+  // Axiboard's own update on the computer (app-updates.ts): `manual` cannot install it, `off` does not look.
+  'updater-state': { params: []; result: { mode: 'auto' | 'manual' | 'off'; phase: 'idle' | 'checking' | 'current' | 'available' | 'downloading' | 'ready' | 'installing' | 'failed'; version?: string; percent?: number; problem?: string } };
+  'updater-check': { params: []; result: unknown };
+  'updater-download': { params: []; result: unknown };
+  // The device has asked its user before: the computer does not ask again.
+  'updater-install': { params: [p1: true]; result: unknown };
   'get-global-settings': { params: []; result: GlobalSettingsInfo };
   'get-knowledge-binary': { params: []; result: { binary: KnowledgeBinary } };
   'get-knowledge-config': { params: []; result: KnowledgeConfig };
@@ -316,6 +331,11 @@ type RemoteMethods = {
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
   // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
   'get-sessions-later': { params: []; result: SessionsLaterAnswer };
+  'get-session-pull-requests': { params: []; result: SessionPullRequestsAnswer };
+  'link-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'unlink-pull-request': { params: [p1: string, p2: string]; result: { ok?: boolean; error?: string } };
+  'get-open-questions': { params: []; result: OpenQuestionDto[] };
+  'dismiss-open-question': { params: [p1: string]; result: unknown };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };

@@ -26,6 +26,7 @@ import { BottomInsetTaken } from '@/layout/bottomInset';
 import { SidebarDivider } from '@/layout/SidebarDivider';
 import { isDuoModel } from '@/layout/hinge';
 import { onFront } from '@/notifications/front';
+import { CommandPalette } from '@/palette/Palette';
 import { NotificationTaps } from '@/notifications/NotificationTaps';
 import { queryClient } from '@/remote/query';
 import { ShellCommands } from '@/shell/ShellCommands';
@@ -77,8 +78,10 @@ export default function RootLayout() {
             <Stack.Screen name="pair" options={{ title: 'Pair with a computer' }} />
             <Stack.Screen name="task-log" options={{ title: 'Task' }} />
             <Stack.Screen name="tasks" options={{ title: 'Tasks' }} />
+            <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
+            <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />
             <Stack.Screen name="session/[id]" options={{ title: 'Session' }} />
             <Stack.Screen name="project/[id]/index" options={{ title: 'Project' }} />
             <Stack.Screen name="folders" options={{ title: 'Choose a folder' }} />
@@ -152,6 +155,8 @@ export default function RootLayout() {
         <NoteFloating />
         {/* Send, and what another device sent: from the Notifications tab, the bell or a system notification. */}
         <NotificationDialogs />
+        {/* The command palette: from a keyboard's Ctrl+Shift+P (Cmd+Shift+P) or the Sessions tab's button. */}
+        <CommandPalette />
         {/* A photo on its way to a session, cropped and drawn on first. */}
         <PhotoEditor />
       </QueryClientProvider>

@@ -20,6 +20,8 @@ export type ProjectNav = {
   hasSessions: boolean;
   mode: SessionsMode;
   showMode: (mode: SessionsMode) => void;
+  /** The user picked the chat or the terminal: what was asked for when the session opened no longer holds. */
+  chooseView: () => void;
   selectTab: (tab: ProjectTab) => void;
   /** Show a session on the Session tab, as opening one on the desktop keeps you in the project. */
   openSession: (sessionId: string, view?: SessionView) => void;
@@ -68,8 +70,9 @@ export function useProjectTab(projectId: string, running = false): ProjectNav {
     navigation.setParams({ tab: 'session', session: id, view });
   }, [navigation, patchUi, projectId]);
   const showMode = useCallback((mode: SessionsMode) => patchUi({ sessionsMode: mode }), [patchUi]);
+  const chooseView = useCallback(() => navigation.setParams({ view: undefined }), [navigation]);
   return {
     tab, sessionId, view: parseSessionView(params.view), selectTab, openSession,
-    hasSessions, mode: sessionsModeFor(sessionId, chosenMode), showMode,
+    hasSessions, mode: sessionsModeFor(sessionId, chosenMode), showMode, chooseView,
   };
 }

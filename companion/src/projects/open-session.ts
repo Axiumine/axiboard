@@ -142,7 +142,7 @@ function tabsOf(navigation: Navigator | undefined): Navigator | undefined {
 }
 
 /** The project a session belongs to, from the project tree already read (useProjectTree), or null. */
-function projectOfSession(sessionId: string): string | null {
+export function projectOfSession(sessionId: string): string | null {
   const tree = queryClient.getQueryData<{ projects: Project[] }>(['project-tree']);
   return tree?.projects.find((p) => projectSessions(p).some((s) => s.sessionId === sessionId))?.id ?? null;
 }

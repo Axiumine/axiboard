@@ -20,6 +20,7 @@ import { isDuoModel, useHinge } from '@/layout/hinge';
 import { AreaWidth } from '@/layout/size';
 import { parseSessionView } from '@/projects/tabs';
 import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
+import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { onTouch } from '@/shell/touch';
 import { colors, spacing } from '@/theme';
@@ -31,7 +32,8 @@ export default function SessionScreen() {
   const data = useSessionData(params.id);
   const { sessionId, session, isTerminal, state, running, track, transcript, working } = data;
   const [actions, setActions] = useState<Session | null>(null);
-  const { view, showView: setView, terminalOpened } = useSessionView(parseSessionView(params.tab));
+  const { opening, remember } = useOpeningView(params.id, parseSessionView(params.tab));
+  const { view, showView: setView, terminalOpened } = useSessionView(opening);
   // The find bar of what is shown: another view closes it.
   const [finding, setFinding] = useState(false);
   const showView = useCallback((next: typeof view) => { setFinding(false); setView(next); }, [setView]);
@@ -111,7 +113,7 @@ export default function SessionScreen() {
         onFind={canFind ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={isTerminal ? 'terminal' : view}
-        onTab={showView}
+        onTab={(next) => { remember(next); showView(next); }}
         showTabs={!isTerminal}
         session={session}
       />

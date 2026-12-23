@@ -14,8 +14,8 @@
 // what a phone may send is exactly what the desktop takes.
 //
 // The downloads (a job's log or artifacts) stay on the desktop: they write into a folder the desktop's own dialog
-// picks. The phone opens GitLab's page. The CI file, the run form and the Manage lists are not offered either: the
-// phone does not draw them.
+// picks. The phone opens GitLab's page. A phone runs a pipeline from the run form and looks after the pipeline
+// schedules. The CI file and the other Manage lists are not offered: the phone does not draw them.
 
 import { normalizeFilter } from '../common/gitlab-issue-filter';
 import { checkParams as checkIssue } from './gitlab/issues-edits';
@@ -81,6 +81,8 @@ const PIPELINES_OPTS = optional(fields({
 }));
 const PIPELINE_OPTS = fields({ remote: optional(isRemote), pipelineId: isBigId }, ['pipelineId']);
 const JOB_OPTS = fields({ remote: optional(isRemote), jobId: isBigId }, ['jobId']);
+const RUN_FORM_OPTS = optional(fields({ remote: optional(isRemote), ref: optional(isName), query: optional(isSearch) }));
+const MANAGE_OPTS = fields({ remote: optional(isRemote), section: oneOf('schedules'), page: optional(isPage) }, ['section']);
 
 /** One of an edits module's kinds, with its own fields and nothing else. */
 const editOf = (check: (params: unknown) => unknown): Check => v => isPlainObject(v)
@@ -101,4 +103,6 @@ allow('get-gitlab-pipelines', [isId, isPath, PIPELINES_OPTS]);
 allow('get-gitlab-pipeline', [isId, isPath, PIPELINE_OPTS]);
 allow('get-gitlab-job', [isId, isPath, JOB_OPTS]);
 allow('get-gitlab-job-log', [isId, isPath, JOB_OPTS]);
+allow('get-gitlab-run-form', [isId, isPath, RUN_FORM_OPTS]);
+allow('get-gitlab-pipelines-manage', [isId, isPath, MANAGE_OPTS]);
 allow('edit-gitlab-pipelines', [isId, isPath, editOf(checkPipelines)]);

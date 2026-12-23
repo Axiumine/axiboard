@@ -52,10 +52,8 @@ const toggled = (set: ReadonlySet<string>, key: string): Set<string> => {
  * screen is wide, the Session Overview page (OverviewPage) shows the same
  * sessions as cards with their terminals.
  */
-export function SessionList({ projectId, onShowSession, onShown }: {
+export function SessionList({ projectId, onShown }: {
   projectId?: string;
-  /** A project's cards: back to the session it was showing, when there is one. */
-  onShowSession?: () => void;
   /** Told of the open sessions it shows, in their order. */
   onShown?: (ids: readonly string[]) => void;
 }) {
@@ -159,7 +157,7 @@ export function SessionList({ projectId, onShowSession, onShown }: {
 
   return (
     <View style={[styles.fill, !projectId && styles.side]}>
-      <ListControls model={model} onShowSession={onShowSession} />
+      <ListControls model={model} />
       <SectionList
         sections={sections}
         keyExtractor={keyOf}

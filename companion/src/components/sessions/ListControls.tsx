@@ -37,10 +37,9 @@ export function Tool({ icon, label, a11y, on, danger, badge, onPress }: {
  * What the Sessions list and the Session Overview page both have over their
  * sessions: the search, "Filter & view" (the desktop's panel, as a sheet), the
  * sort and Re-sort, how many sessions and what is filtered, and Stop for what
- * runs in a project. `onShowSession` (a project's cards) goes back to the
- * session the tab was showing; `tools` are more pills for the end of the row.
+ * runs in a project. `tools` are more pills for the end of the row.
  */
-export function ListControls({ model, onShowSession, tools }: { model: ListModel; onShowSession?: () => void; tools?: ReactNode }) {
+export function ListControls({ model, tools }: { model: ListModel; tools?: ReactNode }) {
   const { prefs, update, applied, data, search, changeQuery, list, sessions, inProject, projectId, resort } = model;
   const { projects, live } = data.facts;
   const [viewOpen, setViewOpen] = useState(false);
@@ -96,7 +95,6 @@ export function ListControls({ model, onShowSession, tools }: { model: ListModel
       </ScrollView>
       {/* A search has its own count and Stop, under here. */}
       <View style={styles.summary}>
-        {onShowSession ? <Tool icon="chatbubble-outline" label="Session" onPress={onShowSession} /> : null}
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fillRow} contentContainerStyle={styles.chipRow} keyboardShouldPersistTaps="handled">
           {search.searching ? null : <Text style={styles.count}>{data.ready ? countLabel(list.total, list.running) : ''}</Text>}
           {chips.map((chip) => (

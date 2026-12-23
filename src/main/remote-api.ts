@@ -120,6 +120,10 @@ allow('list-pending-diffs', [], { local: true });
 allow('mcp-diff-response', [isId, isId, (v) => v === 'accept' || v === 'reject'], { local: true });
 allow('mcp-diff-accept-edited', [isId, isId, isString(MAX_PHONE_UPLOAD_BYTES)], { local: true });
 
+// What changed in a project's agent setup (ipc/agent-setup.ts): a device sees no line of local.sh.
+allow('get-agent-setup-changes', [isId], { channel: 'get-agent-setup-changes-device' });
+allow('accept-agent-setup', [isId, isString(64)]);
+
 // The questions of sessions (manage/confirmations.ts): a phone answers one as a window does.
 allow('get-confirmations');
 allow('answer-confirmation', [isId, isBool]);

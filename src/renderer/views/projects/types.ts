@@ -28,6 +28,8 @@ export interface PSession {
   /** Its place in its project's Pinned group. */
   pinRank?: number | null;
   launchedBy?: string | null;
+  /** The name of the app outside Axiboard that started it. */
+  launchedFrom?: string;
   squadName?: string | null;
   [key: string]: unknown;
 }

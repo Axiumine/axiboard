@@ -62,6 +62,13 @@ describe('a session\'s notification', () => {
   });
 });
 
+describe('the question of an app outside Axiboard', () => {
+  it('opens the questions: there is no session', () => {
+    openAlert({ sessionId: 'client:c1', kind: 'attention', title: 'Claude web', body: '' });
+    expect(jest.mocked(router.push).mock.calls).toEqual([['/confirmations']]);
+  });
+});
+
 describe('the boxes of this device', () => {
   it('have what was sent to it, with a computer that knows Send', async () => {
     expect(ownToo()).toEqual([true]);

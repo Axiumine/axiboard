@@ -62,6 +62,11 @@ describe('the questions of sessions', () => {
     expect(mockPush).toHaveBeenCalledWith('/confirmations');
   });
 
+  it('name the app outside Axiboard that asks', async () => {
+    mockRequest.mockResolvedValue([{ ...question('one'), from: 'Claude web', client: 'c1' }]);
+    expect((await draw(<Bar />)).texts()[0]).toBe('Claude web waits for your answer');
+  });
+
   it('are counted, and not told of on their own screen', async () => {
     mockRequest.mockResolvedValue([question('one'), question('two')]);
     expect((await draw(<Bar />)).texts()[0]).toBe('2 questions wait for your answer');

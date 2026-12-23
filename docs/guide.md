@@ -9,6 +9,7 @@ What the desktop app does and how to work on it. Start from the [README](../READ
 - [Sessions](#sessions)
 - [Projects](#projects)
 - [Sessions that start sessions](#sessions-that-start-sessions)
+- [Apps outside Axiboard](#apps-outside-axiboard)
 - [Project Tasks and Server Logs](#project-tasks-and-server-logs)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Development](#development)
@@ -71,6 +72,7 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Project tasks and server logs** — Run `.vscode/tasks.json` commands and keep their logs beside your sessions.
 - **Scheduled tasks** — Start a session with a prompt on a timer, in a project, a track, or any folder, every time or [only when something changed](#only-when-something-changed).
 - **Sessions that start sessions** — Sessions get tools to start other sessions in your projects, wait for them, read them and message them as a squad, and **New squad…** starts a lead, developers and a reviewer on a goal ([details, limits and risks](#sessions-that-start-sessions)).
+- **Apps outside Axiboard** — Claude on the web or on your phone, or another app that uses MCP servers, reads your projects and plans, and starts sessions after your yes ([how to connect one](#apps-outside-axiboard)).
 - **Plans and memory** (Claude only) — Browse and edit plan files and `CLAUDE.md` in one place. Plans can be grouped by project, folder or date, filtered by project, folder, date or session, and sorted by edit date, creation date or title.
 - **Open Markdown files from the system** — Axiboard is among the apps Finder, Explorer and the Linux file managers offer for `.md` and `.markdown` files (Open With), without becoming the default app for them. A file opened that way goes at the top of the sidebar's Files tab, under Opened, and opens in a file window of its own, formatted the first time (afterwards as you last left Preview or Source); the main window stays as it is. The same file opened again brings its window to the front. What cannot be opened (a folder, a file that is not there, or one that does not answer within 30 seconds) is said in a message. macOS: `mac.extendInfo` in `package.json` (an Alternate handler for `net.daringfireball.markdown`); Windows: `build/installer.nsh` (Open With only, removed on uninstall); Linux: `MimeType=text/markdown` in the `.desktop` file of the deb and pacman packages (an AppImage registers nothing by itself). The main process takes the paths from `open-file` (macOS) and from the command line of the first or a second launch (`src/main/app/open-with.ts`).
 - **Crashed windows** — A window whose page crashes loads again by itself, and its sessions keep running; after three crashes in five minutes it asks you first.
@@ -839,6 +841,53 @@ Because a session that an agent starts is started exactly as yours, an agent tha
 - The CLIs were tried outside the app, in a sandbox and in Linux containers, mostly with a fake local model (Claude Code also with a real one in the first checks; Codex and OpenCode only with fake ones): the tools over HTTP and through OpenCode's service, the tokens, the first prompt and its `Task:` line, the code graph in OpenCode, Stop, states, model and effort. The command guard's hook was tried with Claude Code and the development Electron. Messages, status and claims, worktrees and ready-made squads were tried only with the app's own tests, and nothing was tried in the app itself, in a packaged build (where the guard's script runs from inside the app), with sessions that herdr-core kept running across a restart, or on a phone.
 - **Linux** refuses one argument longer than about 128 KB, so a very long prompt, even under the limit of 100,000 characters, can keep a session from starting.
 - **Windows**: in `cmd.exe` a new line ends the command, so an agent's prompt would be cut after its `Task:` line, and a squad's first prompts after their first line. This comes from reading the code and was not tried. The guard's hook was not tried on Windows: its PowerShell command was tried only with PowerShell 7 on macOS, and the settings file with no Windows shell. OpenCode gets no tools on Windows.
+
+## Apps outside Axiboard
+
+An app that is not on this computer, such as Claude on the web or on your phone, can use a part of Axiboard's tools: read your projects and plans, change the plans, and start sessions after your yes. It is an [MCP](https://modelcontextprotocol.io) server on the Internet, off until you turn it on in Settings › Agents › **Apps outside Axiboard**, which only the computer has.
+
+### Connect an app
+
+1. Turn on Mobile access (the phone in the sidebar) and set up Cloudflare or ngrok there. The app comes in through that tunnel: there is no other way in, and no port to open.
+2. In Settings › Agents › Apps outside Axiboard, turn on **Let other apps use Axiboard**.
+3. **Add an app…**: its name, what it may do, whether it reads what was said in sessions, and the projects it sees.
+4. Copy the address (`https://<your tunnel>/mcp`) and the value of the `Authorization` header (`Bearer axb_…`). The token is shown once: Axiboard keeps only its SHA-256.
+5. In Claude, add a custom connector with that address and a request header named `Authorization` with that value. In another MCP client, add an HTTP server with the same two.
+
+Name the connector something other than `axiboard`: the sessions of Axiboard already have a server with that name, and Claude Code would see two.
+
+### What an app may do
+
+| Level | Tools |
+|---|---|
+| Read | `list_projects`, `list_sessions`, `read_plan`, `read_axiboard` |
+| Read and plan | also `update_plan` |
+| Read, plan and start | also `start_session`, `check_request`, `wait_for_sessions`, `stop_session`, `notify_user` |
+
+**Read what was said in sessions**, off at first, adds `read_session`, `search_sessions`, `search_actions`, `read_action`, `read_activity`, `read_tasks` and the notifications of `read_axiboard`. They can hold code and secrets.
+
+An app sees the projects you chose and nothing of the others, not even that they exist. A change in Settings holds from its next call; **New token** and **Remove** also stop what it is doing.
+
+### The sessions it starts
+
+Each `start_session` asks you first, on the computer and on the paired phones, with the project, the folder, the model, the permissions and the whole prompt. No answer in nine and a half minutes is a no. A call through a tunnel cannot wait that long, so after a minute the app is told that the question is still open, and asks again with `check_request`.
+
+Such a session:
+
+- is a Claude session, with the permissions of the folder's settings, and only where **Let sessions start other sessions** is on;
+- counts in the limits of [the settings](#settings) on running sessions and quota, and an app has three running at most;
+- has none of Axiboard's tools, and always has [the command guard](#the-command-guard-claude-only), also when it is resumed. A fork of it is a session of yours, as any other;
+- says **Started from** and the app's name on its row.
+
+An app can wait for the sessions it started and stop them, not those of anyone else.
+
+### Safety
+
+- Whoever has the token can do what you allowed the app. If it may have leaked, use **New token**.
+- Cloudflare or ngrok end the encrypted connection, so they can see what passes, the token too.
+- A request without a valid token gets nothing but an error. A page in a browser is refused: a request that carries an `Origin` header does not pass. An app has 120 requests a minute, four tool calls at once and eight requests on their way.
+- What an app reads may contain text written to steer it. Give the level **Read, plan and start** only to an app you follow, and read the prompt before you allow it.
+- Pages, files, terminals, Git and the settings of Axiboard are not among the tools.
 
 ## Project Tasks and Server Logs
 

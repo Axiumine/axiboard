@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
+import { isClientId } from '@axiboard/shared/client-id';
 import type { NotificationAction, NotificationBox, NotificationChange, NotificationCounts, NotificationPage, UserNotification } from '@axiboard/shared/notifications-model';
 
 import { hasCapability, request, useCapability, useConnection } from '@/store/connection';
@@ -91,11 +92,12 @@ export function openNotification(item: UserNotification): void {
   router.push(placeOf(item, (diffId) => diffId in diffs));
 }
 
-/** An alert was tapped, in the system's list or on the banner: opens the session, the change to review, or what another device sent. */
+/** An alert was tapped, in the system's list or on the banner: opens the session, the change to review, what another device sent, or the questions when an app outside Axiboard asks. */
 export function openAlert({ notificationId, diffId, sessionId, sent, setup }: CenterAlert): void {
   if (notificationId !== undefined) readNotification(notificationId);
   if (sent) useCenterDialogs.getState().openSent(sent);
   else if (setup && openSetup(setup)) return;
   else if (diffId) router.push({ pathname: '/ide-diff', params: { diffId } });
+  else if (isClientId(sessionId)) router.push('/confirmations');
   else router.push({ pathname: '/session/[id]', params: { id: sessionId } });
 }

@@ -74,13 +74,19 @@ export class LaunchLimits {
    */
   roomFor(callerId: string, settings: LimitSettings, again = false): { more: number } | { refusal: string } {
     const { agentSessionsMaxChildren: maxChildren, agentSessionsMaxDepth: maxDepth, agentSessionsMaxRunning: maxRunning } = settings;
-    const { db, liveStates } = this.deps;
+    const { db } = this.deps;
     const children = db.countLaunchedBy(callerId);
     if (!again && children >= maxChildren) return { refusal: `This session has already started ${children} sessions (limit ${maxChildren}).` };
     // The user's own sessions are at level 0, and the new one is a level below its caller.
     if (this.launchersOf(callerId).length + 1 > maxDepth) return { refusal: `Sessions started this deep cannot start more (limit ${maxDepth}).` };
+    const { running, refusal } = this.runningNow(maxRunning);
+    return refusal === null ? { more: Math.min(maxChildren - children, maxRunning - running) } : { refusal };
+  }
+
+  /** How many started sessions run now, whoever asked for them, and why that leaves no room for one more, or null. */
+  runningNow(maxRunning: number): { running: number; refusal: string | null } {
+    const { db, liveStates } = this.deps;
     const running = liveStates().filter(session => !session.exited && db.getMeta(session.sessionId)?.launchedBy).length;
-    if (running >= maxRunning) return { refusal: `${running} sessions started by sessions are already running (limit ${maxRunning}).` };
-    return { more: Math.min(maxChildren - children, maxRunning - running) };
+    return { running, refusal: running >= maxRunning ? `${running} sessions started by sessions are already running (limit ${maxRunning}).` : null };
   }
 }

@@ -392,6 +392,8 @@ test('what herdr-core says is shown without tokens, what looks like one, names o
     assert.equal(withoutSecrets(text, []).includes(token), false, text);
     assert.match(withoutSecrets(text), /\[token]/);
   }
+  const ofAnApp = `axb_${'Zz9_-'.repeat(8)}abc`;
+  assert.equal(withoutSecrets(`Bearer ${ofAnApp}"`), 'Bearer [token]"', 'of an app outside Axiboard');
   const kept = `${'a'.repeat(42)} ${'b'.repeat(44)} /Users/demo/app/src.js 0f3c-11 ${'d4'.repeat(31)}d`;
   assert.equal(shown(kept), kept);
   assert.equal(withoutSecrets(Buffer.from(`${hash} ${token}`)), '[hash] [token]');

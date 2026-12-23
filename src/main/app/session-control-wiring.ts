@@ -131,10 +131,25 @@ function taskSources(projects: SessionControlWiringDeps['projects']): Pick<Manag
   };
 }
 
+/**
+ * Gives the folder a new Claude session starts in the answer Claude Code keeps
+ * for its caller's folder about external CLAUDE.md imports (claude-trust.ts),
+ * so that it does not ask again there. Never throws.
+ */
+async function carryClaudeAnswers({ claudeConfigFiles, copyIncludesDecision, log }: SessionControlWiringDeps, from: string, to: string): Promise<void> {
+  for (const file of claudeConfigFiles()) {
+    const { error, keys = [] } = await copyIncludesDecision(from, to, { file });
+    if (error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${error}`);
+    else if (keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${keys.join(', ')}`);
+  }
+}
+
 export class SessionControlWiring {
   readonly squads: SquadStore;
   readonly delivery: ReturnType<typeof createSquadDelivery>;
   readonly control: ReturnType<typeof withQueueTools>;
+  /** What the core is made from, for the tools of the apps outside Axiboard too (external-apps-wiring.ts). */
+  readonly host: ControlDeps & { app: ManageSources };
   /** The merge queue's tools, once the app has made the queue (merge-queue-wiring.ts). */
   private queueSessions: QueueSessions | null = null;
   readonly tokens: ControlTokens;
@@ -157,7 +172,8 @@ export class SessionControlWiring {
     this.squads = make.createSquadStore({ dir: path.join(db.DATA_DIR, 'squads') });
     this.delivery = this.makeDelivery();
     this.confirmations = createConfirmations(deps);
-    this.control = withQueueTools(make.createSessionControl(this.controlDeps()), () => this.queueSessions);
+    this.host = this.controlDeps();
+    this.control = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
     this.registerChanges();
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
@@ -201,7 +217,7 @@ export class SessionControlWiring {
       settingsFor: this.folderSettings.settingsFor,
       runtimeOf: id => db.getCachedSessionInfo(id)?.runtime ?? null,
       createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
-      carryAnswers: (from, to) => this.carryClaudeAnswers(from, to),
+      carryAnswers: (from, to) => carryClaudeAnswers(this.deps, from, to),
     };
   }
 
@@ -224,7 +240,7 @@ export class SessionControlWiring {
     });
   }
 
-  private controlDeps(): ControlDeps {
+  private controlDeps(): ControlDeps & { app: ManageSources } {
     const { activeSessions, db, isCliEnabled, launcher, log, notify, projects, sessionStates: statesOf } = this.deps;
     return {
       launcher,
@@ -256,7 +272,7 @@ export class SessionControlWiring {
       wake: (id, line) => { this.delivery.enqueue(id, line); },
       hasTools: id => this.sessionHasTools(id),
       createWorktree: (projectId, spec) => this.createWorktree(projectId, spec),
-      carryClaudeAnswers: (from, to) => this.carryClaudeAnswers(from, to),
+      carryClaudeAnswers: (from, to) => carryClaudeAnswers(this.deps, from, to),
       // read_plan and update_plan: the projects' plans in the database (plan-store.ts).
       plans: projects.planTools(),
       app: this.sources(),
@@ -414,20 +430,6 @@ export class SessionControlWiring {
       this.delivery.onStateChange(String(newId));
     } else if (DELIVERY_EVENTS.has(channel)) {
       this.delivery.onStateChange(String(id));
-    }
-  }
-
-  /**
-   * Gives the folder a new Claude session starts in the answer Claude Code keeps
-   * for its caller's folder about external CLAUDE.md imports (claude-trust.ts),
-   * so that it does not ask again there. Never throws.
-   */
-  private async carryClaudeAnswers(from: string, to: string): Promise<void> {
-    const { claudeConfigFiles, copyIncludesDecision, log } = this.deps;
-    for (const file of claudeConfigFiles()) {
-      const { error, keys = [] } = await copyIncludesDecision(from, to, { file });
-      if (error) log.warn(`[trust] could not carry Claude Code's answer about CLAUDE.md imports: ${error}`);
-      else if (keys.length) log.info(`[trust] Claude Code's answer about CLAUDE.md imports now also applies to ${keys.join(', ')}`);
     }
   }
 }

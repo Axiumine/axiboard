@@ -5,7 +5,14 @@
 // remote-access.js was, and the dialog mounted at the end of the body.
 import { mountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
-import { RemoteAccessDialog, setupRemoteAccess } from './RemoteAccess';
+import { RemoteAccessDialog, setupRemoteAccess, type RemoteAccessController } from './RemoteAccess';
+
+let installed: RemoteAccessController | null = null;
+
+/** Opens the dialog of the mobile access, where the tunnels are set up. */
+export function openRemoteAccess(): void {
+  installed?.open();
+}
 
 export function installRemoteAccessIsland(): void {
   // A page without the preload (a test's) has none.
@@ -13,6 +20,7 @@ export function installRemoteAccessIsland(): void {
   if (!api) return;
   const controller = setupRemoteAccess();
   if (!controller) return;
+  installed = controller;
   const el = document.createElement('div');
   el.hidden = true;
   // The host of the dialog's portal: not an overlay, it stays in this page's body.

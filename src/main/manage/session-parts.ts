@@ -11,7 +11,7 @@ import { isOpenProject } from '../session-control-read';
 import type { PlanTools } from '../session-control-tools';
 import type { ControlLiveState, Project, SessionMeta } from '../session-control-types';
 import type { ManageSources } from './manage-types';
-import type { ReadScope } from './read-scope';
+import type { ScopeRules } from './read-scope';
 
 export interface SessionPartsDeps {
   app: ManageSources;
@@ -19,7 +19,7 @@ export interface SessionPartsDeps {
   projects: { listProjects(): Project[] };
   plans: PlanTools | undefined;
   reads: SessionReads;
-  scope: ReadScope;
+  scope: ScopeRules;
   limits: LaunchLimits;
   settingsOf: (callerId: string) => LimitSettings;
   liveStates: () => ControlLiveState[];

@@ -215,7 +215,8 @@ function withChannels(/** @type {World} */ world = createWorld()) {
 function createManageApp(/** @type {World} */ world = createWorld(), /** @type {Partial<Deps>} */ given = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-manage-'));
   dirs.push(dir);
-  const control = createSessionControl({
+  /** @type {Deps & { app: import('./manage-world').ManageSources }} */
+  const host = {
     launcher: { launch: async () => ({ error: 'This app starts no sessions.', sessionId: '' }) },
     db: dbOf(world), projects: projectsOf(world), app: sourcesOf(world),
     liveState: id => world.live.get(id) ?? null, liveStates: () => [...world.live.values()],
@@ -225,7 +226,8 @@ function createManageApp(/** @type {World} */ world = createWorld(), /** @type {
     squads: createSquadStore({ dir }), wake() {}, hasTools: () => true, notify: () => ({ id: 1 }), createWorktree: async () => ({ error: 'none', worktree: { path: '' } }),
     plans: world.plans && { read: id => ({ ok: true, phases: [], todos: [], ...present(world.plans)[id] }), applyOps: () => ({ ok: true, changed: false, ids: {}, created: [], previous: {} }) },
     ...given,
-  });
+  };
+  const control = createSessionControl(host);
   const call = (/** @type {string} */ name, args = {}, caller = 'lead') => control.call(caller, name, args);
   /** A tool's answer as the agent gets it: what went out as JSON. */
   async function use(/** @type {string} */ name, /** @type {object | undefined} */ args, /** @type {string | undefined} */ caller) {
@@ -234,7 +236,7 @@ function createManageApp(/** @type {World} */ world = createWorld(), /** @type {
     return /** @type {Record<string, unknown>} */ (JSON.parse(JSON.stringify('value' in result ? result.value : undefined)));
   }
   return {
-    world, control,
+    world, control, host,
     use,
     async refused(/** @type {string} */ name, /** @type {object | undefined} */ args, /** @type {string | undefined} */ caller) {
       const result = await call(name, args, caller);

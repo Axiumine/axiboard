@@ -5,12 +5,12 @@
 // there; the titles in its whole project, where list_sessions shows them.
 
 import type { Caller, SessionReads } from '../session-control-read';
-import type { ReadScope } from './read-scope';
+import type { ScopeRules } from './read-scope';
 import type { TextHit, TextQuery } from './session-text-index';
 
 interface SessionSearchDeps {
   reads: SessionReads;
-  scope: ReadScope;
+  scope: ScopeRules;
   /** The sessions of the caller's squad, or itself alone. */
   squadOf: (callerId: string) => string[];
   findText: (query: TextQuery) => TextHit[];

@@ -9,7 +9,7 @@ import * as scheduleTime from '../../common/schedule-timing';
 import type { Caller, SessionReads } from '../session-control-read';
 import type { Project, Track } from '../session-control-types';
 import type { ManageSources, PlanUsage, ProcessUsage, ScheduleInfo } from './manage-types';
-import type { ReadScope } from './read-scope';
+import type { ScopeRules } from './read-scope';
 import { isList, isObject } from '../../common/unknown-values';
 import { narrowed } from '../../common/narrow';
 
@@ -17,7 +17,7 @@ export interface AppPartsDeps {
   app: ManageSources;
   projects: { listProjects(): Project[]; listTracks(projectId: string): Track[] };
   reads: SessionReads;
-  scope: ReadScope;
+  scope: ScopeRules;
   /** A session in few words, as far as the caller may know it. */
   named: (caller: Caller, sessionId: string) => { sessionId: string; title?: string; project?: string };
 }

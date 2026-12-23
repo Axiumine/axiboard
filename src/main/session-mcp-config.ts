@@ -195,6 +195,7 @@ export function withoutSecrets(text: unknown, tokens: string[] = []): string {
   // The longest first: one could be a part of another.
   const known = [...tokens].sort((a, b) => b.length - a.length);
   return known.reduce((shown, token) => withoutToken(shown, token), withoutToken(text))
-    .replace(/(?<![\w-])[\w-]{43}(?![\w-])/g, '[token]')
+    // With "axb_" before it, it is that of an app outside Axiboard (external/client-store.ts).
+    .replace(/(?<![\w-])(?:axb_)?[\w-]{43}(?![\w-])/g, '[token]')
     .replace(/[0-9a-f]{64}/gi, '[hash]');
 }

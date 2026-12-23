@@ -7,6 +7,7 @@ import { getFolderIndexMtimeMs, transcriptGrewPast } from './folder-index-state'
 import { encodeProjectPath } from './encode-project-path';
 import { emit } from './broadcast';
 import { claudeFolderPath } from './claude-accounts';
+import { startedFrom } from './external/client-id';
 import { narrowed } from '../common/narrow';
 
 // What this module uses of the harness registry, spelled out: the registry is
@@ -817,10 +818,9 @@ export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
       // clock chip with the schedule's name and the time it fired.
       scheduleId: meta?.scheduleId || null,
       scheduledAt: meta?.scheduledAt || null,
-      // Launched by another session (session-control.js): the row shows whose
-      // and the name it has in its squad. The squad id and the token hash stay
-      // in the database.
-      launchedBy: meta?.launchedBy || null,
+      // Launched by another session (session-control.js) or by an app outside Axiboard: the row shows whose
+      // and the name it has in its squad. The squad id and the token hash stay in the database.
+      launchedBy: meta?.launchedBy || null, ...startedFrom(meta?.launchedBy),
       squadName: meta?.squadName || null,
     };
     if (!showArchived && s.archived) continue;
@@ -905,7 +905,7 @@ export function buildProjectsFromCache(showArchived?: boolean): ProjectEntry[] {
       trackId: session.trackId || meta?.trackId || null,
       scheduleId: meta?.scheduleId || null,
       scheduledAt: meta?.scheduledAt || null,
-      launchedBy: meta?.launchedBy || null,
+      launchedBy: meta?.launchedBy || null, ...startedFrom(meta?.launchedBy),
       squadName: meta?.squadName || null,
     });
     listed.add(sessionId);

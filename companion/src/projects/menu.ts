@@ -4,7 +4,7 @@ import { projectSnoozed } from '@axiboard/shared/snooze';
 import type { Project } from './model';
 
 export type ProjectMenuAction =
-  | 'new-session' | 'rename' | 'new-track' | 'note' | 'tasks' | 'attach-folder' | 'star' | 'wake' | 'snooze' | 'done' | 'settings' | 'remove'
+  | 'new-session' | 'rename' | 'new-track' | 'new-squad' | 'note' | 'tasks' | 'attach-folder' | 'star' | 'wake' | 'snooze' | 'done' | 'settings' | 'remove'
   | 'stop-all' | 'export-plan' | 'remove-icon';
 export type ProjectMenuEntry = { action: ProjectMenuAction; label: string; destructive?: boolean };
 
@@ -19,6 +19,7 @@ export function projectMenu(project: Pick<Project, 'status' | 'snoozedUntil' | '
     { action: 'new-session', label: 'New session…' },
     { action: 'rename', label: 'Rename…' },
     { action: 'new-track', label: 'New track…' },
+    { action: 'new-squad', label: 'New squad…' },
     { action: 'note', label: 'Note' },
     { action: 'tasks', label: 'Tasks…' },
     { action: 'export-plan', label: 'Export plan…' },

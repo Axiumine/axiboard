@@ -111,6 +111,7 @@ type RemoteMethods = {
   'get-confirmations': { params: []; result: Confirmation[] };
   'mark-read': { params: [p1: string]; result: unknown };
   'mark-unread': { params: [p1: string]; result: unknown };
+  'mcp-diff-accept-edited': { params: [p1: string, p2: string, p3: string]; result: { ok: boolean } };
   'mcp-diff-response': { params: [p1: string, p2: string, p3: unknown]; result: { ok: boolean } };
   'paste-project-entry': { params: [p1: string, p2: string, p3: string, p4: string, p5: 'copy' | 'move']; result: unknown };
   'project-env-files': { params: [p1: string]; result: EnvFilesState & { error?: string } };

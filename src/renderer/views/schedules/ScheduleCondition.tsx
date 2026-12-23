@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { Schedule, ScheduleCheckAnswer, ScheduleCondition } from '../../../common/ipc/p3-answers';
 import { fieldsOf, messageOf } from '../../../common/unknown-values';
+import { FIRST } from '../../../../shared/src/schedule-templates';
 
 const SIGNALS = [
   { key: 'commits', label: 'New commits', help: 'On any branch, on this computer or on the remote' },
@@ -14,8 +15,7 @@ const SIGNALS = [
   { key: 'pulls', label: 'Updated pull or merge requests', help: 'On GitHub or GitLab' },
 ] as const;
 
-/** What "Only when something changed" starts with. */
-export const FIRST: ScheduleCondition = { commits: true, checks: false, pulls: false, command: null };
+export { FIRST };
 const NOTHING_TICKED = 'Tick what to wait for, or choose Every time.';
 
 const isEmpty = (condition: ScheduleCondition): boolean =>

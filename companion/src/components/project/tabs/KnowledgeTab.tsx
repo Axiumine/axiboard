@@ -3,6 +3,7 @@
 import { useState, type ReactNode } from 'react';
 import { Alert, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
+import { AskAgent, IgnoreRules, IndexAll } from '@/components/knowledge/ask';
 import { ProgramActions, useProgramManaged } from '@/components/knowledge/program';
 import { KButton, KCard, KEmpty, KError, KLoading, KSection, KSeg, kstyles, SymbolRow, Chips } from '@/components/knowledge/parts';
 import { AdrView, CompareView, CoverageView, ImpactView, openSymbol, QueryView, SearchView, TraceView } from '@/components/knowledge/views';
@@ -116,7 +117,10 @@ function IndexPrompt({ project, status, folder }: { project: Project; status: Kn
       <KCard title={`${baseName(folder.path)} has no code graph yet`}>
         <Text style={[kstyles.help, styles.pad]}>Indexing reads the folder&apos;s source into a graph of its functions, classes, routes and the calls between them, on the computer.</Text>
         {folder.job?.state === 'failed' ? <View style={styles.pad}><KError error={jobText(folder.job)} /></View> : null}
-        <View style={styles.pad}><KButton label={`Index ${baseName(folder.path)}`} primary busy={busy} onPress={index} /></View>
+        <View style={[kstyles.bar, styles.pad]}>
+          <KButton label={`Index ${baseName(folder.path)}`} primary busy={busy} onPress={index} />
+          {status.folders.length > 1 ? <IndexAll projectId={project.id} mode={status.settings.mode} /> : null}
+        </View>
       </KCard>
     </ScrollView>
   );
@@ -148,6 +152,7 @@ function OverviewView({ project, status, folder }: { project: Project; status: K
         );
       })}
       <KSection>Architecture of {baseName(folder.path)}</KSection>
+      <View style={kstyles.bar}><AskAgent projectId={project.id} folder={folder.path} kind="explore" /></View>
       {arch.isLoading ? <KLoading text="Reading the architecture…" /> : null}
       <KError error={arch.error} />
       {languages ? <KCard title="Languages"><Chips items={languages.rows.map((r: any) => ({ key: String(r.language), label: String(r.language), count: Number(r.files) || 0 }))} /></KCard> : null}
@@ -194,6 +199,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
         {row('Tools in the sessions', 'When the computer adds the server to a session.', <KButton label={TOOL_PROFILES.find((p) => p.id === settings.toolProfile)?.label || 'All tools'} onPress={() => setProfile(true)} />)}
       </KCard>
       <KSection>Folders</KSection>
+      {status.folders.length > 1 ? <View style={kstyles.bar}><IndexAll projectId={project.id} mode={settings.mode} /></View> : null}
       <KCard>
         {status.folders.map((f) => (
           <View key={f.path} style={styles.folder}>
@@ -208,6 +214,7 @@ function SettingsView({ project, status }: { project: Project; status: Knowledge
             )}
             <View style={kstyles.bar}>
               <KButton label={f.indexed ? 'Re-index' : 'Index'} onPress={() => knowledgeAction('knowledge-index', [project.id, f.path, {}]).catch((err) => Alert.alert('Not started', err.message))} />
+              <IgnoreRules folder={f.path} />
               {f.indexed && f.mode !== 'project' ? <KButton label="Delete graph…" danger onPress={() => remove(f)} /> : null}
             </View>
           </View>

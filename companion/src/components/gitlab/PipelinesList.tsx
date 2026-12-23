@@ -9,6 +9,7 @@ import { reloadGitlab, usePipelines } from '@/gitlab/queries';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
+import { PipelinesBar } from './PipelinesBar';
 import { Loading, openPipeline, partStyles as p, Problem, s, StatusIcon } from './parts';
 
 const Row = memo(function Row({ row, onPress }: { row: PipelineRow; onPress: (row: PipelineRow) => void }) {
@@ -35,6 +36,7 @@ export function PipelinesList({ gitlabRef, active }: { gitlabRef: GitlabRef; act
 
   return (
     <View style={s.screen}>
+      <PipelinesBar gitlabRef={gitlabRef} />
       {query.error && !rows.length ? <Problem title="Pipelines" text={query.error.message} onRetry={() => query.refetch()} /> : null}
       {!query.error && !pages ? <Loading text="Reading the pipelines…" /> : null}
       <FlatList

@@ -102,6 +102,8 @@ const REMOTE_METHODS = [
   'get-gitlab-merge-requests',
   'get-gitlab-pipeline',
   'get-gitlab-pipelines',
+  'get-gitlab-pipelines-manage',
+  'get-gitlab-run-form',
   'get-gitlab-status',
   'get-global-settings',
   'get-graph-usage',

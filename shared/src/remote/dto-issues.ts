@@ -87,4 +87,15 @@ export type GithubIssueDetailAnswer = GithubIssueAnswer & {
   timeline?: { items: (PullRequestMessage | GithubIssueEvent)[]; totalCount: number; hasNextPage: boolean; endCursor: string | null };
 };
 
+/** get-issue-candidates: labels, people or open milestones; `id` is what edit-issue takes. */
+export type GithubIssueCandidatesAnswer = GithubIssueAnswer & {
+  items?: { id: string; name?: string; login?: string; title?: string; color?: string }[];
+};
+
+/** An issue template of a repository, as GitHub and GitLab offer them on the new issue page. */
+export type IssueTemplate = { name: string; title: string; about: string; body: string };
+
+/** get-issue-templates and get-gitlab-issue-templates; `repoId` (GitHub only) is what a new issue is made in. */
+export type IssueTemplatesAnswer = GithubIssueAnswer & { repoId?: string; templates?: IssueTemplate[] };
+
 export type GithubIssueEditAnswer = GithubIssueAnswer & { kind?: string; message?: string; result?: unknown };

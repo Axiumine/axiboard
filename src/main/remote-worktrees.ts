@@ -21,6 +21,7 @@
 // The phone's Mercurial screen calls all of these with the project id scoped
 // to Mercurial ("hg:<id>"): the window's handlers route them.
 
+import './remote-new-project';
 import { allow } from './remote-api';
 import { getHandler } from './ipc-registry';
 import { splitVcsId } from '../../shared/src/vcs-id';

@@ -191,6 +191,39 @@ function opencodeRegistered({ env = process.env, home = os.homedir(), readFile =
   });
 }
 
+/** Where a CBM may be, in the order locateCbm takes them. */
+function candidatesOf({ override, configured, home, platform, env, pathEnv, exists, registered }: {
+  override: string | undefined;
+  configured: string | null;
+  home: string;
+  platform: string;
+  env: NodeJS.ProcessEnv;
+  pathEnv: string;
+  exists: (file: fs.PathLike) => boolean;
+  registered: () => RegisteredServer | null;
+}): Array<{ path: string; source: string }> {
+  const exe = exeName(platform);
+  const candidates: Array<{ path: string; source: string }> = [];
+  if (override) candidates.push({ path: override, source: 'override' });
+  if (configured) candidates.push({ path: configured, source: 'settings' });
+  const agents = registered();
+  if (agents && path.isAbsolute(agents.command)) candidates.push({ path: agents.command, source: 'agents' });
+  candidates.push({ path: path.join(defaultInstallDir({ home, platform, env }), exe), source: 'installed' });
+  const onPath = findBinary(exe, { pathEnv, exists });
+  if (onPath) candidates.push({ path: onPath, source: 'installed' });
+  return candidates.filter((candidate, at) => candidates.findIndex(other => other.path === candidate.path) === at);
+}
+
+/** Every CBM this computer has, for choosing which one runs: what locateCbm looks at, each with its version. */
+function listCbm({ configured = null, home = os.homedir(), env = process.env }: { configured?: string | null; home?: string; env?: NodeJS.ProcessEnv } = {}): FoundCbm[] {
+  const registered = () => registeredServer({ configPath: claudeConfigPath({ env, home }) });
+  const candidates = candidatesOf({ override: env.AXIBOARD_CBM, configured, home, platform: process.platform, env, pathEnv: env.PATH || '', exists: fs.existsSync, registered });
+  return candidates.flatMap((candidate) => {
+    const version = fs.existsSync(candidate.path) ? readVersion(candidate.path) : null;
+    return version ? [{ ...candidate, version: version.join('.'), ok: versionAtLeast(version) }] : [];
+  });
+}
+
 /**
  * The CBM to run, as { path, version, source, ok }: `ok` is false when the one
  * found is older than MIN_VERSION (the tab asks to update it). In order:
@@ -219,21 +252,10 @@ function locateCbm({
   exec?: ExecFileSyncFn;
   registered?: () => RegisteredServer | null;
 } = {}): FoundCbm | null {
-  const exe = exeName(platform);
-  const candidates: Array<{ path: string; source: string }> = [];
-  if (override) candidates.push({ path: override, source: 'override' });
-  if (configured) candidates.push({ path: configured, source: 'settings' });
-  const agents = registered();
-  if (agents && path.isAbsolute(agents.command)) candidates.push({ path: agents.command, source: 'agents' });
-  candidates.push({ path: path.join(defaultInstallDir({ home, platform, env }), exe), source: 'installed' });
-  const onPath = findBinary(exe, { pathEnv, exists });
-  if (onPath) candidates.push({ path: onPath, source: 'installed' });
+  const candidates = candidatesOf({ override, configured, home, platform, env, pathEnv, exists, registered });
 
   let old: FoundCbm | null = null;
-  const seen = new Set();
   for (const candidate of candidates) {
-    if (seen.has(candidate.path)) continue;
-    seen.add(candidate.path);
     if (!exists(candidate.path)) continue;
     const version = readVersion(candidate.path, exec);
     if (!version) continue;
@@ -388,6 +410,7 @@ const api = {
   codexRegistered,
   opencodeRegistered,
   locateCbm,
+  listCbm,
   assetFor,
   checksumFor,
   latestCbm,

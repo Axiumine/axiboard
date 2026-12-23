@@ -133,7 +133,7 @@ function SideTabsNavigator({ id, initialRouteName, children, screenOptions, back
           {free && !main ? (
             // The Sessions list's page is the Session Overview, as on the desktop; the other lists have nothing yet.
             side === 'index' ? (
-              <View style={[styles.workspace, { left: hinge.x + hinge.width }]}><OverviewPage /></View>
+              <View style={[styles.workspace, { left: hinge.x + hinge.width }]}><OverviewPage beside /></View>
             ) : (
               <View style={[styles.workspace, styles.nothing, { left: hinge.x + hinge.width }]}>
                 <Text style={styles.hint}>Select a session from the sidebar to begin.</Text>

@@ -9,7 +9,7 @@ import type { KnowledgeBinary, KnowledgeConfig, KnowledgeKeyKind } from '@axiboa
 import { useCapability, useConnection } from '@/store/connection';
 
 // Node Knowledge's settings on the computer (main.js, through
-// remote-settings.js): which codebase-memory-mcp it runs, read only, and CBM's
+// remote-settings.js): which codebase-memory-mcp it runs, and CBM's
 // own settings, each saved as it changes. They are read when the tab opens and
 // again on the computer's knowledge-changed without a project, which follows a
 // change of the config or of the program made anywhere (store/connection,

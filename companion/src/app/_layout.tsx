@@ -81,6 +81,7 @@ export default function RootLayout() {
             <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
+            <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
             <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
             <Stack.Screen name="agent-setup" options={{ title: 'Agent setup changes' }} />

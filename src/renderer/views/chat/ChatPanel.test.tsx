@@ -168,18 +168,18 @@ describe('ChatPanel rows', () => {
     expect((await screen.findByRole('button', { name: /Read 1 file, ran 1 command/i })).getAttribute('aria-expanded')).toBe('false');
   });
 
-  test('a plan without an answer waits for approval only while the session waits', async () => {
+  test('a plan without an answer waits for approval while the session runs, also once it was looked at', async () => {
     api.readSessionTail.mockResolvedValue({
       entries: [message('assistant', [call('p', 'ExitPlanMode', { plan: '# Do it\n\nSteps', planFilePath: '/Users/someone/.claude/plans/do.md' })])],
       cursor: 1,
     });
-    session.activity = 'attention';
+    session.activity = 'idle';
     mount();
     expect(await screen.findByText('Waiting for your approval')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Read here' }));
     expect(screen.getAllByText('Steps').length).toBeGreaterThan(0);
     cleanup();
-    session.activity = 'idle';
+    session.running = false;
     mount();
     await screen.findByText('Do it');
     expect(screen.queryByText('Waiting for your approval')).toBeNull();

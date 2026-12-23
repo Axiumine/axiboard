@@ -80,7 +80,7 @@ export default function SessionScreen() {
             <SessionHeader title={title} subtitle={subtitle} state={state} onMore={session ? () => setActions(session) : undefined} onFind={() => setFinding(!finding)} finding={finding} tab="chat" onTab={() => {}} showTabs={false} session={session} />
             <DiffBanner data={data} />
             <View style={styles.body}>
-              <ChatView sessionId={sessionId} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={finding} onFindOpen={setFinding} />
+              <ChatView sessionId={sessionId} cli={session ? cliLabel(session) : 'Claude'} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={finding} onFindOpen={setFinding} />
             </View>
             {running ? (
               <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} />

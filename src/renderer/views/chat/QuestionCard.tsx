@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A question the agent asked the user: its options, numbered, and once it is
-// answered the choice. It is answered in the CLI's own prompt, in the terminal:
-// the card only leads there and sends nothing.
-import { createContext, useEffect, useMemo, useState } from 'react';
+// answered the choice. While it waits it is answered in the card (QuestionForm), or
+// in the CLI's own prompt, in the terminal: the only way where the card cannot type.
+import { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import type { ToolItem } from '../../../../shared/src/chat/chat-groups';
 import { replyOf } from '../../../../shared/src/chat/questions';
 import type { Answer, Question, Reply } from '../../../../shared/src/chat/questions';
 import { fieldsIn } from '../../../common/unknown-values';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
+import { QuestionForm } from './QuestionForm';
+import { SessionKeysContext } from './session-keys';
 
 /** `running`: the session's terminal is alive, so an open question can be answered there. */
 type Cards = { running: boolean; openTerminal: () => void };
@@ -72,23 +74,28 @@ function Asked({ question, answer }: Readonly<{ question: Question; answer: Answ
   );
 }
 
-export function QuestionCard({ tool, questions, waiting, onOpenTerminal }: Readonly<{
+export function QuestionCard({ tool, questions, waiting, next, onOpenTerminal }: Readonly<{
   tool: ToolItem;
   questions: Question[];
   /** The question has no answer yet and the session can still take one. */
   waiting: boolean;
+  /** It is the one the CLI's prompt shows: the card can answer it. */
+  next: boolean;
   onOpenTerminal: () => void;
 }>) {
   const reply = replyOf(tool, questions);
   const status = statusOf(reply, waiting);
+  const keys = useContext(SessionKeysContext);
+  const type = next ? keys : null;
+  const open = status?.tone === 'waiting';
   return (
     <div className="chat-question">
       <div className="chat-question-head">
         <span className="chat-question-label">{questions.length > 1 ? 'Questions' : 'Question'}</span>
         {status ? <span className={'chat-question-status chat-question-' + status.tone}>{status.label}</span> : null}
       </div>
-      {questions.map((question, index) => <Asked key={index} question={question} answer={reply?.answers[index]} />)}
-      {status?.tone === 'waiting' ? (
+      {open && type ? <QuestionForm questions={questions} type={type} onOpenTerminal={onOpenTerminal} /> : questions.map((question, index) => <Asked key={index} question={question} answer={reply?.answers[index]} />)}
+      {open && !type ? (
         <div className="chat-question-actions">
           <button type="button" className="chat-btn chat-btn-primary" onClick={onOpenTerminal}>Answer in terminal</button>
         </div>

@@ -9,6 +9,8 @@ import { replyOf, type Answer, type Question, type Reply } from '@axiboard/share
 import { useGlobalSettings } from '@/settings/queries';
 import { chrome, colors, spacing } from '@/theme';
 import { MarkedText } from './FindMarks';
+import { QuestionForm } from './QuestionForm';
+import { SessionKeysContext } from './SessionKeys';
 
 /** Shows the session's terminal; absent where it is already in view (split screen). */
 export const OpenTerminalContext = createContext<(() => void) | undefined>(undefined);
@@ -59,15 +61,19 @@ function Asked({ at, question, answer }: { at: string; question: Question; answe
 }
 
 /**
- * A question the agent asked the user. It is answered in the CLI's own prompt,
- * in the terminal: the card only leads there and sends nothing.
+ * A question the agent asked the user. While it waits it is answered in the card
+ * (QuestionForm), or in the CLI's own prompt, in the terminal: the only way
+ * where the card cannot type.
  */
-export function QuestionCard({ tool, questions, waiting }: {
+export function QuestionCard({ tool, questions, waiting, next }: {
   tool: ToolItem;
   questions: Question[];
   /** The question has no answer yet and the session can still take one. */
   waiting: boolean;
+  /** It is the one the CLI's prompt shows: the card can answer it. */
+  next: boolean;
 }) {
+  const canType = useContext(SessionKeysContext) !== null && next;
   const openTerminal = useContext(OpenTerminalContext);
   const reply = replyOf(tool, questions);
   const status = reply ? ENDED[reply.state] : waiting ? WAITING : null;
@@ -82,8 +88,8 @@ export function QuestionCard({ tool, questions, waiting }: {
           </View>
         ) : null}
       </View>
-      {questions.map((question, index) => <Asked key={index} at={`${tool.id}:q${index}`} question={question} answer={reply?.answers[index]} />)}
-      {status === WAITING && openTerminal ? (
+      {status === WAITING && canType ? <QuestionForm id={tool.id} questions={questions} onOpenTerminal={openTerminal} /> : questions.map((question, index) => <Asked key={index} at={`${tool.id}:q${index}`} question={question} answer={reply?.answers[index]} />)}
+      {status === WAITING && !canType && openTerminal ? (
         <Pressable onPress={openTerminal} style={({ pressed }) => [styles.button, pressed && styles.pressed]} accessibilityRole="button">
           <Ionicons name="terminal-outline" size={15} color={chrome.button.text} />
           <Text style={styles.buttonText}>Answer in terminal</Text>

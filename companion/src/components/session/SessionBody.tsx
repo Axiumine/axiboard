@@ -83,7 +83,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
             <TerminalView key={sessionId} sessionId={sessionId} visible={visible && shown === 'terminal'} cwd={session?.projectPath} findOpen={findOpen && shown === 'terminal'} onFindOpen={onFindOpen} />
           </View>
         ) : null}
-        {shown === 'chat' ? <ChatView sessionId={sessionId} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={findOpen} onFindOpen={onFindOpen} onOpenTerminal={() => onView('terminal')} /> : null}
+        {shown === 'chat' ? <ChatView sessionId={sessionId} cli={session ? cliLabel(session) : 'Claude'} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={findOpen} onFindOpen={onFindOpen} onOpenTerminal={() => onView('terminal')} /> : null}
         {shown === 'terminal' && !running && !isTerminal ? <Text style={styles.ended}>This session is not running.</Text> : null}
       </View>
       {/* The bottom block rides on the keyboard; the body above shrinks. The

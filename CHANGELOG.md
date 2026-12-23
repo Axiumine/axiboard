@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.27.1] - 2026-12-23
+
+### Added
+
+- Chat, in Axiboard, Axiboard Mobile and Axiboard Remote: a question of Claude Code is answered in its card: pick the options or write an answer, then **Submit**.
+- Chat, in the three apps: a plan that waits for approval has **Approve** and **Change plan**, where you write what Claude should change.
+
+### Fixed
+
+- Chat: the last answer of a question is shown again when one of the answers was written by hand (Claude Code 2.1.357 words that result in another way).
+
 ## [1.27.0] - 2026-12-23
 
 ### Added

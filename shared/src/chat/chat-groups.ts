@@ -17,9 +17,10 @@ export type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
 export type ChatRow =
   /**
    * A message, a command, a thinking line, or a tool call on its own (`running` while it has no result).
-   * `open`: a question shown as a card, with no result and nothing said after it.
+   * `open`: a plan, or a question shown as a card, with no result and nothing said after it;
+   * `next`: the first of them, which is the one the CLI's prompt shows.
    */
-  | { kind: 'item'; id: string; item: ChatItem; running?: boolean; open?: boolean }
+  | { kind: 'item'; id: string; item: ChatItem; running?: boolean; open?: boolean; next?: boolean }
   /**
    * Two or more tool calls in a row, and the thinking between them. `running`
    * for the last group while its last tool has no result.
@@ -75,16 +76,15 @@ function toolsSummary(tools: ToolItem[]): string {
 const foldable = (item: ChatItem, cards: boolean) =>
   (item.kind === 'tool' && !planOf(item) && !isShowUiName(item.name) && !(cards && questionsOf(item))) || item.kind === 'thinking';
 
-// The conversation going on: a question before one of these is no longer waiting.
+// The conversation going on: a question or a plan before one of these is no longer waiting.
 const MOVED_ON = new Set<ChatItem['kind']>(['user', 'assistant', 'command', 'compact']);
 
 // Not only the last call: the CLI may make others in the same answer as its question.
-function markOpenQuestions(rows: ChatRow[]): void {
-  for (const row of [...rows].reverse()) {
-    if (row.kind !== 'item') continue;
-    if (MOVED_ON.has(row.item.kind)) return;
-    if (row.item.kind === 'tool' && row.item.result === undefined && questionsOf(row.item)) row.open = true;
-  }
+function markOpen(rows: ChatRow[], questionCards: boolean): void {
+  const items = rows.filter((row) => row.kind === 'item');
+  const since = items.findLastIndex((row) => MOVED_ON.has(row.item.kind)) + 1;
+  const open = items.slice(since).filter(({ item }) => item.kind === 'tool' && item.result === undefined && (planOf(item) || (questionCards && questionsOf(item))));
+  for (const [index, row] of open.entries()) Object.assign(row, { open: true }, index ? {} : { next: true });
 }
 
 /**
@@ -122,7 +122,7 @@ function groupTools(items: ChatItem[], questionCards = true): ChatRow[] {
     if (row.kind === 'tools') { row.running = row.tools[row.tools.length - 1].result === undefined; break; }
     if (row.kind === 'item' && row.item.kind === 'tool') { row.running = row.item.result === undefined; break; }
   }
-  if (questionCards) markOpenQuestions(rows);
+  markOpen(rows, questionCards);
   return rows;
 }
 

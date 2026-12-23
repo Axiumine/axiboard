@@ -22,6 +22,7 @@ import { AssistantMessage, CommandChip, CompactSummary, NoticeLine, TimeSeparato
 import { PlanCard } from './PlanCard';
 import { PromptNav } from './PromptNav';
 import { QuestionCard, QuestionCardsContext } from './QuestionCard';
+import { SessionKeysContext } from './session-keys';
 import { ThinkingRow, ToolGroup, ToolRow } from './ToolRows';
 import { useChatFind } from './useChatFind';
 import { useChatScroll } from './useChatScroll';
@@ -39,13 +40,14 @@ function sameRow(a: RowProps, b: RowProps) {
   const x = a.row;
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
-  if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running && x.open === y.open;
+  if (x.kind === 'item') return y.kind === 'item' && x.item === y.item && x.running === y.running && x.open === y.open && x.next === y.next;
   return y.kind === 'tools' && x.running === y.running && x.summary === y.summary
     && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
 
 const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
   const cards = useContext(QuestionCardsContext);
+  const answerable = useContext(SessionKeysContext) !== null;
   if (row.kind === 'time') return <TimeSeparator label={row.label} />;
   if (row.kind === 'tools') {
     return <ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} sessionId={sessionId} />;
@@ -62,9 +64,9 @@ const Row = memo(function Row({ row, sessionId, busy, active }: RowProps) {
       const ui = genUiOf(item);
       if (ui) return <GenUiCard ui={ui} sessionId={sessionId} />;
       const plan = planOf(item);
-      if (plan) return <PlanCard tool={item} plan={plan} waiting={!!row.running && active} sessionId={sessionId} />;
+      if (plan) return <PlanCard tool={item} plan={plan} waiting={(!!row.running && active) || (!!row.open && answerable)} next={!!row.next} sessionId={sessionId} />;
       const questions = cards && questionsOf(item);
-      if (cards && questions) return <QuestionCard tool={item} questions={questions} waiting={!!row.open && cards.running} onOpenTerminal={cards.openTerminal} />;
+      if (cards && questions) return <QuestionCard tool={item} questions={questions} waiting={!!row.open && cards.running} next={!!row.next} onOpenTerminal={cards.openTerminal} />;
       return <ToolRow tool={item} running={row.running && busy} sessionId={sessionId} />;
     }
   }

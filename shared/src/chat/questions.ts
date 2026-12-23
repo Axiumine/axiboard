@@ -44,7 +44,7 @@ function questionsOf(item: ChatItem): Question[] | null {
 
 // The result lists "question"="answer" pairs; Claude Code may add the preview or
 // the notes of an answer after its closing quote.
-const ANSWER_END = /"(?=$|, "|\. You can now continue| selected preview:| user notes:)/;
+const ANSWER_END = /"(?=$|, "|\. You can now continue|\. Read the answers| selected preview:| user notes:)/;
 
 /** The text answered to a question, empty when the result has none for it. */
 function rawAnswer(result: string, question: string): string {

@@ -16,6 +16,7 @@ import { ChatSessionContext, GenUiCard } from '@/components/chat/GenUiCard';
 import { OpenFileProvider } from '@/components/chat/OpenFile';
 import { PlanCard } from '@/components/chat/PlanCard';
 import { OpenTerminalContext, QuestionCard, useQuestionCards } from '@/components/chat/QuestionCard';
+import { SessionKeysContext, useSessionKeys } from '@/components/chat/SessionKeys';
 import { ThinkingRow, ToolGroup, ToolRow } from '@/components/chat/ToolRows';
 import { FindBar } from '@/components/files/FindBar';
 import { Sheet } from '@/components/Sheet';
@@ -64,13 +65,15 @@ type RowProps = {
   active: boolean;
   /** A question of the agent shows as a card. */
   cards: boolean;
-  /** It is still to answer, and the session runs. */
+  /** It, or a plan, is still to answer, and the session runs. */
   waiting: boolean;
+  /** Of those still to answer, the one the CLI's prompt shows. */
+  next: boolean;
   onLongPress: (text: string) => void;
 };
 
 function sameRow(a: RowProps, b: RowProps) {
-  if (a.width !== b.width || a.bubble !== b.bubble || a.busy !== b.busy || a.active !== b.active || a.cards !== b.cards || a.waiting !== b.waiting || a.onLongPress !== b.onLongPress) return false;
+  if (a.width !== b.width || a.bubble !== b.bubble || a.busy !== b.busy || a.active !== b.active || a.cards !== b.cards || a.waiting !== b.waiting || a.next !== b.next || a.onLongPress !== b.onLongPress) return false;
   const x = a.row;
   const y = b.row;
   if (x.kind === 'time') return y.kind === 'time' && x.label === y.label;
@@ -79,7 +82,7 @@ function sameRow(a: RowProps, b: RowProps) {
     && x.items.length === y.items.length && x.items.every((item, i) => item === y.items[i]);
 }
 
-const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting, onLongPress }: RowProps) {
+const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting, next, onLongPress }: RowProps) {
   if (row.kind === 'time') return <View style={styles.timeRow}><TimeSeparator label={row.label} /></View>;
   if (row.kind === 'tools') {
     return <View style={styles.groupRow}><ToolGroup id={row.id} items={row.items} summary={row.summary} running={row.running} active={active} busy={busy} width={width} /></View>;
@@ -96,9 +99,9 @@ const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting
       const ui = genUiOf(item);
       if (ui) return <View style={styles.messageRow}><GenUiCard ui={ui} /></View>;
       const plan = planOf(item);
-      if (plan) return <View style={styles.messageRow}><PlanCard tool={item} plan={plan} waiting={!!row.running && active} width={width} onLongPress={onLongPress} /></View>;
+      if (plan) return <View style={styles.messageRow}><PlanCard tool={item} plan={plan} waiting={(!!row.running && active) || waiting} next={next} width={width} onLongPress={onLongPress} /></View>;
       const questions = cards ? questionsOf(item) : null;
-      if (questions) return <View style={styles.messageRow}><QuestionCard tool={item} questions={questions} waiting={waiting} /></View>;
+      if (questions) return <View style={styles.messageRow}><QuestionCard tool={item} questions={questions} waiting={waiting} next={next} /></View>;
       return <ToolRow tool={item} running={row.running && busy} width={width} />;
     }
   }
@@ -113,15 +116,16 @@ const Row = memo(function Row({ row, width, bubble, busy, active, cards, waiting
  * view, a button loads some (`onLoadEarlier`). The button is at the bottom,
  * where there is room to slide up from it.
  * Files it mentions open, relative paths from the session's folder `cwd`.
- * `onOpenTerminal` leads from a question of the agent to where it is answered.
+ * `onOpenTerminal` leads from a question of the agent to its terminal; with
+ * the name of its CLI, `cli`, a question and a plan are answered in their cards.
  *
  * `findOpen` shows the find bar over it (`onFindOpen(false)` closes it): the
  * query with Match Case, Whole Word and Regex, in all the rows' text, the
  * folded too (chat-find). Going to a match opens the folds around it, which
  * stay open, scrolls to its row and marks it.
  */
-export function ChatView({ sessionId = null, items, error, state, loading = false, cwd, earlier = 0, loadingEarlier = false, onLoadEarlier, findOpen = false, onFindOpen, onOpenTerminal }: {
-  sessionId?: string | null; items: ChatItem[]; error: string; state: SessionState; loading?: boolean; cwd?: string;
+export function ChatView({ sessionId = null, cli, items, error, state, loading = false, cwd, earlier = 0, loadingEarlier = false, onLoadEarlier, findOpen = false, onFindOpen, onOpenTerminal }: {
+  sessionId?: string | null; cli?: string; items: ChatItem[]; error: string; state: SessionState; loading?: boolean; cwd?: string;
   earlier?: number; loadingEarlier?: boolean; onLoadEarlier?: (count: number) => void;
   findOpen?: boolean; onFindOpen?: (open: boolean) => void;
   onOpenTerminal?: () => void;
@@ -131,6 +135,7 @@ export function ChatView({ sessionId = null, items, error, state, loading = fals
   const bubble = Math.min(Math.round(width * 0.88), 560);
   const now = useMinute();
   const cards = useQuestionCards();
+  const typeAnswer = useSessionKeys(sessionId, cli);
   // Reading order (the find's), and the list's: inverted, the newest row first.
   const forward = useMemo(() => withSeparators(groupTools(items, cards), now), [items, now, cards]);
   const rows = useMemo(() => [...forward].reverse(), [forward]);
@@ -219,6 +224,7 @@ export function ChatView({ sessionId = null, items, error, state, loading = fals
       <ChatSessionContext.Provider value={sessionId}>
       <ChatFindContext.Provider value={findContext}>
       <OpenTerminalContext.Provider value={onOpenTerminal}>
+      <SessionKeysContext.Provider value={typeAnswer}>
       <View style={styles.container}>
         {findOpen ? <FindBar target={findTarget} result={found} placeholder="Find in chat" onClose={() => onFindOpen?.(false)} /> : null}
         {error ? <Text style={styles.error}>{error}</Text> : null}
@@ -235,7 +241,7 @@ export function ChatView({ sessionId = null, items, error, state, loading = fals
           renderItem={({ item: row }) => (
             <View style={[styles.column, { width }]}>
               {hits.has(row.id) ? <View style={[styles.hit, hits.get(row.id) === 'active' && styles.hitActive]} pointerEvents="none" /> : null}
-              <Row row={row} width={width} bubble={bubble} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} cards={cards} waiting={row.kind === 'item' && !!row.open && state !== 'idle'} onLongPress={onLongPress} />
+              <Row row={row} width={width} bubble={bubble} busy={row.kind !== 'time' && row.running ? busy : false} active={row.kind !== 'time' && row.running ? active : false} cards={cards} waiting={row.kind === 'item' && !!row.open && state !== 'idle'} next={row.kind === 'item' && !!row.next} onLongPress={onLongPress} />
             </View>
           )}
           extraData={hits}
@@ -285,6 +291,7 @@ export function ChatView({ sessionId = null, items, error, state, loading = fals
           </ScrollView>
         </Sheet>
       </View>
+      </SessionKeysContext.Provider>
       </OpenTerminalContext.Provider>
       </ChatFindContext.Provider>
       </ChatSessionContext.Provider>

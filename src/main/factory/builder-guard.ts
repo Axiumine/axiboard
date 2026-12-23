@@ -34,7 +34,7 @@ interface Watched {
 }
 
 /** A header that is the whole of its line: git takes a second header, or a key, right after one. */
-const STEADY_HEAD = /^\s*\[(branch|submodule) "(?:[^"\\]|\\.)*"\]\s*$/i;
+const STEADY_HEAD = /^\s*\[(branch|submodule) "(?:[^"\\]|\\.)*"]\s*$/i;
 /** The keys git, `gh` and editors write by themselves in such a section; none of them is run. */
 const STEADY_KEYS = new Map([
   ['branch', /^\s*(remote|merge|rebase|gh-merge-base|vscode-merge-base|github-pr-owner-number)\s*=[^[\\]*$/i],
@@ -114,7 +114,7 @@ function folderState(dir: string): unknown[] {
 
 /** A header at the start of a line, with its section and its subsection. */
 // eslint-disable-next-line security/detect-unsafe-regex -- each part of the header starts with its own character, so it cannot backtrack badly
-const HEADER = /^\s*\[\s*([A-Za-z0-9.-]+)(\s+"(?:[^"\\]|\\.)*")?\s*\]/;
+const HEADER = /^\s*\[\s*([A-Za-z0-9.-]+)(\s+"(?:[^"\\]|\\.)*")?\s*]/;
 /** The pieces of a value: quoted text, plain text, and the comment that ends it. */
 const PIECE = /"((?:[^"\\]|\\.)*)"|([^"#;]+)|([#;].*)/g;
 

@@ -47,17 +47,17 @@ test('the failed test is read in the log when the card\'s output does not name i
 });
 
 test('each runner\'s way of naming a failed test', () => {
-  const named = {
-    'not ok 2 - tap test': 'tap test',
-    '  ● suite › jest test': 'suite › jest test',
-    ' FAIL  src/a.test.ts > suite > vitest test': 'suite > vitest test',
-    'FAILED tests/test_a.py::test_b - assert 1 == 2': 'tests/test_a.py::test_b',
-    'test tests::cargo_test ... FAILED': 'tests::cargo_test',
-    '  Failed Namespace.DotnetTest [12 ms]': 'Namespace.DotnetTest',
-    [`not ok 1 - ${'x'.repeat(300)}`]: 'x'.repeat(200),
-    'all good': null,
-  };
-  for (const [tail, name] of Object.entries(named)) assert.equal(readCard({ item_id: 'a', tail }).failedTest, name, tail);
+  const named = /** @type {const} */ ([
+    ['not ok 2 - tap test', 'tap test'],
+    ['  ● suite › jest test', 'suite › jest test'],
+    [' FAIL  src/a.test.ts > suite > vitest test', 'suite > vitest test'],
+    ['FAILED tests/test_a.py::test_b - assert 1 == 2', 'tests/test_a.py::test_b'],
+    ['test tests::cargo_test ... FAILED', 'tests::cargo_test'],
+    ['  Failed Namespace.DotnetTest [12 ms]', 'Namespace.DotnetTest'],
+    [`not ok 1 - ${'x'.repeat(300)}`, 'x'.repeat(200)],
+    ['all good', null],
+  ]);
+  for (const [tail, name] of named) assert.equal(readCard({ item_id: 'a', tail }).failedTest, name, tail);
 });
 
 test('a long card is cut to 2 KB: the log from its start, then the summary', () => {

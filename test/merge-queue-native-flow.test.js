@@ -200,7 +200,11 @@ test('a server that refuses the push rejects nothing', async () => {
 test('a push whose answer was lost has landed; one with no origin left is said', async () => {
   const { root, work, landed } = contractRepo();
   const { id } = await engine.submit(work('one'), by('s1'));
-  const lost = engineWith(async (args, folder) => (args.includes('push') ? (await runGit(args, folder), failure()) : null));
+  const lost = engineWith(async (args, folder) => {
+    if (!args.includes('push')) return undefined;
+    await runGit(args, folder);
+    return failure();
+  });
   assert.deepEqual((await lost.drain(root)).landed, [id]);
   assert.ok(landed('one'));
 

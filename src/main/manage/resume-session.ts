@@ -44,6 +44,8 @@ export interface ResumeCall {
   prompt: string;
   callerFolder: string;
   callerSettings: LimitSettings;
+  /** Ends the call when it was cancelled meanwhile: reading the usage takes time. */
+  stillWanted: () => void;
 }
 
 interface ResumeSessionDeps<Settings> {
@@ -74,7 +76,7 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
     this.deps = deps;
   }
 
-  async start(caller: Caller, args: ResumeArgs, { prompt, callerFolder, callerSettings }: ResumeCall) {
+  async start(caller: Caller, args: ResumeArgs, { prompt, callerFolder, callerSettings, stillWanted }: ResumeCall) {
     const { deps } = this;
     const source = this.sourceOf(caller, args);
     this.checkFolder(source.folder, callerFolder);
@@ -85,6 +87,7 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
     const options = { ...deps.launchOptions(source.cli, settings, args), ...(source.cli === 'claude' && { worktree: false }) };
     const { project } = deps.placeOf(source.id, source.folder);
     this.refuseIf(await deps.limits.quotaRefusal(source.cli, project?.id ?? null, callerSettings));
+    stillWanted();
     const callerWas = caller.id;
     const { link, hadSquad } = this.linkFor(callerWas, source, args.name);
     if (source.cli === 'claude') await carryAnswers(deps.carryClaudeAnswers, callerFolder, source.folder, deps.log);

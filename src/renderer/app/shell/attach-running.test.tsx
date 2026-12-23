@@ -15,10 +15,12 @@ const doubles = vi.hoisted(() => ({
   destroySession: vi.fn(),
   setSessionMcpActive: vi.fn(),
   endTerminalReplay: vi.fn(),
+  shadowSessionsInWindows: vi.fn((sessions: unknown[]) => Promise.resolve(sessions)),
 }));
 
 vi.mock('../../terminal/terminal-manager', () => ({ createTerminalEntry: doubles.createTerminalEntry, destroySession: doubles.destroySession }));
 vi.mock('../../views/files/file-panel', () => ({ setSessionMcpActive: doubles.setSessionMcpActive }));
+vi.mock('../../views/session-window/host', () => ({ shadowSessionsInWindows: doubles.shadowSessionsInWindows }));
 vi.mock('../../views/session-window/session-window', () => ({ endTerminalReplay: doubles.endTerminalReplay }));
 
 import { attachRunningSessions } from './attach-running';
@@ -31,6 +33,7 @@ const known = (...sessions: AppSession[]): void => { for (const s of sessions) s
 
 beforeEach(() => {
   for (const fn of Object.values(doubles)) fn.mockReset();
+  doubles.shadowSessionsInWindows.mockImplementation((sessions: unknown[]) => Promise.resolve(sessions));
   api.openTerminal.mockReset();
   api.openTerminal.mockResolvedValue({ ok: true, reattached: true });
   // The entry createTerminalEntry makes is in openSessions, as the real one puts it.
@@ -163,6 +166,15 @@ describe('attachRunningSessions', () => {
     await done;
     expect(api.openTerminal).toHaveBeenCalledTimes(6);
     expect(doubles.createTerminalEntry).toHaveBeenCalledTimes(6);
+  });
+
+  it('does not reattach a session that is in a window of its own, and asks about it again the next time', async () => {
+    known(session('a'), session('b'));
+    doubles.shadowSessionsInWindows.mockImplementation((sessions: unknown[]) => Promise.resolve(sessions.slice(1)));
+    await attachRunningSessions(['a', 'b']);
+    expect(callsOf(api.openTerminal).map(([id]) => id)).toEqual(['b']);
+    await attachRunningSessions(['a']);
+    expect(doubles.shadowSessionsInWindows).toHaveBeenLastCalledWith([expect.objectContaining({ sessionId: 'a' })]);
   });
 
   it('does nothing in a project window or a session window', async () => {

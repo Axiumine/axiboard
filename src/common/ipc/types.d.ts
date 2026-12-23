@@ -192,8 +192,8 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   onSessionOwnerChanged(callback: (sessionId: string, ownerKind: string, mine: boolean) => void): Unsubscribe;
   sessionWindowRun(name?: unknown, args?: unknown): Promise<unknown>;
   onSessionWindowRun(callback: (name: string, args: SessionWindowArgs | null | undefined, windowId: unknown) => void): Unsubscribe;
-  moveSessionToWindow(sessionId?: unknown, windowId?: unknown): Promise<unknown>;
-  onMoveSessionToWindow(callback: (sessionId: string) => void): Unsubscribe;
+  moveSessionToWindow(sessionId?: unknown, windowId?: unknown, relayId?: unknown): Promise<unknown>;
+  onMoveSessionToWindow(callback: (sessionId: string, relayId?: string) => void): Unsubscribe;
   setSessionWindowViewing(sessionId?: unknown): void;
   onTerminalReplayed(callback: (sessionId: string) => void): Unsubscribe;
   getWindowOnTop(): Promise<boolean>;
@@ -220,6 +220,7 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   readSessionBefore(sessionId?: unknown, before?: unknown, count?: unknown): Promise<SessionReadAnswer | null | undefined>;
   getSquadStory(sessionId?: unknown): Promise<{ file?: string; error?: string }>;
   startSquad(request?: unknown): Promise<SquadResult | null | undefined>;
+  getSessionOwners(): Promise<string[]>;
   getSessionStates(): Promise<SessionStateAnswer[] | null | undefined>;
   remoteAccessStatus(): Promise<RemoteStatus>;
   setRemoteAccessEnabled(enabled?: unknown): Promise<RemoteStatus>;

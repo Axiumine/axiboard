@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A worktree can be attached to more than one project, and a project's default or track folder can point inside it.
 // When it is removed or moved from the Worktrees tab, every one of them follows, not only the project of the tab.
+import path from 'path';
 import { isInside, realOrResolved } from './real-path';
 
 /** What this module reads of the database. */
@@ -16,29 +17,42 @@ interface FolderProjects {
   moveFolderPath(projectId: string, fromPath: string, toPath: string): Promise<unknown>;
 }
 
-interface Use {
+export interface WorktreeUse {
   projectId: string;
-  /** The folder as that project stored it, or as git names it where only a cwd points there. */
+  /** The path as that project stored it, which may go through a symlink to the worktree. */
   path: string;
+  /** Where it is below the worktree, '' for the worktree itself. */
+  within: string;
 }
 
-/** The projects that have the worktree attached, or start something inside it. */
-function usesOf(db: FolderDb, worktreePath: string): Use[] {
+/** The part of `cwd` that is the worktree, by the name it was saved under; `cwd` itself for a link into the middle of it. */
+function storedRoot(cwd: string, target: string): string {
+  let current = path.resolve(cwd);
+  while (realOrResolved(current) !== target && path.dirname(current) !== current) current = path.dirname(current);
+  return realOrResolved(current) === target ? current : path.resolve(cwd);
+}
+
+/**
+ * The projects that have the worktree attached, or start something inside it.
+ * Ask before removing or moving it: afterwards a symlink to it leads nowhere.
+ */
+export function worktreeUses(db: FolderDb, worktreePath: string): WorktreeUse[] {
   const target = realOrResolved(worktreePath);
-  const inside = (cwd: string | null | undefined): boolean => !!cwd && isInside(realOrResolved(cwd), target);
+  const inside = (cwd: string | null | undefined): cwd is string => !!cwd && isInside(realOrResolved(cwd), target);
   return db.listProjects().flatMap(({ id, defaultCwd }) => {
-    const folder = db.listProjectFolders(id).find(f => realOrResolved(f.path) === target);
-    const used = !!folder || inside(defaultCwd) || db.listTracks(id).some(track => inside(track.cwd));
-    return used ? [{ projectId: id, path: folder?.path ?? worktreePath }] : [];
+    const folders = db.listProjectFolders(id).map(f => f.path).filter(folder => realOrResolved(folder) === target);
+    const cwds = [defaultCwd, ...db.listTracks(id).map(track => track.cwd)].filter(inside);
+    const paths = new Set([...folders, ...cwds.map(cwd => storedRoot(cwd, target))]);
+    return [...paths].map(stored => ({ projectId: id, path: stored, within: path.relative(target, realOrResolved(stored)) }));
   });
 }
 
 /** The worktree is gone: each project drops its row and the folders that pointed into it. */
-export async function leaveEveryProject(db: FolderDb, projects: FolderProjects, worktreePath: string): Promise<void> {
-  for (const use of usesOf(db, worktreePath)) await projects.detachFolder(use.projectId, use.path);
+export async function leaveEveryProject(projects: FolderProjects, uses: readonly WorktreeUse[]): Promise<void> {
+  for (const use of uses) await projects.detachFolder(use.projectId, use.path);
 }
 
 /** The worktree moved: each project's row and folders move with it. */
-export async function moveInEveryProject(db: FolderDb, projects: FolderProjects, from: string, to: string): Promise<void> {
-  for (const use of usesOf(db, from)) await projects.moveFolderPath(use.projectId, use.path, to);
+export async function moveInEveryProject(projects: FolderProjects, uses: readonly WorktreeUse[], to: string): Promise<void> {
+  for (const use of uses) await projects.moveFolderPath(use.projectId, use.path, path.join(to, use.within));
 }

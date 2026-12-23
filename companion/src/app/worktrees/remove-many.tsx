@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { router, Stack, useLocalSearchParams } from 'expo-router';
+import { router, Stack, useLocalSearchParams, useNavigation } from 'expo-router';
 import { useState } from 'react';
 import { ScrollView, Text } from 'react-native';
 
@@ -8,7 +8,7 @@ import { Code, formStyles, Hint, PrimaryButton, SwitchRow } from '@/components/f
 import { useConnection } from '@/store/connection';
 import { plural, shortPath, worktreeLabel, type RemoveResult } from '@/worktrees/model';
 import { ask, HOOK_TIMEOUT_MS, reloadWorktrees, setNotice, SLOW_TIMEOUT_MS, useProjectWorktrees, useRunningByWorktree } from '@/worktrees/queries';
-import { keptFor, pickedNotes, pickedRows, removeMany, setPicked, usePicked, type Ticks } from '@/worktrees/selection';
+import { keptFor, pickedNotes, pickedRows, removeMany, setPicked, setRemoving, usePicked, useWorktreeRemovals, type Ticks } from '@/worktrees/selection';
 
 /**
  * Remove the worktrees ticked in the tab: every one is listed by name first. As for one alone, those locked or with
@@ -21,7 +21,8 @@ export default function RemoveManyWorktreesScreen() {
   const running = useRunningByWorktree(listing.data?.repositories);
   const rows = pickedRows(listing.data?.repositories, usePicked(projectId));
   const [ticks, setTicks] = useState<Ticks>({ unlock: false, force: false, deleteBranch: false });
-  const [progress, setProgress] = useState<string | null>(null);
+  const progress = useWorktreeRemovals((s) => s.byProject[projectId] ?? null);
+  const navigation = useNavigation();
   const homeDir = listing.data?.homeDir || '';
   const preRemove = listing.data?.settings.preRemoveCmd;
   const count = rows.filter(({ wt }) => !keptFor(wt, ticks)).length;
@@ -29,17 +30,23 @@ export default function RemoveManyWorktreesScreen() {
   const tick = (key: keyof Ticks) => (on: boolean) => setTicks({ ...ticks, [key]: on });
 
   const submit = async () => {
-    setProgress('Removing…');
-    const outcome = await removeMany(
-      rows, ticks,
-      (path, opts) => ask<RemoveResult>('worktree-remove', [projectId, path, opts], preRemove ? HOOK_TIMEOUT_MS : SLOW_TIMEOUT_MS),
-      ({ wt }) => setProgress(`Removing ${worktreeLabel(wt)}…`),
-    );
-    setProgress(null);
-    setNotice(projectId, outcome);
-    setPicked(projectId, null);
-    router.back();
-    reloadWorktrees(projectId);
+    // One removal at a time in a project, also from a confirmation opened again.
+    if (useWorktreeRemovals.getState().byProject[projectId]) return;
+    setRemoving(projectId, 'Removing…');
+    try {
+      const outcome = await removeMany(
+        rows, ticks,
+        (path, opts) => ask<RemoveResult>('worktree-remove', [projectId, path, opts], preRemove ? HOOK_TIMEOUT_MS : SLOW_TIMEOUT_MS),
+        ({ wt }) => setRemoving(projectId, `Removing ${worktreeLabel(wt)}…`),
+      );
+      setNotice(projectId, outcome);
+      setPicked(projectId, null);
+      // Left meanwhile, the screen in front is another one: it stays.
+      if (navigation.isFocused()) router.back();
+      reloadWorktrees(projectId);
+    } finally {
+      setRemoving(projectId, null);
+    }
   };
 
   return (

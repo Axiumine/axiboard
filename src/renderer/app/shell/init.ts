@@ -28,7 +28,8 @@ import { refreshSidebar } from './sidebar-controls';
 import { loadProjects, restorePersistedTerminalProcesses } from './projects';
 import { afterActiveSessionsPoll } from './running';
 import { attachRunningSessions } from './attach-running';
-import { showSession } from '../../terminal/terminal-manager';
+import { persistedTerminalSessions, showSession } from '../../terminal/terminal-manager';
+import { shadowSessionsInWindows } from '../../views/session-window/host';
 import { selectSession } from '../../views/stopped-session/stopped-session';
 import { openRawTerminalSession, tellTerminalFailed } from '../../views/dialogs/session-launch';
 import { loadFiles } from '../../views/files/files-view';
@@ -101,6 +102,8 @@ async function restoreWorkspace(): Promise<void> {
     if (lastTab !== app.activeTab) queryInPage<HTMLElement>(`.sidebar-tab[data-tab="${lastTab}"]`)?.click();
   });
   if (loaded) await stepAsync('task view', restoreActiveTaskView);
+  // A main window loaded again: what is in a window of its own is not taken back.
+  await stepAsync('sessions in windows', () => shadowSessionsInWindows(persistedTerminalSessions()));
   await stepAsync('raw terminals', restorePersistedTerminalProcesses);
   if (loaded) {
     // The sessions herdr-core kept running, and the ones main started: a terminal each, hidden, before the grid is built.

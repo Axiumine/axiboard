@@ -52,6 +52,7 @@ import { setSessionContext, useSessionContext } from '../../state/session-contex
 import { setSessionQuiet, useSessionQuiet } from '../../state/session-quiet';
 import { renderHook } from '@testing-library/react';
 import { getChatDraft, setChatDraft } from '../../views/chat/chat-drafts';
+import { addStale, markRestarting, staleIds } from '../../views/project-env/stale-store';
 import { globals, startIpc } from './ipc';
 import { app, attentionSessions, openSessions, pendingSessions, sessionMap, sessionSubagentState } from './state';
 
@@ -345,6 +346,22 @@ describe('what a session is doing', () => {
     startIpc();
     await vi.advanceTimersByTimeAsync(0);
     expect(mocks.fns.setSubagentActivity).not.toHaveBeenCalled();
+  });
+});
+
+describe('a session stopped to be restarted', () => {
+  test('keeps its terminal and what is typed in its Chat, and leaves the sessions with an old environment', () => {
+    mocks.intentional.value = true;
+    setChatDraft('s1', 'not sent yet');
+    addStale('p1', ['s1']);
+    const restarted = markRestarting('s1');
+    fire('onProcessExited', 's1', 0, null, true);
+    restarted();
+    expect(mocks.fns.destroySession).not.toHaveBeenCalled();
+    expect(getChatDraft('s1')).toBe('not sent yet');
+    expect(staleIds('p1')).toEqual([]);
+    expect(mocks.fns.pollActiveSessions).toHaveBeenCalled();
+    mocks.intentional.value = false;
   });
 });
 

@@ -63,7 +63,7 @@ const { createSessionNotices }: NoticesModule = require('./session-notices');
 const { createAlertCentre } = require('./app/session-alert-wiring') as import('./app/session-alert-wiring-types').AlertWiringModule;
 const { createNotifications } = require('./app/notifications-wiring') as typeof import('./app/notifications-wiring');
 const { createFactory } = require('./app/factory-wiring') as typeof import('./app/factory-wiring');
-const { createSessionWindows } = require('./session-windows') as typeof import('./session-windows'); const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
+const { createSessionWindows, registerSessionOwners } = require('./session-windows') as typeof import('./session-windows'); const { createSidebarWindow } = require('./sidebar-window') as typeof import('./sidebar-window');
 const { listFoldersForPhone, createFolder, createPhoneFiles } = require('./remote-files') as typeof import('./remote-files');
 const { createListedFiles } = require('./remote-listed-files') as typeof import('./remote-listed-files');
 const { withPlanFiles } = require('./remote-plan') as typeof import('./remote-plan'); const { createRemoteTasks } = require('./remote-tasks') as typeof import('./remote-tasks');
@@ -1400,7 +1400,7 @@ addSink(sessionNotices.eventSink);
 // window is started by the main window, which then moves the session to it.
 // They close with the main window.
 const sessionWindows = createSessionWindows({ createPageWindow, getMainWindow: () => mainWindow, activeSessions, sessionNotices, emit, bringForward, log });
-addSink(sessionWindows.windowSink);
+addSink(sessionWindows.windowSink); registerSessionOwners(ipcMain, { activeSessions, sessionWindows });
 
 // A session that needs you, or finishes, while nobody looks at it, and what an agent
 // tells you: a system notification here, one on each paired phone, and the list that

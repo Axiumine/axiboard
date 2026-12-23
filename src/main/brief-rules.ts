@@ -30,6 +30,9 @@ function briefRules(root: string, noteFile: string) {
   When a decision changes, mark the old entry as superseded instead of leaving both.
 - Before you rely on an earlier decision, search memory.md for it; read it whole only when
   it is short.
+- Environment variables for the sessions go in ${path.join(root, 'local.sh')}, or in an attached
+  folder's local.sh: their shell loads it when they start. It can hold secrets: do not read
+  or print it. To add one, append its VAR=value on a line of its own.
 - ${note} is the user's own notes pad. Do not write in it unless the user asks
   you to.
 - Read the plan or the todos only when the user brings up the plan or the todos. Not at

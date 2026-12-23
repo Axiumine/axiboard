@@ -126,6 +126,9 @@ describe('a read just asked for', () => {
     await actions.reload({ id: 'just-read' });
     state.repositories = [];
     expect(wtJustRead(state)).toBe(true);
+    // Once: the next redraw is for another change, and reads again.
+    expect(wtJustRead(state)).toBe(false);
+    await actions.reload({ id: 'just-read' });
     state.repositories = null;
     expect(wtJustRead(state)).toBe(false);
   });

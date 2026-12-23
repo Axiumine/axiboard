@@ -185,7 +185,7 @@ function WorktreesTab({ project, state, body, start }: TabProps) {
           onNew={() => { void wtCreateDialog(project, null, defaultCreateHost, wtHomeDir()); }}
           onMerged={pick(repo => wtActionDialogs().merged(project, repo))} onPrune={pick(repo => wtActionDialogs().prune(project, repo))}
           onSelect={() => { state.picked = state.picked ? null : new Set(); repaint(); }}
-          onRefresh={() => { void wtActions().reload(project, { notice: true }); }}
+          onRefresh={() => { void wtActions().reload(project, { notice: true, passive: true }); }}
           onSettings={() => { void wtActionDialogs().settings(project); }}
         />
       </div>
@@ -304,6 +304,6 @@ export function installWorktreesFocusRefresh(target: EventTarget = window): void
   target.addEventListener('focus', () => {
     const project = pageDeps.selectedProject() ?? null;
     if (!project || !wtActiveBody(project) || wtTabState(project.id).dialogOpen) return;
-    void wtActions().reload(project);
+    void wtActions().reload(project, { passive: true });
   });
 }

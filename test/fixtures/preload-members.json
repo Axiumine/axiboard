@@ -209,6 +209,7 @@
   "getSessionLaunch": "function",
   "getSessionPreviews": "function",
   "getSessionPullRequests": "function",
+  "getSessionOwners": "function",
   "getSessionsLater": "function",
   "getSessionStates": "function",
   "getSetting": "function",

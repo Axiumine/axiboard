@@ -51,7 +51,7 @@ export interface WtTabState extends WorktreesState {
   request: number;
   dialogOpen: boolean;
   picked?: ReadonlySet<string> | null;
-  /** When the last read asked for by an action, the refresh button or the window's focus started. */
+  /** When the last read asked for by an action started, until the redraw that follows it. */
   askedAt?: number;
   rows?: Map<string, unknown>;
   tabsHtml?: string;
@@ -167,7 +167,7 @@ export const defaultEnv: WtActionsEnv = {
 export interface ReloadOptions {
   /** Say on the notice line that it is reading. */
   notice?: boolean;
-  /** The view being drawn again, not somebody asking: see wtJustRead. */
+  /** No redraw of the view follows this read, or it is that redraw: see wtJustRead. */
   passive?: boolean;
 }
 
@@ -179,9 +179,14 @@ function startRead(state: WtTabState, passive: boolean): number {
   return ++state.request;
 }
 
-/** Whether a read somebody asked for is so recent that drawing the view again needs no other. */
+/**
+ * Whether a read asked for by an action is so recent that drawing the view again needs no other.
+ * Once: a later redraw is for another change.
+ */
 export function wtJustRead(state: WtTabState): boolean {
-  return !!state.repositories && Date.now() - (state.askedAt ?? -JUST_READ_MS) < JUST_READ_MS;
+  const just = !!state.repositories && Date.now() - (state.askedAt ?? -JUST_READ_MS) < JUST_READ_MS;
+  if (just) delete state.askedAt;
+  return just;
 }
 
 // --- The actions ---

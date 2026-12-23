@@ -31,6 +31,13 @@ function write(sessionId: string, text: string, kind: ChatInsertKind): void {
   setChatDraft(sessionId, kind === 'command' ? applyToDraft(draft, text) : appended(draft, text));
 }
 
+/** The focus in the session's Chat, now or when its box is first drawn. */
+export function focusChatField(sessionId: string): void {
+  const field = chatFieldOnScreen(sessionId);
+  if (field) field.focus();
+  else wantChatFocus(sessionId);
+}
+
 /** Puts `text` in the session's Chat and the focus there; false when that Chat is not on screen. */
 export function insertIntoChat(sessionId: string, text: string, kind: ChatInsertKind): boolean {
   const field = chatFieldOnScreen(sessionId);

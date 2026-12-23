@@ -9,6 +9,7 @@ import type { AppSession } from './state';
 import { app, ideLostSessions, openSessions, projectWindow, sessionMap, sessionWindow } from './state';
 import { createTerminalEntry, destroySession } from '../../terminal/terminal-manager';
 import { setSessionMcpActive } from '../../views/files/file-panel';
+import { shadowSessionsInWindows } from '../../views/session-window/host';
 import { endTerminalReplay } from '../../views/session-window/session-window';
 import { answerOfStart } from './answer-of-start';
 import { stepAsync } from '../step';
@@ -43,6 +44,13 @@ async function attach(session: AppSession): Promise<void> {
   if (result.ideLost) ideLostSessions.add(sessionId); else ideLostSessions.delete(sessionId);
 }
 
+/** The sessions to reattach: one in a window of its own stays there (a main window loaded again). */
+async function notInWindows(sessions: AppSession[]): Promise<AppSession[]> {
+  const here = await shadowSessionsInWindows(sessions);
+  for (const session of sessions) if (!here.includes(session)) attaching.delete(session.sessionId);
+  return here;
+}
+
 /**
  * Gives a terminal to each running session that has none here and that the lists know (a session main started a moment
  * ago is known by the next list). Archived ones are left out. Run at the start, and after each poll of the running
@@ -57,8 +65,9 @@ export async function attachRunningSessions(ids: ReadonlySet<string> | readonly 
     attaching.add(id);
     sessions.push(session);
   }
-  for (let i = 0; i < sessions.length; i += AT_ONCE) {
-    await Promise.all(sessions.slice(i, i + AT_ONCE).map(session =>
+  const here = await notInWindows(sessions);
+  for (let i = 0; i < here.length; i += AT_ONCE) {
+    await Promise.all(here.slice(i, i + AT_ONCE).map(session =>
       stepAsync(`attach running session ${session.sessionId}`, () => attach(session)).finally(() => attaching.delete(session.sessionId))));
   }
 }

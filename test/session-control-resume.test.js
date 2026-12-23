@@ -66,6 +66,15 @@ test('resume and fork: the usage limit of the account the session runs on holds 
   assert.deepEqual(app.launches, []);
 });
 
+test('resume: nothing goes on when the call is cancelled while the usage is read', async () => {
+  const cancelled = new AbortController();
+  const usage = async () => { cancelled.abort(); return { sessionPercent: 1, weekPercent: 1, resetsAt: null }; };
+  const app = setUp({ settings: { agentSessionsQuotaPercent: 90 }, usage });
+  const result = await app.control.call('lead', 'start_session', { prompt: 'Go on', resume: 'done' }, { signal: cancelled.signal });
+  assert.deepEqual(result, { ok: false, error: 'The call was cancelled.' });
+  assert.deepEqual(app.launches, []);
+});
+
 test('resume: a session with no squad becomes one more child, filed under the caller', async () => {
   const app = setUp();
   const { name } = await app.resume('mine', { name: 'helper' });

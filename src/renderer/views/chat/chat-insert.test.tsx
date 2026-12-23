@@ -9,12 +9,16 @@ import { partly } from '../../../../testing/stand-in';
 import { dropChatDraft, getChatDraft, setChatDraft } from './chat-drafts';
 import { takeChatFocus } from './chat-focus';
 import { chatModeSource, insertFromElsewhere, insertIntoChat } from './chat-insert';
-import { isInChatMode, showChat } from './chat-mode';
+import { isInChatMode, showChat, switchChatAndTerminal } from './chat-mode';
 
 type Tab = { mode: string; project: { id: string } | undefined };
 const tab = vi.hoisted((): Tab => ({ mode: 'chat', project: { id: 'p1' } }));
 const shown = vi.hoisted(() => vi.fn());
-vi.mock('../sessions-tab/sessions-tab', () => ({ sessionsTabMode: () => tab.mode, showProjectChat: shown }));
+const terminal = vi.hoisted(() => ({ shown: vi.fn(), unavailable: false }));
+vi.mock('../sessions-tab/sessions-tab', () => ({
+  sessionsTabMode: () => tab.mode, showProjectChat: shown,
+  showProjectTerminal: terminal.shown, sessionsTabUnavailable: () => terminal.unavailable,
+}));
 vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession: () => (tab.project ? { project: tab.project } : null) }) }));
 
 const UNFILLED = { ...chatModeSource };
@@ -31,6 +35,7 @@ afterEach(() => {
   cleanup();
   tab.mode = 'chat';
   tab.project = { id: 'p1' };
+  terminal.unavailable = false;
 });
 
 describe('isInChatMode', () => {
@@ -62,6 +67,22 @@ test('showChat shows the Chat of the session\'s project', () => {
   expect(shown).toHaveBeenCalledWith({ id: 'p1' }, 's1');
 });
 
+test('switching goes from the Chat to the terminal and back, only where both are', () => {
+  switchChatAndTerminal('s1');
+  open({});
+  switchChatAndTerminal('s1');
+  expect(terminal.shown).toHaveBeenCalledWith({ id: 'p1' }, 's1');
+  expect(shown).not.toHaveBeenCalled();
+  tab.mode = 'terminal';
+  switchChatAndTerminal('s1');
+  expect(shown).toHaveBeenCalledWith({ id: 'p1' }, 's1');
+  vi.clearAllMocks();
+  terminal.unavailable = true;
+  switchChatAndTerminal('s1');
+  expect(shown).not.toHaveBeenCalled();
+  expect(terminal.shown).not.toHaveBeenCalled();
+});
+
 /** The chats of two sessions on screen, as the terminal area shows them. */
 function screenWith(classes = 'sessions-chat', display = ''): void {
   cleanup();
@@ -72,6 +93,24 @@ function screenWith(classes = 'sessions-chat', display = ''): void {
     </div>,
   );
 }
+
+describe('from the terminal to the Chat, the focus goes to its box', () => {
+  test('a box already drawn takes it at once', () => {
+    open({});
+    screenWith();
+    tab.mode = 'terminal';
+    switchChatAndTerminal('s1');
+    expect(document.activeElement?.id).toBe('mine');
+    expect(takeChatFocus('s1')).toBe(false);
+  });
+
+  test('a box not drawn yet takes it when it is', () => {
+    open({});
+    tab.mode = 'terminal';
+    switchChatAndTerminal('s1');
+    expect(takeChatFocus('s1')).toBe(true);
+  });
+});
 
 describe('insertIntoChat', () => {
   test('leaves a session alone when its chat is not on screen', () => {

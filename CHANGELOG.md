@@ -16,6 +16,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Merge queue: a rejected commit that no session deals with offers Start a fixer (a new session in its worktree, or in a new one from that commit), can start one by itself if you turn that on, and tells you when nobody is on it.
 - The macOS and Linux apps carry the program of the merge queue (git-mq), so it needs no install; the Linux one runs whatever the distribution's C library. It is used before one installed on the computer. Building the app from the source now needs Rust, or `AXIBOARD_SKIP_GIT_MQ=1`.
 - Installers: git-mq, a local merge queue for agents that work at the same time, at the commit the merge queue of Axiboard is written for (macOS and Linux).
+- Preload tab: after you save a `local.sh`, the running agent sessions that load it are listed, each with **Restart session**, which stops it and resumes it with the new variables. Nothing restarts by itself. OpenCode sessions are not offered it: their tools run in OpenCode's shared service.
+- In the desktop's Chat, a file named in the text of a message (`src/app.ts:12`) is a link that opens it, when the computer finds it, as on the phone.
+- **Close pane**, a shortcut with no keys until you give it some: the session in front leaves the split and keeps running.
+- A shortcut to switch from the Chat of a session to its terminal and back: give it keys in Settings › Shortcuts.
 - A scheduled task with a condition lists its skipped starts, each with the reason: Skipped starts in the task's menu.
 - The software factory asks you when its reviewers find the same problem in two reviews in a row, without using up the rounds that are left.
 - A limit on account usage for sessions started by sessions: from the percent set in Settings › Agents, a session starts no other one. It is off (0) until you set it, and never holds a session you start yourself.
@@ -57,6 +61,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Sessions can reopen a project or a track that has scheduled tasks, after your yes to starting them again.
 - A prompt that a session wrote for a scheduled task is sent to the CLI as text, so it runs no command such as `/clear`.
 - The sessions of the agents, the stages of the software factory and the checks of the merge queue run at a low priority, with every test and build they start: the other apps and Axiboard itself come first when the computer is busy. They still use every core that nobody else wants. A terminal of yours and the tasks keep their priority; a session that was already running gets it when Axiboard starts again, for what it runs from then on.
+- The project brief tells agents that the sessions' environment variables go in `local.sh`, and not to read or print what is in it.
 - Software factory: a conflict with the base branch, checks that fail once it came in, and checks that fail on GitHub go back to the builder, twice at most for a job, before they come to you.
 - Software factory: a change whose builder or approver says that an acceptance criterion is not met goes back to the builder.
 - Software factory: a stage that hits a rate limit or a fault of the provider is tried up to three times, an answer in the wrong shape twice, and a read of git or GitHub that the network fails is asked again. When one reviewer fails, only that one is asked again.
@@ -72,6 +77,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A prompt given with a resume or a fork reaches Claude and Codex, and with a resume OpenCode: it was dropped before.
 - Axiboard no longer closes on its own (out of memory) when a phone or Axiboard Remote opens or follows a very long session. The device was sent all it had missed in one answer, hundreds of megabytes at times, and asked again after each failure. An answer to a device now holds 4 MB of a conversation at most, so that a slow link (a tunnel) keeps up with it, and one to the Chat on the computer 8 MB: past that comes the latest part, with the rest under the earlier messages. An answer that cannot be sent is an error of that request and no longer ends the connection.
+- Two sessions started at about the same time from a session window, such as two splits, no longer can take each other's place.
+- A main window that is loaded again no longer takes back the sessions that are in windows of their own: it shows them as being there.
 - After a restart, an OpenCode session that kept running shows at once that it is working or waiting for you, not only from its next change.
 - The output of a `!` command typed in OpenCode now reaches the message viewer: the command shows once it has finished, with its output.
 - A session started in a worktree no longer gets the other attached checkouts of the same repository (such as its main checkout) as extra directories.

@@ -69,8 +69,8 @@ export function useSessionListModel(projectId?: string) {
 
   // The sessions being resumed, so a second tap does not start another.
   const [resuming] = useState(() => new Set<string>());
-  /** Starts a closed session again and opens it on its terminal. */
-  const resume = useCallback(async (session: Session) => {
+  /** Starts a closed session again and opens it on its terminal; `inPlace` leaves the page as it is (a card shows the terminal itself). */
+  const resume = useCallback(async (session: Session, inPlace = false) => {
     if (resuming.has(session.sessionId)) return;
     resuming.add(session.sessionId);
     try {
@@ -78,7 +78,7 @@ export function useSessionListModel(projectId?: string) {
       if (result.error || !result.sessionId) throw new Error(result.error || 'Could not start the session');
       await useConnection.getState().refreshLive();
       refreshSessionLists();
-      open({ ...session, sessionId: result.sessionId }, 'terminal');
+      if (!inPlace) open({ ...session, sessionId: result.sessionId }, 'terminal');
     } catch (err: any) {
       Alert.alert('Could not resume', err.message);
     } finally {

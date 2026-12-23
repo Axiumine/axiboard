@@ -4,14 +4,14 @@
 // Commands palette (src/renderer/views/commands) and its page of Settings. The
 // list is store.ts's, the runs in the background runner.ts's, the settings are
 // `installers` in the global ones. Every change is told to all the windows with
-// installers-changed, the whole state. Not for a phone: remote-api.ts does not
-// list these channels.
+// installers-changed, the whole state. What a paired device may do with them is
+// remote-installers.ts's.
 import type { WebContents } from 'electron';
 import { readFile, stat, writeFile } from 'node:fs/promises';
 import { installersFile, readInstallersFile } from '../../common/installers/list-file';
 import { nameOf } from '../../common/installers/model';
 import type { Installer } from '../../common/installers/model';
-import { changeSettings, settingsFrom } from '../../common/installers/prompt';
+import { changeSettings, installPrompt, settingsFrom } from '../../common/installers/prompt';
 import type { InstallerCli, InstallerSettings } from '../../common/installers/prompt';
 import type { InstallerRun, InstallersState } from '../../common/installers/state';
 import type { IpcMainLike } from '../ipc/handler-types';
@@ -87,7 +87,24 @@ async function importFrom(deps: InstallersDeps, page: WebContents): Promise<Fail
   } catch (err) { return failed(err); }
 }
 
+/** What registerInstallers was given, for the devices' calls below. */
+let registered: () => InstallersDeps;
+
+/** The state a paired device reads, each entry with its name and owner, as the desktop's list shows them. */
+function installersForDevice(): unknown {
+  const state = stateOf(registered());
+  return { ...state, installers: state.installers.map(entry => ({ ...entry, ...nameOf(entry.url) })) };
+}
+
+/** What Insert and Run type in a session, for a listed entry only: a device never writes the prompt itself. */
+function installerPrompt(id: string, cli: string): { prompt: string } | Failed {
+  const { store, getSetting } = registered();
+  const entry = store.list().find(one => one.id === id);
+  return entry ? { prompt: installPrompt(entry, installerSettings(getSetting), cli) } : { ok: false, error: 'This entry is not in the list any more.' };
+}
+
 function registerInstallers(ipcMain: Pick<IpcMainLike, 'handle'>, get: () => InstallersDeps): void {
+  registered = get;
   ipcMain.handle('get-installers', () => stateOf(get()));
   ipcMain.handle('save-installer', (_event: unknown, id: unknown, fields: unknown) => {
     const deps = get();
@@ -126,4 +143,4 @@ function registerInstallers(ipcMain: Pick<IpcMainLike, 'handle'>, get: () => Ins
   ipcMain.handle('cancel-installer', (_event: unknown, id: unknown) => ({ ok: get().runner.cancel(String(id)) }));
 }
 
-Object.assign(module, { exports: { registerInstallers, tellInstallers, installerSettings, installNotice, isInstallerCli } }); // module.exports itself would be untyped (`any`)
+Object.assign(module, { exports: { installersForDevice, installerPrompt, registerInstallers, tellInstallers, installerSettings, installNotice, isInstallerCli } }); // module.exports itself would be untyped (`any`)

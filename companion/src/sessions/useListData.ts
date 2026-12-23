@@ -12,6 +12,7 @@ import { useGlobalSettings } from '@/settings/queries';
 import { request, useConnection } from '@/store/connection';
 import { launchIndex } from './launches';
 import type { Folder, Session } from './model';
+import { useListExtras } from '@/session-extras/list';
 import { DEFAULT_MAX_AGE_DAYS, DEFAULT_VISIBLE_COUNT, type PlaceProject, type SessionFacts } from './view';
 
 const NO_FOLDERS: Folder[] = [];
@@ -59,7 +60,8 @@ export function useListData(archived: boolean): ListData {
   const launches = useMemo(() => launchIndex(folders), [folders]);
   // A change to review waits for you as much as a question does.
   const reviewing = useMemo(() => new Set(Object.values(diffs).map((d) => d.sessionId)), [diffs]);
-  const facts = useMemo<SessionFacts>(() => ({ live, notices, reviewing, projects, launches }), [live, notices, reviewing, projects, launches]);
+  const extras = useListExtras();
+  const facts = useMemo<SessionFacts>(() => ({ live, notices, reviewing, projects, launches, ...extras }), [live, notices, reviewing, projects, launches, extras]);
 
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: online });
   const clis = useMemo(() => (harnesses.data ? harnesses.data.filter((h) => h.enabled).map((h) => h.id) : null), [harnesses.data]);

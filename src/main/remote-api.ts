@@ -211,6 +211,8 @@ allow('list-recent-project-files', [isId]);
 // Claude's plans, for the Plans tab (get-plans gives no text): a plan is read and saved with
 // read-project-file and save-project-file in Claude's plans folder, which locate-file names.
 allow('get-plans');
+// A plan's steps added to a project's plan; `dir` names the plans folder of another account.
+allow('adopt-plan', [isId, isString(255), optional(fields({ dir: isString(4096) }))]);
 // How many plans and opened files there are, for the numbers on the tabs' icons.
 allow('get-sidebar-counts');
 allow('list-project-directory', [isPath, isRelative], { local: true });
@@ -272,12 +274,15 @@ allow('add-project-file-bytes', [isId, isString(255), isBase64], { local: true }
 // A photo or file for a session, saved under the data folder (remote-attachments.js); the answer carries the path to paste.
 allow('save-session-attachment', [isId, isString(255), isBase64], { local: true });
 
+const isScheduleCondition = fields({ commits: isBool, checks: isBool, pulls: isBool, command: optional(isString(4000)) });
 // Schedules: the timings the window offers (no cron, which only comes from imported files).
 const scheduleFields = {
   name: isName, prompt: isString(100000), trackId: optional(isId),
   every: oneOf('15m', '30m', 'hour', 'day', 'weekdays', 'week', 'once'),
   atHour: optional(isInt(0, 23)), atMinute: optional(isInt(0, 59)), weekday: optional(isInt(0, 6)), runAt: optional(isString(40)),
   cli: optional(isString(40)), enabled: isBool, catchUp: isBool, sessionConfig: isPlainObject,
+  // A command in it runs on the computer: a paired device can run any command already, and its app shows it in full first.
+  condition: optional(isScheduleCondition),
 };
 allow('list-schedules');
 allow('create-schedule', [fields({ ...scheduleFields, projectId: optional(isId), cwd: optional(isPath) }, ['name', 'prompt'])]);

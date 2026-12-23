@@ -205,6 +205,8 @@ export type WorktreeSettings = {
   copyPatterns: string[];
   copyIgnores: string[];
   postCreateCmd: string;
+  /** Whether the post-create command also runs in the worktrees agents create; a desktop from before has none. */
+  postCreateForAgents?: boolean;
   preRemoveCmd: string;
   startAfterCreate: StartAfter;
   sortOrder: SortOrder;

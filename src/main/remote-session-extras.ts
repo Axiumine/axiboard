@@ -42,3 +42,6 @@ allow('get-changed-sessions');
 allow('get-session-changes', [isId]);
 allow('undo-session-change', [isId, isInt(0, Number.MAX_SAFE_INTEGER)]);
 allowEvent('session-changes-changed');
+
+// The quiet mark of the lists, as it comes and goes (get-session-states says it too).
+allowEvent('session-quiet');

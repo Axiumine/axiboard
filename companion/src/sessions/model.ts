@@ -138,6 +138,7 @@ export function liveFromStates(states: any[], previous: Record<string, LiveState
     // The computer keeps the last value of a session that ended: a row that is not running shows none.
     const context = state.exited ? undefined : contextOf(s.context);
     if (context) state.context = context;
+    if (s.quiet && !state.exited) state.quiet = s.quiet;
     live[s.sessionId] = state;
   }
   return live;
@@ -165,6 +166,11 @@ export function applyLiveEvent(live: Record<string, LiveState>, event: string, a
       if (args[2] === 'attention') return { ...live, [id]: { ...current, attention: true } };
       // Answered on the computer, or dropped there.
       return args[2] === 'answered' && live[id] ? { ...live, [id]: { ...current, attention: false } } : live;
+    case 'session-quiet': {
+      if (!live[id]) return live;
+      const { quiet: _quiet, ...rest } = current;
+      return { ...live, [id]: args[1] ? { ...rest, quiet: args[1] } : rest };
+    }
     case 'session-context':
       return applyContext(live, id, current, args[1]);
     case 'process-exited':

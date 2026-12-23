@@ -137,7 +137,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
     if (fork) rowClass += ' has-fork';
     // The star, at the right of the title's line, as on the Sessions tab.
     const pinned = !!session.starred;
-    const pinTitle = pinned ? 'Unstar session' : 'Star session';
+    const pinTitle = pinned ? 'Unpin session' : 'Pin session';
     const pinColor = pinned ? env.sessionStarColor(session) : '';
     const starSvg = env.starIconSvg(pinned, 13);
     // Under the star and the archive button: what the live session uses (status-bar.ts paints it, here
@@ -218,7 +218,7 @@ export function createSessionRowViews(env: HelpersEnv, h: RowHelpers, launches: 
     let next = model.stop === canStop(env, session) ? model : { ...model, stop: !model.stop };
     if (model.pinned !== !!session.starred) {
       const pinned = !!session.starred;
-      next = { ...next, pinned, pinTitle: pinned ? 'Unstar session' : 'Star session', pinColor: pinned ? env.sessionStarColor(session) : '', starSvg: env.starIconSvg(pinned, 13) };
+      next = { ...next, pinned, pinTitle: pinned ? 'Unpin session' : 'Pin session', pinColor: pinned ? env.sessionStarColor(session) : '', starSvg: env.starIconSvg(pinned, 13) };
     }
     const state = h.sessionState(session);
     const dot = `<span class="session-status-dot pane-dot${state === 'running' ? ' running' : ''}${state === 'attention' ? ' needs-attention' : ''}"></span>`;

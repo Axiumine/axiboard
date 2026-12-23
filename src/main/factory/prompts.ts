@@ -62,6 +62,7 @@ const BUILD_RULES = bullets([
 const BUILD_GIT = bullets([
   'Commit small pieces of work, one commit per distinct piece, with a one-line message.',
   'Stage explicit paths, never everything at once. Leave the tree clean: git status --porcelain prints nothing when you finish.',
+  'Never commit a file that holds a secret or that may hold one (.env, keys, certificates, credentials): a branch with such a file in any of its commits is not sent and comes back to you.',
   'Do not push, do not touch any remote, do not open or edit a pull request: git push, git remote and gh are denied and the factory does that itself.',
   'A commit message says what the change does and nothing about who wrote it: no Co-Authored-By trailer, no credit or generated-by line, no mention of an assistant or an AI anywhere in a message, a comment or a file.',
 ]);

@@ -37,6 +37,9 @@ function childConflict(ctx: EngineCtx, child: FactoryJob, merge: { conflict: str
   apply(ctx, child, { kind: 'rebase', ...again, patch: mergeRoundTaken(ctx, child), drop: ['parentJobId'], data: { files: merge.files } });
 }
 
+/** The stages in which the branch may hold commits that never went through the checks. */
+const UNCHECKED: ReadonlySet<FactoryStage> = new Set<FactoryStage>(['build', 'gate', 'needs-human', 'stopped']);
+
 /** Ready, and only its parent kept it from merging alone: it goes to the merge, which reads its level and the consent again. */
 const mergesNow = (child: FactoryJob): boolean => child.stage === 'pr-ready' && child.level === 'merge' && child.pr !== undefined;
 
@@ -57,7 +60,8 @@ async function rebaseChild(run: Run, child: FactoryJob): Promise<void> {
       return;
     }
     alive(run);
-    await deps.gitOps.push(child.worktree, child.branch);
+    // What was not checked yet stays here: the branch goes out when its checks pass.
+    if (!UNCHECKED.has(child.stage)) await deps.gitOps.push(child.worktree, child.branch);
   }
   apply(ctx, child, { kind: 'rebase', ...(mergesNow(child) ? { t: moveTo(child, 'merging') } : {}), drop: ['parentJobId'] });
 }

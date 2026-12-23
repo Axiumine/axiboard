@@ -11,6 +11,7 @@ import { inFront, onFront } from '@/notifications/front';
 import { useOpenSession } from '@/projects/open-session';
 import type { SessionView } from '@/projects/tabs';
 import { sessionSubtitle, sessionTitle } from '@/sessions/model';
+import { useOpeningView } from '@/sessions/session-view';
 import { useViewing } from '@/sessions/viewing';
 import { ON_COMPUTER } from '@/shell/words';
 import { onTouch } from '@/shell/touch';
@@ -36,7 +37,8 @@ function useOwnForeground() {
 export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
   const data = useSessionData(opened);
   const { sessionId, session, isTerminal, state, running, track, working } = data;
-  const { view, showView: setView, terminalOpened } = useSessionView(undefined);
+  const { opening, remember } = useOpeningView(opened, undefined);
+  const { view, showView: setView, terminalOpened } = useSessionView(opening);
   const [finding, setFinding] = useState(false);
   const [actions, setActions] = useState(false);
   const openSession = useOpenSession();
@@ -63,7 +65,7 @@ export function SessionWindow({ sessionId: opened }: { sessionId: string }) {
         onFind={shown === 'chat' || running ? () => setFinding(!finding) : undefined}
         finding={finding}
         tab={shown}
-        onTab={showView}
+        onTab={(next) => { remember(next); showView(next); }}
         showTabs={!isTerminal}
         session={session}
       />

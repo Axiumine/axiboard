@@ -341,6 +341,7 @@ export function renderMarkdown(ref: Omit<PullRef, 'number'>, text: string): Prom
 /** What each change reads again once done: the tabs it touched, and the list for what shows on a row. */
 function touched(kind: EditParams['kind']): { tabs: string[]; list: boolean } {
   switch (kind) {
+    case 'create': return { tabs: [], list: true };
     case 'title': case 'base': return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
     case 'update-branch': return { tabs: ['pull-request-conversation', 'pull-request-commits', 'pull-request-checks'], list: true };
     case 'viewed': case 'unviewed': return { tabs: ['pull-request-viewed'], list: false };

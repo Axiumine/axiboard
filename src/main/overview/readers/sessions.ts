@@ -58,7 +58,7 @@ function ofStates(states: readonly SessionState[], told: ReadonlySet<string>, ma
   return asking.map(sessionId => ofMark(sessionId, known.get(sessionId)));
 }
 
-export function waitingReader({ pendingDiffs, titleOf, marks }: WaitingDeps): SourceReader<WaitingSource> {
+export function waitingReader({ pendingDiffs, titleOf, marks }: WaitingDeps): SourceReader<WaitingSource, 'now'> {
   return {
     kind: 'now',
     events: [

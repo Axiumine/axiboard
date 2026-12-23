@@ -4,7 +4,7 @@
 import type { ProjectPlan } from '../../../../shared/src/remote/dto';
 import type { SourceReader } from '../reading';
 
-export const planReader: SourceReader<ProjectPlan> = {
+export const planReader: SourceReader<ProjectPlan, 'now'> = {
   kind: 'now',
   events: ['project-plan-changed'],
   read: async ({ id }, { ask }) => ({ value: await ask<ProjectPlan>('get-project-plan', id, { archive: true }) }),

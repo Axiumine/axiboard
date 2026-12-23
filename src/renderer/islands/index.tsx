@@ -53,6 +53,7 @@ import { installProjectFilesTab } from '../views/project-files/island';
 import { installProjectFilesSearch } from '../views/project-files/search-island';
 import { installOverviewDock } from '../views/overview/dock';
 import { installOverviewPanel } from '../views/overview/panel';
+import { installOverviewGrid } from '../views/overview/grid-island';
 import { installSessionOverview } from '../views/overview/overview';
 import { chatHostSource, installSessionsTab } from '../views/sessions-tab/sessions-tab';
 import { chatModeSource } from '../views/chat/chat-insert';
@@ -197,6 +198,8 @@ step('installSessionOverview', () => { installSessionOverview(); });
 // Overview and before R18b's installs, so its DOMContentLoaded wrap (project windows) comes where project-window.js's tag put it:
 // after the Overview's, before session-overview-closed/groups/pan's, sessions-tab's and session-window.js's.
 step('installProjectPage', () => { installProjectPage(); });
+// What the widgets of a project's Overview open and change (views/overview/actions.ts).
+step('installOverviewGrid', () => { installOverviewGrid(); });
 // R18b: a project's Sessions tab (sessions-tab.js: sessionsTabMode, showProjectCards, showProjectTerminal, showProjectChat, leaveProjectCards, syncSessionsBar, refreshSessionsBar, startSessionDrag, sessionsTab...); it builds #sessions-bar and registers the drag listeners at DOMContentLoaded, as it did.
 step('installSessionsTab', () => { installSessionsTab(); });
 // The Sessions tab's Chat mode: the chat host (views/chat/chat-host) is its own chunk, loaded when Chat first shows.

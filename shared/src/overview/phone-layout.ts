@@ -23,9 +23,19 @@ function readingOrder(items: readonly Placed[]): Placed[] {
   return [...items].sort(byPlace);
 }
 
-/** The widgets of the two-column shape: those wider than half the grid take the whole row. */
-function inTwoColumns(items: readonly Placed[]): { id: string; wide: boolean }[] {
-  return readingOrder(items).map((item) => ({ id: item.id, wide: item.w > COLUMNS / 2 }));
+/**
+ * The widgets of the two-column shape. One wider than half the grid takes the whole row, and so does one that is left alone
+ * in its row, which would have a hole beside it. Two in a row are as high as the higher of them.
+ */
+function inTwoColumns(items: readonly Placed[]): { id: string; wide: boolean; h: number }[] {
+  const isNarrow = (item: Placed): boolean => item.w <= COLUMNS / 2;
+  const rows: Placed[][] = [];
+  for (const item of readingOrder(items)) {
+    const row = rows.at(-1);
+    if (row?.length === 1 && row.every(isNarrow) && isNarrow(item)) row.push(item);
+    else rows.push([item]);
+  }
+  return rows.flatMap((row) => row.map(({ id }) => ({ id, wide: row.length === 1, h: Math.max(...row.map(({ h }) => h)) })));
 }
 
 /** How far a result is from what was asked: each number counts only when those before it are equal. */

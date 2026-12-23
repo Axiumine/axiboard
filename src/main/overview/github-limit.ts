@@ -43,7 +43,7 @@ function limitIn(error: unknown): SourceError | null {
 
 function limitError(until: number): SourceError {
   const time = new Date(until).toTimeString().slice(0, 5);
-  return new SourceError(`GitHub's limit of requests is used up. It can be read again from ${time}.`, { code: 'rate-limited', resetAt: until });
+  return new SourceError(`GitHub can be read again from ${time}: its limit of requests is used up.`, { code: 'rate-limited', resetAt: until });
 }
 
 /** The waits in force, one for each host. */

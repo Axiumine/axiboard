@@ -60,7 +60,7 @@ async function pullsOfGitLab(ask: Ask, projectId: string, { path }: OverviewRepo
   return { items: [...listed.values()], total };
 }
 
-export const pullsReader: SourceReader<PullsSource> = {
+export const pullsReader: SourceReader<PullsSource, 'network'> = {
   kind: 'network',
   events: [],
   read: ({ id }, tools) => readParts<PullItem>(tools, {

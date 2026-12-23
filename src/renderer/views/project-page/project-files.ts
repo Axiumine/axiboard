@@ -104,10 +104,10 @@ export async function appendTodo(project: ShellProject, text: string): Promise<b
   return true;
 }
 
-/** Open one of the project's own files on the Files tab, in the page's editor. */
-export function openProjectFileInEditor(project: ShellProject, name: string): void {
-  more.filesUi(project).root = project.root;
-  const state = more.filesState(project, project.root);
+/** Open one of the project's own files on the Files tab, in the page's editor; `name` is its path in `root`, the project's folder or an attached one. */
+export function openProjectFileInEditor(project: ShellProject, name: string, root = project.root): void {
+  more.filesUi(project).root = root;
+  const state = more.filesState(project, root);
   state.selected = name;
   // A nested file only has a row in the tree once its folders are open.
   const sep = name.includes('/') ? '/' : '\\';

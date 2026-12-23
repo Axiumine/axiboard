@@ -3,7 +3,7 @@
 // What the hub (hub.ts) and the readers of the Overview's sources (readers/) have in common: what a reader is, what it
 // is given to read with, and the error it throws. A reader asks the app what a window would ask it, and an answer that
 // says it failed becomes an error here, so that none is taken for an empty list.
-import type { SourceData, SourceName } from '../../../shared/src/overview/sources';
+import type { SOURCE_KINDS, SourceData, SourceKind, SourceName } from '../../../shared/src/overview/sources';
 import type { RowButton } from '../../../shared/src/overview/types';
 import { isList, isRecord } from '../../common/unknown-values';
 
@@ -57,9 +57,9 @@ export interface ReadTools<T = unknown> {
   now: () => number;
 }
 
-export interface SourceReader<T> {
-  /** `now` is quick and never kept; `heavy` takes the computer's time and `network` a server's. */
-  kind: 'now' | 'heavy' | 'network';
+export interface SourceReader<T, K extends SourceKind = SourceKind> {
+  /** `now` is quick and never kept; `heavy` takes the computer's time and `network` a server's. The apps read it in SOURCE_KINDS. */
+  kind: K;
   /** How long an answer holds, for a kind that is kept; a minute when left out. */
   maxAge?: number;
   /** The events (broadcast.ts) after which it must be read again. */
@@ -68,7 +68,7 @@ export interface SourceReader<T> {
 }
 
 /** The sources that can be read: one without its reader is answered as one this version does not know. */
-export type SourceReaders = { readonly [S in SourceName]?: SourceReader<SourceData[S]> };
+export type SourceReaders = { readonly [S in SourceName]?: SourceReader<SourceData[S], (typeof SOURCE_KINDS)[S]> };
 
 /** Why a source could not be read, with the code the handler gave when it gave one. */
 export class SourceError extends Error {

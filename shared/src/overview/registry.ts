@@ -6,9 +6,12 @@
 import type { WidgetId } from './catalog';
 import type { WidgetView } from './types';
 import type { WidgetDef, WidgetInput } from './widget';
+import { prs } from './widgets/forge';
+import { phase } from './widgets/plan';
+import { waiting } from './widgets/sessions';
 
 /** Partial until every widget of the catalogue has its definition. */
-const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {};
+const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = { waiting, phase, prs };
 
 /** Where the app that draws logs why a widget failed: nothing here can. */
 type Report = (id: WidgetId, error: unknown) => void;

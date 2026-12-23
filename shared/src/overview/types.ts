@@ -40,7 +40,8 @@ interface CatalogEntry<Id extends string = string> {
 /** An icon by name: each app has its own figure for it. */
 type IconName =
   | 'session' | 'question' | 'check' | 'cross' | 'clock' | 'play' | 'pause' | 'branch' | 'pull' | 'merge' | 'issue' | 'file'
-  | 'folder' | 'commit' | 'tree' | 'job' | 'money' | 'tool' | 'server' | 'shield' | 'graph' | 'phase' | 'todo' | 'note' | 'dot';
+  | 'folder' | 'commit' | 'tree' | 'job' | 'money' | 'tool' | 'server' | 'shield' | 'graph' | 'phase' | 'todo' | 'note' | 'dot'
+  | 'github' | 'gitlab';
 
 type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'busy' | 'info';
 
@@ -87,12 +88,20 @@ interface RowButton {
   confirm?: string;
 }
 
+/**
+ * A line of a widget. With `detail` and `buttons` it takes two lines, the detail under the text; else it is one line, and
+ * a narrow card leaves out the detail, and the `meta` of a row that has a `state`: those are in the row's tooltip.
+ */
 interface Row {
   key: string;
   icon: IconName;
+  /** The colour of the icon and of `state`. Never alone: the icon or the state says the same. */
   tone?: Tone;
   text: string;
   detail?: string;
+  /** The one word that says how it is, always in sight: “approved”, “checks failed”. */
+  state?: string;
+  /** What is good to know of it: how long ago, how many. */
   meta?: string;
   indent?: number;
   check?: { done: boolean; action: Action };
@@ -129,23 +138,45 @@ interface Cell {
 
 /** The content of a widget, in one of the shapes every app draws; `own` is a component of the app. */
 type Body =
-  | { kind: 'rows'; rows: Row[]; figures?: Figure[]; addTodo?: true }
+  /** `heading` is what the rows are of, in one strong line over them; `addTodo` puts the field for a new todo under them. */
+  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; addTodo?: true }
   | { kind: 'figures'; figures: Figure[] }
   | { kind: 'bars'; bars: Bar[]; as: 'list' | 'columns' }
   | { kind: 'strip'; cells: Cell[]; rowsPerColumn: number; caption: string }
   | { kind: 'text'; lines: { text: string; strong?: boolean }[] }
   | { kind: 'own' };
 
-/** A widget with its content. `total` counts all the rows, for "+N more". */
-type ReadyView = { state: 'ready'; body: Body; count?: string; total?: number; note?: string; asOf?: number };
+/** What could not be read: what it is, why when the source said it, and what can be done. */
+interface Trouble {
+  text: string;
+  /** One reason a line. */
+  why?: string;
+  act?: RowButton;
+}
+
+type ReadyView = {
+  state: 'ready';
+  body: Body;
+  /** Beside the title: “4 open”. */
+  count?: string;
+  /** All the rows there are, for “+N more”; with `isLeast`, there may be more than that. */
+  total?: number;
+  isLeast?: true;
+  /** A line under the content. */
+  note?: string;
+  /** When it was read, or with `trouble` the oldest part of it, when that is not now. */
+  asOf?: number;
+  /** A part of it could not be read; the rest is in the body. */
+  trouble?: Trouble;
+};
 
 type WidgetView =
   | { state: 'loading' }
   | ReadyView
   | { state: 'empty'; text: string; act?: RowButton }
   | { state: 'off' | 'missing'; text: string; act?: RowButton }
-  | { state: 'error'; text: string; act?: RowButton; last?: ReadyView };
+  | ({ state: 'error'; last?: ReadyView } & Trouble);
 
 export type {
-  Action, Bar, Body, CatalogEntry, Cell, Figure, IconName, OverviewLayout, Placed, ProjectTabKey, ReadyView, Row, RowButton, Tone, WidgetView,
+  Action, Bar, Body, CatalogEntry, Cell, Figure, IconName, OverviewLayout, Placed, ProjectTabKey, ReadyView, Row, RowButton, Tone, Trouble, WidgetView,
 };

@@ -31,15 +31,22 @@ function valuesOf<N extends SourceName>(reads: Read<N>[]): Pick<SourceData, N> |
   return Object.fromEntries(values) as Pick<SourceData, N>;
 }
 
+/** Why the sources failed, each reason once. */
+function reasonsOf(answers: readonly (SourceAnswer<unknown> | undefined)[]): string {
+  return [...new Set(answers.flatMap(answer => (answer?.state === 'error' ? answer.message : [])).filter(Boolean))].join('\n');
+}
+
 /** The error of the sources that failed, over the view of their last values when that view has a content. */
 function failedView<N extends SourceName>(reads: Read<N>[], build: (values: Pick<SourceData, N>) => WidgetView): WidgetView | null {
   const failed = reads.filter(([, answer]) => answer?.state === 'error');
   const sources = failed.map(([name]) => name);
   const first = sources.find(Boolean);
   if (!first) return null;
+  const why = reasonsOf(failed.map(([, answer]) => answer));
   const error = {
     state: 'error' as const,
     text: `Could not read ${SOURCE_LABELS[first]}`,
+    ...(why && { why }),
     act: { label: 'Retry', action: { op: 'read-again' as const, sources } },
   };
   const values = valuesOf(reads);

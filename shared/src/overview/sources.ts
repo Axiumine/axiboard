@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // sources.ts — what the widgets read: the main process reads each source once and every widget that needs it shares
-// the answer. A task that brings a new source adds its entry to SourceData, with its type, and its name in SOURCE_LABELS.
+// the answer. A task that brings a new source adds its entry to SourceData, with its type, its name in SOURCE_LABELS and
+// its kind in SOURCE_KINDS.
 //
 // The design (section 7) names the sources in Italian; the code uses these names:
 //
@@ -124,5 +125,15 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   pulls: 'the pull requests',
 };
 
-export type { PullItem, PullsSource, RepoPart, SessionsSource, SourceAnswer, SourceData, SourceName, WaitingItem, WaitingSource };
-export { SOURCE_LABELS };
+/** What reading it takes, which says when it is read again: a moment, a while on this computer, or an answer from the network. */
+type SourceKind = 'now' | 'heavy' | 'network';
+
+const SOURCE_KINDS = {
+  plan: 'now',
+  waiting: 'now',
+  sessions: 'now',
+  pulls: 'network',
+} as const satisfies Readonly<Record<SourceName, SourceKind>>;
+
+export type { PullItem, PullsSource, RepoPart, SessionsSource, SourceAnswer, SourceData, SourceKind, SourceName, WaitingItem, WaitingSource };
+export { SOURCE_KINDS, SOURCE_LABELS };

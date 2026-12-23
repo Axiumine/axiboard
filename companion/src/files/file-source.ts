@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type { ProjectFile } from '@axiboard/shared/remote/dto-files';
 
+import { markStaleSessions } from '@/env/stale';
 import { act } from '@/projects/queries';
 import { request } from '@/store/connection';
 import { readDocumentText, resolveDocument, writeDocumentText, describeDocument } from '../../modules/axiboard-documents';
@@ -105,7 +106,13 @@ async function saveLocal(uri: string, text: string, read?: string): Promise<void
  */
 export function saveSource(source: FileSource, text: string, version?: string): Promise<unknown> {
   const withVersion = version ? [version] : [];
-  if (source.kind === 'project') return act('save-project-file', [source.root, source.path, text, ...withVersion]);
+  if (source.kind === 'project') {
+    return act('save-project-file', [source.root, source.path, text, ...withVersion]).then((saved) => {
+      // A saved local.sh: the sessions already running keep the old environment (the Preload tab offers to restart them).
+      markStaleSessions(source.root, source.path);
+      return saved;
+    });
+  }
   if (source.kind === 'listed') return act('save-listed-file', [source.filePath, text, ...withVersion]);
   return saveLocal(source.uri, text, version);
 }

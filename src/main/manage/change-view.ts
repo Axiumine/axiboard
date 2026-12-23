@@ -21,7 +21,7 @@ export interface ChangeViewDeps {
 type Names = ChangeViewDeps['names'];
 
 const DONE_TO_A_SESSION: Record<string, string> = {
-  rename: 'Renamed', archive: 'Archived', unarchive: 'Unarchived', star: 'Starred', unstar: 'Removed the star from', move: 'Moved',
+  rename: 'Renamed', archive: 'Archived', unarchive: 'Unarchived', star: 'Pinned', unstar: 'Unpinned', move: 'Moved',
 } satisfies Record<SessionOp, string>;
 
 const projectName = (names: Names, id: string): string => names.project(id) ?? 'a deleted project';

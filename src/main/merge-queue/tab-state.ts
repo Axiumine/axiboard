@@ -59,8 +59,13 @@ function conflictFiles(reason: QueueRejection, summary: string): string[] {
   return named ? named.split(',').map(file => file.trim()).filter(Boolean) : [];
 }
 
-function failureOf(entry: QueueEntry, card: FailureCard | null): QueueFailure {
-  const reason = (entry.reason ?? 'unknown') as QueueRejection;
+/** An entry the tab shows: one that was withdrawn, or whose state this version does not know, is left out. */
+type Listed = QueueEntry & { state: QueueItem['state']; reason: QueueRejection | null };
+
+const isListed = (entry: QueueEntry): entry is Listed => entry.state !== 'unknown' && entry.reason !== 'cancelled';
+
+function failureOf(entry: Listed, card: FailureCard | null): QueueFailure {
+  const reason = entry.reason ?? 'unknown';
   const summary = card?.summary || entry.summary || '';
   return {
     reason, summary, gate: card?.gate ?? null, failedTest: card?.failedTest ?? null,
@@ -76,21 +81,21 @@ function senderOf(host: TabStateDeps['host'], { submittedBy, session }: QueueEnt
   return { sender: address?.name ?? submittedBy, sessionId: member?.sessionId ?? linked };
 }
 
-async function itemOf(deps: TabStateDeps, root: string, status: QueueStatus, entry: QueueEntry): Promise<QueueItem> {
+async function itemOf(deps: TabStateDeps, root: string, status: QueueStatus, entry: Listed): Promise<QueueItem> {
   const isOver = entry.state === 'landed' || entry.state === 'rejected';
   const failure = entry.state === 'rejected' ? failureOf(entry, await cardOf(deps, root, entry.id)) : null;
   const fix = deps.fixers.fixOf(root, entry);
   return {
     ...(fix ? { fix } : {}),
-    id: entry.id, title: entry.title ?? entry.name, state: entry.state as QueueItem['state'], ...senderOf(deps.host, entry), failure,
+    id: entry.id, title: entry.title ?? entry.name, state: entry.state, ...senderOf(deps.host, entry), failure,
     since: (isOver ? entry.finishedAt : null) ?? entry.submittedAt,
     blockedBy: status.blocked.find(row => row.id === entry.id)?.blockedBy ?? null,
   };
 }
 
 /** The entries in the queue's order, without those withdrawn and with only the last that landed. */
-function listed({ entries }: QueueStatus): QueueEntry[] {
-  const known = entries.filter(entry => entry.state !== 'unknown' && entry.reason !== 'cancelled');
+function listed({ entries }: QueueStatus): Listed[] {
+  const known = entries.filter(isListed);
   const landed = known.filter(entry => entry.state === 'landed').sort((a, b) => Number(a.finishedAt) - Number(b.finishedAt));
   const old = new Set(landed.slice(0, -LANDED_LISTED));
   return known.filter(entry => !old.has(entry));

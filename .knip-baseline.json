@@ -32,7 +32,6 @@
     "src/main/actions.ts::exports::workflows": 1,
     "src/main/app-paths.ts::exports::ideBridgeScript": 1,
     "src/main/app-paths.ts::exports::preload": 1,
-    "src/main/app-paths.ts::exports::sideAnswersScript": 1,
     "src/main/claude-trust.ts::exports::copyIncludesDecision": 1,
     "src/main/claude-trust.ts::exports::recordTrust": 1,
     "src/main/claude-trust.ts::exports::untrustedFolders": 1,

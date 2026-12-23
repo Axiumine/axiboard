@@ -140,9 +140,7 @@ const timeOf = (value: unknown): string | undefined => (value ? textOf(value) : 
 function sideQuestion(entry: Record<string, unknown>): ChatItem | null {
   const question = typeof entry.question === 'string' ? entry.question.trim() : '';
   if (!question || typeof entry.uuid !== 'string') return null;
-  const answer = typeof entry.answer === 'string' ? entry.answer.trim() : '';
-  const told = answer ? `**Answer**\n\n${answer}` : '_No answer saved. Turn on "Save /btw answers" in Settings › Claude Code to keep the next ones._';
-  return { kind: 'notice', id: entry.uuid, text: `/btw ${question.split('\n')[0]}`, detail: `${question}\n\n${told}`, time: timeOf(entry.timestamp) };
+  return { kind: 'notice', id: entry.uuid, text: `/btw ${question.split('\n')[0]}`, detail: question, time: timeOf(entry.timestamp) };
 }
 
 type ToolItem = Extract<ChatItem, { kind: 'tool' }>;
@@ -167,8 +165,6 @@ class Transcript {
   // once, by its time, and waits while it is older than what has been read.
   private asides = new Map<string, ChatItem>();
   private placed = new Set<string>();
-  // A line already shown changed: its answer came.
-  private updated = false;
 
   /** `thinking`: keep Claude's thinking as items of their own (the chat shows them folded). */
   private readonly options: { thinking?: boolean };
@@ -183,7 +179,6 @@ class Transcript {
       if (this.addEntry(entry)) changed = true;
     }
     if (this.placeAsides()) changed = true;
-    if (this.updated) { this.updated = false; changed = true; }
     if (changed) this.items = [...this.items];
     return this.items;
   }
@@ -234,17 +229,10 @@ class Transcript {
     return changed;
   }
 
-  /** A side question: kept until it is placed; once it is, its line changes when its answer comes. */
+  /** A side question: kept until it is placed; every read brings it again. */
   private addAside(entry: Record<string, unknown>): void {
     const aside = sideQuestion(entry);
-    if (!aside) return;
-    if (!this.placed.has(aside.id)) { this.asides.set(aside.id, aside); return; }
-    const index = this.items.findIndex((item) => item.id === aside.id);
-    const shown = this.items[index];
-    if (shown?.kind === 'notice' && aside.kind === 'notice' && shown.detail !== aside.detail) {
-      this.items[index] = aside;
-      this.updated = true;
-    }
+    if (aside && !this.placed.has(aside.id)) this.asides.set(aside.id, aside);
   }
 
   private addEntry(entry: unknown): boolean {

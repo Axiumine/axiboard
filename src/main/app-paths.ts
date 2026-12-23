@@ -36,7 +36,6 @@ export function pathsFor(root: string, built: boolean) {
     preload: (): string => (built ? path.join(root, 'out', 'preload', 'index.js') : path.join(root, 'src', 'preload', 'index.ts')),
     worker: (name: string): string => workerPath(root, built, name),
     guardScript: (): string => path.join(root, 'agent-guard.js'),
-    sideAnswersScript: (): string => path.join(root, 'btw-hook.js'),
     ideBridgeScript: (): string => path.join(root, 'out', 'main', 'ide-bridge.js'),
     asset: (...parts: string[]): string => path.join(root, ...parts),
   };
@@ -68,12 +67,6 @@ export const worker = own.worker;
  * root of the app forever: sessions that outlive an update call this path.
  */
 export const guardScript = own.guardScript;
-
-/**
- * The script of the hook that saves /btw answers (claude-hook-settings.js).
- * The user's Claude settings call this path: it stays at the root of the app.
- */
-export const sideAnswersScript = own.sideAnswersScript;
 
 /**
  * The IDE bridge's script (ide-bridge.ts), which runs as a process of its own

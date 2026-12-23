@@ -36,7 +36,7 @@ import type { Plan } from '../plans-list-model';
 import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { LanguageServersAnswer } from './dto-lsp';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
-import type { OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
+import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
 
 /** Each method, by its wire name: its parameters and its answer. */
@@ -380,6 +380,9 @@ type RemoteMethods = {
   'get-changed-sessions': { params: []; result: string[] };
   'get-session-changes': { params: [p1: string]; result: SessionChangeDto[] };
   'undo-session-change': { params: [p1: string, p2: number]; result: { ok: true } | { ok: false; error: string } };
+  // remote-handoff.js: a new session that carries on the work of another and may read it.
+  'plan-continuation': { params: [p1: string]; result: ContinuationPlanDto | { error: string } };
+  'continue-session': { params: [p1: string, p2: { runtime: string; options: Record<string, unknown>; instructions: string }]; result: { sessionId?: string; error?: string } };
   'set-session-later': { params: [p1: string, p2: SetAsideDto | null]; result: { ok: true } | { error: string } };
   // remote-merge-queue.js. A computer that lists activate-merge-queue lets a phone turn the queue and its automatic fixer on and off.
   'activate-merge-queue': { params: [p1: string, p2: MergeQueueRequestDto]; result: MergeQueueActivationDto | { error: string } };

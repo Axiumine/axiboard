@@ -42,6 +42,8 @@ export interface LaunchSpec {
 /** What only code in the main process may say about a launch. */
 export interface TrustedLaunch {
   launch?: { launchedBy?: string; squadId?: string; squadName?: string };
+  /** The session the new one continues, and so may read (remote-handoff.ts). */
+  continueFrom?: string;
   /** The post-create command to run in front of the CLI, in the worktree an agent asked for. Never in the options, which are saved. */
   setup?: WorktreeSetup;
 }
@@ -83,10 +85,14 @@ interface SessionLauncherDeps {
 /**
  * Takes out of a client's options what only the computer may say: who started the session (`launch`, which would
  * make it look like another's child) and the one it continues, which it would be given to read (`continueFrom`).
+ * What the main process says of them itself (`trusted`) goes in.
  */
-function dropTrusted(options: SessionOptions): void {
+function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null): void {
   delete options.launch;
   delete options.continueFrom;
+  if (options.type === 'terminal') return;
+  if (trusted?.launch) options.launch = { ...trusted.launch };
+  if (trusted?.continueFrom) options.continueFrom = trusted.continueFrom;
 }
 
 export function createSessionLauncher({ openTerminal, effectiveSettings, sessionConfig, getCachedSession, activeSessions, onLaunched = () => {}, resolveScheduleLaunch = () => null }: SessionLauncherDeps): {
@@ -165,8 +171,7 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
     }
 
     if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
-    dropTrusted(options);
-    if (trusted?.launch && options.type !== 'terminal') options.launch = { ...trusted.launch };
+    applyTrusted(options, trusted);
 
     // Nobody may be at the desktop to review a diff: Claude asks for
     // permission in the terminal instead, where the phone can answer.

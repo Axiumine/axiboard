@@ -11,7 +11,7 @@
   "workspaces": {
     ".": {
       "entry": [
-        "src/main/{index,agent-guard,btw-hook,ide-bridge}.ts",
+        "src/main/{index,agent-guard,ide-bridge}.ts",
         "src/workers/*.ts",
         "src/preload/index.ts",
         "src/renderer/*.html",

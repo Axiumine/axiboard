@@ -22,12 +22,15 @@ import { getHandler } from '../ipc-registry';
 import type { DbModule } from '../main-types';
 import { CLI_NAMES } from '../session-control';
 import type { TranscriptReads } from '../transcript-reads';
+import { offerContinuation, type ContinuationDeps } from '../remote-handoff';
 import { messagesOf } from '../turn-text';
 
 export interface HandoffWiringDeps {
   db: Pick<DbModule, 'DATA_DIR' | 'getMeta' | 'getCachedSessionInfo' | 'listProjects' | 'getAllMeta'>;
   service: Pick<ActivityService, 'store' | 'titleOf' | 'projectOf' | 'settings'>;
   transcripts: Pick<TranscriptReads, 'lastMessages'>;
+  /** Starts what a paired phone continues (remote-handoff.ts). */
+  launcher: Pick<ContinuationDeps, 'launch'>;
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
   addSink: (sink: Sink) => unknown;
@@ -129,6 +132,11 @@ export function wireHandoffs(ipcMain: IpcMainLike, deps: HandoffWiringDeps): voi
   const files = createHandoffFiles(db.DATA_DIR);
   files.removeOlderThan(KEPT_MS, Date.now());
   followLinks(deps);
+  offerContinuation({
+    plan: sessionId => planOf(deps, files, sessionId),
+    write: sessionId => writeCopy(deps, files, sessionId),
+    launch: (spec, trusted) => deps.launcher.launch(spec, trusted),
+  });
   ipcMain.handle('get-handoffs', guarded(() => linksOf(service.store)));
   ipcMain.handle('plan-handoff', guarded((sessionId: unknown) => planOf(deps, files, sessionId)));
   ipcMain.handle('write-handoff', guarded((sessionId: unknown) => writeCopy(deps, files, sessionId)));

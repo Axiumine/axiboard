@@ -133,6 +133,7 @@ export function OverviewTab({ project, now, run, onRename, onRefresh, onSelectTa
             />
           ))}
           {!project.schedules.length ? <Text style={styles.empty}>Nothing scheduled.</Text> : null}
+          <SectionLink label="Calendar" onPress={() => router.push({ pathname: '/schedules', params: { projectId: project.id } })} />
         </Section>
 
         <Section title="Files">

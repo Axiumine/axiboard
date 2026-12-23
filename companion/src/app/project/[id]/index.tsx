@@ -204,6 +204,9 @@ export default function ProjectScreen() {
           headerRight: () => (
             <View style={styles.headerButtons}>
               <HeaderButton icon="reader-outline" accessibilityLabel="Note" onPress={() => { openNote(project.id); }} />
+              {tab === 'session'
+                ? <HeaderButton icon="add" accessibilityLabel="New session" onPress={() => router.push({ pathname: '/new', params: { target: `p:${project.id}` } })} />
+                : null}
               {tab === 'session' && !cards
                 ? <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Session actions" onPress={() => setSessionActions(true)} />
                 : <HeaderButton icon="ellipsis-horizontal" accessibilityLabel="Project actions" onPress={() => setActions(true)} />}

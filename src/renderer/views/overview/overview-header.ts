@@ -5,7 +5,6 @@
 import { createElement } from 'react';
 import { mountIsland } from '../../app/mount';
 import { confirmOnTarget } from '../../ui/overlay-target';
-import { popOutSession } from '../session-window/host';
 import { OverviewHeaderBar } from './OverviewParts';
 import type { OverviewHeaderProps } from './OverviewParts';
 
@@ -25,8 +24,8 @@ export function paintOverviewHeader(header: HTMLElement, state: HeaderState, act
 /** More windows than this at once are asked about first. */
 const ASK_OVER = 6;
 
-/** Each of these sessions in a window of its own; one that has its window already comes forward. */
-export function popOutAll(ids: string[]): void {
+/** Each of these sessions in a window of its own (`popOut`); one that has its window already comes forward. */
+export function popOutAll(ids: string[], popOut: (id: string) => void): void {
   if (ids.length > ASK_OVER && !confirmOnTarget(`Open ${ids.length} sessions, each in a window of its own?`)) return;
-  for (const id of ids) popOutSession(id);
+  for (const id of ids) popOut(id);
 }

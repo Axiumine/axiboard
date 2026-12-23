@@ -896,7 +896,7 @@ const headerActions: OverviewHeaderActions = {
   onPrev: () => { own.turnOverviewPage(-1); },
   onNext: () => { own.turnOverviewPage(1); },
   onNew: button => { panel().showOverviewNewSession?.(button); },
-  onPopOut: () => { popOutAll(shownIds()); },
+  onPopOut: () => { popOutAll(shownIds(), popOutSession); },
 };
 
 /**

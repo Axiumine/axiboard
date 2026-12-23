@@ -8,6 +8,7 @@
 import { randomUUID } from 'crypto';
 import fs from 'fs';
 import path from 'path';
+import { fieldsOf } from '../common/unknown-values';
 import * as actionsEdits from './actions-edits';
 import { historyWriter } from './download-history-writer';
 import { saveArtifacts, saveLog } from './gitlab/pipeline-downloads';
@@ -52,10 +53,12 @@ function expireIn(device: string, ms: number): void {
   file.timer.unref();
 }
 
-/** What a save answered: the desktop's own functions say { ok, path }, the history { saved }. */
-type Answer = { ok?: boolean; path?: string; saved?: string; error?: string; code?: string };
+/** What a save that wrote nothing says. */
+function notWritten({ error, code }: Record<string, unknown>): PreparedDownload {
+  return { ok: false, error: typeof error === 'string' ? error : 'The file could not be written.', ...(typeof code === 'string' ? { code } : {}) };
+}
 
-/** A new folder, the file `write` saves into it, and the id the device reads it by. */
+/** A new folder, the file `write` saves into it (the desktop's own functions say { ok, path }, the history { saved }), and the id the device reads it by. */
 async function prepare(client: ClientHandle, write: (fileIn: (name: string) => string) => unknown): Promise<PreparedDownload> {
   const device = client.device.id;
   drop(device);
@@ -63,9 +66,9 @@ async function prepare(client: ClientHandle, write: (fileIn: (name: string) => s
   let kept = false;
   try {
     await fs.promises.mkdir(dir, { recursive: true, mode: 0o700 });
-    const answer = (await write(name => path.join(dir, name))) as Answer;
-    const file = answer.saved ?? (answer.ok ? answer.path : undefined);
-    if (!file) return { ok: false, error: answer.error || 'The file could not be written.', ...(answer.code ? { code: answer.code } : {}) };
+    const answer = fieldsOf(await write(name => path.join(dir, name)));
+    const file = answer['saved'] ?? answer['path'];
+    if (typeof file !== 'string') return notWritten(answer);
     const { size } = await fs.promises.stat(file);
     drop(device);
     const id = randomUUID();
@@ -115,45 +118,43 @@ const isName = optional(isString(255));
 interface Options { remote?: string | null; name?: string; jobId?: number; runId?: number; attempt?: number | null; artifactId?: number; what?: 'log' | 'artifacts' }
 
 // The checks before each method give its parameters their shape.
-const run = (method: (client: ClientHandle, ...args: never[]) => unknown) => method as (...args: unknown[]) => unknown;
-
 allow('prepare-actions-artifact', [isId, isPath, fields({ remote: optional(isRemote), artifactId: isBigId, name: isName }, ['artifactId'])], {
-  run: run((client, projectId: string, folderPath: string, opts: Options) => {
+  run: (client: ClientHandle, projectId: string, folderPath: string, opts: Options) => {
     const dir = gitFolder(projectId, folderPath);
     return prepare(client, fileIn => actionsEdits.saveArtifactZip(dir, { remote: opts.remote ?? null, artifactId: opts.artifactId, filePath: fileIn(`${fileNameOf(opts.name, 'artifact')}.zip`) }));
-  }),
+  },
 });
 
 allow('prepare-actions-log', [isId, isPath, fields({ remote: optional(isRemote), jobId: optional(isBigId), runId: optional(isBigId), attempt: optional(isInt(1, 100)), name: isName })], {
-  run: run((client, projectId: string, folderPath: string, opts: Options) => {
+  run: (client: ClientHandle, projectId: string, folderPath: string, opts: Options) => {
     const dir = gitFolder(projectId, folderPath);
     const job = opts.jobId != null;
     return prepare(client, fileIn => actionsEdits.saveLog(dir, {
       remote: opts.remote ?? null, jobId: job ? opts.jobId : null, runId: job ? null : opts.runId, attempt: opts.attempt ?? null,
       filePath: fileIn(`${fileNameOf(opts.name, job ? 'job-log' : 'logs')}.${job ? 'txt' : 'zip'}`),
     }));
-  }),
+  },
 });
 
 allow('prepare-gitlab-download', [isId, isPath, fields({ remote: optional(isRemote), jobId: isBigId, what: oneOf('log', 'artifacts'), name: isName }, ['jobId', 'what'])], {
-  run: run((client, projectId: string, folderPath: string, opts: Options) => {
+  run: (client: ClientHandle, projectId: string, folderPath: string, opts: Options) => {
     const dir = gitFolder(projectId, folderPath);
     const log = opts.what === 'log';
     return prepare(client, fileIn => (log ? saveLog : saveArtifacts)(dir, {
       remote: opts.remote ?? null, jobId: opts.jobId, filePath: fileIn(`${fileNameOf(opts.name, log ? 'job-log' : 'artifacts')}.${log ? 'log' : 'zip'}`),
     }));
-  }),
+  },
 });
 
 allow('prepare-history-download', [isId, fields({ sections: arrayOf(isString(40), 20), since: optional(isString(40)), until: optional(isString(40)) }, ['sections'])], {
-  run: run((client, projectId: string, request: unknown) => {
+  run: (client: ClientHandle, projectId: string, request: unknown) => {
     const write = historyWriter();
     if (!write) return { ok: false, error: 'The history cannot be written now.' };
     return prepare(client, fileIn => write(projectId, request, fileIn));
-  }),
+  },
 });
 
-allow('read-download-chunk', [isId, isInt(0, Number.MAX_SAFE_INTEGER)], { run: run(chunk) });
-allow('discard-download', [isId], { run: run(discard) });
+allow('read-download-chunk', [isId, isInt(0, Number.MAX_SAFE_INTEGER)], { run: chunk });
+allow('discard-download', [isId], { run: discard });
 
 export { deviceDownloadsGone, purgeDownloads };

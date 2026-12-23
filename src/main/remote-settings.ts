@@ -51,7 +51,7 @@ const MAX_PATCH_BYTES = 64 * 1024;
 const isPatch = (v: unknown): boolean => isPlainObject(v) && smallJson(MAX_PATCH_BYTES)(v);
 
 const FOLDER_KEY = 'project:';
-const isFolderKey = (v: unknown): boolean => isText(4096)(v) && (v as string).startsWith(FOLDER_KEY) && isPath((v as string).slice(FOLDER_KEY.length));
+const isFolderKey = (v: unknown): boolean => typeof v === 'string' && v.length <= 4096 && v.startsWith(FOLDER_KEY) && isPath(v.slice(FOLDER_KEY.length));
 
 allow('get-folder-settings', [isFolderKey], { channel: 'get-setting' });
 allow('set-folder-settings', [isFolderKey, isPatch], { channel: 'patch-setting' });

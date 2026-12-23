@@ -7,6 +7,7 @@
 
 import { buildMonth, type CalendarSchedule } from '../common/schedule-calendar';
 import { fieldsOf, isList } from '../common/unknown-values';
+import type { ScheduleRow } from './project-schedules';
 import { allow } from './remote-api';
 import { getHandler } from './ipc-registry';
 import { fields, isBool, isInt, isString, optional } from './remote-checks';
@@ -19,13 +20,16 @@ allow('test-schedule-check', [fields({
   scheduleId: optional(isId), condition: isCondition,
 }, ['condition'])]);
 
+/** A task as 'list-schedules' gives it: a row of the database. */
+const isTask = (value: unknown): value is ScheduleRow & CalendarSchedule => typeof fieldsOf(value)['id'] === 'string';
+
 /** The month of the tasks that are on, of one project or of all of them; `skipped` counts the ones that are off. */
 async function calendar(_client: unknown, wanted: { year: number; month: number; firstDay: number; projectId?: string | null }) {
   const listed = await getHandler('list-schedules')?.fn(null);
-  const all = (isList(listed) ? listed : []).map(fieldsOf).filter((s) => !wanted.projectId || s['projectId'] === wanted.projectId);
-  // Wired on first use: project-schedules.ts needs the app's database.
-  const { schedulePausedReason } = await import('./project-schedules');
-  const on = all.filter((s) => !schedulePausedReason(s as unknown as Parameters<typeof schedulePausedReason>[0])) as unknown as CalendarSchedule[];
+  const all = (isList(listed) ? listed : []).filter(isTask).filter((task) => !wanted.projectId || task.projectId === wanted.projectId);
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- read when called: project-schedules.ts needs the app's database
+  const { schedulePausedReason } = require('./project-schedules') as typeof import('./project-schedules');
+  const on = all.filter((task) => !schedulePausedReason(task));
   return { days: buildMonth(on, { year: wanted.year, month: wanted.month }, wanted.firstDay, Date.now()), skipped: all.length - on.length };
 }
 

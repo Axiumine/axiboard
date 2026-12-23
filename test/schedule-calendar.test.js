@@ -5,7 +5,7 @@
 const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { buildMonth, dayKey, startOfDay } = require(srcPaths.file('src/common/schedule-calendar.ts'));
+const { buildMonth, dayKey, runsOf, startOfDay } = require(srcPaths.file('src/common/schedule-calendar.ts'));
 
 const NOW = new Date(2026, 11, 10, 12, 0).getTime();
 const DECEMBER = { year: 2026, month: 11 };
@@ -56,4 +56,10 @@ test('more than three runs of a task in a day are one entry that counts them', (
   const runs = dayOf(days, '2026-12-11').runs;
   assert.deepEqual(runs.filter(run => run.scheduleId === 'cron').map(run => [run.allDay, run.text]), [[true, '6 runs']]);
   assert.equal(runs.filter(run => run.scheduleId === 'twice').length, 2);
+});
+
+test('a task whose timing is not known has no runs', () => {
+  const [from, to] = [new Date(2026, 11, 1).getTime(), new Date(2026, 11, 31).getTime()];
+  assert.deepEqual(runsOf({ id: 'x', name: 'x' }, from, to, NOW), []);
+  assert.deepEqual(runsOf({ id: 'x', name: 'x', every: 'sometimes' }, from, to, NOW), []);
 });

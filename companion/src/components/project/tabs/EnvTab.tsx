@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
+import { StaleSessions } from '@/components/project/StaleSessions';
 import { envNeedsIgnore, envRows, type EnvRow } from '@/env/model';
 import { useEnvFiles, useEnvSupported } from '@/env/queries';
 import type { Project } from '@/projects/model';
@@ -55,6 +56,7 @@ export function EnvTab({ project, active = true }: { project: Project; active?: 
 
   return (
     <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content}>
+      <StaleSessions project={project} />
       <Section title="How the files load">
         {ENV_RULES.map((rule) => (
           <View key={rule} style={styles.rule}>

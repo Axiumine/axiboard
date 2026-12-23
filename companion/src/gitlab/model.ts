@@ -16,7 +16,7 @@ export type {
   GitlabFailure, IssueAnswer, IssueEditAnswer, IssueEvent, IssueHead, IssueMessage, IssueRow, IssuesAnswer, JobAnswer, JobLogAnswer, JobRow,
   MergeRequestAnswer, MergeRequestEditAnswer, MergeRequestHead, MergeRequestRow, MergeRequestsAnswer, MrApprovals, MrCommit, MrFile,
   MrLabel, MrNote, MrPerson, MrPipeline, MrTimelineItem, PipelineAnswer, PipelineRow, PipelineStage, PipelinesAnswer, PipelinesEditAnswer,
-  PipelineSchedule, PipelinesManageAnswer, RunFormAnswer, RunVariable, StatusAnswer,
+  CiFileAnswer, PipelineSchedule, PipelinesManageAnswer, PipelinesSection, ProjectDeployment, ProjectEnvironment, ProjectRunner, RunFormAnswer, RunVariable, StatusAnswer,
 } from '@axiboard/shared/remote/dto-gitlab';
 
 export type GitlabRef = RepoRef;

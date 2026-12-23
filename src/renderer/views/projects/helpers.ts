@@ -460,7 +460,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     paintPaneStar(pin: HTMLElement, session: PSession): void {
       const pinned = !!session.starred;
       pin.classList.toggle('pinned', pinned);
-      pin.title = pinned ? 'Unstar session' : 'Star session';
+      pin.title = pinned ? 'Unpin session' : 'Pin session';
       pin.setAttribute('aria-label', pin.title);
       pin.setAttribute('aria-pressed', String(pinned));
       const color = pinned ? env.sessionStarColor(session) : '';

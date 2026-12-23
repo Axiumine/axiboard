@@ -14,7 +14,7 @@ import { hookEnv, runHook } from './hg-share-create';
 import { mapLimit, resolveUserPath } from './worktrees';
 import type { RemoveWorktreeOptions } from './worktrees';
 import { messageOf } from '../common/unknown-values';
-import { leaveEveryProject, moveInEveryProject } from './worktree-folders';
+import { leaveEveryProject, moveInEveryProject, worktreeUses } from './worktree-folders';
 
 const CONCURRENCY = 6;
 /** The base "Remove merged" starts on when no bookmark @ says which line is the main one. */
@@ -72,11 +72,12 @@ async function removeWorktree(projectId: string, sharePath: unknown, opts: Remov
   const found = await requireProjectShare(projectId, sharePath);
   const exists = isDirectory(found.path);
   const branch = exists ? (await headOf(found.path)).bookmark : '';
+  const uses = worktreeUses(ctx().db, found.path);
   const kept = exists ? await removeFolder(projectId, found, branch, opts) : null;
   if (kept) return kept;
   dropRecord(found.source, found.path);
   ctx().log?.info?.(`[hg-shares] removed ${found.path}`);
-  await leaveEveryProject(ctx().db, ctx().projects, found.path);
+  await leaveEveryProject(ctx().projects, uses);
   const wanted = !!opts.deleteBranch && !!branch;
   return { ok: true, branch, unmerged: false, ...(await alsoDelete(found, branch, wanted)) };
 }
@@ -152,11 +153,12 @@ async function moveWorktree(projectId: string, sharePath: unknown, newPath: unkn
   const found = await requireProjectShare(projectId, sharePath);
   const target = resolveUserPath(newPath, path.dirname(found.path));
   if (target && samePath(target, found.path)) return { ok: true, path: found.path };
+  const uses = worktreeUses(ctx().db, found.path);
   const why = cannotMove(found.path, target) || moveFolder(found.path, target);
   if (why) return { error: why };
   moveRecord(found.source, found.path, target);
   ctx().log?.info?.(`[hg-shares] moved ${found.path} to ${target}`);
-  await moveInEveryProject(ctx().db, ctx().projects, found.path, target);
+  await moveInEveryProject(ctx().projects, uses, target);
   return { ok: true, path: target };
 }
 

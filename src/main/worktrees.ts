@@ -32,7 +32,7 @@ import { normalizeSettings, postCreateOf } from './worktree-options';
 import type { WorktreeSettings } from './worktree-options';
 import { deleteMergedBranch, listMerged, mergedNoMore } from './worktree-merged';
 import type { MergedClaim } from './worktree-merged';
-import { leaveEveryProject, moveInEveryProject, type FolderDb } from './worktree-folders';
+import { leaveEveryProject, moveInEveryProject, worktreeUses, type FolderDb } from './worktree-folders';
 
 /** @public Known as this module's: the tests read them from here, by a path knip does not follow. */
 export { DEFAULT_PATH_TEMPLATE, normalizeSettings } from './worktree-options';
@@ -800,9 +800,8 @@ export async function runPostCreate(projectId: string, worktreePath: unknown) {
 // --- Remove ---
 
 /**
- * Remove a worktree. Options: force (lose local changes), unlock (a locked
- * one), deleteBranch / forceDeleteBranch. A dirty worktree is refused with
- * dirty: true before anything runs, so the caller can ask. The pre-remove
+ * Remove a worktree. Options: force (lose local changes), unlock (a locked one), deleteBranch / forceDeleteBranch.
+ * A dirty worktree is refused with dirty: true before anything runs, so the caller can ask. The pre-remove
  * command runs next and a failure keeps the worktree.
  */
 export interface RemoveWorktreeOptions {
@@ -837,6 +836,7 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     }
   }
   if (worktree.locked) await git.worktreeUnlock(mainPath, worktree.path);
+  const uses = worktreeUses(db, worktree.path);
   try {
     // Only this worktree: a prune would also drop the records of others whose
     // folder is missing for now (moved by hand, on a drive not mounted).
@@ -847,7 +847,7 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
     return { error: messageOf(err), dirty: git.isDirtyWorktreeError(err) };
   }
   log.info?.(`[worktrees] removed ${worktree.path}`);
-  await leaveEveryProject(db, projects, worktree.path);
+  await leaveEveryProject(projects, uses);
 
   const result = { ok: true, branch: worktree.branch, branchDeleted: false, branchError: null as string | null, unmerged: false };
   if (opts.deleteBranch && worktree.branch) {
@@ -864,9 +864,8 @@ export async function removeWorktree(projectId: string, worktreePath: unknown, o
 }
 
 /**
- * Drop git's record of one worktree whose folder is gone. Newer git does this
- * with worktree remove; an older one refuses, so the record's own folder under
- * .git/worktrees (the one whose gitdir file points at this worktree) goes.
+ * Drop git's record of one worktree whose folder is gone. Newer git does this with worktree remove; an older
+ * one refuses, so the record's own folder under .git/worktrees (the one whose gitdir file points here) goes.
  */
 async function removeMissingRecord(context: RepositoryContext): Promise<void> {
   const { mainPath, worktree, group } = context;
@@ -933,6 +932,7 @@ export async function moveWorktree(projectId: string, worktreePath: unknown, new
   if (!target) return { error: 'Choose where to move the worktree' };
   if (samePath(target, worktree.path)) return { ok: true, path: worktree.path };
   if (fs.existsSync(target)) return { error: `${target} already exists` };
+  const uses = worktreeUses(db, worktree.path);
   try {
     fs.mkdirSync(path.dirname(target), { recursive: true });
     await git.worktreeMove(mainPath, worktree.path, target);
@@ -940,7 +940,7 @@ export async function moveWorktree(projectId: string, worktreePath: unknown, new
     return { error: messageOf(err) };
   }
   log.info?.(`[worktrees] moved ${worktree.path} to ${target}`);
-  await moveInEveryProject(db, projects, worktree.path, target);
+  await moveInEveryProject(projects, uses, target);
   return { ok: true, path: target };
 }
 

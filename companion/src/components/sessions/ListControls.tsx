@@ -4,7 +4,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
-import { askToStop, SearchStopBar } from '@/components/SearchStopBar';
+import { SearchStopBar } from '@/components/SearchStopBar';
 import { SIDE_FIELD } from '@/computer/look';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import type { ListModel } from '@/sessions/useSessionListModel';
@@ -15,7 +15,7 @@ import { ViewSheet } from './ViewSheet';
 
 /** A pill of the tools row. */
 export function Tool({ icon, label, a11y, on, danger, badge, onPress }: {
-  icon: keyof typeof Ionicons.glyphMap; label?: string; a11y?: string; on?: boolean; danger?: boolean; badge?: number; onPress: () => void;
+  icon?: keyof typeof Ionicons.glyphMap; label?: string; a11y?: string; on?: boolean; danger?: boolean; badge?: number; onPress: () => void;
 }) {
   const color = danger ? colors.danger : on ? colors.accent : colors.textDim;
   return (
@@ -26,7 +26,7 @@ export function Tool({ icon, label, a11y, on, danger, badge, onPress }: {
       accessibilityLabel={a11y || (badge ? `${label}, ${badge} on` : label)}
       accessibilityState={{ selected: !!on }}
     >
-      <Ionicons name={icon} size={15} color={color} />
+      {icon ? <Ionicons name={icon} size={15} color={color} /> : null}
       {label ? <Text style={[styles.toolText, on && styles.toolTextOn, danger && { color }]} numberOfLines={1}>{label}</Text> : null}
       {badge ? <Text style={styles.badge}>{badge}</Text> : null}
     </Pressable>
@@ -35,17 +35,16 @@ export function Tool({ icon, label, a11y, on, danger, badge, onPress }: {
 
 /**
  * What the Sessions list and the Session Overview page both have over their
- * sessions: the search, "Filter & view" (the desktop's panel, as a sheet), the
- * sort and Re-sort, how many sessions and what is filtered, and Stop for what
- * runs in a project. `tools` are more pills for the end of the row.
+ * sessions, in the desktop's order: the search, the sort, "Filter & view"
+ * (the desktop's panel, as a sheet) and Re-sort, how many sessions and what is
+ * filtered. `tools` are more pills for the end of the row.
  */
 export function ListControls({ model, tools }: { model: ListModel; tools?: ReactNode }) {
-  const { prefs, update, applied, data, search, changeQuery, list, sessions, inProject, projectId, resort } = model;
-  const { projects, live } = data.facts;
+  const { prefs, update, applied, data, search, changeQuery, list, sessions, inProject, resort } = model;
+  const { projects } = data.facts;
   const [viewOpen, setViewOpen] = useState(false);
   const [sortOpen, setSortOpen] = useState(false);
 
-  const chips = filterChips(applied.filters, projects);
   const badge = choicesOn(applied, search.searching);
   const sortLabel = sortChoices(inProject).find(([value]) => value === applied.sort.by)?.[1] ?? '';
   const sortOptions: SheetOption[] = sortChoices(inProject).map(([value, label]) => ({
@@ -53,8 +52,6 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
     hint: value === applied.sort.by ? 'chosen' : undefined,
     onPress: () => update({ sort: { by: value } }),
   }));
-  const projectName = projects.find((p) => p.id === projectId)?.name;
-  const running = projectId ? sessions.filter((s) => !!live[s.sessionId] && !live[s.sessionId].exited) : [];
 
   return (
     <View style={styles.controls}>
@@ -82,37 +79,23 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
         </Pressable>
       ) : null}
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.scroll} contentContainerStyle={styles.bar} keyboardShouldPersistTaps="handled">
-        <Tool icon="options-outline" label="Filter & view" badge={badge} on={badge > 0} onPress={() => setViewOpen(true)} />
-        <Tool icon="swap-vertical" label={sortLabel} a11y={`Sort by: ${sortLabel}`} onPress={() => setSortOpen(true)} />
+        <Tool icon="chevron-down" label={sortLabel} a11y={`Sort by: ${sortLabel}`} onPress={() => setSortOpen(true)} />
         <Tool
-          icon={applied.sort.dir === 'asc' ? 'arrow-up' : 'arrow-down'}
+          icon="swap-vertical"
           a11y="Reverse order"
           on={applied.sort.dir === 'asc'}
           onPress={() => update({ sort: { dir: applied.sort.dir === 'asc' ? 'desc' : 'asc' } })}
         />
-        <Tool icon="refresh" a11y="Re-sort" onPress={resort} />
+        <Tool icon="options-outline" label="Filter & view" badge={badge} on={badge > 0} onPress={() => setViewOpen(true)} />
+        <Tool label="Re-sort" onPress={resort} />
         {tools}
       </ScrollView>
       {/* A search has its own count and Stop, under here. */}
       <View style={styles.summary}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.fillRow} contentContainerStyle={styles.chipRow} keyboardShouldPersistTaps="handled">
           {search.searching ? null : <Text style={styles.count}>{data.ready ? countLabel(list.total, list.running) : ''}</Text>}
-          {chips.map((chip) => (
-            <Pressable
-              key={chip.key}
-              onPress={() => update({ filters: chip.clear })}
-              style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
-              accessibilityRole="button"
-              accessibilityLabel={`Remove the filter ${chip.label}`}
-            >
-              <Text style={styles.chipText} numberOfLines={1}>{chip.label}</Text>
-              <Ionicons name="close" size={14} color={colors.textDim} />
-            </Pressable>
-          ))}
+          <FilterChips model={model} />
         </ScrollView>
-        {running.length && !search.searching ? (
-          <Tool icon="stop-circle-outline" label={`Stop ${running.length} running`} danger onPress={() => askToStop(running, '', `in ${projectName}`)} />
-        ) : null}
       </View>
       {search.searching ? (
         <SearchStopBar results shown={list.total} running={list.runningSessions} leftOut={search.excluded.size} query={search.search} onRestore={search.restore} />
@@ -130,6 +113,23 @@ export function ListControls({ model, tools }: { model: ListModel; tools?: React
       <Sheet visible={sortOpen} title="Sort by" options={sortOptions} onClose={() => setSortOpen(false)} />
     </View>
   );
+}
+
+/** What is filtered, each with its X. */
+export function FilterChips({ model }: { model: ListModel }) {
+  const { applied, data, update } = model;
+  return filterChips(applied.filters, data.facts.projects).map((chip) => (
+    <Pressable
+      key={chip.key}
+      onPress={() => update({ filters: chip.clear })}
+      style={({ pressed }) => [styles.chip, pressed && styles.pressed]}
+      accessibilityRole="button"
+      accessibilityLabel={`Remove the filter ${chip.label}`}
+    >
+      <Text style={styles.chipText} numberOfLines={1}>{chip.label}</Text>
+      <Ionicons name="close" size={14} color={colors.textDim} />
+    </Pressable>
+  ));
 }
 
 const styles = StyleSheet.create({

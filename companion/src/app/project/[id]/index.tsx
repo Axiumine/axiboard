@@ -145,19 +145,19 @@ export default function ProjectScreen() {
     settings: <SettingsTab project={project} now={now} run={run} onSelectTab={selectTab} />,
     session: cards || !sessionId ? (
       <View style={styles.pane}>
-        {sessionId ? (
-          <SessionsSwitchBar
-            value="cards"
-            plain={plainSession}
-            waiting={sessionState === 'attention'}
-            onChange={(next) => {
-              if (next === 'cards') return;
-              if (!plainSession) remember(next);
-              nav.chooseView();
-              showMode('session');
-            }}
-          />
-        ) : null}
+        <SessionsSwitchBar
+          projectId={project.id}
+          value="cards"
+          only={!sessionId}
+          plain={plainSession}
+          waiting={sessionState === 'attention'}
+          onChange={(next) => {
+            if (next === 'cards') return;
+            if (!plainSession) remember(next);
+            nav.chooseView();
+            showMode('session');
+          }}
+        />
         {cardsPage ? <OverviewPage projectId={project.id} /> : <SessionList projectId={project.id} />}
       </View>
     ) : (

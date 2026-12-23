@@ -6,12 +6,13 @@
 // 3 characters, in the first or last N of each session, or all of them.
 
 import { useQuery } from '@tanstack/react-query';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo } from 'react';
 
 import { request, useCapability, useConnection } from '@/store/connection';
 import type { SearchPrefs } from './list-prefs';
 import type { Session } from './model';
 import { titleMatches } from './search-stop';
+import { useShared } from './shared-search';
 import { useDebounced, useLeftOut } from './useSessionSearch';
 import { folderOf, type PlaceProject } from './view';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
@@ -44,10 +45,10 @@ export function messageSearchCall(query: string, search: SearchPrefs, windows: b
 }
 
 /** The query, what it finds among `sessions` (null without one), and what was left out of it. */
-export function useOverviewSearch({ sessions, projects, search }: { sessions: readonly Session[]; projects: readonly PlaceProject[]; search: SearchPrefs }) {
+export function useOverviewSearch({ scope, sessions, projects, search }: { scope: string; sessions: readonly Session[]; projects: readonly PlaceProject[]; search: SearchPrefs }) {
   const online = useConnection((s) => s.status.state === 'online');
   const windows = useCapability('search-sessions');
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useShared(scope, 'query');
   const asked = useDebounced(query.trim(), SEARCH_DEBOUNCE_MS);
   const searching = asked.length > 0;
   const inMessages = search.inMessages && asked.length >= MESSAGE_SEARCH_MIN;
@@ -67,11 +68,11 @@ export function useOverviewSearch({ sessions, projects, search }: { sessions: re
     return found;
   }, [searching, sessions, asked, projects, inMessages, hits.data]);
 
-  const { current, leaveOut, restore, queryChanged } = useLeftOut(asked);
+  const { current, leaveOut, restore, queryChanged } = useLeftOut(asked, useShared(scope, 'left'));
   const changeQuery = useCallback((text: string) => {
     setQuery(text);
     queryChanged(text);
-  }, [queryChanged]);
+  }, [setQuery, queryChanged]);
   const leaveOutSession = useCallback((sessionId: string) => leaveOut({ sessionId }), [leaveOut]);
 
   return {

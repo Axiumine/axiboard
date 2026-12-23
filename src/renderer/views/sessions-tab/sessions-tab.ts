@@ -70,7 +70,7 @@ import { projectFlows } from '../project-flows/island';
 import { projectHelpers, projectsUi } from '../projects/helpers-island';
 import { appendToPageBody, placeOverlay } from '../../ui/overlay-target';
 import { closeSessionOverview, ensureOverviewPrefs, isSessionOverviewOpen, openSessionOverview, overviewAppliedPrefs, overviewProjectScope, refreshSessionOverview, setOverviewPrefs } from '../overview/overview';
-import { getOverviewSearch, hideOverviewPanelIn, overviewPanel, showOverviewPanelIn } from '../overview/panel';
+import { getOverviewSearch, hideOverviewPanelIn, overviewPanel, showOverviewPanelIn, typeOverviewSearch } from '../overview/panel';
 import { hideAllViewers } from '../plans/controller';
 import { enterWorking, showProjectOverview } from '../project-page/routing';
 import { activeElementInPage, listenOnBothWindows } from '../sidebar/owner-document';
@@ -300,9 +300,8 @@ const barActions: SessionsBarActions = {
   },
   onAdd: anchor => own.showAddToSplitMenu(anchor),
   onSort: value => setOverviewPrefs({ sort: { by: value } }),
-  onDir: () => {
-    setOverviewPrefs({ sort: { dir: ensureOverviewPrefs().sort.dir === 'asc' ? 'desc' : 'asc' } });
-  },
+  onDir: () => setOverviewPrefs({ sort: { dir: ensureOverviewPrefs().sort.dir === 'asc' ? 'desc' : 'asc' } }),
+  search: { read: () => getOverviewSearch()?.query || '', type: typeOverviewSearch },
   onView: anchor => own.toggleSessionsViewPopover(anchor),
   onResort: () => refreshSessionOverview({ resort: true }),
   onStop: () => { void own.stopProjectSessions(own.sessionsBarProject()); },

@@ -17,7 +17,7 @@ import { createSourceHub, type SourceHub } from '../overview/hub';
 import { registerOverview } from '../overview/ipc';
 import { OverviewLayouts } from '../overview/layouts';
 import { createMarksRecorder, type MarkedSession } from '../overview/marks-recorder';
-import { createProjectSessions, type LiveSession, type ProjectSessionsDeps } from '../overview/project-sessions';
+import { createProjectSessions, type LiveSession, type ProjectSessions, type ProjectSessionsDeps } from '../overview/project-sessions';
 import { pullsReader } from '../overview/readers/forge';
 import { daysReader, gitReader, graphReader } from '../overview/readers/git';
 import { hgReader } from '../overview/readers/hg';
@@ -26,6 +26,7 @@ import { waitingReader } from '../overview/readers/sessions';
 import { mergedReader, worktreesReader } from '../overview/readers/worktrees';
 import type { OverviewProject } from '../overview/reading';
 import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
+import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
 
@@ -47,8 +48,14 @@ export interface Overview {
 
 type Warn = (message: string) => void;
 
-function createHub({ db, emit, activeSessions }: OverviewWiringDeps, marks: SessionMarks, warn: Warn): SourceHub {
-  const sessions = createProjectSessions({ db, live: activeSessions });
+/** What the readers of the hub and the recorder of the marks share. */
+interface Shared {
+  sessions: ProjectSessions;
+  marks: SessionMarks;
+  warn: Warn;
+}
+
+function createHub({ db, emit }: OverviewWiringDeps, { sessions, marks, warn }: Shared): SourceHub {
   const now = Date.now;
   return createSourceHub({
     readers: {
@@ -75,24 +82,29 @@ function createHub({ db, emit, activeSessions }: OverviewWiringDeps, marks: Sess
 }
 
 /** The marks are written before the hub hears the same event, and it hears of each. */
-function followSessions({ db, addSink, activeSessions }: OverviewWiringDeps, marks: SessionMarks, hub: SourceHub, warn: Warn): void {
+function followSessions({ db, addSink, activeSessions }: OverviewWiringDeps, { sessions, marks, warn }: Shared, hub: SourceHub): void {
   const recorder = createMarksRecorder({
     marks, live: activeSessions, now: Date.now, warn,
     isListed: sessionId => db.getCachedSessionInfo(sessionId) !== null,
     changed: (sessionId) => { hub.hear(MARKS_CHANGED, [sessionId]); },
   });
   addSink((channel, args) => { recorder.hear(channel, args); });
+  beforeProjectDeleted(({ id }) => {
+    const theirs = recorder.ending().filter(sessionId => sessions.ownerOf(sessionId) === id);
+    return { clean: () => { recorder.drop(theirs); } };
+  });
   marks.sweep();
 }
 
 export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: OverviewWiringDeps): Overview {
-  const { db, wrappers, emit, addSink, log } = deps;
+  const { db, wrappers, emit, addSink, activeSessions, log } = deps;
   const warn: Warn = (message) => { log.warn('[overview]', message); };
   const layouts = new OverviewLayouts(db.database, { warn });
   const visits = new Visits(db.database);
   const marks = new SessionMarks(db.database);
-  const hub = createHub(deps, marks, warn);
-  followSessions(deps, marks, hub, warn);
+  const shared: Shared = { sessions: createProjectSessions({ db, live: activeSessions }), marks, warn };
+  const hub = createHub(deps, shared);
+  followSessions(deps, shared, hub);
   addSink((channel, args) => { hub.hear(channel, args); });
   registerOverview(ipcMain, wrappers, {
     layouts,

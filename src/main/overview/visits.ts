@@ -91,13 +91,15 @@ interface Asked {
   kind?: AskedKind | null;
   /** When its terminal was opened: a question from before is another one. */
   openedAt?: number;
+  /** It is not the question that was open: that one had its answer, though nothing said so. */
+  isAnother?: boolean;
 }
 
 const COLUMNS = 'sessionId, finishedAt, askedAt, askedKind, isAsking';
 
 /** When the open question was asked, if what is heard now can be about it; null for a new one. */
-function openSince(row: MarkRow | undefined, { kind, openedAt }: Required<Asked>): string | null {
-  if (!row?.isAsking || row.askedAt === null || Date.parse(row.askedAt) < openedAt) return null;
+function openSince(row: MarkRow | undefined, { kind, openedAt, isAnother }: Required<Asked>): string | null {
+  if (isAnother || !row?.isAsking || row.askedAt === null || Date.parse(row.askedAt) < openedAt) return null;
   // Two kinds are two questions.
   return kind !== null && row.askedKind !== null && row.askedKind !== kind ? null : row.askedAt;
 }
@@ -128,9 +130,9 @@ export class SessionMarks {
   }
 
   /** It waits for the user. The question that is open already keeps its time, and takes its kind when that comes later. */
-  asked(sessionId: string, { kind = null, openedAt = 0 }: Asked = {}): boolean {
+  asked(sessionId: string, { kind = null, openedAt = 0, isAnother = false }: Asked = {}): boolean {
     const row = this.#get(sessionId);
-    const since = openSince(row, { kind, openedAt });
+    const since = openSince(row, { kind, openedAt, isAnother });
     if (since !== null && (kind === null || kind === row?.askedKind)) return false;
     this.#ask(sessionId, since ?? textOf(this.#now()), kind);
     return true;
@@ -168,11 +170,12 @@ export class SessionMarks {
 
   /**
    * The old marks of the sessions that are in no list: the CLI deleted their transcript, or they never had one. Not the
-   * recent ones, as the lists are empty for a moment when an update makes them again.
+   * recent ones, and none while the lists are empty: an update empties them, and makes them again.
    */
   sweep(): void {
     this.#db.prepare<[string]>(`
       DELETE FROM session_marks WHERE MAX(COALESCE(finishedAt, ''), COALESCE(askedAt, '')) < ?
+        AND EXISTS (SELECT 1 FROM session_cache)
         AND NOT EXISTS (SELECT 1 FROM session_cache c WHERE c.sessionId = session_marks.sessionId)`).run(textOf(this.#now() - KEPT_MS));
   }
 

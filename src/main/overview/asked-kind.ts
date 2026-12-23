@@ -18,7 +18,7 @@ const NOTICES: Phrases = [
 const PHRASES: Phrases = [
   ...NOTICES,
   // Claude Code's status records (OSC 7501): "approve plan", "approve Bash: ls", "answer: Red or blue?".
-  [/^approve plan$/, 'plan'],
+  [/^approve plan\b/, 'plan'],
   [/^approve \S/, 'permission'],
   [/^answer: /, 'question'],
   // OpenCode's, and its notices.

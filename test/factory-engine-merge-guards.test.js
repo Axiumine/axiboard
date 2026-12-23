@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What guards a merge the engine makes alone (src/main/factory/engine-finish.ts): one merge at a time into a base branch,
-// the base protection read again right before the merge, and what the user is told when GitHub or git refuses.
+// what no longer holds a merge back at that level, and what the user is told when GitHub or git refuses.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { createRig, HEAD } = require('../testing/factory-engine-rig');
@@ -76,16 +76,12 @@ const APPROVING = { stage: 'approve', level: 'merge', round: 1, worktree: '/wt/j
 
 test('a job approved at merging alone that a guard caps at a pull request says why, in the job and in its notice', async () => {
   const cases = [
-    ['own repository', { maxLevel: 'pr', items: [{ key: 'own-repo', ok: true, text: '' }] }, {}, /Merging alone is off for Axiboard's own repository/],
-    ['unprotected base', { maxLevel: 'pr', items: [] }, {}, /^main does not require pull requests, so the engine leaves the merge to you\. Turn on its protection/],
-    ['protection not read', { maxLevel: null, items: [] }, {}, /^GitHub did not confirm that main requires pull requests \(it could not be read, or the protection is off\)/],
-    ['no remote', { maxLevel: 'pr', items: [] }, { repo: null }, /no GitHub remote, so there is no pull request to merge/],
-    ['no consent', { maxLevel: 'merge', items: [] }, { consent: false }, /consent to merge alone is not in place/],
+    ['no remote', { repo: null }, /no GitHub remote, so there is no pull request to merge/],
+    ['no consent', { consent: false }, /consent to merge alone is not in place/],
   ];
-  for (const [name, preflight, { repo, consent = true } = {}, expected] of cases) {
+  for (const [name, { repo, consent = true }, expected] of cases) {
     const h = createRig();
     if (repo === null) h.state.repo = null;
-    h.state.preflight = () => ({ ok: true, local: false, repo: h.state.repo, ...preflight });
     h.enable({ level: 'merge', ...(consent ? { mergeConsentAt: '2026-12-01T00:00:00.000Z' } : {}) });
     h.job({ ...APPROVING, item: h.item('todo:t1') });
     await h.settle();
@@ -99,34 +95,71 @@ test('a job approved at merging alone that a guard caps at a pull request says w
   }
 });
 
-test('a protection that went while the checks ran holds the merge back, and the job says so', async () => {
+test('at the level that merges, a base with no protection, one GitHub did not answer for and an answer nobody gave do not hold a merge back', async () => {
+  const assumed = { assumed: { text: 'Blue\nSmall', at: '2026-12-18T00:00:00.000Z' } };
+  const cases = [
+    ['protection gone while the checks ran', { maxLevel: null, ok: false }, {}, /into main: Item t1\. Pull request #7\. Nobody read it before it was merged\. No test/],
+    ['an assumed answer', { maxLevel: 'merge', ok: true }, { recovery: assumed }, /Nobody answered its question, so it went on with: Blue; Small\. No test/],
+    ['an assumed answer that is a sentence', { maxLevel: 'merge', ok: true }, { recovery: { assumed: { ...assumed.assumed, text: 'Use blue.' } } }, /went on with: Use blue\. No test/],
+  ];
+  for (const [name, preflight, over, told] of cases) {
+    const h = rig();
+    github(h);
+    const gate = h.state.gate;
+    h.state.gate = (input) => {
+      h.state.preflight = () => ({ local: false, repo: h.state.repo, items: [], ...preflight });
+      return gate(input);
+    };
+    h.job({ ...APPROVING, item: h.item('todo:t1'), ...over });
+    await h.settle();
+    assert.equal(h.stage('001-job'), 'merged', name);
+    assert.equal(h.names('mergePr').length, 1, name);
+    assert.match(h.notices().at(-1), told, name);
+    h.cleanup();
+  }
+});
+
+test('at the level that merges, a change to delicate files is merged, and the notice names them', async () => {
   const h = rig();
   github(h);
-  const gate = h.state.gate;
-  h.state.gate = (input) => {
-    h.state.preflight = () => ({ ok: true, local: false, maxLevel: 'pr', repo: h.state.repo, items: [] });
-    return gate(input);
-  };
-  h.job({ ...merging(1), item: h.item('todo:t1') });
+  h.deps.gitOps.changes = async () => [{ status: 'M', path: 'db/migrations/1.sql' }, { status: 'M', path: 'src/auth.ts' }, { status: 'D', path: 'test/a.test.js' }];
+  h.deps.gitOps.packageChanges = async () => ({ dependencies: true, scripts: false });
+  h.job({ ...APPROVING, item: h.item('todo:t1') });
   await h.settle();
-  const job = h.get('001-job');
-  assert.equal(job.stage, 'pr-ready');
-  assert.match(job.question, /^main does not require pull requests/);
-  assert.deepEqual(h.names('mergePr'), []);
-  assert.equal(h.names('runGate').length, 1);
+  assert.equal(h.stage('001-job'), 'merged');
+  assert.match(h.deps.files.read(h.P, '001-job', 'round-1/delicate.md'), /^Dependencies changed\.\nA database migration changed\.\n/);
+  assert.match(h.notices().at(-1), /Worth a look: Dependencies changed; A database migration changed; A security-sensitive path changed \(.+\); Test files were removed \(test\/a\.test\.js\)\. /);
   h.cleanup();
 });
 
-test('a merge held back says its cause: GitHub could not be read, or the level of the job was lowered', async () => {
-  const unread = rig();
-  github(unread);
-  unread.state.preflight = () => ({ ok: false, local: false, maxLevel: null, repo: 'o/r', items: [] });
-  unread.job(merging(1));
-  await unread.settle();
-  assert.match(unread.get('001-job').question, /^GitHub did not confirm that main requires pull requests/);
-  assert.doesNotMatch(unread.get('001-job').question, /taken back/);
-  unread.cleanup();
+test('at the level that merges, a no of the approver is work for the builder: it gets the reason, and the job goes on to the merge', async () => {
+  const unmet = [{ criterion: 'It says so', met: false, how: 'No test.' }];
+  const cases = [
+    [{ forHuman: ' Look at src/a.ts:3. ', why: 'A bug.', acceptance: unmet }, [/Not met: No test\./, /Look at src\/a\.ts:3\./]],
+    [{ forHuman: ' ', why: 'A bug.', acceptance: [] }, [/A bug\./]],
+    [{ forHuman: '', why: '', acceptance: [] }, [/The approver gave no reason\./]],
+  ];
+  for (const [output, told] of cases) {
+    const h = rig();
+    github(h);
+    const { approve } = h.deps.stages.impl;
+    let asked = 0;
+    h.deps.stages.impl.approve = async (job, opts) => {
+      asked += 1;
+      return asked > 1 ? approve(job, opts) : { outcome: { stage: 'approve', decision: 'ESCALATE' }, output: { decision: 'ESCALATE', ...output }, costUsd: 0 };
+    };
+    h.job({ ...APPROVING, item: h.item('todo:t1') });
+    await h.settle();
+    const job = h.get('001-job');
+    assert.deepEqual([job.stage, job.round, asked], ['merged', 2, 2]);
+    const sent = h.deps.files.list(h.P, job.id).map((name) => h.deps.files.read(h.P, job.id, name)).join('\n');
+    for (const text of told) assert.match(sent, text);
+    assert.ok(!h.notices().some((notice) => notice.startsWith('needs-human')));
+    h.cleanup();
+  }
+});
 
+test('a merge held back because the level of the job was lowered says so', async () => {
   const lowered = rig();
   github(lowered);
   lowered.job(merging(1, { level: 'pr' }));

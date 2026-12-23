@@ -4,7 +4,7 @@
 // GitHub answers and lets us write, merge commits are allowed, the base branch is protected (or the user accepted the
 // risk), commits can be signed without a prompt, a check command is set and Claude is installed, and, as a note that never
 // blocks, whether the latest commit of the base has a failing check. It also says how far the factory may go: a folder with
-// no GitHub remote ends at a ready branch, and Axiboard's own repository never goes past a pull request in this version.
+// no GitHub remote ends at a ready branch, any other as far as the project's level says.
 import type { FactoryLevel, FactorySettings, FolderView } from '../../common/factory/types';
 import { resolveFolder } from './folder-detect';
 import type { createGithub } from './github';
@@ -26,8 +26,6 @@ interface PreflightDeps {
   findClaude(): string | null;
   /** Whether a commit in the folder can be signed with no prompt (true too when signing is off, or when it cannot be told). */
   canSign(folder: string): Promise<boolean>;
-  /** owner/repo of Axiboard itself, null when unknown. */
-  ownRepo: string | null;
 }
 
 interface PreflightItem {
@@ -91,9 +89,9 @@ async function protectionOf(input: PreflightInput, github: Github, repo: string,
   // null: GitHub offers no protection to this repository on its plan (a private one on a free plan), so none can be set.
   const has = protectedBase === null ? `${base} cannot be protected on this GitHub plan (branch protection needs a paid plan or a public repository)` : `${base} has no protection`;
   if (input.settings.unprotectedConsentAt === undefined) {
-    return { entry: item('protection', false, `${has}: confirm the risk in the Factory settings to let jobs go as far as a pull request.`), maxLevel: null };
+    return { entry: item('protection', false, `${has}: confirm the risk in the Factory settings to let jobs run on it.`), maxLevel: null };
   }
-  return { entry: item('protection', true, `${has}: you accepted the risk, so jobs stop at a pull request.`), maxLevel: 'pr' };
+  return { entry: item('protection', true, `${has}: you accepted the risk, so the factory can merge there too.`), maxLevel: 'merge' };
 }
 
 async function signingItem(folder: string, deps: PreflightDeps): Promise<PreflightItem> {
@@ -118,28 +116,15 @@ async function baseChecksItem(github: Github, repo: string, base: string): Promi
   }
 }
 
-/** The last two parts of `host/owner/repo` or `owner/repo`, lower case: what two names of one repository share. */
-const nameOf = (repo: string): string => repo.split('/').slice(-2).join('/').toLowerCase();
-
-/** The cap of Axiboard's own repository: it never merges alone in this version. */
-function ownRepoCap(repo: string, own: string | null, maxLevel: FactoryLevel | null): { entries: PreflightItem[]; maxLevel: FactoryLevel | null } {
-  if (own === null || nameOf(repo) !== nameOf(own)) return { entries: [], maxLevel };
-  return {
-    entries: [item('own-repo', true, "Merging alone is off for Axiboard's own repository in this version.")],
-    maxLevel: maxLevel === 'merge' ? 'pr' : maxLevel,
-  };
-}
-
 async function githubPreflight(input: PreflightInput, deps: PreflightDeps, repo: string, folder: FolderView): Promise<PreflightResult> {
   const { baseBranch } = folder;
   const meta = await metaItems(deps.github, repo);
   const protection = await protectionOf(input, deps.github, repo, baseBranch);
-  const own = ownRepoCap(repo, deps.ownRepo, protection.maxLevel);
   const check = checkItem(folder);
   const signing = await signingItem(input.folder, deps);
   const baseChecks = await baseChecksItem(deps.github, repo, baseBranch);
-  const items = [...meta, protection.entry, ...own.entries, signing, baseChecks, check, claudeItem(deps.findClaude())];
-  return { ok: own.maxLevel !== null && allClear(items), local: false, maxLevel: own.maxLevel, repo, items };
+  const items = [...meta, protection.entry, signing, baseChecks, check, claudeItem(deps.findClaude())];
+  return { ok: protection.maxLevel !== null && allClear(items), local: false, maxLevel: protection.maxLevel, repo, items };
 }
 
 async function localPreflight(input: PreflightInput, deps: PreflightDeps, folder: FolderView): Promise<PreflightResult> {

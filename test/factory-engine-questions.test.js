@@ -39,10 +39,39 @@ test('a question waits for the hours set, then the job goes on with what it said
   const job = h.get('001-job');
   assert.deepEqual([job.stage, job.recovery.assume, job.recovery.assumed.text], ['pr-ready', undefined, 'Blue\nSmall']);
   assert.equal(h.deps.files.read(h.P, job.id, 'assumed-1.md'), 'You asked:\n1. Which colour?\n2. Which size?\n\nThe factory goes on with:\nBlue\nSmall\n');
-  assert.ok(h.names('createDraftPr').some((call) => JSON.stringify(call).includes('Assumed, because the question was not answered in time: Blue')));
+  assert.ok(h.names('createDraftPr').some((call) => JSON.stringify(call).includes('Assumed, because nobody answered the question: Blue')));
   assert.deepEqual(h.engine.state(h.P).report.recovered.map(({ why }) => why), ['Went on without your answer: Blue Small']);
   assert.equal(h.store.note(h.P, 'decisions'), undefined, 'an assumption is no decision of a person');
   h.cleanup();
+});
+
+test('a job that merges alone asks nobody when the choice can be undone, unless the rule gives the question hours', async () => {
+  const alone = (rules, output) => {
+    const h = asking(rules, output);
+    h.enable({ rules, level: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
+    h.job({ item: h.item('issue:5'), level: 'merge' });
+    return h;
+  };
+  const h = alone({});
+  await h.settle();
+  const job = h.get('001-job');
+  assert.deepEqual([job.recovery.assume, job.recovery.assumed.text], [undefined, 'Blue\nSmall']);
+  assert.notEqual(job.stage, 'needs-info');
+  assert.ok(!h.names('commentIssue').some((call) => call[3].includes('Which colour?')), 'nothing is asked on the issue');
+  assert.ok(!h.notices().some((notice) => notice.startsWith('needs-info')));
+  assert.match(h.deps.files.read(h.P, job.id, 'assumed-1.md'), /goes on with:\nBlue\nSmall/);
+  h.cleanup();
+
+  const waits = alone({ questionHours: 2 });
+  await waits.settle();
+  assert.match(waits.get('001-job').question, /within 2 hours/);
+  waits.cleanup();
+
+  const final = alone({}, { assumed: [{ answer: 'Blue', reversible: true }, { answer: 'Drop the table', reversible: false }] });
+  await final.settle();
+  assert.equal(final.stage('001-job'), 'needs-info', 'what cannot be undone is asked');
+  assert.ok(final.notices().some((notice) => notice.startsWith('needs-info')));
+  final.cleanup();
 });
 
 test('a question waits for ever with the rule off, when an answer is missing or cannot be undone, and the second time', async () => {
@@ -81,16 +110,6 @@ test('an answer in time is the one that counts, and a question that asks again w
   await h.settle();
   assert.deepEqual([h.stage('001-job'), h.deps.files.list(h.P, '001-job').includes('assumed-1.md')], ['pr-ready', false]);
   assert.deepEqual(h.store.note(h.P, 'decisions').map(({ question, text }) => [question, text]), [['1. Which colour? 2. Which size?', 'Red'], ['1. Which colour? 2. Which size?', 'Large']]);
-  h.cleanup();
-});
-
-test('a job that went on without an answer is not merged alone', async () => {
-  const h = createRig();
-  h.enable({ level: 'merge', autonomy: 'merge', mergeConsentAt: '2026-12-01T00:00:00.000Z' });
-  h.job({ stage: 'approve', level: 'merge', worktree: '/wt/job', branch: 'job/001-job', round: 1, roundLimit: 3, reviewers: {}, pr: { number: 7, url: 'u' }, recovery: { assumed: { text: 'Blue', at: '2026-12-18T00:00:00.000Z' } } });
-  await h.settle();
-  assert.deepEqual([h.stage('001-job'), h.names('mergePr').length], ['pr-ready', 0]);
-  assert.ok(h.notices().some((text) => /Nobody answered a question of this job/.test(text)), h.notices().join());
   h.cleanup();
 });
 

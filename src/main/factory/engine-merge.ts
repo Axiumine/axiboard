@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The merge the engine makes itself (autonomy level merge): the base branch comes into the job branch, the folder's checks run
-// again on the result, the branch is pushed, the checks on GitHub are waited for on that very commit, and the consent and the
-// protection of the base branch are read once more right before the merge. Where the project's merge queue is on, the commit goes
+// again on the result, the branch is pushed, the checks on GitHub are waited for on that very commit, and the level and the
+// consent are read once more right before the merge. Where the project's merge queue is on, the commit goes
 // to the queue instead of being merged here (engine-queue.ts, engine-queued.ts). What the builder can put right (a conflict, checks that
 // fail with the base branch in, checks that fail on GitHub) goes back to it, twice at most for a job; the rest is a person's.
 import { rulesOf } from '../../../shared/src/factory-rules';
@@ -10,7 +10,7 @@ import type { FactoryJob } from '../../common/factory/types';
 import { branchOf, offBranch } from './engine-build';
 import { failedChecks } from './engine-checks';
 import type { Problem } from './engine-checks';
-import { LEVEL_LOWERED, mergeNote } from './engine-cap';
+import { heldBack } from './engine-cap';
 import type { EngineCtx, Run } from './engine-core';
 import { Abandoned, baseRefFor, commit, currentJob, jobKey, killOpts, messageOf, moveTo, outcomeMove, stackedParent, tellRunning, treeOf } from './engine-core';
 import { finishMerged } from './engine-finish';
@@ -181,12 +181,6 @@ async function checksHold(run: Run, job: FactoryJob, target: Target, synced: Syn
   return checks.state === 'none' && !hadGrace(ctx, job, synced.head) ? waitForChecks(run, job, synced) : null;
 }
 
-/** Why the job may no longer merge alone: its level and the consent it stands on are as they were, and GitHub still allows it (read again); null when it may. */
-async function heldBack(ctx: EngineCtx, job: FactoryJob): Promise<string | null> {
-  if (currentJob(ctx, job).level !== 'merge') return LEVEL_LOWERED;
-  return mergeNote(ctx, job, 'fresh');
-}
-
 /** The merge itself; GitHub refusing it because a check it asks for is still missing is a wait. */
 async function askForMerge(run: Run, job: FactoryJob, target: Target, synced: Synced): Promise<MergeResult> {
   try {
@@ -245,7 +239,7 @@ async function mergeOnGithub(run: Run, job: FactoryJob, target: Target, synced: 
   if (problem !== null) return { error: problem };
   const checks = await checksHold(run, job, target, synced);
   if (checks !== null) return checks;
-  // The checks and the polling took minutes: the protection of the base branch is read again, right before the merge.
+  // The checks and the polling took minutes: the level and the consent are read again, right before the merge.
   const held = await heldBack(ctx, job);
   if (held !== null) return { held };
   alive(run);

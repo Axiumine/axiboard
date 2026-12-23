@@ -174,7 +174,7 @@ export type FactoryConsentWhat = 'enable' | 'autopilot' | 'merge' | 'unprotected
 
 /**
  * What the phone may ask of the factory: what the Factory tab of the desktop asks, with the limits of the engine (the project's
- * name typed for merging alone, a protected base branch, never Axiboard's own repository), which hold here as there.
+ * name typed for merging alone and for a base branch with no protection), which hold here as there.
  * Only `open-session` stays on the computer: the builder's session is read on the phone, among the sessions.
  */
 export type FactoryRemoteAction =

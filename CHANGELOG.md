@@ -19,6 +19,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Software factory: L3 With merge is fully autonomous. It merges also where the base branch does not require pull requests, in Axiboard's own repository, when nobody answered its question (one whose answer can be undone is no longer asked), when the change is too long for the reviewers to read whole, and when it touches CI, dependencies, migrations, `shared/`, authentication, payments and the other delicate files: the notice of the merge names them, with the answer it gave itself. What the approver does not let through goes back to the builder instead of to you, and a job stacked on another goes on to its merge by itself. A project already at L3 follows the new rule: lower its level to L2 to keep reading every pull request.
 - The icons on top of the sidebar are in two rows: above, smaller, the Task Manager, Stats, Notifications, Global settings, Mobile devices and the sidebar's own window; below, Projects, Sessions, Plans, Files and Hide sidebar. The command palette has no icon there any more: its keys are in Settings › Shortcuts.
 - The command palette lists the last five commands you used first, a session, project or tab you went to among them.
 - The status bar counts the running sessions out of all of them (`13/406 sessions`), and the mouse over them says how many are active and archived.

@@ -28,7 +28,7 @@ import { registerFactory } from '../factory/ipc';
 import { createJobFiles } from '../factory/job-files';
 import { createLimitHold, createOpenCodeQuota } from '../factory/opencode-quota';
 import { preflight } from '../factory/preflight';
-import { codexStatus, createSigningProbe, ownRepoOf } from '../factory/preflight-probes';
+import { codexStatus, createSigningProbe } from '../factory/preflight-probes';
 import { codexProblem, codexProblemKind, createCodexStatus } from '../factory/provider-status';
 import { createCodexQuotaGate } from '../factory/codex-quota';
 import { createQuotaGate, createQuotaSources } from '../factory/quota';
@@ -39,7 +39,6 @@ import { createAgentRunner } from '../factory/agent-run';
 import type { StageRunner } from '../factory/agent-stage';
 import { runClaudeStage } from '../factory/claude-runner';
 import { codexRefused, runCodexStage } from '../factory/codex-runner';
-import { appRoot } from '../app-paths';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { repoArg, run as runGh, targetFor } from '../pull-requests';
 import { bindRemoteFactory } from '../remote-factory';
@@ -338,7 +337,7 @@ function readersOf(deps: FactoryWiringDeps, parts: Parts, io: FactoryIo, project
       // OpenRouter's key (its spending limit, the free requests of the day) and the limits a run reports pause OpenCode, and only it.
       opencode: createOpenCodeQuota({ settings: (id) => store.settings(id), pause: parts.opencode.pause, now: () => io.now().getTime() }, parts.limit),
     }),
-    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, defaultBranch: (folder) => parts.gitOps.defaultBranch(folder), findClaude: parts.findClaude, canSign, ownRepo: ownRepoOf(appRoot) }),
+    preflight: (projectId, folder) => preflight({ projectId, folder, settings: store.settings(projectId) }, { github, repoOf: remoteOf, defaultBranch: (folder) => parts.gitOps.defaultBranch(folder), findClaude: parts.findClaude, canSign }),
   };
 }
 

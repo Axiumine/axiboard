@@ -34,6 +34,7 @@ test('canMove allows the normal flow and nothing else from a stage', () => {
     ['approve', 'pr-ready'],
     ['approve', 'needs-human'],
     ['pr-ready', 'build'],
+    ['pr-ready', 'merging'],
     ['needs-human', 'build'],
     ['needs-human', 'gate'],
     ['merging', 'needs-human'],
@@ -45,7 +46,6 @@ test('canMove allows the normal flow and nothing else from a stage', () => {
     ['spec', 'gate'],
     ['build', 'review'],
     ['gate', 'approve'],
-    ['pr-ready', 'merging'],
     ['needs-info', 'build'],
     ['merged', 'build'],
     ['rejected', 'intake'],
@@ -148,6 +148,16 @@ test('approve: escalate asks, approve goes to the pull request or, at level merg
   assert.equal(after('approve', { decision: 'ESCALATE' }).question, 'The change needs a person to look at it.');
   assert.equal(after('approve', { decision: 'APPROVE' }).stage, 'pr-ready');
   assert.equal(after('approve', { decision: 'APPROVE' }, { level: 'merge' }).stage, 'merging');
+});
+
+test('approve: at level merge a no goes back to the builder, and to a person only when no round is left', () => {
+  assert.deepEqual(after('approve', { decision: 'ESCALATE', question: 'Touches billing' }, { level: 'merge' }), { stage: 'build', round: 2, roundLimit: 3 });
+  const last = { level: 'merge', round: 3 };
+  assert.deepEqual(after('approve', { decision: 'ESCALATE', question: 'Touches billing' }, last), {
+    stage: 'needs-human', round: 3, roundLimit: 3, humanReason: 'rounds',
+    question: 'The approver did not let the change through after the last round: Touches billing',
+  });
+  assert.match(after('approve', { decision: 'ESCALATE' }, last).question, /last round: it gave no reason\.$/);
 });
 
 test('merging: ok is merged, a failure asks with the error', () => {

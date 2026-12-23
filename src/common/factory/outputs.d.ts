@@ -81,7 +81,7 @@ export interface ApproveOutput {
   summary: Summary;
   why: string;
   acceptance: { criterion: string; met: boolean; how: string }[];
-  /** ESCALATE: the one decision or check the user must give, and the files to look at. */
+  /** ESCALATE: the one decision or check the user must give, and the files to look at; what the builder must put right when the job merges alone. */
   forHuman: string;
   /** ESCALATE: a product decision, a rule of the factory, or the quality of the change. */
   kind: 'product' | 'rule' | 'quality' | 'none';

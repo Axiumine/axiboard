@@ -262,7 +262,7 @@ function pullRequestText(ctx: EngineCtx, job: FactoryJob): { title: string; body
     excerpt === '' ? '' : `What changes:\n${excerpt}`,
     ...(job.item.source === 'issue' ? [`Closes #${job.item.id}`] : []),
     ...(parentPr === undefined ? [] : [`Depends on #${parentPr}`]),
-    assumed === '' ? '' : `Assumed, because the question was not answered in time: ${assumed}`,
+    assumed === '' ? '' : `Assumed, because nobody answered the question: ${assumed}`,
   ];
   return { title: pullRequestTitle(job, spec.title), body: lines.filter(Boolean).join('\n\n') };
 }

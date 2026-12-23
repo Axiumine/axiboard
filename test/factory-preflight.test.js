@@ -100,7 +100,7 @@ test('an unprotected base without consent gives no level and says to confirm in 
   assert.equal(byKey(result, 'protection').ok, false);
 });
 
-test('a base that the plan cannot protect says so, and the consent lets jobs go up to a pull request', async () => {
+test('a base that the plan cannot protect says so, and the consent lets jobs run and merge there', async () => {
   const { deps } = setup({ protection: null });
   const without = await run(settings(), deps);
   assert.equal(without.ok, false);
@@ -109,16 +109,16 @@ test('a base that the plan cannot protect says so, and the consent lets jobs go 
   assert.match(byKey(without, 'protection').text, /cannot be protected on this GitHub plan.*confirm the risk in the Factory settings/);
   const consented = await run(settings({ unprotectedConsentAt: '2026-12-18T10:00:00.000Z' }), deps);
   assert.equal(consented.ok, true);
-  assert.equal(consented.maxLevel, 'pr');
+  assert.equal(consented.maxLevel, 'merge');
   assert.equal(byKey(consented, 'protection').ok, true);
-  assert.match(byKey(consented, 'protection').text, /cannot be protected on this GitHub plan.*you accepted the risk, so jobs stop at a pull request/);
+  assert.match(byKey(consented, 'protection').text, /cannot be protected on this GitHub plan.*you accepted the risk, so the factory can merge there too/);
 });
 
-test('an unprotected base with consent goes up to a pull request', async () => {
+test('an unprotected base with consent goes as far as any other', async () => {
   const { deps } = setup({ protection: false });
   const result = await run(settings({ unprotectedConsentAt: '2026-12-18T10:00:00.000Z' }), deps);
   assert.equal(result.ok, true);
-  assert.equal(result.maxLevel, 'pr');
+  assert.equal(result.maxLevel, 'merge');
   assert.equal(byKey(result, 'protection').ok, true);
 });
 
@@ -217,26 +217,4 @@ test('checks of the base that gh cannot read are not checked and do not block', 
   assert.equal(result.ok, true);
   assert.equal(byKey(result, 'base-checks').blocking, false);
   assert.match(byKey(result, 'base-checks').text, /Not checked.*HTTP 502/);
-});
-
-test("Axiboard's own repository never goes past a pull request", async () => {
-  const merge = await run(settings(), setup({ own: 'Acme/App' }).deps);
-  assert.equal(merge.maxLevel, 'pr');
-  assert.equal(merge.ok, true);
-  assert.deepEqual(byKey(merge, 'own-repo'), { key: 'own-repo', ok: true, text: "Merging alone is off for Axiboard's own repository in this version." });
-  const onHost = await run(settings(), setup({ repo: 'git.example.com/acme/app', own: 'acme/app' }).deps);
-  assert.equal(onHost.maxLevel, 'pr');
-  const risk = await run(settings({ unprotectedConsentAt: '2026-12-18T10:00:00.000Z' }), setup({ protection: false, own: 'acme/app' }).deps);
-  assert.equal(risk.maxLevel, 'pr');
-  const stopped = await run(settings(), setup({ protection: false, own: 'acme/app' }).deps);
-  assert.equal(stopped.maxLevel, null);
-  assert.equal(stopped.ok, false);
-});
-
-test('another repository, or an unknown own repository, keeps the level', async () => {
-  for (const own of ['acme/other', null]) {
-    const result = await run(settings(), setup({ own }).deps);
-    assert.equal(result.maxLevel, 'merge');
-    assert.equal(byKey(result, 'own-repo'), undefined);
-  }
 });

@@ -281,3 +281,7 @@ test('the agents to choose from are named with their actions and failures, and t
   assert.deepEqual(text.agentChoices([], 'Plan').at(-1), { id: 'Plan', label: 'Plan (0)' });
   assert.deepEqual(text.agentChoices([], text.UNTYPED_AGENT).at(-1), { id: text.UNTYPED_AGENT, label: 'subagent (0)' });
 });
+
+test('why there is nothing to restore is said the same everywhere', () => {
+  assert.match(text.SAME_AS_COPIES, /nothing to restore/);
+});

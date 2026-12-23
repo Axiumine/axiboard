@@ -94,6 +94,17 @@ for (const [what, trap] of [['ends', ''], ['ignores the first signal', 'process.
   });
 }
 
+test('a run over its time is stopped, with what it started in its own group', { skip }, async (t) => {
+  // Such a child leads no group: the signal to its group finds none, the one to it ends it.
+  const { dir, env } = fake(t, `
+const child = require('child_process').spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { stdio: 'ignore' });
+require('fs').writeFileSync('pid', String(child.pid));
+setInterval(() => {}, 1000);`);
+  await assert.rejects(createRunner({ env, graceMs: 300 })(['drain'], request(dir, { timeoutMs: 1500 })), { code: 'timeout' });
+  const pid = Number(fs.readFileSync(path.join(dir, 'pid'), 'utf8'));
+  await until(() => !alive(pid));
+});
+
 test('a run can be stopped, before it starts too', { skip }, async (t) => {
   const { dir, env } = fake(t, 'process.on("SIGTERM", () => {}); require("fs").writeFileSync("up", ""); setInterval(() => {}, 1000);');
   const run = createRunner({ env, graceMs: 200 });

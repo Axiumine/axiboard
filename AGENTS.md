@@ -123,7 +123,7 @@ npm run electron-dev # builds, then runs the app with ~/.axiboard-dev
 
 One node:test file: `node testing/run-node-tests.mjs test/<name>.test.js`; one vitest file: `npx vitest run <path>`. In zsh, quote a glob that may match nothing, or the runner gets no file and runs everything.
 
-The app runs from `out/`. `agent-guard.js` stays at the root of the app forever: the hooks of sessions that outlive an update call that path. `btw-hook.js` stays there too: the hook that saves /btw answers, which Settings › Claude Code adds to the user's `~/.claude/settings.json`, calls it.
+The app runs from `out/`. `agent-guard.js` stays at the root of the app forever: the hooks of sessions that outlive an update call that path. `btw-hook.js` stays there too, and does nothing: earlier versions could add a hook calling it to the user's `~/.claude/settings.json`; the installed app takes that hook out at its start (`claude-hook-settings.ts`), and a session opened before still calls the file.
 
 Releases: a `vX.Y.Z` tag that matches `package.json` builds macOS, Windows and Linux on GitHub Actions into a draft release (`.github/workflows/release.yml`).
 

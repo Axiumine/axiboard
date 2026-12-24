@@ -28,6 +28,9 @@ export interface ActionPlace {
 
 export type KnownSession = SessionFacts & { startedAt: string; endedAt: string };
 
+/** What the sessions of one CLI cost. A model with an answer whose price is not known is in `unpriced`, and that answer is not counted. */
+export interface CliCost { cli: string; usd: number; unpriced: string[] }
+
 const PAGE = 100;
 const PAGE_MAX = 500;
 const EVER = '9999';
@@ -97,6 +100,9 @@ function prepareAll(db: Database.Database) {
       SELECT date(day, 'weekday 0', '-6 days') AS week, ${TOKENS}, TOTAL(costUsd) AS costUsd,
         COALESCE(SUM(responses) FILTER (WHERE costUsd IS NULL), 0) AS unpriced
       FROM activity_usage WHERE ${IN_DAYS} GROUP BY week ORDER BY week`),
+    costs: db.prepare<[Record<string, unknown>], Omit<CliCost, 'unpriced'> & { unpriced: string }>(`
+      SELECT s.cli, TOTAL(u.costUsd) AS usd, json_group_array(DISTINCT u.model) FILTER (WHERE u.costUsd IS NULL) AS unpriced
+      FROM activity_usage u JOIN activity_sessions s USING (sessionId) WHERE ${IN_DAYS} GROUP BY s.cli ORDER BY s.cli`),
     rows: db.prepare<[Record<string, unknown>], Omit<ActivitySession, 'title' | 'cli' | 'usage'>>(`
       SELECT sessionId, MIN(at) AS startedAt, MAX(at) AS endedAt, COUNT(*) AS actions, SUM(state = 'error') AS errors, COUNT(DISTINCT agent) AS agents
       FROM activity_actions WHERE ${IN_RANGE} GROUP BY sessionId ORDER BY endedAt DESC LIMIT @limit`),
@@ -153,6 +159,11 @@ export class ActivityQueries {
 
   weeks(range: Range): ActivityWeek[] {
     return this.#stmts.weeks.all(daysOf(range));
+  }
+
+  /** What each CLI cost. */
+  costs(range: Range): CliCost[] {
+    return this.#stmts.costs.all(daysOf(range)).map(({ unpriced, ...cost }) => ({ ...cost, unpriced: (JSON.parse(unpriced) as string[]).sort((a, b) => a.localeCompare(b)) }));
   }
 
   /** The tokens of each session, by model. */

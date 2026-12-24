@@ -21,6 +21,6 @@ function placeOfFile(folders: readonly string[], path: string): { root: string |
 }
 
 /** The last part of a path, of this computer or of Windows. */
-const nameOf = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+const baseName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
-export { nameOf, placeOfFile };
+export { baseName, placeOfFile };

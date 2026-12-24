@@ -13,18 +13,30 @@ const drafts = createDrafts();
 /** The name of the widget's field: its project and its id. */
 export const FieldName = createContext('');
 
+type TodoFieldProps = {
+  placeholder?: string;
+  onAction: RunAction;
+  /** For a field that comes in place of something else, and opens the keyboard: the todo was added, or given up. */
+  onLeave?: () => void;
+};
+
 /**
  * The field for a new todo: Enter adds it, and the text stays when it could not be added. What is being written in it
  * outlives the field, which goes with its tab. It can be written in while a todo is added, or the keyboard would close.
  */
-export function TodoField({ placeholder = 'Add a todo', onAction }: { placeholder?: string; onAction: RunAction }) {
+export function TodoField({ placeholder = 'Add a todo', onAction, onLeave }: TodoFieldProps) {
   const { font } = useCardScale();
   const name = useContext(FieldName);
   const text = useSyncExternalStore(drafts.subscribe, () => drafts.read(name), () => '');
   const [isRunning, run] = useRunning();
+  const added = () => {
+    drafts.sent(name, text);
+    // What was written meanwhile is another one.
+    if (!drafts.read(name)) onLeave?.();
+  };
   const add = () => {
     const wanted = text.trim();
-    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, {})) drafts.sent(name, text); });
+    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, {})) added(); });
   };
   return (
     <View style={styles.box}>
@@ -41,6 +53,8 @@ export function TodoField({ placeholder = 'Add a todo', onAction }: { placeholde
         placeholderTextColor={colors.textFaint}
         accessibilityLabel="Add a todo"
         aria-busy={isRunning}
+        autoFocus={!!onLeave}
+        onBlur={() => { if (!text.trim()) onLeave?.(); }}
       />
     </View>
   );

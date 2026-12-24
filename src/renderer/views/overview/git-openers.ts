@@ -31,6 +31,9 @@ export async function showRepositories(run: Run, { vcs = 'git', view, repoPath }
   });
 }
 
+/** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
+export const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<boolean> => showRepositories(run, { view, repoPath }, want);
+
 /** What was pressed is not there any more, as the view it opened found out: the widget's row is old. */
 export const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
 
@@ -51,7 +54,7 @@ function openCommit({ vcs, repoPath, hash: commit }: Of<'open-commit'>, run: Run
 const NOT_CHANGED = 'File is not currently changed';
 
 /** The panel of what is not committed picks a file by itself where the one asked for is gone: that is found out before. */
-async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, run: Run): Promise<void> {
+export async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, run: Run): Promise<void> {
   const id = idIn(vcs, run);
   if (file && repoPath !== undefined && !file.path.endsWith('/')) {
     const { error } = fieldsOf(await window.api.getProjectGitDiff(id, repoPath, file.path, file.side === 'staged' ? 'staged' : 'unstaged'));

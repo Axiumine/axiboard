@@ -128,4 +128,4 @@ const gitlab: WidgetDef = {
   view: input => fromSources(input, ['gitlab'], ({ gitlab: source }) => gitLabView(source, input.now)),
 };
 
-export { gitlab, myreviews, prs };
+export { checksSign, gitlab, myreviews, prs };

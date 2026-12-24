@@ -3,7 +3,7 @@
 // Rows: a figure, a text, what is good to know of it, and what can be done. The ones that fit, each of them whole.
 import { useState } from 'react';
 import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
-import { allOf, isTall, linesOf, placeRows, roomIn, type RowsBody } from '../../../../../shared/src/overview/content';
+import { allOf, isTall, linesOf, percentOf, placeRows, roomIn, type RowsBody } from '../../../../../shared/src/overview/content';
 import type { Action, Row } from '../../../../../shared/src/overview/types';
 import { cardFit } from '../fit';
 import { Figures } from './Figures';
@@ -77,6 +77,7 @@ function RowLine({ row, tall, lines, onAction }: RowTextProps & Readonly<{ onAct
       {row.buttons?.map(({ label, action, confirm }) => (
         <ActionButton key={label} className={tall ? 'ov-w-button' : 'ov-w-link'} action={action} {...(confirm && { confirm })} label={`${label}: ${row.text}`} onAction={onAction}>{label}</ActionButton>
       ))}
+      {row.share === undefined ? null : <span className="ov-w-track ov-w-share" aria-hidden="true"><span style={{ width: percentOf(row.share) }} /></span>}
     </li>
   );
 }
@@ -91,7 +92,7 @@ export function Rows({ body, height, title, total, isLeast, opens, onAction }: R
   const { from, count, more, allShort, lines } = placeRows(cardFit, rows, { room, total, heightOf });
   return (
     <>
-      {figures && parts.includes('figures') ? <Figures figures={figures} height={cardFit.heights.figures} title={title} opens={opens} onAction={onAction} /> : null}
+      {figures && parts.includes('figures') ? <Figures figures={figures} height={Math.min(height, cardFit.heights.figures)} title={title} opens={opens} onAction={onAction} /> : null}
       {heading && parts.includes('line') ? <p className="ov-w-heading" title={heading}>{heading}</p> : null}
       {count > 0
         ? <ul className="ov-w-rows">{rows.slice(from, from + count).map(row => <RowLine key={row.key} row={row} tall={!allShort && isTall(row)} lines={linesOf(row, lines)} onAction={onAction} />)}</ul>

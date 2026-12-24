@@ -17,6 +17,7 @@ type BarsProps = {
   as: 'list' | 'columns';
   series?: readonly [string, string] | undefined;
   height: number;
+  width: number;
   title: string;
   opens: Action | null;
   onAction: RunAction;
@@ -31,8 +32,9 @@ function BarBox({ bar, style, onAction, children }: { bar: Bar; style: StyleProp
     : <View style={style} accessible accessibilityLabel={all}>{children}</View>;
 }
 
-function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as' | 'series'>) {
-  const { fit, quietBar } = useCardScale();
+function BarList({ bars, height, width, title, opens, onAction }: Omit<BarsProps, 'as' | 'series'>) {
+  const { fit, quietBar, tightTo } = useCardScale();
+  const isTight = width <= tightTo;
   // As high as each other: with one that can be pressed, all are as high as a finger needs.
   const row = bars.some(({ open }) => open) ? fit.heights.bar : quietBar;
   const { count, more } = fit.fitRows(height, bars.map(() => row));
@@ -40,9 +42,9 @@ function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as' 
     <>
       {bars.slice(0, count).map((bar) => (
         <BarBox key={bar.key} bar={bar} style={[styles.bar, { height: row }]} onAction={onAction}>
-          <CardText style={styles.label} numberOfLines={1}>{bar.label}</CardText>
-          <View style={styles.track}><View style={[styles.part, { width: percentOf(bar.share), backgroundColor: colorOf(bar) }]} /></View>
-          <CardText style={styles.text} numberOfLines={1}>{bar.text}</CardText>
+          <CardText style={isTight ? styles.tightLabel : styles.label} numberOfLines={1}>{bar.label}</CardText>
+          {isTight ? null : <View style={styles.track}><View style={[styles.part, { width: percentOf(bar.share), backgroundColor: colorOf(bar) }]} /></View>}
+          <CardText style={[styles.text, isTight && styles.tightText]} numberOfLines={1}>{bar.text}</CardText>
         </BarBox>
       ))}
       <More more={more} shown={count} isLeast={false} title={title} opens={opens} onAction={onAction} />
@@ -121,9 +123,11 @@ const UNIT = 16;
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
   label: { width: '32%', color: colors.text, fontSize: 14 },
+  tightLabel: { flex: 1, color: colors.text, fontSize: 14 },
   track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
   part: { height: 6, borderRadius: 3 },
-  text: { minWidth: 40, maxWidth: '34%', color: colors.textDim, fontSize: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  text: { minWidth: 40, maxWidth: '50%', color: colors.textDim, fontSize: 13, textAlign: 'right', fontVariant: ['tabular-nums'] },
+  tightText: { maxWidth: '70%' },
   columns: { flexDirection: 'row', gap: spacing.sm },
   column: { flex: 1, alignItems: 'center', gap: 4, borderRadius: 6 },
   sides: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', justifyContent: 'center', gap: 2 },

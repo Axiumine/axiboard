@@ -9,15 +9,19 @@ import type { SourceName } from './sources';
 import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
+import { board, factory, fjobs, fmode, fneeds, freport } from './widgets/factory';
 import { added, brief, memorymd, pinned, recentfiles } from './widgets/files';
 import { gitlab, myreviews, prs } from './widgets/forge';
 import { issues, myissues, overlap } from './widgets/forge-lists';
 import { cihealth, deploys, runs } from './widgets/forge-runs';
 import { changes, graph, heat, repos } from './widgets/git';
 import { hg } from './widgets/hg';
+import { kpi } from './widgets/kpi';
 import { context, nextstep, quiet, working } from './widgets/live-sessions';
 import { phase, phases, plan, plandone, plansessions } from './widgets/plan';
 import { preload, stale } from './widgets/preload';
+import { actions, memory, note, quota, schedules, tasks } from './widgets/project';
+import { landed, queue, rejected } from './widgets/queue';
 import { changed, later, recent, squads, tracks, unread } from './widgets/session-lists';
 import { waiting } from './widgets/sessions';
 import { folders, lsp, setup, space } from './widgets/settings';
@@ -26,6 +30,13 @@ import { cleanup, worktrees } from './widgets/worktrees';
 
 /** Partial until every widget of the catalogue has its definition. */
 const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
+  kpi,
+  actions,
+  note,
+  tasks,
+  schedules,
+  quota,
+  memory,
   tracks,
   working,
   waiting,
@@ -61,6 +72,15 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
   gitlab,
   heat,
   hg,
+  queue,
+  rejected,
+  landed,
+  factory,
+  board,
+  fneeds,
+  fjobs,
+  fmode,
+  freport,
   recentfiles,
   added,
   memorymd,

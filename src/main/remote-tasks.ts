@@ -8,7 +8,8 @@
 // either. Task output and state changes reach phones as events.
 
 import { allow, allowEvent } from './remote-api';
-import { isPath } from './remote-checks';
+import { isInt, isPath, optional } from './remote-checks';
+import { onShownRun } from './task-shown-run';
 
 /** The task manager's methods a phone reaches (task-manager.js, still JS). */
 interface TaskManager {
@@ -23,12 +24,14 @@ interface TaskManager {
 
 const isString = (max: number) => (v: unknown): boolean => typeof v === 'string' && v.length <= max;
 const isLabel = isString(200);
+/** When the run on the phone's screen started, which names it (task-shown-run.ts). */
+const isStart = optional(isInt(0, Number.MAX_SAFE_INTEGER));
 
 allow('list-project-tasks', [isPath], { local: true });
 allow('get-task-run', [isPath, isLabel], { local: true });
 allow('start-task', [isPath, isLabel], { local: true });
-allow('stop-task', [isPath, isLabel], { local: true });
-allow('restart-task', [isPath, isLabel], { local: true });
+allow('stop-task', [isPath, isLabel, isStart], { local: true });
+allow('restart-task', [isPath, isLabel, isStart], { local: true });
 allow('stop-all-tasks', [isPath], { local: true });
 allow('task-input', [isPath, isLabel, isString(65536)], { local: true });
 
@@ -49,8 +52,10 @@ function createRemoteTasks({ roots, taskManager }: { roots: () => string[]; task
       'list-project-tasks': inFolder((projectPath) => taskManager.listTasks(projectPath)),
       'get-task-run': inFolder((projectPath, label: string) => taskManager.getRun(projectPath, label)),
       'start-task': inFolder((projectPath, label: string) => taskManager.startTask(projectPath, label)),
-      'stop-task': inFolder((projectPath, label: string) => taskManager.stopTask(projectPath, label)),
-      'restart-task': inFolder((projectPath, label: string) => taskManager.restartTask(projectPath, label)),
+      'stop-task': inFolder((projectPath, label: string, startedAt?: number) =>
+        onShownRun(() => taskManager.getRun(projectPath, label), startedAt, () => taskManager.stopTask(projectPath, label))),
+      'restart-task': inFolder((projectPath, label: string, startedAt?: number) =>
+        onShownRun(() => taskManager.getRun(projectPath, label), startedAt, () => taskManager.restartTask(projectPath, label))),
       'stop-all-tasks': inFolder((projectPath) => taskManager.stopAllTasks(projectPath)),
       // Not an IPC handler on the desktop (ipcMain.on): the task manager is called directly.
       'task-input': inFolder((projectPath, label: string, data: string) => taskManager.sendInput(projectPath, label, data)),

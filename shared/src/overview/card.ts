@@ -4,6 +4,8 @@
 // its head, and how high it is.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import { leastRows } from './content';
+import { ROWS_ALONE, hasItems } from './figures';
 import type { CardFit } from './fit';
 import type { Action, CatalogEntry, ReadyView, RowButton, Trouble, WidgetView } from './types';
 import { clockText } from './when';
@@ -33,18 +35,31 @@ function timeText(view: WidgetView, now: number): string {
   return `${view.state === 'ready' && view.trouble ? 'some ' : ''}as of ${clockText(asOf, now)}`;
 }
 
-/** The least its content is left: a row and the line that counts the others, or all of it when that is less. */
-function leastOf(fit: CardFit, ready: ReadyView | null): number {
+interface Room {
+  room: number;
+  /** In one column. */
+  grows: boolean;
+}
+
+/**
+ * The least its content is left: a row and the line that counts the others, or all of it when that is less. Figures that stay
+ * are enough of a content; in one column, where the card is read from top to bottom, the rows under them come before the note.
+ */
+function leastOf(fit: CardFit, ready: ReadyView | null, { room, grows }: Room): number {
   const body = ready?.body;
+  if (body?.kind === 'rows' && body.keepsFigures) {
+    const withRows = fit.heights.figures + leastRows(fit, body.rows);
+    return grows && withRows <= room ? withRows : fit.heights.figures;
+  }
   return body?.kind === 'bars' && body.as === 'list' ? Math.min(fit.least, body.bars.length * fit.heights.bar) : fit.least;
 }
 
 interface Under { height: number; note: string | undefined; trouble: Trouble | undefined; saysWhy: boolean }
 
 /** What there is room for under the content, which comes first: a low card has what could not be read in its head. */
-function underOf(fit: CardFit, view: WidgetView, room: number): Under {
+function underOf(fit: CardFit, view: WidgetView, { room, grows }: Room): Under {
   const { ready, trouble, saysWhy } = readOf(view);
-  const least = leastOf(fit, ready);
+  const least = leastOf(fit, ready, { room, grows });
   let height = 0;
   const take = (line: number): boolean => {
     if (room - height - line < least) return false;
@@ -67,14 +82,18 @@ interface Space {
   maxHeight?: number;
 }
 
-/** The room in a card, and its layout. In one column an empty one is a line, and figures have all the lines they need. */
+/**
+ * The room in a card, and its layout. In one column an empty one is a line, and figures have all the lines they need; with
+ * names under them they have the room of the card.
+ */
 function spaceOf(fit: CardFit, { view, h, grows }: { view: WidgetView; h: number; grows: boolean }): Space {
   const space: Space = { room: fit.roomOf(h), layout: fit.isLow(h) ? 'low' : 'full' };
   if (!grows) return space;
   if (view.state === 'empty') return { ...space, layout: 'line' };
-  if (readOf(view).ready?.body.kind === 'figures') return { room: Infinity, layout: 'full' };
+  const body = readOf(view).ready?.body;
+  if (body?.kind === 'figures') return { room: h > ROWS_ALONE && hasItems(body.figures) ? space.room : Infinity, layout: 'full' };
   return { ...space, maxHeight: fit.heightOf(h) };
 }
 
-export type { CardDef, Space, Under };
+export type { CardDef, Room, Space, Under };
 export { actOf, opensOf, readOf, spaceOf, timeText, underOf };

@@ -90,6 +90,11 @@ export class ActivityService {
     return this.store.settings(projectId);
   }
 
+  /** The transcripts of before are still being read: what is counted now may grow. */
+  isReadingPast(): boolean {
+    return this.#deps.progress() !== null;
+  }
+
   /** Turning the index off deletes what it holds of the project. */
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): ActivitySettings {
     this.store.saveSetting(projectId, use, value);

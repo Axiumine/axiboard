@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
+import { goneText } from '../../../../shared/src/factory-job-actions';
 import type { Action } from '../../../../shared/src/overview/types';
 import { turnToPage } from '../actions/tab/mount';
 import { wantedRuns } from '../actions/tab/wanted-run';
 import { scheduleReview } from '../activity/open-session';
-import { wantJob } from '../factory/pending-job';
+import { wantAsk, wantJob } from '../factory/pending-job';
 import { wantedMrs } from '../gitlab/mrs/wanted-mr';
 import { wantedPipelines } from '../gitlab/pipelines/wanted-pipeline';
 import { wantedGitlabIssues, wantedIssues } from '../issues/wanted-issue';
@@ -17,12 +18,10 @@ import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
-import { GIT_OPENERS, rowIsOld, showRepositories } from './git-openers';
+import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
 import { openFile, writeFile } from './open-file';
+import { PROJECT_OPENERS } from './project-openers';
 import { SESSION_OPENERS } from './session-openers';
-
-/** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
-const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<boolean> => showRepositories(run, { view, repoPath }, want);
 
 /** The Plan tab, on a phase. */
 async function showPhase(run: Run, id: string): Promise<boolean> {
@@ -68,6 +67,18 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
   throw new Gone('This item is no longer in the plan.');
 }
 
+/** The tab shows nothing of a job that is not there, nor of a question that has its answer, so it is looked for before. */
+async function openJob({ jobId, at }: Extract<Action, { op: 'open-job' }>, run: Run): Promise<boolean> {
+  const { id } = run.project;
+  const state = await window.api.getFactoryState(id);
+  const gone = 'error' in state ? null : goneText(state.jobs.find(job => job.id === jobId), at);
+  if (gone) throw new Gone(gone);
+  return showTab(run, 'factory', () => {
+    if (at) wantAsk(id, jobId, at);
+    else wantJob(id, jobId);
+  });
+}
+
 export const OPENERS: Handlers = {
   ...GIT_OPENERS,
   ...SESSION_OPENERS,
@@ -85,7 +96,8 @@ export const OPENERS: Handlers = {
   }),
   'open-run': openRun,
   'open-deployments': ({ repoPath }, run) => showGit(run, 'actions', repoPath, () => { turnToPage(run.project, repoPath, { kind: 'deployments' }); }),
-  'open-job': ({ jobId }, run) => showTab(run, 'factory', () => { wantJob(run.project.id, jobId); }),
+  'open-job': openJob,
+  'turn-on': ({ what }, run) => showTab(run, what),
   'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
   'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },
   'write-file': (action, run) => (action.name === 'note.md' ? call.openProjectNote(run.project) : writeFile(action, run)),
@@ -93,4 +105,5 @@ export const OPENERS: Handlers = {
   'review-activity': (_, { project }) => { scheduleReview(project); },
   // The app has no login of its own: the view says how to sign in, with the command of the service.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
+  ...PROJECT_OPENERS,
 };

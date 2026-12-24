@@ -42,7 +42,7 @@ const ok = (value: unknown) => () => Promise.resolve(value);
 /** The legacy helpers the page has before the Settings scripts (theme, model, donation box). */
 export const HELPERS = [
   'theme-boot.js', 'icons.js', 'session-config.js', 'utils.js',
-  'settings-choices.js', 'settings-work.js', 'settings-model.js', 'prompt-improver-model.js', 'donate.js',
+  'settings-choices.js', 'settings-work.js', 'settings-voice.js', 'settings-model.js', 'prompt-improver-model.js', 'donate.js',
 ];
 
 /** window.cmEditorPrefs as the CodeMirror bundle gives it, in memory. */

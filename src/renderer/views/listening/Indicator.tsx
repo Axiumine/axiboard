@@ -3,9 +3,9 @@
 // The sign that the computer's microphone is open: what it is open for, how
 // loud the voice is, and what went wrong. All of it is one button, which
 // closes the microphone.
-import * as React from 'react';
-import type { ListeningMode, ListeningNow, ListeningState } from '../../../common/ipc/listening-api';
-import { useIpcEvent } from '../../state/useIpcEvent';
+import type * as React from 'react';
+import type { ListeningMode, ListeningState } from '../../../common/ipc/listening-api';
+import { useListening } from './use-listening';
 
 /** What to do now that it hears. */
 const INVITES: Readonly<Record<ListeningMode, string>> = {
@@ -22,14 +22,6 @@ export function wordsOf({ mode, isHearing, isReady, isSpeaking, isWriting, isCal
 }
 
 const BARS = [0.55, 1, 0.75];
-
-/** What the main process says of the microphone; null before it does. */
-function useListening(): ListeningNow | null {
-  const [now, setNow] = React.useState<ListeningNow | null>(null);
-  useIpcEvent((listener: (now: ListeningNow) => void) => window.api.onListeningChanged(listener), setNow);
-  React.useEffect(() => { void window.api.getListening().then((asked) => { setNow(told => told ?? asked); }); }, []);
-  return now;
-}
 
 export function Indicator(): React.ReactElement | null {
   const now = useListening();

@@ -7,36 +7,21 @@ import * as React from 'react';
 import { effortProblem, modelProblem, providerLabel, workPatch, type WorkChoice, type WorkRole } from '../../../../shared/src/settings-work';
 import { cliChoices, workOptions, type CliChoices, type WorkOptions } from '../../../common/cli-choices';
 import type { CodexModelAnswer } from '../../../common/ipc/types';
-import { isList, saidBy } from '../../../common/unknown-values';
+import { isList } from '../../../common/unknown-values';
 import { optionalApi } from '../../state/optional-api';
-import { useIpcEvent } from '../../state/useIpcEvent';
 import type { FieldState } from './field-state';
+import { useSavedSettings, type SavedSettings, type SaveSettings } from './saved-settings';
 
-export type WorkSettings = Readonly<Record<string, unknown>>;
+export type WorkSettings = SavedSettings;
 export interface ListedHarness { id: string; label: string; enabled: boolean }
-/** Saves a change of some settings; its outcome shows beside the setting `slot`. */
-export type SaveWork = (slot: string, patch: WorkSettings) => void;
+export type SaveWork = SaveSettings;
 
-/** The settings of the page, followed when they change elsewhere, and what saves a change: it shows at once, and goes back if it is refused. */
+/** The settings of the page (saved-settings.ts), whose changes are first settled with one another. */
 export function useWorkSettings(initial: WorkSettings, fields: FieldState): { values: WorkSettings; save: SaveWork } {
-  const [saved, setSaved] = React.useState(initial);
-  const [asked, setAsked] = React.useState<WorkSettings>({});
-  const last = React.useRef(0);
-  useIpcEvent(optionalApi()?.onGlobalSettingsChanged, ({ settings }) => { if (settings) setSaved(settings); });
-  const values = { ...saved, ...asked };
-  const send = async (slot: string, patch: WorkSettings): Promise<void> => {
-    const turn = ++last.current;
-    setAsked(before => ({ ...before, ...patch }));
-    const answer = await window.api.patchSetting('global', patch).catch((err: unknown) => ({ ok: false, settings: {}, error: saidBy(err) }));
-    if (answer?.ok) setSaved(answer.settings);
-    // Of several changes on their way, the last one ends the wait of them all.
-    if (turn === last.current) setAsked({});
-    if (answer?.ok) fields.noteSaved(slot);
-    else fields.noteError(slot, answer?.error ?? 'Not saved');
-  };
+  const { values, save: send } = useSavedSettings(initial, fields);
   const save: SaveWork = (slot, patch) => {
     const settled = workPatch(values, patch);
-    if (settled.ok) void send(slot, settled.patch);
+    if (settled.ok) send(slot, settled.patch);
     else fields.noteError(slot, settled.error);
   };
   return { values, save };

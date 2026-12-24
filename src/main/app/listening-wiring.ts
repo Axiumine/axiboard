@@ -5,11 +5,10 @@
 // service that writes it (src/main/listening).
 import type { Session } from 'electron';
 import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
+import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerListening } from '../ipc/listening';
 import type { EngineChoices } from '../ipc/listening';
-import { voiceChoices } from '../listening/choices';
-import type { VoiceChoices } from '../listening/choices';
 import type { InSessionDeps } from '../listening/in-session';
 import { guardMicrophone } from '../listening/permissions';
 import { ListeningService } from '../listening/service';

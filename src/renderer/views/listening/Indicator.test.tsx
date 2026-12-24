@@ -63,7 +63,7 @@ test('a click closes the microphone, and its mark moves with the voice', async (
 });
 
 test('what it was told while it asked is newer than the answer', async () => {
-  let answer: (now: ListeningNow | null) => void = nobody;
+  let answer: (now: ListeningNow | null) => void = () => {};
   api.getListening.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
   render(<Indicator />);
   await show({ mode: 'command', isHearing: true });

@@ -6,9 +6,9 @@
 // engine nothing of it is on, and no window is made.
 import type { Rectangle } from 'electron';
 import type { DictationRequest, ListeningNow } from '../../common/ipc/listening-api';
+import type { VoiceChoices } from '../../common/voice-choices';
 import { mayHear, wordsFor } from './access';
 import type { AccessDeps } from './access';
-import type { VoiceChoices } from './choices';
 import { Dictations } from './dictations';
 import type { DictationPage } from './dictations';
 import { VoiceShortcut } from './global-shortcut';

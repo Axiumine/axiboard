@@ -4434,6 +4434,29 @@ button.cm-status-item:disabled { cursor: default; }
 .shortcut-keys.recording { border-color: var(--accent); }
 .shortcut-row .settings-field-note { margin: 4px 0 0; }
 
+/* ========== SETTINGS › VOICE (VoiceSection.tsx) ========== */
+.voice-engines { width: 100%; }
+.voice-engine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--axc-border-ffffff09);
+}
+.voice-engine-info { flex: 1 1 300px; min-width: 0; }
+.voice-engine-info .settings-notice { margin: 8px 0 0; }
+.voice-engine-info progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
+.voice-engine-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; font-weight: 600; color: var(--axc-plain-e0e0f0); }
+.voice-engine-mark { font-size: 12px; font-weight: 400; color: var(--axc-plain-7a7a90); }
+.voice-engine-mark.used { color: var(--axc-plain-3fb950); }
+.voice-engine-actions { display: flex; gap: 8px; }
+.voice-link { padding: 0; border: none; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.voice-try { flex-wrap: wrap; }
+.voice-try meter { width: 140px; height: 12px; }
+.voice-try-text { flex: 1 1 100%; font-size: 13px; line-height: 1.45; color: var(--axc-plain-e0e0f0); overflow-wrap: anywhere; user-select: text; }
+.voice-try-text:empty { display: none; }
+
 /* ========== NEW SESSION DIALOG ========== */
 .new-session-overlay {
   position: fixed;

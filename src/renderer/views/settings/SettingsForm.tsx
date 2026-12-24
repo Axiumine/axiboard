@@ -17,6 +17,7 @@ import { InstallationSection } from './InstallationSection';
 import { InstallersSection } from './InstallersSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
+import { VoiceSection } from './VoiceSection';
 import { WhoWorksSection } from './WhoWorksSection';
 import { FieldNote as SavedNote } from './FieldNote';
 import { FieldState } from './field-state';
@@ -436,6 +437,7 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: Fo
             <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><CatalogSections tab="notifications" /></div>
             <div className="settings-pane" data-tab="features" id="sv-pane-features" role="tabpanel" aria-labelledby="sv-tab-features" hidden><CatalogSections tab="features" /></div>
             <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /><ExternalAppsSection /></div>
+            <div className="settings-pane" data-tab="voice" id="sv-pane-voice" role="tabpanel" aria-labelledby="sv-tab-voice" hidden><VoiceSection settings={data.current} fields={ctx.fields} /></div>
             <div className="settings-pane" data-tab="editor" id="sv-pane-editor" role="tabpanel" aria-labelledby="sv-tab-editor" hidden>
               <EditorSection />
             </div>

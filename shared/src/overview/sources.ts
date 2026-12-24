@@ -28,17 +28,18 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: folders, cost.
+// Not in the design's list: folders, cost, planSessions.
 //
 // Read again, by kind:
-//   now:     plan, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
+//   now:     plan, planSessions, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
 //            visits, recent, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
 //   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, activity, graphs, architecture
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { Confirmation, LiveState, ProjectPlan, Session } from '../remote/dto';
+import type { Confirmation, LiveState, Session } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
+import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type { RowButton } from './types';
 
 /**
@@ -112,7 +113,8 @@ type RepoPart<T> = {
 type PullsSource = { parts: RepoPart<PullItem>[] };
 
 interface SourceData {
-  plan: ProjectPlan;
+  plan: PlanSource;
+  planSessions: PlanSessionsSource;
   waiting: WaitingSource;
   sessions: SessionsSource;
   pulls: PullsSource;
@@ -123,6 +125,7 @@ type SourceName = keyof SourceData;
 /** How a text on screen names each source: "Could not read the pull requests". */
 const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   plan: 'the plan',
+  planSessions: 'the sessions of the plan',
   waiting: 'what waits for you',
   sessions: 'the sessions',
   pulls: 'the pull requests',
@@ -133,6 +136,7 @@ type SourceKind = 'now' | 'heavy' | 'network';
 
 const SOURCE_KINDS = {
   plan: 'now',
+  planSessions: 'now',
   waiting: 'now',
   sessions: 'now',
   pulls: 'network',

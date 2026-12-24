@@ -8,6 +8,7 @@ import type { Sink } from '../broadcast';
 import { present } from '../../common/unknown-values';
 import { getHandler } from '../ipc-registry';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
+import { clientName } from '../external/client-id';
 import type { DbModule } from '../main-types';
 import { listPendingDiffs } from '../mcp-bridge';
 import { createGitHubLimit, gitHubHostOf, gitHubResetOf } from '../overview/github-limit';
@@ -18,6 +19,7 @@ import { createMarksRecorder, type MarkedSession } from '../overview/marks-recor
 import { createProjectSessions, type LiveSession, type ProjectSessionsDeps } from '../overview/project-sessions';
 import { pullsReader } from '../overview/readers/forge';
 import { planReader } from '../overview/readers/plan';
+import { planSessionsReader } from '../overview/readers/plan-sessions';
 import { waitingReader } from '../overview/readers/sessions';
 import type { OverviewProject } from '../overview/reading';
 import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
@@ -45,7 +47,12 @@ function createHub({ db, emit, activeSessions }: OverviewWiringDeps, marks: Sess
   const sessions = createProjectSessions({ db, live: activeSessions });
   const now = Date.now;
   return createSourceHub({
-    readers: { plan: planReader, waiting: waitingReader({ pendingDiffs: listPendingDiffs, titleOf: sessions.titleOf, marks }), pulls: pullsReader },
+    readers: {
+      plan: planReader({ sessions, clientName }),
+      planSessions: planSessionsReader({ sessions, isArchived: sessionId => !!db.getMeta(sessionId)?.archived }),
+      waiting: waitingReader({ pendingDiffs: listPendingDiffs, titleOf: sessions.titleOf, marks }),
+      pulls: pullsReader,
+    },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);
       return project && { id: project.id, name: project.name, root: project.root, folders: db.listProjectFolders(projectId).map(({ path }) => path) };

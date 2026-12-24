@@ -37,6 +37,8 @@ export type ProjectUi = {
   gitlabView?: GitlabView;
   /** GitLab: the remote chosen per repository (folder path), when there are several. */
   gitlabRemotes?: Record<string, string>;
+  /** The phase of the plan a widget asked to see, until the Plan tab shows it: a new object at each ask. */
+  planPhase?: { id: string } | null;
   /** The session the Session tab shows; it outlives a switch to another tab, as on the desktop. */
   session?: string | null;
   /** The chat or the terminal, as last chosen for the project's sessions. */

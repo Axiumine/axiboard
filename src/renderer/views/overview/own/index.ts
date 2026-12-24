@@ -6,6 +6,7 @@ import type { WidgetId } from '../../../../../shared/src/overview/catalog';
 import type { WidgetInput } from '../../../../../shared/src/overview/widget';
 import type { PProject } from '../../projects/types';
 import type { RunAction } from '../bodies/parts';
+import { QuickTodo } from './QuickTodo';
 
 export type OwnProps = Readonly<{
   project: PProject;
@@ -17,4 +18,6 @@ export type OwnProps = Readonly<{
   onAction: RunAction;
 }>;
 
-export const OWN: Partial<Record<WidgetId, ComponentType<OwnProps>>> = {};
+export const OWN: Partial<Record<WidgetId, ComponentType<OwnProps>>> = {
+  quicktodo: QuickTodo,
+};

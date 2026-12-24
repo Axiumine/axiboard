@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState, type ReactNode } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, StyleSheet, Text, type ViewInstance } from 'react-native';
 
 import { buildKeyOf, itemKeyOf } from '@/factory/mark-model';
 import { useFactoryMarks } from '@/factory/mark-queries';
@@ -10,12 +10,14 @@ import { useFactorySend } from '@/factory/queries';
 import { phaseItemPrompt, phasePrompt, todoPrompt, type Phase, type PlanItem, type ProjectPlan } from '@/projects/model';
 import { hasArchive, keepShowsArchived, phaseKey, shelvesOf, showsArchived } from '@/projects/plan';
 import { act } from '@/projects/queries';
+import { useProjectUi } from '@/projects/ui-store';
 import { colors, spacing } from '@/theme';
 import { FactoryMark } from '../factory/FactoryMark';
 import { Sheet } from '../Sheet';
 import { TextPrompt } from '../TextPrompt';
 import type { StartRequest } from './StartSheet';
 import { Section, SectionLink } from './Section';
+import { Sought } from './Sought';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
 /** Which part of the plan data a section shows: the phases or the todos. */
@@ -29,12 +31,14 @@ type Selected = { file: File; item: PlanItem; phase?: Phase };
  * phases under the active ones while they are shown (a choice that is kept),
  * the done todos on request, as on the desktop.
  */
-export function PlanSection({ projectId, data, part, onChanged, onStart }: {
+export function PlanSection({ projectId, data, part, onChanged, onStart, onReveal }: {
   projectId: string;
   data: ProjectPlan;
   part: PlanPart;
   onChanged: () => void;
   onStart: (start: StartRequest) => void;
+  /** Scrolls to a phase that was asked for elsewhere. */
+  onReveal: (row: ViewInstance) => void;
 }) {
   const [open, setOpen] = useState<Record<string, boolean>>({});
   const [showArchived, setShowArchived] = useState(showsArchived);
@@ -43,6 +47,8 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
   const [selectedPhase, setSelectedPhase] = useState<Phase | null>(null);
   const [editing, setEditing] = useState<Selected | null>(null);
   const [adding, setAdding] = useState<File | null>(null);
+  const [planPhase, patchUi] = useProjectUi(projectId, (ui) => ui.planPhase ?? null);
+  const [sought, setSought] = useState<{ id: string } | null>(null);
   const { plan, todos } = data;
   // The factory's marks on the rows: read from the state the Factory tab reads, and nothing at all while the factory is off.
   const factory = useFactoryMarks(projectId);
@@ -53,6 +59,16 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
   const buildKey = (source: 'plan' | 'todo', id: string | undefined) => buildKeyOf(factory, itemKeyOf(source, id));
   const shelves = shelvesOf(data);
   const inFiles = data.store !== 'db';
+  // A phase that was asked for is there to be read, whatever was folded or left out before.
+  if (planPhase && planPhase !== sought) {
+    setSought(planPhase);
+    setOpen((before) => ({ ...before, [planPhase.id]: true }));
+    if (shelves.archived.some(({ id }) => id === planPhase.id)) setShowArchived(true);
+  }
+  const reveal = (row: ViewInstance) => {
+    onReveal(row);
+    patchUi({ planPhase: null });
+  };
 
   const run = async (method: RemoteMethod, params: unknown[]) => {
     try { await act(method, params); } catch (err: any) { Alert.alert('That did not work', err.message); }
@@ -86,7 +102,7 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
       onLongPress={() => setSelected({ file: 'plan', item: { line: phase.line, text: phase.title, done: phase.done }, phase })}
     />
   ) : (
-    <View key={phaseKey(phase)}>
+    <Sought key={phaseKey(phase)} isWanted={!!planPhase && planPhase.id === phase.id} onReveal={reveal}>
       <Pressable
         onPress={() => setOpen((o) => ({ ...o, [phaseKey(phase)]: !isOpen(phase) }))}
         onLongPress={() => setSelectedPhase(phase)}
@@ -110,7 +126,7 @@ export function PlanSection({ projectId, data, part, onChanged, onStart }: {
           onLongPress={() => setSelected({ file: 'plan', item, phase })}
         />
       )) : null}
-    </View>
+    </Sought>
   );
 
   return (

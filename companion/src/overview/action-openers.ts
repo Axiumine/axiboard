@@ -11,7 +11,7 @@ import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { parseGitView } from '@/projects/tabs';
-import { useProjectUiStore } from '@/projects/ui-store';
+import { rememberScroll, useProjectUiStore } from '@/projects/ui-store';
 import { useConnection } from '@/store/connection';
 import { placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
@@ -29,6 +29,24 @@ function showGit(run: Run, view: string, repoPath?: string): void {
     const { get, patch } = useProjectUiStore.getState();
     patch(id, { gitView: parseGitView(view) ?? 'history', ...(repoPath && carryRepoPatch(get(id), repoPath)) });
   });
+}
+
+/** The Plan tab, on a phase. */
+async function showPhase(run: Run, id: string): Promise<void> {
+  const { project } = run.page;
+  const { plan } = await act<ProjectPlan>('get-project-plan', [project.id]);
+  if (!plan.phases.some((phase) => phase.id === id)) throw new Gone('This phase is no longer in the plan.');
+  showTab(run, 'plan', () => {
+    // Where the tab was left would win over the phase.
+    rememberScroll(project.id, 'plan', 0);
+    useProjectUiStore.getState().patch(project.id, { planPhase: { id } });
+  });
+}
+
+/** A tab, and in it the view or the thing that is named. */
+function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void | Promise<void> {
+  if (view && tab === 'git') return showGit(run, view, repoPath);
+  return view && tab === 'plan' ? showPhase(run, view) : showTab(run, tab);
 }
 
 /** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
@@ -72,7 +90,7 @@ async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run)
 }
 
 export const OPENERS: Handlers = {
-  'open-tab': ({ tab, view, repoPath }, run) => (tab === 'git' && view ? showGit(run, view, repoPath) : showTab(run, tab)),
+  'open-tab': openTab,
   'open-session': openSession,
   'open-file': openFile,
   'open-url': openUrl,

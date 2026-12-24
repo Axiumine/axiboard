@@ -11,6 +11,7 @@ import { setProjectGitView } from '../git-workspace/workspace';
 import { wantMr } from '../gitlab/mrs/wanted-mr';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectProjectFile } from '../project-page/project-files';
+import { wantPhase } from '../project-page/wanted-phase';
 import { call } from '../project-page/shell-page';
 import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
@@ -23,6 +24,18 @@ const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): 
   setProjectGitView(run.project, view, repoPath);
   want?.();
 });
+
+/** The Plan tab, on a phase. */
+async function showPhase(run: Run, id: string): Promise<void> {
+  if (!await wantPhase(run.project, id)) throw new Gone('This phase is no longer in the plan.');
+  await showTab(run, 'plan');
+}
+
+/** A tab, and in it the view or the thing that is named. */
+function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<void> {
+  if (view && tab === 'git') return showGit(run, view, repoPath);
+  return view && tab === 'plan' ? showPhase(run, view) : showTab(run, tab);
+}
 
 /** What was pressed is not open any more, as the view it opened found out: the widget's row is old. */
 const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
@@ -61,7 +74,7 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
 }
 
 export const OPENERS: Handlers = {
-  'open-tab': ({ tab, view, repoPath }, run) => (tab === 'git' && view ? showGit(run, view, repoPath) : showTab(run, tab)),
+  'open-tab': openTab,
   'open-session': openSession,
   'open-file': openFile,
   'open-url': async ({ url }) => { await window.api.openExternal(url); },

@@ -10,11 +10,17 @@ import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
 import { prs } from './widgets/forge';
-import { phase } from './widgets/plan';
+import { phase, phases, plan, plandone, plansessions } from './widgets/plan';
 import { waiting } from './widgets/sessions';
+import { quicktodo, todos, todotrend } from './widgets/todos';
 
 /** Partial until every widget of the catalogue has its definition. */
-const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = { waiting, phase, prs };
+const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
+  waiting,
+  plan, phase, phases, plansessions, plandone,
+  todos, quicktodo, todotrend,
+  prs,
+};
 
 /** What a widget reads; nothing for one of a newer version. */
 const sourcesOf = (id: string): readonly SourceName[] => (isWidgetId(id) && WIDGETS[id]?.sources) || [];

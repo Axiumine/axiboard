@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The status bar no longer says "Indexed 1 sessions" every few seconds while a session runs. It speaks of the first reading of the sessions, of one that takes more than two seconds and of a failure, which now stays in sight for at least half a minute. The lists and the search are kept up to date as before.
+
 ### Changed
 
 - Releases: pushing a version tag no longer starts the build. The latest tag is released at 03:00 Europe/Rome.

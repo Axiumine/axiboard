@@ -36,7 +36,12 @@ interface Job {
   args: JobArgs;
   resolve: (result: IndexResult) => void;
   promise: Promise<IndexResult>;
-  reportedProgress?: boolean;
+  /** The last step it reported. */
+  step?: string;
+  /** Whether its steps go to the status bar: from the start for the first pass, after LONG_JOB_MS for any other job. */
+  speaks?: boolean;
+  /** Whether the status bar has shown a step of it, and so waits for its end. */
+  shown?: boolean;
 }
 
 type StatusState = 'active' | 'done' | 'error';
@@ -63,6 +68,13 @@ interface SessionIndexerOptions {
 const SILENCE_LIMIT_MS = 5 * 60 * 1000;
 const RESTART_PAUSE_MS = 1000;
 const RESTART_PAUSE_MAX_MS = 30 * 1000;
+/**
+ * A running session writes its transcript every few seconds, and each write has its folder read again, in some
+ * hundredths of a second. The status bar says nothing of that: only of a job that takes this long.
+ */
+const LONG_JOB_MS = 2000;
+/** How long a failure stays in the status bar, at least, before a job that goes well clears it. */
+const FAILURE_SHOWN_MS = 30 * 1000;
 
 // One worker and one serialized queue for startup, reconciliation, title changes,
 // and filesystem events. Completion means the writes are committed, not merely
@@ -83,6 +95,8 @@ class SessionIndexer {
   failures: number;
   /** A worker is not started before this time (ms since the epoch). */
   pausedUntil: number;
+  /** When the failure that the status bar shows happened (ms since the epoch); 0 without one. */
+  failedAt: number;
   watchdog: ReturnType<typeof setTimeout> | null;
   resumeTimer: ReturnType<typeof setTimeout> | null;
 
@@ -100,6 +114,7 @@ class SessionIndexer {
     this.initialComplete = false;
     this.failures = 0;
     this.pausedUntil = 0;
+    this.failedAt = 0;
     this.watchdog = null;
     this.resumeTimer = null;
   }
@@ -148,9 +163,40 @@ class SessionIndexer {
     this.current = job;
     this.pending.delete(this.current.key);
     const worker = this.worker ?? this.spawn();
-    if (this.current.key === 'populate') this.tell(() => this.onStatus('Indexing sessions…', 'active'));
+    this.introduce(job);
     this.watch();
     worker.postMessage(this.current.args);
+  }
+
+  /** A full pass and the first one speak from their start; any other job only once it has taken long. */
+  introduce(job: Job): void {
+    const full = job.key === 'populate';
+    job.speaks = full || (job.key === 'reconcile' && !this.initialComplete);
+    if (full) this.showStep(job, 'Indexing sessions…');
+    if (job.speaks) return;
+    setTimeout(() => {
+      if (this.current !== job) return;
+      job.speaks = true;
+      if (job.step) this.showStep(job, job.step);
+    }, LONG_JOB_MS).unref();
+  }
+
+  showStep(job: Job, step: string): void {
+    job.shown = true;
+    this.tell(() => this.onStatus(step, 'active'));
+  }
+
+  showFailure(what: string): void {
+    this.failedAt = Date.now();
+    this.tell(() => this.onStatus(`Indexing failed: ${what}`, 'error'));
+  }
+
+  /** The end of a job that went well: told when its steps were, or it clears a failure that has been shown long enough. */
+  showEnd(job: Job, count: number | undefined): void {
+    if (!job.shown && (!this.failedAt || Date.now() - this.failedAt < FAILURE_SHOWN_MS)) return;
+    this.failedAt = 0;
+    const text = count ? `Indexed ${count} session${count === 1 ? '' : 's'}` : 'Sessions up to date';
+    this.tell(() => this.onStatus(job.shown ? text : '', 'done'));
   }
 
   /** The job that waits the longest; the reading of the actions only when nothing else does. */
@@ -186,8 +232,10 @@ class SessionIndexer {
   receive(message: WorkerMessage): void {
     this.watch();
     if (message.type === 'progress') {
-      if (this.current) this.current.reportedProgress = true;
-      this.tell(() => this.onStatus(String(message.text), 'active'));
+      const { current: job } = this;
+      if (!job) return;
+      job.step = String(message.text);
+      if (job.speaks) this.showStep(job, job.step);
       return;
     }
     if (message.type === 'done' && this.current) this.finish(this.current, message as { type: string } & IndexResult);
@@ -201,10 +249,8 @@ class SessionIndexer {
     const first = this.endsFirstPass(job, msg);
     if (msg.error) this.tell(() => this.onError(msg.error));
     else if (msg.changed || first) this.tell(() => this.onChanged());
-    if (msg.error || msg.changed || job.reportedProgress || job.key === 'populate') {
-      this.tell(() => this.onStatus(msg.error ? `Indexing failed: ${msg.error}`
-        : msg.count ? `Indexed ${msg.count} sessions` : 'Sessions up to date', msg.error ? 'error' : 'done'));
-    }
+    if (msg.error) this.showFailure(msg.error);
+    else this.showEnd(job, msg.count);
     job.resolve(msg);
     this.readActions(job, msg);
     this.start();
@@ -254,7 +300,7 @@ class SessionIndexer {
     void worker.terminate();
     this.noteFailure();
     this.tell(() => this.onError(err));
-    this.tell(() => this.onStatus(`Indexing failed: ${err.message}`, 'error'));
+    this.showFailure(err.message);
     job.resolve({ error: err.message });
     this.start();
   }
@@ -270,7 +316,7 @@ class SessionIndexer {
     this.watch();
     this.noteFailure();
     this.tell(() => this.onError(err));
-    this.tell(() => this.onStatus(`Indexing failed: ${err.message}`, 'error'));
+    this.showFailure(err.message);
     // Never fall back to synchronous transcript parsing on the UI thread.
     for (const job of [this.current, ...this.pending.values()]) job?.resolve({ error: err.message });
     this.current = null;

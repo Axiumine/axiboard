@@ -73,7 +73,7 @@ describe('an edit', () => {
     expect(isUnsaved).toBe(false);
     expect(useReloadHolds.getState().count).toBe(0);
     await does(() => store().remove('phases'));
-    await does(() => store().nudge('next-step', 'right'));
+    await does(() => store().nudge('plan', 'right'));
     expect(isUnsaved).toBe(true);
     expect(useReloadHolds.getState().count).toBe(1);
     expect(unsavedEdits()).toEqual([first]);

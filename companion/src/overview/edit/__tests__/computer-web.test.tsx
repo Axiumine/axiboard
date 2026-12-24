@@ -11,10 +11,10 @@ import { isUnderDialog, useEditKeys, useStillPage } from '../computer.web';
 
 // The page of a computer, with the editor in it: two widgets, the first with a button, and a field.
 const PAGE = `<main><button id="outside">Tab</button><section id="overview-editor"><button id="done">Done</button>
-  <div id="overview-widget-next-step" role="group" tabindex="0"><button id="remove">Remove</button></div>
+  <div id="overview-widget-plan" role="group" tabindex="0"><button id="remove">Remove</button></div>
   <div id="overview-widget-phases" role="group" tabindex="0"></div><input id="search"></section></main>`;
 
-const ITEMS: Items = [{ id: 'next-step', x: 0, y: 0, w: 4, h: 3 }, { id: 'phases', x: 4, y: 0, w: 4, h: 3 }];
+const ITEMS: Items = [{ id: 'plan', x: 0, y: 0, w: 4, h: 3 }, { id: 'phases', x: 4, y: 0, w: 4, h: 3 }];
 const GLOBALS = ['document', 'Element', 'addEventListener', 'removeEventListener'] as const;
 
 let before: [string, PropertyDescriptor | undefined][];
@@ -66,7 +66,7 @@ describe('the keys of the editor on a computer', () => {
     expect(press('overview-widget-phases', 'ArrowDown', { shiftKey: true })).toBe(true);
     // On a button of the widget they are of the widget too.
     expect(press('remove', 'ArrowUp')).toBe(true);
-    expect(keys.onArrow.mock.calls).toEqual([['phases', 'left', false], ['phases', 'down', true], ['next-step', 'up', false]]);
+    expect(keys.onArrow.mock.calls).toEqual([['phases', 'left', false], ['phases', 'down', true], ['plan', 'up', false]]);
     press('overview-widget-phases', 'Delete');
     press('overview-widget-phases', 'Backspace');
     expect(keys.onRemove.mock.calls).toEqual([['phases'], ['phases']]);
@@ -132,10 +132,10 @@ describe('the focus in the editor on a computer', () => {
   it('goes to the widget beside one that is removed, on the first thing there that takes it', async () => {
     at('overview-widget-phases').focus();
     at('overview-widget-phases').remove();
-    at('overview-widget-next-step').removeAttribute('tabindex');
+    at('overview-widget-plan').removeAttribute('tabindex');
     await show({ items: ITEMS.slice(0, 1) });
     expect(dom.window.document.activeElement).toBe(at('remove'));
-    at('overview-widget-next-step').remove();
+    at('overview-widget-plan').remove();
     await show({ items: [] });
     expect(dom.window.document.activeElement).toBe(dom.window.document.body);
   });

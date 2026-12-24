@@ -7,7 +7,7 @@ import { computer } from './fake-connection';
 // The Overviews a computer keeps, for the tests of the one that is composed.
 
 export const ITEMS: readonly Placed[] = [
-  { id: 'next-step', x: 0, y: 0, w: 6, h: 4 },
+  { id: 'plan', x: 0, y: 0, w: 6, h: 4 },
   // One of a newer version.
   { id: 'from-the-future', x: 6, y: 0, w: 6, h: 4 },
   { id: 'phases', x: 0, y: 4, w: 6, h: 4 },

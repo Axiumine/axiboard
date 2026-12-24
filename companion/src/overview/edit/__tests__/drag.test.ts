@@ -7,7 +7,7 @@ import { CORNER, GridDrag, type DragPort } from '../drag';
 
 jest.mock('react-native-gesture-handler', () => ({ Gesture: {}, PointerType: {} }));
 
-const ITEMS = [{ id: 'next-step', x: 0, y: 0, w: 4, h: 3 }, { id: 'phases', x: 4, y: 0, w: 8, h: 3 }];
+const ITEMS = [{ id: 'plan', x: 0, y: 0, w: 4, h: 3 }, { id: 'phases', x: 4, y: 0, w: 8, h: 3 }];
 const PITCH = { column: 100, row: 60 };
 const AT = { x: 50, y: 20, absoluteY: 500, translationX: 0, translationY: 0 };
 
@@ -45,34 +45,34 @@ afterEach(() => { jest.restoreAllMocks(); });
 
 describe('a widget that is dragged', () => {
   it('goes where it is let go, and tells the grid only when that is another place', () => {
-    drag.start('next-step', AT);
-    expect(port.onHeld).toHaveBeenLastCalledWith({ id: 'next-step', how: 'move', to: { x: 0, y: 0 } });
+    drag.start('plan', AT);
+    expect(port.onHeld).toHaveBeenLastCalledWith({ id: 'plan', how: 'move', to: { x: 0, y: 0 } });
     drag.move({ ...AT, translationX: 30, translationY: 10 });
     expect(shift()).toEqual([30, 10]);
     expect(port.onHeld).toHaveBeenCalledTimes(1);
     drag.move({ ...AT, translationX: 170, translationY: 70 });
     drag.move({ ...AT, translationX: 180, translationY: 70 });
     expect(port.onHeld).toHaveBeenCalledTimes(2);
-    expect(port.onHeld).toHaveBeenLastCalledWith({ id: 'next-step', how: 'move', to: { x: 2, y: 1 } });
+    expect(port.onHeld).toHaveBeenLastCalledWith({ id: 'plan', how: 'move', to: { x: 2, y: 1 } });
     expect(drag.end(true)).toBe(true);
     expect(port.onHeld).toHaveBeenLastCalledWith(null);
-    expect(port.onDrop.mock.calls).toEqual([['next-step', { x: 2, y: 1 }]]);
+    expect(port.onDrop.mock.calls).toEqual([['plan', { x: 2, y: 1 }]]);
   });
 
   it('is resized when it is held by its corner, where the finger first was', () => {
     const corner = { x: 4 * PITCH.column - GAP - CORNER + 1, y: 3 * PITCH.row - GAP - CORNER + 1 };
-    drag.start('next-step', { ...AT, ...corner, x: corner.x + 60, translationX: 60 });
-    expect(port.onHeld).toHaveBeenLastCalledWith({ id: 'next-step', how: 'size', to: { w: 4, h: 3 } });
+    drag.start('plan', { ...AT, ...corner, x: corner.x + 60, translationX: 60 });
+    expect(port.onHeld).toHaveBeenLastCalledWith({ id: 'plan', how: 'size', to: { w: 4, h: 3 } });
     drag.move({ ...AT, ...corner, translationX: 210, translationY: -60 });
     drag.end(true);
-    expect(port.onDrop.mock.calls).toEqual([['next-step', { w: 6, h: 2 }]]);
-    drag.start('next-step', { ...AT, x: corner.x - 2, y: corner.y });
+    expect(port.onDrop.mock.calls).toEqual([['plan', { w: 6, h: 2 }]]);
+    drag.start('plan', { ...AT, x: corner.x - 2, y: corner.y });
     expect(port.onHeld).toHaveBeenLastCalledWith(expect.objectContaining({ how: 'move' }));
     drag.end(false);
   });
 
   it('goes back in its place when it is given up', () => {
-    drag.start('next-step', AT);
+    drag.start('plan', AT);
     drag.move({ ...AT, translationX: 300 });
     expect(drag.end(false)).toBe(true);
     expect(port.onDrop).not.toHaveBeenCalled();
@@ -86,12 +86,12 @@ describe('a widget that is dragged', () => {
 
   it('is not taken while nothing can be moved, when it is not there, or with another held', () => {
     isStill = true;
-    drag.start('next-step', AT);
+    drag.start('plan', AT);
     isStill = false;
     drag.start('gone', AT);
-    new GridDrag().start('next-step', AT);
+    new GridDrag().start('plan', AT);
     expect(port.onHeld).not.toHaveBeenCalled();
-    drag.start('next-step', AT);
+    drag.start('plan', AT);
     drag.start('phases', AT);
     expect(port.onHeld).toHaveBeenCalledTimes(1);
   });
@@ -99,7 +99,7 @@ describe('a widget that is dragged', () => {
 
 describe('the page under a widget that is held near an end of it', () => {
   it('scrolls down to its end, and the widget with it', () => {
-    drag.start('next-step', AT);
+    drag.start('plan', AT);
     pass(5);
     expect(port.scrollTo).not.toHaveBeenCalled();
     // The part in sight goes from 100 to 900 of the window.
@@ -113,11 +113,11 @@ describe('the page under a widget that is held near an end of it', () => {
     expect(port.scrollTo.mock.calls.at(-1)).toEqual([1200]);
     drag.end(true);
     // 1100 of scroll, in rows of 60.
-    expect(port.onDrop.mock.calls).toEqual([['next-step', { x: 0, y: 18 }]]);
+    expect(port.onDrop.mock.calls).toEqual([['plan', { x: 0, y: 18 }]]);
   });
 
   it('scrolls up to its start, faster the nearer it is', () => {
-    drag.start('next-step', AT);
+    drag.start('plan', AT);
     drag.move({ ...AT, absoluteY: 160 });
     pass(1);
     const slow = 100 - (port.scrollTo.mock.calls[0]?.[0] ?? 0);
@@ -132,7 +132,7 @@ describe('the page under a widget that is held near an end of it', () => {
 
   it('stays until it is known where it is', () => {
     port.measureTop.mockImplementation(() => {});
-    drag.start('next-step', { ...AT, absoluteY: 0 });
+    drag.start('plan', { ...AT, absoluteY: 0 });
     pass(5);
     expect(port.scrollTo).not.toHaveBeenCalled();
   });

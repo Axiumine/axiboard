@@ -16,10 +16,10 @@ import { placeTracks, trackGroups } from '../track-rows';
 
 const { fit } = cardScaleFor(1);
 const ITEMS: Placed[] = [
-  { id: 'next-step', x: 0, y: 0, w: 4, h: 4 },
+  { id: 'plan', x: 0, y: 0, w: 4, h: 4 },
   { id: 'phases', x: 4, y: 0, w: 8, h: 4 },
-  { id: 'ci-health', x: 0, y: 4, w: 6, h: 3 },
-  { id: 'overlaps', x: 6, y: 4, w: 6, h: 5 },
+  { id: 'cihealth', x: 0, y: 4, w: 6, h: 3 },
+  { id: 'overlap', x: 6, y: 4, w: 6, h: 5 },
 ];
 
 describe('where each card is drawn', () => {

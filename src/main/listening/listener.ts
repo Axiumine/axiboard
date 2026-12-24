@@ -44,6 +44,7 @@ export class Listener {
   private take: Take | null = null;
   private isAlwaysOn = false;
   private isOpen = false;
+  private isHearing = false;
   private problem: string | null = null;
   private level = 0;
   private levelAt = 0;
@@ -60,6 +61,7 @@ export class Listener {
     const user = take && (this.isTaken() || !this.isAlwaysOn) ? take : watch;
     return {
       mode: user instanceof Take ? user.mode : (this.isAlwaysOn && 'always') || 'off',
+      isHearing: this.isHearing,
       isReady: user.isReady,
       isSpeaking: user.isSpeaking,
       isWriting: take?.isClosed ?? false,
@@ -125,10 +127,22 @@ export class Listener {
   heard(samples: Float32Array): void {
     if (!this.isOpen) return;
     (this.isTaken() ? this.take : this.watch)?.push(samples);
-    if (this.now() - this.levelAt < BETWEEN_LEVELS_MS) return;
+    if (this.isHearing && this.now() - this.levelAt < BETWEEN_LEVELS_MS) return;
+    this.isHearing = true;
     this.levelAt = this.now();
     this.level = levelOf(samples);
     this.deps.onState(this.state);
+  }
+
+  /** It cannot be opened, for this reason. */
+  refuse(problem: string): void {
+    this.problem = problem;
+    this.update();
+  }
+
+  /** Another microphone is there: whoever waits to open again does it now. */
+  retry(): void {
+    if (!this.watch.isHearing) this.refresh();
   }
 
   /** The microphone did not open, or is gone. */
@@ -191,7 +205,10 @@ export class Listener {
       if (isWanted) this.deps.microphone.open();
       else this.deps.microphone.close();
     }
-    if (!isWanted) this.level = 0;
+    if (!isWanted) {
+      this.level = 0;
+      this.isHearing = false;
+    }
     this.deps.onState(this.state);
   }
 }

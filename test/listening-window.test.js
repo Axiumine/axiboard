@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { ListeningWindow } = require(srcPaths.file('src/main/listening/window'));
 const { fakeElectron } = require('../testing/listening-fakes');
 
-const OFF = { mode: 'off', isReady: false, isSpeaking: false, isWriting: false, isCalled: false, level: 0, problem: null };
+const OFF = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, level: 0, problem: null };
 
 function setUp(t, over = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });

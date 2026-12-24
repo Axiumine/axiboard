@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// Settings › Voice as this part of the app reads them.
+import { fieldsOf } from '../../common/unknown-values';
+import { VOICE_FIELDS } from '../../../shared/src/settings-voice';
+
+export interface VoiceChoices {
+  /** '' for the engine that is best on this computer. */
+  engine: string;
+  /** 'it'; '' for the engine to find it. */
+  language: string;
+  /** As the shortcuts are written ('Ctrl+Alt+KeyV'), '' for none. */
+  shortcut: string;
+  /** The name of the microphone, '' for the system's. */
+  microphone: string;
+  isAlwaysListening: boolean;
+}
+
+/** What is saved, or what it is before anyone chooses. */
+export function voiceChoices(saved: unknown): VoiceChoices {
+  const values = fieldsOf(saved);
+  const chosen = (key: string): unknown => values[key] ?? VOICE_FIELDS.find((field) => field.key === key)?.default;
+  const text = (key: string): string => String(chosen(key));
+  return {
+    engine: text('voiceEngine'), language: text('voiceLanguage'), shortcut: text('voiceShortcut'), microphone: text('voiceMicrophone'),
+    isAlwaysListening: chosen('voiceAlwaysListening') === true,
+  };
+}

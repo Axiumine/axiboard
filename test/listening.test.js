@@ -50,8 +50,9 @@ test('a command: the microphone opens, closes after the voice, and what was said
   assert.deepEqual([hardware.isOpen, engine().mode, state().mode, state().isReady], [true, 'dictation', 'command', false]);
   engine().tell({ type: 'opened' });
   assert.equal(state().isReady, true);
+  assert.equal(state().isHearing, false);
   listener.heard(LOUD);
-  assert.equal(engine().heard, 160);
+  assert.deepEqual([engine().heard, state().isHearing], [160, true]);
   engine().tell({ type: 'voice', speaking: true });
   assert.equal(state().isSpeaking, true);
   wait(30_000);
@@ -343,4 +344,22 @@ test('at the end of the app all is closed', (t) => {
   listener.dispose();
   wait(120_000);
   assert.deepEqual([hardware.isOpen, streams.length, streams[0].isCancelled], [false, 1, true]);
+});
+
+test('why it cannot be opened is shown, and goes when it is', (t) => {
+  const { listener, state, hardware } = setUp(t);
+  listener.refuse('Download an engine first');
+  assert.deepEqual([state().mode, state().problem, hardware.isOpen], ['off', 'Download an engine first', false]);
+  listener.openCommand();
+  assert.equal(state().problem, null);
+});
+
+test('another microphone changes nothing for one that is heard', (t) => {
+  const { listener, streams } = setUp(t);
+  listener.setAlways(true);
+  listener.retry();
+  assert.equal(streams.length, 1);
+  listener.lost('No microphone');
+  listener.retry();
+  assert.equal(streams.length, 2);
 });

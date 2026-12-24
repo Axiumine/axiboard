@@ -6,6 +6,8 @@ export type ListeningMode = 'off' | 'command' | 'always' | 'dictation' | 'test';
 /** The microphone, as every page is told of it: never a word of what it hears. */
 export interface ListeningState {
   mode: ListeningMode;
+  /** Audio comes in: what is said from now on is heard. */
+  isHearing: boolean;
   /** The engine is loaded. What is said before is heard too, and written later. */
   isReady: boolean;
   isSpeaking: boolean;
@@ -68,3 +70,34 @@ export interface ShownSpeechEngine {
   isUsed: boolean;
 }
 export interface SpeechEngines { unavailable: string | null; engines: ShownSpeechEngine[] }
+
+/** Why the page could not open the microphone, or lost it. */
+export type MicrophoneLoss = 'denied' | 'missing' | 'unplugged' | 'failed';
+
+/** The part of window.api for the microphone and the speech engines (types.ts has the rest). */
+export interface ListeningApi {
+  getListening(): Promise<ListeningNow | null>;
+  onListeningChanged(callback: (now: ListeningNow) => void): () => void;
+  /** As the global shortcut: open for a command, or end the one that is being said. */
+  openVoiceCommand(): Promise<void>;
+  /** Whoever has it. Always listening goes off, too. */
+  closeMicrophone(): Promise<void>;
+  /** The id of the dictation, for its events; null when there is no engine. */
+  openDictation(request: DictationRequest): Promise<number | null>;
+  /** No more audio: the last words still come, then its end. */
+  endDictation(id: number): Promise<void>;
+  onDictationHeard(callback: (event: DictationEvent) => void): () => void;
+  getMicrophoneWanted(): Promise<MicrophoneWanted | null>;
+  onMicrophoneWanted(callback: (wanted: MicrophoneWanted) => void): () => void;
+  /** Audio at 16 kHz, one channel. */
+  sendMicrophoneHeard(samples: Float32Array): void;
+  sendMicrophoneLost(why: MicrophoneLoss): void;
+  sendMicrophoneDevicesChanged(): void;
+  getSpeech(): Promise<SpeechEngines | null>;
+  /** Read getSpeech again. */
+  onSpeechChanged(callback: () => void): () => void;
+  /** Answers when it is over; null for one that is done, or that the user cancelled. */
+  downloadSpeechEngine(id: string): Promise<{ error: string | null }>;
+  cancelSpeechDownload(id: string): Promise<void>;
+  deleteSpeechEngine(id: string): Promise<{ error: string | null }>;
+}

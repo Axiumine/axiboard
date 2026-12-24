@@ -5,21 +5,13 @@
 // may refuse them: another app has them. On Linux with Wayland it is the
 // desktop that decides, through a window of its own, and it does not say when
 // the user refused.
+import type { VoiceShortcutState } from '../../common/ipc/listening-api';
 import { isKeys } from '../../common/shortcuts/keys';
 
 /** Electron's globalShortcut, as far as this uses it. */
 export interface SystemShortcuts {
   register(accelerator: string, pressed: () => void): boolean;
   unregister(accelerator: string): void;
-}
-
-export interface ShortcutState {
-  /** As the setting has them, '' for none. */
-  keys: string;
-  /** The system took them. */
-  isOn: boolean;
-  /** Why they do not work, or may not. */
-  problem: string | null;
 }
 
 const MODIFIERS: Readonly<Record<string, string>> = { Cmd: 'Super', Ctrl: 'Control', Alt: 'Alt', Shift: 'Shift' };
@@ -49,7 +41,7 @@ const ON_WAYLAND = 'On Wayland your desktop decides on these keys. If they do no
 export interface VoiceShortcutDeps { system: SystemShortcuts; isWayland: boolean; onPress: () => void }
 
 export class VoiceShortcut {
-  state: ShortcutState = { keys: '', isOn: false, problem: null };
+  state: VoiceShortcutState = { keys: '', isOn: false, problem: null };
   private readonly deps: VoiceShortcutDeps;
   private held: string | null = null;
 
@@ -60,6 +52,8 @@ export class VoiceShortcut {
   /** Take these keys and give back the ones there were; '' for none. */
   set(keys: string): void {
     const { system, isWayland, onPress } = this.deps;
+    // Asked again, a Wayland desktop may open its window again.
+    if (this.state.isOn && this.state.keys === keys) return;
     if (this.held !== null) system.unregister(this.held);
     this.held = null;
     const wanted = acceleratorOf(keys);

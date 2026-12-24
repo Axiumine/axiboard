@@ -12,9 +12,11 @@ type MadeWindow = Pick<BrowserWindow, 'loadFile' | 'setAlwaysOnTop' | 'setVisibl
   webContents: Pick<WebContents, 'send' | 'setWindowOpenHandler'> & { on(event: string, listener: (event: { preventDefault(): void }) => void): unknown };
 };
 
+export type WindowMaker = new (options: BrowserWindowConstructorOptions) => MadeWindow;
+
 export interface ListeningWindowDeps {
   app: { on(event: 'browser-window-created', listener: (event: unknown, win: { on(event: 'closed', listener: () => void): unknown }) => void): unknown };
-  BrowserWindow: { new (options: BrowserWindowConstructorOptions): MadeWindow; getAllWindows(): readonly unknown[] };
+  BrowserWindow: WindowMaker & { getAllWindows(): readonly unknown[] };
   screen: { getCursorScreenPoint(): { x: number; y: number }; getDisplayNearestPoint(point: { x: number; y: number }): { workArea: Rectangle } };
   appPaths: { page(name: string): string; preload(): string };
   platform: string;
@@ -45,8 +47,13 @@ export class ListeningWindow {
 
   want(isWanted: boolean, name: string): void {
     this.wanted = { isWanted, name };
-    if (isWanted) this.win ??= this.make();
+    if (isWanted) this.prepare();
     this.tell('microphone-wanted', this.wanted);
+  }
+
+  /** Ready for the microphone, hidden: made when it opens, it would lose the first words. */
+  prepare(): void {
+    this.win ??= this.make();
   }
 
   tell(channel: string, value: unknown): void {

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
+import { goneText } from '../../../../shared/src/factory-job-actions';
 import type { Action } from '../../../../shared/src/overview/types';
 import { scheduleReview } from '../activity/open-session';
-import { wantJob } from '../factory/pending-job';
+import { wantAsk, wantJob } from '../factory/pending-job';
 import { wantMr } from '../gitlab/mrs/wanted-mr';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectFilesFolder } from '../project-page/project-files';
@@ -51,12 +52,16 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
   throw new Gone('This item is no longer in the plan.');
 }
 
-/** The tab shows nothing of a job that is not there, so it is looked for before. */
-async function openJob({ jobId }: Extract<Action, { op: 'open-job' }>, run: Run): Promise<boolean> {
+/** The tab shows nothing of a job that is not there, nor of a question that has its answer, so it is looked for before. */
+async function openJob({ jobId, at }: Extract<Action, { op: 'open-job' }>, run: Run): Promise<boolean> {
   const { id } = run.project;
   const state = await window.api.getFactoryState(id);
-  if (!('error' in state) && !state.jobs.some(job => job.id === jobId)) throw new Gone('This job is no longer there.');
-  return showTab(run, 'factory', () => { wantJob(id, jobId); });
+  const gone = 'error' in state ? null : goneText(state.jobs.find(job => job.id === jobId), at);
+  if (gone) throw new Gone(gone);
+  return showTab(run, 'factory', () => {
+    if (at) wantAsk(id, jobId, at);
+    else wantJob(id, jobId);
+  });
 }
 
 export const OPENERS: Handlers = {

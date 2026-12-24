@@ -5,7 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { formatCost, isLocalReady, jobCostText, needsYou, prReady, queuedNote, reportGroups, stageLabelOf, type ReportGroup } from '../../factory-board-model';
-import { isSpecReview } from '../../factory-job-actions';
+import { isSpecReview, type AskPlace } from '../../factory-job-actions';
 import { autonomyInfo, REASON_LABELS } from '../../factory-labels';
 import { RUN_TEXT, runChips, runHeadline } from '../../factory-run-text';
 import { CATALOG } from '../catalog';
@@ -19,7 +19,7 @@ import { numberText } from './git-words';
 import { countOf } from './session-words';
 
 const FACTORY = { op: 'open-tab', tab: 'factory' } as const;
-const openJob = ({ id }: { id: string }): Action => ({ op: 'open-job', jobId: id });
+const openJob = ({ id }: { id: string }, at?: AskPlace): Action => ({ op: 'open-job', jobId: id, ...(at && { at }) });
 
 /** “2 pull requests ready”: a job without one has a branch to merge by hand. */
 function readyText(jobs: readonly OpenJob[], pull: string): string {
@@ -54,7 +54,9 @@ const factory: WidgetDef = {
 function boardView({ jobs, board: columns, running }: FactorySource): WidgetView {
   const waiting = needsYou(jobs).length;
   if (!waiting && !columns.some(({ count }) => count)) return { state: 'empty', text: 'No jobs yet' };
-  const figures = columns.map(({ key, label, count }): Figure => ({ key, value: numberText(count), label, open: FACTORY }));
+  const figures = columns.map(({ key, label, count, first }): Figure => ({
+    key, value: numberText(count), label, open: FACTORY, ...(first.length > 0 && { items: first.map(job => ({ key: job.id, text: job.title, open: openJob(job) })) }),
+  }));
   const count = [`${numberText(running)} running`, waiting && `${numberText(waiting)} ${waiting === 1 ? 'needs' : 'need'} you`].filter(Boolean).join(' · ');
   return { state: 'ready', body: { kind: 'figures', figures }, count };
 }
@@ -80,10 +82,10 @@ function reasonOf({ humanReason, asks }: OpenJob): string {
 }
 
 function askOf(job: OpenJob): Ask {
-  const open = (label: string): RowButton => ({ label, action: openJob(job) });
+  const open = (label: string, at?: AskPlace): RowButton => ({ label, action: openJob(job, at) });
   const { stage, asks, folder, prNumber } = job;
-  if (stage === 'needs-info') return { icon: 'question', tone: 'warn', detail: asks || 'It has a question for you', lines: MOST_LINES, button: open('Answer') };
-  if (isSpecReview(job)) return { icon: 'note', tone: 'warn', detail: 'The spec waits for your approval', button: open('Read spec') };
+  if (stage === 'needs-info') return { icon: 'question', tone: 'warn', detail: asks || 'It has a question for you', lines: MOST_LINES, button: open('Answer', 'answer') };
+  if (isSpecReview(job)) return { icon: 'note', tone: 'warn', detail: 'The spec waits for your approval', button: open('Read spec', 'spec') };
   if (stage !== 'pr-ready') return { icon: 'cross', tone: 'bad', detail: reasonOf(job), lines: MOST_LINES, button: open('Open') };
   if (prNumber === undefined || folder === undefined) return { icon: 'branch', tone: 'good', detail: `Branch ready · ${costOf(job)}`, button: open('Open') };
   return { icon: 'pull', tone: 'good', detail: `Pull request ready · ${costOf(job)}`, button: { label: 'Open PR', action: { op: 'open-pull-request', repoPath: folder, number: prNumber } } };
@@ -133,10 +135,13 @@ const spentText = (usd: number, unmeasured: number): string => costText({ cli: '
 /** The spending of today against its cap or, without one, the jobs that started. From midnight on it is another day. */
 function todayRow({ today: { started, most, spending, until } }: FactorySource, now: number): Row {
   const isOver = now >= until;
-  if (!spending) return { key: 'today', icon: 'job', text: `${isOver ? 0 : started} of ${countOf(most, 'job')} today`, open: FACTORY };
+  if (!spending) {
+    const jobs = isOver ? 0 : started;
+    return { key: 'today', icon: 'job', text: `${jobs} of ${countOf(most, 'job')} today`, share: jobs / most, open: FACTORY };
+  }
   const { usd, unmeasured } = isOver ? { usd: 0, unmeasured: 0 } : spending;
   return {
-    key: 'today', icon: 'money', text: `${spentText(usd, unmeasured)} of ${formatCost(spending.cap)} today`,
+    key: 'today', icon: 'money', text: `${spentText(usd, unmeasured)} of ${formatCost(spending.cap)} today`, share: usd / spending.cap,
     ...(unmeasured > 0 && { detail: `The cost of ${countOf(unmeasured, 'run')} is not measured` }), open: FACTORY,
   };
 }
@@ -184,10 +189,9 @@ function reportRow({ label, rows }: ReportGroup, jobs: readonly OpenJob[]): Row 
   const ids = new Set(rows.map(({ jobId }) => jobId));
   const sign = group ? { icon: group.icon, tone: group.tone, text: `${numberText(rows.length)} ${group.words(rows.length)}` } : readySign(jobs.filter(({ id }) => ids.has(id)));
   const alone = rows.length === 1 ? rows.at(0) : undefined;
-  return {
-    key: label, ...sign, detail: rows.map(({ title, note }) => (note ? `${title}: ${note}` : title)).join(', '),
-    open: alone ? openJob({ id: alone.jobId }) : FACTORY,
-  };
+  // In the text, as a narrow card leaves a detail out.
+  const names = rows.map(({ title, note }) => (note ? `${title}: ${note}` : title)).join(', ');
+  return { key: label, ...sign, text: `${sign.text} · ${names}`, open: alone ? openJob({ id: alone.jobId }) : FACTORY };
 }
 
 function reportView({ report, jobs }: FactorySource, now: number): WidgetView {

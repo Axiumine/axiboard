@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
@@ -18,13 +19,14 @@ import { useFactoryFull, useFactoryState, useFactorySupported } from '@/factory/
 import { closesJob, factoryViews, fullStateOf, jobBesideList, reducedText, shownView, type FactoryView, type FullState } from '@/factory/run-model';
 import type { Project } from '@/projects/model';
 import { useMinute } from '@/projects/queries';
+import { ON_COMPUTER } from '@/shell/words';
 import { colors, spacing } from '@/theme';
 import type { Form } from '@axiboard/shared/factory-settings-draft';
 import { useTabScroll } from '../useTabScroll';
 
 /** The Factory tab of a computer that has the whole of it: the bar of views, and under it the jobs, the timeline or the settings. */
-function Full({ project, state, now, active, view, onView, form, onForm }: {
-  project: Project; state: FullState; now: number; active: boolean; view: FactoryView; onView: (view: FactoryView) => void; form: Form | null; onForm: (form: Form | null) => void;
+function Full({ project, state, now, active, view, onView, form, onForm, onReveal }: {
+  project: Project; state: FullState; now: number; active: boolean; view: FactoryView; onView: (view: FactoryView) => void; form: Form | null; onForm: (form: Form | null) => void; onReveal: (row: ViewInstance) => void;
 }) {
   const views = factoryViews(state.settings, true);
   const queue = useQueueSheet(project, state);
@@ -43,7 +45,7 @@ function Full({ project, state, now, active, view, onView, form, onForm }: {
       <FactoryViewBar views={views} active={shown} onChange={change} />
       {shown === 'settings' ? <FactorySettings project={project} state={state} form={form} onForm={onForm} /> : null}
       {shown === 'timeline' ? <FactoryTimeline project={project} state={state} now={now} active={active} /> : null}
-      {shown === 'jobs' ? <>{run}<FactoryJobsSection project={project} state={state} now={now} full active={active} /></> : null}
+      {shown === 'jobs' ? <>{run}<FactoryJobsSection project={project} state={state} now={now} full active={active} onReveal={onReveal} /></> : null}
       {queue.element}
     </>
   );
@@ -60,6 +62,7 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
   const offered = useFactoryFull();
   const query = useFactoryState(project.id, active);
   const scroll = useTabScroll(project.id, 'factory');
+  const content = useRef<ViewInstance>(null);
   const pull = usePullRefresh(() => query.refetch());
   const now = useMinute();
   // Kept outside the tab: when the connection drops the tab goes, and the user's edit must be there when it comes back.
@@ -70,22 +73,31 @@ export function FactoryTab({ project, active = true }: { project: Project; activ
     return <View style={styles.page}><Text style={styles.empty}>{reducedText(false)}</Text></View>;
   }
 
+  const reveal = (row: ViewInstance) => {
+    if (content.current) row.measureLayout(content.current, (_x, y) => scroll.ref.current?.scrollTo({ y: Math.max(0, y - spacing.xl), animated: false }));
+  };
   const state = query.data;
   const full = fullStateOf(offered, state);
   return (
     <>
-      <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
-        {query.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
-        {query.error ? <Text style={styles.error}>{(query.error as Error).message}</Text> : null}
-        {full && !full.settings.enabled ? <FactoryEnable project={project} /> : null}
-        {full?.settings.enabled ? <Full project={project} state={full} now={now} active={active} view={view} onView={setView} form={form} onForm={setForm} /> : null}
-        {state && !full ? (
-          <>
-            <Text style={styles.empty}>{reducedText(true)}</Text>
-            <FactoryRunSectionReduced project={project} state={state} />
-            <FactoryJobsSection project={project} state={state} now={now} full={false} active={active} />
-          </>
-        ) : null}
+      <ScrollView
+        {...scroll} refreshControl={pull} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets
+        // On a computer any scroll would take the focus from the box, also the one that brings its job into sight.
+        keyboardDismissMode={ON_COMPUTER ? 'none' : 'on-drag'}
+      >
+        <View ref={content} collapsable={false}>
+          {query.isLoading && !state ? <ActivityIndicator color={colors.accent} style={styles.loading} /> : null}
+          {query.error ? <Text style={styles.error}>{(query.error as Error).message}</Text> : null}
+          {full && !full.settings.enabled ? <FactoryEnable project={project} /> : null}
+          {full?.settings.enabled ? <Full project={project} state={full} now={now} active={active} view={view} onView={setView} form={form} onForm={setForm} onReveal={reveal} /> : null}
+          {state && !full ? (
+            <>
+              <Text style={styles.empty}>{reducedText(true)}</Text>
+              <FactoryRunSectionReduced project={project} state={state} />
+              <FactoryJobsSection project={project} state={state} now={now} full={false} active={active} onReveal={reveal} />
+            </>
+          ) : null}
+        </View>
       </ScrollView>
       <ScreenKeyboardSpacer />
     </>

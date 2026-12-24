@@ -67,7 +67,7 @@
 /* --- Rows --- */
 .ov-w-rows, .ov-w-bars { flex: none; }
 .ov-w-heading { flex: none; height: 24px; color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 24px; }
-.ov-w-row { display: flex; align-items: center; gap: 8px; height: 28px; }
+.ov-w-row { position: relative; display: flex; align-items: center; gap: 8px; height: 28px; }
 .ov-w-row.is-tall { height: 48px; }
 /* The word of a button without a frame ends where the card's texts do. */
 .ov-w-row > .ov-w-link:last-child { margin-inline-end: -8px; }
@@ -103,6 +103,8 @@
   .ov-w-row:has(> .ov-w-link ~ .ov-w-link) .ov-w-state { display: none; }
 }
 .ov-w-tick { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
+/* How much of a whole the row tells, under its text. */
+.ov-w-share { position: absolute; inset: auto 0 0 22px; height: 3px; }
 .ov-w-row.is-done .ov-w-text { color: var(--axc-plain-9090a8); text-decoration: line-through; }
 .ov-w-none { flex: none; color: var(--axc-plain-9a9ab0); }
 .ov-w-row.is-heading .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; }
@@ -117,6 +119,12 @@
 .ov-w-figure { display: flex; flex-direction: column; min-width: 0; }
 .ov-w-card .ov-w-figure.ov-w-open { margin-inline-start: -6px; padding: 0 0 0 6px; border-radius: 6px; }
 .ov-w-figure.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
+/* Under each, the first of what it counts. */
+.ov-w-figures.has-items { grid-auto-rows: auto; row-gap: 0; }
+.ov-w-listed { min-width: 0; }
+.ov-w-listed > .ov-w-figure { width: calc(100% + 6px); height: 43px; margin-bottom: 8px; }
+.ov-w-card .ov-w-item { display: block; overflow: hidden; width: 100%; height: 28px; border-top: 1px solid var(--axc-border-ffffff14); color: var(--axc-plain-d0d0e0); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.ov-w-card .ov-w-item:hover { background: var(--axc-plain-ffffff0a); }
 .ov-w-value { overflow: hidden; color: var(--axc-plain-e0e0f0); font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 28px; text-overflow: ellipsis; white-space: nowrap; }
 .ov-w-value.is-long { font-size: 18px; letter-spacing: -0.01em; }
 .ov-w-value.is-longest { font-size: 15px; letter-spacing: 0; }

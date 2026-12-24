@@ -7,7 +7,7 @@ import { fixText, headline, rejectionText } from '../../merge-queue-text';
 import type { QueueDrainState, QueueItem, QueueItemState } from '../../remote/dto-merge-queue';
 import { CATALOG } from '../catalog';
 import type { QueueSource } from '../sources-queue';
-import type { Figure, Row, RowButton, WidgetView } from '../types';
+import type { Body, Figure, Row, RowButton, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
@@ -58,11 +58,29 @@ function figuresOf(source: QueueSource, now: number): Figure[] {
   ];
 }
 
+/** One that is being checked or waits, with the session it comes from, or its branch: in the text, as a narrow card leaves a detail out. */
+function entryRow(item: QueueItem, source: QueueSource, now: number): Row {
+  const from = senderOf(item, source) || item.branch;
+  const [sign, says]: [Pick<Row, 'icon' | 'tone'>, string] = item.state === 'verifying' ? [{ icon: 'play', tone: 'busy' }, 'being checked'] : [{ icon: 'clock' }, 'waiting'];
+  return {
+    key: item.id, ...sign, text: from ? `${item.title} · ${from}` : item.title,
+    state: [says, agoText(item.since, now)].filter(Boolean).join(' · '), open: QUEUE,
+  };
+}
+
+/** The figures, and under them the entries that are to land, those being checked first; with a problem its line alone, which would give way to them. */
+function bodyOf(source: QueueSource, now: number): Body {
+  const figures = figuresOf(source, now);
+  const entries = source.problem ? [] : [...inState(source, 'verifying'), ...inState(source, 'queued')];
+  const rows = entries.map(item => entryRow(item, source, now));
+  return rows.length ? { kind: 'rows', rows, figures, keepsFigures: true } : { kind: 'figures', figures };
+}
+
 function stateView(source: QueueSource, now: number): WidgetView {
   const held = heldText(source);
   const isIdle = source.items.every(({ state }) => state === 'landed');
   if (isIdle && !held && !landedCount(source, now).count) return { state: 'empty', text: 'The queue is empty' };
-  return { state: 'ready', body: { kind: 'figures', figures: figuresOf(source, now) }, count: held || `lands on ${source.target}`, note: source.problem ?? headline(source) };
+  return { state: 'ready', body: bodyOf(source, now), count: held || `lands on ${source.target}`, note: source.problem ?? headline(source) };
 }
 
 const queue: WidgetDef = {

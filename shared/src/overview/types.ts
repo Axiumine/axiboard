@@ -5,6 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { SignalKind } from '../activity-types';
+import type { AskPlace } from '../factory-job-actions';
 import type { NextStepKey } from '../session-next-step';
 import type { Vcs } from '../vcs-id';
 import type { SourceName } from './sources';
@@ -66,7 +67,8 @@ type Action =
   | { op: 'open-merge-request'; repoPath: string; iid: number }
   | { op: 'open-issue'; repoPath: string; number: number }
   | { op: 'open-run'; repoPath: string; runId: number }
-  | { op: 'open-job'; jobId: string }
+  /** The job's panel; with `at`, where the tab asks for the user, ready for the answer or with the spec open. */
+  | { op: 'open-job'; jobId: string; at?: AskPlace }
   | { op: 'open-signal'; kind: SignalKind; subject: string }
   | { op: 'open-symbol'; folder: string; name: string }
   | { op: 'open-schedule'; id: string }
@@ -127,6 +129,8 @@ interface Row {
   state?: string;
   /** What is good to know of it: how long ago, how many. */
   meta?: string;
+  /** How much of a whole its text tells, from 0 to 1: a thin bar under it. */
+  share?: number;
   indent?: number;
   check?: { done: boolean; action: Action };
   open?: Action;
@@ -141,6 +145,8 @@ interface Figure {
   hint?: string;
   /** Where there is no room for all of them, it is shown before the others. */
   isFirst?: true;
+  /** The first of what it counts, by name: as many as have room under it, in a card of five rows or more (figures.ts). */
+  items?: { key: string; text: string; open: Action }[];
   open?: Action;
 }
 
@@ -173,9 +179,10 @@ interface Cell {
 type Body =
   /**
    * `heading` is what the rows are of, in one strong line over them; `addTodo` puts the field for a new todo under them, and
-   * `none` says that there are no rows, where the field is there without them.
+   * `none` says that there are no rows, where the field is there without them. The figures give way to the rows, but with
+   * `keepsFigures` it is the rows that are left out where there is no room for both.
    */
-  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; addTodo?: true; none?: string }
+  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; keepsFigures?: true; addTodo?: true; none?: string }
   | { kind: 'figures'; figures: Figure[] }
   /** `series` names the two columns that stand side by side, in the order of a bar and its `second`. */
   | { kind: 'bars'; bars: Bar[]; as: 'list' | 'columns'; series?: readonly [string, string] }

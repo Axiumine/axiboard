@@ -52,13 +52,16 @@ function todayOf({ jobs, startedToday, dailyJobs, spentToday }: FactoryStateDto,
   };
 }
 
+/** The jobs of a column of the board that are told by name: more than a card has room for. */
+const FIRST_JOBS = 12;
+
 function factoryOf(state: FactoryState, now: number): FactorySource {
   const { settings } = state;
   const plain = toStateDto(state);
   const { jobs, report, paused, quota, waitingFor, resources, running, concurrency } = plain;
   const { pausedWhy } = plain.settings ?? {};
   return {
-    board: columnsOf(jobs).map(({ key, label, jobs: { length: count } }) => ({ key, label, count })),
+    board: columnsOf(jobs).map(({ key, label, jobs: all }) => ({ key, label, count: all.length, first: all.slice(0, FIRST_JOBS).map(({ id, title }) => ({ id, title })) })),
     jobs: jobs.filter(({ stage }) => !FINAL_STAGES.includes(stage)).map(openJob),
     report: report ? plainReport(report) : null,
     autonomy: autonomyOfSettings(settings), paused, quota, running, concurrency,

@@ -19,8 +19,8 @@ type OpenJob = Omit<FactoryJobDto, 'question' | 'error' | 'runs' | 'stages'> & {
   hasUnmeasured: boolean;
 };
 
-/** A column of the board, and how many jobs are in it: those that are over too. */
-type BoardCount = { key: string; label: string; count: number };
+/** A column of the board, how many jobs are in it, those that are over too, and the first of them in the order of the tab. */
+type BoardCount = { key: string; label: string; count: number; first: { id: string; title: string }[] };
 
 type FactorySource = {
   board: BoardCount[];

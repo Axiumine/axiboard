@@ -89,6 +89,7 @@ async function itemOf(deps: TabStateDeps, root: string, status: QueueStatus, ent
   const fix = deps.fixers.fixOf(root, entry);
   return {
     ...(fix ? { fix } : {}),
+    ...(entry.branch ? { branch: entry.branch } : {}),
     id: entry.id, title: entry.title ?? entry.name, state: entry.state, ...senderOf(deps.host, entry), failure,
     since: (isOver ? entry.finishedAt : null) ?? entry.submittedAt,
     blockedBy: status.blocked.find(row => row.id === entry.id)?.blockedBy ?? null,

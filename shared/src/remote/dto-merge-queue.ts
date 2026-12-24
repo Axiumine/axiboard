@@ -39,6 +39,8 @@ interface QueueItem {
   /** The name of the session in its squad. */
   sender: string | null;
   sessionId: string | null;
+  /** The branch it comes from; left out by an older desktop, and where the queue does not know it. */
+  branch?: string;
   /** Since when it has been in its state. */
   since: number | null;
   /** The entry it waits behind. */

@@ -5,13 +5,14 @@ import { Linking } from 'react-native';
 
 import { reviewActivity } from '@/activity/queries';
 import { openMergeRequest } from '@/components/gitlab/parts';
-import { useJobStore } from '@/factory/job-store';
+import { seekJob } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { rememberScroll, useProjectUiStore } from '@/projects/ui-store';
 import { useViewPrefs } from '@/sessions/list-prefs';
 import { useConnection } from '@/store/connection';
+import { goneText } from '@axiboard/shared/factory-job-actions';
 import { listPatch } from '@axiboard/shared/overview/list-view';
 import { baseName, placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
@@ -103,15 +104,16 @@ async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run)
   throw new Gone('This item is no longer in the plan.');
 }
 
-/** The tab shows nothing of a job that is not there, so it is looked for before; a computer that does not answer has the tab say so. */
-async function openJob({ jobId }: Of<'open-job'>, run: Run): Promise<void> {
+/** The tab shows nothing of a job that is not there, nor of a question that has its answer, so it is looked for before; a computer that does not answer has the tab say so. */
+async function openJob({ jobId, at }: Of<'open-job'>, run: Run): Promise<void> {
   const { id } = run.page.project;
   const state = await act<FactoryStateDto>('get-factory-state', [id]).catch(() => null);
-  if (state && !state.jobs.some((job) => job.id === jobId)) throw new Gone('This job is no longer there.');
+  const gone = state && goneText(state.jobs.find((job) => job.id === jobId), at);
+  if (gone) throw new Gone(gone);
   showTab(run, 'factory', () => {
-    const jobs = useJobStore.getState();
-    jobs.view(id, 'jobs');
-    jobs.show(id, jobId);
+    // Where the tab was left would win over the job.
+    rememberScroll(id, 'factory', 0);
+    seekJob(id, { jobId, at });
   });
 }
 

@@ -2,8 +2,8 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The inbox: the jobs that wait for the user, each with its question and the actions that fit it, and the
 // pull requests that are ready for review.
-import { useState } from 'react';
-import type { ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import type { FactoryJobView, HumanAction } from '../../../common/factory/types';
 import { Composer, forgetComposer } from './Composer';
 import { useFactoryActions } from './job-actions';
@@ -12,8 +12,9 @@ import { Markdown } from './Markdown';
 import { LocalMergeNote } from './LocalMergeNote';
 import { isLocalReady, needsYou, prReady, readyGroupLabel } from '../../../../shared/src/factory-board-model';
 import { COMPOSERS, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_HELP, SPEC_LABELS, isSpecReview, questionOf, reasonOf, rowActions, specToggleLabel, wordsOf } from '../../../../shared/src/factory-job-actions';
-import type { ComposerMode, RowAction } from '../../../../shared/src/factory-job-actions';
+import type { AskPlace, ComposerMode, RowAction } from '../../../../shared/src/factory-job-actions';
 import { FILE_NOTES } from '../../../../shared/src/factory-log-text';
+import { forgetWantedAsk, modeKey, wantedAsk } from './pending-job';
 import { useTabState } from './tab-state';
 import { useJobFile } from './use-job-file';
 
@@ -52,10 +53,19 @@ function RowActions({ job, busy, onMode, onDirect, onOpen }: Readonly<RowActions
   );
 }
 
-/** The spec of a job that waits for its approval: closed until the user asks for it. */
-function SpecPreview({ projectId, job }: Readonly<{ projectId: string; job: FactoryJobView }>): ReactElement {
-  const [open, setOpen] = useState(false);
+type SpecProps = Readonly<{
+  projectId: string;
+  job: FactoryJobView;
+  /** For the one a widget of the Overview asked for, which starts open: it is there, or why it is not. */
+  onRead: (() => void) | undefined;
+}>;
+
+/** The spec of a job that waits for its approval: closed until the user asks for it, here or in the Overview. */
+function SpecPreview({ projectId, job, onRead }: SpecProps): ReactElement {
+  const [open, setOpen] = useState(onRead !== undefined);
   const answer = useJobFile(projectId, job.id, open ? 'spec.md' : null, job.updatedAt);
+  const isRead = open && answer !== null;
+  useEffect(() => { if (isRead) onRead?.(); }, [isRead, onRead]);
   let body: ReactElement | null = null;
   if (open) {
     if (answer === null) body = <div className="fx-file-note">{FILE_NOTES.loading}</div>;
@@ -70,8 +80,29 @@ function SpecPreview({ projectId, job }: Readonly<{ projectId: string; job: Fact
   );
 }
 
+interface Asked { at: AskPlace | null; row: RefObject<HTMLLIElement | null>; show: () => void }
+
+/**
+ * The entry a widget asked for comes into sight, with the box of its answer ready to write in; `show` does it again when its
+ * spec, which is read after, makes it higher. The others stay where they are.
+ */
+function useAsked(projectId: string, jobId: string): Asked {
+  const row = useRef<HTMLLIElement>(null);
+  const [at] = useState(() => wantedAsk(projectId, jobId));
+  const show = useCallback((): void => { row.current?.scrollIntoView({ block: 'nearest' }); }, []);
+  useEffect(() => {
+    if (!at) return;
+    forgetWantedAsk(projectId);
+    // A box with words in it does not take the focus by itself.
+    if (at === 'answer') row.current?.querySelector('textarea')?.focus({ preventScroll: true });
+    show();
+  }, [at, projectId, show]);
+  return { at, row, show };
+}
+
 function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; job: FactoryJobView; onOpen: (job: FactoryJobView) => void }>): ReactElement {
-  const [mode, setMode] = useTabState<Mode | null>(projectId, `row:${job.id}:mode`, null);
+  const [mode, setMode] = useTabState<Mode | null>(projectId, modeKey(job.id), null);
+  const { at, row, show } = useAsked(projectId, job.id);
   const { busy, error, runJob } = useFactoryActions(projectId);
   const send = async (text: string): Promise<void> => {
     if (mode && await runJob(job.id, wordsOf(mode, text))) {
@@ -81,14 +112,14 @@ function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; j
   };
   const help = mode === 'changes' ? { help: SPEC_HELP } : {};
   return (
-    <li className="fx-row" data-job={job.id}>
+    <li ref={row} className="fx-row" data-job={job.id}>
       <div className="fx-row-head">
         <span className="fx-row-source">{SOURCE_LABELS[job.item.source]}</span>
         <span className="fx-row-title">{job.item.title}</span>
         <span className="fx-row-reason">{reasonOf(job)}</span>
       </div>
       {isLocalReady(job) ? <LocalMergeNote job={job} /> : <div className="fx-row-question">{questionOf(job)}</div>}
-      {isSpecReview(job) && <SpecPreview projectId={projectId} job={job} />}
+      {isSpecReview(job) && <SpecPreview projectId={projectId} job={job} onRead={at === 'spec' ? show : undefined} />}
       {mode
         ? <Composer key={mode} projectId={projectId} slot={`row:${job.id}:${mode}`} label={COMPOSERS[mode].label} submitLabel={COMPOSERS[mode].submit} {...help} busy={busy} onSubmit={text => { void send(text); }} onCancel={() => setMode(null)} />
         : <RowActions job={job} busy={busy} onMode={setMode} onDirect={action => { void runJob(job.id, action); }} onOpen={onOpen} />}

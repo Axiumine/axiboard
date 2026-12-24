@@ -51,6 +51,23 @@ test('an app is found by its name, the whole of it first', async () => {
   assert.deepEqual(app.looked, ['2', '1', '3']);
 });
 
+test('on a Mac an app is found by its id too: its name there is in the language of the user', async () => {
+  const app = world({ windows: [windowOf(), windowOf({ id: '8', app: 'Anteprima', program: 'com.apple.Preview' })] });
+  await app.look({ app: 'Preview' });
+  assert.deepEqual(app.looked, ['8']);
+});
+
+test('what sees is told what the user let, after they did, and may refuse', async () => {
+  const app = world();
+  await app.look();
+  app.screen.picture = pictureOf(1920, 1080);
+  await app.look({ wholeScreen: true });
+  assert.deepEqual(app.opened, [{ kind: 'app', app: 'Firefox' }, { kind: 'screen' }]);
+  app.eyes.open = () => { throw new Refusal('Not unlocked.'); };
+  await assert.rejects(app.look(), saying(/Not unlocked/));
+  assert.equal(app.looked.length, 2);
+});
+
 test('what is in front without a title, such as a bar of the desktop, is not the window the user is at', async () => {
   const app = world({ windows: [windowOf({ id: '1', app: 'explorer', title: '' }), windowOf()] });
   assert.equal((await app.look()).app, 'Firefox');

@@ -10,8 +10,10 @@ import type { Area, Point, Size } from './coordinates';
 export interface SeenWindow {
   /** The system's own number of it, as text. */
   id: string;
-  /** The name of its program, as the system has it. */
+  /** The name of its program, as the system has it: on a Mac, in the user's language. */
   app: string;
+  /** The id of its program, on a Mac: the same in every language. */
+  program?: string;
   title: string;
   /** In points of the screen. */
   area: Area;
@@ -29,6 +31,9 @@ export interface Picture {
 /** What is on one display, without Axiboard's windows. */
 export interface SeenDisplay { picture: Picture; area: Area }
 
+/** What the user is asked to let someone look at. 'picked': whatever they choose in the system's dialog. */
+export type Wanted = { kind: 'app'; app: string } | { kind: 'screen' | 'picked' };
+
 export interface Eyes {
   /**
    * What the system lets the app see.
@@ -37,6 +42,13 @@ export interface Eyes {
    *   'nothing'     nothing here
    */
   readonly sees: 'windows' | 'user-picks' | 'nothing';
+  /**
+   * The user said yes to this. On a Mac the program that sees is told, and has them unlock it the first time: the call
+   * ends when they do not. Elsewhere the app itself sees, and there is nobody to tell.
+   */
+  open(wanted: Wanted): Promise<void>;
+  /** Every yes has ended. */
+  close(): void;
   /** From the front to the back; none where the system does not tell. */
   windows(): Promise<SeenWindow[]>;
   /** What is under a point of the screen; null for the desktop. */

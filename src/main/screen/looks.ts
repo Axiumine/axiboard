@@ -12,7 +12,7 @@
 import { CANCELLED, refuse } from '../session-control-messages';
 import { ImageAnswer } from '../tool-image';
 import { ShotMap, fitted, wholeOf, type Area, type Size } from './coordinates';
-import type { Eyes, Picture, SeenWindow } from './eyes';
+import type { Eyes, Picture, SeenWindow, Wanted } from './eyes';
 import { readMarks, type Mark, type MarkArgs } from './marks';
 import { isNamed, lettersOf } from './names';
 import { isPasswordManager } from './private-apps';
@@ -20,9 +20,6 @@ import { Shots, type Shot } from './shots';
 
 /** How long a drawing stays. */
 export const DRAWN_SECONDS = 30;
-
-/** What the user is asked to let someone look at. 'picked': whatever they choose in the system's dialog. */
-export type Wanted = { kind: 'app'; app: string } | { kind: 'screen' | 'picked' };
 
 /** Who looks, or draws. */
 export interface Looker {
@@ -76,7 +73,7 @@ function chosen(windows: readonly SeenWindow[], app: string | undefined): SeenWi
   // The bars of a desktop are windows too, and have no title.
   if (app === undefined) return others.find(({ title }) => title) ?? refuse('There is no window to look at.');
   const name = lettersOf(app);
-  return others.find(window => name && isNamed(window.app, app))
+  return others.find(window => name && (isNamed(window.app, app) || isNamed(window.program ?? '', app)))
     ?? others.find(window => name && lettersOf(window.app).includes(name))
     ?? refuse(`No window of "${app}" is on the screen. Its name must be that of the program.`);
 }
@@ -120,6 +117,14 @@ export class Looks {
     if (signal?.aborted) refuse(CANCELLED);
   }
 
+  /** Has the user say yes, then what sees. Either may take minutes, so all is checked again after each. */
+  private async open(looker: Looker, wanted: Wanted, signal?: AbortSignal): Promise<void> {
+    await looker.allow(wanted, signal);
+    await this.check(signal);
+    await this.deps.eyes.open(wanted);
+    await this.check(signal);
+  }
+
   /** The windows on the screen, when no password manager is among them. */
   private async windows(): Promise<SeenWindow[]> {
     const windows = await this.deps.eyes.windows();
@@ -141,8 +146,7 @@ export class Looks {
 
   private async takeWindow(looker: Looker, app: string | undefined, signal?: AbortSignal): Promise<Taken> {
     const wanted = chosen(await this.windows(), app);
-    await looker.allow({ kind: 'app', app: wanted.app }, signal);
-    await this.check(signal);
+    await this.open(looker, { kind: 'app', app: wanted.app }, signal);
     const window = (await this.windows()).find(({ id }) => id === wanted.id) ?? refuse('The window was closed or hidden before the user answered.');
     const picture = await this.deps.eyes.lookAt(window);
     await this.checkStill(window);
@@ -152,8 +156,7 @@ export class Looks {
 
   private async takeDisplay(looker: Looker, signal?: AbortSignal): Promise<Taken> {
     await this.windows();
-    await looker.allow({ kind: 'screen' }, signal);
-    await this.check(signal);
+    await this.open(looker, { kind: 'screen' }, signal);
     await this.windows();
     const seen = await this.deps.eyes.lookAtDisplay();
     await this.windows();
@@ -162,8 +165,7 @@ export class Looks {
   }
 
   private async takePicked(looker: Looker, signal?: AbortSignal): Promise<Taken> {
-    await looker.allow({ kind: 'picked' }, signal);
-    await this.check(signal);
+    await this.open(looker, { kind: 'picked' }, signal);
     const picture = await this.deps.eyes.lookAtPicked() ?? refuse('The user chose nothing to share.');
     return { picture, place: null, window: null };
   }

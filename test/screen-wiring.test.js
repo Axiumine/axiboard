@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const srcPaths = require('../testing/paths');
+const { fakeMacProgram } = require('../testing/fake-mac-program');
 const { fakeImage, fakeScreenElectron } = require('../testing/fake-screen-electron');
 
 const { createScreen } = require(srcPaths.file('src/main/app/screen-wiring'));
@@ -14,7 +15,7 @@ const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations')
 const FIREFOX = { id: '7', app: 'Firefox', title: 'News', pid: 1, area: { x: 0, y: 0, width: 800, height: 600 } };
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function world({ platform = 'linux' } = {}) {
+function world({ platform = 'linux', macProgram } = {}) {
   const state = { settings: { agentsSeeScreen: true }, idle: 'active', hint: 'no' };
   const [windows, held, sinks, forked] = [[], new Map(), [], []];
   class FakeWindow {
@@ -34,7 +35,7 @@ function world({ platform = 'linux' } = {}) {
   let tools;
   createScreen({
     platform, arch: 'x64', env: { XDG_SESSION_TYPE: 'x11' }, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
-    run: () => Promise.resolve({ stdout: state.hint }),
+    run: () => Promise.resolve({ stdout: state.hint }), ...(macProgram ? { macProgram } : {}),
     electron: {
       ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => [] }),
       globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); } },
@@ -155,5 +156,22 @@ test('a session that ends takes its yes and its images with it, and one that cha
 });
 
 test('on a Mac no session is told of it: there are no eyes in the app', () => {
+  assert.deepEqual(world({ platform: 'darwin' }).tools.toolsFor({ callerId: 's1' }), []);
+});
+
+test('on a Mac the program that sees does it, and the user ending it there ends all of it', async () => {
+  const told = { ...FIREFOX, isPlain: true, isOurs: false };
+  const mac = fakeMacProgram(({ do: asked }) => ({ 'windows': { windows: [told] }, 'look': { width: 800, height: 600, body: Buffer.alloc(800 * 600 * 4) } })[asked] ?? {});
+  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const shot = await app.draw();
+  assert.deepEqual([app.forked, mac.started.length], [[], 1]);
+  mac.started[0].say({ id: 0, ok: true, event: 'stopped' });
+  assert.equal(mac.asked.at(-1).do, 'stop');
+  assert.equal(app.drawnNow(), 0);
+  assert.match((await app.call('annotate_screen', { shot, marks: [] })).error, /This image is gone/);
+  assert.equal((await app.call('look_at_screen', {})).asked, 1);
+});
+
+test('a Mac app without that program has no such tools', () => {
   assert.deepEqual(world({ platform: 'darwin' }).tools.toolsFor({ callerId: 's1' }), []);
 });

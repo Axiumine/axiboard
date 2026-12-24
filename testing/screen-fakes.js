@@ -37,16 +37,20 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
   const screen = { windows, picture: /** @type {Picture | null} */ (pictureOf(1600, 1200)), display: { x: 0, y: 0, width: 1920, height: 1080 } };
   /** @type {string[]} */
   const looked = [];
+  /** What the eyes were told the user let. @type {import('../src/main/screen/eyes').Wanted[]} */
+  const opened = [];
   /** @type {Eyes} */
   const eyes = {
     sees,
+    open: (wanted) => { opened.push(wanted); return Promise.resolve(); },
+    close: () => { opened.length = 0; },
     windows: () => Promise.resolve(screen.windows),
     windowAt: () => Promise.resolve(screen.windows[0] ?? null),
     lookAt: ({ id }) => { looked.push(id); return Promise.resolve(screen.picture); },
     lookAtDisplay: () => { looked.push('display'); return Promise.resolve(screen.picture && { picture: screen.picture, area: screen.display }); },
     lookAtPicked: () => { looked.push('picked'); return Promise.resolve(screen.picture); },
   };
-  return { eyes, screen, looked };
+  return { eyes, screen, looked, opened };
 }
 
 module.exports = { askedOf, fakeEyes, pictureOf, windowOf };

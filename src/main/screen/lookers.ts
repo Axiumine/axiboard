@@ -12,7 +12,8 @@ import { refuse } from '../session-control-messages';
 import { CLI_NAMES } from '../session-starts';
 import type { ControlLiveState, SessionMeta } from '../session-control-types';
 import { CONSENT_MINUTES, WHOLE_SCREEN, type Consents } from './consents';
-import { DRAWN_SECONDS, type Looker, type Wanted } from './looks';
+import type { Wanted } from './eyes';
+import { DRAWN_SECONDS, type Looker } from './looks';
 
 interface SessionLookersDeps extends Pick<AskUserDeps, 'app' | 'settingsFor'> {
   consents: Consents;

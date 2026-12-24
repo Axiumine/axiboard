@@ -54,6 +54,11 @@ export function fitted(size: Size): Size {
   return withLongSide(size, fits);
 }
 
+const isIn = ({ x, y, width, height }: Area, point: Point): boolean => point.x >= x && point.y >= y && point.x < x + width && point.y < y + height;
+
+/** The one in front at a point, of windows that go from the front to the back. */
+export const windowUnder = <W extends { area: Area }>(windows: readonly W[], point: Point): W | null => windows.find(({ area }) => isIn(area, point)) ?? null;
+
 export const wholeOf = ({ width, height }: Size): Area => ({ x: 0, y: 0, width, height });
 
 /** An image of a part of the screen, or of a larger image. */

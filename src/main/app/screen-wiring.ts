@@ -18,6 +18,9 @@ import { Looks } from '../screen/looks';
 import { ScreenTools } from '../screen/screen-tools';
 import { StopKeys } from '../screen/stop-keys';
 import { eyesFor, type EyesDeps } from '../screen/system-eyes';
+import type { Eyes } from '../screen/eyes';
+import { MacEyes } from '../screen/mac-eyes';
+import { MacProgram, foundProgram, type MacProgramFound } from '../screen/mac-program';
 import { WindowLister, type ListerChild } from '../screen/window-lister';
 import type { SessionControlWiring } from './session-control-wiring';
 
@@ -33,6 +36,8 @@ export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> 
   addSink: (sink: Sink) => unknown;
   run: ScreenLockDeps['run'];
   log: { error: (...args: unknown[]) => void };
+  /** The program that sees the screen of a Mac; null when the app has none. */
+  macProgram?: MacProgramFound | null;
 }
 
 class ScreenAccess {
@@ -42,6 +47,7 @@ class ScreenAccess {
   private readonly drawings: Drawings;
   private readonly keys: StopKeys;
   private readonly looks: Looks;
+  private readonly eyes: Eyes;
 
   constructor(deps: ScreenDeps) {
     this.deps = deps;
@@ -49,15 +55,16 @@ class ScreenAccess {
     this.keys = new StopKeys({ platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); } });
     this.consents = new Consents({ given: (until) => { this.keys.holdFor(until - Date.now()); } });
     this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this.keys });
-    const eyes = this.eyes();
-    this.looks = new Looks({ eyes, isOn: () => this.isOn(), isLocked: this.lock(), drawings: this.drawings });
+    this.eyes = this.ofThisSystem();
+    this.looks = new Looks({ eyes: this.eyes, isOn: () => this.isOn(), isLocked: this.lock(), drawings: this.drawings });
     const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
-    this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn(), sees: eyes.sees, log });
+    this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn(), sees: this.eyes.sees, log });
   }
 
   /** Nothing is drawn, nothing that was seen is kept, and nobody may look without a new yes. */
   readonly stop = (): void => {
     this.consents.endAll();
+    this.eyes.close();
     this.looks.shots.clear();
     this.drawings.clear();
     this.keys.release();
@@ -84,8 +91,12 @@ class ScreenAccess {
     return fieldsOf(this.deps.db.getSetting('global')).agentsSeeScreen === true;
   }
 
-  private eyes(): ReturnType<typeof eyesFor> {
-    const { platform, arch, env, electron } = this.deps;
+  private ofThisSystem(): Eyes {
+    const { platform, arch, env, electron, macProgram = platform === 'darwin' ? foundProgram() : null } = this.deps;
+    if (macProgram) {
+      const { name, start } = macProgram;
+      return new MacEyes({ program: new MacProgram({ start, stopped: this.stop }), nativeImage: electron.nativeImage, name });
+    }
     // What it prints goes nowhere: it knows the titles of the windows.
     const lister = new WindowLister({ fork: () => electron.utilityProcess.fork(worker('window-list'), [], { serviceName: 'Axiboard Windows', stdio: 'ignore' }) });
     return eyesFor({ platform, arch, env, electron, lister, aside: look => this.drawings.aside(look) });

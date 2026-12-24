@@ -16,6 +16,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const srcPaths = require('../testing/paths');
 const { buildScreenProgram } = require('../scripts/after-pack-screen');
 
 const skip = process.platform === 'darwin' && process.env.AXIBOARD_TEST_SCREEN === '1' ? false : 'only on a Mac, with AXIBOARD_TEST_SCREEN=1';
@@ -103,6 +104,27 @@ test('it answers the app, for as long as the app is there, and looks at nothing 
 test('the permission of whoever starts it is not its own', { skip }, () => {
   const { answers } = talk(app, frames({ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'unlock' }));
   assert.deepEqual(answers.at(-1), { id: 2, ok: false, why: 'no-permission' });
+});
+
+test('the app\'s end of the channel and this one understand each other', { skip }, () => {
+  const ours = path.join(folder, 'mac-program.js');
+  require('esbuild').buildSync({ entryPoints: [srcPaths.file('src/main/screen/mac-program')], bundle: true, platform: 'node', format: 'cjs', outfile: ours });
+  const script = `
+    const { MacProgram, startProgram, whyOf } = require(${JSON.stringify(ours)});
+    const program = new MacProgram({ start: () => startProgram(${JSON.stringify(program)}), stopped: () => {} });
+    (async () => {
+      const { fields } = await program.ask({ do: 'windows' });
+      const why = await program.ask({ do: 'unlock' }).catch(whyOf);
+      program.stop();
+      await program.ask({ do: 'windows' });
+      program.leave();
+      console.log(JSON.stringify({ windows: fields.windows.length, why }));
+    })();`;
+  const { stdout, stderr } = spawnSync(app, ['-e', script], { encoding: 'utf8' });
+  assert.equal(stderr, '');
+  const { windows, why } = JSON.parse(stdout);
+  assert.ok(windows > 0);
+  assert.equal(why, 'no-permission');
 });
 
 test('it obeys the app alone', { skip }, () => {

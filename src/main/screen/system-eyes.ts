@@ -4,10 +4,11 @@
 // Electron's desktopCapturer and the windows the lister reads. On Wayland the
 // system lets the user pick what to share, and tells nothing of it. On a Mac
 // the app never asks for the permission to record the screen: any program could
-// use it through Axiboard's name, so there are no eyes in the app there.
+// use it through Axiboard's name. The eyes there are another program's
+// (mac-eyes.ts), and there are none without it.
 
 import type { BrowserWindow, DesktopCapturer, DesktopCapturerSource, Display, NativeImage, Screen } from 'electron';
-import type { Area, Point, Size } from './coordinates';
+import { windowUnder, type Point, type Size } from './coordinates';
 import type { Eyes, Picture, SeenDisplay, SeenWindow } from './eyes';
 import { lettersOf } from './names';
 import { ImagePicture, paintOver } from './picture';
@@ -33,7 +34,6 @@ export interface EyesDeps {
 }
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
-const holds = ({ x, y, width, height }: Area, point: Point): boolean => point.x >= x && point.y >= y && point.x < x + width && point.y < y + height;
 const pixelsOf = ({ width, height }: Size, scale: number): Size => ({ width: Math.round(width * scale), height: Math.round(height * scale) });
 
 /** One of this app, or of another Axiboard on the same screen. */
@@ -48,12 +48,18 @@ abstract class SystemEyes implements Eyes {
     this.deps = deps;
   }
 
+  open(): Promise<void> {
+    return Promise.resolve();
+  }
+
+  close(): void { /* It keeps nothing of what was allowed. */ }
+
   windows(): Promise<SeenWindow[]> {
     return Promise.resolve([]);
   }
 
   async windowAt(point: Point): Promise<SeenWindow | null> {
-    return (await this.windows()).find(({ area }) => holds(area, point)) ?? null;
+    return windowUnder(await this.windows(), point);
   }
 
   abstract lookAt(window: SeenWindow): Promise<Picture | null>;

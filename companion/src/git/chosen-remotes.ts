@@ -5,7 +5,9 @@
 // connected, on this phone or elsewhere: where there is none, a list says which remote it is of. An older computer keeps
 // nothing, and then this app holds the choice while it runs.
 import { useCallback } from 'react';
+import { Alert } from 'react-native';
 
+import { failureText } from '@/overview/failure-text';
 import { useProjectUi, useProjectUiStore, type ProjectUi } from '@/projects/ui-store';
 import { queryClient } from '@/remote/query';
 import { hasCapability, onDesktopEvent, request, useConnection } from '@/store/connection';
@@ -21,6 +23,22 @@ function note({ projectId, service, path, remote }: ChosenRemote): void {
   const { get, patch } = useProjectUiStore.getState();
   const field = FIELDS[service];
   patch(projectId, { [field]: { ...get(projectId)[field], [path]: remote } });
+}
+
+/** Takes a choice away, unless another was made meanwhile: without one, the lists are those of the remote the computer has. */
+function forget({ projectId, service, path, remote }: ChosenRemote): void {
+  const { get, patch } = useProjectUiStore.getState();
+  const field = FIELDS[service];
+  const { [path]: now, ...others } = get(projectId)[field] ?? {};
+  if (now === remote) patch(projectId, { [field]: others });
+}
+
+/** Has the computer keep a choice. One that it did not take is not left here alone, where the Overview would be of another remote. */
+async function keep(choice: ChosenRemote): Promise<void> {
+  const answer = await request('set-chosen-remote', [choice]).catch((error: unknown) => ({ error: failureText(error) }));
+  if (!('error' in answer)) return;
+  forget(choice);
+  Alert.alert('The remote was not changed', answer.error);
 }
 
 onDesktopEvent((event, args) => {
@@ -43,7 +61,7 @@ export function useChosenRemotes(projectId: string, service: ChosenRemote['servi
   const choose = useCallback((path: string, remote: string) => {
     const choice: ChosenRemote = { projectId, service, path, remote };
     note(choice);
-    if (keepsChoices()) request('set-chosen-remote', [choice]).catch(() => {});
+    if (keepsChoices()) void keep(choice);
   }, [projectId, service]);
   return [remotes, choose];
 }

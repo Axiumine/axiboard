@@ -28,6 +28,8 @@ export interface VoiceWindowDeps {
 
 const KIND = 'voice';
 const SPEC = { title: 'Voice', width: 460, height: 560, minWidth: 300, minHeight: 240, onTop: true, isPanel: true } as const;
+/** A plan is read whole before a yes: it gets this much, where there is room. */
+const PLAN_HEIGHT = 780;
 const FROM_THE_EDGE = 24;
 
 export class VoiceWindow {
@@ -67,6 +69,16 @@ export class VoiceWindow {
     this.#win?.close();
   }
 
+  /** Taller, for a plan: only one as high as it was made, not one the user made their own size. */
+  roomForPlan(): void {
+    if (!this.#win) return;
+    const now = this.#win.getBounds();
+    if (now.height !== SPEC.height) return;
+    const { workArea: area } = this.#deps.screen.getDisplayNearestPoint(now);
+    const height = Math.min(PLAN_HEIGHT, area.height);
+    this.#win.setBounds({ ...now, height, y: Math.max(area.y, Math.min(now.y, area.y + area.height - height)) });
+  }
+
   send(channel: string, args: readonly unknown[]): void {
     this.#win?.webContents.send(channel, ...args);
   }
@@ -97,7 +109,7 @@ export class VoiceWindow {
     const { screen, settingsOf } = this.#deps;
     const { x, y, width: w, height: h } = settingsOf(KIND);
     const { workArea: area } = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
-    const [width, height] = [Math.min(w ?? SPEC.width, area.width), Math.min(h ?? SPEC.height, area.height)];
+    const [width, height] = [Math.min(w ?? SPEC.width, area.width), Math.min(h && h !== PLAN_HEIGHT ? h : SPEC.height, area.height)];
     const isIn = (at: number | null | undefined, from: number, room: number): at is number => typeof at === 'number' && at >= from && at <= from + room;
     if (isIn(x, area.x, area.width - width) && isIn(y, area.y, area.height - height)) return { x, y, width, height };
     return { x: Math.max(area.x, area.x + area.width - width - FROM_THE_EDGE), y: Math.min(area.y + FROM_THE_EDGE, area.y + area.height - height), width, height };

@@ -81,12 +81,14 @@ test('it follows the main process, whose first answer is old once a change was h
 });
 
 test('who thinks, for how long, and the way to end it', async () => {
-  await show(board({ plan: null, by: null, thinking: { by: CODEX, at: 'plan', since: Date.now() } }));
+  await show(board({ plan: null, by: null, thinking: { by: CODEX, at: 'plan', since: Date.now(), asks: false } }));
   expect(texts('[role="status"]')).toEqual(['Codex is thinking the task through…']);
   await pass(3000);
   expect(texts('[role="timer"]')).toEqual(['3 s']);
   await press('Cancel');
   expect(acts()).toEqual([{ act: 'cancel-thinking' }]);
+  await tell(board({ plan: null, by: null, thinking: { by: CODEX, at: 'plan', since: Date.now(), asks: true } }));
+  expect([texts('[role="status"]'), texts('[role="timer"]')]).toEqual([['Nothing has left this computer: Codex waits for your yes.'], []]);
 });
 
 test('what went wrong, with another try and who else could do it', async () => {
@@ -102,7 +104,7 @@ test('what went wrong, with another try and who else could do it', async () => {
 test('the local model: what it is good for, that nothing left, and the same task by a CLI, which says that it leaves', async () => {
   await show(board({ isInOtherLanguage: true }));
   expect(texts('.voice-thought > p')).toEqual(['Thought through by the local model. Good for simple tasks: read each step. small', 'Nothing left this computer.', 'It came in another language than yours, twice.']);
-  expect(words()).toContain('The task then leaves this computer.');
+  expect(words()).toContain('Claude Code(it leaves this computer)');
   await press('Claude Code');
   expect(acts()).toEqual([{ act: 'think-with', provider: 'claude' }]);
   await tell(board({ by: null, others: [] }));
@@ -190,24 +192,25 @@ test('how it is approved: with a click alone when a step may not come back, and 
   expect(texts('.confirm-note')[0]).toMatch(/^A step may not come back: only a click approves this one\. The steps that use the screen are yours for now/);
   await tell(board({ plan: plan({ canUseScreen: true, steps: [step(1, { apps: ['Figma'] })] }) }));
   expect(texts('.confirm-note')).toEqual(['Say “do it”, “guide me” or “no”, or click. It waits 30 min more.']);
-  await tell(board({ thinking: { by: LOCAL, at: 'change', since: Date.now() } }));
+  await tell(board({ thinking: { by: LOCAL, at: 'change', since: Date.now(), asks: false } }));
   await pass(1000);
-  expect([button('Do it').disabled, all('.voice-change-plan').length, texts('[role="status"]')]).toEqual([true, 0, ['Local model is writing the plan again…']]);
-  await tell(board({ thinking: { by: LOCAL, at: 'explanation', since: Date.now() } }));
+  expect([button('Do it').disabled, button('Change…').disabled, texts('[role="status"]')]).toEqual([true, true, ['Local model is writing the plan again…']]);
+  await tell(board({ thinking: { by: LOCAL, at: 'explanation', since: Date.now(), asks: false } }));
   expect(button('Do it').disabled).toBe(false);
 });
 
 test('what the user wants otherwise is sent as they wrote it', async () => {
   await show(board());
+  await press('Change…');
   const field = must(document.querySelector<HTMLInputElement>('.voice-change-plan input'));
   const form = must(document.querySelector<HTMLFormElement>('.voice-change-plan'));
-  await settle(() => { form.requestSubmit(); });
+  expect([document.activeElement, button('Change it').disabled]).toEqual([field, true]);
   await settle(() => {
     must(Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')).set?.call(field, 'usa Codex');
     field.dispatchEvent(new Event('input', { bubbles: true }));
   });
   await settle(() => { form.requestSubmit(); });
-  expect([acts(), field.value]).toEqual([[{ act: 'change', wanted: 'usa Codex' }], '']);
+  expect([acts(), all('.voice-change-plan')]).toEqual([[{ act: 'change', wanted: 'usa Codex' }], []]);
 });
 
 test('one that is over says how, and can be thought through again when nobody answered', async () => {
@@ -218,7 +221,7 @@ test('one that is over says how, and can be thought through again when nobody an
   await tell(board({ request: '', by: null, plan: plan({ state: 'expired' }) }));
   expect(texts('.voice-plan-foot button')).toEqual([]);
   await tell(board({ plan: plan({ state: 'paused' }) }));
-  expect(texts('.voice-plan-foot button')).toEqual(['Go on', 'Stop', 'Change']);
+  expect(texts('.voice-plan-foot button')).toEqual(['Go on', 'Stop', 'Change…']);
   await tell(board({ plan: plan({ state: 'done' }) }));
   expect(texts('.confirm-note')).toEqual(['The plan is done.']);
 });

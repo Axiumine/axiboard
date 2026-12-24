@@ -86,7 +86,7 @@ test('what is typed is said with the time it was begun, and the field is empty a
   await open();
   await submit();
   await type('  ');
-  expect(button('Do it').disabled).toBe(true);
+  expect(button('Send').disabled).toBe(true);
   await submit();
   expect(api.sayToVoice).not.toHaveBeenCalled();
   await type('');
@@ -287,7 +287,7 @@ test('a task that is thought through takes the room of what was said before and 
   await open();
   expect(all('.voice-changes, .voice-earlier').length).toBeGreaterThan(0);
   const by = { provider: 'local', label: 'Local model', model: '', effort: '' };
-  await heard.board.tell({ request: 'x', thinking: { by, at: 'plan', since: Date.now() }, by: null, sent: [], problem: null, isInOtherLanguage: false, others: [], plan: null, explanation: null });
+  await heard.board.tell({ request: 'x', thinking: { by, at: 'plan', since: Date.now(), asks: false }, by: null, sent: [], problem: null, isInOtherLanguage: false, others: [], plan: null, explanation: null });
   expect([texts('[role="status"]').some(text => text.includes('Local model is thinking')), all('.voice-changes, .voice-earlier').length, texts('.voice-outcome').length]).toEqual([true, 0, 1]);
   expect(field()).toBeTruthy();
   await heard.board.tell(null);

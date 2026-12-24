@@ -26,9 +26,13 @@ export class Consent {
     this.#deps = deps;
   }
 
+  isLetOut({ provider }: Pick<VoiceThinker, 'provider'>): boolean {
+    return this.#allowed().includes(provider);
+  }
+
   /** False for a no, or for no answer. */
   async mayGoOut({ provider, label, model }: VoiceThinker, signal: AbortSignal): Promise<boolean> {
-    if (this.#allowed().includes(provider)) return true;
+    if (this.isLetOut({ provider })) return true;
     const where = model ? `${label} (${model})` : label;
     const asked = this.#deps.confirmations().request({
       sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: 'voice-or-click', where: 'computer',

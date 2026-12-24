@@ -8,7 +8,7 @@ import type { Doing } from './useBoard';
 
 const AT = { plan: 'is thinking the task through', change: 'is writing the plan again', explanation: 'is explaining' } as const;
 
-export function Thinking({ thinking, act }: Readonly<{ thinking: NonNullable<VoiceBoard['thinking']>; act: Doing['act'] }>): ReactElement {
+export function Thinking({ thinking: { by, at, since, asks }, act }: Readonly<{ thinking: NonNullable<VoiceBoard['thinking']>; act: Doing['act'] }>): ReactElement {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const timer = setInterval(() => { setNow(Date.now()); }, 1000);
@@ -16,9 +16,9 @@ export function Thinking({ thinking, act }: Readonly<{ thinking: NonNullable<Voi
   }, []);
   return (
     <div className="voice-thinking">
-      <p role="status"><span className="voice-pulse" aria-hidden="true" />{`${thinking.by.label} ${AT[thinking.at]}…`}</p>
+      <p role="status">{asks ? `Nothing has left this computer: ${by.label} waits for your yes.` : <><span className="voice-pulse" aria-hidden="true" />{`${by.label} ${AT[at]}…`}</>}</p>
       {/* A clock is not read out at every change. */}
-      <span className="voice-line-detail" role="timer">{`${Math.max(0, Math.round((now - thinking.since) / 1000))} s`}</span>
+      {asks ? null : <span className="voice-line-detail" role="timer">{`${Math.max(0, Math.round((now - since) / 1000))} s`}</span>}
       <button type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'cancel-thinking' }); }}>Cancel</button>
     </div>
   );

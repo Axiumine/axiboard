@@ -52,8 +52,8 @@ export interface VoiceThinker { provider: string; label: string; model: string; 
 export interface VoiceBoard {
   /** The task, in the user's words; '' for a plan made while talking. */
   request: string;
-  /** Who thinks now, and at what. */
-  thinking: { by: VoiceThinker; at: 'plan' | 'change' | 'explanation'; since: number } | null;
+  /** Who thinks now, and at what; with `asks`, who will once the user says yes: nothing was sent. */
+  thinking: { by: VoiceThinker; at: 'plan' | 'change' | 'explanation'; since: number; asks: boolean } | null;
   /** Who wrote the plan that is shown. */
   by: VoiceThinker | null;
   /** The texts that left the computer for it, to the letter. */

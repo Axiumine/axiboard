@@ -38,9 +38,9 @@ export function ThoughtBy({ board, act }: Readonly<{ board: VoiceBoard; act: Doi
       {isInOtherLanguage ? <p>It came in another language than yours, twice.</p> : null}
       {canRedo ? (
         <div className="voice-buttons">
-          <span>Think it through again with</span>
+          <span>Think again with</span>
           {others.map(({ provider, label }) => <button key={provider} type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'think-with', provider }); }}>{label}</button>)}
-          <span className="voice-line-detail">The task then leaves this computer.</span>
+          <span className="voice-line-detail">(it leaves this computer)</span>
         </div>
       ) : null}
     </div>

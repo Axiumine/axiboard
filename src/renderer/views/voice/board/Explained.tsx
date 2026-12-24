@@ -21,7 +21,7 @@ export function Explained({ explanation: { step, source, isUi } }: Readonly<{ ex
     const place = words.current;
     // Before any listener of what is drawn: a press of a key on a link comes as a click too.
     for (const name of ['click', 'auxclick', 'submit', 'dragstart']) place?.addEventListener(name, stop, true);
-    place?.scrollIntoView({ block: 'nearest' });
+    place?.parentElement?.scrollIntoView({ block: 'start' });
     return () => { for (const name of ['click', 'auxclick', 'submit', 'dragstart']) place?.removeEventListener(name, stop, true); };
   }, [source]);
   return (

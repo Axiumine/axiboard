@@ -25,7 +25,7 @@ export function SayField({ onSay }: Readonly<{ onSay: (text: string, startedAt: 
         aria-label="Tell Axiboard what to do" placeholder="Tell Axiboard what to do" onChange={(event) => { change(event.target.value); }}
       />
       <MicrophoneButton />
-      <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary" disabled={!text.trim()}>Do it</button>
+      <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary" disabled={!text.trim()}>Send</button>
     </form>
   );
 }

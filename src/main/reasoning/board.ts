@@ -31,6 +31,8 @@ export interface BoardDeps {
   isCliEnabled: (cli: WorkCli) => boolean;
   /** Asks the user before anything of theirs goes to this one the first time. False: not sent. */
   mayGoOut: (by: VoiceThinker, signal: AbortSignal) => Promise<boolean>;
+  /** Whether it is let already, and nothing is asked. */
+  isLetOut: (by: VoiceThinker) => boolean;
   projects: () => readonly NamedProject[];
   projectInFront: () => Promise<string | null>;
   changed: (board: VoiceBoard | null) => void;
@@ -194,10 +196,16 @@ export class Board {
     const { signal } = this.#ending = new AbortController();
     const by = thinkerOf(who);
     const goesOut = isWorkCli(who.provider);
-    this.#notes = { ...this.#notes, thinking: { by, at, since: this.#deps.now() }, problem: null };
-    this.tell();
+    const begin = (asks: boolean): void => {
+      this.#notes = { ...this.#notes, thinking: { by, at, since: this.#deps.now(), asks }, problem: null };
+      this.tell();
+    };
+    const asks = goesOut && !this.#deps.isLetOut(by);
+    begin(asks);
     const problem = await this.#whyNot(async () => {
       if (goesOut && !await this.#deps.mayGoOut(by, signal)) throw new ReasoningProblem(NOT_SENT);
+      signal.throwIfAborted();
+      if (asks) begin(false);
       const sent = (message: string): void => {
         // Nothing goes out once it was cancelled.
         signal.throwIfAborted();

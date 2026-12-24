@@ -19,7 +19,7 @@ function appWith({ saved = {}, area = AREA, main = new EventEmitter() } = {}) {
   const createPageWindow = (kind, spec, options) => {
     const win = Object.assign(new EventEmitter(), {
       kind, spec, options, did: [], sent: [], focused: false, webContents: Object.assign(new EventEmitter(), { send: (...args) => { win.sent.push(args); }, setWindowOpenHandler: (handler) => { win.opens = handler; } }),
-      isFocused: () => win.focused, loadFile: async (file) => { win.file = file; },
+      isFocused: () => win.focused, getBounds: () => win.bounds, setBounds: (bounds) => { win.bounds = bounds; }, bounds: options.bounds, loadFile: async (file) => { win.file = file; },
       show: () => { win.did.push('show'); }, focus: () => { win.did.push('focus'); }, showInactive: () => { win.did.push('showInactive'); },
       close: () => { win.emit('closed'); }, destroy: () => { win.emit('closed'); },
     });
@@ -187,4 +187,16 @@ test('a plan that waits for the user brings it and keeps it, one that is over do
   assert.equal(app.state.closed, 0);
   app.made[0].close();
   assert.equal(app.state.closed, 1);
+});
+
+test('with a plan it is taller, where there is room, but not when the user made it their own size', () => {
+  const plan = { thinking: null, problem: null, plan: { id: 'p', revision: 1, state: 'proposed', steps: [] } };
+  const heightWith = (options, board = plan) => { const app = appWith(options); app.window.open(); app.plan(board); return app.made[0].bounds; };
+  assert.deepEqual(heightWith(), { x: 1440 - 460 - 24, y: 49, width: 460, height: 780 });
+  assert.deepEqual(heightWith({ area: { x: 0, y: 25, width: 1440, height: 700 } }), { x: 956, y: 25, width: 460, height: 700 });
+  assert.equal(heightWith({ saved: { width: 460, height: 400 } }).height, 400);
+  assert.equal(heightWith({}, { ...plan, plan: null }).height, 560);
+  const next = appWith({ saved: { width: 460, height: 780 } });
+  next.window.open();
+  assert.equal(next.made[0].options.bounds.height, 560, 'the height of a plan is not kept for what comes after');
 });

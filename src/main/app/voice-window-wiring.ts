@@ -54,6 +54,7 @@ export function createVoiceWindow({ windows, screen, mainWindow, addSink, confir
     if (!HEARS.has(channel)) return;
     window.send(channel, args);
     if (BRINGS.has(channel)) presence.follow({ last: immediate().turns().at(-1), waits: waits() });
+    if (channel === BOARD && board.view()?.plan) window.roomForPlan();
   });
   return {
     open: () => {

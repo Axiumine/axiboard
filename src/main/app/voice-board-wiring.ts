@@ -93,7 +93,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
       isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key), canUseScreen: () => work.canUseScreen(),
       startedFor: key => sessions.startedFor(key).map(({ sessionId }) => ({ sessionId: live.currentId(sessionId) })), stateOf: id => live.stateOf(id),
     },
-    mayGoOut: (by, signal) => consent.mayGoOut(by, signal),
+    mayGoOut: (by, signal) => consent.mayGoOut(by, signal), isLetOut: by => consent.isLetOut(by),
     projects: (): NamedProject[] => listProjects().filter(({ status }) => status !== 'done').slice(0, MAX_PROJECTS).map(({ id, name }, index) => ({ id, name: sayable(name), ref: `p${index + 1}` })),
     projectInFront, changed: (view) => { send('voice-board-changed', view); }, now: () => Date.now(), log,
   });

@@ -20,6 +20,7 @@
 .voice-plan-goal { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--axc-plain-d0d0e8); }
 .voice-plan-foot { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--axc-border-ffffff12); }
 .voice-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.voice-buttons:empty { display: none; }
 .voice-buttons .ws-btn:disabled { opacity: 0.45; cursor: default; }
 .voice-change-plan { display: flex; gap: 6px; }
 .voice-change-plan .ws-input { flex: 1; min-width: 0; }
@@ -49,7 +50,7 @@
 .voice-session { padding: 8px 10px; border-radius: 8px; background: var(--axc-plain-ffffff0a); }
 .voice-session-now { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .voice-session dl > div { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 1px 0; }
-.voice-session dt { flex: none; min-width: 64px; color: var(--axc-plain-8a8aa0); }
+.voice-session dt { flex: none; min-width: 78px; color: var(--axc-plain-8a8aa0); }
 .voice-session dd { flex: 1 1 180px; min-width: 0; white-space: pre-wrap; }
 
 .voice-plan-list ul { padding-left: 16px; list-style: disc; }
@@ -57,7 +58,8 @@
 .voice-plan-list del { color: var(--axc-plain-8a8aa0); }
 
 /* Whoever reads it must see that these are not the app's words. */
-.voice-explained { padding: 10px; border: 1px dashed var(--axc-border-ffffff1f); border-radius: 8px; }
+/* As tall as most of them before it is drawn, so that it is brought in sight whole. */
+.voice-explained { min-height: min(320px, 55vh); padding: 10px; border: 1px dashed var(--axc-border-ffffff1f); border-radius: 8px; }
 .voice-explained-words { margin-top: 8px; }
 .voice-explained-words p { white-space: pre-wrap; }
 .voice-explained-words a { color: inherit; text-decoration: none; pointer-events: none; }

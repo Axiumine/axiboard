@@ -29,6 +29,7 @@ import { appTerminalTheme, appTheme, terminalContrast, terminalTheme } from './t
 import { isMac } from './platform';
 import { attachTerminalMenu, copyPasteKey } from './terminal-clipboard';
 import { commandOf, isShortcut } from '../app/shortcuts/bindings';
+import { fitAndScroll, isAtBottom, safeFit } from './terminal-fit';
 import { createTerminalZoomAddon, setTerminalFit, terminalFontSize, terminalInitialRows } from './terminal-zoom';
 import { replaceable } from '../app/shell/replaceable';
 import { pageGpu } from './terminal-gpu';
@@ -238,36 +239,8 @@ export function setupTerminalKeyBindings(
   }
 }
 
-// Check whether a terminal is scrolled to the bottom using xterm's buffer API.
-export function isAtBottom(terminal: { buffer: { active: { viewportY: number; baseY: number } } }): boolean {
-  const buf = terminal.buffer.active;
-  return buf.viewportY >= buf.baseY;
-}
-
-// Fit terminal to container, subtracting 1 row to avoid partial-row clipping.
-export function safeFit(entry: { terminal: Pick<Terminal, 'resize'>; fitAddon: Pick<FitAddon, 'proposeDimensions' | 'fit'> }): void {
-  const dims = entry.fitAddon.proposeDimensions();
-  if (dims && dims.rows > 1) {
-    entry.terminal.resize(dims.cols, dims.rows);
-  } else {
-    entry.fitAddon.fit();
-  }
-}
-
-// Fit a terminal that just became visible (from display:none or reparent).
-// Defers to requestAnimationFrame so the container has dimensions.
-export function fitAndScroll(entry: Pick<TerminalEntry, 'terminal' | 'element' | 'fitAddon'>): void {
-  const wasAtBottom = isAtBottom(entry.terminal);
-  requestAnimationFrame(() => {
-    // A session stopped between the call and this frame has no renderer left;
-    // fitting or scrolling it then throws inside xterm.
-    if (!entry.element?.isConnected) return;
-    try {
-      safeFit(entry);
-      if (wasAtBottom) entry.terminal.scrollToBottom();
-    } catch {}
-  });
-}
+// Fitting a terminal to its container: terminal-fit.ts.
+export { fitAndScroll, isAtBottom, safeFit } from './terminal-fit';
 
 // --- Terminal write buffering ---
 // Batch incoming terminal data to coalesce IPC chunks into fewer write() calls.

@@ -102,12 +102,13 @@ export class ExternalClients {
     const { now } = this.options;
     const token = this.newToken();
     const id = crypto.randomUUID();
+    const createdAt = now(); // once: the client answered is the one listed
     this.db.transaction(() => {
-      this.stmts.insert.run({ ...columnsOf(spec), id, tokenHash: hashOf(token), createdAt: now() });
+      this.stmts.insert.run({ ...columnsOf(spec), id, tokenHash: hashOf(token), createdAt });
       this.setProjects(id, spec);
     })();
     this.options.changed();
-    return { client: { ...spec, id, createdAt: now(), lastUsedAt: null }, token };
+    return { client: { ...spec, id, createdAt, lastUsedAt: null }, token };
   }
 
   /** false when there is no such client any more. */

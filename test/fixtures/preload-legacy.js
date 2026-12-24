@@ -287,7 +287,6 @@ contextBridge.exposeInMainWorld('api', {
   createProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('create-project-env-file', id, folderPath),
   excludeProjectEnvFile: (id, folderPath) => ipcRenderer.invoke('exclude-project-env-file', id, folderPath),
   addProjectFiles: (id, sourcePaths) => ipcRenderer.invoke('add-project-files', id, sourcePaths),
-  listRecentProjectFiles: (id) => ipcRenderer.invoke('list-recent-project-files', id),
   getProjectPlan: (id, opts) => ipcRenderer.invoke('get-project-plan', id, opts),
   setPlanItem: (id, kind, line, done, expected) => ipcRenderer.invoke('set-plan-item', id, kind, line, done, expected),
   appendPlanItem: (id, kind, text) => ipcRenderer.invoke('append-plan-item', id, kind, text),
@@ -300,7 +299,6 @@ contextBridge.exposeInMainWorld('api', {
   listTemplates: () => ipcRenderer.invoke('list-templates'),
   // Node Knowledge tab (knowledge.js, codebase-memory-mcp)
   getKnowledgeStatus: (id) => ipcRenderer.invoke('get-knowledge-status', id),
-  getKnowledgeSettings: (id) => ipcRenderer.invoke('get-knowledge-settings', id),
   setKnowledgeSettings: (id, patch) => ipcRenderer.invoke('set-knowledge-settings', id, patch),
   knowledgeQuery: (id, folder, tool, args) => ipcRenderer.invoke('knowledge-query', id, folder, tool, args),
   knowledgeCompare: (id, base, target, opts) => ipcRenderer.invoke('knowledge-compare', id, base, target, opts),

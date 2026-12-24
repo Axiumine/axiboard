@@ -114,7 +114,6 @@
         "folderChipLabelHtml": [
           "function"
         ],
-        "folderModeText": "function",
         "folderSettingsText": "function",
         "folderChipHtml": [
           "function"
@@ -145,11 +144,8 @@
         "fileKey": "function",
         "fileContent": "function",
         "loadProjectFiles": "function",
-        "planKindFor": "function",
         "editItemInline": "function",
-        "toggleFileLine": "function",
         "appendTodo": "function",
-        "openProjectFileInEditor": "function",
         "planTabState": "object",
         "planState": "function",
         "loadProjectPlan": "function",
@@ -168,14 +164,6 @@
         "buildPhaseRow": "function",
         "buildTodoRow": "function",
         "reloadPlanAndRender": "function",
-        "bindAddedFilesCard": "function",
-        "recentFilesByProject": "object",
-        "loadRecentFiles": "function",
-        "recentFilesHtml": [
-          "function"
-        ],
-        "bindRecentFilesCard": "function",
-        "renderSideCards": "function",
         "chooseProjectIcon": "function",
         "saveProjectIcon": "function",
         "renderSettings": "function",

@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - A project's Overview is made of widgets, 76 in all, that sum up all its tabs, in Axiboard, Axiboard Mobile and Axiboard Remote. A row opens the exact session, file, pull request or job.
-- **Edit overview**: add, move, resize and remove widgets, with the mouse, by touch or from the keyboard, for all projects or for one.
+- **Edit overview**, in Axiboard, Axiboard Mobile and Axiboard Remote: add, move, resize and remove widgets, with the mouse, by touch or from the keyboard, for all projects or for one.
 - The Overview's widgets show when each item of the plan was closed and by whom, and todos opened and closed by week, counted from this version on.
 - Axiboard Mobile and Axiboard Remote: the Preload tab lists the running sessions to restart however `local.sh` was changed, not only after you save it from the app.
 
@@ -26,6 +26,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Git tab: in a project with a folder that is not a Git repository, the History opens the commit, file or repository asked for at every visit, not only the first.
 - Axiboard Remote: on a touch screen, the field in use is scrolled back into sight when the on-screen keyboard covers it.
 - Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
+
+## [1.28.1] - 2026-12-24
+
+### Fixed
+
+- With many sessions open the window could almost stop answering: terminals that were not on screen were still drawn each time a program in them turned mouse tracking on.
 
 ## [1.28.0] - 2026-12-23
 

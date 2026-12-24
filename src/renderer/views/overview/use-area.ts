@@ -30,14 +30,18 @@ export const useShape = (area: RefObject<HTMLElement | null>): OverviewShape => 
 /** The attribute of a card with the id of its widget. */
 export const WIDGET_ATTRIBUTE = 'data-widget';
 
-/** Which of these widgets have a part of their card in sight; all of them where nobody can tell. */
-export function useOnScreen(area: RefObject<HTMLElement | null>, ids: readonly string[]): ReadonlySet<string> {
+/**
+ * Which of these widgets have a part of their card in sight; all of them where nobody can tell. With another `mode` their
+ * cards are others: those in sight are in sight until those are looked at, and their sources are not read again for that.
+ */
+export function useOnScreen(area: RefObject<HTMLElement | null>, ids: readonly string[], mode: string): ReadonlySet<string> {
   const [seen, setSeen] = useState<ReadonlySet<string>>(new Set<string>());
   useEffect(() => {
     if (typeof IntersectionObserver !== 'function') {
       setSeen(new Set(ids));
       return undefined;
     }
+    setSeen(before => new Set(ids.filter(id => before.has(id))));
     const observer = new IntersectionObserver((entries) => {
       setSeen((before) => {
         const next = new Set(before);
@@ -50,10 +54,7 @@ export function useOnScreen(area: RefObject<HTMLElement | null>, ids: readonly s
       });
     });
     for (const card of area.current?.querySelectorAll(`[${WIDGET_ATTRIBUTE}]`) ?? []) observer.observe(card);
-    return () => {
-      observer.disconnect();
-      setSeen(new Set<string>());
-    };
-  }, [area, ids]);
+    return () => observer.disconnect();
+  }, [area, ids, mode]);
   return seen;
 }

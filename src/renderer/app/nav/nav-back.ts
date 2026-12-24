@@ -28,6 +28,7 @@ import { processViewerMain } from '../../views/task-manager/island';
 import { restoreTerminalArea } from '../shell/tabs';
 import { showSession } from '../../terminal/terminal-manager';
 import { showProjectHome } from '../../views/project-page/routing';
+import { isOverviewUnsaved, leaveOverview } from '../../views/overview/edit/leave';
 import { selectProject } from '../../views/projects/drawers-render';
 import { currentPlan, openPlan } from '../../views/plans/controller';
 import type { Plan } from '../../views/plans/plans-list';
@@ -209,7 +210,7 @@ export function installNavBack(): void {
   }
 
   async function goBack(): Promise<boolean> {
-    if (!history.canBack()) return false;
+    if (!history.canBack() || (isOverviewUnsaved() && !await leaveOverview())) return false;
     // What is on show now may not be recorded yet.
     clearTimeout(settleTimer);
     record();

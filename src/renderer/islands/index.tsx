@@ -166,7 +166,7 @@ step('installStoppedSession', () => { installStoppedSession(); });
 step('installTileView', () => { installTileView(); });
 // R17: the project tasks (task-runner.js: the task buttons, showTaskPopover, the task log view, applyTaskRun, hydrateProjectTasks, restoreActiveTaskView, tasksByPath, activeTaskView...).
 step('installTaskRunner', () => { installTaskRunner(); });
-// R9: the Node Knowledge tab (renderKnowledgeTab, knRenderSideCard, knOpenImpact…, legacy project-knowledge-*.js).
+// R9: the Node Knowledge tab (renderKnowledgeTab, knOpenImpact…, legacy project-knowledge-*.js).
 step('installKnowledgeIsland', () => { installKnowledgeIsland(); });
 // R20a: the Projects view's state and helpers (projectsUi, PICONS, the project tree helpers, buildSessionRow,
 // the status dots...) from legacy projects-view.js, and the session launch helpers of legacy session-launches.js.
@@ -195,7 +195,7 @@ step('installOverviewDock', () => { installOverviewDock(); });
 // R18a: the Session Overview page itself (session-overview.js: openSessionOverview, closeSessionOverview, toggleSessionOverview, refreshSessionOverview, setOverviewPrefs, ovState, selectOverviewCard, overviewFocus, onAppRestored, overviewPrefs, overviewScope, sessionOverviewReady, overviewLifecycle...); its DOMContentLoaded listener (the saved choices, the showSession wrapper) is registered here, before project-window.js's and session-window.js's, and leaves those windows alone.
 step('installSessionOverview', () => { installSessionOverview(); });
 // R20b: the project page shell (legacy projects-view.js from "Main area" to the end, and project-window.js): the main area's
-// routing and session hooks, the Overview page and its tabs (Plan, Todos, side cards, Settings), folder git state, track cards,
+// routing and session hooks, the Overview page and its tabs (Plan, Todos, Settings), folder git state, track cards,
 // the Move popover, a project's tab in a window of its own (PROJECT_WINDOW, PROJECT_WINDOW_RUN...). Installed after the
 // Overview and before R18b's installs, so its DOMContentLoaded wrap (project windows) comes where project-window.js's tag put it:
 // after the Overview's, before session-overview-closed/groups/pan's, sessions-tab's and session-window.js's.

@@ -4,7 +4,7 @@
 'use strict';
 // A jsdom page for the project page shell (R20b): the main area for a project (which view to
 // show, working mode, folder git state, the Overview page and its tab bar, the project window,
-// track cards, Plan and Todos, the side cards, Settings, the Move popover) as legacy
+// track cards, Plan and Todos, Settings, the Move popover) as legacy
 // projects-view.js (from "Main area: which project view to show" to the end) and
 // project-window.js give it, and as the TypeScript modules under views/project-page/ give it
 // once those scripts are gone. Driven through the page's globals and DOM events only, so the
@@ -244,13 +244,8 @@ async function loadProjectPage(golden, opts = {}) {
       const given = opts.plan && opts.plan[id];
       return Promise.resolve(typeof given === 'function' ? given(id) : (given ?? planResult(project ? project.root : '/demo/none')));
     },
-    listRecentProjectFiles: (/** @type {string} */ id) => {
-      const given = opts.recent && opts.recent[id];
-      return Promise.resolve(typeof given === 'function' ? given(id) : (given ?? { ok: true, files: [] }));
-    },
     switchProjectWindowTab: () => Promise.resolve({ switched: true }),
     setProjectIcon: (/** @type {string} */ id, /** @type {string | null} */ png) => Promise.resolve({ ok: true, project: { id, icon: png ? 'icon.png' : null, iconUrl: png ? `file:///demo/icons/${id}.png` : null } }),
-    getPathForFile: (/** @type {{ path?: string }} */ file) => file.path || '',
     ...(opts.results || {}),
   };
 
@@ -351,7 +346,6 @@ async function loadProjectPage(golden, opts = {}) {
       w.terminalHeader = doc.getElementById('terminal-header');
       w.terminalsEl = doc.getElementById('terminals');
       w.jsonlViewer = doc.getElementById('jsonl-viewer');
-      w.FILES_LIST_TTL_MS = 10000;
       w.sessionEventTime = s => Date.parse(must(s.modified));
 
       /** The terminal of a session, as createTerminalEntry leaves it in #terminals. */
@@ -461,7 +455,6 @@ async function loadProjectPage(golden, opts = {}) {
       w.renderNoteWindow = hosted('renderNoteWindow', 'note');
       w.gitGraphRenderCompareView = rec('gitGraphRenderCompareView', body => { body.innerHTML = '<div class="hosted-tab" data-hosted="compare"></div>'; });
       w.gitGraphRenderFileWindow = rec('gitGraphRenderFileWindow', body => { body.innerHTML = '<div class="hosted-tab" data-hosted="file"></div>'; });
-      w.knRenderSideCard = rec('knRenderSideCard', () => Promise.resolve());
       w.renderProjectLanguageServers = rec('renderProjectLanguageServers');
       w.filesUi = project => { if (!filesUis.has(project.id)) filesUis.set(project.id, { root: null }); return filesUis.get(project.id); };
       w.filesState = (project, root) => {
@@ -627,13 +620,6 @@ async function loadProjectPage(golden, opts = {}) {
     }
     await env.settle();
   };
-  /** Dispatches a drag event with files on its dataTransfer. */
-  const drag = async (/** @type {string} */ selector, /** @type {string} */ type, /** @type {Array<{ path?: string; bad?: boolean }>} */ fileList = []) => {
-    const event = new w.Event(type, { bubbles: true, cancelable: true });
-    Object.defineProperty(event, 'dataTransfer', { value: { files: fileList, dropEffect: '' } });
-    must(doc.querySelector(selector)).dispatchEvent(event);
-    await env.settle();
-  };
   /** The html of a detached node (a card a function returned), as a step shows it. @param {Node} node */
   const nodeHtml = node => {
     const holder = doc.createElement('div');
@@ -656,7 +642,7 @@ async function loadProjectPage(golden, opts = {}) {
   /** The step's project, by id. @param {string} id */
   const project = (/** @type {string} */ id) => must(projects.find(p => p.id === id), id);
 
-  return { env, w, doc, log, snap, nodeHtml, open, menu, menuClick, resize, drag, geometry, observers, tabModes, filesStates, project, projects, legacy: legacyMode(), mode: m };
+  return { env, w, doc, log, snap, nodeHtml, open, menu, menuClick, resize, geometry, observers, tabModes, filesStates, project, projects, legacy: legacyMode(), mode: m };
 }
 
 module.exports = { loadProjectPage, legacyMode, mode, makeProject, makeSession, planResult, iso, NOW, GOLDENS, svgHash, withoutConverted, inline, legacyExists, LEGACY_DIR };

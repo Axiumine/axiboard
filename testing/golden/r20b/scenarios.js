@@ -5,7 +5,7 @@
 // The project page shell (legacy projects-view.js from "Main area: which project view to show" to
 // the end, and project-window.js; later the TypeScript modules under views/project-page/): routing
 // between the project's views, working mode, folder git, the Overview page and its tab bar, the
-// project window, track cards, Plan and Todos, the side cards, Settings and the Move popover.
+// project window, track cards, Plan and Todos, Settings and the Move popover.
 // Driven through the page's globals and DOM events (project-page.js), so the same scenarios run
 // before and after the conversion (test/project-page-golden.test.js).
 // Goldens: testing/golden/r20b/__goldens__/project-page-*.json.
@@ -18,7 +18,7 @@
 //
 // NAMES. A scenario's name starts with its group: shell (routing, refreshing), working (the working
 // layout), header (the page header), tabs (the tab bar and the hosted tabs), overview, track
-// (track cards and the drawer), git (folder git state), plan, todos, side (side cards), settings,
+// (track cards and the drawer), git (folder git state), plan, todos, settings,
 // window (the project window), move (the Move popover), events (window.api events).
 const path = require('node:path');
 const { must, first } = require('../../must.ts');
@@ -124,15 +124,14 @@ const GLOBAL_NAMES = [
   'projectViewer', 'mainEl', 'hideProjectChrome', 'showRememberedProjectView', 'showProjectHome', 'leaveProjectViews', 'refreshProjectViews',
   'ensureWorkingTerminalVisible', 'editingInPage', 'cardSessionKey', 'applySessionStatus', 'onSessionShown', 'onMessagesShown', 'onTaskLogShown',
   'enterWorking', 'workingHeaderHeight', 'syncWorkingHeaderHeight', 'leaveWorking', 'showProjectTab', 'showProjectOverview', 'GIT_STATUS_TTL_MS',
-  'folderGit', 'folderBranch', 'folderChipLabel', 'folderChipLabelHtml', 'folderModeText', 'folderSettingsText', 'folderChipHtml', 'bindDetachButtons',
+  'folderGit', 'folderBranch', 'folderChipLabel', 'folderChipLabelHtml', 'folderSettingsText', 'folderChipHtml', 'bindDetachButtons',
   'loadProjectGit', 'applyGitStatus', 'renderOverview', 'PROJECT_WINDOW_TAB_LABELS', 'PROJECT_WINDOW_TAB_ORDER', 'switchProjectWindowTab',
   'openProjectTabWindow', 'tabWithWindow', 'projectWindowHeaderHtml', 'renderGitCompareWindow', 'renderGitFileWindow', 'showProjectWindow',
   'renderPlanMeta', 'renderOverviewBody', 'sessionsOfTrack', 'buildCardSessionRow', 'buildTrackCard', 'showTrackInDrawer', 'revealSessionInProjects',
-  'trackGroupIndex', 'fileKey', 'fileContent', 'loadProjectFiles', 'planKindFor', 'editItemInline', 'toggleFileLine', 'appendTodo',
-  'openProjectFileInEditor', 'planTabState', 'planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'startItemRows',
+  'trackGroupIndex', 'fileKey', 'fileContent', 'loadProjectFiles', 'editItemInline', 'appendTodo',
+  'planTabState', 'planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'startItemRows',
   'showStartItemMenu', 'linkedBadge', 'planSignature', 'renderPlanTab', 'renderPlanBody', 'renderPhasesBody', 'renderTodosBody', 'buildPhaseRow',
-  'buildTodoRow', 'reloadPlanAndRender', 'bindAddedFilesCard', 'recentFilesByProject', 'loadRecentFiles', 'recentFilesHtml',
-  'bindRecentFilesCard', 'renderSideCards', 'chooseProjectIcon', 'saveProjectIcon', 'renderSettings', 'flashSaved', 'showSavedFlash', 'shortPathLabel',
+  'buildTodoRow', 'reloadPlanAndRender', 'chooseProjectIcon', 'saveProjectIcon', 'renderSettings', 'flashSaved', 'showSavedFlash', 'shortPathLabel',
   'buildTrackSettingsRow', 'buildCwdField', 'closeProjectPopover', 'dismissProjectPopover', 'showMovePopover', 'PROJECT_WINDOW', 'PROJECT_WINDOW_RUN',
 ];
 
@@ -627,11 +626,6 @@ SCENARIOS['overview-no-project'] = golden => run(golden, many(), async (page, ad
   add('renderOverview with nothing selected draws nothing');
 });
 
-SCENARIOS['overview-empty'] = golden => run(golden, { projects: [bare()] }, async (page, add) => {
-  await page.open('p1');
-  add('a project with no session and no track: the hint under the General card');
-});
-
 SCENARIOS['overview-one-session'] = golden => run(golden, { projects: [single()], states: { s1: 'busy' }, files: { p1: filesOf() }, plan: { p1: planData('/demo/alpha') } }, async (page, add) => {
   await page.open('p1');
   add('one session: its row on the General card');
@@ -641,7 +635,7 @@ SCENARIOS['overview-one-session'] = golden => run(golden, { projects: [single()]
 
 SCENARIOS['overview-many-sessions'] = golden => run(golden, many(), async (page, add) => {
   await page.open('p1');
-  add('tracks as cards: General, Backend, Docs, and the done one collapsed; the side cards beside them');
+  add('tracks as cards: General, Backend, Docs, and the done one collapsed');
   await page.env.run(w => w.showProjectOverview());
   add('shown again: the page is the same');
 });
@@ -670,13 +664,6 @@ SCENARIOS['overview-archived'] = golden => run(golden, many(), async (page, add)
   add('opened: the archived list under the foot, the choice saved, the page drawn again');
   await page.env.click('.tcard[data-track-key="general"] .tcard-archived');
   add('closed again');
-});
-
-SCENARIOS['overview-new-track'] = golden => run(golden, many(), async (page, add) => {
-  await page.open('p1');
-  page.log.splice(0);
-  await page.env.click('#ws-new-track');
-  add('New track asks for a track name');
 });
 
 SCENARIOS['overview-working-page'] = golden => run(golden, many(), async (page, add) => {
@@ -792,18 +779,18 @@ const GIT = { ok: true, byPath: { '/demo/alpha-app': { git: true, branch: 'main'
 
 SCENARIOS['git-chips'] = golden => run(golden, many({ git: { p1: GIT } }), async (page, add) => {
   await page.open('p1');
-  add('the folder chips and the Folders card show each folder\'s branch; the in-place folder is "in place", the worktree is "modified"', { selectors: { html: '.ws-chips', sideHtml: '#ws-side .ws-frow' } });
+  add('the folder chips show each folder\'s branch', { selectors: { html: '.ws-chips' } });
   await page.env.click('.ws-tab[data-tab="settings"]');
   add('the Settings rows: branch and where the folder came from', { selectors: { html: '#ws-set-folders' } });
 });
 
 SCENARIOS['git-apply-status'] = golden => run(golden, many({ git: { p1: { ok: false } } }), async (page, add) => {
   await page.open('p1');
-  add('git not readable yet: the chips show only the folder names', { selectors: { html: '.ws-chips', sideHtml: '#ws-side .ws-frow' } });
+  add('git not readable yet: the chips show only the folder names', { selectors: { html: '.ws-chips' } });
   page.env.fake.setResult('getProjectGitStatus', () => Promise.resolve(GIT));
   const changed = await page.env.run(w => w.loadProjectGit(page.project('p1'), { force: true }));
   await page.env.run(w => w.applyGitStatus(page.project('p1')));
-  add('forced load with a result, then applyGitStatus: chips and rows patched in place', { extra: { changed }, selectors: { html: '.ws-chips', sideHtml: '#ws-side .ws-frow' } });
+  add('forced load with a result, then applyGitStatus: chips patched in place', { extra: { changed }, selectors: { html: '.ws-chips' } });
   await page.env.click('.ws-tab[data-tab="settings"]');
   page.env.fake.setResult('getProjectGitStatus', () => Promise.resolve({ ok: true, byPath: { '/demo/alpha-app': { git: false }, '/demo/alpha-wt': { git: true, branch: 'feature-y', dirty: false } } }));
   const again = await page.env.run(w => w.loadProjectGit(page.project('p1'), { force: true }));
@@ -868,7 +855,7 @@ SCENARIOS['git-text-helpers'] = golden => run(golden, many({ git: { p1: { ok: tr
     const name = folder.path.split('/').pop() || '';
     values[name] = await page.env.run(w => ({
       git: w.folderGit(project, folder), branch: w.folderBranch(project, folder), chip: w.folderChipLabel(project, folder),
-      chipHtml: w.folderChipLabelHtml(project, folder), mode: w.folderModeText(project, folder), settings: w.folderSettingsText(project, folder),
+      chipHtml: w.folderChipLabelHtml(project, folder), settings: w.folderSettingsText(project, folder),
     }));
   }
   const chip = await page.env.run(w => w.folderChipHtml(project, { path: '/demo/a&b', mode: 'worktree', branch: 'x<y' }));
@@ -1219,17 +1206,6 @@ SCENARIOS['plan-refresh'] = golden => {
   });
 };
 
-SCENARIOS['plan-open-files'] = golden => {
-  const { opts } = withPlan();
-  return run(golden, opts, async (page, add) => {
-    await page.open('p1', 'plan');
-    await page.env.run(w => w.openProjectFileInEditor(page.project('p1'), 'docs/notes/today.md'));
-    add('a nested file expands its folders in the tree', { selectors: { html: '#ws-body' } });
-    await page.env.run(w => w.openProjectFileInEditor(page.project('p1'), 'docs\\win\\x.md'));
-    add('a path with backslashes expands with them', { selectors: { html: '#ws-body' } });
-  });
-};
-
 SCENARIOS['plan-delete-undo'] = golden => {
   const { store, opts } = withPlan();
   return run(golden, opts, async (page, add) => {
@@ -1314,7 +1290,6 @@ SCENARIOS['plan-helpers'] = golden => {
     const values = await page.env.run(w => {
       const phase = data.plan.phases[1];
       return {
-        kinds: [w.planKindFor('todos.md'), w.planKindFor('plan-tracker.md'), w.planKindFor('x')],
         links: w.linksFor(data, 'plan', 'Phase 2: Build').map(l => l.sessionId),
         noLinks: w.linksFor(null, 'plan', 'x').length,
         linked: w.linkedSessions(data, 'plan', 'Phase 2: Build').map(l => [l.session.sessionId, l.link.kind]),
@@ -1430,169 +1405,6 @@ SCENARIOS['todos-edit-and-start'] = golden => {
 SCENARIOS['todos-errors'] = golden => run(golden, many({ results: { getProjectPlan: () => Promise.resolve({ ok: false, error: 'todos.md cannot be read' }) } }), async (page, add) => {
   await page.open('p1', 'todos');
   add('the plan could not be read: the reason in place of the list', { selectors: { html: '#ws-body' } });
-});
-
-// ---- side: the Overview's side cards ----
-
-SCENARIOS['side-plan-card'] = golden => {
-  /** @type {Array<[string, Record<string, string>]>} */
-  const variants = [
-    ['no plan and no tracker', { 'plan-tracker.md': '' }],
-    ['a plan heading and no phases yet', { 'plan-tracker.md': '# Plan\n' }],
-    ['phases with a next one', { 'plan-tracker.md': TRACKER }],
-    ['every phase done', { 'plan-tracker.md': '## A\n- [x] a\n## B\n- [x] b\n' }],
-  ];
-  return run(golden, many(), async (page, add) => {
-    for (const [label, files] of variants) {
-      page.w.projectsUi.files.clear();
-      // The plan is in the database: its phases through get-project-plan.
-      page.env.fake.setResult('getProjectPlan', () => Promise.resolve(planData('/demo/alpha', { tracker: files['plan-tracker.md'] })));
-      await page.open('p1');
-      add(`the Plan card: ${label}`, { selectors: { html: '#ws-side .ws-card:nth-child(1)' } });
-    }
-    await page.env.click('#ws-plan-open');
-    add('Open goes to the Plan tab', { selectors: { html: '#ws-body' } });
-  });
-};
-
-SCENARIOS['side-todos-card'] = golden => {
-  const manyTodos = ['# Todos', ...Array.from({ length: 11 }, (/** @type {unknown} */ _, i) => `- [ ] Todo number ${i + 1}`), '- [x] Done one', ''].join('\n');
-  const { opts } = withPlan({ todos: manyTodos });
-  return run(golden, opts, async (page, add) => {
-    await page.open('p1');
-    add('the Todos card: the first eight, "+ 3 more", the counts', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    await page.env.click('#ws-todo-more');
-    add('+ more opens the Todos tab', { selectors: { html: '#ws-body' } });
-    await page.open('p1', 'overview');
-    await page.env.click('#ws-todos .ws-todo:nth-child(1) input');
-    add('ticking a todo writes it and redraws the card', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    await page.env.dispatch('#ws-todos .ws-todo:nth-child(1) .ws-todo-text', 'dblclick', {}, 'MouseEvent');
-    await page.env.input('.ws-todo-edit', 'Todo number two, edited');
-    await page.env.keydown('.ws-todo-edit', 'Enter');
-    add('editing in place', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    page.log.splice(0);
-    await page.env.click('#ws-todos .ws-todo:nth-child(2) .ws-item-start');
-    add('Start on a todo of the card');
-    await page.menuClick('Claude');
-    add('launched with the todo prompt (it names the todo by its id)');
-    await page.env.click('#ws-todo-add');
-    await page.env.input('.ws-todo-input', 'A card todo');
-    await page.env.keydown('.ws-todo-input', 'Enter');
-    add('adding a todo from the card', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-    await page.env.click('#ws-todo-add');
-    await page.env.click('#ws-todo-add');
-    add('a second click adds no second input', { selectors: { html: '#ws-todos' } });
-    await page.env.keydown('.ws-todo-input', 'Escape');
-    add('Escape closes it', { selectors: { html: '#ws-todos' } });
-  });
-};
-
-SCENARIOS['side-todos-card-empty'] = golden => run(golden, many({ plan: { p1: planData('/demo/alpha', { todos: '' }) }, files: { p1: filesOf({ 'todos.md': '' }) } }), async (page, add) => {
-  await page.open('p1');
-  add('no todo: the hint', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
-});
-
-SCENARIOS['side-recent-files'] = golden => {
-  const FILES = [
-    { relativePath: 'docs/notes/today.md', name: 'today.md', added: iso(15) },
-    { relativePath: 'README.md', name: 'README.md', added: iso(3000) },
-    { relativePath: 'src\\win.js', name: 'win.js', added: iso(60) },
-  ];
-  /** @type {(value: unknown) => void} */
-  let release = () => {};
-  /** @type {Promise<unknown>} */ const pending = new Promise(resolve => { release = resolve; });
-  return run(golden, many({ results: { listRecentProjectFiles: () => pending } }), async (page, add) => {
-    await page.open('p1');
-    add('the list is being read: "Looking for files…"', { selectors: { html: '#ws-recent-files' } });
-    release({ ok: true, files: FILES });
-    await page.env.settle();
-    add('the files, newest as given, with their folder and age', { selectors: { html: '#ws-recent-files' } });
-    await page.env.click('.ws-recent-file[data-rel="docs/notes/today.md"]');
-    add('a row opens the file on the Files tab (its folders expand)', { selectors: { html: '#ws-body' } });
-    await page.open('p1', 'overview');
-    await page.env.click('#ws-recent-files-all');
-    add('All files goes to the Files tab', { selectors: { html: '#ws-body' } });
-  });
-};
-
-SCENARIOS['side-recent-files-states'] = golden => run(golden, many(), async (page, add) => {
-  const project = page.project('p1');
-  /** @type {Array<[string, () => Promise<unknown>]>} */
-  const answers = [
-    ['an empty folder', () => Promise.resolve({ ok: true, files: [] })],
-    ['a failure with a reason', () => Promise.resolve({ ok: false, error: 'The folder is not readable.' })],
-    ['a failure without one', () => Promise.resolve({ ok: false })],
-    ['a rejected call', () => Promise.reject(new Error('listing blew up'))],
-  ];
-  for (const [label, fn] of answers) {
-    page.env.fake.setResult('listRecentProjectFiles', fn);
-    page.env.eval('recentFilesByProject').clear();
-    await page.open('p1');
-    add(`Recent Files for ${label}`, { selectors: { html: '#ws-recent-files' } });
-  }
-  page.env.fake.setResult('listRecentProjectFiles', () => Promise.resolve({ ok: true, files: [{ relativePath: 'a.md', name: 'a.md', added: iso(1) }] }));
-  page.env.eval('recentFilesByProject').clear();
-  await page.env.run(w => w.loadRecentFiles(project));
-  await page.env.run(w => w.loadRecentFiles(project));
-  add('two loads in a row ask once', {});
-  await page.env.tick(9000);
-  await page.env.run(w => w.loadRecentFiles(project));
-  add('at 9 s the listing is reused', {});
-  await page.env.tick(2000);
-  await page.env.run(w => w.loadRecentFiles(project));
-  add('past 10 s it is asked again', {});
-  const html = await page.env.run(w => w.recentFilesHtml({ id: 'unknown' }));
-  add('a project never listed shows the waiting text', { extra: { html } });
-});
-
-SCENARIOS['side-folders-card'] = golden => run(golden, many({ git: { p1: GIT } }), async (page, add) => {
-  await page.open('p1');
-  add('the Folders card with two folders', { selectors: { html: '#ws-side .ws-card:nth-child(4)' } });
-  page.log.splice(0);
-  await page.env.click('#ws-folders-add');
-  add('Attach asks for a folder');
-  await page.env.click('#ws-side .ws-frow[data-path="/demo/alpha-wt"] .ws-frow-x');
-  add('detaching the worktree row');
-  page.project('p1').folders = [];
-  await page.env.run(w => w.renderSideCards(page.project('p1'), page.doc.getElementById('ws-side')));
-  add('no folder attached', { selectors: { html: '#ws-side .ws-card:nth-child(4)' } });
-});
-
-SCENARIOS['side-added-files'] = golden => run(golden, many({ results: {
-  addProjectFiles: (/** @type {string} */ id, /** @type {string[]} */ paths) => Promise.resolve({ ok: true, files: paths.map(p => ({ name: p.split('/').pop(), relativePath: `added-files/${p.split('/').pop()}` })), dirPath: '/demo/alpha/added-files', errors: [] }),
-  openPath: () => Promise.resolve({}),
-} }), async (page, add) => {
-  const card = { html: '#ws-side .ws-added-files-card' };
-  await page.open('p1');
-  add('the Added Files card with none', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'dragenter');
-  add('dragging over: the drop zone marks itself', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'dragover');
-  await page.drag('#ws-added-files-drop', 'dragleave');
-  add('leaving unmarks it', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', []);
-  add('a drop with no file does nothing', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', [{ path: '/demo/downloads/a.png' }, { path: '/demo/downloads/b.txt' }]);
-  add('a drop of two files: get-path-for-file twice, add-project-files, the card lists them and the Files cache clears', { selectors: card });
-  await page.env.click('#ws-added-files-open');
-  add('Open shows the folder', { selectors: card });
-});
-
-SCENARIOS['side-added-files-errors'] = golden => run(golden, many({ results: {
-  getPathForFile: (/** @type {{ bad?: boolean, path?: string }} */ file) => { if (file.bad) throw new Error('no path'); return file.path || ''; },
-  addProjectFiles: (/** @type {string} */ id, /** @type {string[]} */ paths) => (paths.length > 1 ? Promise.resolve({ ok: true, files: [{ name: 'one.txt', relativePath: 'added-files/one.txt' }], dirPath: '/demo/alpha/added-files', errors: ['two.txt: exists', 'three.txt: too big'] }) : Promise.reject(new Error('disk full'))),
-  openPath: () => Promise.resolve({ error: 'Cannot open the folder.' }),
-} }), async (page, add) => {
-  const card = { html: '#ws-side .ws-added-files-card' };
-  await page.open('p1');
-  await page.drag('#ws-added-files-drop', 'drop', [{ bad: true }, { path: '' }]);
-  add('files with no path (a failing call, an empty path) add nothing', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', [{ path: '/demo/in/x.txt' }]);
-  add('a rejected add: the dialog and the label back to "Drop files here"', { selectors: card });
-  await page.drag('#ws-added-files-drop', 'drop', [{ path: '/demo/in/one.txt' }, { path: '/demo/in/two.txt' }]);
-  add('some added, some not: the card lists what was added and a dialog lists the rest', { selectors: card });
-  await page.env.click('#ws-added-files-open');
-  add('Open with an error shows it', { selectors: card });
 });
 
 // ---- settings: the Settings tab ----
@@ -2027,7 +1839,7 @@ SCENARIOS['events-plan-changed'] = golden => {
     await page.open('p1', 'overview');
     store.text['todos.md'] += '- [ ] Added by a session\n';
     await page.env.emit('onProjectPlanChanged', 'p1');
-    add('the Overview shown: the page is drawn again with the new todo', { selectors: { html: '#ws-side .ws-card:nth-child(2)' } });
+    add('the Overview shown: the page is drawn again and the new todo is counted', { selectors: { html: '#ws-tab-todos-meta' } });
     await page.env.click('.ws-tab[data-tab="todos"]');
     store.text['todos.md'] += '- [ ] Another one\n';
     await page.env.emit('onProjectPlanChanged', 'p1');

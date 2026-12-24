@@ -9,6 +9,7 @@ import { TerminalRegistry } from '../../terminal/registry';
 import type { PlacedTerminal } from '../../terminal/registry';
 import { terminalContrast, terminalTheme } from '../../terminal/terminal-themes';
 import { terminalFontSize } from '../../terminal/terminal-zoom';
+import { skipHiddenRedraws } from '../../terminal/hidden-redraw';
 import { errorMessage } from '../factory/use-request';
 
 export interface DashboardView {
@@ -71,6 +72,7 @@ class Dashboard implements DashboardView {
     if (this.#started) return;
     this.#started = true;
     this.#terminal.open(this.#element);
+    skipHiddenRedraws(this.#terminal);
     this.#fitAddon.fit();
     this.#off = [
       window.api.onMergeQueueDashboardData((id, data) => { if (id === this.#id) this.#terminal.write(data); }),

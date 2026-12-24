@@ -20,7 +20,6 @@ import { golden } from '../../../../testing/golden-api';
 import { installKnowledgeIsland } from './island';
 import { installKnowledgeIsland as publishKnowledgeNames } from '../../../../testing/page-names/views/knowledge/island';
 import { knLensReset } from './lens';
-import { knSideCache } from './links';
 import { pageDeps } from './page-deps';
 import { clearKnowledgeViews } from './registry';
 import * as state from './state';
@@ -36,7 +35,6 @@ describe('node knowledge tab, React against the legacy goldens', () => {
     test(name, { skip, timeout: TIMEOUT }, async () => {
       state.knowledgeTabs.clear();
       clearKnowledgeViews();
-      knSideCache.clear();
       knLensReset();
       const answers = createAnswers();
       const page = await golden.loadLegacy({

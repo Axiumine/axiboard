@@ -13,7 +13,7 @@ import type { KnProject, KnResult } from './state';
 
 export type SearchPage = (SearchResults & { kind: 'symbols' }) | (CodeResults & { kind: 'code' });
 
-/** The Search view's data of a folder (state.ts's KnSearchData, with its fields typed). */
+/** The Search view's data of a folder (tab-data.ts's KnSearchData, with its fields typed). */
 export interface SearchView {
   init?: boolean;
   kind: string;

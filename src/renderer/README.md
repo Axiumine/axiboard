@@ -77,6 +77,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 | `chat-find` | document, capture | this | `views/chat/ChatView.tsx` | ⌘F in the Chat (from its composer too) |
 | `shortcut-recorder` | window, capture | both | `views/settings/ShortcutRow.tsx`, while it records | every key |
 | `untitled-save` | document, bubble | this | `views/viewer/untitled-window.tsx` | ⌘S outside the editor |
+| `overview-edit` | document, bubble | this | `views/overview/edit/use-edit-keys.ts`, while an Overview is being edited | arrows (move the widget with the focus), ⇧Arrows (resize it), Delete, ⌘Z and ⇧⌘Z (Ctrl+Y too), Escape (Cancel, or puts back what is dragged) |
 | `tile-view` | window, capture | this | `views/tiles/tile-view.ts` | ⌘⌥Arrows (pane focus) |
 
 ⌘ is Ctrl outside macOS. "this" bindings are not heard in the detached sidebar's window.
@@ -140,10 +141,10 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | Folder | Area |
 |---|---|
 | `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`). The sessions split in one page are a group of a drawer, read from the saved layouts at each render (`split-groups.ts`) |
-| `views/project-page/` | A project's page: routing of the main area, header, track cards, Plan and Todos, side cards, Settings tab, project window mode |
+| `views/project-page/` | A project's page: routing of the main area, header, track cards, Plan and Todos, Settings tab, project window mode |
 | `views/project-flows/`, `views/new-project/` | Track and project flows (rename, attach, snooze, remove …) and their dialogs; New project |
 | `views/sidebar/` | The sidebar in two windows, the Sessions tab's list (`sessions/`), the drop zone, tab tooltips |
-| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool. Also the widgets of [a project's Overview](#a-projects-overview): the grid (`OverviewGrid.tsx`), the card, `bodies/`, `own/` |
+| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool. Also the widgets of [a project's Overview](#a-projects-overview): the grid (`OverviewGrid.tsx`), the card, `bodies/`, `own/`, and `edit/`, which composes it |
 | `views/sessions-tab/` | A project's Sessions tab (Chat, Terminal or Cards, the bar, drag into the split). The mode is per project and only in memory (`sessionsTabMode`, default Terminal): Chat shows `views/chat/` (hosted by `chat-host.tsx` in `#chat-view`) for the session in focus and hides `#terminals` and `#grid-viewer` (the file panel stays beside it) with the `sessions-chat` class on `#terminal-area`; the terminals stay alive and Terminal refits them through `showSession`. A plain terminal session has no chat: with one in focus the terminal shows and the Chat button is disabled |
 | `views/tiles/`, `views/grid/`, `views/split/` | Split panes (a binary layout tree, `tile-layout-model.ts`), the session grid, starting a session beside another |
 | `views/session-window/` | A session in a window of its own, and the main window's side of it |
@@ -180,6 +181,7 @@ It is made of widgets, and the same ones show in the companion apps.
 - **Widgets** (`shared/src/overview`): the catalogue, the grid's rules and, for each widget, a pure function from the answers of its sources to a description (rows, figures, bars, a strip, text). No Node, no DOM.
 - **Shapes**: each app draws those descriptions (`views/overview/bodies` here, `companion/src/components/overview/bodies` there). A widget that no shape fits has a component of its own in `own/`, in both.
 - **Actions** are data (`{ op: 'open-session', id }`), carried out by each app.
+- **Editing** (`views/overview/edit` here): the steps, undo, the save and the words are in `shared/src/overview/edit*.ts`, with no Node and no DOM. `open-edits.ts` keeps the edits outside React, so that none is lost with the page. Whatever takes the user away from the Overview goes through `leave.ts`, which asks before something unsaved is left.
 
 To add a widget:
 

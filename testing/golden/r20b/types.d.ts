@@ -85,8 +85,6 @@ export type ProjectPageOptions = {
   plan?: Record<string, PlanData | ((id: string) => unknown)>;
   /** Per project id: getProjectGitStatus's result, or a function (id, options) that gives it. */
   git?: Record<string, object | ((id: string, options: unknown) => unknown)>;
-  /** Per project id: listRecentProjectFiles's result, or a function (id) that gives it. */
-  recent?: Record<string, object | ((id: string) => unknown)>;
   /** More canned window.api results (a function gets the call's arguments). */
   results?: Record<string, unknown>;
   /** app.js's visibleSessionCount (default 10). */
@@ -158,10 +156,8 @@ export type ProjectPageGlobals = {
   renderOverview(): void;
   renderPlanMeta(project: Project | undefined): void;
   renderPlanTab(project: Project | undefined, body: HTMLElement | null, tab: string): void;
-  renderSideCards(project: Project | undefined, side: HTMLElement | null): void;
   reloadPlanAndRender(project: Project | undefined, state: PlanState): Promise<void>;
   planState(project: Project | undefined): PlanState;
-  planKindFor(name: string): 'todos' | 'plan';
   planSignature(state: PlanState, tab: string): string;
   linksFor(data: PlanData | null, kind: string, text: string): PlanLink[];
   linkedSessions(data: PlanData | null, kind: string, text: string): Array<{ session: Session; link: PlanLink }>;
@@ -169,14 +165,10 @@ export type ProjectPageGlobals = {
   todoPrompt(data: PlanData, item: PlanItem | undefined): string;
   fileKey(project: Project | undefined, name: string): string;
   fileContent(project: Project | undefined, name: string): string | null;
-  openProjectFileInEditor(project: Project | undefined, name: string): void;
-  recentFilesHtml(project: { id: string }): string;
-  loadRecentFiles(project: Project | undefined): Promise<unknown>;
   folderGit(project: Project | undefined, folder: Folder): object | null;
   folderBranch(project: Project | undefined, folder: Folder): string;
   folderChipLabel(project: Project | undefined, folder: Folder): string;
   folderChipLabelHtml(project: Project | undefined, folder: Folder): string;
-  folderModeText(project: Project | undefined, folder: Folder): string;
   folderSettingsText(project: Project | undefined, folder: Folder): string;
   folderChipHtml(project: Project | undefined, folder: Folder): string;
   bindDetachButtons(project: Project | undefined, root: ParentNode, selector: string): void;
@@ -244,7 +236,6 @@ export type ProjectStandIns = {
   terminalHeader: HTMLElement | null;
   terminalsEl: HTMLElement | null;
   jsonlViewer: HTMLElement | null;
-  FILES_LIST_TTL_MS: number;
   CSS: { escape(value: string): string };
   ResizeObserver: unknown;
   sessionEventTime(session: Session): number;
@@ -310,7 +301,6 @@ export type ProjectStandIns = {
   renderNoteWindow: Draw;
   gitGraphRenderCompareView(body: HTMLElement): void;
   gitGraphRenderFileWindow(body: HTMLElement): void;
-  knRenderSideCard(): Promise<void>;
   renderProjectLanguageServers(): void;
   filesUi(project: Project): FilesUi | undefined;
   filesState(project: Project, root: string): FilesState | undefined;
@@ -358,7 +348,6 @@ export type ProjectPage = {
   menu(): MenuItem[] | null;
   menuClick(...labels: string[]): Promise<unknown>;
   resize(selector?: string): Promise<void>;
-  drag(selector: string, type: string, files?: Array<{ path?: string; bad?: boolean }>): Promise<void>;
   geometry: { header: number; tabsWidth: number; tabWidth: number };
   observers: ResizeEntry[];
   tabModes: Map<string, string>;

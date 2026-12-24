@@ -42,6 +42,8 @@ import { useProjectTab } from '@/components/project/useProjectTab';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { openNote } from '@/notes/panel';
+import { dropEdit } from '@/overview/edit/open-edits';
+import { useEditHold } from '@/overview/edit/useEditHold';
 import { useProjectVisit } from '@/overview/visit';
 import { projectSessions } from '@/projects/model';
 import { PROJECT_TABS, planTabMeta, shownTab, vcsTabShown, type ProjectTab } from '@/projects/tabs';
@@ -103,6 +105,7 @@ export default function ProjectScreen() {
   const tabKeys = useMemo(() => tabs.map(({ key }) => key), [tabs]);
   useProjectVisit(project ? id : null);
   usePaletteTabs(tabs, selectTab);
+  useEditHold(id, tab === 'overview');
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
@@ -236,7 +239,7 @@ export default function ProjectScreen() {
         </SwipeTabs>
       </ProjectSessionContext.Provider>
 
-      <ProjectActions project={actions ? project : null} now={now} onClose={() => setActions(false)} onSettings={() => selectTab('settings')} onRemoved={() => router.back()} />
+      <ProjectActions project={actions ? project : null} now={now} onClose={() => setActions(false)} onSettings={() => selectTab('settings')} onOverview={() => selectTab('overview')} onRemoved={() => { dropEdit(project.id); setTimeout(() => router.back(), 0); }} />
       <Sheet visible={folderSheet} title="Folders" onClose={() => setFolderSheet(false)}>
         <FolderChips chips={chips} onAttach={() => { setFolderSheet(false); attachFolder(); }} />
       </Sheet>

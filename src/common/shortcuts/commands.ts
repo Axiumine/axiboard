@@ -61,6 +61,7 @@ export const COMMANDS = list([
   { id: 'new-schedule', group: 'Project', label: 'New scheduled task', ...none },
   { id: 'new-squad', group: 'Project', label: 'New squad', ...none },
   { id: 'project-note', group: 'Project', label: 'Project note', ...none },
+  { id: 'edit-overview', group: 'Project', label: 'Edit overview', help: 'Add, move and resize the widgets of the project\'s Overview.', ...none },
 
   { id: 'project-overview', group: 'Project tabs', label: 'Project Overview', ...none },
   { id: 'project-sessions', group: 'Project tabs', label: 'Project Sessions', ...none },

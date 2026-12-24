@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the second half of the project page shell (Plan and Todos, side cards, Settings, Move
+// What the second half of the project page shell (Plan and Todos, Settings, Move
 // popover) reads and calls of the rest of the page, typed here, in one place, in the style of
 // shell-page.ts, whose `call` and `maybe` it extends. Since R23e each one is an import of the module
 // that defines it, called when it is used (see shell-page.ts); the old by-name version is the double
@@ -10,8 +10,7 @@ import { loadProjects } from '../../app/shell/projects';
 import * as ProjectIconModule from '../../../common/project-icon';
 import { resolveDefaultSessionOptions } from '../dialogs/session-launch';
 import { selectSession } from '../stopped-session/stopped-session';
-import { filesState, filesUi, FILES_LIST_TTL_MS } from '../project-files/files-tab';
-import { knRenderSideCard } from '../knowledge/links';
+import { filesState, filesUi } from '../project-files/files-tab';
 import { renderProjectLanguageServers } from '../project-env/project-lsp-settings';
 import { sessionMoveItems } from '../projects/menus-items';
 import { refreshProjectCounts } from '../projects/drawers-render';
@@ -19,7 +18,6 @@ import { treeCopiesOf } from '../projects/order-drag';
 import { projectHelpers } from '../projects/helpers-island';
 import { projectFlows } from '../project-flows/island';
 import { shortProjectPath } from '../../ui/utils';
-import { parsePlan, parseTodos } from '../../../../shared/src/plan-parser';
 import { snoozeWakeDescription } from '../../../../shared/src/snooze';
 import { lazy } from './lazy';
 import type { LaunchTarget, PFolder, PProject, PSession, PTrack } from '../projects/types';
@@ -42,8 +40,6 @@ export interface LaunchOptions {
 export const lexical = {
   cachedProjectTree: (): { projects?: PProject[] } | null | undefined => app.cachedProjectTree,
   cachedProjectTreeAll: (): { projects?: PProject[] } | null | undefined => app.cachedProjectTreeAll,
-  /** project-files/files-tab.tsx: how long a Recent Files listing is reused. */
-  filesListTtlMs: (): number => FILES_LIST_TTL_MS,
   /** The shell (app/shell/state.ts): the sidebar tab on screen. */
   activeTab: (): string | undefined => app.activeTab,
   /** The shell (app/shell/state.ts): every session by id. */
@@ -82,8 +78,6 @@ export const more = {
   // project-icon.js (src/common): a classic script, not a module of the renderer.
   pickProjectIconFile: lazy<() => Promise<File | null | undefined>>(() => projectIcon().pickProjectIconFile),
   makeProjectIcon: lazy<(file: File) => Promise<string>>(() => projectIcon().makeProjectIcon),
-  parsePlan: lazy<(text: string | null) => { phases: unknown[]; done: number; next: { title: string } | null }>(() => parsePlan),
-  parseTodos: lazy<(text: string | null) => Array<{ line: number; text: string; done: boolean }>>(() => parseTodos),
   filesUi: lazy<(project: PProject) => FilesUiLike>(() => filesUi),
   filesState: lazy<(project: PProject, root: string) => FilesStateLike>(() => filesState),
 };
@@ -94,7 +88,6 @@ export const more = {
  * installs all of them, so they are plain lambdas (see `maybe` of shell-page.ts).
  */
 export const maybeMore = {
-  knRenderSideCard: (project: PProject, card: HTMLElement | null): Promise<unknown> => knRenderSideCard(project, card),
   renderProjectLanguageServers: (project: PProject, host: HTMLElement | null, detect: HTMLButtonElement | null): unknown => renderProjectLanguageServers(project, host, detect),
   shortProjectPath: (path: string): string => shortProjectPath(path),
 };

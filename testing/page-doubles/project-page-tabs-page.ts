@@ -4,7 +4,7 @@
 // functions and state looked up on window by their names when used, so the classic test bundles
 // (testing/forward-globals.js REPLACED) and their stubs on window keep working; the real module
 // imports them now.
-// What the second half of the project page shell (Plan and Todos, side cards, Settings, Move
+// What the second half of the project page shell (Plan and Todos, Settings, Move
 // popover) reads and calls of the rest of the page, each looked up when it is used (never at module
 // load: the classic scripts that define them run after the islands bundle) and typed here, in one
 // place, in the style of shell-page.ts, whose `call` and `maybe` it extends. Not declared as globals
@@ -33,13 +33,11 @@ export interface LaunchOptions {
 /** Lexical globals (app.js), read when asked for (a missing one throws like a bare read). */
 declare const cachedProjectTree: { projects?: PProject[] } | null | undefined;
 declare const cachedProjectTreeAll: { projects?: PProject[] } | null | undefined;
-declare const FILES_LIST_TTL_MS: number;
 
 export const lexical = {
   cachedProjectTree: (): { projects?: PProject[] } | null | undefined => cachedProjectTree,
   cachedProjectTreeAll: (): { projects?: PProject[] } | null | undefined => cachedProjectTreeAll,
   /** project-files/files-tab.ts: how long a Recent Files listing is reused. */
-  filesListTtlMs: (): number => FILES_LIST_TTL_MS,
   /** app.js: the sidebar tab on screen. */
   activeTab: (): string | undefined => legacy.activeTab(),
   /** app.js: every session by id. */
@@ -67,8 +65,6 @@ export const more = {
   treeCopiesOf: page<(projectId: string) => Array<Record<string, unknown>>>('treeCopiesOf'),
   pickProjectIconFile: page<() => Promise<File | null | undefined>>('pickProjectIconFile'),
   makeProjectIcon: page<(file: File) => Promise<string>>('makeProjectIcon'),
-  parsePlan: page<(text: string | null) => { phases: unknown[]; done: number; next: { title: string } | null }>('parsePlan'),
-  parseTodos: page<(text: string | null) => Array<{ line: number; text: string; done: boolean }>>('parseTodos'),
   filesUi: page<(project: PProject) => FilesUiLike>('filesUi'),
   filesState: page<(project: PProject, root: string) => FilesStateLike>('filesState'),
 };
@@ -77,7 +73,6 @@ export const more = {
 // The real module calls these three plainly (the islands bundle always has them); a test page that
 // does not define one gets what the old `typeof` guard did: nothing drawn, the path as it is.
 export const maybeMore = {
-  get knRenderSideCard() { return optional<(project: PProject, card: HTMLElement | null) => Promise<unknown>>('knRenderSideCard') ?? ((): Promise<unknown> => Promise.resolve()); },
   get renderProjectLanguageServers() { return optional<(project: PProject, host: HTMLElement | null, detect: HTMLElement | null) => unknown>('renderProjectLanguageServers') ?? ((): unknown => undefined); },
   get shortProjectPath() { return optional<(path: string) => string>('shortProjectPath') ?? ((path: string): string => path); },
 };

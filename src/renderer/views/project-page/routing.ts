@@ -168,9 +168,9 @@ export function editingInPage(): boolean {
 
 /**
  * Patch the project page for a session change: the header dot and task badge,
- * and any track card whose sessions moved. Everything else — the tracks
- * section, the side cards, the Plan tab, the Files tab — is left alone, in the
- * same spirit as applyGitStatus. updateProjectStatusDots does the dots
+ * and any track card whose sessions moved. Everything else — the Overview's
+ * other widgets, the Plan tab, the Files tab — is left alone, in the same
+ * spirit as applyGitStatus. updateProjectStatusDots does the dots
  * themselves right after this.
  */
 export function applySessionStatus(project: ShellProject): void {

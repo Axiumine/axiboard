@@ -1,7 +1,7 @@
 {
   "steps": [
     {
-      "step": "tracks as cards: General, Backend, Docs, and the done one collapsed; the side cards beside them",
+      "step": "tracks as cards: General, Backend, Docs, and the done one collapsed",
       "html": [
         "<div id=\"main\">",
         "  <div id=\"placeholder\" style=\"display: none\">",

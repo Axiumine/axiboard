@@ -21,6 +21,8 @@ interface Internals {
   };
 }
 
+const hasCore = (terminal: object): terminal is Internals => '_core' in terminal;
+
 const MOUSE_ON = '\x1b[?1000h';
 
 describe('skipHiddenRedraws', () => {
@@ -35,7 +37,8 @@ describe('skipHiddenRedraws', () => {
     terminal.open(element);
     if (skip) skipHiddenRedraws(terminal);
     await frame();
-    const service = (terminal as unknown as Internals)._core._renderService;
+    if (!hasCore(terminal)) throw new Error('xterm has no _core');
+    const service = terminal._core._renderService;
     const draw = vi.spyOn(service._renderer.value, 'handleSelectionChanged');
     return { service, draw };
   }

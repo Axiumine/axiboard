@@ -124,9 +124,9 @@ export class SpeechModels {
       // From now on the engine can be asked for again: that download waits for this one to end.
       this.jobs.delete(id);
       job.controller.abort();
-    } else {
-      this.throwAwayPart(engine);
     }
+    // One that runs is still writing its part, and throws it away as it ends.
+    if (!job || job.state === 'waiting') this.throwAwayPart(engine);
     this.deps.onChange();
   }
 

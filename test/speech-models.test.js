@@ -111,6 +111,21 @@ test('a download cancelled while it waits never starts', async (t) => {
   assert.equal(stateOf(models, 'second'), 'missing');
 });
 
+test('what an earlier download left goes at once when the new one is cancelled while it waits', async (t) => {
+  const { models, servers, files } = await setUp(t);
+  servers['first.gguf'].behave.cutAfter = 50_000;
+  await assert.rejects(models.download('first'), { code: 'offline' });
+  servers['second.gguf'].behave.stallAfter = 20_000;
+  const second = models.download('second').catch((err) => err.code);
+  await until(() => models.statusOf('second').bytes > 2_000);
+  const first = models.download('first').catch((err) => err.code);
+  models.cancel('first');
+  assert.deepEqual(models.statusOf('first'), { id: 'first', state: 'missing', bytes: 0, totalBytes: 202_000, error: null });
+  assert.deepEqual(files().filter((name) => name.includes('first')), []);
+  models.cancel('second');
+  assert.deepEqual([await first, await second], ['cancelled', 'cancelled']);
+});
+
 test('after a dropped network the engine is there in part, says why, and goes on when asked again', async (t) => {
   const { models, servers } = await setUp(t);
   servers['first.gguf'].behave.cutAfter = 50_000;

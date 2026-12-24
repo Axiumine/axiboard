@@ -11,9 +11,9 @@ const { controlIn } = require(paths.file('src/main/voice/vocabulary'));
 /** What each decision is said with. */
 const SAID = {
   yes: [
-    'sì', 'Sì.', 'si', 'SÌ!', 'sì sì', 'Sì, sì!', 'ok, sì', 'sì, grazie', 'Sì, va bene.', 'allora sì', 'assolutamente sì', 'confermo', 'Ok, confermo.', 'sono d\'accordo', 'Sono d’accordo.',
+    'sì', 'Sì.', 'si', 'SÌ!', 'sì sì', 'Sì, sì!', 'ok, sì', 'sì, grazie', 'Sì, va bene.', 'allora sì', 'assolutamente sì', 'conferma', 'Conferma.', 'certo che sì', 'Certo che sì!', 'confermo', 'Ok, confermo.', 'sono d\'accordo', 'Sono d’accordo.',
     'procedi', 'sì, procedi pure', 'ehi Axiboard, sì', 'sì, per favore', 'Dai, sì!',
-    'yes', 'Yes.', 'YES!', 'yes, yes', 'yeah', 'yes please', 'Yes, please.', 'I agree', 'ok, I agree', 'I confirm', 'proceed', 'absolutely, yes', 'approved', 'All right, yes.',
+    'yes', 'Yes.', 'YES!', 'yes, yes', 'yeah', 'yes please', 'Yes, please.', 'I agree', 'ok, I agree', 'confirm', 'Confirm, please.', 'I confirm', 'proceed', 'absolutely, yes', 'approved', 'All right, yes.',
   ],
   no: [
     'no', 'No.', 'NO!', 'no no no', 'no, grazie', 'non farlo', 'No, non farlo.', 'non sono d\'accordo', 'non ora', 'assolutamente no', 'non procedere',
@@ -24,7 +24,7 @@ const SAID = {
     'do it', 'Ok, do it.', 'you do it', 'yes, do it for me', 'ok I agree, do it', 'please do it',
   ],
   guide: ['guidami', 'Guidami tu.', 'ok, guidami', 'sì, guidami passo passo', 'sono d\'accordo, guidami', 'guide me', 'yes, guide me', 'walk me through it please'],
-  pause: ['pausa', 'Pausa!', 'metti in pausa', 'aspetta', 'Aspetta un attimo.', 'no, aspetta', 'aspetta, aspetta', 'aspetta…', 'pause', 'wait', 'Wait, wait!', 'no, wait', 'hold on', 'one moment please'],
+  pause: ['pausa', 'Pausa!', 'metti in pausa', 'aspetta', 'Aspetta un attimo.', 'aspetta, aspetta', 'aspetta…', 'no, aspetta…', 'pause', 'wait', 'Wait, wait!', 'no, wait?', 'hold on', 'one moment please'],
   resume: ['riprendi', 'ok, riprendi', 'continua', 'sì, continua', 'vai avanti', 'riprendi pure, grazie', 'resume', 'ok, continue', 'yes, go on', 'keep going'],
   stop: [
     'stop', 'Stop!', 'STOP STOP STOP', 'fermati', 'fermati subito!', 'no, fermati', 'no, no, stop', 'basta', 'ferma tutto', 'fermati, aspetta', 'stop, annulla', 'stop?', 'stop...',
@@ -39,7 +39,7 @@ const SAID = {
 const NO_ANSWER = [
   // The word is in the phrase, and the phrase is about something else.
   'non so se dire sì', 'stop al test di ieri', 'no, aspetta, sì ma…', 'sì ma prima guarda il log', 'sì, però cambia il modello', 'sì e no', 'forse sì', 'penso di sì', 'credo di no', 'direi di sì',
-  'mi ha detto di sì', 'se dico sì che succede', 'non dire sì', 'sì, quello di ieri', 'il pulsante sì non funziona', 'ho detto fallo tu a Marco', 'fallo tu il caffè', 'non fallo', 'non guidami',
+  'mi ha detto di sì', 'se dico sì che succede', 'non dire sì', 'sì, quello di ieri', 'il pulsante sì non funziona', 'ho detto fallo tu a Marco', 'fallo tu il caffè', 'non fallo', 'non guidami', 'conferma la prenotazione', 'mi conferma', 'certo che no', 'certo che', 'confirm the order',
   'fermati al passo 3', 'non fermarti', 'metti stop nel testo', 'annulla la riunione di domani', 'annulla l\'ordine', 'riprendi il discorso di prima', 'continua a leggere il file', 'pausa pranzo', 'aspetta che finisca il test',
   'spiega meglio il secondo errore', 'spiegami il piano', 'la pausa è finita', 'chiudi la sessione', 'apri le impostazioni', 'approvo solo la prima parte', 'sono d\'accordo con Marco', 'sono d\'accordo a metà',
   'I would say yes', 'yes but not now', 'yes and no', 'maybe yes', 'say yes', 'don\'t say yes', 'yes to the first one', 'yesterday', 'no idea', 'no problem', 'no wait yes', 'yes no', 'no yes', 'stop the server', 'stop yesterday\'s test',
@@ -49,7 +49,7 @@ const NO_ANSWER = [
   'sì no', 'no sì', 'no, fallo tu', 'fallo tu, no', 'sì, annulla', 'annulla, sì', 'sì, aspetta', 'aspetta, sì', 'sì, stop', 'no, guidami', 'fallo tu, guidami', 'guidami, anzi fallo tu', 'pausa, riprendi', 'yes, stop', 'no, do it', 'do it, wait',
   'sì, spiega meglio', 'annulla l\'ultima cosa, sì', 'no, riprendi', 'stop, riprendi',
   // Whoever said it had not decided, or was cut.
-  'sì?', 'fallo tu?', 'no?', 'yes?', 'do it?', 'annulla?', 'riprendi?', 'togli il passo 3?', 'sì…', 'sì...', 'yes..', 'sì,', 'sì -', 'Yes—', 'fallo tu,',
+  'sì?', 'fallo tu?', 'no?', 'yes?', 'do it?', 'annulla?', 'riprendi?', 'togli il passo 3?', 'sì…', 'sì...', 'yes..', 'sì？', 'sì⁇', 'sì؟', 'sì‽', 'yes ⁈', 'sì ․․', 'sì 🤔', 'yes 👎', 'yes (no)', 'sì/no', 'sì*', 'sì，', 'sì,', 'sì -', 'Yes—', 'fallo tu,',
   // What shows that one listens, or is there around an answer, is none.
   'ok', 'Ok.', 'okay', 'ok ok', 'va bene', 'Va bene, grazie.', 'd\'accordo', 'certo', 'bene', 'perfetto', 'grazie', 'per favore', 'mm', 'mhm', 'ehm', 'ah', 'eh sì', 'ehm sì', 'uh, yes', 'sure', 'of course', 'thank you', 'thanks', 'please',
   'vai', 'fai tu', 'go ahead', 'allora', 'sì, allora', 'yes, well', 'ok, bene', 'ehi Axiboard', 'Axiboard',
@@ -61,6 +61,10 @@ const NO_ANSWER = [
 
 test('each decision, in the two languages, alone and with what is said around it', () => {
   for (const [kind, phrases] of Object.entries(SAID)) for (const phrase of phrases) assert.deepEqual(controlIn(phrase), { kind }, phrase);
+});
+
+test('"no, wait" is a pause and a no: which of the two depends on what is open', () => {
+  for (const phrase of ['no, aspetta', 'No, aspetta un attimo.', 'aspetta, no', 'no, wait', 'No, hold on!']) assert.deepEqual(controlIn(phrase), { kind: 'pause', orNo: true }, phrase);
 });
 
 test('what only holds the word, says two things, or was not surely said is no answer', () => {

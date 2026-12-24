@@ -63,18 +63,18 @@ export class SpokenControl {
     if (!control) return null;
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
     if (control.kind === 'pick') return this.#pick(control.place, startedAt);
+    if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
     if (control.kind === 'remove-step') return this.#removeStep(control.step);
     return this.#decisions[control.kind](startedAt);
   }
 
-  readonly #decisions: Readonly<Record<Exclude<Word, 'undo'>, (at: number) => Heard | null>> = {
+  readonly #decisions: Readonly<Record<Exclude<Word, 'undo' | 'pause'>, (at: number) => Heard | null>> = {
     yes: at => this.#yes(null, at),
     'do-it': at => this.#yes('do-it', at),
     guide: at => this.#yes('guide', at),
     no: at => this.#no(at),
     stop: () => this.#end(),
     cancel: () => this.#end(),
-    pause: () => (this.#deps.plans.pause() ? { did: 'paused' } : null),
     resume: () => (this.#deps.plans.resume() ? { did: 'resumed' } : null),
     explain: () => this.#explain(),
   };
@@ -110,8 +110,17 @@ export class SpokenControl {
     if (!open) return null;
     if (open.what === 'both') return { did: 'which-one' };
     if (at < open.since) return { did: 'too-soon' };
-    // Where only a click is a yes, a spoken no still takes the voice's own question away.
-    return open.what === 'question' && !open.isClickOnly ? this.#answer(open.id, false, at) : this.#end();
+    if (open.what === 'plan') return this.#end();
+    if (!open.isClickOnly) return this.#answer(open.id, false, at);
+    // Where only a click is a yes, a spoken no still takes the question away, and nothing else.
+    this.#deps.confirmations().sessionClosed(VOICE_ID);
+    return { did: 'withdrawn' };
+  }
+
+  /** "Wait" holds the plan that is being carried out; "no, wait" with none is a no to what is open. */
+  #pause(orNo: boolean, at: number): Heard | null {
+    if (this.#deps.plans.pause()) return { did: 'paused' };
+    return orNo ? this.#no(at) : null;
   }
 
   #answer(id: string, yes: boolean, at: number): Heard | null {

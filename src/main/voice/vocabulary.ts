@@ -9,10 +9,13 @@
 // that was not meant is done.
 
 import { keysOf } from '../../common/unknown-values';
+import { AROUND, BEFORE, past, phrases, plain, skip, type Words } from './words';
 
 /** What was said, as one decision. What it does depends on what is open (spoken-control.ts). */
 export type Control =
-  | { kind: 'yes' | 'no' | 'do-it' | 'guide' | 'pause' | 'resume' | 'stop' | 'cancel' | 'explain' }
+  | { kind: 'yes' | 'no' | 'do-it' | 'guide' | 'resume' | 'stop' | 'cancel' | 'explain' }
+  /** `orNo`: "no, wait". Where there is nothing to pause, it is the no. */
+  | { kind: 'pause'; orNo?: true }
   | { kind: 'undo' }
   | { kind: 'remove-step'; step: number }
   | { kind: 'pick'; place: number };
@@ -27,8 +30,8 @@ export type Word = Exclude<Control['kind'], 'remove-step' | 'pick'>;
  */
 const PHRASES: Readonly<Record<Word, readonly string[]>> = {
   yes: [
-    'sì', 'confermo', 'approvo', 'sono d\'accordo', 'procedi', 'procedi pure',
-    'yes', 'yeah', 'yep', 'I confirm', 'confirmed', 'I approve', 'approved', 'I agree', 'agreed', 'proceed',
+    'sì', 'certo che sì', 'conferma', 'confermo', 'approvo', 'sono d\'accordo', 'procedi', 'procedi pure',
+    'yes', 'yeah', 'yep', 'confirm', 'I confirm', 'confirmed', 'I approve', 'approved', 'I agree', 'agreed', 'proceed',
   ],
   no: [
     'no', 'non farlo', 'non procedere', 'non sono d\'accordo', 'non confermo', 'non approvo', 'non ora', 'non adesso', 'rifiuto',
@@ -63,16 +66,6 @@ const PHRASES: Readonly<Record<Word, readonly string[]>> = {
     'can you explain it better', 'I don\'t understand', 'I didn\'t understand',
   ],
 };
-/** Said around an answer; no answer alone. */
-const AROUND = [
-  'ok', 'okay', 'va bene', 'd\'accordo', 'certo', 'per favore', 'per piacere', 'grazie', 'sure', 'of course', 'all right', 'alright', 'fine', 'please', 'thanks', 'thank you', 'Axiboard',
-];
-/** Said before an answer only: at the end, more was coming. */
-const BEFORE = ['allora', 'dai', 'bene', 'perfetto', 'assolutamente', 'ehi', 'hey', 'great', 'perfect', 'absolutely'];
-
-/** The words of a phrase, one space apart, without accents, capitals and punctuation. The letters of any other alphabet stay: they are words nobody knows. */
-const plain = (said: string): string =>
-  said.normalize('NFKD').replace(/\p{M}+/gu, '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
 
 type Around = 'around' | 'before';
 const MEANINGS: ReadonlyMap<string, Word | Around> = new Map([
@@ -84,27 +77,20 @@ const LONGEST = Math.max(...[...MEANINGS.keys()].map(phrase => phrase.split(' ')
 /** Longer than this it is a speech, whatever its words. */
 const MAX_CHARS = 120;
 
-type Words = readonly string[];
-const split = (phrases: readonly string[]): string[][] => phrases.map(phrase => phrase.split(' '));
-const CARDINALS = split(['uno one', 'due two', 'tre three', 'quattro four', 'cinque five', 'sei six', 'sette seven', 'otto eight', 'nove nine', 'dieci ten', 'undici eleven', 'dodici twelve']);
-const ORDINALS = split([
+/** Each number's names, in the order of the numbers. */
+const inOrder = (...names: readonly string[]): Words[] => names.map(same => same.split(' '));
+const CARDINALS = inOrder('uno one', 'due two', 'tre three', 'quattro four', 'cinque five', 'sei six', 'sette seven', 'otto eight', 'nove nine', 'dieci ten', 'undici eleven', 'dodici twelve');
+const ORDINALS = inOrder(
   'primo prima first', 'secondo seconda second', 'terzo terza third', 'quarto quarta fourth', 'quinto quinta fifth', 'sesto sesta sixth', 'settimo settima seventh',
   'ottavo ottava eighth', 'nono nona ninth', 'decimo decima tenth', 'undicesimo undicesima eleventh', 'dodicesimo dodicesima twelfth',
-]);
+);
 const DIGITS = /^([1-9]\d?)(?:o|a|st|nd|rd|th)?$/;
-const REMOVE = split(['togli', 'rimuovi', 'elimina', 'leva', 'cancella', 'remove', 'delete', 'drop', 'take out']);
-const STEP = split(['passo', 'passaggio', 'punto', 'step']);
-const NUMBER = split(['numero', 'number']);
-const THE = split(['il', 'lo', 'la', 'the']);
-const THAT = split(['il', 'la', 'quello', 'quella', 'the']);
-const ONE = split(['one']);
-
-/** The words after one of these phrases; null when they begin with none. */
-function past(words: Words, phrases: readonly Words[]): Words | null {
-  const found = phrases.find(phrase => phrase.every((word, index) => words[index] === word));
-  return found ? words.slice(found.length) : null;
-}
-const skip = (words: Words, phrases: readonly Words[]): Words => past(words, phrases) ?? words;
+const REMOVE = phrases('togli', 'rimuovi', 'elimina', 'leva', 'cancella', 'remove', 'delete', 'drop', 'take out');
+const STEP = phrases('passo', 'passaggio', 'punto', 'step');
+const NUMBER = phrases('numero', 'number');
+const THE = phrases('il', 'lo', 'la', 'the');
+const THAT = phrases('il', 'la', 'quello', 'quella', 'the');
+const ONE = phrases('one');
 
 /** A number written in digits, or with one of the words of `names`; null for any other word. */
 function numberIn(word: string, names: readonly Words[]): number | null {
@@ -180,14 +166,18 @@ function togetherOf(controls: readonly Control[]): Control | null {
   return hasNumber && controls.length > 1 ? null : first ?? null;
 }
 
-/** A question, a voice that trails off, or one that was cut: whoever said it had not decided. */
-const IN_DOUBT = /[?…]|\.{2}|(?:[,\-–—]\s*$)/u;
+/** A question, a voice that trails off, or one that was cut: whoever said it had not decided. Nor is it sure what a sign that no one says stands for. */
+const IN_DOUBT = /[^\p{L}\p{M}\p{N}\s.,;:!'’"“”«»°\-–—]|\.{2}|(?:[,\-–—]\s*$)/u;
 /** Said with a doubt too, these do no harm. */
 const SAFE: ReadonlySet<Control['kind']> = new Set(['stop', 'pause', 'explain']);
 
 /** The decision a whole phrase says, or null when it says none, or more, or not surely. */
 export function controlIn(said: string): Control | null {
   if (said.length > MAX_CHARS) return null;
-  const control = togetherOf(phrasesIn(plain(said).split(' ')) ?? []);
-  return control && IN_DOUBT.test(said) && !SAFE.has(control.kind) ? null : control;
+  const controls = phrasesIn(plain(said).split(' ')) ?? [];
+  const control = togetherOf(controls);
+  // Signs of another width or alphabet as the ones they stand for: "？" is a "?".
+  const isSure = !IN_DOUBT.test(said.normalize('NFKC'));
+  if (control?.kind === 'pause' && isSure && controls.some(({ kind }) => kind === 'no')) return { kind: 'pause', orNo: true };
+  return control && (isSure || SAFE.has(control.kind)) ? control : null;
 }

@@ -57,6 +57,36 @@ describe('a tab', () => {
     expect(page.showProjectTab).toHaveBeenLastCalledWith(PROJECT, 'hg');
   });
 
+  test('of a service opens on a repository that is on it, where the one shown is not', async () => {
+    const LOCAL = { path: '/work/notes', github: false, gitlab: false, otherHosts: [] };
+    const ON_GITLAB = { path: '/work/shop-app', github: false, gitlab: true, otherHosts: [] };
+    const ON_GITHUB = { path: REPO, github: true, gitlab: false, otherHosts: [] };
+    const opened = async (view: string, repositories: unknown[], shown: string | null): Promise<unknown> => {
+      openPage({ getProjectForges: { repositories } });
+      page.shownGitRepo.mockReturnValue(shown);
+      expect(await press({ op: 'open-tab', tab: 'git', view })).toBe(true);
+      return callArg(page.setProjectGitView, 0, 2);
+    };
+    const all = [LOCAL, ON_GITLAB, ON_GITHUB];
+    expect(await opened('pulls', all, LOCAL.path)).toBe(REPO);
+    expect(await opened('gitlab-mrs', all, null)).toBe(ON_GITLAB.path);
+    // The other service's own, where nothing is on this one.
+    expect(await opened('actions', [LOCAL, ON_GITLAB], null)).toBe(ON_GITLAB.path);
+    // The one the user left the tab on stays.
+    expect(await opened('pulls', all, REPO)).toBeUndefined();
+    expect(await opened('pulls', [LOCAL], LOCAL.path)).toBeUndefined();
+    // The views of git itself ask nobody.
+    expect(await opened('worktrees', all, LOCAL.path)).toBeUndefined();
+    expect(api['getProjectForges']).not.toHaveBeenCalled();
+  });
+
+  test('of a service opens as it is when nobody can say which repositories are on it', async () => {
+    openPage({ getProjectForges: new Error('It failed.') });
+    expect(await press({ op: 'open-tab', tab: 'git', view: 'pulls' })).toBe(true);
+    expect(page.setProjectGitView).toHaveBeenCalledExactlyOnceWith('p1', 'pulls', undefined);
+    expect(said()).toEqual([]);
+  });
+
   test('of a version control the project does not have says so', async () => {
     Object.assign(api, { getProjectVcs: vi.fn(() => Promise.resolve({ ok: true, git: false, hg: false })) });
     await refreshVcs(PROJECT);

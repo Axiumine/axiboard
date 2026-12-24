@@ -18,6 +18,7 @@ import { filesRoots } from '../files-common/paths';
 import type { FilesProject } from '../files-common/paths';
 import { bindFilesDivider } from '../project-files/files-tab';
 import { shortPathLabel } from '../project-page/settings';
+import { takeWantedEnvFolder } from './wanted-folder';
 import { projectHelpers } from '../projects/helpers-island';
 import { ViewerPanel as PageViewerPanel } from '../viewer/viewer-panel';
 import type { ViewerPanelOptions } from '../viewer/viewer-panel';
@@ -73,6 +74,18 @@ function envTabState(project: Project): TabState {
     envTabs.set(project.id, state);
   }
   return state;
+}
+
+/** The folder that is picked, which has a file; the first that has one in the place of one without. */
+function pickedEntry(state: TabState, entries: readonly Entry[]): Entry | undefined {
+  if (!entries.some(entry => entry.path === state.selected && entry.exists)) state.selected = entries.find(entry => entry.exists)?.path || null;
+  return entries.find(entry => entry.path === state.selected);
+}
+
+/** The folder another part of the page asked for, when it has a file. */
+function wantedEntry(project: Project, entries: readonly Entry[]): Entry | undefined {
+  const wanted = takeWantedEnvFolder(project.id);
+  return entries.find(entry => entry.path === wanted && entry.exists);
 }
 
 function ensureEnvEditor() {
@@ -254,11 +267,11 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
       paintList();
       const st = envTabState(project);
       const entries = envEntries(project, st);
-      if (!entries.some(entry => entry.path === st.selected && entry.exists)) st.selected = entries.find(entry => entry.exists)?.path || null;
-      const current = entries.find(entry => entry.path === st.selected);
+      const current = pickedEntry(st, entries);
       paintEnvOrder(current);
-      if (reopened && ed.dir === st.selected) return;
-      if (current) await actions.open(current.path);
+      const to = wantedEntry(project, entries) ?? current;
+      if (!to || (reopened && ed.dir === to.path)) return;
+      await actions.open(to.path);
     })();
   }, [project, body, actions]);
 

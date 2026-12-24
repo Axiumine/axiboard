@@ -16,7 +16,7 @@ import { countText, noneOr, numberText } from './git-words';
 
 const NO_GRAPH = 'No code graph yet';
 
-const KNOWLEDGE: Action = { op: 'open-tab', tab: 'knowledge' };
+const KNOWLEDGE = { op: 'open-tab', tab: 'knowledge' } as const satisfies Action;
 
 /** The graphs that could not be read, with a button to read them again; none when all were. */
 function troubleIn(unread: readonly { name: string; message: string }[], source: SourceName): Trouble | undefined {
@@ -54,7 +54,7 @@ function folderRow(folder: GraphFolder, now: number): Row {
   const { path, name, graph, job, unread } = folder;
   const why = [job?.state === 'failed' ? job.error : '', unread].filter(Boolean).join(' · ');
   const detail = why || (graph ? graphText(graph, now) : '');
-  return { key: path, icon: 'graph', ...folderSign(folder), text: name, ...(detail && { detail, lines: 1 }), buttons: indexButton(folder), open: KNOWLEDGE };
+  return { key: path, icon: 'graph', ...folderSign(folder), text: name, ...(detail && { detail, lines: 1 }), buttons: indexButton(folder), open: { ...KNOWLEDGE, view: 'overview', repoPath: path } };
 }
 
 function graphsView(source: GraphsSource, now: number): WidgetView {
@@ -87,7 +87,7 @@ function coverageView(source: GraphsSource): WidgetView {
   const rows = read.flatMap(({ path, name, graph }): Row[] => {
     const files = gapsIn(graph);
     if (!files) return [];
-    return [{ key: path, icon: 'folder', ...(graph.unreadable > 0 && { tone: 'warn' }), text: name, detail: gapsText(graph), lines: 1, meta: countText(files, 'file'), open: KNOWLEDGE }];
+    return [{ key: path, icon: 'folder', ...(graph.unreadable > 0 && { tone: 'warn' }), text: name, detail: gapsText(graph), lines: 1, meta: countText(files, 'file'), open: { ...KNOWLEDGE, view: 'coverage', repoPath: path } }];
   });
   if (!rows.length) return noneOr('Everything was read', trouble);
   const files = read.reduce((sum, { graph }) => sum + gapsIn(graph), 0);
@@ -132,7 +132,7 @@ function langsView({ folders, unread }: ArchitectureSource): WidgetView {
   const sorted = [...files].filter(([, count]) => count > 0).sort(([a, one], [b, other]) => other - one || a.localeCompare(b));
   const most = sorted.at(0)?.[1];
   if (!most) return noneOr('No files in the code graph', trouble);
-  const bars = sorted.map(([language, count]): Bar => ({ key: language, label: language, share: count / most, text: numberText(count), title: `${language}: ${countText(count, 'file')}`, open: KNOWLEDGE }));
+  const bars = sorted.map(([language, count]): Bar => ({ key: language, label: language, share: count / most, text: numberText(count), title: `${language}: ${countText(count, 'file')}`, open: { ...KNOWLEDGE, view: 'overview' } }));
   const total = sorted.reduce((sum, [, count]) => sum + count, 0);
   return { state: 'ready', body: { kind: 'bars', bars, as: 'list' }, count: countText(total, 'file'), ...(trouble && { trouble }) };
 }

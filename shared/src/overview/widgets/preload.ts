@@ -35,7 +35,7 @@ function envRow(folder: EnvFolder): Row {
   const { path, isOwn, unread } = folder;
   return {
     key: path, icon: 'folder', text: isOwn ? 'Project folder' : baseName(path), ...SIGNS[signOf(folder)], ...(unread !== undefined && { detail: unread }),
-    open: { op: 'open-tab', tab: 'env' },
+    open: { op: 'open-tab', tab: 'env', repoPath: path },
   };
 }
 

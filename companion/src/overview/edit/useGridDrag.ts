@@ -3,6 +3,7 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { BackHandler, type ScrollViewInstance, type ViewInstance } from 'react-native';
 
+import { useSwipeTabsGesture } from '@/components/project/SwipeTabs';
 import type { GridPitch } from '@axiboard/shared/overview/edit-drag';
 import type { EditStore } from '@axiboard/shared/overview/edit-store';
 import { useStillPage } from './computer';
@@ -21,7 +22,8 @@ type GridParts = {
 /** The drag of the grid's widgets, and the one that is held. Android's back button, or Escape, puts it back. */
 export function useGridDrag({ store, pitch, scroll, frame, view }: GridParts): { drag: GridDrag; held: Held | null } {
   const [held, setHeld] = useState<Held | null>(null);
-  const [drag] = useState(() => new GridDrag());
+  const swipe = useSwipeTabsGesture();
+  const [drag] = useState(() => new GridDrag(swipe));
   useEffect(() => {
     drag.connect({
       grid: () => {

@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { ago, MINUTE, rowsOf, SHOP, viewIn, wrongStates } = require('../testing/overview-rig');
 
 const API = '/work/api';
-const KNOWLEDGE = { op: 'open-tab', tab: 'knowledge' };
+const knowledge = (view, repoPath) => ({ op: 'open-tab', tab: 'knowledge', view, ...(repoPath && { repoPath }) });
 const graph = (rest = {}) => ({ nodes: 8214, links: 17_930, indexedAt: ago(5 * MINUTE), leftOut: 0, inPart: 0, unreadable: 0, ...rest });
 const folder = (rest = {}) => ({ path: SHOP, name: 'shop', graph: graph(), job: null, ...rest });
 const code = (rest = {}) => ({ path: SHOP, name: 'shop', of: '1', languages: [], called: [], ...rest });
@@ -43,7 +43,7 @@ test('with nothing to show each says why; a graph that could not be read is neve
 
 test('a folder says how large its graph is and has the button for it, but while it is being indexed', () => {
   const button = label => [{ label, action: { op: 'index-folder', folder: SHOP } }];
-  const row = { key: SHOP, icon: 'graph', text: 'shop', open: KNOWLEDGE };
+  const row = { key: SHOP, icon: 'graph', text: 'shop', open: knowledge('overview', SHOP) };
   const size = '8,214 nodes · 17,930 links · 5m ago';
   for (const [rest, says] of [
     [{}, { detail: size, lines: 1, buttons: button('Refresh') }],
@@ -63,8 +63,8 @@ test('a folder says how large its graph is and has the button for it, but while 
 test('what is not in a graph is told in the words of its tab, for the folders that miss something', () => {
   const view = graphsIn('coverage', folder({ graph: graph({ leftOut: 1200, inPart: 3, unreadable: 2 }) }), folder({ path: API, name: 'api', graph: graph({ inPart: 1 }) }), folder({ path: '/work/web', name: 'web' }));
   assert.deepEqual(rowsOf(view), [
-    { key: SHOP, icon: 'folder', tone: 'warn', text: 'shop', detail: '1,200 left out · 3 read in part · 2 could not be read', lines: 1, meta: '1,205 files', open: KNOWLEDGE },
-    { key: API, icon: 'folder', text: 'api', detail: '1 read in part', lines: 1, meta: '1 file', open: KNOWLEDGE },
+    { key: SHOP, icon: 'folder', tone: 'warn', text: 'shop', detail: '1,200 left out · 3 read in part · 2 could not be read', lines: 1, meta: '1,205 files', open: knowledge('coverage', SHOP) },
+    { key: API, icon: 'folder', text: 'api', detail: '1 read in part', lines: 1, meta: '1 file', open: knowledge('coverage', API) },
   ]);
   assert.deepEqual([view.count, view.total, view.trouble], ['1,206 files', 2, undefined]);
   assert.equal(graphsIn('coverage', folder({ graph: graph({ leftOut: 1 }) }), folder({ path: API, graph: null, unread: 'Locked.' })).trouble.text, 'A code graph could not be read');
@@ -84,5 +84,5 @@ test('the languages of all the folders are added up, those with the most files f
   const files = (language, count) => ({ language, files: count });
   const view = codeIn('langs', [code({ languages: [files('TypeScript', 1500), files('CSS', 5), files('Bash', 5), files('Empty', 0)] }), code({ path: API, languages: [files('TypeScript', 500), files('Go', 1)] })], [{ path: API, name: 'api', message: 'Locked.' }]);
   assert.deepEqual(view.body.bars.map(({ label, share, text }) => [label, share, text]), [['TypeScript', 1, '2,000'], ['Bash', 0.0025, '5'], ['CSS', 0.0025, '5'], ['Go', 0.0005, '1']]);
-  assert.deepEqual([view.body.bars[3].title, view.body.bars[3].open, view.count, view.trouble.text], ['Go: 1 file', KNOWLEDGE, '2,011 files', 'A code graph could not be read']);
+  assert.deepEqual([view.body.bars[3].title, view.body.bars[3].open, view.count, view.trouble.text], ['Go: 1 file', knowledge('overview'), '2,011 files', 'A code graph could not be read']);
 });

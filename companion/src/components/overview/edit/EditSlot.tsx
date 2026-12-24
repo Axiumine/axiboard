@@ -93,6 +93,7 @@ function EditSlotView({ item, frame, how, isNew, drag, store, onPick, ...shown }
           <View style={styles.fill} pointerEvents="none" {...INERT}>
             {isWidgetId(id) ? <Widget {...shown} id={id} frame={inside} run={doNothing} /> : <Unknown id={id} />}
           </View>
+          <View style={styles.cover} pointerEvents="none" />
           <View style={[styles.edge, (how || isNew) && styles.edgeOn]} pointerEvents="none"><View style={styles.corner} /></View>
         </View>
       </GestureDetector>
@@ -111,6 +112,8 @@ const styles = StyleSheet.create({
   slot: { position: 'absolute' },
   fill: { flex: 1 },
   held: { zIndex: 10, elevation: 8, opacity: 0.94, borderRadius: RADIUS, boxShadow: '0 6px 20px rgba(0,0,0,0.45)' },
+  // Over “Open” at the end of the title, which does nothing here and would come out from under the cross.
+  cover: { position: 'absolute', top: 1, right: 1, width: 58, height: 44, borderTopRightRadius: RADIUS, backgroundColor: colors.surface },
   edge: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, borderRadius: RADIUS, borderWidth: 1, borderColor: colors.border },
   edgeOn: { borderColor: colors.accent },
   corner: { position: 'absolute', right: 6, bottom: 6, width: 14, height: 14, borderRightWidth: 3, borderBottomWidth: 3, borderBottomRightRadius: 5, borderColor: colors.accent },

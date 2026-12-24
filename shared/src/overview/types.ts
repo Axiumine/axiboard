@@ -51,7 +51,7 @@ type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'busy' | 'info';
 
 /** What a row, a button, a figure or a bar asks the app to do. */
 type Action =
-  /** `view` and `repoPath` are for the tabs that have views of repositories, Git's and Mercurial's; on Files, `repoPath` is the folder of the project to show. */
+  /** `view` and `repoPath` are for the tabs that have views of repositories, Git's and Mercurial's; on Files, Node Knowledge and Preload `repoPath` is the folder of the project to show. */
   | { op: 'open-tab'; tab: ProjectTabKey; view?: string; repoPath?: string }
   | { op: 'open-commit'; vcs: Vcs; repoPath: string; hash: string }
   /** What is not committed in a repository, or in the one the tab has open; with `file`, on what changed in it. */

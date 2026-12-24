@@ -33,7 +33,7 @@ const FORGES_TIMEOUT_MS = 75_000;
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 
 /** A view of the Git tab, on one repository when it is named. */
-const showGit = (run: Run, view: string, repoPath?: string): void => showRepositories(run, { vcs: 'git', view, repoPath });
+const showGit = (run: Run, view: string, repoPath?: string): Promise<void> => showRepositories(run, { vcs: 'git', view, repoPath });
 
 /** The Plan tab, on a phase. */
 async function showPhase(run: Run, id: string): Promise<void> {

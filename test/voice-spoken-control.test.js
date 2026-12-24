@@ -31,7 +31,7 @@ function speaking(t) {
     return plan;
   };
   t.after(() => { app.confirmations.closeAll(); app.voice.plans.stop(); });
-  return { ...app, conversation, say, wait, question, ask, propose, outcome: async (id) => { await settled(); return (await app.voice.control.stateOf(id, { seconds: 0 })).status; } };
+  return { ...app, conversation, say, wait, question, ask, propose, outcome: async (id) => { await settled(); return (await app.voice.control.stateOf(id, conversation, { seconds: 0 })).status; } };
 }
 
 test('with nothing open, no decision does anything: it is for the model', async (t) => {
@@ -113,6 +113,28 @@ test('after a text others wrote, a spoken yes answers no question; a no still ta
   assert.deepEqual(await app.say('sì'), { did: 'click-only' });
   assert.equal(app.voice.plans.current().state, 'proposed');
   assert.equal(app.launches.length, 0);
+});
+
+test('a no to a question that takes a click only takes that question away, and leaves the plan at work', async (t) => {
+  const app = speaking(t);
+  app.propose(PLAN);
+  await app.say('sì');
+  app.conversation.othersTextComesIn();
+  const id = await app.ask();
+  assert.deepEqual(await app.say('no'), { did: 'withdrawn' });
+  assert.deepEqual([await app.outcome(id), app.voice.plans.current().state], ['expired', 'approved']);
+});
+
+test('"no, wait" with nothing to pause is a no to what is open', async (t) => {
+  const app = speaking(t);
+  const id = await app.ask();
+  assert.equal(await app.say('aspetta'), null, 'a wait alone answers nothing');
+  assert.deepEqual(await app.say('no, aspetta', 5000), { did: 'too-soon' });
+  assert.deepEqual(await app.say('No, aspetta.'), { did: 'answered', yes: false });
+  assert.equal(await app.outcome(id), 'refused');
+  assert.equal(await app.say('no, wait'), null);
+  app.propose(PLAN);
+  assert.deepEqual(await app.say('no, wait'), { did: 'withdrawn' });
 });
 
 test('stop and cancel close the question, whenever they were said', async (t) => {
@@ -201,7 +223,7 @@ test('the sessions of an approved step start as they were approved', async (t) =
   await app.say('sì');
   plans.finish(plans.begin(plan, 'step-1'), 'done');
   const step = plans.begin(plan, 'step-2');
-  assert.deepEqual(await sessions.startThoseOf(step), [{ sessionId: 'new-1', projectId: 'app', project: 'App' }]);
+  assert.deepEqual(await sessions.startThoseOf(step), [{ sessionId: 'new-1', projectId: 'app' }]);
   assert.deepEqual([app.launches[0].spec.initialPrompt, app.launches[0].trusted], ['Task:\nWrite it', { origin: 'voice' }]);
   assert.equal((await sessions.startThoseOf(step)).length, 1, 'asked again, they are not started twice');
   assert.equal(app.launches.length, 1);
@@ -234,7 +256,7 @@ test('a session of a step that did not start is started again, those that did ar
     return plans.begin(plan, 'step-1');
   };
   const first = click(control.propose({ goal: 'x', steps: [code, { text: 'Look' }] }, control.startConversation()));
-  await assert.rejects(sessions.startThoseOf(first), /No room/);
+  await assert.rejects(sessions.startThoseOf(first), { why: 'No room.' });
   plans.finish(first, 'failed');
   assert.equal(plans.removeStep(2), 'removed', 'a new text to approve, with the step as it was');
   const started = await sessions.startThoseOf(click(plans.current()));

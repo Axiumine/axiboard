@@ -25,6 +25,9 @@ function drawing() {
   plans.stop();
   return { ...app, step };
 }
+/** What an undo says, with its words as the user reads them. */
+const read = ({ did, what, why }) => ({ did, ...(what && { what: what.value }), ...(why && { why: why.value }) });
+const undoLast = async app => read(await app.voice.spoken.hear('annulla l\'ultima cosa', Date.now()));
 const renamed = (app, sessionId, after) => app.changes.record({
   sessionId, projectId: null, tool: 'update_sessions', op: 'rename', targetType: 'session', targetId: 'child', targetProjectId: 'app', before: { name: null }, after: { name: after },
 });
@@ -58,7 +61,7 @@ test('a session started by voice is there without its prompt, and stays the user
   assert.deepEqual([change.op, change.targetId, change.targetProjectId, change.confirmed], ['start_session', 'new-1', 'app', true]);
   assert.doesNotMatch(JSON.stringify(change), /secret/);
   assert.equal(app.voice.changes.list()[0].what, 'Started the session “Title of new-1”');
-  assert.deepEqual(await app.voice.spoken.hear('annulla l\'ultima cosa', Date.now()), { did: 'cannot-undo', what: 'Started the session “Title of new-1”' });
+  assert.deepEqual(await undoLast(app), { did: 'cannot-undo', what: 'Started the session “Title of new-1”' });
 });
 
 test('"undo the last thing" is the voice\'s last one alone, and one after the other', async () => {
@@ -69,13 +72,30 @@ test('"undo the last thing" is the voice\'s last one alone, and one after the ot
   app.changes.record({ sessionId: 'user:voice', projectId: null, tool: 'update_sessions', op: 'star', targetType: 'session', targetId: 'neighbour', targetProjectId: 'app', before: { starred: false }, after: { starred: true } });
   renamed(app, 'user:voice', 'Second');
   renamed(app, 'lead', 'Second');
-  const undo = () => app.voice.spoken.hear('annulla l\'ultima cosa', Date.now());
-  assert.deepEqual(await undo(), { did: 'undone', what: 'Renamed the session “Second”' });
+  assert.deepEqual(await undoLast(app), { did: 'undone', what: 'Renamed the session “Second”' });
   assert.equal(app.world.rows.get('child').name, null);
-  const star = await undo();
+  const star = await undoLast(app);
   assert.deepEqual([star.did, star.what], ['not-undone', 'Pinned the session “Title of neighbour”']);
   assert.match(star.why, /changed since/);
   assert.equal(app.changes.of('lead')[0].undoneAt, null, 'the change of a session is not the voice\'s');
+});
+
+test('what the user had said yes to is undone too, where there is a way back; where there is none, the one before it is left alone', async () => {
+  const app = createVoiceApp();
+  withChannels(app.world);
+  app.world.rows.get('child').name = 'Second';
+  const change = { sessionId: 'user:voice', projectId: null, tool: 'update_sessions', op: 'rename', targetType: 'session', targetId: 'child', targetProjectId: 'app', before: { name: null }, after: { name: 'Second' }, confirmed: true };
+  app.changes.record(change);
+  app.changes.record({ ...change, sessionId: 'lead' });
+  assert.deepEqual([app.voice.changes.list()[0].canUndo, app.host.app.changes().of('lead')[0].confirmed], [true, true]);
+  assert.match((await app.world.userUndo('lead', app.changes.of('lead')[0].id)).error, /confirmed by the user/, 'a session\'s stays');
+  await app.voice.control.call('start_empty_session', { project: 'App' }, app.voice.control.startConversation());
+  for (let time = 0; time < 2; time++) assert.equal((await undoLast(app)).did, 'cannot-undo');
+  assert.equal(app.world.rows.get('child').name, 'Second');
+  app.changes.record(change);
+  const both = await Promise.all([undoLast(app), undoLast(app)]);
+  assert.deepEqual(both.map(({ did }) => did), ['undone', 'cannot-undo'], 'said twice, never the same one twice');
+  assert.equal(app.world.rows.get('child').name, null);
 });
 
 test('the undo tool of a session reaches no change of the voice', async () => {

@@ -14,7 +14,7 @@ export type Level = 'none' | Answers;
 /** All the voice can do. */
 export type VoiceActionName =
   | 'find' | 'read' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft'
-  | 'start_empty_session_in_worktree' | 'update_plan' | 'start_session' | 'send_to_session' | 'improve_draft' | 'approve_plan' | 'give_screen_control'
+  | 'start_empty_session_in_worktree' | 'start_more_empty_sessions' | 'update_plan' | 'start_session' | 'send_to_session' | 'improve_draft' | 'approve_plan' | 'give_screen_control'
   | 'stop_session';
 
 const LEVELS = {
@@ -28,6 +28,8 @@ const LEVELS = {
   put_draft: 'none',
   // Someone goes to work, or what is written, or the repository, is not as it was.
   start_empty_session_in_worktree: 'voice-or-click',
+  // One is a look; a model that opens them one after the other is not doing what it was told.
+  start_more_empty_sessions: 'voice-or-click',
   update_plan: 'voice-or-click',
   start_session: 'voice-or-click',
   send_to_session: 'voice-or-click',

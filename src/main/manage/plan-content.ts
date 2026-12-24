@@ -104,8 +104,8 @@ const session = ({ project, cli, model, effort, prompt }: SessionToStart): Sessi
   project: line(project), ...(cli ? { cli } : {}), ...(model ? { model } : {}), ...(effort ? { effort } : {}), prompt: visible(prompt),
 });
 
-/** Where a session would run and with what; it ends the call for one that cannot start. */
-export type ResolveSession = (asked: SessionToStart) => Pick<PlannedSession, 'details' | 'seal'>;
+/** The project a session was asked for in, by its id, and where it would run and with what; it ends the call for one that cannot start. */
+export type ResolveSession = (asked: SessionToStart) => Pick<PlannedSession, 'project' | 'details' | 'seal'>;
 
 /** Its arguments are what readArguments checked against the schema above. */
 const contentOf: { call(values: object, resolve: ResolveSession): PlanContent }['call'] = (values: PlanArguments, resolve) => frozen({

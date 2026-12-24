@@ -9,6 +9,9 @@ import type { Answers } from '../../common/ipc/confirmations-api';
 import { OthersText, OwnWords, type VoiceAnswer } from './answers';
 import { answersFor, type AskedAction } from './levels';
 
+/** How many empty sessions a model opens in a conversation before the user is asked about each. */
+const EMPTY_SESSIONS = 3;
+
 const LETTERS = { session: 's', project: 'p', file: 'f', phase: 'h', todo: 't' } as const;
 export type RefKind = keyof typeof LETTERS;
 export type Ref = `${(typeof LETTERS)[RefKind]}${number}`;
@@ -20,7 +23,9 @@ export class VoiceConversation {
   readonly #raised: () => void;
   readonly #refs = new Map<string, Ref>();
   readonly #found = new Map<string, Found>();
+  readonly #requests = new Set<string>();
   #hasOthersText = false;
+  #emptySessions = 0;
 
   /** `raised`: what was asked before, and is still open, now takes a click only. */
   constructor(raised: () => void) {
@@ -45,6 +50,22 @@ export class VoiceConversation {
     this.#raised();
   }
 
+  /** Whether the model may open one more empty session without a question. It counts as opened. */
+  mayOpenEmpty(): boolean {
+    if (this.#emptySessions >= EMPTY_SESSIONS) return false;
+    this.#emptySessions += 1;
+    return true;
+  }
+
+  /** The user is asked something for it: only this conversation is told what became of it. */
+  asked(requestId: string): void {
+    this.#requests.add(requestId);
+  }
+
+  hasAsked(requestId: string): boolean {
+    return this.#requests.has(requestId);
+  }
+
   /** What the model calls a thing by, the same each time. */
   refOf({ kind, id }: Found): Ref {
     const key = `${kind} ${id}`;
@@ -57,6 +78,12 @@ export class VoiceConversation {
   /** What a reference of this conversation is, or null. */
   resolve(ref: string): Found | null {
     return this.#found.get(ref) ?? null;
+  }
+
+  /** The project a model names: by its reference, or by what the user said, which is looked for as it is. */
+  projectNamed(given: string): string {
+    const found = this.resolve(given);
+    return found?.kind === 'project' ? found.id : given;
   }
 
   /** What `find` gives the model: how many there are, and a reference for each, never how they are called. The user sees that. */

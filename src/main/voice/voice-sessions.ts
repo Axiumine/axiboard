@@ -10,7 +10,7 @@ import type { ControlDeps } from '../main-types';
 import { askedStart, CHANGED, detailsOf, sealOf, titleOf, type AskedStart } from '../manage/asked-start';
 import type { PlannedSession, ResolveSession, SessionToStart } from '../manage/plan-content';
 import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
-import { refuse } from '../session-control-messages';
+import { Refusal, refuse } from '../session-control-messages';
 import type { SessionControl } from '../session-control';
 import { projectNamed } from '../session-control-read';
 import { startingPrompt } from '../session-control-worktree';
@@ -31,7 +31,18 @@ export interface VoiceSessionsDeps {
   plans: Pick<PlanProposals, 'check'>;
 }
 
-export interface Started { sessionId: string; projectId: string; project: string }
+const NOT_STARTED = 'The session did not start.';
+/** What the user is told is why; the model is not, as these are the words of a program. */
+export class NotStarted extends Refusal {
+  readonly why: string;
+
+  constructor(why: string) {
+    super(NOT_STARTED);
+    this.why = why;
+  }
+}
+
+export interface Started { sessionId: string; projectId: string }
 
 const DEFAULT_CLI = 'claude';
 const BY_THE_USER = 'The user does the steps of this plan, and the app only shows them: nothing was started.';
@@ -57,17 +68,18 @@ export class VoiceSessions {
   empty(asked: Omit<SessionToStart, 'prompt'>) {
     const start = this.#startOf(asked);
     const seal = sealOf(start);
+    const makesWorktree = start.options.worktree === true;
     // The last line is the prompt, which it has none of.
     return {
-      title: `${titleOf(start)} in a new worktree`, projectId: start.project.id, details: detailsOf(start, '').slice(0, -1),
-      makesWorktree: start.options.worktree === true, start: () => this.#startSealed({ ...asked, seal }),
+      title: `${titleOf(start)}${makesWorktree ? ' in a new worktree' : ''}`, projectId: start.project.id, details: detailsOf(start, '').slice(0, -1),
+      makesWorktree, start: () => this.#startSealed({ ...asked, seal }),
     };
   }
 
   /** For a plan: where its session would run and with what. */
   readonly resolve: ResolveSession = (asked) => {
     const start = this.#startOf(asked);
-    return { details: detailsOf(start, checkedPrompt(asked.prompt)), seal: sealOf(start) };
+    return { project: start.project.id, details: detailsOf(start, checkedPrompt(asked.prompt)), seal: sealOf(start) };
   };
 
   /** Starts the sessions of a step the user approved, one after the other, as they were approved. Where the user does the steps, it starts none. */
@@ -105,10 +117,10 @@ export class VoiceSessions {
       mode: 'new', projectPath: folder, projectId: project.id, trackId: null, runtime: cli, options,
       ...(asked.prompt !== undefined && { initialPrompt: startingPrompt(asked.prompt) }),
     }, { origin: 'voice' });
-    if (!launched.sessionId) return refuse(launched.error ?? 'The session did not start.');
+    if (!launched.sessionId) throw new NotStarted(launched.error ?? '');
     const sessionId = core.live.noteStarted(launched.sessionId);
     changes.sessionStarted(sessionId, project.id);
-    return { sessionId, projectId: project.id, project: project.name };
+    return { sessionId, projectId: project.id };
   }
 }
 

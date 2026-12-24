@@ -10,6 +10,7 @@ import type { ChangeLog } from '../manage/change-log';
 import type { ScreenAction } from '../manage/change-view';
 import type { ApprovedStep } from '../manage/plan-proposals';
 import { refuse } from '../session-control-messages';
+import { OthersText } from './answers';
 import { VOICE_ID } from './voice-id';
 
 export interface VoiceChangesDeps {
@@ -21,10 +22,13 @@ export interface VoiceChangesDeps {
 export interface OnScreen { action: ScreenAction; app: string; outcome: 'done' | 'failed' | 'stopped' }
 
 /** 'cannot-undo': the last thing is one that nothing takes back; the one before it is left alone. */
-export type Undone = { did: 'nothing-to-undo' } | { did: 'undone' | 'cannot-undo'; what: string } | { did: 'not-undone'; what: string; why: string };
+export type Undone = { did: 'nothing-to-undo' } | { did: 'undone' | 'cannot-undo'; what: InWords } | { did: 'not-undone'; what: InWords; why: InWords };
+/** For the user, who sees it: it has the titles of sessions and the names of projects in it. */
+type InWords = OthersText<string>;
 
 export class VoiceChanges {
   readonly #deps: VoiceChangesDeps;
+  #undoing: Promise<unknown> = Promise.resolve();
 
   constructor(deps: VoiceChangesDeps) {
     this.#deps = deps;
@@ -51,13 +55,19 @@ export class VoiceChanges {
     });
   }
 
-  /** "Undo the last thing": the last one the voice did that is not undone yet, and no other. */
-  async undoLast(): Promise<Undone> {
+  /** "Undo the last thing": the last one the voice did that is not undone yet, and no other, also when the user had said yes to it. Said twice, the second is for the one before it. */
+  undoLast(): Promise<Undone> {
+    const undone = this.#undoing.then(() => this.#undoLast());
+    this.#undoing = undone.catch(() => null);
+    return undone;
+  }
+
+  async #undoLast(): Promise<Undone> {
     const last = this.list().find(({ undoneAt }) => undoneAt === null);
     if (!last) return { did: 'nothing-to-undo' };
-    const { id, what, canUndo } = last;
-    if (!canUndo) return { did: 'cannot-undo', what };
-    const answer = await this.#deps.view.undo(VOICE_ID, id);
-    return answer.ok ? { did: 'undone', what } : { did: 'not-undone', what, why: answer.error };
+    const what = new OthersText(last.what);
+    if (!last.canUndo) return { did: 'cannot-undo', what };
+    const answer = await this.#deps.view.undo(VOICE_ID, last.id);
+    return answer.ok ? { did: 'undone', what } : { did: 'not-undone', what, why: new OthersText(answer.error) };
   }
 }

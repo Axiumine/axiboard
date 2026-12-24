@@ -69,8 +69,9 @@ test('the library is the version package.json fixes, and what is native in it st
 test('what the build keeps of the library still opens, and has no sources in it', (t) => {
   const left = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-speech-kept-'));
   t.after(() => { fs.rmSync(left, { recursive: true, force: true }); });
-  const dropped = pkg.build.files.filter((pattern) => pattern.startsWith('!'))
-    .map((pattern) => pattern.slice(1).replaceAll('${platform}', process.platform).replaceAll('${arch}', process.arch));
+  const { files: ofSystem } = pkg.build[{ darwin: 'mac', win32: 'win' }[process.platform] ?? 'linux'];
+  const dropped = [...pkg.build.files, ...ofSystem].filter((pattern) => pattern.startsWith('!'))
+    .map((pattern) => pattern.slice(1).replaceAll('${arch}', process.arch));
   const root = path.join(__dirname, '..');
   const isKept = (file) => !dropped.some((pattern) => path.matchesGlob(path.relative(root, file).split(path.sep).join('/'), pattern));
   for (const name of ['koffi', 'transcribe-cpp', '@koromix', '@transcribe-cpp']) {
@@ -192,4 +193,17 @@ test('an address is asked without downloading it, and has to give the file of th
   ]);
   const [closed] = await addressProblems([{ ...file, address: 'http://127.0.0.1:1/model.gguf' }]);
   assert.match(closed, /^model\.gguf: http:\/\/127\.0\.0\.1:1\/model\.gguf does not answer \(.+\)$/);
+});
+
+test('a build for another system keeps that system\'s library: electron-builder\'s ${platform} is the one it runs on', () => {
+  assert.doesNotMatch(JSON.stringify(pkg.build), /\$\{platform\}/);
+  for (const [system, platform] of [['mac', 'darwin'], ['win', 'win32'], ['linux', 'linux']]) {
+    assert.deepEqual(pkg.build[system].files, [`!node_modules/@transcribe-cpp/!(${platform}-\${arch}-*){,/**}`, `!node_modules/@koromix/!(koffi-${platform}-\${arch}){,/**}`]);
+  }
+});
+
+test('the licence text of koffi\'s native part is there for every computer the app is built on or for', () => {
+  const { texts } = require('../scripts/third-party-extra');
+  const { version } = require('../package-lock.json').packages['node_modules/koffi'];
+  for (const system of ['darwin-arm64', 'darwin-x64', 'linux-arm64', 'linux-x64', 'win32-arm64', 'win32-x64']) assert.match(texts[`@koromix/koffi-${system}@${version}`], /Niels Martign/);
 });

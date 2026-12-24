@@ -189,8 +189,6 @@
       "!node_modules/prettier/{index,doc}.*",
       "!node_modules/prettier/**/*.{mjs,d.ts}",
       "!node_modules/prettier/plugins/{acorn,angular,flow,glimmer,meriyah}.js",
-      "!node_modules/@transcribe-cpp/!(${platform}-${arch}-*){,/**}",
-      "!node_modules/@koromix/!(koffi-${platform}-${arch}){,/**}",
       "!node_modules/koffi/{doc,lib,vendor}{,/**}",
       "!node_modules/koffi/src/**/*.{asm,cc,def,hh,inc,S}",
       "!node_modules/koffi/{CHANGELOG.md,cnoke.cjs}"
@@ -209,6 +207,10 @@
     "afterPack": "scripts/after-pack.js",
     "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "mac": {
+      "files": [
+        "!node_modules/@transcribe-cpp/!(darwin-${arch}-*){,/**}",
+        "!node_modules/@koromix/!(koffi-darwin-${arch}){,/**}"
+      ],
       "target": [
         {
           "target": "dmg",
@@ -263,6 +265,10 @@
       }
     },
     "win": {
+      "files": [
+        "!node_modules/@transcribe-cpp/!(win32-${arch}-*){,/**}",
+        "!node_modules/@koromix/!(koffi-win32-${arch}){,/**}"
+      ],
       "target": [
         {
           "target": "nsis",
@@ -275,6 +281,10 @@
       "artifactName": "Axiboard-${version}-${arch}.${ext}"
     },
     "linux": {
+      "files": [
+        "!node_modules/@transcribe-cpp/!(linux-${arch}-*){,/**}",
+        "!node_modules/@koromix/!(koffi-linux-${arch}){,/**}"
+      ],
       "target": [
         "AppImage",
         "deb",

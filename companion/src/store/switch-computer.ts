@@ -4,6 +4,7 @@ import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { useReloadHolds } from '@/app-theme/holds';
+import { cancelDictation } from '@/dictation/dictation';
 import { transferRunning } from '@/files/download';
 import { closeNote } from '@/notes/panel';
 import { leaveOverviews } from '@/overview/edit/leave';
@@ -40,7 +41,10 @@ export async function canLeaveComputer(): Promise<boolean> {
   if (!(await closeNote()) || !(await leaveOverviews())) return false;
   if (useReloadHolds.getState().count > 0 && !(await askToLose())) return false;
   // A computer's windows of their own show the computer left behind.
-  return closeOwnWindows();
+  if (!(await closeOwnWindows())) return false;
+  // What is being said is for a session of this one.
+  cancelDictation();
+  return true;
 }
 
 /** Back to the first screen: the ones over it show the computer left behind. */

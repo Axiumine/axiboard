@@ -19,7 +19,9 @@ export interface ProgramDeps {
   locateHc: (exec: Exec) => Pick<HcLocation, 'version' | 'source'> | null;
   /** Where sessions run: herdr-core is wanted in the settings, and they are in it now, or it failed to start. */
   engine: () => { isWanted: boolean; isRunning: boolean; hasFailed: boolean };
-  locateGitMq: () => { path: string; isBundled: boolean } | null;
+  locateGitMq: () => string | null;
+  /** The one that comes with the app; null when there is none. */
+  bundledGitMq: () => string | null;
   gitMqInstall: string;
 }
 
@@ -54,12 +56,12 @@ async function checkHc({ computer, read, locateHc, engine }: ProgramDeps): Promi
   return withInstall({ state: 'fix', text: `Not found, so ${ENDS_WITH_APP}.` }, 'hc', computer);
 }
 
-async function checkGitMq({ computer, read, locateGitMq, gitMqInstall }: ProgramDeps): Promise<InstallationFinding> {
+async function checkGitMq({ computer, read, locateGitMq, bundledGitMq, gitMqInstall }: ProgramDeps): Promise<InstallationFinding> {
   if (computer.platform === 'win32') return { state: 'unavailable', text: 'The merge queue works on macOS and Linux only.' };
   const program = locateGitMq();
   if (program === null) return { state: 'optional', text: 'Not installed. The merge queue needs it. Installing it takes Rust (cargo).', command: gitMqInstall };
-  const source = program.isBundled ? 'app' : 'installed';
-  const version = versionIn(await read(program.path));
+  const source = program === bundledGitMq() ? 'app' : 'installed';
+  const version = versionIn(await read(program));
   if (version === undefined) return { state: 'fix', source, text: DOES_NOT_START, command: gitMqInstall };
   return { state: 'ok', version, source, text: 'The merge queue can run.' };
 }

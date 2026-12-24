@@ -43,7 +43,7 @@ function computerWith(changes = {}) {
     locateCbm: locator('cbm', { version: '0.13.0', ok: true }),
     locateHc: locator('hc', { version: '0.1.23', source: 'bundled' }),
     engine: () => ({ isWanted: true, isRunning: true, hasFailed: false }),
-    locateGitMq: () => ({ path: 'mq', isBundled: true }),
+    locateGitMq: () => 'mq', bundledGitMq: () => 'mq',
     gitMqInstall: 'cargo install git-mq',
     phoneAccess: () => ({ enabled: true, running: true, port: 47200, paired: 2 }),
     dataDir: os.tmpdir(),
@@ -162,8 +162,8 @@ test('herdr-core: whether the sessions are in it, and why they are not', async (
 test('git-mq: not on Windows, and optional elsewhere', async () => {
   assert.equal((await check('git-mq', on('win32'))).state, 'unavailable');
   assert.deepEqual((await check('git-mq', { locateGitMq: () => null })).command, 'cargo install git-mq');
-  assert.deepEqual([(await check('git-mq', { locateGitMq: () => ({ path: 'gone', isBundled: false }) }))].map(({ state, source }) => [state, source]), [['fix', 'installed']]);
-  assert.equal((await check('git-mq', { locateGitMq: () => ({ path: 'mq', isBundled: false }) })).source, 'installed');
+  assert.deepEqual([(await check('git-mq', { locateGitMq: () => 'gone' }))].map(({ state, source }) => [state, source]), [['fix', 'installed']]);
+  assert.equal((await check('git-mq', { bundledGitMq: () => null })).source, 'installed');
 });
 
 test('the access from the phone: off, on another program\'s port, or not listening', async () => {

@@ -75,11 +75,6 @@ function engineOf({ getSetting, terminalEngine }: InstallationWiringDeps): Retur
   };
 }
 
-function gitMqProgram(): ReturnType<PartsDeps['locateGitMq']> {
-  const file = locateGitMq();
-  return file === null ? null : { path: file, isBundled: file === bundledGitMq(process.env) };
-}
-
 export function partsDeps(deps: InstallationWiringDeps): PartsDeps {
   const computer: Computer = { platform: process.platform, arch: process.arch, home: os.homedir() };
   return {
@@ -89,7 +84,7 @@ export function partsDeps(deps: InstallationWiringDeps): PartsDeps {
     locateGh: () => github.locateGh(), runGh: (args, options) => github.run(args, options),
     locateGlab: () => locateGlab(), runGlab, glabHosts: () => glabHosts({ fresh: true }),
     read: readVersion, locateCbm: exec => cbmLocator().locateCbm({ configured: deps.configuredCbm(), exec }), locateHc: exec => locateHc({ userDataDir: deps.userDataDir, exec }), engine: () => engineOf(deps),
-    locateGitMq: gitMqProgram, gitMqInstall: INSTALL_COMMAND,
+    locateGitMq: () => locateGitMq(), bundledGitMq: () => bundledGitMq(process.env), gitMqInstall: INSTALL_COMMAND,
   };
 }
 

@@ -84,7 +84,6 @@ test('what it takes from the settings and from the app', (t) => {
     const found = made({}).find(cli);
     assert.ok(found === null || path.basename(found).startsWith(cli), cli);
   }
-  process.env.AXIBOARD_GIT_MQ = '';
-  const other = made({}).locateGitMq();
-  assert.ok(other === null || !other.isBundled, 'the tests\' Electron carries none');
+  assert.equal(made({}).locateGitMq(), process.env.AXIBOARD_GIT_MQ);
+  assert.equal(made({}).bundledGitMq(), null, 'the tests run no packed app');
 });

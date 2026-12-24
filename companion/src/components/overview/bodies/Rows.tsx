@@ -102,8 +102,9 @@ function Main({ row, shape, lines, width, title, onAction }: MainProps) {
       {shape === 'short' ? <ShortText row={row} width={width} /> : <TallText row={row} lines={lines} />}
     </>
   );
-  if (row.open) return <ActionArea action={row.open} label={allOf(row)} style={styles.main} onAction={onAction}>{inside}</ActionArea>;
-  // The box of a row that has one says all of it already. What a row leaves out counts as cut.
+  // What a row leaves out counts as cut.
+  if (row.open) return <ActionArea action={row.open} label={allOf(row)} style={styles.main} longPress={wholeText(title, allOf(row))} onAction={onAction}>{inside}</ActionArea>;
+  // The box of a row that has one says all of it already.
   return <Whole isCut title={title} text={allOf(row)} isHidden={!!row.check} style={styles.main}>{inside}</Whole>;
 }
 

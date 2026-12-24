@@ -39,6 +39,7 @@ const showGit = (run: Run, view: string, repoPath?: string): void => showReposit
 async function showPhase(run: Run, id: string): Promise<void> {
   const { project } = run.page;
   const { plan } = await act<ProjectPlan>('get-project-plan', [project.id]);
+  if (!run.page.isInView()) return;
   if (!plan.phases.some((phase) => phase.id === id)) throw new Gone('This phase is no longer in the plan.');
   showTab(run, 'plan', () => {
     // Where the tab was left would win over the phase.
@@ -102,6 +103,7 @@ function openUrl({ url }: Of<'open-url'>): Promise<unknown> {
 /** The sheet of the CLIs that can start on a phase, an item or a todo, as in their own tab. */
 async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run): Promise<void> {
   const data = await act<ProjectPlan>('get-project-plan', [page.project.id]);
+  if (!page.isInView()) return;
   if (file === 'todos') {
     const todo = active(data.todos).find((one) => one.id === id);
     if (!todo) throw new Gone('This todo is no longer there.');
@@ -122,6 +124,7 @@ async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run)
 async function openJob({ jobId, at }: Of<'open-job'>, run: Run): Promise<void> {
   const { id } = run.page.project;
   const state = await act<FactoryStateDto>('get-factory-state', [id]).catch(() => null);
+  if (!run.page.isInView()) return;
   const gone = state && goneText(state.jobs.find((job) => job.id === jobId), at);
   if (gone) throw new Gone(gone);
   showTab(run, 'factory', () => {
@@ -139,6 +142,7 @@ function commit({ repoPath }: Of<'commit'>, { page: { project } }: Run): void {
 /** The screen of a new pull request or merge request, after which repository when there is more than one. */
 async function newPullRequest({ repoPath }: Of<'new-pull-request'>, run: Run): Promise<void> {
   const { repositories = [] } = await act<ForgesAnswer>('get-project-forges', [run.page.project.id], { timeoutMs: FORGES_TIMEOUT_MS });
+  if (!run.page.isInView()) return;
   const open = (pathname: '/pulls/new' | '/gitlab/new-mr', folder: string) => () => { router.push({ pathname, params: { projectId: run.page.project.id, folder } }); };
   const options = repositories.filter(({ path }) => !repoPath || path === repoPath).flatMap(({ path, github, gitlab }) => [
     ...(github ? [{ label: `${baseName(path)} · GitHub`, onPress: open('/pulls/new', path) }] : []),
@@ -196,7 +200,10 @@ export const OPENERS = {
     else router.push({ pathname: '/file', params: { root: project.root, path: name, isNew: '1' } });
   },
   'start-plan-item': startPlanItem,
-  'review-activity': async (_, { page }) => { page.openSession(await reviewActivity(page.project.id)); },
+  'review-activity': async (_, { page }) => {
+    const id = await reviewActivity(page.project.id);
+    if (page.isInView()) page.openSession(id);
+  },
   // This app has no login of a service: the view says how to sign in, on the computer.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
 } satisfies Partial<Handlers>;

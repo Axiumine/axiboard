@@ -49,6 +49,7 @@ type BoardProps = Shown & {
   home: Grid;
   preview: Grid;
   held: Held | null;
+  onScreen: ReadonlySet<string>;
   drag: GridDrag;
   /** The widget that was just added, if any. */
   added: string | null;
@@ -57,7 +58,7 @@ type BoardProps = Shown & {
   onTop: (top: number) => void;
 };
 
-function Board({ store, home, preview, held, drag, added, onPick, onTop, ...shown }: BoardProps) {
+function Board({ store, home, preview, held, onScreen, drag, added, onPick, onTop, ...shown }: BoardProps) {
   // One by its corner has its new size at once; one that is moved follows the finger from where it was, over the place it would have.
   const landing = held?.how === 'move' ? preview.byId.get(held.id) : undefined;
   const placed = new Map(preview.items.map((item) => [item.id, item]));
@@ -69,7 +70,7 @@ function Board({ store, home, preview, held, drag, added, onPick, onTop, ...show
       {home.items.map((item) => {
         const how = held?.id === item.id ? held.how : null;
         const frame = (how === 'move' ? home : preview).byId.get(item.id);
-        return frame && <EditSlot key={item.id} {...shown} item={placed.get(item.id) ?? item} frame={frame} how={how} isNew={added === item.id} drag={drag} store={store} onPick={onPick} />;
+        return frame && <EditSlot key={item.id} {...shown} isOnScreen={onScreen.has(item.id)} item={placed.get(item.id) ?? item} frame={frame} how={how} isNew={added === item.id} drag={drag} store={store} onPick={onPick} />;
       })}
     </View>
   );
@@ -122,7 +123,7 @@ export function EditGrid({ store, items, project, inView, now, area, added, aim,
     view.current.offset = y;
     sight.scrolled(y);
   };
-  const board = { store, home, preview, held, drag, added, onPick, onTop, project, sources, now, sight };
+  const board = { store, home, preview, held, onScreen, drag, added, onPick, onTop, project, sources, now, sight };
   return (
     <View ref={frame} collapsable={false} style={styles.fill}>
       <ScrollView {...scroll} scrollEnabled={!held} onLayout={onLayout} onContentSizeChange={onContentSizeChange} onScroll={onScroll} scrollEventThrottle={16} contentContainerStyle={styles.content}>

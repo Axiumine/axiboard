@@ -44,6 +44,7 @@ async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, run: Run
   const { path, oldPath, code, kind } = file;
   const side = file.side === 'staged' ? 'staged' : 'unstaged';
   const answer = await request<SideDiff | { error: string }>('get-project-git-diff', [place.projectId, repoPath, path, side]);
+  if (!run.page.isInView()) return;
   if ('error' in answer && answer.error === NOT_CHANGED && !path.endsWith('/')) throw new Gone('This file has no changes any more.');
   router.push({ pathname: '/diff', params: { ...place, path, side, code, status: kind, ...(oldPath && { oldPath }) } });
 }

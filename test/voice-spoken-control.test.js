@@ -227,15 +227,29 @@ test('a session of a step that did not start is started again, those that did ar
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
   const app = createVoiceApp({ answer: nth => (nth === 2 ? { error: 'No room.' } : null) });
   const { control, plans, sessions } = app.voice;
-  const plan = control.propose({ goal: 'x', steps: [{ text: 'Code', sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] }] }, control.startConversation());
-  plans.approve(plan, 'do-it');
-  const first = plans.begin(plan, 'step-1');
+  const code = { text: 'Code', sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] };
+  const click = (plan) => {
+    plans.inSight(plan);
+    plans.approve(plan, 'do-it');
+    return plans.begin(plan, 'step-1');
+  };
+  const first = click(control.propose({ goal: 'x', steps: [code, { text: 'Look' }] }, control.startConversation()));
   await assert.rejects(sessions.startThoseOf(first), /No room/);
   plans.finish(first, 'failed');
-  const started = await sessions.startThoseOf(plans.begin(plan, 'step-1'));
+  assert.equal(plans.removeStep(2), 'removed', 'a new text to approve, with the step as it was');
+  const started = await sessions.startThoseOf(click(plans.current()));
   assert.deepEqual(started.map(({ sessionId }) => sessionId), ['new-1', 'new-3']);
   assert.deepEqual(app.launches.map(({ spec }) => spec.initialPrompt), ['Task:\na', 'Task:\nb', 'Task:\nb']);
   plans.stop();
+});
+
+test('where the user does the steps, the app starts no session', async (t) => {
+  const app = speaking(t);
+  const { plans, sessions } = app.voice;
+  const plan = app.propose({ goal: 'x', steps: [{ text: 'Code', sessions: [WORK] }] });
+  assert.deepEqual(await app.say('guidami'), { did: 'approved', mode: 'guide' });
+  await assert.rejects(sessions.startThoseOf(plans.begin(plan, 'step-1')), /The user does the steps of this plan/);
+  assert.deepEqual(app.launches, []);
 });
 
 test('the model\'s other text for a plan is to be approved again', async (t) => {

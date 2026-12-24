@@ -26,10 +26,15 @@ function proposed({ answers = 'voice-or-click', content = contentOf() } = {}) {
   const states = () => plans.current().steps.map(({ state }) => state);
   return Object.assign(world, { plans, plan, states });
 }
+/** A click on a text that is all in sight. */
+function click(plans, plan, mode = 'do-it') {
+  plans.inSight(plan);
+  return plans.approve(plan, mode);
+}
 /** The same, approved with a click. */
 function approved(mode = 'do-it', options = {}) {
   const world = proposed(options);
-  assert.equal(world.plans.approve(world.plan, mode), 'approved');
+  assert.equal(click(world.plans, world.plan, mode), 'approved');
   const run = (id, outcome = 'done') => world.plans.finish(world.plans.begin(world.plan, id), outcome);
   return Object.assign(world, { run });
 }
@@ -70,28 +75,68 @@ test('a yes is for one revision and its hash', () => {
   assert.deepEqual([plan.state, plan.revision, plan.mode, plan.apps, plan.answers], ['proposed', 1, null, ['Figma'], 'voice-or-click']);
   for (const other of [{ ...plan, revision: 2 }, { ...plan, hash: 'x' }, { ...plan, id: 'x' }]) assert.equal(plans.approve(other, 'do-it'), 'changed');
   assert.equal(plans.current().state, 'proposed');
-  assert.equal(plans.approve(plan, 'guide'), 'approved');
+  assert.equal(plans.approve(plan, 'guide'), 'not-in-sight');
+  plans.inSight({ ...plan, revision: 2 });
+  assert.equal(plans.approve(plan, 'guide'), 'not-in-sight', 'the window showed another text');
+  assert.equal(click(plans, plan, 'guide'), 'approved');
   assert.deepEqual([plans.current().state, plans.current().mode], ['approved', 'guide']);
   assert.equal(plans.approve(plan, 'do-it'), 'not-open', 'a second yes changes nothing');
   assert.equal(plans.current().mode, 'guide');
 });
 
-test('a change makes a new revision that nobody approved, also in the middle of a step', () => {
-  const world = approved();
-  const { plans, plan } = world;
+test('a change makes a new revision that nobody approved, and waits for the step that is being done', () => {
+  const { plans, plan, states } = approved();
   const running = plans.begin(plan, 'step-1');
-  assert.equal(plans.mayGoOn(running), true);
+  assert.throws(() => plans.revise(contentOf({ goal: 'Another page' }), 'voice-or-click'), /The user has to pause or stop it first/);
+  assert.deepEqual([plans.current().revision, plans.mayGoOn(running)], [1, true], 'the work goes on as it was approved');
+  plans.pause();
   const next = plans.revise(contentOf({ goal: 'Another page' }), 'voice-or-click');
-  assert.deepEqual([next.id, next.revision, next.state, next.mode], [plan.id, 2, 'proposed', null]);
+  assert.deepEqual([next.id, next.revision, next.state, next.mode, states()], [plan.id, 2, 'proposed', null, ['waiting', 'waiting', 'waiting']]);
   assert.notEqual(next.hash, plan.hash);
   assert.equal(plans.mayGoOn(running), false);
   assert.throws(() => plans.check(running), /may not go on/);
   assert.throws(() => plans.finish(running, 'done'), /may not go on/);
+  assert.equal(plans.resume(), false, 'the yes was for the text before');
   for (const exact of [plan, next]) assert.throws(() => plans.begin(exact, 'step-1'), NOT_APPROVED);
   assert.equal(plans.approve(plan, 'do-it'), 'changed', 'the window still showed the old text');
-  assert.equal(plans.approve(next, 'do-it'), 'approved');
+  assert.equal(click(plans, next), 'approved');
   assert.throws(() => plans.begin(plan, 'step-1'), NOT_APPROVED, 'a step asked for by the old text');
   assert.equal(plans.begin(next, 'step-1').step.text, 'Open the board');
+});
+
+test('in a new text, a step that was done stays done only when it says exactly the same', () => {
+  const { plans, run, states } = approved();
+  run('step-1');
+  run('step-2');
+  const [open, draw, ask] = STEPS;
+  const reviseTo = (...steps) => plans.revise(contentOf({ steps }), 'voice-or-click').state;
+  assert.equal(reviseTo({ text: 'Look around' }, open, { ...draw, apps: ['Figma', 'Mail'] }, ask), 'proposed', 'between two steps the approval is taken away');
+  assert.deepEqual(states(), ['waiting', 'done', 'waiting', 'waiting']);
+  assert.equal(reviseTo(open, open), 'proposed');
+  assert.deepEqual(states(), ['done', 'waiting'], 'one that was done is one, not two');
+  assert.equal(reviseTo({ ...ask, sessions: [{ project: 'App', prompt: 'Write it well' }] }, open), 'proposed');
+  assert.deepEqual(states(), ['waiting', 'done']);
+  assert.equal(reviseTo(open), 'done', 'nothing is left to do');
+  assert.equal(plans.isOpen(), false);
+});
+
+test('a step begun is the same one in a text that has it as it was, and another in any other', () => {
+  const { plans, plan } = approved('do-it', { content: contentOf({ steps: [{ text: 'a' }, { text: 'b' }, { text: 'c' }] }) });
+  const first = plans.begin(plan, 'step-1');
+  const again = (next) => {
+    click(plans, next);
+    const step = plans.begin(next, next.steps[0].id);
+    plans.finish(step, 'failed');
+    return step;
+  };
+  assert.equal(plans.removeStep(3), 'removed');
+  assert.deepEqual(plans.current().steps, [{ id: 'step-1', state: 'stopped' }, { id: 'step-2', state: 'waiting' }], 'what began does not wait again');
+  assert.equal(again(plans.current()).key, first.key);
+  assert.equal(again(plans.revise(contentOf({ goal: 'Other', steps: [{ text: 'a' }, { text: 'z' }] }), 'click')).key, first.key);
+  assert.deepEqual(plans.current().steps.map(({ state }) => state), ['failed', 'waiting']);
+  assert.equal(plans.removeStep(2), 'removed');
+  assert.deepEqual(plans.current().steps, [{ id: 'step-1', state: 'failed' }]);
+  assert.notEqual(again(plans.revise(contentOf({ steps: [{ text: 'a, better' }] }), 'click')).key, first.key);
 });
 
 test('the same words again are another text: their revision is in the hash', () => {
@@ -102,7 +147,7 @@ test('the same words again are another text: their revision is in the hash', () 
 test('before a yes no step is done, nor after the plan is over', () => {
   const { plans, plan } = proposed();
   assert.throws(() => plans.begin(plan, 'step-1'), NOT_APPROVED);
-  plans.approve(plan, 'do-it');
+  click(plans, plan);
   assert.equal(plans.stop(), true);
   assert.throws(() => plans.begin(plan, 'step-1'), NOT_APPROVED);
   assert.deepEqual([plans.current().state, plans.stop(), plans.isOpen()], ['stopped', false, false]);
@@ -167,12 +212,20 @@ test('a step the user takes out: a new text to approve, where what was done stay
   const next = plans.current();
   assert.deepEqual([next.state, next.revision, next.apps, next.steps], ['proposed', 2, [], [{ id: 'step-1', state: 'done' }, { id: 'step-3', state: 'waiting' }]]);
   assert.throws(() => plans.begin(plan, 'step-3'), NOT_APPROVED);
-  plans.approve(next, 'do-it');
+  click(plans, next);
   assert.deepEqual([plans.begin(next, 'step-3').step.id, plans.current().state], ['step-3', 'approved']);
   const alone = proposed({ content: contentOf({ steps: [{ text: 'x' }] }) });
   assert.equal(alone.plans.removeStep(1), 'only-step');
   alone.plans.stop();
   assert.deepEqual([alone.plans.current().state, alone.plans.removeStep(1)], ['withdrawn', 'not-open']);
+});
+
+test('with all that was left taken out, the plan is done and makes room for another', () => {
+  const { plans, run } = approved('do-it', { content: contentOf({ steps: [{ text: 'a' }, { text: 'b' }] }) });
+  run('step-1');
+  assert.equal(plans.removeStep(2), 'removed');
+  assert.deepEqual([plans.current().state, plans.current().steps, plans.isOpen()], ['done', [{ id: 'step-1', state: 'done' }], false]);
+  assert.equal(plans.propose(contentOf(), 'click').state, 'proposed');
 });
 
 test('a plan nobody answers is over after a while, and one that stands still; not in the middle of a step', (t) => {
@@ -201,7 +254,7 @@ test('a new plan takes the place of one that waits, not of one that is being car
   const second = plans.propose(contentOf({ goal: 'Second' }), 'click');
   assert.deepEqual(told, [['proposed', 1], ['withdrawn', 1], ['proposed', 1]]);
   assert.equal(plans.approve(plan, 'do-it'), 'changed');
-  plans.approve(second, 'do-it');
+  click(plans, second);
   assert.throws(() => plans.propose(contentOf(), 'click'), /being carried out/);
   plans.pause();
   assert.throws(() => plans.propose(contentOf(), 'click'), /being carried out/);
@@ -236,7 +289,7 @@ test('how a yes may be given only goes up, for the plan that waits and its next 
   assert.equal(plans.current().answers, 'click');
   assert.equal(plans.approveByVoice('do-it', world.now), 'click-only');
   assert.equal(plans.revise(contentOf(), 'voice-or-click').answers, 'click');
-  assert.equal(plans.approve(plans.current(), 'do-it'), 'approved');
+  assert.equal(click(plans, plans.current()), 'approved');
   const clean = proposed();
   assert.equal(clean.plans.revise(contentOf(), 'click').answers, 'click');
   clean.plans.stop();

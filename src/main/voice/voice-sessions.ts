@@ -34,10 +34,11 @@ export interface VoiceSessionsDeps {
 export interface Started { sessionId: string; projectId: string; project: string }
 
 const DEFAULT_CLI = 'claude';
+const BY_THE_USER = 'The user does the steps of this plan, and the app only shows them: nothing was started.';
 
 export class VoiceSessions {
   readonly #deps: VoiceSessionsDeps;
-  /** The sessions of each approved step that started: one that is begun again after a failure goes on from there. */
+  /** The sessions of each approved step that started, by its key: one that is begun again, after a failure or a change of the plan's other steps, goes on from there. */
   readonly #ofStep = new Map<string, Started[]>();
 
   constructor(deps: VoiceSessionsDeps) {
@@ -69,9 +70,10 @@ export class VoiceSessions {
     return { details: detailsOf(start, checkedPrompt(asked.prompt)), seal: sealOf(start) };
   };
 
-  /** Starts the sessions of a step the user approved, one after the other, as they were approved. */
+  /** Starts the sessions of a step the user approved, one after the other, as they were approved. Where the user does the steps, it starts none. */
   startThoseOf(step: ApprovedStep): Promise<readonly Started[]> {
     return this.#deps.core.inTurn(async () => {
+      if (step.mode !== 'do-it') refuse(BY_THE_USER);
       const started = this.#ofStep.get(step.key) ?? [];
       this.#ofStep.set(step.key, started);
       for (const session of step.step.sessions.slice(started.length)) {

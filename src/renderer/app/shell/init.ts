@@ -145,7 +145,7 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
     openRawTerminalSession,
     openConversation,
     openStartedSession,
-    restartSession: restartForWindow,
+    restartSession: (id: string, how?: { isShown?: boolean }) => restartForWindow(id, how, windowId),
   }, String(name));
   if (typeof run !== 'function' || !Array.isArray(args)) return;
   const list: unknown[] = args;

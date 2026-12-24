@@ -38,7 +38,8 @@ async function tell(id: string, row: InstallationRow | { error: string }): Promi
   act(() => { present(answer.get(id), `question about ${id}`)(row); });
   await settle();
 }
-const summary = (): string => screen.getByRole('status').textContent;
+const summary = (): string => present(document.getElementById('sv-installation-summary'), 'summary').textContent;
+const isShut = (name: string): boolean => button(name).getAttribute('aria-disabled') === 'true';
 const rowOf = (id: string): HTMLElement => present(document.querySelector<HTMLElement>(`[data-part="${id}"]`), id);
 const button = (name: string): HTMLButtonElement => screen.getByRole('button', { name });
 
@@ -73,7 +74,7 @@ test('each row shows as soon as its part answers, whatever the others do', async
   await tell('glab', GLAB);
   expect(rowOf('glab').textContent).toBe('GitLab CLI (glab)1.80.1, installed on the computerSigned in.In order');
   expect(rowOf('gh').dataset.state).toBe('waiting');
-  expect(button('Check again').disabled).toBe(true);
+  expect(isShut('Check again')).toBe(true);
   await tell('gh', GH);
   expect(summary()).toBe('Checking… 2 of 3. 1 thing needs attention: GitHub CLI (gh).');
   await tell('git-mq', GIT_MQ);
@@ -111,6 +112,39 @@ test('a command is copied, never run', async () => {
   await settle();
   expect(api.writeClipboard).toHaveBeenCalledExactlyOnceWith('gh auth login');
   expect(button('Copy the command for GitHub CLI (gh)').textContent).toBe('Copied');
+});
+
+test('a copy is told to a screen reader, in a place that was there before', async () => {
+  render(<InstallationSection />);
+  await comeIntoView();
+  await tell('gh', GH);
+  const told = present(rowOf('gh').querySelector('[role="status"]'), 'status of the copy');
+  expect(told.textContent).toBe('');
+  fireEvent.click(button('Copy the command for GitHub CLI (gh)'));
+  await settle();
+  expect(told.textContent).toBe('Copied: the command for GitHub CLI (gh).');
+});
+
+test('Check again keeps the focus while it checks, and a second press asks nothing', async () => {
+  render(<InstallationSection />);
+  await comeIntoView();
+  for (const row of [GH, GLAB, GIT_MQ]) await tell(row.id, row);
+  expect(button('Check again').hasAttribute('aria-disabled')).toBe(false);
+  button('Check again').focus();
+  for (let press = 0; press < 2; press += 1) {
+    fireEvent.click(button('Check again'));
+    await settle();
+  }
+  expect([isShut('Check again'), button('Check again').disabled]).toEqual([true, false]);
+  expect(document.activeElement).toBe(button('Check again'));
+  expect(api.getInstallationParts).toHaveBeenCalledTimes(2);
+});
+
+test('what cannot be told has a state of its own', async () => {
+  render(<InstallationSection />);
+  await comeIntoView();
+  await tell('gh', { id: 'gh', label: GH.label, state: 'unknown', version: '2.94.0', source: 'app', text: 'It did not say.' });
+  expect([rowOf('gh').dataset.state, rowOf('gh').textContent]).toEqual(['unknown', 'GitHub CLI (gh)2.94.0, comes with AxiboardIt did not say.Not known']);
 });
 
 test('the log is shown, or why it is not', async () => {

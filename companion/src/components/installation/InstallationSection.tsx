@@ -19,10 +19,11 @@ const STATE_COLORS: Readonly<Record<string, string>> = { ok: colors.running, fix
 function Command({ label, command }: { label: string; command: string }) {
   const [copied, setCopied] = useState('');
   const copy = () => { void Clipboard.setStringAsync(command).then(() => setCopied(command)); };
+  const isCopied = copied === command;
   return (
     <View style={styles.command}>
       <Text style={styles.commandText} selectable><Code>{command}</Code></Text>
-      <FactoryButton label={copied === command ? 'Copied' : 'Copy'} accessibilityLabel={`Copy the command for ${label}`} onPress={copy} />
+      <FactoryButton label={isCopied ? 'Copied' : 'Copy'} accessibilityLabel={`${isCopied ? 'Copied: the' : 'Copy the'} command for ${label}`} onPress={copy} />
     </View>
   );
 }

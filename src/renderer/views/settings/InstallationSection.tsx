@@ -60,7 +60,7 @@ function useFirstView(element: React.RefObject<HTMLElement | null>, seen: () => 
   }, [element, seen]);
 }
 
-const MARKS: Readonly<Record<string, string>> = { ok: 'M5 12.5l4.5 4.5L19 7.5', fix: 'M12 5v8.5M12 18.5v.5' };
+const MARKS: Readonly<Record<string, string>> = { ok: 'M5 12.5l4.5 4.5L19 7.5', fix: 'M12 5v8.5M12 18.5v.5', unknown: 'M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18.5v.5' };
 const DASH = 'M7 12h10';
 
 function StateMark({ state }: Readonly<{ state: string }>) {
@@ -81,6 +81,7 @@ function Command({ label, command }: Readonly<{ label: string; command: string }
     <div className="inst-command">
       <code>{command}</code>
       <button type="button" className="settings-check-updates-btn" aria-label={`Copy the command for ${label}`} onClick={() => { void copy(); }}>{copied === command ? 'Copied' : 'Copy'}</button>
+      <span className="inst-told" role="status">{copied === command ? `Copied: the command for ${label}.` : ''}</span>
     </div>
   );
 }
@@ -96,7 +97,7 @@ function Said({ row }: Readonly<{ row: InstallationRow }>) {
 }
 
 function PartRow({ part, row, isWaiting }: Readonly<{ part: InstallationPart; row: InstallationRow | undefined; isWaiting: boolean }>) {
-  const known = row?.state ?? 'unknown';
+  const known = row?.state ?? 'unchecked';
   const state = isWaiting ? 'waiting' : known;
   const copy = row ? copyText(row) : '';
   const words = row ? stateLabel(row.state) : 'Not checked';
@@ -127,6 +128,7 @@ export function InstallationSection(): React.ReactElement {
   const [logProblem, setLogProblem] = React.useState('');
   const start = React.useCallback(() => { void check(); }, [check]);
   useFirstView(section, start);
+  const isChecking = checked.waiting.size > 0;
   const showLog = async (): Promise<void> => {
     const answer = await window.api.showLog();
     setLogProblem(answer ? `The log could not be shown. ${answer.error}` : '');
@@ -143,7 +145,7 @@ export function InstallationSection(): React.ReactElement {
         </div>
         <div className="settings-field-control">
           <button type="button" className="settings-check-updates-btn" id="sv-show-log" onClick={() => { void showLog(); }}>Show the log</button>
-          <button type="button" className="settings-check-updates-btn" id="sv-installation-check" disabled={checked.waiting.size > 0} onClick={start}>Check again</button>
+          <button type="button" className="settings-check-updates-btn" id="sv-installation-check" aria-disabled={isChecking || undefined} onClick={isChecking ? undefined : start}>Check again</button>
         </div>
       </div>
       {(checked.parts ?? []).map(part => <PartRow key={part.id} part={part} row={checked.rows.get(part.id)} isWaiting={checked.waiting.has(part.id)} />)}

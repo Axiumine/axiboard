@@ -4387,7 +4387,8 @@ button.cm-status-item:disabled { cursor: default; }
 .inst-row[data-state="waiting"] .inst-mark { opacity: 0.4; }
 .inst-copy { margin-left: 8px; font-size: 12px; color: var(--axc-plain-7a7a90); overflow-wrap: anywhere; }
 .inst-state { font-size: 12px; color: var(--axc-plain-7a7a90); }
-.inst-command { display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.inst-command { position: relative; display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.inst-told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .inst-command code { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 6px; background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
 
 .settings-update-status {
@@ -4411,7 +4412,7 @@ button.cm-status-item:disabled { cursor: default; }
   border-color: var(--axc-border-ffffff33);
   color: var(--axc-plain-d0d0e8);
 }
-.settings-check-updates-btn:disabled {
+.settings-check-updates-btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.6;
   cursor: default;
 }

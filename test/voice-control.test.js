@@ -31,8 +31,9 @@ test('a session with a task: the user is asked, the call ends there, and it star
   assert.deepEqual([question.sessionId, question.from, question.client, question.projectId, question.tool], ['user:voice', 'Voice', 'Voice', 'app', 'start_session']);
   assert.deepEqual([question.title, question.answers, question.where, question.expiresAt - question.askedAt], ['Start a Claude session', 'voice-or-click', undefined, 60_000]);
   assert.deepEqual(labelled(question), {
-    Project: '"App"', Folder: '/Users/demo/app', Model: 'Claude\'s default', Permissions: 'Default: Prompt for all actions', Prompt: 'Fix the parser',
+    CLI: 'Claude', Project: '"App"', Folder: '/Users/demo/app', Model: 'Claude\'s default', Permissions: 'Default: Prompt for all actions', Prompt: 'Fix the parser',
   });
+  assert.equal(question.details[0].label, 'CLI', 'which one is said first');
   app.confirmations.answer(question.id, true);
   assert.deepEqual(json(await app.stateOf(value.requestId, { seconds: 5 })), { requestId: value.requestId, status: 'done', result: { session: 's1', project: 'App' } });
   assert.deepEqual(app.conversation.resolve('s1'), { kind: 'session', id: 'new-1' });
@@ -47,7 +48,7 @@ test('with the CLI, the model and the effort that were named, or that the user c
   await app.call('start_session', WORK);
   assert.equal(app.question().title, 'Start a Codex session');
   assert.deepEqual(labelled(app.question()), {
-    Project: '"App"', Folder: '/Users/demo/app', Model: 'gpt-mine', Prompt: 'Fix the parser',
+    CLI: 'Codex', Project: '"App"', Folder: '/Users/demo/app', Model: 'gpt-mine', Prompt: 'Fix the parser',
     Permissions: 'Sandbox Full Access: No sandbox at all. Approval Never: Never ask; failures go back to the model',
   });
   app.confirmations.closeAll();
@@ -101,7 +102,7 @@ test('an empty session starts at once; one that would make a worktree asks', asy
   app.world.settings.worktree = true;
   const { value } = await app.call('start_empty_session', { project: 'app' });
   assert.deepEqual([value.status, app.question().title, app.question().tool, app.question().answers], ['waiting', 'Start a Claude session in a new worktree', 'start_empty_session_in_worktree', 'voice-or-click']);
-  assert.deepEqual(labelled(app.question()), { Project: '"App"', Folder: '/Users/demo/app', Model: 'Claude\'s default', Permissions: 'Default: Prompt for all actions', Worktree: 'yes' });
+  assert.deepEqual(labelled(app.question()), { CLI: 'Claude', Project: '"App"', Folder: '/Users/demo/app', Model: 'Claude\'s default', Permissions: 'Default: Prompt for all actions', Worktree: 'yes' });
   app.confirmations.answer(app.question().id, true);
   assert.equal((await app.stateOf(value.requestId, { seconds: 5 })).status, 'done');
   assert.equal(app.launches.length, 2);

@@ -76,6 +76,7 @@ export function detailsOf(start: AskedStart, prompt: string, name?: string): Con
   const { model, effort } = MODEL_OPTIONS[cli];
   const others = fieldsFor(cli).filter(({ key }) => !TOLD_APART.has(key) && key !== model && key !== effort && isOn(options[key]));
   return [
+    { label: 'CLI', value: CLI_NAMES[cli] },
     { label: 'Project', value: quoted(project.name) },
     { label: 'Folder', value: visible(folder) },
     ...(name === undefined ? [] : [{ label: 'Name', value: name }]),

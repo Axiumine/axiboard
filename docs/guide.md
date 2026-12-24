@@ -338,6 +338,7 @@ Axiboard can act as an IDE for Claude Code. It speaks Claude CLI's own IDE proto
 - **Inline and side-by-side** — Toggle between unified and side-by-side views. The choice is remembered.
 - **Partial acceptance** — In inline mode, accept or reject individual chunks, then submit the result.
 - **File viewer** — Clickable file links in terminal output (OSC 8 hyperlinks) open in the side panel. Code gets syntax highlighting; images, PDFs, and PowerPoint decks open as previews; HTML opens in a sandboxed preview; and JSON and JSONC files open as a collapsible tree that keeps key order, exact numbers, and duplicate keys, with a jump to the line where a broken file goes wrong.
+- **Move files in from the computer** — In a project's Files tab, drag files or folders from your file manager onto the tree: they are moved (not copied) into the folder they are dropped on, outlined as you drag; a file's row means its folder, the empty part the root. A name already in that folder is refused, never overwritten.
 
 To let Claude use VS Code, Cursor, or another editor instead, uncheck **IDE Emulation** in **Global Settings**. Axiboard then stops registering as an IDE and Claude CLI discovers your real editor. The change applies to new sessions only.
 

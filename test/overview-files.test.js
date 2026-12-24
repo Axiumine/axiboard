@@ -174,6 +174,12 @@ test('the files that came last: six levels down, without what every project has'
   await assert.rejects(valueOf(recentReader, { root: path.join(root, 'gone') }), { message: 'The folder gone is not there.' });
 });
 
+test('the recent files: the thirty newest, and that there are more', async () => {
+  const root = folderWith(Object.fromEntries(Array.from({ length: 31 }, (_, at) => [`${at}.txt`, 'x'])));
+  const value = await valueOf(recentReader, { root });
+  assert.deepEqual([value.files.length, value.hasMore], [30, true]);
+});
+
 test('a folder without rights and a file that goes meanwhile hide nothing else; the same time goes by the name', async () => {
   const root = folderWith({ 'b.txt': 'x', 'a.txt': 'x', 'gone.txt': 'x', 'closed/c.txt': 'x' });
   const { lstat, readdir } = fs.promises;

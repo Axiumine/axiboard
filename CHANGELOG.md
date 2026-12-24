@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A project’s Files tab: drag files or folders from your computer onto the tree to move them into the folder you drop them on (a file’s row means its folder, the empty part means the root). A name already there is not overwritten.
+
 ## [1.29.0] - 2026-12-24
 
 ### Added

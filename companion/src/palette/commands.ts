@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { router } from 'expo-router';
+import { router, type Href } from 'expo-router';
 import { useMemo } from 'react';
 
 import { useAppTabs } from '@/components/AppTabBar';
@@ -49,10 +49,12 @@ function useSettingJumps(): PaletteCommand[] {
 /** The commands that mean something on a device. */
 function useCommands(): PaletteCommand[] {
   const canSend = useCapability('send-notification');
+  const hasVoice = useCapability('get-voice');
   return [
     command('new', 'New session', 'App', () => router.push('/new')),
     command('app:pair', 'Add a computer', 'App', () => router.push('/pair')),
     command('app:confirmations', 'Waiting for you', 'App', () => router.push('/confirmations')),
+    ...(hasVoice ? [command('app:voice', 'Voice: its plan', 'App', () => router.push('/voice' as Href))] : []),
     ...(canSend ? [command('app:send', 'Send to a device', 'App', () => useCenterDialogs.getState().openSend())] : []),
     ...(router.canGoBack() ? [command('back', 'Back', 'App', () => router.back())] : []),
   ];

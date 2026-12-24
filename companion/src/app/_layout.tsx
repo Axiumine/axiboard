@@ -14,6 +14,7 @@ import { ThemeSync } from '@/app-theme/ThemeSync';
 import { useThemeChange } from '@/app-theme/restart';
 import { AttentionToast } from '@/components/AttentionToast';
 import { ConfirmationBar, useAsking } from '@/components/confirmations/ConfirmationBar';
+import { VoiceBar, useVoiceBar } from '@/components/voice/VoiceBar';
 import { DownloadBar } from '@/components/files/DownloadBar';
 import { NoteFloating } from '@/components/notes/NoteFloating';
 import { NotificationDialogs } from '@/components/notifications/NotificationDialogs';
@@ -81,6 +82,7 @@ export default function RootLayout() {
             <Stack.Screen name="new-project" options={{ title: 'New project' }} />
             <Stack.Screen name="new" options={{ title: 'New session' }} />
             <Stack.Screen name="confirmations" options={{ title: 'Waiting for you' }} />
+            <Stack.Screen name="voice" options={{ title: 'Voice' }} />
             <Stack.Screen name="knowledge/map" options={{ title: 'Code map' }} />
             <Stack.Screen name="new-squad" options={{ title: 'New squad' }} />
             <Stack.Screen name="genui" options={{ title: 'Interface' }} />
@@ -170,7 +172,7 @@ export default function RootLayout() {
 }
 
 /**
- * The screens, and under them the questions of sessions, the download bar while a file comes down from
+ * The screens, and under them the voice's plan, the questions of sessions, the download bar while a file comes down from
  * the computer or goes up to it, whatever screen is open, and the notice of a
  * new theme that waits for a restart. Last, on a computer and on DeX, the
  * status bar. Not while typing: the keyboard covers
@@ -184,11 +186,14 @@ function WithDownloadBar({ children }: { children: ReactNode }) {
   const notice = waiting && !typing;
   const count = useAsking();
   const asking = count > 0 && !typing;
+  const voice = useVoiceBar();
+  const telling = voice !== null && !typing;
   const status = useStatusBarShown() && !typing;
   return (
     <View style={styles.screens}>
-      <BottomInsetTaken taken={shown || notice || asking || status}><View style={styles.screens}>{children}</View></BottomInsetTaken>
+      <BottomInsetTaken taken={shown || notice || asking || telling || status}><View style={styles.screens}>{children}</View></BottomInsetTaken>
       <BottomInsetTaken taken={status}>
+        {telling ? <VoiceBar text={voice} atBottom={!shown && !notice && !asking} /> : null}
         {asking ? <ConfirmationBar count={count} atBottom={!shown && !notice} /> : null}
         {notice ? <ThemeNotice atBottom={!shown} /> : null}
         {shown ? <DownloadBar /> : null}

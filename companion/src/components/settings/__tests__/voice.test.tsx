@@ -34,6 +34,7 @@ jest.mock('@/dictation/microphone', () => ({
   openMicrophone: async (listener: MicrophoneListener) => { mockMicrophone = listener; return () => { mockMicrophone = null; }; },
 }));
 jest.mock('@/components/settings/ClaudeAccountsSection', () => ({ ClaudeAccountsSection: () => null }));
+jest.mock('@/components/voice/VoiceNow', () => ({ VoiceNow: () => null }));
 jest.mock('@/components/settings/AppUpdateSection', () => ({ AppUpdateSection: () => null }));
 jest.mock('@/components/database/DatabaseSection', () => ({ DatabaseSection: () => null }));
 jest.mock('@/components/settings/found', () => {
@@ -187,7 +188,7 @@ describe('the model for commands', () => {
   it('is picked among those the computer has, or is none', async () => {
     local.models = [{ name: 'small:4b', bytes: 4 * GB }, { name: 'other', bytes: GB }];
     const tab = await show();
-    expect(tab.texts()).toEqual(expect.arrayContaining(['None', 'small:4b', 'other']));
+    expect(tab.texts()).toEqual(expect.arrayContaining(['None', 'small:4b', 'other', 'A new model is downloaded at the computer, in its Settings › Voice.']));
     await tab.press('other');
     expect(JSON.stringify(mockRequest.mock.calls)).toContain('"voiceModel":"other"');
   });
@@ -209,7 +210,7 @@ describe('the model for commands', () => {
     const tab = await show();
     expect(tab.texts()).toContain('Model for commands');
     expect(asked('get-local-model')).toEqual([]);
-    expect(tab.all()).not.toMatch(/None|Look again/);
+    expect(tab.all()).not.toMatch(/None|Look again|A new model/);
   });
 });
 

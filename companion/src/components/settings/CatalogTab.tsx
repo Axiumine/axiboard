@@ -15,6 +15,7 @@ import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import { SpeechEngines } from '@/components/settings/SpeechEngines';
 import { ThemePicker } from '@/components/settings/ThemePicker';
 import { VoiceTry } from '@/components/settings/VoiceTry';
+import { VoiceNow } from '@/components/voice/VoiceNow';
 import {
   KEPT_ON,
   TEMPLATES_AFTER,
@@ -118,6 +119,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
 
   return (
     <SettingsScroll style={styles.screen} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled" keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
+      {tab === 'voice' ? <VoiceNow /> : null}
       {sections.map(({ section, fields }) => (
         <Section key={section} title={section}>
           {fields.map((field) => (

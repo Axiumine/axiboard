@@ -277,6 +277,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           for (const queryKey of settingsChangedKeys(args[0])) void queryClient.invalidateQueries({ queryKey });
           return;
         }
+        if (event === 'voice-changed') {
+          // It hears, thinks or does something else, or its plan is at another step.
+          void queryClient.invalidateQueries({ queryKey: ['voice'] });
+          return;
+        }
         if (event === 'speech-changed') {
           // A speech engine is on its way, came, was chosen or deleted, on the computer or from another device.
           for (const queryKey of SPEECH_KEYS) void queryClient.invalidateQueries({ queryKey });

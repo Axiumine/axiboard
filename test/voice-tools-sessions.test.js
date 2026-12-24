@@ -53,6 +53,7 @@ test('the one the user chose among several is theirs', async (t) => {
 
 test('one that makes a worktree is asked about, and so is the fourth of a conversation', async (t) => {
   const app = setUp(t);
+  app.conversation.hears('four sessions please');
   for (let nth = 0; nth < 3; nth += 1) await app.call('start_session', {});
   assert.equal(launched(app).length, 3);
   const { value } = await app.call('start_session', {});

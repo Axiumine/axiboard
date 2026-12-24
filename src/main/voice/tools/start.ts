@@ -27,6 +27,9 @@ const TOOL: Tool = {
   annotations: MAKES_OTHERS_ACT,
 };
 
+/** The words by which a user asks for one. */
+const SAID = ['session', 'claude', 'codex', 'opencode', 'open code'];
+
 type StartArgs = Partial<Parameters<VoiceSessions['withTask']>[0]>;
 
 const startedIn = (conversation: VoiceConversation, { sessionId, projectId }: Started): Acted => ({
@@ -47,8 +50,8 @@ export function startTool({ named, sessions }: StartDeps): VoiceTool {
     const act = async () => startedIn(conversation, await begin());
     if (makesWorktree) return { action: 'start_empty_session_in_worktree', shown, asking, act };
     // With no question only what the user asked for in full: a model may have made up the rest.
-    const isTheirs = isSure && [given, ...Object.values(choices)].every(value => value === undefined || conversation.isFromUser(value));
-    return isTheirs && conversation.mayOpenEmpty() ? { action: 'start_empty_session', shown, act } : { action: 'start_more_empty_sessions', shown, asking, act };
+    const isTheirs = isSure && conversation.names(SAID) && [given, ...Object.values(choices)].every(value => value === undefined || conversation.isFromUser(value));
+    return isTheirs && conversation.doesAtOnce('all') && conversation.mayOpenEmpty() ? { action: 'start_empty_session', shown, theirs: 'all', asking, act } : { action: 'start_more_empty_sessions', shown, asking, act };
   };
 
   return { tool: TOOL, prepare };

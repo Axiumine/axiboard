@@ -10,9 +10,9 @@ import type { Asking } from '../../manage/open-requests';
 import { Refusal } from '../../session-control-messages';
 import type { Tool } from '../../tool-schema';
 import type { VoiceAnswer } from '../answers';
-import type { Ref, VoiceConversation } from '../conversation';
+import type { Ref, Theirs, VoiceConversation } from '../conversation';
 import type { Thing } from '../find';
-import type { AskedAction, FreeAction, VoiceActionName } from '../levels';
+import type { AskedAction, FreeChange, FreeLook, VoiceActionName } from '../levels';
 
 /** What is done, in the app's words, and the name of what it is done on, which others may have written. For the user alone. */
 export interface Shown { action: string; name?: string }
@@ -27,11 +27,14 @@ export interface Acted {
   things?: readonly Thing[];
 }
 
-/** An action, ready to be done: one that needs a yes always comes with the question. */
+/** With `where`, the question is for the computer alone: no phone hears of it. */
+type Question = Pick<Asking, 'title' | 'details' | 'projectId' | 'where'>;
+
+/** An action, ready to be done: one that may need a yes always comes with the question. */
 export type Prepared = { shown: Shown; act: () => Promise<Acted> } & (
-  | { action: FreeAction }
-  /** With `where`, the question is for the computer alone: no phone hears of it. */
-  | { action: AskedAction; asking: Pick<Asking, 'title' | 'details' | 'projectId' | 'where'> }
+  | { action: FreeLook }
+  | { action: FreeChange; theirs: Theirs; asking: Question }
+  | { action: AskedAction; asking: Question }
 );
 
 /** Takes the arguments that were checked against the tool's schema. */

@@ -6,7 +6,7 @@
 // no action the user reads that nothing was done. A few steps, each with its
 // limit, and all of it ends when the user says something else.
 
-import type { VoiceCard } from '../../common/ipc/voice-api';
+import type { VoiceCard, VoiceCardRow } from '../../common/ipc/voice-api';
 import { messageOf } from '../../common/unknown-values';
 import type { ChatMessage, ToolCall } from '../local-model/chat';
 import { ModelProblem } from '../local-model/problem';
@@ -79,7 +79,11 @@ const nothing = (): Outcome => ({ shown: { action: '' }, isOver: false, isWaitin
 interface Round { talk: Talk; audience: Audience; ended: string[]; rest: readonly ToolCall[] }
 
 /** Where the words of the model may come from. */
-const cardOf = (sources: readonly Shown[]): VoiceCard => ({ title: 'It comes from', isChoice: false, rows: sources.map(({ action, name = '' }) => ({ text: action, ...(name && { name }) })) });
+const FROM = 'It comes from';
+const rowsOf = (sources: readonly Shown[]): VoiceCardRow[] => sources.map(({ action, name = '' }) => ({ text: action, ...(name && { name }) }));
+const cardOf = (sources: readonly Shown[]): VoiceCard => ({ title: FROM, isChoice: false, rows: rowsOf(sources) });
+/** A card of the model's says it too, after its lines. */
+const signed = (card: VoiceCard, sources: readonly Shown[]): VoiceCard => ({ ...card, rows: [...card.rows, ...rowsOf(sources).map(row => ({ ...row, detail: FROM }))] });
 
 const ofShown = ({ action, name = '' }: Shown): Pick<Change, 'action' | 'name'> => ({ action, name });
 
@@ -215,7 +219,7 @@ export class Thinking {
       return;
     }
     ended.push(String(outcome));
-    audience.show({ ...ofShown(came.shown), state: 'done', outcome: ended.join(' '), card: card ?? null });
+    audience.show({ ...ofShown(came.shown), state: 'done', outcome: ended.join(' '), card: card ? signed(card, talk.sources) : null });
   }
 
   /** Once the user has said which one, the same call is made with it, then those after it, and the model goes on from what they give. */

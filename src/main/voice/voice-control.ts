@@ -101,7 +101,9 @@ export class VoiceControl {
       return heard;
     };
     if (!('asking' in prepared)) return done();
-    const id = this.#requests.ask({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME }, { tool: prepared.action, ...prepared.asking, answers: conversation.answersFor(prepared.action) }, done);
+    if ('theirs' in prepared && conversation.doesAtOnce(prepared.theirs)) return done();
+    const answers = conversation.answersFor(prepared.action);
+    const id = this.#requests.ask({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME }, { tool: prepared.action, ...prepared.asking, answers }, done);
     conversation.asked(id);
     onStep({ is: 'asked', requestId: id });
     return this.stateOf(id, conversation, { seconds: 0 });

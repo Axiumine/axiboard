@@ -5,6 +5,7 @@
 
 import type { SessionStateName } from '../../session-control-live';
 import type { SessionControl } from '../../session-control';
+import { quoted } from '../../manage/confirm-text';
 import { refuse } from '../../session-control-messages';
 import type { SentNotification } from '../../notification-center-types';
 import { CHANGES, schema, type Tool } from '../../tool-schema';
@@ -34,6 +35,9 @@ const NOW: Partial<Record<SessionStateName, string>> = {
 };
 const THEN: Partial<Record<SessionStateName, string>> = { waiting: 'It waits for you.', idle: 'It has finished.' };
 
+/** The words by which a user asks for it. */
+const SAID = ['avvis', 'avvert', 'dimm', 'dirm', 'sapere', 'notific', 'quando', 'tell me', 'let me', 'notif', 'ping', 'when', 'alert', 'warn', 'watch'];
+
 export function watchTool({ named, live, notify, log }: WatchDeps): VoiceTool {
   const watched = new Set<string>();
 
@@ -54,7 +58,9 @@ export function watchTool({ named, live, notify, log }: WatchDeps): VoiceTool {
     tool: TOOL,
     prepare: async (args: { session?: string }, conversation) => {
       const { id, name } = await named.session({ given: args.session, conversation, withChosen: session => ({ ...args, session }) });
-      return { action: 'watch', shown: { action: 'Watch the session', name }, act: () => {
+      const theirs = conversation.howMuchSaid({ action: SAID, thing: args.session });
+      const asking = { title: 'Tell you when a session is done', details: [{ label: 'Session', value: quoted(name) }] };
+      return { action: 'watch', shown: { action: 'Watch the session', name }, theirs, asking, act: () => {
         const now = NOW[live.stateOf(id)];
         if (now) refuse(now);
         if (!watched.has(id)) {

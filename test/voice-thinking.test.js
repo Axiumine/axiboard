@@ -86,6 +86,12 @@ test('what the model says of what others wrote is shown with all it read, in the
   assert.deepEqual((await app.say('look again')).turn.card.rows, rows.toReversed(), 'each once, the last at the end');
 });
 
+test('a card with what was read says where it comes from', async (t) => {
+  const app = setUp(t, calls(['list_sessions']), calls(['show_card', { title: 'At work', lines: ['Menu'] }]), calls(['show_card', { title: 'Mine', lines: ['One'] }]));
+  assert.deepEqual((await app.say('put who works on a card')).turn.card.rows, [{ text: '', name: 'Menu' }, { text: 'Read the open sessions', detail: 'It comes from' }]);
+  assert.deepEqual((await app.say('put one on a card')).turn.card.rows, [{ text: '', name: 'One' }]);
+});
+
 test('with no action the user reads that nothing was done, whatever the model says', async (t) => {
   const app = setUp(t, says('I stopped the session.'), says('Which one?'), { ...says('A long'), isCut: true });
   assert.deepEqual(told(await app.say('ferma')), ['unknown', undefined, undefined, 'I stopped the session. Nothing was done.']);
@@ -143,8 +149,7 @@ test('several things with a name: the user chooses, the call is made with that o
   assert.deepEqual([seen.chosen.map(({ name }) => name).sort(), app.did, app.asked.length], [['Login page', 'Login tests'], [], 1]);
   const next = app.audience();
   await seen.chosen.find(({ name }) => name === 'Login tests').goesOn(next);
-  assert.deepEqual(app.did, [['put', 'login', 'x']], 'what was asked with it is done too');
-  assert.equal(next.turn.outcome, 'It draws a form.');
+  assert.deepEqual([app.did, app.question().title, next.turn.state], [[], 'Write a draft in a session', 'asks'], 'what was asked with it is next, and a text of others was read');
   const alone = setUp(t, calls(['put_draft', { text: 'x', session: 'login' }]));
   const choice = await alone.say('scrivi x a login');
   const end = alone.audience();
@@ -154,8 +159,8 @@ test('several things with a name: the user chooses, the call is made with that o
 
 test('several calls in one step: how each ended, and what waits for an answer holds the rest', async (t) => {
   const app = setUp(t, calls(['add_note', { text: 'a' }], ['put_draft', { text: 'b' }]), calls(['add_note', { text: 'a' }], ['start_session', { prompt: 'Test it' }], ['put_draft', { text: 'c' }]));
-  assert.equal((await app.say('due cose')).turn.outcome, 'At the end of its notes: "a" The draft is there. Nothing was sent.');
-  const seen = await app.say('tre cose');
+  assert.equal((await app.say('scrivi una nota e una bozza')).turn.outcome, 'At the end of its notes: "a" The draft is there. Nothing was sent.');
+  const seen = await app.say('una nota, una sessione e una bozza');
   assert.equal(seen.turn.outcome, 'At the end of its notes: "a" It waits for your answer: the question is on the screen. The rest was not done: ask for it again.');
   assert.deepEqual(app.did, [['put', 'login', 'b']]);
   app.host.app.confirmations().answer(app.question().id, false);
@@ -202,7 +207,7 @@ test('something else is said meanwhile: what is not begun is not done', async (t
     const { show } = seen;
     seen.show = (change) => { show(change); if (change.state === 'working' && change.action) seen.stop.abort(); };
     app.answers.push(calls([first, first === 'add_note' ? { text: 'a' } : {}], ['put_draft', { text: 'x' }]));
-    await app.thinking.ask('go', seen);
+    await app.thinking.ask('a note', seen);
     assert.deepEqual([seen.turn.outcome, app.did], [outcome, []]);
   }
 });

@@ -9,6 +9,7 @@ import { constants } from 'node:fs';
 import path from 'node:path';
 import { asOneLine } from '../../../common/one-line';
 import { fieldsOf } from '../../../common/unknown-values';
+import { quoted, visible } from '../../manage/confirm-text';
 import { NOTE_FILE } from '../../project-note';
 import { refuse } from '../../session-control-messages';
 import { CHANGES, schema, text, type Tool } from '../../tool-schema';
@@ -51,14 +52,19 @@ export async function appendLine(file: string, line: string): Promise<void> {
   }
 }
 
+/** The words by which a user asks for it. */
+const SAID = ['nota', 'note', 'annot', 'appunt', 'segna', 'scriv', 'ricord', 'jot', 'writ', 'remember'];
+
 export function noteTool({ named, rootOf }: NoteDeps): VoiceTool {
   return {
     tool: TOOL,
     prepare: async (args: { text: string; project?: string }, conversation) => {
       const { id, name } = await named.project({ given: args.project, conversation, withChosen: project => ({ ...args, project }) });
-      return { action: 'add_note', shown: { action: 'Add a note to', name }, act: async () => {
-        const note = asOneLine(args.text);
-        if (!note) refuse('There is nothing to write.');
+      const note = asOneLine(args.text);
+      if (!note) refuse('There is nothing to write.');
+      const theirs = conversation.howMuchSaid({ action: SAID, thing: args.project, text: note });
+      const asking = { title: 'Add a note', projectId: id, details: [{ label: 'Project', value: quoted(name) }, { label: 'Note', value: visible(note) }] };
+      return { action: 'add_note', shown: { action: 'Add a note to', name }, theirs, asking, act: async () => {
         await appendLine(path.join(rootOf(id), NOTE_FILE), `- ${note}`);
         return { answer: OwnWords.of({ note: 'added' }), outcome: `At the end of its notes: "${note}"` };
       } };

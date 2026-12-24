@@ -13,7 +13,7 @@ export type Level = 'none' | Answers;
 
 /** All the voice can do. */
 export type VoiceActionName =
-  | 'find' | 'read' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft'
+  | 'find' | 'read' | 'show_card' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft'
   | 'start_empty_session_in_worktree' | 'start_more_empty_sessions' | 'update_plan' | 'start_session' | 'send_to_session' | 'approve_plan' | 'give_screen_control'
   | 'stop_session';
 
@@ -21,6 +21,7 @@ const LEVELS = {
   // Nothing is changed, or nothing that runs: the user sees it and goes on from there.
   find: 'none',
   read: 'none',
+  show_card: 'none',
   open: 'none',
   start_empty_session: 'none',
   watch: 'none',
@@ -43,5 +44,15 @@ const LEVELS = {
 export type FreeAction = { [Name in VoiceActionName]: (typeof LEVELS)[Name] extends 'none' ? Name : never }[VoiceActionName];
 export type AskedAction = Exclude<VoiceActionName, FreeAction>;
 
+/** A look: it leaves everything as it was, whoever wanted it. */
+type Look = 'find' | 'read' | 'show_card';
+/** Free, and yet something is not as it was: what the user did not say themselves is asked, as below (conversation.ts). */
+export type FreeChange = Exclude<FreeAction, Look>;
+export type FreeLook = Extract<FreeAction, Look>;
+
 /** How the yes to an action may be given. A text others wrote only raises it: the model may be saying what that text told it to. */
-export const answersFor = (action: AskedAction, hasOthersText: boolean): Answers => (hasOthersText ? 'click' : LEVELS[action]);
+export function answersFor(action: AskedAction | FreeChange, hasOthersText: boolean): Answers {
+  const level = LEVELS[action];
+  if (hasOthersText) return 'click';
+  return level === 'none' ? 'voice-or-click' : level;
+}

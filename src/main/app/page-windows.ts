@@ -5,7 +5,7 @@
 // remembered per kind. Moved from main.js unchanged; main.js's state is read
 // through `get` when a window opens.
 
-import type { BrowserWindow, Screen, Shell } from 'electron';
+import type { BrowserWindow, BrowserWindowConstructorOptions, Screen, Shell } from 'electron';
 import { logLoad } from './page-load';
 
 /** What a kind of page window is. */
@@ -17,6 +17,8 @@ export interface PageWindowSpec {
   minHeight: number;
   onTop: boolean;
   webview?: boolean;
+  /** Above the other apps and on every desktop: on macOS over one on the whole screen too, and it takes the keyboard without bringing the app forward. */
+  isPanel?: boolean;
 }
 
 /** A kind's saved place, size and pin, or one window's own place. */
@@ -60,6 +62,14 @@ export const TOOL_WINDOWS: Record<string, PageWindowSpec & { page: string }> = {
   stats: { page: 'stats.html', title: 'Stats', width: 760, height: 720, minWidth: 420, minHeight: 320, onTop: false },
   notifications: { page: 'notifications.html', title: 'Notifications', width: 460, height: 620, minWidth: 320, minHeight: 280, onTop: false },
 };
+
+const PANEL = { skipTaskbar: true, minimizable: false, maximizable: false, fullscreenable: false } as const;
+const panelOptions = (): BrowserWindowConstructorOptions => ({ ...PANEL, ...(process.platform === 'darwin' && { type: 'panel' }) });
+
+function putAbove(win: BrowserWindow, { onTop, isPanel }: Pick<PageWindowSpec, 'onTop' | 'isPanel'>): void {
+  if (onTop) win.setAlwaysOnTop(true, 'floating');
+  if (isPanel) win.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
+}
 
 export function createPageWindows(get: () => PageWindowsDeps) {
   const toolWindows = new Map<string, BrowserWindow>(); // kind → BrowserWindow
@@ -119,7 +129,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
       minWidth: spec.minWidth,
       minHeight: spec.minHeight,
       title: spec.title,
-      ...windowTheme.options('#111118'),
+      ...windowTheme.options('#111118'), ...(spec.isPanel && panelOptions()),
       show: false,
       icon: appPaths.asset('build', 'icon.png'),
       webPreferences: {
@@ -132,7 +142,7 @@ export function createPageWindows(get: () => PageWindowsDeps) {
       },
     });
     windowTheme.track(win, '#111118');
-    if (saved.onTop ?? spec.onTop) win.setAlwaysOnTop(true, 'floating');
+    putAbove(win, { ...spec, onTop: saved.onTop ?? spec.onTop });
     // Opened again at a start, it does not take the focus from the main window.
     win.once('ready-to-show', () => (inactive ? win.showInactive() : win.show()));
     win.webContents.setWindowOpenHandler(({ url }) => {

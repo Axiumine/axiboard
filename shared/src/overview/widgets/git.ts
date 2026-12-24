@@ -41,7 +41,7 @@ function reposView({ parts }: GitSource, now: number): WidgetView {
     state: 'ready',
     body: { kind: 'rows', rows: folders.map(folder => repoRow(folder, now)) },
     count: countText(folders.length, 'folder', isLeast),
-    ...(total !== undefined && { total }),
+    total,
     ...(isLeast && { isLeast }), ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }),
   };
 }
@@ -153,14 +153,16 @@ function dayAfter(day: string, days: number): string {
   return at.toISOString().slice(0, 10);
 }
 
+/** From which share of the days with commits on a day has each level, when that many have fewer. */
+const LEVELS = [[0.75, 4], [0.5, 3], [0.25, 2]] as const;
+
 /** Four levels, a quarter of the days with commits in each: one day of a hundred does not make all the others look the same. */
 function levelsOf(counts: readonly number[]): (count: number) => Cell['level'] {
-  const inOrder = counts.filter(count => count > 0).sort((a, b) => a - b);
-  const limits = [0.25, 0.5, 0.75].map(share => inOrder[Math.floor(share * inOrder.length)] ?? 0);
+  const active = counts.filter(count => count > 0);
   return (count) => {
     if (count <= 0) return 0;
-    const passed = limits.filter(limit => count > limit).length;
-    return ([1, 2, 3, 4] as const)[passed] ?? 4;
+    const fewer = active.filter(other => other < count).length;
+    return LEVELS.find(([share]) => fewer > Math.floor(share * active.length))?.[1] ?? 1;
   };
 }
 

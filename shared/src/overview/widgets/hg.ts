@@ -39,8 +39,8 @@ function hgView({ parts }: HgSource, now: number): WidgetView {
   // A repository has more changesets than were read, or than are listed.
   const isCut = !!isLeast || read.some(({ state }) => state.hasMore || state.changesets.length > most);
   return {
-    state: 'ready', body: { kind: 'rows', rows }, total: rows.length,
-    ...(count !== undefined && { count }), ...(isCut && { isLeast: true }), ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }),
+    state: 'ready', body: { kind: 'rows', rows }, count, total: rows.length,
+    ...(isCut && { isLeast: true }), ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }),
   };
 }
 

@@ -4,7 +4,7 @@
 // and the view with it. A source that is off, or that the project has nothing for, is not missing.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { failedParts, troubleOf } from './repo-parts';
+import { failedParts, timesOf, troubleOf } from './repo-parts';
 import { SOURCE_LABELS, type RepoPart, type SourceAnswer, type SourceName } from './sources';
 import type { ReadyView, Row, Trouble, WidgetView } from './types';
 import { softSource } from './view-state';
@@ -23,7 +23,7 @@ interface Gaps {
 const FORGES = [['github', 'GitHub'], ['gitlab', 'GitLab']] as const;
 
 /** “the queue, the plan and the runs”. */
-const listed = (labels: readonly string[]): string => (labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1) ?? ''}` : labels.join(''));
+const listed = (labels: readonly string[]): string => [labels.slice(0, -1).join(', '), ...labels.slice(-1)].filter(Boolean).join(' and ');
 
 const capital = (text: string): string => `${text.slice(0, 1).toUpperCase()}${text.slice(1)}`;
 
@@ -58,7 +58,7 @@ function failureOf(input: WidgetInput, name: SourceName): Failure | null {
   if (answer?.state === 'error') return { name, texts: wholeText(parts, name, answer.message), why: answer.message, times: answer.last ? [answer.last.readAt] : [] };
   const trouble = answer?.state === 'ready' ? troubleOf(parts, name) : undefined;
   if (!trouble) return null;
-  return { name, texts: partsText(parts), why: trouble.why ?? '', times: failedParts(parts).filter(({ items }) => items.length).flatMap(({ readAt }) => readAt ?? []) };
+  return { name, texts: partsText(parts), why: trouble.why, times: timesOf(parts) };
 }
 
 /** A queue that is not followed yet is about to be read, and says so. */

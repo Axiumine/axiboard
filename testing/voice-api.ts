@@ -3,6 +3,7 @@
 // The voice of the main process as a page sees it, made up: the engines, the
 // microphone's state and the dictations, with `tell` to say what happens.
 import { vi } from 'vitest';
+import type { LocalModelState, ModelTry } from '../src/common/ipc/local-model-api';
 import type { DictationEvent, DictationRequest, ListeningNow, ListeningState, ShownSpeechEngine, SpeechEngines } from '../src/common/ipc/listening-api';
 
 export const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, level: 0, problem: null };
@@ -23,13 +24,19 @@ function news<T>(): { on: (listener: (value: T) => void) => () => void; tell: (v
 }
 
 export function fakeVoiceApi() {
-  const [listening, speech, heard, settings] = [news<ListeningNow>(), news<undefined>(), news<DictationEvent>(), news<{ settings: Record<string, unknown> }>()];
+  const [listening, speech, heard, settings, model] = [news<ListeningNow>(), news<undefined>(), news<DictationEvent>(), news<{ settings: Record<string, unknown> }>(), news<LocalModelState>()];
   const now: ListeningNow = { state: { ...OFF }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true };
   const engines: SpeechEngines = { unavailable: null, engines: [] };
+  const models: LocalModelState = { isRunning: true, chosen: '', models: [], download: null, problem: null };
   let last = 0;
   return {
-    now, engines, listening, speech, heard, settings,
+    now, engines, models, listening, speech, heard, settings, model,
     api: {
+      getLocalModel: vi.fn((): Promise<LocalModelState | null> => Promise.resolve(structuredClone(models))),
+      onLocalModelChanged: model.on,
+      downloadLocalModel: vi.fn<(name: string) => Promise<void>>(() => Promise.resolve()),
+      cancelLocalModelDownload: vi.fn(() => Promise.resolve()),
+      tryLocalModel: vi.fn((): Promise<ModelTry | null> => Promise.resolve({ ok: true, said: 'Open the settings', ms: 840 })),
       getListening: vi.fn((): Promise<ListeningNow | null> => Promise.resolve(structuredClone(now))),
       onListeningChanged: listening.on,
       openVoiceCommand: vi.fn(() => Promise.resolve()),

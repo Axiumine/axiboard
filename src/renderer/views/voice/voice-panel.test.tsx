@@ -38,7 +38,7 @@ function said<T>() {
 const heard = { turns: said<VoiceTurn[]>(), changes: said<string[]>(), questions: said<Confirmation[]>(), listening: said<ListeningNow>() };
 const api = {
   getVoiceTurns: vi.fn(() => Promise.resolve(turns)), onVoiceTurnsChanged: heard.turns.on,
-  sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()), voiceListInSight: vi.fn(() => Promise.resolve()),
+  sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()), voiceListInSight: vi.fn(() => Promise.resolve()), stopVoiceThinking: vi.fn(() => Promise.resolve()),
   getSessionChanges: vi.fn(() => Promise.resolve(changes)), onSessionChangesChanged: heard.changes.on, undoSessionChange: vi.fn(() => Promise.resolve(undone)),
   getConfirmations: () => Promise.resolve(questions), onConfirmationsChanged: heard.questions.on, answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
   openExternal: vi.fn(() => Promise.resolve()), openFileWindow: vi.fn(() => Promise.resolve(true)),
@@ -264,4 +264,17 @@ test('its microphone opens for a command and closes, and is not there where ther
   expect([speak().title, speak().getAttribute('aria-pressed')]).toEqual(['Close the microphone', 'true']);
   await settle(() => { speak().click(); });
   expect([api.closeMicrophone.mock.calls.length, api.openVoiceCommand.mock.calls.length]).toEqual([1, 1]);
+});
+
+test('what the model is at is shown as it goes on, and can be stopped', async () => {
+  turns = [turn(1, { state: 'working', outcome: '', action: '' })];
+  await open();
+  expect(texts('.voice-outcome')).toEqual(['Working on it…']);
+  expect(all('.voice-turn button')).toEqual([]);
+  await heard.turns.tell([turn(1, { state: 'working', outcome: 'Thinking…', action: '', isThinking: true })]);
+  expect(texts('.voice-outcome')).toEqual(['Thinking…']);
+  await settle(() => { button('Stop').click(); });
+  expect(api.stopVoiceThinking).toHaveBeenCalledOnce();
+  await heard.turns.tell([turn(1, { outcome: 'Stopped.', isThinking: false })]);
+  expect(all('.voice-turn button')).toEqual([]);
 });

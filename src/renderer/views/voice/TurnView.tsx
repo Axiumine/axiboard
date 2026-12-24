@@ -70,7 +70,7 @@ function Outcome({ turn }: Readonly<{ turn: VoiceTurn }>): ReactElement {
   return (
     <>
       {turn.action ? <p className="voice-action"><Named words={turn.action} name={turn.name} /></p> : null}
-      <p className="voice-outcome">{turn.state === 'working' ? 'Working on it…' : turn.outcome}</p>
+      <p className="voice-outcome">{turn.outcome || (turn.state === 'working' ? 'Working on it…' : '')}</p>
       {turn.card ? <p className="voice-card-title">{turn.card.title}</p> : null}
     </>
   );
@@ -82,6 +82,7 @@ export function TurnView({ turn }: Readonly<{ turn: VoiceTurn | undefined }>): R
     <section className={`voice-turn voice-turn--${turn?.state ?? 'none'}`} aria-label={turn && 'What you said last'}>
       {turn ? <p className="voice-said">{turn.said}</p> : null}
       <div role="status">{turn ? <Outcome turn={turn} /> : null}</div>
+      {turn?.isThinking ? <button type="button" className="voice-example" onClick={() => { void window.api.stopVoiceThinking(); }}>Stop</button> : null}
       {turn?.card ? <Card turn={turn.id} card={turn.card} /> : null}
     </section>
   );

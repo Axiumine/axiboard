@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings › Voice: the engine that writes what is said, the language, the
 // keys that open the microphone from any app, which microphone, always
-// listening, and a try of it all. The settings are the shared ones
+// listening, a try of it all, and the local model. The settings are the shared ones
 // (settings-voice.ts), each saved as it changes.
 import * as React from 'react';
 import { VOICE_FIELDS } from '../../../../shared/src/settings-voice';
@@ -19,6 +19,7 @@ import { FieldNote } from './FieldNote';
 import { useSavedSettings, type SavedSettings } from './saved-settings';
 import { Recorder } from './ShortcutRow';
 import { VoiceEngines } from './VoiceEngines';
+import { VoiceModels } from './VoiceModels';
 import { VoiceTry } from './VoiceTry';
 
 const BUTTON = 'settings-check-updates-btn';
@@ -171,6 +172,10 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
         <Microphone {...part} />
         <AlwaysListening {...part} />
         <VoiceTry listening={listening} />
+      </div>
+      <div className="settings-section" id="sv-voice-commands">
+        <div className="settings-section-title">Commands</div>
+        <VoiceField name="voiceModel" fields={fields} wide><div className="voice-engines"><VoiceModels chosen={part.choices.model} use={(name) => { save('voiceModel', name); }} /></div></VoiceField>
       </div>
     </>
   );

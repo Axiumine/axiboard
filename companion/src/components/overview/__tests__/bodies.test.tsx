@@ -274,6 +274,16 @@ describe('bars', () => {
     await show(body, { h: 3 });
     expect(inCard()).not.toContain('Opened');
   });
+
+  it('have the names of their two columns whole with a large text', async () => {
+    const bars = [bar('1 Dec', 0.2, { text: '2', second: { share: 1, text: '9' } })];
+    const heights = [];
+    for (const size of [1, 2]) {
+      await show({ kind: 'bars', as: 'columns', bars, series: ['Opened', 'Closed'] }, { h: 5, size });
+      heights.push(styleOf(screen.find('Opened').parent).height);
+    }
+    expect(heights).toEqual([20, cardScaleFor(2).line(20)]);
+  });
 });
 
 describe('a strip', () => {

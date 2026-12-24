@@ -33,9 +33,13 @@ jest.mock('expo-audio', () => ({
 }));
 const mockOpenSettings = jest.fn(async () => {});
 let mockFocus: ((focused: boolean) => void) | null = null;
+let mockIsFocused = true;
+const mockBack = jest.fn<() => Promise<boolean>>();
+jest.mock('../in-front', () => ({ ...jest.requireActual<typeof import('../in-front')>('../in-front'), backInFront: () => mockBack() }));
 jest.mock('@/shell/shell', () => ({
   needShell: () => ({
     openMicrophoneSettings: mockOpenSettings,
+    focused: () => mockIsFocused,
     onFocus: (listener: (focused: boolean) => void) => { mockFocus = listener; return () => { mockFocus = null; }; },
   }),
 }));
@@ -101,6 +105,7 @@ describe('the microphone of Axiboard Remote', () => {
   beforeEach(() => {
     jest.clearAllMocks();
     refusal = null;
+    mockIsFocused = true;
     port = { onmessage: null };
     const getUserMedia = async () => { if (refusal) throw Object.assign(new Error('no'), { name: refusal }); return { getTracks: () => [track] }; };
     Object.defineProperty(globalThis, 'navigator', { value: { mediaDevices: { getUserMedia } }, configurable: true });
@@ -128,6 +133,31 @@ describe('the microphone of Axiboard Remote', () => {
     mockFocus!(false);
     expect(ended).toHaveBeenCalledTimes(1);
     close();
+    expect(mockFocus).toBeNull();
+  });
+
+  it('is not left open behind another app while the user is there: it opens again once they are back', async () => {
+    mockIsFocused = false;
+    mockBack.mockImplementationOnce(async () => {
+      expect(track.stop).toHaveBeenCalledTimes(1);
+      mockIsFocused = true;
+      return true;
+    });
+    const close = await computer.openMicrophone(listener);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    close();
+    expect(track.stop).toHaveBeenCalledTimes(2);
+  });
+
+  it('stays closed when they do not come back, or leave again as it opens', async () => {
+    mockIsFocused = false;
+    mockBack.mockResolvedValueOnce(false);
+    await expect(computer.openMicrophone(listener)).rejects.toThrow(/in front/);
+    expect(track.stop).toHaveBeenCalledTimes(1);
+    expect(globalThis.AudioContext).not.toHaveBeenCalled();
+    mockBack.mockResolvedValueOnce(true);
+    await expect(computer.openMicrophone(listener)).rejects.toThrow(/in front/);
+    expect(track.stop).toHaveBeenCalledTimes(3);
     expect(mockFocus).toBeNull();
   });
 

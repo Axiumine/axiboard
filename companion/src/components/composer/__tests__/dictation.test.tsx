@@ -6,6 +6,7 @@ import { createRoot } from 'test-renderer';
 
 import { useDictation } from '@/dictation/dictation';
 import { MicrophoneRefused, type MicrophoneListener } from '@/dictation/model';
+import { fakeAppState } from '@/overview/testing/app-state';
 import { getDraft, setDraftText } from '@/sessions/drafts';
 import { ChatComposer } from '../ChatComposer';
 
@@ -14,6 +15,7 @@ let mockIsReady = true;
 let mockAsk: () => Promise<void> = async () => {};
 let mockMicrophone: MicrophoneListener | null = null;
 let mockCalls: string[] = [];
+let mockPick: ((text: string) => void) | null = null;
 const mockOpenSettings = jest.fn(async () => {});
 
 jest.mock('@/store/connection', () => ({
@@ -36,7 +38,7 @@ jest.mock('@/components/ChatView', () => ({ CHAT_COLUMN: 760 }));
 jest.mock('../AttachButton', () => ({ AttachButton: () => null }));
 jest.mock('../useAttachments', () => ({ useAttachments: () => ({ items: [], uploading: false }) }));
 jest.mock('../CommandsButton', () => ({ useCommandsPanel: () => ({ dock: null, button: null }) }));
-jest.mock('../CommandSuggestions', () => ({ CommandSuggestions: () => null }));
+jest.mock('../CommandSuggestions', () => ({ CommandSuggestions: ({ onPick }: { onPick: (text: string) => void }) => { mockPick = onPick; return null; } }));
 jest.mock('../ImproveButton', () => ({ useImproveButton: () => null }));
 jest.mock('../StateStrip', () => ({ StateStrip: () => null }));
 
@@ -53,8 +55,8 @@ const press = (label: string) => act(async () => {
   pressable.props.onClick({ stopPropagation: () => {} });
 });
 const speak = () => act(async () => { mockMicrophone!.onSound(new Int16Array(16_000).fill(9000)); });
-const show = async (sessionId = id) => {
-  await act(async () => { root.render(<ChatComposer sessionId={sessionId} cli="Claude" state="idle" onOpenTerminal={() => {}} />); });
+const show = async (sessionId = id, visible = true) => {
+  await act(async () => { root.render(<ChatComposer sessionId={sessionId} cli="Claude" state="idle" onOpenTerminal={() => {}} visible={visible} />); });
 };
 
 beforeEach(async () => {
@@ -64,6 +66,7 @@ beforeEach(async () => {
   mockAsk = async () => {};
   mockCalls = [];
   mockOpenSettings.mockClear();
+  fakeAppState();
   root = createRoot();
   await show();
 });
@@ -119,6 +122,26 @@ describe('the microphone of the chat', () => {
     expect(mockMicrophone).toBeNull();
     expect(getDraft(left).text).toBe('Axiboard, stop all the sessions.');
     expect(getDraft('another').text).toBe('');
+  });
+
+  it('is closed when something covers the chat, which is still there: what was said is in its field', async () => {
+    await press('Dictate');
+    await speak();
+    await show(id, false);
+    expect(mockMicrophone).toBeNull();
+    expect(getDraft(id).text).toBe('Axiboard, stop all the sessions.');
+    await show(id, true);
+    expect(byLabel('Dictate')).toHaveLength(1);
+  });
+
+  it('writes after a command picked from the list, not in the middle of it', async () => {
+    await act(async () => { setDraftText(id, '/re'); });
+    await act(async () => { field().props.onSelectionChange({ nativeEvent: { selection: { start: 3, end: 3 } } }); });
+    await act(async () => { mockPick!('/review '); });
+    await press('Dictate');
+    await speak();
+    await press('Finish dictating');
+    expect(getDraft(id).text).toBe('/review Axiboard, stop all the sessions.');
   });
 
   it('refused, it says so with the way to the settings', async () => {

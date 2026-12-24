@@ -50,10 +50,11 @@ export function NotRunning({ data, onResume, onFork }: { data: SessionData; onRe
  * A session on one screen, under its header: the chat or the live terminal,
  * the composer that belongs to it, and resume or fork when it is not running.
  * `visible` false (a project tab out of sight) takes the terminal's focus away.
+ * `onScreen` false (that, or another screen over it) closes the microphone.
  * `findOpen` shows the find bar of what is shown (chat or terminal);
  * `onFindOpen` is told when it closes or the terminal's own button toggles it.
  */
-export function SessionBody({ data, view, onView, terminalOpened, onResume, onFork, visible = true, findOpen = false, onFindOpen }: {
+export function SessionBody({ data, view, onView, terminalOpened, onResume, onFork, visible = true, onScreen = visible, findOpen = false, onFindOpen }: {
   data: SessionData;
   view: SessionView;
   onView: (view: SessionView) => void;
@@ -61,6 +62,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
   onResume: () => void;
   onFork: () => void;
   visible?: boolean;
+  onScreen?: boolean;
   findOpen?: boolean;
   onFindOpen?: (open: boolean) => void;
 }) {
@@ -98,6 +100,7 @@ export function SessionBody({ data, view, onView, terminalOpened, onResume, onFo
           state={state}
           working={working}
           onOpenTerminal={() => onView('terminal')}
+          visible={onScreen}
         />
       ) : null}
       {!running ? (

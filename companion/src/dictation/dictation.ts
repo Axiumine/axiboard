@@ -12,8 +12,9 @@ import { getDraft, setDraftText } from '@/sessions/drafts';
 import { APP_NAME } from '@/shell/words';
 import { request } from '@/store/connection';
 
+import { backInFront, NOT_IN_FRONT } from './in-front';
 import { askForMicrophone, openMicrophone } from './microphone';
-import { insertSaid, levelOf, MicrophoneRefused, Pieces } from './model';
+import { cursorAfter, insertSaid, levelOf, MicrophoneRefused, Pieces } from './model';
 
 // Dictation into a session's draft: the microphone of this device, the engine
 // of the computer (remote-dictation.ts). One at a time, whatever screens are
@@ -26,6 +27,9 @@ const PIECE_TIMEOUT_MS = 60_000;
 /** For the text, which the first time waits for the engine too; the computer gives up later. */
 const TEXT_TIMEOUT_MS = 100_000;
 const AWAKE = 'dictation';
+/** An open microphone is never without sound for so long: a call, an alarm or another app took it, and not every system says so. */
+const SILENT_MS = 4000;
+const WATCH_MS = 1000;
 
 export interface DictationProblem {
   text: string;
@@ -54,6 +58,8 @@ interface Run {
   pieces: Pieces;
   sent: number;
   samples: number;
+  /** When it last gave a sound. */
+  heardAt: number;
   isWriting: boolean;
   /** Closes the microphone, and what goes with it. */
   close: () => void;
@@ -64,10 +70,18 @@ let run: Run | null = null;
 /** Where the cursor is in each session's field. */
 const cursors = new Map<string, number>();
 export const cursorMoved = (sessionId: string, cursor: number): void => { cursors.set(sessionId, cursor); };
+const cursorIn = (sessionId: string, text: string): number => Math.min(text.length, cursors.get(sessionId) ?? text.length);
+
+/** Put a text in a session's field in place of what is there: a command that was picked, a draft that was improved. */
+export function replaceDraft(sessionId: string, text: string): void {
+  const before = getDraft(sessionId).text;
+  setDraftText(sessionId, text);
+  cursorMoved(sessionId, cursorAfter(before, cursorIn(sessionId, before), text));
+}
 
 function put(sessionId: string, said: string): void {
   const { text } = getDraft(sessionId);
-  const next = insertSaid(text, Math.min(text.length, cursors.get(sessionId) ?? text.length), said);
+  const next = insertSaid(text, cursorIn(sessionId, text), said);
   setDraftText(sessionId, next.text);
   cursorMoved(sessionId, next.cursor);
 }
@@ -104,20 +118,34 @@ function send(mine: Run, sound: Int16Array): void {
 function hear(mine: Run, sound: Int16Array): void {
   if (run !== mine || mine.isWriting) return;
   mine.samples += sound.length;
+  mine.heardAt = Date.now();
   for (const piece of mine.pieces.add(sound)) send(mine, piece);
   const ms = mine.samples / DICTATION_RATE * 1000;
   useDictation.setState(({ levels }) => ({ ms, levels: [...levels, levelOf(sound)].slice(-LEVELS) }));
   if (ms >= DICTATION_MS) void finishDictation();
 }
 
+/** Looks after an open microphone by the clock: its own sounds say neither that they stopped nor how late they are. */
+function watch(mine: Run): () => void {
+  const openedAt = mine.heardAt = Date.now();
+  const watching = setInterval(() => {
+    const now = Date.now();
+    const isSilent = now - mine.heardAt > SILENT_MS;
+    if (isSilent && !mine.samples) throwAway(mine, { isRefused: false, text: 'No sound comes from the microphone: another app may be using it.' });
+    else if (isSilent || now - openedAt >= DICTATION_MS) void finishDictation();
+  }, WATCH_MS);
+  return () => clearInterval(watching);
+}
+
 /** Opens the microphone for a session's field; the system asks for it the first time. */
 export async function startDictation(sessionId: string): Promise<void> {
   if (run) return;
-  const mine: Run = { id: Crypto.randomUUID(), sessionId, pieces: new Pieces(), sent: 0, samples: 0, isWriting: false, close: () => {} };
+  const mine: Run = { id: Crypto.randomUUID(), sessionId, pieces: new Pieces(), sent: 0, samples: 0, heardAt: 0, isWriting: false, close: () => {} };
   run = mine;
   useDictation.setState({ ...IDLE, sessionId, phase: 'opening' });
   try {
     await askForMicrophone();
+    if (!(await backInFront())) throw new Error(NOT_IN_FRONT);
   } catch (err) {
     if (run === mine) leave(mine, problemOf(err));
     return;
@@ -135,9 +163,11 @@ export async function startDictation(sessionId: string): Promise<void> {
   request('start-dictation', [mine.id]).catch((err: unknown) => failed(mine, err));
   try {
     const closeMicrophone = await openMicrophone({ onSound: (sound) => hear(mine, sound), onEnded: () => { if (run === mine) void finishDictation(); } });
-    if (run !== mine) { closeMicrophone(); return; }
+    // Cancelled, or finished with what was heard already.
+    if (run !== mine || mine.isWriting) { closeMicrophone(); return; }
     const closeRest = mine.close;
-    mine.close = () => { closeRest(); closeMicrophone(); };
+    const stopWatching = watch(mine);
+    mine.close = () => { stopWatching(); closeRest(); closeMicrophone(); };
     useDictation.setState({ phase: 'listening' });
   } catch (err) {
     failed(mine, err);

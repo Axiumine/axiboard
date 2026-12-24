@@ -44,14 +44,17 @@ function Problem({ problem }: { problem: DictationProblem }) {
   );
 }
 
-/** Over the chat's field while a dictation is on for it: how loud the voice is and for how long, that it is being written, or what went wrong. */
-export function DictationStrip({ sessionId }: { sessionId: string }) {
+/** Over the chat's field while a dictation is on for it: how loud the voice is and for how long, that it is being written, or what went wrong. `isShown`: the user can see it. */
+export function DictationStrip({ sessionId, isShown }: { sessionId: string; isShown: boolean }) {
   const isHere = useDictation((s) => s.sessionId === sessionId);
   const phase = useDictation((s) => s.phase);
   const seconds = useDictation((s) => clockOf(s.ms));
   const problem = useDictation((s) => s.problem);
-  // Leaving the chat closes the microphone; what was said still goes into this session's field.
-  useEffect(() => () => { if (useDictation.getState().sessionId === sessionId) void finishDictation(); }, [sessionId]);
+  // Out of sight, the chat closes the microphone, whether it is left or something covers it; what was said still goes into this session's field.
+  useEffect(() => {
+    if (!isShown) return undefined;
+    return () => { if (useDictation.getState().sessionId === sessionId) void finishDictation(); };
+  }, [sessionId, isShown]);
 
   if (!isHere) return null;
   if (problem) return <Problem problem={problem} />;

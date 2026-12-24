@@ -4,7 +4,7 @@ import { useCallback, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { CHAT_COLUMN } from '@/components/ChatView';
-import { cursorMoved, useDictation } from '@/dictation/dictation';
+import { cursorMoved, replaceDraft, useDictation } from '@/dictation/dictation';
 import { useDictationReady } from '@/dictation/queries';
 import { uploadHint } from '@/sessions/attachments';
 import { draftReady, getDraft, sendDraft, setDraftText, useDraft } from '@/sessions/drafts';
@@ -37,7 +37,7 @@ const ESC = '\x1b';
  * improves the draft (ImproveButton), Undo taking it back. The microphone in
  * the field writes what is said into it (DictationButton); Send waits for it.
  */
-export function ChatComposer({ sessionId, session, cli, state, working, onOpenTerminal }: {
+export function ChatComposer({ sessionId, session, cli, state, working, onOpenTerminal, visible = true }: {
   sessionId: string;
   /** The session, for its CLI's command catalog. */
   session?: Pick<Session, 'type' | 'runtime'> | null;
@@ -46,6 +46,8 @@ export function ChatComposer({ sessionId, session, cli, state, working, onOpenTe
   state: SessionState;
   working?: string;
   onOpenTerminal: () => void;
+  /** Whether it is on screen: another tab or screen may be over it. */
+  visible?: boolean;
 }) {
   const draft = useDraft(sessionId);
   const attachments = useAttachments(sessionId);
@@ -60,7 +62,7 @@ export function ChatComposer({ sessionId, session, cli, state, working, onOpenTe
     session,
     state,
     write,
-    onInsert: (text) => setDraftText(sessionId, applyToDraft(draft.text, text)),
+    onInsert: (text) => replaceDraft(sessionId, applyToDraft(draft.text, text)),
     // A command that opens a picker shows it in the terminal.
     onRan: (entry) => { if (entry.flags?.includes('opensMenu')) onOpenTerminal(); },
   });
@@ -69,7 +71,7 @@ export function ChatComposer({ sessionId, session, cli, state, working, onOpenTe
     session,
     text: draft.text,
     getText: () => getDraft(sessionId).text,
-    setText: (text) => setDraftText(sessionId, text),
+    setText: (text) => replaceDraft(sessionId, text),
   });
   const shown = canAttach ? attachments.items : [];
   const empty = !draft.text.trim() && shown.length === 0;
@@ -96,8 +98,8 @@ export function ChatComposer({ sessionId, session, cli, state, working, onOpenTe
       <View style={styles.column}>
         <StateStrip state={state} cli={cli} working={working} stopShown={stop} onStop={interrupt} onOpenTerminal={onOpenTerminal} />
         {canAttach ? <AttachmentStrip attachments={attachments} hint={uploadHint(attachments.items, computer)} /> : null}
-        <CommandSuggestions sessionId={sessionId} session={session} text={draft.text} onPick={(text) => setDraftText(sessionId, text)} />
-        <DictationStrip sessionId={sessionId} />
+        <CommandSuggestions sessionId={sessionId} session={session} text={draft.text} onPick={(text) => replaceDraft(sessionId, text)} />
+        <DictationStrip sessionId={sessionId} isShown={visible} />
         {/* The Commands panel pinned in the page, over the row it types into. */}
         {commands.dock}
         <View style={styles.row}>

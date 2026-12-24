@@ -67,3 +67,12 @@ export function insertSaid(text: string, cursor: number, said: string): { text: 
   const added = `${before && !/[\s([{"'«“‘]$/.test(before) ? ' ' : ''}${said}${after && !/^[\s.,;:!?)\]}"'»”’]/.test(after) ? ' ' : ''}`;
   return { text: before + added + after, cursor: before.length + added.length };
 }
+
+/**
+ * Where the cursor is once the app itself puts `after` in place of `before`, which no field tells everywhere: where it was
+ * in what is still there after it (a command put in front), or at the end. Never in the middle of a word it was not in.
+ */
+export function cursorAfter(before: string, cursor: number, after: string): number {
+  const rest = before.slice(cursor);
+  return after.endsWith(rest) ? after.length - rest.length : after.length;
+}

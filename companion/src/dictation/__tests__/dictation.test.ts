@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 
 import { DICTATION_MS, DICTATION_PIECE_SAMPLES, DICTATION_RATE } from '@axiboard/shared/dictation';
 import { fakeAppState } from '@/overview/testing/app-state';
 import { ConnectionError } from '@/remote/client';
 import { clearDraft, getDraft, setDraftText } from '@/sessions/drafts';
 
-import { cancelDictation, clearProblem, cursorMoved, finishDictation, startDictation, useDictation } from '../dictation';
+import { cancelDictation, clearProblem, cursorMoved, finishDictation, replaceDraft, startDictation, useDictation } from '../dictation';
 import { MicrophoneRefused, type MicrophoneListener } from '../model';
 
 type Call = [method: string, params: unknown[]];
@@ -15,6 +15,7 @@ let mockCalls: Call[] = [];
 let mockAnswer: (method: string, params: unknown[]) => Promise<unknown>;
 let mockAsk: () => Promise<void>;
 let mockOpen: () => Promise<void>;
+let mockHears: (listener: MicrophoneListener) => void;
 /** The microphones that were opened, and whether each is still open. */
 let mockMicrophones: (MicrophoneListener & { isOpen: boolean })[] = [];
 
@@ -25,6 +26,7 @@ jest.mock('../microphone', () => ({
   askForMicrophone: () => mockAsk(),
   openMicrophone: async (listener: MicrophoneListener) => {
     const one = { ...listener, isOpen: true };
+    mockHears(listener);
     await mockOpen();
     mockMicrophones.push(one);
     return () => { one.isOpen = false; };
@@ -43,6 +45,7 @@ beforeEach(async () => {
   jest.restoreAllMocks();
   mockAsk = async () => {};
   mockOpen = async () => {};
+  mockHears = () => {};
   mockAnswer = async (method) => (method === 'finish-dictation' ? { text: 'and the docs.', isPartial: false } : { ok: true });
   cancelDictation();
   mockCalls = [];
@@ -124,6 +127,103 @@ describe('a dictation', () => {
       expect(app.count()).toBe(0);
       app.goes('active');
     }
+  });
+});
+
+describe('the microphone is open only while it is heard and seen to be', () => {
+  beforeEach(() => { jest.useFakeTimers(); });
+  afterEach(() => { jest.useRealTimers(); });
+  const pass = async (ms: number) => { await jest.advanceTimersByTimeAsync(ms); };
+
+  it('one that gives no more sound, taken by a call or an alarm, is closed, and what was said is written', async () => {
+    await startDictation(SESSION);
+    for (let second = 0; second < 6; second++) { await pass(1000); speak(); }
+    expect(now().phase).toBe('listening');
+    await pass(6000);
+    expect(microphone().isOpen).toBe(false);
+    expect(getDraft(SESSION).text).toBe('and the docs.');
+    expect(now()).toMatchObject({ phase: 'idle', problem: null });
+  });
+
+  it('one that never gives any says so', async () => {
+    await startDictation(SESSION);
+    await pass(6000);
+    expect(microphone().isOpen).toBe(false);
+    expect(now()).toMatchObject({ phase: 'idle', problem: { isRefused: false, text: expect.stringMatching(/No sound/) } });
+    expect(methods()).toEqual(['start-dictation', 'cancel-dictation']);
+  });
+
+  it('two minutes are of the clock too, when the sound comes slower than it is said', async () => {
+    await startDictation(SESSION);
+    for (let second = 0; second < DICTATION_MS / 1000 - 1; second++) { await pass(1000); speak(100); }
+    expect(now().phase).toBe('listening');
+    await pass(2000);
+    expect(microphone().isOpen).toBe(false);
+    expect(getDraft(SESSION).text).toBe('and the docs.');
+  });
+
+  it('it is not opened behind another app, when the user left while the system asked', async () => {
+    mockAsk = async () => { app.goes('background'); };
+    const started = startDictation(SESSION);
+    await pass(3000);
+    await started;
+    expect(mockMicrophones).toEqual([]);
+    expect(mockCalls).toEqual([]);
+    expect(now()).toMatchObject({ phase: 'idle', problem: { text: expect.stringMatching(/in front/) } });
+  });
+
+  it('it opens once the app is back from the system\'s question', async () => {
+    mockAsk = async () => { app.goes('background'); };
+    const started = startDictation(SESSION);
+    await pass(300);
+    expect(mockMicrophones).toEqual([]);
+    app.goes('active');
+    await started;
+    expect(microphone().isOpen).toBe(true);
+    expect(app.count()).toBe(1);
+  });
+
+  it('Done while it opens, with something heard already, closes it as it comes', async () => {
+    let open = () => {};
+    mockOpen = () => new Promise((done) => { open = done; });
+    let hears = () => {};
+    mockHears = (listener) => { hears = () => listener.onSound(new Int16Array(DICTATION_PIECE_SAMPLES)); };
+    let write = (_: unknown) => {};
+    mockAnswer = (method) => (method === 'finish-dictation' ? new Promise((done) => { write = done; }) : Promise.resolve({ ok: true }));
+    const started = startDictation(SESSION);
+    await pass(0);
+    hears();
+    const done = finishDictation();
+    open();
+    await started;
+    expect(microphone().isOpen).toBe(false);
+    expect(now().phase).toBe('writing');
+    write({ text: 'and the docs.', isPartial: false });
+    await done;
+    expect(now().phase).toBe('idle');
+    expect(getDraft(SESSION).text).toBe('and the docs.');
+  });
+});
+
+describe('a text put in the field by the app, which tells nobody where the cursor went', () => {
+  const dictate = async () => { await startDictation(SESSION); speak(); await finishDictation(); return getDraft(SESSION).text; };
+
+  it('in front of what was written, the cursor stays where it was in it', async () => {
+    setDraftText(SESSION, 'fix the tests');
+    cursorMoved(SESSION, 'fix'.length);
+    replaceDraft(SESSION, '/review fix the tests');
+    expect(await dictate()).toBe('/review fix and the docs. the tests');
+  });
+
+  it('in place of it, the cursor is at its end and never in a word', async () => {
+    setDraftText(SESSION, '/rev');
+    cursorMoved(SESSION, 4);
+    replaceDraft(SESSION, '/review ');
+    expect(await dictate()).toBe('/review and the docs.');
+    replaceDraft(SESSION, 'Something else entirely');
+    cursorMoved(SESSION, 4);
+    replaceDraft(SESSION, 'Improved words');
+    expect(await dictate()).toBe('Improved words and the docs.');
   });
 });
 

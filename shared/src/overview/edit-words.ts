@@ -25,6 +25,15 @@ const stayedText = (item: Placed, what: 'place' | 'size'): string => `${titleOf(
 
 const SCOPES: Readonly<Record<EditScope, string>> = { all: 'All projects', project: 'Only this project' };
 
+/** What each choice does, for a project with an Overview of its own or without. */
+function scopeHint(scope: EditScope, isOwn: boolean, project: string): string {
+  if (scope === 'project') return isOwn ? `${project} keeps its own Overview.` : `${project} gets its own Overview, and no longer follows the common one.`;
+  return isOwn ? `The common Overview becomes this one, and ${project} follows it again.` : 'Every project without an Overview of its own shows it.';
+}
+
+/** The question before a project goes back to the common Overview. */
+const followText = (project: string): string => `${project} will show the common Overview. Its own is removed, with what you changed in it now. This cannot be undone.`;
+
 /** The compositions to start from, in the order they are offered. */
 const START_NAMES: readonly (readonly [StartFrom, string])[] = [['default', 'Suggested'], ['before', 'Classic'], ['empty', 'Empty']];
 
@@ -41,12 +50,15 @@ const editName = (scope: EditScope, project: string): string => (scope === 'all'
 
 const CHANGED_ELSEWHERE = 'This overview was changed on another device.';
 
+/** What each of the two answers to it does. */
+const CHANGED_HINT = 'The new one takes the place of what you composed, and Undo brings yours back. Yours replaces the new one.';
+
 const UNREADABLE: Readonly<Record<EditScope, string>> = {
   all: 'The Overview saved for all projects could not be read: it may be of a newer version of Axiboard. Done replaces it.',
   project: 'The Overview saved for this project could not be read: it may be of a newer version of Axiboard. Done replaces it.',
 };
 
 export {
-  titleOf, placeText, sizeText, movedText, resizedText, addedText, removedText, stayedText, startedText, editName,
-  SCOPES, START_NAMES, CHANGED_ELSEWHERE, UNREADABLE,
+  titleOf, placeText, sizeText, movedText, resizedText, addedText, removedText, stayedText, startedText, editName, scopeHint, followText,
+  SCOPES, START_NAMES, CHANGED_ELSEWHERE, CHANGED_HINT, UNREADABLE,
 };

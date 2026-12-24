@@ -9,6 +9,7 @@
 import type { OverviewLayoutDto, SavedLayout } from '../remote/dto-overview';
 import { BEFORE_LAYOUT, CATALOG, DEFAULT_LAYOUT, EMPTY_LAYOUT } from './catalog';
 import { COLUMNS, isWidgetId, MAX_ROWS, moveWidget, resizeWidget, settle } from './layout';
+import { moveInOrder } from './phone-layout';
 import type { OverviewLayout, Placed } from './types';
 
 /** The projects a layout is saved for: those without their own, or only this one. */
@@ -160,6 +161,21 @@ function nudgeWidget(items: Items, id: string, to: Direction): Items {
   return items;
 }
 
+/**
+ * Puts a widget at a place of the reading order, for a list of them; when the grid cannot hold that order, at the next one
+ * on the same side that it can. The same items when there is nowhere to go.
+ */
+function orderWidget(items: Items, id: string, to: number): Items {
+  const from = items.findIndex((item) => item.id === id);
+  const by = Math.sign(to - from);
+  if (from < 0 || by === 0) return items;
+  for (let index = to; index >= 0 && index < items.length; index += by) {
+    const next = moveInOrder(items, id, index);
+    if (!sameItems(next, items)) return next;
+  }
+  return items;
+}
+
 /** The widget that comes after one in reading order, or the one before it at the end: where to go when that one is removed. */
 function besides(items: Items, id: string): string | null {
   const at = items.findIndex((item) => item.id === id);
@@ -171,5 +187,5 @@ function besides(items: Items, id: string): string | null {
 export type { Direction, Drop, Edit, EditScope, Items, StartFrom, StepInfo };
 export {
   startEdit, itemsFrom, step, undo, redo, isChanged, isAsSaved, holds, savedAt, replacesUnreadable, rebased, loadFound,
-  stretchWidget, dropWidget, nudgeWidget, besides,
+  stretchWidget, dropWidget, nudgeWidget, orderWidget, besides,
 };

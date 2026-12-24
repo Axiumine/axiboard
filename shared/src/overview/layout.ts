@@ -28,6 +28,9 @@ const byPlace = (a: Placed, b: Placed): number => a.y - b.y || a.x - b.x;
 /** Whether two widgets share a column. */
 const sharesColumns = (a: { x: number; w: number }, b: { x: number; w: number }): boolean => a.x < b.x + b.w && b.x < a.x + a.w;
 
+/** The smallest a widget can be. */
+const minOf = (id: string): { w: number; h: number } => (isWidgetId(id) ? CATALOG[id].min : UNKNOWN_MIN);
+
 const clamp = (value: number, low: number, high: number): number => Math.min(high, Math.max(low, value));
 
 /** Each widget, in the order given, goes right under the lowest one before it that shares a column with it. */
@@ -103,7 +106,7 @@ function moveWidget(items: readonly Placed[], id: string, x: number, y: number):
 
 /** Resizes a widget, not below its smallest size; one that would leave the grid on the right moves left. */
 function resizeWidget(items: readonly Placed[], id: string, w: number, h: number): Placed[] {
-  const min = isWidgetId(id) ? CATALOG[id].min : UNKNOWN_MIN;
+  const min = minOf(id);
   return changeWidget(items, id, (item) => {
     const width = clamp(w, min.w, COLUMNS);
     return { ...item, x: Math.min(item.x, COLUMNS - width), w: width, h: Math.max(min.h, h) };
@@ -151,4 +154,4 @@ function checkLayout(value: unknown): LayoutCheck {
 }
 
 export type { LayoutCheck };
-export { COLUMNS, MAX_ROWS, MAX_ITEMS, isWidgetId, knownWidgets, byPlace, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };
+export { COLUMNS, MAX_ROWS, MAX_ITEMS, isWidgetId, minOf, knownWidgets, byPlace, stack, settle, addWidget, removeWidget, moveWidget, resizeWidget, checkLayout };

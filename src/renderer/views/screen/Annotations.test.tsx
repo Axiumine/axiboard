@@ -61,3 +61,9 @@ test('the page draws what its address says', () => {
   expect(document.querySelector('.annotations-tag')?.textContent).toBe('Drawn by Axiboard for "è · #1"');
   expect(document.querySelector('.annotation-text')?.textContent).toBe('Qui');
 });
+
+test('a page without the place for a drawing draws nothing', () => {
+  document.body.innerHTML = '';
+  installAnnotations();
+  expect(document.body.innerHTML).toBe('');
+});

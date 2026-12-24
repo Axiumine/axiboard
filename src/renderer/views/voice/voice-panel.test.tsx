@@ -11,7 +11,7 @@ import type { VoiceTurn } from '../../../common/ipc/voice-api';
 import { must } from '../../../../testing/must';
 
 const files = vi.hoisted(() => ({ openFileInWindow: vi.fn(() => Promise.resolve()) }));
-const sidebar = vi.hoisted(() => ({ revealFromSidebar: vi.fn() }));
+const sidebar = vi.hoisted(() => ({ revealFromSidebar: vi.fn<(takeFocus: boolean) => void>() }));
 vi.mock('../files/files-view', () => files);
 vi.mock('../sidebar/reveal', () => sidebar);
 vi.mock('../../app/shell/open-in-app', () => ({ openInApp: vi.fn() }));
@@ -19,7 +19,7 @@ vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => false, sess
 vi.mock('../../app/shell/state', async () => {
   const { ObservableValue } = await import('../../state/observable');
   const front = new ObservableValue(null);
-  return { openSessions: new Map(), appValue: () => front };
+  return { openSessions: new Map<string, object>(), appValue: () => front };
 });
 
 import { installConfirmations } from '../confirmations/install';
@@ -35,26 +35,27 @@ let turns: VoiceTurn[] = [];
 let changes: SessionChangeRow[] = [];
 let questions: Confirmation[] = [];
 let undone: UndoAnswer = { ok: true };
-/** Who listens to what the main process says, by the name this test gives it. */
-const heard = new Map<string, Set<(value: never) => void>>();
-const listen = (name: string) => (callback: (value: never) => void) => {
-  const all = heard.get(name) ?? new Set();
-  heard.set(name, all.add(callback));
-  return () => { all.delete(callback); };
-};
-const api = {
-  getVoiceTurns: vi.fn(() => Promise.resolve(turns)), onVoiceTurnsChanged: listen('turns'),
-  sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()),
-  getSessionChanges: vi.fn(() => Promise.resolve(changes)), onSessionChangesChanged: listen('changes'), undoSessionChange: vi.fn(() => Promise.resolve(undone)),
-  getConfirmations: () => Promise.resolve(questions), onConfirmationsChanged: listen('questions'), answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
-  openExternal: vi.fn(() => Promise.resolve()),
-};
-
 const settle = (does: () => unknown = () => {}) => act(async () => {
   does();
   for (let wait = 0; wait < 10; wait++) await Promise.resolve();
 });
-const tell = (name: string, value: unknown) => settle(() => { for (const callback of must(heard.get(name))) callback(value as never); });
+/** Something the main process says: who listens to it, and a way to say it. */
+function said<T>() {
+  const callbacks = new Set<(value: T) => void>();
+  return {
+    on: (callback: (value: T) => void) => { callbacks.add(callback); return () => { callbacks.delete(callback); }; },
+    tell: (value: T) => settle(() => { for (const callback of callbacks) callback(value); }),
+  };
+}
+const heard = { turns: said<VoiceTurn[]>(), changes: said<string[]>(), questions: said<Confirmation[]>() };
+const api = {
+  getVoiceTurns: vi.fn(() => Promise.resolve(turns)), onVoiceTurnsChanged: heard.turns.on,
+  sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()),
+  getSessionChanges: vi.fn(() => Promise.resolve(changes)), onSessionChangesChanged: heard.changes.on, undoSessionChange: vi.fn(() => Promise.resolve(undone)),
+  getConfirmations: () => Promise.resolve(questions), onConfirmationsChanged: heard.questions.on, answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
+  openExternal: vi.fn(() => Promise.resolve()),
+};
+
 const all = <T extends HTMLElement>(selector: string): T[] => [...document.querySelectorAll<T>(selector)];
 const texts = (selector: string) => all(selector).map(node => node.textContent);
 const button = (name: string): HTMLButtonElement => must(all<HTMLButtonElement>('button').find(each => (each.getAttribute('aria-label') ?? each.textContent) === name));
@@ -110,7 +111,7 @@ test('its keys pressed in the sidebar\'s own window bring this one forward, and 
 });
 
 test('Escape and the cross close it, and the page behind does not hear that Escape; another key does nothing', async () => {
-  const page = vi.fn();
+  const page = vi.fn<(event: Event) => void>();
   document.addEventListener('keydown', page);
   await open();
   const press = (key: string) => settle(() => { field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
@@ -151,7 +152,7 @@ test('what came of it is read out; the ones before are a line each', async () =>
   expect(must(document.querySelector('.voice-outcome')).closest('[role="status"]')).not.toBeNull();
   expect(texts('.voice-earlier li')).toEqual(['said 2That is no command I know.', 'said 1Action 1']);
   expect(document.querySelector('.voice-examples')).toBeNull();
-  await tell('turns', [turn(4, { action: '', outcome: '', state: 'working' })]);
+  await heard.turns.tell([turn(4, { action: '', outcome: '', state: 'working' })]);
   expect(texts('.voice-said, .voice-action, .voice-outcome')).toEqual(['said 4', 'Working on it…']);
   expect(document.querySelector('.voice-earlier')).toBeNull();
 });
@@ -161,7 +162,7 @@ test('a change heard while the first answer is on its way is newer than it', asy
   api.getVoiceTurns.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
   api.getVoiceTurns.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
   await open();
-  await tell('turns', [turn(2)]);
+  await heard.turns.tell([turn(2)]);
   await settle(() => { answer([turn(1)]); });
   expect(texts('.voice-said')).toEqual(['said 2']);
 });
@@ -171,7 +172,7 @@ test('with nothing said, or nothing understood, there are examples in the langua
   await open();
   expect(texts('.voice-example')).toEqual(['Apri una nuova sessione', 'Vai al piano', 'Apri le impostazioni']);
   language.mockReturnValue('en-US');
-  await tell('turns', [turn(1, { state: 'unknown' })]);
+  await heard.turns.tell([turn(1, { state: 'unknown' })]);
   expect(texts('.voice-example')).toEqual(['Open a new session', 'Go to the plan', 'Open Settings']);
   await settle(() => { button('Go to the plan').click(); });
   expect(api.sayToVoice).toHaveBeenCalledExactlyOnceWith('Go to the plan', Date.now());
@@ -209,7 +210,7 @@ test('what the voice did, with Undo where there is a way back, and why it was re
   await settle(() => { button('Undo').click(); });
   expect(texts('[role="alert"]')).toEqual([]);
   changes = [];
-  await tell('changes', ['user:voice']);
+  await heard.changes.tell(['user:voice']);
   expect(document.querySelector('.voice-changes')).toBeNull();
 });
 
@@ -228,7 +229,7 @@ test('while it is open the voice\'s questions are in it, with the time they have
   await settle(() => { vi.advanceTimersByTime(1000); });
   await settle(() => { allow().click(); });
   expect(api.answerConfirmation).toHaveBeenCalledExactlyOnceWith('one', true);
-  await tell('questions', [question('two', 's1')]);
+  await heard.questions.tell([question('two', 's1')]);
   expect(document.querySelector('.voice-questions')).toBeNull();
   await settle(toggleVoicePanel);
   expect(texts('.confirm-stack .confirm-title')).toEqual(['Question two']);

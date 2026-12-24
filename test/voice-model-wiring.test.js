@@ -6,9 +6,12 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { appPageEvent } = require('../testing/app-page-event');
+const paths = require('../testing/paths');
 const { addSession, createWorld } = require('../testing/manage-app');
 const { MODEL, said, startOllama } = require('../testing/ollama-fake');
 const { createVoiceApp, fakeListening } = require('../testing/voice-app');
+
+const { createRemoteApi } = require(paths.file('remote-api'));
 
 const waitFor = async (isSo) => { for (let turn = 0; turn < 400 && !isSo(); turn += 1) await new Promise((resolve) => { setTimeout(resolve, 5); }); };
 
@@ -102,6 +105,15 @@ test('the page of the settings reads, downloads and tries a model; nobody else d
   await call('download-local-model', appPageEvent(), MODEL);
   await call('cancel-local-model-download', appPageEvent());
   assert.deepEqual([app.ollama.asked('/api/pull').map(({ model }) => model), app.world.shown.at(-1)[0]], [[MODEL], 'local-model-changed']);
+});
+
+test('a paired phone reads which models there are, to choose one', async (t) => {
+  const { ollama } = await talking(t);
+  const phone = async () => (await createRemoteApi({ getHandler: () => null }).call('get-local-model', [], { device: { id: 'phone', name: 'Phone' } })).result;
+  const { models, ...state } = await phone();
+  assert.deepEqual([state, models.map(({ name }) => name)], [{ isRunning: true, problem: null }, [MODEL]]);
+  ollama.models = [];
+  assert.match((await phone()).problem, /not on this computer/);
 });
 
 test('the user stops the model from the page of the voice', async (t) => {

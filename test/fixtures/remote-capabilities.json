@@ -573,6 +573,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-local-model": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-memories": {
   "params": 0,
   "kind": "local"

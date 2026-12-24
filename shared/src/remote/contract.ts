@@ -16,6 +16,7 @@ import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { Dictated } from '../dictation';
+import type { LocalModelsDto } from './dto-local-model';
 import type { SpeechEnginesDto } from './dto-speech';
 import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
@@ -437,6 +438,8 @@ type RemoteMethods = {
   'download-speech-engine': { params: [p1: string]; result: { error: string | null } };
   'get-speech': { params: []; result: SpeechEnginesDto };
   'use-speech-engine': { params: [p1: string]; result: { error: string | null } };
+  // remote-local-model.ts: the models that Ollama has on the computer, to choose the one that understands the commands (the voiceModel setting).
+  'get-local-model': { params: []; result: LocalModelsDto };
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };

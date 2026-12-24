@@ -9,6 +9,7 @@ import { registerLocalModel } from '../ipc/local-model';
 import { Ollama } from '../local-model/ollama';
 import { LocalModel } from '../local-model/service';
 import { ModelSetup } from '../local-model/setup';
+import { offerLocalModels } from '../remote-local-model';
 import { SYSTEM } from '../voice/model-words';
 import { Thinking } from '../voice/thinking';
 import { createVoiceTools, type VoiceToolsDeps } from '../voice/tools/all';
@@ -39,9 +40,11 @@ export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; con
     ollama, chosen: chosenModel, freeMb: () => systemMachine().freeMb, now: () => Date.now(), log,
   });
   const control = new VoiceControl({ ...deps, tools: createVoiceTools({ ...deps, inFront: () => placeInFront(deps.sources) }) });
-  registerLocalModel(ipcMain, new ModelSetup({
+  const setup = new ModelSetup({
     ollama, chosen: chosenModel, now: () => Date.now(), log, changed: (state) => { host.app.screen.send('local-model-changed', state); },
     understand: said => model.step({ messages: [{ role: 'system', content: SYSTEM }, { role: 'user', content: said }], tools: control.tools() }, new AbortController().signal),
-  }));
+  });
+  registerLocalModel(ipcMain, setup);
+  offerLocalModels(setup);
   return { model, control, thinking: new Thinking({ model, control, now: () => Date.now(), log }) };
 }

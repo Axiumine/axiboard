@@ -147,6 +147,7 @@ const REMOTE_METHODS = [
   'get-knowledge-settings',
   'get-knowledge-status',
   'get-language-servers',
+  'get-local-model',
   'get-memories',
   'get-merge-queue',
   'get-merge-queue-setup',

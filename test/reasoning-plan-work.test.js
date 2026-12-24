@@ -19,11 +19,11 @@ const withSessions = (...prompts) => step({ sessions: prompts.map(prompt => ({ p
 
 /** A plan in the hands of PlanWork. `end(id, state)` ends the work of a session; `refuses` is thrown by the next start. */
 function working(...steps) {
-  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [] };
+  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], isScreenReady: false, onScreen: [], screen: '' };
   const ofStep = new Map();
   const plans = new PlanProposals({ changed: plan => work.follow(plan) });
   const work = new PlanWork({
-    plans, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
+    plans, screen: { isReady: () => world.isScreenReady, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); return world.screen; } }, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
     sessions: {
       startThoseOf: async (approved) => {
         plans.check(approved);
@@ -146,4 +146,19 @@ test('a step taken out while one is at work: after the new yes it goes on with t
   assert.deepEqual([world.plans.current().state, world.states()], ['proposed', ['stopped', 'waiting']]);
   await world.approve();
   assert.deepEqual([world.states(), [...world.waits.keys()]], [['running', 'waiting'], ['a']]);
+});
+
+test('where the app can use the screen, such a step is its own: after its sessions, and with why it was not done', async () => {
+  const world = working(step({ text: 'disegna', apps: ['Figma'], sessions: [{ project: 'App', prompt: 'a' }] }), step({ text: 'apri', apps: ['Figma'] }));
+  world.isScreenReady = true;
+  await world.approve();
+  assert.deepEqual([world.work.canUseScreen(), world.onScreen, world.states()], [true, [], ['running', 'waiting']]);
+  world.screen = 'The app was closed.';
+  await world.end('a', 'idle');
+  assert.deepEqual([world.onScreen, world.states(), world.note()], [[['disegna', false]], ['failed', 'waiting'], 'The app was closed.']);
+  world.screen = '';
+  world.work.tryAgain();
+  await settled();
+  await world.end('a', 'idle');
+  assert.deepEqual([world.onScreen.length, world.plans.current().state], [3, 'done']);
 });

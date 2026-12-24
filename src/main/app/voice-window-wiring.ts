@@ -5,6 +5,8 @@
 import type { Sink } from '../broadcast';
 import { page } from '../app-paths';
 import type { Confirmations } from '../manage/confirmations';
+import type { Board } from '../reasoning/board';
+import { waitsOn } from '../reasoning/board-view';
 import type { Immediate } from '../voice/immediate';
 import { Presence } from '../voice/presence';
 import { VOICE_ID } from '../voice/voice-id';
@@ -18,12 +20,16 @@ export interface VoiceWindowWiringDeps {
   addSink: (sink: Sink) => unknown;
   confirmations: () => Pick<Confirmations, 'list'>;
   immediate: () => Pick<Immediate, 'turns' | 'dropList'>;
+  board: Pick<Board, 'view' | 'windowClosed'>;
 }
 
 const TURNS = 'voice-turns-changed';
 const QUESTIONS = 'confirmations-changed';
+const BOARD = 'voice-board-changed';
+/** After these there may be something else to read, or to answer. */
+const BRINGS = new Set([TURNS, QUESTIONS, BOARD]);
 /** What its page follows. */
-const HEARS = new Set([TURNS, QUESTIONS, 'session-changes-changed', 'shortcuts-changed']);
+const HEARS = new Set([...BRINGS, 'session-changes-changed', 'shortcuts-changed']);
 
 export interface VoiceWindowOfApp {
   /** The user asked for it. */
@@ -32,21 +38,22 @@ export interface VoiceWindowOfApp {
   show(): void;
 }
 
-export function createVoiceWindow({ windows, screen, mainWindow, addSink, confirmations, immediate }: VoiceWindowWiringDeps): VoiceWindowOfApp {
+export function createVoiceWindow({ windows, screen, mainWindow, addSink, confirmations, immediate, board }: VoiceWindowWiringDeps): VoiceWindowOfApp {
   const window = new VoiceWindow({
     createPageWindow: windows.createPageWindow, settingsOf: windows.toolWindowSettings, screen, page: page('voice.html'), mainWindow,
     onFocus: () => { presence.isTheirs(); },
     onClosed: () => {
       presence.closed();
       immediate().dropList();
+      board.windowClosed();
     },
   });
   const presence = new Presence(window);
-  const waits = (): string | null => confirmations().list().find(({ sessionId }) => sessionId === VOICE_ID)?.id ?? null;
+  const waits = (): string | null => confirmations().list().find(({ sessionId }) => sessionId === VOICE_ID)?.id ?? waitsOn(board.view());
   addSink((channel, args) => {
     if (!HEARS.has(channel)) return;
     window.send(channel, args);
-    if (channel === TURNS || channel === QUESTIONS) presence.follow({ last: immediate().turns().at(-1), waits: waits() });
+    if (BRINGS.has(channel)) presence.follow({ last: immediate().turns().at(-1), waits: waits() });
   });
   return {
     open: () => {

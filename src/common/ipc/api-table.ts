@@ -15,6 +15,7 @@ import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
 import { OVERVIEW_TABLE } from './api-table-overview';
 import { SESSIONS_TABLE } from './api-table-sessions';
 import { VOICE_TABLE } from './api-table-voice';
+import { VOICE_PLAN_TABLE } from './api-table-voice-plan';
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
 
@@ -480,6 +481,7 @@ export const API_TABLE = {
   ...MERGE_QUEUE_TABLE,
   ...OVERVIEW_TABLE,
   ...VOICE_TABLE,
+  ...VOICE_PLAN_TABLE,
   ...LISTENING_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */

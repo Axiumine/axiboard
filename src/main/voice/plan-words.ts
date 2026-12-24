@@ -5,7 +5,6 @@
 // (vocabulary.ts) the rest of the sentence is free: it is the task, or the
 // change, and goes to whoever thinks as it was said. None of it is a yes.
 
-import { keysOf } from '../../common/unknown-values';
 import type { WorkChoice } from '../../../shared/src/settings-work';
 import { AROUND, BEFORE, past, phrases, plain, skip, type Words } from './words';
 
@@ -38,10 +37,10 @@ const AGAIN_WITH = phrases(
   'rifallo con', 'rifai il piano con', 'rifai il ragionamento con', 'ragiona con', 'ragionaci con', 'fallo ragionare a', 'fai ragionare',
   'think again with', 'think it through with', 'think with', 'redo it with', 'redo the plan with', 'make the plan with',
 );
-const PROVIDERS: Readonly<Record<WorkChoice['provider'], readonly Words[]>> = {
-  local: phrases('il modello locale', 'modello locale', 'the local model', 'local model'),
-  claude: phrases('Claude Code', 'Claude', 'Cloud Code'), codex: phrases('Codex', 'Codecs'), opencode: phrases('OpenCode', 'Open Code'),
-};
+const PROVIDERS: readonly (readonly [provider: WorkChoice['provider'], names: readonly Words[]])[] = [
+  ['local', phrases('il modello locale', 'modello locale', 'the local model', 'local model')],
+  ['claude', phrases('Claude Code', 'Claude', 'Cloud Code')], ['codex', phrases('Codex', 'Codecs')], ['opencode', phrases('OpenCode', 'Open Code')],
+];
 
 /** Without any of these before it. */
 function without(words: Words, of: readonly Words[]): Words {
@@ -61,10 +60,10 @@ function around(words: Words, of: readonly Words[]): Words | null {
 function providerIn(words: Words): WorkChoice['provider'] | null {
   const named = past(words, AGAIN_WITH);
   if (!named) return null;
-  return keysOf(PROVIDERS).find((provider) => {
-    const after = past(named, PROVIDERS[provider]);
+  return PROVIDERS.find(([, names]) => {
+    const after = past(named, names);
     return after !== null && skip(after, phrases(...AROUND)).length === 0;
-  }) ?? null;
+  })?.[0] ?? null;
 }
 
 /** What is left once every wish to think is taken out. */

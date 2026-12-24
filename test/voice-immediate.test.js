@@ -329,13 +329,19 @@ test('every decision has its words', () => {
     [{ did: 'answered', yes: true }, 'done'], [{ did: 'answered', yes: false }, 'done'], [{ did: 'approved', mode: 'do-it' }, 'done'], [{ did: 'approved', mode: 'guide' }, 'done'],
     [{ did: 'click-only' }, 'asks'], [{ did: 'too-soon' }, 'asks'], [{ did: 'look-first' }, 'asks'], [{ did: 'which-one' }, 'asks'], [{ did: 'who-does-it' }, 'asks'], [{ did: 'withdrawn' }, 'done'],
     [{ did: 'stopped' }, 'done'], [{ did: 'paused' }, 'done'], [{ did: 'resumed' }, 'done'], [{ did: 'step-removed', step: 2 }, 'done'], [{ did: 'no-step', step: 9 }, 'failed'],
-    [{ did: 'already-done', step: 1 }, 'failed'], [{ did: 'only-step', step: 1 }, 'failed'], [{ did: 'explain', about: 'question' }, 'asks'], [{ did: 'explain', about: 'plan' }, 'asks'],
+    [{ did: 'already-done', step: 1 }, 'failed'], [{ did: 'only-step', step: 1 }, 'failed'], [{ did: 'explain' }, 'asks'], [{ did: 'rewriting' }, 'asks'], [{ did: 'no-task' }, 'asks'], [{ did: 'at-work' }, 'failed'], [{ did: 'nobody-thinks' }, 'failed'], [{ did: 'left-thinking' }, 'done'],
+    [{ did: 'no-step-to-explain', step: 4 }, 'failed'],
     [{ did: 'undone', what }, 'done'], [{ did: 'not-undone', what, why: new OthersText('It changed since.') }, 'failed'],
   ];
   for (const [heard, state] of all) {
     const { action, outcome, state: was } = wordsOf(heard.did, heard);
     assert.equal(was, state, heard.did);
     assert.ok(action && outcome, heard.did);
+  }
+  // What these did is on the board: the last thing said needs no more words.
+  for (const heard of [{ did: 'thinking', at: 'plan' }, { did: 'thinking', at: 'change' }, { did: 'thinking', at: 'explanation' }, { did: 'step-done' }, { did: 'began-again' }]) {
+    const { action, outcome, state } = wordsOf(heard.did, heard);
+    assert.deepEqual([Boolean(action), outcome, state], [true, '', 'done'], heard.did);
   }
   assert.equal(wordsOf('not-undone', { did: 'not-undone', what, why: new OthersText('It changed since.') }).outcome, 'Not undone: Pinned "Login". It changed since.');
   assert.ok(Object.values(TABS).every(({ label }) => label));

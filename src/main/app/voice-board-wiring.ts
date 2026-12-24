@@ -90,7 +90,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
   const board = new Board({
     thinker: new Thinker({ local: model, cli: new CliQuestions({ ...reasoning, log }), resolve: sessions.resolve }), plans, chosen, localModel, isCliEnabled,
     steps: {
-      isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key),
+      isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key), canUseScreen: () => work.canUseScreen(),
       startedFor: key => sessions.startedFor(key).map(({ sessionId }) => ({ sessionId: live.currentId(sessionId) })), stateOf: id => live.stateOf(id),
     },
     mayGoOut: (by, signal) => consent.mayGoOut(by, signal),

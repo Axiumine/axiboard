@@ -13,6 +13,7 @@ import type { PlanView } from '../manage/plan-proposals';
 export interface StepsNow {
   isYours: (plan: PlanView, stepId: string) => boolean;
   noteOf: (key: string) => string;
+  canUseScreen: () => boolean;
   /** The sessions of a step that started, by the ids they have now. */
   startedFor: (key: string) => readonly { sessionId: string }[];
   stateOf: (sessionId: string) => string;
@@ -47,7 +48,7 @@ export function boardPlan(plan: PlanView, before: PlanContent | null, now: Steps
   const { id, revision, hash, state, mode, answers, expiresAt } = plan;
   const texts = content.steps.map(({ text }) => text);
   return {
-    id, revision, hash, state, mode, answers, expiresAt, goal: content.goal, steps: content.steps.map(stepOf),
+    id, revision, hash, state, mode, answers, expiresAt, canUseScreen: now.canUseScreen(), goal: content.goal, steps: content.steps.map(stepOf),
     risks: content.risks, touches: content.touches, alternatives: content.alternatives, questions: content.questions,
     added: before ? without(sentences(content), sentences(before)) : [], gone: before ? without(before.steps.map(({ text }) => text), texts) : [],
   };

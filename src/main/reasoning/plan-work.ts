@@ -3,7 +3,7 @@
 // An approved plan, carried out step after step. The sessions of a step start
 // together, and the next step waits until each has finished its work. A step
 // with none is the user's to do, and so is every one when they asked to be
-// guided, or one that uses the screen, which the app cannot do yet. Nothing is
+// guided, or one that uses the screen while nothing here can. Nothing is
 // done but through a step PlanProposals gives (manage/plan-proposals.ts).
 
 import { setTimeout as delay } from 'node:timers/promises';
@@ -17,6 +17,8 @@ export interface PlanWorkDeps {
   plans: PlanProposals;
   sessions: Pick<VoiceSessions, 'startThoseOf'>;
   live: Pick<SessionControl['shared']['live'], 'waitFor'>;
+  /** What uses the screen for a step, when it can: '' once it is done, or why it is not. */
+  screen?: { isReady: () => boolean; carryOut: (step: ApprovedStep, signal: AbortSignal) => Promise<string> };
   /** A step has something new to say of itself. */
   changed: () => void;
   log: { error(...args: unknown[]): void };
@@ -26,6 +28,7 @@ const HOUR = 3600;
 /** How often a session that waits for the user is looked at again. */
 const LOOK_AGAIN_MS = 2000;
 const ENDED = 'One of its sessions was closed before it had finished. If its work is done, press Done.';
+const NO_SCREEN = 'Axiboard cannot use the screen now.';
 const WENT_WRONG = 'Something went wrong, and it was not done.';
 
 export class PlanWork {
@@ -50,6 +53,11 @@ export class PlanWork {
   isYours(plan: PlanView, stepId: string): boolean {
     const step = this.#next(plan);
     return step?.id === stepId && step.isYours;
+  }
+
+  /** Whether a step may use the screen here, and not only the user. */
+  canUseScreen(): boolean {
+    return this.#deps.screen?.isReady() ?? false;
   }
 
   noteOf(key: string): string {
@@ -81,7 +89,7 @@ export class PlanWork {
     const at = plan.steps.findIndex(({ state }) => state !== 'done');
     if (at < 0) return null;
     const step = present(plan.content.steps[at], 'a step of the plan');
-    return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || !step.sessions.length || step.apps.length > 0 };
+    return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || (step.apps.length ? !this.canUseScreen() : !step.sessions.length) };
   }
 
   #begin(plan: PlanView, { id, key }: { id: string; key: string }): void {
@@ -108,10 +116,15 @@ export class PlanWork {
       const started = await this.#deps.sessions.startThoseOf(step);
       this.#deps.changed();
       const ended = await Promise.all(started.map(session => this.#untilItEnds(session, signal)));
-      return ended.every(state => state === 'idle') ? '' : ENDED;
+      if (!ended.every(state => state === 'idle')) return ENDED;
+      return step.step.apps.length && !signal.aborted ? await this.#onScreen(step, signal) : '';
     } catch (err) {
       return this.#wordsOf(err);
     }
+  }
+
+  #onScreen(step: ApprovedStep, signal: AbortSignal): Promise<string> {
+    return this.#deps.screen?.carryOut(step, signal) ?? Promise.resolve(NO_SCREEN);
   }
 
   /** How a session ended its work. One that waits for the user has not. */

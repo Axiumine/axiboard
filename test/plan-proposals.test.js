@@ -168,7 +168,7 @@ test('a step begun is the same one in a text that has it as it was, and another 
   assert.equal(again(plans.revise(contentOf({ goal: 'Other', steps: [{ text: 'a' }, { text: 'z' }] }), 'click')).key, first.key);
   assert.deepEqual(plans.current().steps.map(({ state }) => state), ['failed', 'waiting']);
   assert.equal(plans.removeStep(2), 'removed');
-  assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'failed' }]);
+  assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'stopped' }]);
   assert.notEqual(again(plans.revise(contentOf({ steps: [{ text: 'a, better' }] }), 'click')).key, first.key);
 });
 

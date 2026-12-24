@@ -37,6 +37,7 @@ import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
 import type { VoiceApi } from './voice-api';
+import type { VoicePlanApi } from './voice-plan-api';
 import type { UpdaterApi } from './updater-api';
 import type { Harness, SidebarCounts } from '../../../shared/src/remote/dto-files';
 import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections';
@@ -137,7 +138,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, InstallationApi, ListeningApi, LocalModelApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi, VoiceApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, InstallationApi, ListeningApi, LocalModelApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi, VoiceApi, VoicePlanApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;

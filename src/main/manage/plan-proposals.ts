@@ -118,7 +118,7 @@ function carriedOver({ content, steps: before }: Kept, next: PlanContent): Map<s
 
 /** The same steps without one: none of what began waits again. */
 const withoutProgress = ({ steps }: Kept, id: string): Map<string, Progress> => new Map([...steps]
-  .filter(([stepId]) => stepId !== id).map(([stepId, { key, state }]) => [stepId, { key, state: state === 'running' ? 'stopped' : state }]));
+  .filter(([stepId]) => stepId !== id).map(([stepId, { key, state }]) => [stepId, { key, state: state === 'running' || state === 'failed' ? 'stopped' : state }]));
 
 export class PlanProposals {
   private readonly deps: PlanProposalsDeps;

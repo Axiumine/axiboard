@@ -30,6 +30,8 @@ export interface VoicePlan {
   mode: VoicePlanMode | null;
   answers: Answers;
   expiresAt: number;
+  /** The app can do the steps that use the screen: they are the user's otherwise. */
+  canUseScreen: boolean;
   goal: string;
   steps: readonly VoicePlanStep[];
   risks: readonly string[];
@@ -76,7 +78,7 @@ export type VoicePlanAct =
 /** The voice's board, on the computer alone. */
 export interface VoicePlanApi {
   getVoiceBoard(): Promise<VoiceBoard | null>;
-  onVoiceBoardChanged(callback: (board: VoiceBoard | null) => void): () => void;
+  onVoiceBoardChanged: (callback: (board: VoiceBoard | null) => void) => () => void;
   /** A page says that all of this text of the plan can be read in it, or no longer: only then does a yes count. */
   voicePlanInSight(exact: Pick<VoicePlan, 'id' | 'revision' | 'hash'>, isInSight: boolean): Promise<void>;
   /** The user's yes to the text they see, and who does it. The answer says why it did not count, or ''. */

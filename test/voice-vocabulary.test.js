@@ -33,6 +33,8 @@ const SAID = {
   cancel: ['annulla', 'Annulla.', 'no, annulla', 'annulla tutto', 'ok, annulla', 'lascia stare', 'no, lascia perdere', 'cancel', 'Cancel it.', 'no, cancel', 'never mind', 'forget it'],
   undo: ['annulla l\'ultima cosa', 'Annulla l’ultima cosa.', 'annulla l\'ultima modifica, per favore', 'undo', 'Undo that.', 'undo the last thing', 'ok, undo the last change'],
   explain: ['spiega meglio', 'Spiega meglio.', 'spiegami meglio, per favore', 'puoi spiegare meglio?', 'non ho capito', 'ok, spiega meglio', 'explain better', 'Can you explain it better?', 'I don\'t understand', 'explain again please'],
+  'step-done': ['fatto', 'Fatto!', 'l\'ho fatto', 'ok, fatto', 'ho finito', 'prossimo passo', 'done', 'I\'m done', 'next step please'],
+  again: ['riprova', 'Riprova, per favore.', 'prova di nuovo', 'try again', 'ok, retry'],
 };
 
 /** Said near an answer, and none. */

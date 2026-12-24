@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The few things the user can say that decide something: yes, no, do it, guide
-// me, pause, resume, stop, cancel, take a step out, explain better, undo, and
-// which one of a list. In Italian and in English, by a table and never by a
+// me, pause, resume, stop, cancel, take a step out, explain better, a step that
+// is done, try again, undo, and which one of a list. In Italian and in English, by a table and never by a
 // model. A phrase counts only when all of it is in the table: "stop" does, "stop
 // yesterday's test" does not. In doubt it is no answer, and goes on to the model
 // as anything else that is said: a yes that was not heard is said again, one
@@ -13,14 +13,14 @@ import { AROUND, BEFORE, past, phrases, plain, skip, type Words } from './words'
 
 /** What was said, as one decision. What it does depends on what is open (spoken-control.ts). */
 export type Control =
-  | { kind: 'yes' | 'no' | 'do-it' | 'guide' | 'resume' | 'stop' | 'cancel' | 'explain' }
+  | { kind: 'yes' | 'no' | 'do-it' | 'guide' | 'resume' | 'stop' | 'cancel' | 'explain' | 'step-done' | 'again' }
   /** `orNo`: "no, wait". Where there is nothing to pause, it is the no. */
   | { kind: 'pause'; orNo?: true }
   | { kind: 'undo' }
-  | { kind: 'remove-step'; step: number }
+  | { kind: 'remove-step' | 'explain-step'; step: number }
   | { kind: 'pick'; place: number };
 
-export type Word = Exclude<Control['kind'], 'remove-step' | 'pick'>;
+export type Word = Exclude<Control['kind'], 'remove-step' | 'explain-step' | 'pick'>;
 
 /**
  * As they are said. What only shows that one listens ("ok", "certo", "sure") is
@@ -65,6 +65,11 @@ const PHRASES: Readonly<Record<Word, readonly string[]>> = {
     'explain', 'explain better', 'explain it better', 'explain more', 'explain again', 'explain it again', 'can you explain better',
     'can you explain it better', 'I don\'t understand', 'I didn\'t understand',
   ],
+  'step-done': [
+    'fatto', 'l\'ho fatto', 'ho fatto', 'ho finito', 'passo fatto', 'prossimo passo', 'passo successivo', 'passa al prossimo passo',
+    'done', 'I did it', 'it\'s done', 'I\'m done', 'step done', 'next step',
+  ],
+  again: ['riprova', 'riprova ancora', 'prova di nuovo', 'ritenta', 'try again', 'try it again', 'retry'],
 };
 
 type Around = 'around' | 'before';
@@ -85,6 +90,8 @@ const ORDINALS = inOrder(
   'ottavo ottava eighth', 'nono nona ninth', 'decimo decima tenth', 'undicesimo undicesima eleventh', 'dodicesimo dodicesima twelfth',
 );
 const DIGITS = /^([1-9]\d?)(?:o|a|st|nd|rd|th)?$/;
+const EXPLAIN = phrases('spiega', 'spiega meglio', 'spiegami', 'spiegami meglio', 'puoi spiegare', 'puoi spiegare meglio', 'puoi spiegarmi', 'puoi spiegarmi meglio', 'explain', 'can you explain');
+const BETTER = phrases('meglio', 'di nuovo', 'better', 'again');
 const REMOVE = phrases('togli', 'rimuovi', 'elimina', 'leva', 'cancella', 'remove', 'delete', 'drop', 'take out');
 const STEP = phrases('passo', 'passaggio', 'punto', 'step');
 const NUMBER = phrases('numero', 'number');
@@ -103,16 +110,24 @@ function numberIn(word: string, names: readonly Words[]): number | null {
 /** What the first words say, and the words after them; null when nobody knows them. */
 interface Heard { said: Control | Around; rest: Words }
 
-/** "Togli il passo numero 3", "remove the third step". */
-function removeIn(words: Words): Heard | null {
-  const named = past(words, REMOVE);
-  if (!named) return null;
-  const from = skip(named, THE);
+/** "Il passo numero 3", "the third step", and the words after it. */
+function stepIn(words: Words): { step: number; rest: Words } | null {
+  const from = skip(words, THE);
   const afterNoun = past(from, STEP);
   const [word = '', ...left] = afterNoun ? skip(afterNoun, [...NUMBER, ['n']]) : from;
   const rest = afterNoun ? left : past(left, STEP);
   const step = numberIn(word, CARDINALS) ?? numberIn(word, ORDINALS);
-  return step === null || !rest ? null : { said: { kind: 'remove-step', step }, rest };
+  return step === null || !rest ? null : { step, rest };
+}
+
+/** "Togli il passo 3", "explain the third step better". */
+function aboutStep(words: Words): Heard | null {
+  const removed = past(words, REMOVE);
+  const named = removed ?? past(words, EXPLAIN);
+  const found = named && stepIn(named);
+  if (!found) return null;
+  const { step, rest } = found;
+  return removed ? { said: { kind: 'remove-step', step }, rest } : { said: { kind: 'explain-step', step }, rest: skip(rest, BETTER) };
 }
 
 /** "Number three", "quella numero 2". */
@@ -145,7 +160,7 @@ function phrasesIn(words: Words): Control[] | null {
   const controls: Control[] = [];
   let left = words;
   while (left.length) {
-    const heard = removeIn(left) ?? pickByNumber(left) ?? pickByPlace(left) ?? phraseIn(left);
+    const heard = aboutStep(left) ?? pickByNumber(left) ?? pickByPlace(left) ?? phraseIn(left);
     if (!heard || (heard.said === 'before' && !heard.rest.length)) return null;
     if (typeof heard.said === 'object') controls.push(heard.said);
     left = heard.rest;
@@ -162,14 +177,14 @@ const SAYS_ALSO: Partial<Record<Control['kind'], readonly Control['kind'][]>> = 
 function togetherOf(controls: readonly Control[]): Control | null {
   const covers = ({ kind }: Control): boolean => controls.every(other => other.kind === kind || SAYS_ALSO[kind]?.includes(other.kind));
   const first = controls.find(covers);
-  const hasNumber = first?.kind === 'remove-step' || first?.kind === 'pick';
+  const hasNumber = first !== undefined && ('step' in first || 'place' in first);
   return hasNumber && controls.length > 1 ? null : first ?? null;
 }
 
 /** A question, a voice that trails off, or one that was cut: whoever said it had not decided. Nor is it sure what a sign that no one says stands for. */
 const IN_DOUBT = /[^\p{L}\p{M}\p{N}\s.,;:!'’"“”«»°\-–—]|\.{2}|(?:[,\-–—]\s*$)/u;
 /** Said with a doubt too, these do no harm. */
-const SAFE: ReadonlySet<Control['kind']> = new Set(['stop', 'pause', 'explain']);
+const SAFE: ReadonlySet<Control['kind']> = new Set(['stop', 'pause', 'explain', 'explain-step']);
 
 /** The decision a whole phrase says, or null when it says none, or more, or not surely. */
 export function controlIn(said: string): Control | null {

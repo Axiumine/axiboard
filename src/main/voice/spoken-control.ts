@@ -4,11 +4,15 @@
 // question of the voice, a plan that waits for the yes or is being carried out,
 // a list to pick from. With nothing open a yes does nothing, and goes on to the
 // model as anything else that is said. Everything said comes here first, and the
-// model never does: it cannot say yes in the user's place.
+// model never does: it cannot say yes in the user's place. The wish to have a
+// task thought through, or its plan otherwise, is heard here too (plan-words.ts).
 
 import type { Confirmations, SpokenAnswer } from '../manage/confirmations';
 import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-proposals';
+import type { Board, Began } from '../reasoning/board';
+import type { PlanWork } from '../reasoning/plan-work';
 import { OfferedList } from './offered-list';
+import { planWordsIn, type PlanWords } from './plan-words';
 import type { Undone, VoiceChanges } from './voice-changes';
 import { controlIn, type Word } from './vocabulary';
 import { VOICE_ID } from './voice-id';
@@ -30,13 +34,23 @@ export type Heard =
   | { did: 'stopped' | 'paused' | 'resumed' }
   | { did: 'step-removed' | 'no-step' | 'already-done' | 'only-step'; step: number }
   | { did: 'picked'; place: number }
-  | { did: 'explain'; about: 'question' | 'plan' }
+  | { did: 'explain' }
+  | { did: 'no-step-to-explain'; step: number }
+  /** Someone thinks: the board says who, and at what. */
+  | { did: 'thinking'; at: 'plan' | 'change' | 'explanation' }
+  /** Nobody does: with no task, with a plan at work, or with nothing to think of again. */
+  | { did: 'no-task' | 'at-work' | 'nobody-thinks' }
+  /** Another text of the plan is being written: a yes would be for the one that goes away. */
+  | { did: 'rewriting' }
+  | { did: 'left-thinking' | 'step-done' | 'began-again' }
   | Undone;
 
 export interface SpokenControlDeps {
   confirmations: () => Pick<Confirmations, 'list' | 'answerByVoice' | 'sessionClosed'>;
   plans: PlanProposals;
   changes: Pick<VoiceChanges, 'undoLast'>;
+  board: Pick<Board, 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
+  work: Pick<PlanWork, 'stepDone' | 'tryAgain'>;
   now?: () => number;
 }
 
@@ -65,11 +79,12 @@ export class SpokenControl {
   /** What was said, which began at `startedAt`; null when it decides nothing, and is for the model. */
   async hear(said: string, startedAt: number): Promise<Heard | null> {
     const control = controlIn(said);
-    if (!control) return null;
+    if (!control) return this.#think(said, planWordsIn(said, this.#deps.plans.isOpen()));
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
     if (control.kind === 'pick') return this.#pick(control.place, startedAt);
     if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
     if (control.kind === 'remove-step') return this.#removeStep(control.step);
+    if (control.kind === 'explain-step') return this.#explainStep(control.step);
     return this.#decisions[control.kind](startedAt);
   }
 
@@ -82,6 +97,8 @@ export class SpokenControl {
     cancel: () => this.#end(),
     resume: () => (this.#deps.plans.resume() ? { did: 'resumed' } : null),
     explain: () => this.#explain(),
+    'step-done': () => (this.#deps.work.stepDone() ? { did: 'step-done' } : null),
+    again: () => this.#again(),
   };
 
   #open(): Open | null {
@@ -103,6 +120,7 @@ export class SpokenControl {
   }
 
   #approve(plan: PlanView, mode: Mode | null, at: number): Heard {
+    if (this.#deps.board.isRewriting()) return { did: 'rewriting' };
     if (!mode && plan.apps.length) return { did: 'who-does-it' };
     const wanted = mode ?? 'do-it';
     const approval = this.#deps.plans.approveByVoice(wanted, at);
@@ -143,18 +161,48 @@ export class SpokenControl {
 
   /** Everything of the voice's that is open or at work: said in a hurry, it is not asked which. */
   #end(): Heard | null {
-    const { confirmations, plans } = this.#deps;
+    const { board, confirmations, plans } = this.#deps;
     const wasOpen = this.#open() !== null || this.list.count() > 0;
     this.list.offer(0);
     confirmations().sessionClosed(VOICE_ID);
+    // What is being thought of alone ends first: the plan there is waits as it did.
+    if (board.cancel()) return { did: 'left-thinking' };
     if (plans.stop() && plans.current()?.state === 'stopped') return { did: 'stopped' };
     return wasOpen ? { did: 'withdrawn' } : null;
   }
 
   #explain(): Heard | null {
     const open = this.#open();
-    if (open && open.what !== 'plan') return { did: 'explain', about: 'question' };
-    return this.#deps.plans.isOpen() ? { did: 'explain', about: 'plan' } : null;
+    if (open && open.what !== 'plan') return { did: 'explain' };
+    return this.#deps.board.explain(null) === 'thinking' ? { did: 'thinking', at: 'explanation' } : null;
+  }
+
+  #explainStep(step: number): Heard | null {
+    if (!this.#deps.plans.isOpen()) return null;
+    return this.#deps.board.explain(step) === 'thinking' ? { did: 'thinking', at: 'explanation' } : { did: 'no-step-to-explain', step };
+  }
+
+  // --- What is thought through (reasoning/board.ts) ---
+
+  #think(said: string, words: PlanWords | null): Heard | null {
+    if (!words) return null;
+    const { board } = this.#deps;
+    if (words.wants === 'change') return this.#began(board.change(said), 'change');
+    if (words.wants === 'think-with') return this.#began(board.thinkWith(words.provider), 'plan');
+    return words.hasTask ? this.#began(board.think(said), 'plan') : { did: 'no-task' };
+  }
+
+  #began(began: Began, at: 'plan' | 'change'): Heard {
+    if (began !== 'thinking') return { did: began === 'at-work' ? began : 'nobody-thinks' };
+    // A yes from now on is not for a list that was there.
+    this.list.offer(0);
+    return { did: 'thinking', at };
+  }
+
+  /** What did not come of the thinking, or the step that failed. */
+  #again(): Heard | null {
+    const { board, work } = this.#deps;
+    return board.again() === 'thinking' || work.tryAgain() ? { did: 'began-again' } : null;
   }
 
   #pick(place: number, at: number): Heard | null {

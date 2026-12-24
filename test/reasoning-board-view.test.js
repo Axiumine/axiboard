@@ -14,7 +14,7 @@ const { planContent } = require(srcPaths.file('src/main/manage/plan-content'));
 
 const STEPS = [step({ text: 'Due sessioni', sessions: [{ project: 'p1', prompt: 'a' }, { project: 'p2', prompt: 'b' }] }), step({ text: 'Il disegno', apps: ['Figma'] }), step({ text: 'Guarda', does: ['deletes'] })];
 const contentOf = steps => planContent(planSaid({ steps }), resolve);
-const NOW = { isYours: () => false, noteOf: () => '', startedFor: () => [], stateOf: id => `state of ${id}` };
+const NOW = { isYours: () => false, noteOf: () => '', canUseScreen: () => false, startedFor: () => [], stateOf: id => `state of ${id}` };
 
 function planIn(mode) {
   const plans = new PlanProposals({ changed() {} });

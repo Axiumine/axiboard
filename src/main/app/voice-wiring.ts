@@ -9,7 +9,7 @@ import { isInFront, type SeenWindow } from '../ipc/app-page';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoice } from '../ipc/voice';
 import type { LocalModel } from '../local-model/service';
-import { PlanProposals } from '../manage/plan-proposals';
+import type { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
 import { Finder } from '../voice/find';
@@ -25,6 +25,7 @@ import type { AppCommandsDeps } from './app-commands';
 import { electronWindowOf } from './confirmation-wiring';
 import { createListening, type Listening, type ListeningWiringDeps } from './listening-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
+import { createPlans, createVoiceBoard, registerVoiceBoard, type ReasoningDeps, type VoiceBoardOfApp } from './voice-board-wiring';
 import { createVoiceModel, placeInFront } from './voice-model-wiring';
 import { createVoiceWindow, type VoiceWindowWiringDeps } from './voice-window-wiring';
 
@@ -34,6 +35,8 @@ export interface VoiceDeps extends AppCommandsDeps {
   launcher: VoiceLauncher;
   db: { DATA_DIR: string; listProjects(): { name: string }[] };
   windows: VoiceWindowWiringDeps['windows'];
+  /** How a CLI is asked one question, and what the user allowed. */
+  reasoning: ReasoningDeps;
   mainWindow: AppCommandsDeps['mainWindow'] & VoiceWindowWiringDeps['mainWindow'];
   /** The window a page is in. */
   windowOf?: (page: WebContents) => SeenWindow | null;
@@ -54,6 +57,8 @@ export interface Voice {
   model: LocalModel;
   /** The plan the user is asked to approve, and what carries it out. */
   plans: PlanProposals;
+  /** The task being thought through, and what carries out the plan it became. */
+  board: VoiceBoardOfApp;
   /** What the user says, before the model hears it. */
   spoken: SpokenControl;
   /** Where all that is said or typed comes in. */
@@ -84,7 +89,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const { sessionTools: { control: { shared }, host, changeView, delivery }, launcher, log, ipcMain, windowOf = electronWindowOf } = deps;
   const sources = { host, core: shared };
   const confirmations = () => host.app.confirmations();
-  const plans = new PlanProposals({ changed: () => {} });
+  const { plans, followedBy } = createPlans();
   const changes = new VoiceChanges({ log: () => host.app.changes(), view: changeView });
   const sessions = new VoiceSessions({ host, core: shared, launcher, changes, plans });
   const clickOnly = (): void => {
@@ -92,20 +97,28 @@ export function createVoice(deps: VoiceDeps): Voice {
     plans.clickOnly();
   };
   const commands = new AppCommands(deps);
-  const spoken = new SpokenControl({ confirmations, plans, changes });
   const finder = new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames });
   const { model, control, thinking } = createVoiceModel({
     ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, log, env: deps.listening.env,
     chosenModel: () => voiceChoices(deps.listening.getSettings()).model, putInSession: (id, text) => listening.putInSession(id, text),
   });
+  const projectInFront = async () => (await placeInFront(sources)).projectId;
+  const isPageInFront = (page: WebContents): boolean => isInFront(windowOf(page));
+  const { getSettings, addSink, screen } = deps.listening;
+  const board = createVoiceBoard(plans, {
+    reasoning: deps.reasoning, sessions, model, commands, live: shared.live, confirmations, projectInFront, getSettings, addSink, log,
+    listProjects: () => host.projects.listProjects(), send: (channel, ...args) => { host.app.screen.send(channel, ...args); },
+  });
+  followedBy(board);
+  registerVoiceBoard(ipcMain, plans, board, isPageInFront);
+  const spoken = new SpokenControl({ confirmations, plans, changes, ...board });
   const immediate = new Immediate({
-    spoken, commands, sessions, confirmations, log, finder, thinking,
-    projectInFront: async () => (await placeInFront(sources)).projectId,
+    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront,
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
     showWhatWaits: () => { window.show(); },
   });
-  const window = createVoiceWindow({ windows: deps.windows, mainWindow: deps.mainWindow, screen: deps.listening.screen, addSink: deps.listening.addSink, confirmations, immediate: () => immediate });
-  registerVoice(ipcMain, immediate, { isPageInFront: page => isInFront(windowOf(page)), openWindow: () => {
+  const window = createVoiceWindow({ windows: deps.windows, mainWindow: deps.mainWindow, screen, addSink, confirmations, immediate: () => immediate, board: board.board });
+  registerVoice(ipcMain, immediate, { isPageInFront, openWindow: () => {
     window.open();
     void thinking.warm();
   } });
@@ -114,5 +127,5 @@ export function createVoice(deps: VoiceDeps): Voice {
   listening.onCommand(({ text, startedAt }) => { void immediate.said(text, startedAt); });
   // While they speak, the model is read: never before they ask for something.
   listening.onChange(({ state: { mode, isCalled } }) => { if (mode === 'command' || isCalled) void thinking.warm(); });
-  return { commands, control, immediate, model, spoken, plans, sessions, changes, speech, listening };
+  return { commands, control, immediate, model, board, spoken, plans, sessions, changes, speech, listening };
 }

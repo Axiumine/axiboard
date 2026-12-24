@@ -16,7 +16,7 @@ import { wordsOf } from './heard-words';
 import { answersFor } from './levels';
 import { goTo, meaningOf, type Doable, type MeaningDeps, type Start } from './meaning';
 import { LIST_MS } from './offered-list';
-import type { SpokenControl } from './spoken-control';
+import type { Heard, SpokenControl } from './spoken-control';
 import type { Audience, Choice, Thinking } from './thinking';
 import { Turns, type Change } from './turns';
 import { controlIn } from './vocabulary';
@@ -41,6 +41,8 @@ const ANSWER_MS = 60_000;
 const SHOWN = 9;
 const NO_YES = { no: 'You said no: nothing was started.', timeout: 'There was no answer in time: nothing was started.' } as const;
 
+/** After these nothing that was asked before is still wanted: a list to choose from, or what the model is at. */
+const ENDS = new Set<Heard['did']>(['withdrawn', 'stopped', 'left-thinking', 'thinking']);
 const NOTHING_CHOSEN = 'Nothing was chosen.';
 
 /** What a list is made of: a command, or what the model asked about. */
@@ -83,7 +85,7 @@ export class Immediate {
       if (!heard) return this.#isStop(text) ? this.#stopped(turn) : this.#command(turn, text);
       this.#turns.change(turn, wordsOf(heard.did, heard));
       if (heard.did === 'look-first') this.#deps.showWhatWaits();
-      if (heard.did === 'withdrawn' || heard.did === 'stopped') this.#follow(turn);
+      if (ENDS.has(heard.did)) this.#follow(turn);
       return heard.did === 'picked' ? this.#pick(turn, heard.place) : undefined;
     });
   }

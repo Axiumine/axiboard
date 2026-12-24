@@ -14,7 +14,7 @@ const AREA = { x: 0, y: 25, width: 1440, height: 875 };
 /** The app around it: `say` changes the last thing said, `ask` the voice's open question. */
 function appWith({ saved = {}, area = AREA, main = new EventEmitter() } = {}) {
   const made = [];
-  const state = { turns: [], questions: [], dropped: 0 };
+  const state = { turns: [], questions: [], dropped: 0, closed: 0, board: null };
   let sink = () => {};
   const createPageWindow = (kind, spec, options) => {
     const win = Object.assign(new EventEmitter(), {
@@ -29,12 +29,13 @@ function appWith({ saved = {}, area = AREA, main = new EventEmitter() } = {}) {
   const window = createVoiceWindow({
     windows: { createPageWindow, toolWindowSettings: () => saved }, mainWindow: () => main, addSink: (each) => { sink = each; },
     screen: { getCursorScreenPoint: () => ({ x: 1, y: 1 }), getDisplayNearestPoint: () => ({ workArea: area }) },
-    confirmations: () => ({ list: () => state.questions }), immediate: () => ({ turns: () => state.turns, dropList: () => { state.dropped++; } }),
+    confirmations: () => ({ list: () => state.questions }), immediate: () => ({ turns: () => state.turns, dropList: () => { state.dropped++; } }), board: { view: () => state.board, windowClosed: () => { state.closed++; } },
   });
   return {
     window, made, state, main, hear: (channel, ...args) => { sink(channel, args); },
     say: (id, turn, more = {}) => { state.turns = [{ id, state: turn, ...more }]; sink('voice-turns-changed', [state.turns]); },
     ask: (...ids) => { state.questions = ids.map(id => ({ id, sessionId: 'user:voice' })); sink('confirmations-changed', [state.questions]); },
+    plan: (board) => { state.board = board; sink('voice-board-changed', [board]); },
   };
 }
 const clock = t => t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -170,4 +171,20 @@ test('it closes with the main window, and is made again after its page fell', ()
   alone.window.open();
   alone.made[0].close();
   assert.equal(alone.state.dropped, 1);
+});
+
+test('a plan that waits for the user brings it and keeps it, one that is over does not; closed, the board is cleared of what is over', (t) => {
+  clock(t);
+  const board = (state, more = {}) => ({ thinking: null, problem: null, plan: { id: 'p', revision: 1, state, steps: [] }, ...more });
+  const app = appWith();
+  app.plan(board('approved'));
+  assert.equal(app.made.length, 0);
+  app.plan(board('proposed'));
+  assert.deepEqual([app.made.length, app.made[0].options.inactive], [1, true]);
+  app.plan(board('proposed', { problem: 'No.' }));
+  assert.deepEqual(app.made[0].sent, [['voice-board-changed', app.state.board]]);
+  t.mock.timers.tick(60_000);
+  assert.equal(app.state.closed, 0);
+  app.made[0].close();
+  assert.equal(app.state.closed, 1);
 });

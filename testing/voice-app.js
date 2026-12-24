@@ -28,6 +28,13 @@ const NO_DICTATION = {
  * @type {import('../src/main/app/voice-wiring').VoiceDeps['windows']} */
 const NO_WINDOWS = { createPageWindow: () => { throw new Error('no window here'); }, toolWindowSettings: () => ({}) };
 
+/** No CLI is asked anything by the tests that do not say what it answers.
+ * @type {import('../src/main/app/voice-wiring').VoiceDeps['reasoning']} */
+const NO_REASONING = {
+  contextOf: async () => ({ launch: { shell: '/bin/sh', args: () => [] }, env: {} }), run: () => { throw new Error('no CLI here'); },
+  newOpencodeId: () => 'ses_1', hideSession() {}, tmpDir: '/nowhere', isCliEnabled: () => true, getSetting: () => undefined, setSetting() {},
+};
+
 /** A computer with a microphone, whose settings are `settings`: its windows, its screen and its keys are made up. */
 function fakeListening(/** @type {Record<string, unknown>} */ settings = {}) {
   const { deps, windows, openWindow } = fakeElectron();
@@ -51,9 +58,9 @@ function fakeListening(/** @type {Record<string, unknown>} */ settings = {}) {
 
 /**
  * `answer`: what the launcher answers for the nth session, when it does not start it.
- * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation; listening?: ReturnType<typeof fakeListening>['listening']; windowOf?: import('../src/main/app/voice-wiring').VoiceDeps['windowOf']; windows?: import('../src/main/app/voice-wiring').VoiceDeps['windows'] }} [options]
+ * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation; listening?: ReturnType<typeof fakeListening>['listening']; windowOf?: import('../src/main/app/voice-wiring').VoiceDeps['windowOf']; windows?: import('../src/main/app/voice-wiring').VoiceDeps['windows']; reasoning?: Partial<import('../src/main/app/voice-wiring').VoiceDeps['reasoning']> }} [options]
  */
-function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION, listening = fakeListening().listening, windowOf = () => null, windows = NO_WINDOWS } = {}) {
+function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION, listening = fakeListening().listening, windowOf = () => null, windows = NO_WINDOWS, reasoning = {} } = {}) {
   const app = createManageApp(world);
   const launches = /** @type {Launched[]} */ ([]);
   const logged = /** @type {string[]} */ ([]);
@@ -83,7 +90,7 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
   const voice = createVoice({
     ipcMain: { on() {}, handle: (channel, handler) => { handlers.set(channel, handler); } }, mainWindow: () => null, focusedWindow: () => null, isPlace: () => false, bringForward() {},
     sessionTools: { control: app.control, host: app.host, changeView, delivery }, launcher,
-    ...dictation, listening, windowOf, windows,
+    ...dictation, listening, windowOf, windows, reasoning: { ...NO_REASONING, ...reasoning },
     log: { info: (...args) => { logged.push(args.map(String).join(' ')); }, error: (...args) => { world.errors.push(args); } },
   });
   const confirmations = app.host.app.confirmations();

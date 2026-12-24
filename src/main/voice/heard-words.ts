@@ -13,6 +13,7 @@ const done = (action: string, outcome: string): Told => ({ action, outcome, stat
 const asks = (action: string, outcome: string): Told => ({ action, outcome, state: 'asks' });
 const failed = (action: string, outcome: string): Told => ({ action, outcome, state: 'failed' });
 
+const THINKS = { plan: 'Think it through', change: 'Change the plan', explanation: 'Explain' } as const;
 const UNDO = 'Undo the last thing';
 const removal = (step: number): string => `Remove step ${step}`;
 
@@ -22,6 +23,7 @@ const WORDS: WordsOf = {
   'click-only': () => asks('Yes', 'Only a click answers this one.'),
   'too-soon': () => asks('An answer', 'It came before the question could be read. Say it again.'),
   'look-first': () => asks('An answer', 'Look at it first: it is in front of you now. Then say it again.'),
+  rewriting: () => asks('Approve the plan', 'It is being thought through again: wait for the new text, or say stop.'),
   'which-one': () => asks('An answer', 'A question and a plan both wait: click the one you mean.'),
   'who-does-it': () => asks('Approve the plan', 'It uses the screen. Say "do it", or "guide me".'),
   withdrawn: () => done('No', 'It was taken away, and nothing was done.'),
@@ -33,7 +35,15 @@ const WORDS: WordsOf = {
   'already-done': ({ step }) => failed(removal(step), 'That step was already done.'),
   'only-step': ({ step }) => failed(removal(step), 'It is the only step of the plan.'),
   picked: ({ place }) => done(`Number ${place}`, ''),
-  explain: ({ about }) => asks('Explain', about === 'plan' ? 'What each step does is in the plan, on the screen.' : 'What it is about is in the question, on the screen.'),
+  explain: () => asks('Explain', 'What it is about is in the question, on the screen.'),
+  'no-step-to-explain': ({ step }) => failed(`Explain step ${step}`, 'The plan has no such step.'),
+  thinking: ({ at }) => done(THINKS[at], ''),
+  'no-task': () => asks('Think it through', 'Say what to think about, all in one sentence.'),
+  'at-work': () => failed('Think it through', 'A plan is being carried out. Pause it to change it, or stop it to think of something else.'),
+  'nobody-thinks': () => failed('Think it through', 'There is no task to think of again, or who you named is turned off in Settings.'),
+  'left-thinking': () => done('Stop', 'It is no longer being thought through.'),
+  'step-done': () => done('Step done', ''),
+  'began-again': () => done('Try again', ''),
   'nothing-to-undo': () => failed(UNDO, 'The voice did nothing that is left to undo.'),
   undone: ({ what }) => done(UNDO, `Undone: ${what.value}`),
   'cannot-undo': ({ what }) => failed(UNDO, `The last thing cannot be undone: ${what.value}`),

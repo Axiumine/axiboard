@@ -105,7 +105,7 @@ test('a note with no text opens empty, and in preview mode the editor is not foc
   expect(panel.editorView?.focus).not.toHaveBeenCalled();
 });
 
-test('asking again for the note on screen only focuses it, and another project\'s note saves the one open first', async () => {
+test('asking again for the note on screen only focuses it, and another project\'s note has a panel of its own', async () => {
   const { openProjectNote } = await load();
   await openProjectNote(project);
   const panel = panelAt(0);
@@ -114,8 +114,59 @@ test('asking again for the note on screen only focuses it, and another project\'
   expect(panel.editorView?.focus).toHaveBeenCalledTimes(1);
   expect(api.createProjectFile).toHaveBeenCalledTimes(1);
   await openProjectNote({ id: 'p2', name: 'Blog' });
-  expect(panel.flush).toHaveBeenCalledTimes(1);
-  expect(panel.open).toHaveBeenLastCalledWith('Blog · Note', '/p/note.md', 'hello', expect.anything());
+  expect(panels).toHaveLength(2);
+  expect(panelAt(1).open).toHaveBeenLastCalledWith('Blog · Note', '/p/note.md', 'hello', expect.anything());
+  expect(panel.open).toHaveBeenCalledTimes(1);
+});
+
+const shownNotes = (): (string | null)[] => [...document.querySelectorAll<HTMLElement>('.note-float')].filter(el => !el.hidden).map(el => el.getAttribute('aria-label'));
+
+test('a note shows only while its project is in front, and comes back with it', async () => {
+  const { openProjectNote, showNotesOf } = await load();
+  showNotesOf('p1');
+  await openProjectNote(project);
+  expect(shownNotes()).toEqual(['Shop · Note']);
+  showNotesOf('p2');
+  expect(shownNotes()).toEqual([]);
+  await openProjectNote({ id: 'p2', name: 'Blog' });
+  expect(shownNotes()).toEqual(['Blog · Note']);
+  showNotesOf('p1');
+  expect(shownNotes()).toEqual(['Shop · Note']);
+  expect(panelAt(0).editorView?.requestMeasure).toHaveBeenCalledTimes(2);
+  showNotesOf(null);
+  expect(shownNotes()).toEqual([]);
+  showNotesOf('p1');
+  await (unchecked<() => Promise<void>>(panelAt(0).options.onClose))();
+  showNotesOf('p2');
+  showNotesOf('p1');
+  expect(shownNotes()).toEqual([]);
+});
+
+test('a note asked from another project goes to its project first', async () => {
+  const { openProjectNote, showNotesOf, setNoteNavigator } = await load();
+  showNotesOf('p2');
+  await openProjectNote(project);
+  expect(shownNotes()).toEqual([]);
+  const go = vi.fn((id: string) => showNotesOf(id));
+  setNoteNavigator(go);
+  await openProjectNote(project);
+  expect(go).toHaveBeenCalledWith('p1');
+  expect(shownNotes()).toEqual(['Shop · Note']);
+  expect(api.createProjectFile).toHaveBeenCalledTimes(1);
+});
+
+test('a hidden note closes without keeping a place, and its buttons do nothing once closed', async () => {
+  const { openProjectNote, showNotesOf } = await load();
+  await openProjectNote(project);
+  const close = unchecked<() => Promise<void>>(panelAt(0).options.onClose);
+  showNotesOf(null);
+  await close();
+  expect(localStorage.getItem('notePanelBounds')).toBeNull();
+  await close();
+  unchecked<() => void>(panelAt(0).options.onPopOut)();
+  await tick();
+  expect(panelAt(0).flush).toHaveBeenCalledTimes(1);
+  expect(api.openProjectWindow).not.toHaveBeenCalled();
 });
 
 test('a note that cannot be made or read is told, and the panel stays shut', async () => {
@@ -141,18 +192,18 @@ test('a note that cannot be made or read is told, and the panel stays shut', asy
   expect(floating().hidden).toBe(true);
 });
 
-test('a read that a newer open has passed is dropped', async () => {
+test('a read that a newer open of the same note has passed is dropped', async () => {
   const { openProjectNote } = await load();
   const gate: { release: (value: unknown) => void } = { release: () => undefined };
   api.readFileForPanel.mockImplementationOnce(() => new Promise((resolve) => { gate.release = resolve; }));
   const slow = openProjectNote(project);
   await tick();
-  await openProjectNote({ id: 'p2', name: 'Blog' });
+  await openProjectNote(project);
   gate.release({ ok: true, content: 'late' });
   await slow;
   const panel = panelAt(0);
   expect(panel.open).toHaveBeenCalledTimes(1);
-  expect(panel.open.mock.calls[0]?.[0]).toBe('Blog · Note');
+  expect(panel.open.mock.calls[0]?.[2]).toBe('hello');
 });
 
 test('saving from the note says when it could not', async () => {

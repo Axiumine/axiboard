@@ -32,7 +32,8 @@ test('draws the shell: sidebar tabs, main area and status bar', async ({ axiboar
   const { page } = axiboard;
   const tabs = page.locator('#sidebar-tabs .sidebar-tab[data-tab]');
   await expect(tabs).toHaveCount(5);
-  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['projects', 'sessions', 'plans', 'memory', 'stats']);
+  // Stats is in the row above the others.
+  expect(await tabs.evaluateAll((all) => all.map((tab) => tab.getAttribute('data-tab')))).toEqual(['stats', 'projects', 'sessions', 'plans', 'memory']);
   await expect(page.locator('#sidebar-tabs .sidebar-tab[data-tab="sessions"]')).toHaveClass(/\bactive\b/);
   await expect.poll(() => activeTab(page)).toBe('sessions');
   for (const id of ['#sidebar', '#main', '#status-bar', '#overview-panel']) await expect(page.locator(id)).toBeVisible();

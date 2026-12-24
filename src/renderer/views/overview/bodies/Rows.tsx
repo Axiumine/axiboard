@@ -3,13 +3,16 @@
 // Rows: a figure, a text, what is good to know of it, and what can be done. The ones that fit, each of them whole.
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, SubmitEvent, ReactElement } from 'react';
-import { allOf, isTall, partsOf, placeRows, type RowsBody } from '../../../../../shared/src/overview/content';
+import { allOf, isTall, linesOf, partsOf, placeRows, type RowsBody } from '../../../../../shared/src/overview/content';
 import type { Action, Row } from '../../../../../shared/src/overview/types';
 import { cardFit } from '../fit';
 import { Figures } from './Figures';
 import { ActionButton, isSecondPress, Mark, More, toneClass, useRunning, type RunAction } from './parts';
 
-function RowText({ row, tall }: Readonly<{ row: Row; tall: boolean }>): ReactElement {
+/** `lines` is how many its detail may take, when it is tall. */
+type RowTextProps = Readonly<{ row: Row; tall: boolean; lines: number }>;
+
+function RowText({ row, tall, lines }: RowTextProps): ReactElement {
   const { text, detail, state, meta, tone } = row;
   return (
     <>
@@ -17,7 +20,7 @@ function RowText({ row, tall }: Readonly<{ row: Row; tall: boolean }>): ReactEle
         ? (
           <span className="ov-w-words">
             <span className="ov-w-first"><span className="ov-w-text">{text}</span>{meta ? <span className="ov-w-meta">{meta}</span> : null}</span>
-            <span className="ov-w-under">{detail}</span>
+            {lines > 1 ? <span className="ov-w-under is-text" style={{ WebkitLineClamp: lines }}>{detail}</span> : <span className="ov-w-under">{detail}</span>}
           </span>
         )
         : <span className="ov-w-words"><span className="ov-w-text">{text}</span></span>}
@@ -54,16 +57,18 @@ function Tick({ row, check, onAction }: Readonly<{ row: Row; check: NonNullable<
   );
 }
 
-function RowLine({ row, tall, onAction }: Readonly<{ row: Row; tall: boolean; onAction: RunAction }>): ReactElement {
+const lineClass = ({ check, isHeading }: Row, tall: boolean, lines: number): string =>
+  ['ov-w-row', tall && 'is-tall', tall && lines > 1 && 'has-text', check?.done && 'is-done', isHeading && 'is-heading'].filter(Boolean).join(' ');
+
+function RowLine({ row, tall, lines, onAction }: RowTextProps & Readonly<{ onAction: RunAction }>): ReactElement {
   const inside = (
     <>
       {row.check ? null : <Mark icon={row.icon} tone={row.tone} />}
-      <RowText row={row} tall={tall} />
+      <RowText row={row} tall={tall} lines={lines} />
     </>
   );
-  const names = ['ov-w-row', tall ? 'is-tall' : '', row.check?.done ? 'is-done' : ''].filter(Boolean).join(' ');
   return (
-    <li className={names} style={row.indent ? { paddingInlineStart: row.indent * 16 } : undefined}>
+    <li className={lineClass(row, tall, lines)} style={row.indent ? { paddingInlineStart: row.indent * 16 } : undefined}>
       {row.check ? <Tick row={row} check={row.check} onAction={onAction} /> : null}
       {row.open
         ? <ActionButton className="ov-w-main ov-w-open" action={row.open} label={allOf(row)} title={allOf(row)} onAction={onAction}>{inside}</ActionButton>
@@ -124,13 +129,13 @@ const heightOf = (row: Row): number => (isTall(row) ? cardFit.heights.tall : car
 export function Rows({ body, height, title, total, isLeast, opens, onAction }: RowsProps): ReactElement {
   const { rows, heading, figures } = body;
   const { room, parts } = cardFit.roomForRows(height, partsOf(body));
-  const { from, count, more, allShort } = placeRows(cardFit, rows, { room, total, heightOf });
+  const { from, count, more, allShort, lines } = placeRows(cardFit, rows, { room, total, heightOf });
   return (
     <>
       {figures && parts.includes('figures') ? <Figures figures={figures} height={cardFit.heights.figures} title={title} opens={opens} onAction={onAction} /> : null}
       {heading && parts.includes('line') ? <p className="ov-w-heading" title={heading}>{heading}</p> : null}
       {count > 0
-        ? <ul className="ov-w-rows">{rows.slice(from, from + count).map(row => <RowLine key={row.key} row={row} tall={!allShort && isTall(row)} onAction={onAction} />)}</ul>
+        ? <ul className="ov-w-rows">{rows.slice(from, from + count).map(row => <RowLine key={row.key} row={row} tall={!allShort && isTall(row)} lines={linesOf(row, lines)} onAction={onAction} />)}</ul>
         : null}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />
       {parts.includes('field') ? <TodoField onAction={onAction} /> : null}

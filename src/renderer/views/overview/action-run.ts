@@ -4,7 +4,6 @@
 import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Action, ProjectTabKey } from '../../../../shared/src/overview/types';
 import { fieldsOf } from '../../../common/unknown-values';
-import { setProjectGitView } from '../git-workspace/workspace';
 import { own as page } from '../project-page/shell-calls';
 import { projectWindow } from '../project-page/project-window';
 import { call, maybe } from '../project-page/shell-page';
@@ -37,26 +36,21 @@ export function done(answer: unknown, otherwise = 'It could not be done.'): void
 
 /**
  * Opens a tab of the project; `prepare` says to it what to show, before it is drawn. In a tab's own window the window moves
- * to it, unless that tab has a window too: then the whole action is done there, where the tab is.
+ * to it, unless that tab has a window too: then the whole action is done there, where the tab is, and here it answers false.
  */
-export async function showTab({ project, action, sources }: Run, tab: ProjectTabKey, prepare?: () => void): Promise<void> {
+export async function showTab({ project, action, sources }: Run, tab: ProjectTabKey, prepare?: () => void): Promise<boolean> {
   const here = projectWindow();
   if (here) {
     if (tab === 'session') throw new Error('The sessions are in the main window.');
-    if (await window.api.askTabWindow(tab, action, sources)) return;
+    if (await window.api.askTabWindow(tab, action, sources)) return false;
     prepare?.();
     if (here.tab === tab) page.showProjectTab(project, tab);
     else await page.switchProjectWindowTab(project, tab);
-    return;
+    return true;
   }
   // There is no Session tab without a session: the page would stay as it is, without a word.
   if (tab === 'session' && !call.projectTabSession(project) && !maybe.projectHasOpenSessions(project)) throw new Error('No session of this project is open.');
   prepare?.();
   page.showProjectTab(project, tab);
+  return true;
 }
-
-/** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
-export const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<void> => showTab(run, 'git', () => {
-  setProjectGitView(run.project, view, repoPath);
-  want?.();
-});

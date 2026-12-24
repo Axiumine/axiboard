@@ -93,7 +93,7 @@ export class ClientSessions {
     await this.room(view, plan);
     if (signal?.aborted) refuse(CANCELLED);
     const shown = asShown(plan);
-    const id = this.requests.ask(client, { tool: 'start_session', title: 'Start a Claude session', details: detailsOf(plan, { name: args.name, prompt }) }, () => (
+    const id = this.requests.ask(client, { projectId: plan.project.id, tool: 'start_session', title: 'Start a Claude session', details: detailsOf(plan, { name: args.name, prompt }) }, () => (
       this.sources.core.inTurn(async () => {
         const now = viewNow();
         const planNow = this.planOf(now, args);

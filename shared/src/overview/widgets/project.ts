@@ -7,7 +7,7 @@
 import { cliLabel } from '../../activity-text';
 import { formatBytes } from '../../usage-chart';
 import { CATALOG } from '../catalog';
-import { nameOf } from '../paths';
+import { baseName } from '../paths';
 import type { NoteSource, ProcessesSource, QuotaPart, QuotaSource, QuotaWindow, ScheduleItem, SchedulesSource, TaskItem, TasksSource } from '../sources-project';
 import type { Action, Bar, IconName, Row, RowButton, Tone, Trouble, WidgetView } from '../types';
 import { fromSources } from '../view-state';
@@ -75,7 +75,7 @@ function taskRow(task: TaskItem, hasFolder: boolean, now: number): Row {
   const buttons = taskButtons(task);
   return {
     key: `${folder}\0${name}`, icon, tone,
-    text: hasFolder ? `${name} · ${nameOf(folder)}` : name,
+    text: hasFolder ? `${name} · ${baseName(folder)}` : name,
     ...(cannotRun && { detail: cannotRun }),
     ...(text && { state: text }),
     ...(meta && { meta }),
@@ -90,7 +90,7 @@ const taskOrder = (task: TaskItem): number => (isRunning(task) ? Number.MAX_SAFE
 
 function tasksTrouble({ unread }: TasksSource): Trouble | undefined {
   if (!unread.length) return undefined;
-  const names = unread.map(({ folder }) => nameOf(folder));
+  const names = unread.map(({ folder }) => baseName(folder));
   return {
     text: names.length === 1 ? `Could not read the tasks of ${names.join('')}` : `Could not read the tasks of ${names.length} folders`,
     why: unread.map(({ message }, index) => (names.length === 1 ? message : `${names[index] ?? ''}: ${message}`)).join('\n'),

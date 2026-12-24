@@ -10,15 +10,45 @@ import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
 import { prs } from './widgets/forge';
+import { changes, graph, heat, repos } from './widgets/git';
+import { hg } from './widgets/hg';
 import { kpi } from './widgets/kpi';
+import { context, nextstep, quiet, working } from './widgets/live-sessions';
 import { phase } from './widgets/plan';
 import { actions, memory, note, quota, schedules, tasks } from './widgets/project';
+import { changed, later, recent, squads, tracks, unread } from './widgets/session-lists';
 import { waiting } from './widgets/sessions';
+import { cleanup, worktrees } from './widgets/worktrees';
 
 /** Partial until every widget of the catalogue has its definition. */
 const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
-  waiting, phase, prs,
-  kpi, actions, note, tasks, schedules, quota, memory,
+  kpi,
+  actions,
+  note,
+  tasks,
+  schedules,
+  quota,
+  memory,
+  tracks,
+  working,
+  waiting,
+  nextstep,
+  recent,
+  unread,
+  quiet,
+  context,
+  later,
+  squads,
+  changed,
+  phase,
+  repos,
+  changes,
+  graph,
+  worktrees,
+  cleanup,
+  prs,
+  heat,
+  hg,
 };
 
 /** What a widget reads; nothing for one of a newer version. */

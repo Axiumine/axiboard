@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSettled } from '@/components/confirmations/use-settled';
 import { CARD_PADDING, useCardScale, type CardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
-import { allOf, isTall, partsOf, placeRows, type RowsBody } from '@axiboard/shared/overview/content';
+import { allOf, isTall, linesOf, partsOf, placeRows, type RowsBody } from '@axiboard/shared/overview/content';
 import type { Action, Row, RowButton } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
 import { wholeText } from '../explain';
@@ -30,23 +30,26 @@ const heightOf = (shape: Shape, { fit, stacked }: CardScale): number => ({ short
 
 const Meta = ({ children }: { children: string | undefined }) => (children ? <CardText style={styles.meta} numberOfLines={1}>{children}</CardText> : null);
 
+/** A line break would hide what is after it, where there is one line. */
+const oneLine = (text: string | undefined): string | undefined => text?.replaceAll('\n', ' ');
+
 /** What does not fit is left out: the detail first, then the meta of a row with a state. A screen reader is told all of it. */
 function ShortText({ row, width }: { row: Row; width: number }) {
   const { fit, detailFrom, tightTo } = useCardScale();
-  const { text, detail, meta, tone = 'neutral', check, buttons = [] } = row;
+  const { text, detail, meta, tone = 'neutral', check, isHeading, buttons = [] } = row;
   // The tone of the mark says it too.
   const state = buttons.length > 1 && width <= tightTo ? undefined : row.state;
   return (
     <>
-      <CardText style={[styles.text, check?.done && styles.done]} numberOfLines={1}>{text}</CardText>
-      {detail && width >= detailFrom ? <CardText style={styles.detail} numberOfLines={1}>{detail}</CardText> : null}
+      <CardText style={[styles.text, check?.done && styles.done, isHeading && styles.strong]} numberOfLines={1}>{text}</CardText>
+      {detail && width >= detailFrom ? <CardText style={styles.detail} numberOfLines={1}>{oneLine(detail)}</CardText> : null}
       {state ? <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>{state}</CardText> : null}
       {row.state && fit.isNarrow(width) ? null : <Meta>{meta}</Meta>}
     </>
   );
 }
 
-function TallText({ row: { text, detail, state, meta, tone = 'neutral' } }: { row: Row }) {
+function TallText({ row: { text, detail, state, meta, tone = 'neutral' }, lines }: { row: Row; lines: number }) {
   return (
     <>
       <View style={styles.words}>
@@ -54,7 +57,7 @@ function TallText({ row: { text, detail, state, meta, tone = 'neutral' } }: { ro
           <CardText style={styles.name} numberOfLines={1}>{text}</CardText>
           <Meta>{meta}</Meta>
         </View>
-        <CardText style={styles.under} numberOfLines={1}>{detail}</CardText>
+        <CardText style={styles.under} numberOfLines={lines}>{lines > 1 ? detail : oneLine(detail)}</CardText>
       </View>
       {state ? <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>{state}</CardText> : null}
     </>
@@ -90,13 +93,13 @@ function Tick({ row, check, title, onAction }: { row: Row; check: NonNullable<Ro
   );
 }
 
-type MainProps = { row: Row; shape: Shape; width: number; /** The widget's. */ title: string; onAction: RunAction };
+type MainProps = { row: Row; shape: Shape; /** How many its detail may take, when the row is tall. */ lines: number; width: number; /** The widget's. */ title: string; onAction: RunAction };
 
-function Main({ row, shape, width, title, onAction }: MainProps) {
+function Main({ row, shape, lines, width, title, onAction }: MainProps) {
   const inside = (
     <>
-      {row.check ? null : <Mark icon={row.icon} tone={row.tone} />}
-      {shape === 'short' ? <ShortText row={row} width={width} /> : <TallText row={row} />}
+      {row.check ? null : <View style={shape !== 'short' && lines > 1 && styles.atTop}><Mark icon={row.icon} tone={row.tone} /></View>}
+      {shape === 'short' ? <ShortText row={row} width={width} /> : <TallText row={row} lines={lines} />}
     </>
   );
   if (row.open) return <ActionArea action={row.open} label={allOf(row)} style={styles.main} onAction={onAction}>{inside}</ActionArea>;
@@ -119,21 +122,23 @@ const Buttons = ({ row, buttons, shape, held, onAction }: ButtonsProps) => butto
   />
 ));
 
-function RowLine({ row, shape, width, title, held, onAction }: MainProps & { held: boolean }) {
+function RowLine({ row, shape, lines, width, title, held, onAction }: MainProps & { held: boolean }) {
   const scale = useCardScale();
-  const main = <Main row={row} shape={shape} width={width} title={title} onAction={onAction} />;
+  const main = <Main row={row} shape={shape} lines={lines} width={width} title={title} onAction={onAction} />;
+  /** Of the lines of its detail after the first. */
+  const more = (lines - 1) * scale.fit.heights.under;
   const buttons = row.buttons ? <Buttons row={row} buttons={row.buttons} shape={shape} held={held} onAction={onAction} /> : null;
   const indent = row.indent ? { paddingLeft: row.indent * 16 } : null;
   if (shape === 'stacked') {
     return (
-      <View style={[{ height: scale.stacked }, indent]}>
-        <View style={[styles.over, { height: scale.stackedText }]}>{main}</View>
+      <View style={[{ height: scale.stacked + more }, indent]}>
+        <View style={[styles.over, { height: scale.stackedText + more }]}>{main}</View>
         <View style={styles.buttons}>{buttons}</View>
       </View>
     );
   }
   return (
-    <View style={[styles.row, { height: heightOf(shape, scale) }, indent, shape === 'tall' ? styles.apart : !!row.buttons && styles.toEdge]}>
+    <View style={[styles.row, more ? { minHeight: heightOf(shape, scale) } : { height: heightOf(shape, scale) }, indent, shape === 'tall' ? styles.apart : !!row.buttons && styles.toEdge]}>
       {row.check ? <Tick row={row} check={row.check} title={title} onAction={onAction} /> : null}
       {main}
       {buttons}
@@ -149,7 +154,7 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
   const { rows, heading, figures } = body;
   const isNarrow = fit.isNarrow(width);
   const { room, parts } = fit.roomForRows(height, partsOf(body));
-  const { from, count, more, allShort } = placeRows(fit, rows, { room, total, heightOf: (row) => heightOf(shapeOf(row, isNarrow), scale) });
+  const { from, count, more, allShort, lines } = placeRows(fit, rows, { room, total, heightOf: (row) => heightOf(shapeOf(row, isNarrow), scale) });
   const shown = rows.slice(from, from + count);
   // An answer given to a question that has just come under the finger may be meant for another.
   const settled = useSettled(shown.map(({ key }) => key).join());
@@ -161,7 +166,7 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
           <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1}>{heading}</CardText>
         </Whole>
       ) : null}
-      {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} width={width} title={title} held={!settled} onAction={onAction} />)}
+      {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} lines={linesOf(row, lines)} width={width} title={title} held={!settled} onAction={onAction} />)}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />
       {parts.includes('field') ? <TodoField onAction={onAction} /> : null}
     </>
@@ -180,11 +185,14 @@ const styles = StyleSheet.create({
   buttons: { flexDirection: 'row', height: 48, gap: spacing.sm, paddingLeft: MARK_AND_GAP },
   main: { flex: 1, alignSelf: 'stretch', flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
   words: { flex: 1 },
+  // Beside the first line of a text of several.
+  atTop: { alignSelf: 'flex-start', paddingTop: 2 },
   first: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { flexShrink: 1, color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   under: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   text: { flex: 1, color: colors.text, fontSize: 15 },
   done: { color: colors.textDim, textDecorationLine: 'line-through' },
+  strong: { fontWeight: '600' },
   detail: { flexShrink: 1, maxWidth: '40%', color: colors.textDim, fontSize: 13 },
   // With a large text it leaves room for the words before it.
   state: { flexShrink: 0, maxWidth: '55%', fontSize: 13, fontWeight: '600' },

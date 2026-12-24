@@ -13,6 +13,8 @@ export interface OpenQuestion {
   text: string;
   more: number;
   at: number;
+  /** The user took it off the list, and the agent waits on it still. */
+  isDismissed?: true;
 }
 
 /** The part of window.api that reads and changes the notification center (types.ts has the rest). */

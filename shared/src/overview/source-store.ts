@@ -9,10 +9,11 @@
 // - What comes back in sight and is asked for is marked as earlier until its new answer: the widgets tell its time.
 // - A source changed: it is asked for again when it is on screen, else when it comes there.
 // - The app is out of sight: nothing is asked. It can be seen again: what is older than a minute, or changed since.
-// - While it is in sight, each at its own pace (sources.ts, paceOf): the sources of the network, and the others that no event tells of.
+// - While it is in sight, each at its own pace (sources.ts, paceOf): the sources of the network, those of the repositories that
+//   are watched only while they are asked for, and the others that no event tells of.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { paceOf, type SourceAnswer, type SourceName } from './sources';
+import { paceOf, WATCHED_SOURCES, type SourceAnswer, type SourceName } from './sources';
 import type { WidgetInput } from './widget';
 
 type Answers = WidgetInput['sources'];
@@ -32,8 +33,9 @@ interface SourceReader {
 /** What comes back in sight, a widget or the whole app, is asked for again when it is older than this. */
 const FRESH_MS = 60_000;
 const MINUTE_MS = 60_000;
-/** A timer may be early: what is due within this is due. */
+/** A timer may be early: what is due within this is due. A repository is not watched any more when it is asked for much later. */
 const EARLY_MS = 1000;
+const WATCHED_EARLY_MS = 10_000;
 
 interface Held {
   askedAt: number;
@@ -44,7 +46,8 @@ interface Held {
   next: Promise<void> | null;
 }
 
-const isDue = ({ askedAt }: Held, name: SourceName): boolean => Date.now() - askedAt >= paceOf(name) - EARLY_MS;
+const earlyMs = (name: SourceName): number => (WATCHED_SOURCES.has(name) ? WATCHED_EARLY_MS : EARLY_MS);
+const isDue = ({ askedAt }: Held, name: SourceName): boolean => Date.now() - askedAt >= paceOf(name) - earlyMs(name);
 
 /** How often to call `tick` while these are on screen: every minute, or more often for a source that is read more often. */
 const tickOf = (names: readonly SourceName[]): number => Math.min(MINUTE_MS, ...names.map(paceOf));

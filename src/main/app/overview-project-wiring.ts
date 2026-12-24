@@ -10,11 +10,9 @@ import type { DbModule } from '../main-types';
 import { createBilling, type BillingDeps } from '../overview/billing';
 import type { ProjectSessions } from '../overview/project-sessions';
 import { noteReader, processesReader, schedulesReader, tasksReader } from '../overview/readers/project';
-import { sessionsReader } from '../overview/readers/sessions';
 import { costReader, quotaReader } from '../overview/readers/spending';
 import type { OverviewProject, SourceReaders } from '../overview/reading';
 import { schedulePausedReason } from '../project-schedules';
-import type { buildProjectsFromCache } from '../session-cache';
 import { recentClaudeUsage, recentCodexUsage } from '../usage-cache';
 
 export interface ProjectReadersDeps {
@@ -24,18 +22,15 @@ export interface ProjectReadersDeps {
   /** The environment sessions start with (pty-env.ts). */
   env: BillingDeps['env'];
   harnessEnabled: (cli: string) => boolean;
-  /** The lists of sessions, by folder (session-cache.ts). */
-  buildProjectsFromCache: typeof buildProjectsFromCache;
 }
 
-type Names = 'sessions' | 'note' | 'tasks' | 'schedules' | 'processes' | 'cost' | 'quota';
+type Names = 'note' | 'tasks' | 'schedules' | 'processes' | 'cost' | 'quota';
 
 export function projectReaders(deps: ProjectReadersDeps, { titleOf, isKnown }: ProjectSessions): Pick<SourceReaders, Names> {
   const { db, activity, claudeAccounts: accounts, env, harnessEnabled } = deps;
   const accountOf = ({ id, root }: Pick<OverviewProject, 'id' | 'root'>): string => db.getProject(id)?.claudeConfigDir || accounts.lastUsedIn(root);
   const billingOf = createBilling({ env, accountOf, accounts, codexAuthMode: getAuthMode });
   return {
-    sessions: sessionsReader({ listed: () => deps.buildProjectsFromCache().flatMap(({ sessions }) => sessions) }),
     note: noteReader,
     tasks: tasksReader,
     schedules: schedulesReader({ pausedReason: schedulePausedReason, isKnown }),

@@ -2,12 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions of the widgets on the project itself: a commit and a pull request in one of its repositories, one of its
 // schedules, and the pages of the app that hold all the projects. With more than one repository a menu asks which.
-import { nameOf } from '../../../../shared/src/overview/paths';
-import { fieldsOf, isList } from '../../../common/unknown-values';
+import { baseName } from '../../../../shared/src/overview/paths';
+import { fieldsOf, isList, textIn } from '../../../common/unknown-values';
 import { showStatsPage } from '../../app/shell/tabs';
 import { showContextMenu } from '../../ui/context-menu';
+import { alertOnTarget } from '../../ui/overlay-target';
 import { gitCommitToast, openCommitDialog } from '../git-changes/commit-dialog';
-import { gitGraphState } from '../git-graph/state';
 import { wantNewMr } from '../gitlab/mrs/wanted-mr';
 import { projectWindow } from '../project-page/project-window';
 import { call } from '../project-page/shell-page';
@@ -17,17 +17,27 @@ import { prSavedRemote } from '../pull-requests/saved-remote';
 import { showScheduleDialog } from '../schedules/ScheduleDialog';
 import { loadSchedules } from '../schedules/schedules-model';
 import { processViewerMain } from '../task-manager/island';
-import { Gone, showGit, type Handlers, type Run } from './action-run';
+import { Gone, type Handlers, type Run } from './action-run';
+import { openChanges, showGit } from './git-openers';
 import { readSourcesAgain } from './use-sources';
 
 /** A repository to act on: `label` tells it from the others. Without `act` there is nothing to do in it. */
 interface Choice { label: string; act?: () => unknown }
 
+/** What is picked in a menu is done after the button of the widget is over with: why it failed is told here. */
+async function pick(act: () => unknown): Promise<void> {
+  try {
+    await act();
+  } catch (error) {
+    alertOnTarget(textIn(error));
+  }
+}
+
 /** Acts on the only repository there is, or on the one picked in a menu; `none` is said when there is none to act on. */
 function chooseOne(choices: readonly Choice[], { anchor }: Run, none: string): unknown {
   if (!choices.some(({ act }) => act)) throw new Error(none);
   if (choices.length === 1) return choices.at(0)?.act?.();
-  showContextMenu(choices.map(({ label, act }) => ({ label, ...(act ? { onClick: () => { act(); } } : { disabled: true }) })), { anchor });
+  showContextMenu(choices.map(({ label, act }) => ({ label, ...(act ? { onClick: () => { void pick(act); } } : { disabled: true }) })), { anchor });
   return undefined;
 }
 
@@ -41,12 +51,11 @@ function repositoriesIn(answer: unknown, folder: string | undefined): (Record<st
 
 /** The dialog commits what is staged. With nothing staged yet it is the changes that open, where the files are chosen. */
 function commitChoice({ path, branch, changes }: Record<string, unknown> & { path: string }, run: Run): Choice {
-  const name = typeof branch === 'string' && branch ? `${nameOf(path)} · ${branch}` : nameOf(path);
+  const name = typeof branch === 'string' && branch ? `${baseName(path)} · ${branch}` : baseName(path);
   const files = isList(changes) ? changes.map(fieldsOf) : [];
   if (!files.length) return { label: `${name} (nothing to commit)` };
-  const { id } = run.project;
-  if (files.some(({ staged }) => staged === true)) return { label: name, act: () => openCommitDialog({ projectId: id, repoPath: path }) };
-  return { label: name, act: () => showGit(run, 'history', path, () => { gitGraphState(id).pendingUncommittedRepo = path; }) };
+  if (files.some(({ staged }) => staged === true)) return { label: name, act: () => openCommitDialog({ projectId: run.project.id, repoPath: path }) };
+  return { label: name, act: () => openChanges({ op: 'open-changes', vcs: 'git', repoPath: path }, run) };
 }
 
 async function commit({ repoPath }: { repoPath?: string }, run: Run): Promise<void> {
@@ -59,7 +68,7 @@ function newOnGitHub(path: string, { project: { id } }: Run): void {
   const remote = prSavedRemote(id, path);
   const chosen = remote ? { remote } : {};
   openNewPullRequest({
-    repo: nameOf(path),
+    repo: baseName(path),
     api: {
       branches: query => prApi('getPullRequestBranches', id, path, { ...chosen, query }),
       create: fields => prApi('editPullRequest', id, path, { ...chosen, kind: 'create', ...fields }),
@@ -73,13 +82,13 @@ function newOnGitHub(path: string, { project: { id } }: Run): void {
 }
 
 /** GitLab's is a page of its view. */
-const newOnGitLab = (path: string, run: Run): Promise<void> => showGit(run, 'gitlab-mrs', path, () => { wantNewMr(run.project.id, path); });
+const newOnGitLab = (path: string, run: Run): Promise<boolean> => showGit(run, 'gitlab-mrs', path, () => { wantNewMr(run.project.id, path); });
 
 async function newPullRequest({ repoPath }: { repoPath?: string }, run: Run): Promise<void> {
   const repos = repositoriesIn(await window.api.getProjectForges(run.project.id), repoPath);
   await chooseOne(repos.flatMap(({ path, github, gitlab }) => [
-    ...(github === true ? [{ label: `${nameOf(path)} · GitHub`, act: () => { newOnGitHub(path, run); } }] : []),
-    ...(gitlab === true ? [{ label: `${nameOf(path)} · GitLab`, act: () => newOnGitLab(path, run) }] : []),
+    ...(github === true ? [{ label: `${baseName(path)} · GitHub`, act: () => { newOnGitHub(path, run); } }] : []),
+    ...(gitlab === true ? [{ label: `${baseName(path)} · GitLab`, act: () => newOnGitLab(path, run) }] : []),
   ]), run, 'No repository of this project is on GitHub or on GitLab.');
 }
 

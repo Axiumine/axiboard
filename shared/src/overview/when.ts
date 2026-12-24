@@ -5,10 +5,9 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { formatAge } from '../factory-board-model';
 
-const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-
 const DAY_MS = 86_400_000;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
 /** How long ago: “just now”, “5m”, “2h”, “3d”; empty for a time nobody can read. */
 function agoText(at: number | string | null | undefined, now: number): string {
@@ -57,4 +56,10 @@ function pastText(at: number | string | null | undefined, now: number): string {
   return ago && ago !== 'just now' ? `${ago} ago` : ago;
 }
 
-export { agoText, clockText, dueText, pastText, resetText };
+/** A day named “2026-12-23”, wherever the app runs: “Wed, Dec 23”. */
+function dayText(day: string): string {
+  const date = new Date(`${day}T12:00:00Z`);
+  return `${WEEKDAYS[date.getUTCDay()] ?? ''}, ${MONTHS[date.getUTCMonth()] ?? ''} ${date.getUTCDate()}`;
+}
+
+export { agoText, clockText, dayText, dueText, pastText, resetText };

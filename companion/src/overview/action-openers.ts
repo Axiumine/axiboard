@@ -6,18 +6,19 @@ import { Linking } from 'react-native';
 import { reviewActivity } from '@/activity/queries';
 import { openMergeRequest } from '@/components/gitlab/parts';
 import { useJobStore } from '@/factory/job-store';
-import { carryRepoPatch } from '@/git/repo-choice';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
-import { parseGitView } from '@/projects/tabs';
 import { useProjectUiStore } from '@/projects/ui-store';
+import { useViewPrefs } from '@/sessions/list-prefs';
 import { useConnection } from '@/store/connection';
-import { nameOf, placeOfFile } from '@axiboard/shared/overview/paths';
+import { listPatch } from '@axiboard/shared/overview/list-view';
+import { baseName, placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
 import { active } from '@axiboard/shared/plan-entries';
 import type { ForgesAnswer } from '@axiboard/shared/remote/dto-issues';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { GIT_OPENERS, showRepositories } from './git-openers';
 
 // The actions of the widgets that open something: a tab, a session, a file, a screen, a sheet.
 
@@ -27,13 +28,7 @@ const FORGES_TIMEOUT_MS = 75_000;
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 
 /** A view of the Git tab, on one repository when it is named. */
-function showGit(run: Run, view: string, repoPath?: string): void {
-  const { id } = run.page.project;
-  showTab(run, 'git', () => {
-    const { get, patch } = useProjectUiStore.getState();
-    patch(id, { gitView: parseGitView(view) ?? 'history', ...(repoPath && carryRepoPatch(get(id), repoPath)) });
-  });
-}
+const showGit = (run: Run, view: string, repoPath?: string): void => showRepositories(run, { vcs: 'git', view, repoPath });
 
 /** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
 const placeOf = ({ page }: Run, repoPath: string) => ({ projectId: page.project.id, folder: repoPath });
@@ -49,6 +44,15 @@ function openSession({ id }: Of<'open-session'>, { page }: Run): void {
   const isHere = projectSessions(page.project).some(({ sessionId }) => sessionId === id) || id in useConnection.getState().live;
   if (!isHere) throw new Gone('This session is no longer here.');
   page.openSession(id);
+}
+
+/** The cards of the project's Session tab, which it has even while no session runs. */
+function openSessions(action: Of<'open-sessions'>, { page }: Run): void {
+  if (!page.hasSessions) throw new Error('The sessions are in the main window.');
+  const prefs = useViewPrefs.getState();
+  prefs.change('project', listPatch(action, prefs.project.group.collapsed));
+  useProjectUiStore.getState().patch(page.project.id, { sessionsMode: 'cards' });
+  page.selectTab('session');
 }
 
 function openUrl({ url }: Of<'open-url'>): Promise<unknown> {
@@ -85,8 +89,8 @@ async function newPullRequest({ repoPath }: Of<'new-pull-request'>, run: Run): P
   const { repositories = [] } = await act<ForgesAnswer>('get-project-forges', [run.page.project.id], { timeoutMs: FORGES_TIMEOUT_MS });
   const open = (pathname: '/pulls/new' | '/gitlab/new-mr', folder: string) => () => { router.push({ pathname, params: placeOf(run, folder) }); };
   const options = repositories.filter(({ path }) => !repoPath || path === repoPath).flatMap(({ path, github, gitlab }) => [
-    ...(github ? [{ label: `${nameOf(path)} · GitHub`, onPress: open('/pulls/new', path) }] : []),
-    ...(gitlab ? [{ label: `${nameOf(path)} · GitLab`, onPress: open('/gitlab/new-mr', path) }] : []),
+    ...(github ? [{ label: `${baseName(path)} · GitHub`, onPress: open('/pulls/new', path) }] : []),
+    ...(gitlab ? [{ label: `${baseName(path)} · GitLab`, onPress: open('/gitlab/new-mr', path) }] : []),
   ]);
   const only = options.at(0);
   if (!only) throw new Error('No repository of this project is on GitHub or on GitLab.');
@@ -102,8 +106,10 @@ function openPage({ page: name }: Of<'open-page'>, { page }: Run): void {
 }
 
 export const OPENERS: Handlers = {
-  'open-tab': ({ tab, view, repoPath }, run) => (tab === 'git' && view ? showGit(run, view, repoPath) : showTab(run, tab)),
+  ...GIT_OPENERS,
+  'open-tab': ({ tab, view, repoPath }, run) => ((tab === 'git' || tab === 'hg') && view ? showRepositories(run, { vcs: tab, view, repoPath }) : showTab(run, tab)),
   'open-session': openSession,
+  'open-sessions': openSessions,
   'open-file': openFile,
   'open-url': openUrl,
   'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },

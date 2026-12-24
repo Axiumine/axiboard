@@ -81,7 +81,7 @@ interface CachedRow {
 interface SessionMeta {
   name?: string | null;
   starred?: number;
-  starTint?: number | null;
+  starTint?: string | null;
   pinRank?: number | null;
   archived?: number;
   projectId?: string | null;
@@ -187,7 +187,7 @@ interface ProjectSession {
   projectPath: string;
   name: string | null;
   starred: number;
-  starTint: number | null;
+  starTint: string | null;
   pinRank: number | null;
   archived: number;
   messageCount: number;

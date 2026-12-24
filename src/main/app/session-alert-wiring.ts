@@ -76,9 +76,13 @@ const centreSink = (notifications: NotificationCenterLike, windows: AlertWiringD
 };
 
 /** The questions the sessions wait on, listed in the centre; Answer opens only a session that runs. */
-function wireOpenQuestions({ ipcMain, sessions, transcripts, settings, store }: AlertWiringDeps, about: (sessionId: string) => { session: string; project: string | null }, bringSession: (sessionId: string) => void): void {
+function wireOpenQuestions({ ipcMain, sessions, transcripts, settings, store, emit }: AlertWiringDeps, about: (sessionId: string) => { session: string; project: string | null }, bringSession: (sessionId: string) => void): void {
   const questions = createOpenQuestions({ sessions, transcripts, about, settings, store });
-  registerOpenQuestions(ipcMain, questions, (sessionId) => {
+  const dismiss = (callId: unknown): void => {
+    questions.dismiss(callId);
+    emit('open-questions-changed');
+  };
+  registerOpenQuestions(ipcMain, { ...questions, dismiss }, (sessionId) => {
     if (!sessions.live(sessionId)) return false;
     bringSession(sessionId);
     return true;

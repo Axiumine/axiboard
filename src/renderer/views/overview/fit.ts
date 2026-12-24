@@ -12,7 +12,7 @@ export const cardFit = new CardFit({
   foot: 10,
   lowHead: 30,
   lowFoot: 6,
-  heights: { row: 28, tall: 48, bar: 24, figures: 51, line: 24, more: 24, trouble: 24, why: 18, field: 36 },
+  heights: { row: 28, tall: 48, under: 18, bar: 24, figures: 51, line: 24, more: 24, trouble: 24, why: 18, field: 36 },
   figuresGap: 8,
   // The content of a card 460 px wide, where overview.css makes the figures smaller.
   narrow: 430,

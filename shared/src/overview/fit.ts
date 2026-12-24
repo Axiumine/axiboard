@@ -10,6 +10,8 @@ interface PartHeights {
   row: number;
   /** A row with a line under its text. */
   tall: number;
+  /** Each more line of the text under a row's own. */
+  under: number;
   bar: number;
   /** A line of figures, and the space under it. */
   figures: number;

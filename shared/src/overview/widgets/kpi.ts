@@ -13,6 +13,8 @@ import type { Action, Figure, ReadyView, Trouble, WidgetView } from '../types';
 import { clockText } from '../when';
 import type { WidgetDef, WidgetInput } from '../widget';
 import { checksSign } from './forge';
+import { isAtWork } from './live-sessions';
+import { byAge } from './sessions';
 
 /** What a figure says; which one it is and its word are given where it is asked for. */
 type Said = Pick<Figure, 'value' | 'tone' | 'hint' | 'open'>;
@@ -37,21 +39,20 @@ function sayOf<N extends SourceName>({ sources, now }: WidgetInput, name: N, of:
   return { ...said, hint: [`As of ${clockText(answer.last.readAt, now)}.`, why, hint].filter(Boolean).join(' ') };
 }
 
-const SESSIONS: Action = { op: 'open-tab', tab: 'session' };
-
-/** At work: one that asks something works no more until it is answered. */
 function sayWorking({ sessions }: SourceData['sessions']): Said {
-  const ids = sessions.flatMap(({ session, live }) => (live && !live.exited && !live.attention && (live.busy || live.subagents) ? session.sessionId : []));
+  const ids = sessions.filter(isAtWork).map(({ session }) => session.sessionId);
   const [only] = ids;
-  const open: Action = ids.length === 1 && only ? { op: 'open-session', id: only } : SESSIONS;
+  const open: Action = ids.length === 1 && only ? { op: 'open-session', id: only } : { op: 'open-sessions', step: 'working' };
   return { value: written(ids.length), ...(ids.length > 0 && { tone: 'busy' }), open };
 }
 
+/** An app outside Axiboard that asks counts too, but it has no session to open: its question shows by itself. */
 function sayWaiting({ items }: SourceData['waiting']): Said {
-  const ids = new Set([...items].sort((a, b) => (a.askedAt ?? Infinity) - (b.askedAt ?? Infinity) || 0).map(({ sessionId }) => sessionId));
-  const [longest] = ids;
-  if (!longest) return { value: written(0), open: SESSIONS };
-  return { value: written(ids.size), tone: 'warn', hint: ids.size > 1 ? 'Opens the one that waits for longest' : 'Opens it', open: { op: 'open-session', id: longest } };
+  if (!items.length) return { value: written(0), open: { op: 'open-sessions', step: 'attention' } };
+  const value = written(new Set(items.map(({ sessionId }) => sessionId)).size);
+  const longest = items.filter(item => item.kind !== 'confirmation' || !item.confirmation.client).sort(byAge).at(0);
+  if (!longest) return { value, tone: 'warn', hint: 'An app outside Axiboard asks, in a question of its own' };
+  return { value, tone: 'warn', hint: items.length > 1 ? 'Opens the session that waits for longest' : 'Opens it', open: { op: 'open-session', id: longest.sessionId } };
 }
 
 function sayPhases({ plan: { phases } }: SourceData['plan']): Said {

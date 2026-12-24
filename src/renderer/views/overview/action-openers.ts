@@ -3,8 +3,6 @@
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
 import { placeOfFile } from '../../../../shared/src/overview/paths';
 import type { Action } from '../../../../shared/src/overview/types';
-import { openInApp } from '../../app/shell/open-in-app';
-import { openSessions, sessionMap } from '../../app/shell/state';
 import { scheduleReview } from '../activity/open-session';
 import { wantJob } from '../factory/pending-job';
 import { wantMr } from '../gitlab/mrs/wanted-mr';
@@ -14,24 +12,17 @@ import { call } from '../project-page/shell-page';
 import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
-import { Gone, showGit, showTab, type Handlers, type Run } from './action-run';
+import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
 import { PROJECT_OPENERS } from './project-openers';
-import { readSourcesAgain } from './use-sources';
-
-/** What was pressed is not open any more, as the view it opened found out: the widget's row is old. */
-const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
+import { SESSION_OPENERS } from './session-openers';
 
 /** A file of the project's folder or of an attached one, in the Files tab: `path` is whole, or from the project's folder. */
-function openFile({ path }: { path: string }, run: Run): Promise<void> {
+function openFile({ path }: { path: string }, run: Run): Promise<boolean> {
   const { project } = run;
   const file = placeOfFile([project.root, ...(project.folders ?? []).map(folder => folder.path)], path);
   if (!file) throw new Error('This file is not in a folder of the project.');
   return showTab(run, 'files', () => selectProjectFile(project, file.path, file.root));
-}
-
-function openSession({ id }: { id: string }): void {
-  if (!sessionMap().has(id) && !openSessions.has(id)) throw new Gone('This session is no longer here.');
-  openInApp({ kind: 'session', sessionId: id });
 }
 
 /** The menu of the CLIs that can start on a phase, an item or a todo, as in their own tab. */
@@ -55,8 +46,9 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
 }
 
 export const OPENERS: Handlers = {
-  'open-tab': ({ tab, view, repoPath }, run) => (tab === 'git' && view ? showGit(run, view, repoPath) : showTab(run, tab)),
-  'open-session': openSession,
+  ...GIT_OPENERS,
+  ...SESSION_OPENERS,
+  'open-tab': ({ tab, view, repoPath }, run) => ((tab === 'git' || tab === 'hg') && view ? showRepositories(run, { vcs: tab, view, repoPath }) : showTab(run, tab)),
   'open-file': openFile,
   'open-url': async ({ url }) => { await window.api.openExternal(url); },
   'open-pull-request': ({ repoPath, number }, run) => showGit(run, 'pulls', repoPath, () => {

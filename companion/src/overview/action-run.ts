@@ -16,6 +16,8 @@ export type OverviewPage = {
   tabs: readonly ProjectTab[];
   selectTab: (tab: ProjectTab) => void;
   openSession: (sessionId: string) => void;
+  /** Whether the page has the project's sessions: a window of its own leaves them to the main one. */
+  hasSessions: boolean;
   /** Opens the sheet that starts a session on a part of the plan; `id` is that of the item. */
   start: (request: StartRequest, id: string) => void;
   /** Asks which one, in a sheet. */

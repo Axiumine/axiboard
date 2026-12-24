@@ -7,7 +7,7 @@
 
 import fs from 'fs';
 import path from 'path';
-import { readHg } from './hg-exec';
+import { readHg, type HgOptions } from './hg-exec';
 import type { PorcelainChange } from './git-parse';
 
 /** The files chosen for the next commit, by repository folder. */
@@ -17,11 +17,14 @@ function isDir(dir: string): boolean {
   try { return fs.statSync(dir).isDirectory(); } catch { return false; }
 }
 
+/** Whether `dir` is a Mercurial repository of its own. A search asks it of thousands of folders: it is one look at each. */
+const isHgRoot = (dir: string): boolean => isDir(path.join(dir, '.hg'));
+
 /** The root of the Mercurial repository `dir` is in, or null. A walk up the folders: no process to start. */
 function hgRootOf(dir: string): string | null {
   let at = path.resolve(dir);
   for (;;) {
-    if (isDir(path.join(at, '.hg'))) return at;
+    if (isHgRoot(at)) return at;
     const up = path.dirname(at);
     if (up === at) return null;
     at = up;
@@ -98,10 +101,10 @@ function toChanges(entries: Entry[], unresolved: ReadonlySet<string>, on: Readon
 }
 
 /** The changes of the working directory of the repository at `dir`. */
-async function hgStatus(dir: string): Promise<PorcelainChange[]> {
+async function hgStatus(dir: string, options: Pick<HgOptions, 'timeoutMs'> = {}): Promise<PorcelainChange[]> {
   const [status, resolved] = await Promise.all([
-    readHg(['status', '--copies', '--print0'], dir, { raw: true }),
-    readHg(['resolve', '--list', '--template={mergestatus} {path}\\0'], dir, { raw: true }),
+    readHg(['status', '--copies', '--print0'], dir, { ...options, raw: true }),
+    readHg(['resolve', '--list', '--template={mergestatus} {path}\\0'], dir, { ...options, raw: true }),
   ]);
   const changes = toChanges(parseStatus(status), parseUnresolved(resolved), hgChosen(dir));
   const present = new Set(changes.map((change) => change.path));
@@ -109,4 +112,4 @@ async function hgStatus(dir: string): Promise<PorcelainChange[]> {
   return changes;
 }
 
-export { hgRootOf, hgChosen, hgChoose, hgStatus, parseStatus };
+export { hgRootOf, isHgRoot, hgChosen, hgChoose, hgStatus, parseStatus };

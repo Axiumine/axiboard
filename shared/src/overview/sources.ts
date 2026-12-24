@@ -28,18 +28,22 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: folders, cost.
+// Not in the design's list: folders, cost, hg.
 //
 // Read again, by kind:
 //   now:     plan, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
 //            visits, recent, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
-//   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, activity, graphs, architecture
+//   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, hg, activity, graphs, architecture
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { Confirmation, LiveState, ProjectPlan, Session } from '../remote/dto';
+import type { ProjectPlan } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
+import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
 import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
+import type {
+  ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
+} from './sources-sessions';
 import type { RowButton } from './types';
 
 /**
@@ -50,28 +54,6 @@ type SourceAnswer<T> =
   | { state: 'ready'; value: T; readAt: number; isEarlier?: true }
   | { state: 'off' | 'missing'; text: string; act?: RowButton }
   | { state: 'error'; message: string; last?: { value: T; readAt: number } };
-
-/** The sessions of the project, each with its terminal when it has one. */
-type SessionsSource = { sessions: { session: Session; live: LiveState | null }[] };
-
-/**
- * What a session waits for: `permission` and `plan` when its CLI says that much, `attention` when it says only that it
- * waits, or asks something whose text is not known.
- */
-type WaitingFor =
-  /** A question of Axiboard's own, to answer with yes or no. */
-  | { kind: 'confirmation'; confirmation: Confirmation }
-  /** A question of the agent's. `text` is null where it cannot be shown; `more` is how many come with it. */
-  | { kind: 'question'; callId: string; text: string | null; more: number }
-  /** A change to a file the agent wants reviewed; `file` is null when it did not say which. */
-  | { kind: 'diff'; diffId: string; file: string | null }
-  | { kind: 'permission' | 'plan' | 'attention' };
-
-/** `session` is the title of the session, empty when it has none; `askedAt` is left out while it is not known. */
-type WaitingItem = { sessionId: string; session: string; askedAt?: number } & WaitingFor;
-
-/** What the sessions of the project wait for the user to answer. */
-type WaitingSource = { items: WaitingItem[] };
 
 /** A pull request of GitHub or a merge request of GitLab; a number that could not be read is null. */
 type PullItem = {
@@ -96,9 +78,12 @@ type RepoPart<T> = {
   /** The same for every checkout of the repository. */
   key: string;
   name: string;
-  /** Null for a folder that could never be read, or on a server nobody can tell to be GitLab's: nobody knows what is in it. */
-  service: 'github' | 'gitlab' | null;
-  /** The folder it is read from; empty for a service nobody is signed in to and that never gave anything: it is one part, with its name. */
+  /**
+   * `git` and `hg` for what is read on the computer. Null for a folder that could never be read, or on a server nobody can
+   * tell to be GitLab's: nobody knows what is in it.
+   */
+  service: 'github' | 'gitlab' | 'git' | 'hg' | null;
+  /** The folder it is read from; empty for a service nobody is signed in to, or a program that is missing, and that never gave anything: it is one part, with its name. */
   repoPath: string;
   items: T[];
   /** How many there are, more than the items when they are too many to list. It says nothing while `readAt` is null. */
@@ -116,6 +101,18 @@ interface SourceData {
   plan: ProjectPlan;
   waiting: WaitingSource;
   sessions: SessionsSource;
+  tree: TreeSource;
+  sessionPulls: SessionPullsSource;
+  later: LaterSource;
+  changes: ChangesSource;
+  marks: MarksSource;
+  signs: SignsSource;
+  git: GitSource;
+  graph: GraphSource;
+  worktrees: WorktreesSource;
+  merged: MergedSource;
+  days: DaysSource;
+  hg: HgSource;
   pulls: PullsSource;
   note: NoteSource;
   tasks: TasksSource;
@@ -132,6 +129,18 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   plan: 'the plan',
   waiting: 'what waits for you',
   sessions: 'the sessions',
+  tree: 'the list of the sessions',
+  sessionPulls: 'the pull requests of the sessions',
+  later: 'the sessions set aside',
+  changes: 'what the sessions changed',
+  marks: 'what is new to read',
+  signs: 'what the sessions are doing',
+  git: 'the repositories',
+  graph: 'the commits',
+  worktrees: 'the worktrees',
+  merged: 'the merged worktrees',
+  days: 'the days of the commits',
+  hg: 'the Mercurial repositories',
   pulls: 'the pull requests',
   note: 'the note',
   tasks: 'the tasks',
@@ -153,9 +162,28 @@ const SOURCE_KINDS = {
   schedules: 'now',
   processes: 'now',
   cost: 'heavy',
+  tree: 'now',
+  sessionPulls: 'now',
+  later: 'now',
+  changes: 'now',
+  marks: 'now',
+  signs: 'heavy',
+  git: 'heavy',
+  graph: 'heavy',
+  worktrees: 'heavy',
+  merged: 'heavy',
+  days: 'heavy',
+  hg: 'heavy',
   pulls: 'network',
   quota: 'network',
 } as const satisfies Readonly<Record<SourceName, SourceKind>>;
+
+/**
+ * The sources of repositories the computer keeps an eye on, while somebody asks for them: it stops 2 minutes after the last
+ * time. So an app with their widgets on screen asks for them every minute, and is given what is known when nothing changed.
+ */
+const WATCHED_SOURCES: ReadonlySet<SourceName> = new Set(['git', 'graph', 'worktrees', 'merged', 'days', 'hg']);
+const WATCHED_PACE_MS = 60_000;
 
 /** How often these are read again while a widget on screen needs them, in ms: no event says that they changed, or too many do. */
 const SOURCE_PACES: { readonly [S in SourceName]?: number } = {
@@ -169,7 +197,10 @@ const SOURCE_PACES: { readonly [S in SourceName]?: number } = {
 const NETWORK_PACE_MS = 5 * 60_000;
 
 /** How often a source is read again while a widget on screen needs it; Infinity for one that is read when it changes. */
-const paceOf = (name: SourceName): number => SOURCE_PACES[name] ?? (SOURCE_KINDS[name] === 'network' ? NETWORK_PACE_MS : Infinity);
+function paceOf(name: SourceName): number {
+  if (WATCHED_SOURCES.has(name)) return WATCHED_PACE_MS;
+  return SOURCE_PACES[name] ?? (SOURCE_KINDS[name] === 'network' ? NETWORK_PACE_MS : Infinity);
+}
 
 /** How long the computer gives a source to be read, from its turn on, and how many heavy ones it reads at a time for a project. */
 const READ_LIMIT_MS: Readonly<Record<SourceKind, number>> = { now: 15_000, heavy: 60_000, network: 60_000 };
@@ -187,4 +218,4 @@ function longestAnswerMs(kind: SourceKind): number {
 }
 
 export type { PullItem, PullsSource, RepoPart, SessionsSource, SourceAnswer, SourceData, SourceKind, SourceName, WaitingItem, WaitingSource };
-export { HEAVY_AT_ONCE, longestAnswerMs, paceOf, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS };
+export { HEAVY_AT_ONCE, longestAnswerMs, paceOf, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS, WATCHED_SOURCES };

@@ -1,0 +1,114 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// One use of the microphone, from its opening to the text of the last word: a
+// command, a dictation or a try. It closes by itself when nobody speaks. The
+// models may take seconds to load, and no voice is found before: until then
+// silence means nothing.
+import type { Microphone, MicrophoneEvent } from '../speech/microphone';
+
+export type TakeMode = 'command' | 'dictation' | 'test';
+
+export type OpenEngine = (request: { mode: 'dictation' | 'calls'; onEvent: (event: MicrophoneEvent) => void }) => Microphone;
+
+export interface TakeHandlers {
+  /** A sentence, while the rest is still being said. */
+  onText?: (text: string) => void;
+  /** All is written; or why it is not. Not called for one that was thrown away. */
+  onEnd: (end: { text: string; startedAt: number; problem: string | null }) => void;
+  /** Something of what it shows changed. */
+  onChange: () => void;
+}
+
+/** In milliseconds. The engine calls it a silence after 600 of its own. */
+const TIMES: Readonly<Record<TakeMode, { afterVoice: number; noVoice: number; longest: number }>> = {
+  command: { afterVoice: 600, noVoice: 8000, longest: 60_000 },
+  dictation: { afterVoice: 15_000, noVoice: 15_000, longest: 10 * 60_000 },
+  test: { afterVoice: 15_000, noVoice: 15_000, longest: 60_000 },
+};
+
+export class Take {
+  readonly mode: TakeMode;
+  /** The engine can hear. */
+  isReady = false;
+  isSpeaking = false;
+  /** The microphone is no longer its own: it writes the end, or is over. */
+  isClosed = false;
+  problem: string | null = null;
+  private readonly handlers: TakeHandlers;
+  private readonly engine: Microphone;
+  private startedAt: number | null = null;
+  private isOver = false;
+  private silence: NodeJS.Timeout | undefined;
+  private readonly longest: NodeJS.Timeout;
+
+  constructor(mode: TakeMode, open: OpenEngine, handlers: TakeHandlers) {
+    this.mode = mode;
+    this.handlers = handlers;
+    this.longest = setTimeout(() => { this.finish(); }, TIMES[mode].longest);
+    this.engine = open({ mode: 'dictation', onEvent: (event) => { this.hear(event); } });
+  }
+
+  push(samples: Float32Array): void {
+    this.engine.push(samples);
+  }
+
+  /** No more audio: what was said is written, then it is over. */
+  finish(): void {
+    if (this.isClosed) return;
+    this.stopHearing();
+    this.engine.close().then((text) => { this.end(text, null); }, () => { /* told by its `failed` event */ });
+    this.handlers.onChange();
+  }
+
+  /** Throw away what was said. */
+  cancel(): void {
+    this.stopHearing();
+    this.isOver = true;
+    this.engine.cancel();
+  }
+
+  fail(problem: string): void {
+    if (this.isOver) return;
+    this.stopHearing();
+    this.engine.cancel();
+    this.end('', problem);
+  }
+
+  private hear(event: MicrophoneEvent): void {
+    if (this.isOver) return;
+    switch (event.type) {
+      case 'opened': this.isReady = true; this.closeAfter(TIMES[this.mode].noVoice); break;
+      case 'voice': this.hearVoice(event.speaking); break;
+      case 'skipped': this.problem = 'This computer is too slow for the engine: a sentence was lost.'; break;
+      case 'failed': this.fail(event.message); return;
+      default:
+        this.startedAt ??= event.startedAt;
+        this.handlers.onText?.(event.text);
+    }
+    this.handlers.onChange();
+  }
+
+  private hearVoice(isSpeaking: boolean): void {
+    this.isSpeaking = isSpeaking;
+    if (isSpeaking) clearTimeout(this.silence);
+    else this.closeAfter(TIMES[this.mode].afterVoice);
+  }
+
+  private closeAfter(ms: number): void {
+    clearTimeout(this.silence);
+    if (!this.isClosed) this.silence = setTimeout(() => { this.finish(); }, ms);
+  }
+
+  private stopHearing(): void {
+    this.isClosed = true;
+    this.isSpeaking = false;
+    clearTimeout(this.silence);
+    clearTimeout(this.longest);
+  }
+
+  private end(text: string, problem: string | null): void {
+    if (this.isOver) return;
+    this.isOver = true;
+    this.handlers.onEnd({ text, startedAt: this.startedAt ?? 0, problem });
+  }
+}

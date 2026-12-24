@@ -5,7 +5,7 @@
 
 type Drafts = ReadonlyMap<string, string>;
 
-const hasText = (texts: Iterable<string | undefined>): boolean => [...texts].some(text => text?.trim());
+const hasText = (texts: readonly (string | undefined)[]): boolean => texts.some(text => text?.trim());
 
 interface Pages {
   /** The page in sight: the list, that of an issue or of a merge request, or that of a new one. */
@@ -20,8 +20,8 @@ export function isWritingIn(pages: Pages | null): boolean {
   const { view, details, draft } = pages;
   if (view.kind === 'new' && draft && hasText([draft.title, draft.body, draft.description])) return true;
   const inSight = details.get(view.number ?? view.iid ?? -1);
-  return !!inSight?.editing || [...details.values()].some(({ drafts }) => hasText(drafts.values()));
+  return !!inSight?.editing || [...details.values()].some(({ drafts }) => hasText([...drafts.values()]));
 }
 
 /** In the list of the pull requests, where they open in place. */
-export const isWritingPull = ({ drafts, titleEdit }: { drafts: Drafts; titleEdit: unknown }): boolean => !!titleEdit || hasText(drafts.values());
+export const isWritingPull = ({ drafts, titleEdit }: { drafts: Drafts; titleEdit: unknown }): boolean => !!titleEdit || hasText([...drafts.values()]);

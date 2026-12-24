@@ -18,7 +18,7 @@ function fakeX11(server) {
   const atoms = [''];
   /** @param {string} name */
   const atomOf = name => (atoms.includes(name) ? atoms.indexOf(name) : atoms.push(name) - 1);
-  const calls = { opened: 0, freed: 0, /** @type {(() => number)[]} */ handlers: [] };
+  const calls = { opened: 0, freed: 0, handlers: /** @type {(() => number)[]} */ ([]) };
   /** @param {number} id */
   const propertiesOf = id => (id === ROOT ? server.root : server.windows[id]?.properties);
   /** @param {number | bigint} id */

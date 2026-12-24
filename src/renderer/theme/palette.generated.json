@@ -19,7 +19,8 @@
   "voice.css",
   "chat.css",
   "genui.css",
-  "genui-dialog.css"
+  "genui-dialog.css",
+  "annotations.css"
  ],
  "variables": {
   "--axc-accent": {

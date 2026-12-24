@@ -24,7 +24,7 @@ export const SHEETS = [
   'style.css', 'git-graph.css', 'pull-requests.css', 'actions.css', 'factory.css', 'activity.css', 'web-page.css',
   'command-catalog.css', 'session-overview.css', 'session-overview-panel.css', 'session-overview-closed.css', 'overview.css',
   'tiles.css', 'stopped-session.css', 'sessions-tab.css', 'pptx-preview.css', 'voice.css',
-  'chat.css', 'genui.css', 'genui-dialog.css',
+  'chat.css', 'genui.css', 'genui-dialog.css', 'annotations.css',
 ];
 
 // What is used of the app themes' engine (shared/src/app-themes.ts), said here: an import of its types would put

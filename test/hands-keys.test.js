@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// The keys Axiboard may press: a list of those that stay in the program they are pressed in, and no other.
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const { file } = require('../testing/paths');
+const { readKeys, readText, MOST_LETTERS } = require(file('src/main/hands/keys'));
+
+const REFUSED = /may not be pressed/;
+
+test('single keys, whatever they are called', () => {
+  assert.deepEqual(readKeys('enter'), { with: [], key: 'enter' });
+  assert.deepEqual(readKeys('Return'), { with: [], key: 'enter' });
+  assert.deepEqual(readKeys('Esc'), { with: [], key: 'escape' });
+  assert.deepEqual(readKeys('PgDn'), { with: [], key: 'pagedown' });
+  assert.deepEqual(readKeys('ArrowLeft'), { with: [], key: 'left' });
+  assert.deepEqual(readKeys('space'), { with: [], key: 'space' });
+});
+
+test('Ctrl and ⌘ are the same: each system has its own for the same thing', () => {
+  for (const said of ['ctrl+c', 'Control + C', 'cmd+c', 'Command+c']) assert.deepEqual(readKeys(said), { with: ['main'], key: 'c' }, said);
+  assert.deepEqual(readKeys('shift+ctrl+z'), { with: ['main', 'shift'], key: 'z' });
+  assert.deepEqual(readKeys('option+left'), { with: ['alt'], key: 'left' });
+  assert.deepEqual(readKeys('shift+tab'), { with: ['shift'], key: 'tab' });
+});
+
+test('nothing that opens another program, changes window, closes one or belongs to the system', () => {
+  for (const said of [
+    'cmd+space', 'ctrl+space', 'cmd+tab', 'alt+tab', 'ctrl+tab', 'super', 'win+r', 'super+l', 'meta+space', 'alt+f2', 'alt+f4', 'f1', 'f11', 'ctrl+alt+delete', 'ctrl+alt+t', 'ctrl+shift+escape', 'cmd+q', 'cmd+w',
+    'cmd+h', 'cmd+option+escape', 'ctrl+alt+left', 'alt', 'ctrl', 'shift+f10', 'ctrl+escape', 'printscreen', 'cmd+shift+4', 'ctrl+shift+backspace', 'ctrl+enter', 'ctrl+shift+u', 'fn', 'menu',
+  ]) assert.throws(() => readKeys(said), REFUSED, said);
+});
+
+test('a letter alone is text, and several keys one after the other are several calls', () => {
+  for (const said of ['a', 'shift+a', '7']) assert.throws(() => readKeys(said), /"type"/, said);
+  for (const said of ['', '+', 'ctrl+', 'ctrl+c ctrl+v', 'ctrl+ctrl+c', 'a+b']) assert.throws(() => readKeys(said), Error, said);
+});
+
+test('text is typed as it is, accents and all', () => {
+  for (const text of ['Perché è così: àèìòù € «ciao»', '日本語 العربية', '👩‍💻 ok']) assert.equal(readText(text), text);
+});
+
+test('no key hides in a text, and no text is endless', () => {
+  for (const text of ['a\nb', 'a\tb', 'a\u001bb', 'a\u0008', '\u0085', 'half \ud83d']) assert.throws(() => readText(text), /"keys"/, JSON.stringify(text));
+  assert.throws(() => readText(''), /no text/);
+  assert.equal(readText('x'.repeat(MOST_LETTERS)).length, MOST_LETTERS);
+  assert.throws(() => readText('x'.repeat(MOST_LETTERS + 1)), /at a time/);
+});

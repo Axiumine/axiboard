@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The commands of the app, run from the main process for the user, who did not
-// press their keys: "Settings", "a new session", "go to that project". Only the
+// press their keys: "Settings", "the next session", "go to that project". Only the
 // harmless ones (src/common/shortcuts/app-commands.ts), whoever asks. The page
 // does them, as it does for the keys and the palette
 // (src/renderer/app/shortcuts/asked-commands.ts), and says whether it could.
 import type { BrowserWindow, WebContents } from 'electron';
 import { isOfMainWindow, whyRefused } from '../../common/shortcuts/app-commands';
-import type { AppCommand } from '../../common/shortcuts/app-commands';
+import type { AppCommand, AppCommandDone, AskedAppCommand } from '../../common/shortcuts/app-commands';
 import type { IpcMainLike } from '../ipc/handler-types';
 
-/** 'no-place': there is nothing to do it on where the user is, or a dialog is open, or no window answers. */
+/** 'no-place': nothing was done, and nothing will be. There is nothing to do it on where the user is, or a dialog is open, or it would ask something first, or no window answers. */
 export type AppCommandAnswer = { outcome: 'done' | 'no-place' } | { outcome: 'refused'; why: string };
 
 /** A window of the app, as far as this asks it. */
@@ -26,7 +26,7 @@ export interface AppCommandsDeps {
   bringForward: { call(win: AppWindow): void }['call'];
 }
 
-interface Waiting { page: WebContents; answered: (isDone: boolean) => void }
+interface Waiting { page: WebContents; answered: (isDone: AppCommandDone) => void }
 
 const ANSWER_WITHIN_MS = 2000;
 
@@ -41,7 +41,7 @@ export class AppCommands {
     this.#answerMs = answerMs;
     deps.ipcMain.on('answer-app-command', ({ sender }: { sender: WebContents }, id: number, isDone: unknown) => {
       const waiting = this.#waiting.get(id);
-      if (waiting?.page === sender) waiting.answered(isDone === true);
+      if (waiting?.page === sender) waiting.answered(isDone === true || isDone === 'in-sidebar' ? isDone : false);
     });
   }
 
@@ -52,10 +52,11 @@ export class AppCommands {
     if (!win || win.isDestroyed()) return { outcome: 'no-place' };
     const { bringForward, focusedWindow } = this.#deps;
     const before = focusedWindow();
-    if (!await this.#ask(win.webContents, command)) return { outcome: 'no-place' };
+    const isDone = await this.#ask(win.webContents, command);
+    if (!isDone) return { outcome: 'no-place' };
     const now = focusedWindow();
-    // A command that put a window of its own in front leaves it there.
-    if (now === before && now !== win && !win.isDestroyed()) bringForward(win);
+    // A command that put a window of its own in front leaves it there, and so does one done in the detached sidebar, whose window the page brought forward.
+    if (isDone !== 'in-sidebar' && now === before && now !== win && !win.isDestroyed()) bringForward(win);
     return { outcome: 'done' };
   }
 
@@ -66,18 +67,19 @@ export class AppCommands {
     return focused && isPlace(focused.webContents) ? focused : mainWindow();
   }
 
-  #ask(page: WebContents, command: AppCommand): Promise<boolean> {
+  #ask(page: WebContents, command: AppCommand): Promise<AppCommandDone> {
     this.#asked += 1;
     const id = this.#asked;
     return new Promise((resolve) => {
-      const answered = (isDone: boolean): void => {
+      const answered = (isDone: AppCommandDone): void => {
         clearTimeout(timer);
         this.#waiting.delete(id);
         resolve(isDone);
       };
       const timer = setTimeout(answered, this.#answerMs, false);
       this.#waiting.set(id, { page, answered });
-      page.send('app-command-asked', id, command);
+      // The page begins it in the first half of the wait or not at all: what it began later it might not say in time.
+      page.send('app-command-asked', id, { ...command, until: Date.now() + this.#answerMs / 2 } satisfies AskedAppCommand);
     });
   }
 }

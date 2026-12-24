@@ -278,6 +278,18 @@ test('the app: the sidebar, its tabs and its pages are their buttons\'', () => {
   expect(clicked).toHaveLength(11);
 });
 
+test('Show or hide the sidebar does nothing to one in a window of its own: it is all that window has', () => {
+  const collapse = vi.fn();
+  page(made('button', { id: 'sidebar-collapse-btn', onclick: collapse }));
+  const other = document.implementation.createHTMLDocument();
+  other.body.append(made('div', { id: 'sidebar' }));
+  world.detached = other;
+  expect(RUN['toggle-sidebar']?.()).toBe(false);
+  world.detached = null;
+  expect(RUN['toggle-sidebar']?.()).toBe(true);
+  expect(collapse).toHaveBeenCalledOnce();
+});
+
 test('Search goes to the field on screen, in a sidebar that is shown for it', () => {
   const expand = vi.fn();
   const own = made('input', { className: 'ovp-search-input' });

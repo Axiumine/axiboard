@@ -84,6 +84,9 @@ const press = (selector: string): Run => inMainWindow(() => click(queryInPage<HT
 
 const sidebarHidden = (): boolean => !!byIdInPage('sidebar')?.classList.contains('collapsed');
 
+/** Whether the sidebar is in a window of its own. */
+export const sidebarIsAway = (): boolean => (byIdInPage('sidebar')?.ownerDocument ?? document) !== document;
+
 function search(): boolean {
   if (sidebarHidden()) byIdInPage('sidebar-expand-btn')?.click();
   const field = [queryInPage<HTMLElement>('.ax-search'), queryInPage<HTMLElement>('.ovp-search-input'), byIdInPage('search-input')].find(onScreen);
@@ -134,7 +137,8 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'project-files': projectTab('files'),
   'project-git': projectTab('git'),
 
-  'toggle-sidebar': inMainWindow(() => click(byIdInPage(sidebarHidden() ? 'sidebar-expand-btn' : 'sidebar-collapse-btn'))),
+  // In a window of its own it is all there is to see.
+  'toggle-sidebar': inMainWindow(() => !sidebarIsAway() && click(byIdInPage(sidebarHidden() ? 'sidebar-expand-btn' : 'sidebar-collapse-btn'))),
   'detach-sidebar': press('#sidebar-detach-btn'),
   'tab-sessions': press('.sidebar-tab[data-tab="sessions"]'),
   'tab-projects': press('.sidebar-tab[data-tab="projects"]'),

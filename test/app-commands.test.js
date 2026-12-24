@@ -9,7 +9,7 @@ const paths = require('../testing/paths');
 const { COMMANDS } = require(paths.file('src/common/shortcuts/commands'));
 const { PROJECT_TABS, SETTINGS_PAGES, whyRefused } = require(paths.file('src/common/shortcuts/app-commands'));
 const { PROJECT_WINDOW_TABS } = require(paths.file('src/main/app/project-windows'));
-const { createVoice } = require(paths.file('src/main/app/voice-wiring'));
+const { AppCommands } = require(paths.file('src/main/app/app-commands'));
 
 const command = id => ({ kind: 'command', id });
 const NO_SUCH = 'There is no such command or place.';
@@ -19,8 +19,9 @@ function windowOf(world, name, { isDone = true, during = () => {} } = {}) {
   const win = { name, isGone: false, asked: [], isDestroyed: () => win.isGone };
   win.webContents = {
     send(channel, id, asked) {
-      win.asked.push([channel, asked]);
-      win.lastId = id;
+      const { until, ...command } = asked;
+      win.asked.push([channel, command]);
+      Object.assign(win, { lastId: id, until });
       during();
       if (isDone !== null) queueMicrotask(() => world.answer({ sender: win.webContents }, id, isDone));
     },
@@ -36,8 +37,7 @@ function appOf({ main = {}, answerMs } = {}) {
     ipcMain: { on: (channel, listener) => { assert.equal(channel, 'answer-app-command'); world.answer = listener; } },
     mainWindow: () => world.main, focusedWindow: () => world.focused, isPlace: page => world.places.has(page), bringForward: (win) => { world.raised.push(win.name); },
   };
-  const { AppCommands } = require(paths.file('src/main/app/app-commands'));
-  const commands = answerMs === undefined ? createVoice(deps).commands : new AppCommands(deps, answerMs);
+  const commands = new AppCommands(deps, answerMs);
   return Object.assign(world, { run: asked => commands.run(asked) });
 }
 
@@ -52,7 +52,11 @@ function placeInFront(world, options) {
 test('every command of the app is allowed, or left out with a reason', () => {
   const leftOut = COMMANDS.map(({ id }) => [id, whyRefused(command(id))]).filter(([, why]) => why !== null);
   for (const [id, why] of leftOut) assert.match(why, /^It [a-z].+\.$/, id);
-  assert.deepEqual(leftOut.map(([id]) => id).sort(), ['archive', 'close-pane', 'fork', 'star', 'stop', 'unread']);
+  // What starts, resumes, makes, stops or changes something.
+  assert.deepEqual(leftOut.map(([id]) => id).sort(), [
+    'archive', 'close-pane', 'fork', 'new', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal',
+    'project-note', 'split-down', 'split-right', 'star', 'stop', 'unread',
+  ]);
 });
 
 test('nothing that is not in the list', () => {
@@ -67,25 +71,26 @@ test('the tabs of a project are those that open in a window, with its sessions; 
 test('a refused command reaches no window', async () => {
   const world = appOf();
   assert.deepEqual(await world.run(command('stop')), { outcome: 'refused', why: 'It stops a session.' });
+  assert.deepEqual(await world.run(command('new-terminal')), { outcome: 'refused', why: 'It starts a terminal.' });
   assert.deepEqual(await world.run({ kind: 'settings', page: 'x' }), { outcome: 'refused', why: NO_SUCH });
   assert.deepEqual(world.main.asked, []);
 });
 
 test('the user is in another app: the main window does it, and comes forward', async () => {
   const world = appOf();
-  assert.deepEqual(await world.run(command('new-claude-session')), { outcome: 'done' });
-  assert.deepEqual(world.main.asked, [['app-command-asked', command('new-claude-session')]]);
+  assert.deepEqual(await world.run(command('new-menu')), { outcome: 'done' });
+  assert.deepEqual(world.main.asked, [['app-command-asked', command('new-menu')]]);
   assert.deepEqual(world.raised, ['main']);
 });
 
 test('the window the user is in does it, and stays where it is', async () => {
   const world = appOf();
   world.focused = world.main;
-  assert.deepEqual(await world.run(command('session-overview')), { outcome: 'done' });
+  assert.deepEqual(await world.run(command('messages')), { outcome: 'done' });
   const own = placeInFront(world);
-  await world.run(command('new-terminal'));
+  await world.run(command('rename'));
   await world.run({ kind: 'tab', tab: 'git' });
-  assert.deepEqual(own.asked.map(([, asked]) => asked), [command('new-terminal'), { kind: 'tab', tab: 'git' }]);
+  assert.deepEqual(own.asked.map(([, asked]) => asked), [command('rename'), { kind: 'tab', tab: 'git' }]);
   assert.equal(world.main.asked.length, 1);
   assert.deepEqual(world.raised, []);
 });
@@ -93,13 +98,39 @@ test('the window the user is in does it, and stays where it is', async () => {
 test('what only the main window has is done there, and in the main window too when a window with no place is in front', async () => {
   const world = appOf();
   const own = placeInFront(world);
-  const inMain = [command('settings'), command('tab-plans'), { kind: 'settings', page: 'agents' }, { kind: 'project', projectId: 'p1' }, { kind: 'session', sessionId: 's1' }];
+  const inMain = [command('settings'), command('tab-plans'), command('session-overview'), { kind: 'settings', page: 'agents' }, { kind: 'project', projectId: 'p1' }, { kind: 'session', sessionId: 's1' }];
   for (const asked of inMain) assert.deepEqual(await world.run(asked), { outcome: 'done' });
   world.places.clear();
   await world.run(command('new-menu'));
   assert.deepEqual(own.asked, []);
   assert.deepEqual(world.main.asked.map(([, asked]) => asked), [...inMain, command('new-menu')]);
-  assert.deepEqual(world.raised, Array.from({ length: 6 }, () => 'main'));
+  assert.deepEqual(world.raised, Array.from({ length: 7 }, () => 'main'));
+});
+
+test('done in the sidebar that has a window of its own: the main window does not come over it', async () => {
+  const world = appOf({ main: { isDone: 'in-sidebar' } });
+  const sidebar = { name: 'sidebar', webContents: {}, isDestroyed: () => false };
+  // The user is in the sidebar already, in the main window, or in another app.
+  for (const focused of [sidebar, world.main, null]) {
+    world.focused = focused;
+    assert.deepEqual(await world.run(command('search')), { outcome: 'done' });
+  }
+  assert.deepEqual(world.raised, []);
+  assert.equal(world.main.asked.length, 3);
+});
+
+test('what opens in the main window from the detached sidebar brings it forward', async () => {
+  const world = appOf();
+  world.focused = { name: 'sidebar', webContents: {}, isDestroyed: () => false };
+  assert.deepEqual(await world.run(command('settings')), { outcome: 'done' });
+  assert.deepEqual(world.raised, ['main']);
+});
+
+test('the page is told until when it may begin: well before the wait for its answer ends', async () => {
+  const world = appOf({ answerMs: 1000 });
+  const before = Date.now();
+  await world.run(command('settings'));
+  assert.ok(world.main.until >= before + 500 && world.main.until <= Date.now() + 500);
 });
 
 test('a command that shows a window of its own leaves it in front', async () => {
@@ -132,5 +163,5 @@ test('only the page that was asked answers, once; one that does not is not waite
   world.answer({ sender: world.main.webContents }, world.main.lastId, true); // Too late: nobody waits.
   const next = world.run(command('settings'));
   world.answer({ sender: world.main.webContents }, world.main.lastId, 'yes');
-  assert.deepEqual(await next, { outcome: 'no-place' }, 'only true is done');
+  assert.deepEqual(await next, { outcome: 'no-place' }, 'only what the page may say is done');
 });

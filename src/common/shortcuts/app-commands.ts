@@ -8,21 +8,32 @@ import type { CommandId } from './commands';
 
 /**
  * The commands that open something, go somewhere, show something or change the
- * view. One that opens a form is here too: nothing is made or changed until the
- * user has filled it in.
+ * view. None of them starts, resumes or makes anything, wherever the user is: a
+ * command that was misheard costs a look. One that opens a form or a menu is
+ * here too: nothing is made or changed until the user fills it in or chooses.
  */
 const HARMLESS = [
-  'new-untitled-file', 'new', 'new-menu', 'new-project', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal',
+  'new-untitled-file', 'new-menu', 'new-project',
   'session-overview', 'previous-session', 'next-session', 'chat-terminal', 'previous-prompt', 'next-prompt', 'commands', 'improve-prompt',
-  'split-right', 'split-down', 'session-window', 'rename', 'messages',
-  'new-track', 'new-schedule', 'new-squad', 'project-note', 'edit-overview',
+  'session-window', 'rename', 'messages',
+  'new-track', 'new-schedule', 'new-squad', 'edit-overview',
   'project-overview', 'project-sessions', 'project-plan', 'project-todos', 'project-files', 'project-git',
   'command-palette', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats',
   'search', 'notifications', 'task-manager', 'settings', 'back',
 ] as const satisfies readonly CommandId[];
 
+const STARTS = 'It starts a session, and makes a worktree with its branch where the folder is set to.';
+
 /** Every other command, and why it is not in the list. A command that is in neither does not compile. */
 const LEFT_OUT: Record<Exclude<CommandId, (typeof HARMLESS)[number]>, string> = {
+  new: 'It starts a session, or makes a file, a phase or a todo.',
+  'new-claude-session': STARTS,
+  'new-codex-session': STARTS,
+  'new-opencode-session': STARTS,
+  'new-terminal': 'It starts a terminal.',
+  'split-right': 'It starts a session beside the one in front.',
+  'split-down': 'It starts a session below the one in front.',
+  'project-note': 'It makes the note of a project that has none.',
   'close-pane': 'It closes a pane.',
   fork: 'It starts a session with a copy of a conversation.',
   stop: 'It stops a session.',
@@ -33,7 +44,7 @@ const LEFT_OUT: Record<Exclude<CommandId, (typeof HARMLESS)[number]>, string> = 
 
 /** The commands that only the main window has, whichever window the user is in. */
 const OF_MAIN_WINDOW = new Set<CommandId>([
-  'new-project', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings',
+  'new-project', 'session-overview', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings',
 ]);
 
 /** The pages of Settings by the ids of their tabs, with their names. */
@@ -54,6 +65,12 @@ export type AppCommand =
   | { kind: 'tab'; tab: ProjectTab }
   | { kind: 'session'; sessionId: string }
   | { kind: 'settings'; page?: SettingsPage };
+
+/** A command as a window is asked for it: after `until` (Date.now()) it is not begun any more, as it would be done once it was said not to be. */
+export type AskedAppCommand = AppCommand & { until: number };
+
+/** What the window answers: false when nothing was done, 'in-sidebar' when it was done in the sidebar that has a window of its own. */
+export type AppCommandDone = boolean | 'in-sidebar';
 
 const UNKNOWN = 'There is no such command or place.';
 const harmless = new Set<string>(HARMLESS);

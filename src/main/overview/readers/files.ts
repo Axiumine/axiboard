@@ -31,8 +31,14 @@ export const recentReader: SourceReader<RecentSource, 'now'> = {
   kind: 'now',
   events: [],
   async read({ root }) {
-    const { files, isPart } = await inFolder(root, () => recentFilesIn(root, MOST_ROWS));
-    return { value: { isPart, files: files.map(({ relativePath, addedMs }) => ({ path: relativePath, at: addedMs })) } };
+    // One more than is told: it says that there are more.
+    const { files, isPart } = await inFolder(root, () => recentFilesIn(root, MOST_ROWS + 1));
+    return {
+      value: {
+        isPart, files: files.slice(0, MOST_ROWS).map(({ relativePath, addedMs }) => ({ path: relativePath, at: addedMs })),
+        ...(files.length > MOST_ROWS && { hasMore: true as const }),
+      },
+    };
   },
 };
 

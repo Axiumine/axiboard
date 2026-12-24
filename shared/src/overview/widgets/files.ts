@@ -20,10 +20,11 @@ function fileRow({ path, at }: ProjectFile, now: number, folder: string = folder
   return { key: path, icon: 'file', text: baseName(path), ...(folder && { detail: folder }), meta: agoText(at, now), open: { op: 'open-file', path } };
 }
 
-function recentView({ files, isPart }: RecentSource, now: number): WidgetView {
+function recentView({ files, isPart, hasMore }: RecentSource, now: number): WidgetView {
   if (!files.length) return { state: 'empty', text: 'No recent files' };
   return {
-    state: 'ready', body: { kind: 'rows', rows: files.map(file => fileRow(file, now)) }, total: files.length,
+    state: 'ready', body: { kind: 'rows', rows: files.map(file => fileRow(file, now)) }, total: files.length + (hasMore ? 1 : 0),
+    ...((hasMore || isPart) && { isLeast: true }),
     ...(isPart && { note: 'Too many files to look at all of them' }),
   };
 }

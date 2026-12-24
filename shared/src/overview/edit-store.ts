@@ -10,7 +10,7 @@ import type { OverviewLayoutDto } from '../remote/dto-overview';
 import * as Steps from './edit';
 import type { Direction, Drop, Edit, EditScope, Items, StartFrom, StepInfo } from './edit';
 import { saveEdit, type LayoutPort } from './edit-save';
-import { addedText, movedText, removedText, resizedText, startedText, stayedText } from './edit-words';
+import { ALREADY, addedText, movedText, removedText, resizedText, startedText, stayedText } from './edit-words';
 import { addWidget, moveWidget, removeWidget, resizeWidget } from './layout';
 import type { Placed } from './types';
 
@@ -98,7 +98,8 @@ class EditStore {
 
   startFrom(from: StartFrom): void {
     const items = Steps.itemsFrom(from);
-    this.#step(items, { text: startedText(from, items.length), id: null });
+    if (this.#step(items, { text: startedText(from, items.length), id: null }) || this.#state.isSaving) return;
+    this.#keep({ last: this.#next({ text: ALREADY[from], id: null }, false) });
   }
 
   undo(): void {

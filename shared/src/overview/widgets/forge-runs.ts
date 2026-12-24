@@ -9,7 +9,7 @@ import { CATALOG } from '../catalog';
 import { itemsOf, partsSummary, partTime } from '../repo-parts';
 import type { RepoPart } from '../sources';
 import type { BranchHealth, DeployItem, DeploymentsSource, HealthSource, RunItem, RunsSource, RunVerdict } from '../sources-forge';
-import type { Action, Cell, IconName, Row, Tone, WidgetView } from '../types';
+import type { Action, Cell, IconName, ReadyView, Row, Tone, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
@@ -33,15 +33,14 @@ const newestFirst = (a: RunItem, b: RunItem): number => timeIn(b.startedAt) - ti
 
 function runRow(run: RunItem, part: RepoPart<RunItem>, { told, now }: { told: Told; now: number }): Row {
   const { service, id, branch, title, verdict, word, startedAt, took } = run;
-  const ago = startedAt ? agoLong(timeIn(startedAt), now) : '';
-  const meta = took === null ? ago : roughly(took);
+  const when = agoText(startedAt, now);
   return {
     key: `${service}:${part.key}:${id}`, icon: iconOf(service, told, ICONS[verdict]), tone: TONES[verdict],
     // The title is in sight with the name: many runs in a row are of the same workflow.
     text: joined([runName(run), title]),
-    detail: joined([told.repository && part.name, partTime(part, now), branch, meta !== ago && ago]),
+    detail: joined([told.repository && part.name, partTime(part, now), branch, took !== null && `took ${roughly(took)}`]),
     state: word,
-    ...(meta && { meta }),
+    ...(when && { meta: when }),
     open: openRun(run),
   };
 }
@@ -56,6 +55,12 @@ function runsCount(all: readonly RunItem[]): { count?: string } {
   return running ? { count: `${numberText(running)} running` } : {};
 }
 
+/** Only the latest are listed. How many more there ever were says little: only that there are. */
+function runsTotal(listed: number, { total = listed, isLeast }: Pick<ReadyView, 'total' | 'isLeast'>): Pick<ReadyView, 'total' | 'isLeast'> {
+  const hasMore = total > listed;
+  return { total: listed + (hasMore ? 1 : 0), ...((hasMore || isLeast) && { isLeast: true }) };
+}
+
 function runsView({ parts }: RunsSource, now: number): WidgetView {
   const view = rowsView({
     parts, source: 'runs', noun: 'runs', none: 'No runs yet', order: newestFirst,
@@ -63,7 +68,8 @@ function runsView({ parts }: RunsSource, now: number): WidgetView {
   });
   if (view.state !== 'ready') return view;
   delete view.count;
-  return { ...view, ...runsCount(itemsOf(parts)) };
+  const all = itemsOf(parts);
+  return { ...view, ...runsTotal(all.length, view), ...runsCount(all) };
 }
 
 const runs: WidgetDef = {

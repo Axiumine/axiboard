@@ -45,6 +45,13 @@ const START_SAID: Readonly<Record<StartFrom, string>> = {
 
 const startedText = (from: StartFrom, count: number): string => (count ? `${START_SAID[from]}, ${counted(count, 'widget')}` : START_SAID[from]);
 
+/** It is the one on screen already: nothing changes. */
+const ALREADY: Readonly<Record<StartFrom, string>> = {
+  default: 'Already the suggested composition',
+  before: 'Already the classic composition',
+  empty: 'Already empty',
+};
+
 /** What is saved, for the question before it is lost: “the changes you made to the Overview of all projects”. */
 const editName = (scope: EditScope, project: string): string => (scope === 'all' ? 'the Overview of all projects' : `the Overview of ${project}`);
 
@@ -60,5 +67,5 @@ const UNREADABLE: Readonly<Record<EditScope, string>> = {
 
 export {
   titleOf, placeText, sizeText, movedText, resizedText, addedText, removedText, stayedText, startedText, editName, scopeHint, followText,
-  SCOPES, START_NAMES, CHANGED_ELSEWHERE, CHANGED_HINT, UNREADABLE,
+  ALREADY, SCOPES, START_NAMES, CHANGED_ELSEWHERE, CHANGED_HINT, UNREADABLE,
 };

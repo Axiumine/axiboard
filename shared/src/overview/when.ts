@@ -9,7 +9,7 @@ const DAY_MS = 86_400_000;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
-/** The first day of a week: 22, “Dec”. */
+/** The first day of a week, “Dec” and 22. */
 interface FirstDay { day: number; month: string }
 
 /** “Dec”. */
@@ -68,17 +68,17 @@ function dayText(day: string): string {
   return `${WEEKDAYS[date.getUTCDay()] ?? ''}, ${MONTHS[date.getUTCMonth()] ?? ''} ${date.getUTCDate()}`;
 }
 
-/** The day where the app runs, with the year when that is not this one: “23 Dec”, “23 Dec 2025”. */
+/** The day where the app runs, with the year when that is not this one: “Dec 23”, “Dec 23, 2025”. */
 function dateText(at: number, now: number): string {
   const date = new Date(at);
-  const year = date.getFullYear() === new Date(now).getFullYear() ? '' : ` ${date.getFullYear()}`;
-  return `${date.getDate()} ${monthOf(date)}${year}`;
+  const year = date.getFullYear() === new Date(now).getFullYear() ? '' : `, ${date.getFullYear()}`;
+  return `${dayOf(date)}${year}`;
 }
 
-/** The name of a week under its column, by its first day: “17 Nov”, “24”, “1 Dec”: the month where it changes. Two in a row would not fit: the first week leaves it to the next. */
+/** The name of a week under its column, by its first day: “Nov 17”, “24”, “Dec 1”: the month where it changes. Two in a row would not fit: the first week leaves it to the next. */
 function weekLabel({ day, month }: FirstDay, before: FirstDay | undefined, next: FirstDay | undefined): string {
   const isSaid = before ? before.month === month : next !== undefined && next.month !== month;
-  return isSaid ? String(day) : `${day} ${month}`;
+  return isSaid ? String(day) : `${month} ${day}`;
 }
 
 export type { FirstDay };

@@ -10,7 +10,7 @@ import { ACTIVITY_OFF, TURN_ON } from '../activity-off';
 import { CATALOG } from '../catalog';
 import type { ActivitySource } from '../sources-activity';
 import type { Bar, Figure, IconName, Row, WidgetView } from '../types';
-import { fromSources } from '../view-state';
+import { fromSources, softSource } from '../view-state';
 import { dateText } from '../when';
 import type { WidgetDef, WidgetInput } from '../widget';
 import { ACTIVITY, DAYS, emptyView, readingNote } from './activity-words';
@@ -103,24 +103,28 @@ const commands: WidgetDef = { ...CATALOG.commands, sources: ['activity'], shape:
 
 // --- Reviews of the harness ---
 
-function reviewRow({ id, sessionId, at, sessions, todos }: ActivityReview, now: number): Row {
-  const day = dateText(Date.parse(at), now);
-  const done = todos.filter(todo => todo.done).length;
-  return {
-    key: id, icon: 'check', text: `${day} · ${countText(sessions, 'session')}`,
-    state: todos.length ? `${done} of ${countText(todos.length, 'todo')} done` : 'no todo proposed',
-    ...(todos.length > 0 && done === todos.length && { tone: 'good' }),
+/** What the last review proposed, each todo with its tick, and the way to its session. */
+function reviewRows({ sessionId, todos }: ActivityReview, { day, ticked }: { day: string; ticked: ReadonlyMap<string | undefined, boolean> }): Row[] {
+  const rows = todos.map(({ id, text, ...todo }): Row => {
+    const done = ticked.get(id) ?? todo.done;
+    return { key: id, icon: 'todo', text, check: { done, action: { op: 'set-plan-item', id, done: !done } } };
+  });
+  return [...rows, {
+    key: 'review', icon: 'session', text: 'Open the review', ...(!rows.length && { state: 'no todo proposed' }),
     open: { op: 'open-session', id: sessionId, title: `Review of ${day}` },
-  };
+  }];
 }
 
-function reviewsView(source: ActivitySource, now: number): WidgetView {
-  const { reviews: all } = source;
+function reviewsView({ reviews: all }: ActivitySource, input: WidgetInput): WidgetView {
   if (!all) return REVIEW_OFF;
-  if (!all.length) return { state: 'empty', text: 'No review yet', act: { label: 'Review now', action: { op: 'review-activity' }, confirm: `${REVIEW_QUESTION.title}\n${REVIEW_QUESTION.message}` } };
-  return { state: 'ready', body: { kind: 'rows', rows: all.map(review => reviewRow(review, now)) }, total: all.length };
+  const last = all.at(0);
+  if (!last) return { state: 'empty', text: 'No review yet', act: { label: 'Review now', action: { op: 'review-activity' }, confirm: `${REVIEW_QUESTION.title}\n${REVIEW_QUESTION.message}` } };
+  const day = dateText(Date.parse(last.at), input.now);
+  // The activity is read again some time after the plan: a tick made now is in the plan already.
+  const ticked = new Map((softSource(input, 'plan')?.todos ?? []).map(({ id, done }) => [id, done]));
+  return { state: 'ready', body: { kind: 'rows', rows: reviewRows(last, { day, ticked }) }, count: `${day} · ${countText(last.sessions, 'session')}` };
 }
 
-const reviews: WidgetDef = { ...CATALOG.reviews, sources: ['activity'], shape: 'rows', view: input => fromActivity(input, source => reviewsView(source, input.now)) };
+const reviews: WidgetDef = { ...CATALOG.reviews, sources: ['activity', 'plan'], shape: 'rows', view: input => fromActivity(input, source => reviewsView(source, input)) };
 
 export { commands, reviews, signals, tools, totals };

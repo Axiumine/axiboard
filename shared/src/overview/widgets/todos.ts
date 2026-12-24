@@ -60,7 +60,7 @@ function countWeeks({ todos, weeks, since }: PlanSource, now: number): Counted[]
 
 /** All that a week's columns say. */
 function titleOf({ week, opened, closed }: Counted, isLast: boolean): string {
-  const name = isLast ? 'This week' : `Week of ${week.day} ${week.month}`;
+  const name = isLast ? 'This week' : `Week of ${week.month} ${week.day}`;
   return `${name}: ${opened} opened, ${closed} closed`;
 }
 

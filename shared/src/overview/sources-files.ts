@@ -12,8 +12,8 @@ type UnreadFolder = { folder: string; message: string };
 /** `path` is from the project's folder; `at` is when the file came to be there. */
 type ProjectFile = { path: string; at: number };
 
-/** The files that came last in the project's folder, latest first; `isPart`: there are too many to have looked at all. */
-type RecentSource = { files: ProjectFile[]; isPart: boolean };
+/** The files that came last in the project's folder, latest first; `isPart`: there are too many to have looked at all; `hasMore`: these are not all that were found. */
+type RecentSource = { files: ProjectFile[]; isPart: boolean; hasMore?: true };
 
 /** The files added to the project, latest first: some of `total`. */
 type AddedSource = { files: ProjectFile[]; total: number };

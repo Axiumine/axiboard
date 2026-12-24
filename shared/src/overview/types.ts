@@ -83,7 +83,8 @@ type Action =
   | { op: 'open-page'; page: 'stats' | 'task-manager' | 'schedules' }
   | { op: 'new-session' }
   | { op: 'commit'; repoPath?: string }
-  | { op: 'new-pull-request'; repoPath?: string }
+  /** With `service` the merge request of the repository that is named, else one is asked for where there are more. */
+  | { op: 'new-pull-request'; repoPath?: string; service?: 'gitlab' }
   | { op: 'pick-task' }
   /** It opens to be written, and is made only when it is saved. */
   | { op: 'write-file'; name: 'note.md' | 'memory.md' | 'CLAUDE.md' }
@@ -166,7 +167,7 @@ interface Bar {
   tone?: Tone;
   /** The column beside it, of the second of the body's `series`. */
   second?: { share: number; text: string };
-  /** All that it stands for, when that is more than its label and its text: “Week of 22 Dec: 3 opened, 5 closed”. */
+  /** All that it stands for, when that is more than its label and its text: “Week of Dec 22: 3 opened, 5 closed”. */
   title?: string;
   open?: Action;
 }

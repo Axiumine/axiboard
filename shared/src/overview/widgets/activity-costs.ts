@@ -45,7 +45,7 @@ function countWeek(week: CostWeek): CountedWeek {
 }
 
 function weekTitle({ day: { day, month }, paid, estimated, hint }: CountedWeek, isLast: boolean): string {
-  const name = isLast ? 'This week' : `Week of ${day} ${month}`;
+  const name = isLast ? 'This week' : `Week of ${month} ${day}`;
   const costs = [paid?.all, estimated?.all].filter(Boolean).join(', ') || 'no costs';
   return [`${name}: ${costs}`, hint].filter(Boolean).join('. ');
 }

@@ -121,7 +121,7 @@ function runningRow(job: OpenJob, { paused, running, concurrency, today }: Facto
   const when = agoText(job.since, now);
   const waits = queuedNote(job, { startedToday: today.started, running, paused, settings: { dailyJobs: today.most, concurrency } });
   return {
-    key: job.id, icon: job.active ? 'play' : 'clock', tone: job.active ? 'busy' : 'neutral', text: job.title, ...(waits && { detail: waits }),
+    key: job.id, icon: job.active ? 'play' : 'clock', tone: job.active ? 'busy' : 'neutral', text: job.title, ...(waits && { detail: waits, lines: 1 }),
     state: [stageLabelOf(job), when, costOf(job)].filter(Boolean).join(' · '), open: openJob(job),
   };
 }

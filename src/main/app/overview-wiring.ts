@@ -27,6 +27,7 @@ import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
 import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
+import { queueReaders } from './overview-queue-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
 export interface OverviewWiringDeps extends SessionReadersDeps {
@@ -68,6 +69,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
       pulls: pullsReader,
       ...sessionReaders(deps, { sessions, marks }),
       ...fileReaders(deps, sessions),
+      ...queueReaders(db, sessions),
     },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);

@@ -89,7 +89,8 @@ type Action =
   | { op: 'undo-change'; sessionId: string; changeId: number }
   | { op: 'review-activity' }
   | { op: 'index-folder'; folder: string }
-  | { op: 'turn-on'; what: string }
+  /** It opens the tab where the user turns it on. */
+  | { op: 'turn-on'; what: 'queue' | 'factory' }
   | { op: 'sign-in'; service: string }
   | { op: 'read-again'; sources: SourceName[] };
 

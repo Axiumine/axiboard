@@ -49,6 +49,13 @@ async function runTask({ do: what, folder, name }: Extract<Action, { op: 'task' 
   if (!run || (run.error && !run.running)) throw new Error(run?.error || 'The task did not start.');
 }
 
+/** The button stays busy until the queue is read again. One it refuses was drawn before the commit went on, or was taken up. */
+async function changeQueue({ do: what, entryId }: Extract<Action, { op: 'queue' }>, { project, sources }: Run): Promise<void> {
+  const answer = await window.api.mergeQueueAction(project.id, { op: what, entryId });
+  if ('error' in answer) throw new Gone(answer.error);
+  await readSourcesAgain(project.id, sources);
+}
+
 const CHANGES: Handlers = {
   'set-plan-item': tick,
   'add-todo': ({ text }, { project }) => changePlanHere(project, { op: 'add_todo', text }),
@@ -58,11 +65,12 @@ const CHANGES: Handlers = {
     if (!ok) throw new Gone('This question is no longer open.');
     await readSourcesAgain(project.id, sources);
   },
-  'queue': async ({ do: what, entryId }, { project }) => { done(await window.api.mergeQueueAction(project.id, { op: what, entryId })); },
-  'factory': async ({ do: what, jobId }, { project }) => {
+  'queue': changeQueue,
+  'factory': async ({ do: what, jobId }, { project, sources }) => {
     if (what !== 'approve-spec') done(await window.api.factoryAction(project.id, { op: 'pause', on: what === 'pause' }));
     else if (jobId) done(await window.api.factoryAction(project.id, { op: 'job', jobId, action: { op: 'approve-spec' } }));
     else throw new Error('This job is no longer there.');
+    await readSourcesAgain(project.id, sources);
   },
   'bring-back': async ({ id }) => { done(await window.api.setSessionLater(id, null)); },
   'undo-change': async ({ sessionId, changeId }) => { done(await window.api.undoSessionChange(sessionId, changeId)); },

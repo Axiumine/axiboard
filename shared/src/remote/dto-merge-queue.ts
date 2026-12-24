@@ -64,6 +64,15 @@ interface QueueCheck {
   search: QueueSearch | null;
 }
 
+/** The commits that landed today, by the computer's day, however many of them the items hold. */
+interface LandedToday {
+  count: number;
+  /** There may have been more: the queue remembers only so many. */
+  isLeast?: true;
+  /** The next midnight of the computer: from then on none of these is of today. */
+  until: number;
+}
+
 interface MergeQueueStateDto {
   enabled: boolean;
   /** Why this computer cannot run a queue, or null. */
@@ -84,6 +93,8 @@ interface MergeQueueStateDto {
   mainFolder: string | null;
   check: QueueCheck | null;
   items: QueueItem[];
+  /** Left out until the queue has been read, and by a desktop that does not count them. */
+  landedToday?: LandedToday;
   /** The other projects that have the queue on for the same repository. */
   sharedWith: string[];
 }
@@ -135,6 +146,6 @@ interface MergeQueueRequestDto {
 type MergeQueueActivationDto = { ok: true; repository: string; warnings: string[] } | { ok: false; error: string };
 
 export type {
-  MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRepositoryDto, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto,
+  LandedToday, MergeQueueActivationDto, MergeQueueAnswer, MergeQueueRemoteAction, MergeQueueRepositoryDto, MergeQueueRequestDto, MergeQueueSetupDto, MergeQueueStateDto,
   QueueCheck, QueueDrainState, QueueFailure, QueueFix, QueueItem, QueueItemState, QueueLanding, QueueRejection, QueueSearch,
 };

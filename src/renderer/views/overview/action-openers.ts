@@ -44,6 +44,14 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
   throw new Gone('This item is no longer in the plan.');
 }
 
+/** The tab shows nothing of a job that is not there, so it is looked for before. */
+async function openJob({ jobId }: Extract<Action, { op: 'open-job' }>, run: Run): Promise<boolean> {
+  const { id } = run.project;
+  const state = await window.api.getFactoryState(id);
+  if (!('error' in state) && !state.jobs.some(job => job.id === jobId)) throw new Gone('This job is no longer there.');
+  return showTab(run, 'factory', () => { wantJob(id, jobId); });
+}
+
 export const OPENERS: Handlers = {
   ...GIT_OPENERS,
   ...SESSION_OPENERS,
@@ -56,7 +64,8 @@ export const OPENERS: Handlers = {
     wantPr(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
   }),
   'open-merge-request': ({ repoPath, iid }, run) => showGit(run, 'gitlab-mrs', repoPath, () => { wantMr(run.project.id, repoPath, { iid, onGone: rowIsOld(run) }); }),
-  'open-job': ({ jobId }, run) => showTab(run, 'factory', () => { wantJob(run.project.id, jobId); }),
+  'open-job': openJob,
+  'turn-on': ({ what }, run) => showTab(run, what),
   'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
   'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },
   'write-file': (action, run) => (action.name === 'note.md' ? call.openProjectNote(run.project) : writeFile(action, run)),

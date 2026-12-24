@@ -8,6 +8,7 @@ import type { EditScope, Items } from '../../../../../shared/src/overview/edit';
 import type { EditState } from '../../../../../shared/src/overview/edit-store';
 import { START_NAMES, titleOf } from '../../../../../shared/src/overview/edit-words';
 import type { Placed } from '../../../../../shared/src/overview/types';
+import { present } from '../../../../common/present';
 import { useOfWidth } from '../use-area';
 import { Catalogue } from './Catalogue';
 import { ConflictDialog } from './ConflictDialog';
@@ -34,9 +35,8 @@ const roomOf = (width: number): Room => {
 
 /** Scrolls the grid until a widget is in sight, by where it is going: it may still be on its way. */
 function showPlace({ stage, board }: Places, { y, h }: Placed): void {
-  const view = stage.current;
-  if (!view || !board.current) return;
-  const top = board.current.getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop + y * ROW;
+  const view = present(stage.current, 'stage');
+  const top = present(board.current, 'board').getBoundingClientRect().top - view.getBoundingClientRect().top + view.scrollTop + y * ROW;
   const bottom = top + h * ROW - GAP;
   const isOver = top < view.scrollTop + GAP;
   if (!isOver && bottom <= view.scrollTop + view.clientHeight - GAP) return;
@@ -59,8 +59,7 @@ function useLastInSight(places: Places, items: Items, last: EditState['last']): 
 /** The grid is where the Overview was scrolled to, and the Overview where the grid is left. */
 function useSameScroll({ stage }: Places, scrolled: RefObject<number>): void {
   useLayoutEffect(() => {
-    const view = stage.current;
-    if (!view) return undefined;
+    const view = present(stage.current, 'stage');
     view.scrollTop = scrolled.current;
     return () => { scrolled.current = view.scrollTop; };
   }, [stage, scrolled]);
@@ -151,14 +150,13 @@ export function EditView({ open, scrolled, ...shown }: EditViewProps): ReactElem
 
   useSameScroll(places, scrolled);
   useLastInSight(places, items, last);
-  useLayoutEffect(() => (editor.current ? setEditInPage(open, editor.current) : undefined), [open, editor]);
+  useLayoutEffect(() => setEditInPage(open, present(editor.current, 'editor')), [open, editor]);
   useEditKeys({ editor, edit, drag, onEscape: catalogue.isOver ? catalogue.close : edit.cancel });
 
   const onShow = (id: string): void => {
-    const item = items.find(one => one.id === id);
     if (catalogue.isOver) catalogue.close();
-    slotIn(board.current, id)?.focus({ preventScroll: true });
-    if (item) showPlace(places, item);
+    slotIn(board, id)?.focus({ preventScroll: true });
+    showPlace(places, present(items.find(one => one.id === id), 'widget to show'));
   };
   const isNarrow = room === 'narrow';
   return (

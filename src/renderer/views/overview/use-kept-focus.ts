@@ -8,7 +8,7 @@ import type { FocusEvent, RefObject } from 'react';
 const ROW = '.ov-w-row';
 const canPress = (place: Element): HTMLElement | null => place.querySelector<HTMLElement>('input, button');
 
-const rowsOf = (card: HTMLElement | null): Element[] => [...card?.querySelectorAll(ROW) ?? []];
+const rowsOf = (card: HTMLElement): Element[] => [...card.querySelectorAll(ROW)];
 
 /** What can be pressed in the row at `index` or after it, else in the ones before, the nearest first; else the last button of the head, which opens the tab. */
 function nextTo(card: HTMLElement, index: number): HTMLElement | null {
@@ -43,9 +43,9 @@ export function useKeptFocus(card: RefObject<HTMLElement | null>): KeptFocus {
     nextTo(card.current, last.row)?.focus({ preventScroll: true });
   });
   return {
-    onFocus: ({ target }) => {
+    onFocus: ({ target, currentTarget }) => {
       const row = target.closest(ROW);
-      focused.current = row ? { element: target, row: rowsOf(card.current).indexOf(row) } : null;
+      focused.current = row ? { element: target, row: rowsOf(currentTarget).indexOf(row) } : null;
     },
     // Another window came in front: the focus is still there. A row that is taken away does not say that it lost it.
     onBlur: ({ target }) => { if (document.activeElement !== target) focused.current = null; },

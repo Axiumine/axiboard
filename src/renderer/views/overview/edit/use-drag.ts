@@ -125,20 +125,23 @@ class Drag {
 
   /** Moves what follows the pointer, and says where it would go. */
   #place(): Drop | null {
-    const { how, item, mover } = this.#what;
+    const { how, item } = this.#what;
     const board = this.#board.getBoundingClientRect();
     if (!item) return this.#placeNew(board);
     const moved = { left: this.#moved.left, top: this.#moved.top + this.#boardTop - board.top };
-    if (how === 'size') return sizedBy(item, moved, this.#pitch);
-    if (mover) mover.style.translate = `${moved.left}px ${moved.top}px`;
-    return movedBy(item, moved, this.#pitch);
+    this.#slide(moved);
+    return how === 'size' ? sizedBy(item, moved, this.#pitch) : movedBy(item, moved, this.#pitch);
   }
 
   #placeNew(board: DOMRect): Drop | null {
     const { x, y } = this.#point();
     const editor = this.#editor.getBoundingClientRect();
-    if (this.#what.mover) this.#what.mover.style.translate = `${x - editor.left}px ${y - editor.top}px`;
+    this.#slide({ left: x - editor.left, top: y - editor.top });
     return isIn(this.#stage.getBoundingClientRect(), x, y) ? pickedTo({ left: x - board.left, top: y - board.top }, this.#pitch) : null;
+  }
+
+  #slide({ left, top }: Offset): void {
+    if (this.#what.mover) this.#what.mover.style.translate = `${left}px ${top}px`;
   }
 
   #point(): { x: number; y: number } {

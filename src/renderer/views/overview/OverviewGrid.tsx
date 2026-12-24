@@ -6,15 +6,18 @@
 // widgets on screen (use-sources.ts) by itself, those for both.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import type { ReactElement, RefObject } from 'react';
+import type { WidgetId } from '../../../../shared/src/overview/catalog';
 import type { Items } from '../../../../shared/src/overview/edit';
 import { isWidgetId, knownWidgets } from '../../../../shared/src/overview/layout';
 import type { OverviewShape } from '../../../../shared/src/overview/phone-layout';
 import { sourcesOf } from '../../../../shared/src/overview/registry';
+import type { OverviewLayoutDto } from '../../../../shared/src/remote/dto-overview';
+import { present } from '../../../common/present';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { useNow } from '../factory/use-now';
 import type { PProject } from '../projects/types';
-import { cellsOf } from './cells';
+import { cellsOf, type Cell } from './cells';
 import type { Shown } from './edit/EditGrid';
 import { EditView } from './edit/EditView';
 import { openEdit, useOpenEdit, whenEditAsked, type OpenEdit } from './edit/open-edits';
@@ -45,12 +48,13 @@ type GridProps = Shown & Readonly<{
   items: Items;
   shape: OverviewShape;
   editButton: RefObject<HTMLButtonElement | null>;
-  onEdit: () => void;
+  onEdit: (from: OverviewLayoutDto) => void;
 }>;
 
+const isOfWidget = (cell: Cell): cell is Cell & { id: WidgetId } => isWidgetId(cell.id);
+
 function Grid({ layout, items, shape, editButton, onEdit, ...shown }: GridProps): ReactElement {
-  const cells = useMemo(() => cellsOf(knownWidgets(items), shape), [items, shape]);
-  const isReady = layout.state === 'ready';
+  const cells = useMemo(() => cellsOf(knownWidgets(items), shape).filter(isOfWidget), [items, shape]);
   return (
     <>
       {layout.state === 'error' ? (
@@ -60,23 +64,26 @@ function Grid({ layout, items, shape, editButton, onEdit, ...shown }: GridProps)
           <button type="button" className="ws-btn ws-btn--sm" onClick={layout.readAgain}>Try again</button>
         </div>
       ) : null}
-      {isReady ? (
+      {layout.state === 'ready' ? (
         <div className="ov-e-open">
-          <button type="button" className="ws-btn ws-btn--sm" ref={editButton} title="Add, move and resize the widgets" onClick={onEdit}><Icon svg={PICONS.pencil(12)} />Edit overview</button>
+          <button type="button" className="ws-btn ws-btn--sm" ref={editButton} title="Add, move and resize the widgets" onClick={() => { onEdit(layout.answer); }}><Icon svg={PICONS.pencil(12)} />Edit overview</button>
         </div>
       ) : null}
-      {isReady && !cells.length ? (
+      {layout.state === 'ready' && !cells.length ? (
         <div className="git-empty-state">
           <div className="git-empty-title">This Overview has no widgets</div>
           <div>Press Edit overview to choose what it shows.</div>
         </div>
       ) : null}
       <div className={`ov-w-grid is-${shape}`}>
-        {cells.map(cell => (isWidgetId(cell.id) ? <Widget key={cell.id} id={cell.id} cell={cell} {...shown} /> : null))}
+        {cells.map(cell => <Widget key={cell.id} id={cell.id} cell={cell} {...shown} />)}
       </div>
     </>
   );
 }
+
+/** What the Overview is scrolled in. */
+const pageOf = (area: RefObject<HTMLElement | null>): HTMLElement => present(area.current?.parentElement, 'page of the Overview');
 
 /**
  * When the edit ends, the Overview is where its grid was left, and the focus is on the button that starts it. `keep` is for
@@ -89,11 +96,10 @@ function useBackFromEdit(area: RefObject<HTMLElement | null>, editButton: RefObj
     const isBack = wasEditing.current && !isEditing;
     wasEditing.current = isEditing;
     if (!isBack) return;
-    const view = area.current?.parentElement;
-    if (view) view.scrollTop = scrolled.current;
+    pageOf(area).scrollTop = scrolled.current;
     if (document.activeElement === document.body) editButton.current?.focus({ preventScroll: true });
   }, [area, editButton, isEditing]);
-  const keep = useCallback(() => { scrolled.current = area.current?.parentElement?.scrollTop ?? 0; }, [area]);
+  const keep = useCallback(() => { scrolled.current = pageOf(area).scrollTop; }, [area]);
   return { scrolled, keep };
 }
 
@@ -109,13 +115,12 @@ export function OverviewGrid({ project }: Readonly<{ project: PProject }>): Reac
   const names = useMemo(() => [...new Set([...onScreen].flatMap(sourcesOf))], [onScreen]);
   const shown: Shown = { project, sources: useSources(project.id, names), now: useNow(MINUTE / 2) };
   const { scrolled, keep } = useBackFromEdit(area, editButton, open !== null);
-  const onEdit = useCallback(() => {
-    if (!answer) return;
+  const onEdit = useCallback((from: OverviewLayoutDto) => {
     keep();
-    openEdit(project, answer);
-  }, [project, answer, keep]);
+    openEdit(project, from);
+  }, [project, keep]);
   // Asked for by its command before the layout was read, it starts when that is there.
-  useEffect(() => (answer ? whenEditAsked(project.id, onEdit) : undefined), [project.id, answer, onEdit]);
+  useEffect(() => (answer ? whenEditAsked(project.id, () => { onEdit(answer); }) : undefined), [project.id, answer, onEdit]);
   return (
     <div ref={area} className={open ? 'ov-e-area' : undefined}>
       {open

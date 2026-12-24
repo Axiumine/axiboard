@@ -17,7 +17,7 @@ import { readSourcesAgain } from './use-sources';
 
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 
-interface Place { vcs?: Vcs; view: string | undefined; repoPath: string | undefined }
+interface Place { vcs?: Vcs; view: string; repoPath: string | undefined }
 
 /** By this id the views know the project: those of the Mercurial tab are the Git tab's, on a project of its own. */
 const idIn = (vcs: Vcs, { project }: Run): string => (vcs === 'hg' ? hgProjectId(project.id) : project.id);
@@ -27,7 +27,7 @@ export async function showRepositories(run: Run, { vcs = 'git', view, repoPath }
   // The page has no such tab then: it would stay as it is, without a word.
   if (tabWithRepo(run.project.id, vcs) !== vcs) throw new Error(`No ${vcs === 'hg' ? 'Mercurial' : 'Git'} repository can be read in this project.`);
   return showTab(run, vcs, () => {
-    setProjectGitView(idIn(vcs, run), view ?? 'history', repoPath);
+    setProjectGitView(idIn(vcs, run), view, repoPath);
     want?.();
   });
 }

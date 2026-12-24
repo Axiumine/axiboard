@@ -1,0 +1,135 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// An approved plan, carried out step after step. The sessions of a step start
+// together, and the next step waits until each has finished its work. A step
+// with none is the user's to do, and so is every one when they asked to be
+// guided, or one that uses the screen, which the app cannot do yet. Nothing is
+// done but through a step PlanProposals gives (manage/plan-proposals.ts).
+
+import { setTimeout as delay } from 'node:timers/promises';
+import { present } from '../../common/present';
+import type { ApprovedStep, PlanProposals, PlanView } from '../manage/plan-proposals';
+import { Refusal } from '../session-control-messages';
+import type { SessionControl } from '../session-control';
+import { NotStarted, type Started, type VoiceSessions } from '../voice/voice-sessions';
+
+export interface PlanWorkDeps {
+  plans: PlanProposals;
+  sessions: Pick<VoiceSessions, 'startThoseOf'>;
+  live: Pick<SessionControl['shared']['live'], 'waitFor'>;
+  /** A step has something new to say of itself. */
+  changed: () => void;
+  log: { error(...args: unknown[]): void };
+}
+
+const HOUR = 3600;
+/** How often a session that waits for the user is looked at again. */
+const LOOK_AGAIN_MS = 2000;
+const ENDED = 'One of its sessions was closed before it had finished. If its work is done, press Done.';
+const WENT_WRONG = 'Something went wrong, and it was not done.';
+
+export class PlanWork {
+  readonly #deps: PlanWorkDeps;
+  /** Why a step failed, by its key. */
+  readonly #notes = new Map<string, string>();
+  #ending = new AbortController();
+
+  constructor(deps: PlanWorkDeps) {
+    this.#deps = deps;
+  }
+
+  /** The plan changed: the step to do now begins, or what followed one that was stopped ends. */
+  follow(plan: PlanView): void {
+    if (plan.state !== 'approved' && plan.state !== 'paused') this.#stopFollowing();
+    const step = this.#next(plan);
+    // One that failed begins again when the user says so.
+    if (step && !step.isYours && (step.state === 'waiting' || step.state === 'stopped')) this.#begin(plan, step);
+  }
+
+  /** Whether it is the step to do now, and the user's. */
+  isYours(plan: PlanView, stepId: string): boolean {
+    const step = this.#next(plan);
+    return step?.id === stepId && step.isYours;
+  }
+
+  noteOf(key: string): string {
+    return this.#notes.get(key) ?? '';
+  }
+
+  /** The user did the step to do now, or says it is done. */
+  stepDone(): boolean {
+    const plan = this.#deps.plans.current();
+    const step = plan && this.#next(plan);
+    if (!step || step.state === 'running') return false;
+    this.#notes.delete(step.key);
+    this.#deps.plans.finish(this.#deps.plans.begin(plan, step.id), 'done');
+    return true;
+  }
+
+  /** The step that failed is begun again: only what did not start is started. */
+  tryAgain(): boolean {
+    const plan = this.#deps.plans.current();
+    const step = plan && this.#next(plan);
+    if (!step || step.state !== 'failed' || step.isYours) return false;
+    this.#begin(plan, step);
+    return true;
+  }
+
+  /** The first step that is not done, while the plan is being carried out. */
+  #next(plan: PlanView): (PlanView['steps'][number] & { isYours: boolean }) | null {
+    if (plan.state !== 'approved') return null;
+    const at = plan.steps.findIndex(({ state }) => state !== 'done');
+    if (at < 0) return null;
+    const step = present(plan.content.steps[at], 'a step of the plan');
+    return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || !step.sessions.length || step.apps.length > 0 };
+  }
+
+  #begin(plan: PlanView, { id, key }: { id: string; key: string }): void {
+    this.#notes.delete(key);
+    this.#stopFollowing();
+    const { signal } = this.#ending;
+    void this.#carryOut(this.#deps.plans.begin(plan, id), signal);
+  }
+
+  #stopFollowing(): void {
+    this.#ending.abort();
+    this.#ending = new AbortController();
+  }
+
+  async #carryOut(step: ApprovedStep, signal: AbortSignal): Promise<void> {
+    const why = await this.#whyNotDone(step, signal);
+    if (signal.aborted) return;
+    if (why) this.#notes.set(step.key, why);
+    this.#deps.plans.finish(step, why ? 'failed' : 'done');
+  }
+
+  async #whyNotDone(step: ApprovedStep, signal: AbortSignal): Promise<string> {
+    try {
+      const started = await this.#deps.sessions.startThoseOf(step);
+      this.#deps.changed();
+      const ended = await Promise.all(started.map(session => this.#untilItEnds(session, signal)));
+      return ended.every(state => state === 'idle') ? '' : ENDED;
+    } catch (err) {
+      return this.#wordsOf(err);
+    }
+  }
+
+  /** How a session ended its work. One that waits for the user has not. */
+  async #untilItEnds({ sessionId }: Started, signal: AbortSignal): Promise<string> {
+    let state: string | undefined;
+    do {
+      if (state) await delay(LOOK_AGAIN_MS, undefined, { signal }).catch(() => {});
+      const waited = await this.#deps.live.waitFor([sessionId], { until: 'idle', seconds: HOUR, signal });
+      if (!waited) return 'stopped';
+      state = waited.done[0]?.state;
+    } while (!state || state === 'waiting');
+    return state;
+  }
+
+  #wordsOf(err: unknown): string {
+    if (err instanceof NotStarted) return `${err.message} ${err.why}`.trim();
+    if (err instanceof Refusal) return err.message;
+    this.#deps.log.error('[voice] a step of a plan failed:', err);
+    return WENT_WRONG;
+  }
+}

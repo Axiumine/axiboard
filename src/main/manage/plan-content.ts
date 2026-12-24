@@ -68,7 +68,7 @@ const STEP: ToolProperty = {
   ...schema({
     text: text('What the step does, in one sentence.', SENTENCE),
     does: {
-      type: 'array', minItems: 1, maxItems: KINDS.length, items: choice('One kind.', [...KINDS]),
+      type: 'array', minItems: 0, maxItems: KINDS.length, items: choice('One kind.', [...KINDS]),
       description: 'Everything it does, its sessions too: "reads" only looks, "adds" makes something new; "deletes", "moves", "overwrites" and "publishes" (sends, uploads, pushes, pays) may not come back.',
     },
     apps: { type: 'array', description: 'The apps whose screen it uses, by name. No other app may be used.', minItems: 0, maxItems: 5, items: text('An app\'s name.', { minLength: 1, maxLength: 80, pattern: '\\S' }) },
@@ -125,10 +125,13 @@ const contentOf: { call(values: object, resolve: ResolveSession): PlanContent }[
   risks: lines(values.risks), touches: lines(values.touches), alternatives: lines(values.alternatives), questions: lines(values.questions),
 });
 
+const STEPS_ARE = `"steps" must be a list of 1 to 12 steps, each an object with "text" (one sentence, up to 400 characters), "does" (any of ${KINDS.join(', ')}), "apps" (up to 5 names) and "sessions" (up to 3, each an object with "project" and "prompt" and, only when chosen, "cli" (claude, codex or opencode), "model" and "effort").`;
+
 /** A model's arguments as a plan, or the call ends with a sentence that says what is wrong. */
 export function planContent(args: unknown, resolve: ResolveSession): PlanContent {
   const read = readArguments(PLAN_TOOL, args);
-  return 'error' in read ? refuse(read.error) : contentOf(read.values, resolve);
+  if (!('error' in read)) return contentOf(read.values, resolve);
+  return refuse(read.error.startsWith('"steps"') ? STEPS_ARE : read.error.replace('session ids', 'sentences, each up to 400 characters'));
 }
 
 export const withoutStep = (content: PlanContent, id: string): PlanContent => frozen({ ...content, steps: content.steps.filter(step => step.id !== id) });

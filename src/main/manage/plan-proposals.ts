@@ -38,7 +38,8 @@ export interface PlanView extends Exact {
   content: PlanContent;
   /** The apps it uses the screen of: with any, the user must say who does it. */
   apps: string[];
-  steps: { id: string; state: StepState }[];
+  /** `key`: the same in every text of the plan that has the step as it was. */
+  steps: { id: string; key: string; state: StepState }[];
   /** Since when it says what it says now. */
   proposedAt: number;
   expiresAt: number;
@@ -325,7 +326,7 @@ export class PlanProposals {
   private viewOf({ id, revision, hash, state, mode, level, content, steps, proposedAt, touchedAt }: Kept): PlanView {
     return {
       id, revision, hash, state, mode, answers: answersOf({ level, content }), content, apps: appsOf(content), proposedAt, expiresAt: touchedAt + PLAN_MS,
-      steps: [...steps].map(([stepId, progress]) => ({ id: stepId, state: progress.state })),
+      steps: [...steps].map(([stepId, progress]) => ({ id: stepId, ...progress })),
     };
   }
 

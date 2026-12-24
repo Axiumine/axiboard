@@ -96,6 +96,11 @@ export class VoiceSessions {
     });
   }
 
+  /** Those of a step that started, by the step's key (PlanView.steps). */
+  startedFor(key: string): readonly Started[] {
+    return this.#ofStep.get(key) ?? [];
+  }
+
   #startOf({ project: given, cli, model, effort }: Omit<SessionToStart, 'prompt'>): AskedStart {
     const { host } = this.#deps;
     const project = projectNamed(host.projects.listProjects(), given) ?? refuse(`No project named "${given}".`);

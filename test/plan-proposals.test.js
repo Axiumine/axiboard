@@ -39,6 +39,9 @@ function approved(mode = 'do-it', options = {}) {
   const run = (id, outcome = 'done') => world.plans.finish(world.plans.begin(world.plan, id), outcome);
   return Object.assign(world, { run });
 }
+/** Its steps, by what the user sees of them. */
+const stepsOf = plans => plans.current().steps.map(({ id, state }) => ({ id, state }));
+
 const NOT_APPROVED = /The user has not approved this plan as it is now/;
 
 test('a plan says what for, step by step, with its limits', () => {
@@ -159,12 +162,13 @@ test('a step begun is the same one in a text that has it as it was, and another 
     return step;
   };
   assert.equal(plans.removeStep(3), 'removed');
-  assert.deepEqual(plans.current().steps, [{ id: 'step-1', state: 'stopped' }, { id: 'step-2', state: 'waiting' }], 'what began does not wait again');
+  assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'stopped' }, { id: 'step-2', state: 'waiting' }], 'what began does not wait again');
+  assert.equal(plans.current().steps[0].key, first.key);
   assert.equal(again(plans.current()).key, first.key);
   assert.equal(again(plans.revise(contentOf({ goal: 'Other', steps: [{ text: 'a' }, { text: 'z' }] }), 'click')).key, first.key);
   assert.deepEqual(plans.current().steps.map(({ state }) => state), ['failed', 'waiting']);
   assert.equal(plans.removeStep(2), 'removed');
-  assert.deepEqual(plans.current().steps, [{ id: 'step-1', state: 'failed' }]);
+  assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'failed' }]);
   assert.notEqual(again(plans.revise(contentOf({ steps: [{ text: 'a, better' }] }), 'click')).key, first.key);
 });
 
@@ -239,7 +243,7 @@ test('a step the user takes out: a new text to approve, where what was done stay
   assert.deepEqual([plans.removeStep(1), plans.removeStep(0), plans.removeStep(4)], ['already-done', 'no-step', 'no-step']);
   assert.equal(plans.removeStep(2), 'removed');
   const next = plans.current();
-  assert.deepEqual([next.state, next.revision, next.apps, next.steps], ['proposed', 2, [], [{ id: 'step-1', state: 'done' }, { id: 'step-3', state: 'waiting' }]]);
+  assert.deepEqual([next.state, next.revision, next.apps, stepsOf(plans)], ['proposed', 2, [], [{ id: 'step-1', state: 'done' }, { id: 'step-3', state: 'waiting' }]]);
   assert.throws(() => plans.begin(plan, 'step-3'), NOT_APPROVED);
   click(plans, next);
   assert.deepEqual([plans.begin(next, 'step-3').step.id, plans.current().state], ['step-3', 'approved']);
@@ -253,8 +257,14 @@ test('with all that was left taken out, the plan is done and makes room for anot
   const { plans, run } = approved('do-it', { content: contentOf({ steps: [{ text: 'a' }, { text: 'b' }] }) });
   run('step-1');
   assert.equal(plans.removeStep(2), 'removed');
-  assert.deepEqual([plans.current().state, plans.current().steps, plans.isOpen()], ['done', [{ id: 'step-1', state: 'done' }], false]);
+  assert.deepEqual([plans.current().state, stepsOf(plans), plans.isOpen()], ['done', [{ id: 'step-1', state: 'done' }], false]);
   assert.equal(plans.propose(contentOf(), 'click').state, 'proposed');
+});
+
+test('what is wrong with the arguments of a plan is said in words a model can act on', () => {
+  assert.throws(() => contentOf({ steps: [{ text: 'x', sessions: [{ project: 'App', prompt: 'x', cli: '' }] }] }), err => err instanceof Refusal && /^"steps" must be a list of 1 to 12 steps, .*"cli" \(claude, codex or opencode\)/.test(err.message));
+  assert.throws(() => contentOf({ risks: [1] }), /^Error: "risks" must be a list of 0 to 8 sentences, each up to 400 characters\.$/);
+  assert.throws(() => contentOf({ goal: '' }), /"goal" must be text of 1 to 400 characters/);
 });
 
 test('a plan nobody answers is over after a while, and one that stands still; not in the middle of a step', (t) => {

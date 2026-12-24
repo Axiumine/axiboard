@@ -56,7 +56,9 @@ export async function askMany({ host, slugs }: ManyRepos, question: ManyQuestion
   const said = rows(errors).map(error => ({ alias: str(dig(error, 'path', '0')), message: str(error.message) }));
   const failure = (message: string): pr.ErrorResult => pr.ghFailure({ code: 1, stderr: message }, { host });
   const aliases = new Set(slugs.map((_, at) => aliasOf(at)));
-  const general = said.filter(({ alias }) => !aliases.has(alias));
+  // One inside a search, such as for a pull request whose checks GitHub could not tell, leaves the rest of the search there.
+  const isThere = (alias: string): boolean => isObject(data) && isObject(data[alias]);
+  const general = said.filter(({ alias }) => !aliases.has(alias) && !isThere(alias));
   if (general.length) return failure(general.map(({ message }) => message).join('\n'));
   if (!isObject(data)) return pr.ghFailure(result.code === 0 ? { code: 1, stderr: 'gh answered with something that is not GitHub data' } : result, { host });
   const repos = slugs.map((slug, at): [string, RepoAnswer] => {

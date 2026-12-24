@@ -426,7 +426,7 @@ The limits:
 
 - How you pay is not recorded session by session: the login of now counts for the whole period.
 - A key set only in `local.sh` or in your shell profile is not seen: Axiboard does not read those files to find it. It looks at the environment it starts sessions with and at the Claude Code settings of your user and of the project, not at managed settings nor at those of attached folders. It looks only at whether a key is there.
-- A Claude Console login counts as a plan.
+- A Claude Console login is paid by use, and is told by the key it leaves in Claude Code's own file. Where the key is in the macOS Keychain, Axiboard does not look for it there: it cannot tell it from a plan, and writes its cost as an estimate.
 
 #### Needs you and Since you left
 
@@ -450,6 +450,8 @@ The date on which each item of the plan was closed, and by whom, is kept from th
 #### How often it reads
 
 A source is read once for all the widgets that need it, and only for what is on screen: nothing is read while the window is hidden or the phone's app is in the background. Most of it is read again when it changes. GitHub and GitLab are read again every five minutes while their widgets are on screen, and when you open the Overview if what it has is more than a minute old. When GitHub's limit of requests is reached, the last data stays, with its time.
+
+On GitLab, what is yours is looked for in your whole account on the server: of your merge requests and of those that wait for your review the 50 that changed last, of the issues assigned to you the 100 newest. When there are more, an older one of the project can be missing, and the number ends with `+`.
 
 A companion app connected to a computer with an older Axiboard shows the Overview of before.
 

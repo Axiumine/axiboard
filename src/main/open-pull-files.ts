@@ -17,9 +17,13 @@ export interface OpenFiles { ok: true; pulls: ChangedFiles[]; isCut: boolean }
 interface Failure { ok?: false; error: string; code: string }
 
 /** As many as a page holds: a request with all of them costs GitHub one point. */
-const GITHUB_QUERY = `query($owner: String!, $repo: String!) {
+const GITHUB_FIRST = 100;
+/** Those that changed last, where GitHub gives up on all of them: a large repository has large ones. */
+const GITHUB_FEWER = 30;
+
+const GITHUB_QUERY = `query($owner: String!, $repo: String!, $first: Int!) {
   repository(owner: $owner, name: $repo) {
-    open: pullRequests(states: OPEN, first: 100, orderBy: { field: UPDATED_AT, direction: DESC }) {
+    open: pullRequests(states: OPEN, first: $first, orderBy: { field: UPDATED_AT, direction: DESC }) {
       totalCount
       nodes { number title url files(first: 100) { pageInfo { hasNextPage } nodes { path } } }
     }
@@ -47,7 +51,9 @@ async function onGitHub(dir: string, remote: string | null): Promise<Place> {
   return {
     ok: true, key: pr.repoArg(target).toLowerCase(),
     read: async () => {
-      const answer = await pr.graphql(target, GITHUB_QUERY, { owner: target.owner, repo: target.repo });
+      const ask = (first: number): ReturnType<typeof pr.graphql> => pr.graphql(target, GITHUB_QUERY, { owner: target.owner, repo: target.repo, first });
+      let answer = await ask(GITHUB_FIRST);
+      if (!answer.ok && pr.isGitHubTimeout(answer.error)) answer = await ask(GITHUB_FEWER);
       if (!answer.ok) return answer;
       const open = dig(answer.data, 'repository', 'open');
       return filesIn(open, num(dig(open, 'totalCount')), node => ({

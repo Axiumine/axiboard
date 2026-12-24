@@ -40,6 +40,14 @@ test('a patch must be a plain object of a reasonable size; the values are checke
   assert.equal(calls.length, 0);
 });
 
+test('what is only for the computer is not a phone\'s to change, alone or with something else', async () => {
+  const { api, calls } = setup();
+  for (const patch of [{ agentsSeeScreen: true }, { agentsSeeScreen: false }, { visibleSessionCount: 8, agentsSeeScreen: true }]) {
+    assert.match((await api.call('set-global-settings', [patch])).error, /Wrong parameter 1/);
+  }
+  assert.deepEqual(calls, []);
+});
+
 test('a phone reads CBM\'s settings and changes the ones the catalog lists', async () => {
   const { api, calls } = setup();
   assert.deepEqual(await api.call('get-knowledge-binary', []), { result: { ok: true } });

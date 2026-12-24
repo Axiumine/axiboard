@@ -67,6 +67,7 @@ const PANEL_IDS = {
   overlappingPulls: 'sv-overlapping-pulls',
   warnAgentSetup: 'sv-warn-agent-setup',
   showOpenQuestions: 'sv-show-open-questions',
+  agentsSeeScreen: 'sv-agents-see-screen',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
   agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',

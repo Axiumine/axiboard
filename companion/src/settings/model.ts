@@ -9,6 +9,7 @@ import {
   type FieldKind,
   type SettingField,
 } from '@axiboard/shared/settings-model';
+import { COMPUTER_ONLY } from '@axiboard/shared/settings-choices';
 import type { GlobalSettingsInfo, HarnessOption, SavedGlobalSettings, TerminalEngineStatus } from './types';
 
 // The computer's Application, Notifications, Features, Agents and Editor settings on the phone: which
@@ -50,11 +51,11 @@ const PREF_PREFIX = 'editorPrefs.';
  */
 export const TEMPLATES_AFTER = 'projectsRoot';
 
-/** The sections of a tab, in order, with their controls. */
+/** The sections of a tab, in order, with their controls; without what only the computer may change. */
 export function fieldsFor(tab: CatalogTabKey): { section: string; fields: SettingsField[] }[] {
   const sections: { section: string; fields: SettingsField[] }[] = [];
   for (const field of FIELDS) {
-    if (field.tab !== tab) continue;
+    if (field.tab !== tab || COMPUTER_ONLY.includes(field.key)) continue;
     let group = sections.find((s) => s.section === field.section);
     if (!group) sections.push((group = { section: field.section, fields: [] }));
     group.fields.push(...controlsOf(field));

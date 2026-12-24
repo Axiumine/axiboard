@@ -3,6 +3,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import type { PromptImproverInfo } from '@/prompt-improver/model';
+import { COMPUTER_ONLY } from '@axiboard/shared/settings-choices';
 import { FIELDS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
 import type { KnowledgeBinary, KnowledgeConfig } from '../knowledge';
 import { settingsEntries, type ComputerInfo, type SettingsSources } from '../search';
@@ -109,12 +110,12 @@ describe('settingsEntries', () => {
     expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
   });
 
-  it('has a row for every field of the shared catalog', () => {
+  it('has a row for every field of the shared catalog, but for those only the computer may change', () => {
     const found = new Set(settingsEntries(tabs, all).map((e) => e.id));
     // The CLIs have a row each, the Editor's preferences one per preference.
-    // The phone has no Features tab yet: its switches are the computer's alone.
-    const missing = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && !found.has(f.key));
-    expect(missing).toEqual([]);
+    const shown = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && f.tab !== 'voice');
+    expect(shown.filter((f) => !found.has(f.key)).map((f) => f.key)).toEqual(COMPUTER_ONLY);
+    expect(COMPUTER_ONLY).toContain('agentsSeeScreen');
     expect(found).toContain('harness:claude');
     expect(found).toContain('editorPrefs.minimap');
   });

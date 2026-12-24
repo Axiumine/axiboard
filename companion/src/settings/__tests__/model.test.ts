@@ -80,6 +80,12 @@ describe('fieldsFor', () => {
     ]);
   });
 
+  it('Features: not whether sessions may look at the screen, which only the computer changes', () => {
+    const shown = fieldsFor('features').flatMap((s) => s.fields.map((f) => f.key));
+    expect(shown).toContain('showOpenQuestions');
+    expect(shown).not.toContain('agentsSeeScreen');
+  });
+
   it('a setting an older computer does not have is told from one it has turned off', () => {
     const older = { values: { desktopNotifications: false } } as unknown as GlobalSettingsInfo;
     expect(computerHas(field('desktopNotifications'), older)).toBe(true);

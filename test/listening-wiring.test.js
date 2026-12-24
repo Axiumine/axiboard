@@ -12,6 +12,8 @@ const { pathToFileURL } = require('node:url');
 
 const { createListening } = require(srcPaths.file('src/main/app/listening-wiring'));
 const { page } = require(srcPaths.file('src/main/app-paths'));
+const broadcast = require(srcPaths.file('src/main/broadcast'));
+const { createRemoteApi } = require(srcPaths.file('src/main/remote-api'));
 const { fakeElectron } = require('../testing/listening-fakes');
 
 const LOUD = new Float32Array(160).fill(0.5);
@@ -363,7 +365,7 @@ test('where the system says it, the screen is not asked about', async (t) => {
 });
 
 test('an engine that is downloaded is the one in use when there was none, and a deleted one leaves its place', async (t) => {
-  const { ask, speech, settings, keys, now, told } = await setUp(t, { downloaded: [] });
+  const { ask, speech, settings, keys, now } = await setUp(t, { downloaded: [] });
   const done = ask('download-speech-engine', 'two');
   speech.waiting.get('two').finish();
   assert.deepEqual(await done, { error: null });
@@ -380,7 +382,6 @@ test('an engine that is downloaded is the one in use when there was none, and a 
   assert.equal(settings.global.voiceEngine, '');
   assert.deepEqual(await ask('delete-speech-engine', 'broken'), { error: 'It is in use' });
   assert.deepEqual((await ask('get-speech')).engines.map(({ state }) => state), ['missing', 'missing']);
-  assert.ok(Array.isArray(told('speech-changed')));
 });
 
 test('a download that fails says why, and one that is cancelled says nothing', async (t) => {
@@ -394,12 +395,26 @@ test('a download that fails says why, and one that is cancelled says nothing', a
   assert.equal(settings.global.voiceEngine, undefined);
 });
 
-test('the engines that change are told to every page, and looked at again', async (t) => {
-  const { listening, speech, told, now, keys } = await setUp(t, { downloaded: [] });
+test('the engines that change are told to the main window and to the phones, and looked at again', async (t) => {
+  const { listening, speech, now, keys } = await setUp(t, { downloaded: [] });
+  const told = [];
+  t.after(broadcast.addSink((channel) => { told.push(channel); }));
   speech.ready.add('one');
   listening.enginesChanged();
   await settled();
-  assert.deepEqual([told('speech-changed').length, now().hasEngine, keys.size], [1, true, 1]);
+  assert.deepEqual([told, now().hasEngine, keys.size], [['speech-changed'], true, 1]);
+});
+
+test('a phone downloads an engine as the settings do, and the microphone that waited for one stays closed', async (t) => {
+  const { speech, settings, now } = await setUp(t, { downloaded: [], global: { voiceAlwaysListening: true } });
+  const api = createRemoteApi({ getHandler: () => null });
+  const phone = async (method, ...params) => (await api.call(method, params, { device: { id: 'phone', name: 'Phone' } })).result;
+  assert.deepEqual((await phone('get-speech')).engines.map(({ state }) => state), ['missing', 'missing']);
+  assert.deepEqual(await phone('download-speech-engine', 'two'), { error: null });
+  speech.waiting.get('two').finish();
+  await settled();
+  assert.deepEqual([settings.global.voiceEngine, settings.global.voiceAlwaysListening, now().hasEngine], ['two', false, true]);
+  assert.equal(speech.streams.length, 0);
 });
 
 test('other pages of the app open the microphone through the same guard', async (t) => {

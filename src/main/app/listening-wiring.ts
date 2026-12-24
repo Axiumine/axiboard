@@ -8,6 +8,7 @@ import { promisify } from 'node:util';
 import type { Session } from 'electron';
 import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
 import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
+import { emit } from '../broadcast';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerListening } from '../ipc/listening';
 import type { EngineChoices } from '../ipc/listening';
@@ -16,6 +17,7 @@ import { guardMicrophone } from '../listening/permissions';
 import { ListeningService } from '../listening/service';
 import type { ListeningServiceDeps } from '../listening/service';
 import type { WindowMaker } from '../listening/window';
+import { offerEngines } from '../remote-speech';
 import { screenLock, type ScreenLockDeps } from '../screen/lock';
 import type { Speech } from '../speech/service';
 import type { AskChat } from './chat-insert-relay';
@@ -114,7 +116,9 @@ export function createListening(deps: ListeningWiringDeps): Listening {
       },
     },
   });
-  registerListening(ipcMain, service, engineChoices(deps, choices));
+  const engines = engineChoices(deps, choices);
+  registerListening(ipcMain, service, engines);
+  offerEngines(engines, { hasEngine: () => deps.speech.isReady(), choices, saveSettings, log });
   addSink((channel, [change]) => {
     const { changed } = fieldsOf(change);
     if (channel !== 'global-settings-changed' || !isList(changed)) return;
@@ -127,7 +131,8 @@ export function createListening(deps: ListeningWiringDeps): Listening {
       afterFirstWindow(deps.app, () => { service.start(); });
     },
     enginesChanged: () => {
-      broadcast('speech-changed', null);
+      // The main window, and the paired phones.
+      emit('speech-changed', null);
       service.settingsChanged([]).catch(report);
     },
     onCommand: (carryOut) => { service.onCommand(carryOut); },

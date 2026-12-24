@@ -6,8 +6,11 @@ const http = require('node:http');
 
 /**
  * @typedef {{ name: string, size?: number, digest?: string, capabilities?: string[], remote_host?: string, shown?: object }} FakeModel
- * @typedef {{ path: string, body: any }} Seen
- * @typedef {(response: import('node:http').ServerResponse, body: any) => unknown} Answer
+ * @typedef {{ role: string, content: string, tool_calls?: unknown[], tool_name?: string }} SentMessage
+ * @typedef {{ model: string, messages: SentMessage[], tools?: { function: { name: string } }[], keep_alive?: number | string, stream?: boolean, options?: Record<string, number> }} SentBody
+ * @typedef {{ path: string, body: SentBody | null }} Seen
+ * @typedef {(response: import('node:http').ServerResponse, body: SentBody) => unknown} Answer
+ * @typedef {{ texts?: string[], calls?: [name: string, args: object][], readMs?: number, more?: object }} Told
  */
 
 const MODEL = 'qwen3.5:4b';
@@ -19,7 +22,7 @@ function writeLines(response, ...lines) {
 }
 
 /** What the model says, as /api/chat sends it: each text a piece, then the calls, then the end. */
-function said({ texts = [], calls = [], readMs = 50, more = {} } = {}) {
+function said(/** @type {Told} */ { texts = [], calls = [], readMs = 50, more = {} } = {}) {
   /** @type {Answer} */
   return (response, body) => {
     writeLines(response, ...texts.map((content) => ({ model: body.model, message: { role: 'assistant', content }, done: false })));
@@ -57,16 +60,19 @@ class FakeOllama {
   /** @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response */
   async #answer(request, response) {
     let text = '';
-    for await (const piece of request) text += piece;
+    /** @type {AsyncIterable<unknown>} */
+    const pieces = request;
+    for await (const piece of pieces) text += String(piece);
     const path = request.url ?? '';
-    const body = text ? JSON.parse(text) : null;
-    this.seen.push({ path, body });
+    /** @type {SentBody} */
+    const body = JSON.parse(text || '{"model":"","messages":[]}');
+    this.seen.push({ path, body: text ? body : null });
     const own = this.instead[path];
     if (own) own(response, body);
     else this.#usual(path, body, response);
   }
 
-  /** @param {string} path @param {any} body @param {import('node:http').ServerResponse} response */
+  /** @param {string} path @param {SentBody} body @param {import('node:http').ServerResponse} response */
   #usual(path, body, response) {
     /** @type {Record<string, () => unknown>} */
     const answers = {

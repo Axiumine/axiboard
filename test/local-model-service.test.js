@@ -38,9 +38,6 @@ test('it is made ready with two requests that part at their first letter, once',
   has.now += 10 * 60_000;
   await model.warm({ ...BEGINNING, system: 'T' });
   assert.equal(asked().length, 6);
-  await model.release();
-  await model.warm({ ...BEGINNING, system: 'T' });
-  assert.equal(asked().length, 8);
 });
 
 test('a command that comes while it is made ready waits for it', async (t) => {
@@ -55,7 +52,6 @@ test('with no model chosen nothing is asked of Ollama', async (t) => {
   const { model, ollama } = await setUp(t, { chosen: '' });
   assert.equal(model.isChosen(), false);
   await model.warm(BEGINNING);
-  await model.release();
   await assert.rejects(model.step(STEP, never()), hasCode('missing'));
   assert.deepEqual(ollama.seen, []);
 });

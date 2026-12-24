@@ -37,8 +37,8 @@ function connect({ host, port }: Endpoint, { path, body, signal }: Asked): Promi
 
 async function* linesOf(answer: http.IncomingMessage): AsyncGenerator<string> {
   let rest = '';
-  answer.setEncoding('utf8');
-  for await (const piece of answer) {
+  const pieces: AsyncIterable<unknown> = answer.setEncoding('utf8');
+  for await (const piece of pieces) {
     rest += String(piece);
     const lines = rest.split('\n');
     rest = lines.pop() ?? '';

@@ -54,6 +54,8 @@ const PARTING = ['0', 'x'];
 
 export class LocalModel {
   readonly #deps: LocalModelDeps;
+  /** The model that was asked last. */
+  #inUse = '';
   /** The beginning that was read, for the model it was read by. */
   #warmed = '';
   #warming: Promise<void> | null = null;
@@ -109,11 +111,14 @@ export class LocalModel {
     return this.#warming;
   }
 
-  /** The voice is off: the memory is given back. */
-  async release(): Promise<void> {
+  /** Another was chosen: the memory of the one before is given back, as there may be no room for both. */
+  async #letGoOfOther(chosen: string): Promise<void> {
+    const before = this.#inUse;
+    this.#inUse = chosen;
+    if (before === '' || before === chosen) return;
     this.#warmed = '';
     this.#readAgain = 0;
-    if (this.isChosen()) await this.#deps.ollama.unload(this.#deps.chosen());
+    await this.#deps.ollama.unload(before);
   }
 
   async #read({ system, tools }: Beginning): Promise<boolean> {
@@ -147,6 +152,7 @@ export class LocalModel {
   async #ask(request: Omit<ChatRequest, 'model' | 'keepAlive'>, signal: AbortSignal, withinMs: number): Promise<ChatAnswer> {
     const model = this.#deps.chosen();
     if (!model) throw new ModelProblem('missing', 'No model is chosen');
+    await this.#letGoOfOther(model);
     this.#askedAt = this.#deps.now();
     const inTime = AbortSignal.timeout(withinMs);
     try {

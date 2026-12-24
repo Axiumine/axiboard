@@ -13,6 +13,9 @@ const paths = require('../testing/paths');
 const { createInstallation, partsDeps } = require(paths.file('src/main/app/installation-wiring'));
 const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
+const { appPageEvent } = require('../testing/app-page-event');
+
+const PAGE = appPageEvent();
 const GLAB_HOSTS = JSON.stringify({ hosts: [{ host: 'gitlab.com', state: 'ok', token_source: 'keyring' }] });
 /** What each program of the test answers, by the variable that names it to the app. */
 const PROGRAMS = {
@@ -41,7 +44,7 @@ function setUp(t) {
   const handlers = {};
   const shown = [];
   const deps = {
-    wrappers: { guarded: fn => async (_event, ...args) => fn(...args) },
+    wrappers: { guardedEvent: fn => async (...args) => fn(...args) },
     shell: { showItemInFolder: (file) => { shown.push(file); } },
     log: { warn: () => {}, transports: { file: { getFile: () => ({ path: '/logs/main.log' }) } } },
     getSetting: () => null, isCliEnabled: () => false, effectiveShellProfileId: () => 'auto', cleanPtyEnv: {},
@@ -54,14 +57,14 @@ function setUp(t) {
 test('a page and a phone get the same answers, made with the programs the app uses', { skip: process.platform === 'win32' }, async (t) => {
   const { deps, handlers, shown, ipcMain } = setUp(t);
   createInstallation(ipcMain, deps);
-  const parts = await handlers['get-installation-parts']({});
-  const rows = await Promise.all(parts.map(({ id }) => handlers['check-installation-part']({}, id)));
+  const parts = await handlers['get-installation-parts'](PAGE);
+  const rows = await Promise.all(parts.map(({ id }) => handlers['check-installation-part'](PAGE, id)));
   assert.deepEqual(Object.fromEntries(rows.map(({ id, state, version }) => [id, [state, version].join(' ').trim()])), {
     claude: 'optional', codex: 'optional', opencode: 'optional', gh: 'ok 2.94.0', glab: 'ok 1.80.1', cbm: 'ok 99.0.0',
     'herdr-core': 'ok 99.0.0', 'git-mq': 'ok 0.4.0', 'phone-access': 'ok', 'data-folder': 'ok',
   });
-  assert.deepEqual(await handlers['check-installation-part']({}, 'nothing'), { error: 'There is no such part.' });
-  await handlers['show-log']({});
+  assert.deepEqual(await handlers['check-installation-part'](PAGE, 'nothing'), { error: 'There is no such part.' });
+  await handlers['show-log'](PAGE);
   assert.deepEqual(shown, ['/logs/main.log']);
 
   const phone = createRemoteApi({ getHandler: channel => handlers[channel] && { fn: handlers[channel] } });
@@ -70,6 +73,17 @@ test('a page and a phone get the same answers, made with the programs the app us
   assert.match((await phone.call('check-installation-part', [])).error, /Wrong parameter 1/);
   assert.ok(phone.capabilities().includes('check-installation-part'));
   assert.ok(!phone.capabilities().includes('show-log'), 'the log is the computer\'s');
+});
+
+test('no page but the app\'s own may ask, and only a page has the log shown', { skip: process.platform === 'win32' }, async (t) => {
+  const { deps, handlers, shown, ipcMain } = setUp(t);
+  createInstallation(ipcMain, deps);
+  const refused = { error: 'Only a page of Axiboard may ask this.' };
+  for (const event of [appPageEvent({ url: 'https://example.com/' }), appPageEvent({ type: 'webview' }), appPageEvent({ parent: {} })]) {
+    for (const channel of ['get-installation-parts', 'check-installation-part', 'show-log']) assert.deepEqual(await handlers[channel](event, 'gh'), refused, channel);
+  }
+  assert.deepEqual(await handlers['show-log'](null), refused);
+  assert.deepEqual(shown, []);
 });
 
 test('what it takes from the settings and from the app', (t) => {
@@ -84,6 +98,7 @@ test('what it takes from the settings and from the app', (t) => {
     const found = made({}).find(cli);
     assert.ok(found === null || path.basename(found).startsWith(cli), cli);
   }
+  assert.deepEqual([deps.dataDir, path.join(deps.dataDir, 'gone')].map(file => made({}).exists(file)), [true, false]);
   assert.equal(made({}).locateGitMq(), process.env.AXIBOARD_GIT_MQ);
   assert.equal(made({}).bundledGitMq(), null, 'the tests run no packed app');
 });

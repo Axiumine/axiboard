@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The commands the check of the installation gives to copy, for the terminal a computer usually has: a POSIX shell on macOS
-// and Linux, PowerShell on Windows. None of them names a folder of the user: the home is written $HOME, and a program or a
-// data folder in a place of the user's own gets a command that does without its path, or none.
+// and Linux, PowerShell on Windows. None of them names a folder of the user: the home is written $HOME, a program is named
+// in full only where the system puts apps, and a data folder in a place of the user's own is named by its variable.
 import path from 'node:path';
 import type { InstallationFinding } from '../../../shared/src/installation';
 
@@ -46,17 +46,28 @@ export const withCommand = (finding: InstallationFinding, command: string | unde
 /** `finding`, with the command that installs the program where there is one for this system. */
 export const withInstall = (finding: InstallationFinding, program: Installable, computer: Computer): InstallationFinding => withCommand(finding, installCommand(program, computer));
 
-/** Where an app is installed inside the home folder, by the systems' own habits: nothing there is of the user's choosing. */
-const USUAL_IN_HOME = /^(Applications|AppData[\\/]Local[\\/]Programs)[\\/]/;
+/** Where each system puts apps, for all users and in the home folder: any other place is of the user's choosing. */
+const APPS = {
+  mac: { shared: /^\/Applications\/[^/]+\.app\//, own: /^Applications\/[^/]+\.app\// },
+  windows: { shared: /^[A-Z]:\\Program Files(?: \(x86\))?\\/i, own: /^AppData\\Local\\Programs\\/i },
+  linux: { shared: /^\/(?:opt|usr)\// },
+} as const satisfies Record<string, { shared: RegExp; own?: RegExp }>;
 /** What would not stay as it is between double quotes, in either shell. */
 const NOT_PLAIN = /["$`\r\n]|(?:\\$)/;
 
-/** `file` as a terminal runs it, or null when that would tell a folder of the user's own. */
+function appsOf(platform: string): { shared: RegExp; own?: RegExp } {
+  if (platform === 'darwin') return APPS.mac;
+  return platform === 'win32' ? APPS.windows : APPS.linux;
+}
+
+/** `file` as a terminal runs it, or null when that would tell a folder that is not one of the system's for apps. */
 export function programInShell(file: string, { platform, home }: Computer): string | null {
+  if (NOT_PLAIN.test(file)) return null;
   const rules = platform === 'win32' ? path.win32 : path.posix;
+  const { shared, own } = appsOf(platform);
   const inHome = rules.relative(home, file);
-  const isInHome = !inHome.startsWith('..') && !rules.isAbsolute(inHome);
-  if (NOT_PLAIN.test(file) || (isInHome && !USUAL_IN_HOME.test(inHome))) return null;
+  const isInHome = own?.test(inHome) ?? false;
+  if (!isInHome && !shared.test(file)) return null;
   const shown = isInHome ? `$HOME${rules.sep}${inHome}` : file;
   const quoted = `"${shown}"`;
   return platform === 'win32' ? `& ${quoted}` : quoted;
@@ -98,10 +109,29 @@ export function portCommand(port: number, { platform }: Computer): string {
   return platform === 'win32' ? `netstat -ano | findstr :${port}` : `ss -ltnp 'sport = :${port}'`;
 }
 
-/** Adds a folder of the home to the PATH of the user's shell, for good; nothing for a shell written another way. */
-export function pathCommand(dir: string, shell: string, { platform, home }: Computer): string | undefined {
-  const inHome = path.posix.relative(home, dir);
-  const file = { zsh: '~/.zshrc', bash: platform === 'darwin' ? '~/.bash_profile' : '~/.bashrc' }[path.posix.basename(shell)];
-  if (platform === 'win32' || file === undefined || !/^\.[\w./-]+$/.test(inHome) || inHome.startsWith('..')) return undefined;
-  return `echo 'export PATH="$HOME/${inHome}:$PATH"' >> ${file}`;
+/**
+ * The folders of the home that hold programs and nothing that stands for another one. A version manager's (nvm, fnm, volta,
+ * asdf, mise) has its own node and npm too: in PATH they would answer in place of the ones the user chose.
+ */
+const PROGRAMS_ONLY: ReadonlySet<string> = new Set(['.local/bin', '.opencode/bin', '.claude/local', '.bun/bin', '.npm-global/bin']);
+
+/** What a login bash reads: the first of these that is there, and no other. */
+const BASH_LOGIN = ['.bash_profile', '.bash_login', '.profile'] as const;
+
+/** The file where a line for every terminal of this shell goes, as the shell itself names it. */
+function startFile(shell: string, { platform, home }: Computer, exists: (file: string) => boolean): string | undefined {
+  const name = path.posix.basename(shell);
+  if (name === 'zsh') return '"${ZDOTDIR:-$HOME}/.zshrc"';
+  if (name !== 'bash') return undefined;
+  if (platform !== 'darwin') return '~/.bashrc';
+  // macOS opens login shells. A new .bash_profile would hide a .profile that is there.
+  return `~/${BASH_LOGIN.find(file => exists(path.posix.join(home, file))) ?? BASH_LOGIN[0]}`;
+}
+
+/** Adds a folder of the home at the end of the PATH of the user's shell, for good; nothing for another folder or shell. */
+export function pathCommand(dir: string, shell: string, computer: Computer, exists: (file: string) => boolean): string | undefined {
+  if (computer.platform === 'win32') return undefined;
+  const inHome = path.posix.relative(computer.home, dir);
+  const file = startFile(shell, computer, exists);
+  return file !== undefined && PROGRAMS_ONLY.has(inHome) ? `echo 'export PATH="$PATH:$HOME/${inHome}"' >> ${file}` : undefined;
 }

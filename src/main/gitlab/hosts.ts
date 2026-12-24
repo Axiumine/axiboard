@@ -57,10 +57,10 @@ function parseHosts(stdout: string): HostLogin[] | null {
  * The hosts glab is set up for. glab exits 1 when any of them does not answer, with the list on stdout all the
  * same, so the list is read whatever the exit code; a failure is glab missing, or an answer that is no list.
  */
-async function readHosts(): Promise<HostsResult> {
+export async function readHosts(options: { timeoutMs?: number } = {}): Promise<HostsResult> {
   let result: GlabResult;
   try {
-    result = await runGlab(['auth', 'status', '--all', '--output', 'json'], {});
+    result = await runGlab(['auth', 'status', '--all', '--output', 'json'], options);
   } catch (err) {
     return thrownFailure(err);
   }

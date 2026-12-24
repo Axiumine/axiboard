@@ -22,8 +22,8 @@ const AT_ONCE = 3;
 /** Longer than the time a program has to say its version (programs.ts): this is for what no such limit holds. */
 const LIMIT_MS = 25_000;
 
-const TOO_LATE: InstallationFinding = { state: 'fix', text: 'It did not answer in time. The computer may be busy: check again.' };
-const FAILED: InstallationFinding = { state: 'fix', text: 'It could not be checked. The log says why.' };
+const TOO_LATE: InstallationFinding = { state: 'unknown', text: 'It did not answer in time. The computer may be busy: check again.' };
+const FAILED: InstallationFinding = { state: 'unknown', text: 'It could not be checked. The log says why.' };
 
 export class Installation {
   readonly #deps: InstallationDeps;

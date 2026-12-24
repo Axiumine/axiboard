@@ -3,13 +3,14 @@
 // The check of the installation (installation/), put together from what main.ts has: the locators and the runners the app
 // already uses for each program, the shell sessions start in, the access from the phone and the data folder. Making it
 // runs nothing: a part is checked when the settings or a paired phone (remote-installation.ts) ask for it.
+import fs from 'node:fs';
 import os from 'node:os';
 import type { Shell } from 'electron';
 import { isObject } from '../../common/unknown-values';
 import { getAuthMode } from '../codex-auth';
 import { freeBytesOf } from '../disk-free';
 import { findBinary } from '../find-binary';
-import { glabHosts } from '../gitlab/hosts';
+import { readHosts } from '../gitlab/hosts';
 import { locateGlab, runGlab } from '../gitlab/glab';
 import type { Agent } from '../installation/agents';
 import type { Computer } from '../installation/commands';
@@ -36,7 +37,7 @@ interface CbmLocator {
 const cbmLocator = (): CbmLocator => require('../cbm-locator') as CbmLocator;
 
 export interface InstallationWiringDeps {
-  wrappers: Pick<Wrappers, 'guarded'>;
+  wrappers: Pick<Wrappers, 'guardedEvent'>;
   shell: Pick<Shell, 'showItemInFolder'>;
   log: { warn(...args: unknown[]): void; transports: { file: { getFile(): { path: string } } } };
   getSetting: (key: string) => unknown;
@@ -78,11 +79,11 @@ function engineOf({ getSetting, terminalEngine }: InstallationWiringDeps): Retur
 export function partsDeps(deps: InstallationWiringDeps): PartsDeps {
   const computer: Computer = { platform: process.platform, arch: process.arch, home: os.homedir() };
   return {
-    computer, dataDir: deps.dataDir, freeBytesOf, phoneAccess: deps.phoneAccess,
+    computer, exists: file => fs.existsSync(file), dataDir: deps.dataDir, freeBytesOf, phoneAccess: deps.phoneAccess,
     shell: () => sessionShell(deps), run: runThroughShell, env: deps.cleanPtyEnv, isCliEnabled: deps.isCliEnabled,
     find: agentFinder(process.env, computer.home), codexAuthMode: getAuthMode,
     locateGh: () => github.locateGh(), runGh: (args, options) => github.run(args, options),
-    locateGlab: () => locateGlab(), runGlab, glabHosts: () => glabHosts({ fresh: true }),
+    locateGlab: () => locateGlab(), runGlab, glabHosts: readHosts,
     read: readVersion, locateCbm: exec => cbmLocator().locateCbm({ configured: deps.configuredCbm(), exec }), locateHc: exec => locateHc({ userDataDir: deps.userDataDir, exec }), engine: () => engineOf(deps),
     locateGitMq: () => locateGitMq(), bundledGitMq: () => bundledGitMq(process.env), gitMqInstall: INSTALL_COMMAND,
   };

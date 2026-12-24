@@ -1650,7 +1650,7 @@ function remoteAccessStatus(status = remoteServer.status()) {
 // The server and the tunnels together, with the retry while the port is held
 // by another program (remote-access-run.ts).
 const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
-const startRemoteAccess = remoteRun.start; createInstallation(ipcMain, { wrappers: { guarded }, shell, log, getSetting, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, userDataDir: app.getPath('userData'), terminalEngine: () => terminalEngineStatus, phoneAccess: () => remoteAccessStatus(), configuredCbm: () => knowledge.globalSettings().binaryPath }); // The check of the installation (app/installation-wiring.ts).
+const startRemoteAccess = remoteRun.start; createInstallation(ipcMain, { wrappers: { guardedEvent }, shell, log, getSetting, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, userDataDir: app.getPath('userData'), terminalEngine: () => terminalEngineStatus, phoneAccess: () => remoteAccessStatus(), configuredCbm: () => knowledge.globalSettings().binaryPath }); // The check of the installation (app/installation-wiring.ts).
 
 async function setRemoteAccessEnabled(enabled: boolean) {
   setSetting('remoteAccess', { ...remoteAccessSettings(), enabled });

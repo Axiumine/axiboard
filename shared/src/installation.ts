@@ -7,9 +7,10 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
 /**
- * How a part is: in order, to be put right, missing or off where nothing needs it, or not for this computer.
+ * How a part is: in order, to be put right, not known, missing or off where nothing needs it, or not for this computer.
+ * `unknown` is for what the computer cannot tell: a wrong verdict is worse than none.
  */
-type InstallationState = 'ok' | 'fix' | 'optional' | 'unavailable';
+type InstallationState = 'ok' | 'fix' | 'unknown' | 'optional' | 'unavailable';
 
 /** A part that can be checked. */
 interface InstallationPart {
@@ -34,7 +35,7 @@ type InstallationRow = InstallationPart & InstallationFinding;
 const INSTALLATION_HELP = 'What Axiboard works with on this computer. The commands are for you to copy into a terminal: Axiboard never runs them.';
 
 const STATE_LABELS: ReadonlyMap<string, string> = new Map(Object.entries({
-  ok: 'In order', fix: 'Needs attention', optional: 'Optional', unavailable: 'Not on this computer',
+  ok: 'In order', fix: 'Needs attention', unknown: 'Not known', optional: 'Optional', unavailable: 'Not on this computer',
 } satisfies Record<InstallationState, string>));
 
 /** The state in words; one this app does not know is said as it came. */
@@ -46,14 +47,23 @@ function copyText({ version, source }: Pick<InstallationRow, 'version' | 'source
   return [version ?? '', from].filter(Boolean).join(', ');
 }
 
+const labelsOf = (rows: readonly InstallationRow[], wanted: InstallationState): string[] => rows.filter(({ state }) => state === wanted).map(({ label }) => label);
+
+/** The problems among `rows`, by name; nothing when there are none. */
+function problemsIn(rows: readonly InstallationRow[]): string {
+  const wrong = labelsOf(rows, 'fix');
+  if (wrong.length === 0) return '';
+  const count = wrong.length === 1 ? '1 thing needs' : `${wrong.length} things need`;
+  return `${count} attention: ${wrong.join(', ')}.`;
+}
+
 /** All of it at a glance: `rows` are the answers so far, of `total` parts. */
 function installationSummary(rows: readonly InstallationRow[], total: number): string {
-  const wrong = rows.filter(({ state }) => state === 'fix').map(({ label }) => label);
-  const found = wrong.length === 1 ? `1 thing needs attention: ${wrong[0]}.` : `${wrong.length} things need attention: ${wrong.join(', ')}.`;
-  const isOver = rows.length >= total;
-  if (isOver) return wrong.length > 0 ? found : 'Everything is in order.';
-  const progress = `Checking… ${rows.length} of ${total}.`;
-  return wrong.length > 0 ? `${progress} ${found}` : progress;
+  const problems = problemsIn(rows);
+  if (rows.length < total) return [`Checking… ${rows.length} of ${total}.`, problems].filter(Boolean).join(' ');
+  const unknown = labelsOf(rows, 'unknown');
+  if (unknown.length === 0) return problems || 'Everything is in order.';
+  return `${problems || 'No problem found.'} Not known: ${unknown.join(', ')}.`;
 }
 
 export { INSTALLATION_HELP, copyText, installationSummary, stateLabel };

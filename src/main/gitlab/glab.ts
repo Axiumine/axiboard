@@ -223,6 +223,9 @@ export function cleanGlabText(text?: string | null): string {
 
 const NETWORK = /no such host|dial tcp|connection refused|connection reset|timed out|x509|certificate|tls:|network is unreachable|EAI_AGAIN/i;
 
+/** Whether what glab said is that the site could not be reached, and nothing of the login. */
+export const isNetworkFailure = (text: string): boolean => NETWORK.test(text);
+
 /** The sentence that tells how to sign in, naming a bundled glab by its full path. */
 function signIn(result: { glab?: GlabLocation | null }, host: string | undefined): string {
   const flag = host && host !== 'gitlab.com' ? ` --hostname ${host}` : '';
@@ -258,7 +261,7 @@ export function glabFailure(result: GlabResult, host?: string): GlabError {
   if (/\(HTTP 429\)|Too Many Requests|Retry later|rate limit/i.test(text)) {
     return { error: 'GitLab asked the app to slow down (too many requests). Try again in a minute.', code: 'rate-limited' };
   }
-  if (NETWORK.test(text)) return { error: `GitLab could not be reached: ${text.split('\n').filter(line => NETWORK.test(line)).join(' ')}`, code: 'network' };
+  if (isNetworkFailure(text)) return { error: `GitLab could not be reached: ${text.split('\n').filter(line => NETWORK.test(line)).join(' ')}`, code: 'network' };
   return { error: text.split('\n')[0] || `glab stopped with exit code ${result.code}`, code: 'glab-failed' };
 }
 

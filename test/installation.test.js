@@ -64,7 +64,7 @@ test('a few run at once, and two who ask for the same part get one answer', asyn
 test('one that never answers is given up after its time, which does not count its wait for a turn', async () => {
   const { service } = installation([part('hangs', () => new Promise(() => {})), part('quick', () => OK)], { atOnce: 1, limitMs: 40 });
   const [hangs, quick] = await Promise.all([service.check('hangs'), service.check('quick')]);
-  assert.equal(hangs.state, 'fix');
+  assert.equal(hangs.state, 'unknown');
   assert.match(hangs.text, /did not answer in time/);
   assert.equal(quick.state, 'ok');
 });
@@ -72,7 +72,7 @@ test('one that never answers is given up after its time, which does not count it
 test('one that fails says so without its error, which goes to the log', async () => {
   const { service, warned } = installation([part('a', () => { throw new Error('/Users/ann/secret'); })]);
   const row = await service.check('a');
-  assert.deepEqual(row, { id: 'a', label: 'A', state: 'fix', text: 'It could not be checked. The log says why.' });
+  assert.deepEqual(row, { id: 'a', label: 'A', state: 'unknown', text: 'It could not be checked. The log says why.' });
   assert.match(String(warned[0][1]), /secret/);
 });
 
@@ -90,14 +90,16 @@ test('a program is asked its version; one that fails or is not there has none', 
     fs.writeFileSync(file, `#!/bin/sh\n${script}\n`, { mode: 0o755 });
     return file;
   };
-  assert.equal(await readVersion(program('works', 'echo "tool $1 1.2.3"')), 'tool --version 1.2.3\n');
-  assert.equal(await readVersion(program('fails', 'echo 1.2.3; exit 3')), null);
-  assert.equal(await readVersion(path.join(dir, 'missing')), null);
+  assert.deepEqual(await readVersion(program('works', 'echo "tool $1 1.2.3"')), { text: 'tool --version 1.2.3\n', isLate: false });
+  assert.deepEqual(await readVersion(program('fails', 'echo 1.2.3; exit 3')), { text: null, isLate: false });
+  assert.deepEqual(await readVersion(path.join(dir, 'missing')), { text: null, isLate: false });
+  assert.deepEqual(await readVersion(program('hangs', 'exec sleep 30'), 60), { text: null, isLate: true });
 });
 
 test('a locator that reads versions itself is given those read before', async () => {
   const read = [];
-  const readFake = async (file) => { read.push(file); return { old: '0.1.0', good: '1.0.0' }[file] ?? null; };
+  const said = file => ({ text: { old: '0.1.0', good: '1.0.0' }[file] ?? null, isLate: false });
+  const readFake = async (file) => { read.push(file); return said(file); };
   const locate = (...files) => (exec) => {
     for (const file of files) {
       try {
@@ -107,9 +109,9 @@ test('a locator that reads versions itself is given those read before', async ()
     }
     return null;
   };
-  assert.deepEqual(await locateAside(locate('broken', 'old', 'good'), readFake), { found: { file: 'good', version: '1.0.0' }, said: [null, '0.1.0', '1.0.0'] });
+  assert.deepEqual(await locateAside(locate('broken', 'old', 'good'), readFake), { found: { file: 'good', version: '1.0.0' }, said: ['broken', 'old', 'good'].map(said) });
   assert.deepEqual(read, ['broken', 'old', 'good'], 'each is asked once');
-  assert.deepEqual(await locateAside(locate('old'), readFake), { found: null, said: ['0.1.0'] });
+  assert.deepEqual(await locateAside(locate('old'), readFake), { found: null, said: [said('old')] });
   assert.deepEqual(await locateAside(() => null), { found: null, said: [] });
 });
 
@@ -131,6 +133,13 @@ test('a sign-in names the app\'s own copy, but never a folder of the user', () =
   assert.equal(signIn('/Users/ann/clients/acme/Axiboard.app/bin/gh', MAC), 'brew install gh\ngh auth login');
   assert.equal(signIn('/home/ann/clients/acme/bin/gh', LINUX), 'gh auth login');
   assert.equal(signIn('/opt/$(rm)/gh', LINUX), 'gh auth login', 'nor a path a shell would read otherwise');
+  assert.equal(signIn('/opt/Axiboard/resources/bin/gh', LINUX), '"/opt/Axiboard/resources/bin/gh" auth login');
+  assert.equal(signIn('C:\\Program Files\\Axiboard\\resources\\bin\\gh.exe', WINDOWS), '& "C:\\Program Files\\Axiboard\\resources\\bin\\gh.exe" auth login');
+  for (const file of ['/Volumes/acme/Axiboard.app/Contents/Resources/bin/gh', '/Applications/acme/Axiboard.app/Contents/Resources/bin/gh', '/Users/bob/Axiboard.app/bin/gh']) {
+    assert.equal(signIn(file, MAC), 'brew install gh\ngh auth login', `${file} is not where apps go`);
+  }
+  assert.equal(signIn('/tmp/.mount_Axiboa/resources/bin/gh', LINUX), 'gh auth login');
+  assert.equal(signIn('D:\\acme\\resources\\bin\\gh.exe', WINDOWS), 'winget install --id GitHub.cli\ngh auth login');
 });
 
 test('the commands for the data folder, the port and the PATH', () => {
@@ -143,11 +152,23 @@ test('the commands for the data folder, the port and the PATH', () => {
   assert.equal(commands.roomCommand('"d"', MAC), 'du -sh "d"/* | sort -h');
   assert.equal(commands.roomCommand('"d"', WINDOWS), undefined);
   assert.deepEqual([MAC, LINUX, WINDOWS].map(computer => commands.portCommand(47200, computer)), ['lsof -nP -iTCP:47200 -sTCP:LISTEN', "ss -ltnp 'sport = :47200'", 'netstat -ano | findstr :47200']);
-  assert.equal(commands.pathCommand('/Users/ann/.local/bin', '/bin/zsh', MAC), 'echo \'export PATH="$HOME/.local/bin:$PATH"\' >> ~/.zshrc');
-  assert.match(commands.pathCommand('/Users/ann/.local/bin', '/bin/bash', MAC), /~\/\.bash_profile$/);
-  assert.match(commands.pathCommand('/home/ann/.local/bin', '/bin/bash', LINUX), /~\/\.bashrc$/);
-  for (const [dir, shell, computer] of [['/Users/ann/.local/bin', '/usr/bin/fish', MAC], ['/Users/ann/clients/bin', '/bin/zsh', MAC], ['/opt/tool/bin', '/bin/zsh', MAC], ['C:\\Users\\ann\\.local\\bin', 'zsh', WINDOWS]]) {
-    assert.equal(commands.pathCommand(dir, shell, computer), undefined, `${dir} with ${shell}`);
+});
+
+test('a folder is put at the end of PATH, in the file the shell reads, and only one that holds programs alone', () => {
+  const pathIn = (dir, shell, computer, files = []) => commands.pathCommand(dir, shell, computer, file => files.includes(path.posix.basename(file)));
+  const LINE = 'echo \'export PATH="$PATH:$HOME/.local/bin"\' >> ';
+  assert.equal(pathIn('/Users/ann/.local/bin', '/bin/zsh', MAC), `${LINE}"\${ZDOTDIR:-$HOME}/.zshrc"`);
+  assert.equal(pathIn('/home/ann/.local/bin', '/bin/bash', LINUX), `${LINE}~/.bashrc`);
+  const inBash = files => pathIn('/Users/ann/.local/bin', '/bin/bash', MAC, files);
+  assert.equal(inBash([]), `${LINE}~/.bash_profile`);
+  assert.equal(inBash(['.profile']), `${LINE}~/.profile`, 'a new .bash_profile would hide it');
+  assert.equal(inBash(['.profile', '.bash_login']), `${LINE}~/.bash_login`);
+  assert.equal(inBash(['.profile', '.bash_profile']), `${LINE}~/.bash_profile`);
+  for (const dir of ['.nvm/versions/node/v22.1.0/bin', '.volta/bin', '.asdf/shims', '.local/share/mise/shims', '.local/share/fnm/aliases/default/bin', 'clients/bin']) {
+    assert.equal(pathIn(`/Users/ann/${dir}`, '/bin/zsh', MAC), undefined, dir);
+  }
+  for (const [dir, shell, computer] of [['/Users/ann/.local/bin', '/usr/bin/fish', MAC], ['/opt/tool/bin', '/bin/zsh', MAC], ['C:\\Users\\ann\\.local\\bin', 'zsh', WINDOWS]]) {
+    assert.equal(pathIn(dir, shell, computer), undefined, `${dir} with ${shell}`);
   }
 });
 
@@ -156,10 +177,14 @@ test('the words: a copy, a state and all of it at a glance', () => {
   assert.equal(copyText({ source: 'installed' }), 'installed on the computer');
   assert.equal(copyText({}), '');
   assert.equal(copyText({ version: '1.0.0', source: 'moon' }), '1.0.0', 'one a newer computer sends');
-  assert.deepEqual(['ok', 'fix', 'optional', 'unavailable', 'later'].map(stateLabel), ['In order', 'Needs attention', 'Optional', 'Not on this computer', 'later']);
+  assert.deepEqual(['ok', 'fix', 'unknown', 'optional', 'unavailable', 'later'].map(stateLabel), ['In order', 'Needs attention', 'Not known', 'Optional', 'Not on this computer', 'later']);
   const rows = [{ id: 'a', label: 'A', ...OK }, { id: 'b', label: 'B', state: 'fix', text: '' }, { id: 'c', label: 'C', state: 'fix', text: '' }];
   assert.equal(installationSummary([], 3), 'Checking… 0 of 3.');
   assert.equal(installationSummary(rows.slice(0, 2), 3), 'Checking… 2 of 3. 1 thing needs attention: B.');
   assert.equal(installationSummary(rows, 3), '2 things need attention: B, C.');
   assert.equal(installationSummary(rows.slice(0, 1), 1), 'Everything is in order.');
+  const unknown = { id: 'd', label: 'D', state: 'unknown', text: '' };
+  assert.equal(installationSummary([rows[0], unknown], 2), 'No problem found. Not known: D.');
+  assert.equal(installationSummary([...rows, unknown], 4), '2 things need attention: B, C. Not known: D.');
+  assert.equal(installationSummary([unknown], 2), 'Checking… 1 of 2.');
 });

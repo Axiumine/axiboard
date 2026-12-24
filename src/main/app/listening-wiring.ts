@@ -3,6 +3,8 @@
 // The microphone, put together with the app: Electron's windows, keys and
 // power, the settings, the sessions a dictation may go in and the speech
 // service that writes it (src/main/listening).
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import type { Session } from 'electron';
 import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
 import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
@@ -14,15 +16,25 @@ import { guardMicrophone } from '../listening/permissions';
 import { ListeningService } from '../listening/service';
 import type { ListeningServiceDeps } from '../listening/service';
 import type { WindowMaker } from '../listening/window';
+import { screenLock, type ScreenLockDeps } from '../screen/lock';
 import type { Speech } from '../speech/service';
 import type { AskChat } from './chat-insert-relay';
 
-type FromElectron = Pick<ListeningServiceDeps, 'app' | 'screen' | 'globalShortcut' | 'powerMonitor' | 'systemPreferences'>;
+/** The app's windows, as they are made. */
+interface AppWindows {
+  on(event: 'browser-window-created', listener: (event: unknown, win: { webContents: { once(event: 'did-finish-load', listener: () => void): unknown } }) => void): unknown;
+}
+
+type FromElectron = Pick<ListeningServiceDeps, 'screen' | 'globalShortcut' | 'systemPreferences'>;
 
 export interface ListeningWiringDeps extends FromElectron {
+  app: ListeningServiceDeps['app'] & AppWindows;
   ipcMain: Pick<IpcMainLike, 'handle' | 'on'>;
   BrowserWindow: WindowMaker & { getAllWindows(): readonly { isDestroyed(): boolean; webContents: { send(channel: string, value: unknown): void } }[] };
   session: { defaultSession: Pick<Session, 'setPermissionRequestHandler' | 'setPermissionCheckHandler'> };
+  powerMonitor: ListeningServiceDeps['powerMonitor'] & ScreenLockDeps['powerMonitor'];
+  /** Runs a program; Node does when it is left out. */
+  run?: ScreenLockDeps['run'];
   appPaths: ListeningServiceDeps['appPaths'];
   platform: string;
   env: Readonly<Record<string, string | undefined>>;
@@ -68,8 +80,20 @@ function engineChoices({ speech, saveSettings }: Pick<ListeningWiringDeps, 'spee
   };
 }
 
+/** `begin`, once, when the first window of the app is drawn: the microphone's own must not come before it, nor hold it back. */
+function afterFirstWindow(app: AppWindows, begin: () => void): void {
+  let hasBegun = false;
+  app.on('browser-window-created', (_event, win) => {
+    if (hasBegun) return;
+    win.webContents.once('did-finish-load', () => {
+      if (!hasBegun) begin();
+      hasBegun = true;
+    });
+  });
+}
+
 export function createListening(deps: ListeningWiringDeps): Listening {
-  const { ipcMain, BrowserWindow, session, env, saveSettings, addSink, inTerminal, log } = deps;
+  const { ipcMain, BrowserWindow, session, platform, env, powerMonitor, run = promisify(execFile), saveSettings, addSink, inTerminal, log } = deps;
   const choices = (): VoiceChoices => voiceChoices(deps.getSettings());
   const report = (err: unknown): void => { log.error('[listening]', messageOf(err)); };
   const broadcast = (channel: string, value: unknown): void => {
@@ -78,6 +102,8 @@ export function createListening(deps: ListeningWiringDeps): Listening {
   const service = new ListeningService({
     ...deps, choices, broadcast,
     isWayland: env.XDG_SESSION_TYPE === 'wayland',
+    // macOS and Windows say it by themselves, at once.
+    isLocked: platform === 'linux' ? screenLock({ platform, env, powerMonitor, run }) : null,
     turnOffAlways: () => { saveSettings({ voiceAlwaysListening: false }).catch(report); },
     inSession: {
       session: deps.sessionOf,
@@ -98,7 +124,7 @@ export function createListening(deps: ListeningWiringDeps): Listening {
   return {
     start: () => {
       guardMicrophone(session.defaultSession);
-      service.start();
+      afterFirstWindow(deps.app, () => { service.start(); });
     },
     enginesChanged: () => {
       broadcast('speech-changed', null);

@@ -17,6 +17,7 @@ import { putInSession } from './in-session';
 import type { InSessionDeps, PutDone } from './in-session';
 import { Listener } from './listener';
 import type { Away, VoiceCommand } from './listener';
+import { LockWatch } from './lock-watch';
 import type { OpenEngine } from './take';
 import { ListeningWindow } from './window';
 import type { ListeningWindowDeps } from './window';
@@ -25,6 +26,8 @@ export interface ListeningServiceDeps extends AccessDeps, Omit<ListeningWindowDe
   speech: { open: OpenEngine; isReady: () => Promise<boolean>; warmUp: () => Promise<void> };
   globalShortcut: SystemShortcuts;
   powerMonitor: { on(event: string, listener: () => void): unknown };
+  /** Whether the screen is locked, where the system does not say so by itself. */
+  isLocked: (() => Promise<boolean>) | null;
   isWayland: boolean;
   choices: () => VoiceChoices;
   /** The user closed the microphone: always listening is over until they turn it on again. */
@@ -47,6 +50,7 @@ export class ListeningService {
   private readonly listener: Listener;
   private readonly shortcut: VoiceShortcut;
   private readonly dictations: Dictations;
+  private readonly lock: LockWatch | null;
   private hasEngine = false;
   private isWanted = false;
   /** Of the settings that are being read: the last one counts. */
@@ -65,6 +69,7 @@ export class ListeningService {
     });
     this.shortcut = new VoiceShortcut({ system: deps.globalShortcut, isWayland: deps.isWayland, onPress: () => { this.openCommand(); } });
     this.dictations = new Dictations({ listener: this.listener, inSession: deps.inSession });
+    this.lock = deps.isLocked && new LockWatch({ isLocked: deps.isLocked, onChange: (isLocked) => { this.listener.setAway('locked', isLocked); } });
   }
 
   get now(): ListeningNow {
@@ -153,6 +158,7 @@ export class ListeningService {
 
   dispose(): void {
     this.turn += 1;
+    this.lock?.stop();
     this.shortcut.set('');
     this.listener.dispose();
     this.window.dispose();
@@ -177,6 +183,7 @@ export class ListeningService {
 
   private async openMicrophone(): Promise<void> {
     this.isWanted = true;
+    this.lock?.follow(true);
     const isAllowed = await mayHear(this.deps);
     // Closed while the system was asking.
     if (!this.isStillWanted()) return;
@@ -192,6 +199,7 @@ export class ListeningService {
 
   private closeMicrophone(): void {
     this.isWanted = false;
+    this.lock?.follow(false);
     this.window.want(false, this.deps.choices().microphone);
   }
 

@@ -43,7 +43,7 @@ function fakeSpeech(ready, settings) {
 }
 
 /** The app around it. `global` are the settings, `sessions` the open sessions, `access` what macOS says of the microphone. */
-async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux', access = 'granted', asked = true, sessions = {}, env = {} } = {}) {
+async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux', access = 'granted', asked = true, sessions = {}, env = {}, isDrawn = true, chat = true, terminal = { ok: true } } = {}) {
   const electron = fakeElectron();
   const settings = { global: { ...global } };
   const speech = fakeSpeech(new Set(downloaded), settings);
@@ -53,7 +53,8 @@ async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux',
   const permissions = {};
   const put = [];
   const logged = [];
-  const powerMonitor = new EventEmitter();
+  const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => 'active' });
+  const desktop = { isLocked: false };
   const saveSettings = async (patch) => {
     Object.assign(settings.global, patch);
     for (const sink of sinks) sink('global-settings-changed', [{ settings: settings.global, changed: Object.keys(patch) }]);
@@ -64,23 +65,28 @@ async function setUp(t, { global = {}, downloaded = ['one'], platform = 'linux',
     ...electron.deps,
     globalShortcut: { register: (accelerator, pressed) => keys.set(accelerator, pressed) === keys, unregister: (accelerator) => { keys.delete(accelerator); } },
     powerMonitor, platform, env, speech,
+    run: async () => ({ stdout: desktop.isLocked ? 'yes\n' : 'no\n' }),
     systemPreferences: { getMediaAccessStatus: () => access, askForMediaAccess: async () => asked },
     session: { defaultSession: { setPermissionRequestHandler: (handler) => { permissions.request = handler; }, setPermissionCheckHandler: () => {} } },
     getSettings: () => settings.global, saveSettings,
     addSink: (sink) => { sinks.push(sink); },
     sessionOf: (id) => sessions[id],
-    inChat: async (id, text, kind) => { put.push(['chat', id, text, kind]); return true; },
-    inTerminal: async () => ({ ok: true }),
+    inChat: async (id, text, kind) => {
+      if (chat) put.push(['chat', id, text, kind]);
+      return chat;
+    },
+    inTerminal: async (request) => { put.push(['terminal', request.sessionId, request.text]); return terminal; },
     log: Object.fromEntries(['info', 'warn', 'error'].map((level) => [level, (...args) => { logged.push(args); }])),
   });
   listening.start();
+  const main = electron.openWindow();
+  if (isDrawn) main.webContents.emit('did-finish-load');
   await settled();
   t.after(() => { listening.dispose(); });
   const call = (win, channel, ...args) => handlers.get(channel)({ sender: win.webContents, senderFrame: { url: pathToFileURL(page('index.html')).href, parent: null } }, ...args);
-  const main = electron.openWindow();
   const told = (win, channel) => win.sent.filter(([name]) => name === channel).map(([, value]) => value);
   return {
-    listening, speech, settings, saveSettings, keys, permissions, put, logged, powerMonitor, electron, main, handlers,
+    listening, speech, settings, saveSettings, sinks, desktop, keys, permissions, put, logged, powerMonitor, electron, main, handlers,
     ask: (channel, ...args) => call(main, channel, ...args), call, told: (channel) => told(main, channel),
     now: () => call(main, 'get-listening'),
     indicator: () => electron.windows.at(-1), wanted: () => told(electron.windows.at(-1), 'microphone-wanted').at(-1),
@@ -95,6 +101,18 @@ test('until an engine is downloaded the shortcut is off, no window is made and n
   await settled();
   assert.equal(speech.streams.length, 0);
   assert.match(now().state.problem, /Download an engine/);
+});
+
+test('the app\'s own window comes first: the microphone\'s is made once it is drawn, and once only', async (t) => {
+  const { keys, electron, main, permissions } = await setUp(t, { isDrawn: false });
+  assert.deepEqual([keys.size, electron.windows.length, typeof permissions.request], [0, 0, 'function']);
+  main.webContents.emit('did-finish-load');
+  await settled();
+  assert.deepEqual([keys.size, electron.windows.length], [1, 1]);
+  const other = electron.openWindow();
+  for (const win of [main, other]) win.webContents.emit('did-finish-load');
+  await settled();
+  assert.deepEqual([keys.size, electron.windows.length], [1, 1]);
 });
 
 test('the shortcut opens the microphone, and what is said is a command', async (t) => {
@@ -181,6 +199,50 @@ test('a dictation for a session is put there, and what cannot be is given back t
   const [kept, end] = told('dictation-heard');
   assert.deepEqual([kept.type, kept.text, end], ['kept', 'uno', { id, type: 'end', problem: null }]);
   assert.match(kept.why, /waits for your answer/);
+});
+
+test('with no Chat open the words go to the terminal, whose answer is told as it is', async (t) => {
+  const sessions = { s1: { cliHarness: 'claude' } };
+  const { listening, put } = await setUp(t, { sessions, chat: false });
+  assert.deepEqual(await listening.putInSession('s1', 'togli\nil flag'), { ok: true });
+  assert.deepEqual(put, [['terminal', 's1', 'togli il flag']]);
+  const menu = await setUp(t, { sessions, chat: false, terminal: { ok: false, error: 'The terminal shows a menu.' } });
+  assert.deepEqual(await menu.listening.putInSession('s1', 'sì'), { ok: false, error: 'The terminal shows a menu.' });
+  const silent = await setUp(t, { sessions, chat: false, terminal: {} });
+  assert.deepEqual(await silent.listening.putInSession('s1', 'sì'), { ok: false, error: 'The terminal did not take it.' });
+});
+
+test('the rest of the app is told of the microphone while it asks to be, and where its sign is', async (t) => {
+  const { listening, keys, indicator } = await setUp(t);
+  const modes = [];
+  const stop = listening.onChange(({ state }) => { modes.push(state.mode); });
+  assert.equal(listening.bounds(), null);
+  keys.get('Control+Alt+V')();
+  await settled();
+  assert.deepEqual([modes.at(-1), listening.bounds()], ['command', indicator().getBounds()]);
+  stop();
+  const told = modes.length;
+  listening.close();
+  await settled();
+  assert.equal(modes.length, told);
+});
+
+test('without an engine no dictation is opened, and an end of none is nothing', async (t) => {
+  const { ask, speech, now } = await setUp(t, { downloaded: [] });
+  assert.equal(ask('open-dictation', {}), null);
+  for (const id of [undefined, 'one', 7]) ask('end-dictation', id);
+  await settled();
+  assert.deepEqual([speech.streams.length, now().state.mode], [0, 'off']);
+  assert.match(now().state.problem, /Download an engine/);
+});
+
+test('of settings that change one after the other the last ones count, and other news is not for the microphone', async (t) => {
+  const { keys, saveSettings, sinks } = await setUp(t);
+  await Promise.all([saveSettings({ voiceShortcut: 'F6' }), saveSettings({ voiceShortcut: 'F7' })]);
+  for (const sink of sinks) sink('sessions-changed', [null]);
+  for (const sink of sinks) sink('global-settings-changed', [{ changed: 'voiceShortcut' }]);
+  await settled();
+  assert.deepEqual([...keys.keys()], ['F7']);
 });
 
 test('a page that closes ends its dictation', async (t) => {
@@ -278,6 +340,26 @@ test('a locked screen and a computer asleep close it, and it opens again after',
     await settled();
     assert.equal(wanted().isWanted, true, opens);
   }
+});
+
+test('on Linux nobody says that the screen is locked: it is asked, and the microphone closes all the same', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { desktop, wanted } = await setUp(t, { global: { voiceAlwaysListening: true } });
+  for (const isLocked of [true, false]) {
+    desktop.isLocked = isLocked;
+    t.mock.timers.tick(5000);
+    await settled();
+    assert.equal(wanted().isWanted, !isLocked);
+  }
+});
+
+test('where the system says it, the screen is not asked about', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { desktop, wanted } = await setUp(t, { platform: 'win32', global: { voiceAlwaysListening: true } });
+  desktop.isLocked = true;
+  t.mock.timers.tick(5000);
+  await settled();
+  assert.equal(wanted().isWanted, true);
 });
 
 test('an engine that is downloaded is the one in use when there was none, and a deleted one leaves its place', async (t) => {

@@ -27,6 +27,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Remote: on a touch screen, the field in use is scrolled back into sight when the on-screen keyboard covers it.
 - Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
 
+## [1.28.1] - 2026-12-24
+
+### Fixed
+
+- With many sessions open the window could almost stop answering: terminals that were not on screen were still drawn each time a program in them turned mouse tracking on.
+
 ## [1.28.0] - 2026-12-23
 
 ### Added

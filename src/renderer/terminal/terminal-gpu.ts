@@ -20,6 +20,7 @@
 // module installs (the WebGL addon is imported from its package, R23g).
 import { WebglAddon } from '@xterm/addon-webgl';
 import type { ITerminalAddon } from '@xterm/xterm';
+import { skipHiddenRedraws } from './hidden-redraw';
 
 /** The WebGL addon, as the budget uses it. */
 export interface GpuAddon {
@@ -252,7 +253,7 @@ export function findWebglContextLoser(element: HTMLElement): (() => void) | null
 // this module without one) there is none.
 function makePageBudget(): GpuBudget | undefined {
   if (typeof window === 'undefined' || typeof IntersectionObserver === 'undefined') return undefined;
-  return createGpuBudget({
+  const budget = createGpuBudget({
     max: TERMINAL_GPU_MAX,
     makeAddon: () => new WebglAddon(),
     freeContext: findWebglContextLoser,
@@ -266,6 +267,14 @@ function makePageBudget(): GpuBudget | undefined {
       return () => observer.disconnect();
     },
   });
+  // Every terminal of the page that is registered (after terminal.open()) also stops drawing while off screen.
+  return {
+    ...budget,
+    register: (id, terminal, element) => {
+      skipHiddenRedraws(terminal);
+      budget.register(id, terminal, element);
+    },
+  };
 }
 
 let pageBudget: GpuBudget | undefined;

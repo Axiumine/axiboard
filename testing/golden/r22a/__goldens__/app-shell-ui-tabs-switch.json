@@ -1098,6 +1098,22 @@
           ]
         },
         {
+          "method": "getExternalApps",
+          "args": []
+        },
+        {
+          "method": "onExternalAppsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onRemoteAccessStatus",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onInstallersChanged",
           "args": [
             "[fn]"

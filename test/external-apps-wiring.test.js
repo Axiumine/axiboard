@@ -12,6 +12,7 @@ const { fakeIpc } = require('../testing/fake-ipc');
 
 const { createExternalApps } = require(srcPaths.file('src/main/app/external-apps-wiring'));
 const { clientName, readClientNames } = require(srcPaths.file('src/main/external/client-id'));
+const { CLIENT_LEVELS, isClientLevel } = require(srcPaths.file('src/common/external-apps'));
 
 const SPEC = { name: ' Claude  web ', level: 'start', readsContent: true, everyProject: false, projectIds: ['app', 'gone'] };
 
@@ -118,4 +119,10 @@ test('a request is served only while it is on, under the name of a running tunne
   await world.ask('set-on', true);
   assert.equal(knock('axiboard.example.com'), 401);
   assert.equal(knock('other.example.com'), 403);
+});
+
+test('there are three levels, each of them known', () => {
+  assert.deepEqual(CLIENT_LEVELS.map(level => level.value), ['read', 'plan', 'start']);
+  assert.ok(CLIENT_LEVELS.every(level => isClientLevel(level.value)));
+  assert.equal(isClientLevel('owner'), false);
 });

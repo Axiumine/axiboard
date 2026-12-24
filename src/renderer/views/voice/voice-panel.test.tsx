@@ -9,6 +9,7 @@ import type { Confirmation } from '../../../common/ipc/confirmations-api';
 import type { ListeningMode, ListeningNow } from '../../../common/ipc/listening-api';
 import type { SessionChangeRow, UndoAnswer } from '../../../common/ipc/session-changes-api';
 import type { VoiceTurn } from '../../../common/ipc/voice-api';
+import type { VoiceBoard } from '../../../common/ipc/voice-plan-api';
 import { must } from '../../../../testing/must';
 
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -20,6 +21,7 @@ const turn = (id: number, more: Partial<VoiceTurn> = {}): VoiceTurn => ({ id, sa
 const change = (id: number, more: Partial<SessionChangeRow> = {}): SessionChangeRow => ({ id, at: Date.UTC(2026, 0, 5, 10), what: `Change ${id}`, before: [], after: [], canUndo: true, undoneAt: null, ...more });
 
 let turns: VoiceTurn[] = [];
+let board: VoiceBoard | null = null;
 let changes: SessionChangeRow[] = [];
 let questions: Confirmation[] = [];
 let undone: UndoAnswer = { ok: true };
@@ -35,8 +37,9 @@ function said<T>() {
     tell: (value: T) => settle(() => { for (const callback of callbacks) callback(value); }),
   };
 }
-const heard = { turns: said<VoiceTurn[]>(), changes: said<string[]>(), questions: said<Confirmation[]>(), listening: said<ListeningNow>() };
+const heard = { board: said<VoiceBoard | null>(), turns: said<VoiceTurn[]>(), changes: said<string[]>(), questions: said<Confirmation[]>(), listening: said<ListeningNow>() };
 const api = {
+  getVoiceBoard: () => Promise.resolve(board), onVoiceBoardChanged: heard.board.on, voicePlanInSight: vi.fn(() => Promise.resolve()),
   getVoiceTurns: vi.fn(() => Promise.resolve(turns)), onVoiceTurnsChanged: heard.turns.on,
   sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()), voiceListInSight: vi.fn(() => Promise.resolve()), stopVoiceThinking: vi.fn(() => Promise.resolve()),
   getSessionChanges: vi.fn(() => Promise.resolve(changes)), onSessionChangesChanged: heard.changes.on, undoSessionChange: vi.fn(() => Promise.resolve(undone)),
@@ -65,7 +68,7 @@ const listening = (mode: ListeningMode, isOn: boolean): ListeningNow => ({
 
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.UTC(2026, 0, 5, 10), toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
-  [turns, changes, questions, undone] = [[], [], [], { ok: true }];
+  [board, turns, changes, questions, undone] = [null, [], [], [], { ok: true }];
   place = document.createElement('main');
   document.body.replaceChildren(place);
   Object.assign(window, { api });
@@ -277,4 +280,16 @@ test('what the model is at is shown as it goes on, and can be stopped', async ()
   expect(api.stopVoiceThinking).toHaveBeenCalledOnce();
   await heard.turns.tell([turn(1, { outcome: 'Stopped.', isThinking: false })]);
   expect(all('.voice-turn button')).toEqual([]);
+});
+
+test('a task that is thought through takes the room of what was said before and of what was done; the field and the last thing said stay', async () => {
+  [turns, changes] = [[turn(1), turn(2)], [change(1)]];
+  await open();
+  expect(all('.voice-changes, .voice-earlier').length).toBeGreaterThan(0);
+  const by = { provider: 'local', label: 'Local model', model: '', effort: '' };
+  await heard.board.tell({ request: 'x', thinking: { by, at: 'plan', since: Date.now() }, by: null, sent: [], problem: null, isInOtherLanguage: false, others: [], plan: null, explanation: null });
+  expect([texts('[role="status"]').some(text => text.includes('Local model is thinking')), all('.voice-changes, .voice-earlier').length, texts('.voice-outcome').length]).toEqual([true, 0, 1]);
+  expect(field()).toBeTruthy();
+  await heard.board.tell(null);
+  expect(all('.voice-changes')).toHaveLength(1);
 });

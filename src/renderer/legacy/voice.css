@@ -11,7 +11,7 @@ body.voice-window { margin: 0; height: 100vh; overflow: hidden; background: var(
 .voice-say .ws-input { flex: 1; min-width: 0; }
 .voice-say .ws-btn { height: auto; }
 .voice-microphone { display: flex; align-items: center; }
-.voice-microphone[aria-pressed="true"] { border-color: var(--axc-plain-f08098); color: var(--axc-plain-f08098); }
+.voice-microphone[aria-pressed="true"] { border-color: var(--axc-border-f08098); color: var(--axc-plain-f08098); }
 .voice-say .ws-btn:disabled { opacity: 0.45; cursor: default; }
 
 /* With nothing in them they take no room, but are there: a screen reader reads what comes into them. */

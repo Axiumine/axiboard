@@ -17,6 +17,7 @@
   "sessions-tab.css",
   "pptx-preview.css",
   "voice.css",
+  "voice-board.css",
   "chat.css",
   "genui.css",
   "genui-dialog.css",
@@ -2207,6 +2208,10 @@
   "--axc-plain-f1b1b1": {
    "kind": "plain",
    "text": "#f1b1b1"
+  },
+  "--axc-border-f08098": {
+   "kind": "border",
+   "text": "#f08098"
   },
   "--axc-plain-8088ff": {
    "kind": "plain",

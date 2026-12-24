@@ -1,0 +1,63 @@
+/* The board in the voice's window (views/voice/board/): who thinks, the plan with
+   its steps, and what the user can do with it. The plan's text scrolls and its
+   buttons stay in sight. The words of the model have a frame of their own. */
+
+.voice-board { display: flex; flex: none; flex-direction: column; gap: 10px; min-height: 0; }
+/* As tall as the room there is, and never so low that the plan cannot be read. */
+.voice-board--plan { flex: 1 0 280px; }
+.voice-board :where(h3, h4, p, ul, ol, dl, dd, pre) { margin: 0; padding: 0; }
+
+.voice-thinking { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; background: var(--axc-plain-ffffff0a); }
+.voice-thinking p { flex: 1; min-width: 0; color: var(--axc-plain-d0d0e8); }
+.voice-pulse { display: inline-block; width: 7px; height: 7px; margin-right: 8px; border-radius: 50%; background: var(--accent); animation: voice-pulse 1.4s ease-in-out infinite; }
+@keyframes voice-pulse { 50% { opacity: 0.25; } }
+@media (prefers-reduced-motion: reduce) { .voice-pulse { animation: none; } }
+.voice-problem { display: flex; flex-direction: column; gap: 8px; color: var(--axc-plain-f08098); }
+
+.voice-plan { display: flex; flex: 1; flex-direction: column; min-height: 0; border: 1px solid var(--axc-border-ffffff1f); border-radius: 10px; }
+.voice-plan-text { display: flex; flex: 1; flex-direction: column; gap: 12px; min-height: 0; padding: 12px; overflow-y: auto; }
+.voice-plan-text:focus { outline: none; }
+.voice-plan-goal { font-size: 14px; font-weight: 600; line-height: 1.35; color: var(--axc-plain-d0d0e8); }
+.voice-plan-foot { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--axc-border-ffffff12); }
+.voice-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.voice-buttons .ws-btn:disabled { opacity: 0.45; cursor: default; }
+.voice-change-plan { display: flex; gap: 6px; }
+.voice-change-plan .ws-input { flex: 1; min-width: 0; }
+
+.voice-thought { display: flex; flex-direction: column; gap: 6px; font-size: 11.5px; color: var(--axc-plain-8a8aa0); }
+.voice-sent summary { cursor: pointer; }
+.voice-sent pre { max-height: 220px; margin-top: 6px; padding: 8px; overflow: auto; border-radius: 6px; background: var(--axc-plain-ffffff0a); font-size: 11px; white-space: pre-wrap; color: var(--axc-plain-c8c8dc); }
+
+.voice-steps { display: flex; flex-direction: column; gap: 12px; counter-reset: voice-step; }
+.voice-step { position: relative; display: flex; flex-direction: column; gap: 6px; padding-left: 26px; counter-increment: voice-step; list-style: none; }
+.voice-step::before { content: counter(voice-step); position: absolute; top: 0; left: 0; min-width: 18px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: center; color: var(--axc-plain-8a8aa0); }
+.voice-step[aria-current]::before { border-radius: 5px; background: rgb(from var(--accent) r g b / 0.22); color: var(--axc-plain-d0d0e8); }
+.voice-step-text { color: var(--axc-plain-d0d0e8); }
+.voice-step--done > .voice-step-text { color: var(--axc-plain-8a8aa0); }
+.voice-step-note { color: var(--axc-plain-c8c8dc); }
+.voice-step--failed > .voice-step-note { color: var(--axc-plain-f08098); }
+
+.voice-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.voice-tags:empty { display: none; }
+.voice-tag, .voice-state { flex: none; padding: 1px 7px; border: 1px solid var(--axc-border-ffffff1f); border-radius: 999px; font-size: 11px; color: var(--axc-plain-c8c8dc); }
+.voice-plan-goal .voice-tag, .voice-plan-list .voice-tag { margin-left: 6px; font-weight: 400; }
+.voice-tag--new { border-color: rgb(from var(--accent) r g b / 0.6); }
+.voice-tag--mark, .voice-state--failed, .voice-state--waiting { border-color: var(--axc-border-f08098); color: var(--axc-plain-f08098); }
+.voice-state--running, .voice-state--working { border-color: rgb(from var(--accent) r g b / 0.6); }
+
+.voice-sessions { display: flex; flex-direction: column; gap: 8px; list-style: none; }
+.voice-session { padding: 8px 10px; border-radius: 8px; background: var(--axc-plain-ffffff0a); }
+.voice-session-now { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.voice-session dl > div { display: flex; flex-wrap: wrap; gap: 0 8px; padding: 1px 0; }
+.voice-session dt { flex: none; min-width: 64px; color: var(--axc-plain-8a8aa0); }
+.voice-session dd { flex: 1 1 180px; min-width: 0; white-space: pre-wrap; }
+
+.voice-plan-list ul { padding-left: 16px; list-style: disc; }
+.voice-plan-list li { margin-top: 3px; }
+.voice-plan-list del { color: var(--axc-plain-8a8aa0); }
+
+/* Whoever reads it must see that these are not the app's words. */
+.voice-explained { padding: 10px; border: 1px dashed var(--axc-border-ffffff1f); border-radius: 8px; }
+.voice-explained-words { margin-top: 8px; }
+.voice-explained-words p { white-space: pre-wrap; }
+.voice-explained-words a { color: inherit; text-decoration: none; pointer-events: none; }

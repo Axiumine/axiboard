@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the user can do with the whole plan now, always in sight under its text.
+import { useState } from 'react';
+import type { MouseEvent, ReactElement } from 'react';
+import type { VoicePlan, VoicePlanMode } from '../../../../common/ipc/voice-plan-api';
+import { useTimeLeft } from '../../confirmations/answer-guards';
+import type { Doing } from './useBoard';
+
+interface FooterProps {
+  plan: VoicePlan;
+  /** The yes is not to be taken yet. */
+  held: boolean;
+  /** Its end was never in sight. */
+  unread: boolean;
+  /** Another text is being written. */
+  isRewriting: boolean;
+  /** The task can be thought through again, by whom did it. */
+  canRedo: boolean;
+  by: string;
+  doing: Doing;
+}
+
+const usesScreen = ({ steps }: VoicePlan): boolean => steps.some(({ apps }) => apps.length > 0);
+
+/** How it is approved, and until when. */
+function How({ plan, unread }: Readonly<{ plan: VoicePlan; unread: boolean }>): ReactElement {
+  const left = Math.ceil(useTimeLeft(plan.expiresAt) / 60_000);
+  if (unread) return <p className="confirm-note">There is more below: scroll to the end to approve.</p>;
+  return (
+    <p className="confirm-note">
+      {plan.answers === 'click' ? 'A step may not come back: only a click approves this one.' : 'Say “do it”, “guide me” or “no”, or click.'}
+      {usesScreen(plan) && !plan.canUseScreen ? ' The steps that use the screen are yours for now: Axiboard cannot do them yet.' : ''}
+      <span role="timer">{` It waits ${left} min more.`}</span>
+    </p>
+  );
+}
+
+function Approve({ plan, held, unread, isRewriting, doing }: Readonly<FooterProps>): ReactElement {
+  const approve = (mode: VoicePlanMode) => (event: MouseEvent): void => {
+    // The second press of a double click may land on what slid under it.
+    if (event.detail < 2) doing.run(() => window.api.approveVoicePlan({ id: plan.id, revision: plan.revision, hash: plan.hash }, mode));
+  };
+  return (
+    <>
+      <How plan={plan} unread={unread} />
+      <div className="voice-buttons">
+        <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" disabled={held || isRewriting} onClick={approve('do-it')}>Do it</button>
+        <button type="button" className="ws-btn ws-btn--sm" disabled={held || isRewriting} onClick={approve('guide')}>Guide me</button>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={() => { doing.act({ act: 'stop' }); }}>No</button>
+        <button type="button" className="ws-btn ws-btn--sm" onClick={() => { doing.act({ act: 'explain-all' }); }}>Explain</button>
+      </div>
+    </>
+  );
+}
+
+/** What the user wants otherwise, in their words. */
+function ChangeField({ act }: Readonly<{ act: Doing['act'] }>): ReactElement {
+  const [wanted, setWanted] = useState('');
+  return (
+    <form className="voice-change-plan" onSubmit={(event) => {
+      event.preventDefault();
+      if (wanted.trim()) act({ act: 'change', wanted });
+      setWanted('');
+    }}>
+      <input className="ws-input" aria-label="What to change in the plan" placeholder="Change something…" value={wanted} onChange={(event) => { setWanted(event.target.value); }} />
+      <button type="submit" className="ws-btn ws-btn--sm" disabled={!wanted.trim()}>Change</button>
+    </form>
+  );
+}
+
+const AT_WORK: Partial<Record<VoicePlan['state'], readonly [name: string, act: 'pause' | 'resume' | 'stop'][]>> = { approved: [['Pause', 'pause'], ['Stop', 'stop']], paused: [['Go on', 'resume'], ['Stop', 'stop']] };
+const NOTES: Readonly<Record<string, string>> = {
+  approved: 'Stop ends the plan. The sessions it started stay at work.', paused: 'It waits. What had begun goes on to its end.', done: 'The plan is done.',
+  stopped: 'The plan was stopped. The sessions it started are as they were.', expired: 'Nobody answered for half an hour, so this plan can no longer be approved.',
+};
+
+export function Footer(props: Readonly<FooterProps>): ReactElement {
+  const { plan: { state }, isRewriting, canRedo, by, doing: { act } } = props;
+  return (
+    <div className="voice-plan-foot">
+      {state === 'proposed' ? <Approve {...props} /> : <p className="confirm-note">{NOTES[state]}</p>}
+      {AT_WORK[state] ? <div className="voice-buttons">{AT_WORK[state].map(([name, what]) => <button key={what} type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: what }); }}>{name}</button>)}</div> : null}
+      {state === 'expired' && canRedo && !isRewriting ? <div className="voice-buttons"><button type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'think-with', provider: by }); }}>Think it through again</button></div> : null}
+      {(state === 'proposed' || state === 'paused') && !isRewriting ? <ChangeField act={act} /> : null}
+    </div>
+  );
+}

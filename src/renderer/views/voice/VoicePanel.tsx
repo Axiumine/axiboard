@@ -2,12 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The voice, as the user sees it: a field to type in, what was said last with
 // what came of it, the questions that wait for an answer with the time they
-// have left, and what was done, with Undo. It works with no microphone. It is
+// have left, the plan of a task (board/), and what was done, with Undo. It works with no microphone. It is
 // shown in a window of its own, above the others (island.tsx).
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { VoiceTurn } from '../../../common/ipc/voice-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
+import { Board } from './board/Board';
+import { useBoard } from './board/useBoard';
 import { ChangesByVoice } from './ChangesByVoice';
 import { keepFocus } from './keep-focus';
 import { SayField } from './SayField';
@@ -45,6 +47,7 @@ function Examples({ onSay }: Readonly<{ onSay: (text: string) => void }>): React
 
 export function VoicePanel(): ReactElement {
   const turns = useTurns();
+  const board = useBoard();
   const last = turns.at(-1);
   const say = (text: string, startedAt = Date.now()): void => { void window.api.sayToVoice(text, startedAt); };
   return (
@@ -52,9 +55,14 @@ export function VoicePanel(): ReactElement {
       <SayField onSay={say} />
       <VoiceQuestions />
       <TurnView turn={last} />
-      {!last || last.state === 'unknown' ? <Examples onSay={say} /> : null}
-      <EarlierTurns turns={turns.slice(0, -1).reverse()} />
-      <ChangesByVoice />
+      {/* The plan takes all the room there is: what was said before can wait. */}
+      {board ? <Board board={board} /> : (
+        <>
+          {!last || last.state === 'unknown' ? <Examples onSay={say} /> : null}
+          <EarlierTurns turns={turns.slice(0, -1).reverse()} />
+          <ChangesByVoice />
+        </>
+      )}
     </div>
   );
 }

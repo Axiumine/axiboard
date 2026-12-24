@@ -142,7 +142,7 @@ const FEW = 3;
 function closedRow({ key, phase, text, isPhase, at, by }: Closed, { closers }: PlanSource, now: number): Row {
   return {
     key, icon: isPhase ? 'phase' : 'check', tone: 'good', text: isPhase ? `Phase: ${text}` : text,
-    detail: by === null ? 'you' : closers[by]?.name ?? 'a session', meta: agoText(at, now), open: openPhase(phase),
+    detail: by === null ? 'you' : closers[by] ?? 'a session', meta: agoText(at, now), open: openPhase(phase),
   };
 }
 

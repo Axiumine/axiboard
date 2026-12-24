@@ -3,8 +3,9 @@
 // The project's plan, with its archive, as the Plan tab asks for it; who closed what is done, by name; and the weeks its
 // widgets count by, which are those of this computer, whatever time a phone that shows them has.
 import type { ProjectPlan } from '../../../../shared/src/remote/dto';
-import type { PlanCloser, PlanSource, PlanWeek } from '../../../../shared/src/overview/sources-plan';
+import type { PlanSource, PlanWeek } from '../../../../shared/src/overview/sources-plan';
 import { dateText, monthOf } from '../../../../shared/src/overview/when';
+import { nameOf } from '../../../../shared/src/overview/widgets/session-words';
 import type { ProjectSessions } from '../project-sessions';
 import type { SourceReader } from '../reading';
 
@@ -17,16 +18,14 @@ export interface PlanReaderDeps {
 /** How many weeks before this one there are: with this one, those a chart shows. */
 const WEEKS_BEFORE = 7;
 
-function closerOf(id: string, { sessions, clientName }: PlanReaderDeps): PlanCloser {
+function closerOf(id: string, { sessions, clientName }: PlanReaderDeps): string {
   const app = id === 'factory' ? 'Factory' : clientName(id);
-  if (app !== null) return { name: app, hasSession: false };
-  const isThere = sessions.ownerOf(id) !== undefined;
-  return { name: isThere ? sessions.titleOf(id) || 'New session' : 'a session now gone', hasSession: isThere };
+  if (app !== null) return app;
+  return sessions.ownerOf(id) === undefined ? 'a session now gone' : nameOf(sessions.titleOf(id));
 }
 
-function closersOf({ plan, todos }: ProjectPlan, deps: PlanReaderDeps): Record<string, PlanCloser> {
-  const entries = [...plan.phases.flatMap(phase => [phase, ...phase.items]), ...todos];
-  const ids = new Set(entries.flatMap(({ doneBy }) => doneBy ?? []));
+function closersOf({ plan }: ProjectPlan, deps: PlanReaderDeps): Record<string, string> {
+  const ids = new Set(plan.phases.flatMap(phase => [phase, ...phase.items]).flatMap(({ doneBy }) => doneBy ?? []));
   return Object.fromEntries([...ids].map(id => [id, closerOf(id, deps)]));
 }
 

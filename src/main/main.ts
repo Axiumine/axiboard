@@ -5,7 +5,7 @@
 // state the IPC domains (ipc/*) and the app's parts (app/*) read through getters, and the
 // helpers that stayed here. Modules are required, so that they load in this order and
 // when they are needed; only types, Node's own modules and helpers that do nothing at load are imported.
-import { execFile, spawn } from 'child_process';
+import { execFile, spawn } from 'child_process'; import { promisify } from 'util';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -19,7 +19,7 @@ import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import { createActivity } from './app/activity-wiring'; import { createVoice } from './app/voice-wiring'; import { offerDictation } from './remote-dictation'; import { createExternalApps } from './app/external-apps-wiring';
+import { createActivity } from './app/activity-wiring'; import { createVoice } from './app/voice-wiring'; import { createScreen } from './app/screen-wiring'; import { offerDictation } from './remote-dictation'; import { createExternalApps } from './app/external-apps-wiring';
 import { createInstallation } from './app/installation-wiring'; import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
@@ -30,7 +30,7 @@ import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { AlertValues, CatalogScanner, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, TunnelsModule, VersionsFor, WebPagesSetup, DbModule, ElectronMain, HarnessesModule, KnowledgeModule, LaunchErrorOptions, MainSession, ProcessOwner, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule } from './main-types';
 
-const { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, screen, session: electronSession, shell, ShareMenu, systemPreferences, utilityProcess, webContents } = require('electron') as ElectronMain;
+const { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, screen, session: electronSession, shell, ShareMenu, systemPreferences, utilityProcess, webContents } = require('electron') as ElectronMain;
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
 const { install: installIpcRegistry, getHandler }: RegistryModule = require('./ipc-registry');
@@ -1604,7 +1604,7 @@ function stopSessions() {
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 const externalApps = createExternalApps({ ipcMain, database: dbModule.database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
-const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess, listening: { app, BrowserWindow, screen, globalShortcut, powerMonitor, systemPreferences, session: electronSession, appPaths, platform: process.platform, env: process.env, addSink, getSettings: () => getSetting('global'), saveSettings: patch => settingsPatcher.patch('global', patch), sessionOf: id => activeSessions.get(id), inChat: insertInChat, inTerminal: request => promptImproverWindows.apply(request) } }); const phoneDictations = offerDictation(voice.speech); // The voice's services (app/voice-wiring.ts), and dictation for the phones.
+const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess, listening: { app, BrowserWindow, screen, globalShortcut, powerMonitor, systemPreferences, session: electronSession, appPaths, platform: process.platform, env: process.env, addSink, getSettings: () => getSetting('global'), saveSettings: patch => settingsPatcher.patch('global', patch), sessionOf: id => activeSessions.get(id), inChat: insertInChat, inTerminal: request => promptImproverWindows.apply(request) } }); const phoneDictations = offerDictation(voice.speech); createScreen({ platform: process.platform, arch: process.arch, env: process.env, electron: { BrowserWindow, desktopCapturer, globalShortcut, nativeImage, powerMonitor, screen, utilityProcess }, sessionTools, db: dbModule, addSink, run: promisify(execFile), log }); // The voice's services (app/voice-wiring.ts), dictation for the phones, and what sessions see of the screen (app/screen-wiring.ts).
 const remoteServer = createRemoteServer({
   protocol: createRemoteProtocol(nacl),
   auth: remoteAuth,

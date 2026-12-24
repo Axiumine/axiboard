@@ -16,6 +16,7 @@ import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
 import type { Dictated } from '../dictation';
+import type { SpeechEnginesDto } from './dto-speech';
 import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
@@ -430,6 +431,12 @@ type RemoteMethods = {
   'get-dictation': { params: []; result: { isReady: boolean } };
   'send-dictation-piece': { params: [p1: string, p2: number, p3: string]; result: { ok: true } };
   'start-dictation': { params: [p1: string]; result: { ok: true } };
+  // remote-speech.ts: the engines that write it, by their id in the list. A download is answered as it starts and goes on without the device; get-speech says where it is.
+  'cancel-speech-download': { params: [p1: string]; result: { error: string | null } };
+  'delete-speech-engine': { params: [p1: string]; result: { error: string | null } };
+  'download-speech-engine': { params: [p1: string]; result: { error: string | null } };
+  'get-speech': { params: []; result: SpeechEnginesDto };
+  'use-speech-engine': { params: [p1: string]; result: { error: string | null } };
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };

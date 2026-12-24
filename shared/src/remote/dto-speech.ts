@@ -1,0 +1,22 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The speech engines of the computer, as get-speech tells them (src/main/remote-speech.ts).
+
+export interface SpeechEngineDto {
+  id: string;
+  name: string;
+  /** 'partial': some of it is there, from a download that stopped. */
+  state: 'missing' | 'partial' | 'waiting' | 'downloading' | 'checking' | 'ready';
+  bytes: number;
+  totalBytes: number;
+  /** Why the last download stopped. `needed` and `free` are bytes, for a disk without enough room. */
+  error: { code: string; message: string; needed: number | null; free: number | null } | null;
+  license: { name: string; url: string; credit: string; page: string };
+  /** Made for a computer like this one. */
+  isBest: boolean;
+  /** The one a dictation takes now. */
+  isUsed: boolean;
+}
+
+/** `unavailable`: why the computer has no dictation. */
+export interface SpeechEnginesDto { unavailable: string | null; engines: SpeechEngineDto[] }

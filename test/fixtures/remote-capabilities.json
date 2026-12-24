@@ -63,6 +63,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "cancel-speech-download": {
+  "params": 1,
+  "kind": "run"
+ },
  "check-installation-part": {
   "params": 1,
   "kind": "channel"
@@ -151,6 +155,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "delete-speech-engine": {
+  "params": 1,
+  "kind": "run"
+ },
  "delete-track": {
   "params": 2,
   "kind": "channel"
@@ -174,6 +182,10 @@
  "dismiss-open-question": {
   "params": 1,
   "kind": "channel"
+ },
+ "download-speech-engine": {
+  "params": 1,
+  "kind": "run"
  },
  "duplicate-project-entry": {
   "params": 2,
@@ -759,6 +771,10 @@
  },
  "get-skill-usage": {
   "params": 2,
+  "kind": "run"
+ },
+ "get-speech": {
+  "params": 0,
   "kind": "run"
  },
  "get-squad-presets": {
@@ -1381,6 +1397,10 @@
   "kind": "local"
  },
  "use-knowledge-program": {
+  "params": 1,
+  "kind": "run"
+ },
+ "use-speech-engine": {
   "params": 1,
   "kind": "run"
  },

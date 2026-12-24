@@ -18,7 +18,7 @@ export const WATCHED: readonly string[] = [`${FOLDER}/state.json`, `${FOLDER}/ev
 
 const MAX_EVENT_BYTES = 512 * 1024;
 /** How many entries that are over for good are remembered. */
-const MAX_OVER = 200;
+export const MAX_OVER = 200;
 const RENAME_TRIES = 20;
 
 /** Why an entry was rejected, kept until it is taken up again. */

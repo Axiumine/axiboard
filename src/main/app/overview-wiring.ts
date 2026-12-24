@@ -32,6 +32,7 @@ import '../remote-overview';
 import { activityReaders, type ActivityReadersDeps } from './overview-activity-wiring';
 import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
 import { projectReaders, type ProjectReadersDeps } from './overview-project-wiring';
+import { queueReaders } from './overview-queue-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
 export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps, ActivityReadersDeps {
@@ -77,6 +78,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
       ...fileReaders(deps, sessions),
       ...projectReaders(deps, sessions),
       ...activityReaders(deps, ask),
+      ...queueReaders(db, sessions),
     },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);

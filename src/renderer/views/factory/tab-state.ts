@@ -36,7 +36,7 @@ export function useTabState<T>(projectId: string, key: string, initial: T): [T, 
   return [value, set];
 }
 
-/** Set it from outside the tab, for the next time the tab is drawn. */
+/** What a key is to hold when the tab is drawn next. */
 export function keepTabState(projectId: string, key: string, value: unknown): void {
   values.set(slotOf(projectId, key), value);
 }

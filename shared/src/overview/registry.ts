@@ -11,6 +11,7 @@ import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
 import { commands, reviews, signals, tools, totals } from './widgets/activity';
 import { costly, costmodel, costweek } from './widgets/activity-costs';
+import { board, factory, fjobs, fmode, fneeds, freport } from './widgets/factory';
 import { added, brief, memorymd, pinned, recentfiles } from './widgets/files';
 import { prs } from './widgets/forge';
 import { changes, graph, heat, repos } from './widgets/git';
@@ -21,6 +22,7 @@ import { context, nextstep, quiet, working } from './widgets/live-sessions';
 import { phase, phases, plan, plandone, plansessions } from './widgets/plan';
 import { preload, stale } from './widgets/preload';
 import { actions, memory, note, quota, schedules, tasks } from './widgets/project';
+import { landed, queue, rejected } from './widgets/queue';
 import { changed, later, recent, squads, tracks, unread } from './widgets/session-lists';
 import { waiting } from './widgets/sessions';
 import { folders, lsp, setup, space } from './widgets/settings';
@@ -63,6 +65,15 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
   prs,
   heat,
   hg,
+  queue,
+  rejected,
+  landed,
+  factory,
+  board,
+  fneeds,
+  fjobs,
+  fmode,
+  freport,
   recentfiles,
   added,
   memorymd,

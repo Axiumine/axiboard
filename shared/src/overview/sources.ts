@@ -42,10 +42,12 @@ import type { ActivitySource } from './sources-activity';
 import type {
   AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
 } from './sources-files';
+import type { FactorySource } from './sources-factory';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
 import type { ArchitectureSource, GraphsSource } from './sources-knowledge';
 import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
+import type { QueueSource } from './sources-queue';
 import type {
   ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
 } from './sources-sessions';
@@ -122,6 +124,8 @@ interface SourceData {
   lsp: LspSource;
   setup: SetupSource;
   folders: FoldersSource;
+  queue: QueueSource;
+  factory: FactorySource;
   signs: SignsSource;
   space: SpaceSource;
   git: GitSource;
@@ -165,6 +169,8 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   lsp: 'the language servers',
   setup: "the changes to the agents' setup",
   folders: 'the attached folders',
+  queue: 'the merge queue',
+  factory: 'the factory',
   signs: 'what the sessions are doing',
   space: 'the room in the database',
   git: 'the repositories',
@@ -213,6 +219,8 @@ const SOURCE_KINDS = {
   lsp: 'now',
   setup: 'now',
   folders: 'now',
+  queue: 'now',
+  factory: 'now',
   signs: 'heavy',
   space: 'heavy',
   git: 'heavy',

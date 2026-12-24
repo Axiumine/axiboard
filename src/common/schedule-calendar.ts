@@ -62,7 +62,7 @@ function grid({ year, month }: Month, firstDay: number): { starts: number[]; fro
   return { starts: Array.from({ length: total }, (_, i) => day(i)), from: day(0), to: day(total) };
 }
 
-const dayAfter = (start: number): number => {
+export const dayAfter = (start: number): number => {
   const d = new Date(start);
   d.setDate(d.getDate() + 1);
   return d.getTime();

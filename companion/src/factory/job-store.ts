@@ -3,13 +3,16 @@
 import { useCallback } from 'react';
 import { create } from 'zustand';
 
-import type { ComposerMode } from '@axiboard/shared/factory-job-actions';
+import type { AskPlace, ComposerMode } from '@axiboard/shared/factory-job-actions';
 import type { Form } from '@axiboard/shared/factory-settings-draft';
 import type { FactoryJobDto } from '@axiboard/shared/remote/dto-factory';
 import type { FactoryView } from './run-model';
 
 /** What the user is saying to a job in the box of words: to which job, what it is (an answer, feedback...), who draws the box, and the words. */
 export type Writing = { job: Pick<FactoryJobDto, 'id' | 'stage'>; mode: ComposerMode; owner: string; text: string };
+
+/** The job a widget of the Overview asked to see: where it asks for the user in the inbox, or, without a place, its panel. A new object at each ask. */
+export type Asked = { jobId: string; at?: AskPlace | undefined };
 
 // What a project's Factory tab keeps: the job that is open on its own screen, the view of its bar, the settings form being edited, and
 // the words being written in a box (to a job, or the question of Ask the factory).
@@ -26,6 +29,8 @@ type JobStore = {
   writing: Record<string, Writing | null>;
   write: (projectId: string, writing: Writing | null) => void;
   say: (projectId: string, text: string) => void;
+  asked: Record<string, Asked | null>;
+  seek: (projectId: string, asked: Asked | null) => void;
   asking: Record<string, string | null>;
   ask: (projectId: string, text: string | null) => void;
 };
@@ -43,6 +48,8 @@ export const useJobStore = create<JobStore>((set) => ({
     const writing = store.writing[projectId];
     return writing ? { writing: { ...store.writing, [projectId]: { ...writing, text } } } : store;
   }),
+  asked: {},
+  seek: (projectId, asked) => set((store) => ({ asked: { ...store.asked, [projectId]: asked } })),
   asking: {},
   ask: (projectId, text) => set((store) => ({ asking: { ...store.asking, [projectId]: text } })),
 }));
@@ -83,6 +90,22 @@ export function useWriting(projectId: string, owner: string): { writing: Writing
     say: useCallback((text: string) => say(projectId, text), [say, projectId]),
     stop: useCallback(() => write(projectId, null), [write, projectId]),
   };
+}
+
+/** Who draws the box of what is said to a job of the list. */
+export const LIST = 'list';
+
+/** Has the Factory tab show a job: its panel, or its entry in the list with the box of its answer open, or its spec. */
+export function seekJob(projectId: string, asked: Asked): void {
+  const { view, show, seek, write, writing } = useJobStore.getState();
+  view(projectId, 'jobs');
+  show(projectId, asked.at ? null : asked.jobId);
+  seek(projectId, asked);
+  if (asked.at !== 'answer') return;
+  const now = writing[projectId];
+  // The words already in the box of this answer stay.
+  const isSame = now?.owner === LIST && now.mode === 'answer' && now.job.id === asked.jobId;
+  if (!isSame) write(projectId, { job: { id: asked.jobId, stage: 'needs-info' }, mode: 'answer', owner: LIST, text: '' });
 }
 
 /** The question in the Ask the factory box of a project (null while the box is closed), and the way to open it (''), to change it and to close it (null). */

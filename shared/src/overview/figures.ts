@@ -4,6 +4,7 @@
 // wide as what it says needs, so a short word gives its room to a long one, and more of them fit than in equal columns.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
+import type { CardFit } from './fit';
 import type { Figure } from './types';
 
 /** How long a value is: a longer one is written smaller, and is cut only where that is not enough. */
@@ -99,5 +100,24 @@ function placeFigures(figures: readonly Figure[], room: FigureRoom, count = figu
   return count <= LEAST || sumOf(needs) <= free ? { ...placed, columns: shareOut(needs, free) } : placeFigures(figures, room, count - 1);
 }
 
-export type { FigureFonts, FigureLook, PlacedFigures };
-export { lengthOf, moreFigure, placeFigures, widthOfFigure, wordsOf };
+/** What the figures count, by name, under each of them: in how many columns they stand, and how many names each has. */
+interface PlacedItems { columns: number; lines: number }
+
+/** A card of so many rows has the figures alone. */
+const ROWS_ALONE = 4;
+/** The least wide a column is with names under it, or too little of them would be read. */
+const LEAST_NAME = 64;
+
+const hasItems = (figures: readonly Figure[]): boolean => figures.some(({ items }) => items?.length);
+
+/** The room there is for the names under the figures, all of which are there; null where the figures stand alone. */
+function placeItems(fit: CardFit, figures: readonly Figure[], { width, height, gap, widthOf }: Omit<FigureRoom, 'lines'> & { height: number }): PlacedItems | null {
+  if (height === Infinity || height <= fit.roomOf(ROWS_ALONE) || !hasItems(figures)) return null;
+  const least = Math.max(LEAST_NAME, ...figures.map(widthOf));
+  const columns = Math.min(figures.length, Math.max(1, Math.floor((width + gap) / (least + gap))));
+  const lines = Math.floor((height / Math.ceil(figures.length / columns) - fit.heights.figures) / fit.heights.row);
+  return lines > 0 ? { columns, lines } : null;
+}
+
+export type { FigureFonts, FigureLook, PlacedFigures, PlacedItems };
+export { ROWS_ALONE, hasItems, lengthOf, moreFigure, placeFigures, placeItems, widthOfFigure, wordsOf };

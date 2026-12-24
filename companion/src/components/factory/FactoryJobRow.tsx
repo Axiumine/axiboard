@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ChatMarkdown } from '@/components/chat/ChatMarkdown';
 import { openInAppBrowser } from '@/components/pulls/PullRequestWebPage';
@@ -18,9 +18,14 @@ import { FactoryJobMerge } from './FactoryJobMerge';
 
 const TONES: Readonly<Record<string, string>> = { pass: colors.running, fail: colors.danger, changes: colors.attention, pending: colors.textFaint };
 
-/** The spec of a job that waits for its approval: closed until the user asks for it; its words are the desktop's. */
-function SpecPreview({ projectId, job }: { projectId: string; job: FactoryJobDto }) {
-  const [open, setOpen] = useState(false);
+/** The spec of a job that waits for its approval: closed until the user asks for it, here or in the Overview (`isAsked`); its words are the desktop's. */
+function SpecPreview({ projectId, job, isAsked }: { projectId: string; job: FactoryJobDto; isAsked: boolean }) {
+  const [open, setOpen] = useState(isAsked);
+  const [wasAsked, setWasAsked] = useState(isAsked);
+  if (isAsked !== wasAsked) {
+    setWasAsked(isAsked);
+    if (isAsked) setOpen(true);
+  }
   const width = useAreaWidth() - spacing.lg * 2;
   const answer = useJobFile(projectId, job.id, open ? 'spec.md' : null, job.updatedAt);
   const view = open ? fileView('spec.md', answer, SPEC_LABELS.missing) : null;
@@ -30,17 +35,18 @@ function SpecPreview({ projectId, job }: { projectId: string; job: FactoryJobDto
         <Text style={styles.link}>{specToggleLabel(open)}</Text>
       </Pressable>
       {view?.kind === 'note' ? <Text style={[styles.note, view.error && styles.error]}>{view.text}</Text> : null}
-      {view?.kind === 'text' ? <ChatMarkdown text={view.text} width={width} /> : null}
+      {view?.kind === 'text' ? <ScrollView style={styles.preview} nestedScrollEnabled><ChatMarkdown text={view.text} width={width} /></ScrollView> : null}
     </View>
   );
 }
 
 /** A job that waits for the user: where it comes from, why, what it asks, and the buttons that fit it. */
-export function FactoryInboxRow({ projectId, row, job, busy, onWords, onSend, onOpen }: {
+export function FactoryInboxRow({ projectId, row, job, busy, isSpecAsked, onWords, onSend, onOpen }: {
   projectId: string;
   row: InboxRow;
   job: FactoryJobDto;
   busy: boolean;
+  isSpecAsked: boolean;
   onWords: (job: FactoryJobDto, mode: ComposerMode) => void;
   onSend: (action: FactoryRemoteAction) => void;
   onOpen: (jobId: string) => void;
@@ -55,7 +61,7 @@ export function FactoryInboxRow({ projectId, row, job, busy, onWords, onSend, on
       </View>
       <Pressable onPress={() => onOpen(row.id)} accessibilityRole="button"><Text style={styles.title} numberOfLines={3}>{row.title}</Text></Pressable>
       {row.merge ? <FactoryJobMerge hint={row.merge} /> : row.question ? <Text style={styles.question}>{row.question}</Text> : null}
-      {row.specReview && canRead ? <SpecPreview projectId={projectId} job={job} /> : null}
+      {row.specReview && canRead ? <SpecPreview projectId={projectId} job={job} isAsked={isSpecAsked} /> : null}
       <View style={styles.actions}>
         {row.buttons.map((button) => (
           <FactoryButton
@@ -104,6 +110,8 @@ const styles = StyleSheet.create({
   question: { color: colors.textDim, fontSize: 13, lineHeight: 18 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
   spec: { gap: spacing.xs },
+  // As high as the desktop's: the buttons under it stay in reach.
+  preview: { maxHeight: 280 },
   link: { color: colors.accent, fontSize: 13 },
   note: { color: colors.textFaint, fontSize: 13 },
   error: { color: colors.danger },

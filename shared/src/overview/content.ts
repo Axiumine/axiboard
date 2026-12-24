@@ -33,14 +33,19 @@ function partsOf({ addTodo, heading, figures }: RowsBody): ('field' | 'line' | '
 /** The line that says there are no rows. */
 const NONE = 20;
 
+/** The least the rows need under figures that stay: one and the line that counts the others, or all of them when that is less. */
+const leastRows = (fit: CardFit, rows: readonly Row[]): number => Math.min(fit.least, rows.length * fit.heights.row);
+
 /**
  * What stands around the rows, and the room left for them. Where there are none nothing gives way: the field for a new todo
- * is all that can be done there, and the words that say there are none are left out when they do not fit.
+ * is all that can be done there, and the words that say there are none are left out when they do not fit. A `room` of null
+ * leaves the rows out: the figures stay in their place.
  */
-function roomIn(fit: CardFit, body: RowsBody, height: number): { room: number; parts: readonly ('field' | 'line' | 'figures')[]; none: string | undefined } {
+function roomIn(fit: CardFit, body: RowsBody, height: number): { room: number | null; parts: readonly ('field' | 'line' | 'figures')[]; none: string | undefined } {
   const parts = partsOf(body);
-  if (body.rows.length || !body.none) return { ...fit.roomForRows(height, parts), none: undefined };
   const room = height - parts.reduce((sum, part) => sum + fit.heights[part], 0);
+  if (body.keepsFigures) return { room: room < leastRows(fit, body.rows) ? null : room, parts, none: undefined };
+  if (body.rows.length || !body.none) return { ...fit.roomForRows(height, parts), none: undefined };
   return { room, parts, none: room >= NONE ? body.none : undefined };
 }
 
@@ -63,11 +68,13 @@ type Placed = Fit & {
   lines: number;
 };
 
+interface RowsRoom { room: number | null; total: number; heightOf: (row: Row) => number }
+
 /**
  * The rows that fit in `room`, with the height `heightOf` gives each when its detail takes one line. A detail has more lines
  * when no row goes out of sight for it. `total` is without the headings.
  */
-function placeRows(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: { room: number; total: number; heightOf: (row: Row) => number }): Placed {
+function placeIn(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: RowsRoom & { room: number }): Placed {
   const firstOpen = rows.findIndex((row) => !isDone(row));
   const counts = { total: total + headingsIn(rows), done: Math.max(0, firstOpen) };
   const placeWith = (lines: number): Fit => withoutHeadings(fit.fitRows(room, rows.map((row) => heightOf(row) + (linesOf(row, lines) - 1) * fit.heights.under), counts), rows);
@@ -81,6 +88,10 @@ function placeRows(fit: CardFit, rows: readonly Row[], { room, total, heightOf }
   const from = short.count === 1 && short.more > 0 && rows[short.from]?.isHeading ? short.from + 1 : short.from;
   return { ...withoutHeadings({ ...short, from }, rows), allShort: true, lines: 1 };
 }
+
+/** Without a room there are no rows, nor their count. */
+const placeRows = (fit: CardFit, rows: readonly Row[], { room, ...rest }: RowsRoom): Placed =>
+  (room === null ? { from: 0, count: 0, more: 0, allShort: true, lines: 1 } : placeIn(fit, rows, { room, ...rest }));
 
 /** “+3 more”; when no row has room beside it, only how many there are to see. */
 function moreText({ more, shown, isLeast }: { more: number; shown: number; isLeast: boolean }): string {
@@ -110,4 +121,4 @@ const hasWideTexts = (bars: readonly Bar[]): boolean => bars.some(({ text, secon
 const barText = ({ label, text, title }: Bar): string => title ?? `${label}: ${text}`;
 
 export type { RowsBody };
-export { allOf, barText, columnsWithText, hasWideTexts, isTall, linesOf, moreText, percentOf, placeRows, roomIn };
+export { allOf, barText, columnsWithText, hasWideTexts, isTall, leastRows, linesOf, moreText, percentOf, placeRows, roomIn };

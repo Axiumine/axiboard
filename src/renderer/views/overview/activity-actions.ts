@@ -3,7 +3,6 @@
 // The actions of the widgets of the Activity tab: a signal in that tab, the place where the activity is turned on, and a
 // review of the harness.
 import { ACTIVITY_OFF } from '../../../../shared/src/overview/activity-off';
-import type { Action } from '../../../../shared/src/overview/types';
 import { openStartedSession } from '../activity/open-session';
 import { wantSignal } from '../activity/wanted-signal';
 import { done, showTab, type Handlers, type Run } from './action-run';
@@ -19,9 +18,8 @@ export async function showActivity(run: Run, prepare?: () => void): Promise<bool
   return showTab(run, 'activity', prepare);
 }
 
-/** It turns nothing on: it opens the settings where the user does. */
-async function turnOn({ what }: Extract<Action, { op: 'turn-on' }>, run: Run): Promise<void> {
-  if (what !== 'activity') throw new Error('This cannot be turned on from here.');
+/** The activity is turned on in the project's settings: they open at that part. */
+export async function showActivitySettings(run: Run): Promise<void> {
   if (await showTab(run, 'settings')) document.getElementById('ws-set-activity')?.scrollIntoView({ block: 'center' });
 }
 
@@ -34,6 +32,5 @@ async function review({ project, sources }: Run): Promise<void> {
 
 export const ACTIVITY_ACTIONS: Handlers = {
   'open-signal': ({ kind, subject }, run) => showActivity(run, () => { wantSignal(run.project.id, { kind, subject }); }),
-  'turn-on': turnOn,
   'review-activity': (_, run) => review(run),
 };

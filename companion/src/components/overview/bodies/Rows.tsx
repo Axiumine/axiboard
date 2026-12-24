@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSettled } from '@/components/confirmations/use-settled';
 import { CARD_PADDING, useCardScale, type CardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
-import { allOf, isTall, linesOf, placeRows, roomIn, type RowsBody } from '@axiboard/shared/overview/content';
+import { allOf, isTall, linesOf, percentOf, placeRows, roomIn, type RowsBody } from '@axiboard/shared/overview/content';
 import type { Action, Row, RowButton } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
 import { wholeText } from '../explain';
@@ -142,6 +142,7 @@ function RowLine({ row, shape, lines, width, title, held, onAction }: MainProps 
       {row.check ? <Tick row={row} check={row.check} title={title} onAction={onAction} /> : null}
       {main}
       {buttons}
+      {row.share === undefined ? null : <View style={styles.track}><View style={[styles.share, { width: percentOf(row.share) }]} /></View>}
     </View>
   );
 }
@@ -154,13 +155,14 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
   const { rows, heading, figures } = body;
   const isNarrow = fit.isNarrow(width);
   const { room, parts, none } = roomIn(fit, body, height);
+  const figuresHeight = Math.min(height, fit.heights.figures);
   const { from, count, more, allShort, lines } = placeRows(fit, rows, { room, total, heightOf: (row) => heightOf(shapeOf(row, isNarrow), scale) });
   const shown = rows.slice(from, from + count);
   // An answer given to a question that has just come under the finger may be meant for another.
   const settled = useSettled(shown.map(({ key }) => key).join());
   return (
     <>
-      {figures && parts.includes('figures') ? <View style={{ height: fit.heights.figures }}><Figures figures={figures} height={fit.heights.figures} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
+      {figures && parts.includes('figures') ? <View style={{ height: figuresHeight }}><Figures figures={figures} height={figuresHeight} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
       {heading && parts.includes('line') ? (
         <Whole title={title} text={heading} isCut={scale.widthOf(heading, 15) > width} isHeading style={{ height: fit.heights.line }}>
           <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1}>{heading}</CardText>
@@ -182,6 +184,9 @@ const styles = StyleSheet.create({
   bottom: { marginTop: 'auto' },
   row: { flexDirection: 'row', alignItems: 'center' },
   apart: { gap: spacing.sm },
+  // How much of a whole the row tells, under its text.
+  track: { position: 'absolute', left: MARK_AND_GAP, right: 0, bottom: 6, height: 3, borderRadius: 3, overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.08)' },
+  share: { height: '100%', borderRadius: 3, backgroundColor: colors.accent },
   // The words of a link end where the card's title row does.
   toEdge: { marginRight: -spacing.sm },
   over: { flexDirection: 'row' },

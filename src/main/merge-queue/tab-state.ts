@@ -14,6 +14,8 @@ import type { ActiveBatch, BisectionNode, FailureCard, QueueEngine, QueueEntry, 
 import { cleanLog, readTail } from './git-mq-card';
 import { INSTALL_COMMAND } from './git-mq-program';
 import { noGuards } from './guards';
+import { landedToday } from './landed-today';
+import { MAX_OVER } from './native/store';
 import { isLapsed } from './orphans';
 import { repositoryOf } from './repositories';
 import type { ProjectQueue } from './service';
@@ -87,6 +89,7 @@ async function itemOf(deps: TabStateDeps, root: string, status: QueueStatus, ent
   const fix = deps.fixers.fixOf(root, entry);
   return {
     ...(fix ? { fix } : {}),
+    ...(entry.branch ? { branch: entry.branch } : {}),
     id: entry.id, title: entry.title ?? entry.name, state: entry.state, ...senderOf(deps.host, entry), failure,
     since: (isOver ? entry.finishedAt : null) ?? entry.submittedAt,
     blockedBy: status.blocked.find(row => row.id === entry.id)?.blockedBy ?? null,
@@ -126,6 +129,7 @@ export async function queueState(deps: TabStateDeps, projectId: string): Promise
   const items = status ? await Promise.all(listed(status).map(entry => itemOf(deps, root, status, entry))) : [];
   return {
     enabled, unsupported, repository, landing, items, ...statusPart(status), autoFixer: deps.fixers.auto(projectId),
+    ...(status ? { landedToday: landedToday(status.entries, Date.now(), engine === 'native' ? MAX_OVER : undefined) } : {}),
     ...(engine === 'native' ? { ownEngine: true } : {}),
     sharedWith: enabled ? deps.service.sharing(projectId, root).map(other => other.name) : [],
     drain: view.drain ?? 'idle',

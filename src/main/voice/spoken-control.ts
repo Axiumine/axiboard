@@ -105,7 +105,8 @@ export class SpokenControl {
     const asked = this.#deps.confirmations().list().find(({ sessionId }) => sessionId === VOICE_ID);
     const plan = this.#deps.plans.current();
     const isPlanOpen = plan?.state === 'proposed';
-    if (asked) return isPlanOpen ? { what: 'both' } : { what: 'question', id: asked.id, since: asked.askedAt, isClickOnly: asked.answers !== 'voice-or-click' };
+    // A plan that is being written again takes no yes: what is said is for the question.
+    if (asked) return isPlanOpen && !this.#deps.board.isRewriting() ? { what: 'both' } : { what: 'question', id: asked.id, since: asked.askedAt, isClickOnly: asked.answers !== 'voice-or-click' };
     return isPlanOpen ? { what: 'plan', plan, since: plan.proposedAt } : null;
   }
 

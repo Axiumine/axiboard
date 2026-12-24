@@ -162,3 +162,12 @@ test('where the app can use the screen, such a step is its own: after its sessio
   await world.end('a', 'idle');
   assert.deepEqual([world.onScreen.length, world.plans.current().state], [3, 'done']);
 });
+
+test('an app that is never used leaves its step to the user, also where the app can use the screen', async () => {
+  const world = working(step({ text: 'apri', apps: ['Figma', 'Terminal'] }));
+  world.isScreenReady = true;
+  await world.approve();
+  assert.deepEqual([world.onScreen, world.states()], [[], ['waiting']]);
+  assert.equal(world.work.stepDone(), true);
+  assert.equal(world.plans.current().state, 'done');
+});

@@ -6,7 +6,7 @@
 // free explanation is in a part of its own where nothing acts (Explained.tsx).
 // Its text scrolls inside it, so that all of it can be in sight at once for the
 // yes, which waits until its end was read.
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import type { ReactElement } from 'react';
 import type { VoiceBoard, VoicePlan } from '../../../../common/ipc/voice-plan-api';
 import { useInSight, useSettled, useUnread } from '../../confirmations/answer-guards';
@@ -43,6 +43,9 @@ function Plan({ board, plan, doing }: Readonly<{ board: VoiceBoard; plan: VoiceP
   const settled = useSettled(hash);
   const say = useMemo(() => (state === 'proposed' ? (isInSight: boolean) => { void window.api.voicePlanInSight({ id, revision, hash }, isInSight); } : null), [id, revision, hash, state]);
   useInSight(card, { read, say });
+  // At work, the step it is at is brought in sight: the user has read the plan.
+  const at = state === 'approved' ? plan.steps.find(step => step.state === 'running' || step.isYours)?.id : undefined;
+  useEffect(() => { if (at) box.current?.querySelector('[aria-current]')?.scrollIntoView({ block: 'start' }); }, [at]);
   return (
     <section className={`voice-plan voice-plan--${state}`} ref={card} aria-label="Plan">
       <div className="voice-plan-text" ref={box} onScroll={look} tabIndex={-1}>

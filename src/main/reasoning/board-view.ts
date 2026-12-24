@@ -8,6 +8,7 @@ import type { VoiceBoard, VoicePlan, VoicePlanStep } from '../../common/ipc/voic
 import { present } from '../../common/present';
 import type { PlanContent, PlanStep } from '../manage/plan-content';
 import type { PlanView } from '../manage/plan-proposals';
+import { neverOf } from './plan-work';
 
 /** What is known of a step besides its text. */
 export interface StepsNow {
@@ -25,7 +26,7 @@ const without = (all: readonly string[], some: readonly string[]): string[] => a
 const saysOf = ({ text, apps, sessions }: PlanStep): string => JSON.stringify([text, apps, sessions.map(({ details }) => details)]);
 
 const noteOn = (plan: PlanView, { apps, sessions }: PlanStep): string => {
-  if (plan.mode === 'do-it' && apps.length) return 'Axiboard cannot use the screen yet. Do this one yourself, then press Done.';
+  if (plan.mode === 'do-it' && apps.length) return `${neverOf(apps).length ? 'Axiboard never uses this app' : 'Axiboard cannot use the screen yet'}. Do this one yourself, then press Done.`;
   return plan.mode === 'do-it' && !sessions.length ? 'This one is yours. Press Done when it is done.' : '';
 };
 
@@ -37,7 +38,7 @@ export function boardPlan(plan: PlanView, before: PlanContent | null, now: Steps
     const isYours = now.isYours(plan, step.id);
     const started = now.startedFor(key);
     return {
-      id: step.id, text: step.text, marks: step.marks, apps: step.apps, state, isYours, isNew: had !== undefined && !had.includes(saysOf(step)),
+      id: step.id, text: step.text, marks: step.marks, apps: step.apps, never: neverOf(step.apps), state, isYours, isNew: had !== undefined && !had.includes(saysOf(step)),
       note: now.noteOf(key) || (isYours ? noteOn(plan, step) : ''),
       sessions: step.sessions.map(({ details }, index) => {
         const sessionId = started[index]?.sessionId ?? null;

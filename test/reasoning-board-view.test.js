@@ -61,3 +61,14 @@ test('a drawing that only shows is drawn; anything else is words', () => {
   ]) assert.equal(explanationIn(acts).isUi, false, acts);
   assert.equal(explanationIn('x'.repeat(30_000)).source.length, 20_000);
 });
+
+test('an app that Axiboard never uses is said before the yes, with why, and after it the step is the user\'s', () => {
+  const plans = new PlanProposals({ changed() {} });
+  const view = () => boardPlan(plans.current(), null, { isYours: () => true, noteOf: () => '', canUseScreen: () => true, startedFor: () => [], stateOf: () => 'idle' }).steps[0];
+  plans.propose(planContent({ goal: 'x', steps: [step({ text: 'Apri le password', apps: ['1Password', 'Figma'] })] }, resolve), 'voice-or-click');
+  assert.deepEqual([view().never, view().note], [[{ app: '1Password', why: 'It keeps passwords.' }], '']);
+  plans.inSight(plans.current(), 1, true);
+  plans.approve(plans.current(), 'do-it');
+  assert.equal(view().note, 'Axiboard never uses this app. Do this one yourself, then press Done.');
+  plans.stop();
+});

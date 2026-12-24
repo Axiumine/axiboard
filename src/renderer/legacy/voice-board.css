@@ -21,6 +21,8 @@
 .voice-plan-foot { display: flex; flex: none; flex-direction: column; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--axc-border-ffffff12); }
 .voice-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .voice-buttons:empty { display: none; }
+/* It says where the task goes: never cut. */
+.voice-buttons .voice-line-detail { max-width: none; white-space: normal; }
 .voice-buttons .ws-btn:disabled { opacity: 0.45; cursor: default; }
 .voice-change-plan { display: flex; gap: 6px; }
 .voice-change-plan .ws-input { flex: 1; min-width: 0; }

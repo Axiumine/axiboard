@@ -80,3 +80,18 @@ test('the board is for the pages of the app alone, and says a state again when a
   control.propose({ goal: 'x', steps: [{ text: 'Look', does: ['adds'] }] }, control.startConversation());
   assert.deepEqual([app.view().by, app.view().plan.goal], [null, 'x']);
 });
+
+test('a yes while the plan is thought of again is for the question that is open: the plan takes none then', async (t) => {
+  const app = thinking(t, [JSON.stringify(TWO), JSON.stringify(planSaid({ goal: 'Un altro' }))]);
+  app.saved.set('voiceThinkersAllowed', ['claude']);
+  await app.say('Aiutami a ragionare su come aggiungere i test');
+  await app.until(() => app.view().plan !== null);
+  assert.equal(await app.call('act-on-voice-plan', { act: 'think-with', provider: 'opencode' }), '');
+  await settled();
+  const [question] = app.confirmations.list();
+  app.confirmations.inSight(question.id, 1, true);
+  t.mock.timers.tick(1000);
+  app.confirmations.inSight(question.id, 1, true);
+  assert.deepEqual([(await app.say('sì')).outcome, app.saved.get('voiceThinkersAllowed')], ['The question has your yes.', ['claude', 'opencode']]);
+  assert.equal(app.view().plan.state, 'proposed');
+});

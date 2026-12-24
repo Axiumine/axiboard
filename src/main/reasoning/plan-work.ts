@@ -8,6 +8,7 @@
 
 import { setTimeout as delay } from 'node:timers/promises';
 import { present } from '../../common/present';
+import { NEVER, whyNever } from '../hands/never';
 import type { ApprovedStep, PlanProposals, PlanView } from '../manage/plan-proposals';
 import { Refusal } from '../session-control-messages';
 import type { SessionControl } from '../session-control';
@@ -30,6 +31,14 @@ const LOOK_AGAIN_MS = 2000;
 const ENDED = 'One of its sessions was closed before it had finished. If its work is done, press Done.';
 const NO_SCREEN = 'Axiboard cannot use the screen now.';
 const WENT_WRONG = 'Something went wrong, and it was not done.';
+
+/** The apps of a step that are never used, by the names the plan gives them, with why. */
+export function neverOf(apps: readonly string[]): { app: string; why: string }[] {
+  return apps.flatMap((app) => {
+    const why = whyNever({ app, title: '', isOurs: false });
+    return why ? [{ app, why: NEVER[why] }] : [];
+  });
+}
 
 export class PlanWork {
   readonly #deps: PlanWorkDeps;
@@ -89,7 +98,7 @@ export class PlanWork {
     const at = plan.steps.findIndex(({ state }) => state !== 'done');
     if (at < 0) return null;
     const step = present(plan.content.steps[at], 'a step of the plan');
-    return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || (step.apps.length ? !this.canUseScreen() : !step.sessions.length) };
+    return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || (step.apps.length ? !this.canUseScreen() || neverOf(step.apps).length > 0 : !step.sessions.length) };
   }
 
   #begin(plan: PlanView, { id, key }: { id: string; key: string }): void {

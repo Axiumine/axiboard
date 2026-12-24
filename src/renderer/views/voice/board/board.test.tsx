@@ -16,7 +16,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const LOCAL = { provider: 'local', label: 'Local model', model: 'small', effort: '' };
 const CODEX = { provider: 'codex', label: 'Codex', model: 'm', effort: 'high' };
-const step = (id: number, more: Partial<VoicePlanStep> = {}): VoicePlanStep => ({ id: `step-${id}`, text: `Step ${id}`, marks: [], apps: [], state: 'waiting', isYours: false, isNew: false, note: '', sessions: [], ...more });
+const step = (id: number, more: Partial<VoicePlanStep> = {}): VoicePlanStep => ({ id: `step-${id}`, text: `Step ${id}`, marks: [], apps: [], never: [], state: 'waiting', isYours: false, isNew: false, note: '', sessions: [], ...more });
 const plan = (more: Partial<VoicePlan> = {}): VoicePlan => ({
   id: 'p', revision: 1, hash: 'h1', state: 'proposed', mode: null, answers: 'voice-or-click', expiresAt: Date.now() + 30 * 60_000, canUseScreen: false, goal: 'The goal', steps: [step(1), step(2)],
   risks: [], touches: [], alternatives: [], questions: [], added: [], gone: [], ...more,
@@ -25,6 +25,8 @@ const board = (more: Partial<VoiceBoard> = {}): VoiceBoard => ({ request: 'The t
 
 let shown: VoiceBoard | null = null;
 let answer = '';
+/** The steps brought in sight. */
+let brought: string[] = [];
 const listeners = new Set<(next: VoiceBoard | null) => void>();
 const api = {
   getVoiceBoard: vi.fn(() => Promise.resolve(shown)), onVoiceBoardChanged: (callback: (next: VoiceBoard | null) => void) => { listeners.add(callback); return () => { listeners.delete(callback); }; },
@@ -58,7 +60,8 @@ beforeEach(() => {
   place = document.createElement('main');
   document.body.replaceChildren(place);
   document.elementFromPoint = () => document.querySelector('.voice-plan-goal');
-  HTMLElement.prototype.scrollIntoView = () => {};
+  brought = [];
+  HTMLElement.prototype.scrollIntoView = function scrolled(this: HTMLElement) { brought.push(this.querySelector('.voice-step-text')?.textContent ?? ''); };
   Object.assign(window, { api });
 });
 afterEach(async () => {
@@ -122,10 +125,11 @@ test('a CLI: its model and effort, and each text that left, to the letter', asyn
 test('a step says what it marks, the apps it uses and all its sessions start with; those together say so', async () => {
   const details = (prompt: string) => [{ label: 'Project', value: 'App' }, { label: 'CLI', value: 'Codex' }, { label: 'Prompt', value: prompt }];
   await show(board({ plan: plan({ steps: [
-    step(1, { marks: ['deletes', 'unsure', 'other'], apps: ['Figma'], isNew: true }),
+    step(1, { marks: ['deletes', 'unsure', 'other'], apps: ['Figma', 'Terminal'], never: [{ app: 'Terminal', why: 'It can run commands.' }], isNew: true }),
     step(2, { sessions: [{ details: details('one'), sessionId: null, state: null }, { details: details('two'), sessionId: null, state: null }] }), step(3, { sessions: [{ details: details('three'), sessionId: null, state: null }] }),
   ], risks: ['Slow'], questions: ['When?'], added: ['Slow', 'The goal'], gone: ['The old step'] }) }));
-  expect(texts('.voice-tag')).toEqual(['New', 'New', 'Deletes', 'May change things', 'other', 'Uses the screen of Figma', 'New']);
+  expect(texts('.voice-tag')).toEqual(['New', 'New', 'Deletes', 'May change things', 'other', 'Uses the screen of Figma', 'Uses the screen of Terminal', 'New']);
+  expect(texts('.voice-step-note')).toEqual(['Axiboard never uses Terminal: this step is yours. It can run commands.']);
   expect(texts('.voice-step .voice-heading')).toEqual(['It starts 2 sessions, together', 'It starts a session']);
   expect(texts('.voice-session dd')).toEqual(['App', 'Codex', 'one', 'App', 'Codex', 'two', 'App', 'Codex', 'three']);
   expect(texts('.voice-plan-list h4')).toEqual(['No longer in the plan', 'What may go wrong', 'What only you can say']);
@@ -143,6 +147,7 @@ test('at work: what each session does, with a way to open it, and what is left t
   expect(texts('.voice-state')).toEqual(['Done', 'At work', 'At work', 'Waits for you', 'odd', 'Not done']);
   expect(texts('.voice-step-note')).toEqual(['It did not start.', 'This one is yours.']);
   expect(all('[aria-current="step"]')).toHaveLength(2);
+  expect(new Set(brought)).toEqual(new Set(['Step 2']));
   await settle(() => { must(all('.voice-session-now button')[1]).click(); });
   await press('Try again');
   await settle(() => { must(all('.voice-step--yours button')[0]).click(); });

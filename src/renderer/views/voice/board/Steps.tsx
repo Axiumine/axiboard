@@ -45,7 +45,7 @@ function StepButtons({ plan, step, place, act }: Readonly<{ plan: VoicePlan; ste
 }
 
 function Step({ plan, step, place, act }: Readonly<{ plan: VoicePlan; step: VoicePlanStep; place: number; act: Doing['act'] }>): ReactElement {
-  const { text, marks, apps, state, isYours, isNew, note, sessions } = step;
+  const { text, marks, apps, never, state, isYours, isNew, note, sessions } = step;
   return (
     <li className={`voice-step voice-step--${state}${isYours ? ' voice-step--yours' : ''}`} aria-current={isYours || state === 'running' ? 'step' : undefined}>
       <p className="voice-step-text">{text}</p>
@@ -55,6 +55,7 @@ function Step({ plan, step, place, act }: Readonly<{ plan: VoicePlan; step: Voic
         {marks.map(mark => <span key={mark} className="voice-tag voice-tag--mark">{MARKS[mark] ?? mark}</span>)}
         {apps.map(app => <span key={app} className="voice-tag">{'Uses the screen of '}<span className="voice-name">{app}</span></span>)}
       </p>
+      {never.map(({ app, why }) => <p key={app} className="voice-step-note">Axiboard never uses <span className="voice-name">{app}</span>: this step is yours. {why}</p>)}
       {note ? <p className="voice-step-note">{note}</p> : null}
       {sessions.length ? (
         <>

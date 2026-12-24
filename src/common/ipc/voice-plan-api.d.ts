@@ -12,6 +12,8 @@ export interface VoicePlanStep {
   marks: readonly string[];
   /** The apps whose screen it uses. */
   apps: readonly string[];
+  /** Those of its apps that Axiboard never uses, whoever approves it, and why. */
+  never: readonly { app: string; why: string }[];
   state: 'waiting' | 'running' | 'done' | 'failed' | 'stopped';
   /** It is the one to do now, and the user does it. */
   isYours: boolean;
@@ -30,7 +32,7 @@ export interface VoicePlan {
   mode: VoicePlanMode | null;
   answers: Answers;
   expiresAt: number;
-  /** The app can do the steps that use the screen: they are the user's otherwise. */
+  /** The app can do the steps that use the screen: they are the user's otherwise, as those with an app in `never` always are. */
   canUseScreen: boolean;
   goal: string;
   steps: readonly VoicePlanStep[];

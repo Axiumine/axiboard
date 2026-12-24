@@ -109,6 +109,13 @@ test('a folder that has no GitHub remote has no page, no files and no action', a
   assert.equal((await pr.runAction(DIR, { number: 3, action: 'close' })).code, 'no-github-remote');
 });
 
+test('a page of closed pull requests and the files of one say why GitHub did not give them', async () => {
+  pr.init({ git, runGh: async () => ({ code: 1, stdout: '', stderr: 'gh: HTTP 502' }) });
+  const page = await pr.listPage(DIR, { states: ['closed'], first: 5 });
+  assert.deepEqual([page.error, page.code, page.remote], ['HTTP 502', 'gh-failed', 'origin']);
+  assert.deepEqual(await pr.files(DIR, { number: 3 }), { error: 'HTTP 502', code: 'gh-failed' });
+});
+
 test('the files of a pull request are read line by line: lines that are not files are left out, the patches stop at 4 MB, the files at 3000', () => {
   assert.deepEqual(pr.parseFileLines(undefined), { files: [], truncated: false });
   const big = 'x'.repeat(3 * 1024 * 1024);

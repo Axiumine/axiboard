@@ -126,6 +126,12 @@ test('a question too complex for a server is made shorter that time only, and on
   assert.equal(both.length, 4);
 });
 
+test('what a server leaves out is empty, and takes nothing from the rest', async () => {
+  serve(() => graph({ currentUser: user([request(1), { title: 'Bare', project: { fullPath: 'group/shop' } }]), p0: { mergeRequests: { nodes: [{ title: 'Merged' }] } } }));
+  const { repos } = await mergeRequestsForMe({ host: newHost(), slugs: ['group/shop'] });
+  assert.deepEqual(repos['group/shop'].items.map(({ role, number, title, author }) => [role, number, title, author]), [['review', 1, 'Request 1', 'ann'], ['review', 0, 'Bare', ''], ['merged', 0, 'Merged', '']]);
+});
+
 test('a server nobody is signed in to says how to sign in', async () => {
   serve(() => graph({ currentUser: null, p0: project('group/shop') }));
   const host = newHost();

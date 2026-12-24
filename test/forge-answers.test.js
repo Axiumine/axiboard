@@ -145,6 +145,19 @@ test('a change through the app forgets the lists, before and after it, and is to
   assert.equal((await ask(FRESH)).n, 6);
 });
 
+test('an answer that was on its way when a change was made is given to who waits for it, and to nobody after', async () => {
+  const { ask, log, made } = rig();
+  let finish;
+  made.answer = () => new Promise((resolve) => { finish = resolve; });
+  const waiting = ask(FRESH);
+  made.answer = () => ({ ok: true, remote: 'origin', n: 'new' });
+  await ask({ kind: 'merge' }, 'edit-pull-request');
+  finish({ ok: true, remote: 'origin', n: 'old' });
+  assert.equal((await waiting).n, 'old');
+  assert.equal((await ask({ remote: 'origin', ...FRESH })).n, 'new');
+  assert.equal(log.asked.length, 3);
+});
+
 test('a change that no list shows forgets nothing and is not told', async () => {
   const { ask, log } = rig();
   await ask(FRESH);

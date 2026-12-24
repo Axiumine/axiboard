@@ -113,7 +113,7 @@ test('Monday begins at midnight where the computer is, also in the weeks with a 
 });
 
 function app({ progress = null, count, meta = {} } = {}) {
-  const db = { listProjects: () => [{ id: 'p1', root: APP }], getAllMeta: () => new Map(), getMeta: id => (meta[id] ? { name: meta[id] } : null), getCachedSessionInfo: () => null };
+  const db = { listProjects: () => [{ id: 'p1', root: APP }], getAllMeta: () => new Map(), getMeta: id => (meta[id] ? { name: meta[id] } : null), getCachedSessionInfo: id => (id === 'fresh' ? { projectPath: APP } : null) };
   const database = memoryDatabase();
   const service = new ActivityService({
     database, db, todosOf: () => [{ id: 't1', text: 'Write a script (review r1)', done: true }], progress: () => progress, ...(count && { count: ask => count(ask, database) }),
@@ -189,7 +189,7 @@ test('the project of a session with something, null outside every project, and u
   fill(service.store);
   commit(service.store, { sessionId: 'away', projectPath: '/Users/demo/other' }, [call('z', at(1), 'Bash', 'ls')]);
   assert.deepEqual([service.projectOf('c1'), service.projectOf('away'), service.projectOf('nobody')], ['p1', null, undefined]);
-  assert.deepEqual([service.isKept('c1'), service.isReadingPast()], [false, false]);
+  assert.deepEqual([service.isKept('fresh'), service.isKept('nobody'), service.isReadingPast()], [true, false, false]);
 });
 
 test('the indexing worker counts on the real database, between its other jobs, as it is counted here', async () => assert.doesNotReject(underElectron(`

@@ -149,6 +149,8 @@ test('a project that never used the graphs has its folders without one, and star
   assert.deepEqual(value.folders, [{ path: '/w/app', name: 'Project folder', graph: null, job: null }, { path: '/w/docs', name: 'docs', graph: null, job: null }]);
   assert.deepEqual((await read('architecture')).value, { folders: [], unread: [] });
   assert.equal(count('get-knowledge-status'), 0);
+  const none = graphs({ binary: FOUND });
+  assert.deepEqual((await none.read('graphs')).value, { folders: [] }, 'the program names no folder');
 });
 
 test('without the program, or with one that is too old, the card says which; with one that keeps crashing it is an error', async () => {
@@ -179,13 +181,14 @@ test('what the graphs say: each graph once, no copy of a worktree, and only a fo
       folder('/w/app/', { name: 'graph-/w/app' }), folder('/w/docs'), folder('/w/none', { indexed: false }), folder('/w/bare', { name: undefined, index: undefined }),
     ],
   };
-  const { read, now, again } = graphs(status, { query: (path, tool, args) => { said.push([path, tool, args]); return architecture(`run ${said.length}`); } });
+  const { read, now, again } = graphs(status, { query: (path, tool, args) => { said.push([path, tool, args]); return path === '/w/bare' ? {} : architecture(`run ${said.length}`); } });
   const { value } = await read('architecture');
   assert.deepEqual(value.folders.map(({ path }) => path), ['/w/app', '/w/other-fix', '/w/docs', '/w/bare']);
   assert.deepEqual(value.folders[0], {
     path: '/w/app', name: 'Project folder', of: 'graph-/w/app 2026-12-15T10:00:00Z',
     languages: [{ language: 'TypeScript', files: 12 }], called: [{ name: 'run 1', callers: 7 }, { name: 'odd', callers: 0 }],
   });
+  assert.deepEqual([value.folders[3].languages, value.folders[3].called], [[], []], 'a graph that says nothing of them');
   assert.deepEqual([said[0], said.length], [['/w/app', 'get_architecture', { aspects: ['overview'] }], 4]);
   now.status = { ...status, folders: status.folders.map(one => (one.path === '/w/docs' ? { ...one, index: { indexed_at: '2026-12-16T11:00:00Z' } } : one)) };
   again();

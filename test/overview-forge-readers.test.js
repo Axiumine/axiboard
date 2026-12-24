@@ -91,7 +91,7 @@ test('the open issues are those the tab opens with, and a repository that does w
 });
 
 test('of many issues the latest are given', async () => {
-  const items = Array.from({ length: 70 }, (_, at) => listed(at, { createdAt: at === 3 ? null : new Date(Date.UTC(2026, 0, 1 + at)).toISOString() }));
+  const items = Array.from({ length: 70 }, (_, at) => listed(at, { createdAt: [null, 'no date'][at - 3] ?? new Date(Date.UTC(2026, 0, 1 + at)).toISOString() }));
   const { parts } = await read(issuesReader, { repos: { github: [APP] }, answers: { 'get-issues': () => ({ ok: true, items, openCount: 70 }) } });
   assert.deepEqual([parts[0].items.length, parts[0].items.some(({ number }) => number < 10), parts[0].total], [60, false, 70]);
 });

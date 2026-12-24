@@ -58,6 +58,7 @@ test('an error about none of the repositories is of all of them, and so is an an
     [json({ data: { own: null, r0: app }, errors: [{ path: ['own'], message: 'The search is down' }] }), /The search is down/],
     [json({ errors: [{ message: 'Bad credentials' }] }), /gh auth login/],
     [json([], { stdout: 'not json' }), /something that is not GitHub data/],
+    [json([], { stdout: 'null' }), /something that is not GitHub data/],
     [json([], { stdout: '[1]' }), /something that is not GitHub data/],
     [{ code: 1, stdout: '', stderr: 'gh: HTTP 502 (https://api.github.com/graphql)' }, /HTTP 502/],
   ];
@@ -187,6 +188,13 @@ test('one that failed late does not forget the answer that came after it', async
   waiting[0]({ code: 1, stdout: '', stderr: 'refused' });
   assert.match((await late).error, /refused/);
   assert.equal((await files.keptPullFiles(DIR, onGitHub())).pulls[0].number, 7);
+  // One that is on its way is waited for, and gives nothing when it fails.
+  const failing = files.openPullFiles(DIR, onGitHub({ maxAge: 0 }));
+  while (waiting.length < 3) await Promise.resolve();
+  const kept = files.keptPullFiles(DIR, onGitHub());
+  await new Promise((resolve) => { setImmediate(resolve); });
+  waiting[2]({ code: 1, stdout: '', stderr: 'refused' });
+  assert.deepEqual([(await failing).ok ?? false, await kept], [false, null]);
 });
 
 test('the page of a pull request finds its files among those, and asks nothing', async () => {
@@ -206,12 +214,13 @@ test('the page of a pull request finds its files among those, and asks nothing',
 
 test('the merge requests of GitLab: their files in one request, and a project that is not there', async () => {
   const where = onGitHub({ forge: 'gitlab' });
-  const nodes = [{ iid: '4', title: 'One', webUrl: 'w', diffStats: [{ path: 'a.js' }] }, { iid: '5', title: 'Two', webUrl: 'x', diffStats: null }];
+  const nodes = [{ iid: '4', title: 'One', webUrl: 'w', diffStats: [{ path: 'a.js' }] }, { title: 'Two', webUrl: 'x', diffStats: null }];
   glab = glabRig([[/graphql/, json({ data: { project: { open: { count: 3, nodes } } } })]]);
   assert.deepEqual(await files.openPullFiles(DIR, where), {
-    ok: true, isCut: true, pulls: [{ number: 4, title: 'One', url: 'w', files: ['a.js'], cut: false }, { number: 5, title: 'Two', url: 'x', files: [], cut: false }],
+    ok: true, isCut: true, pulls: [{ number: 4, title: 'One', url: 'w', files: ['a.js'], cut: false }, { number: 0, title: 'Two', url: 'x', files: [], cut: false }],
   });
   assert.equal((await files.keptPullFiles(DIR, where)).pulls.length, 2);
+  assert.equal(await files.keptPullFiles(DIR, onGitHub()), null, 'the folder has no remote on GitHub');
   assert.equal(glab.calls.filter(({ endpoint }) => endpoint === 'graphql').length, 1);
   glab.stop();
   files.forgetPullFiles();

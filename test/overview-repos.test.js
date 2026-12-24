@@ -3,7 +3,7 @@
 // The repositories of a project for its Overview (src/main/overview/repos.ts), in real folders under git: each once, on the
 // service its remotes name, by the remote the user chose, kept a minute; and one that cannot be read, which never looks like
 // a folder without any. glab is a stand-in; the folders of Mercurial have only the files the app looks at.
-const { test, before, after, afterEach } = require('node:test');
+const { test, before, after, afterEach, mock } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -22,7 +22,7 @@ before(() => {
   Object.assign(process.env, { GIT_CONFIG_GLOBAL: path.join(box, 'gitconfig'), GIT_CONFIG_NOSYSTEM: '1' });
   fs.writeFileSync(path.join(box, 'gitconfig'), '');
 });
-afterEach(() => { process.env.PATH = kept.PATH; });
+afterEach(() => { mock.timers.reset(); process.env.PATH = kept.PATH; });
 after(() => {
   glab.init({});
   for (const [name, value] of Object.entries(kept)) {
@@ -120,6 +120,23 @@ test('the repository on the service is that of the remote the user chose, and a 
   assert.deepEqual((await find('github'))[0].on, { host: 'github.com', slug: 'acme/mirror' }, 'gh repo set-default: the name of the remote would give another one');
 });
 
+test('a bare repository is on the service of its remote, and one inside another (a submodule) goes by its own folder', async () => {
+  const { repo, folder } = place();
+  const bare = folder('mirror.git');
+  git(bare, 'init', '-q', '--bare');
+  git(bare, 'remote', 'add', 'origin', 'git@github.com:acme/mirror.git');
+  const outer = repo('outer', { origin: 'git@gitlab.com:group/outer.git', disk: '/srv/git/outer.git' });
+  const sub = folder('outer/part');
+  git(sub, 'init', '-q');
+  fs.mkdirSync(path.join(outer, '.git', 'modules'));
+  fs.renameSync(path.join(sub, '.git'), path.join(outer, '.git', 'modules', 'part'));
+  fs.writeFileSync(path.join(sub, '.git'), 'gitdir: ../.git/modules/part\n');
+  const { find } = finder({ root: folder('notes'), folders: [bare, outer, sub] });
+  assert.deepEqual(inShort(await find('github')), [['mirror.git', 'mirror', 'acme/mirror']]);
+  assert.deepEqual(inShort(await find('gitlab')), [['outer', 'outer', 'group/outer']]);
+  assert.deepEqual((await find('git')).map(({ name, key }) => [name, key]), [['outer', path.join(outer, '.git')], ['part', path.join(outer, '.git', 'modules', 'part')]]);
+});
+
 test('what was found holds a minute while the folders are the same, and none found is looked for again', async () => {
   const { repo, folder } = place();
   const app = repo('app', { origin: 'git@github.com:acme/app.git' });
@@ -163,9 +180,20 @@ test('a folder that is gone keeps the repository it had, marked, and is looked a
   assert.deepEqual(inShort(await find('github')), [['app', 'app', 'acme/app'], ['lib', 'lib', 'acme/lib']], 'only that one is looked at again');
   // One that never was read is told by its folder, to who asks for either service.
   const never = finder({ root: folder('notes'), folders: [path.join(dir, 'nowhere')] });
-  for (const service of ['github', 'gitlab', 'git']) {
+  for (const service of ['github', 'gitlab', 'git', 'checkout']) {
     assert.deepEqual((await never.find(service)).map(({ name, unread }) => [name, unread]), [['nowhere', { message: 'The folder nowhere is not there.', isKnown: false }]], service);
   }
+});
+
+test('of two folders of one repository the one that can be read counts, whichever comes first', async () => {
+  const { dir, repo, folder } = place();
+  const url = { origin: 'git@github.com:acme/app.git' };
+  const [first, second] = [repo('first', url), repo('second', url)];
+  const { find, clock } = finder({ root: folder('notes'), folders: [first, second] });
+  assert.deepEqual(inShort(await find('github')), [['first', 'app', 'acme/app']]);
+  fs.renameSync(first, path.join(dir, 'away'));
+  clock.now += 60_000;
+  assert.deepEqual((await find('github')).map(({ path: one, unread }) => [one, unread]), [[second, undefined]]);
 });
 
 test('a repository that was there once and is no longer is gone, not lost', async () => {
@@ -185,6 +213,9 @@ test('a folder that git cannot read, or a computer without git, is an error and 
   const bare = folder('bare.git');
   git(bare, 'init', '-q', '--bare');
   const made = finder({ root: folder('notes'), folders: [broken, bare] });
+  const odd = folder('odd');
+  fs.writeFileSync(path.join(odd, '.git'), 'nothing git knows');
+  assert.deepEqual((await finder({ root: odd, folders: [] }).find('git')).map(({ unread }) => unread.message), ['Git could not read the folder odd.']);
   for (const service of ['git', 'github']) assert.deepEqual((await made.find(service)).map(({ unread }) => unread?.message), ['Git could not read the folder broken.'], service);
   assert.deepEqual(await finder({ root: bare, folders: [] }).find('git'), []);
   const app = repo('app');
@@ -218,6 +249,38 @@ test('a server that only glab can tell to be GitLab\'s: signed in, signed out, a
   assert.equal((await finder(project).find('gitlab')).length, 1, 'one that glab named once is GitLab\'s all the same');
   const bucket = repo('bucket', { origin: 'git@bucket.example.org:team/app.git' });
   assert.deepEqual(await finder({ root: project.root, folders: [bucket] }).find('gitlab'), [], 'glab does not know it: it is no GitLab');
+});
+
+test('a remote that goes away while glab is asked is an error, and one that went is gone though glab does not say', async () => {
+  const { repo, folder } = place();
+  const own = repo('own', { origin: 'git@late.example.com:team/app.git', hub: 'git@github.com:acme/app.git' });
+  const lab = repo('lab', { origin: 'git@later.example.com:team/lab.git', com: 'git@gitlab.com:team/lab.git' });
+  const project = { root: folder('notes'), folders: [own, lab] };
+  await glabSays({});
+  const first = finder(project);
+  assert.deepEqual(inShort(await first.find('github')), [['own', 'app', 'acme/app']]);
+  await glabSays({ fails: true });
+  const away = finder(project);
+  mock.timers.enable({ apis: ['Date'], now: Date.now() + 120_000 }); // so long that glab is asked again, in the middle of the look
+  glab.init({
+    runGlab: async () => {
+      git(own, 'remote', 'remove', 'hub');
+      git(lab, 'remote', 'remove', 'com');
+      return { stdout: '', stderr: 'glab: boom', code: 1 };
+    },
+  });
+  assert.deepEqual((await away.find('github')).map(({ name, unread }) => [name, unread.message]), [['own', 'Git could not read the folder own.'], ['lab', 'Git could not read the folder lab.']]);
+  first.clock.now += 60_000;
+  assert.deepEqual(await first.find('github'), []);
+});
+
+test('an error while it looks is not remembered', async () => {
+  const { repo, folder } = place();
+  const project = { root: folder('notes'), folders: [repo('app', { origin: 'git@github.com:acme/app.git' })] };
+  const answers = [() => [], () => { throw new Error('The database is busy'); }];
+  const repos = createRepos({ now: () => 1_000_000, chosenRemotes: () => answers.shift()?.() ?? [] });
+  await assert.rejects(repos({ id: 'p1', ...project }, 'github'), /The database is busy/);
+  assert.deepEqual(inShort(await repos({ id: 'p1', ...project }, 'github')), [['app', 'app', 'acme/app']]);
 });
 
 test('the repositories of Mercurial: the folder itself or those inside it, and a share by its source', async () => {

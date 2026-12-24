@@ -34,7 +34,7 @@ function rig({ resetOf = async () => null, hostOf = async (_project, folder) => 
     if (fails) throw fails;
     return 'answer';
   });
-  return { ask, clock, warned, hosts, resets, made: () => made };
+  return { ask, limit, clock, warned, hosts, resets, made: () => made };
 }
 
 test('after one read hits the limit every read of that host waits until GitHub answers again, and says until when', async () => {
@@ -105,11 +105,13 @@ test('a clock that was set back does not make GitHub wait for hours', async () =
 });
 
 test('any other failure goes through, a folder whose host cannot be told counts for github.com, and a channel nobody listed is told once', async () => {
-  const { ask, warned } = rig({ hostOf: async () => { throw new Error('no git'); } });
+  const { ask, limit, hosts, warned } = rig({ hostOf: async () => { throw new Error('no git'); } });
   for (const other of [new SourceError('gh: HTTP 502'), new Error('API rate limit exceeded')]) await assert.rejects(ask('get-issues', '/w/app', { fails: other }), other);
   assert.equal(await ask('get-issues', '/w/app'), 'answer');
   await assert.rejects(ask('get-issues', undefined, { fails: LIMIT() }), { code: 'rate-limited' });
   await assert.rejects(ask('get-issues', '/w/work'), { code: 'rate-limited' });
+  await assert.rejects(limit.guard('get-issues', [], async () => 'answer'), { code: 'rate-limited' });
+  assert.deepEqual(hosts.at(-1), ['', '', null]);
   const mine = LIMIT();
   await assert.rejects(ask('get-something-new', '/w/app', { fails: mine }), mine);
   await assert.rejects(ask('get-something-new', '/w/app', { fails: mine }), mine);

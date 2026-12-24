@@ -50,7 +50,7 @@ interface Logger {
 }
 
 /** The result of a call: its value, or the sentence for the agent. */
-/** `text` is for a tool that answers in words the agent reads as they are (show_ui, ui_reference); the others give a `value`, which goes out as JSON. */
+/** `text` is for a tool that answers in words the agent reads as they are (show_ui, ui_reference); the others give a `value`, which goes out as JSON, or as an image when it is an ImageAnswer (tool-image.ts). */
 export type CallOutcome = { ok: true; value: unknown } | { ok: true; text: string } | { ok: false; error: string };
 
 /** Who may call (checkCaller): its current id, or the reason for the agent. */
@@ -162,7 +162,7 @@ const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they 
  *                           use the tools now, or { ok: false, error }. A transport must
  *                           ask before every call: of the tools, only start_session
  *                           checks this itself
- *   tools()                 the tools, as an MCP server lists them
+ *   tools()                 the tools, as an MCP server lists them; givesImages: one may answer with an image
  *   onLiveEvent(channel, args)  must get every event of broadcast.js (addSink), from
  *                           the start of the app
  *   squadStory(id)          the story.md of a session's squad, written now: { file },
@@ -423,7 +423,7 @@ export function createSessionControl({
   }
 
   // `shared` is for the apps outside Axiboard (external/): the same sessions, limits and turns, without a session that calls.
-  return { call, checkCaller, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory, shared: { live, limits, inTurn, stop, placeOf, projectByFolder } };
+  return { call, checkCaller, givesImages: true, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory, shared: { live, limits, inTurn, stop, placeOf, projectByFolder } };
 }
 
 export type SessionControl = ReturnType<typeof createSessionControl>;

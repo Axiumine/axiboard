@@ -7,7 +7,7 @@
 export const CLIENT_LEVELS = [
   { value: 'read', label: 'Read', help: 'Projects, sessions with their state, plans, and how Axiboard is now.' },
   { value: 'plan', label: 'Read and plan', help: 'Also changes the phases, items and todos of the plans.' },
-  { value: 'start', label: 'Read, plan and start', help: 'Also starts Claude sessions, each one after your yes, waits for them and stops them, and sends you notifications.' },
+  { value: 'start', label: 'Read, plan and start', help: 'Also starts Claude sessions, each one after your yes, waits for them and stops them, sends you notifications, and sends text and files of its projects to your devices.' },
 ] as const;
 
 export type ClientLevel = typeof CLIENT_LEVELS[number]['value'];

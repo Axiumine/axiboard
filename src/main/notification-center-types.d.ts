@@ -75,6 +75,8 @@ export interface ReceivedNotification {
   /** Its words in the system's notification. */
   summary: string;
   shareId: string;
+  /** The session whose agent sent it, which it counts for (`sender`). No device is told. */
+  sessionId?: string;
 }
 
 /** The settings the centre follows (settings-model.ts). */
@@ -119,6 +121,8 @@ export interface NotificationCenterLike {
    * what they must learn of. `evenSeen` pops it up with its session in front too.
    */
   send(sessionId: string, sent: SentNotification, options?: { always?: boolean; evenSeen?: boolean }): { id: number } | { error: string };
+  /** The name an agent goes by with the user, or the sentence that tells it why it may not write to them now. */
+  sender(sessionId: string): { name: string } | { error: string };
   receive(devices: readonly string[], received: ReceivedNotification): Map<string, UserNotification>;
   open(id: number): { opened: boolean };
   page(box: NotificationBox, before?: PageStart | null, device?: string | null): NotificationPage;

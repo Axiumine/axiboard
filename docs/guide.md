@@ -264,7 +264,7 @@ The bell before the gear, on top of the sidebar, opens every notification you go
 
 - **A click** on a notification opens its session and marks it as read.
 - **A session's own** (it needs you, it finished) share one unread line for each session: the last one, with how many times it was raised in its icon. Opening the session reads it.
-- **An agent's** are a line each, and stay unread until you click or mark them: the ones you asked for, which it sends with its `notify_user` tool, and its messages to you. A session may have 20 of them unread; then its agent is told to wait.
+- **An agent's** are a line each, and stay unread until you click or mark them: the ones you asked for, which it sends with its `notify_user` tool, and its messages to you. A session may have 20 of them unread, with what it sent to your devices; then its agent is told to wait.
 - **Delete all** asks first, and leaves what arrived after the list you were looking at.
 - **On a paired phone** the same list is the Notifications tab: what you read or archive there is read or archived here. Above it are the open questions of your sessions, with **Answer** and **Dismiss**, and a tap on an **Agent setup changed** notification opens the review.
 
@@ -277,6 +277,7 @@ The bell before the gear, on top of the sidebar, opens every notification you go
 - **Who gets it** has a line of its own in Unread, *From* the device that sent it, and a system notification. A click opens its text, to copy, and its files, to save. What you read on one device is still to read on the others.
 - **The files** wait on the computer, in Axiboard's data folder, and travel encrypted like everything else between your devices. They go with the last notification that has them, or after 30 days: the notification then says that they are no longer available. A transfer that is interrupted goes on from where it was.
 - An iPhone shows what was sent when the app is opened; Android at once, while it stays connected in the background.
+- **An agent** can do it for you: ask a session to send the report to your phone, or to every device. It arrives *From* the session's name, with the same limits ([`send_to_devices`](#the-tools)).
 
 Settings › Notifications says which notifications there are at all (a session that needs you, one that finishes, one at work that has been quiet for long, an agent's), whether a session's carry the agent's words on the computer and on the phones, whether the bell has the number, and after how many days the read ones are archived and the archived ones deleted (never, unless you choose).
 
@@ -715,6 +716,8 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `stop_session` | Stops a session the caller started, or one those started. The sessions it started keep running. |
 | `send_message` | A message to a session of the squad by its name, to `parent`, to `all`, or to `owner` (you). |
 | `notify_user` | A notification to you, with a `title` of 1 to 120 characters and a `message` of up to 2,000, when you asked to be told about something: the agent sends it at that moment and goes on with its work. It stays in the [notification center](#notification-center) until you read it. It is refused, and the agent is told why, with those notifications off in Settings › Notifications or 20 of the session's still unread. |
+| `list_devices` | Your other devices: the paired phones and the computers with Axiboard Remote, each with its name, its id, whether it is connected now (`online`) and whether its app can receive (`ready`). |
+| `send_to_devices` | A text, files or both to the devices the agent names, by name or id, or to `all`: what [Send](#send) does, with its limits (20 files of 500 MB, 10,000 characters). The files are from the session's folder or absolute. The answer says which devices get it only when they connect. It is refused as `notify_user` is, and what is sent to more devices counts as one, read once one of them has read it. |
 | `read_messages` | The caller's unread messages, those sent to it and to `all`. |
 | `set_status` | What the caller works on, the files it changes, what comes next and what blocks it, for the squad to see. |
 | `claim_files`, `release_files` | Claims files (5 to 480 minutes, 60 by default) so that the squad knows who edits them, and releases them. |
@@ -936,11 +939,11 @@ Name the connector something other than `axiboard`: the sessions of Axiboard alr
 |---|---|
 | Read | `list_projects`, `list_sessions`, `read_plan`, `read_axiboard` |
 | Read and plan | also `update_plan` |
-| Read, plan and start | also `start_session`, `check_request`, `wait_for_sessions`, `stop_session`, `notify_user` |
+| Read, plan and start | also `start_session`, `check_request`, `wait_for_sessions`, `stop_session`, `notify_user`, `list_devices`, `send_to_devices` |
 
 **Read what was said in sessions**, off at first, adds `read_session`, `search_sessions`, `search_actions`, `read_action`, `read_activity`, `read_tasks` and the notifications of `read_axiboard`. They can hold code and secrets.
 
-An app sees the projects you chose and nothing of the others, not even that they exist. A change in Settings holds from its next call; **New token** and **Remove** also stop what it is doing.
+An app sees the projects you chose and nothing of the others, not even that they exist. The files it sends to your devices are only those in the folders of these projects, also when a link there leads elsewhere; you are not asked first, and the app does not see what they hold. A change in Settings holds from its next call; **New token** and **Remove** also stop what it is doing.
 
 ### The sessions it starts
 
@@ -961,7 +964,7 @@ An app can wait for the sessions it started and stop them, not those of anyone e
 - Cloudflare or ngrok end the encrypted connection, so they can see what passes, the token too.
 - A request without a valid token gets nothing but an error. A page in a browser is refused: a request that carries an `Origin` header does not pass. An app has 120 requests a minute, four tool calls at once and eight requests on their way.
 - What an app reads may contain text written to steer it. Give the level **Read, plan and start** only to an app you follow, and read the prompt before you allow it.
-- Pages, files, terminals, Git and the settings of Axiboard are not among the tools.
+- Pages, terminals, Git and the settings of Axiboard are not among the tools, and no tool reads a file for the app: it can only send one to your own devices.
 
 ## Project Tasks and Server Logs
 

@@ -6,6 +6,7 @@
 // told in words of their own: such an app has no project, folder or squad.
 
 import type { ClientLevel, ExternalClient } from '../../common/external-apps';
+import { MAX_SENT_FILES } from '../../../shared/src/send-model';
 import { CHANGES, MAKES_OTHERS_ACT, READS, STOPS, choice, schema, text, wholeNumber, yesOrNo, type Tool, type ToolProperty } from '../tool-schema';
 import { TOOLS } from '../session-control-tools';
 
@@ -117,6 +118,20 @@ const START: Tool[] = [
     name: 'notify_user',
     description: 'Send the user a notification in Axiboard, on their computer and their paired phones. Call it only when they asked to be told about something, once for each thing. It gets no answer.',
     inputSchema: sameAs('notify_user', {}, ['title']),
+    annotations: CHANGES,
+  },
+  {
+    name: 'list_devices',
+    description: 'List the user\'s other devices, which send_to_devices sends to: their paired phones and the computers with Axiboard Remote. "online" is whether it is connected now; one that is not "ready" cannot receive until its app is updated.',
+    inputSchema: sameAs('list_devices'),
+    annotations: READS,
+  },
+  {
+    name: 'send_to_devices',
+    description: 'Send the user a text, files of their projects or both, on the devices you choose. Call it only when they ask to have something on a device, such as a file on their phone. Each device gets a notification with the text and the files, to save there; one that is offline ("offline" in the answer) gets it when it connects. If the user names no device, look at list_devices, and ask when it is not clear which.',
+    inputSchema: sameAs('send_to_devices', {
+      files: { type: 'array', description: 'The files, by their absolute paths on the user\'s computer, in the folders of the projects you may see (list_projects), 500 MB each at most. Not folders.', items: { type: 'string', minLength: 1, maxLength: 4096 }, minItems: 1, maxItems: MAX_SENT_FILES },
+    }, ['to']),
     annotations: CHANGES,
   },
 ];

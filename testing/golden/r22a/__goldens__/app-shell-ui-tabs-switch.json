@@ -1098,6 +1098,16 @@
           ]
         },
         {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getCodexModels",
+          "args": []
+        },
+        {
           "method": "getExternalApps",
           "args": []
         },

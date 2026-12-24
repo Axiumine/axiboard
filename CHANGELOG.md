@@ -29,6 +29,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
 - Axiboard Mobile and Axiboard Remote: the page of a GitLab merge request no longer says **Approved** when nobody approved it, in a project that requires no approval.
 
+## [1.28.3] - 2026-12-24
+
+The same app as 1.28.2.
+
+### Fixed
+
+- Releases: the end-to-end tests expect the sidebar as it is, in two rows. They stopped every release after all its other checks had passed.
+
 ## [1.28.2] - 2026-12-24
 
 ### Changed

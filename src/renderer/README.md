@@ -140,10 +140,10 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | Folder | Area |
 |---|---|
 | `views/projects/` | The sidebar's project list: rows, drag order, session drawers, menus, `selectProject` (one live tree in `#projects-content`). The sessions split in one page are a group of a drawer, read from the saved layouts at each render (`split-groups.ts`) |
-| `views/project-page/` | A project's page: routing of the main area, header, Overview tab and track cards, Plan and Todos, side cards, Settings tab, project window mode |
+| `views/project-page/` | A project's page: routing of the main area, header, track cards, Plan and Todos, side cards, Settings tab, project window mode |
 | `views/project-flows/`, `views/new-project/` | Track and project flows (rename, attach, snooze, remove …) and their dialogs; New project |
 | `views/sidebar/` | The sidebar in two windows, the Sessions tab's list (`sessions/`), the drop zone, tab tooltips |
-| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool |
+| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool. Also the widgets of [a project's Overview](#a-projects-overview): the grid (`OverviewGrid.tsx`), the card, `bodies/`, `own/` |
 | `views/sessions-tab/` | A project's Sessions tab (Chat, Terminal or Cards, the bar, drag into the split). The mode is per project and only in memory (`sessionsTabMode`, default Terminal): Chat shows `views/chat/` (hosted by `chat-host.tsx` in `#chat-view`) for the session in focus and hides `#terminals` and `#grid-viewer` (the file panel stays beside it) with the `sessions-chat` class on `#terminal-area`; the terminals stay alive and Terminal refits them through `showSession`. A plain terminal session has no chat: with one in focus the terminal shows and the Chat button is disabled |
 | `views/tiles/`, `views/grid/`, `views/split/` | Split panes (a binary layout tree, `tile-layout-model.ts`), the session grid, starting a session beside another |
 | `views/session-window/` | A session in a window of its own, and the main window's side of it |
@@ -171,6 +171,27 @@ Patterns in these views:
 - **Controllers and repaints.** Large views keep their state in a controller and render one root; a "repaint" bumps a counter and renders at once (`flushSync`) over the same nodes. Only what must start afresh is keyed by that counter. The Git graph's `gitGraphDraw(container, node, { keep: true })` (`views/git-graph/root.tsx`) keys rows by commit, files by path, branches by name.
 - **Native events kept on purpose.** Where the old behaviour depended on the native `change` (fires on blur or Enter; React's `onChange` fires on input) or `search` events, a component listens through a ref (the Actions "Run workflow" ref box, the Git graph's settings fields).
 - **Environments.** Areas that read much of the page take it through an environment a test can replace (`views/projects/list-env.ts`: `setListEnv`, `setStandIns`; `views/project-flows/flows-env.ts`; `views/sidebar/sessions/env.ts`).
+
+## A project's Overview
+
+It is made of widgets, and the same ones show in the companion apps.
+
+- **Sources** (`src/main/overview`): what widgets read. The hub (`hub.ts`) reads each one once and shares the answer with every window and phone. `shared/src/overview/sources.ts` says what kind each is and how often it is read.
+- **Widgets** (`shared/src/overview`): the catalogue, the grid's rules and, for each widget, a pure function from the answers of its sources to a description (rows, figures, bars, a strip, text). No Node, no DOM.
+- **Shapes**: each app draws those descriptions (`views/overview/bodies` here, `companion/src/components/overview/bodies` there). A widget that no shape fits has a component of its own in `own/`, in both.
+- **Actions** are data (`{ op: 'open-session', id }`), carried out by each app.
+
+To add a widget:
+
+1. **Catalogue**: its id, tab, title, text and size in `catalog.ts`.
+2. **Source**, if it needs a new one: its type in `sources-<group>.ts`, and its entry in `SourceData`, `SOURCE_LABELS` and `SOURCE_KINDS` (`sources.ts`). One that no event tells of also needs a pace in `SOURCE_PACES`. Write its reader in `src/main/overview/readers/` and add it in `src/main/app/overview-*wiring.ts`; a reader of several repositories goes through `repo-parts.ts`. A phone that has the agents' words off must not get them (`WITHOUT_WORDS` in `src/main/remote-overview.ts`).
+3. **View**, in `widgets/<group>.ts`: `{ ...CATALOG.x, sources, shape, view }`, where `view` goes through `fromSources`, which makes the loading and error states. Add `opens` when "Open" is more than the tab.
+4. **Registry**: its name in `WIDGETS` (`registry.ts`).
+5. **Rows**: only `state` is always in sight; `detail` and `meta` are hidden in a narrow card. A `tone` comes with a `state` or an icon that says the same.
+6. **A shape of its own**: `shape: 'own'`, `body: { kind: 'own' }`, and a component in `own/index.ts` of each app. It asks for no source by itself.
+7. **A new action**: in `action-openers.ts` if it opens something, in `actions.ts` if it changes something, in both apps. Throw what the user must read, or `Gone` when the thing is no longer there.
+8. **Desktop**: after a change to `overview.css` run `node scripts/css-vars/convert.mjs`, and do not import `views/project-page/` from the grid, a card or a body (it closes an import cycle).
+9. **Companion**: a new icon name goes in `src/overview/icons.ts`; text in a card is `CardText` (`Whole` if it may be cut); what is pressed is `ActionButton` or `ActionArea`, at least 48 high; sizes come from `useCardScale()`. No `toSorted`, `toReversed` or `toSpliced` in `shared/` and `companion/`.
 
 ## Tests
 

@@ -15,6 +15,8 @@ export interface VoiceChoices {
   /** The name of the microphone, '' for the system's. */
   microphone: string;
   isAlwaysListening: boolean;
+  /** The model of Ollama that is given what no command says word by word; '' for none. */
+  model: string;
 }
 
 export function voiceChoices(saved: unknown): VoiceChoices {
@@ -23,6 +25,6 @@ export function voiceChoices(saved: unknown): VoiceChoices {
   const text = (key: string): string => String(chosen(key));
   return {
     engine: text('voiceEngine'), language: text('voiceLanguage'), shortcut: text('voiceShortcut'), microphone: text('voiceMicrophone'),
-    isAlwaysListening: chosen('voiceAlwaysListening') === true,
+    isAlwaysListening: chosen('voiceAlwaysListening') === true, model: text('voiceModel').trim(),
   };
 }

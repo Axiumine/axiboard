@@ -12612,7 +12612,8 @@
       "help": "From any app. The microphone opens, and closes when you stop speaking.",
       "default": "Ctrl+Alt+KeyV",
       "folder": false,
-      "maxLength": 64
+      "maxLength": 64,
+      "where": "computer"
      },
      {
       "key": "voiceMicrophone",
@@ -12623,7 +12624,8 @@
       "help": "When it is not connected, the one your system uses.",
       "default": "",
       "folder": false,
-      "maxLength": 200
+      "maxLength": 200,
+      "where": "computer"
      },
      {
       "key": "voiceAlwaysListening",
@@ -12633,7 +12635,19 @@
       "label": "Always listening",
       "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while the screen is locked or the computer sleeps.",
       "default": false,
-      "folder": false
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceModel",
+      "tab": "voice",
+      "section": "Commands",
+      "kind": "text",
+      "label": "Model for commands",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer. Without one, dictation and the commands said word by word still work.",
+      "default": "qwen3.5:4b",
+      "folder": false,
+      "maxLength": 200
      }
     ]
    },
@@ -13117,7 +13131,8 @@
       "help": "From any app. The microphone opens, and closes when you stop speaking.",
       "default": "Ctrl+Alt+KeyV",
       "folder": false,
-      "maxLength": 64
+      "maxLength": 64,
+      "where": "computer"
      },
      {
       "key": "voiceMicrophone",
@@ -13128,7 +13143,8 @@
       "help": "When it is not connected, the one your system uses.",
       "default": "",
       "folder": false,
-      "maxLength": 200
+      "maxLength": 200,
+      "where": "computer"
      },
      {
       "key": "voiceAlwaysListening",
@@ -13138,7 +13154,19 @@
       "label": "Always listening",
       "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while the screen is locked or the computer sleeps.",
       "default": false,
-      "folder": false
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceModel",
+      "tab": "voice",
+      "section": "Commands",
+      "kind": "text",
+      "label": "Model for commands",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer. Without one, dictation and the commands said word by word still work.",
+      "default": "qwen3.5:4b",
+      "folder": false,
+      "maxLength": 200
      },
      {
       "key": "permissionMode",
@@ -14551,6 +14579,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14630,6 +14659,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14709,6 +14739,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14788,6 +14819,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14867,6 +14899,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14946,6 +14979,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15025,6 +15059,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15104,6 +15139,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15183,6 +15219,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15262,6 +15299,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15341,6 +15379,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15420,6 +15459,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15499,6 +15539,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15578,6 +15619,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15657,6 +15699,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15736,6 +15779,7 @@
        "voiceShortcut": "Ctrl+Alt+KeyV",
        "voiceMicrophone": "",
        "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",

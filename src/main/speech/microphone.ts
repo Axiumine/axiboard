@@ -27,6 +27,8 @@ export type MicrophoneEvent =
   | { type: 'text'; text: string; startedAt: number }
   /** Always listening: the app was called by its name, with what was said after it ('' for the name alone: a `text` may follow). */
   | { type: 'called'; text: string; startedAt: number }
+  /** A sentence was lost: the engine is slower than the voice. */
+  | { type: 'skipped' }
   /** It is over, and nothing more comes. */
   | { type: 'failed'; code: SpeechFailure; message: string };
 
@@ -94,6 +96,7 @@ export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: S
       case 'closed': isOver = true; finish(event.text); break;
       case 'failed': fail(new SpeechError('engine-failed', event.message)); break;
       case 'voice': onEvent({ type: 'voice', speaking: event.speaking }); break;
+      case 'skipped': onEvent({ type: 'skipped' }); break;
       default: onEvent({ type: event.type, text: event.text, startedAt: clock.timeOf(event.from) });
     }
   };

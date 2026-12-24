@@ -75,3 +75,10 @@ test('what an engine says of audio nobody gave it began now', async () => {
   hear({ type: 'text', text: 'chi parla?', from: 0 });
   assert.equal(events[0].startedAt, 77);
 });
+
+test('a sentence the engine had no time for is told', async () => {
+  const { events, hear, microphone } = setUp(() => 4);
+  microphone.push(new Float32Array(1));
+  hear({ type: 'skipped' });
+  assert.deepEqual(events, [{ type: 'skipped' }]);
+});

@@ -7,10 +7,10 @@
 import { messageOf } from '../../common/unknown-values';
 import { isToEngine } from './engine-protocol';
 import type { FromEngine, StreamMode, ToEngine } from './engine-protocol';
-import type { SpeechLibrary, SpeechModelsInUse } from './library';
+import type { SpeechLibrary, SpeechModelsInUse, VoiceDetector } from './library';
 import { PieceCutter } from './pieces';
 import type { Piece } from './pieces';
-import { repeatsVocabulary } from './vocabulary';
+import { isTooMuchFor, repeatsVocabulary } from './vocabulary';
 import { afterName } from './wake';
 
 interface EnginePort {
@@ -23,7 +23,10 @@ interface Stream {
   mode: StreamMode;
   language: string | undefined;
   vocabulary: string[];
+  detector: VoiceDetector;
   cutter: PieceCutter;
+  /** The pieces that are still to be written. */
+  waiting: Piece[];
   /** Ends its work: it was dropped, or it failed. */
   ended: AbortController;
   said: string[];
@@ -33,16 +36,20 @@ interface Stream {
 
 /** How long after its name alone the app waits for the rest: 8 seconds, in samples. */
 const WAIT = 8 * 16_000;
+/** An engine slower than the voice would fall behind without end: past this many pieces the oldest one goes. */
+const MOST_WAITING = 8;
+const msOf = ({ from, to }: Piece): number => (to - from) / 16;
 
 const isOver = (stream: Stream): boolean => stream.ended.signal.aborted;
 
-/** Runs what it is given one after the other. Nothing it is given may fail. */
+/** Runs what it is given one after the other. What fails does not stop what comes after. */
 class Turns {
   private last: Promise<void> = Promise.resolve();
 
   take(work: () => void | Promise<void>): Promise<void> {
-    this.last = this.last.then(work);
-    return this.last;
+    const done = this.last.then(work);
+    this.last = done.catch(() => { /* whoever gave it says so */ });
+    return done;
   }
 }
 
@@ -50,6 +57,10 @@ class EngineServer {
   private readonly port: EnginePort;
   private readonly library: SpeechLibrary;
   private readonly streams = new Map<number, Stream>();
+  /** Dropped before their turn to open came: they never do. */
+  private readonly dropped = new Set<number>();
+  /** Closed, with something still to write. */
+  private readonly closing = new Map<number, Stream>();
   // Two queues, as finding the voice must go on while a piece is being transcribed.
   private readonly hearing = new Turns();
   private readonly writing = new Turns();
@@ -62,7 +73,7 @@ class EngineServer {
 
   receive(message: ToEngine): void {
     // At once, to free the engine; everything else in the order it came, after the models are loaded.
-    if (message.type === 'drop') this.end(message.stream);
+    if (message.type === 'drop') this.drop(message.stream);
     else void this.hearing.take(() => this.handle(message));
   }
 
@@ -85,14 +96,30 @@ class EngineServer {
 
   private open({ stream: id, mode, language, vocabulary }: Extract<ToEngine, { type: 'open' }>): void {
     const { models } = this;
-    if (!models) return;
-    const cutter = new PieceCutter({
-      detector: models.detector(),
-      onPiece: (piece) => { void this.writing.take(() => this.write(stream, piece, models)); },
-      onVoice: (speaking) => { this.port.postMessage({ type: 'voice', stream: id, speaking }); },
-    });
-    const stream: Stream = { id, mode, language, vocabulary, cutter, ended: new AbortController(), said: [], waitsUntil: -1 };
-    this.streams.set(id, stream);
+    if (!models || this.dropped.has(id)) return;
+    try {
+      const detector = models.detector();
+      const cutter = new PieceCutter({
+        detector,
+        onPiece: (piece) => { this.queue(stream, piece, models); },
+        onVoice: (speaking) => { this.port.postMessage({ type: 'voice', stream: id, speaking }); },
+      });
+      const stream: Stream = { id, mode, language, vocabulary, detector, cutter, waiting: [], ended: new AbortController(), said: [], waitsUntil: -1 };
+      this.streams.set(id, stream);
+    } catch (err) {
+      this.port.postMessage({ type: 'failed', stream: id, message: messageOf(err) });
+    }
+  }
+
+  private queue(stream: Stream, piece: Piece, models: SpeechModelsInUse): void {
+    stream.waiting.push(piece);
+    if (stream.waiting.length <= MOST_WAITING) {
+      void this.writing.take(() => this.write(stream, models));
+      return;
+    }
+    // The turn of the one that goes is there for the next.
+    stream.waiting.shift();
+    this.port.postMessage({ type: 'skipped', stream: stream.id });
   }
 
   private async hear(id: number, samples: Float32Array): Promise<void> {
@@ -105,30 +132,49 @@ class EngineServer {
     const stream = this.streams.get(id);
     if (!stream) return;
     stream.cutter.end();
+    stream.detector.dispose();
+    // It hears no more, and can still be dropped until it is written.
+    this.closing.set(id, stream);
+    this.streams.delete(id);
     void this.writing.take(() => {
+      this.closing.delete(id);
       if (isOver(stream)) return;
-      this.streams.delete(id);
       this.port.postMessage({ type: 'closed', stream: id, text: stream.said.join(' ') });
     });
   }
 
+  private drop(id: number): void {
+    this.closing.get(id)?.ended.abort();
+    this.end(id);
+    this.dropped.add(id);
+    // By then whatever was sent before it has had its turn.
+    void this.hearing.take(() => { this.dropped.delete(id); });
+  }
+
+  /** It hears no more, and what it said is not wanted. */
   private end(id: number): void {
-    this.streams.get(id)?.ended.abort();
+    const stream = this.streams.get(id);
+    if (!stream) return;
     this.streams.delete(id);
+    stream.ended.abort();
+    // After the audio it is at work on.
+    void this.hearing.take(() => { stream.detector.dispose(); });
   }
 
   private fail(stream: Stream, err: unknown): void {
     if (isOver(stream)) return;
+    stream.ended.abort();
     this.end(stream.id);
     this.port.postMessage({ type: 'failed', stream: stream.id, message: messageOf(err) });
   }
 
-  private async write(stream: Stream, piece: Piece, models: SpeechModelsInUse): Promise<void> {
-    if (isOver(stream)) return;
+  private async write(stream: Stream, models: SpeechModelsInUse): Promise<void> {
+    const piece = stream.waiting.shift();
+    if (!piece || isOver(stream)) return;
     try {
       const { language, vocabulary, ended } = stream;
       const text = await models.transcribe(piece.samples, { vocabulary, signal: ended.signal, ...(language ? { language } : {}) });
-      if (!isOver(stream) && text && !repeatsVocabulary(text, vocabulary)) this.tell(stream, piece, text);
+      if (!isOver(stream) && text && !isTooMuchFor(text, msOf(piece)) && !repeatsVocabulary(text, vocabulary)) this.tell(stream, piece, text);
     } catch (err) {
       this.fail(stream, err);
     }

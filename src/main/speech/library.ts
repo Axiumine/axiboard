@@ -13,6 +13,8 @@ import { isRecord } from '../../common/unknown-values';
 export interface VoiceDetector {
   /** How likely a voice is in each frame (512 samples) these samples complete; it goes on from the ones before. */
   probabilities: (samples: Float32Array) => Promise<number[]>;
+  /** Give its memory back. Not while it is at work. */
+  dispose: () => void;
 }
 
 export interface TranscribeRequest {
@@ -56,16 +58,21 @@ export async function openNative(name = 'transcribe-cpp'): Promise<Native> {
 const MOST_THREADS = 4;
 const NATIVE_NAMES: Readonly<Record<string, string>> = { darwin: 'libtranscribe.dylib', win32: 'transcribe.dll' };
 
-/** The native library of a folder. The system cannot open one inside app.asar: the build keeps it beside the archive. */
-const nativeIn = (folder: string, platform: string): string =>
-  path.join(folder.replace(/app\.asar(?=[\\/])/, 'app.asar.unpacked'), NATIVE_NAMES[platform] ?? 'libtranscribe.so');
+const PACKED = /app\.asar(?=[\\/])/;
+
+/**
+ * The native library of a folder. The system cannot open one inside app.asar: the build keeps it beside the archive.
+ * From the sources the environment may name another; a packed app opens no library but its own.
+ */
+const nativeIn = (folder: string, platform: string, named: string | undefined): string =>
+  (named && !PACKED.test(folder) ? named : path.join(folder.replace(PACKED, 'app.asar.unpacked'), NATIVE_NAMES[platform] ?? 'libtranscribe.so'));
 
 export function speechLibrary({ open, env, platform, cores }: SpeechLibraryDeps): SpeechLibrary {
   let started: Promise<Native> | null = null;
 
   const start = async (): Promise<Native> => {
     const native = await open();
-    env.TRANSCRIBE_LIBRARY ??= nativeIn(native.artifactDir(), platform);
+    env.TRANSCRIBE_LIBRARY = nativeIn(native.artifactDir(), platform, env.TRANSCRIBE_LIBRARY);
     await native.initialize();
     return native;
   };
@@ -87,13 +94,14 @@ export function speechLibrary({ open, env, platform, cores }: SpeechLibraryDeps)
             const { text } = await session.run(samples, { timestamps: 'none', signal, ...(language ? { language } : {}), ...(takesWords ? { vocabulary } : {}) });
             return text.trim();
           } catch (err) {
+            // Too long, or it began to repeat itself: the library gives what came before, without the repeats.
             if (err instanceof native.OutputTruncated) return err.partialResult?.text.trim() ?? '';
             throw err;
           }
         },
         detector: () => {
           const listening = detecting.createVadSession({ nThreads: 1 });
-          return { probabilities: async (samples) => (await listening.streamFeed(samples)).probs };
+          return { probabilities: async (samples) => (await listening.streamFeed(samples)).probs, dispose: () => { listening.dispose(); } };
         },
       };
     },

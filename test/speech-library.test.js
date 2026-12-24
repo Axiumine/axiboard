@@ -17,7 +17,7 @@ class OutputTruncated extends Error {
 
 /** transcribe-cpp as far as the app uses it: `devices` of the computer, and what a run answers. */
 function madeUp({ devices = ['cpu'], run = async () => ({ text: ' Ciao. ' }), vocabulary = true, folder = path.join('/apps', 'app.asar', 'node_modules', 'native') } = {}) {
-  const seen = { opened: 0, started: 0, loads: [], runs: [], sessions: [] };
+  const seen = { freed: 0, opened: 0, started: 0, loads: [], runs: [], sessions: [] };
   const library = {
     OutputTruncated,
     artifactDir: () => folder,
@@ -29,7 +29,7 @@ function madeUp({ devices = ['cpu'], run = async () => ({ text: ' Ciao. ' }), vo
         return {
           supports: (feature) => feature === 'vocabulary' && vocabulary,
           createSession: (given) => { seen.sessions.push(given); return { run: async (samples, asked) => { seen.runs.push([samples, asked]); return run(samples, asked); } }; },
-          createVadSession: (given) => { seen.sessions.push(given); return { streamFeed: async (samples) => ({ probs: [samples.length] }) }; },
+          createVadSession: (given) => { seen.sessions.push(given); return { streamFeed: async (samples) => ({ probs: [samples.length] }), dispose: () => { seen.freed += 1; } }; },
         };
       },
     },
@@ -74,10 +74,17 @@ test('from the sources it is where npm put it, and a path given on purpose stays
   const sources = madeUp({ folder: path.join('/code', 'node_modules', 'native') });
   await sources.make().hasGpu();
   assert.equal(sources.env.TRANSCRIBE_LIBRARY, path.join('/code', 'node_modules', 'native', 'libtranscribe.dylib'));
-  const given = madeUp();
+  const given = madeUp({ folder: path.join('/code', 'node_modules', 'native') });
   given.env.TRANSCRIBE_LIBRARY = '/mine/libtranscribe.dylib';
   await given.make().hasGpu();
   assert.equal(given.env.TRANSCRIBE_LIBRARY, '/mine/libtranscribe.dylib');
+});
+
+test('a packed app opens its own library, whatever the environment says', async () => {
+  const { make, env } = madeUp();
+  env.TRANSCRIBE_LIBRARY = '/tmp/not-ours.dylib';
+  await make().hasGpu();
+  assert.equal(env.TRANSCRIBE_LIBRARY, path.join('/apps', 'app.asar.unpacked', 'node_modules', 'native', 'libtranscribe.dylib'));
 });
 
 test('only a graphics card of its own counts as one: the one inside a processor is as slow as it', async () => {
@@ -138,7 +145,11 @@ test('any other error is told as it is', async () => {
 test('each microphone has a voice detector of its own', async () => {
   const { make, seen } = madeUp();
   const models = await make().load(FILES);
-  assert.deepEqual(await models.detector().probabilities(new Float32Array(512)), [512]);
+  const first = models.detector();
+  assert.deepEqual(await first.probabilities(new Float32Array(512)), [512]);
   models.detector();
+  assert.equal(seen.freed, 0);
+  first.dispose();
+  assert.equal(seen.freed, 1);
   assert.deepEqual(seen.sessions.slice(1), [{ nThreads: 1 }, { nThreads: 1 }]);
 });

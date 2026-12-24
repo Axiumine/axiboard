@@ -24,6 +24,8 @@ export type StreamEvent =
   | { type: 'voice'; stream: number; speaking: boolean }
   | { type: 'text'; stream: number; text: string; from: number }
   | { type: 'called'; stream: number; text: string; from: number }
+  /** A sentence was thrown away: the engine is slower than the voice, and too many waited. */
+  | { type: 'skipped'; stream: number }
   | { type: 'closed'; stream: number; text: string }
   | { type: 'failed'; stream: number; message: string };
 
@@ -62,6 +64,7 @@ const FROM_ENGINE: Shapes = {
   voice: { stream: number, speaking: truth },
   text: { stream: number, text, from: number },
   called: { stream: number, text, from: number },
+  skipped: { stream: number },
   closed: { stream: number, text },
   failed: { stream: number, message: text },
 };

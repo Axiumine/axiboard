@@ -32,6 +32,7 @@ function fakeDetector() {
       rest = all;
       return found;
     },
+    dispose: () => {},
   };
 }
 

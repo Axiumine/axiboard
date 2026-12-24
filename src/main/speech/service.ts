@@ -48,6 +48,8 @@ export interface Speech {
   download: (id: string) => Promise<void>;
   cancelDownload: (id: string) => void;
   remove: (id: string) => Promise<void>;
+  /** Whether a dictation opened now would have its engine. Nothing is started to say no when none is downloaded. */
+  isReady: () => Promise<boolean>;
   /** Load the engine before the first word: to be called when the user turns the voice on. */
   warmUp: () => Promise<void>;
   open: (request: { mode: StreamMode; onEvent: (event: MicrophoneEvent) => void }) => Microphone;
@@ -99,6 +101,15 @@ class SpeechService implements Speech {
     const files = this.models.pathsOf(id);
     if (files) await this.engine.stopUsing(files.engine);
     this.models.remove(id);
+  }
+
+  async isReady(): Promise<boolean> {
+    if (ENGINES.every(({ id }) => this.models.pathsOf(id) === null)) return false;
+    try {
+      return this.models.pathsOf((await this.engineToUse()).id) !== null;
+    } catch {
+      return false; // The list of the engines says why.
+    }
   }
 
   async warmUp(): Promise<void> {

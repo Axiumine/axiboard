@@ -14,7 +14,13 @@ const { serveEngine } = require(srcPaths.file('src/main/speech/engine-server'));
 const FILES = { engine: '/engine.gguf', detector: '/detector.gguf' };
 /** A microphone of the tests' own: when it closes, all that was sent before has been heard and written. */
 const LAST = 999;
-const until = async (ready) => { while (!ready()) await new Promise((resolve) => { setTimeout(resolve, 2); }); };
+const until = async (ready) => {
+  const end = Date.now() + 5000;
+  while (!ready()) {
+    assert.ok(Date.now() < end, 'it never came');
+    await new Promise((resolve) => { setTimeout(resolve, 2); });
+  }
+};
 
 /** Voice detectors that are counted: made, and freed. */
 function counted() {
@@ -41,7 +47,7 @@ function setUp({ sentences = {}, loads = async () => {}, gpu = async () => true,
   const asked = [];
   let receive = null;
   let drained = 0;
-  const port = { postMessage: (message) => { if (message.stream === LAST) drained += 1; else sent.push(message); }, onMessage: (listener) => { receive = listener; } };
+  const port = { postMessage: (message) => { if (message.stream !== LAST) sent.push(message); else if (message.type === 'closed') drained += 1; }, onMessage: (listener) => { receive = listener; } };
   serveEngine(port, {
     hasGpu: gpu,
     load: async (files) => {
@@ -89,6 +95,7 @@ test('each sentence is told as it ends, and all of them when the dictation does'
   await settled();
   assert.deepEqual(sent, [
     { type: 'loaded' },
+    { type: 'opened', stream: 7 },
     { type: 'voice', stream: 7, speaking: true },
     { type: 'voice', stream: 7, speaking: false },
     { type: 'text', stream: 7, text: 'Apri una sessione', from: sampleAt(600) },
@@ -368,4 +375,16 @@ test('messages for a microphone that is not open, and what is not a message, are
   send({ type: 'close', stream: 9 }, { type: 'drop', stream: 9 }, { type: 'open', stream: 'x' }, { type: 'audio', stream: 1, samples: [0] }, { type: 'gone' }, null);
   await settled();
   assert.deepEqual(sent, [{ type: 'loaded' }]);
+});
+
+test('a microphone is told when the models are loaded and it is heard', async () => {
+  let loaded = null;
+  const { send, open, sent, told } = setUp({ loads: () => new Promise((resolve) => { loaded = resolve; }) });
+  send({ type: 'load', ...FILES });
+  open(1);
+  await until(() => loaded);
+  assert.deepEqual(sent, []);
+  loaded();
+  await until(() => told('opened').length > 0);
+  assert.deepEqual(told('opened'), [{ type: 'opened', stream: 1 }]);
 });

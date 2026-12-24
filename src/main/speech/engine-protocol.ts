@@ -19,8 +19,9 @@ export type ToEngine =
   | { type: 'close'; stream: number }
   | { type: 'drop'; stream: number };
 
-/** What a stream tells: a voice begins or ends, a sentence, or that the app was called (with what was said after its name). `from`: where its voice begins, in samples since the microphone was opened. */
+/** What a stream tells: the models are loaded and it is heard, a voice begins or ends, a sentence, or that the app was called (with what was said after its name). `from`: where its voice begins, in samples since the microphone was opened. */
 export type StreamEvent =
+  | { type: 'opened'; stream: number }
   | { type: 'voice'; stream: number; speaking: boolean }
   | { type: 'text'; stream: number; text: string; from: number }
   | { type: 'called'; stream: number; text: string; from: number }
@@ -61,6 +62,7 @@ const FROM_ENGINE: Shapes = {
   probed: { gpu: truth },
   loaded: {},
   unusable: { message: text },
+  opened: { stream: number },
   voice: { stream: number, speaking: truth },
   text: { stream: number, text, from: number },
   called: { stream: number, text, from: number },

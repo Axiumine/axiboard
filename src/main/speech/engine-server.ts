@@ -106,6 +106,7 @@ class EngineServer {
       });
       const stream: Stream = { id, mode, language, vocabulary, detector, cutter, waiting: [], ended: new AbortController(), said: [], waitsUntil: -1 };
       this.streams.set(id, stream);
+      this.port.postMessage({ type: 'opened', stream: id });
     } catch (err) {
       this.port.postMessage({ type: 'failed', stream: id, message: messageOf(err) });
     }

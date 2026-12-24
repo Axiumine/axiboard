@@ -235,3 +235,13 @@ test('downloads go through, and are cancelled', async (t) => {
   speech.cancelDownload(PARAKEET.id);
   assert.equal((await speech.status()).engines[1].error, null);
 });
+
+test('it is ready when the engine of the next dictation is downloaded, and no process is started to say it is not', async (t) => {
+  const none = setUp(t, { installed: [] });
+  assert.equal(await none.speech.isReady(), false);
+  assert.equal(none.children.length, 0);
+  assert.equal(await setUp(t).speech.isReady(), true);
+  assert.equal(await setUp(t, { chosen: PARAKEET.id, installed: [QWEN] }).speech.isReady(), false);
+  assert.equal(await setUp(t, { platform: 'win32', arch: 'arm64' }).speech.isReady(), false);
+  assert.equal(await setUp(t, { gpu: null }).speech.isReady(), false, 'the library does not open here');
+});

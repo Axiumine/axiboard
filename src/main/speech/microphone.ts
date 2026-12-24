@@ -21,6 +21,8 @@ export class SpeechError extends Error {
 }
 
 export type MicrophoneEvent =
+  /** The engine is loaded, and hears. What came before is not lost: it hears that first. */
+  | { type: 'opened' }
   /** A voice is heard, or no longer. */
   | { type: 'voice'; speaking: boolean }
   /** One more sentence. `startedAt`: when its voice began (Date.now), however late the engine wrote it. */
@@ -96,7 +98,8 @@ export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: S
       case 'closed': isOver = true; finish(event.text); break;
       case 'failed': fail(new SpeechError('engine-failed', event.message)); break;
       case 'voice': onEvent({ type: 'voice', speaking: event.speaking }); break;
-      case 'skipped': onEvent({ type: 'skipped' }); break;
+      case 'opened':
+      case 'skipped': onEvent({ type: event.type }); break;
       default: onEvent({ type: event.type, text: event.text, startedAt: clock.timeOf(event.from) });
     }
   };

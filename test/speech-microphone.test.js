@@ -82,3 +82,9 @@ test('a sentence the engine had no time for is told', async () => {
   hear({ type: 'skipped' });
   assert.deepEqual(events, [{ type: 'skipped' }]);
 });
+
+test('it says when the engine is loaded and can hear', async () => {
+  const { events, hear } = setUp(() => 4);
+  hear({ type: 'opened' });
+  assert.deepEqual(events, [{ type: 'opened' }]);
+});

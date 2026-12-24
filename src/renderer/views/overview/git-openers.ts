@@ -84,8 +84,8 @@ async function openMerged({ repoPath, mainPath }: Of<'open-merged'>, run: Run): 
   void wtActionDialogs().merged(project, repository);
 }
 
-export const GIT_OPENERS: Handlers = {
+export const GIT_OPENERS = {
   'open-commit': openCommit,
   'open-changes': openChanges,
   'open-merged': openMerged,
-};
+} satisfies Partial<Handlers>;

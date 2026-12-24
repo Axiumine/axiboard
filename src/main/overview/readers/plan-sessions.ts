@@ -22,9 +22,9 @@ interface Link { file: string; itemText: string; sessionId: string; kind: string
 const LISTED = 50;
 const placeOf = ({ state }: PlanSession): number => (state === 'working' ? 0 : 1);
 
-function stateOf(live: SessionState | undefined, isAsked: boolean): PlanSessionState {
+function stateOf(live: SessionState | undefined, isAsking: boolean): PlanSessionState {
   if (!live || live.exited) return 'closed';
-  if (live.attention || isAsked) return 'waiting';
+  if (isAsking) return 'waiting';
   return live.busy || live.subagents ? 'working' : 'open';
 }
 
@@ -50,12 +50,12 @@ export function planSessionsReader({ pendingDiffs, sessions, isArchived }: PlanS
     kind: 'now',
     events: ['project-plan-changed', 'projects-changed', ...OPEN_EVENTS],
     async read({ id }, { ask }) {
-      const [plan, { states, asked }] = await Promise.all([ask<ProjectPlan & { links?: Link[] }>('get-project-plan', id, { archive: true }), openStates(ask, { pendingDiffs, sessions })]);
+      const [plan, { states, asking }] = await Promise.all([ask<ProjectPlan & { links?: Link[] }>('get-project-plan', id, { archive: true }), openStates(ask, { pendingDiffs, sessions })]);
       const textOf = itemOf(plan);
       const listed = lastLinks(plan.links ?? [], sessions.idNow)
         .filter(({ sessionId }) => sessions.ownerOf(sessionId) !== undefined && !isArchived(sessionId))
         .map((link): PlanSession => ({
-          sessionId: link.sessionId, title: sessions.titleOf(link.sessionId), state: stateOf(states.get(link.sessionId), asked.has(link.sessionId)), item: textOf(link), startedAt: Date.parse(link.at),
+          sessionId: link.sessionId, title: sessions.titleOf(link.sessionId), state: stateOf(states.get(link.sessionId), asking.has(link.sessionId)), item: textOf(link), startedAt: Date.parse(link.at),
         }))
         .sort((a, b) => placeOf(a) - placeOf(b) || b.startedAt - a.startedAt);
       return { value: { sessions: listed.slice(0, LISTED), total: listed.length } };

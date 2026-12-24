@@ -77,12 +77,14 @@ const folders: WidgetDef = {
   view: input => fromSources(input, ['folders'], ({ folders: source }) => foldersView(source, softSource(input, 'git'))),
 };
 
+function setupRow({ path, name, files }: SetupSource['folders'][number]): Row {
+  const look = { op: 'open-agent-setup' } as const;
+  return { key: path, icon: 'shield', text: name, state: `${countText(files, 'file')} changed`, tone: 'warn', open: look, buttons: [{ label: 'Look', action: look }] };
+}
+
 function setupView({ folders: changed }: SetupSource): WidgetView {
   if (!changed.length) return { state: 'empty', text: 'Nothing changed' };
-  const look = { op: 'open-agent-setup' } as const;
-  const rows = changed.map(({ path, name, files }): Row => ({
-    key: path, icon: 'shield', text: name, state: `${countText(files, 'file')} changed`, tone: 'warn', open: look, buttons: [{ label: 'Look', action: look }],
-  }));
+  const rows = changed.map(setupRow);
   return { state: 'ready', body: { kind: 'rows', rows }, count: countText(changed.reduce((sum, { files }) => sum + files, 0), 'file'), total: rows.length };
 }
 
@@ -118,4 +120,4 @@ const space: WidgetDef = {
   view: input => fromSources(input, ['space'], ({ space: source }) => spaceView(source)),
 };
 
-export { folders, lsp, setup, space };
+export { folders, lsp, setup, setupRow, space };

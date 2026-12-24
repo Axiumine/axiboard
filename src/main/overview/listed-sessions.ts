@@ -19,6 +19,8 @@ export interface ListedRow {
   launchedBy: string | null;
   squadName: string | null;
   isArchived: boolean;
+  /** It has no conversation on disk yet: its time is that of its terminal. */
+  isOnlyTerminal?: true;
 }
 
 export interface ListedSessionsDeps {
@@ -42,13 +44,13 @@ function leftOut(db: ListedSessionsDeps['db']): (row: { projectPath?: string | n
 }
 
 /** What the user and the app keep of a session, beside what is on disk. */
-const keptOf = (meta: ReturnType<ListedSessionsDeps['db']['getMeta']> | undefined): Omit<ListedRow, 'id' | 'title' | 'at'> =>
+const keptOf = (meta: ReturnType<ListedSessionsDeps['db']['getMeta']> | undefined): Omit<ListedRow, 'id' | 'title' | 'at' | 'isOnlyTerminal'> =>
   ({ trackId: meta?.trackId ?? null, launchedBy: meta?.launchedBy ?? null, squadName: meta?.squadName ?? null, isArchived: !!meta?.archived });
 
 export function createListedSessions({ db, sessions }: ListedSessionsDeps): ListedSessions {
   function ofTerminal({ id, session }: OpenTerminal): ListedRow {
     const kept = keptOf(db.getMeta(id));
-    return { id, title: sessions.titleOf(id) || (session.isPlainTerminal ? 'Terminal' : ''), at: timeOf(session._openedAt), ...kept, trackId: session.trackId ?? kept.trackId };
+    return { id, title: sessions.titleOf(id) || (session.isPlainTerminal ? 'Terminal' : ''), at: timeOf(session._openedAt), ...kept, trackId: session.trackId ?? kept.trackId, isOnlyTerminal: true };
   }
 
   return (projectId) => {

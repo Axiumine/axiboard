@@ -38,7 +38,8 @@ function listsOf({ kind, repoPath }: Row, answers: WidgetInput['sources']): [Sou
   }
   return [
     ['pulls', idsIn(answers.pulls, repoPath, numberOf)],
-    ['mine', idsIn(answers.mine, repoPath, numberOf)],
+    // A merged one is listed there because it is.
+    ['mine', idsIn(answers.mine, repoPath, (item) => (item.role === 'merged' ? [] : [item.number]))],
     ['gitlab', idsIn(answers.gitlab, repoPath, numberOf)],
     ['overlaps', idsIn(answers.overlaps, repoPath, (item) => [item.first.number, item.second.number])],
   ];

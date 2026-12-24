@@ -80,18 +80,20 @@ async function openJob({ jobId, at }: Extract<Action, { op: 'open-job' }>, run: 
   });
 }
 
-export const OPENERS: Handlers = {
+export const OPENERS = {
   ...GIT_OPENERS,
   ...SESSION_OPENERS,
   'open-tab': openTab,
   'open-file': openFile,
   'open-url': async ({ url }) => { await window.api.openExternal(url); },
-  'open-pull-request': ({ repoPath, number }, run) => showGit(run, 'pulls', repoPath, () => {
+  'open-pull-request': ({ repoPath, number, url }, run) => (url ? window.api.openExternal(url) : showGit(run, 'pulls', repoPath, () => {
     // What the view said of another one is over.
     prTabState(run.project.id).notice = null;
     wantPr(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
+  })),
+  'open-merge-request': ({ repoPath, iid, isMerged }, run) => showGit(run, 'gitlab-mrs', repoPath, () => {
+    wantedMrs.want(run.project.id, repoPath, { iid, onGone: isMerged ? null : rowIsOld(run) });
   }),
-  'open-merge-request': ({ repoPath, iid }, run) => showGit(run, 'gitlab-mrs', repoPath, () => { wantedMrs.want(run.project.id, repoPath, { iid, onGone: rowIsOld(run) }); }),
   'open-issue': ({ repoPath, number, service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-issues' : 'issues', repoPath, () => {
     (service === 'gitlab' ? wantedGitlabIssues : wantedIssues).want(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
   }),
@@ -106,4 +108,4 @@ export const OPENERS: Handlers = {
   // The app has no login of its own: the view says how to sign in, with the command of the service.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
   ...PROJECT_OPENERS,
-};
+} satisfies Partial<Handlers>;

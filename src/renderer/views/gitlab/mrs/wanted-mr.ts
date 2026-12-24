@@ -7,8 +7,8 @@ import { Wanted } from '../../git-workspace/wanted';
 
 export interface WantedMr {
   iid: number;
-  /** It is not open any more: what the user pressed shows an old state. */
-  onGone: () => void;
+  /** It is not open any more: what the user pressed shows an old state. Null when that said it was merged. */
+  onGone: (() => void) | null;
 }
 
 export const wantedMrs = new Wanted<WantedMr>();

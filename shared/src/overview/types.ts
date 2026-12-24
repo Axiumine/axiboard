@@ -64,8 +64,10 @@ type Action =
   | { op: 'open-sessions'; step?: NextStepKey; withClosed?: boolean }
   | { op: 'open-file'; path: string }
   | { op: 'open-url'; url: string }
-  | { op: 'open-pull-request'; repoPath: string; number: number }
-  | { op: 'open-merge-request'; repoPath: string; iid: number }
+  /** `url` is its page on GitHub, for one that was merged: the desktop's Git tab has the open ones only, and that is opened there. */
+  | { op: 'open-pull-request'; repoPath: string; number: number; url?: string }
+  /** `isMerged`: that it is not open any more is no news. */
+  | { op: 'open-merge-request'; repoPath: string; iid: number; isMerged?: true }
   /** Those of GitHub, or with `service` of GitLab, whose runs are its pipelines. */
   | { op: 'open-issue'; repoPath: string; number: number; service?: 'gitlab' }
   | { op: 'open-run'; repoPath: string; runId: number; service?: 'gitlab' }

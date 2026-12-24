@@ -11,8 +11,8 @@ import type { Action, CatalogEntry, ReadyView, RowButton, Trouble, WidgetView } 
 import { clockText } from './when';
 import type { WidgetDef } from './widget';
 
-/** What a card knows of its widget: what the catalogue says of it, and its definition when there is one. */
-type CardDef = CatalogEntry & Partial<Pick<WidgetDef, 'shape' | 'opens'>>;
+/** What a card knows of its widget. */
+type CardDef = CatalogEntry & Pick<WidgetDef, 'shape' | 'opens'>;
 
 /** What there is to draw, and what could not be read of it: a view that failed still has the last one that did not. */
 function readOf(view: WidgetView): { ready: ReadyView | null; trouble: Trouble | undefined; saysWhy: boolean } {

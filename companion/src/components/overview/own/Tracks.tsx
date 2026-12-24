@@ -128,7 +128,7 @@ export function Tracks({ project, room, onAction }: OwnProps) {
         />
       ))}
       <View style={styles.foot}>
-        <More more={more} shown={shown.length} isLeast={false} title="Tracks" opens={WIDGETS.tracks?.opens ?? null} onAction={onAction} />
+        <More more={more} shown={shown.length} isLeast={false} title="Tracks" opens={WIDGETS.tracks.opens ?? null} onAction={onAction} />
         {canAdd ? (
           <Pressable onPress={newTrack} style={({ pressed }) => [styles.add, { height: heights.foot }, pressed && styles.pressed]} accessibilityRole="button">
             <CardText style={styles.addText}>New track…</CardText>

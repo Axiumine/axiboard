@@ -82,7 +82,7 @@ async function changeQueue({ do: what, entryId }: Extract<Action, { op: 'queue' 
   await readSourcesAgain(page.project.id, sources);
 }
 
-const CHANGES: Handlers = {
+const CHANGES = {
   'restart-session': restart,
   'set-plan-item': tick,
   'add-todo': ({ text }, run) => changePlan(run, { op: 'add_todo', text }),
@@ -107,12 +107,12 @@ const CHANGES: Handlers = {
   'bring-back': ({ id }) => act('set-session-later', [id, null]),
   'undo-change': ({ sessionId, changeId }) => act('undo-session-change', [sessionId, changeId]),
   'read-again': ({ sources }, { page }) => readSourcesAgain(page.project.id, sources),
-};
+} satisfies Partial<Handlers>;
 
 const HANDLERS: Handlers = { ...OPENERS, ...CHANGES };
 
 /** The handler of an action, which takes that action: the table says so by name. */
-const handlerOf = (action: Action) => HANDLERS[action.op] as ((action: Action, run: Run) => unknown) | undefined;
+const handlerOf = (action: Action) => HANDLERS[action.op] as (action: Action, run: Run) => unknown;
 
 /** The question before an action, its first line as the title. A review asks with the words of the Activity tab. */
 function questionOf(action: Action, { confirm, label }: ActionOrigin): { title: string; message: string; yes: string } | null {
@@ -134,15 +134,10 @@ function isWanted(question: { title: string; message: string; yes: string }): Pr
 
 /** Does what a widget asks. It never rejects: false when it was not done, after telling the user why. */
 export async function runAction(page: OverviewPage, action: Action, origin: ActionOrigin): Promise<boolean> {
-  const handler = handlerOf(action);
-  if (!handler) {
-    Alert.alert('This cannot be opened from here yet.');
-    return false;
-  }
   const question = questionOf(action, origin);
   if (question && !(await isWanted(question))) return false;
   try {
-    await handler(action, { page, sources: origin.sources });
+    await handlerOf(action)(action, { page, sources: origin.sources });
     return true;
   } catch (error) {
     Alert.alert('That did not work', failureText(error));

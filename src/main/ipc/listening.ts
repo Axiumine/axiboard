@@ -29,26 +29,27 @@ function requestOf(value: unknown): DictationRequest {
   return { ...(typeof sessionId === 'string' && { sessionId }), isTest: isTest === true };
 }
 
+type Reply = (page: DictationPage, value: unknown) => unknown;
+
+/** What the app's own pages are answered; anyone else gets null. */
+const forPage = (reply: Reply) => (event: AskingPage | null, value: unknown): unknown => (event && isAppPage(event) ? reply(event.sender, value) : null);
+
 export function registerListening(ipcMain: Pick<IpcMainLike, 'handle' | 'on'>, listening: ListeningService, engines: EngineChoices): void {
-  const answer = (channel: string, reply: (page: DictationPage, value: unknown) => unknown): void => {
-    ipcMain.handle(channel, (event: AskingPage | null, value: unknown) => (event && isAppPage(event) ? reply(event.sender, value) : null));
-  };
-  answer('get-listening', () => listening.now);
-  answer('open-voice-command', () => { listening.openCommand(); });
-  answer('close-microphone', () => { listening.close(); });
-  answer('open-dictation', (page, request) => listening.dictate(page, requestOf(request)));
-  answer('end-dictation', (page, id) => { listening.endDictation(page, id); });
+  ipcMain.handle('get-listening', forPage(() => listening.now));
+  ipcMain.handle('open-voice-command', forPage(() => { listening.openCommand(); }));
+  ipcMain.handle('close-microphone', forPage(() => { listening.close(); }));
+  ipcMain.handle('open-dictation', forPage((page, request) => listening.dictate(page, requestOf(request))));
+  ipcMain.handle('end-dictation', forPage((page, id) => { listening.endDictation(page, id); }));
 
-  answer('get-speech', () => engines.status());
-  answer('download-speech-engine', async (_page, id) => ({ error: await engines.download(String(id)) }));
-  answer('cancel-speech-download', (_page, id) => { engines.cancel(String(id)); });
-  answer('delete-speech-engine', async (_page, id) => ({ error: await engines.remove(String(id)).catch(messageOf) }));
+  ipcMain.handle('get-speech', forPage(() => engines.status()));
+  ipcMain.handle('download-speech-engine', forPage(async (_page, id) => ({ error: await engines.download(String(id)) })));
+  ipcMain.handle('cancel-speech-download', forPage((_page, id) => { engines.cancel(String(id)); }));
+  ipcMain.handle('delete-speech-engine', forPage(async (_page, id) => ({ error: await engines.remove(String(id)).catch(messageOf) })));
 
-  answer('get-microphone-wanted', (page) => (listening.isPage(page) ? listening.wanted : null));
-  const hear = (channel: string, take: (value: unknown) => void): void => {
-    ipcMain.on(channel, (event: AskingPage | null, value: unknown) => { if (event && isAppPage(event) && listening.isPage(event.sender)) take(value); });
-  };
-  hear('microphone-heard', (samples) => { if (samples instanceof Float32Array && samples.length <= MOST_SAMPLES) listening.heard(samples); });
-  hear('microphone-lost', (why) => { listening.lost(why); });
-  hear('microphone-devices-changed', () => { listening.devicesChanged(); });
+  // The page that has the microphone, and no other.
+  const forMicrophone = (reply: (value: unknown) => unknown) => forPage((page, value) => (listening.isPage(page) ? reply(value) : null));
+  ipcMain.handle('get-microphone-wanted', forMicrophone(() => listening.wanted));
+  ipcMain.on('microphone-heard', forMicrophone((samples) => { if (samples instanceof Float32Array && samples.length <= MOST_SAMPLES) listening.heard(samples); }));
+  ipcMain.on('microphone-lost', forMicrophone((why) => { listening.lost(why); }));
+  ipcMain.on('microphone-devices-changed', forMicrophone(() => { listening.devicesChanged(); }));
 }

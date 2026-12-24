@@ -194,6 +194,7 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
     BrowserWindow,
     clipboard: lenient({}, calls, 'clipboard'),
     dialog,
+    globalShortcut: { register: () => true, unregister() {} },
     ipcMain: { handle() {}, on() {}, removeHandler() {}, removeAllListeners() {} },
     Menu,
     nativeTheme,
@@ -207,6 +208,8 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
     session: { fromPartition: () => lenient({}, calls, 'session'), defaultSession: lenient({}, calls, 'defaultSession') },
     shell: { opened, openExternal: async (/** @type {string} */ url) => { opened.push(url); }, openPath: async (/** @type {string} */ file) => { opened.push(file); return ''; } },
     ShareMenu: class {},
+    systemPreferences: { getMediaAccessStatus: () => 'granted', askForMediaAccess: async () => true },
+    utilityProcess: { fork: () => { throw new Error('no process here'); } },
     webContents: { getAllWebContents: () => allContents, fromId: (/** @type {number} */ id) => allContents.find((c) => c.id === id) || null },
     autoUpdater: new EventEmitter(),
   };

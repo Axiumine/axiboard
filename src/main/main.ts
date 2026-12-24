@@ -30,7 +30,7 @@ import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { AlertValues, CatalogScanner, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, TunnelsModule, VersionsFor, WebPagesSetup, DbModule, ElectronMain, HarnessesModule, KnowledgeModule, LaunchErrorOptions, MainSession, ProcessOwner, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule } from './main-types';
 
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, screen, session: electronSession, shell, ShareMenu, utilityProcess, webContents } = require('electron') as ElectronMain;
+const { app, BrowserWindow, clipboard, dialog, globalShortcut, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, screen, session: electronSession, shell, ShareMenu, systemPreferences, utilityProcess, webContents } = require('electron') as ElectronMain;
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
 const { install: installIpcRegistry, getHandler }: RegistryModule = require('./ipc-registry');
@@ -1327,12 +1327,12 @@ const { webWindows } = require('./app/web-window').createWebWindow(ipcMain, () =
 
 // --- The terminal's Commands palette in a window of its own (app/commands-window.ts) ---
 // Its sink and handler are added here; main.js's state is read when a page asks.
-const { commandsWindows } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths, mainWindow }));
+const { commandsWindows, insertInChat } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths, mainWindow }));
 
 // The Improve prompt window in a window of its own (app/prompt-improver-window.ts),
 // for the session it was opened for (prompt-improver-windows.js). Its handlers
 // are registered here; main.js's state is read when it is used.
-require('./app/prompt-improver-window').createPromptImproverWindow(ipcMain, { createPromptImproverWindows, bringForward }, () => ({
+const { promptImproverWindows } = require('./app/prompt-improver-window').createPromptImproverWindow(ipcMain, { createPromptImproverWindows, bringForward }, () => ({
   createPageWindow, appPaths, sessionWindows, mainWindow,
 }));
 
@@ -1604,7 +1604,7 @@ function stopSessions() {
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 const externalApps = createExternalApps({ ipcMain, database: dbModule.database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
-const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess }); const phoneDictations = offerDictation(voice.speech); // The voice's services (app/voice-wiring.ts), and dictation for the phones.
+const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess, listening: { app, BrowserWindow, screen, globalShortcut, powerMonitor, systemPreferences, session: electronSession, appPaths, platform: process.platform, env: process.env, addSink, getSettings: () => getSetting('global'), saveSettings: patch => settingsPatcher.patch('global', patch), sessionOf: id => activeSessions.get(id), inChat: insertInChat, inTerminal: request => promptImproverWindows.apply(request) } }); const phoneDictations = offerDictation(voice.speech); // The voice's services (app/voice-wiring.ts), and dictation for the phones.
 const remoteServer = createRemoteServer({
   protocol: createRemoteProtocol(nacl),
   auth: remoteAuth,
@@ -2052,7 +2052,7 @@ app.whenReady().then(() => runStartup(log, [
   ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],
   // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).
   ['theme', () => { require('./app/start-theme').applyStartTheme({ SettingsModel, getSetting, setSetting, windowTheme }); }],
-  ['web pages', () => webPage.setupWebPages({ app, session: electronSession, shell, clipboard, Menu, log })],
+  ['microphone', () => { voice.listening.start(); }], ['web pages', () => webPage.setupWebPages({ app, session: electronSession, shell, clipboard, Menu, log })],
   ['crashes', () => watchPages({ app, dialog, log, windowOf: windowOfPage, isQuitting: () => appIsQuitting })],
   ['menu', buildMenu],
   ['hidden project times', initializeHiddenProjectTimestamps],
@@ -2099,7 +2099,7 @@ app.on('before-quit', (event) => {
   runSteps(log, 'quit', [
     // The windows still open come back at the next start.
     ['open windows', freezeOpenWindows],
-    ['phone tunnels', () => remoteTunnels.stop()], ['dictation', () => voice.speech.dispose()],
+    ['phone tunnels', () => remoteTunnels.stop()], ['microphone', () => { voice.listening.dispose(); }], ['dictation', () => voice.speech.dispose()],
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],

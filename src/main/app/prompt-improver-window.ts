@@ -15,7 +15,7 @@ import type { ImproverWindow } from '../prompt-improver-windows';
 interface PromptImproverWindows {
   open(state: unknown): unknown;
   take(token: unknown): unknown;
-  apply(request: unknown): Promise<{ ok?: boolean }>;
+  apply(request: unknown): Promise<{ ok?: boolean; error?: string }>;
   applied(id: unknown, result: unknown): void;
 }
 

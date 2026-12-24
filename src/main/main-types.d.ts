@@ -301,7 +301,7 @@ export interface CommandsWindowModule {
     ipcMain: IpcMainLike,
     addSink: (sink: (channel: string, args: unknown[]) => void) => unknown,
     get: () => { bringForward(win: import('electron').BrowserWindow): void; createPageWindow: PageWindows['createPageWindow']; appPaths: { page(name: string): string }; mainWindow?: import('electron').BrowserWindow | null },
-  ): { commandsWindows: Map<string, import('electron').BrowserWindow> };
+  ): { commandsWindows: Map<string, import('electron').BrowserWindow>; insertInChat: import('./app/chat-insert-relay').AskChat };
 }
 type PageWindows = ReturnType<typeof import('./app/page-windows').createPageWindows>;
 

@@ -420,7 +420,7 @@ printf '%s\\0' "$@"
       buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, ...require(P.file('src/main/app/steps.ts')),
       watchPages: quiet, scheduleClock: { start: quiet, stop: quiet }, mergeQueue: { start: quiet, stop: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, factory: { start: quiet, stop: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
       unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
-      remoteTunnels: { stop: quiet }, voice: { speech: { dispose: quiet } }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
+      remoteTunnels: { stop: quiet }, voice: { speech: { dispose: quiet }, listening: { start: quiet, dispose: quiet } }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(), processMonitor: { stopTree: async (_pid, stop) => { await stop(); return { ok: true }; } },
     });
     vm.runInContext(code, context);

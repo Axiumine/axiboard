@@ -59,7 +59,7 @@ export class ListeningService {
     this.window = new ListeningWindow({ ...deps, onGone: () => { this.listener.lost('The page of the microphone stopped.'); } });
     this.listener = new Listener({
       microphone: { open: () => { void this.openMicrophone(); }, close: () => { this.closeMicrophone(); } },
-      open: deps.speech.open,
+      open: (request) => deps.speech.open(request),
       onCommand: (command) => { this.carryOut(command); },
       onState: () => { this.tell(); },
     });

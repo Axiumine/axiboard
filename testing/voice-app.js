@@ -7,6 +7,7 @@
 // one, that puts it in the world. A test that waits or speaks moves the clock
 // with node's own mock timers.
 const srcPaths = require('./paths');
+const { fakeElectron } = require('./listening-fakes');
 const { addSession, createManageApp, createWorld } = require('./manage-app');
 
 /** @type {typeof import('../src/main/app/voice-wiring')} */
@@ -23,13 +24,30 @@ const NO_DICTATION = {
   utilityProcess: { fork: () => { throw new Error('no engine here'); } },
 };
 
+/** A computer with a microphone, whose settings are `settings`: its windows, its screen and its keys are made up. */
+function fakeListening(/** @type {Record<string, unknown>} */ settings = {}) {
+  const { deps, windows } = fakeElectron();
+  const keys = /** @type {Map<string, () => void>} */ (new Map());
+  /** @type {import('../src/main/app/voice-wiring').VoiceDeps['listening']} */
+  const listening = {
+    ...deps, platform: 'linux', env: {},
+    globalShortcut: { register: (accelerator, pressed) => keys.set(accelerator, pressed) === keys, unregister: (accelerator) => { keys.delete(accelerator); } },
+    powerMonitor: { on() {} },
+    systemPreferences: { getMediaAccessStatus: () => 'granted', askForMediaAccess: async () => true },
+    session: { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } },
+    getSettings: () => settings, saveSettings: async (patch) => Object.assign(settings, patch), addSink() {},
+    sessionOf: () => undefined, inChat: async () => false, inTerminal: async () => ({ ok: false }),
+  };
+  return { listening, keys, windows };
+}
+
 /** @typedef {{ spec: Record<string, unknown>; trusted: { origin: 'voice' } }} Launched */
 
 /**
  * `answer`: what the launcher answers for the nth session, when it does not start it.
- * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation }} [options]
+ * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation; listening?: ReturnType<typeof fakeListening>['listening'] }} [options]
  */
-function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION } = {}) {
+function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION, listening = fakeListening().listening } = {}) {
   const app = createManageApp(world);
   const launches = /** @type {Launched[]} */ ([]);
   const logged = /** @type {string[]} */ ([]);
@@ -53,7 +71,7 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
   const voice = createVoice({
     ipcMain: { on() {}, handle: (channel, handler) => { handlers.set(channel, handler); } }, mainWindow: () => null, focusedWindow: () => null, isPlace: () => false, bringForward() {},
     sessionTools: { control: app.control, host: app.host, changeView }, launcher,
-    ...dictation,
+    ...dictation, listening,
     log: { info: (...args) => { logged.push(args.map(String).join(' ')); }, error: (...args) => { world.errors.push(args); } },
   });
   const confirmations = app.host.app.confirmations();
@@ -63,4 +81,4 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
 /** The calls that wait for one another are over, whatever the clock says. */
 const settled = async () => { for (let turn = 0; turn < 20; turn++) await Promise.resolve(); };
 
-module.exports = { createVoiceApp, settled };
+module.exports = { createVoiceApp, fakeListening, settled };

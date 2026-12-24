@@ -631,6 +631,39 @@ contextBridge.exposeInMainWorld('api', {
     ipcRenderer.on('voice-turns-changed', handler);
     return () => ipcRenderer.removeListener('voice-turns-changed', handler);
   },
+  getListening: () => ipcRenderer.invoke('get-listening'),
+  onListeningChanged: (callback) => {
+    const handler = (_event, now) => callback(now);
+    ipcRenderer.on('listening-changed', handler);
+    return () => ipcRenderer.removeListener('listening-changed', handler);
+  },
+  openVoiceCommand: () => ipcRenderer.invoke('open-voice-command'),
+  closeMicrophone: () => ipcRenderer.invoke('close-microphone'),
+  openDictation: (request) => ipcRenderer.invoke('open-dictation', request),
+  endDictation: (id) => ipcRenderer.invoke('end-dictation', id),
+  onDictationHeard: (callback) => {
+    const handler = (_event, event) => callback(event);
+    ipcRenderer.on('dictation-heard', handler);
+    return () => ipcRenderer.removeListener('dictation-heard', handler);
+  },
+  getMicrophoneWanted: () => ipcRenderer.invoke('get-microphone-wanted'),
+  onMicrophoneWanted: (callback) => {
+    const handler = (_event, wanted) => callback(wanted);
+    ipcRenderer.on('microphone-wanted', handler);
+    return () => ipcRenderer.removeListener('microphone-wanted', handler);
+  },
+  sendMicrophoneHeard: (samples) => ipcRenderer.send('microphone-heard', samples),
+  sendMicrophoneLost: (why) => ipcRenderer.send('microphone-lost', why),
+  sendMicrophoneDevicesChanged: () => ipcRenderer.send('microphone-devices-changed'),
+  getSpeech: () => ipcRenderer.invoke('get-speech'),
+  onSpeechChanged: (callback) => {
+    const handler = (_event) => callback();
+    ipcRenderer.on('speech-changed', handler);
+    return () => ipcRenderer.removeListener('speech-changed', handler);
+  },
+  downloadSpeechEngine: (id) => ipcRenderer.invoke('download-speech-engine', id),
+  cancelSpeechDownload: (id) => ipcRenderer.invoke('cancel-speech-download', id),
+  deleteSpeechEngine: (id) => ipcRenderer.invoke('delete-speech-engine', id),
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),

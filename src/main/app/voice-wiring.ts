@@ -5,6 +5,7 @@
 // a field of VoiceDeps.
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoice } from '../ipc/voice';
+import { voiceChoices, type VoiceChoices } from '../listening/choices';
 import { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
@@ -18,16 +19,19 @@ import { VoiceSessions, type VoiceLauncher } from '../voice/voice-sessions';
 import { sayable } from '../voice/words';
 import { AppCommands } from './app-commands';
 import type { AppCommandsDeps } from './app-commands';
+import { createListening, type Listening, type ListeningWiringDeps } from './listening-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
 
 export interface VoiceDeps extends AppCommandsDeps {
-  ipcMain: AppCommandsDeps['ipcMain'] & Pick<IpcMainLike, 'handle'>;
+  ipcMain: AppCommandsDeps['ipcMain'] & Pick<IpcMainLike, 'handle' | 'on'>;
   sessionTools: Pick<SessionControlWiring, 'control' | 'host' | 'changeView'>;
   launcher: VoiceLauncher;
   db: { DATA_DIR: string; listProjects(): { name: string }[] };
   /** Electron's. */
   net: { fetch: SpeechDeps['fetchImpl'] };
   utilityProcess: SpeechDeps['utilityProcess'];
+  /** What the microphone needs of Electron, of the settings and of the sessions. */
+  listening: Omit<ListeningWiringDeps, 'ipcMain' | 'speech' | 'log'>;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
 }
 
@@ -48,6 +52,8 @@ export interface Voice {
   changes: VoiceChanges;
   /** Dictation: the engines to download, and a microphone to open. */
   speech: Speech;
+  /** The computer's microphone: its shortcut, always listening and the sign that it is open. */
+  listening: Listening;
 }
 
 /** The project whose page the user is on, or the one of the session in front of them. */
@@ -57,8 +63,20 @@ async function projectInFront({ control: { shared }, host }: VoiceDeps['sessionT
   return shared.placeOf(place.sessionId, host.db.getCachedSessionInfo(place.sessionId)?.projectPath).project?.id ?? null;
 }
 
+/** Dictation and the microphone, as Settings › Voice has them. */
+function createHearing({ db, net, utilityProcess, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
+  const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
+  const speech = createSpeech({
+    dataDir: db.DATA_DIR, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: (url, init) => net.fetch(url, init),
+    projectNames: () => db.listProjects().map(({ name }) => sayable(name)),
+    chosenEngine: () => choices().engine || null, language: () => choices().language || null, onChange: () => { listening.enginesChanged(); },
+  });
+  const listening = createListening({ ...hearing, ipcMain, speech, log });
+  return { speech, listening };
+}
+
 export function createVoice(deps: VoiceDeps): Voice {
-  const { sessionTools: { control: { shared }, host, changeView }, launcher, log, db, net, utilityProcess, ipcMain } = deps;
+  const { sessionTools: { control: { shared }, host, changeView }, launcher, log, ipcMain } = deps;
   const confirmations = () => host.app.confirmations();
   const plans = new PlanProposals({ changed: () => {} });
   const changes = new VoiceChanges({ log: () => host.app.changes(), view: changeView });
@@ -76,14 +94,12 @@ export function createVoice(deps: VoiceDeps): Voice {
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
   });
   registerVoice(ipcMain, immediate);
+  const { speech, listening } = createHearing(deps);
+  // What is said goes the same way as what is typed.
+  listening.onCommand(({ text, startedAt }) => { void immediate.said(text, startedAt); });
   return {
     commands, spoken, immediate,
     control: new VoiceControl({ confirmations, clickOnly, sessions, plans, log }),
-    plans, sessions, changes,
-    // The engine that is best on this computer, in any language, until the settings have a choice.
-    speech: createSpeech({
-      dataDir: db.DATA_DIR, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: (url, init) => net.fetch(url, init),
-      projectNames: () => db.listProjects().map(({ name }) => sayable(name)), chosenEngine: () => null, language: () => null, onChange: () => {},
-    }),
+    plans, sessions, changes, speech, listening,
   };
 }

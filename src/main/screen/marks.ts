@@ -99,10 +99,9 @@ class MarkReader {
   private box({ x, y, width, height }: MarkArgs): Area {
     this.at({ x, y });
     if (width === undefined || height === undefined) return refuse('A box needs "width" and "height".');
-    const { area, image } = this.map;
+    const { image } = this.map;
     if (x + width > image.width || y + height > image.height) refuse('The box ends outside the image.');
-    const corner = this.map.toScreenSize({ width: x, height: y });
-    return { x: area.x + corner.width, y: area.y + corner.height, ...this.map.toScreenSize({ width, height }) };
+    return this.map.toScreenArea({ x, y, width, height });
   }
 
   private end({ x, y, toX, toY }: MarkArgs): Point {

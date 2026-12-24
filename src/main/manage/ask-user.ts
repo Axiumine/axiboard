@@ -23,6 +23,8 @@ export interface Ask {
   tool: string;
   title: string;
   details: ConfirmationDetail[];
+  /** 'computer': no paired phone hears of it, or answers it. */
+  where?: 'computer';
 }
 
 export type AskUser = (caller: Caller, ask: Ask, signal?: AbortSignal) => Promise<void>;

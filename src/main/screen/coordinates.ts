@@ -54,7 +54,9 @@ export function fitted(size: Size): Size {
   return withLongSide(size, fits);
 }
 
-/** An image of a part of the screen. */
+export const wholeOf = ({ width, height }: Size): Area => ({ x: 0, y: 0, width, height });
+
+/** An image of a part of the screen, or of a larger image. */
 export class ShotMap {
   readonly image: Size;
   readonly area: Area;
@@ -76,6 +78,12 @@ export class ShotMap {
 
   toScreenSize({ width, height }: Size): Size {
     return { width: width * this.area.width / this.image.width, height: height * this.area.height / this.image.height };
+  }
+
+  /** What a part of the image is of. */
+  toScreenArea({ x, y, width, height }: Area): Area {
+    const from = this.toScreenSize({ width: x, height: y });
+    return { x: this.area.x + from.width, y: this.area.y + from.height, ...this.toScreenSize({ width, height }) };
   }
 
   /** The pixel that shows a point of the screen; null when none does. */

@@ -254,6 +254,7 @@ const OWN_ERRORS: Record<string, string> = {
   'add_project_folder.name': '"name" must be text of 1 to 100 characters.',
   'add_project_folder.folders': '"folders" must be a list of 1 to 20 folders, each an object with "path" and, if wanted, "mode" (in-place, worktree) and "branch".',
   'update_schedules.name': '"name" must be text of 1 to 100 characters.',
+  'annotate_screen.marks': '"marks" must be a list of 0 to 8 marks, each an object with "kind" (circle, arrow, box, label, pointer, step), "x", "y" and, as the kind needs, "radius", "width", "height", "toX", "toY", "number", "text" (up to 60 characters): whole numbers, in pixels of the image.',
 };
 
 const isNumber = (value: unknown): value is number => typeof value === 'number';

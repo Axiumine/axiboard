@@ -1,5 +1,6 @@
 [
  "activity-changed",
+ "chosen-remote-changed",
  "cli-busy-state",
  "cli-subagent-state",
  "command-catalog-updated",
@@ -21,6 +22,8 @@
  "merge-queue-dashboard-exit",
  "notification-sent",
  "notifications-changed",
+ "overview-layout-changed",
+ "overview-source-changed",
  "process-exited",
  "project-plan-changed",
  "projects-changed",

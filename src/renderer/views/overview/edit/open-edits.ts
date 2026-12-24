@@ -80,6 +80,12 @@ export function closeEdit({ store, project }: OpenEdit): void {
   tellListeners();
 }
 
+/** Gives up what is composed for a project. */
+export function dropEdit(projectId: string): void {
+  const kept = edits.get(projectId);
+  if (kept) closeEdit(kept.open);
+}
+
 /** The page of the Overview went away: an edit with nothing in it goes too, the others wait there for the user. */
 export function closeUnchanged(): void {
   for (const { open } of [...edits.values()]) if (!open.store.isUnsaved && !open.store.state().isSaving) closeEdit(open);

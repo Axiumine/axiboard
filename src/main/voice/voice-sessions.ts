@@ -82,15 +82,24 @@ export class VoiceSessions {
     return { project: start.project.id, details: detailsOf(start, checkedPrompt(asked.prompt)), seal: sealOf(start) };
   };
 
+  /** One that was closed does no more work: the step, begun again, starts another in its place. */
+  #isOver({ sessionId }: Started): boolean {
+    const { live } = this.#deps.core;
+    const state = live.stateOf(live.currentId(sessionId));
+    return state === 'closed' || state === 'exited';
+  }
+
   /** Starts the sessions of a step the user approved, one after the other, as they were approved. Where the user does the steps, it starts none. */
   startThoseOf(step: ApprovedStep): Promise<readonly Started[]> {
     return this.#deps.core.inTurn(async () => {
       if (step.mode !== 'do-it') refuse(BY_THE_USER);
       const started = this.#ofStep.get(step.key) ?? [];
       this.#ofStep.set(step.key, started);
-      for (const session of step.step.sessions.slice(started.length)) {
+      for (const [index, session] of step.step.sessions.entries()) {
+        const was = started.at(index);
+        if (was && !this.#isOver(was)) continue;
         this.#deps.plans.check(step);
-        started.push(await this.#launch(session));
+        started[index] = await this.#launch(session);
       }
       return started;
     });

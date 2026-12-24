@@ -304,3 +304,31 @@ test('the model\'s other text for a plan is to be approved again', async (t) => 
   assert.deepEqual([next.revision, next.state], [2, 'proposed']);
   assert.throws(() => app.voice.control.propose({ goal: 'x', steps: [{ text: 'x', does: ['adds'], sessions: [{ project: 'Nowhere', prompt: 'x' }] }] }, app.conversation), /No project named/);
 });
+
+test('tried again, a session of a step that was closed starts anew, and the others stay', async (t) => {
+  const app = speaking(t);
+  app.propose({ goal: 'x', steps: [{ text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] }] });
+  await app.say('fallo tu');
+  await settled();
+  Object.assign(app.world.live.get('new-1'), { busy: false, exited: true });
+  Object.assign(app.world.live.get('new-2'), { busy: false });
+  app.control.shared.live.onEvent('process-exited', ['new-1', 1]);
+  app.control.shared.live.onEvent('cli-busy-state', ['new-2', false]);
+  for (let turn = 0; turn < 5; turn++) await settled();
+  const { board } = app.voice.board;
+  assert.deepEqual(board.view().plan.steps[0].state, 'failed');
+  assert.deepEqual(await app.say('riprova'), { did: 'began-again' });
+  await settled();
+  assert.deepEqual(app.launches.map(({ spec }) => spec.initialPrompt), ['Task:\na', 'Task:\nb', 'Task:\na']);
+  assert.deepEqual(board.view().plan.steps[0].sessions.map(({ sessionId }) => sessionId), ['new-3', 'new-2']);
+});
+
+test('a yes to a plan that waited too long is told so; once the board is cleared it is for the model', async (t) => {
+  const app = speaking(t);
+  app.propose(PLAN);
+  app.voice.plans.inSight(app.voice.plans.current(), 1, false);
+  t.mock.timers.tick(31 * 60_000);
+  assert.deepEqual([await app.say('fallo tu'), await app.say('sì')], [{ did: 'expired' }, { did: 'expired' }]);
+  app.voice.board.board.windowClosed();
+  assert.equal(await app.say('fallo tu'), null);
+});

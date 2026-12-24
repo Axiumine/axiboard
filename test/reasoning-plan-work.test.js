@@ -119,7 +119,7 @@ test('a session closed before it had finished fails the step, which the user may
   const world = working(withSessions('a'), step());
   await world.approve();
   await world.end('a', 'exited');
-  assert.deepEqual([world.states(), world.note()], [['failed', 'waiting'], 'One of its sessions was closed before it had finished. If its work is done, press Done.']);
+  assert.deepEqual([world.states(), world.note()], [['failed', 'waiting'], 'One of its sessions was closed before it had finished. Try again starts another in its place. If its work is done, press Done.']);
   assert.equal(world.work.stepDone(), true);
   assert.deepEqual([world.states(), world.note()], [['done', 'waiting'], '']);
 });

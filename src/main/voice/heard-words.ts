@@ -23,6 +23,7 @@ const WORDS: WordsOf = {
   'click-only': () => asks('Yes', 'Only a click answers this one.'),
   'too-soon': () => asks('An answer', 'It came before the question could be read. Say it again.'),
   'look-first': () => asks('An answer', 'Look at it first: it is in front of you now. Then say it again.'),
+  expired: () => asks('Approve the plan', 'It waited for half an hour, and can no longer be approved. Have it thought through again.'),
   rewriting: () => asks('Approve the plan', 'It is being thought through again: wait for the new text, or say stop.'),
   'which-one': () => asks('An answer', 'A question and a plan both wait: click the one you mean.'),
   'who-does-it': () => asks('Approve the plan', 'It uses the screen. Say "do it", or "guide me".'),

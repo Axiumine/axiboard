@@ -57,13 +57,14 @@ function Step({ plan, step, place, act }: Readonly<{ plan: VoicePlan; step: Voic
       </p>
       {never.map(({ app, why }) => <p key={app} className="voice-step-note">Axiboard never uses <span className="voice-name">{app}</span>: this step is yours. {why}</p>)}
       {note ? <p className="voice-step-note">{note}</p> : null}
+      {/* Before the sessions, which are long: what failed is tried again from here. */}
+      <StepButtons plan={plan} step={step} place={place} act={act} />
       {sessions.length ? (
         <>
           <h4 className="voice-heading">{sessions.length === 1 ? 'It starts a session' : `It starts ${sessions.length} sessions, together`}</h4>
           <ul className="voice-sessions">{sessions.map((session, index) => <Session key={index} session={session} act={act} />)}</ul>
         </>
       ) : null}
-      <StepButtons plan={plan} step={step} place={place} act={act} />
     </li>
   );
 }

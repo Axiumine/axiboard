@@ -28,7 +28,7 @@ export interface PlanWorkDeps {
 const HOUR = 3600;
 /** How often a session that waits for the user is looked at again. */
 const LOOK_AGAIN_MS = 2000;
-const ENDED = 'One of its sessions was closed before it had finished. If its work is done, press Done.';
+const ENDED = 'One of its sessions was closed before it had finished. Try again starts another in its place. If its work is done, press Done.';
 const NO_SCREEN = 'Axiboard cannot use the screen now.';
 const WENT_WRONG = 'Something went wrong, and it was not done.';
 
@@ -83,7 +83,7 @@ export class PlanWork {
     return true;
   }
 
-  /** The step that failed is begun again: only what did not start is started. */
+  /** The step that failed is begun again: only what did not start, or was closed, is started. */
   tryAgain(): boolean {
     const plan = this.#deps.plans.current();
     const step = plan && this.#next(plan);

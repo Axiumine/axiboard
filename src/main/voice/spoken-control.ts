@@ -42,6 +42,8 @@ export type Heard =
   | { did: 'no-task' | 'at-work' | 'nobody-thinks' }
   /** Another text of the plan is being written: a yes would be for the one that goes away. */
   | { did: 'rewriting' }
+  /** The plan on the board waited too long for its yes. */
+  | { did: 'expired' }
   | { did: 'left-thinking' | 'step-done' | 'began-again' }
   | Undone;
 
@@ -49,7 +51,7 @@ export interface SpokenControlDeps {
   confirmations: () => Pick<Confirmations, 'list' | 'answerByVoice' | 'sessionClosed'>;
   plans: PlanProposals;
   changes: Pick<VoiceChanges, 'undoLast'>;
-  board: Pick<Board, 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
+  board: Pick<Board, 'view' | 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
   work: Pick<PlanWork, 'stepDone' | 'tryAgain'>;
   now?: () => number;
 }
@@ -113,11 +115,17 @@ export class SpokenControl {
   /** A yes, which for a plan may say who does it. */
   #yes(mode: Mode | null, at: number): Heard | null {
     const open = this.#open();
-    if (!open) return mode !== 'guide' && this.list.count() === 1 ? this.#pick(1, at) : null;
+    if (!open) return this.#yesToNothing(mode, at);
     if (open.what === 'both') return { did: 'which-one' };
     if (open.what === 'plan') return this.#approve(open.plan, mode, at);
     // "Guide me" answers no question.
     return mode === 'guide' ? null : this.#answer(open.id, true, at);
+  }
+
+  /** No question and no plan waits: it is for the only line of a list, or for a plan that no longer does. */
+  #yesToNothing(mode: Mode | null, at: number): Heard | null {
+    if (mode !== 'guide' && this.list.count() === 1) return this.#pick(1, at);
+    return this.#deps.board.view()?.plan?.state === 'expired' ? { did: 'expired' } : null;
   }
 
   #approve(plan: PlanView, mode: Mode | null, at: number): Heard {

@@ -8,7 +8,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { afterName } = require(srcPaths.file('src/main/speech/wake'));
-const { repeatsVocabulary, vocabularyOf } = require(srcPaths.file('src/main/speech/vocabulary'));
+const { isTooMuchFor, repeatsVocabulary, vocabularyOf } = require(srcPaths.file('src/main/speech/vocabulary'));
 
 const CALLED = [
   ['Axiboard, apri una nuova sessione.', 'apri una nuova sessione.'],
@@ -36,7 +36,9 @@ const CALLED = [
   ['A cyborg mostrami le sessioni', 'mostrami le sessioni'],
   ['Axiorg, vai al piano', 'vai al piano'],
   ['Maxibor, che cosa manca', 'che cosa manca'],
-  ['Axi Ward mostrami le sessioni', 'mostrami le sessioni'],
+  ['A Cboard, chiede a Claude', 'chiede a Claude'],
+  ['Pazzi bordo, mostami le sessioni', 'mostami le sessioni'],
+  ['At Cybord, vai al piano', 'vai al piano'],
   ['Upsiboard fermati.', 'fermati.'],
   ['Ehi Axiboard, fermati', 'fermati'],
   ['Ok Axiboard fermati', 'fermati'],
@@ -60,6 +62,41 @@ const NOT_CALLED = [
   'Ok',
   '...',
   '',
+  // Words that are near the name, and words that are when they are joined.
+  'Keyboard non va',
+  'Dashboard aperta',
+  'Password sbagliata',
+  'Ha sei bordi',
+  'Ha sei board aperte',
+  'Ai bordi della strada è pieno di foglie',
+  'Assi bordi e bulloni',
+  'Sì, bordo',
+  'Sì, bordo piscina',
+  'A bordo non c\'è campo',
+  'A si bordo',
+  'Abbordiamo il problema domani',
+  'Assorbe troppa memoria',
+  'Accordo raggiunto',
+  'Asciuga i piatti, per favore',
+  'Passi a bordo, prego',
+  'Ok, a bordo',
+  'A board',
+  'A board of directors',
+  'Aboard the ship',
+  'A six board meeting',
+  'As I board the train',
+  'As board members we agree',
+  'As I bore the cost',
+  'Onboard the new hire',
+  'Cardboard boxes',
+  'Seaboard towns',
+  'A sideboard for the kitchen',
+  'Washboard and soap',
+  'Is he bored',
+  'I see boards everywhere',
+  'A cyber attack',
+  'The board said no',
+  'Axi, board',
 ];
 
 for (const [text, rest] of CALLED) {
@@ -86,18 +123,32 @@ test('with very many projects only the first ones are told', () => {
 test('an engine that hears no words and recites its list is found out', () => {
   const words = vocabularyOf(['Girasole']);
   assert.equal(repeatsVocabulary('Axiboard, Claude Code, Codex, OpenCode, GitHub, Git.', words), true);
-  assert.equal(repeatsVocabulary('axiboard claude code codex', words), true);
-  assert.equal(repeatsVocabulary('Release, review, Docker, Girasole', words), true);
+  assert.equal(repeatsVocabulary('codex opencode github git pull request merge commit', words), true);
+  assert.equal(repeatsVocabulary(words.join(', '), words), true);
 });
 
-test('words of the list in a sentence are only words', () => {
+test('words of the list in a sentence are only words, and so are a few of them alone', () => {
   const words = vocabularyOf(['The long name of a project', 'Girasole']);
   for (const text of [
+    'Claude Code, Codex, OpenCode.',
+    'pull request, merge commit',
+    'fai commit push branch worktree',
+    'GitHub, Git, pull request, merge, commit',
+    'Release, review, Docker',
     'Apri una pull request, fai merge e commit',
     'Chiedi a Claude Code e a Codex',
     'Apri The long name of a project',
     'The long name of a project',
     'Fai la pull request, merge, commit e push, poi apri una sessione e scrivi che cosa manca nel piano di oggi',
+    'Quando hai finito con Codex, OpenCode, GitHub, Git, pull request e merge, dimmi che cosa manca ancora nel piano di oggi e in quello di domani',
     '',
   ]) assert.equal(repeatsVocabulary(text, words), false, text);
+});
+
+test('how fast anyone speaks tells what nobody said', () => {
+  assert.equal(isTooMuchFor('Non lo so', 350), false);
+  assert.equal(isTooMuchFor('Sì', 200), false);
+  assert.equal(isTooMuchFor('Claude Code, Codex, OpenCode.', 1200), false);
+  assert.equal(isTooMuchFor('Claude Code, Codex, OpenCode.', 300), true);
+  assert.equal(isTooMuchFor('', 100), false);
 });

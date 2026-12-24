@@ -13,8 +13,10 @@ const APP_WORDS = [
 
 /** A longer list takes the engine longer at each sentence. */
 const MOST_WORDS = 100;
-/** In 2,300 sentences no one said more than two words in the order of the list. */
-const RECITED_WORDS = 4;
+/** So many entries one after the other, in the order of the list, are recited: who dictates says two or three of them. */
+const RECITED_ENTRIES = 6;
+/** Nobody says a letter in less: the fastest talk takes twice as much. */
+const LEAST_MS_FOR_A_LETTER = 25;
 
 export function vocabularyOf(projects: readonly string[]): string[] {
   const seen = new Set<string>();
@@ -29,7 +31,7 @@ export function vocabularyOf(projects: readonly string[]): string[] {
 
 const wordsOf = (text: string): string[] => text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
 
-/** How many words of `said`, from `at` on, are entries of the list one after the other: none when it is one entry alone. */
+/** How many words of `said`, from `at` on, are entries of the list one after the other: none when they are only a few entries. */
 function recitedFrom(said: readonly string[], at: number, entries: readonly string[][]): number {
   let words = 0;
   let count = 0;
@@ -38,7 +40,7 @@ function recitedFrom(said: readonly string[], at: number, entries: readonly stri
     words += entry.length;
     count += 1;
   }
-  return count > 1 ? words : 0;
+  return count >= RECITED_ENTRIES ? words : 0;
 }
 
 /** Whether most of a text is the vocabulary, recited in its order: nobody said it. */
@@ -47,5 +49,10 @@ export function repeatsVocabulary(text: string, vocabulary: readonly string[]): 
   const entries = vocabulary.map(wordsOf);
   const runs = said.flatMap((_, at) => entries.map((_entry, from) => recitedFrom(said, at, entries.slice(from))));
   const longest = Math.max(0, ...runs);
-  return longest >= RECITED_WORDS && longest * 2 >= said.length;
+  return longest > 0 && longest * 2 >= said.length;
+}
+
+/** Whether a text is longer than what can be said in `voiceMs` of voice: an engine made it up from a noise. */
+export function isTooMuchFor(text: string, voiceMs: number): boolean {
+  return wordsOf(text).join('').length * LEAST_MS_FOR_A_LETTER > voiceMs;
 }

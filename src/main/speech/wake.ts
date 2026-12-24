@@ -2,31 +2,45 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Whether what was said begins with the app's name. No engine knows the word
 // "Axiboard": they write it "A Seaboard", "Azi Bod", "Pazzi Bord". So the first
-// words are compared by how they sound, joined together, and up to two
-// differences are forgiven: at three, ordinary talk begins to call the app.
+// words are compared by how they sound. One word is forgiven two differences;
+// words that are joined to make the name only one, since ordinary talk is full
+// of words that come near it together ("ai bordi", "a board"). A call that is
+// missed is said again: one that nobody made must not happen.
 
 const NAME = 'axiboard';
-const FORGIVEN = 2;
+const FORGIVEN_IN_A_WORD = 2;
+const FORGIVEN_IN_JOINED_WORDS = 1;
 /** The engines cut the name in up to three words. */
 const NAME_WORDS = 3;
 /** What may be said before the name. */
 const GREETINGS = new Set(['ehi', 'hey', 'ok']);
+/** Words that sound like the name, and are not it. */
+const OTHER_WORDS = new Set(['aboard', 'baseboard', 'cardboard', 'dashboard', 'keyboard', 'onboard', 'pasteboard', 'seaboard', 'shipboard', 'washboard']);
+/** Words that are no part of the name, whatever follows: "as I board", "ha sei bordi", "a six board meeting". */
+const NEVER_JOINED = new Set(['as', 'assi', 'ha', 'hai', 'is', 'see', 'sei', 'si', 'six']);
+/** A word as it is written, and as far as the first mark that ends it. */
 const WORD = /[^\s.,;:!?…]+/g;
 const BETWEEN = /^[\s.,;:!?…]+/;
 
 /** Letters that sound alike in Italian become one: "azi", "axi" and "apsi" differ by a letter at most, "board" and "bord" by none. */
 const SOUNDS: readonly (readonly [RegExp, string])[] = [
+  // "A C board": the letter, by its name.
+  [/cb/g, 'sib'],
+  [/c(?=[eiy])/g, 's'],
   [/x|cs|ks|cks|gs|ts|z/g, 's'],
   [/ch|ck|c|q/g, 'k'],
   [/[yj]/g, 'i'],
   [/h/g, ''],
   [/ea|oa|ou|au/g, 'o'],
   [/(.)\1+/g, '$1'],
+  // "Pazzi Bord" is how some voices are heard; "password" stays what it is.
+  [/^pas(?=ib)/, 'as'],
 ];
 
+/** A word as it is compared: small letters, no accents. */
 const letters = (word: string): string => word.toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '');
 
-const soundOf = (word: string): string => SOUNDS.reduce((text, [from, to]) => text.replace(from, to), letters(word));
+const soundOf = (word: string): string => SOUNDS.reduce((text, [from, to]) => text.replace(from, to), word);
 
 /** How many letters must change, be added or go to make `a` into `b`. */
 function distance(a: string, b: string): number {
@@ -47,19 +61,35 @@ function distance(a: string, b: string): number {
 
 const NAME_SOUND = soundOf(NAME);
 
+/** The words the name may be made of: the first ones, as far as a pause. */
+function firstWords(text: string): { said: string; end: number }[] {
+  const all = [...text.matchAll(WORD)].map((word) => ({ said: letters(word[0]), start: word.index, end: word.index + word[0].length }));
+  if (GREETINGS.has(all[0]?.said ?? '')) all.shift();
+  const pause = all.findIndex(({ end }, at) => /\S/.test(text.slice(end, all[at + 1]?.start)));
+  const beforePause = pause < 0 ? all : all.slice(0, pause + 1);
+  return beforePause.slice(0, NAME_WORDS);
+}
+
+/** Whether these words, joined, are near enough to the name to be it; how far they are, or Infinity. */
+function farFromName(words: readonly string[]): number {
+  const [first = ''] = words;
+  const isOneWord = words.length === 1;
+  const isOrdinary = isOneWord ? OTHER_WORDS.has(first) : words.some((word) => NEVER_JOINED.has(word));
+  const forgiven = isOneWord ? FORGIVEN_IN_A_WORD : FORGIVEN_IN_JOINED_WORDS;
+  const far = distance(soundOf(words.join('')), NAME_SOUND);
+  return isOrdinary || far > forgiven ? Infinity : far;
+}
+
 /** What was said after the app's name ('' when it was the name alone), or null when it was not called. */
 export function afterName(text: string): string | null {
-  const words = [...text.matchAll(WORD)];
-  if (GREETINGS.has(letters(words[0]?.[0] ?? ''))) words.shift();
-  let best = FORGIVEN + 1;
+  const words = firstWords(text);
+  let best = Infinity;
   let end = 0;
-  let joined = '';
-  for (const word of words.slice(0, NAME_WORDS)) {
-    joined += word[0];
-    const far = distance(soundOf(joined), NAME_SOUND);
+  for (const [at, word] of words.entries()) {
+    const far = farFromName(words.slice(0, at + 1).map(({ said }) => said));
     if (far >= best) continue;
     best = far;
-    end = word.index + word[0].length;
+    end = word.end;
   }
-  return best > FORGIVEN ? null : text.slice(end).replace(BETWEEN, '').trim();
+  return best === Infinity ? null : text.slice(end).replace(BETWEEN, '').trim();
 }

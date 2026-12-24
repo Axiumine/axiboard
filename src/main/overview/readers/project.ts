@@ -3,7 +3,6 @@
 // What the project has of its own: its note, its tasks with their runs, its schedules, and what its sessions take of the
 // computer now.
 import fs from 'node:fs';
-import path from 'node:path';
 import type { NoteSource, ProcessesSource, ScheduleItem, SchedulePause, SchedulesSource, TaskItem, TasksSource } from '../../../../shared/src/overview/sources-project';
 import { nextDueAt, onceStatus } from '../../../common/schedule-timing';
 import { fieldsOf } from '../../../common/unknown-values';
@@ -11,7 +10,7 @@ import { redact } from '../../activity/redact';
 import { isWritten, NOTE_FILE } from '../../project-note';
 import type { scheduleNode } from '../../project-schedules';
 import type { createTaskManager } from '../../task-manager';
-import { hasEntry, look } from '../folder-look';
+import { fileIn, look } from '../folder-look';
 import { listIn, SourceError, type SourceReader } from '../reading';
 
 // --- Note ---
@@ -35,7 +34,10 @@ export const noteReader: SourceReader<NoteSource, 'now'> = {
   kind: 'now',
   events: ['project-note-changed'],
   async read({ root }) {
-    const looked = await look(root, async () => (await hasEntry(root, NOTE_FILE) ? startOf(path.join(root, NOTE_FILE)) : ''));
+    const looked = await look(root, async () => {
+      const note = await fileIn(root, NOTE_FILE);
+      return note ? startOf(note.file) : '';
+    });
     if ('unread' in looked) throw new SourceError(looked.unread);
     return { value: { text: isWritten(looked.found) ? looked.found.replace(/^\s*\n/, '').trimEnd() : '' } };
   },

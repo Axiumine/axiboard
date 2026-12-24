@@ -7,36 +7,38 @@ import { ENV_FILE_NAME } from '../../../../shared/src/env-files-model';
 import type { EnvFolder, EnvSource, RestartSource } from '../../../../shared/src/overview/sources-files';
 import { mapLimit } from '../../disk-usage';
 import { isIgnored } from '../../local-ignore';
-import { realOrResolved } from '../../real-path';
+import { realpathAsync } from '../../real-path';
 import { look } from '../folder-look';
 import type { ProjectSessions } from '../project-sessions';
 import { SourceError, type SourceReader } from '../reading';
 import { changedAtOf, FOLDERS_AT_ONCE, readRestart, type ProjectFolder } from '../restart';
 
+/** A folder, and where it really is. */
+interface Placed { real: string; folder: EnvFolder }
+
 /** Each folder once, wherever it is attached from: the project's own is the first. */
-function eachOnce(folders: readonly string[]): string[] {
-  const byPlace = new Map<string, string>();
-  for (const folder of folders) {
-    const real = realOrResolved(folder);
-    if (!byPlace.has(real)) byPlace.set(real, folder);
-  }
+function eachOnce(all: readonly Placed[]): EnvFolder[] {
+  const byPlace = new Map<string, EnvFolder>();
+  for (const { real, folder } of all) if (!byPlace.has(real)) byPlace.set(real, folder);
   return [...byPlace.values()];
 }
 
-async function envFolder(folder: string, isOwn: boolean): Promise<EnvFolder> {
+async function envFolder(folder: string, isOwn: boolean): Promise<Placed> {
   const looked = await look(folder, async () => {
+    const real = await realpathAsync(folder);
     const hasFile = await changedAtOf(path.join(folder, ENV_FILE_NAME)) !== null;
     // Git is asked only about a file that is there.
-    return { hasFile, isIgnored: hasFile ? await isIgnored(folder, ENV_FILE_NAME) : null };
+    return { real, about: { hasFile, isIgnored: hasFile ? await isIgnored(folder, ENV_FILE_NAME) : null } };
   });
-  return 'found' in looked ? { path: folder, isOwn, ...looked.found } : { path: folder, isOwn, hasFile: false, isIgnored: null, unread: looked.unread };
+  if ('found' in looked) return { real: looked.found.real, folder: { path: folder, isOwn, ...looked.found.about } };
+  return { real: path.resolve(folder), folder: { path: folder, isOwn, hasFile: false, isIgnored: null, unread: looked.unread } };
 }
 
 export const envReader: SourceReader<EnvSource, 'now'> = {
   kind: 'now',
   events: [],
   async read({ root, folders }) {
-    const found = await mapLimit(eachOnce([root, ...folders]), FOLDERS_AT_ONCE, (folder, index) => envFolder(folder, index === 0));
+    const found = eachOnce(await mapLimit([...new Set([root, ...folders])], FOLDERS_AT_ONCE, (folder, index) => envFolder(folder, index === 0)));
     const failures = found.flatMap(({ unread }) => unread ?? []);
     if (failures.length === found.length) throw new SourceError(failures.join('\n'));
     return { value: { folders: found } };

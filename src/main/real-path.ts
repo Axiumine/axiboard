@@ -4,6 +4,7 @@
 // placed in a project (projects.ts, activity/ownership.ts).
 import fs from 'fs';
 import path from 'path';
+import { promisify } from 'util';
 
 // realpath of the longest existing ancestor, with the rest joined back on.
 // A session cwd may be a directory that no longer exists (a removed worktree),
@@ -20,6 +21,21 @@ export function realOrResolved(p: string): string {
     tail.unshift(path.basename(current));
     current = parent;
   }
+}
+
+/** realpathSync without stopping the app. fs.promises.realpath can write the same place in another way, such as a drive of Windows by its server. */
+export const realpathAsync = (p: string): Promise<string> => promisify(fs.realpath)(p);
+
+/** realOrResolved without stopping the app: for a folder on a disk that may not answer. */
+export async function realOrResolvedAsync(p: string): Promise<string> {
+  const resolved = path.resolve(p);
+  const from = async (current: string, tail: readonly string[]): Promise<string> => {
+    const real = await realpathAsync(current).catch(() => null);
+    if (real !== null) return path.join(real, ...tail);
+    const parent = path.dirname(current);
+    return parent === current ? resolved : from(parent, [path.basename(current), ...tail]);
+  };
+  return from(resolved, []);
 }
 
 export function isInside(child: string, parent: string): boolean {

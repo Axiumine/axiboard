@@ -8,9 +8,10 @@ import path from 'node:path';
 import type { MergedItem, MergedSource, WorktreeItem, WorktreesSource } from '../../../../shared/src/overview/sources-git';
 import { mapLimit } from '../../disk-usage';
 import { defaultBranch, mergedBranches, run } from '../../git';
-import { isInside, realOrResolved } from '../../real-path';
+import { isInside } from '../../real-path';
 import { isContentIn, isFresh, localNameOf } from '../../worktree-merged';
 import type { GitWorktree } from '../../worktrees';
+import { realPlaceOf } from '../folder-look';
 import { readCheckout, readWorktrees, withScratchObjects, type CheckoutStatus, type Within } from '../git-read';
 import type { RunningSession } from '../project-sessions';
 import type { SourceReader } from '../reading';
@@ -26,12 +27,21 @@ const LOOKED_AT = 60;
 
 const isThere = (folder: string): Promise<boolean> => fs.promises.access(folder).then(() => true, () => false);
 
+/** Where a folder really is. */
+type RealOf = (folder: string) => string;
+
+/** Looks all of them up together: one whose disk does not answer in its time is taken as it is written. */
+async function lookUp(folders: readonly string[]): Promise<RealOf> {
+  const places = new Map(await Promise.all([...new Set(folders)].map(async folder => [folder, await realPlaceOf(folder)] as const)));
+  return folder => places.get(folder) ?? path.resolve(folder);
+}
+
 /** The sessions by the worktree they run in: the deepest around their folder, as a worktree may be inside another. */
-function sessionsByWorktree(list: readonly GitWorktree[], sessions: readonly RunningSession[]): Map<string, WorktreeItem['sessions']> {
+function sessionsByWorktree(list: readonly GitWorktree[], sessions: readonly RunningSession[], realOf: RealOf): Map<string, WorktreeItem['sessions']> {
   const byPath = new Map<string, WorktreeItem['sessions']>();
-  const deepestFirst = list.map(item => ({ path: item.path, real: realOrResolved(item.path) })).sort((a, b) => b.real.length - a.real.length);
+  const deepestFirst = list.map(item => ({ path: item.path, real: realOf(item.path) })).sort((a, b) => b.real.length - a.real.length);
   for (const { id, title, folder } of sessions) {
-    const real = realOrResolved(folder);
+    const real = realOf(folder);
     const home = deepestFirst.find(item => isInside(real, item.real));
     if (home) byPath.set(home.path, [...byPath.get(home.path) ?? [], { id, title }]);
   }
@@ -47,11 +57,13 @@ async function statusOf(item: GitWorktree, within: Within): Promise<CheckoutStat
   }
 }
 
-async function worktreesOf(dir: string, sessions: readonly RunningSession[], within: Within): Promise<PartRead<WorktreeItem>> {
+/** The worktrees of a repository, its own folder too; none when that is the only one, as there is nothing to show then. */
+async function worktreesIn(dir: string, within: Within): Promise<GitWorktree[]> {
   const list = (await within(() => readWorktrees(dir))).filter(({ bare }) => !bare);
-  // A repository whose only folder is its own has none to show.
-  if (!list.some(({ isMain }) => !isMain)) return { items: [], total: 0 };
-  const inUse = sessionsByWorktree(list, sessions);
+  return list.some(({ isMain }) => !isMain) ? list : [];
+}
+
+async function itemsOf(list: readonly GitWorktree[], inUse: ReadonlyMap<string, WorktreeItem['sessions']>, within: Within): Promise<PartRead<WorktreeItem>> {
   const items = await mapLimit(list, AT_ONCE, async (item, index): Promise<WorktreeItem> => {
     const isMissing = !await isThere(item.path);
     const status = isMissing || index >= LOOKED_AT ? null : await statusOf(item, within);
@@ -64,9 +76,9 @@ async function worktreesOf(dir: string, sessions: readonly RunningSession[], wit
 }
 
 /** The folders of the project that are worktrees of the list: any change in one is seen, as in the first that was found. */
-function attachedOf(items: readonly WorktreeItem[], folders: readonly string[]): string[] {
-  const paths = new Set(items.map(item => realOrResolved(item.path)));
-  return folders.filter(folder => paths.has(realOrResolved(folder)));
+function attachedOf(list: readonly GitWorktree[], folders: readonly string[], realOf: RealOf): string[] {
+  const paths = new Set(list.map(item => realOf(item.path)));
+  return folders.filter(folder => paths.has(realOf(folder)));
 }
 
 export const worktreesReader = ({ running }: { running: () => RunningSession[] }): SourceReader<WorktreesSource, 'heavy'> => ({
@@ -80,8 +92,12 @@ export const worktreesReader = ({ running }: { running: () => RunningSession[] }
       git: {
         signIn: '',
         async read({ path: dir }, _ask, within) {
-          const read = await worktreesOf(dir, running(), within);
-          for (const folder of attachedOf(read.items, folders)) await within(() => tools.watch('git', folder));
+          const list = await worktreesIn(dir, within);
+          if (!list.length) return { items: [], total: 0 };
+          const sessions = running();
+          const realOf = await within(() => lookUp([...list.map(item => item.path), ...sessions.map(({ folder }) => folder), ...folders]));
+          const read = await itemsOf(list, sessionsByWorktree(list, sessions, realOf), within);
+          for (const folder of attachedOf(list, folders, realOf)) await within(() => tools.watch('git', folder));
           return read;
         },
       },

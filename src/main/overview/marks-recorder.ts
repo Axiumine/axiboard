@@ -9,6 +9,8 @@
 // - A question is the CLI's own. Axiboard's (confirmations) and the changes to review have lists with their times. The
 //   end of its terminal is no answer: the CLI may be taken back, or resumed, with the question still open.
 // - A plain terminal has no turns.
+//
+// While the database is compacted what is heard waits, with its time, and is written after (maintenance/held-writes.ts).
 import { messageOf } from '../../common/unknown-values';
 import { CONFIRM_PREFIX } from '../alert-words';
 import { FINISHED_DELAY_MS } from '../session-alerts';
@@ -34,6 +36,8 @@ export interface MarksRecorderDeps {
   isListed: (sessionId: string) => boolean;
   /** A mark of the session was written. */
   changed: (sessionId: string) => void;
+  /** Keeps a write for later when the database cannot take it now, and says whether it did. */
+  hold: (write: () => void) => boolean;
   now: () => number;
   warn: (message: string) => void;
 }
@@ -41,9 +45,9 @@ export interface MarksRecorderDeps {
 export interface MarksRecorder {
   /** Every event of the app comes here. */
   hear(channel: string, args: readonly unknown[]): void;
-  /** The sessions whose turn ended a moment ago, with no mark of it yet. */
-  ending(): string[];
-  /** The turns that these ended leave no mark: their project is deleted, and what is kept of them with it. */
+  /** The sessions something was heard of that has no mark yet: a turn that ended a moment ago, or a mark that is held. */
+  unwritten(): string[];
+  /** What was heard of these leaves no mark: their project is deleted, and what is kept of them with it. */
   drop(sessionIds: readonly string[]): void;
 }
 
@@ -54,11 +58,15 @@ interface Ending {
   timer: ReturnType<typeof setTimeout>;
 }
 
+/** A mark that waits for the database. The session is the one it is about, by its id now. */
+interface Held { sessionId: string }
+
 const asksItself = ({ _titleAttention, _needsAttention }: MarkedSession): boolean => Boolean(_titleAttention) || Boolean(_needsAttention);
 
 class Recorder implements MarksRecorder {
   readonly #deps: MarksRecorderDeps;
   readonly #endings = new Map<string, Ending>();
+  readonly #held = new Set<Held>();
   readonly #heard = new QuestionHeard();
   readonly #routes = new Map<string, (sessionId: string, args: readonly unknown[]) => void>([
     ['terminal-notification', (id, [, words, kind]) => { this.#noticed(id, typeof words === 'string' ? words : '', kind); }],
@@ -77,12 +85,13 @@ class Recorder implements MarksRecorder {
     if (typeof id === 'string' && id) this.#routes.get(channel)?.(id, args);
   }
 
-  ending(): string[] {
-    return [...this.#endings.keys()];
+  unwritten(): string[] {
+    return [...new Set([...this.#endings.keys(), ...[...this.#held].map(({ sessionId }) => sessionId)])];
   }
 
   drop(sessionIds: readonly string[]): void {
     for (const id of sessionIds) this.#dropEnding(id);
+    for (const held of [...this.#held]) if (sessionIds.includes(held.sessionId)) this.#held.delete(held);
   }
 
   /** The live session of a CLI. */
@@ -106,13 +115,14 @@ class Recorder implements MarksRecorder {
   #asked(id: string, session: MarkedSession, words: string, isRaised: boolean): void {
     this.#dropEnding(id);
     const kind = askedKindOf(words, session._cliTitle);
-    const question = this.#heard.tell(id, { way: wayOf(session, isRaised, kind), kind, at: this.#deps.now() });
-    this.#tell(id, this.#deps.marks.asked(id, { ...question, openedAt: session._openedAt ?? 0 }));
+    const at = this.#deps.now();
+    const question = { ...this.#heard.tell(id, { way: wayOf(session, isRaised, kind), kind, at }), openedAt: session._openedAt ?? 0, at };
+    this.#write(id, () => this.#deps.marks.asked(id, question));
   }
 
   #answered(id: string): void {
     this.#heard.forget(id);
-    this.#tell(id, this.#deps.marks.answered(id));
+    this.#write(id, () => this.#deps.marks.answered(id));
   }
 
   #worked(id: string, isBusy: boolean): void {
@@ -133,7 +143,9 @@ class Recorder implements MarksRecorder {
       this.#endings.delete(id);
       this.#endings.set(newId, Object.assign(ending, { sessionId: newId }));
     }
-    this.#tell(newId, this.#deps.marks.rekey(id, newId, isListed));
+    // The marks held under the old id are written before this change, which then gives them to the new one.
+    if (!isListed) for (const held of this.#held) if (held.sessionId === id) held.sessionId = newId;
+    this.#write(newId, () => this.#deps.marks.rekey(id, newId, isListed));
   }
 
   /** The end of a turn waits a moment: a CLI between two steps stops and goes on, and one that asks says so after it stops. */
@@ -146,7 +158,7 @@ class Recorder implements MarksRecorder {
   #end({ sessionId, at }: Ending): void {
     this.#endings.delete(sessionId);
     try {
-      this.#tell(sessionId, this.#deps.marks.finished(sessionId, at));
+      this.#write(sessionId, () => this.#deps.marks.finished(sessionId, at));
     } catch (error) {
       this.#deps.warn(`the end of a turn of session ${sessionId} was not recorded: ${messageOf(error)}`);
     }
@@ -157,8 +169,13 @@ class Recorder implements MarksRecorder {
     this.#endings.delete(id);
   }
 
-  #tell(id: string, hasChanged: boolean): void {
-    if (hasChanged) this.#deps.changed(id);
+  /** Writes a mark, now or when the database can take it; `mark` says whether anything changed. */
+  #write(id: string, mark: () => boolean): void {
+    const write = (): void => { if (mark()) this.#deps.changed(id); };
+    const held: Held = { sessionId: id };
+    // One that was dropped meanwhile is no longer in the set.
+    if (this.#deps.hold(() => { if (this.#held.delete(held)) write(); })) this.#held.add(held);
+    else write();
   }
 }
 

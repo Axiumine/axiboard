@@ -11,7 +11,7 @@
 // Those on this computer (`git`, `hg`) are watched from before they are read (hub.ts), and each has a time of its own: a
 // repository on a disk that does not answer takes nothing from the others.
 import type { RepoPart } from '../../../shared/src/overview/sources';
-import { messageOf } from '../../common/unknown-values';
+import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
 import { mapLimit } from '../disk-usage';
 import { missingProgram, plainFailure } from './forge-failures';
 import { retryIn, SourceError, type Answered, type OverviewRepo, type ReadTools } from './reading';
@@ -177,6 +177,16 @@ function noneOf<T>(failed: readonly Failed[], plan: PartsPlan<T>, now: number): 
   const service = SERVICES.find(name => failed.some(one => one.service === name)) ?? 'github';
   const { text: missing, canSignIn } = awayText(service, failed, plan);
   return { missing, ...(canSignIn && { act: { label: 'Sign in', action: { op: 'sign-in' as const, service } } }), isSignedOut: true };
+}
+
+/** What is left of a source's value without one of its repositories; null when that is nothing. */
+export function withoutRepo(value: unknown, service: unknown, path: unknown): unknown {
+  const { parts } = fieldsOf(value);
+  const left = (isList(parts) ? parts : []).filter((part) => {
+    const of = fieldsOf(part);
+    return of['service'] !== service || of['repoPath'] !== path;
+  });
+  return left.length ? { parts: left } : null;
 }
 
 interface Early<T> { add: (outcome: Outcome<T>) => Outcome<T>; end: () => void }

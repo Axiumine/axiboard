@@ -111,13 +111,13 @@ function Content({ def, view, room, own, onAction }: ContentProps): ReactElement
   }
 }
 
-type InsideProps = Omit<CardProps, 'grows' | 'style' | 'h'> & Readonly<{ titleId: string; room: number; low: boolean }>;
+type InsideProps = Omit<CardProps, 'grows' | 'style' | 'h'> & Readonly<{ titleId: string; room: number; low: boolean; grows: boolean }>;
 
-function CardBody({ def, view, room, low, own, onAction }: Omit<InsideProps, 'now' | 'titleId'>): ReactElement | null {
+function CardBody({ def, view, room, low, grows, own, onAction }: Omit<InsideProps, 'now' | 'titleId'>): ReactElement | null {
   if (view.state === 'loading') return <><Skeleton shape={def.shape ?? 'rows'} room={room} /><span className="ov-w-hidden">Reading…</span></>;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message isTrouble={view.state === 'error'} room={room} onAction={onAction} {...view} act={low ? undefined : view.act} />;
-  const { height, note, trouble, saysWhy } = underOf(cardFit, view, room);
+  const { height, note, trouble, saysWhy } = underOf(cardFit, view, { room, grows });
   return (
     <>
       <Content def={def} view={ready} room={room - height} {...(own && { own })} onAction={onAction} />
@@ -128,9 +128,9 @@ function CardBody({ def, view, room, low, own, onAction }: Omit<InsideProps, 'no
 }
 
 /** In the head of a card too low for a line of its own: the sign, which says it all, and reads again. */
-function TroubleSign({ view, room, onAction }: Pick<InsideProps, 'view' | 'room' | 'onAction'>): ReactElement | null {
+function TroubleSign({ view, room, grows, onAction }: Pick<InsideProps, 'view' | 'room' | 'grows' | 'onAction'>): ReactElement | null {
   const { trouble } = readOf(view);
-  if (!trouble || underOf(cardFit, view, room).trouble) return null;
+  if (!trouble || underOf(cardFit, view, { room, grows }).trouble) return null;
   const { text, why, act } = trouble;
   const all = [text, why].filter(Boolean).join('\n');
   const icon = <span className="ov-w-mark is-warn" aria-hidden="true"><Icon svg={TROUBLE_ICON} /></span>;
@@ -148,11 +148,11 @@ function EmptyLine({ def, view, now, titleId, onAction }: Pick<InsideProps, 'def
 }
 
 function HeadAndBody({ now, titleId, ...body }: InsideProps): ReactElement {
-  const { def, view, room, low, onAction } = body;
+  const { def, view, room, low, grows, onAction } = body;
   return (
     <>
       <Head id={titleId} title={def.title} count={readOf(view).ready?.count ?? ''} time={timeText(view, now)} opens={opensOf(def)} onAction={onAction}>
-        <TroubleSign view={view} room={room} onAction={onAction} />
+        <TroubleSign view={view} room={room} grows={grows} onAction={onAction} />
         {low ? <Act act={actOf(view)} className="ov-w-link" onAction={onAction} /> : null}
       </Head>
       <div className="ov-w-content"><CardBody {...body} /></div>
@@ -175,7 +175,7 @@ export function WidgetCard({ h, grows = false, style, ...inside }: CardProps): R
     >
       {layout === 'line' && view.state === 'empty'
         ? <EmptyLine def={def} view={view} now={now} titleId={titleId} onAction={onAction} />
-        : <HeadAndBody {...inside} titleId={titleId} room={room} low={layout === 'low'} />}
+        : <HeadAndBody {...inside} titleId={titleId} room={room} low={layout === 'low'} grows={grows} />}
     </section>
   );
 }

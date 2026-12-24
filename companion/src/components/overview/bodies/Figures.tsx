@@ -6,7 +6,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { Sheet } from '@/components/Sheet';
 import { figureLookFor, FIGURES_GAP, useCardScale } from '@/overview/fit';
 import { colors } from '@/theme';
-import { lengthOf, moreFigure, placeFigures, widthOfFigure, wordsOf } from '@axiboard/shared/overview/figures';
+import { lengthOf, moreFigure, placeFigures, placeItems, widthOfFigure, wordsOf } from '@axiboard/shared/overview/figures';
 import type { Action, Figure } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
 import { wholeText } from '../explain';
@@ -77,6 +77,24 @@ function MoreFigures({ rest, title, opens, isInline, width, height, onAction }: 
   );
 }
 
+type ListedProps = Omit<FigureBoxProps, 'isCut'> & { /** How many names have room. */ lines: number };
+
+/** A figure, and under it the first of what it counts, by name; a long press says all of one that is cut. */
+function Listed({ lines, ...box }: ListedProps) {
+  const { fit } = useCardScale();
+  const { figure, width, title, onAction } = box;
+  return (
+    <View style={{ width }}>
+      <View style={styles.over}><FigureBox isCut={false} {...box} /></View>
+      {figure.items?.slice(0, lines).map(({ key, text, open }) => (
+        <ActionArea key={key} action={open} label={text} longPress={wholeText(title, text)} style={[styles.item, { height: fit.heights.row }]} onAction={onAction}>
+          <CardText style={styles.name} numberOfLines={1}>{text}</CardText>
+        </ActionArea>
+      ))}
+    </View>
+  );
+}
+
 type FiguresProps = {
   figures: readonly Figure[];
   /** Infinity where the card grows with them. */
@@ -93,6 +111,15 @@ export function Figures({ figures, height, width, title, opens, onAction }: Figu
   const isInline = fit.isInline(height);
   const look = figureLookFor(scale, isInline);
   const widthOf = (figure: Figure) => widthOfFigure(figure, look);
+  const listed = placeItems(fit, figures, { width, height, gap: FIGURES_GAP, widthOf });
+  if (listed) {
+    const place: FigurePlace = { width: Math.floor((width - (listed.columns - 1) * FIGURES_GAP) / listed.columns), height: fit.heights.figures - LINE_GAP, isInline };
+    return (
+      <View style={[styles.figures, styles.close]}>
+        {figures.map((figure) => <Listed key={figure.key} figure={figure} lines={listed.lines} title={title} {...place} onAction={onAction} />)}
+      </View>
+    );
+  }
   const { shown, rest, columns } = placeFigures(figures, { width, lines: fit.linesOfFigures(height), gap: FIGURES_GAP, widthOf });
   const placeOf = (index: number): FigurePlace => ({ width: columns[index % columns.length] ?? width, height: fit.heights.figures - LINE_GAP, isInline });
   return (
@@ -108,6 +135,11 @@ export function Figures({ figures, height, width, title, opens, onAction }: Figu
 
 const styles = StyleSheet.create({
   figures: { flexDirection: 'row', flexWrap: 'wrap', columnGap: FIGURES_GAP, rowGap: LINE_GAP },
+  // Where names stand under them, the space is over the names.
+  close: { rowGap: 0 },
+  over: { marginBottom: LINE_GAP },
+  item: { justifyContent: 'center', borderTopWidth: 1, borderTopColor: colors.border },
+  name: { color: colors.text, fontSize: 13 },
   figure: { justifyContent: 'center', borderRadius: 8 },
   inline: { flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start', gap: 6 },
   value: { fontSize: 23, lineHeight: 28, fontWeight: '700', fontVariant: ['tabular-nums'] },

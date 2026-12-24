@@ -7,7 +7,7 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'rea
 import { CARD_PADDING, FOOT, HEIGHTS, LOW_FOOT, useCardScale, type CardScale } from '@/overview/fit';
 import { TROUBLE_ICON } from '@/overview/icons';
 import { colors, spacing } from '@/theme';
-import { actOf, opensOf, readOf, spaceOf, timeText, underOf, type CardDef } from '@axiboard/shared/overview/card';
+import { actOf, opensOf, readOf, spaceOf, timeText, underOf, type CardDef, type Room } from '@axiboard/shared/overview/card';
 import type { ReadyView, RowButton, Trouble, WidgetView } from '@axiboard/shared/overview/types';
 import { Bars } from './bodies/Bars';
 import { Figures } from './bodies/Figures';
@@ -141,14 +141,14 @@ function Content({ def, view, room, width, own, onAction }: ContentProps) {
   }
 }
 
-type BodyProps = Pick<CardProps, 'def' | 'view' | 'own' | 'onAction'> & { room: number; width: number; low: boolean };
+type BodyProps = Pick<CardProps, 'def' | 'view' | 'grows' | 'own' | 'onAction'> & { room: number; width: number; low: boolean };
 
-function CardBody({ def, view, room, width, low, own, onAction }: BodyProps) {
+function CardBody({ def, view, room, width, low, grows, own, onAction }: BodyProps) {
   const { fit, widthOf } = useCardScale();
   if (view.state === 'loading') return <Skeleton shape={def.shape ?? 'rows'} room={room} />;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message title={def.title} isTrouble={view.state === 'error'} room={room} width={width} low={low} onAction={onAction} {...view} act={view.act} />;
-  const { height, note, trouble, saysWhy } = underOf(fit, view, room);
+  const { height, note, trouble, saysWhy } = underOf(fit, view, { room, grows });
   return (
     <>
       <Content def={def} view={ready} room={room - height} width={width} own={own} onAction={onAction} />
@@ -163,7 +163,7 @@ function CardBody({ def, view, room, width, low, own, onAction }: BodyProps) {
 }
 
 /** In the head of a card too low for a line of its own: the sign, which a tap explains, with the way to read again. */
-function troubleInHead(fit: CardScale['fit'], view: WidgetView, room: number): Trouble | undefined {
+function troubleInHead(fit: CardScale['fit'], view: WidgetView, room: Room): Trouble | undefined {
   const { trouble } = readOf(view);
   return trouble && !underOf(fit, view, room).trouble ? trouble : undefined;
 }
@@ -186,12 +186,12 @@ export function WidgetCard({ def, view, h, grows, width, style, now, own, onHeig
         count={isLine ? view.text : readOf(view).ready?.count ?? ''}
         isCountLast={isLine}
         act={isLine || isLow ? actOf(view) : undefined}
-        trouble={isLine ? undefined : troubleInHead(fit, view, room)}
+        trouble={isLine ? undefined : troubleInHead(fit, view, { room, grows })}
         onAction={onAction}
       />
       {isLine ? null : (
         <View style={isLow ? styles.lowContent : styles.content}>
-          <CardBody def={def} view={view} room={room} width={width - 2 * CARD_PADDING - 2} low={isLow} own={own} onAction={onAction} />
+          <CardBody def={def} view={view} room={room} width={width - 2 * CARD_PADDING - 2} low={isLow} grows={grows} own={own} onAction={onAction} />
         </View>
       )}
     </View>

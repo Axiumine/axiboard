@@ -5,17 +5,19 @@ import { Linking } from 'react-native';
 
 import { reviewActivity } from '@/activity/queries';
 import { openMergeRequest } from '@/components/gitlab/parts';
-import { useJobStore } from '@/factory/job-store';
+import { seekJob } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { rememberScroll, useProjectUiStore } from '@/projects/ui-store';
 import { useViewPrefs } from '@/sessions/list-prefs';
 import { useConnection } from '@/store/connection';
+import { goneText } from '@axiboard/shared/factory-job-actions';
 import { listPatch } from '@axiboard/shared/overview/list-view';
 import { baseName, placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
 import { active } from '@axiboard/shared/plan-entries';
+import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import type { ForgesAnswer } from '@axiboard/shared/remote/dto-issues';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
 import { GIT_OPENERS, showRepositories } from './git-openers';
@@ -102,6 +104,19 @@ async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run)
   throw new Gone('This item is no longer in the plan.');
 }
 
+/** The tab shows nothing of a job that is not there, nor of a question that has its answer, so it is looked for before; a computer that does not answer has the tab say so. */
+async function openJob({ jobId, at }: Of<'open-job'>, run: Run): Promise<void> {
+  const { id } = run.page.project;
+  const state = await act<FactoryStateDto>('get-factory-state', [id]).catch(() => null);
+  const gone = state && goneText(state.jobs.find((job) => job.id === jobId), at);
+  if (gone) throw new Gone(gone);
+  showTab(run, 'factory', () => {
+    // Where the tab was left would win over the job.
+    rememberScroll(id, 'factory', 0);
+    seekJob(id, { jobId, at });
+  });
+}
+
 /** The changes of the project's repositories, or of one, each with its Commit. */
 function commit({ repoPath }: Of<'commit'>, { page: { project } }: Run): void {
   router.push({ pathname: '/git', params: { projectId: project.id, title: project.name, ...(repoPath && { folder: repoPath }) } });
@@ -139,11 +154,8 @@ export const OPENERS: Handlers = {
   'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest({ ...placeOf(run, repoPath), remote: undefined }, iid); },
   'open-issue': ({ repoPath, number }, run) => { router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
   'open-run': ({ repoPath, runId }, run) => { router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } }); },
-  'open-job': ({ jobId }, run) => showTab(run, 'factory', () => {
-    const jobs = useJobStore.getState();
-    jobs.view(run.page.project.id, 'jobs');
-    jobs.show(run.page.project.id, jobId);
-  }),
+  'open-job': openJob,
+  'turn-on': ({ what }, run) => showTab(run, what),
   'open-signal': (signal, run) => showTab(run, 'activity', () => {
     useProjectUiStore.getState().patch(run.page.project.id, { activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
   }),

@@ -4,7 +4,7 @@
 // overview/figures.ts); the last place says how many there are more.
 import { useRef } from 'react';
 import type { ReactElement } from 'react';
-import { lengthOf, moreFigure, placeFigures, widthOfFigure, wordsOf } from '../../../../../shared/src/overview/figures';
+import { lengthOf, moreFigure, placeFigures, placeItems, widthOfFigure, wordsOf } from '../../../../../shared/src/overview/figures';
 import type { Action, Figure } from '../../../../../shared/src/overview/types';
 import { showContextMenu } from '../../../ui/context-menu';
 import { cardFit, FIGURES_GAP, figureLookFor } from '../fit';
@@ -59,6 +59,22 @@ function MoreFigures({ rest, title, opens, onAction }: MoreFiguresProps): ReactE
   );
 }
 
+/** A figure, and under it the first of what it counts, by name. */
+function Listed({ figure, lines, onAction }: Readonly<{ figure: Figure; lines: number; onAction: RunAction }>): ReactElement {
+  return (
+    <div className="ov-w-listed">
+      <FigureItem figure={figure} onAction={onAction} />
+      {figure.items?.length ? (
+        <ul>
+          {figure.items.slice(0, lines).map(({ key, text, open }) => (
+            <li key={key}><ActionButton className="ov-w-item" action={open} title={text} onAction={onAction}>{text}</ActionButton></li>
+          ))}
+        </ul>
+      ) : null}
+    </div>
+  );
+}
+
 type FiguresProps = Readonly<{
   figures: readonly Figure[];
   /** Infinity where the card grows with them. */
@@ -73,9 +89,16 @@ export function Figures({ figures, height, title, opens, onAction }: FiguresProp
   const width = useOfWidth(box, Infinity, Math.floor);
   const isInline = cardFit.isInline(height);
   const look = figureLookFor(width, isInline);
-  const { shown, rest, columns } = placeFigures(figures, {
-    width, lines: cardFit.linesOfFigures(height), gap: FIGURES_GAP, widthOf: figure => widthOfFigure(figure, look),
-  });
+  const room = { width, gap: FIGURES_GAP, widthOf: (figure: Figure) => widthOfFigure(figure, look) };
+  const listed = placeItems(cardFit, figures, { ...room, height });
+  if (listed) {
+    return (
+      <div ref={box} className="ov-w-figures has-items" style={{ gridTemplateColumns: `repeat(${listed.columns}, minmax(0, 1fr))` }}>
+        {figures.map(figure => <Listed key={figure.key} figure={figure} lines={listed.lines} onAction={onAction} />)}
+      </div>
+    );
+  }
+  const { shown, rest, columns } = placeFigures(figures, { ...room, lines: cardFit.linesOfFigures(height) });
   return (
     <div ref={box} className={isInline ? 'ov-w-figures is-inline' : 'ov-w-figures'} style={{ gridTemplateColumns: `repeat(${columns.length}, minmax(0, auto))` }}>
       {shown.map(figure => <FigureItem key={figure.key} figure={figure} onAction={onAction} />)}

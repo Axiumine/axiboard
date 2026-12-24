@@ -7,6 +7,7 @@ import { REVIEW_CONFIRM } from '@/activity/model';
 import { factoryAction } from '@/factory/queries';
 import type { ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
+import { ConnectionError } from '@/remote/client';
 import { isWorking, restartSession, SessionOver } from '@/sessions/restart';
 import { request } from '@/store/connection';
 import type { Action } from '@axiboard/shared/overview/types';
@@ -21,7 +22,7 @@ import { readSourcesAgain } from './queries';
 // Runs what a widget asks for: one table from the name of an action (shared/src/overview/types.ts) to what the app does.
 // The ones that open something are in action-openers.ts; here are the ones that change something.
 //
-// The table has no handler yet for index-folder, turn-on and open-symbol: they come with their widgets.
+// The table has no handler yet for index-folder and open-symbol: they come with their widgets.
 
 /** A task may take its time to stop. */
 const TASK_TIMEOUT_MS = 60_000;
@@ -72,6 +73,16 @@ async function restart({ id, busy }: Extract<Action, { op: 'restart-session' }>,
   await readSourcesAgain(page.project.id, sources);
 }
 
+/** The button stays busy until the queue is read again. One the computer refuses was drawn before the commit went on, or was taken up. */
+async function changeQueue({ do: what, entryId }: Extract<Action, { op: 'queue' }>, { page, sources }: Run): Promise<void> {
+  try {
+    await act('merge-queue-action', [page.project.id, { op: what, entryId }], { timeoutMs: QUEUE_TIMEOUT_MS });
+  } catch (error) {
+    throw error instanceof ConnectionError ? error : new Gone(failureText(error));
+  }
+  await readSourcesAgain(page.project.id, sources);
+}
+
 const CHANGES: Handlers = {
   'restart-session': restart,
   'set-plan-item': tick,
@@ -82,11 +93,12 @@ const CHANGES: Handlers = {
     if (!ok) throw new Gone('This question is no longer open.');
     await readSourcesAgain(page.project.id, sources);
   },
-  'queue': ({ do: what, entryId }, { page }) => act('merge-queue-action', [page.project.id, { op: what, entryId }], { timeoutMs: QUEUE_TIMEOUT_MS }),
-  'factory': ({ do: what, jobId }, { page }) => {
-    if (what !== 'approve-spec') return factoryAction(page.project.id, { op: 'pause', on: what === 'pause' });
-    if (!jobId) throw new Error('This job is no longer there.');
-    return factoryAction(page.project.id, { op: 'job', jobId, action: { op: 'approve-spec' } });
+  'queue': changeQueue,
+  'factory': async ({ do: what, jobId }, { page, sources }) => {
+    if (what !== 'approve-spec') await factoryAction(page.project.id, { op: 'pause', on: what === 'pause' });
+    else if (jobId) await factoryAction(page.project.id, { op: 'job', jobId, action: { op: 'approve-spec' } });
+    else throw new Error('This job is no longer there.');
+    await readSourcesAgain(page.project.id, sources);
   },
   'bring-back': ({ id }) => act('set-session-later', [id, null]),
   'undo-change': ({ sessionId, changeId }) => act('undo-session-change', [sessionId, changeId]),

@@ -10,7 +10,7 @@ import { listOptions } from './filters';
 import { loadMr, openNewMr } from './mr-controller';
 import { emptyData, emptyDetail, emptyFilters } from './model';
 import type { Filters, ListAnswer, MrDetail, MrState, MrsData, Notice, Page, PlanLink } from './model';
-import { takeWantedMr, takeWantedNewMr, type WantedMr } from './wanted-mr';
+import { newMrs, wantedMrs, type WantedMr } from './wanted-mr';
 
 /** Showing the view again reads the list once it is older than this. */
 export const MRS_STALE_MS = 60_000;
@@ -91,16 +91,16 @@ export class MrsController {
   /** Read what the view needs when it comes on screen. */
   async open(): Promise<void> {
     void readLinks(this.project.id).then((links) => { this.data.links = links; this.bump(); });
-    const wanted = takeWantedMr(this.project.id, this.path);
+    const wanted = wantedMrs.take(this.project.id, this.path);
     if (wanted) void this.showWanted(wanted);
-    if (takeWantedNewMr(this.project.id, this.path)) this.go({ kind: 'new' });
+    if (newMrs.take(this.project.id, this.path)) this.go({ kind: 'new' });
     const { data } = this;
     if (data.loading || (!data.error && Date.now() - data.loadedAt < MRS_STALE_MS)) return;
-    await this.load();
+    await this.load({ maxAge: MRS_STALE_MS });
   }
 
-  /** A page of the list: the first, or (more) the next. */
-  async load({ more = false } = {}): Promise<void> {
+  /** A page of the list: the first, or (more) the next. With `maxAge`, one the app has had for no longer will do. */
+  async load({ more = false, maxAge = 0 } = {}): Promise<void> {
     const { data } = this;
     const request = ++data.request;
     data.loading = true;
@@ -108,7 +108,7 @@ export class MrsController {
     if (!more) data.page = 1;
     else data.page = data.nextPage ?? data.page;
     this.bump();
-    const answer = await ask<ListAnswer>('getGitlabMergeRequests', this.project.id, this.path, { remote: this.remote, ...listOptions(data.filters, data.page) });
+    const answer = await ask<ListAnswer>('getGitlabMergeRequests', this.project.id, this.path, { remote: this.remote, ...listOptions(data.filters, data.page), ...(maxAge > 0 && { maxAge }) });
     // A newer read, or another project, has taken this one's place.
     if (this.data !== data || data.request !== request) return;
     data.loading = false;
@@ -159,7 +159,7 @@ export class MrsController {
     await loadMr(this, iid);
     const { head, error, loading } = this.detailOf(iid);
     // Still loading: the user asked for it again meanwhile, and its page will tell.
-    if (loading || (head?.state === 'opened' && !error)) return;
+    if (!onGone || loading || (head?.state === 'opened' && !error)) return;
     onGone();
     // One that could not be read says why in its page.
     if (!error && this.data.view === page) this.notice({ kind: 'error', text: `!${iid} is no longer open.` });

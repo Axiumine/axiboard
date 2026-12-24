@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // plain-text.ts — what a file written in Markdown says, without its marks: for the widgets that show how the project's own
-// files begin (brief-text.ts, memory-text.ts).
+// files begin (brief-text.ts, memory-text.ts). And a text of somebody else's on one line.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
@@ -82,5 +82,12 @@ function cutTo(text: string, most: number): string {
   return `${(space > most / 2 ? start.slice(0, space) : start.replace(/[\uD800-\uDBFF]$/, '')).trimEnd()}…`;
 }
 
+/** What is not to be drawn: control characters, and those that hide or turn around the text beside them. */
+const UNSEEN = /[\p{Cc}\u061C\u200B\u200E\u200F\u202A-\u202E\u2060-\u206F\uFEFF]+/gu;
+const LONGEST_LINE = 200;
+
+/** A text somebody else wrote, such as the title of an issue, on one line and no longer than a card can ever show. */
+const oneLine = (text: string): string => cutTo(text.replace(UNSEEN, ' ').replace(/\s+/g, ' ').trim(), LONGEST_LINE);
+
 export type { TextBlock };
-export { blocksOf, cutTo, itemText };
+export { blocksOf, cutTo, itemText, oneLine };

@@ -3,8 +3,10 @@
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
+import { DEFAULT_PERIOD } from '@/activity/model';
 import { reviewActivity } from '@/activity/queries';
-import { openMergeRequest } from '@/components/gitlab/parts';
+import { openIssue as openGitlabIssue, openMergeRequest, openPipeline } from '@/components/gitlab/parts';
+import { openSymbol } from '@/components/knowledge/views';
 import { seekJob } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
@@ -65,10 +67,21 @@ function openFile({ path }: { path: string }, { page: { project } }: Run): void 
   router.push({ pathname: '/file', params: { root: file.root ?? project.root, path: file.path } });
 }
 
-function openSession({ id }: Of<'open-session'>, { page }: Run): void {
+function openSession({ id, title }: Of<'open-session'>, { page }: Run): void {
   const isHere = projectSessions(page.project).some(({ sessionId }) => sessionId === id) || id in useConnection.getState().live;
-  if (!isHere) throw new Gone('This session is no longer here.');
-  page.openSession(id);
+  if (isHere) page.openSession(id);
+  else if (title) throw new Error('This session is no longer in the lists of the project: its conversation can be read on the computer.');
+  else throw new Gone('This session is no longer here.');
+}
+
+/** The activity is turned on in the project's settings: they open at that part. */
+function showActivitySettings(run: Run): void {
+  showTab(run, 'settings', () => {
+    const { id } = run.page.project;
+    // Where the tab was left would win over that part of it.
+    rememberScroll(id, 'settings', 0);
+    useProjectUiStore.getState().patch(id, { settingsPart: { part: 'activity' } });
+  });
 }
 
 /** The cards of the project's Session tab, which it has even while no session runs. */
@@ -143,7 +156,7 @@ function openPage({ page: name }: Of<'open-page'>, { page }: Run): void {
   else router.push(PAGES[name]);
 }
 
-export const OPENERS: Handlers = {
+export const OPENERS = {
   ...GIT_OPENERS,
   'open-tab': openTab,
   'open-session': openSession,
@@ -152,13 +165,22 @@ export const OPENERS: Handlers = {
   'open-url': openUrl,
   'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
   'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest({ ...placeOf(run, repoPath), remote: undefined }, iid); },
-  'open-issue': ({ repoPath, number }, run) => { router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
-  'open-run': ({ repoPath, runId }, run) => { router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } }); },
+  'open-issue': ({ repoPath, number, service }, run) => {
+    if (service === 'gitlab') openGitlabIssue({ ...placeOf(run, repoPath), remote: undefined }, number);
+    else router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } });
+  },
+  'open-run': ({ repoPath, runId, service }, run) => {
+    if (service === 'gitlab') openPipeline({ ...placeOf(run, repoPath), remote: undefined }, runId);
+    else router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } });
+  },
+  'open-deployments': ({ repoPath }, run) => { router.push({ pathname: '/actions/deployments', params: placeOf(run, repoPath) }); },
   'open-job': openJob,
-  'turn-on': ({ what }, run) => showTab(run, what),
+  'turn-on': ({ what }, run) => (what === 'activity' ? showActivitySettings(run) : showTab(run, what)),
   'open-signal': (signal, run) => showTab(run, 'activity', () => {
-    useProjectUiStore.getState().patch(run.page.project.id, { activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
+    // Over the period it was counted in.
+    useProjectUiStore.getState().patch(run.page.project.id, { activityPeriod: DEFAULT_PERIOD, activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
   }),
+  'open-symbol': ({ folder, name }, { page }) => { openSymbol(page.project.id, folder, name); },
   'open-schedule': ({ id }, { page }) => { router.push({ pathname: '/schedule', params: { projectId: page.project.id, id } }); },
   'open-page': openPage,
   'commit': commit,
@@ -174,4 +196,4 @@ export const OPENERS: Handlers = {
   'review-activity': async (_, { page }) => { page.openSession(await reviewActivity(page.project.id)); },
   // This app has no login of a service: the view says how to sign in, on the computer.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
-};
+} satisfies Partial<Handlers>;

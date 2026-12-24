@@ -15,7 +15,7 @@ type OpenSession = {
   session: Session;
   live: LiveState;
   title: string;
-  /** It waits for the user, for an answer or for a review: it is of `waiting`, whatever its terminal does meanwhile. */
+  /** It waits for the user: it is one of `waiting`, by the same rule, whatever its terminal does meanwhile. */
   asks: boolean;
   /** Since when it works; left out while it does not, or when the app was not there when it began. */
   workingSince?: number;
@@ -106,6 +106,16 @@ type UnreadItem = {
 
 type MarksSource = { unread: UnreadItem[] };
 
+/** A session that finished a turn, and when: by its mark or, for one that finished while the app was closed, by its last message. */
+type FinishedItem = { sessionId: string; title: string; at: number };
+
+type VisitsSource = {
+  /** The end of the user's visit to the project before this one, on any device; null during the first. */
+  sinceAt: number | null;
+  /** The sessions that finished since then, the latest first, without those that work again or wait; not all of them when they are many. */
+  finished: FinishedItem[];
+};
+
 /** What a session at work is doing: the command it waits for, or the last thing it did. */
 type Doing =
   | { kind: 'command'; text: string; since: number; ofSubagent: boolean }
@@ -117,6 +127,6 @@ type WorkSign = { sessionId: string; doing: Doing | null; cliTitle: string | nul
 type SignsSource = { signs: WorkSign[] };
 
 export type {
-  ChangeItem, ChangesSource, Doing, LaterItem, LaterSource, ListedItem, MarksSource, OpenSession, SessionPullsSource, SessionsSource, SignsSource,
-  SquadMember, TreeSource, UnreadItem, WaitingItem, WaitingSource, WorkSign,
+  ChangeItem, ChangesSource, Doing, FinishedItem, LaterItem, LaterSource, ListedItem, MarksSource, OpenSession, SessionPullsSource, SessionsSource, SignsSource,
+  SquadMember, TreeSource, UnreadItem, VisitsSource, WaitingItem, WaitingSource, WorkSign,
 };

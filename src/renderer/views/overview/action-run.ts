@@ -20,7 +20,7 @@ export interface Run {
 }
 
 /** A handler throws what the user must read when it could not do it. */
-export type Handlers = { readonly [O in Action['op']]?: (action: Extract<Action, { op: O }>, run: Run) => unknown };
+export type Handlers = { readonly [O in Action['op']]: (action: Extract<Action, { op: O }>, run: Run) => unknown };
 
 /** What the action is about is not there any more: the row is old, so its sources are read again. */
 export class Gone extends Error {

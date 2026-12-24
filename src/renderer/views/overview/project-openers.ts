@@ -8,7 +8,7 @@ import { showStatsPage } from '../../app/shell/tabs';
 import { showContextMenu } from '../../ui/context-menu';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { gitCommitToast, openCommitDialog } from '../git-changes/commit-dialog';
-import { wantNewMr } from '../gitlab/mrs/wanted-mr';
+import { newMrs } from '../gitlab/mrs/wanted-mr';
 import { projectWindow } from '../project-page/project-window';
 import { call } from '../project-page/shell-page';
 import { openNewPullRequest } from '../pull-requests/new-pr-dialog';
@@ -82,7 +82,7 @@ function newOnGitHub(path: string, { project: { id } }: Run): void {
 }
 
 /** GitLab's is a page of its view. */
-const newOnGitLab = (path: string, run: Run): Promise<boolean> => showGit(run, 'gitlab-mrs', path, () => { wantNewMr(run.project.id, path); });
+const newOnGitLab = (path: string, run: Run): Promise<boolean> => showGit(run, 'gitlab-mrs', path, () => { newMrs.want(run.project.id, path, true); });
 
 async function newPullRequest({ repoPath }: { repoPath?: string }, run: Run): Promise<void> {
   const repos = repositoriesIn(await window.api.getProjectForges(run.project.id), repoPath);
@@ -106,9 +106,9 @@ function openPage({ page }: { page: 'stats' | 'task-manager' | 'schedules' }, { 
   else processViewerMain()?.open();
 }
 
-export const PROJECT_OPENERS: Handlers = {
+export const PROJECT_OPENERS = {
   'commit': commit,
   'new-pull-request': newPullRequest,
   'open-schedule': openSchedule,
   'open-page': openPage,
-};
+} satisfies Partial<Handlers>;

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The data of GitLab's views in the Git tab: what main answers about a folder (src/main/gitlab/status.ts), and what a
 // project keeps of it while the app runs: the repositories, the one shown, its status and the view on screen.
+import { chooseRemote, chosenRemote } from '../git-workspace/chosen-remotes';
 import type { GitlabRepository } from './page-deps';
 
 /** GitLab's views: GLab Merge Requests, GLab Issues and GLab Pipelines in the bar of the Git tab. */
@@ -47,23 +48,15 @@ export interface GitlabTabState {
 }
 
 const states = new Map<string, GitlabTabState>();
-const remotesKey = (projectId: string): string => `axiboard.gitlab.remotes.${projectId}`;
 
 /** The remote the user picked for a folder of the project, or null. */
 export function savedRemote(projectId: string, path: string): string | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(remotesKey(projectId)) || '{}') as Record<string, unknown>;
-    return typeof saved[path] === 'string' ? saved[path] : null;
-  } catch { return null; }
+  return chosenRemote('gitlab', projectId, path);
 }
 
 /** Keep the remote picked for a folder of the project. */
 export function saveRemote(projectId: string, path: string, remote: string): void {
-  try {
-    const saved = JSON.parse(localStorage.getItem(remotesKey(projectId)) || '{}') as Record<string, unknown>;
-    saved[path] = remote;
-    localStorage.setItem(remotesKey(projectId), JSON.stringify(saved));
-  } catch { /* storage refused */ }
+  chooseRemote({ projectId, service: 'gitlab', path, remote });
 }
 
 /** A project's state, made when it is first asked for. */

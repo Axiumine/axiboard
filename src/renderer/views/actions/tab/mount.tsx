@@ -9,7 +9,7 @@ import { mountIsland, unmountIsland } from '../../../app/mount';
 import { WiredActionsTab } from '../wired';
 import type { ActionsTabProps } from './ActionsTab';
 import { actTabState, ActionsTabController } from './controller';
-import type { Project } from './types';
+import type { Page, Project } from './types';
 
 export const ACTIONS_BODY_CLASS = 'git-workspace-view git-tab-body act-tab-body';
 
@@ -28,6 +28,13 @@ export function renderProjectActionsTab(project: Project, body: HTMLElement, pro
   mountIsland(body, <WiredActionsTab project={project} body={body} {...props} />, { sync: true });
 }
 
+/** The page where the Actions view opens in a repository, over the one the user left there. */
+export function turnToPage(project: Project, repoPath: string, page: Page): void {
+  const data = new ActionsTabController(project).repoData(repoPath);
+  data.stack.push(data.page);
+  data.page = page;
+}
+
 /** Open a run (or one of its jobs) in the Actions view: from a pull request's checks, a deployment's log. */
 export function openActionsRun(project: Project | null, { repoPath = null, runId, jobId = null, attempt = null }: { repoPath?: string | null; runId?: number | string; jobId?: number | string | null; attempt?: number | null } = {}): void {
   if (!project || !runId) return;
@@ -35,11 +42,9 @@ export function openActionsRun(project: Project | null, { repoPath = null, runId
   if (repoPath) state.selectedRepo = repoPath;
   const repo = repoPath || state.selectedRepo;
   if (repo) {
-    const data = new ActionsTabController(project).repoData(repo);
-    data.stack.push(data.page);
-    data.page = jobId
+    turnToPage(project, repo, jobId
       ? { kind: 'job', runId: Number(runId), jobId: Number(jobId), attempt }
-      : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' };
+      : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' });
   }
   pageDeps.setProjectGitView(project, 'actions');
   const workspace = document.querySelector<HTMLElement>('.git-workspace-body');

@@ -3,9 +3,12 @@
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
 import { goneText } from '../../../../shared/src/factory-job-actions';
 import type { Action } from '../../../../shared/src/overview/types';
-import { scheduleReview } from '../activity/open-session';
+import { turnToPage } from '../actions/tab/mount';
+import { wantedRuns } from '../actions/tab/wanted-run';
 import { wantAsk, wantJob } from '../factory/pending-job';
-import { wantMr } from '../gitlab/mrs/wanted-mr';
+import { wantedMrs } from '../gitlab/mrs/wanted-mr';
+import { wantedPipelines } from '../gitlab/pipelines/wanted-pipeline';
+import { wantedGitlabIssues, wantedIssues } from '../issues/wanted-issue';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectFilesFolder } from '../project-page/project-files';
 import { wantPhase } from '../project-page/wanted-phase';
@@ -14,6 +17,7 @@ import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { showActivity, showActivitySettings } from './activity-actions';
 import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
 import { openFile, writeFile } from './open-file';
 import { PROJECT_OPENERS } from './project-openers';
@@ -29,7 +33,19 @@ async function showPhase(run: Run, id: string): Promise<boolean> {
 function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<boolean> {
   if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
   if (view && tab === 'plan') return showPhase(run, view);
+  if (tab === 'activity') return showActivity(run);
   return showTab(run, tab, () => { if (tab === 'files' && repoPath) selectFilesFolder(run.project, repoPath); });
+}
+
+/** The page of a run of GitHub Actions, or of a pipeline of GitLab. */
+function openRun({ repoPath, runId, service }: Extract<Action, { op: 'open-run' }>, run: Run): Promise<boolean> {
+  const { project } = run;
+  const onGone = rowIsOld(run);
+  if (service === 'gitlab') return showGit(run, 'gitlab-pipelines', repoPath, () => { wantedPipelines.want(project.id, repoPath, { id: runId, onGone }); });
+  return showGit(run, 'actions', repoPath, () => {
+    turnToPage(project, repoPath, { kind: 'run', runId, attempt: null, tab: 'summary' });
+    wantedRuns.want(project.id, repoPath, { runId, onGone });
+  });
 }
 
 /** The menu of the CLIs that can start on a phase, an item or a todo, as in their own tab. */
@@ -64,26 +80,32 @@ async function openJob({ jobId, at }: Extract<Action, { op: 'open-job' }>, run: 
   });
 }
 
-export const OPENERS: Handlers = {
+export const OPENERS = {
   ...GIT_OPENERS,
   ...SESSION_OPENERS,
   'open-tab': openTab,
   'open-file': openFile,
   'open-url': async ({ url }) => { await window.api.openExternal(url); },
-  'open-pull-request': ({ repoPath, number }, run) => showGit(run, 'pulls', repoPath, () => {
+  'open-pull-request': ({ repoPath, number, url }, run) => (url ? window.api.openExternal(url) : showGit(run, 'pulls', repoPath, () => {
     // What the view said of another one is over.
     prTabState(run.project.id).notice = null;
     wantPr(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
+  })),
+  'open-merge-request': ({ repoPath, iid, isMerged }, run) => showGit(run, 'gitlab-mrs', repoPath, () => {
+    wantedMrs.want(run.project.id, repoPath, { iid, onGone: isMerged ? null : rowIsOld(run) });
   }),
-  'open-merge-request': ({ repoPath, iid }, run) => showGit(run, 'gitlab-mrs', repoPath, () => { wantMr(run.project.id, repoPath, { iid, onGone: rowIsOld(run) }); }),
+  'open-issue': ({ repoPath, number, service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-issues' : 'issues', repoPath, () => {
+    (service === 'gitlab' ? wantedGitlabIssues : wantedIssues).want(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
+  }),
+  'open-run': openRun,
+  'open-deployments': ({ repoPath }, run) => showGit(run, 'actions', repoPath, () => { turnToPage(run.project, repoPath, { kind: 'deployments' }); }),
   'open-job': openJob,
-  'turn-on': ({ what }, run) => showTab(run, what),
+  'turn-on': ({ what }, run) => (what === 'activity' ? showActivitySettings(run) : showTab(run, what)),
   'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
   'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },
   'write-file': (action, run) => (action.name === 'note.md' ? call.openProjectNote(run.project) : writeFile(action, run)),
   'start-plan-item': startPlanItem,
-  'review-activity': (_, { project }) => { scheduleReview(project); },
   // The app has no login of its own: the view says how to sign in, with the command of the service.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
   ...PROJECT_OPENERS,
-};
+} satisfies Partial<Handlers>;

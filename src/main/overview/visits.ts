@@ -33,16 +33,21 @@ const KEPT_MS = 30 * 24 * 60 * MINUTE;
 
 /** The hub hears this, with the session's id, each time a mark changes. The windows and the phones do not: it is for the readers. */
 export const MARKS_CHANGED = 'session-marks-changed';
+/** The same, with the project's id, when the user is back after some time: what is new counts from another time. */
+export const VISIT_STARTED = 'project-visit-started';
 
 const textOf = (time: number): string => new Date(time).toISOString();
 
 export class Visits {
   readonly #db: Database.Database;
   readonly #now: () => number;
+  readonly #started: (projectId: string) => void;
 
-  constructor(database: Database.Database, { now = Date.now }: { now?: () => number } = {}) {
+  /** `started` is called when a visit that is not the first of a project starts. */
+  constructor(database: Database.Database, { now = Date.now, started = () => undefined }: { now?: () => number; started?: (projectId: string) => void } = {}) {
     this.#db = database;
     this.#now = now;
+    this.#started = started;
     database.exec(VISITS);
   }
 
@@ -52,18 +57,30 @@ export class Visits {
    */
   see(projectId: string, inView: boolean): { sinceAt: string | null } {
     const now = this.#now();
-    const row = this.#db.prepare<[string], { sinceAt: string | null; lastSeenAt: string }>('SELECT sinceAt, lastSeenAt FROM project_visits WHERE projectId = ?').get(projectId);
+    const row = this.#get(projectId);
     if (!row) return this.#save(projectId, null, now);
     const away = now - Date.parse(row.lastSeenAt);
     // Below zero when the clock went back: the later time stays.
     if (away < (inView ? SEEN_EVERY_MS : 1)) return { sinceAt: row.sinceAt };
-    const isNewVisit = inView && away > AWAY_MS;
-    return this.#save(projectId, isNewVisit ? row.lastSeenAt : row.sinceAt, now);
+    if (!inView || away <= AWAY_MS) return this.#save(projectId, row.sinceAt, now);
+    const saved = this.#save(projectId, row.lastSeenAt, now);
+    this.#started(projectId);
+    return saved;
+  }
+
+  /** The end of the visit before this one; null during the first. */
+  of(projectId: string): number | null {
+    const sinceAt = this.#get(projectId)?.sinceAt;
+    return sinceAt ? Date.parse(sinceAt) : null;
   }
 
   /** What goes with a project that is deleted. */
   forget(projectId: string): void {
     this.#db.prepare<[string]>('DELETE FROM project_visits WHERE projectId = ?').run(projectId);
+  }
+
+  #get(projectId: string): { sinceAt: string | null; lastSeenAt: string } | undefined {
+    return this.#db.prepare<[string], { sinceAt: string | null; lastSeenAt: string }>('SELECT sinceAt, lastSeenAt FROM project_visits WHERE projectId = ?').get(projectId);
   }
 
   #save(projectId: string, sinceAt: string | null, seenAt: number): { sinceAt: string | null } {

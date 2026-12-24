@@ -33,7 +33,7 @@ declare module '../common/ipc/types' {
   export interface PromptImproverInfo { settings: PromptImproverSettings; defaultTemplate?: string; clis?: string[]; placeholders?: { name: string; description: string }[] }
 
   interface WindowApi {
-    getProjectForges(id?: unknown, opts?: unknown): Promise<{ repositories?: RepoForges[] } | null | undefined>;
+    getProjectForges(id?: unknown, opts?: unknown): Promise<{ repositories?: RepoForges[]; isAsking?: true } | null | undefined>;
     resolveTerminalFiles(references?: unknown, context?: unknown): Promise<(FileTarget | null | undefined)[] | null | undefined>;
     getProcessUsage(): Promise<ProcessUsage | null>;
     getProjectDiskUsage(force?: unknown): Promise<ProjectDiskUsage | null>;

@@ -10,9 +10,11 @@ import { autonomyInfo, REASON_LABELS } from '../../factory-labels';
 import { RUN_TEXT, runChips, runHeadline } from '../../factory-run-text';
 import { CATALOG } from '../catalog';
 import { costText } from '../cost';
+import type { RepoPart } from '../sources';
 import type { FactorySource, OpenJob } from '../sources-factory';
 import type { Action, Figure, IconName, Row, RowButton, Tone, WidgetView } from '../types';
 import { fromSources } from '../view-state';
+import { jobsThatWait } from '../what-waits';
 import { agoText, clockText } from '../when';
 import type { WidgetDef } from '../widget';
 import { numberText } from './git-words';
@@ -20,6 +22,12 @@ import { countOf } from './session-words';
 
 const FACTORY = { op: 'open-tab', tab: 'factory' } as const;
 const openJob = ({ id }: { id: string }, at?: AskPlace): Action => ({ op: 'open-job', jobId: id, ...(at && { at }) });
+
+/** Whether a pull request is that of a job: by its address, which names the repository, or by the folder it was read from. */
+function isPullOf({ prNumber, prUrl = '', folder }: Pick<OpenJob, 'prNumber' | 'prUrl' | 'folder'>, { key, repoPath }: Pick<RepoPart<unknown>, 'key' | 'repoPath'>, number: number): boolean {
+  if (prNumber !== number) return false;
+  return prUrl.replace(/^https?:\/\//, '').toLowerCase().startsWith(`${key}/`) || folder === repoPath;
+}
 
 /** “2 pull requests ready”: a job without one has a branch to merge by hand. */
 function readyText(jobs: readonly OpenJob[], pull: string): string {
@@ -102,7 +110,7 @@ const fneeds: WidgetDef = {
   sources: ['factory'],
   shape: 'rows',
   view: input => fromSources(input, ['factory'], ({ factory: { jobs } }) => {
-    const rows = [...needsYou(jobs), ...prReady(jobs)].map(job => needRow(job, input.now));
+    const rows = jobsThatWait(jobs).map(job => needRow(job, input.now));
     if (!rows.length) return { state: 'empty', text: 'The factory needs nothing' };
     return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
   }),
@@ -208,4 +216,4 @@ const freport: WidgetDef = {
   view: input => fromSources(input, ['factory'], ({ factory: source }) => reportView(source, input.now)),
 };
 
-export { board, factory, fjobs, fmode, fneeds, freport };
+export { board, factory, fjobs, fmode, fneeds, freport, isPullOf, needRow, openJob };

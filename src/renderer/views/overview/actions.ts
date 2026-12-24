@@ -2,8 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Runs what a widget asks for: one table from the name of an action (shared/src/overview/types.ts) to what the app does.
 // The ones that open something are in action-openers.ts; here are the ones that change something.
-//
-// The table has no handler yet for the actions that no widget there is asks for: they come with their widgets.
 import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Action } from '../../../../shared/src/overview/types';
 import { hasActive } from '../../../../shared/src/plan-entries';
@@ -16,7 +14,9 @@ import type { ShellProject } from '../project-page/shell-state';
 import { applyTaskRun, showTaskLog } from '../task-runner/task-runner';
 import { OPENERS } from './action-openers';
 import { done, Gone, type Handlers, type Run } from './action-run';
+import { ACTIVITY_ACTIONS } from './activity-actions';
 import type { ActionOrigin } from './grid-deps';
+import { KNOWLEDGE_ACTIONS } from './knowledge-actions';
 import { SETTINGS_ACTIONS } from './settings-actions';
 import { readSourcesAgain } from './use-sources';
 
@@ -63,7 +63,7 @@ async function changeQueue({ do: what, entryId }: Extract<Action, { op: 'queue' 
   await readSourcesAgain(project.id, sources);
 }
 
-const CHANGES: Handlers = {
+const CHANGES = {
   'set-plan-item': tick,
   'add-todo': ({ text }, { project }) => changePlanHere(project, { op: 'add_todo', text }),
   'task': runTask,
@@ -82,24 +82,18 @@ const CHANGES: Handlers = {
   'bring-back': async ({ id }) => { done(await window.api.setSessionLater(id, null)); },
   'undo-change': async ({ sessionId, changeId }) => { done(await window.api.undoSessionChange(sessionId, changeId)); },
   'read-again': ({ sources }, { project }) => readSourcesAgain(project.id, sources),
-};
+} satisfies Partial<Handlers>;
 
-const HANDLERS: Handlers = { ...OPENERS, ...CHANGES, ...SETTINGS_ACTIONS };
+const HANDLERS: Handlers = { ...OPENERS, ...CHANGES, ...SETTINGS_ACTIONS, ...ACTIVITY_ACTIONS, ...KNOWLEDGE_ACTIONS };
 
 /** The handler of an action, which takes that action: the table says so by name. */
-const handlerOf = (action: Action): ((action: Action, run: Run) => unknown) | undefined =>
-  HANDLERS[action.op] as ((action: Action, run: Run) => unknown) | undefined;
+const handlerOf = (action: Action): ((action: Action, run: Run) => unknown) => HANDLERS[action.op] as (action: Action, run: Run) => unknown;
 
 /** Does what a widget asks. It never rejects: false when it was not done, after telling the user why. */
 export async function runAction(project: ShellProject, action: Action, { anchor, confirm, sources }: ActionOrigin): Promise<boolean> {
   if (confirm && !confirmOnTarget(confirm)) return false;
-  const handler = handlerOf(action);
-  if (!handler) {
-    alertOnTarget('This cannot be opened from here yet.');
-    return false;
-  }
   try {
-    await handler(action, { project, action, anchor, sources });
+    await handlerOf(action)(action, { project, action, anchor, sources });
     return true;
   } catch (error) {
     alertOnTarget(textIn(error));

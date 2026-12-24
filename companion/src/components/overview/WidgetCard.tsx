@@ -130,7 +130,7 @@ type ContentProps = Pick<CardProps, 'def' | 'own' | 'onAction'> & { view: ReadyV
 
 function Content({ def, view, room, width, own, onAction }: ContentProps) {
   const { body, isLeast = false } = view;
-  const common = { height: room, title: def.title, opens: opensOf(def), onAction };
+  const common = { height: room, title: def.title, opens: opensOf(def, view), onAction };
   switch (body.kind) {
     case 'rows': return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} width={width} {...common} />;
     case 'figures': return <Figures figures={body.figures} width={width} {...common} />;
@@ -145,7 +145,7 @@ type BodyProps = Pick<CardProps, 'def' | 'view' | 'grows' | 'own' | 'onAction'> 
 
 function CardBody({ def, view, room, width, low, grows, own, onAction }: BodyProps) {
   const { fit, widthOf } = useCardScale();
-  if (view.state === 'loading') return <Skeleton shape={def.shape ?? 'rows'} room={room} />;
+  if (view.state === 'loading') return <Skeleton shape={def.shape} room={room} />;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message title={def.title} isTrouble={view.state === 'error'} room={room} width={width} low={low} onAction={onAction} {...view} act={view.act} />;
   const { height, note, trouble, saysWhy } = underOf(fit, view, { room, grows });
@@ -172,7 +172,7 @@ export function WidgetCard({ def, view, h, grows, width, style, now, own, onHeig
   const scale = useCardScale();
   const { fit } = scale;
   const { room, layout, maxHeight } = spaceOf(fit, { view, h, grows });
-  const head = { title: def.title, time: timeText(view, now), opens: opensOf(def), width };
+  const head = { title: def.title, time: timeText(view, now), opens: opensOf(def, view), width };
   // With a large text it may have no room there, and it goes under the title.
   const isLine = layout === 'line' && view.state === 'empty' && hasRoomBeside({ ...head, count: view.text, act: view.act, trouble: undefined }, scale);
   const isLow = layout === 'low';

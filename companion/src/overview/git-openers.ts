@@ -48,8 +48,8 @@ async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, run: Run
   router.push({ pathname: '/diff', params: { ...place, path, side, code, status: kind, ...(oldPath && { oldPath }) } });
 }
 
-export const GIT_OPENERS: Handlers = {
+export const GIT_OPENERS = {
   'open-commit': ({ vcs, repoPath, hash }, run) => { router.push({ pathname: '/graph', params: { projectId: idIn(vcs, run), folder: repoPath, commit: hash } }); },
   'open-changes': openChanges,
   'open-merged': ({ mainPath }, { page: { project } }) => { router.push({ pathname: '/worktrees/merged', params: { projectId: project.id, repo: mainPath } }); },
-};
+} satisfies Partial<Handlers>;

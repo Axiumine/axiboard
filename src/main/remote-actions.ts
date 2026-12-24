@@ -19,7 +19,7 @@
 // send is exactly what the desktop takes.
 
 import { allow } from './remote-api';
-import { fields, isInt, isPath, isPlainObject, isString, oneOf, optional, type Check } from './remote-checks';
+import { fields, isInt, isMaxAge, isPath, isPlainObject, isString, oneOf, optional, type Check } from './remote-checks';
 import { checkParams } from './actions-edits';
 
 const isId = isString(200);
@@ -39,6 +39,7 @@ const RUNS_OPTS = optional(fields({
   page: optional(isPage),
   perPage: optional(isInt(1, 100)),
   query: optional(isQuery),
+  maxAge: optional(isMaxAge),
 }));
 const RUN_OPTS = fields({ remote: optional(isRemote), runId: isBigId, attempt: optional(isInt(1, 100)) }, ['runId']);
 const JOB_OPTS = fields({ remote: optional(isRemote), jobId: isBigId }, ['jobId']);
@@ -54,7 +55,7 @@ const CACHES_OPTS = optional(fields({
   direction: optional(oneOf('asc', 'desc')),
   page: optional(isPage),
 }));
-const DEPLOYMENTS_OPTS = optional(fields({ remote: optional(isRemote), environment: optional(isString(255)), after: optional(isString(500)) }));
+const DEPLOYMENTS_OPTS = optional(fields({ remote: optional(isRemote), environment: optional(isString(255)), after: optional(isString(500)), maxAge: optional(isMaxAge) }));
 // One of actions-edits.js's kinds, with its own fields and nothing else.
 const EDIT_PARAMS: Check = v => isPlainObject(v) && (v.remote === undefined || v.remote === null || isRemote(v.remote)) && !('error' in checkParams(v));
 

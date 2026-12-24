@@ -21,7 +21,7 @@ import {
 import { editMergeRequest, reloadGitlab, setGitlabNotice, useGitlabNotice, useMergeRequestPart } from '@/gitlab/queries';
 import { TextPrompt } from '@/components/TextPrompt';
 import { useAreaWidth } from '@/layout/size';
-import { useClosedPull } from '@/overview/queries';
+import { useGoneRow } from '@/overview/gone-rows';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -48,7 +48,7 @@ export function MergeRequestDetail({ gitlabRef, iid, title }: { gitlabRef: Gitla
   const pull = usePullRefresh(() => (online ? reloadGitlab(gitlabRef) : undefined));
   const part = mrPart(overview.data, 'overview');
   const head = part?.head;
-  useClosedPull(gitlabRef.projectId, gitlabRef.folder, iid, !!head && head.state !== 'opened');
+  useGoneRow(gitlabRef.projectId, { kind: 'pull', repoPath: gitlabRef.folder, id: iid }, !!head && head.state !== 'opened');
 
   const choose = (next: Tab) => { setTab(next); setVisited(new Set([...visited, next])); };
 

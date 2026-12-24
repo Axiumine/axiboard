@@ -45,6 +45,8 @@ export const isString = (max: number): Check => v => typeof v === 'string' && v.
 export const isText = (max: number): Check => v => typeof v === 'string' && v.length <= max;
 export const isBool: Check = v => typeof v === 'boolean';
 export const isInt = (min: number, max: number): Check => v => typeof v === 'number' && Number.isInteger(v) && v >= min && v <= max;
+/** How old a list may be, in milliseconds (forge-answers.ts). */
+export const isMaxAge = isInt(0, 60_000);
 export const isPlainObject = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 export const optional = (check: Check): Check => v => v === undefined || v === null || check(v);
 /** An array of up to `max` items, each passing the check. */

@@ -4,7 +4,7 @@
 // in what the agents wrote, and of that only what the widgets show. To read it starts no stage and marks nothing as seen.
 import { clipReason, columnsOf, FINAL_STAGES } from '../../../../shared/src/factory-board-model';
 import { rulesOf } from '../../../../shared/src/factory-rules';
-import type { FactorySource, OpenJob } from '../../../../shared/src/overview/sources-factory';
+import type { EndedJob, FactorySource, OpenJob } from '../../../../shared/src/overview/sources-factory';
 import type { FactoryJobDto, FactoryReportDto, FactoryStateDto } from '../../../../shared/src/remote/dto-factory';
 import { autonomyOfSettings } from '../../../common/factory/settings';
 import { RUNNING_STAGES } from '../../../common/factory/transitions';
@@ -25,6 +25,17 @@ function openJob({ question, error, runs = [], stages = [], ...job }: FactoryJob
     asks: firstLines(question ?? error ?? ''),
     hasUnmeasured: runs.some(({ costNotMeasured }) => costNotMeasured === true),
   };
+}
+
+/** The ended jobs that are told: more than a card has room for. */
+const MOST_ENDED = 50;
+
+/** One that ended before the app kept when is told by its last change. */
+function endedJobs(jobs: readonly FactoryJobDto[]): EndedJob[] {
+  return jobs.flatMap(({ id, title, stage, prNumber, prUrl, folder, endedAt, updatedAt }): EndedJob[] => {
+    if (stage !== 'merged' && stage !== 'rejected' && stage !== 'stopped') return [];
+    return [{ id, title, stage, at: Date.parse(endedAt ?? updatedAt) || 0, ...(prNumber !== undefined && { prNumber }), ...(prUrl !== undefined && { prUrl }), ...(folder !== undefined && { folder }) }];
+  }).sort((a, b) => b.at - a.at).slice(0, MOST_ENDED);
 }
 
 /** A reason is what an agent or a program wrote: a line of it is enough. */
@@ -63,6 +74,7 @@ function factoryOf(state: FactoryState, now: number): FactorySource {
   return {
     board: columnsOf(jobs).map(({ key, label, jobs: all }) => ({ key, label, count: all.length, first: all.slice(0, FIRST_JOBS).map(({ id, title }) => ({ id, title })) })),
     jobs: jobs.filter(({ stage }) => !FINAL_STAGES.includes(stage)).map(openJob),
+    ended: endedJobs(jobs),
     report: report ? plainReport(report) : null,
     autonomy: autonomyOfSettings(settings), paused, quota, running, concurrency,
     ...(pausedWhy && { pausedWhy: oneLine(pausedWhy) }), ...(waitingFor && { waitingFor }), ...(resources && { resources }),

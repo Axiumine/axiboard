@@ -38,7 +38,7 @@ import type { PromptImproverSettings } from '../prompt-improver-model';
 import type { LanguageServersAnswer } from './dto-lsp';
 import type { SourceAnswer } from '../overview/sources';
 import type { OverviewLayout } from '../overview/types';
-import type { OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
+import type { ChooseRemoteAnswer, ChosenRemote, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from './dto-overview';
 import type { SendAnswer, SendTarget, SendTo } from '../send-model';
 import type { ContinuationPlanDto, OpenQuestionDto, SessionChangeDto, SessionPullRequestsAnswer, SessionsLaterAnswer, SetAsideDto } from './dto-session-extras';
 import { REMOTE_METHODS } from './method-names';
@@ -234,7 +234,7 @@ type RemoteMethods = {
   // remote-actions.js
   'edit-actions': { params: [p1: string, p2: string, p3: object]; result: ActionsEditAnswer };
   'get-actions-caches': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; ref?: string | null | undefined; key?: string | null | undefined; sort?: 'last_accessed_at' | 'created_at' | 'size_in_bytes' | null | undefined; direction?: 'asc' | 'desc' | null | undefined; page?: number | null | undefined } | null | undefined]; result: CachesAnswer };
-  'get-actions-deployments': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; environment?: string | null | undefined; after?: string | null | undefined } | null | undefined]; result: DeploymentsAnswer };
+  'get-actions-deployments': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; environment?: string | null | undefined; after?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: DeploymentsAnswer };
   'get-actions-dispatch-form': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; workflowId: string; ref?: string | null | undefined }]; result: DispatchAnswer };
   'get-actions-job': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: JobAnswer };
   'get-actions-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: unknown };
@@ -242,7 +242,7 @@ type RemoteMethods = {
   'get-actions-refs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: RefsAnswer };
   'get-actions-run': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; runId: number; attempt?: number | null | undefined }]; result: RunAnswer };
   'get-actions-runners': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: RunnersAnswer };
-  'get-actions-runs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; workflowId?: string | null | undefined; page?: number | null | undefined; perPage?: number | null | undefined; query?: string | null | undefined } | null | undefined]; result: RunsAnswer };
+  'get-actions-runs': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; workflowId?: string | null | undefined; page?: number | null | undefined; perPage?: number | null | undefined; query?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: RunsAnswer };
   'get-actions-step-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number; step: number }]; result: ActionsLogAnswer };
   'get-actions-workflow-file': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; path: string; ref: string }]; result: FileAnswer };
   'get-actions-workflows': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: WorkflowsAnswer };
@@ -254,12 +254,12 @@ type RemoteMethods = {
   'get-gitlab-issue': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; number: number; page?: Maybe<number> }]; result: IssueAnswer };
   'get-gitlab-issue-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones'; query?: Maybe<string> }]; result: IssueCandidatesAnswer };
   'get-gitlab-issue-templates': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: IssueTemplatesAnswer };
-  'get-gitlab-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; filter?: Maybe<IssueFilter>; page?: Maybe<number> }>]; result: IssuesAnswer };
+  'get-gitlab-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; filter?: Maybe<IssueFilter>; page?: Maybe<number>; maxAge?: Maybe<number> }>]; result: IssuesAnswer };
   'get-gitlab-job': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; jobId: number }]; result: GitlabJobAnswer };
   'get-gitlab-job-log': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; jobId: number }]; result: JobLogAnswer };
   'get-gitlab-merge-request': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; iid?: Maybe<number>; part?: Maybe<'overview' | 'commits' | 'changes' | 'pipelines' | 'jobs'>; pipeline?: Maybe<number> }]; result: MergeRequestAnswer };
   'get-gitlab-merge-request-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones' | 'branches' | 'templates' | 'template'; query?: Maybe<string>; path?: Maybe<string>; ref?: Maybe<string> }]; result: MergeRequestCandidatesAnswer | MergeRequestTemplatesAnswer };
-  'get-gitlab-merge-requests': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; state?: Maybe<'opened' | 'merged' | 'closed' | 'all'>; page?: Maybe<number>; author?: Maybe<string>; assignee?: Maybe<string>; reviewer?: Maybe<string>; labels?: Maybe<string[]>; milestone?: Maybe<string>; draft?: Maybe<'yes' | 'no' | ''>; target?: Maybe<string>; search?: Maybe<string>; sort?: Maybe<'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc'> }>]; result: MergeRequestsAnswer };
+  'get-gitlab-merge-requests': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; state?: Maybe<'opened' | 'merged' | 'closed' | 'all'>; page?: Maybe<number>; author?: Maybe<string>; assignee?: Maybe<string>; reviewer?: Maybe<string>; labels?: Maybe<string[]>; milestone?: Maybe<string>; draft?: Maybe<'yes' | 'no' | ''>; target?: Maybe<string>; search?: Maybe<string>; sort?: Maybe<'created-desc' | 'created-asc' | 'updated-desc' | 'updated-asc'>; maxAge?: Maybe<number> }>]; result: MergeRequestsAnswer };
   'get-gitlab-pipeline': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; pipelineId: number }]; result: PipelineAnswer };
   'get-gitlab-pipelines': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; page?: Maybe<number>; status?: Maybe<string>; ref?: Maybe<string>; source?: Maybe<string>; username?: Maybe<string> }>]; result: PipelinesAnswer };
   'get-gitlab-pipelines-manage': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; section: PipelinesSection; page?: Maybe<number>; state?: Maybe<string>; environment?: Maybe<string> }]; result: PipelinesManageAnswer<PipelinesSection> };
@@ -270,7 +270,7 @@ type RemoteMethods = {
   'get-issue': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; number: number; after?: Maybe<string> }]; result: GithubIssueDetailAnswer };
   'get-issue-candidates': { params: [p1: string, p2: string, p3: { remote?: Maybe<string>; kind: 'labels' | 'users' | 'milestones'; query?: Maybe<string> }]; result: GithubIssueCandidatesAnswer };
   'get-issue-templates': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string> }>]; result: IssueTemplatesAnswer };
-  'get-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; query?: Maybe<string>; after?: Maybe<string> }>]; result: GithubIssuesAnswer };
+  'get-issues': { params: [p1: string, p2: string, p3?: Maybe<{ remote?: Maybe<string>; query?: Maybe<string>; after?: Maybe<string>; maxAge?: Maybe<number> }>]; result: GithubIssuesAnswer };
   // remote-pull-requests.js
   'edit-pull-request': { params: [p1: string, p2: string, p3: object]; result: ReviewEditAnswer };
   'get-pull-request-branches': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; query?: string | null | undefined } | null | undefined]; result: BranchesAnswer };
@@ -283,7 +283,7 @@ type RemoteMethods = {
   'get-pull-request-files': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: FilesAnswer };
   'get-pull-request-job-log': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; jobId: number }]; result: ReviewLogAnswer };
   'get-pull-request-viewed': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number }]; result: ViewedAnswer };
-  'get-pull-requests': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined } | null | undefined]; result: OpenListing };
+  'get-pull-requests': { params: [p1: string, p2: string, p3?: { remote?: string | null | undefined; maxAge?: Maybe<number> } | null | undefined]; result: OpenListing };
   'get-pull-requests-page': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; states: ('CLOSED' | 'MERGED')[]; first?: number | null | undefined; after?: string | null | undefined }]; result: PageListing };
   'render-pull-request-markdown': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; text: string }]; result: MarkdownAnswer };
   'run-pull-request-action': { params: [p1: string, p2: string, p3: { remote?: string | null | undefined; number: number; action: 'merge' | 'draft' | 'ready' | 'close' | 'reopen'; method?: 'merge' | 'squash' | 'rebase' | null | undefined; deleteBranch?: boolean | null | undefined; headOid?: string | null | undefined }]; result: ActionAnswer };
@@ -435,6 +435,12 @@ type RemoteMethods = {
   'save-overview-layout': { params: [p1: string | null, p2: OverviewLayout, p3: number]; result: SaveOverviewLayoutAnswer };
   /** The project came on the phone's screen (again about once a minute while it stays there), or with false was left. */
   'see-project': { params: [p1: string, p2: boolean]; result: SeeProjectAnswer };
+  /**
+   * The remote chosen for a repository, one for the computer and its phones; with true, one the phone kept by itself before,
+   * which holds only where there is none. A computer that lists it uses the choice wherever a call names no remote, and
+   * takes `maxAge` (milliseconds) in the calls for lists: an answer it has had for no longer than that will do.
+   */
+  'set-chosen-remote': { params: [p1: ChosenRemote, p2?: Maybe<boolean>]; result: ChooseRemoteAnswer };
 };
 
 type RemoteMethod = keyof RemoteMethods;

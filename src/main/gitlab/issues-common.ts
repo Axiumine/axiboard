@@ -4,7 +4,8 @@
 // are read into (people, labels, milestones), and the plain failures. GitLab's field names are left here: the view
 // is given the shapes of its own.
 
-import { glabHosts, knownHosts } from './hosts';
+import { trustedHosts, whyNoProject } from './hosts';
+import type { TrustedHosts } from './hosts';
 import { resolveProject } from './remote';
 import type { ProjectTarget } from './remote';
 import { isList, isObject } from '../../common/unknown-values';
@@ -26,32 +27,28 @@ export const badRequest = (error: string): Failure => ({ error, code: 'bad-reque
 /** How long the hosts glab is signed in to are trusted without asking glab again. */
 const HOSTS_TTL_MS = 60_000;
 
-let hostsAt = 0;
-let hosts: Set<string> = new Set();
+let trusted: { at: number; word: TrustedHosts } | null = null;
 
 /** Forget the hosts read so far (tests). */
 export function forgetHosts(): void {
-  hostsAt = 0;
-  hosts = new Set();
+  trusted = null;
 }
 
-async function trustedHosts(): Promise<Set<string>> {
-  if (Date.now() - hostsAt < HOSTS_TTL_MS) return hosts;
-  const listed = await glabHosts();
-  hosts = listed.ok ? knownHosts(listed.hosts) : new Set();
-  hostsAt = Date.now();
-  return hosts;
+async function hostsNow(): Promise<TrustedHosts> {
+  if (trusted && Date.now() - trusted.at < HOSTS_TTL_MS) return trusted.word;
+  const word = await trustedHosts();
+  trusted = { at: Date.now(), word };
+  return word;
 }
 
 /** The GitLab project of a folder, for the remote asked for (null: the default one), or why there is none. */
 export async function targetFor(dir: string, remote: string | null): Promise<{ target: ProjectTarget; failure?: undefined } | { failure: Failure; target?: undefined }> {
-  const resolved = await resolveProject(dir, { remoteName: remote, trusted: await trustedHosts() });
-  if (resolved.failure) {
-    // A host the user has just signed in to is known the next time it is asked for.
-    forgetHosts();
-    return { failure: { error: resolved.failure.error, code: resolved.failure.code } };
-  }
-  return { target: resolved.target };
+  const { hosts, failure } = await hostsNow();
+  const resolved = await resolveProject(dir, { remoteName: remote, trusted: hosts });
+  if (!resolved.failure) return { target: resolved.target };
+  // A host the user has just signed in to is known the next time it is asked for. A glab that fails is left alone.
+  if (!failure) forgetHosts();
+  return { failure: whyNoProject(resolved.failure, failure) };
 }
 
 /** What every answer says of the project it is about: the remote used, the ones there are, its name. */

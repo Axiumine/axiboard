@@ -10,6 +10,8 @@ export const OVERVIEW_TABLE = {
   resetOverviewLayout: { kind: 'invoke', channel: 'reset-overview-layout', args: ['projectId'] },
   readOverviewSource: { kind: 'invoke', channel: 'read-overview-source', args: ['projectId', 'source', 'opts'] },
   seeProject: { kind: 'invoke', channel: 'see-project', args: ['projectId', 'inView'] },
+  getChosenRemotes: { kind: 'invoke', channel: 'get-chosen-remotes', args: [] },
+  setChosenRemote: { kind: 'invoke', channel: 'set-chosen-remote', args: ['choice', 'isOld'] },
   askTabWindow: { kind: 'invoke', channel: 'ask-tab-window', args: ['tab', 'action', 'sources'] },
   onTabWindowAction: { kind: 'on', channel: 'tab-window-action', args: ['action', 'sources'] },
   tabWindowReady: { kind: 'send', channel: 'tab-window-ready', args: [] },
@@ -18,4 +20,5 @@ export const OVERVIEW_TABLE = {
   answerOverviewClose: { kind: 'send', channel: 'answer-overview-close', args: ['answer'] },
   onOverviewLayoutChanged: { kind: 'on', channel: 'overview-layout-changed', args: ['projectId'] },
   onOverviewSourceChanged: { kind: 'on', channel: 'overview-source-changed', args: ['projectId', 'sources'] },
+  onChosenRemoteChanged: { kind: 'on', channel: 'chosen-remote-changed', args: ['projectId', 'service', 'path', 'remote'] },
 } as const;

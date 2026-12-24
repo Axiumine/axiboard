@@ -5,7 +5,7 @@
 
 import type { SourceAnswer, SourceData, SourceName } from '../../../shared/src/overview/sources';
 import type { Action, OverviewLayout, ProjectTabKey } from '../../../shared/src/overview/types';
-import type { OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from '../../../shared/src/remote/dto-overview';
+import type { ChooseRemoteAnswer, ChosenRemote, ForgeName, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from '../../../shared/src/remote/dto-overview';
 
 /** The part of window.api for the Overview (types.d.ts has the rest). */
 export interface OverviewApi {
@@ -22,6 +22,12 @@ export interface OverviewApi {
   onOverviewSourceChanged(callback: (projectId: string | null, sources: SourceName[]) => void): () => void;
   /** The project came into view (again about once a minute while it stays there), or with false was left. */
   seeProject(projectId: string, inView: boolean): Promise<SeeProjectAnswer>;
+  /** The remote chosen for each repository that has several, in every project. */
+  getChosenRemotes(): Promise<ChosenRemote[] | { error: string }>;
+  /** Keeps a choice, for every window and phone. `isOld`: one this window kept by itself before, which holds only where there is none. */
+  setChosenRemote(choice: ChosenRemote, isOld?: boolean): Promise<ChooseRemoteAnswer>;
+  /** Another remote was chosen for a repository, here or elsewhere. */
+  onChosenRemoteChanged(callback: (projectId: string, service: ForgeName, path: string, remote: string) => void): () => void;
   /**
    * From a project's own window: when `tab` has a window of its own too, that one comes forward and is given the action, with
    * the sources of the widget it comes from, as soon as its page is there. False when it has none.

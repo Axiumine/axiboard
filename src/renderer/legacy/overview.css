@@ -170,6 +170,17 @@
 .ov-w-columns.is-double .ov-w-unit { max-width: none; overflow: visible; }
 .is-double .ov-w-fill { flex: 0 1 14px; }
 .is-double .ov-w-body { width: 100%; }
+/* Texts wider than their columns, such as amounts, go out to the two sides, and the columns stay as wide as the others. */
+.has-wide .ov-w-fill { flex: 1 1 0; min-width: 0; }
+.has-wide .ov-w-body { width: 14px; max-width: 100%; }
+.has-wide .ov-w-fill:first-child { align-items: flex-end; }
+.has-wide .ov-w-fill:last-child { align-items: flex-start; }
+@container (min-width: 460px) {
+  .ov-w-card .ov-w-columns.has-wide { padding-inline-end: 12px; }
+}
+@container (max-width: 459px) {
+  .has-wide .ov-w-top { visibility: hidden; }
+}
 .ov-w-columns.is-double > li .ov-w-fill:first-child .ov-w-body { background: var(--axc-plain-707088); }
 .ov-w-columns.is-double > li .ov-w-fill:last-child .ov-w-body { background: var(--accent); }
 

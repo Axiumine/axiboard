@@ -37,7 +37,7 @@ function Row({ entry: { id, title, about }, isPlaced, isStop, drag, onPick }: Ro
         onPointerDown={(event) => { if (!isPlaced) drag.press(event, id, 'new'); }}
         onClick={() => { if (!drag.isDragClick()) onPick(id, isPlaced); }}
       >
-        <span className="ov-e-kind"><Icon svg={KIND_ICONS[WIDGETS[id]?.shape ?? 'rows']} /></span>
+        <span className="ov-e-kind"><Icon svg={KIND_ICONS[WIDGETS[id].shape]} /></span>
         <span className="ov-e-words">
           <span className="ov-e-name">{title}</span>
           <span className="ov-e-about">{about}</span>

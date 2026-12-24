@@ -9,6 +9,9 @@ import { isList, isRecord } from '../../common/unknown-values';
 
 const RETRY_MS = 60_000;
 
+/** The event after which what comes from a repository's remote is to be read again. */
+export const CHOSEN_REMOTE = 'chosen-remote-changed';
+
 export interface OverviewProject {
   id: string;
   name: string;
@@ -36,11 +39,13 @@ export interface OverviewRepo {
   path: string;
   name: string;
   key: string;
+  /** For one on a service: its server, and what its remote names there, such as `owner/name`. */
+  on?: { host: string; slug: string };
   /**
    * Why it could not be read, or could not be told to be on the service. `isKnown`: the name and the key are those of the
-   * last time it was; else they are the folder's.
+   * last time it was; else they are the folder's. `isGuess`: nothing says that there is a repository on the service at all.
    */
-  unread?: { message: string; isKnown: boolean };
+  unread?: { message: string; isKnown: boolean; isGuess?: true };
 }
 
 /** Where the repositories are looked for: on a service, or on this computer. A `checkout` is a folder under git: two worktrees of one repository are two. */
@@ -52,8 +57,15 @@ export type WatchedBy = 'git' | 'hg';
 export interface ReadTools<T = unknown> {
   /** Calls a handler as the window would; throws a SourceError when it answers that it failed. */
   ask: <R>(channel: string, ...args: unknown[]) => Promise<R>;
+  /**
+   * For what the tabs ask too (forge-answers.ts, open-pull-files.ts): how old an answer the app already has may be, in
+   * milliseconds. As long as this source holds, or a few seconds when the user asked to read it again.
+   */
+  maxAge: number;
   /** The last value this source gave, with its time; null when there is none. */
   last: { value: T; readAt: number } | null;
+  /** Gives what there is so far, when the rest takes long: it is in sight until the read is over, in a source that never gave anything. */
+  soFar(value: T): void;
   /** The project's repositories, each once, and the folders that could not be read. */
   repos: (service: RepoService) => Promise<OverviewRepo[]>;
   /** Has a folder watched while somebody asks for this source: a change in it makes the answer old. To call before it is read. */
@@ -72,13 +84,18 @@ export interface SourceReader<T, K extends SourceKind = SourceKind> {
   events: readonly string[];
   /** For a kind that is kept, how long it is left alone after a read, whatever its events say: they come too often for it. */
   rest?: number;
+  /**
+   * It only waits for a thread or a program that does one thing at a time by itself, and may be slow to begin: it takes no
+   * turn from the heavy reads that work here.
+   */
+  isElsewhere?: true;
   /** What makes it old in the folders it has watched: a commit, a branch, what is staged or, with `files`, any changed file too. */
   watches?: 'commits' | 'files';
   read(project: OverviewProject, tools: ReadTools<T>): Promise<Answered<T>>;
 }
 
-/** The sources that can be read: one without its reader is answered as one this version does not know. */
-export type SourceReaders = { readonly [S in SourceName]?: SourceReader<SourceData[S], (typeof SOURCE_KINDS)[S]> };
+/** Every source has its reader. */
+export type SourceReaders = { readonly [S in SourceName]: SourceReader<SourceData[S], (typeof SOURCE_KINDS)[S]> };
 
 /** Why a source could not be read, with the code the handler gave when it gave one. */
 export class SourceError extends Error {

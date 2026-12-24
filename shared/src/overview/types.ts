@@ -58,15 +58,21 @@ type Action =
   | { op: 'open-changes'; vcs: Vcs; repoPath?: string; file?: Pick<ChangedFile, 'path' | 'oldPath' | 'code' | 'kind' | 'side'> }
   /** The list of the worktrees of a repository whose branch is merged, to remove some; `mainPath` is its main worktree. */
   | { op: 'open-merged'; repoPath: string; mainPath: string }
-  | { op: 'open-session'; id: string }
+  /** With `title`, one the app may have no more in its lists, such as one put in the archive: then its conversation opens, under that name. */
+  | { op: 'open-session'; id: string; title?: string }
   /** The list of the project's sessions; with `step`, by what comes next for them and on that group. `withClosed`: those that do not run too. */
   | { op: 'open-sessions'; step?: NextStepKey; withClosed?: boolean }
   | { op: 'open-file'; path: string }
   | { op: 'open-url'; url: string }
-  | { op: 'open-pull-request'; repoPath: string; number: number }
-  | { op: 'open-merge-request'; repoPath: string; iid: number }
-  | { op: 'open-issue'; repoPath: string; number: number }
-  | { op: 'open-run'; repoPath: string; runId: number }
+  /** `url` is its page on GitHub, for one that was merged: the desktop's Git tab has the open ones only, and that is opened there. */
+  | { op: 'open-pull-request'; repoPath: string; number: number; url?: string }
+  /** `isMerged`: that it is not open any more is no news. */
+  | { op: 'open-merge-request'; repoPath: string; iid: number; isMerged?: true }
+  /** Those of GitHub, or with `service` of GitLab, whose runs are its pipelines. */
+  | { op: 'open-issue'; repoPath: string; number: number; service?: 'gitlab' }
+  | { op: 'open-run'; repoPath: string; runId: number; service?: 'gitlab' }
+  /** The deployments of a repository on GitHub: one that no run made has no page of its own. */
+  | { op: 'open-deployments'; repoPath: string }
   /** The job's panel; with `at`, where the tab asks for the user, ready for the answer or with the spec open. */
   | { op: 'open-job'; jobId: string; at?: AskPlace }
   | { op: 'open-signal'; kind: SignalKind; subject: string }
@@ -95,8 +101,8 @@ type Action =
   | { op: 'undo-change'; sessionId: string; changeId: number }
   | { op: 'review-activity' }
   | { op: 'index-folder'; folder: string }
-  /** It opens the tab where the user turns it on. */
-  | { op: 'turn-on'; what: 'queue' | 'factory' }
+  /** It opens the place where the user turns it on: its tab, or the project's settings for the activity. */
+  | { op: 'turn-on'; what: 'queue' | 'factory' | 'activity' }
   | { op: 'sign-in'; service: string }
   | { op: 'read-again'; sources: SourceName[] };
 
@@ -206,6 +212,8 @@ type ReadyView = {
   /** All the rows there are, for “+N more”; with `isLeast`, there may be more than that. */
   total?: number;
   isLeast?: true;
+  /** Where “Open” goes, when it depends on what there is. */
+  opens?: Action;
   /** A line under the content. */
   note?: string;
   /** When it was read, or with `trouble` the oldest part of it, when that is not now. */

@@ -100,7 +100,7 @@ type ContentProps = Pick<CardProps, 'def' | 'own' | 'onAction'> & Readonly<{ vie
 
 function Content({ def, view, room, own, onAction }: ContentProps): ReactElement {
   const { body, isLeast = false } = view;
-  const common = { height: room, title: def.title, opens: opensOf(def), onAction };
+  const common = { height: room, title: def.title, opens: opensOf(def, view), onAction };
   switch (body.kind) {
     case 'rows': return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} {...common} />;
     case 'figures': return <Figures figures={body.figures} {...common} />;
@@ -114,7 +114,7 @@ function Content({ def, view, room, own, onAction }: ContentProps): ReactElement
 type InsideProps = Omit<CardProps, 'grows' | 'style' | 'h'> & Readonly<{ titleId: string; room: number; low: boolean; grows: boolean }>;
 
 function CardBody({ def, view, room, low, grows, own, onAction }: Omit<InsideProps, 'now' | 'titleId'>): ReactElement | null {
-  if (view.state === 'loading') return <><Skeleton shape={def.shape ?? 'rows'} room={room} /><span className="ov-w-hidden">Reading…</span></>;
+  if (view.state === 'loading') return <><Skeleton shape={def.shape} room={room} /><span className="ov-w-hidden">Reading…</span></>;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message isTrouble={view.state === 'error'} room={room} onAction={onAction} {...view} act={low ? undefined : view.act} />;
   const { height, note, trouble, saysWhy } = underOf(cardFit, view, { room, grows });
@@ -141,7 +141,7 @@ function TroubleSign({ view, room, grows, onAction }: Pick<InsideProps, 'view' |
 /** In one column an empty widget is a line: its title, and that there is nothing. */
 function EmptyLine({ def, view, now, titleId, onAction }: Pick<InsideProps, 'def' | 'now' | 'titleId' | 'onAction'> & Readonly<{ view: Extract<WidgetView, { state: 'empty' }> }>): ReactElement {
   return (
-    <Head id={titleId} title={def.title} count={view.text} time={timeText(view, now)} opens={opensOf(def)} onAction={onAction}>
+    <Head id={titleId} title={def.title} count={view.text} time={timeText(view, now)} opens={opensOf(def, view)} onAction={onAction}>
       <Act act={view.act} className="ov-w-link" onAction={onAction} />
     </Head>
   );
@@ -151,7 +151,7 @@ function HeadAndBody({ now, titleId, ...body }: InsideProps): ReactElement {
   const { def, view, room, low, grows, onAction } = body;
   return (
     <>
-      <Head id={titleId} title={def.title} count={readOf(view).ready?.count ?? ''} time={timeText(view, now)} opens={opensOf(def)} onAction={onAction}>
+      <Head id={titleId} title={def.title} count={readOf(view).ready?.count ?? ''} time={timeText(view, now)} opens={opensOf(def, view)} onAction={onAction}>
         <TroubleSign view={view} room={room} grows={grows} onAction={onAction} />
         {low ? <Act act={actOf(view)} className="ov-w-link" onAction={onAction} /> : null}
       </Head>

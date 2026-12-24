@@ -11,11 +11,8 @@ import type { Action, CatalogEntry, ReadyView, RowButton, Trouble, WidgetView } 
 import { clockText } from './when';
 import type { WidgetDef } from './widget';
 
-/** What a card knows of its widget: what the catalogue says of it, and its definition when there is one. */
-type CardDef = CatalogEntry & Partial<Pick<WidgetDef, 'shape' | 'opens'>>;
-
-/** What “Open” does. A widget of the Overview itself has no tab to open. */
-const opensOf = ({ opens, tab }: CardDef): Action | null => opens ?? (tab === 'overview' ? null : { op: 'open-tab', tab });
+/** What a card knows of its widget. */
+type CardDef = CatalogEntry & Pick<WidgetDef, 'shape' | 'opens'>;
 
 /** What there is to draw, and what could not be read of it: a view that failed still has the last one that did not. */
 function readOf(view: WidgetView): { ready: ReadyView | null; trouble: Trouble | undefined; saysWhy: boolean } {
@@ -23,6 +20,10 @@ function readOf(view: WidgetView): { ready: ReadyView | null; trouble: Trouble |
   if (view.state === 'error' && view.last) return { ready: view.last, trouble: view, saysWhy: !!view.why };
   return { ready: null, trouble: undefined, saysWhy: false };
 }
+
+/** What “Open” does. A widget of the Overview itself has no tab to open. */
+const opensOf = ({ opens, tab }: CardDef, view: WidgetView): Action | null =>
+  readOf(view).ready?.opens ?? opens ?? (tab === 'overview' ? null : { op: 'open-tab', tab });
 
 /** What can be done where there is no content. */
 const actOf = (view: WidgetView): RowButton | undefined => (view.state === 'loading' || view.state === 'ready' || readOf(view).ready ? undefined : view.act);

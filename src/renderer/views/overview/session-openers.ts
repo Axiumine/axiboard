@@ -5,15 +5,17 @@
 import { listPatch } from '../../../../shared/src/overview/list-view';
 import { openInApp } from '../../app/shell/open-in-app';
 import { openSessions, sessionMap } from '../../app/shell/state';
+import { openConversation } from '../activity/open-session';
 import { projectWindow } from '../project-page/project-window';
 import { showProjectCards } from '../sessions-tab/sessions-tab';
 import { Gone, type Handlers } from './action-run';
 import { ensureOverviewPrefs, setOverviewPrefs } from './overview';
 
-export const SESSION_OPENERS: Handlers = {
-  'open-session': ({ id }) => {
-    if (!sessionMap().has(id) && !openSessions.has(id)) throw new Gone('This session is no longer here.');
-    openInApp({ kind: 'session', sessionId: id });
+export const SESSION_OPENERS = {
+  'open-session': ({ id, title }) => {
+    if (sessionMap().has(id) || openSessions.has(id)) openInApp({ kind: 'session', sessionId: id });
+    else if (title) openConversation(id, title);
+    else throw new Gone('This session is no longer here.');
   },
   'open-sessions': (action, { project }) => {
     if (projectWindow()) throw new Error('The sessions are in the main window.');
@@ -21,4 +23,4 @@ export const SESSION_OPENERS: Handlers = {
     // The choices are those of the project's cards once these are on screen.
     setOverviewPrefs({ ...listPatch(action, ensureOverviewPrefs().group.collapsed) });
   },
-};
+} satisfies Partial<Handlers>;

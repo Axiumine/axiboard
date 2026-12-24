@@ -39,6 +39,8 @@ export type ProjectUi = {
   gitlabRemotes?: Record<string, string>;
   /** The phase of the plan a widget asked to see, until the Plan tab shows it: a new object at each ask. */
   planPhase?: { id: string } | null;
+  /** The part of the Settings tab a widget asked to see, until that tab shows it: a new object at each ask. */
+  settingsPart?: { part: 'activity' } | null;
   /** The session the Session tab shows; it outlives a switch to another tab, as on the desktop. */
   session?: string | null;
   /** The chat or the terminal, as last chosen for the project's sessions. */

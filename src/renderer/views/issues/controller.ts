@@ -12,6 +12,7 @@ import { issueDetail, issuesRepoData, issuesTabState } from './model';
 import { pageDeps } from './page-deps';
 import type { IssueLink, IssuesProject, IssuesRepository } from './page-deps';
 import { readRepositories } from './read-repositories';
+import { showWantedIssue, wantedIssues } from './wanted-issue';
 import { fieldsOf, isList, isRecord } from '../../../common/unknown-values';
 
 /** Showing the view again reads the list once it is older than this. */
@@ -102,7 +103,28 @@ export class IssuesController {
     await readRepositories(pageDeps, this.project, this.state);
     this.ready = true;
     this.bump();
+    this.showWanted();
     await this.loadShown();
+  }
+
+  /** The issue asked for from elsewhere in the shown repository, if any. */
+  private showWanted(): void {
+    const path = this.selectedRepo()?.path;
+    const wanted = path === undefined ? null : wantedIssues.take(this.project.id, path);
+    if (path === undefined || !wanted) return;
+    const { number } = wanted;
+    void showWantedIssue(wanted, {
+      open: async () => {
+        Object.assign(this.repoData(path), { page: { kind: 'issue', number }, notice: null });
+        await loadIssue(this, path, number);
+      },
+      detail: () => this.detailOf(path, number),
+      isShown: () => {
+        const { page } = this.repoData(path);
+        return page.kind === 'issue' && page.number === number;
+      },
+      say: (text) => { this.notice(path, { kind: 'error', text }); },
+    });
   }
 
   /** The shown repository's list, unless it is being read or is fresh. */
@@ -111,16 +133,17 @@ export class IssuesController {
     if (!repo || repo.git === false) return;
     const data = this.repoData(repo.path);
     if (data.loading || (!data.error && Date.now() - data.loadedAt < ISSUES_STALE_MS)) return;
-    await this.load(repo.path);
+    await this.load(repo.path, { maxAge: ISSUES_STALE_MS });
   }
 
-  async load(path: string, { more = false } = {}): Promise<void> {
+  /** Reads the list, or (`maxAge`) takes one the app has had for no longer. */
+  async load(path: string, { more = false, maxAge = 0 } = {}): Promise<void> {
     const data = this.repoData(path);
     const request = ++data.request;
     data.loading = true;
     data.error = null;
     this.bump();
-    const answer = await ask<IssuesAnswer>('getIssues', this.project.id, path, withRemote(data.remote, { query: data.query, ...(more && { after: data.endCursor }) }));
+    const answer = await ask<IssuesAnswer>('getIssues', this.project.id, path, withRemote(data.remote, { query: data.query, ...(more && { after: data.endCursor }), ...(maxAge > 0 && { maxAge }) }));
     // A newer read, or another remote, has taken this one's place.
     if (this.state.repos.get(path) !== data || data.request !== request) return;
     data.loading = false;

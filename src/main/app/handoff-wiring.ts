@@ -56,7 +56,7 @@ async function readOld({ db, service, transcripts }: HandoffWiringDeps, sessionI
   return { id, projectPath, cli, label, messages, title: service.titleOf({ sessionId: id, title: null }) };
 }
 
-async function isRunning(sessionId: string): Promise<boolean> {
+export async function isRunning(sessionId: string): Promise<boolean> {
   const open = await getHandler('get-active-sessions')?.fn(null);
   return isList(open) && open.includes(sessionId);
 }

@@ -6,6 +6,7 @@ import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
 import { IssuePageView, type IssueButton } from '@/components/issues/IssuePageView';
 import { gitlabEntry, gitlabPage, ISSUE_ACTION_COPY, issueAction, noticeOf, type GitlabRef } from '@/gitlab/model';
 import { editIssue, reloadGitlab, setGitlabNotice, useGitlabNotice, useIssue } from '@/gitlab/queries';
+import { useGoneRow } from '@/overview/gone-rows';
 import { TextPrompt } from '@/components/TextPrompt';
 import { spacing } from '@/theme';
 import { IssueSide } from './IssueSide';
@@ -17,6 +18,7 @@ export function IssueDetail({ gitlabRef, number, title }: { gitlabRef: GitlabRef
   const notice = useGitlabNotice(gitlabRef.projectId);
   const pages = query.data?.pages;
   const head = useMemo(() => pages?.flatMap((page) => ('issue' in page && page.issue ? [page.issue] : []))[0], [pages]);
+  useGoneRow(gitlabRef.projectId, { kind: 'issue', repoPath: gitlabRef.folder, id: number }, query.isLoadingError || (!!head && head.state !== 'OPEN'));
   const entries = useMemo(() => (pages ?? []).flatMap((page) => ('timeline' in page ? page.timeline.items : [])).map(gitlabEntry), [pages]);
 
   const [renaming, setRenaming] = useState(false);

@@ -10,7 +10,9 @@ import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
 import { added, brief, memorymd, pinned, recentfiles } from './widgets/files';
-import { prs } from './widgets/forge';
+import { gitlab, myreviews, prs } from './widgets/forge';
+import { issues, myissues, overlap } from './widgets/forge-lists';
+import { cihealth, deploys, runs } from './widgets/forge-runs';
 import { changes, graph, heat, repos } from './widgets/git';
 import { hg } from './widgets/hg';
 import { context, nextstep, quiet, working } from './widgets/live-sessions';
@@ -49,6 +51,14 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
   worktrees,
   cleanup,
   prs,
+  myreviews,
+  overlap,
+  issues,
+  myissues,
+  runs,
+  cihealth,
+  deploys,
+  gitlab,
   heat,
   hg,
   recentfiles,

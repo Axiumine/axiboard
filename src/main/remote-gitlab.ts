@@ -68,6 +68,7 @@ const ISSUE_LIST_OPTS = optional(fields({
   // The filter of gitlab-issue-filter.ts: main reads it with the same normalizeFilter.
   filter: optional(v => isPlainObject(v) && normalizeFilter(v) !== null),
   page: optional(isPage),
+  maxAge: optional(isMaxAge),
 }));
 const ISSUE_OPTS = fields({ remote: optional(isRemote), number: isNumber, page: optional(isPage) }, ['number']);
 const ISSUE_CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones'), query: optional(isSearch) }, ['kind']);

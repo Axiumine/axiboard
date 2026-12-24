@@ -10,6 +10,7 @@
 // - a change made through the app forgets them all, and is told to the Overview, whose readers list these channels among their
 //   events. One that no list shows, such as a file marked as viewed, does neither.
 import type { ForgeName } from '../../shared/src/remote/dto-overview';
+import { normalizeFilter } from '../common/gitlab-issue-filter';
 import { fieldsOf, isRecord } from '../common/unknown-values';
 import type { Handler } from './ipc-registry';
 import type { IpcMainLike } from './ipc/handler-types';
@@ -40,8 +41,9 @@ interface Entry { at: number; answer: Promise<unknown> }
 
 const kept = new Map<string, Entry>();
 
-/** One text for the calls that ask the same. */
-function keyOf({ channel, projectId, folder, opts }: Question): string {
+/** One text for the calls that ask the same: a phone names the state of GitLab's issues alone, a window the whole filter. */
+function keyOf({ channel, projectId, folder, opts: given }: Question): string {
+  const opts = 'filter' in given ? { ...given, filter: normalizeFilter(given['filter']) } : given;
   const said = Object.keys(opts).filter(name => ![null, undefined, '', DEFAULTS[name]].includes(opts[name]));
   said.sort((a, b) => a.localeCompare(b));
   return JSON.stringify([channel, projectId, folder, said.map(name => [name, opts[name]])]);

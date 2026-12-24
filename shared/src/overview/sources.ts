@@ -28,19 +28,22 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: added, folders, cost, planSessions, hg.
+// Not in the design's list: added, folders, cost, planSessions, hg, health.
 //
 // Read again, by kind:
 //   now:     plan, planSessions, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes,
 //            marks, visits, recent, added, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
 //   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, hg, activity, graphs, architecture
-//   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
+//   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, health, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { PullRequest } from '../remote/dto-review';
 import type {
   AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
 } from './sources-files';
+import type {
+  DeploymentsSource, GitLabSource, HealthSource, IssuesSource, MineSource, OverlapsSource, RunsSource,
+} from './sources-forge';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
 import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type {
@@ -90,6 +93,8 @@ type RepoPart<T> = {
   items: T[];
   /** How many there are, more than the items when they are too many to list. It says nothing while `readAt` is null. */
   total: number;
+  /** Only a part of the repository was looked at: there may be more than the total. */
+  isCut?: true;
   /** When these items were read; null when they never were. */
   readAt: number | null;
   /** Why the last try did not work, and until when when GitHub's limit of requests is why. The items are the earlier ones. */
@@ -128,6 +133,14 @@ interface SourceData {
   days: DaysSource;
   hg: HgSource;
   pulls: PullsSource;
+  mine: MineSource;
+  overlaps: OverlapsSource;
+  issues: IssuesSource;
+  myIssues: IssuesSource;
+  runs: RunsSource;
+  health: HealthSource;
+  deployments: DeploymentsSource;
+  gitlab: GitLabSource;
 }
 
 type SourceName = keyof SourceData;
@@ -162,6 +175,14 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   days: 'the days of the commits',
   hg: 'the Mercurial repositories',
   pulls: 'the pull requests',
+  mine: 'your pull requests',
+  overlaps: 'the files of the pull requests',
+  issues: 'the issues',
+  myIssues: 'your issues',
+  runs: 'the runs',
+  health: 'the runs of the default branch',
+  deployments: 'the deployments',
+  gitlab: 'the merge requests',
 };
 
 /** What reading it takes, which says when it is read again: a moment, a while on this computer, or an answer from the network. */
@@ -196,6 +217,14 @@ const SOURCE_KINDS = {
   days: 'heavy',
   hg: 'heavy',
   pulls: 'network',
+  mine: 'network',
+  overlaps: 'network',
+  issues: 'network',
+  myIssues: 'network',
+  runs: 'network',
+  health: 'network',
+  deployments: 'network',
+  gitlab: 'network',
 } as const satisfies Readonly<Record<SourceName, SourceKind>>;
 
 /**

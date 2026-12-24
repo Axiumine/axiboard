@@ -64,8 +64,9 @@ type Action =
   | { op: 'open-url'; url: string }
   | { op: 'open-pull-request'; repoPath: string; number: number }
   | { op: 'open-merge-request'; repoPath: string; iid: number }
-  | { op: 'open-issue'; repoPath: string; number: number }
-  | { op: 'open-run'; repoPath: string; runId: number }
+  /** Those of GitHub, or with `service` of GitLab, whose runs are its pipelines. */
+  | { op: 'open-issue'; repoPath: string; number: number; service?: 'gitlab' }
+  | { op: 'open-run'; repoPath: string; runId: number; service?: 'gitlab' }
   | { op: 'open-job'; jobId: string }
   | { op: 'open-signal'; kind: SignalKind; subject: string }
   | { op: 'open-symbol'; folder: string; name: string }

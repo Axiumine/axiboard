@@ -7,6 +7,7 @@ import { withState } from '../../../../common/gitlab-issue-filter';
 import type { GitlabIssueFilter, StateFilter } from '../../../../common/gitlab-issue-filter';
 import type { GitlabProject, GitlabLink } from '../page-deps';
 import { ask } from './api';
+import { showWantedIssue, wantedGitlabIssues } from '../../issues/wanted-issue';
 import { loadIssue, openNewIssue } from './issue-controller';
 import { issueDetail, issuesData, issuesDataFor, resetIssuesState } from './model';
 import type { IssueDetail, IssuesAnswer, IssuesData, IssuesTarget, Notice, Page } from './model';
@@ -89,7 +90,24 @@ export class IssuesController {
     // The count of reads goes on, so a read of the other one that is still on its way is dropped when it arrives.
     if (!sameTarget(data.target, target)) Object.assign(data, issuesData(), { target, links: data.links, request: data.request + 1 });
     void readLinks(this.project.id).then((links) => { data.links = links; this.bump(); });
+    this.showWanted();
     await this.loadShown();
+  }
+
+  /** The issue asked for from elsewhere, if any. */
+  private showWanted(): void {
+    const wanted = wantedGitlabIssues.take(this.project.id, this.path);
+    if (!wanted) return;
+    const { number } = wanted;
+    void showWantedIssue(wanted, {
+      open: async () => {
+        Object.assign(this.data, { view: { kind: 'issue', number }, notice: null });
+        await loadIssue(this, number);
+      },
+      detail: () => this.detailOf(number),
+      isShown: () => this.data.view.kind === 'issue' && this.data.view.number === number,
+      say: (text) => { this.notice({ kind: 'error', text }); },
+    });
   }
 
   /** The list, unless it is being read or is fresh. */

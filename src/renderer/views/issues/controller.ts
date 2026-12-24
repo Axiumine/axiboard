@@ -12,6 +12,7 @@ import { issueDetail, issuesRepoData, issuesTabState } from './model';
 import { pageDeps } from './page-deps';
 import type { IssueLink, IssuesProject, IssuesRepository } from './page-deps';
 import { readRepositories } from './read-repositories';
+import { showWantedIssue, wantedIssues } from './wanted-issue';
 import { fieldsOf, isList, isRecord } from '../../../common/unknown-values';
 
 /** Showing the view again reads the list once it is older than this. */
@@ -102,7 +103,28 @@ export class IssuesController {
     await readRepositories(pageDeps, this.project, this.state);
     this.ready = true;
     this.bump();
+    this.showWanted();
     await this.loadShown();
+  }
+
+  /** The issue asked for from elsewhere in the shown repository, if any. */
+  private showWanted(): void {
+    const path = this.selectedRepo()?.path;
+    const wanted = path === undefined ? null : wantedIssues.take(this.project.id, path);
+    if (path === undefined || !wanted) return;
+    const { number } = wanted;
+    void showWantedIssue(wanted, {
+      open: async () => {
+        Object.assign(this.repoData(path), { page: { kind: 'issue', number }, notice: null });
+        await loadIssue(this, path, number);
+      },
+      detail: () => this.detailOf(path, number),
+      isShown: () => {
+        const { page } = this.repoData(path);
+        return page.kind === 'issue' && page.number === number;
+      },
+      say: (text) => { this.notice(path, { kind: 'error', text }); },
+    });
   }
 
   /** The shown repository's list, unless it is being read or is fresh. */

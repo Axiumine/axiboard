@@ -11,6 +11,7 @@ import {
   type GitlabRef, type JobRow, type PipelineAction,
 } from '@/gitlab/model';
 import { editPipelines, reloadGitlab, setGitlabNotice, useGitlabNotice, usePipeline } from '@/gitlab/queries';
+import { useGoneRow } from '@/overview/gone-rows';
 import { relativeTime } from '@/sessions/model';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -28,6 +29,7 @@ export function PipelineDetail({ gitlabRef, id, title }: { gitlabRef: GitlabRef;
   const notice = useGitlabNotice(gitlabRef.projectId);
   const pull = usePullRefresh(() => (online ? reloadGitlab(gitlabRef) : undefined));
   const answer = query.data;
+  useGoneRow(gitlabRef.projectId, { kind: 'run', repoPath: gitlabRef.folder, id }, !!answer && !('pipeline' in answer) && answer.code === 'not-found');
 
   if (!answer) {
     return <View style={s.center}><Stack.Screen options={{ title: title || `#${id}` }} /><Loading text="Reading the pipeline…" /></View>;

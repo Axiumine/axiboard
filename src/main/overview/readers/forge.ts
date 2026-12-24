@@ -1,20 +1,26 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the project's repositories have on GitHub and GitLab. repo-parts.ts reads them, each by itself.
+// The open pull requests and merge requests of the project's repositories, and those on GitLab by themselves: what the
+// tabs ask, from the same answers (forge-answers.ts). repo-parts.ts reads the repositories, each by itself.
+import { oneLine } from '../../../../shared/src/overview/plain-text';
 import type { PullItem, PullsSource } from '../../../../shared/src/overview/sources';
+import type { GitLabSource } from '../../../../shared/src/overview/sources-forge';
 import type { MergeRequestRow } from '../../../../shared/src/remote/dto-gitlab';
 import type { PullRequest } from '../../../../shared/src/remote/dto-review';
 import { fieldsOf } from '../../../common/unknown-values';
 import { CHOSEN_REMOTE, listIn, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
-import { readParts, type PartRead } from '../repo-parts';
+import { readParts, type PartRead, type ServicePlan } from '../repo-parts';
 
 type Ask = ReadTools['ask'];
 type Pulls = PartRead<PullItem>;
 
-const countIn = (value: unknown, listed: number): number => (typeof value === 'number' ? Math.max(value, listed) : listed);
+/** The time in a text of a service, as a number to put things in order. */
+export const timeIn = (text: string | null): number => (text ? Date.parse(text) || 0 : 0);
+
+export const countIn = (value: unknown, listed: number): number => (typeof value === 'number' ? Math.max(value, listed) : listed);
 
 const ofGitHub = (repoPath: string, pull: PullRequest): PullItem => ({
-  service: 'github', repoPath, number: pull.number, title: pull.title, author: pull.author, draft: pull.isDraft, review: pull.reviewDecision, checks: pull.checks,
+  service: 'github', repoPath, number: pull.number, title: oneLine(pull.title), author: oneLine(pull.author), draft: pull.isDraft, review: pull.reviewDecision, checks: pull.checks,
   additions: pull.additions, deletions: pull.deletions, updatedAt: pull.updatedAt ?? null,
 });
 
@@ -39,7 +45,7 @@ function reviewOf({ approval, mergeability }: MergeRequestRow): PullItem['review
 
 /** GitLab's list does not say how many lines a merge request changes. */
 const ofGitLab = (repoPath: string, row: MergeRequestRow): PullItem => ({
-  service: 'gitlab', repoPath, number: row.iid, title: row.title, author: row.author.username, draft: row.draft, review: reviewOf(row), checks: checksOf(row.pipeline?.status),
+  service: 'gitlab', repoPath, number: row.iid, title: oneLine(row.title), author: oneLine(row.author.username), draft: row.draft, review: reviewOf(row), checks: checksOf(row.pipeline?.status),
   additions: null, deletions: null, updatedAt: row.updatedAt,
 });
 
@@ -55,17 +61,30 @@ async function pullsOfGitLab(ask: Ask, projectId: string, { path }: OverviewRepo
   return { items, total: countIn(total, items.length) };
 }
 
-const changedAt = ({ updatedAt }: PullItem): number => (updatedAt ? Date.parse(updatedAt) || 0 : 0);
+const lastChanged = (a: PullItem, b: PullItem): number => timeIn(b.updatedAt) - timeIn(a.updatedAt);
+
+const gitLabPlan = (projectId: string, maxAge: number): ServicePlan<PullItem> =>
+  ({ read: (repo, ask) => pullsOfGitLab(ask, projectId, repo, maxAge), signIn: 'Sign in to GitLab to see merge requests' });
+
+export const NO_FORGE = 'No GitHub or GitLab repository in this project';
 
 export const pullsReader: SourceReader<PullsSource, 'network'> = {
   kind: 'network',
   events: [CHOSEN_REMOTE, 'edit-pull-request', 'run-pull-request-action', 'edit-gitlab-merge-request'],
   read: ({ id }, tools) => readParts<PullItem>(tools, {
-    none: 'No GitHub or GitLab repository in this project',
-    order: (a, b) => changedAt(b) - changedAt(a),
+    none: NO_FORGE,
+    order: lastChanged,
     services: {
       github: { read: (repo, ask) => pullsOfGitHub(ask, id, repo, tools.maxAge), signIn: 'Sign in to GitHub to see pull requests' },
-      gitlab: { read: (repo, ask) => pullsOfGitLab(ask, id, repo, tools.maxAge), signIn: 'Sign in to GitLab to see merge requests' },
+      gitlab: gitLabPlan(id, tools.maxAge),
     },
+  }),
+};
+
+export const gitlabReader: SourceReader<GitLabSource, 'network'> = {
+  kind: 'network',
+  events: [CHOSEN_REMOTE, 'edit-gitlab-merge-request'],
+  read: ({ id }, tools) => readParts<PullItem>(tools, {
+    none: 'No GitLab repository in this project', order: lastChanged, services: { gitlab: gitLabPlan(id, tools.maxAge) },
   }),
 };

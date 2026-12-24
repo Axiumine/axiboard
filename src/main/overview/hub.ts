@@ -372,7 +372,7 @@ class Hub implements SourceHub {
     const { sessions, now, watch } = this.#deps;
     return {
       ask: (channel, ...args) => limit.within(() => this.#ask(channel, ...args)),
-      maxAge: isForced ? FORCE_MS : KEPT_MS,
+      maxAge: isForced ? FORCE_MS : reader.maxAge ?? KEPT_MS,
       last,
       repos: service => held.repos(project, service),
       watch: async (by, folder) => {

@@ -57,7 +57,10 @@ export type WatchedBy = 'git' | 'hg';
 export interface ReadTools<T = unknown> {
   /** Calls a handler as the window would; throws a SourceError when it answers that it failed. */
   ask: <R>(channel: string, ...args: unknown[]) => Promise<R>;
-  /** For a list the tabs show too (forge-answers.ts): how old an answer the app already has may be, in milliseconds. */
+  /**
+   * For what the tabs ask too (forge-answers.ts, open-pull-files.ts): how old an answer the app already has may be, in
+   * milliseconds. As long as this source holds, or a few seconds when the user asked to read it again.
+   */
   maxAge: number;
   /** The last value this source gave, with its time; null when there is none. */
   last: { value: T; readAt: number } | null;

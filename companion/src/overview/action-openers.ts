@@ -4,7 +4,7 @@ import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
 import { reviewActivity } from '@/activity/queries';
-import { openMergeRequest } from '@/components/gitlab/parts';
+import { openIssue as openGitlabIssue, openMergeRequest, openPipeline } from '@/components/gitlab/parts';
 import { useJobStore } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
@@ -107,8 +107,14 @@ export const OPENERS: Handlers = {
   'open-url': openUrl,
   'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
   'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest({ ...placeOf(run, repoPath), remote: undefined }, iid); },
-  'open-issue': ({ repoPath, number }, run) => { router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
-  'open-run': ({ repoPath, runId }, run) => { router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } }); },
+  'open-issue': ({ repoPath, number, service }, run) => {
+    if (service === 'gitlab') openGitlabIssue({ ...placeOf(run, repoPath), remote: undefined }, number);
+    else router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } });
+  },
+  'open-run': ({ repoPath, runId, service }, run) => {
+    if (service === 'gitlab') openPipeline({ ...placeOf(run, repoPath), remote: undefined }, runId);
+    else router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } });
+  },
   'open-job': ({ jobId }, run) => showTab(run, 'factory', () => {
     const jobs = useJobStore.getState();
     jobs.view(run.page.project.id, 'jobs');

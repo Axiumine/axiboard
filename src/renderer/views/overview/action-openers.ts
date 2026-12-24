@@ -2,9 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
 import type { Action } from '../../../../shared/src/overview/types';
+import { turnToRun } from '../actions/tab/mount';
+import { wantedRuns } from '../actions/tab/wanted-run';
 import { scheduleReview } from '../activity/open-session';
 import { wantJob } from '../factory/pending-job';
 import { wantedMrs } from '../gitlab/mrs/wanted-mr';
+import { wantedPipelines } from '../gitlab/pipelines/wanted-pipeline';
+import { wantedGitlabIssues, wantedIssues } from '../issues/wanted-issue';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectFilesFolder } from '../project-page/project-files';
 import { wantPhase } from '../project-page/wanted-phase';
@@ -31,6 +35,17 @@ function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, r
   if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
   if (view && tab === 'plan') return showPhase(run, view);
   return showTab(run, tab, () => { if (tab === 'files' && repoPath) selectFilesFolder(run.project, repoPath); });
+}
+
+/** The page of a run of GitHub Actions, or of a pipeline of GitLab. */
+function openRun({ repoPath, runId, service }: Extract<Action, { op: 'open-run' }>, run: Run): Promise<boolean> {
+  const { project } = run;
+  const onGone = rowIsOld(run);
+  if (service === 'gitlab') return showGit(run, 'gitlab-pipelines', repoPath, () => { wantedPipelines.want(project.id, repoPath, { id: runId, onGone }); });
+  return showGit(run, 'actions', repoPath, () => {
+    turnToRun(project, repoPath, { kind: 'run', runId, attempt: null, tab: 'summary' });
+    wantedRuns.want(project.id, repoPath, { runId, onGone });
+  });
 }
 
 /** The menu of the CLIs that can start on a phase, an item or a todo, as in their own tab. */
@@ -65,6 +80,10 @@ export const OPENERS: Handlers = {
     wantPr(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
   }),
   'open-merge-request': ({ repoPath, iid }, run) => showGit(run, 'gitlab-mrs', repoPath, () => { wantedMrs.want(run.project.id, repoPath, { iid, onGone: rowIsOld(run) }); }),
+  'open-issue': ({ repoPath, number, service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-issues' : 'issues', repoPath, () => {
+    (service === 'gitlab' ? wantedGitlabIssues : wantedIssues).want(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
+  }),
+  'open-run': openRun,
   'open-job': ({ jobId }, run) => showTab(run, 'factory', () => { wantJob(run.project.id, jobId); }),
   'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
   'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },

@@ -19,7 +19,6 @@ import { registerOverview } from '../overview/ipc';
 import { OverviewLayouts } from '../overview/layouts';
 import { createMarksRecorder, type MarkedSession } from '../overview/marks-recorder';
 import { createProjectSessions, type LiveSession, type ProjectSessions, type ProjectSessionsDeps } from '../overview/project-sessions';
-import { pullsReader } from '../overview/readers/forge';
 import { daysReader, gitReader, graphReader } from '../overview/readers/git';
 import { hgReader } from '../overview/readers/hg';
 import { planReader } from '../overview/readers/plan';
@@ -32,10 +31,11 @@ import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
 import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
+import { forgeAsker, forgeEdited, forgeReaders, type ForgeReadersDeps } from './overview-forge-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
 export interface OverviewWiringDeps extends SessionReadersDeps {
-  db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'];
+  db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'] & ForgeReadersDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
   activeSessions: ReadonlyMap<string, LiveSession & MarkedSession>;
@@ -62,6 +62,7 @@ interface Shared {
 function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }: Shared): SourceHub {
   const { db, emit } = deps;
   const now = Date.now;
+  const askForge = forgeAsker((projectId, service, folder) => remotes.of(projectId, service, folder));
   return createSourceHub({
     readers: {
       plan: planReader({ sessions, clientName }),
@@ -72,7 +73,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }:
       merged: mergedReader,
       days: daysReader,
       hg: hgReader,
-      pulls: pullsReader,
+      ...forgeReaders(deps),
       ...sessionReaders(deps, { sessions, marks }),
       ...fileReaders(deps, sessions),
     },
@@ -83,7 +84,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }:
     gitFolders: projectId => projectGitFolders(projectId).map(({ path }) => path),
     chosenRemotes: projectId => remotes.list(projectId),
     watch: (by, folder, ms) => (by === 'git' ? watchGit : watchHg)(folder, ms),
-    ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args),
+    ask: (channel, ...args) => askForge(channel, args) ?? present(getHandler(channel), `handler of ${channel}`).fn(null, ...args),
     limit: createGitHubLimit({ now, hostOf: (projectId, folder, remote) => gitHubHostOf(folder, remote ?? remotes.of(projectId, 'github', folder)), resetOf: gitHubResetOf, warn }),
     emit, now, sessions, warn,
   });
@@ -115,7 +116,10 @@ export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Overv
   const hub = createHub(deps, shared);
   connectForgeAnswers({
     chosenRemote: (projectId, service, folder) => remotes.of(projectId, service, folder),
-    edited: (channel, projectId) => { hub.hear(channel, [projectId]); },
+    edited: (channel, projectId) => {
+      forgeEdited(channel);
+      hub.hear(channel, [projectId]);
+    },
   });
   followSessions(deps, shared, hub);
   addSink((channel, args) => { hub.hear(channel, args); });

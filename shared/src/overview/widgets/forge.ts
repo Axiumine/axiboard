@@ -1,32 +1,38 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// forge.ts — the widgets of what the repositories have on GitHub and GitLab.
+// forge.ts — the widgets of the open pull requests and merge requests: all of them, those that wait for the user's review,
+// and those on GitLab.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { CATALOG } from '../catalog';
-import { itemsOf, partsSummary, partTime } from '../repo-parts';
+import { partTime } from '../repo-parts';
 import type { PullItem, PullsSource, RepoPart } from '../sources';
-import type { IconName, Row, Tone, WidgetView } from '../types';
+import type { GitLabSource, MineSource } from '../sources-forge';
+import type { Action, IconName, Row, Tone, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
+import { iconOf, joined, rowsView, timeIn, type Told } from './forge-words';
 
 interface Sign { text: string; tone: Tone }
 
 const FAILED = ['FAILURE', 'ERROR'];
 const RUNNING = ['PENDING', 'EXPECTED'];
 
-function checksSign({ checks }: PullItem): Sign | null {
+/** GitLab checks a merge request with one pipeline. */
+function checksSign({ checks, service }: PullItem): Sign | null {
   if (checks === null) return null;
-  if (FAILED.includes(checks)) return { text: 'checks failed', tone: 'bad' };
-  if (RUNNING.includes(checks)) return { text: 'checks running', tone: 'busy' };
-  return checks === 'SUCCESS' ? { text: 'checks passed', tone: 'good' } : null;
+  const what = service === 'gitlab' ? 'pipeline' : 'checks';
+  if (FAILED.includes(checks)) return { text: `${what} failed`, tone: 'bad' };
+  if (RUNNING.includes(checks)) return { text: `${what} running`, tone: 'busy' };
+  return checks === 'SUCCESS' ? { text: `${what} passed`, tone: 'good' } : null;
 }
 
+const TO_REVIEW: Sign = { text: 'to review', tone: 'info' };
 const REVIEWS: Record<NonNullable<PullItem['review']>, Sign> = {
   CHANGES_REQUESTED: { text: 'changes requested', tone: 'warn' },
   APPROVED: { text: 'approved', tone: 'good' },
-  REVIEW_REQUIRED: { text: 'to review', tone: 'info' },
+  REVIEW_REQUIRED: TO_REVIEW,
 };
 
 /** All that is known of it, what matters most first: what stops it, then what it waits for. */
@@ -40,48 +46,32 @@ function signsOf(pull: PullItem): Sign[] {
 
 const sizeText = ({ additions, deletions }: PullItem): string => (additions === null || deletions === null ? '' : `+${additions} −${deletions}`);
 
-/**
- * What the rows of a project need to say, and those of another do not: which repository, and which service. It depends on
- * the repositories it has, and not on which of them have pull requests now.
- */
-interface Told { repository: boolean; service: boolean }
+const openOf = ({ service, repoPath, number }: PullItem): Action =>
+  (service === 'github' ? { op: 'open-pull-request', repoPath, number } : { op: 'open-merge-request', repoPath, iid: number });
 
-const isMoreThanOne = (values: readonly (string | null)[]): boolean => new Set(values.filter(Boolean)).size > 1;
+/** What a row is drawn with; `signs` are those of its pull request, and never none. */
+interface Drawing { told: Told; now: number; icon: IconName; signs?: Sign[] }
 
-const toldOf = (parts: PullsSource['parts']): Told =>
-  ({ repository: isMoreThanOne(parts.map(({ repoPath }) => repoPath)), service: isMoreThanOne(parts.map(({ service }) => service)) });
-
-function pullRow(pull: PullItem, part: RepoPart<PullItem>, told: Told, now: number): Row {
-  const { service, repoPath, number, title, author, updatedAt } = pull;
-  const isGitHub = service === 'github';
-  const [first = { text: 'open', tone: 'neutral' as const }, ...rest] = signsOf(pull);
-  const icon: IconName = told.service ? service : 'pull';
+function pullRow<T extends PullItem>(pull: T, part: RepoPart<T>, { told, now, icon, signs = signsOf(pull) }: Drawing): Row {
+  const { service, number, title, author, updatedAt } = pull;
+  const [first = { text: 'open', tone: 'neutral' as const }, ...rest] = signs;
   const meta = sizeText(pull) || agoText(updatedAt, now);
   return {
-    key: `${service}:${part.key}:${number}`, icon, tone: first.tone,
-    text: `${isGitHub ? '#' : '!'}${number} ${title}`,
-    detail: [told.repository ? part.name : '', partTime(part, now), author, ...rest.map(({ text }) => text)].filter(Boolean).join(' · '),
+    key: `${service}:${part.key}:${number}`, icon: iconOf(service, told, icon), tone: first.tone,
+    text: `${service === 'github' ? '#' : '!'}${number} ${title}`,
+    detail: joined([told.repository && part.name, partTime(part, now), author, ...rest.map(({ text }) => text)]),
     state: first.text,
     ...(meta && { meta }),
-    open: isGitHub ? { op: 'open-pull-request', repoPath, number } : { op: 'open-merge-request', repoPath, iid: number },
+    open: openOf(pull),
   };
 }
 
-const changedAt = ({ updatedAt }: PullItem): number => (updatedAt ? Date.parse(updatedAt) || 0 : 0);
+const byChange = (a: PullItem, b: PullItem): number => timeIn(b.updatedAt) - timeIn(a.updatedAt);
 
-function prsView({ parts }: PullsSource, now: number): WidgetView {
-  const { trouble, ...summary } = partsSummary(parts, 'pulls', 'open');
-  // What could not be read may well have some: “none” would be a guess.
-  if (!itemsOf(parts).length) return trouble ? { state: 'error', ...trouble } : { state: 'empty', text: 'No open pull requests' };
-  const told = toldOf(parts);
-  const pulls = parts.flatMap(part => part.items.map(pull => ({ pull, part }))).sort((a, b) => changedAt(b.pull) - changedAt(a.pull));
-  return {
-    state: 'ready',
-    body: { kind: 'rows', rows: pulls.map(({ pull, part }) => pullRow(pull, part, told, now)) },
-    ...summary,
-    ...(trouble && { trouble }),
-  };
-}
+const prsView = ({ parts }: PullsSource, now: number): WidgetView => rowsView({
+  parts, source: 'pulls', noun: 'open', none: 'No open pull requests', order: byChange,
+  row: (pull, part, told) => pullRow(pull, part, { told, now, icon: 'pull' }),
+});
 
 const prs: WidgetDef = {
   ...CATALOG.prs,
@@ -91,4 +81,45 @@ const prs: WidgetDef = {
   view: input => fromSources(input, ['pulls'], ({ pulls }) => prsView(pulls, input.now)),
 };
 
-export { prs };
+/** That it is to be reviewed is what the widget says of all of them: a row says what else there is, when there is something. */
+function reviewSigns(pull: PullItem): Sign[] {
+  const others = signsOf(pull).filter(sign => sign !== TO_REVIEW);
+  return others.length ? others : [TO_REVIEW];
+}
+
+function myReviewsView({ parts }: MineSource, now: number): WidgetView {
+  const waiting = parts.map((part) => {
+    const items = part.items.filter(({ role }) => role === 'review');
+    return { ...part, items, total: items.length };
+  });
+  return rowsView({
+    parts: waiting, source: 'mine', noun: 'waiting', none: 'No reviews waiting for you', order: byChange,
+    row: (pull, part, told) => ({
+      ...pullRow(pull, part, { told, now, icon: 'pull', signs: reviewSigns(pull) }),
+      buttons: [{ label: 'Review', action: openOf(pull) }],
+    }),
+  });
+}
+
+const myreviews: WidgetDef = {
+  ...CATALOG.myreviews,
+  sources: ['mine'],
+  shape: 'rows',
+  opens: { op: 'open-tab', tab: 'git', view: 'pulls' },
+  view: input => fromSources(input, ['mine'], ({ mine }) => myReviewsView(mine, input.now)),
+};
+
+const gitLabView = ({ parts }: GitLabSource, now: number): WidgetView => rowsView({
+  parts, source: 'gitlab', noun: 'open', none: 'No open merge requests', order: byChange,
+  row: (pull, part, told) => pullRow(pull, part, { told, now, icon: 'merge' }),
+});
+
+const gitlab: WidgetDef = {
+  ...CATALOG.gitlab,
+  sources: ['gitlab'],
+  shape: 'rows',
+  opens: { op: 'open-tab', tab: 'git', view: 'gitlab-mrs' },
+  view: input => fromSources(input, ['gitlab'], ({ gitlab: source }) => gitLabView(source, input.now)),
+};
+
+export { gitlab, myreviews, prs };

@@ -72,7 +72,7 @@ export const knApi = (): Partial<WindowApi> => window.api;
 
 /** The calls of the tab whose answer it reads (common/ipc/knowledge-api.d.ts says what each gives). */
 type KnCallName =
-  | 'getKnowledgeStatus' | 'getKnowledgeSettings' | 'setKnowledgeSettings' | 'setKnowledgeConfig' | 'setKnowledgeGlobal'
+  | 'getKnowledgeStatus' | 'setKnowledgeSettings' | 'setKnowledgeConfig' | 'setKnowledgeGlobal'
   | 'knowledgeQuery' | 'knowledgeCompare' | 'knowledgePrompt' | 'knowledgeAdr' | 'knowledgeLens' | 'knowledgeModules'
   | 'knowledgeIndex' | 'knowledgeIndexAll' | 'knowledgeDeleteIndex' | 'knowledgeDeleteInnerGraph' | 'knowledgeLinkCrossRepo'
   | 'knowledgeImportTracesFile' | 'knowledgeInstallAgents' | 'knowledgeDownloadBinary' | 'knowledgePickBinary' | 'knowledgeRestart';

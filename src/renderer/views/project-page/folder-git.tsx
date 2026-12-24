@@ -46,14 +46,6 @@ export function folderChipLabel(project: ShellProject, folder: ShellFolder): str
   return branch ? `${pathBasename(folder.path)} · ${branch}` : pathBasename(folder.path);
 }
 
-/** Folders card: "worktree · main", "in place · main · modified", or "in place". */
-export function folderModeText(project: ShellProject, folder: ShellFolder): string {
-  const g = folderGit(project, folder);
-  const dirty = g?.git && g.dirty ? ' · modified' : '';
-  if (folder.mode === 'worktree') return `worktree · ${folder.branch || ''}${dirty}`;
-  return g?.git ? `in place · ${g.branch}${dirty}` : 'in place';
-}
-
 /** Settings row: branch and dirty marker, then where the folder came from or lives. */
 export function folderSettingsText(project: ShellProject, folder: ShellFolder): string {
   const g = folderGit(project, folder);
@@ -142,7 +134,6 @@ export function applyGitStatus(project: ShellProject): void {
   paintFolderChipLabels(project, viewer);
   for (const folder of project.folders || []) {
     const sel = `[data-path="${CSS.escape(folder.path)}"]`;
-    viewer.querySelectorAll(`.ws-frow${sel}[data-detail="mode"] .ws-card-meta`).forEach(el => { el.textContent = own.folderModeText(project, folder); });
     viewer.querySelectorAll(`.ws-frow${sel}[data-detail="settings"] .ws-frow-detail`).forEach(el => { el.textContent = own.folderSettingsText(project, folder); });
   }
 }

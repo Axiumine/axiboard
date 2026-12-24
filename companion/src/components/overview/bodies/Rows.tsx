@@ -7,7 +7,7 @@ import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 import { useSettled } from '@/components/confirmations/use-settled';
 import { CARD_PADDING, useCardScale, type CardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
-import { allOf, isTall, linesOf, partsOf, placeRows, type RowsBody } from '@axiboard/shared/overview/content';
+import { allOf, isTall, linesOf, placeRows, roomIn, type RowsBody } from '@axiboard/shared/overview/content';
 import type { Action, Row, RowButton } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
 import { wholeText } from '../explain';
@@ -151,7 +151,7 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
   const { fit } = scale;
   const { rows, heading, figures } = body;
   const isNarrow = fit.isNarrow(width);
-  const { room, parts } = fit.roomForRows(height, partsOf(body));
+  const { room, parts, none } = roomIn(fit, body, height);
   const { from, count, more, allShort, lines } = placeRows(fit, rows, { room, total, heightOf: (row) => heightOf(shapeOf(row, isNarrow), scale) });
   const shown = rows.slice(from, from + count);
   // An answer given to a question that has just come under the finger may be meant for another.
@@ -161,8 +161,9 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
       {figures && parts.includes('figures') ? <View style={{ height: fit.heights.figures }}><Figures figures={figures} height={fit.heights.figures} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
       {heading && parts.includes('line') ? <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1} accessibilityRole="header">{heading}</CardText> : null}
       {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} lines={linesOf(row, lines)} width={width} title={title} held={!settled} onAction={onAction} />)}
+      {none ? <CardText style={styles.none}>{none}</CardText> : null}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />
-      {parts.includes('field') ? <TodoField onAction={onAction} /> : null}
+      {parts.includes('field') ? <View style={styles.bottom}><TodoField onAction={onAction} /></View> : null}
     </>
   );
 }
@@ -171,6 +172,8 @@ const MARK_AND_GAP = 20 + spacing.sm;
 
 const styles = StyleSheet.create({
   heading: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
+  none: { color: colors.textDim, fontSize: 14, lineHeight: 20 },
+  bottom: { marginTop: 'auto' },
   row: { flexDirection: 'row', alignItems: 'center' },
   apart: { gap: spacing.sm },
   // The words of a link end where the card's title row does.

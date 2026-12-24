@@ -9,7 +9,7 @@ import { useJobStore } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
-import { useProjectUiStore } from '@/projects/ui-store';
+import { rememberScroll, useProjectUiStore } from '@/projects/ui-store';
 import { useViewPrefs } from '@/sessions/list-prefs';
 import { useConnection } from '@/store/connection';
 import { listPatch } from '@axiboard/shared/overview/list-view';
@@ -26,16 +26,26 @@ type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 /** A view of the Git tab, on one repository when it is named. */
 const showGit = (run: Run, view: string, repoPath?: string): void => showRepositories(run, { vcs: 'git', view, repoPath });
 
+/** The Plan tab, on a phase. */
+async function showPhase(run: Run, id: string): Promise<void> {
+  const { project } = run.page;
+  const { plan } = await act<ProjectPlan>('get-project-plan', [project.id]);
+  if (!plan.phases.some((phase) => phase.id === id)) throw new Gone('This phase is no longer in the plan.');
+  showTab(run, 'plan', () => {
+    // Where the tab was left would win over the phase.
+    rememberScroll(project.id, 'plan', 0);
+    useProjectUiStore.getState().patch(project.id, { planPhase: { id } });
+  });
+}
+
 /** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
 const placeOf = ({ page }: Run, repoPath: string) => ({ projectId: page.project.id, folder: repoPath });
 
-/** The Files tab goes to a folder of the project when it is named. */
-function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void {
-  if ((tab === 'git' || tab === 'hg') && view) {
-    showRepositories(run, { vcs: tab, view, repoPath });
-    return;
-  }
-  showTab(run, tab, () => {
+/** A tab, and in it the view, the thing or the folder that is named. */
+function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void | Promise<void> {
+  if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
+  if (view && tab === 'plan') return showPhase(run, view);
+  return showTab(run, tab, () => {
     const { get, patch } = useProjectUiStore.getState();
     const { id } = run.page.project;
     if (tab === 'files' && repoPath) patch(id, { files: { ...get(id).files, root: repoPath } });

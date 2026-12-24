@@ -1,20 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Bars: each with its text, one under the other as a list or side by side as columns.
+// Bars: each with its text, one under the other as a list or side by side as columns, one or two for each label.
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { columnsWithText, percentOf } from '../../../../../shared/src/overview/content';
+import { barText, columnsWithText, percentOf } from '../../../../../shared/src/overview/content';
 import type { Action, Bar } from '../../../../../shared/src/overview/types';
 import { cardFit } from '../fit';
 import { ActionButton, More, toneClass, type RunAction } from './parts';
 
 function BarBox({ bar, className, onAction, children }: Readonly<{ bar: Bar; className: string; onAction: RunAction; children: ReactNode }>): ReactElement {
-  const all = `${bar.label}: ${bar.text}`;
+  const all = barText(bar);
   return bar.open
     ? <ActionButton className={`${className} ov-w-open`} action={bar.open} label={all} title={all} onAction={onAction}>{children}</ActionButton>
     : <span className={className} title={all}>{children}</span>;
 }
 
-function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as'>): ReactElement {
+function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as' | 'series'>): ReactElement {
   const { count, more } = cardFit.fitRows(height, bars.map(() => cardFit.heights.bar));
   return (
     <>
@@ -34,29 +34,56 @@ function BarList({ bars, height, title, opens, onAction }: Omit<BarsProps, 'as'>
   );
 }
 
-/** The texts of the tallest column and of the last one are in sight, the others in the tooltip: there is no room for all. */
-function Columns({ bars, height, onAction }: Pick<BarsProps, 'bars' | 'height' | 'onAction'>): ReactElement {
-  const withText = columnsWithText(bars);
-  const style: CSSProperties = { height };
+function Column({ share, text, tone, hasText }: Readonly<Pick<Bar, 'share' | 'text' | 'tone'> & { hasText: boolean }>): ReactElement {
   return (
-    <ul className="ov-w-columns" style={style}>
-      {bars.map((bar, index) => (
-        <li key={bar.key}>
-          <BarBox bar={bar} className="ov-w-column" onAction={onAction}>
-            <span className={`ov-w-fill${toneClass(bar.tone)}`}>
-              {withText.has(index) ? <span className="ov-w-top">{bar.text}</span> : <span className="ov-w-hidden">{bar.text}</span>}
-              <span className="ov-w-body" style={{ height: percentOf(bar.share) }} aria-hidden="true" />
-            </span>
-            <span className="ov-w-unit">{bar.label}</span>
-          </BarBox>
-        </li>
-      ))}
-    </ul>
+    <span className={`ov-w-fill${toneClass(tone)}`}>
+      <span className={hasText ? 'ov-w-top' : 'ov-w-hidden'}>{text}</span>
+      <span className="ov-w-body" style={{ height: percentOf(share) }} aria-hidden="true" />
+    </span>
   );
 }
 
-type BarsProps = Readonly<{ bars: readonly Bar[]; as: 'list' | 'columns'; height: number; title: string; opens: Action | null; onAction: RunAction }>;
+/** Which column is which, where there are two for each label: a square of its colour, and its name. */
+function Legend({ series }: Readonly<{ series: readonly [string, string] }>): ReactElement {
+  return <p className="ov-w-legend" aria-hidden="true">{series.map(name => <span key={name} className="ov-w-serie">{name}</span>)}</p>;
+}
 
-export function Bars({ as, ...props }: BarsProps): ReactElement {
-  return as === 'list' ? <BarList {...props} /> : <Columns {...props} />;
+/** The texts of the tallest column and of the last one are in sight, the others in the tooltip: there is no room for all. */
+function Columns({ bars, series, height, onAction }: Pick<BarsProps, 'bars' | 'series' | 'height' | 'onAction'>): ReactElement {
+  const withText = columnsWithText(bars);
+  // The columns come first: in a low card their names are only in the tooltips.
+  const legend = series && height - cardFit.heights.line >= cardFit.least ? series : null;
+  const style: CSSProperties = { height: legend ? height - cardFit.heights.line : height };
+  return (
+    <>
+      {legend ? <Legend series={legend} /> : null}
+      <ul className={series ? 'ov-w-columns is-double' : 'ov-w-columns'} style={style}>
+        {bars.map((bar, index) => (
+          <li key={bar.key}>
+            <BarBox bar={bar} className="ov-w-column" onAction={onAction}>
+              <span className="ov-w-sides">
+                <Column {...bar} hasText={withText.has(index)} />
+                {bar.second ? <Column {...bar.second} hasText={withText.has(index)} /> : null}
+              </span>
+              <span className="ov-w-unit">{bar.label}</span>
+            </BarBox>
+          </li>
+        ))}
+      </ul>
+    </>
+  );
+}
+
+type BarsProps = Readonly<{
+  bars: readonly Bar[];
+  as: 'list' | 'columns';
+  series: readonly [string, string] | undefined;
+  height: number;
+  title: string;
+  opens: Action | null;
+  onAction: RunAction;
+}>;
+
+export function Bars({ as, series, ...props }: BarsProps): ReactElement {
+  return as === 'list' ? <BarList {...props} /> : <Columns {...props} series={series} />;
 }

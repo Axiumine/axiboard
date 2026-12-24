@@ -32,14 +32,21 @@ function timeText(view: WidgetView, now: number): string {
   return `${view.state === 'ready' && view.trouble ? 'some ' : ''}as of ${clockText(asOf, now)}`;
 }
 
+/** The least its content is left: a row and the line that counts the others, or all of it when that is less. */
+function leastOf(fit: CardFit, ready: ReadyView | null): number {
+  const body = ready?.body;
+  return body?.kind === 'bars' && body.as === 'list' ? Math.min(fit.least, body.bars.length * fit.heights.bar) : fit.least;
+}
+
 interface Under { height: number; note: string | undefined; trouble: Trouble | undefined; saysWhy: boolean }
 
 /** What there is room for under the content, which comes first: a low card has what could not be read in its head. */
 function underOf(fit: CardFit, view: WidgetView, room: number): Under {
   const { ready, trouble, saysWhy } = readOf(view);
+  const least = leastOf(fit, ready);
   let height = 0;
   const take = (line: number): boolean => {
-    if (room - height - line < fit.least) return false;
+    if (room - height - line < least) return false;
     height += line;
     return true;
   };

@@ -28,21 +28,21 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: added, folders, cost, hg.
+// Not in the design's list: added, folders, cost, planSessions, hg.
 //
 // Read again, by kind:
-//   now:     plan, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
-//            visits, recent, added, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
+//   now:     plan, planSessions, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes,
+//            marks, visits, recent, added, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
 //   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, hg, activity, graphs, architecture
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { ProjectPlan } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
 import type {
   AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
 } from './sources-files';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
+import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type {
   ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
 } from './sources-sessions';
@@ -100,7 +100,8 @@ type RepoPart<T> = {
 type PullsSource = { parts: RepoPart<PullItem>[] };
 
 interface SourceData {
-  plan: ProjectPlan;
+  plan: PlanSource;
+  planSessions: PlanSessionsSource;
   waiting: WaitingSource;
   sessions: SessionsSource;
   tree: TreeSource;
@@ -134,6 +135,7 @@ type SourceName = keyof SourceData;
 /** How a text on screen names each source: "Could not read the pull requests". */
 const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   plan: 'the plan',
+  planSessions: 'the sessions of the plan',
   waiting: 'what waits for you',
   sessions: 'the sessions',
   tree: 'the list of the sessions',
@@ -167,6 +169,7 @@ type SourceKind = 'now' | 'heavy' | 'network';
 
 const SOURCE_KINDS = {
   plan: 'now',
+  planSessions: 'now',
   waiting: 'now',
   sessions: 'now',
   tree: 'now',

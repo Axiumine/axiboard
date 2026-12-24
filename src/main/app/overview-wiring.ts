@@ -9,7 +9,9 @@ import { ensureRepoWatch as watchGit } from '../git-graph-service';
 import { ensureRepoWatch as watchHg } from '../hg-graph-watch';
 import { getHandler } from '../ipc-registry';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
+import { clientName } from '../external/client-id';
 import type { DbModule } from '../main-types';
+import { listPendingDiffs } from '../mcp-bridge';
 import { createGitHubLimit, gitHubHostOf, gitHubResetOf } from '../overview/github-limit';
 import { createSourceHub, type SourceHub } from '../overview/hub';
 import { registerOverview } from '../overview/ipc';
@@ -20,6 +22,7 @@ import { pullsReader } from '../overview/readers/forge';
 import { daysReader, gitReader, graphReader } from '../overview/readers/git';
 import { hgReader } from '../overview/readers/hg';
 import { planReader } from '../overview/readers/plan';
+import { planSessionsReader } from '../overview/readers/plan-sessions';
 import { mergedReader, worktreesReader } from '../overview/readers/worktrees';
 import type { OverviewProject } from '../overview/reading';
 import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
@@ -58,7 +61,8 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
   const now = Date.now;
   return createSourceHub({
     readers: {
-      plan: planReader,
+      plan: planReader({ sessions, clientName }),
+      planSessions: planSessionsReader({ pendingDiffs: listPendingDiffs, sessions, isArchived: sessionId => !!db.getMeta(sessionId)?.archived }),
       git: gitReader,
       graph: graphReader,
       worktrees: worktreesReader(sessions),

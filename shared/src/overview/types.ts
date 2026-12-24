@@ -145,6 +145,10 @@ interface Bar {
   text: string;
   /** The colour of the bar, and nothing else shows it: `label` or `text` has to say the same (“4 failed”). */
   tone?: Tone;
+  /** The column beside it, of the second of the body's `series`. */
+  second?: { share: number; text: string };
+  /** All that it stands for, when that is more than its label and its text: “Week of 22 Dec: 3 opened, 5 closed”. */
+  title?: string;
   open?: Action;
 }
 
@@ -160,10 +164,14 @@ interface Cell {
 
 /** The content of a widget, in one of the shapes every app draws; `own` is a component of the app. */
 type Body =
-  /** `heading` is what the rows are of, in one strong line over them; `addTodo` puts the field for a new todo under them. */
-  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; addTodo?: true }
+  /**
+   * `heading` is what the rows are of, in one strong line over them; `addTodo` puts the field for a new todo under them, and
+   * `none` says that there are no rows, where the field is there without them.
+   */
+  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; addTodo?: true; none?: string }
   | { kind: 'figures'; figures: Figure[] }
-  | { kind: 'bars'; bars: Bar[]; as: 'list' | 'columns' }
+  /** `series` names the two columns that stand side by side, in the order of a bar and its `second`. */
+  | { kind: 'bars'; bars: Bar[]; as: 'list' | 'columns'; series?: readonly [string, string] }
   | { kind: 'strip'; cells: Cell[]; rowsPerColumn: number; caption: string }
   | { kind: 'text'; lines: { text: string; strong?: boolean }[] }
   | { kind: 'own' };

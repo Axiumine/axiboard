@@ -6,7 +6,8 @@
 // edits it), the sessions that worked on it, a Start button that opens a menu of CLIs with the item
 // as the session's first prompt, and a "…" menu that edits, moves and deletes it. A plan that could
 // not be moved into the database yet (store 'files') is only read: no tick, no edit, no menu.
-import { useDrawState } from './draw';
+import { useDraw, useDrawState } from './draw';
+import { useEffect, useRef } from 'react';
 import { flushSync } from 'react-dom';
 import type { ReactElement } from 'react';
 import { Icon } from '../../ui/Icon';
@@ -266,11 +267,19 @@ function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: P
   );
 }
 
-/** A phase of the Plan tab. */
+/** A phase of the Plan tab. The one another place asked for comes into sight, once. */
 export function PhaseRow(props: PhaseModel): ReactElement {
-  const [expanded, setExpanded] = useDrawState(() => phaseStartsOpen(props.state, props.data, props.phase));
+  const { state, phase } = props;
+  const [expanded, setExpanded] = useDrawState(() => phaseStartsOpen(state, props.data, phase));
+  const row = useRef<HTMLDivElement>(null);
+  const draw = useDraw();
+  useEffect(() => {
+    if (!state.wanted || state.wanted !== phase.id) return;
+    state.wanted = null;
+    row.current?.scrollIntoView({ block: 'nearest' });
+  }, [draw, state, phase.id]);
   return (
-    <div className={phaseClass(props.data, props.phase, expanded)}>
+    <div ref={row} className={phaseClass(props.data, phase, expanded)}>
       <PhaseRowBody {...props} expanded={expanded} onToggle={setExpanded} />
     </div>
   );

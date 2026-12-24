@@ -59,6 +59,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "check-installation-part": {
+  "params": 1,
+  "kind": "channel"
+ },
  "clear-git-graph-avatar-cache": {
   "params": 0,
   "kind": "channel"
@@ -494,6 +498,10 @@
   "kind": "channel"
  },
  "get-harnesses": {
+  "params": 0,
+  "kind": "channel"
+ },
+ "get-installation-parts": {
   "params": 0,
   "kind": "channel"
  },

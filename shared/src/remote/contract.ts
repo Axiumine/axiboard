@@ -15,6 +15,7 @@ import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
+import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
   FactoryActionAnswer, FactoryAskAnswerDto, FactoryJobFileDto, FactoryJobFileOptions, FactoryModelsDto, FactoryPreflightDto, FactoryRemoteAction, FactorySaveAnswer, FactorySettingsPatchDto,
@@ -422,6 +423,9 @@ type RemoteMethods = {
   'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
   'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };
   'search-activity': { params: [p1: string, p2: ActivitySearch]; result: ActivityPage | { error: string } };
+  // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
+  'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
+  'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };
   // remote-maintenance.ts: the room the computer's database takes, and a project's old data in it. A day is YYYY-MM-DD, the computer's.
   'compact-database': { params: []; result: CompactResult | { error: string } };
   'delete-old-project-data': { params: [p1: string, p2: string, p3: OldDataPart[]]; result: OldDataDeleted | { error: string } };

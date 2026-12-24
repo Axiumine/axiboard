@@ -20,7 +20,7 @@ import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring'; import { createVoice } from './app/voice-wiring'; import { createExternalApps } from './app/external-apps-wiring';
-import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
+import { createInstallation } from './app/installation-wiring'; import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -1650,7 +1650,7 @@ function remoteAccessStatus(status = remoteServer.status()) {
 // The server and the tunnels together, with the retry while the port is held
 // by another program (remote-access-run.ts).
 const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
-const startRemoteAccess = remoteRun.start;
+const startRemoteAccess = remoteRun.start; createInstallation(ipcMain, { wrappers: { guarded }, shell, log, getSetting, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, userDataDir: app.getPath('userData'), terminalEngine: () => terminalEngineStatus, phoneAccess: () => remoteAccessStatus(), configuredCbm: () => knowledge.globalSettings().binaryPath }); // The check of the installation (app/installation-wiring.ts).
 
 async function setRemoteAccessEnabled(enabled: boolean) {
   setSetting('remoteAccess', { ...remoteAccessSettings(), enabled });

@@ -734,6 +734,9 @@ contextBridge.exposeInMainWorld('api', {
   onExternalAppsChanged: (callback) => {
     ipcRenderer.on('external-apps-changed', () => callback());
   },
+  getInstallationParts: () => ipcRenderer.invoke('get-installation-parts'),
+  checkInstallationPart: (id) => ipcRenderer.invoke('check-installation-part', id),
+  showLog: () => ipcRenderer.invoke('show-log'),
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

@@ -470,6 +470,10 @@ export const API_TABLE = {
   getProjectData: { kind: 'invoke', channel: 'get-project-data', args: ['projectId', 'day'] },
   deleteOldProjectData: { kind: 'invoke', channel: 'delete-old-project-data', args: ['projectId', 'day', 'parts'] },
   onDatabaseChanged: { kind: 'on', channel: 'database-changed', args: [] },
+  // The check of the installation (src/main/installation/ipc.ts).
+  getInstallationParts: { kind: 'invoke', channel: 'get-installation-parts', args: [] },
+  checkInstallationPart: { kind: 'invoke', channel: 'check-installation-part', args: ['id'] },
+  showLog: { kind: 'invoke', channel: 'show-log', args: [] },
   ...SESSIONS_TABLE,
   ...FACTORY_TABLE,
   ...MERGE_QUEUE_TABLE,

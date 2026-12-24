@@ -109,7 +109,7 @@ export interface ProjectsUi {
   snoozedKey: string;
   archivedOpen: Record<string, boolean>;
   /** `${projectId}:${name}`: a project file as the page last read it (project-page/project-files.ts). */
-  files: Map<string, { content: string; at: number; ids?: (string | null)[]; archive?: PlanArchive }>;
+  files: Map<string, { content: string; at: number; archive?: PlanArchive }>;
   /** By project id: what get-project-git-status said of its folders (project-page/folder-git.tsx). */
   git: Map<string, { at: number; byPath?: Record<string, { git?: boolean; branch?: string; dirty?: boolean }> }>;
   /** The "Saved" mark of a setting, kept while the tab is drawn again (project-page/settings.tsx). */

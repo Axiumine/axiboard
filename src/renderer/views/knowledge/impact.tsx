@@ -16,7 +16,7 @@ import type { KnProject } from './state';
 
 type ImpactResult = Impact | { tests: TestImpact };
 
-/** The Impact view's data of a folder (state.ts's KnImpactData, with its fields typed). */
+/** The Impact view's data of a folder (tab-data.ts's KnImpactData, with its fields typed). */
 export interface ImpactView {
   init?: boolean;
   against: string;

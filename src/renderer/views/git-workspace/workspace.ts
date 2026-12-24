@@ -18,6 +18,7 @@ import type { GitViewId } from '../../../../shared/src/git-views';
 import * as RepoSelection from '../../../../shared/src/repo-selection';
 import { actTabState } from '../actions/tab/controller';
 import { renderProjectActionsTab } from '../actions/tab/mount';
+import { gitGraphDropOldAsk } from '../git-graph/asked';
 import { renderProjectGitGraphTab } from '../git-graph/data';
 import { gitGraphState } from '../git-graph/state';
 import { gitlabTabState } from '../gitlab/model';
@@ -121,7 +122,10 @@ export const pageDeps = {
   renderProjectActionsTab: (project: Project, body: HTMLElement): void => renderProjectActionsTab(project, body),
   renderProjectIssuesTab: (project: Project, body: HTMLElement): void => renderProjectIssuesTab(project, body),
   renderGitlabView: (project: Project, body: HTMLElement, view: GitlabView): void => renderGitlabView(project, body, view),
-  renderProjectGitGraphTab: (project: Project, body: HTMLElement): void => renderProjectGitGraphTab(project, body),
+  renderProjectGitGraphTab: (project: Project, body: HTMLElement): void => {
+    gitGraphDropOldAsk(gitGraphState(project.id));
+    renderProjectGitGraphTab(project, body);
+  },
 };
 
 /**
@@ -157,6 +161,9 @@ function repoStateOf(projectId: string, view: GitViewId): RepoState | undefined 
     default: return pageDeps.gitlabTabState(projectId);
   }
 }
+
+/** The repository the tab shows, or would show; null before it was ever open. */
+export const shownGitRepo = (projectId: string): string | null => repoStateOf(projectId, projectGitView(projectId))?.selectedRepo ?? null;
 
 /** Pull Requests is one list of several repositories: of the ones handed over it takes those that are on GitHub. */
 function keepOnGithub(projectId: string, state: RepoState | undefined): void {
@@ -198,11 +205,20 @@ function drawView(project: Project, view: GitViewId, viewBody: HTMLElement): voi
   else draw(pageDeps.renderProjectGitGraphTab);
 }
 
+/** What the tab was last drawn with. */
+let drawn: { project: Project; body: HTMLElement } | null = null;
+
+/** Draws the tab again when it is on screen with this project. */
+export function redrawGitWorkspace(projectId: string): void {
+  if (drawn?.project.id === projectId && drawn.body.isConnected && drawn.body.matches('.git-workspace-body')) renderProjectGitWorkspace(drawn.project, drawn.body);
+}
+
 /**
  * The Git tab: the repositories (the row of the view on screen, bar-state.ts), the bar of the views the shown one has,
  * and the view. The Changes are the Uncommitted Changes of History, staged and committed in their row's panel.
  */
 export function renderProjectGitWorkspace(project: Project, body: HTMLElement): void {
+  drawn = { project, body };
   const view = projectGitView(project);
   const state = repoStateOf(project.id, view);
   const go = (next: GitViewId, repoPath?: string) => {

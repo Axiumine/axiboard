@@ -20,6 +20,12 @@ const SETUP = `
   const { SessionPullRequests } = require(${file('src/main/session-pull-requests')});
   const { SessionLater } = require(${file('src/main/session-later')});
   const setups = createSetupStore(database);
+  const { DEFAULT_LAYOUT } = require(${file('shared/src/overview/catalog')});
+  const { OverviewLayouts } = require(${file('src/main/overview/layouts')});
+  const { ChosenRemotes } = require(${file('src/main/overview/remotes')});
+  const { SessionMarks, Visits } = require(${file('src/main/overview/visits')});
+  const [layouts, remotes, marks, visits] = [OverviewLayouts, ChosenRemotes, SessionMarks, Visits].map(One => new One(database));
+  layouts.save(null, DEFAULT_LAYOUT, 0);
   const { ChangeLog } = require(${file('src/main/manage/change-log')});
   const { ExternalClients } = require(${file('src/main/external/client-store')});
   const apps = new ExternalClients(database);
@@ -56,6 +62,9 @@ const SETUP = `
     factory.setMark(id, 'todo:1', true);
     job(id, 1, 'merged');
     setups.save(id, '/work/' + id, new Map());
+    layouts.save(id, DEFAULT_LAYOUT, 0);
+    remotes.choose({ projectId: id, service: 'github', path: '/work/' + id, remote: 'upstream' });
+    visits.see(id, true);
     changes.record({ sessionId: 'x', projectId: id, tool: 't', op: 'o', targetType: 'project', targetId: id, targetProjectId: id, before: {}, after: {} });
   }
   did('in-folder', '/work/p1/api', 12001);
@@ -88,6 +97,7 @@ const SETUP = `
   for (const number of [1, 2]) pullRequests.save(address(number), { state: 'OPEN', title: 'T', isDraft: false, review: null, checks: null }, 1);
   const later = new SessionLater(database);
   for (const id of ['filed', 'other']) later.put(id, { until: at(9), note: '' }, false);
+  for (const id of ['in-folder', 'filed', 'quiet', 'other', 'loose']) marks.finished(id);
   const copies = createHandoffFiles(db.DATA_DIR);
   for (const id of ['filed', 'other', 'loose']) copies.write(id, id);
   const copied = () => fs.readdirSync(path.join(db.DATA_DIR, 'handoffs')).sort();
@@ -99,7 +109,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
   await Promise.all([
     t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
       wire();
-      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs', 'agent_setup', 'session_changes', 'external_client_projects'].every(name => tables.includes(name)), tables.join());
+      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs', 'agent_setup', 'session_changes', 'external_client_projects', 'overview_layouts', 'project_visits', 'chosen_remotes'].every(name => tables.includes(name)), tables.join());
       assert.equal(remove('p1'), null);
       for (const table of tables) assert.equal(count(table, "projectId = 'p1'"), 0, table);
       assert.deepEqual(database.prepare('SELECT sessionId FROM activity_gone ORDER BY 1').all().map(row => row.sessionId), ['filed', 'in-folder', 'quiet']);
@@ -113,7 +123,9 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       }
       assert.equal(count('activity_actions'), 5);
       assert.equal(hasGone(database), false);
-      for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks', 'session_changes']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
+      for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks', 'session_changes', 'overview_layouts', 'project_visits', 'chosen_remotes']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
+      assert.equal(count('overview_layouts', "projectId = ''"), 1, 'the common layout is of every project');
+      assert.deepEqual([...marks.of(new Set(['in-folder', 'filed', 'quiet', 'other', 'loose'])).keys()].sort(), ['loose', 'other']);
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
       assert.deepEqual(apps.list().map(app => app.projectIds), [['p2']]);
       assert.deepEqual(store.handoffs().map(link => link.sessionId), ['next-2']);

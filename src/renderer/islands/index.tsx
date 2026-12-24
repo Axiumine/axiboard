@@ -53,6 +53,7 @@ import { installProjectFilesTab } from '../views/project-files/island';
 import { installProjectFilesSearch } from '../views/project-files/search-island';
 import { installOverviewDock } from '../views/overview/dock';
 import { installOverviewPanel } from '../views/overview/panel';
+import { installOverviewGrid } from '../views/overview/grid-island';
 import { installSessionOverview } from '../views/overview/overview';
 import { chatHostSource, installSessionsTab } from '../views/sessions-tab/sessions-tab';
 import { chatModeSource } from '../views/chat/chat-insert';
@@ -66,6 +67,7 @@ import { installAgentSetup } from '../views/agent-setup/install';
 import { installSessionChanges } from '../views/session-changes/install';
 import { installConfirmations } from '../views/confirmations/install';
 import { installSidebarWindow } from '../views/sidebar/install';
+import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
 import { installProjectPage } from '../views/project-page/install';
 import { installNav } from '../app/nav/install';
 import { installShortcuts } from '../app/shortcuts/install';
@@ -110,6 +112,7 @@ step('installWebPagePanel', () => { installWebPagePanel(); });
 // (openCommitDialog, registerCommitInputAction, the Write commit message button).
 step('installGitWorkspace', () => { installGitWorkspace(); });
 step('installGitChanges', () => { installGitChanges(); });
+step('installChosenRemotes', () => { installChosenRemotes(); });
 // RF2: the UI primitives out of projects-view.js (showContextMenu and its helpers, the
 // openCtxMenu global, showPromptDialog, bindScrollingTabs, addScrollArrows).
 step('installLegacyPrimitives', () => { installLegacyPrimitives(); });
@@ -164,7 +167,7 @@ step('installStoppedSession', () => { installStoppedSession(); });
 step('installTileView', () => { installTileView(); });
 // R17: the project tasks (task-runner.js: the task buttons, showTaskPopover, the task log view, applyTaskRun, hydrateProjectTasks, restoreActiveTaskView, tasksByPath, activeTaskView...).
 step('installTaskRunner', () => { installTaskRunner(); });
-// R9: the Node Knowledge tab (renderKnowledgeTab, knRenderSideCard, knOpenImpact…, legacy project-knowledge-*.js).
+// R9: the Node Knowledge tab (renderKnowledgeTab, knOpenImpact…, legacy project-knowledge-*.js).
 step('installKnowledgeIsland', () => { installKnowledgeIsland(); });
 // R20a: the Projects view's state and helpers (projectsUi, PICONS, the project tree helpers, buildSessionRow,
 // the status dots...) from legacy projects-view.js, and the session launch helpers of legacy session-launches.js.
@@ -193,11 +196,13 @@ step('installOverviewDock', () => { installOverviewDock(); });
 // R18a: the Session Overview page itself (session-overview.js: openSessionOverview, closeSessionOverview, toggleSessionOverview, refreshSessionOverview, setOverviewPrefs, ovState, selectOverviewCard, overviewFocus, onAppRestored, overviewPrefs, overviewScope, sessionOverviewReady, overviewLifecycle...); its DOMContentLoaded listener (the saved choices, the showSession wrapper) is registered here, before project-window.js's and session-window.js's, and leaves those windows alone.
 step('installSessionOverview', () => { installSessionOverview(); });
 // R20b: the project page shell (legacy projects-view.js from "Main area" to the end, and project-window.js): the main area's
-// routing and session hooks, the Overview page and its tabs (Plan, Todos, side cards, Settings), folder git state, track cards,
+// routing and session hooks, the Overview page and its tabs (Plan, Todos, Settings), folder git state, track cards,
 // the Move popover, a project's tab in a window of its own (PROJECT_WINDOW, PROJECT_WINDOW_RUN...). Installed after the
 // Overview and before R18b's installs, so its DOMContentLoaded wrap (project windows) comes where project-window.js's tag put it:
 // after the Overview's, before session-overview-closed/groups/pan's, sessions-tab's and session-window.js's.
 step('installProjectPage', () => { installProjectPage(); });
+// What the widgets of a project's Overview open and change (views/overview/actions.ts).
+step('installOverviewGrid', () => { installOverviewGrid(); });
 // R18b: a project's Sessions tab (sessions-tab.js: sessionsTabMode, showProjectCards, showProjectTerminal, showProjectChat, leaveProjectCards, syncSessionsBar, refreshSessionsBar, startSessionDrag, sessionsTab...); it builds #sessions-bar and registers the drag listeners at DOMContentLoaded, as it did.
 step('installSessionsTab', () => { installSessionsTab(); });
 // The Sessions tab's Chat mode: the chat host (views/chat/chat-host) is its own chunk, loaded when Chat first shows.

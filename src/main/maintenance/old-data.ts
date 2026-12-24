@@ -6,16 +6,16 @@
 // they build on, and the active phases and todos of the plan. The sessions stay
 // in the lists as long as their transcripts are there.
 import type Database from 'better-sqlite3';
-import type { DatabasePart, OldData, OldDataDeleted, OldDataPart, ProjectDataState } from '../../../shared/src/maintenance-types';
+import type { OldData, OldDataDeleted, OldDataPart, ProjectDataState } from '../../../shared/src/maintenance-types';
 import { newestDay } from '../../../shared/src/old-data';
 import type { FactoryJob } from '../../common/factory/types';
-import { present } from '../../common/present';
 import { countBefore, keepSince } from '../activity/forget';
 import type { JobFiles } from '../factory/job-files';
 import type { FactoryStore } from '../factory/store';
-import { isWorthCompacting, sizeOf, spaceOf } from './compact';
+import { isWorthCompacting, sizeOf } from './compact';
 import type { MaintenanceDeps } from './service';
 import { countOldPlan, deleteOldPlan } from './old-plan';
+import { bytesOf, type MeasuredProject } from './project-bytes';
 import { isOver, type ProjectData } from './project-data';
 
 export interface OldDataDeps extends Pick<MaintenanceDeps, 'indexer'> {
@@ -29,7 +29,6 @@ export interface OldDataDeps extends Pick<MaintenanceDeps, 'indexer'> {
 }
 
 type Wrong = { error: string };
-type Counted = { mine: number; total: number };
 
 const NOTHING: OldData = { actions: 0, sessions: 0, reviews: 0, jobs: 0, phases: 0, todos: 0 };
 const NOT_A_DAY: Wrong = { error: 'Choose a day, such as 2026-01-31.' };
@@ -44,9 +43,18 @@ export class OldProjectData {
 
   /** The room a project takes, and what it has from before a day, when one is given. */
   state(projectId: string, day?: string): ProjectDataState | Wrong {
+    const { database, data } = this.#deps;
     const start = day === undefined ? null : this.#startOf(day);
     if (start !== null && 'error' in start) return start;
-    return { bytes: this.#bytesOf(projectId), old: start && this.#oldOf(projectId, start.before) };
+    return { bytes: bytesOf(database, { projectId, sessionIds: data.sessionsOf(projectId) }), old: start && this.#oldOf(projectId, start.before) };
+  }
+
+  /** The room it takes and what its sessions did before a time, measured by the worker: the windows go on meanwhile. */
+  async measure(projectId: string, before: string): Promise<MeasuredProject | Wrong> {
+    const { data, indexer } = this.#deps;
+    const result = await indexer.maintain({ kind: 'measure-project', projectId, sessionIds: data.sessionsOf(projectId), before });
+    if ('measured' in result) return result.measured;
+    return { error: 'error' in result ? result.error : 'The database was not measured.' };
   }
 
   /** Deletes what a project has from before a day, of the parts named. */
@@ -113,18 +121,5 @@ export class OldProjectData {
     keepSince(database, projectId, before);
     const result = await indexer.maintain({ kind: 'forget-before', sessionIds: data.sessionsOf(projectId), before });
     return 'error' in result ? result : null;
-  }
-
-  /** The project's share of each part, by how many of its rows are the project's. */
-  #bytesOf(projectId: string): number {
-    const { database, data } = this.#deps;
-    const bytes = new Map(spaceOf(database).parts.map(part => [part.part, part.bytes]));
-    const share = (part: DatabasePart, table: string, own: { where: string; value: string }): number => {
-      const { mine, total } = present(database.prepare<[string], Counted>(`SELECT COALESCE(SUM(${own.where}), 0) AS mine, COUNT(*) AS total FROM ${table}`).get(own.value), 'count of the rows');
-      return total === 0 ? 0 : present(bytes.get(part), 'size of the rows') * mine / total;
-    };
-    const ofProject = { where: 'projectId = ?', value: projectId };
-    return Math.round(share('activity', 'activity_actions', { where: 'sessionId IN (SELECT value FROM json_each(?))', value: JSON.stringify(data.sessionsOf(projectId)) })
-      + share('factory', 'factory_jobs', ofProject) + share('plans', 'plan_entries', ofProject));
   }
 }

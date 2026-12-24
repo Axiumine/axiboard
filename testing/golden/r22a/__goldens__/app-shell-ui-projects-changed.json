@@ -90,7 +90,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "then the sessions reload",
@@ -425,7 +425,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "a batch with a project change reloads as a project change, once",
@@ -487,7 +487,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "away on Plans: only remembered",
@@ -579,7 +579,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "back on Sessions",
@@ -727,7 +727,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     }
   ]
 }

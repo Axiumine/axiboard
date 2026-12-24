@@ -35,6 +35,16 @@ const SPEC_HELP = 'The spec will be written again with your words, and you appro
 
 const isSpecReview = (job: Pick<JobAsk, 'stage' | 'humanReason'>): boolean => job.stage === 'needs-human' && job.humanReason === 'spec-review';
 
+/** Where in the inbox a job is to be shown: at the box of the answer it asks for, or at the spec that waits. */
+type AskPlace = 'answer' | 'spec';
+
+/** Why a job cannot be shown there any more, null when it can: what asked for it was read a while ago. */
+function goneText(job: Pick<JobAsk, 'stage' | 'humanReason'> | undefined, at?: AskPlace): string | null {
+  if (!job) return 'This job is no longer there.';
+  if (at === 'answer' && job.stage !== 'needs-info') return 'This question is no longer open: it was answered, or the job went on.';
+  return at === 'spec' && !isSpecReview(job) ? 'This spec no longer waits for your approval.' : null;
+}
+
 type RowAction = 'answer' | 'approve-spec' | 'changes' | 'retry' | 'feedback' | 'reject';
 
 /** The buttons of a job in the inbox, in the order they are shown: it may always be rejected. */
@@ -150,6 +160,6 @@ function factsOf(job: JobAsk & {
 }
 
 export {
-  COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf,
+  COMPOSERS, SPEC_HELP, DRAWER_ACTION_LABELS, MODE_OF, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_LABELS, builtOnClaude, builtOnNote, drawerActions, drawerLabel, factsOf, goneText, isSpecReview, questionOf, reasonOf, rejectedNote, rowActions, specToggleLabel, wordsOf,
 };
-export type { ComposerMode, DrawerAction, Fact, JobAsk, RowAction, Words };
+export type { AskPlace, ComposerMode, DrawerAction, Fact, JobAsk, RowAction, Words };

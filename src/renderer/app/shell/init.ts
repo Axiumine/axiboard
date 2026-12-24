@@ -22,6 +22,7 @@ import { startSessionWindow } from '../../views/session-window/session-window';
 import { rememberedTab, saveExpandedSlugs, setActiveSession } from './core';
 import { activeTaskView, restoreActiveTaskView } from '../../views/task-runner/task-runner';
 import { showGridView } from '../../views/grid/grid-view';
+import { runSessionsAction } from '../../views/overview/actions';
 import { onAppRestored } from '../../views/overview/overview';
 import { revealSessionInProjects } from '../../views/project-page/reveal';
 import { refreshSidebar } from './sidebar-controls';
@@ -34,6 +35,7 @@ import { selectSession } from '../../views/stopped-session/stopped-session';
 import { openRawTerminalSession, tellTerminalFailed } from '../../views/dialogs/session-launch';
 import { loadFiles } from '../../views/files/files-view';
 import { launchNewSession, openSession } from './open-session';
+import { restartForWindow } from './restart-session';
 import { openConversation, openStartedSession } from '../../views/activity/openers';
 import { pageEditor } from '../page-vendors';
 import { step, stepAsync } from '../step';
@@ -144,6 +146,8 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
     openRawTerminalSession,
     openConversation,
     openStartedSession,
+    restartSession: (id: string, how?: { isShown?: boolean }) => restartForWindow(id, how, windowId),
+    runSessionsAction,
   }, String(name));
   if (typeof run !== 'function' || !Array.isArray(args)) return;
   const list: unknown[] = args;

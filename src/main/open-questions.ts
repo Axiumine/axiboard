@@ -83,8 +83,11 @@ function createOpenQuestions(deps: OpenQuestionsDeps) {
     return { ...question, sessionId, session: about.session || 'A session', project: about.project, text: quoted || ATTENTION_BODY };
   }
 
-  /** The newest first. A session that cannot be read is left out, and read again the next time. */
-  async function list(): Promise<OpenQuestion[]> {
+  /**
+   * The newest first. A session that cannot be read is left out, and read again the next time. Those the user dismissed
+   * are told only to who asks for them too: a project's Overview, which would say in their place that the session waits.
+   */
+  async function list(withDismissed = false): Promise<OpenQuestion[]> {
     if (!deps.settings().showOpenQuestions) {
       cache.clear();
       return [];
@@ -98,8 +101,8 @@ function createOpenQuestions(deps: OpenQuestionsDeps) {
     }));
     // Asked after the reads: one dismissed while they ran is not shown.
     const gone = new Set(dismissed());
-    return found.flat().filter(({ question }) => !gone.has(question.callId))
-      .map(({ sessionId, question }) => shown(sessionId, question))
+    return found.flat().filter(({ question }) => withDismissed || !gone.has(question.callId))
+      .map(({ sessionId, question }): OpenQuestion => ({ ...shown(sessionId, question), ...(gone.has(question.callId) ? { isDismissed: true } : {}) }))
       .sort((a, b) => b.at - a.at);
   }
 
@@ -113,7 +116,7 @@ function createOpenQuestions(deps: OpenQuestionsDeps) {
 
 /** The handlers of the windows. `open` brings a live session to the front, and says whether there was one. */
 function registerOpenQuestions(ipcMain: IpcMainLike, questions: ReturnType<typeof createOpenQuestions>, open: (sessionId: string) => boolean): void {
-  ipcMain.handle('get-open-questions', () => questions.list());
+  ipcMain.handle('get-open-questions', (_event: unknown, withDismissed?: unknown) => questions.list(withDismissed === true));
   ipcMain.handle('dismiss-open-question', (_event: unknown, callId: unknown) => { questions.dismiss(callId); });
   ipcMain.handle('open-question-session', (_event: unknown, sessionId: unknown) => ({ opened: typeof sessionId === 'string' && open(sessionId) }));
 }

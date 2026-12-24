@@ -24,6 +24,7 @@ import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-
 import type { MaintenanceApi } from './maintenance-api';
 import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
+import type { OverviewApi } from './overview-api';
 import type {
   EnvFileAnswer, LanguageServerRow, RemoteDevice, RemotePairingAnswer, RemoteStatus, RemoteTunnelAnswer,
   ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
@@ -115,7 +116,7 @@ export interface DefinitionAnswer { error?: string; message?: string; locations:
 
 /** A session main runs, as get-session-states describes it. */
 export interface SessionStateAnswer {
-  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; subagents?: unknown; context?: ContextUsage; quiet?: SessionQuiet;
+  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; busy?: boolean; subagents?: unknown; context?: ContextUsage; quiet?: SessionQuiet;
 }
 
 /** What a session window asks the main window to run: the folder or the session it starts, then the options of the start. */
@@ -132,7 +133,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, MergeQueueApi, NotificationsApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -243,9 +244,10 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   listTasksForProjects(projectPaths?: unknown): Promise<Record<string, TaskListing | undefined>>;
   getTaskRun(projectPath?: unknown, label?: unknown): Promise<TaskRun | null>;
   startTask(projectPath?: unknown, label?: unknown): Promise<TaskRun>;
-  stopTask(projectPath?: unknown, label?: unknown): Promise<{ ok?: boolean }>;
+  /** `startedAt`: only the run that started then; `code` is 'other-run' when it is no longer the one that runs. */
+  stopTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<{ ok?: boolean; error?: string; code?: string }>;
   stopAllTasks(projectPath?: unknown): Promise<unknown>;
-  restartTask(projectPath?: unknown, label?: unknown): Promise<TaskRun | null>;
+  restartTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<TaskRun & { code?: string } | null>;
   browseFolder(lastAdded?: unknown): Promise<string | null | undefined>;
   browseFolders(lastAdded?: unknown): Promise<string[] | null | undefined>;
   addProject(projectPath?: unknown): Promise<{ error?: string; projectPath?: string }>;
@@ -267,7 +269,6 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   createProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<{ ok?: boolean; error?: string } | null>;
   excludeProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<{ ok?: boolean; error?: string } | null>;
   addProjectFiles(id?: unknown, sourcePaths?: unknown): Promise<{ ok?: boolean; error?: string; files?: { name: string; relativePath: string }[]; dirPath?: string; errors?: string[] } | undefined>;
-  listRecentProjectFiles(id?: unknown): Promise<{ ok?: boolean; files: { relativePath: string; name: string; added: number | string }[]; error?: string } | undefined>;
   getProjectPlan(id?: unknown, opts?: unknown): Promise<PlanData | { ok?: false; error?: string; links?: undefined } | null | undefined>;
   setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown, expected?: unknown): Promise<{ error?: string } | undefined>;
   appendPlanItem(id?: unknown, kind?: unknown, text?: unknown): Promise<unknown>;
@@ -279,7 +280,6 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   retryPlanMigration(id?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   listTemplates(): Promise<{ dir?: string } | null>;
   getKnowledgeStatus(id?: unknown): Promise<KnStatus>;
-  getKnowledgeSettings(id?: unknown): Promise<KnResult>;
   setKnowledgeSettings(id?: unknown, patch?: unknown): Promise<KnResult>;
   knowledgeQuery(id?: unknown, folder?: unknown, tool?: unknown, args?: unknown): Promise<KnResult>;
   knowledgeCompare(id?: unknown, base?: unknown, target?: unknown, opts?: unknown): Promise<KnResult>;

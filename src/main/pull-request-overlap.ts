@@ -5,6 +5,7 @@
 // An answer is kept a few minutes, and nothing is asked again on a timer.
 
 import { gitlabOverlap } from './gitlab/merge-request-overlap';
+import { keptPullFiles } from './open-pull-files';
 import * as pr from './pull-requests';
 import { overlapOf } from '../common/pr-overlap';
 import type { ChangedFiles, Overlaps } from '../common/pr-overlap';
@@ -64,9 +65,18 @@ interface OverlapDeps {
   log: { warn: (...args: unknown[]) => void };
 }
 
-/** One request; a failure shows nothing in the view, so it goes to the log. */
+/** From the files the Overview has just compared, when this one is among them; null when it is not. */
+async function known(dir: string, forge: 'github' | 'gitlab', remote: string | null, number: number): Promise<Answer | null> {
+  const files = await keptPullFiles(dir, { forge, remote });
+  const own = files?.pulls.find(pull => pull.number === number);
+  return files && own ? overlapOf(own, files.pulls.filter(pull => pull !== own), files.isCut) : null;
+}
+
+/** One request at most; a failure shows nothing in the view, so it goes to the log. */
 async function read(dir: string, opts: Record<string, unknown>, number: number, log: OverlapDeps['log']): Promise<Answer> {
   const remote = typeof opts.remote === 'string' && opts.remote ? opts.remote : null;
+  const found = await known(dir, opts.forge === 'gitlab' ? 'gitlab' : 'github', remote, number);
+  if (found) return found;
   const answer: Answer = opts.forge === 'gitlab' ? await gitlabOverlap(dir, remote, number) : await githubOverlap(dir, remote, number);
   if ('error' in answer) log.warn('[pull-requests] overlapping files:', answer.error);
   return answer;

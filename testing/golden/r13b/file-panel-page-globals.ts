@@ -9,10 +9,10 @@ import { invoke } from '../read';
 type Rec = Record<string, unknown>;
 const g = (name: string): unknown => Reflect.get(globalThis, name);
 
-/** `actual` with the values read off the page's globals when used. */
+/** `actual` with the values read off the page's globals when used; its own until there is a page, for a module that reads them as it loads. */
 export function valuesFromGlobals(actual: Rec, names: readonly string[]): Rec {
   const out: Rec = { ...actual };
-  for (const name of names) Object.defineProperty(out, name, { get: () => g(name), enumerable: true, configurable: true });
+  for (const name of names) Object.defineProperty(out, name, { get: () => g(name) ?? actual[name], enumerable: true, configurable: true });
   return out;
 }
 

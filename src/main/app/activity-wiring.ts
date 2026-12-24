@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserWindow, Dialog, IpcMainInvokeEvent } from 'electron';
 import type { ActivityProgress } from '../../../shared/src/activity-types';
+import type { ActivityCounts, CountAsk } from '../activity/counts';
 import type { HistoryDeps, HistoryProject } from '../activity/history';
 import type { PrdSpec } from '../activity/history-prd';
 import { registerActivity } from '../activity/ipc';
@@ -30,7 +31,7 @@ import { onSessionFiled } from '../project-hooks';
 import type * as Projects from '../projects';
 import type { TranscriptReads } from '../transcript-reads';
 import '../remote-activity';
-import { wireHandoffs, type HandoffWiringDeps } from './handoff-wiring';
+import { isRunning, wireHandoffs, type HandoffWiringDeps } from './handoff-wiring';
 import { wireSessionPullRequests, type SessionPullRequestsWiringDeps } from './session-pull-requests-wiring';
 
 /** What main.ts has when this is made. What it keeps in a `let` comes as a function. */
@@ -139,11 +140,18 @@ function followSessions(ipcMain: IpcMainLike, deps: ActivityWiringDeps, { servic
   onSessionFiled(readAgain);
 }
 
+/** Counts in the indexing worker, between its other jobs. */
+const countIn = (indexer: ActivityWiringDeps['indexer']) => async (ask: CountAsk): Promise<ActivityCounts> => {
+  const result = await indexer.maintain({ kind: 'count-activity', ...ask });
+  if ('counted' in result) return result.counted;
+  throw new Error('error' in result ? result.error : 'The activity was not counted.');
+};
+
 export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): ActivityParts {
   const { db, projects, indexer, transcripts, wrappers, dialog, windowOf, downloads, emit, settingsFor, launcher } = deps;
   const reading = new Reading();
   const service = new ActivityService({
-    database: db.database, db, progress: () => reading.progress(),
+    database: db.database, db, progress: () => reading.progress(), count: countIn(indexer),
     todosOf(projectId) {
       const plan = projects.planTools().read(projectId);
       return 'error' in plan ? [] : plan.todos;
@@ -161,7 +169,7 @@ export function createActivity(ipcMain: IpcMainLike, deps: ActivityWiringDeps): 
   registerActivity(ipcMain, wrappers, {
     service, projectOf, changed, readAgain,
     review: {
-      ...reviewing, launcher, placeOf: projectId => projects.resolveScheduleContext({ projectId, trackId: null }),
+      ...reviewing, launcher, isRunning, placeOf: projectId => projects.resolveScheduleContext({ projectId, trackId: null }),
     },
     history: historySources(deps),
     async askWhere(event, name) {

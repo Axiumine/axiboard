@@ -30,7 +30,6 @@ export const own = {
   renderPlanMeta: lazy<typeof overview.renderPlanMeta>(() => overview.renderPlanMeta),
   // folder-git.tsx
   applyGitStatus: lazy<typeof folderGit.applyGitStatus>(() => folderGit.applyGitStatus),
-  folderModeText: lazy<typeof folderGit.folderModeText>(() => folderGit.folderModeText),
   folderSettingsText: lazy<typeof folderGit.folderSettingsText>(() => folderGit.folderSettingsText),
   // project-window.ts
   switchProjectWindowTab: lazy<typeof projectWindow.switchProjectWindowTab>(() => projectWindow.switchProjectWindowTab),

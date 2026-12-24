@@ -6026,38 +6026,7 @@ button.cm-status-item:disabled { cursor: default; }
   padding: 22px 28px 28px;
 }
 
-.ws-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
-  gap: 20px;
-  align-items: start;
-}
-
 .ws-body { container-type: inline-size; }
-@container (max-width: 860px) {
-  .ws-grid { grid-template-columns: minmax(0, 1fr); }
-}
-
-.ws-main, .ws-side {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-}
-
-.ws-section-head {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.ws-section-title {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--axc-plain-6a6a80);
-}
 
 .ws-flex { flex: 1; }
 
@@ -6082,20 +6051,6 @@ button.cm-status-item:disabled { cursor: default; }
 .ws-ghost:hover { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-d0d0e8); }
 .ws-ghost--sm { height: 22px; padding: 0 7px; font-size: 11px; }
 .ws-ghost--muted { color: var(--axc-plain-6a6a80); }
-
-/* One card per row: General first, then the tracks in order. */
-.ws-cards {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.ws-hint {
-  grid-column: 1 / -1;
-  font-size: 12px;
-  color: var(--axc-plain-7a7a90);
-  padding: 4px 2px;
-}
 
 /* ---- Track cards ---- */
 .tcard {
@@ -6195,7 +6150,7 @@ button.cm-status-item:disabled { cursor: default; }
 .tcard-h .tcard-new { flex: none; }
 
 
-/* ---- Side cards, settings cards ---- */
+/* ---- Cards ---- */
 .ws-card {
   background: var(--axc-plain-18181f);
   border: 1px solid var(--axc-border-ffffff0f);
@@ -6205,9 +6160,6 @@ button.cm-status-item:disabled { cursor: default; }
   padding-bottom: 6px;
   min-width: 0;
 }
-/* display: flex above beats the hidden attribute: the Overview's Code graph card
-   (#ws-kn-card) waits hidden for its content, and stays hidden with the graph off. */
-.ws-card[hidden] { display: none; }
 
 .ws-card-h {
   display: flex;
@@ -6328,66 +6280,6 @@ button.cm-status-item:disabled { cursor: default; }
 .ws-frow-detail { flex: 1; min-width: 0; }
 .ws-frow .ws-ghost { opacity: 0; }
 .ws-frow:hover .ws-ghost { opacity: 1; }
-/* Detach on the Overview: always in sight, quiet until pointed at. */
-.ws-frow .ws-frow-x { opacity: 1; flex-shrink: 0; height: 20px; margin: -2px -6px -2px 0; padding: 0 5px; color: var(--axc-plain-5a5a70); }
-.ws-frow .ws-frow-x:hover { color: var(--axc-plain-f07090); background: var(--axc-plain-e050701a); }
-
-.ws-added-files-card { padding-bottom: 8px; }
-
-/* Recent Files on the Overview: a whole row opens the file in the Files tab. */
-.ws-recent-files-card { padding-bottom: 6px; }
-.ws-recent-file { width: 100%; border: 0; background: none; text-align: left; font-family: inherit; cursor: pointer; }
-.ws-recent-file:hover { background: var(--axc-plain-ffffff0a); }
-.ws-recent-file-name { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.ws-recent-file-dir { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--axc-plain-6f6f88); font-size: 11px; }
-.ws-recent-file .ws-card-meta { flex-shrink: 0; }
-
-.ws-added-drop {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 2px 12px 6px;
-  padding: 10px;
-  border: 1px dashed rgb(from var(--accent) r g b / 0.3);
-  border-radius: 8px;
-  color: color-mix(in srgb, var(--accent) 70%, var(--axc-plain-ffffff));
-  background: rgb(from var(--accent) r g b / 0.045);
-  transition: border-color 0.12s, background 0.12s, color 0.12s, opacity 0.12s;
-}
-
-.ws-added-drop.is-over {
-  border-color: rgb(from var(--accent) r g b / 0.85);
-  background: rgb(from var(--accent) r g b / 0.14);
-  color: color-mix(in srgb, var(--accent) 37%, var(--axc-plain-ffffff));
-}
-
-.ws-added-drop.is-busy { opacity: 0.65; }
-.ws-added-drop-icon { display: inline-flex; flex-shrink: 0; }
-.ws-added-drop-label { display: block; font-size: 12px; font-weight: 650; }
-.ws-added-drop-hint { display: block; margin-top: 2px; color: var(--axc-plain-6f6f88); font-size: 10.5px; line-height: 1.35; }
-
-.ws-added-list {
-  max-height: 190px;
-  overflow-y: auto;
-  padding: 2px 0;
-}
-
-.ws-added-file {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  padding: 5px 14px;
-  color: var(--axc-plain-b8b8cc);
-  font-size: 12px;
-}
-
-.ws-added-file-name {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* ---- Settings tab ---- */
 .ws-settings {
@@ -9106,9 +8998,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .ws-todo-text { flex: 1; min-width: 0; }
 .ws-todo-edit { flex: 1; height: 22px; padding: 0 6px; font-size: 12px; margin: -2px 0; }
 
-/* A quiet line at the foot of a card. */
-.ws-card-hint { padding: 2px 14px 10px; font-size: 11px; line-height: 1.45; color: var(--axc-plain-5e5e74); }
-
 /* ========== SETTINGS TAB: rows that save as you go ========== */
 .ws-rows { max-width: 720px; display: flex; flex-direction: column; }
 
@@ -9416,11 +9305,6 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
 .pane-session > .session-ram { position: absolute; right: 8px; bottom: 7px; }
 .tcard .tcard-session > .session-ram { right: 12px; bottom: 8px; }
 .pane-session.has-ram > .pane-meta { margin-right: 58px; }
-
-/* The plan card borrows the dot shape but not the session states: these are
-   "the next phase" and "all phases done", and neither of them spins. */
-.proj-dot--next { background: var(--axc-plain-f0a050); box-shadow: 0 0 6px var(--axc-plain-f0a05080); }
-.proj-dot--done { background: var(--axc-plain-3ecf5a); box-shadow: 0 0 6px var(--axc-plain-3ecf5a80); }
 
 /* --- Scheduled tasks --- */
 /* The Sessions-tab clock: plain until the folder has schedules, then tinted
@@ -11156,8 +11040,6 @@ body.file-window .markdown-preview { flex: 1; min-height: 0; }
 .kn-config-input { width: 96px; }
 .kn-title-actions { display: inline-flex; align-items: center; gap: 6px; text-transform: none; letter-spacing: 0; }
 .kn-install-preview { max-height: 46vh; font-size: 11px; padding: 10px 12px; white-space: pre-wrap; }
-.kn-side-search { padding: 4px 14px 8px; }
-.kn-side-search .ws-input { width: 100%; }
 .kn-git-impact {
   display: inline-flex; align-items: center; gap: 4px; margin-right: 8px; height: 20px; padding: 0 6px;
   border: 0; border-radius: 4px; background: none; color: color-mix(in srgb, var(--accent) 80%, var(--axc-plain-ffffff)); font: inherit; font-size: 11px; font-weight: 600; cursor: pointer;

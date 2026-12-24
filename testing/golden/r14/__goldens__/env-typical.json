@@ -112,6 +112,22 @@
         ]
       },
       {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "restart",
+          {
+            "force": false
+          }
+        ]
+      },
+      {
+        "method": "onOverviewSourceChanged",
+        "args": [
+          "[fn]"
+        ]
+      },
+      {
         "method": "readProjectFile",
         "args": [
           "/home/user/demo-shop",
@@ -316,6 +332,26 @@
         ]
       },
       {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "restart",
+          {
+            "force": true
+          }
+        ]
+      },
+      {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "env",
+          {
+            "force": true
+          }
+        ]
+      },
+      {
         "method": "projectEnvFiles",
         "args": [
           "p1"
@@ -421,6 +457,26 @@
         ]
       },
       {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "restart",
+          {
+            "force": true
+          }
+        ]
+      },
+      {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "env",
+          {
+            "force": true
+          }
+        ]
+      },
+      {
         "method": "projectEnvFiles",
         "args": [
           "p1"
@@ -522,6 +578,26 @@
         ]
       },
       {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "restart",
+          {
+            "force": true
+          }
+        ]
+      },
+      {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "env",
+          {
+            "force": true
+          }
+        ]
+      },
+      {
         "method": "projectEnvFiles",
         "args": [
           "p1"
@@ -617,6 +693,22 @@
         "method": "projectEnvFiles",
         "args": [
           "p1"
+        ]
+      },
+      {
+        "method": "readOverviewSource",
+        "args": [
+          "p1",
+          "restart",
+          {
+            "force": false
+          }
+        ]
+      },
+      {
+        "method": "onOverviewSourceChanged",
+        "args": [
+          "[fn]"
         ]
       }
     ]

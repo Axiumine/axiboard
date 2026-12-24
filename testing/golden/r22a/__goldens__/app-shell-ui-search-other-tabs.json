@@ -125,7 +125,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "cleared on Plans",
@@ -154,7 +154,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "on Files: memory and opened files searched together",
@@ -280,7 +280,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "cleared on Files",
@@ -309,7 +309,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     },
     {
       "step": "on Projects: the session search",
@@ -429,7 +429,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 5
+      "pendingTimers": 6
     }
   ]
 }

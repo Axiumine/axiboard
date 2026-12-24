@@ -11,9 +11,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A project’s Files tab: drag files or folders from your computer onto the tree to move them into the folder you drop them on (a file’s row means its folder, the empty part means the root). A name already there is not overwritten.
 
+## [1.29.0] - 2026-12-24
+
+### Added
+
+- A project's Overview is made of widgets, 76 in all, that sum up all its tabs, in Axiboard, Axiboard Mobile and Axiboard Remote. A row opens the exact session, file, pull request or job.
+- **Edit overview**, in Axiboard, Axiboard Mobile and Axiboard Remote: add, move, resize and remove widgets, with the mouse, by touch or from the keyboard, for all projects or for one.
+- The Overview's widgets show when each item of the plan was closed and by whom, and todos opened and closed by week, counted from this version on.
+- Axiboard Mobile and Axiboard Remote: the Preload tab lists the running sessions to restart however `local.sh` was changed, not only after you save it from the app.
+
+### Changed
+
+- A project's Overview shows a suggested set of widgets in place of the page there was before; **Start from** › **Classic** brings its contents back.
+- Preload tab: the sessions to restart now include those in a window of their own, and a `local.sh` saved outside Axiboard counts.
+- The Git tab asks GitLab's CLI again a minute after it gave no answer, and keeps its last answer meanwhile.
+- Axiboard Mobile and Axiboard Remote: in the Factory tab a long spec scrolls inside its box, so **Approve** and **Reject** stay close.
+
 ### Fixed
 
-- The status bar no longer says "Indexed 1 sessions" every few seconds while a session runs. It speaks of the first reading of the sessions, of one that takes more than two seconds and of a failure, which now stays in sight for at least half a minute. The lists and the search are kept up to date as before.
+- Git tab: in a project with a folder that is not a Git repository, the History opens the commit, file or repository asked for at every visit, not only the first.
+- GitLab tab, in Axiboard, Axiboard Mobile and Axiboard Remote: the list no longer marks as **Approved** a merge request that nobody approved, in a project that requires no approval.
+- Axiboard Remote: on a touch screen, the field in use is scrolled back into sight when the on-screen keyboard covers it.
+- Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
+- Axiboard Mobile and Axiboard Remote: the page of a GitLab merge request no longer says **Approved** when nobody approved it, in a project that requires no approval.
+
+## [1.28.3] - 2026-12-24
+
+The same app as 1.28.2.
+
+### Fixed
+
+- Releases: the end-to-end tests expect the sidebar as it is, in two rows. They stopped every release after all its other checks had passed.
+
+## [1.28.2] - 2026-12-24
 
 ### Changed
 
@@ -21,6 +51,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- The status bar no longer says "Indexed 1 sessions" every few seconds while a session runs. It speaks of the first reading of the sessions, of one that takes more than two seconds and of a failure, which now stays in sight for at least half a minute. The lists and the search are kept up to date as before.
 - A project's note panel shows only while that project is in front, and each project has its own: it no longer stays over the other projects.
 
 ## [1.28.1] - 2026-12-24

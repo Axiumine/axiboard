@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, test } from 'vitest';
-import { OPEN_APP_NOTE, RUN_TEXT, machineText, providerPauseText, quotaText, runChips, slotsText, todayText } from '../../../../shared/src/factory-run-text';
+import { OPEN_APP_NOTE, RUN_TEXT, machineText, providerPauseText, quotaText, runChips, runHeadline, slotsText, todayText } from '../../../../shared/src/factory-run-text';
 import type { RunFacts } from '../../../../shared/src/factory-run-text';
 
 describe('the run bar', () => {
@@ -29,6 +29,11 @@ describe('the run bar', () => {
     expect(runChips(facts({ quota: { ...quota, pausedBy: 'unreadable' } }))).toEqual([{ key: 'quota', label: 'Paused: quota unreadable' }]);
     expect(runChips(facts({ waitingFor: 'budget' })).map(({ key, label }) => [key, label])).toEqual([['budget', 'Day cap reached']]);
     expect(runChips(facts({ waitingFor: 'resources' }))).toEqual([{ key: 'machine', label: 'Waiting for CPU or memory', title: machineText(undefined) }]);
+  });
+
+  test('says in a few words what holds the factory back first, else how many jobs run', () => {
+    expect(runHeadline([{ key: 'paused', label: 'Paused' }, { key: 'machine', label: 'Waiting for CPU or memory' }], 2, 3)).toBe('Paused');
+    expect([runHeadline([], 2, 3), runHeadline([], 0, 3)]).toEqual(['Running 2 of 3', 'Idle']);
   });
 });
 

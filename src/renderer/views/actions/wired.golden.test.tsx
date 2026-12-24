@@ -46,7 +46,7 @@ for (const [name, scenario] of Object.entries(SCENARIOS)) {
     const menus: unknown[] = [];
     const lastMenu: { label?: string; onClick?: () => void }[] = [];
     const env = golden.createEnv({
-      html: PAGE, results: scenario.results, localStorage: scenario.localStorage, time: NOW,
+      html: PAGE, results: scenario.results, time: NOW,
       globals: {
         // Nothing else is on screen: the tab is the one the page shows (the old tab took a page without these as that).
         selectedProject: () => scenario.project,

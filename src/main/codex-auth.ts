@@ -223,7 +223,22 @@ function extraRows(extras: unknown): CodexGaugeRow[] {
   return rows;
 }
 
-export async function fetchUsage(): Promise<Record<string, unknown> | RateLimited | null> {
+type UsageResponse = Record<string, unknown> | RateLimited | null;
+
+/** A question to a usage endpoint, with when it was asked. */
+export interface UsageAsked<T> { at: number; answer: Promise<T> }
+
+let last: UsageAsked<UsageResponse> | null = null;
+
+/** The last question about the account, whoever asked it: who can do with an older answer does not ask again (usage-cache.ts). */
+export const lastUsage = (): UsageAsked<UsageResponse> | null => last;
+
+export function fetchUsage(): Promise<UsageResponse> {
+  last = { at: Date.now(), answer: askUsage() };
+  return last.answer;
+}
+
+async function askUsage(): Promise<UsageResponse> {
   const oauth = getOAuthToken();
   if (!oauth?.accessToken) return null;
 

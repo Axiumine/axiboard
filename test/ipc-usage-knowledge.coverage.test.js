@@ -162,3 +162,20 @@ test('the binary the dialog returns becomes the global binaryPath', async () => 
   assert.deepEqual(calls, [['setGlobalSettings', [{ binaryPath: '/picked/file' }]]]);
   assert.deepEqual(dialogs[0][1].properties, ['openFile', 'showHiddenFiles']);
 });
+
+test('who can do with an older measurement says how old, and the computer does not measure again', async () => {
+  mock.timers.enable({ apis: ['Date'], now: 10_000 });
+  try {
+    const ipc = fakeIpc();
+    let measured = 0;
+    processUsage.register(ipc.ipcMain, () => ({ measureProcessUsage: async () => { measured += 1; return measured; }, diskUsage: {} }));
+    await ipc.invoke('get-process-usage', 20_000);
+    mock.timers.setTime(29_999);
+    assert.equal(await ipc.invoke('get-process-usage', 20_000), 1);
+    assert.equal(await ipc.invoke('get-process-usage', 'old'), 2, 'any other value is no age');
+    mock.timers.setTime(49_999);
+    assert.equal(await ipc.invoke('get-process-usage', 20_000), 3);
+  } finally {
+    mock.timers.reset();
+  }
+});

@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { realOrResolved } from './real-path';
 
-interface Checkout {
+export interface Checkout {
   /** The folder that holds the .git entry. */
   top: string;
   /** The git directory every checkout of the repository shares. */
@@ -36,7 +36,7 @@ function checkoutAt(dir: string): Checkout | null {
 }
 
 /** The checkout `dir` is in. */
-function checkoutOf(dir: string): Checkout | null {
+export function checkoutOf(dir: string): Checkout | null {
   const found = checkoutAt(dir);
   if (found) return found;
   const parent = path.dirname(dir);

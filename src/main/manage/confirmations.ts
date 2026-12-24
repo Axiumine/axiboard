@@ -20,6 +20,8 @@ export interface Question {
   from: string;
   /** The name of the app outside Axiboard that asks, when it is not a session (external/). */
   client?: string;
+  /** The project that app asks about: it has none of its own. */
+  projectId?: string;
   tool: string;
   title: string;
   details: ConfirmationDetail[];

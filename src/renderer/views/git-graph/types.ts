@@ -240,6 +240,8 @@ export interface GgState {
   pendingFocusHash?: string | null;
   pendingFocusRepo?: string | null;
   focusTries?: number;
+  /** The commit asked for is not among the rows. */
+  onFocusMissed?: (hash: string) => void;
   /** The Uncommitted Changes panel over the whole History, in place of the table (gitGraphToggleUncommittedMaximized). */
   uncommittedMaximized?: boolean;
   /** The table's scroll when the panel went over it, for when it comes back. */

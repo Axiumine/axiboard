@@ -22,6 +22,29 @@ export interface Overlaps {
   incomplete: boolean;
 }
 
+/** Two that share files, the one with the lower number first, and how many. */
+export interface OverlapPair { first: ChangedFiles; second: ChangedFiles; files: number }
+
+/** Every two of `pulls` that change a same file. */
+export function overlapPairs(pulls: readonly ChangedFiles[]): OverlapPair[] {
+  const inOrder = [...pulls];
+  inOrder.sort((a, b) => a.number - b.number);
+  const byPath = new Map<string, ChangedFiles[]>();
+  for (const pull of inOrder) for (const path of new Set(pull.files)) byPath.set(path, [...byPath.get(path) ?? [], pull]);
+  const pairs = new Map<string, OverlapPair>();
+  for (const together of byPath.values()) {
+    together.forEach((first, at) => {
+      for (const second of together.slice(at + 1)) {
+        const key = `${first.number} ${second.number}`;
+        const pair = pairs.get(key) ?? { first, second, files: 0 };
+        pair.files += 1;
+        pairs.set(key, pair);
+      }
+    });
+  }
+  return [...pairs.values()];
+}
+
 /** `others` that share a file with `own`, in the order given; `unread` when there are more open ones than these. */
 export function overlapOf(own: Pick<ChangedFiles, 'files' | 'cut'>, others: ChangedFiles[], unread: boolean): Overlaps {
   const mine = new Set(own.files);

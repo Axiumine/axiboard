@@ -8,8 +8,8 @@
 // renderReact's on top of it).
 //
 // The driver reaches the tab only through the globals the rest of the page calls
-// (renderKnowledgeTab, knRenderSideCard, knOpenImpact, knOpenFileSymbols,
-// knOpenSearch, knGitMenuItems, knImpactButtonHtml, knIsAttached, knInstallAgents)
+// (renderKnowledgeTab, knOpenImpact, knOpenFileSymbols, knGitMenuItems,
+// knImpactButtonHtml, knIsAttached, knInstallAgents)
 // and through the DOM, never through the lexical state of the legacy files, so the
 // React side, which installs facades of the same names, can be driven the same way.
 /// <reference types="node" />
@@ -34,7 +34,7 @@ const SUPPORT = ['islands-index.js', 'session-config.js', 'utils.js', 'action-ic
 /** The page: the supporting scripts, then `own` (the legacy tab's files, or none for the React side). */
 export function pageHtml(own: string[]): string {
   const scripts = [...SUPPORT, ...own].map(src => `<script src="${src}"></script>`).join('');
-  return `<!doctype html><html><body><div id="project-viewer"></div><div id="ws-kn-card-holder"></div>${scripts}</body></html>`;
+  return `<!doctype html><html><body><div id="project-viewer"></div>${scripts}</body></html>`;
 }
 
 /** The six files of the legacy tab. */
@@ -75,7 +75,7 @@ const DEFAULT_TOOLS: Record<string, unknown> = {
 
 /** The IPC methods the Node Knowledge files call. */
 const METHODS = [
-  'getKnowledgeStatus', 'getKnowledgeSettings', 'knowledgeQuery', 'knowledgeIndex', 'knowledgeIndexAll', 'knowledgeDownloadBinary',
+  'getKnowledgeStatus', 'knowledgeQuery', 'knowledgeIndex', 'knowledgeIndexAll', 'knowledgeDownloadBinary',
   'knowledgePickBinary', 'knowledgeRestart', 'knowledgeImportTracesFile', 'knowledgeLens', 'knowledgeLinkCrossRepo', 'knowledgeModules',
   'knowledgeCompare', 'knowledgeAdr', 'knowledgeDeleteIndex', 'knowledgeDeleteInnerGraph', 'knowledgePrompt', 'knowledgeInstallAgents',
   'setKnowledgeSettings', 'setKnowledgeConfig', 'setKnowledgeGlobal', 'openExternal', 'readProjectFile', 'createProjectEntry', 'attachProjectFolder',
@@ -116,7 +116,6 @@ export class Answers {
     if (custom !== undefined) return typeof custom === 'function' ? invoke(custom, ...args) : custom;
     switch (method) {
       case 'getKnowledgeStatus': return this.status ?? null;
-      case 'getKnowledgeSettings': return { settings: fieldsIn(this.status).settings ?? {} };
       case 'knowledgeQuery': {
         const [, folder, tool, toolArgs] = args;
         const name = String(tool);
@@ -399,19 +398,6 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
       rebuild();
       await env.settle();
     },
-    async sideCard() {
-      const holder = element(doc.getElementById('ws-kn-card-holder'));
-      let el = doc.getElementById('ws-kn-card');
-      if (!el) {
-        el = doc.createElement('div');
-        el.className = 'ws-card';
-        el.id = 'ws-kn-card';
-        el.hidden = true;
-        holder.appendChild(el);
-      }
-      const card = el;
-      await env.run(w => callPage(w, 'knRenderSideCard', project, card));
-    },
     async click(selector) { await env.click(selector); },
     async input(selector, value) { await env.input(selector, value); },
     async change(selector, value) { await env.change(selector, value); },
@@ -458,7 +444,6 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     },
     async knOpenImpact(folder, against, ref) { await env.run(w => { callPage(w, 'knOpenImpact', project, folder, against, ref); }); },
     async knOpenFileSymbols(folder, rel) { await env.run(w => { callPage(w, 'knOpenFileSymbols', project, folder, rel); }); },
-    async knOpenSearch(folder, query) { await env.run(w => { callPage(w, 'knOpenSearch', project, folder, query); }); },
     async knIsAttached(folder) {
       const result = await env.run(w => callPage(w, 'knIsAttached', project, folder));
       effects.push({ knIsAttached: [folder, result] });
@@ -479,13 +464,11 @@ export function createDriver(env: GoldenEnv, variant: ProjectVariant, answers: A
     async settle() { await env.settle(); },
     snap(label) {
       const body = doc.querySelector('#ws-body');
-      const card = doc.getElementById('ws-kn-card');
       steps.push({
         label,
         tab: screen.tab,
         bodyClass: body ? body.className : null,
         html: body ? env.html('#ws-body') : '',
-        ...(card ? { cardHtml: normalize(card), cardHidden: card.hidden } : {}),
         lensHtml: [...doc.querySelectorAll('.kn-lens-host')].map(host => normalize(host)).join('\n'),
         dialogsHtml: [...doc.querySelectorAll('.gg-dialog-overlay')].map(o => normalize(o, { inner: true })).join('\n'),
         calls: env.fake.take(),

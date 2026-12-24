@@ -42,6 +42,9 @@ import { useProjectTab } from '@/components/project/useProjectTab';
 import { RenamePrompt } from '@/components/project/RenamePrompt';
 import { Sheet } from '@/components/Sheet';
 import { openNote } from '@/notes/panel';
+import { dropEdit } from '@/overview/edit/open-edits';
+import { useEditHold } from '@/overview/edit/useEditHold';
+import { useProjectVisit } from '@/overview/visit';
 import { projectSessions } from '@/projects/model';
 import { PROJECT_TABS, planTabMeta, shownTab, vcsTabShown, type ProjectTab } from '@/projects/tabs';
 import { ProjectSessionContext } from '@/projects/open-session';
@@ -99,7 +102,10 @@ export default function ProjectScreen() {
   );
   // The tab the bar has: one the computer no longer offers (it went away) shows Overview until it is back.
   const tab = shownTab(tabs, nav.tab);
+  const tabKeys = useMemo(() => tabs.map(({ key }) => key), [tabs]);
+  useProjectVisit(project ? id : null);
   usePaletteTabs(tabs, selectTab);
+  useEditHold(id, tab === 'overview');
   // A tab is built when first visited and kept, so its scroll, sheets and queries survive switching.
   const [visited, setVisited] = useState<ProjectTab[]>([tab]);
   if (!visited.includes(tab)) setVisited([...visited, tab]);
@@ -131,7 +137,7 @@ export default function ProjectScreen() {
   const attachFolder = () => router.push({ pathname: '/folders', params: { projectId: project.id } });
 
   const bodies: Record<ProjectTab, ReactNode> = {
-    overview: <OverviewTab project={project} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
+    overview: <OverviewTab project={project} active={tab === 'overview'} tabs={tabKeys} now={now} run={run} onRename={setRename} onRefresh={refresh} onSelectTab={selectTab} />,
     plan: <PlanTab project={project} part="plan" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     todos: <PlanTab project={project} part="todos" plan={plan.data} loading={plan.isLoading} onChanged={() => plan.refetch()} onRefresh={refresh} />,
     files: <FilesTab project={project} />,
@@ -233,7 +239,7 @@ export default function ProjectScreen() {
         </SwipeTabs>
       </ProjectSessionContext.Provider>
 
-      <ProjectActions project={actions ? project : null} now={now} onClose={() => setActions(false)} onSettings={() => selectTab('settings')} onRemoved={() => router.back()} />
+      <ProjectActions project={actions ? project : null} now={now} onClose={() => setActions(false)} onSettings={() => selectTab('settings')} onOverview={() => selectTab('overview')} onRemoved={() => { dropEdit(project.id); setTimeout(() => router.back(), 0); }} />
       <Sheet visible={folderSheet} title="Folders" onClose={() => setFolderSheet(false)}>
         <FolderChips chips={chips} onAttach={() => { setFolderSheet(false); attachFolder(); }} />
       </Sheet>

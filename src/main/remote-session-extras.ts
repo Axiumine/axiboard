@@ -8,6 +8,7 @@
 import { fieldsOf, isList } from '../common/unknown-values';
 import { ATTENTION_BODY } from './alert-words';
 import { getHandler } from './ipc-registry';
+import { agentWordsStayHere } from './remote-agent-words';
 import { allow, allowEvent } from './remote-api';
 import { fields, isInt, isString, optional, type Check } from './remote-checks';
 
@@ -29,9 +30,9 @@ allowEvent('session-pull-requests-changed');
 /** The window's list; with "Agent's Words in the Phones' Alerts" off, each says only that it waits. */
 async function getOpenQuestions(): Promise<unknown> {
   const questions = await getHandler('get-open-questions')?.fn(null);
-  const global = await getHandler('get-setting')?.fn(null, 'global');
+  const isHidden = await agentWordsStayHere();
   if (!isList(questions)) return [];
-  return fieldsOf(global)['agentTextPhone'] === false ? questions.map(question => ({ ...fieldsOf(question), text: ATTENTION_BODY })) : questions;
+  return isHidden ? questions.map(question => ({ ...fieldsOf(question), text: ATTENTION_BODY })) : questions;
 }
 
 allow('get-open-questions', [], { run: getOpenQuestions });

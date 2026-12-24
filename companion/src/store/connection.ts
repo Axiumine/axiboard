@@ -6,6 +6,7 @@ import { ConnectionError, pairWithDesktop, RemoteClient, type ConnectionStatus, 
 import type { Params, RemoteMethod, Result } from '@axiboard/shared/remote/contract';
 import type { DesktopEvent } from '@axiboard/shared/remote/events';
 import { countsFor } from '@axiboard/shared/notifications-model';
+import { overviewLayoutKey } from '@/overview/keys';
 import { queryClient } from '@/remote/query';
 import type { PairingPayload } from '@/remote/pairing';
 import { notificationsChanged } from '@/notifications/cache';
@@ -288,6 +289,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         if (event === 'merge-queue-changed') {
           // A commit was sent, checked or landed, or the queue was paused, on the computer or from another phone.
           queryClient.invalidateQueries({ queryKey: mergeQueueChangedKey(args[0]) });
+          return;
+        }
+        if (event === 'overview-layout-changed') {
+          // A project's Overview was composed again, or the common one, on the computer or from another device. Its sources: overview/queries.
+          queryClient.invalidateQueries({ queryKey: overviewLayoutKey(args[0]) });
           return;
         }
         if (event === 'installers-changed') {

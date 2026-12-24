@@ -29,8 +29,6 @@ export interface Driver {
   redraw(): Promise<void>;
   /** Another tab of the project page is on screen: its body is not the tab's. */
   showTab(tab: string): Promise<void>;
-  /** knRenderSideCard(project, #ws-kn-card) of the project's Overview. */
-  sideCard(): Promise<void>;
   click(selector: string): Promise<void>;
   input(selector: string, value: string): Promise<void>;
   change(selector: string, value: string): Promise<void>;
@@ -58,7 +56,6 @@ export interface Driver {
   // The globals the rest of the page calls
   knOpenImpact(folder: string, against?: string, ref?: string): Promise<void>;
   knOpenFileSymbols(folder: string, rel: string): Promise<void>;
-  knOpenSearch(folder: string, query: string): Promise<void>;
   knIsAttached(folder: string): Promise<void>;
   knImpactButtonHtml(): Promise<void>;
   knGitMenuItems(kind: 'uncommitted' | 'commit' | 'other', commitHash?: string, folder?: string): Promise<void>;

@@ -9,6 +9,7 @@ import { usePullRefresh } from '@/components/PullRefresh';
 import { StaleSessions } from '@/components/project/StaleSessions';
 import { envNeedsIgnore, envRows, type EnvRow } from '@/env/model';
 import { useEnvFiles, useEnvSupported } from '@/env/queries';
+import { readKnownSources } from '@/overview/queries';
 import type { Project } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { ENV_FILE_NAME, ENV_RULES, loadOrderText } from '@axiboard/shared/env-files-model';
@@ -42,6 +43,7 @@ export function EnvTab({ project, active = true }: { project: Project; active?: 
     setBusy(row.path);
     try {
       await act(method, [project.id, row.path]);
+      void readKnownSources(project.id, ['restart', 'env']);
       await files.refetch();
       if (method === 'create-project-env-file') open(row);
     } catch (err: any) {
@@ -56,7 +58,7 @@ export function EnvTab({ project, active = true }: { project: Project; active?: 
 
   return (
     <ScrollView {...scroll} refreshControl={pull} contentContainerStyle={styles.content}>
-      <StaleSessions project={project} />
+      <StaleSessions project={project} active={active} />
       <Section title="How the files load">
         {ENV_RULES.map((rule) => (
           <View key={rule} style={styles.rule}>

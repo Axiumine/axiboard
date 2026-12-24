@@ -10,6 +10,7 @@
 // the tests hand their own.
 import { reasonOf } from '../../../common/unknown-values';
 import { mountIsland } from '../../app/mount';
+import { gitGraphAsk } from '../git-graph/asked';
 import { Notice } from './WorktreesList';
 import { wtFormDialog } from './WtFormDialog';
 import { pageDeps, pageHas } from './page-deps';
@@ -289,7 +290,7 @@ export function createWorktreeActions(overrides: Partial<WtActionsEnv> = {}): Wt
   function openInGitTab(project: WtActionProject, folder: WtFolder | null | undefined): void {
     if (!folder) return;
     if (pageHas.gitTabState) pageDeps.gitTabState(project.id).selectedRepo = folder.path;
-    if (pageHas.gitGraphState) pageDeps.gitGraphState(project.id).pendingUncommittedRepo = folder.path;
+    if (pageHas.gitGraphState) gitGraphAsk(pageDeps.gitGraphState(project.id), { pendingUncommittedRepo: folder.path });
     openInGitGraph(project, folder);
   }
 

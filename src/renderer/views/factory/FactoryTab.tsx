@@ -16,7 +16,7 @@ import { JobDrawer } from './JobDrawer';
 import { INTRO_TEXT } from '../../../../shared/src/factory-consent-text';
 import { queuedNote } from '../../../../shared/src/factory-board-model';
 import { NeedsYou } from './NeedsYou';
-import { forgetWantedJob, wantedJob } from './pending-job';
+import { DRAWER, forgetWantedJob, wantedJob } from './pending-job';
 import { showQueuePicker } from './QueuePicker';
 import { ReportCard } from './ReportCard';
 import { useReportSnapshot } from './report-snapshot';
@@ -50,7 +50,7 @@ function Settings({ project, state, folders }: Readonly<{ project: PProject; sta
 
 function Enabled({ project, state, body }: Readonly<{ project: PProject; state: FactoryState; body: HTMLElement }>): ReactElement {
   // What the user opened stays when the page draws the tab again.
-  const [selectedId, setSelectedId] = useTabState<string | null>(project.id, 'drawer', null);
+  const [selectedId, setSelectedId] = useTabState<string | null>(project.id, DRAWER, null);
   const [settingsOpen, setSettingsOpen] = useTabState(project.id, 'settings-open', false);
   const [view, setView] = useTabState<JobsView>(project.id, 'view', 'board');
   const folders = useGitFolders(project);

@@ -653,7 +653,7 @@ export class ViewerPanel {
   /**
    * Open a file in the viewer. `preview.fresh`: the text given replaces what is
    * typed (a save that changed the file). `preview.missing`: the file is gone
-   * and `content` is what its kept draft started from.
+   * and `content` is what its kept draft started from: empty for one still to be made.
    */
   open(title: string, filePath: string, content = '', preview: ViewerOpenPreview = {}): void {
     // What was typed in the file shown is kept before it goes.
@@ -701,7 +701,7 @@ export class ViewerPanel {
     // Save preview preference before resetting
     // JSON opens in the reader unless this viewer was last switched to editing it.
     const jsonKey = this._jsonPreviewKey();
-    const wantPreview = isHtml || (isMd && storedPreview(this.opts.storageKey, !!this.opts.previewByDefault))
+    const wantPreview = isHtml || (isMd && !(preview.missing && !content) && storedPreview(this.opts.storageKey, !!this.opts.previewByDefault))
       || (isJson && (!jsonKey || localStorage.getItem(jsonKey) !== 'false'));
 
     // Reset to edit mode before updating content (without touching localStorage)
@@ -751,7 +751,7 @@ export class ViewerPanel {
     this._updateDirty();
     if (!preview.fresh) this._restoreDraft();
     void this._refreshChangeBase();
-    if (this._missing) this._showNotice('This file is no longer on disk. Save writes it again.');
+    if (this._missing) this._showNotice(content ? 'This file is no longer on disk. Save writes it again.' : 'This file is not there yet. Save makes it.');
 
     // Set wrap default based on file type
     this.wrapMode = isMd;
@@ -977,7 +977,7 @@ export class ViewerPanel {
   /** The text differs from what is on disk. */
   isDirty(): boolean {
     return !!this.editorView && !!this.filePath && this._savedContent !== null
-      && (this._missing || this.getContent() !== this._savedContent);
+      && ((this._missing && !!this._savedContent) || this.getContent() !== this._savedContent);
   }
 
   /** The editor's text replaced with `content`, changing only what differs (the cursor stays). */

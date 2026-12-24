@@ -3,6 +3,7 @@
 import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { create } from 'zustand';
 
+import { firstAge } from '@/git/chosen-remotes';
 import { queryClient } from '@/remote/query';
 import { useCapability, useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
@@ -30,7 +31,7 @@ export function useOpenPullRequests(projectId: string | undefined, folder: strin
   const online = useConnection((s) => s.status.state === 'online');
   return useQuery({
     queryKey: ['pull-requests', projectId, folder, remote ?? ''],
-    queryFn: () => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote)], LIST_TIMEOUT_MS),
+    queryFn: ({ queryKey }) => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote, firstAge(queryKey))], LIST_TIMEOUT_MS),
     enabled: enabled && online && !!projectId && !!folder,
     staleTime: STALE_MS,
   });
@@ -52,7 +53,7 @@ export function useOpenPullRequestsMany(projectId: string | undefined, targets: 
   return useQueries({
     queries: targets.map(({ folder, remote }) => ({
       queryKey: ['pull-requests', projectId, folder, remote ?? ''],
-      queryFn: () => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote)], LIST_TIMEOUT_MS),
+      queryFn: ({ queryKey }) => ask<OpenListing>('get-pull-requests', [projectId, folder, remoteOpts(remote, firstAge(queryKey))], LIST_TIMEOUT_MS),
       enabled: enabled && online && !!projectId && !!folder,
       staleTime: STALE_MS,
     })),

@@ -32,18 +32,6 @@
         "  </span>",
         "</div>"
       ],
-      "sideHtml": [
-        "<div class=\"ws-frow\" data-detail=\"mode\" data-path=\"/demo/alpha-app\" title=\"/demo/alpha-app\">",
-        "  <span class=\"ws-frow-icon\">",
-        "    <svg data-icon=\"c2ec48ae\"></svg>",
-        "  </span>",
-        "  <span class=\"ws-frow-name\">alpha-app</span>",
-        "  <span class=\"mono ws-card-meta ws-frow-detail\">in place</span>",
-        "  <button aria-label=\"Detach alpha-app\" class=\"ws-frow-x ws-ghost ws-ghost--sm\" title=\"Detach from the project\" type=\"button\">",
-        "    <svg data-icon=\"1763d9d3\"></svg>",
-        "  </button>",
-        "</div>"
-      ],
       "calls": [
         {
           "method": "getProjectVcs",
@@ -76,18 +64,39 @@
           ]
         },
         {
-          "method": "readMemory",
+          "method": "getOverviewLayout",
           "args": [
-            "/demo/alpha/CLAUDE.md"
+            "p1"
           ]
         },
         {
-          "method": "getProjectPlan",
+          "method": "onOverviewLayoutChanged",
           "args": [
-            "p1",
-            {
-              "archive": false
-            }
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getOverviewLayout",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onOverviewLayoutChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
           ]
         },
         {
@@ -115,17 +124,26 @@
           ]
         },
         {
-          "method": "listRecentProjectFiles",
+          "method": "seeProject",
           "args": [
-            "p1"
+            "p1",
+            true
+          ]
+        },
+        {
+          "method": "readOverviewSource",
+          "args": [
+            "p1",
+            "tree",
+            {
+              "force": false
+            }
           ]
         }
       ],
       "log": [
         "hideAllViewers()",
-        "bindRepoWebLinks(<div.ws-chips>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+        "bindRepoWebLinks(<div.ws-chips>)"
       ],
       "dialogs": [],
       "storage": {},
@@ -149,7 +167,7 @@
       "focus": "body"
     },
     {
-      "step": "forced load with a result, then applyGitStatus: chips and rows patched in place",
+      "step": "forced load with a result, then applyGitStatus: chips patched in place",
       "html": [
         "<div class=\"ws-chips\">",
         "  <button class=\"ws-chip ws-chip--add\" id=\"ws-add-folder\" type=\"button\">",
@@ -180,18 +198,6 @@
         "      <svg data-icon=\"df4cfeef\"></svg>",
         "    </button>",
         "  </span>",
-        "</div>"
-      ],
-      "sideHtml": [
-        "<div class=\"ws-frow\" data-detail=\"mode\" data-path=\"/demo/alpha-app\" title=\"/demo/alpha-app\">",
-        "  <span class=\"ws-frow-icon\">",
-        "    <svg data-icon=\"c2ec48ae\"></svg>",
-        "  </span>",
-        "  <span class=\"ws-frow-name\">alpha-app</span>",
-        "  <span class=\"mono ws-card-meta ws-frow-detail\">in place · main</span>",
-        "  <button aria-label=\"Detach alpha-app\" class=\"ws-frow-x ws-ghost ws-ghost--sm\" title=\"Detach from the project\" type=\"button\">",
-        "    <svg data-icon=\"1763d9d3\"></svg>",
-        "  </button>",
         "</div>"
       ],
       "calls": [

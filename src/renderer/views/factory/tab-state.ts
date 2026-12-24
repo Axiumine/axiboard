@@ -36,6 +36,11 @@ export function useTabState<T>(projectId: string, key: string, initial: T): [T, 
   return [value, set];
 }
 
+/** What a key is to hold when the tab is drawn next. */
+export function keepTabState(projectId: string, key: string, value: unknown): void {
+  values.set(slotOf(projectId, key), value);
+}
+
 /** Forget what a key held for the project: a composer that was sent. */
 export function forgetTabState(projectId: string, key: string): void {
   values.delete(slotOf(projectId, key));

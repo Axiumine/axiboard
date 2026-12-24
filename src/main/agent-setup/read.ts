@@ -48,8 +48,8 @@ export interface FolderSetup {
 }
 
 export interface SetupReader {
-  /** Null when the folder is not there. */
-  read(folder: string): FolderSetup | null;
+  /** Null when the folder is not there. A file named in `closed` is not opened: it is one of the unread. */
+  read(folder: string, closed?: readonly string[]): FolderSetup | null;
   clear(): void;
 }
 
@@ -169,10 +169,11 @@ function isFolder(folder: string): boolean {
 export function createSetupReader(hash: Hash): SetupReader {
   const cache = new Map<string, Cached>();
   return {
-    read(folder) {
+    read(folder, closed = []) {
       if (!isFolder(folder)) return null;
       const reading = new FolderReading(folder, hash, cache);
-      for (const [name, how] of FILES) reading.file(name, how);
+      reading.setup.unread.push(...closed);
+      for (const [name, how] of FILES) if (!closed.includes(name)) reading.file(name, how);
       for (const dir of SCRIPT_DIRS) reading.scripts(dir);
       return reading.setup;
     },

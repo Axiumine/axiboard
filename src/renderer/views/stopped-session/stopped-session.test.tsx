@@ -8,6 +8,8 @@ vi.mock('../../app/shell/activity', async () => (await import('./stopped-session
 vi.mock('../../app/shell/open-session', async () => (await import('./stopped-session.scenarios')).openSessionModule);
 vi.mock('../../app/shell/state', async () => (await import('./stopped-session.scenarios')).stateModule);
 vi.mock('../dialogs/dialogs', async () => (await import('./stopped-session.scenarios')).dialogsModule);
+const overview = vi.hoisted(() => ({ isUnsaved: false, leave: vi.fn<() => Promise<boolean>>() }));
+vi.mock('../overview/edit/leave', () => ({ isOverviewUnsaved: () => overview.isUnsaved, leaveOverview: overview.leave }));
 vi.mock('../projects/menus-items', async () => (await import('./stopped-session.scenarios')).menusModule);
 vi.mock('../transcript/viewer', async () => (await import('./stopped-session.scenarios')).viewerModule);
 
@@ -81,6 +83,14 @@ describe('selectSession', () => {
     await first;
     expect(m.openSession).toHaveBeenCalledTimes(1);
     expect(m.openSession.mock.calls.at(0)?.[0]).toMatchObject({ sessionId: 's2' });
+  });
+
+  test.each([[true, 1], [false, 0]])('an Overview that is not saved is asked about before the session takes its place (leaves: %s)', async (leaves, opened) => {
+    overview.isUnsaved = true;
+    overview.leave.mockResolvedValue(leaves);
+    await selectSession(stopped({ type: 'terminal' }));
+    overview.isUnsaved = false;
+    expect(m.openSession).toHaveBeenCalledTimes(opened);
   });
 
   test('a wrapper goes around the pick', async () => {

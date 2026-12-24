@@ -113,6 +113,13 @@
           ]
         },
         {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
+        },
+        {
           "method": "applyPlanOps",
           "args": [
             "p1",

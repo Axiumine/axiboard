@@ -31,12 +31,10 @@ vi.mock('./running', () => ({ pollActiveSessions: doubles.pollActiveSessions }))
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: doubles.refreshSidebar }));
 vi.mock('./status-bar', () => ({ renderDefaultStatus: doubles.renderDefaultStatus }));
 vi.mock('../../views/dialogs/session-launch', () => ({ openRawTerminalSession: doubles.openRawTerminalSession }));
-vi.mock('../../views/projects/helpers-island', () => ({
-  projectHelpers: () => ({
-    injectPendingIntoTree: doubles.injectPendingIntoTree,
-    dedupTree: doubles.dedupTree,
-    treeTaskPaths: doubles.treeTaskPaths,
-  }),
+vi.mock('../../views/projects/project-trees', () => ({
+  injectPendingIntoTree: doubles.injectPendingIntoTree,
+  dedupTree: doubles.dedupTree,
+  treeTaskPaths: doubles.treeTaskPaths,
 }));
 
 import * as projects from './projects';

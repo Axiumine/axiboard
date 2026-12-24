@@ -4,7 +4,7 @@
 import { beforeEach, expect, test, vi } from 'vitest';
 
 interface Ctx { refresh: () => void; onActionError?: (text: string) => void }
-const h = vi.hoisted(() => ({ calls: [] as unknown[][], toasts: [] as string[], ctxs: [] as Ctx[] }));
+const h = vi.hoisted(() => ({ calls: [] as unknown[][], toasts: [] as string[], ctxs: [] as Ctx[], isUnsaved: false, held: [] as (() => void)[] }));
 vi.mock('../git-changes/commit-dialog', () => ({ gitCommitToast: (text: string) => { h.toasts.push(text); }, openCommitDialog: (...args: unknown[]) => { h.calls.push(['commit', ...args]); } }));
 vi.mock('../git-graph/data', () => ({ gitGraphRefreshAfterCommit: (id: string) => { h.calls.push(['refresh', id]); } }));
 vi.mock('../git-graph/dialogs/dialogs', () => ({
@@ -14,6 +14,7 @@ vi.mock('../git-graph/dialogs/dialogs', () => ({
 }));
 vi.mock('../git-graph/menus/menus', () => ({ gitGraphRunImmediateAction: (ctx: Ctx, action: string, params: object) => { h.ctxs.push(ctx); h.calls.push(['immediate', ctx, action, params]); } }));
 vi.mock('../git-workspace/workspace', () => ({ setProjectGitView: (_project: unknown, view: string) => { h.calls.push(['view', view]); } }));
+vi.mock('../overview/edit/leave', () => ({ afterOverview: (go: () => void) => { if (h.isUnsaved) h.held.push(go); else go(); } }));
 vi.mock('../project-page/routing', () => ({ showPageTab: (_project: unknown, tab: string) => { h.calls.push(['tab', tab]); } }));
 vi.mock('../worktrees/worktrees-create-dialog', () => ({ defaultCreateHost: 'host', wtCreateDialog: (...args: unknown[]) => { h.calls.push(['worktree', ...args.slice(1)]); } }));
 vi.mock('../worktrees/worktrees-actions', () => ({ wtHomeDir: () => '/home' }));
@@ -42,6 +43,13 @@ test('the views of the Git tab', () => {
   expect(views.map(each => each.label)).toEqual(['Git: History', 'Git: Pull Requests', 'Git: Issues', 'Git: Actions', 'Git: Worktrees', 'Git: GitLab Merge Requests', 'Git: GitLab Issues', 'Git: GitLab Pipelines']);
   must(views[1]).run();
   expect(h.calls).toEqual([['view', 'pulls'], ['tab', 'git']]);
+  // An Overview that is not saved is asked about first: until then the view stays the one it was.
+  Object.assign(h, { calls: [], isUnsaved: true });
+  must(views[2]).run();
+  expect(h.calls).toEqual([]);
+  must(h.held[0])();
+  expect(h.calls).toEqual([['view', 'issues'], ['tab', 'git']]);
+  h.isUnsaved = false;
 });
 
 test('the repositories are the second choice: the Git ones, by name, with their branch', async () => {

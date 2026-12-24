@@ -294,3 +294,20 @@ test('with nothing wired, the watch runs and says nothing', { skip }, async () =
   await waitUntil(() => calls.finished > before && calls.finished === calls.started);
   await quiet();
 });
+
+test('who asks for a watch for a while has it that long, unless somebody asked for longer', { skip }, async () => {
+  let now = 1_000_000;
+  mock.method(Date, 'now', () => now);
+  setup();
+  const polls = timersOf('setInterval', 20);
+  const sweeps = timersOf('setTimeout', 7001);
+  const dir = repoWithCommit();
+  await graph.ensureRepoWatch(dir, 7000);
+  await graph.ensureRepoWatch(dir, 3000);
+  for (const [time, starts] of [[1_007_000, 1], [1_010_001, 2]]) {
+    now = time;
+    sweeps[0]();
+    await graph.ensureRepoWatch(dir, 3000);
+    assert.equal(polls.length, starts, `at ${time}`);
+  }
+});

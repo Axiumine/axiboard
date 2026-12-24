@@ -22,6 +22,12 @@ describe('projectMenu', () => {
     ]);
   });
 
+  it('edits the Overview only with a computer that saves one, whatever became of the project', () => {
+    expect(projectMenu(project(), NOW, true).map((entry) => entry.label).slice(7, 10)).toEqual(['Attach a folder…', 'Edit overview', 'Star']);
+    expect(projectMenu(project({ status: 'done' }), NOW, true).map((entry) => entry.action)).toContain('edit-overview');
+    expect(labels(project())).not.toContain('Edit overview');
+  });
+
   it('unstars a starred project', () => {
     expect(labels(project({ starred: true }))).toContain('Unstar');
     expect(labels(project({ starred: true }))).not.toContain('Star');

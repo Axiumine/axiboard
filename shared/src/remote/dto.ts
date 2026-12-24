@@ -49,6 +49,8 @@ export type Confirmation = {
   id: string; sessionId: string; from: string; tool: string; title: string; details: { label: string; value: string }[]; askedAt: number; expiresAt: number;
   /** The id of the app outside Axiboard that asks, when it is no session (client-id.ts); none from an older desktop. */
   client?: string;
+  /** The project that app asks about, when there is one; none from an older desktop. */
+  projectId?: string;
 };
 export type ContextUsage = { tokens: number; window: number | null };
 
@@ -120,8 +122,13 @@ export type Project = {
 
 /** `id`: since 1.6, the entry in the database (apply-plan-ops); `line` is its line in the tracker or the todos as Markdown. */
 /** `archivedAt`: when a todo, or a phase with its items, went into the archive (since 1.8); null while it is active. */
-export type PlanItem = { line: number; text: string; done: boolean; id?: string; archivedAt?: string | null };
-export type Phase = { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean; id?: string; archivedAt?: string | null };
+export type PlanItem = PlanMarks & { line: number; text: string; done: boolean; id?: string; createdAt?: string; archivedAt?: string | null };
+export type Phase = PlanMarks & { title: string; line: number; headingDone: boolean | null; items: PlanItem[]; ticked: number; done: boolean; single?: boolean; id?: string; archivedAt?: string | null };
+/**
+ * When what is done was closed, and by whom: a session's id, that of an app outside Axiboard (client-id.ts), 'factory', or
+ * null for the user. None of it for what was closed before the computer kept it. A todo has its `createdAt` too.
+ */
+type PlanMarks = { doneAt?: string; doneBy?: string | null };
 
 /**
  * get-project-plan: the phases (plan-tracker.md up to 1.5) and the todos
@@ -139,6 +146,8 @@ export type ProjectPlan = {
   hasPlan: boolean; hasTracker: boolean; hasTodos: boolean;
   archive?: { phases: number; phasesDone: number; todos: number; todosDone: number };
   store?: 'files' | 'db'; migrationError?: string | null; backupDir?: string | null;
+  /** From when what is closed has its date; null, or none from an older computer, while it has none. */
+  datesSince?: string | null;
 };
 
 /**

@@ -14,7 +14,7 @@
 import { MAX_QUERY_LENGTH } from '../common/issue-query';
 import { checkParams } from './issue-edits';
 import { allow } from './remote-api';
-import { fields, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
+import { fields, isMaxAge, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
 // A remote's name, never something that reads as an option.
@@ -22,7 +22,7 @@ const isRemote: Check = v => typeof v === 'string' && isString(200)(v) && !v.sta
 const isNumber: Check = v => typeof v === 'number' && Number.isInteger(v) && v > 0 && v < 1e9;
 const isCursor = isString(500);
 
-const LIST_OPTS = optional(fields({ remote: optional(isRemote), query: optional(isText(MAX_QUERY_LENGTH)), after: optional(isCursor) }));
+const LIST_OPTS = optional(fields({ remote: optional(isRemote), query: optional(isText(MAX_QUERY_LENGTH)), after: optional(isCursor), maxAge: optional(isMaxAge) }));
 const ISSUE_OPTS = fields({ remote: optional(isRemote), number: isNumber, after: optional(isCursor) }, ['number']);
 const CANDIDATE_OPTS = fields({ remote: optional(isRemote), kind: oneOf('labels', 'users', 'milestones'), query: optional(isText(200)) }, ['kind']);
 const TEMPLATE_OPTS = optional(fields({ remote: optional(isRemote) }));

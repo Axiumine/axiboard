@@ -342,7 +342,7 @@ describe('runProjectTask and restartProjectTask', () => {
     const entry = createTaskLogView('/p', 'dev');
     Object.assign(entry, { outputMirror: 'old', loading: true, queued: ['x'] });
     api.restartTask.mockResolvedValue(run());
-    await restartProjectTask('/p', 'dev', { showLog: false });
+    expect(await restartProjectTask('/p', 'dev', { showLog: false })).toEqual(run());
     expect(lastTerminal().reset).toHaveBeenCalledTimes(1);
     expect([entry.outputMirror, entry.loading, entry.queued]).toEqual(['', false, []]);
     expect(view()).toBeNull();
@@ -352,7 +352,7 @@ describe('runProjectTask and restartProjectTask', () => {
 
   it('restarts a task that has no log yet, and one the main process has no run for', async () => {
     api.restartTask.mockResolvedValue(null);
-    await restartProjectTask('/q', 'other', { showLog: false });
+    expect(await restartProjectTask('/q', 'other', { showLog: false })).toBeNull();
     expect(api.restartTask).toHaveBeenCalledWith('/q', 'other');
     expect(h.terminals).toHaveLength(0);
   });

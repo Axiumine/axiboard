@@ -19,6 +19,7 @@ import type {
   FlowFolder, FlowProject, FlowSchedule, FlowSession, FlowTrack, FlowsEnv, RunningWork,
 } from './flows-env';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
+import { dropEdit } from '../overview/edit/open-edits';
 import { fieldsIn } from '../../../common/unknown-values';
 import { listenOnThisWindow } from '../sidebar/owner-document';
 
@@ -91,6 +92,17 @@ export interface ProjectFlows {
   isRemoveProjectWord(value: unknown): boolean;
   confirmRemoveProject(project: FlowProject): Promise<boolean>;
   removeProjectFlow(project: FlowProject): Promise<void>;
+}
+
+/** What this window keeps of a project that was deleted: what was composed of its Overview, which has nothing to be saved to, and its place. */
+function forgetProject(env: FlowsEnv, projectId: string): void {
+  dropEdit(projectId);
+  env.projectsUi.navigationByProject.delete(projectId);
+  if (env.projectsUi.selectedProjectId !== projectId) return;
+  env.projectsUi.selectedProjectId = null;
+  env.saveProjectsUi();
+  env.leaveProjectViews();
+  env.placeholder.style.display = '';
 }
 
 export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDialogs): ProjectFlows {
@@ -458,8 +470,7 @@ export function createProjectFlows(env: FlowsEnv, dialogs: FlowDialogs = flowDia
       if (!(await f.confirmRemoveProject(project))) return;
       const result = answer(await window.api.deleteProject(project.id));
       if (result?.error) { alertOnTarget(result.error); return; }
-      env.projectsUi.navigationByProject.delete(project.id);
-      if (env.projectsUi.selectedProjectId === project.id) { env.projectsUi.selectedProjectId = null; env.saveProjectsUi(); env.leaveProjectViews(); env.placeholder.style.display = ''; }
+      forgetProject(env, project.id);
       env.loadProjects();
     },
   };

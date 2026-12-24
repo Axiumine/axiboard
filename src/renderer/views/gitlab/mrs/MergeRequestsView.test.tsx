@@ -27,7 +27,7 @@ describe('the list', () => {
     const { container, pick } = draw();
     expect(container.textContent).toContain('Reading merge requests…');
     await flush();
-    expect(world.api.getGitlabMergeRequests).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', state: 'opened', page: 1 });
+    expect(world.api.getGitlabMergeRequests).toHaveBeenCalledWith('p1', PATH, { remote: 'origin', state: 'opened', page: 1, maxAge: 60_000 });
     expect(container.querySelectorAll('.iss-item')).toHaveLength(2);
     expect(pick('#mr-summary').textContent).toBe('acme/widgets');
   });

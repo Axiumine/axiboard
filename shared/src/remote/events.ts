@@ -69,6 +69,8 @@ type RemoteEvents = {
   'task-output': unknown[];
   'task-state-changed': unknown[];
   'terminal-notification': unknown[];
+  /** The voice of the computer is at something else, or its board is. Read it again. */
+  'voice-changed': [];
 };
 
 type RemoteEvent = keyof RemoteEvents;
@@ -133,6 +135,7 @@ const REMOTE_EVENTS = [
   'task-output',
   'task-state-changed',
   'terminal-notification',
+  'voice-changed',
 ] as const satisfies readonly RemoteEvent[];
 
 // Every event is listed, and only events.

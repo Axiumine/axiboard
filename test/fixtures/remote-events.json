@@ -41,5 +41,6 @@
  "speech-changed",
  "task-output",
  "task-state-changed",
- "terminal-notification"
+ "terminal-notification",
+ "voice-changed"
 ]

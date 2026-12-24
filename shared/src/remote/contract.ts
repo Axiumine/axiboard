@@ -18,6 +18,7 @@ import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, Ac
 import type { Dictated } from '../dictation';
 import type { LocalModelsDto } from './dto-local-model';
 import type { SpeechEnginesDto } from './dto-speech';
+import type { VoiceNowDto } from './dto-voice';
 import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
@@ -440,6 +441,10 @@ type RemoteMethods = {
   'use-speech-engine': { params: [p1: string]; result: { error: string | null } };
   // remote-local-model.ts: the models that Ollama has on the computer, to choose the one that understands the commands (the voiceModel setting).
   'get-local-model': { params: []; result: LocalModelsDto };
+  // remote-voice.ts: what the voice of the computer is at and its board, to look at. The plan that is being carried out can be paused and stopped, by the id the device shows; it is approved, changed and gone on with at the computer alone.
+  'get-voice': { params: []; result: VoiceNowDto };
+  'pause-voice-plan': { params: [p1: string]; result: { error: string | null } };
+  'stop-voice-plan': { params: [p1: string]; result: { error: string | null } };
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };

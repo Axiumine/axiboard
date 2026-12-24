@@ -25,7 +25,7 @@ const { createRemoteApi } = desktop('remote-api');
 const REMOTE_MODULES = [
   'remote-git-graph', 'remote-worktrees', 'remote-knowledge', 'remote-prompt-improver', 'remote-settings',
   'remote-pull-requests', 'remote-actions', 'remote-gitlab', 'remote-issues', 'remote-process-usage', 'remote-tasks', 'remote-notifications', 'remote-sent', 'remote-factory', 'remote-activity', 'remote-maintenance', 'remote-installation', 'remote-merge-queue',
-  'remote-downloads', 'remote-genui', 'remote-handoff', 'remote-installers', 'remote-local-model', 'remote-merge-queue-dashboard', 'remote-new-project', 'remote-overview', 'remote-schedules', 'remote-session-extras', 'remote-speech', 'remote-squad',
+  'remote-downloads', 'remote-genui', 'remote-handoff', 'remote-installers', 'remote-local-model', 'remote-merge-queue-dashboard', 'remote-new-project', 'remote-overview', 'remote-schedules', 'remote-session-extras', 'remote-speech', 'remote-squad', 'remote-voice',
 ];
 for (const name of REMOTE_MODULES) desktop(name);
 // Its methods come with what main gives it (app/handoff-wiring.ts).
@@ -34,6 +34,7 @@ desktop('remote-handoff').offerContinuation({ plan: async () => ({ error: '' }),
 desktop('remote-dictation').offerDictation({ open: () => null, isReady: async () => false });
 desktop('remote-speech').offerEngines({}, {});
 desktop('remote-local-model').offerLocalModels({});
+desktop('remote-voice').offerVoice({ board: { view: () => null }, plans: {}, turns: () => [], onListening() {}, addSink() {} });
 const protocol = desktop('shared/src/remote-protocol');
 
 const FIXTURES = path.join(__dirname, 'fixtures');

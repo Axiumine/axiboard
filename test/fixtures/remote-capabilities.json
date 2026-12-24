@@ -797,6 +797,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "get-voice": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-worktree-settings": {
   "params": 1,
   "kind": "channel"
@@ -984,6 +988,10 @@
  "paste-project-entry": {
   "params": 5,
   "kind": "local"
+ },
+ "pause-voice-plan": {
+  "params": 1,
+  "kind": "run"
  },
  "plan-continuation": {
   "params": 1,
@@ -1323,6 +1331,10 @@
  "stop-task": {
   "params": 3,
   "kind": "local"
+ },
+ "stop-voice-plan": {
+  "params": 1,
+  "kind": "run"
  },
  "suggest-worktree-path": {
   "params": 3,

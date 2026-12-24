@@ -11,6 +11,7 @@ import { registerVoice } from '../ipc/voice';
 import type { LocalModel } from '../local-model/service';
 import type { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
+import { offerVoice } from '../remote-voice';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
 import { Finder } from '../voice/find';
 import { Immediate } from '../voice/immediate';
@@ -127,5 +128,6 @@ export function createVoice(deps: VoiceDeps): Voice {
   listening.onCommand(({ text, startedAt }) => { void immediate.said(text, startedAt); });
   // While they speak, the model is read: never before they ask for something.
   listening.onChange(({ state: { mode, isCalled } }) => { if (mode === 'command' || isCalled) void thinking.warm(); });
+  offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: watcher => listening.onChange(watcher), addSink });
   return { commands, control, immediate, model, board, spoken, plans, sessions, changes, speech, listening };
 }

@@ -9,7 +9,7 @@ import type { Confirmation } from '../../common/ipc/confirmations-api';
 import { originOf } from '../../../shared/src/session-origin';
 import { ATTENTION_BODY, CONFIRM_PREFIX } from '../alert-words';
 import type { Sink } from '../broadcast';
-import { isOnScreen, type SeenWindow } from '../ipc/app-page';
+import { isInFront, type SeenWindow } from '../ipc/app-page';
 import { registerConfirmations } from '../ipc/confirmations';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { Confirmations, isForPhones } from '../manage/confirmations';
@@ -113,7 +113,7 @@ export function createConfirmations(deps: ConfirmationWiringDeps): Confirmations
       waiting(open);
     },
   });
-  registerConfirmations(ipcMain, confirmations, page => isOnScreen(windowOf(page)));
+  registerConfirmations(ipcMain, confirmations, page => isInFront(windowOf(page)));
   addSink((channel, [id, newId]) => {
     if (channel === 'process-exited') confirmations.sessionClosed(String(id));
     if (channel === 'session-detected' || channel === 'session-forked') confirmations.rekey(String(id), String(newId));

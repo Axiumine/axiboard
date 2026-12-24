@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import type { Answers } from '../../common/ipc/confirmations-api';
 import { present } from '../../common/present';
 import { refuse } from '../session-control-messages';
-import { isSpokenInTime } from './confirmations';
+import { whyNotHeard } from './confirmations';
 import { appsOf, hashOf, withoutStep, type PlanContent, type PlanStep } from './plan-content';
 import { Sight } from './sight';
 
@@ -176,7 +176,7 @@ export class PlanProposals {
     const plan = this.open();
     if (plan?.state !== 'proposed') return 'not-open';
     if (plan.answers !== 'voice-or-click') return 'click-only';
-    return isSpokenInTime(spokenAt, plan.sight, this.now()) ? this.approve(plan, mode) : 'too-soon';
+    return whyNotHeard(spokenAt, plan.sight, this.now()) ?? this.approve(plan, mode);
   }
 
   /** From now on only a click approves it: a text others wrote came into the conversation. */

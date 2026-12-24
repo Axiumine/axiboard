@@ -28,6 +28,8 @@ export interface ImmediateDeps {
   sessions: Pick<VoiceSessions, 'empty'>;
   confirmations: () => Pick<Confirmations, 'request'>;
   finder: Pick<Finder, 'find' | 'projects'>;
+  /** Brings in front of the user what waits for their answer. */
+  showWhatWaits: () => void;
   /** The project the user is in, or the one of the session in front of them. */
   projectInFront: () => Promise<string | null>;
   changed: (turns: VoiceTurn[]) => void;
@@ -75,6 +77,7 @@ export class Immediate {
       const heard = await this.#deps.spoken.hear(text, startedAt);
       if (!heard) return this.#command(turn, text);
       this.#turns.change(turn, wordsOf(heard.did, heard));
+      if (heard.did === 'look-first') this.#deps.showWhatWaits();
       if (heard.did === 'withdrawn' || heard.did === 'stopped') this.#closeList();
       return heard.did === 'picked' ? this.#pick(turn, heard.place) : undefined;
     });

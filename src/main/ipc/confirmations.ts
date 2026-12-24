@@ -13,7 +13,7 @@ import type { IpcMainLike } from './handler-types';
 /** A call, and which page made it. */
 type CallOfPage = PageEvent & { sender: WebContents };
 
-export function registerConfirmations(ipcMain: Pick<IpcMainLike, 'handle'>, confirmations: Confirmations, isPageOnScreen: (page: WebContents) => boolean): void {
+export function registerConfirmations(ipcMain: Pick<IpcMainLike, 'handle'>, confirmations: Confirmations, isPageInFront: (page: WebContents) => boolean): void {
   ipcMain.handle('get-confirmations', (event: PageEvent | null) => (isAppPage(event) ? confirmations.list() : confirmations.forPhones()));
   // Only true is a yes, from one of the app's pages or a paired phone, whose calls have no event.
   ipcMain.handle('answer-confirmation', (event: PageEvent | null, id: unknown, yes: unknown) => {
@@ -21,6 +21,6 @@ export function registerConfirmations(ipcMain: Pick<IpcMainLike, 'handle'>, conf
     return { ok: isAppPage(event) && confirmations.answer(String(id), yes === true) };
   });
   ipcMain.handle('confirmation-in-sight', (event: CallOfPage | null, id: unknown, isInSight: unknown) => {
-    if (event && isAppPage(event)) confirmations.inSight(String(id), event.sender.id, isInSight === true && isPageOnScreen(event.sender));
+    if (event && isAppPage(event)) confirmations.inSight(String(id), event.sender.id, isInSight === true && isPageInFront(event.sender));
   });
 }

@@ -111,7 +111,7 @@ function spoken(more = {}) {
 test('a spoken yes counts where the question takes one, and only once it was in sight for a while', async () => {
   const world = spoken();
   world.now += 5000;
-  assert.equal(world.say(true), 'too-soon', 'no window has shown it yet');
+  assert.equal(world.say(true), 'not-in-sight', 'no window has shown it yet');
   world.show(SPOKEN_WAIT_MS);
   assert.equal(world.say(true, world.now - 1), 'too-soon', 'the yes began before the wait was over');
   assert.equal(world.say(true, 9000), 'too-soon', 'the yes began before the question was there');
@@ -127,7 +127,7 @@ test('a question that is covered, or whose window went, takes no spoken yes unti
   const world = spoken();
   world.show(5000);
   world.confirmations.inSight(world.asked.id, 1, false);
-  assert.equal(world.say(true), 'too-soon', 'a dialog came over it');
+  assert.equal(world.say(true), 'not-in-sight', 'a dialog came over it');
   world.show(750);
   assert.equal(world.say(true), 'too-soon', 'the wait begins again');
   world.show(5000, 2);
@@ -135,7 +135,7 @@ test('a question that is covered, or whose window went, takes no spoken yes unti
   world.now += 1500;
   world.confirmations.inSight(world.asked.id, 2, true);
   world.now += 1501;
-  assert.equal(world.say(true), 'too-soon', 'its window says nothing any more');
+  assert.equal(world.say(true), 'not-in-sight', 'its window says nothing any more');
   world.show(750, 2);
   assert.equal(world.say(true), 'too-soon', 'and so it begins again');
   world.show(1000, 3);

@@ -3,9 +3,9 @@
 // The voice, put together with the app: each of its services is made here, so
 // that main.ts has one call for all of them. What a service needs of main.ts is
 // a field of VoiceDeps.
+import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoice } from '../ipc/voice';
-import { voiceChoices, type VoiceChoices } from '../listening/choices';
 import { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
@@ -63,6 +63,12 @@ async function projectInFront({ control: { shared }, host }: VoiceDeps['sessionT
   return shared.placeOf(place.sessionId, host.db.getCachedSessionInfo(place.sessionId)?.projectPath).project?.id ?? null;
 }
 
+/** The window that has the questions, before every other. */
+function showMain({ mainWindow, bringForward }: Pick<VoiceDeps, 'mainWindow' | 'bringForward'>): void {
+  const win = mainWindow();
+  if (win) bringForward(win);
+}
+
 /** Dictation and the microphone, as Settings › Voice has them. */
 function createHearing({ db, net, utilityProcess, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
   const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
@@ -92,6 +98,7 @@ export function createVoice(deps: VoiceDeps): Voice {
     finder: new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames }),
     projectInFront: () => projectInFront(deps.sessionTools),
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
+    showWhatWaits: () => { showMain(deps); },
   });
   registerVoice(ipcMain, immediate);
   const { speech, listening } = createHearing(deps);

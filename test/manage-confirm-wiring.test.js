@@ -17,8 +17,10 @@ const { createAgentPrompts } = require(srcPaths.file('src/main/schedules/agent-p
 
 const question = (sessionId = 's1') => ({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] });
 
-/** A window the user can see, or one that is minimized or hidden. */
-const shownWindow = ({ visible = true, minimized = false } = {}) => ({ isVisible: () => visible, isMinimized: () => minimized });
+/** The window the user is in, or one that is minimized, hidden, without the keyboard or always on top. */
+const shownWindow = ({ visible = true, minimized = false, focused = true, onTop = false } = {}) => ({
+  isVisible: () => visible, isMinimized: () => minimized, isFocused: () => focused, isAlwaysOnTop: () => onTop,
+});
 
 function wired(app = { on: (name, run) => { wired.quit = run; } }, activeSessions = new Map(), ...windowOf) {
   const handlers = {};
@@ -132,19 +134,25 @@ function askedByVoice(t, ...windowOf) {
 
 test('only a page of the app says that a question was in sight', (t) => {
   const show = askedByVoice(t);
-  for (const event of [null, appPageEvent({ type: 'webview' })]) assert.equal(show(event), 'too-soon');
-  assert.equal(show(appPageEvent(), 'yes'), 'too-soon', 'only true is in sight');
+  for (const event of [null, appPageEvent({ type: 'webview' })]) assert.equal(show(event), 'not-in-sight');
+  assert.equal(show(appPageEvent(), 'yes'), 'not-in-sight', 'only true is in sight');
   assert.equal(show(appPageEvent()), 'taken');
 });
 
-test('in a window that is minimized, hidden or gone a question is not in sight, whatever its page says', (t) => {
+test('in a window that is minimized, hidden, gone or behind another app a question is not in sight, whatever its page says', (t) => {
   let win = null;
   const show = askedByVoice(t, () => win);
-  for (const not of [null, shownWindow({ minimized: true }), shownWindow({ visible: false })]) {
+  const onTop = { focused: false, onTop: true };
+  for (const not of [null, shownWindow({ minimized: true }), shownWindow({ visible: false }), shownWindow({ focused: false }), shownWindow({ ...onTop, minimized: true }), shownWindow({ ...onTop, visible: false })]) {
     win = not;
-    assert.equal(show(appPageEvent()), 'too-soon');
+    assert.equal(show(appPageEvent()), 'not-in-sight');
   }
   win = shownWindow();
+  assert.equal(show(appPageEvent()), 'taken');
+});
+
+test('in a window that stays on top of every other a question is in sight without the keyboard', (t) => {
+  const show = askedByVoice(t, () => shownWindow({ focused: false, onTop: true }));
   assert.equal(show(appPageEvent()), 'taken');
 });
 

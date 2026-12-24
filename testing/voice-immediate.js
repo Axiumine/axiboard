@@ -48,6 +48,7 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
   const ran = /** @type {AppCommand[]} */ ([]);
   const told = /** @type {import('../src/common/ipc/voice-api').VoiceTurn[][]} */ ([]);
   const errors = /** @type {unknown[][]} */ ([]);
+  const shown = { times: 0 };
   const immediate = new Immediate({
     spoken: voice.spoken, sessions: voice.sessions, confirmations: () => confirmations,
     commands: { run: async (command) => { ran.push(command); return answer(command); } },
@@ -55,12 +56,12 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
       projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),
       fileNames: async folders => folders.map(folder => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
     }),
-    projectInFront: async () => world.place?.projectId ?? null,
+    projectInFront: async () => world.place?.projectId ?? null, showWhatWaits: () => { shown.times++; },
     changed: (turns) => { told.push(turns); },
     log: { error: (...args) => { errors.push(args); } },
   });
   return {
-    ...app, world, immediate, ran, told, errors,
+    ...app, world, immediate, ran, told, errors, shown,
     say: (/** @type {string} */ said, at = Date.now()) => immediate.said(said, at),
     /** The last thing said, and what came of it. */
     turn: () => /** @type {import('../src/common/ipc/voice-api').VoiceTurn} */ (immediate.turns().at(-1)),

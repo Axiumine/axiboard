@@ -6,8 +6,8 @@
 // model as anything else that is said. Everything said comes here first, and the
 // model never does: it cannot say yes in the user's place.
 
-import type { Confirmations } from '../manage/confirmations';
-import type { Mode, PlanProposals, PlanView } from '../manage/plan-proposals';
+import type { Confirmations, SpokenAnswer } from '../manage/confirmations';
+import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-proposals';
 import type { Undone, VoiceChanges } from './voice-changes';
 import { controlIn, type Word } from './vocabulary';
 import { VOICE_ID } from './voice-id';
@@ -18,6 +18,8 @@ export type Heard =
   | { did: 'approved'; mode: Mode }
   /** It counted for nothing: only a click answers, or it was said before what it answers could be read. */
   | { did: 'click-only' | 'too-soon' }
+  /** No window in front of the user shows what it answers: it is to be shown, and answered then. */
+  | { did: 'look-first' }
   /** A question and a plan both wait: a yes would be for one of the two. */
   | { did: 'which-one' }
   /** The plan uses the screen: "do it", or "guide me"? */
@@ -42,6 +44,12 @@ type Open =
   | { what: 'question'; id: string; since: number; isClickOnly: boolean }
   | { what: 'plan'; plan: PlanView; since: number }
   | { what: 'both' };
+
+/** Why a yes counted for nothing. A plan that changed meanwhile has to be read again. */
+const notCounted = (why: Exclude<Approval | SpokenAnswer, 'approved' | 'taken'>): Heard => {
+  if (why === 'not-in-sight') return { did: 'look-first' };
+  return { did: why === 'click-only' ? why : 'too-soon' };
+};
 
 export class SpokenControl {
   readonly #deps: SpokenControlDeps;
@@ -102,7 +110,7 @@ export class SpokenControl {
     const wanted = mode ?? 'do-it';
     const approval = this.#deps.plans.approveByVoice(wanted, at);
     if (approval === 'approved') return { did: 'approved', mode: wanted };
-    return approval === 'click-only' ? { did: approval } : { did: 'too-soon' };
+    return notCounted(approval);
   }
 
   #no(at: number): Heard | null {
@@ -133,7 +141,7 @@ export class SpokenControl {
   #answer(id: string, yes: boolean, at: number): Heard | null {
     const answer = this.#deps.confirmations().answerByVoice(id, yes, at);
     if (answer === 'taken') return { did: 'answered', yes };
-    return answer === 'not-open' ? null : { did: answer };
+    return answer === 'not-open' ? null : notCounted(answer);
   }
 
   /** Everything of the voice's that is open or at work: said in a hurry, it is not asked which. */

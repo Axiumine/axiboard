@@ -63,7 +63,7 @@ test('a spoken yes starts what was asked, a spoken no does not', async (t) => {
 test('a yes that began before the question could be read counts for nothing', async (t) => {
   const app = speaking(t);
   await app.ask({ isSeen: false });
-  assert.deepEqual(await app.say('sì'), { did: 'too-soon' }, 'no window showed it');
+  assert.deepEqual(await app.say('sì'), { did: 'look-first' }, 'no window showed it');
   const { id } = app.question();
   app.show(() => { app.confirmations.inSight(id, 1, true); });
   app.wait(1500);
@@ -186,7 +186,7 @@ test('a step taken out by its number: the plan has to be approved again', async 
   const app = speaking(t);
   app.propose(ON_SCREEN);
   assert.deepEqual(await app.say('togli il passo 3'), { did: 'step-removed', step: 3 });
-  assert.deepEqual(await app.say('fallo tu'), { did: 'too-soon' }, 'nobody saw the new text yet');
+  assert.deepEqual(await app.say('fallo tu'), { did: 'look-first' }, 'nobody saw the new text yet');
   assert.deepEqual([await app.say('togli il passo 7'), await app.say('remove step two')], [{ did: 'no-step', step: 7 }, { did: 'step-removed', step: 2 }]);
   assert.deepEqual(await app.say('togli il primo passo'), { did: 'only-step', step: 1 });
 });

@@ -270,14 +270,14 @@ test('a spoken yes: a moment after this text was in sight, and only where it may
   const world = proposed();
   const { plans, plan } = world;
   world.now += 5000;
-  assert.equal(plans.approveByVoice('do-it', world.now), 'too-soon', 'no window showed it');
+  assert.equal(plans.approveByVoice('do-it', world.now), 'not-in-sight', 'no window showed it');
   plans.inSight({ ...plan, revision: 7 }, 1, true);
-  assert.equal(plans.approveByVoice('do-it', world.now), 'too-soon', 'it showed another text');
+  assert.equal(plans.approveByVoice('do-it', world.now), 'not-in-sight', 'it showed another text');
   plans.inSight(plan, 1, true);
   world.now += 1000;
   assert.equal(plans.approveByVoice('do-it', world.now - 1), 'too-soon');
   const next = plans.revise(contentOf(), 'voice-or-click');
-  assert.equal(plans.approveByVoice('do-it', world.now), 'too-soon', 'the text changed under the yes');
+  assert.equal(plans.approveByVoice('do-it', world.now), 'not-in-sight', 'the text changed under the yes');
   plans.inSight(next, 1, true);
   world.now += 1000;
   assert.equal(plans.approveByVoice('guide', world.now), 'approved');

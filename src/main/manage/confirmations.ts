@@ -21,8 +21,8 @@ export const SPOKEN_WAIT_MS = 1000;
 
 export type Outcome = 'yes' | 'no' | 'timeout' | 'cancelled' | 'closed';
 
-/** What became of a spoken answer. 'too-soon': it began before the question could be read. */
-export type SpokenAnswer = 'taken' | 'not-open' | 'click-only' | 'too-soon';
+/** What became of a spoken answer. 'too-soon': it began before the question could be read. 'not-in-sight': no window in front of the user shows all of it. */
+export type SpokenAnswer = 'taken' | 'not-open' | 'click-only' | 'too-soon' | 'not-in-sight';
 
 export interface Question {
   sessionId: string;
@@ -59,10 +59,11 @@ interface Open {
   settle: (outcome: Outcome) => void;
 }
 
-/** Whether a yes that began to be said then may be one to what `sight` is of: in sight since a while before, and still. */
-export function isSpokenInTime(spokenAt: number, sight: Sight, now: number): boolean {
+/** Why a yes that began to be said then is not one to what `sight` is of, which must be in sight since a while before, and still; null when it is. */
+export function whyNotHeard(spokenAt: number, sight: Sight, now: number): 'not-in-sight' | 'too-soon' | null {
   const since = sight.since(now);
-  return since !== null && spokenAt >= since + SPOKEN_WAIT_MS && spokenAt <= now;
+  if (since === null) return 'not-in-sight';
+  return spokenAt >= since + SPOKEN_WAIT_MS && spokenAt <= now ? null : 'too-soon';
 }
 
 /** Whether a paired phone may hear of a question, and answer it. */
@@ -131,8 +132,9 @@ export class Confirmations {
     const { answers, askedAt } = entry.question;
     if (answers !== 'voice-or-click') return 'click-only';
     const now = this.now();
-    const isInTime = yes ? isSpokenInTime(spokenAt, entry.sight, now) : spokenAt >= askedAt && spokenAt <= now;
-    if (!isInTime) return 'too-soon';
+    const isAfterIt = spokenAt >= askedAt && spokenAt <= now;
+    const why = isAfterIt && yes ? whyNotHeard(spokenAt, entry.sight, now) : null;
+    if (!isAfterIt || why) return why ?? 'too-soon';
     this.answer(id, yes);
     return 'taken';
   }

@@ -21,6 +21,7 @@ const WORDS: WordsOf = {
   approved: ({ mode }) => done('Approve the plan', mode === 'guide' ? 'You do the steps, and the app shows them.' : 'The plan has your yes.'),
   'click-only': () => asks('Yes', 'Only a click answers this one.'),
   'too-soon': () => asks('An answer', 'It came before the question could be read. Say it again.'),
+  'look-first': () => asks('An answer', 'Look at it first: it is in front of you now. Then say it again.'),
   'which-one': () => asks('An answer', 'A question and a plan both wait: click the one you mean.'),
   'who-does-it': () => asks('Approve the plan', 'It uses the screen. Say "do it", or "guide me".'),
   withdrawn: () => done('No', 'It was taken away, and nothing was done.'),

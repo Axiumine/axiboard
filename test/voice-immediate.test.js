@@ -48,6 +48,25 @@ test('one that makes a worktree waits for a yes, spoken or clicked', async (t) =
   assert.deepEqual([app.launches.length, app.immediate.turns()[0].outcome], [1, 'The session is open.']);
 });
 
+test('a yes to a question that is not in front of the user brings it there, and is said again', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
+  const app = talkingTo();
+  Object.assign(app.world.settings, WORKTREE);
+  const asked = app.say('nuova sessione');
+  await settled();
+  const [{ id }] = app.confirmations.list();
+  t.mock.timers.tick(5000);
+  await app.say('sì');
+  assert.deepEqual([app.turn().state, app.turn().outcome, app.shown.times, app.launches.length], ['asks', 'Look at it first: it is in front of you now. Then say it again.', 1, 0]);
+  for (let time = 0; time < 5; time++) {
+    app.confirmations.inSight(id, 1, true);
+    t.mock.timers.tick(250);
+  }
+  await app.say('sì');
+  await asked;
+  assert.deepEqual([app.shown.times, app.launches.length], [1, 1]);
+});
+
 test('with a no, no answer or the question taken away, no session starts', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
   const app = talkingTo();
@@ -196,7 +215,7 @@ test('every decision has its words', () => {
   const what = new OthersText('Pinned "Login"');
   const all = [
     [{ did: 'answered', yes: true }, 'done'], [{ did: 'answered', yes: false }, 'done'], [{ did: 'approved', mode: 'do-it' }, 'done'], [{ did: 'approved', mode: 'guide' }, 'done'],
-    [{ did: 'click-only' }, 'asks'], [{ did: 'too-soon' }, 'asks'], [{ did: 'which-one' }, 'asks'], [{ did: 'who-does-it' }, 'asks'], [{ did: 'withdrawn' }, 'done'],
+    [{ did: 'click-only' }, 'asks'], [{ did: 'too-soon' }, 'asks'], [{ did: 'look-first' }, 'asks'], [{ did: 'which-one' }, 'asks'], [{ did: 'who-does-it' }, 'asks'], [{ did: 'withdrawn' }, 'done'],
     [{ did: 'stopped' }, 'done'], [{ did: 'paused' }, 'done'], [{ did: 'resumed' }, 'done'], [{ did: 'step-removed', step: 2 }, 'done'], [{ did: 'no-step', step: 9 }, 'failed'],
     [{ did: 'already-done', step: 1 }, 'failed'], [{ did: 'only-step', step: 1 }, 'failed'], [{ did: 'explain', about: 'question' }, 'asks'], [{ did: 'explain', about: 'plan' }, 'asks'],
     [{ did: 'undone', what }, 'done'], [{ did: 'not-undone', what, why: new OthersText('It changed since.') }, 'failed'],

@@ -137,3 +137,16 @@ test('no phone, no frame in a page and no empty text says anything', async () =>
   await app.call('say-to-voice', appPageEvent(), 'x'.repeat(5000), 'then');
   assert.deepEqual([app.voice.immediate.turns()[0].said.length, app.voice.immediate.turns()[0].state], [4000, 'unknown']);
 });
+
+test('a yes to a question the user has not before them brings the main window forward, when there is one', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
+  const main = { isDestroyed: () => false, webContents: {} };
+  for (const [win, raised] of [[main, [main]], [null, []]]) {
+    const app = createVoiceApp({ main: win });
+    app.confirmations.request({ sessionId: 'user:voice', from: 'Voice', tool: 'start_session', title: 'Start?', details: [], answers: 'voice-or-click' });
+    t.mock.timers.tick(5000);
+    await app.voice.immediate.said('sì', Date.now());
+    assert.deepEqual([app.raised, app.confirmations.list().length], [raised, 1]);
+    app.confirmations.closeAll();
+  }
+});

@@ -38,11 +38,12 @@ export function isAppPage(event: PageEvent | null): boolean {
 }
 
 /** A window, as far as whether it can be seen. */
-export type SeenWindow = Pick<BrowserWindow, 'isVisible' | 'isMinimized'>;
+export type SeenWindow = Pick<BrowserWindow, 'isVisible' | 'isMinimized' | 'isFocused' | 'isAlwaysOnTop'>;
 
 /**
- * Whether the user can have a window before them. Its page cannot say it: in a
- * window that is minimized, or of an app that is hidden, it still takes itself
- * for visible. That another app's window covers it, nothing here can tell.
+ * Whether the user has a window before them: it has the keyboard, or it stays on
+ * top of every other. Its page cannot say it: in a window that is minimized, or
+ * of an app that is hidden, it still takes itself for visible. Nor can anything
+ * tell that another app's window covers one, which is why visible is not enough.
  */
-export const isOnScreen = (win: SeenWindow | null): boolean => !!win && win.isVisible() && !win.isMinimized();
+export const isInFront = (win: SeenWindow | null): boolean => !!win && win.isVisible() && !win.isMinimized() && (win.isFocused() || win.isAlwaysOnTop());

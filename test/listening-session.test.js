@@ -5,7 +5,8 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { asOneLine, putInSession } = require(srcPaths.file('src/main/listening/in-session'));
+const { asOneLine } = require(srcPaths.file('src/common/one-line'));
+const { putInSession } = require(srcPaths.file('src/main/listening/in-session'));
 
 /** A session, and where what is put in it lands. */
 function setUp({ session = { cliHarness: 'codex' }, chat = false, terminal = { ok: true } } = {}) {

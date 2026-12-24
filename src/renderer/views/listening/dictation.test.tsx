@@ -3,6 +3,7 @@
 // A dictation as a page opens it: its sentences, those that are given back, and its end, each once.
 import { beforeEach, expect, test, vi } from 'vitest';
 import { fakeVoiceApi } from '../../../../testing/voice-api';
+import { callsOf } from '../../../../testing/must';
 import { partly } from '../../../../testing/stand-in';
 import { openDictation } from './dictation';
 
@@ -22,7 +23,7 @@ test('it brings its own sentences, and lets go when it is over', async () => {
   voice.heard.tell({ id: 7, type: 'text', text: 'of another' });
   voice.heard.tell({ id: 1, type: 'text', text: 'one' });
   voice.heard.tell({ id: 1, type: 'kept', text: 'two', why: 'It waits for you' });
-  expect([onText.mock.calls, onKept.mock.calls]).toEqual([[['one']], [['two', 'It waits for you']]]);
+  expect([callsOf(onText), callsOf(onKept)]).toEqual([[['one']], [['two', 'It waits for you']]]);
   dictation.finish();
   await settled();
   expect(voice.api.endDictation).toHaveBeenCalledWith(1);
@@ -37,7 +38,7 @@ test('what comes before its number is known is not lost', async () => {
   voice.heard.tell({ id: 1, type: 'end', problem: 'No microphone' });
   expect(onText).not.toHaveBeenCalled();
   await settled();
-  expect([onText.mock.calls, onEnd.mock.calls]).toEqual([[['early']], [['No microphone']]]);
+  expect([callsOf(onText), callsOf(onEnd)]).toEqual([[['early']], [['No microphone']]]);
 });
 
 test('one that ends before it is open is ended as soon as it is', async () => {

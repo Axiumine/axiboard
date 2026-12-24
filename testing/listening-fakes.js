@@ -40,7 +40,7 @@ function fakeElectron() {
       setWindowOpenHandler: (handler) => { this.openWindow = handler; },
     });
 
-    /** @param {object} options */
+    /** @param {Record<string, unknown>} options */
     constructor(options) {
       super();
       this.options = options;
@@ -73,7 +73,7 @@ function fakeElectron() {
 
   /** The window that listens is one of these; those of the rest of the app are not. */
   class ListeningFake extends FakeWindow {
-    /** @param {object} options */
+    /** @param {Record<string, unknown>} options */
     constructor(options) {
       super(options);
       made.push(this);

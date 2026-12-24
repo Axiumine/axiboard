@@ -68,7 +68,6 @@ export class Take {
   }
 
   fail(problem: string): void {
-    if (this.isOver) return;
     this.stopHearing();
     this.engine.cancel();
     this.end('', problem);

@@ -4,7 +4,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { setHtml } from '../../../../testing/dom-query';
-import { must } from '../../../../testing/must';
+import { instance, must } from '../../../../testing/must';
 import { partly, unchecked } from '../../../../testing/stand-in';
 import { fakeVoiceApi } from '../../../../testing/voice-api';
 import { openSessions } from '../../app/shell/state';
@@ -24,7 +24,7 @@ const field = (html = '<textarea></textarea>'): HTMLElement => {
   const host = document.createElement('div');
   setHtml(host, html);
   document.body.append(host);
-  const made = must(host.firstElementChild as HTMLElement | null);
+  const made = instance(host.firstElementChild, HTMLElement);
   made.focus();
   return made;
 };
@@ -81,7 +81,7 @@ describe('the keys that are held', () => {
   const press = (init: KeyboardEventInit = {}) => { const event = new KeyboardEvent('keydown', { code: 'KeyD', key: 'd', metaKey: true, shiftKey: true, ...init }); holdToDictate(event); };
 
   test('it listens while they are down, writes in the field, and ends as they are let go', async () => {
-    const note = field() as HTMLTextAreaElement;
+    const note = instance(field(), HTMLTextAreaElement);
     await afterwards(() => { press(); });
     expect(voice.api.openDictation).toHaveBeenCalledWith({});
     voice.heard.tell({ id: 1, type: 'text', text: 'Axiboard, ferma tutto' });

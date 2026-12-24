@@ -219,6 +219,28 @@ test('sentences an engine had no time for are told, and the dictation goes on', 
   assert.equal(hardware.isOpen, true);
 });
 
+test('a command that is thrown away while it is written is not carried out, whatever the engine still says', async (t) => {
+  const { listener, engine, commands, state } = setUp(t);
+  listener.openCommand();
+  engine().tell({ type: 'text', text: 'chiudi', startedAt: 1 });
+  listener.openCommand();
+  assert.equal(state().isWriting, true);
+  listener.setAway('locked', true);
+  engine().tell({ type: 'text', text: 'tutto', startedAt: 2 });
+  engine().tell({ type: 'failed', code: 'engine-failed', message: 'It stopped' });
+  engine().write('chiudi tutto');
+  await settled();
+  assert.deepEqual([commands, state().problem, engine().isCancelled], [[], null, true]);
+});
+
+test('a sentence that was said to nobody, and lost, is no problem to show', (t) => {
+  const { listener, engine, state } = setUp(t);
+  listener.setAlways(true);
+  engine().tell({ type: 'opened' });
+  engine().tell({ type: 'skipped' });
+  assert.deepEqual([state().mode, state().problem], ['always', null]);
+});
+
 test('always listening: only what follows the name goes on, and nothing else leaves the listener', (t) => {
   const { listener, engine, hardware, commands, states, state } = setUp(t);
   listener.setAlways(true);

@@ -3,7 +3,7 @@
 // What is dictated goes where the cursor is, as if typed, and never in a password or where nothing can be written.
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { setHtml } from '../../../../testing/dom-query';
-import { must } from '../../../../testing/must';
+import { instance, must } from '../../../../testing/must';
 import { isField, takesWords, writeInField } from './write-in-field';
 
 /** jsdom has no execCommand: what the page would type, or null when the browser refuses. */
@@ -16,10 +16,10 @@ afterEach(() => { document.body.innerHTML = ''; });
 
 function draw(html: string): HTMLElement {
   setHtml(document.body, html);
-  return must(document.body.firstElementChild as HTMLElement | null);
+  return instance(document.body.firstElementChild, HTMLElement);
 }
 const area = (value: string, at = value.length, to = at): HTMLTextAreaElement => {
-  const field = draw('<textarea></textarea>') as HTMLTextAreaElement;
+  const field = instance(draw('<textarea></textarea>'), HTMLTextAreaElement);
   field.value = value;
   field.setSelectionRange(at, to);
   return field;
@@ -50,7 +50,7 @@ test('what is selected gives its place, and a field with no cursor gets the word
   const field = area('uno due', 0, 3);
   writeInField(field, 'tre');
   expect(field.value).toBe('tre due');
-  const mail = draw('<input type="email" value="a@b.it">') as HTMLInputElement;
+  const mail = instance(draw('<input type="email" value="a@b.it">'), HTMLInputElement);
   writeInField(mail, 'c');
   expect(mail.value).toBe('a@b.it c');
 });

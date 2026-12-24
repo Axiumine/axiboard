@@ -32,7 +32,7 @@ export function Added({ project, sources, now, room, width, scale: { fit, button
     <View style={styles.all}>
       <View style={styles.place}>
         {canAdd ? (
-          <Pressable onPress={press} style={({ pressed }) => [styles.area, (pressed || adding > 0) && styles.faded]} accessibilityRole="button" aria-disabled={adding > 0} aria-busy={adding > 0}>
+          <Pressable onPress={press} style={({ pressed }) => [styles.area, (pressed || adding > 0) && styles.faded]} accessibilityRole="button" accessibilityLabel="Add files" aria-disabled={adding > 0} aria-busy={adding > 0}>
             <View style={[styles.box, { height: button }]}><CardText style={styles.text} numberOfLines={1}>Add files</CardText></View>
           </Pressable>
         ) : null}

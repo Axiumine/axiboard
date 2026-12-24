@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A started session's place in its caller's squad, for start_session: a new
-// one (session-control.ts) and one that goes on from another (resume-session.ts).
+// one (session-starts.ts) and one that goes on from another (resume-session.ts).
 
 import type { SessionMeta } from '../session-control-types';
 

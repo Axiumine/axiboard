@@ -3668,22 +3668,16 @@
     }
   },
   "src/main/session-control.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 2
     },
     "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    },
-    "no-useless-escape": {
       "count": 1
     },
     "security/detect-unsafe-regex": {

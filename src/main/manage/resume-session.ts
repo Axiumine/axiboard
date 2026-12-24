@@ -39,7 +39,7 @@ interface Source {
   member: SessionMeta | null;
 }
 
-/** What the call has already checked of itself (session-control.ts). */
+/** What the call has already checked of itself (session-starts.ts). */
 export interface ResumeCall {
   prompt: string;
   callerFolder: string;

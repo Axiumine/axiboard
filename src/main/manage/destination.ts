@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Where a new session goes (session-control.ts): the project, the track and the
+// Where a new session goes (session-starts.ts): the project, the track and the
 // folder, from what the agent named and where its caller is. Only folders
 // Axiboard already knows.
 

@@ -91,6 +91,7 @@ test('a yes ends with its session, or all of them at once, and follows a new id'
   consents.give('s1', 'firefox');
   consents.give('s2', 'firefox');
   consents.rekey('s1', 's9');
+  consents.rekey('unknown', 's2');
   assert.deepEqual([consents.has('s1', 'firefox'), consents.has('s9', 'firefox')], [false, true]);
   consents.endThoseOf('s9');
   assert.deepEqual([consents.has('s9', 'firefox'), consents.has('s2', 'firefox')], [false, true]);

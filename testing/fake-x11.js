@@ -6,7 +6,7 @@
 // src/main/screen/x11-windows.ts calls. A property is a list of numbers, a text or its bytes.
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Area */
-/** @typedef {{ properties: Record<string, number[] | string | Buffer>, area?: Area }} FakeWindow */
+/** `goes`: it closes after its size was read. @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean }} FakeWindow */
 
 const ROOT = 1;
 
@@ -38,6 +38,8 @@ function fakeX11(server) {
       const value = properties[atoms[Number(atom)] ?? ''];
       if (value === undefined) return 0;
       type[0] = 4;
+      // The server ran out of memory for the answer.
+      if (value === null) return 0;
       const bytes = typeof value === 'string' ? Buffer.from(value) : value;
       format[0] = Buffer.isBuffer(bytes) ? 8 : 32;
       count[0] = bytes.length;
@@ -53,7 +55,7 @@ function fakeX11(server) {
     },
     XTranslateCoordinates: (/** @type {any[]} */ ...[, id, , , , x, y]) => {
       const area = areaOf(id);
-      if (!area) return 0;
+      if (!area || server.windows[Number(id)]?.goes) return 0;
       x[0] = area.x;
       y[0] = area.y;
       return 1;

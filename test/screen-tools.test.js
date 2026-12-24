@@ -55,6 +55,18 @@ test('nobody is told of them when they are off, cannot work here, or are not for
   assert.deepEqual(await namesFor(withScreenTools(core, () => null)), ['core', 'land']);
 });
 
+test('a session that is not open any more is told so, and sees nothing', async () => {
+  const { control, allowed } = world();
+  assert.deepEqual(await control.call('gone', 'look_at_screen', {}), { ok: false, error: 'Not open.' });
+  assert.deepEqual(allowed, []);
+});
+
+test('a call the session took back looks at nothing', async () => {
+  const { control, allowed } = world();
+  const { ok } = await control.call('s1', 'look_at_screen', {}, { signal: AbortSignal.abort() });
+  assert.deepEqual([ok, allowed], [false, []]);
+});
+
 test('a look answers with an image, in the name of the session as it is called now', async () => {
   const { control, calls, allowed } = world();
   const { ok, value } = await control.call('s1', 'look_at_screen', { app: 'firefox' });

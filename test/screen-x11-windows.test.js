@@ -43,6 +43,11 @@ test('a window that says little of itself is still one, and one that went meanwh
   assert.deepEqual(x11Windows(koffi)(), [{ id: '3', app: '', title: 'xterm', pid: null, area: AREA }, { id: '2', app: '', title: '', pid: null, area: AREA }]);
 });
 
+test('a window that goes while its place is read is not one, and a property that does not come is not there', () => {
+  const { koffi } = fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [2, 3] }, windows: { 2: { ...windowOf('Gimp'), goes: true }, 3: windowOf('Firefox', { _NET_WM_NAME: null, _NET_WM_PID: null }) } });
+  assert.deepEqual(x11Windows(koffi)(), [{ id: '3', app: 'Firefox', title: '', pid: null, area: AREA }]);
+});
+
 test('an old title, which is not in UTF-8, is read as it was written', () => {
   const { koffi } = fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [2] }, windows: { 2: { properties: { WM_NAME: Buffer.from('perché', 'latin1') }, area: AREA } } });
   assert.equal(x11Windows(koffi)()[0].title, 'perché');

@@ -32,7 +32,11 @@ function fakeWindows(windows) {
       return 0;
     },
     OpenProcess: (_access, _inherit, pid) => windows.find(window => window.pid === pid)?.exe ? pid : 0,
-    QueryFullProcessImageNameW: (pid, _flags, buffer, length) => { length[0] = put(windows.find(window => window.pid === pid).exe, buffer); return true; },
+    QueryFullProcessImageNameW: (pid, _flags, buffer, length) => {
+      const { exe, isEnding = false } = windows.find(window => window.pid === pid);
+      length[0] = put(exe, buffer);
+      return !isEnding;
+    },
     CloseHandle: (handle) => { closed.push(handle); return true; },
   };
   const koffi = { load: () => ({ func: (_convention, name) => calls[name] }), out: type => type, inout: type => type, pointer: type => type, proto: () => 'callback', struct: () => 'RECT' };
@@ -59,4 +63,7 @@ test('a window without a title is told all the same: it may be a password manage
 
 test('a program that does not let its name be read has none', () => {
   assert.equal(win32Windows(fakeWindows([{ ...NOTEPAD, exe: undefined }]).koffi)()[0].app, '');
+  const ending = fakeWindows([{ ...NOTEPAD, isEnding: true }]);
+  assert.equal(win32Windows(ending.koffi)()[0].app, '');
+  assert.deepEqual(ending.closed, [40]);
 });

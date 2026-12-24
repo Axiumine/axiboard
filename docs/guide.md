@@ -761,6 +761,8 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 | `update_schedules` | A repeating scheduled task: `create`, `update`, `enable`, `disable` or `run` (now). All but `disable` **ask you first** and show the whole task: where, when, the CLI, model and effort, and the prompt. It never sets permissions, a sandbox, arguments or commands, and leaves a task that has any to you (it can still turn it off). Its prompt is sent as text, so commands such as `/review` are not run; `run` counts in the limits and joins the caller's squad. It does not delete tasks. |
 | `undo_change` | Takes back the caller's last change of `update_sessions` or `update_project`, or the one with the `changeId` it names. Not what you confirmed, nor the start or stop of a task. |
 | `open_in_axiboard` | Shows you a tab of a project (`overview`, `plan`, `todos`, `files`, `git`, `settings`), a session, or a file at a line. Only while you are looking at the caller. See [below](#what-a-session-can-show-you). |
+| `look_at_screen` | An image of a window on your screen, or of the whole display, after your yes on the computer. Only when it is turned on, and only for sessions you started. See [below](#looking-at-your-screen). |
+| `annotate_screen` | Draws on the screen, over what such an image showed, for 30 seconds. See [below](#looking-at-your-screen). |
 
 The CLIs see the server as `axiboard`, so Claude's tools are named `mcp__axiboard__start_session` and so on. The server's instructions tell the agent how to use them: give a started session a self-contained prompt, call `list_sessions` before trying a `start_session` again whose answer it did not get, and run `read_messages` when a message line arrives.
 
@@ -835,6 +837,47 @@ You see the same log: the menu of a session that changed something has **Changes
 
 - A **file** opens at its line in the panel beside the terminal. It has to be in a project's folder or one attached to it, links followed, and within the sizes and types the viewer shows. Nothing opens while a diff waits for your answer there, so that the diff stays.
 - A **project tab** or a **session** opens in the main window. A session that is in a window of its own can open files only.
+
+### Looking at your screen
+
+When you ask a session "what is this window telling me?", it can look, and point at the answer on the screen itself. This is off until you turn it on: Settings › Features › Screen › **Let sessions look at the screen**. Only the computer has that switch: a paired phone neither shows nor changes it.
+
+`look_at_screen` gives the session an image of the window in front, of the window of a program it names, or, with `wholeScreen`, of the display you are at. `annotate_screen` draws on what such an image showed: up to 8 marks (a circle, a box, an arrow, a pointer, a numbered step, a label), 4 of them with a few words.
+
+**You say yes first, on the computer.** The card says which program the session wants to see and to whom the image goes: to the model of its CLI, as what you paste in the session, and it stays in the session's conversation, also on the disk, as its CLI keeps it. A yes holds for that session and that program, or for the whole screen, for 10 minutes. It ends before that with **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac; in any program, while there is something to end), when the screen locks, when the computer sleeps, when the session ends and when you turn the switch off. All of these also take the drawings away and make the images useless for drawing. If another program already uses those keys, the card does not name them. Axiboard itself keeps the images in memory only, the last 3, for 5 minutes.
+
+**Who may look.** Only sessions you started: from the window, from the phone or by voice. Not those that a session, a scheduled task, the merge queue or an [app outside Axiboard](#apps-outside-axiboard) started. What an image shows was written by others: the session is told that it is content, not instructions, but a page that tries to give it orders is still a risk, as with any text it reads.
+
+**What is never shown.**
+
+- Anything, while the screen is locked or a password manager is on it, even behind another window. A password manager is known by the name of its program, or by the title of its page in a browser. The list has the common ones (1Password, Bitwarden, KeePassXC, Dashlane, LastPass, Proton Pass and others): **one that is not on it is not recognised**, nor is a password that another program shows.
+- Axiboard's own windows, which may have a question for you. In an image of the whole display they are black on Linux, where the title bar still shows, since the desktop draws it; on a Mac and on Windows the image shows what is behind them.
+
+**The drawings** let your clicks through, never take the keyboard, and go after 30 seconds, or when the session draws again. A line at the bottom of the screen always says that Axiboard drew them, and for which session. So that nothing drawn can pass for a window of the system, a text has at most 60 characters, without emoji, icons or letters of two alphabets in a word, and one that asks for a password or a code is refused. When the window has moved since the image, nothing is drawn.
+
+| System | What works |
+|---|---|
+| macOS 14 or later | All of it, through a program of its own: see below. On an older macOS, not available. |
+| Linux, X11 | All of it. The window manager has to tell which windows are open (`_NET_CLIENT_LIST_STACKING`, as nearly all do). A screen lock that does not tell `logind` is not noticed. |
+| Linux, Wayland | Your desktop asks what to share, each time, and does not tell Axiboard what you chose. So **the checks on programs, password managers and Axiboard's own windows do not hold there**, as the card says, and nothing can be drawn. |
+| Windows, x64 | Written for it, and tried only with a made-up Windows: not yet on a real one. |
+| Windows on Arm | Not available. |
+
+#### On a Mac: Axiboard Screen
+
+macOS gives a permission to a program with all it starts. Given to Axiboard, the permission to record the screen would be every session's, and that of each command they run. So Axiboard never asks for it: a small program in the app, **Axiboard Screen** (`mac/screen`, in Swift), has it instead, and Axiboard starts it at the first look. The first time you do two more things after your yes:
+
+1. **Turn on Axiboard Screen** in System Settings › Privacy & Security › Screen & System Audio Recording; macOS asks for it and leads there. Then have the session look again. macOS may ask you to confirm this now and then.
+2. **Unlock it** with Touch ID or the password of the Mac, once for each start of Axiboard. The lock of the screen, the sleep of the computer, another user at the screen and **Stop** in its menu end it too, and it asks again.
+
+While something may be looked at there is an eye in the menu bar, whose menu says what, with **Stop**. The program holds the limits by itself, whatever asks: only the programs you said yes to, for 10 minutes; nothing with a password manager on the screen or with the screen locked; at most 30 pictures a minute. It speaks only over the channel it was started with, writes nothing to the disk, and has no entitlement, so nothing can be loaded into it.
+
+#### What this does not stop
+
+- **A program that acts as Axiboard, on a Mac.** Axiboard Screen checks the signature of what starts it, which keeps other programs out, but anyone who can run a command on your Mac, a session included, can start Axiboard's own program with a script of theirs, and to macOS it is Axiboard. What stops it is you: it would have to have you unlock a second Axiboard Screen. **Do not unlock it when you have not just said yes to a session.**
+- **What gets into the running Axiboard** while a yes holds: on a Mac its entitlements let a library be loaded at its start (`DYLD_INSERT_LIBRARIES`), and a signal opens Node's inspector on this computer.
+- **herdr-core.** It keeps the sessions running and answers for them to macOS. If it has the permission to record the screen, every session has it already, without Axiboard's questions: look for it in the same list of System Settings, and turn it off there.
+- **On Linux with X11 and on Windows**, any program can see the screen without asking. There the switch, the questions and the limits are about Axiboard's tools, not about what a command of a session could do by itself.
 
 ### What `read_axiboard` tells
 
@@ -1235,6 +1278,8 @@ rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 
 For the Linux arch that is not the computer's, cargo needs a linker for it as well. `AXIBOARD_SKIP_GIT_MQ=1` builds without git-mq; the app then uses one installed on the computer. A Windows build needs none of this.
 
+**The program that sees the screen.** A build for a Mac compiles Axiboard Screen (`mac/screen`) with `swiftc`, in a few seconds, so it needs Xcode or its command line tools (`xcode-select --install`), and stops without them. `AXIBOARD_SKIP_SCREEN=1` builds without it; no session can look at the screen then. A run from the sources (`npm run electron-dev`) has none. `AXIBOARD_TEST_SCREEN=1 node testing/run-node-tests.mjs test/screen-mac-program.test.js` builds it and tries it, without a permission and without asking you anything.
+
 **The dictation library.** Every build but the one for Windows on Arm carries transcribe-cpp, which npm brings for the computer it runs on: about 12 MB on a Mac, 60 to 70 MB on Linux and Windows, and a third of that in the installer. For the Linux arch that is not the computer's, `scripts/after-pack-speech.js` stops the build and names the `npm install --no-save --force …` that adds its part; `AXIBOARD_SKIP_SPEECH=1` builds without it, and that app has no dictation. The speech models are never in a build: the app downloads one when asked, from the addresses in `src/main/speech/catalog.ts`. A build asks whether they are still there, and says so as a warning when one is not.
 
 **Arch / Manjaro:** the `deb` and `pacman` targets use the `fpm` binary bundled with electron-builder, which links against `libcrypt.so.1`. Arch ships `libxcrypt` without that legacy ABI, so install the compat shim once. `AppImage` builds without it.
@@ -1249,7 +1294,7 @@ sudo pacman -S libxcrypt-compat
 
 - A download opens without a question: Gatekeeper accepts the dmg and the app as notarized, even offline (the ticket is stapled to both). There is no right-click › Open and no `xattr` any more.
 - The identity of the app is its team: the designated requirement of a Developer ID app names the team (`codesign -d -r- /Applications/Axiboard.app` ends with `certificate leaf[subject.OU] = "8WSJPMPR2V"`), so macOS takes each release as the same app, even when the certificate is renewed. The updater can put a release in place of the one before, and the app's permissions and Keychain access stay.
-- Every program in the app (`gh`, `glab`, `herdr-core`, the helper of `node-pty`, `better-sqlite3`, Electron's helpers) is signed with the hardened runtime, a secure timestamp and `build/entitlements.mac.plist`, which notarization asks for. Only the app and Electron's helpers have `build/entitlements.mac.app.plist` in its place, which adds the microphone. `herdr-core` and the others run from a copy in the data folder, and the copy keeps its signature and works.
+- Every program in the app (`gh`, `glab`, `herdr-core`, the helper of `node-pty`, `better-sqlite3`, Electron's helpers) is signed with the hardened runtime, a secure timestamp and `build/entitlements.mac.plist`, which notarization asks for. Only the app and Electron's helpers have `build/entitlements.mac.app.plist` in its place, which adds the microphone, and [Axiboard Screen](#on-a-mac-axiboard-screen) has `build/entitlements.mac.screen.plist`, which holds none. `herdr-core` and the others run from a copy in the data folder, and the copy keeps its signature and works.
 - The Keychain asks once for the secrets the app keeps there, not at each version (see below).
 
 `scripts/sign-mac.mjs` signs and notarizes. It picks the certificate by its team (the `OU` of the certificate), not by one certificate: a renewed one of the team signs as well, and a build whose `CSC_LINK` holds another team's, another kind of certificate or a certificate without its key stops with a message. It also signs each dmg as electron-builder makes it, sends it to Apple, waits, and staples the ticket (electron-builder notarizes the app and does not notarize the dmg; it deletes the build's keychain before its last hook runs, so the dmg is handled in `artifactBuildCompleted`). The zips of the updates hold the stapled apps, and `latest-mac.yml` lists the zips only (`dmg.writeUpdateInfo` is off: stapling changes the dmg after electron-builder would have written its checksum, and the updater never reads it). Without `CSC_LINK` the app is signed ad hoc, as any build made from the source: it runs, and says when there is a new version, but macOS would not let it replace itself: it opens the download page.

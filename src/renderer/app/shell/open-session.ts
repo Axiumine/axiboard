@@ -288,9 +288,15 @@ function startedAgain(pending: PendingSession | undefined, picked?: Rec | null):
   if (pending.launch) pending.launch = startedLaunch(relaunchOptions(pending.launch.options, picked));
 }
 
-/** How a session is opened: `showFailure` false when the one who asks says itself why it could not start. */
+/** How a session is opened: `showFailure` false when the one who asks says itself why it could not start, `isShown` false for one that starts where it does not take the place of what is on screen. */
 export interface OpenHow {
   showFailure?: boolean;
+  isShown?: boolean;
+}
+
+/** What was started comes in front of what is on screen, unless who asked says not to. */
+function bringForward(sessionId: string, how: OpenHow | undefined): void {
+  if (how?.isShown !== false) showSession(sessionId);
 }
 
 /**
@@ -345,7 +351,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
 
   startedAgain(pending, customOptions);
 
-  showSession(sessionId);
+  bringForward(sessionId, how);
   void pollActiveSessions();
 }
 

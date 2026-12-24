@@ -34,9 +34,11 @@ import { withoutOtherCheckouts } from './other-checkouts';
 import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
 import { briefRules } from './brief-rules';
-import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
+import { listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
 import { askBeforeDelete, sessionFiled } from './project-hooks';
+import { ADDED_FILES_DIR, REPOS_DIR } from './project-layout';
+import { recentFilesIn } from './recent-files';
 import { readRepositories } from './git-overview';
 import * as localFiles from './local-ignore';
 import { present } from '../common/present';
@@ -129,8 +131,6 @@ const planParser = require('../../shared/src/plan-parser') as PlanParserApi;
 
 // ~/Axiboard, and ~/Axiboard-test in a test package (test-package.ts).
 const DEFAULT_ROOT_NAME = (require('./test-package') as typeof import('./test-package')).defaultProjectsRootName(process.execPath);
-const REPOS_DIR = 'repos';
-const ADDED_FILES_DIR = 'added-files';
 // The block Axiboard keeps in the .gitignore of a project folder that is a Git
 // repository: the project's own local files and the repositories inside it.
 const GITIGNORE_FILE = '.gitignore';
@@ -718,46 +718,12 @@ function addedFilesAtRoot(root: string) {
   return { dirPath, files };
 }
 
-// Bounds for the Overview's Recent Files walk, so a project folder that
-// collects something huge cannot stall the page.
-const RECENT_FILES_MAX_DEPTH = 6;
-const RECENT_FILES_MAX_ENTRIES = 5000;
-
-/**
- * The newest files in the project folder, by when each was created, so a plan
- * edited every hour does not crowd out a file added today. Skips the briefs
- * and the local.sh every project starts with, attached repositories under repos/, hidden
- * entries and dependency folders. Symlinks are not followed.
- */
-function listRecentProjectFiles(projectId: string, limit: unknown = 5) {
+/** The newest files in the project folder, by when each came (recent-files.ts), so a plan edited every hour does not crowd out a file added today. */
+async function listRecentProjectFiles(projectId: string, limit: unknown = 5) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  const count = Math.max(1, Math.min(50, Number(limit) || 5));
-  const root = project.root;
-  const found: Array<{ name: string; relativePath: string; added: string; size: number; addedMs: number }> = [];
-  let visited = 0;
-  const walk = (rel: string, depth: number): void => {
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { return; }
-    for (const entry of entries) {
-      if (++visited > RECENT_FILES_MAX_ENTRIES) return;
-      if (entry.name.startsWith('.')) continue;
-      const childRel = rel ? path.join(rel, entry.name) : entry.name;
-      if (entry.isDirectory()) {
-        if ((!rel && entry.name === REPOS_DIR) || ENV_SKIP_DIRS.has(entry.name) || depth >= RECENT_FILES_MAX_DEPTH) continue;
-        walk(childRel, depth + 1);
-      } else if (entry.isFile() && !(!rel && (BRIEF_FILES.includes(entry.name) || entry.name === ENV_FILE_NAME))) {
-        let stat: fs.Stats;
-        try { stat = fs.lstatSync(path.join(root, childRel)); } catch { continue; }
-        // Filesystems that do not record creation time report 0; use mtime there.
-        const addedMs = stat.birthtimeMs > 0 ? stat.birthtimeMs : stat.mtimeMs;
-        found.push({ name: entry.name, relativePath: childRel, added: new Date(addedMs).toISOString(), size: stat.size, addedMs });
-      }
-    }
-  };
-  walk('', 0);
-  found.sort((a, b) => b.addedMs - a.addedMs || a.relativePath.localeCompare(b.relativePath));
-  return { ok: true, files: found.slice(0, count).map(({ addedMs, ...file }) => file) };
+  const { files } = await recentFilesIn(project.root, Math.max(1, Math.min(50, Number(limit) || 5)));
+  return { ok: true, files: files.map(({ addedMs, ...file }) => ({ ...file, added: new Date(addedMs).toISOString() })) };
 }
 
 function listAddedFiles(projectId: string) {

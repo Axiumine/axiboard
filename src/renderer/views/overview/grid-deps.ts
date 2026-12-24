@@ -26,10 +26,13 @@ export const gridDeps: {
   TrackCards: ComponentType<{ project: PProject }>;
   /** Asks for the name of a new track, and adds it. */
   newTrack: (project: PProject) => void;
+  /** added-files.ts: copies these files into the project's added-files/. It never rejects: the user is told what could not be added. */
+  addFiles: (project: PProject, paths: readonly string[]) => Promise<void>;
 } = {
   runAction: () => Promise.resolve(false),
   graphLines: () => '',
   readGraphStyle: () => Promise.resolve(),
   TrackCards: () => null,
   newTrack: () => {},
+  addFiles: () => Promise.resolve(),
 };

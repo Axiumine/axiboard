@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import {
   ACCENT_DEFAULT,
+  COMPUTER_ONLY,
   EDITOR_PREFS,
   FIELDS,
   changedPatch,
@@ -9,7 +10,6 @@ import {
   type FieldKind,
   type SettingField,
 } from '@axiboard/shared/settings-model';
-import { COMPUTER_ONLY } from '@axiboard/shared/settings-choices';
 import type { GlobalSettingsInfo, HarnessOption, SavedGlobalSettings, TerminalEngineStatus } from './types';
 
 // The computer's Application, Notifications, Features, Agents and Editor settings on the phone: which

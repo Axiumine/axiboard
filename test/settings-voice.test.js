@@ -17,9 +17,9 @@ test('the voice is off until the user turns it on, and is set for the whole comp
   assert.ok(fields.every((field) => !field.folder && field.label && field.help));
 });
 
-test('it has a tab on the computer, and none on the phone, whose microphone is another one', () => {
-  assert.ok(M.DESKTOP_TABS.some(({ key, label }) => key === 'voice' && label === 'Voice'));
-  assert.ok(!M.PHONE_TABS.some(({ key }) => key === 'voice'));
+test('it has a tab on the computer and on the phone, which does not change what opens the microphone of the computer', () => {
+  for (const tabs of [M.DESKTOP_TABS, M.PHONE_TABS]) assert.ok(tabs.some(({ key, label }) => key === 'voice' && label === 'Voice'));
+  assert.deepEqual(M.COMPUTER_ONLY.filter((key) => key.startsWith('voice')), ['voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening']);
 });
 
 test('a language is one of the list, and the rest is text of a sane length', () => {

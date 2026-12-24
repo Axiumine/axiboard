@@ -41,6 +41,8 @@ interface FieldBase {
   expressions?: boolean;
   /** Shown only with this app theme. */
   onlyTheme?: string;
+  /** Changed on the computer only: a phone may not. */
+  where?: 'computer';
 }
 
 /** A 'choice' field names its choices; for shellProfile these are only 'auto': the rest come from the computer. */
@@ -79,7 +81,7 @@ const DESKTOP_TABS: readonly Tab[] = [
   { key: 'knowledge', label: 'Node Knowledge' },
   { key: 'improver', label: 'Prompt Improver' },
 ];
-const PHONE_TABS: readonly Tab[] = [{ key: 'computer', label: 'Computer' }, ...DESKTOP_TABS.filter(({ key }) => key !== 'voice')]; // the voice's microphone is the computer's
+const PHONE_TABS: readonly Tab[] = [{ key: 'computer', label: 'Computer' }, ...DESKTOP_TABS];
 
 // The themes of the whole app (app-themes.js): the app's own look, then the
 // built-in ones and the community ones.
@@ -208,6 +210,8 @@ const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab 
     help: LANGUAGE_SERVERS.help, default: true, folder: false },
 ];
 const FIELD_BY_KEY = new Map<string, SettingField>(FIELDS.map((f): [string, SettingField] => [f.key, f]));
+/** The settings only the computer may change: what they allow is about who sits at it. */
+const COMPUTER_ONLY: readonly string[] = FIELDS.filter(({ where }) => where === 'computer').map(({ key }) => key);
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const isList = (value: unknown): value is unknown[] => Array.isArray(value);
@@ -479,14 +483,10 @@ export type {
 
 export {
   DESKTOP_TABS, PHONE_TABS,
-  FIELDS, EDITOR_PREFS,
-  APP_THEME_CHOICES,
-  UI_FONT_CHOICES, SESSION_READ_CHOICES,
-  CODE_FONT_CHOICES,
-  ACCENT_DEFAULT, ACCENT_PRESETS,
-  KNOWLEDGE_CONFIG_FIELDS, KNOWLEDGE_SOURCE_LABELS,
-  validateGlobalPatch,
-  validateFolderPatch,
+  FIELDS, COMPUTER_ONLY, EDITOR_PREFS,
+  APP_THEME_CHOICES, UI_FONT_CHOICES, SESSION_READ_CHOICES, CODE_FONT_CHOICES,
+  ACCENT_DEFAULT, ACCENT_PRESETS, KNOWLEDGE_CONFIG_FIELDS, KNOWLEDGE_SOURCE_LABELS,
+  validateGlobalPatch, validateFolderPatch,
   effectiveGlobalValues,
   isFieldShown,
   migrateTheme,

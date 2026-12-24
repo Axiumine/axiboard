@@ -3,8 +3,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import type { PromptImproverInfo } from '@/prompt-improver/model';
-import { COMPUTER_ONLY } from '@axiboard/shared/settings-choices';
-import { FIELDS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
+import { COMPUTER_ONLY, FIELDS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
 import type { KnowledgeBinary, KnowledgeConfig } from '../knowledge';
 import { settingsEntries, type ComputerInfo, type SettingsSources } from '../search';
 import { settingsTabs } from '../tabs';

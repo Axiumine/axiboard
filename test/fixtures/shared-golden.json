@@ -11688,7 +11688,6 @@
     "ACCENT_PRESETS",
     "SESSION_READ_CHOICES",
     "FEATURE_FIELDS",
-    "COMPUTER_ONLY",
     "ALERT_FIELDS"
    ],
    "values": {
@@ -11957,9 +11956,6 @@
       "folder": false,
       "where": "computer"
      }
-    ],
-    "COMPUTER_ONLY": [
-     "agentsSeeScreen"
     ],
     "ALERT_FIELDS": [
      {
@@ -12658,6 +12654,7 @@
     "DESKTOP_TABS",
     "PHONE_TABS",
     "FIELDS",
+    "COMPUTER_ONLY",
     "EDITOR_PREFS",
     "APP_THEME_CHOICES",
     "UI_FONT_CHOICES",
@@ -12735,6 +12732,10 @@
      {
       "key": "agents",
       "label": "Agents"
+     },
+     {
+      "key": "voice",
+      "label": "Voice"
      },
      {
       "key": "editor",
@@ -13925,6 +13926,12 @@
       "default": true,
       "folder": false
      }
+    ],
+    "COMPUTER_ONLY": [
+     "agentsSeeScreen",
+     "voiceShortcut",
+     "voiceMicrophone",
+     "voiceAlwaysListening"
     ],
     "EDITOR_PREFS": [
      {
@@ -40448,7 +40455,6 @@
      "ACCENT_PRESETS",
      "SESSION_READ_CHOICES",
      "FEATURE_FIELDS",
-     "COMPUTER_ONLY",
      "ALERT_FIELDS"
     ]
    }
@@ -40486,6 +40492,7 @@
      "DESKTOP_TABS",
      "PHONE_TABS",
      "FIELDS",
+     "COMPUTER_ONLY",
      "EDITOR_PREFS",
      "APP_THEME_CHOICES",
      "UI_FONT_CHOICES",

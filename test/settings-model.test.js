@@ -9,7 +9,7 @@ const M = require(srcPaths.file('public/settings-model'));
 
 test('tabs: desktop order, the phone starts with Computer', () => {
   assert.deepEqual(M.DESKTOP_TABS.map(t => t.key), ['application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.PHONE_TABS.map(t => t.key), ['computer', 'application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(M.PHONE_TABS.map(t => t.key), ['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
   assert.deepEqual(M.DESKTOP_TABS.map(t => t.label), ['Application', 'Notifications', 'Features', 'Agents', 'Voice', 'Editor', 'Node Knowledge', 'Prompt Improver']);
   assert.equal(M.PHONE_TABS[0].label, 'Computer');
 });

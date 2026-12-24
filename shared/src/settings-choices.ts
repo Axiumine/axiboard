@@ -42,7 +42,7 @@ const SESSION_READ_CHOICES: FieldChoice[] = [
   { value: 'all', label: 'Every project' },
 ];
 
-/** A switch of the Features tab. `where`: a phone neither shows nor changes it. */
+/** A switch of the Features tab. `where`: a phone does not change it. */
 interface FeatureField { key: string; tab: 'features'; section: string; kind: 'bool'; choices?: undefined; label: string; help: string; default: boolean; folder: false; where?: 'computer' }
 
 // Features: what the app does beyond its sessions, each with a switch. A new one
@@ -84,9 +84,6 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
     help: 'A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. Not available on a Mac yet.', default: false, folder: false, where: 'computer' },
 ];
 
-/** The settings only the computer may change: what they allow is about who sits at it. */
-const COMPUTER_ONLY: readonly string[] = FEATURE_FIELDS.filter(({ where }) => where === 'computer').map(({ key }) => key);
-
 export type { FieldChoice, AccentPreset, FeatureField };
 
 /** A line of Settings › Notifications: a kind of notification to have, or after how long. */
@@ -103,4 +100,4 @@ const ALERT_FIELDS: readonly AlertField[] = [
     help: 'An agent you asked to tell you something does it (its notify_user tool), or sends you a message, and goes on working.', default: true, folder: false },
 ];
 
-export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES, FEATURE_FIELDS, COMPUTER_ONLY, ALERT_FIELDS };
+export { UI_FONT_CHOICES, CODE_FONT_CHOICES, ACCENT_DEFAULT, ACCENT_PRESETS, SESSION_READ_CHOICES, FEATURE_FIELDS, ALERT_FIELDS };

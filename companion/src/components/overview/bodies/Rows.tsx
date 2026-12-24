@@ -207,9 +207,9 @@ const styles = StyleSheet.create({
   done: { color: colors.textDim, textDecorationLine: 'line-through' },
   strong: { fontWeight: '600' },
   detail: { flexShrink: 1, maxWidth: '40%', color: colors.textDim, fontSize: 13 },
-  // With a large text it leaves room for the words before it.
+  // With a large text the two leave room for the words before them.
   state: { flexShrink: 0, maxWidth: '55%', fontSize: 13, fontWeight: '600' },
-  meta: { flexShrink: 0, color: colors.textDim, fontSize: 13, fontVariant: ['tabular-nums'] },
+  meta: { flexShrink: 0, maxWidth: '55%', color: colors.textDim, fontSize: 13, fontVariant: ['tabular-nums'] },
   // 48 wide with the padding of the card on its left.
   tick: { width: 48, height: 48, marginLeft: -CARD_PADDING, paddingLeft: CARD_PADDING, justifyContent: 'center' },
   ring: { position: 'absolute', left: CARD_PADDING + 1, top: 14 },

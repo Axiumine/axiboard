@@ -15,6 +15,7 @@ import { useAreaWidth, useTextScale } from '@/layout/size';
 import type { OverviewPage } from '@/overview/action-run';
 import { runAction } from '@/overview/actions';
 import { askEdit, useAskedEdit, useEditPage, useOpenEdit } from '@/overview/edit/open-edits';
+import { useFieldInSight } from '@/overview/field-in-sight';
 import { CardScaleContext, cardScaleFor, GAP } from '@/overview/fit';
 import { framesOf, heightOfAll } from '@/overview/frames';
 import { useLayout, type LayoutRead } from '@/overview/layout-queries';
@@ -141,6 +142,7 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
 
   const { run, sheet } = useActions({ project, tabs, onSelectTab, inView });
   const scroll = useTabScroll(project.id, 'overview');
+  const keepFieldInSight = useFieldInSight(scroll.ref);
   const refresh = () => Promise.all([onRefresh(), layout.readAgain(), refreshSources(project.id, { onScreen: names, all: items.flatMap(({ id }) => sourcesOf(id)) })]);
   const pull = usePullRefresh(refresh);
 
@@ -149,7 +151,7 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
       <ScrollView
         {...scroll}
         refreshControl={pull}
-        onLayout={(event) => { scroll.onLayout(event); sight.sized(event.nativeEvent.layout.height); }}
+        onLayout={(event) => { scroll.onLayout(event); sight.sized(event.nativeEvent.layout.height); keepFieldInSight(event.nativeEvent.layout.height); }}
         onContentSizeChange={(content, height) => { scroll.onContentSizeChange(content, height); if (content) setInside(content - 2 * GAP); }}
         onScroll={(event) => sight.scrolled(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={100}

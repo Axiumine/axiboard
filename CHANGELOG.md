@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Axiboard Mobile and Axiboard Remote: Back, or Escape, while a row of a list is dragged puts it back in its place, and nothing else.
+
 ## [1.29.0] - 2026-12-24
 
 ### Added

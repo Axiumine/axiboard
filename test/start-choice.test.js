@@ -60,6 +60,12 @@ test('an effort named alone goes on the user\'s CLI and model', () => {
   assert.deepEqual(chosen({ effort: 'ultra' }, 'claude', choice('codex', 'gpt-mine', 'high')).slice(0, 2), ['codex', 'gpt-mine']);
 });
 
+test('an effort named alone that the chosen CLI is not known to have stays with the caller\'s own CLI', () => {
+  assert.deepEqual(chosen({ effort: 'ultra' }, 'codex', choice('claude', 'opus', 'max')), ['codex', 'gpt-folder', 'medium'], 'Claude Code has no such effort');
+  assert.deepEqual(chosen({ effort: 'max' }, 'claude', choice('opencode', 'a/b', 'high')), ['claude', 'haiku', 'low'], 'with OpenCode it depends on the model');
+  assert.deepEqual(chosen({ effort: 'max' }, 'opencode', choice('opencode', 'a/b', 'high')).slice(0, 2), ['opencode', 'a/b'], 'the caller\'s own CLI is the chosen one');
+});
+
 test('a CLI that is turned off is not used, and the caller\'s starts as before', () => {
   const settings = choice('codex', 'gpt-mine', 'high');
   const got = withStartChoice({}, 'claude', settings, cli => cli !== 'codex');
@@ -77,6 +83,5 @@ test('OpenCode checks the names before it starts: there is a way to start withou
   const settings = choice('opencode', 'a/b', 'high');
   assert.deepEqual(chosen({}, 'claude', settings), ['opencode', 'a/b', 'high', 'can do without']);
   assert.equal(withStartChoice({}, 'claude', settings, allOn).fallback, settings);
-  assert.deepEqual(chosen({ effort: 'low' }, 'claude', settings).slice(0, 2), ['opencode', 'a/b']);
   assert.equal(withStartChoice({ cli: 'opencode', model: 'c/d' }, 'claude', settings, allOn).fallback, undefined, 'a model the caller names is not given up');
 });

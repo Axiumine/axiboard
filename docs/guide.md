@@ -699,9 +699,9 @@ The models and the efforts are the ones each CLI lists; a model that is not list
 
 For `start_session`, what the agent names always wins, then this choice, then the settings of the folder and the CLI of the session that starts it:
 
-- A model named without a CLI is a model of the caller's own CLI, and the choice counts only for the CLI it was made for: a model of one CLI never goes with another.
+- A model named without a CLI is a model of the caller's own CLI, and the choice counts only for the CLI it was made for: a model of one CLI never goes with another. An effort named alone goes with the chosen CLI when that has it, and with the caller's own when it does not.
 - The chosen model and effort go together: when the agent names another model, the chosen effort is not used either. A chosen model with no effort runs with its own default.
-- A chosen CLI that is turned off in CLI Agents is not used, and the page says so. A model or an effort that cannot be used any more is left out. OpenCode checks its model when it starts: if it refuses the chosen one, the session starts without it, and the answer of `start_session` has a `note` that says why.
+- A chosen CLI that is turned off in CLI Agents is not used, and the page says so. An effort the CLI does not have is left out. The name of a model is not checked: Claude Code and Codex start with it as it is written, and say so when they do not have it. OpenCode checks its model when it starts: if it refuses the chosen one, the session starts without it, and the answer of `start_session` has a `note` that says why.
 
 The sessions you ask for [by voice](#what-the-voice-may-do) follow the same choice, but there a model OpenCode refuses is an error: what you said yes to is what starts, and nothing else.
 

@@ -71,6 +71,10 @@ async function show() {
     texts: () => textsOf(renderer),
     pick: async (label: string) => { expect(await pressText(renderer, label)).toBe(true); await settle(); },
     text: (label: string): unknown => input(label).value,
+    type: async (label: string, text: string) => {
+      await act(async () => { input(label).onFocus(); });
+      await act(async () => { input(label).onChangeText(text); });
+    },
     write: async (label: string, text: string) => {
       await act(async () => { input(label).onFocus(); });
       await act(async () => { input(label).onChangeText(text); });
@@ -88,6 +92,21 @@ it('shows the two roles, and another provider empties the model and the effort o
   await tab.pick('Folder settings');
   expect(sent()).toEqual([{ workSessionsProvider: '' }]);
   expect([tab.text('Sessions started for you: model'), tab.text('Sessions started for you: effort')]).toEqual(['', '']);
+});
+
+it('a name being typed for one provider is not kept for another, chosen here or on the computer', async () => {
+  held = { ...held, workSessionsProvider: 'claude' };
+  const tab = await show();
+  await tab.type('Sessions started for you: model', 'opus');
+  await tab.type('Reasoning: model', 'qwen');
+  held = { ...held, workSessionsProvider: 'codex' };
+  await act(async () => { await queryClient.invalidateQueries(); });
+  await settle();
+  expect([tab.text('Sessions started for you: model'), tab.text('Reasoning: model')]).toEqual(['', 'qwen']);
+  await tab.type('Sessions started for you: model', 'gpt-a');
+  await tab.pick('Folder settings');
+  expect(tab.text('Sessions started for you: model')).toBe('');
+  expect(sent()).toEqual([{ workSessionsProvider: '' }]);
 });
 
 it('saves a name as it is written, and says why the computer refuses one', async () => {

@@ -93,7 +93,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       {sections.map(({ section, fields }) => (
         <Section key={section} title={section}>
           {fields.map((field) => (
-            <Fragment key={field.key}>
+            <Fragment key={controlKey(field, { ...info.values, ...saves.pending })}>
               {/* The CLIs have a row each (HarnessControls). */}
               {field.kind === 'harnesses'
                 ? <Control field={field} info={info} {...saves} />
@@ -108,6 +108,16 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
       {tab === 'agents' ? <ClaudeAccountsSection /> : null}
     </SettingsScroll>
   );
+}
+
+/**
+ * A model and an effort belong to the provider of their role (Who does the
+ * work): with another provider their field starts again, so that a name being
+ * typed for the one before is not saved for the new one.
+ */
+function controlKey(field: SettingsField, values: Readonly<Record<string, unknown>>): string {
+  const role = /^(work(?:Reasoning|Sessions))(?:Model|Effort)$/.exec(field.key)?.[1];
+  return role ? `${field.key} ${String(values[`${role}Provider`])}` : field.key;
 }
 
 /**

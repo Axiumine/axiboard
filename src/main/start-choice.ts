@@ -4,7 +4,8 @@
 // say (start_session, in session-starts.ts). In this order:
 //
 // 1. What the caller names always wins. A model named without a CLI is one of
-//    the caller's own CLI.
+//    the caller's own CLI. So is an effort named alone, when the CLI of the
+//    user's choice is not known to have it.
 // 2. The user's choice in Settings › Agents › Who does the work, for the CLI it
 //    was made for and no other. Its model and its effort go together: with
 //    another model the caller names, neither is used.
@@ -49,12 +50,19 @@ function optionsOf({ provider, model, effort }: WorkChoice & { provider: Cli }, 
   return named === undefined || named === model ? { [keys.model]: model, [keys.effort]: effort } : {};
 }
 
+/** The CLI it starts with when the user has a choice: an effort the caller names alone moves to the chosen CLI only if that has it. */
+function cliOf(named: Named, own: Cli, chosen: Cli): Cli {
+  if (named.cli) return named.cli;
+  if (named.model !== undefined) return own;
+  return named.effort === undefined || MODEL_OPTIONS[chosen].efforts?.includes(named.effort) ? chosen : own;
+}
+
 /** `own` is the caller's CLI; `settings` are those of the folder the session starts in, where the choice is too. */
 export function withStartChoice<S extends object>(named: Named, own: Cli, settings: S, isCliEnabled: (cli: string) => boolean): StartChoice<S> {
   const choice = usableChoice(settings);
   const before: StartChoice<S> = { cli: named.cli ?? own, settings };
   if (!choice || !isCliEnabled(choice.provider)) return before;
-  const cli = named.cli ?? (named.model === undefined ? choice.provider : own);
+  const cli = cliOf(named, own, choice.provider);
   if (cli !== choice.provider) return before;
   const options = optionsOf(choice, named.model);
   if (!Object.keys(options).length) return { cli, settings };

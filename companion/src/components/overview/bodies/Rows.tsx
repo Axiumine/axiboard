@@ -96,12 +96,15 @@ function Tick({ row, check, title, onAction }: { row: Row; check: NonNullable<Ro
 type MainProps = { row: Row; shape: Shape; /** How many its detail may take, when the row is tall. */ lines: number; width: number; /** The widget's. */ title: string; onAction: RunAction };
 
 function Main({ row, shape, lines, width, title, onAction }: MainProps) {
-  const inside = (
+  const isAtTop = shape !== 'short' && lines > 1;
+  const parts = (
     <>
-      {row.check ? null : <View style={shape !== 'short' && lines > 1 && styles.atTop}><Mark icon={row.icon} tone={row.tone} /></View>}
+      {row.check ? null : <View style={isAtTop && styles.atTop}><Mark icon={row.icon} tone={row.tone} /></View>}
       {shape === 'short' ? <ShortText row={row} width={width} /> : <TallText row={row} lines={lines} />}
     </>
   );
+  // A text that takes fewer lines than it may stands in the middle of its row, and the mark with it.
+  const inside = isAtTop ? <View style={styles.together}>{parts}</View> : parts;
   // What a row leaves out counts as cut.
   if (row.open) return <ActionArea action={row.open} label={allOf(row)} style={styles.main} longPress={wholeText(title, allOf(row))} onAction={onAction}>{inside}</ActionArea>;
   // The box of a row that has one says all of it already.
@@ -196,6 +199,7 @@ const styles = StyleSheet.create({
   words: { flex: 1 },
   // Beside the first line of a text of several.
   atTop: { alignSelf: 'flex-start', paddingTop: 2 },
+  together: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   first: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   name: { flexShrink: 1, color: colors.text, fontSize: 15, lineHeight: 21, fontWeight: '600' },
   under: { color: colors.textDim, fontSize: 13, lineHeight: 18 },

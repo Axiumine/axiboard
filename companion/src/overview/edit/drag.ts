@@ -70,9 +70,15 @@ const isSameDrop = (a: Drop, b: Drop): boolean => ('w' in a ? 'w' in b && a.w ==
 export class GridDrag {
   /** How far what is held is from its place. */
   readonly shift = new Animated.ValueXY();
+  /** The swipe between the tabs, if there is one. */
+  readonly swipe: LegacyPanGesture | null;
   #port: DragPort | null = null;
   #pressed: Pressed | null = null;
   #frame = 0;
+
+  constructor(swipe: LegacyPanGesture | null = null) {
+    this.swipe = swipe;
+  }
 
   /** The grid it drags in, as it is from now on. */
   connect(port: DragPort): void {
@@ -155,5 +161,6 @@ export function widgetGesture(id: string, drag: GridDrag, onPick: (id: string) =
   if (!ON_COMPUTER) return Gesture.Race(hold, tap);
   const mouse = follow(Gesture.Pan().minDistance(MOUSE_DISTANCE))
     .onTouchesDown((event, manager) => { if (event.pointerType !== PointerType.MOUSE) manager.fail(); });
-  return Gesture.Race(mouse, hold, tap);
+  // The swipe waits for the mouse: dragged sideways, a corner is behind it at once, and the swipe would take it first.
+  return Gesture.Race(drag.swipe ? mouse.blocksExternalGesture(drag.swipe) : mouse, hold, tap);
 }

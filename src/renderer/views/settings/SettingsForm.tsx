@@ -13,6 +13,7 @@ import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as AppThemes from '../../../../shared/src/app-themes';
 import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
+import { InstallationSection } from './InstallationSection';
 import { InstallersSection } from './InstallersSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
@@ -353,6 +354,8 @@ function AboutSections({ repositoryUrl }: Readonly<{ repositoryUrl: string }>) {
           <button className="settings-check-updates-btn" id="sv-licenses-btn" type="button">View Licenses</button>
         </Field>
       </div>
+
+      <InstallationSection />
 
       <div className="settings-section">
         <div className="settings-section-title">Updates</div>

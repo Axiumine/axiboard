@@ -1156,6 +1156,10 @@
           "args": []
         },
         {
+          "method": "getInstallationParts",
+          "args": []
+        },
+        {
           "method": "onKnowledgeChanged",
           "args": [
             "[fn]"

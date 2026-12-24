@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   opened: vi.fn(() => Promise.resolve()),
   drawn: vi.fn(() => Promise.resolve()),
   viewer: null as HTMLElement | null,
+  /** Whether the user leaves an Overview that is not saved; null with nothing to save. */
+  leaves: null as boolean | null,
   selected: null as { id: string } | null,
   showTab: vi.fn(),
   place: null as object | null,
@@ -28,6 +30,7 @@ vi.mock('./files-tab', () => ({
   openFileInProjectEditor: h.opened,
   renderFilesTab: h.drawn,
 }));
+vi.mock('../overview/edit/leave', () => ({ isOverviewUnsaved: () => h.leaves !== null, leaveOverview: () => Promise.resolve(h.leaves) }));
 vi.mock('../project-page/shell-state', () => ({ projectViewerEl: () => h.viewer }));
 vi.mock('../project-page/routing', () => ({ showProjectTab: h.showTab, showPageTab: h.showTab }));
 vi.mock('../../app/nav/current-place', () => ({ currentPlace: () => h.place }));
@@ -308,6 +311,19 @@ describe('the command palette', () => {
     expect(h.showTab).toHaveBeenCalledWith(project, 'files');
     expect(h.drawn).not.toHaveBeenCalled();
     expect(h.opened).toHaveBeenCalledWith(project, '.env', { root: '/work/api' });
+  });
+
+  test.each([[false, 0], [true, 1]])('over an Overview that is not saved the user is asked first (leaves: %s)', async (leaves, times) => {
+    h.place = { kind: 'session', project };
+    h.selected = { id: 'other' };
+    h.leaves = leaves;
+    act(() => { openCommandPalette(); });
+    await act(() => Promise.resolve());
+    fireEvent.change(input(), { target: { value: '.env' } });
+    await act(async () => { fireEvent.keyDown(input(), { key: 'Enter' }); for (let i = 0; i < 5; i++) await Promise.resolve(); });
+    h.leaves = null;
+    expect(h.ui.root).toBe(leaves ? '/work/api' : '/work/shop');
+    expect([callsOf(h.showTab).length, callsOf(h.opened).length]).toEqual([times, times]);
   });
 
   test('on the project on screen, a file opens in its Files tab as Go to File does', async () => {

@@ -101,7 +101,11 @@ test('the hosts glab is signed in to are read once for a while, and trusted as G
   assert.equal(asked, 1);
   common.forgetHosts();
   glab.init({ runGlab: async () => ({ stdout: 'not json', stderr: 'glab: boom', code: 1 }) });
-  assert.equal((await issues.list(kit.DIR)).code, 'no-remote', 'without the hosts a self-managed server is not known as GitLab');
+  assert.equal((await issues.list(kit.DIR)).code, 'glab-failed', 'a glab that fails is the reason, and not that there is no remote');
+  common.forgetHosts();
+  kit.setUp([], [{ name: 'origin', url: 'git@github.com:acme/widgets.git' }]);
+  glab.init({ runGlab: async () => ({ stdout: 'not json', stderr: 'glab: boom', code: 1 }) });
+  assert.equal((await issues.list(kit.DIR)).code, 'no-remote', 'no other server is among the remotes: there is nothing glab could tell');
 });
 
 test('what GitLab gives is read into shapes of the view, and what it leaves out into plain defaults', () => {

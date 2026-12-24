@@ -42,7 +42,6 @@ export const own = {
   renderPlanMeta: viaGlobal<typeof overview.renderPlanMeta>('renderPlanMeta', () => overview.renderPlanMeta),
   // folder-git.tsx
   applyGitStatus: viaGlobal<typeof folderGit.applyGitStatus>('applyGitStatus', () => folderGit.applyGitStatus),
-  folderModeText: viaGlobal<typeof folderGit.folderModeText>('folderModeText', () => folderGit.folderModeText),
   folderSettingsText: viaGlobal<typeof folderGit.folderSettingsText>('folderSettingsText', () => folderGit.folderSettingsText),
   // project-window.ts
   switchProjectWindowTab: viaGlobal<typeof projectWindow.switchProjectWindowTab>('switchProjectWindowTab', () => projectWindow.switchProjectWindowTab),

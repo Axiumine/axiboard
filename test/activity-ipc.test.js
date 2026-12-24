@@ -21,6 +21,8 @@ beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-ipc-'))
 afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); });
 
 function setup({ name = 'Demo app', where } = {}) {
+  const clock = { now: Date.UTC(2026, 11, 20) };
+  const running = new Set();
   const db = { listProjects: () => [{ id: 'p1', root: APP }], getAllMeta: () => new Map(), getMeta: () => null, getCachedSessionInfo: () => null };
   const service = new ActivityService({ database: memoryDatabase(), db, todosOf: () => [], progress: () => null });
   commit(service.store, { sessionId: 's1', projectPath: APP, title: 'First' }, [call('a', at(1, 10), 'Bash', 'npm test'), call('b', at(1, 11), 'Read', '/Users/demo/app/a.ts')]);
@@ -31,8 +33,9 @@ function setup({ name = 'Demo app', where } = {}) {
     readAgain: () => { calls.readAgain++; },
     changed: (id) => { calls.changed.push(id); },
     review: {
-      launcher: { launch: async (request) => { calls.launches.push(request); return { sessionId: 'review-1' }; } },
-      placeOf: () => ({ target: { projectPath: APP } }), settingsFor: () => ({ agentSessions: true }), now: () => new Date(Date.UTC(2026, 11, 20)), newId: () => 'r1',
+      launcher: { launch: async (request) => { calls.launches.push(request); running.add(`review-${calls.launches.length}`); return { sessionId: `review-${calls.launches.length}` }; } },
+      placeOf: () => ({ target: { projectPath: APP } }), settingsFor: () => ({ agentSessions: true }), now: () => new Date(clock.now), newId: () => `r${calls.launches.length + 1}`,
+      isRunning: async sessionId => running.has(sessionId),
     },
     history: {
       appVersion: '1.0.0', now: () => new Date(Date.UTC(2026, 11, 20, 12)),
@@ -42,7 +45,7 @@ function setup({ name = 'Demo app', where } = {}) {
   };
   const ipc = fakeIpc();
   registerActivity(ipc.ipcMain, wrappers, deps);
-  return { ...ipc, deps, calls, service };
+  return { ...ipc, deps, calls, service, clock, running };
 }
 
 test('a time is an ISO one, or nothing', () => {
@@ -117,13 +120,30 @@ test('turning the index off deletes what it holds, and on reads the transcripts 
 });
 
 test('a review is started for the project, and the pages hear of it only when it started', async () => {
-  const { invoke, calls, service } = setup();
+  const { invoke, calls, service, clock } = setup();
   assert.deepEqual(await invoke('review-activity', 'p1'), { sessionId: 'review-1' });
   assert.deepEqual(calls.changed, ['p1']);
   assert.equal(service.store.reviews('p1').length, 1);
   service.saveSetting('p1', 'review', 'off');
+  clock.now += 3 * 60_000;
   assert.match((await invoke('review-activity', 'p1')).error, /Turn on the review/);
   assert.deepEqual(calls.changed, ['p1']);
+});
+
+test('a review asked for twice, together or within two minutes while it runs, is one', async () => {
+  const { invoke, calls, clock, running } = setup();
+  const both = await Promise.all([invoke('review-activity', 'p1'), invoke('review-activity', 'p1')]);
+  assert.deepEqual(both, [{ sessionId: 'review-1' }, { sessionId: 'review-1' }]);
+  clock.now += 2 * 60_000;
+  assert.deepEqual(await invoke('review-activity', 'p1'), { sessionId: 'review-1' });
+  assert.equal(calls.launches.length, 1);
+  // Past the two minutes it is a new one.
+  clock.now += 1;
+  assert.deepEqual(await invoke('review-activity', 'p1'), { sessionId: 'review-2' });
+  // So it is when the last one runs no more.
+  running.clear();
+  assert.deepEqual(await invoke('review-activity', 'p1'), { sessionId: 'review-3' });
+  assert.equal(calls.launches.length, 3);
 });
 
 test('the history is asked for with what was chosen, and written where the user said', async () => {

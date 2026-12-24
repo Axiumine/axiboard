@@ -28,14 +28,23 @@ export interface ActionPlace {
 
 export type KnownSession = SessionFacts & { startedAt: string; endedAt: string };
 
+/** What the sessions of one CLI cost. A model with an answer whose price is not known is in `unpriced`, and that answer is not counted. */
+export interface CliCost { cli: string; usd: number; unpriced: string[] }
+
+/** How many of the commands run most often are listed. */
+export const TOP_COMMANDS = 20;
+
 const PAGE = 100;
 const PAGE_MAX = 500;
 const EVER = '9999';
 
 const IN_RANGE = 'sessionId IN (SELECT value FROM json_each(@ids)) AND at >= @since AND at < @until';
-const IN_DAYS = 'sessionId IN (SELECT value FROM json_each(@ids)) AND day >= @firstDay AND day <= @lastDay';
+export const IN_DAYS = 'sessionId IN (SELECT value FROM json_each(@ids)) AND day >= @firstDay AND day <= @lastDay';
 const TOKENS = 'SUM(input) AS input, SUM(output) AS output, SUM(cacheRead) AS cacheRead, SUM(cacheWrite) AS cacheWrite';
 const ACTION = 'id, sessionId, agent, callId, at, tool, target, state, durationMs, outputChars';
+
+/** The models of a list the database made, by name. */
+export const namesIn = (list: string): string[] => (JSON.parse(list) as string[]).sort((a, b) => a.localeCompare(b));
 
 /** A row without the size nothing is known of: absent, not null. */
 function sized<T extends { outputChars?: number | null }>({ outputChars, ...row }: T): Omit<T, 'outputChars'> & { outputChars?: number } {
@@ -44,7 +53,7 @@ function sized<T extends { outputChars?: number | null }>({ outputChars, ...row 
 
 const paramsOf = ({ sessionIds, since = '', until = EVER }: Range) => ({ ids: JSON.stringify(sessionIds), since, until });
 /** Tokens are kept by day: the days of a range are those it has a part of, and it ends just before `until`. */
-const daysOf = ({ sessionIds, since, until }: Range) => ({
+export const daysOf = ({ sessionIds, since, until }: Range) => ({
   ids: JSON.stringify(sessionIds), firstDay: since ? dayOf(since) : '', lastDay: until ? dayOf(new Date(Date.parse(until) - 1).toISOString()) : EVER,
 });
 
@@ -97,6 +106,9 @@ function prepareAll(db: Database.Database) {
       SELECT date(day, 'weekday 0', '-6 days') AS week, ${TOKENS}, TOTAL(costUsd) AS costUsd,
         COALESCE(SUM(responses) FILTER (WHERE costUsd IS NULL), 0) AS unpriced
       FROM activity_usage WHERE ${IN_DAYS} GROUP BY week ORDER BY week`),
+    costs: db.prepare<[Record<string, unknown>], Omit<CliCost, 'unpriced'> & { unpriced: string }>(`
+      SELECT s.cli, TOTAL(u.costUsd) AS usd, json_group_array(DISTINCT u.model) FILTER (WHERE u.costUsd IS NULL) AS unpriced
+      FROM activity_usage u JOIN activity_sessions s USING (sessionId) WHERE ${IN_DAYS} GROUP BY s.cli ORDER BY s.cli`),
     rows: db.prepare<[Record<string, unknown>], Omit<ActivitySession, 'title' | 'cli' | 'usage'>>(`
       SELECT sessionId, MIN(at) AS startedAt, MAX(at) AS endedAt, COUNT(*) AS actions, SUM(state = 'error') AS errors, COUNT(DISTINCT agent) AS agents
       FROM activity_actions WHERE ${IN_RANGE} GROUP BY sessionId ORDER BY endedAt DESC LIMIT @limit`),
@@ -153,6 +165,11 @@ export class ActivityQueries {
 
   weeks(range: Range): ActivityWeek[] {
     return this.#stmts.weeks.all(daysOf(range));
+  }
+
+  /** What each CLI cost. */
+  costs(range: Range): CliCost[] {
+    return this.#stmts.costs.all(daysOf(range)).map(({ unpriced, ...cost }) => ({ ...cost, unpriced: namesIn(unpriced) }));
   }
 
   /** The tokens of each session, by model. */

@@ -19,6 +19,7 @@ import { GitChanges } from '@/components/git/GitChanges';
 import { NoteEditor } from '@/components/notes/NoteEditor';
 import { NotificationDialogs, SendHeaderButton } from '@/components/notifications/NotificationDialogs';
 import { PullRequestWebPage } from '@/components/pulls/PullRequestWebPage';
+import { afterOverview } from '@/overview/edit/leave';
 import { useProject } from '@/projects/queries';
 import { queryClient } from '@/remote/query';
 import { useSessionTitle } from '@/sessions/titles';
@@ -60,6 +61,10 @@ function Window({ spec }: { spec: WindowSpec }) {
   const sessionName = useSessionTitle(spec.kind === 'session' ? spec.sessionId : undefined);
   // A project's window can change tab in place: the one it was opened with is where it starts.
   const [tab, setTab] = useState<WindowTab>(spec.kind === 'project' ? spec.tab : 'overview');
+  const showTab = (next: WindowTab) => {
+    if (spec.kind === 'project' && next !== 'overview') afterOverview(spec.projectId, () => setTab(next));
+    else setTab(next);
+  };
   const shown: WindowSpec = spec.kind === 'project' ? { ...spec, tab } : spec;
   const title = windowTitle(shown, spec.kind === 'session' ? sessionName : project?.name);
   return (
@@ -67,11 +72,11 @@ function Window({ spec }: { spec: WindowSpec }) {
       <WindowNavigation
         title={title}
         bare={spec.kind === 'session'}
-        tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={setTab} /> : undefined}
+        tabs={spec.kind === 'project' ? <WindowTabs projectId={spec.projectId} active={tab} onChange={showTab} /> : undefined}
         action={spec.kind === 'notifications' ? <SendHeaderButton /> : undefined}
       >
         <View style={styles.fill}>
-          {spec.kind === 'project' ? <ProjectWindow projectId={spec.projectId} tab={tab} onTab={setTab} /> : null}
+          {spec.kind === 'project' ? <ProjectWindow projectId={spec.projectId} tab={tab} onTab={showTab} /> : null}
           {spec.kind === 'note' ? <NoteEditor projectId={spec.projectId} /> : null}
           {spec.kind === 'stats' ? <StatsScreen /> : null}
           {spec.kind === 'processes' ? <ProcessesScreen /> : null}

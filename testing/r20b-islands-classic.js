@@ -3,7 +3,7 @@
 // @ts-check
 'use strict';
 // R20b's island (the project page shell: the main area, folder git, the Overview page, the project
-// window, track cards, Plan and Todos, the side cards, Settings and the Move popover, from legacy
+// window, track cards, Plan and Todos, Settings and the Move popover, from legacy
 // projects-view.js and project-window.js) as one classic script, for the tests that load a legacy
 // page whole without its islands bundle (golden.loadLegacy over index.html): run right after
 // R20a's script (testing/r20a-islands-classic.js), it publishes the names of those two scripts as
@@ -21,8 +21,8 @@ const REMOVED = ['projects-view.js', 'project-window.js'];
 /** @type {string | null} */
 let built = null;
 
-/** The entry of the project page's island (the two scripts' names). */
-const ENTRY = "import { installProjectPage } from './project-page/install';\ninstallProjectPage();\n";
+/** The entry of the project page's island (the two scripts' names), with what the Overview's grid takes from the page. */
+const ENTRY = "import { installProjectPage } from './project-page/install';\nimport { installOverviewGrid } from './overview/grid-island';\ninstallProjectPage();\ninstallOverviewGrid();\n";
 /** The entry of project-window.js's part alone. */
 const WINDOW_ENTRY = "import { installProjectWindow } from './project-page/project-window';\ninstallProjectWindow();\n";
 

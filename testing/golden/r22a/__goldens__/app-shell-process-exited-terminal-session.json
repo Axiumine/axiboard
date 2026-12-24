@@ -431,7 +431,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 13
+      "pendingTimers": 14
     },
     {
       "step": "its shell exited: terminal, row and the saved copy go",
@@ -838,7 +838,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 15
+      "pendingTimers": 16
     }
   ]
 }

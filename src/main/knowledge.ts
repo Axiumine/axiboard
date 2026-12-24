@@ -788,13 +788,14 @@ function knownName(projectId: string, folderPath: string): string {
   return name;
 }
 
-/** Record whether CBM has a graph of the folder, in every project that has it attached. */
+/** Record whether CBM has a graph of the folder, in every project that has it attached, and say so where that is news: a graph can be made or deleted outside the app. */
 function markIndexed(folderPath: string, on: boolean) {
   for (const id of projectsWithFolder(folderPath)) {
     const s = settingsFor(id);
     if ((s.indexed[folderPath] ?? false) === on) continue;
     if (on) s.indexed[folderPath] = true; else delete s.indexed[folderPath];
     saveSettings(id, s);
+    changed(id, folderPath, 'graph');
   }
 }
 
@@ -859,9 +860,7 @@ async function status(projectId: string) {
       const inner = innerGraphs(listed);
       for (const folder of folders) folder.inner = inner.get(folder.path) || [];
       for (const folder of folders) {
-        const existing = folder.name
-          ? listed.find(p => p.name === folder.name)
-          : listed.find(p => samePath(p.root_path, folder.path));
+        const existing = listed.find(p => (folder.name ? p.name === folder.name : samePath(p.root_path, folder.path)));
         if (!existing) {
           // Deleted outside the app (CBM's own tools, a cleared cache).
           if (settings.indexed[folder.path]) markIndexed(folder.path, false);

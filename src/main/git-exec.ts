@@ -108,13 +108,15 @@ interface ExecOptions {
   readTimeoutMs?: number;
   /** What git reads on its standard input. */
   input?: string;
+  /** What its environment has besides, or in place of, the app's. */
+  env?: NodeJS.ProcessEnv;
 }
 
 /** Starts git with `args`, and gives it its input. */
-function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, input }: ExecOptions, done: Done): cp.ChildProcess | undefined {
+function startGit(args: string[], cwd: string | undefined, { maxBuffer = MAX_BUFFER, input, env }: ExecOptions, done: Done): cp.ChildProcess | undefined {
   // A stand-in for execFile (a test's) may give no child.
   // eslint-disable-next-line sonarjs/no-os-command-from-path -- the user's own Git, as everywhere in the app
-  const child = cp.execFile('git', args, { cwd, maxBuffer, env: gitEnv() }, done) as cp.ChildProcess | undefined;
+  const child = cp.execFile('git', args, { cwd, maxBuffer, env: { ...gitEnv(), ...env } }, done) as cp.ChildProcess | undefined;
   // A git that ends before it has read its input says why through `done`, not here.
   if (input !== undefined) child?.stdin?.on('error', () => {});
   // No git waits for what nobody will type: a hook that reads its input gets the end of it.
@@ -162,13 +164,12 @@ function run(args: string[], cwd?: string, options?: ExecOptions): Promise<strin
   });
 }
 
-interface RawOptions {
+interface RawOptions extends Pick<ExecOptions, 'maxBuffer' | 'readTimeoutMs'> {
   allowExitCodes?: (string | number)[];
-  maxBuffer?: number;
 }
 
 /** Run git without trimming its output. Some machine-readable formats use NULs. */
-function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [], maxBuffer }: RawOptions = {}): Promise<string> {
+function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [], ...options }: RawOptions = {}): Promise<string> {
   return new Promise((resolve, reject) => {
     execGit(args, cwd, (err, stdout, stderr) => {
       if (!err || allowExitCodes.some((code) => code === err.code)) {
@@ -178,7 +179,7 @@ function runRaw(args: string[], cwd: string | undefined, { allowExitCodes = [], 
       const error = gitError(args, err, stderr);
       error.stdout = stdout || '';
       reject(error);
-    }, { ...(maxBuffer && { maxBuffer }) });
+    }, options);
   });
 }
 

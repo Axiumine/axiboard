@@ -149,7 +149,8 @@
           "p1",
           "/home/user/demo-shop",
           {
-            "environment": null
+            "environment": null,
+            "maxAge": 60000
           }
         ]
       }

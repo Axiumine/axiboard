@@ -23,14 +23,14 @@ let dir;
 beforeEach(() => { dir = fs.mkdtempSync(path.join(os.tmpdir(), 'activity-wiring-')); });
 afterEach(() => { fs.rmSync(dir, { recursive: true, force: true }); mock.timers.reset(); });
 
-function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}) {
+function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {}, counted = { done: true } } = {}) {
   const app = path.join(dir, 'app');
   const docs = path.join(dir, 'docs');
   fs.mkdirSync(app, { recursive: true });
   const database = memoryDatabase();
   const meta = new Map();
   const cached = new Map();
-  const log = { emitted: [], launches: [], actions: [], again: [], dialogs: [], planReads: [], places: [] };
+  const log = { emitted: [], launches: [], actions: [], again: [], dialogs: [], planReads: [], places: [], jobs: [] };
   const sinks = [];
   const db = {
     database, DATA_DIR: dir, getSetting: () => null, setSetting() {},
@@ -51,7 +51,7 @@ function rig({ plan = { phases: [], todos: [] }, dialog = {}, window = {} } = {}
       recordScheduleRun: () => true,
       resolveScheduleContext: (place) => { log.places.push(place); return { target: { projectPath: app } }; },
     },
-    indexer: { activity: (scope) => { log.again.push(scope); } },
+    indexer: { activity: (scope) => { log.again.push(scope); }, maintain: async (job) => { log.jobs.push(job); return counted; } },
     launcher: { launch: async (request) => { log.launches.push(request); return { sessionId: 'review-1' }; } },
     settingsFor: () => ({ agentSessions: true }),
     transcripts: { action: async (...args) => { log.actions.push(args); return { input: 'in', output: 'out' }; } },
@@ -83,6 +83,15 @@ test('a project is its own folder and the attached ones, and the pages hear of w
   await invoke('save-activity-setting', 'p1', 'index', false);
   await invoke('save-activity-setting', 'p1', 'index', true);
   assert.deepEqual(log.again, ['all']);
+});
+
+test('what the Overview shows is counted by the indexing worker, and what it could not count is an error that says why', async () => {
+  const ask = { sessionIds: ['s1'], since: at(1), firstWeek: at(1), cost: true, review: true, output: true };
+  const { parts, log } = rig({ counted: { counted: { totals: 'all' } } });
+  assert.deepEqual(await parts.service.count(ask), { totals: 'all' });
+  assert.deepEqual(log.jobs, [{ kind: 'count-activity', ...ask }]);
+  await assert.rejects(rig({ counted: { error: 'Indexer closed' } }).parts.service.count(ask), { message: 'Indexer closed' });
+  await assert.rejects(rig().parts.service.count(ask), { message: 'The activity was not counted.' });
 });
 
 test('a review is started where the project\'s sessions start, with the id of a short random one', async () => {

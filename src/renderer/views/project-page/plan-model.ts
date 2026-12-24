@@ -11,6 +11,7 @@ import { lexical } from './tabs-page';
 import type { PSession } from './tabs-page';
 import type { ShellProject } from './shell-state';
 import { rememberPlanFiles } from './project-files';
+import { active } from '../../../../shared/src/plan-entries';
 import { present } from '../../../common/present';
 import { fieldsOf, textIn } from '../../../common/unknown-values';
 import type { PlanArchive, PlanData, PlanItem, PlanLink, PlanPhase, PlanSummary } from '../../../common/ipc/plan-api';
@@ -53,8 +54,7 @@ export interface PlanTabState {
   writers?: PlanWriter[];
 }
 
-/** The phases and todos that are not in the archive. */
-export const active = <T extends { archivedAt?: string | null }>(entries: T[] | undefined): T[] => (entries || []).filter(entry => !entry.archivedAt);
+export { active };
 
 const SHOW_ARCHIVED_KEY = 'projects.showArchivedPhases';
 
@@ -98,7 +98,7 @@ export async function loadProjectPlan(project: ShellProject): Promise<PlanTabSta
   try { result = await window.api.getProjectPlan(project.id, { archive }); } catch (err) { result = { error: textIn(err) }; }
   state.data = result?.ok ? result : null;
   state.error = result?.ok ? null : planFailure(result);
-  // The side cards, the tab metas and the project rows count from the same answer.
+  // The tab metas and the project rows count from the same answer.
   rememberPlanFiles(project, state.data);
   return state;
 }

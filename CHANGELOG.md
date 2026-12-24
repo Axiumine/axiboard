@@ -7,6 +7,28 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- A project's Overview is made of widgets, 76 in all, that sum up all its tabs, in Axiboard, Axiboard Mobile and Axiboard Remote. A row opens the exact session, file, pull request or job.
+- **Edit overview**, in Axiboard, Axiboard Mobile and Axiboard Remote: add, move, resize and remove widgets, with the mouse, by touch or from the keyboard, for all projects or for one.
+- The Overview's widgets show when each item of the plan was closed and by whom, and todos opened and closed by week, counted from this version on.
+- Axiboard Mobile and Axiboard Remote: the Preload tab lists the running sessions to restart however `local.sh` was changed, not only after you save it from the app.
+
+### Changed
+
+- A project's Overview shows a suggested set of widgets in place of the page there was before; **Start from** › **Classic** brings its contents back.
+- Preload tab: the sessions to restart now include those in a window of their own, and a `local.sh` saved outside Axiboard counts.
+- The Git tab asks GitLab's CLI again a minute after it gave no answer, and keeps its last answer meanwhile.
+- Axiboard Mobile and Axiboard Remote: in the Factory tab a long spec scrolls inside its box, so **Approve** and **Reject** stay close.
+
+### Fixed
+
+- Git tab: in a project with a folder that is not a Git repository, the History opens the commit, file or repository asked for at every visit, not only the first.
+- GitLab tab, in Axiboard, Axiboard Mobile and Axiboard Remote: the list no longer marks as **Approved** a merge request that nobody approved, in a project that requires no approval.
+- Axiboard Remote: on a touch screen, the field in use is scrolled back into sight when the on-screen keyboard covers it.
+- Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
+- Axiboard Mobile and Axiboard Remote: the page of a GitLab merge request no longer says **Approved** when nobody approved it, in a project that requires no approval.
+
 ## [1.28.3] - 2026-12-24
 
 The same app as 1.28.2.

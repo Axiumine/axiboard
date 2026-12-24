@@ -17,7 +17,7 @@ import { deleteTrack, detachFolder, toggleProjectDone, toggleTrackDone, wakeProj
 import type { Project, ProjectFolder, Track } from '@/projects/model';
 import { branchHelp, cliChoices, folderDetail, projectCwdChoices, trackColor, trackCwdChoices } from '@/projects/settings';
 import type { ProjectTab } from '@/projects/tabs';
-import { useProjectUiStore } from '@/projects/ui-store';
+import { useProjectUi, useProjectUiStore } from '@/projects/ui-store';
 import { projectSnoozed, snoozeWakeDescription } from '@axiboard/shared/snooze';
 import { request, useConnection } from '@/store/connection';
 import { accountChoices, useClaudeAccounts } from '@/usage/accounts';
@@ -27,6 +27,8 @@ import type { Run } from '../actions';
 import { RemoveProjectPrompt } from '../RemoveProjectPrompt';
 import { Section } from '../Section';
 import { openFolderSettings, useFolderSettingsSupported } from '@/settings/folder';
+import { Sought } from '../Sought';
+import { useReveal } from '../useReveal';
 import { useTabScroll } from '../useTabScroll';
 import type { RemoteMethod } from '@axiboard/shared/remote/contract';
 
@@ -47,6 +49,8 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
   onSelectTab: (tab: ProjectTab) => void;
 }) {
   const scroll = useTabScroll(project.id, 'settings');
+  const { content, reveal } = useReveal(scroll.ref);
+  const [wantedPart, patchUi] = useProjectUi(project.id, (ui) => ui.settingsPart ?? null);
   const online = useConnection((s) => s.status.state === 'online');
   const harnesses = useQuery({ queryKey: ['harnesses'], queryFn: () => request('get-harnesses'), enabled: online });
   const folderKey = project.folders.map((f) => f.path).join('\n');
@@ -124,140 +128,144 @@ export function SettingsTab({ project, now, run, onSelectTab }: {
   return (
     <>
       <ScrollView {...scroll} keyboardShouldPersistTaps="handled">
-        <Section title="Project">
-          <FieldLabel title="Name" saved={saved === 'name'} />
-          <Field
-            key={`name:${project.name}:${resets.name || 0}`}
-            defaultValue={project.name}
-            onEndEditing={(e) => saveName(e.nativeEvent.text)}
-            returnKeyType="done"
-            autoCapitalize="sentences"
-            maxLength={200}
-            accessibilityLabel="Project name"
-          />
-
-          <FieldLabel title="Project folder" help="The brief, plan and todos live here." />
-          <Pressable onPress={() => setFolderMenu('root')} style={({ pressed }) => [styles.pathRow, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Project folder, ${project.root}`}>
-            <Text style={styles.path} numberOfLines={2} ellipsizeMode="head">{project.root}</Text>
-            <Ionicons name="ellipsis-horizontal" size={16} color={colors.textFaint} />
-          </Pressable>
-
-          <FieldLabel title="Sessions start in" help="A track can pick its own." />
-          <SelectRow
-            title="Sessions start in"
-            choices={projectCwdChoices(project)}
-            selected={project.defaultCwd || ''}
-            onSelect={(key) => { if (key !== (project.defaultCwd || '')) update({ defaultCwd: key || null }); }}
-          />
-
-          {accounts.length ? (
-            <>
-              <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › Agents." />
-              <SelectRow
-                title="Claude account"
-                choices={accountChoices(accounts).map((choice) => ({ key: choice.value || '', label: choice.label }))}
-                selected={project.claudeConfigDir || ''}
-                onSelect={(key) => { if (key !== (project.claudeConfigDir || '')) update({ claudeConfigDir: key || null }); }}
-              />
-            </>
-          ) : null}
-        </Section>
-
-        <Section title="Folders" action="Attach…" onAction={() => router.push({ pathname: '/folders', params: { projectId: project.id } })}>
-          {project.folders.map((folder) => {
-            const isWorktree = folder.mode === 'worktree';
-            return (
-              <View key={folder.path} style={styles.folderRow}>
-                <Pressable onPress={() => setFolderMenu(folder)} style={({ pressed }) => [styles.folderMain, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${basename(folder.path)}, ${folderDetail(folder, byPath[folder.path])}`}>
-                  <Ionicons name={isWorktree ? 'git-branch-outline' : 'folder-outline'} size={16} color={isWorktree ? colors.accent : colors.textDim} />
-                  <View style={styles.flex}>
-                    <Text style={styles.folderName} numberOfLines={1}>{basename(folder.path)}</Text>
-                    <Text style={styles.folderDetail} numberOfLines={2}>{folderDetail(folder, byPath[folder.path])}</Text>
-                  </View>
-                </Pressable>
-                <Pressable onPress={() => detachFolder(project, folder)} hitSlop={6} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Detach ${basename(folder.path)}`}>
-                  <Ionicons name="close" size={18} color={colors.textFaint} />
-                </Pressable>
-              </View>
-            );
-          })}
-          {!project.folders.length ? <Text style={styles.empty}>None attached. Sessions run in the project folder.</Text> : null}
-
-          <FieldLabel title="Worktree branch" help={branchHelp(shared)} saved={saved === 'branch'} />
-          <View style={styles.switchRow}>
-            <Text style={styles.switchLabel}>Same in every repo</Text>
-            <Switch value={shared} onValueChange={(value) => saveBranch(value, project.branchName || '')} trackColor={{ true: colors.accent }} />
-          </View>
-          {shared ? (
+        <View ref={content} collapsable={false}>
+          <Section title="Project">
+            <FieldLabel title="Name" saved={saved === 'name'} />
             <Field
-              key={`branch:${project.branchName || ''}:${resets.branch || 0}`}
-              defaultValue={project.branchName || ''}
-              placeholder={project.slug || 'branch-name'}
-              onEndEditing={(e) => saveBranch(true, e.nativeEvent.text)}
+              key={`name:${project.name}:${resets.name || 0}`}
+              defaultValue={project.name}
+              onEndEditing={(e) => saveName(e.nativeEvent.text)}
               returnKeyType="done"
-              mono
+              autoCapitalize="sentences"
               maxLength={200}
-              accessibilityLabel="Worktree branch"
+              accessibilityLabel="Project name"
             />
-          ) : null}
-        </Section>
 
-        <Section title="Tracks" action="New" onAction={() => setNewTrack(true)}>
-          {project.tracks.map((track) => (
-            <View key={track.id} style={[styles.track, track.status === 'done' && styles.trackDone]}>
-              <View style={styles.trackHead}>
-                <View style={[styles.dot, { backgroundColor: trackColor(project, track) }]} />
-                <View style={styles.flex}>
-                  <Field
-                    key={`track:${track.id}:${track.name}:${resets[`track:${track.id}`] || 0}`}
-                    defaultValue={track.name}
-                    onEndEditing={(e) => {
-                      const name = e.nativeEvent.text.trim();
-                      if (name && name !== track.name) updateTrack(track, { name }, `track:${track.id}`);
-                      else reset(`track:${track.id}`);
-                    }}
-                    returnKeyType="done"
-                    autoCapitalize="sentences"
-                    maxLength={200}
-                    accessibilityLabel={`Track name, ${track.name}`}
-                  />
+            <FieldLabel title="Project folder" help="The brief, plan and todos live here." />
+            <Pressable onPress={() => setFolderMenu('root')} style={({ pressed }) => [styles.pathRow, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Project folder, ${project.root}`}>
+              <Text style={styles.path} numberOfLines={2} ellipsizeMode="head">{project.root}</Text>
+              <Ionicons name="ellipsis-horizontal" size={16} color={colors.textFaint} />
+            </Pressable>
+
+            <FieldLabel title="Sessions start in" help="A track can pick its own." />
+            <SelectRow
+              title="Sessions start in"
+              choices={projectCwdChoices(project)}
+              selected={project.defaultCwd || ''}
+              onSelect={(key) => { if (key !== (project.defaultCwd || '')) update({ defaultCwd: key || null }); }}
+            />
+
+            {accounts.length ? (
+              <>
+                <FieldLabel title="Claude account" help="The folder Claude Code runs with. Add others in Settings › Agents." />
+                <SelectRow
+                  title="Claude account"
+                  choices={accountChoices(accounts).map((choice) => ({ key: choice.value || '', label: choice.label }))}
+                  selected={project.claudeConfigDir || ''}
+                  onSelect={(key) => { if (key !== (project.claudeConfigDir || '')) update({ claudeConfigDir: key || null }); }}
+                />
+              </>
+            ) : null}
+          </Section>
+
+          <Section title="Folders" action="Attach…" onAction={() => router.push({ pathname: '/folders', params: { projectId: project.id } })}>
+            {project.folders.map((folder) => {
+              const isWorktree = folder.mode === 'worktree';
+              return (
+                <View key={folder.path} style={styles.folderRow}>
+                  <Pressable onPress={() => setFolderMenu(folder)} style={({ pressed }) => [styles.folderMain, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`${basename(folder.path)}, ${folderDetail(folder, byPath[folder.path])}`}>
+                    <Ionicons name={isWorktree ? 'git-branch-outline' : 'folder-outline'} size={16} color={isWorktree ? colors.accent : colors.textDim} />
+                    <View style={styles.flex}>
+                      <Text style={styles.folderName} numberOfLines={1}>{basename(folder.path)}</Text>
+                      <Text style={styles.folderDetail} numberOfLines={2}>{folderDetail(folder, byPath[folder.path])}</Text>
+                    </View>
+                  </Pressable>
+                  <Pressable onPress={() => detachFolder(project, folder)} hitSlop={6} style={({ pressed }) => [styles.iconButton, pressed && styles.pressed]} accessibilityRole="button" accessibilityLabel={`Detach ${basename(folder.path)}`}>
+                    <Ionicons name="close" size={18} color={colors.textFaint} />
+                  </Pressable>
                 </View>
-                {saved === `track:${track.id}` ? <SavedMark /> : null}
-              </View>
-              <FieldLabel title="Sessions start in" />
-              <SelectRow
-                title={`${track.name}: sessions start in`}
-                choices={trackCwdChoices(project, track)}
-                selected={track.cwd || ''}
-                onSelect={(key) => { if (key !== (track.cwd || '')) updateTrack(track, { cwd: key || null }); }}
-              />
-              <FieldLabel title="CLI for new sessions" />
-              <SelectRow
-                title={`${track.name}: CLI for new sessions`}
-                choices={cliChoices(harnesses.data, track.cli)}
-                selected={track.cli || ''}
-                onSelect={(key) => { if (key !== (track.cli || '')) updateTrack(track, { cli: key || null }); }}
-              />
-              <View style={styles.trackActions}>
-                <TextButton label={track.status === 'done' ? 'Reopen' : 'Done'} onPress={() => toggleTrackDone(project, track)} />
-                <TextButton label="Delete…" danger onPress={() => deleteTrack(project, track)} />
-              </View>
+              );
+            })}
+            {!project.folders.length ? <Text style={styles.empty}>None attached. Sessions run in the project folder.</Text> : null}
+
+            <FieldLabel title="Worktree branch" help={branchHelp(shared)} saved={saved === 'branch'} />
+            <View style={styles.switchRow}>
+              <Text style={styles.switchLabel}>Same in every repo</Text>
+              <Switch value={shared} onValueChange={(value) => saveBranch(value, project.branchName || '')} trackColor={{ true: colors.accent }} />
             </View>
-          ))}
-          {!project.tracks.length ? <Text style={styles.empty}>No tracks. A track is one line of work with its own sessions, start folder and CLI.</Text> : null}
-        </Section>
+            {shared ? (
+              <Field
+                key={`branch:${project.branchName || ''}:${resets.branch || 0}`}
+                defaultValue={project.branchName || ''}
+                placeholder={project.slug || 'branch-name'}
+                onEndEditing={(e) => saveBranch(true, e.nativeEvent.text)}
+                returnKeyType="done"
+                mono
+                maxLength={200}
+                accessibilityLabel="Worktree branch"
+              />
+            ) : null}
+          </Section>
 
-        <LanguageServers projectId={project.id} />
-        <ActivitySettings project={project} />
-        <ProjectData project={project} />
+          <Section title="Tracks" action="New" onAction={() => setNewTrack(true)}>
+            {project.tracks.map((track) => (
+              <View key={track.id} style={[styles.track, track.status === 'done' && styles.trackDone]}>
+                <View style={styles.trackHead}>
+                  <View style={[styles.dot, { backgroundColor: trackColor(project, track) }]} />
+                  <View style={styles.flex}>
+                    <Field
+                      key={`track:${track.id}:${track.name}:${resets[`track:${track.id}`] || 0}`}
+                      defaultValue={track.name}
+                      onEndEditing={(e) => {
+                        const name = e.nativeEvent.text.trim();
+                        if (name && name !== track.name) updateTrack(track, { name }, `track:${track.id}`);
+                        else reset(`track:${track.id}`);
+                      }}
+                      returnKeyType="done"
+                      autoCapitalize="sentences"
+                      maxLength={200}
+                      accessibilityLabel={`Track name, ${track.name}`}
+                    />
+                  </View>
+                  {saved === `track:${track.id}` ? <SavedMark /> : null}
+                </View>
+                <FieldLabel title="Sessions start in" />
+                <SelectRow
+                  title={`${track.name}: sessions start in`}
+                  choices={trackCwdChoices(project, track)}
+                  selected={track.cwd || ''}
+                  onSelect={(key) => { if (key !== (track.cwd || '')) updateTrack(track, { cwd: key || null }); }}
+                />
+                <FieldLabel title="CLI for new sessions" />
+                <SelectRow
+                  title={`${track.name}: CLI for new sessions`}
+                  choices={cliChoices(harnesses.data, track.cli)}
+                  selected={track.cli || ''}
+                  onSelect={(key) => { if (key !== (track.cli || '')) updateTrack(track, { cli: key || null }); }}
+                />
+                <View style={styles.trackActions}>
+                  <TextButton label={track.status === 'done' ? 'Reopen' : 'Done'} onPress={() => toggleTrackDone(project, track)} />
+                  <TextButton label="Delete…" danger onPress={() => deleteTrack(project, track)} />
+                </View>
+              </View>
+            ))}
+            {!project.tracks.length ? <Text style={styles.empty}>No tracks. A track is one line of work with its own sessions, start folder and CLI.</Text> : null}
+          </Section>
 
-        <View style={styles.foot}>
-          {snoozed && project.status !== 'done' ? (
-            <FootButton label="Wake now" hint={`wakes ${snoozeWakeDescription(project.snoozedUntil!)}`} onPress={() => wakeProject(project)} />
-          ) : null}
-          <FootButton label={project.status === 'done' ? 'Reopen project' : 'Mark as done'} onPress={() => { toggleProjectDone(project); }} />
-          <FootButton label="Remove project…" danger onPress={() => setRemoving(true)} />
-          <Text style={styles.note}>Changes save as you make them.</Text>
+          <LanguageServers projectId={project.id} />
+          <Sought isWanted={wantedPart?.part === 'activity'} onReveal={(row) => { reveal(row); patchUi({ settingsPart: null }); }}>
+            <ActivitySettings project={project} />
+          </Sought>
+          <ProjectData project={project} />
+
+          <View style={styles.foot}>
+            {snoozed && project.status !== 'done' ? (
+              <FootButton label="Wake now" hint={`wakes ${snoozeWakeDescription(project.snoozedUntil!)}`} onPress={() => wakeProject(project)} />
+            ) : null}
+            <FootButton label={project.status === 'done' ? 'Reopen project' : 'Mark as done'} onPress={() => { toggleProjectDone(project); }} />
+            <FootButton label="Remove project…" danger onPress={() => setRemoving(true)} />
+            <Text style={styles.note}>Changes save as you make them.</Text>
+          </View>
         </View>
       </ScrollView>
 

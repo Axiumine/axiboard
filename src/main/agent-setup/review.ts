@@ -9,7 +9,7 @@ import path from 'path';
 import type { AgentSetupFile, AgentSetupLine } from '../../common/ipc/agent-setup-api';
 import { compareEntries, fingerprint } from './compare';
 import type { SetupChange, SetupEntry, SetupLine } from './compare';
-import { isUnread } from './folder-state';
+import { isUnread, wasChanged } from './folder-state';
 import { maskScript } from './mask';
 import type { FolderSetup } from './read';
 import type { SetupFile } from './store';
@@ -32,6 +32,12 @@ export function pendingIn(folder: string, prefix: string, row: Map<string, Setup
     const change = compareEntries(row.get(name)?.base ?? [], current);
     return change ? [{ folder, name, shown: prefix + name, current, change }] : [];
   });
+}
+
+/** How many of its files wait for a review. For the ones that were not opened, what the last check found holds. */
+export function countWaiting(row: Map<string, SetupFile>, setup: FolderSetup): number {
+  const unopened = [...row].filter(([name, file]) => isUnread(setup.unread, name) && wasChanged(file));
+  return pendingIn('', '', row, setup).length + unopened.length;
 }
 
 /** One text for what is shown: the files and what each says now. */

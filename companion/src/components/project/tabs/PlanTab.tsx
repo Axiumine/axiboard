@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { usePullRefresh } from '@/components/PullRefresh';
 import type { Project, ProjectPlan } from '@/projects/model';
 import { colors, spacing } from '@/theme';
 import { PlanSection, type PlanPart } from '../PlanSection';
 import { StartSheet, type StartRequest } from '../StartSheet';
+import { useReveal } from '../useReveal';
 import { useTabScroll } from '../useTabScroll';
 
 /**
@@ -25,13 +26,16 @@ export function PlanTab({ project, part, plan, loading, onChanged, onRefresh }: 
 }) {
   const pull = usePullRefresh(onRefresh);
   const scroll = useTabScroll(project.id, part);
+  const { content, reveal } = useReveal(scroll.ref);
   const [start, setStart] = useState<StartRequest | null>(null);
 
   return (
     <>
       <ScrollView {...scroll} refreshControl={pull}>
         {plan && !plan.error ? (
-          <PlanSection projectId={project.id} data={plan} part={part} onChanged={onChanged} onStart={setStart} />
+          <View ref={content} collapsable={false}>
+            <PlanSection projectId={project.id} data={plan} part={part} onChanged={onChanged} onStart={setStart} onReveal={reveal} />
+          </View>
         ) : plan?.error ? <Text style={styles.empty}>{plan.error}</Text>
           : loading ? <ActivityIndicator style={{ margin: spacing.lg }} color={colors.accent} /> : null}
       </ScrollView>

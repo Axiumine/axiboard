@@ -21,7 +21,7 @@ import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
 import { createActivity } from './app/activity-wiring';
 import { createExternalApps } from './app/external-apps-wiring';
-import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { startingFromTarget } from './merge-queue/start-point';
+import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -654,7 +654,7 @@ require('./ipc/schedules').register(ipcMain, { guarded }, () => ({ projects: act
 const vcs = wireVcs(ipcMain, { guarded }, { db: dbModule, git: projects, gitWatch: (dir: string) => gitGraphService.ensureRepoWatch(dir), send: emit, graph: gitGraphService });
 require('./ipc/git').register(ipcMain, { guarded, guardedEvent }, () => ({ projects: vcs.projects, repoWebUrl, repoScan, gitGraphService, gitGraphAvatars, shell, dialog, mainWindow, path })); // The Git tab and the Git Graph tab, Mercurial's too.
 // --- IPC: Pull Requests tab (pull-requests.js, through the GitHub CLI) ---
-require('./ipc/github').register(ipcMain, { guarded, guardedEvent }, () => ({
+require('./ipc/github').register(forgeIpc(ipcMain), { guarded, guardedEvent }, () => ({
   projects, dialog, BrowserWindow, mainWindow, shell, getSetting, log,
 }));
 // A project's files, its Preload tab and its plan (ipc/project-files.ts).
@@ -860,9 +860,8 @@ function scanMdFiles(dir: string) {
 }
 
 // --- IPC: the Files tab's opened and pinned files (opened-files.js) ---
-// Opened: files dropped on the sidebar (files-drop.js). Pinned: any file of
-// the tab, kept at its top in the order the user gives. Its project groups
-// can be pinned the same way.
+// Opened: files dropped on the sidebar (files-drop.js). Pinned: any file of the tab,
+// kept at its top in the order the user gives; its project groups can be too.
 const readOpenedFilesState = () => openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
 
 /** Every listed file looked up off the main thread (file-lookup.ts); the lists as they are once it is done. */
@@ -876,6 +875,7 @@ const indexOpenedFiles = createOpenedIndex({ deleteSearchType, upsertSearchEntri
 function saveOpenedFilesState(state: OpenedFilesState, { reindex = false }: { reindex?: boolean } = {}) {
   setSetting(openedFiles.OPENED_FILES_SETTING, state);
   if (reindex) void indexOpenedFiles(state);
+  emit('pinned-files-changed');
   return describeOpenedFilesState();
 }
 
@@ -1298,7 +1298,7 @@ const places = new PlaceAsker(ipcMain);
 /** The window a page is shown in. */
 const windowOfPage = (page: Electron.WebContents) => BrowserWindow.fromWebContents(page);
 const unsavedClose = new UnsavedClose({
-  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); },
+  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); }, ipcMain,
   untitled: new UntitledWindows(ipcMain, {
     files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
     isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),
@@ -2047,6 +2047,7 @@ const factory = createFactory(ipcMain, {
   dataDir: dbModule.DATA_DIR, db: dbModule.database, listProjects: () => dbModule.listProjects(), log, emit, addSink, wrappers: { guarded }, projects, claudeAccounts, notifications: userNotifications,
   sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge, queue: mergeQueue.factoryQueue(),
 });
+createOverview(ipcMain, { db: dbModule, wrappers: { guarded, guardedEvent }, emit, addSink, activeSessions, log, activity: activity.service, claudeAccounts, env: cleanPtyEnv, harnessEnabled }); // A project's Overview (app/overview-wiring.ts).
 app.whenReady().then(() => runStartup(log, [
   ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],
   // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).

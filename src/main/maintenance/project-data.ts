@@ -3,7 +3,8 @@
 // What the database and the data folder hold of a project beside its own rows
 // (db.ts deletes those): the activity of its sessions, the copies of the
 // conversations that others continued, the jobs of its software factory,
-// what was accepted of its agent setup, what sessions changed in it and which apps outside Axiboard may see it. They go with the
+// what was accepted of its agent setup, what sessions changed in it, what its
+// Overview keeps and which apps outside Axiboard may see it. They go with the
 // project. The transcripts of its sessions are the CLIs', and stay.
 import type Database from 'better-sqlite3';
 import { giveUpProject, handoffSources } from '../activity/forget';
@@ -15,6 +16,7 @@ import type { JobFiles } from '../factory/job-files';
 import type { FactoryStore } from '../factory/store';
 import type { HandoffFiles } from '../handoff/files';
 import { forgetChanges } from '../manage/change-log';
+import { forgetOverview } from '../overview/forget';
 import type { BeforeDelete } from '../project-hooks';
 
 export interface ProjectDataDeps {
@@ -58,6 +60,7 @@ export class ProjectData {
         factory.forgetProject(id);
         forgetAgentSetup(database, id);
         forgetChanges(database, id, sessionIds);
+        forgetOverview(database, id, sessionIds);
         forgetClientProjects(database, id);
       },
     };

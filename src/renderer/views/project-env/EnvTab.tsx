@@ -18,12 +18,13 @@ import { filesRoots } from '../files-common/paths';
 import type { FilesProject } from '../files-common/paths';
 import { bindFilesDivider } from '../project-files/files-tab';
 import { shortPathLabel } from '../project-page/settings';
+import { takeWantedEnvFolder } from './wanted-folder';
 import { projectHelpers } from '../projects/helpers-island';
 import { ViewerPanel as PageViewerPanel } from '../viewer/viewer-panel';
 import type { ViewerPanelOptions } from '../viewer/viewer-panel';
 import { saveRefused, saveWritten } from '../viewer/save-answer';
-import { StaleSessions, markStaleSessions } from './StaleSessions';
-import { resetStaleSessions } from './stale-store';
+import { readSourcesAgain } from '../overview/use-sources';
+import { StaleSessions } from './StaleSessions';
 
 export type Project = FilesProject & { name: string };
 type Root = { path: string; label: string; kind: string };
@@ -64,7 +65,6 @@ export function resetEnvTabs(): void {
   envEditor = null;
   envTabs.clear();
   listSeq = 0;
-  resetStaleSessions();
 }
 
 function envTabState(project: Project): TabState {
@@ -74,6 +74,18 @@ function envTabState(project: Project): TabState {
     envTabs.set(project.id, state);
   }
   return state;
+}
+
+/** The folder that is picked, which has a file; the first that has one in the place of one without. */
+function pickedEntry(state: TabState, entries: readonly Entry[]): Entry | undefined {
+  if (!entries.some(entry => entry.path === state.selected && entry.exists)) state.selected = entries.find(entry => entry.exists)?.path || null;
+  return entries.find(entry => entry.path === state.selected);
+}
+
+/** The folder another part of the page asked for, when it has a file. */
+function wantedEntry(project: Project, entries: readonly Entry[]): Entry | undefined {
+  const wanted = takeWantedEnvFolder(project.id);
+  return entries.find(entry => entry.path === wanted && entry.exists);
 }
 
 function ensureEnvEditor() {
@@ -86,7 +98,7 @@ function ensureEnvEditor() {
     onSave: async (filePath: string, content: string, options: unknown) => {
       const result = await api().saveFileForPanel(filePath, content, options);
       if (!result || result.error || result.ok === false) return saveRefused(result, message => showEnvError(envEditor?.projectId ?? null, message), 'Could not save the file.');
-      sessionsToRestart(filePath);
+      if (envEditor?.projectId) localShChanged(envEditor.projectId);
       return saveWritten(result);
     },
   });
@@ -94,12 +106,16 @@ function ensureEnvEditor() {
   return envEditor;
 }
 
-/** The saved file's running sessions are listed for a restart. */
-function sessionsToRestart(filePath: string): void {
-  const project = envTabPage.findTreeProject(String(envEditor?.projectId));
-  if (!project) return;
-  markStaleSessions(project, filePath);
-  repaint?.();
+/** The sessions to restart are others now, and so are the folders that have a file: here and in the Overview. */
+function localShChanged(projectId: string): void {
+  void readSourcesAgain(projectId, ['restart', 'env']);
+}
+
+/** The answer to a change of a folder's file, which is told to those who show it. */
+async function told<Answer>(projectId: string, change: Promise<Answer>): Promise<Answer> {
+  const answer = await change;
+  localShChanged(projectId);
+  return answer;
 }
 
 /** The sidebar's rows: the project folder, then each attached folder in the project's order, with what main knows of each file. */
@@ -218,7 +234,7 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
     }
     async function create(button: HTMLButtonElement, dir: string) {
       button.disabled = true;
-      const result = await api().createProjectEnvFile(project.id, dir);
+      const result = await told(project.id, api().createProjectEnvFile(project.id, dir));
       if (!result?.ok) showEnvError(project.id, result?.error || 'Could not create the file.');
       await loadEnvFiles(project);
       if (!body.isConnected) return;
@@ -227,7 +243,7 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
     }
     async function exclude(button: HTMLButtonElement, dir: string) {
       button.disabled = true;
-      const result = await api().excludeProjectEnvFile(project.id, dir);
+      const result = await told(project.id, api().excludeProjectEnvFile(project.id, dir));
       if (!result?.ok) showEnvError(project.id, result?.error || 'Could not change .git/info/exclude.');
       await loadEnvFiles(project);
       if (body.isConnected) paintList();
@@ -251,11 +267,11 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
       paintList();
       const st = envTabState(project);
       const entries = envEntries(project, st);
-      if (!entries.some(entry => entry.path === st.selected && entry.exists)) st.selected = entries.find(entry => entry.exists)?.path || null;
-      const current = entries.find(entry => entry.path === st.selected);
+      const current = pickedEntry(st, entries);
       paintEnvOrder(current);
-      if (reopened && ed.dir === st.selected) return;
-      if (current) await actions.open(current.path);
+      const to = wantedEntry(project, entries) ?? current;
+      if (!to || (reopened && ed.dir === to.path)) return;
+      await actions.open(to.path);
     })();
   }, [project, body, actions]);
 
@@ -263,7 +279,7 @@ export function EnvTab({ project, body }: { project: Project; body: HTMLElement 
   return (
     <div className="ws-files ws-env" ref={filesRef}>
       <div className="ws-files-side ws-env-side">
-        <Rules /><StaleSessions projectId={project.id} />
+        <Rules /><StaleSessions key={project.id} projectId={project.id} />
         <div className="ws-env-error" id="ws-env-error" role="alert" hidden={!state.error}>{state.error || ''}</div>
         <div className="ws-env-list" id="ws-env-list" role="list" aria-label="Preload files">
           {entries.length

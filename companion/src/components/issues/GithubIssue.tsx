@@ -10,6 +10,7 @@ import { useFactoryMarks } from '@/factory/mark-queries';
 import { useFactorySend } from '@/factory/queries';
 import { githubChanges, githubEntry, githubPage, mayComment, type IssueChange, type RepoRef } from '@/issues/model';
 import { editGithubIssue, reloadGithubIssues, setIssuesNotice, useGithubIssue, useIssuesNotice } from '@/issues/queries';
+import { useGoneRow } from '@/overview/gone-rows';
 import { TextPrompt } from '@/components/TextPrompt';
 import { GithubIssueSide } from './GithubIssueSide';
 import { IssuePageView } from './IssuePageView';
@@ -25,6 +26,7 @@ export function GithubIssue({ issueRef, number, title }: { issueRef: RepoRef; nu
   const notice = useIssuesNotice(issueRef.projectId);
   const pages = query.data?.pages;
   const head = useMemo(() => pages?.find((page) => page.issue)?.issue, [pages]);
+  useGoneRow(issueRef.projectId, { kind: 'issue', repoPath: issueRef.folder, id: number }, query.isLoadingError || (!!head && head.state !== 'OPEN'));
   const entries = useMemo(() => (pages ?? []).flatMap((page) => page.timeline?.items ?? []).map(githubEntry), [pages]);
 
   const [renaming, setRenaming] = useState(false);

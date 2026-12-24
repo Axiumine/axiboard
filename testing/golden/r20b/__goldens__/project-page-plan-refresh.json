@@ -182,6 +182,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "log": [
@@ -695,7 +702,7 @@
         "      <div class=\"ws-row\">",
         "        <div class=\"ws-row-k\">",
         "          <b>Space</b>",
-        "          <span id=\"ws-set-data-space\">Reading…</span>",
+        "          <span id=\"ws-set-data-space\">The data of a project cannot be read here.</span>",
         "        </div>",
         "      </div>",
         "      <div class=\"ws-row\" id=\"ws-set-data-old\">",

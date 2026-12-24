@@ -1,24 +1,29 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The project's page: renderOverview draws the header and the tab bar, then hands the body to the renderer of the
-// tab on screen; renderPlanMeta counts the Plan and Todos tabs (the archive counted with the plan); the Overview
-// tab's body draws the cards and the side column. The tabs' own renderers and the header are stand-ins.
-import { act, fireEvent } from '@testing-library/react';
+// tab on screen; renderPlanMeta counts the Plan and Todos tabs (the archive counted with the plan). The tabs' own
+// renderers and the header are stand-ins.
+import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { callsOf, instance } from '../../../../testing/must';
 
 const h = await vi.hoisted(async () => {
   const { spies: fns } = await import('../../../../testing/project-page-spies');
   return {
     call: {
       ...fns('selectedProject', 'hideSessionHoverPreview', 'projectTab', 'setProjectTab', 'projectTabSession', 'runningTasksFor', 'projectSessionsAll', 'groupState',
-        'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderMergeQueueTab', 'renderKnowledgeTab', 'renderEnvTab', 'renderSideCards',
-        'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts', 'promptNewTrack'),
+        'renderNoteWindow', 'renderSettings', 'renderFilesTab', 'renderPlanTab', 'renderProjectGitWorkspace', 'renderFactoryTab', 'renderMergeQueueTab', 'renderKnowledgeTab', 'renderEnvTab',
+        'setupWindowPin', 'loadProjectFiles', 'parsePlan', 'parseTodos', 'fileContent', 'archivedCounts'),
       renderActivityTab: vi.fn<(project: unknown, body: unknown, onLeave: () => void) => void>(),
     },
     maybe: fns('projectHasOpenSessions', 'bindRepoWebLinks'),
-    own: fns('showProjectTab', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow', 'renderOverviewBody', 'renderPlanMeta', 'applyGitStatus', 'editingInPage'),
+    own: fns('showProjectTab', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow', 'renderOverviewBody', 'renderPlanMeta', 'applyGitStatus'),
     paint: vi.fn<(...args: unknown[]) => unknown>(),
     loadGit: vi.fn<(...args: unknown[]) => unknown>(),
+    closeUnchanged: vi.fn(),
+    followVisit: vi.fn(),
+    /** The projects whose widgets were taken away. */
+    left: [] as string[],
     headers: [] as Array<Record<string, unknown>>,
     state: { ui: { working: true }, win: null as null | Record<string, unknown>, viewer: null as null | HTMLElement, planTabs: new Set(['plan', 'todos']) },
   };
@@ -34,7 +39,17 @@ vi.mock('./ProjectWindowHeader', () => ({
   ProjectWindowHeader: () => <div className="stub-window-header"></div>,
   windowHeaderModel: (_project: unknown, tabName: string) => ({ tabName }),
 }));
-vi.mock('./TrackCard', () => ({ TrackCards: () => <i className="stub-cards"></i> }));
+vi.mock('../overview/OverviewGrid', async () => {
+  const { useEffect } = await import('react');
+  return {
+    OverviewGrid: ({ project: shown }: { project: { id: string } }) => {
+      useEffect(() => () => { h.left.push(shown.id); }, [shown.id]);
+      return <i className="stub-widgets">{shown.id}</i>;
+    },
+  };
+});
+vi.mock('../overview/edit/open-edits', () => ({ closeUnchanged: h.closeUnchanged }));
+vi.mock('./project-visit', () => ({ followVisit: h.followVisit }));
 vi.mock('./folder-git', () => ({ paintFolderChipLabels: h.paint, loadProjectGit: h.loadGit }));
 vi.mock('./project-window', () => ({ projectWindow: () => h.state.win }));
 vi.mock('./shell-page', () => ({ call: h.call, maybe: h.maybe, state: { planTabs: () => h.state.planTabs } }));
@@ -42,9 +57,9 @@ vi.mock('./shell-calls', () => ({ own: h.own }));
 vi.mock('./shell-state', () => ({ projectViewerEl: () => h.state.viewer, ui: () => h.state.ui }));
 
 import { renderOverview, renderOverviewBody, renderPlanMeta } from './overview-page';
-import type { ShellProject, ShellTrack } from './shell-state';
-import { must, pick } from '../../../../testing/dom-query';
-import { partly } from '../../../../testing/stand-in';
+import type { ShellProject } from './shell-state';
+import { must } from '../../../../testing/dom-query';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', tracks: [], sessions: [] });
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -208,6 +223,48 @@ describe('renderOverview', () => {
   });
 });
 
+describe('the Overview tab', () => {
+  beforeEach(() => {
+    all(h.closeUnchanged, h.followVisit);
+    h.own.renderOverviewBody.mockImplementation((shown, body) => { renderOverviewBody(unchecked<ShellProject>(shown), instance(body, HTMLElement)); });
+  });
+  const leave = (tab: string): void => {
+    h.call.projectTab.mockReturnValue(tab);
+    act(renderOverview);
+  };
+
+  test('its widgets stay when the page is drawn again around them, and end when another tab takes their place', () => {
+    act(renderOverview);
+    const widgets = must(viewer.querySelector('.stub-widgets'));
+    h.left.length = 0;
+    act(renderOverview);
+    expect(viewer.querySelector('.stub-widgets')).toBe(widgets);
+    expect([h.left, callsOf(h.closeUnchanged).length]).toEqual([[], 0]);
+    leave('files');
+    expect(viewer.querySelector('.stub-widgets')).toBeNull();
+    // What was being composed with nothing in it goes with them, once.
+    expect([h.left, callsOf(h.closeUnchanged).length]).toEqual([['p1'], 1]);
+    leave('git');
+    expect([h.left, callsOf(h.closeUnchanged).length]).toEqual([['p1'], 1]);
+  });
+
+  test('another project has widgets of its own', () => {
+    act(renderOverview);
+    h.left.length = 0;
+    h.call.selectedProject.mockReturnValue({ ...project, id: 'p2' });
+    act(renderOverview);
+    expect(must(viewer.querySelector('.stub-widgets')).textContent).toBe('p2');
+    expect(h.left.filter(id => id === 'p1')).toHaveLength(1);
+    leave('files');
+  });
+
+  test('each draw of the page may begin or end a visit', () => {
+    act(renderOverview);
+    leave('files');
+    expect(h.followVisit).toHaveBeenCalledTimes(2);
+  });
+});
+
 describe('renderPlanMeta', () => {
   beforeEach(() => { viewer.innerHTML = '<span id="ws-tab-plan-meta">x</span><span id="ws-tab-todos-meta">x</span>'; });
   const metas = (): Array<string | null> => ['#ws-tab-plan-meta', '#ws-tab-todos-meta'].map(selector => viewer.querySelector(selector)?.textContent ?? null);
@@ -233,53 +290,5 @@ describe('renderPlanMeta', () => {
     h.state.viewer = null;
     renderPlanMeta(project);
     expect(viewer.childElementCount).toBe(0);
-  });
-});
-
-describe('renderOverviewBody', () => {
-  const side = (): HTMLElement => {
-    const found = viewer.querySelector<HTMLElement>('#ws-side');
-    if (!found) throw new Error('No side column');
-    return found;
-  };
-  const drawBody = (target: ShellProject = project): HTMLElement => {
-    const body = document.createElement('div');
-    viewer.replaceChildren(body);
-    renderOverviewBody(target, body);
-    return body;
-  };
-
-  test('draws the cards and the side column, and the hint only for a project with no tracks and no sessions', () => {
-    const body = drawBody();
-    expect([body.querySelector('.stub-cards'), body.querySelector('.ws-hint') !== null]).toEqual([expect.any(HTMLElement) as unknown, true]);
-    expect(h.call.renderSideCards).toHaveBeenCalledWith(project, side());
-    const busy = partly<ShellProject>({ ...project, tracks: [partly<ShellTrack>({ id: 't1' })], sessions: [] });
-    expect(drawBody(busy).querySelector('.ws-hint')).toBeNull();
-    const noTracks = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', sessions: [{ sessionId: 'S1' }] });
-    expect(drawBody(noTracks).querySelector('.ws-hint')).toBeNull();
-  });
-
-  test('New track asks for the name of a track', () => {
-    fireEvent.click(pick(drawBody(), '#ws-new-track'));
-    expect(h.call.promptNewTrack).toHaveBeenCalledWith(project);
-  });
-
-  test('the files that arrive draw the side column again, on the Overview of that project, when no field is open', async () => {
-    drawBody();
-    await flush();
-    expect(h.call.renderSideCards.mock.calls).toEqual([[project, side()], [project, side()]]);
-  });
-
-  test.each([
-    ['another project', () => { h.call.selectedProject.mockReturnValue({ id: 'p2' }); }],
-    ['another tab', () => { h.call.projectTab.mockReturnValue('plan'); }],
-    ['a field that is open', () => { h.own.editingInPage.mockReturnValue(true); }],
-    ['a page without the side column', () => { viewer.querySelector('#ws-side')?.remove(); }],
-  ])('the files that arrive draw nothing for %s', async (_what, change) => {
-    h.call.projectTab.mockReturnValue('overview');
-    drawBody();
-    change();
-    await flush();
-    expect(h.call.renderSideCards.mock.calls).toHaveLength(1);
   });
 });

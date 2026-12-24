@@ -22,20 +22,14 @@ import * as planModel from '../../src/renderer/views/project-page/plan-model';
 import * as planTab from '../../src/renderer/views/project-page/plan-tab';
 import * as inline from '../../src/renderer/views/project-page/InlineEdit';
 import * as startMenu from '../../src/renderer/views/project-page/start-menu';
-import * as recent from '../../src/renderer/views/project-page/recent-files';
-import * as sideCards from '../../src/renderer/views/project-page/side-cards';
 import * as settings from '../../src/renderer/views/project-page/settings';
 import * as movePopover from '../../src/renderer/views/project-page/move-popover';
 
 export const own = {
   // project-files.ts
   fileKey: viaGlobal<typeof files.fileKey>('fileKey', () => files.fileKey),
-  fileContent: viaGlobal<typeof files.fileContent>('fileContent', () => files.fileContent),
   loadProjectFiles: viaGlobal<typeof files.loadProjectFiles>('loadProjectFiles', () => files.loadProjectFiles),
-  toggleFileLine: viaGlobal<typeof files.toggleFileLine>('toggleFileLine', () => files.toggleFileLine),
   appendTodo: viaGlobal<typeof files.appendTodo>('appendTodo', () => files.appendTodo),
-  planKindFor: viaGlobal<typeof files.planKindFor>('planKindFor', () => files.planKindFor),
-  openProjectFileInEditor: viaGlobal<typeof files.openProjectFileInEditor>('openProjectFileInEditor', () => files.openProjectFileInEditor),
   // plan-model.ts
   planState: viaGlobal<typeof planModel.planState>('planState', () => planModel.planState),
   loadProjectPlan: viaGlobal<typeof planModel.loadProjectPlan>('loadProjectPlan', () => planModel.loadProjectPlan),
@@ -53,11 +47,6 @@ export const own = {
   // start-menu.ts
   startItemRows: viaGlobal<typeof startMenu.startItemRows>('startItemRows', () => startMenu.startItemRows),
   showStartItemMenu: viaGlobal<typeof startMenu.showStartItemMenu>('showStartItemMenu', () => startMenu.showStartItemMenu),
-  // recent-files.ts
-  loadRecentFiles: viaGlobal<typeof recent.loadRecentFiles>('loadRecentFiles', () => recent.loadRecentFiles),
-  recentFilesHtml: viaGlobal<typeof recent.recentFilesHtml>('recentFilesHtml', () => recent.recentFilesHtml),
-  // side-cards.tsx
-  renderSideCards: viaGlobal<typeof sideCards.renderSideCards>('renderSideCards', () => sideCards.renderSideCards),
   // settings.tsx
   saveProjectIcon: viaGlobal<typeof settings.saveProjectIcon>('saveProjectIcon', () => settings.saveProjectIcon),
   chooseProjectIcon: viaGlobal<typeof settings.chooseProjectIcon>('chooseProjectIcon', () => settings.chooseProjectIcon),

@@ -158,7 +158,7 @@
       },
       "title": "Session",
       "bodyClass": "session-window",
-      "pendingTimers": 6
+      "pendingTimers": 7
     }
   ]
 }

@@ -6,6 +6,7 @@
 // lines a tick names count the archive too, so nothing is renumbered here.
 
 import { loadPrefs, savePrefs } from '@/store/prefs';
+import { active, archived } from '@axiboard/shared/plan-entries';
 import type { Phase, PlanItem, ProjectPlan } from '@axiboard/shared/remote/dto';
 
 /** Whether the computer keeps an archive of its plans (Axiboard 1.8). */
@@ -17,9 +18,8 @@ export const phaseKey = (phase: Phase): string => phase.id ?? String(phase.line)
 export function shelvesOf(data: Pick<ProjectPlan, 'plan' | 'todos'>): { phases: Phase[]; archived: Phase[]; todos: PlanItem[]; doneTodos: PlanItem[] } {
   const { phases } = data.plan;
   return {
-    phases: phases.filter((phase) => !phase.archivedAt),
-    // The last archived first; those of one moment, the last of the plan first.
-    archived: phases.filter((phase) => phase.archivedAt).reverse().sort((a, b) => b.archivedAt!.localeCompare(a.archivedAt!)),
+    phases: active(phases),
+    archived: archived(phases),
     todos: data.todos.filter((todo) => !todo.done),
     doneTodos: data.todos.filter((todo) => todo.done),
   };

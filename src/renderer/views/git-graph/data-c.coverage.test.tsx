@@ -4,6 +4,7 @@
 // repositories it already holds, has to read, or finds changed.
 // Run: npx vitest run src/renderer/views/git-graph/data-c.coverage.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { callsOf } from '../../../../testing/must';
 
 const mocks = vi.hoisted(() => ({ paint: vi.fn<(...args: unknown[]) => unknown>(), openDetails: vi.fn(), bindKeyboard: vi.fn(), bindWatcher: vi.fn() }));
 vi.mock('./paint', async (original) => ({ ...(await original<object>()), gitGraphPaint: mocks.paint }));
@@ -223,6 +224,30 @@ test('repositories that changed while the tab was away are read again: the list 
   renderProjectGitGraphTab(key, document.body.appendChild(document.createElement('div')));
   await flush();
   expect(keyState.loadedKey).not.toBeUndefined();
+});
+
+// What another place asked for while the History was away (asked.ts): `read` when the graph has to be read for it.
+test.each<[string, Record<string, unknown>, { opened: boolean; missed: boolean; read: boolean }]>([
+  ['its row is there: it is opened', { rows: [{ hash: 'a1' }] }, { opened: true, missed: false, read: false }],
+  ['the repositories changed, but not the one shown: it is opened once they are read', { repositories: [SHOP], rows: [{ hash: 'a1' }] }, { opened: true, missed: false, read: false }],
+  ['the rows are old: they are read first', { stale: true, rows: [] }, { opened: true, missed: false, read: true }],
+  ['another repository was loaded: this one is read', { loadedKey: API.path, rows: [] }, { opened: true, missed: false, read: true }],
+  ['the same, with the repositories changed', { repositories: [SHOP], loadedKey: API.path, rows: [] }, { opened: true, missed: false, read: true }],
+  ['it is not among the commits shown: who asked is told', { rows: [{ hash: 'b2' }], hasMore: false }, { opened: false, missed: true, read: false }],
+  ['the rows are on their way: they bring it', { loading: true, rows: [] }, { opened: false, missed: false, read: false }],
+  ['more rows are on their way', { loadingMore: true, rows: [] }, { opened: false, missed: false, read: false }],
+])('a commit asked for: %s', async (_name, extra, { opened, missed, read }) => {
+  const onFocusMissed = vi.fn();
+  const { project, state, body } = multiTab({ selectedRepos: [SHOP.path], loadedKey: SHOP.path, pendingFocusHash: 'a1', onFocusMissed, ...extra });
+  showing(project);
+  renderProjectGitGraphTab(project, body);
+  await flush();
+  expect(mocks.openDetails).toHaveBeenCalledTimes(opened ? 1 : 0);
+  if (opened) expect(state.selectedHash).toBe('a1');
+  expect(callsOf(onFocusMissed)).toEqual(missed ? [['a1']] : []);
+  expect(calls.some(([name]) => name === 'getProjectGitGraph')).toBe(read);
+  // It is taken once, or waits for the rows that are on their way.
+  expect(state.pendingFocusHash ?? null).toBe(opened || missed ? null : 'a1');
 });
 
 test('the tab of the entry that left the page while the preferences were read is left as it is', async () => {

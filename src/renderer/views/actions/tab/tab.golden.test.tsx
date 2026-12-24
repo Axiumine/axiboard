@@ -20,6 +20,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { ActionsTab } from './ActionsTab';
 import { resetActionsTabState } from './controller';
+import { pageDeps } from '../page-deps';
 import { SCENARIOS, NOW, drive } from './scenarios';
 import { golden, piconsSource } from '../../../../../testing/golden-api';
 import { legacyOrClassic, runInPage } from '../../../../../testing/actions-classic';
@@ -37,10 +38,11 @@ const PAGE = '<!doctype html><html><head></head><body><div id="git-workspace-vie
 for (const [name, scenario] of Object.entries(SCENARIOS)) {
   test(`actions tab React equals legacy: ${name}`, { skip, timeout: TIMEOUT }, async () => {
     resetActionsTabState();
+    pageDeps.prSavedRemote = (_projectId, repoPath) => scenario.savedRemotes?.[repoPath] ?? null;
     const menus: unknown[] = [];
     const lastMenu: { label?: string; onClick?: () => void }[] = [];
     const env = golden.createEnv({
-      html: PAGE, results: scenario.results, localStorage: scenario.localStorage, time: NOW,
+      html: PAGE, results: scenario.results, time: NOW,
       globals: {
         showContextMenu: (items: { label?: string; danger?: boolean; sep?: boolean; onClick?: () => void }[]) => {
           lastMenu.splice(0, lastMenu.length, ...items);

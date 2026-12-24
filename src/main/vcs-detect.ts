@@ -6,7 +6,7 @@
 // counts when it is inside a repository or has one in it. Only entries are looked at: no program is run.
 
 import path from 'path';
-import { hgRootOf } from './hg-status';
+import { hgRootOf, isHgRoot } from './hg-status';
 import { findNestedRepos, hasGitEntry } from './repo-nested';
 
 export interface ProjectVcs {
@@ -21,9 +21,6 @@ function inGitRepo(dir: string): boolean {
     if (path.dirname(at) === at) return false;
   }
 }
-
-/** Whether `dir` is a Mercurial repository of its own. */
-const isHgRoot = (dir: string): boolean => hgRootOf(dir) === path.resolve(dir);
 
 function folderHasGit(dir: string): boolean {
   return inGitRepo(dir) || findNestedRepos(dir).length > 0;

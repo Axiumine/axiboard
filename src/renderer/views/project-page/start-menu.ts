@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The menu behind a Start button of the Plan, Todos and side cards: one row per CLI that launches
+// The menu behind a Start button of the Plan and Todos tabs: one row per CLI that launches
 // with the item as its first prompt, filed under the item (and a chosen track).
 import { ICONS, PICONS } from '../../ui/icons';
 import { cliIconClass, harnessIcon, harnessLabel, menuClis } from '../../ui/utils';

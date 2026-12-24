@@ -15,7 +15,8 @@ interface IpcMainLike {
 import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, webContents as electronWebContents } from 'electron';
 import type { createWindowPin } from '../app/window-pin';
 import type { createSessionWindows } from '../session-windows';
-import { isList } from '../../common/unknown-values';
+import { fieldsOf, isList } from '../../common/unknown-values';
+import { TabRequests } from './tab-requests';
 
 export interface WindowsDeps {
   bringForward(win: BrowserWindow): void;
@@ -32,15 +33,58 @@ export interface WindowsDeps {
   windowPin: ReturnType<typeof createWindowPin>;
 }
 
+/** A session restarted without being shown leaves the user in the window they asked from. */
+const isBehind = (name: unknown, args: readonly unknown[]): boolean => name === 'restartSession' && fieldsOf(args[1]).isShown !== true;
+
 /** A project window opening a session: the main window does it and comes forward. It is told which window asked (the id of its contents), to answer it. */
 function runInMainWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, name: unknown, args: unknown): boolean {
   const { PROJECT_WINDOW_RUN, bringForward, projectWindows } = ctx;
   const fromProjectWindow = [...projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === event.sender);
   if (!fromProjectWindow || !PROJECT_WINDOW_RUN.has(name) || !isList(args)) return false;
   if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return false;
-  bringForward(ctx.mainWindow);
+  if (!isBehind(name, args)) bringForward(ctx.mainWindow);
   ctx.mainWindow.webContents.send('project-window-run', name, args, event.sender.id);
   return true;
+}
+
+/** The project and the tab of the window a request comes from: null when it is not a project's own window. */
+function projectWindowOf({ projectWindows }: WindowsDeps, event: IpcMainInvokeEvent): { key: string; win: BrowserWindow; projectId: string | undefined; tab: string | undefined } | null {
+  const entry = [...projectWindows].find(([, win]) => !win.isDestroyed() && win.webContents === event.sender);
+  if (!entry) return null;
+  const [key, win] = entry;
+  const [projectId, tab] = key.split('\n');
+  return { key, win, projectId, tab };
+}
+
+/**
+ * A tab's window moving to another tab from the strip in its header. When that tab has a window already, that one comes
+ * forward and this one stays.
+ */
+function switchTab(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: string): { switched: boolean } {
+  const { PROJECT_WINDOW_TABS, bringForward, projectWindows, rememberOpenWindows } = ctx;
+  if (!PROJECT_WINDOW_TABS.has(tab) || tab === 'note') return { switched: false };
+  const asking = projectWindowOf(ctx, event);
+  if (!asking || asking.tab === 'note') return { switched: false };
+  const target = `${asking.projectId}\n${tab}`;
+  if (target === asking.key) return { switched: true };
+  const other = projectWindows.get(target);
+  if (other && !other.isDestroyed()) {
+    bringForward(other);
+    return { switched: false };
+  }
+  projectWindows.delete(asking.key);
+  projectWindows.set(target, asking.win);
+  rememberOpenWindows();
+  return { switched: true };
+}
+
+/** What a project window asks of a tab that has a window of its own: that one, which comes forward to do it. Null when there is none. */
+function tabWindowFor(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: unknown): BrowserWindow | null {
+  const asking = projectWindowOf(ctx, event);
+  const other = asking && ctx.projectWindows.get(`${asking.projectId}\n${String(tab)}`);
+  if (!other || other === asking.win || other.isDestroyed()) return null;
+  ctx.bringForward(other);
+  return other;
 }
 
 /** The contents of a project window or a session window, by the id it has: where a start the main window ran for it is told. */
@@ -91,28 +135,15 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
     return true;
   });
 
-  // A tab's window moving to another tab from the strip in its header. When
-  // that tab has a window already, that one comes forward and this one stays.
-  ipcMain.handle('switch-project-window-tab', (event: IpcMainInvokeEvent, tab: string) => {
-    const { PROJECT_WINDOW_TABS, bringForward, projectWindows, rememberOpenWindows } = ctx;
-    if (!PROJECT_WINDOW_TABS.has(tab) || tab === 'note') return { switched: false };
-    const entry = [...projectWindows].find(([, win]) => !win.isDestroyed() && win.webContents === event.sender);
-    if (!entry) return { switched: false };
-    const [key, win] = entry;
-    const [projectId, current] = key.split('\n');
-    if (current === 'note') return { switched: false };
-    const target = `${projectId}\n${tab}`;
-    if (target === key) return { switched: true };
-    const other = projectWindows.get(target);
-    if (other && !other.isDestroyed()) {
-      bringForward(other);
-      return { switched: false };
-    }
-    projectWindows.delete(key);
-    projectWindows.set(target, win);
-    rememberOpenWindows();
-    return { switched: true };
+  ipcMain.handle('switch-project-window-tab', (event: IpcMainInvokeEvent, tab: string) => switchTab(ctx, event, tab));
+
+  const tabRequests = new TabRequests();
+  ipcMain.handle('ask-tab-window', (event: IpcMainInvokeEvent, tab: unknown, ...request: unknown[]) => {
+    const other = tabWindowFor(ctx, event, tab);
+    if (other) tabRequests.ask(other.webContents, request);
+    return other !== null;
   });
+  ipcMain.on('tab-window-ready', (event: IpcMainEvent) => { tabRequests.ready(event.sender); });
 
   ipcMain.handle('project-window-run', (event: IpcMainInvokeEvent, name: unknown, args: unknown) => runInMainWindow(ctx, event, name, args));
 

@@ -13,8 +13,12 @@ const mocks = vi.hoisted(() => ({
   onProjectPlanChanged: vi.fn(),
   onProjectNoteChanged: vi.fn(),
   onProjectPlanStraggler: vi.fn(),
+  installProjectVisit: vi.fn<(page: { project(): unknown; viewer(): unknown }) => void>(),
+  selectedProject: vi.fn(),
 }));
 
+vi.mock('./project-visit', () => ({ installProjectVisit: mocks.installProjectVisit }));
+vi.mock('./shell-page', () => ({ call: { selectedProject: mocks.selectedProject } }));
 vi.mock('../activity/install', () => ({ installActivity: mocks.installActivity }));
 vi.mock('./project-window', () => ({ installProjectWindow: mocks.installProjectWindow }));
 vi.mock('./routing', () => ({ observeProjectViewer: mocks.observeProjectViewer }));
@@ -44,6 +48,16 @@ describe('installProjectShell', () => {
     mocks.observeProjectViewer.mockImplementation(() => { order.push('observe'); });
     installProjectShell();
     expect(order).toEqual(['window', 'observe']);
+  });
+
+  test('the visit of a project is followed on the page: the project that is selected, and the element it is shown in', () => {
+    installProjectShell();
+    const page = must(mocks.installProjectVisit.mock.calls[0])[0];
+    mocks.selectedProject.mockReturnValue({ id: 'p1' });
+    const viewer = document.body.appendChild(document.createElement('div'));
+    viewer.id = 'project-viewer';
+    expect([page.project(), page.viewer()]).toEqual([{ id: 'p1' }, viewer]);
+    viewer.remove();
   });
 });
 

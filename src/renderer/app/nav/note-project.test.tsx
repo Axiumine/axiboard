@@ -3,6 +3,7 @@
 // Which project's note shows (note-project.ts): the note panel is told the project in front at every change of place.
 // Run: npx vitest run src/renderer/app/nav/note-project.test.tsx
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { callArg, callsOf } from '../../../../testing/must';
 import { unchecked } from '../../../../testing/stand-in';
 
 const h = vi.hoisted(() => ({
@@ -49,7 +50,7 @@ test('the note panel is told the project of the place in front, once per change'
   state.app.activeTab = 'projects';
   state.app.activeSessionId = 's';
   await settle();
-  expect(h.show.mock.calls).toEqual([['p2']]);
+  expect(callsOf(h.show)).toEqual([['p2']]);
   h.projectForSession.mockReturnValue(null);
   ui.createProjectsUi().selectedProjectId = 'p3';
   await settle();
@@ -58,13 +59,13 @@ test('the note panel is told the project of the place in front, once per change'
   h.show.mockClear();
   state.el('settingsViewer').style.display = 'flex';
   await settle();
-  expect(h.show.mock.calls).toEqual([[null]]);
+  expect(callsOf(h.show)).toEqual([[null]]);
 });
 
 test('a note of another project takes the window there', async () => {
   const { installNoteProject } = await load();
   installNoteProject();
-  const go = unchecked<(id: string) => void>(h.navigator.mock.calls[0]?.[0]);
+  const go = unchecked<(id: string) => void>(callArg(h.navigator, 0, 0));
   h.show.mockClear();
   h.select.mockImplementation((id: string) => { at({ kind: 'project', project: { id }, tab: 'overview' }); });
   go('p9');

@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // After a local.sh is saved from here: the running sessions that load it keep
-// the environment they started with. Only which sessions is kept, never what
-// the file says.
+// the environment they started with. The computer tells which (the `restart`
+// source of the Overview), and is asked again. An older one does not: for it
+// they are kept here, only which sessions, never what the file says.
 import { create } from 'zustand';
 
+import { readKnownSources } from '@/overview/queries';
 import { projectSessions, type Project } from '@/projects/model';
 import { queryClient } from '@/remote/query';
 import { isLive } from '@/sessions/search-stop';
@@ -27,6 +29,7 @@ export function markStaleSessions(root: string, relativePath: string): void {
   const projects = queryClient.getQueryData<{ projects: Project[] }>(['project-tree'])?.projects || [];
   for (const project of projects) {
     if (project.root !== dir && !project.folders.some((f) => f.path === dir)) continue;
+    void readKnownSources(project.id, ['restart', 'env']);
     // Every session of the project loads the project folder's file. A terminal would lose its shell, and
     // OpenCode's tools run in its shared service, which a restart of the session leaves as it is.
     const stale = projectSessions(project)

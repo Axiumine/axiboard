@@ -11,6 +11,7 @@
   "session-overview.css",
   "session-overview-panel.css",
   "session-overview-closed.css",
+  "overview.css",
   "tiles.css",
   "stopped-session.css",
   "sessions-tab.css",
@@ -2139,6 +2140,10 @@
   "--axc-plain-a4a4ba": {
    "kind": "plain",
    "text": "#a4a4ba"
+  },
+  "--axc-border-9090a8": {
+   "kind": "border",
+   "text": "#9090a8"
   },
   "--axc-plain-00000059": {
    "kind": "plain",

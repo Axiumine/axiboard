@@ -11,6 +11,7 @@ import { own } from './shell-calls';
 import { asSession, mainEl, projectViewerEl, ui } from './shell-state';
 import { present } from '../../../common/present';
 import { projectForTab } from '../git-workspace/vcs-scope';
+import { followVisit } from './project-visit';
 import { redrawTrackCard } from './TrackCard';
 import type { ShellProject, ShellSession } from './shell-state';
 import { activeElementInPage, queryAllInPage } from '../sidebar/owner-document';
@@ -22,6 +23,7 @@ export function hideProjectChrome(): void {
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';
   own.leaveWorking();
+  followVisit();
 }
 
 /** Restore this project's own last view without relaunching a closed session. */
@@ -58,6 +60,7 @@ export function leaveProjectViews(): void {
   const viewer = projectViewerEl();
   if (viewer) viewer.style.display = 'none';
   own.leaveWorking();
+  followVisit();
 }
 
 /**
@@ -90,7 +93,7 @@ export function refreshProjectViews({ reason = 'project' }: { reason?: string } 
     } else own.leaveWorking();
   } else if (viewer && viewer.style.display !== 'none') {
     const project = call.selectedProject();
-    if (!project) { viewer.style.display = 'none'; el('placeholder').style.display = ''; }
+    if (!project) { viewer.style.display = 'none'; el('placeholder').style.display = ''; followVisit(); }
     else if (reason === 'sessions' || own.editingInPage()) own.applySessionStatus(project);
     else {
       // A save re-renders the page; keep the field the user is in.
@@ -165,9 +168,9 @@ export function editingInPage(): boolean {
 
 /**
  * Patch the project page for a session change: the header dot and task badge,
- * and any track card whose sessions moved. Everything else — the tracks
- * section, the side cards, the Plan tab, the Files tab — is left alone, in the
- * same spirit as applyGitStatus. updateProjectStatusDots does the dots
+ * and any track card whose sessions moved. Everything else — the Overview's
+ * other widgets, the Plan tab, the Files tab — is left alone, in the same
+ * spirit as applyGitStatus. updateProjectStatusDots does the dots
  * themselves right after this.
  */
 export function applySessionStatus(project: ShellProject): void {
@@ -195,7 +198,7 @@ export function applySessionStatus(project: ShellProject): void {
     const next = own.cardSessionKey(own.sessionsOfTrack(project, key));
     if (next === card.dataset.sessionKey) continue;
     // A card of the Overview's tree is drawn again in place; one built on its own is replaced.
-    if (!redrawTrackCard(card)) card.replaceWith(own.buildTrackCard(project, track ?? null));
+    if (!redrawTrackCard(card, { project, track: track ?? null })) card.replaceWith(own.buildTrackCard(project, track ?? null));
   }
 }
 

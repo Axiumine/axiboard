@@ -282,12 +282,13 @@ test('a session PTY is wired to its events and a terminal busy state is reported
 test('one sweep watches every terminal, and stops itself when the last one is gone', async () => {
   const ctx = await fresh();
   const start = ctx.first('register', 'app/open-terminal').args[1]().startTerminalActivitySweep;
-  const before = ctx.timers.length;
+  const sweeps = () => ctx.timers.filter(({ ms, repeat }) => repeat && ms === 500);
+  const before = sweeps().length;
   start();
   start();
-  assert.equal(ctx.timers.length, before + 1);
-  const sweep = h.last(ctx.timers);
-  assert.deepEqual([sweep.ms, sweep.repeat, sweep.unref], [500, true, true]);
+  assert.equal(sweeps().length, before + 1);
+  const sweep = h.last(sweeps());
+  assert.equal(sweep.unref, true);
   const sessions = sessionsOf(ctx);
   const events = ctx.fakes.remote.events;
   events.length = 0;
@@ -307,7 +308,7 @@ test('one sweep watches every terminal, and stops itself when the last one is go
   sweep.fn();
   assert.equal(sweep.cleared, true);
   start();
-  assert.equal(ctx.timers.length, before + 2);
+  assert.equal(sweeps().length, before + 2);
 });
 
 test('a change in the subagents of a Claude session is told to the windows, once', async () => {

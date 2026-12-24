@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { NO_JOBS } from '@axiboard/shared/factory-board-model';
 import { autonomyInfo, autonomyLabel } from '@axiboard/shared/factory-labels';
-import { OPEN_APP_NOTE, RUN_TEXT, providerPauseText, quotaText, runChips, slotsText, todayText, type RunChip } from '@axiboard/shared/factory-run-text';
+import { OPEN_APP_NOTE, RUN_TEXT, providerPauseText, quotaText, runChips, runHeadline, slotsText, todayText, type RunChip } from '@axiboard/shared/factory-run-text';
 import { autonomyOfSettings } from '@axiboard/shared/factory-settings';
 import { layoutClass } from '@/layout/size';
 import type { FactoryAutonomy, FactorySettings, StageProvider } from '@axiboard/shared/factory-types';
@@ -91,12 +91,6 @@ export type RunView = {
   canStop: boolean;
 };
 
-function headlineOf(chips: readonly RunChip[], running: number, concurrency: number): string {
-  const [first] = chips;
-  if (first) return first.label;
-  return running > 0 ? `Running ${running} of ${concurrency}` : 'Idle';
-}
-
 function notesOf(chips: readonly RunChip[]): string[] {
   return chips.flatMap((chip, index) => {
     const detail = chip.why ?? (chip.key === 'machine' ? chip.title : undefined);
@@ -122,7 +116,7 @@ export function runView(state: FullState): RunView {
   const chips = runChips({ paused: state.paused, pausedWhy: settings.pausedWhy, quota: state.quota, waitingFor: state.waitingFor, resources: state.resources });
   const autonomy = autonomyOfSettings(settings);
   return {
-    headline: headlineOf(chips, state.running, settings.concurrency),
+    headline: runHeadline(chips, state.running, settings.concurrency),
     chips,
     notes: notesOf(chips),
     providerPauses: pausesOf(state.providerPause),

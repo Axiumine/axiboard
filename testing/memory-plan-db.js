@@ -54,7 +54,7 @@ function makeMemoryPlanDb(shared = {}) {
       const row = rows.entries.find(e => e.id === id);
       if (!row) return 0;
       /** @type {(keyof import('./db-fakes').PlanEntryPatch)[]} */
-      const columns = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'updatedAt', 'updatedBy'];
+      const columns = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'doneAt', 'doneBy', 'updatedAt', 'updatedBy'];
       for (const key of columns) if (key in patch) Object.assign(row, { [key]: patch[key] ?? null });
       return 1;
     },

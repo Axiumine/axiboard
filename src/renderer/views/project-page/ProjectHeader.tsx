@@ -12,6 +12,7 @@ import { ScrollingTabs } from '../../ui/ScrollingTabs';
 import { ActivityTabEntry } from '../activity/ActivityTabEntry';
 import { FactoryTabLabel } from '../factory/FactoryTabLabel';
 import { QueueTabLabel } from '../merge-queue/QueueTabLabel';
+import { afterOverview } from '../overview/edit/leave';
 import { call } from './shell-page';
 import { FolderChip } from './folder-git';
 import { HeaderStatusDot } from './HeaderStatusDot';
@@ -66,7 +67,7 @@ function SessionTab({ project, tabName, tabSession }: Readonly<Pick<ProjectHeade
       className={`ws-tab ws-tab--session${tabName === 'session' ? ' active' : ''}`}
       data-tab="session"
       title={tabSession ? `The project's sessions, with ${call.sessionTitle(tabSession)} in focus` : 'The project\'s open sessions'}
-      onClick={() => own.showProjectTab(project, 'session')}
+      onClick={() => { afterOverview(() => own.showProjectTab(project, 'session')); }}
     >
       Sessions{htmlElements(call.stateDot(call.sessionTabState(project), 'ws-tab-dot'))}
     </button>
@@ -115,7 +116,7 @@ export function ProjectHeader({ project, tabName, tabSession, showSessionTab, ru
   /** A tab button and the one that opens it in a window. */
   const tab = (name: string, className: string, title: string | undefined, children: ReactNode): ReactElement => (
     <TabGroup tab={name} onWindow={() => own.openProjectTabWindow(project, name)}>
-      <button type="button" className={className + (tabName === name ? ' active' : '')} data-tab={name} title={title} onClick={() => own.showProjectTab(project, name)}>{children}</button>
+      <button type="button" className={className + (tabName === name ? ' active' : '')} data-tab={name} title={title} onClick={() => { afterOverview(() => own.showProjectTab(project, name), { projectId: project.id, tab: name }); }}>{children}</button>
     </TabGroup>
   );
 

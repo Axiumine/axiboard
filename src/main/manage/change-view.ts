@@ -8,17 +8,18 @@ import type { UserUndo } from './change-control';
 import type { Change, ChangeLog, Values } from './change-log';
 import type { SessionOp } from './change-tools';
 
-export interface ChangeViewDeps {
-  log: () => ChangeLog;
-  names: {
-    session(id: string): string;
-    project(id: string): string | null | undefined;
-    track(projectId: string, id: string): string | null | undefined;
-  };
-  undo: UserUndo;
+/** How what was changed is called today. */
+export interface Names {
+  session(id: string): string;
+  project(id: string): string | null | undefined;
+  track(projectId: string, id: string): string | null | undefined;
 }
 
-type Names = ChangeViewDeps['names'];
+export interface ChangeViewDeps {
+  log: () => ChangeLog;
+  names: Names;
+  undo: UserUndo;
+}
 
 const DONE_TO_A_SESSION: Record<string, string> = {
   rename: 'Renamed', archive: 'Archived', unarchive: 'Unarchived', star: 'Pinned', unstar: 'Unpinned', move: 'Moved',
@@ -70,14 +71,16 @@ const LINES = new Map<string, (names: Names, value: unknown, values: Values) => 
 const lines = (names: Names, values: Values): string[] => Object.entries(values)
   .flatMap(([key, value]) => LINES.get(key)?.(names, value, values) ?? []);
 
+/** A change in words; one the user said yes to is not undone. */
+export const changeRow = (names: Names, change: Change): SessionChangeRow => ({
+  id: change.id, at: change.at, what: described(names, change), before: lines(names, change.before), after: lines(names, change.after),
+  canUndo: !change.confirmed && change.targetType !== 'task' && change.undoneAt === null, undoneAt: change.undoneAt,
+});
+
 export function createChangeView({ log, names, undo }: ChangeViewDeps) {
-  const rowOf = (change: Change): SessionChangeRow => ({
-    id: change.id, at: change.at, what: described(names, change), before: lines(names, change.before), after: lines(names, change.after),
-    canUndo: !change.confirmed && change.targetType !== 'task' && change.undoneAt === null, undoneAt: change.undoneAt,
-  });
   return {
     sessions: (): string[] => log().sessions(),
-    list: (sessionId: string): SessionChangeRow[] => log().of(sessionId).map(rowOf),
+    list: (sessionId: string): SessionChangeRow[] => log().of(sessionId).map(change => changeRow(names, change)),
     undo,
   };
 }

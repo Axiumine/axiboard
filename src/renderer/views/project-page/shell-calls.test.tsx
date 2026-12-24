@@ -12,7 +12,7 @@ const modules = vi.hoisted(() => {
       'ensureWorkingTerminalVisible', 'editingInPage', 'enterWorking', 'syncWorkingHeaderHeight', 'refreshProjectViews',
     ],
     overview: ['renderOverview', 'renderOverviewBody', 'renderPlanMeta'],
-    folderGit: ['applyGitStatus', 'folderModeText', 'folderSettingsText'],
+    folderGit: ['applyGitStatus', 'folderSettingsText'],
     projectWindow: [
       'switchProjectWindowTab', 'openProjectTabWindow', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow',
     ],

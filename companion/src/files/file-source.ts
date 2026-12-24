@@ -17,7 +17,8 @@ import { findLocalOpened, readCopy, writeCopy } from './local-opened';
  * phone (the native module, and its copy when the original is out of reach).
  */
 export type FileSource =
-  | { kind: 'project'; root: string; path: string }
+  /** `isNew`: one to write, that may not be there yet. It opens empty, and the first save makes it. */
+  | { kind: 'project'; root: string; path: string; isNew?: boolean }
   | { kind: 'listed'; filePath: string }
   | { kind: 'local'; uri: string };
 
@@ -32,7 +33,7 @@ const coded = (code: string, message: string) => Object.assign(new Error(message
 
 /** The query key of the file: a project file keeps the key the rest of the app uses. */
 export function sourceKey(source: FileSource): readonly unknown[] {
-  if (source.kind === 'project') return ['file', source.root, source.path];
+  if (source.kind === 'project') return [source.isNew ? 'new-file' : 'file', source.root, source.path];
   return source.kind === 'listed' ? ['listed-file', source.filePath] : ['local-file', source.uri];
 }
 
@@ -66,8 +67,18 @@ async function readLocal(uri: string): Promise<SourceFile> {
   return { ok: false, error: 'The file is not there any more, and no copy of it was kept.' };
 }
 
+/** The version of a file with nothing in it (the sha1 of no bytes). */
+const EMPTY_VERSION = 'da39a3ee5e6b4b0d3255bfef95601890afd80709';
+
+type InProject = Extract<FileSource, { kind: 'project' }>;
+
+async function readInProject({ root, path, isNew }: InProject): Promise<SourceFile> {
+  const file = await request('read-project-file', [root, path]);
+  return isNew && !file.ok && file.code === 'ENOENT' ? { ok: true, previewType: 'text', content: '' } : file;
+}
+
 export function readSource(source: FileSource): Promise<SourceFile> {
-  if (source.kind === 'project') return request('read-project-file', [source.root, source.path]);
+  if (source.kind === 'project') return readInProject(source);
   if (source.kind === 'listed') return request('read-listed-file', [source.filePath]);
   return readLocal(source.uri);
 }
@@ -98,6 +109,19 @@ async function saveLocal(uri: string, text: string, read?: string): Promise<void
   if (entry) writeCopy(entry, text);
 }
 
+async function saveInProject({ root, path, isNew }: InProject, text: string, version?: string): Promise<unknown> {
+  let read = version;
+  if (isNew && !version) {
+    // Read as not there: it is made now. It can be there already, from a save that stopped half way: one with a text in it is not written over.
+    await act('create-project-entry', [root, '', path, 'file']).catch(() => {});
+    read = EMPTY_VERSION;
+  }
+  const saved = await act('save-project-file', [root, path, text, ...(read ? [read] : [])]);
+  // A saved local.sh: the sessions already running keep the old environment (the Preload tab offers to restart them).
+  markStaleSessions(root, path);
+  return saved;
+}
+
 /**
  * Saves the text; with the version it was read at, nothing is written if it
  * changed since. A file of this phone then rejects with code CHANGED (its
@@ -106,13 +130,7 @@ async function saveLocal(uri: string, text: string, read?: string): Promise<void
  */
 export function saveSource(source: FileSource, text: string, version?: string): Promise<unknown> {
   const withVersion = version ? [version] : [];
-  if (source.kind === 'project') {
-    return act('save-project-file', [source.root, source.path, text, ...withVersion]).then((saved) => {
-      // A saved local.sh: the sessions already running keep the old environment (the Preload tab offers to restart them).
-      markStaleSessions(source.root, source.path);
-      return saved;
-    });
-  }
+  if (source.kind === 'project') return saveInProject(source, text, version);
   if (source.kind === 'listed') return act('save-listed-file', [source.filePath, text, ...withVersion]);
   return saveLocal(source.uri, text, version);
 }

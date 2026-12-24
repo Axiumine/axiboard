@@ -50,7 +50,7 @@ vi.mock('./paint', async () => ({
   // The painting is recorded; the placeholder of a first load is the real one (a leaf module: paint.tsx re-exports it).
   GitGraphReadingRepository: (await import('./reading')).GitGraphReadingRepository,
   gitGraphPaint: hoisted.stub('gitGraphPaint', 3),
-  gitGraphClearForSelection: hoisted.stub('gitGraphClearForSelection', 1),
+  gitGraphClearForSelection: hoisted.stub('gitGraphClearForSelection', 1), gitGraphGoOn: () => {}, gitGraphCatchUp: () => {},
 }));
 vi.mock('./table', () => ({
   gitGraphCompareBase: hoisted.stub('gitGraphCompareBase', 1),

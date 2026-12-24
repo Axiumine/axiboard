@@ -8,6 +8,7 @@ import type Database from 'better-sqlite3';
 import type { CompactResult, DatabaseState } from '../../../shared/src/maintenance-types';
 import { fieldsOf } from '../../common/unknown-values';
 import { compact, isWorthCompacting, MB, sizeOf, spaceOf } from './compact';
+import { startHolding, takeHeld } from './held-writes';
 import type { MaintenanceJob, MaintenanceResult } from './jobs';
 
 export interface MaintenanceDeps {
@@ -80,6 +81,16 @@ export class DatabaseMaintenance {
 
   /** The last thing before the database is closed. It never throws: the app quits all the same. */
   beforeClosing(): void {
+    if (!this.#running) {
+      this.#compactLast();
+      return;
+    }
+    // The worker is at it: what was held waits for its end, as long as a quit may be held.
+    this.#deps.database.pragma(`busy_timeout = ${QUIT_MS}`);
+    this.#writeHeld();
+  }
+
+  #compactLast(): void {
     const { database, indexer, isHurried, log } = this.#deps;
     try {
       const size = sizeOf(database);
@@ -98,6 +109,7 @@ export class DatabaseMaintenance {
     const { database, indexer, log } = this.#deps;
     const usual = Number(database.pragma('busy_timeout', { simple: true }));
     database.pragma(`busy_timeout = ${PATIENT_MS}`);
+    startHolding();
     try {
       const result = await indexer.maintain({ kind: 'compact' });
       if ('compacted' in result) return this.#noteCompacted(result.compacted);
@@ -106,7 +118,23 @@ export class DatabaseMaintenance {
       return { error };
     } finally {
       database.pragma(`busy_timeout = ${usual}`);
+      this.#writeHeld();
     }
+  }
+
+  /** What was held while the database was compacted, in one transaction: it waits for its turn to write once. */
+  #writeHeld(): void {
+    const { database, log } = this.#deps;
+    const writes = takeHeld();
+    if (!writes.length) return;
+    const attempt = (work: () => void): void => {
+      try {
+        work();
+      } catch (err) {
+        log.error('[database] a write held while it was compacted was not done', err);
+      }
+    };
+    attempt(() => { database.transaction(() => { writes.forEach(attempt); }).immediate(); });
   }
 
   #noteCompacted({ ms, ...sizes }: CompactResult & { ms: number }): CompactResult {

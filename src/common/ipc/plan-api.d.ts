@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What main answers about a project's plan (src/main/plan-store.ts), as the Plan and Todos tabs and the side cards
-// read it (views/project-page/plan-model.ts).
+// What main answers about a project's plan (src/main/plan-store.ts), as the Plan and Todos tabs read it
+// (views/project-page/plan-model.ts).
 
 export interface PlanItem { id?: string; line: number; text: string; done: boolean; archivedAt?: string | null }
 export interface PlanPhase { id?: string; line: number; title: string; headingDone?: boolean | null; done: boolean; ticked: number; items: PlanItem[]; archivedAt?: string | null }

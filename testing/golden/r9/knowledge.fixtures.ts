@@ -3,9 +3,9 @@
 // The Node Knowledge tab as a whole (legacy project-knowledge-view.js, -explore.js,
 // -analysis.js, -lens.js, -agents.js and -links.js over the shared
 // knowledge-model.js): scenarios that drive the tab the way the project page
-// does, through the globals the tab publishes (renderKnowledgeTab, knRenderSideCard,
-// knOpenImpact, knOpenFileSymbols, knOpenSearch, knGitMenuItems, knImpactButtonHtml,
-// knIsAttached, knInstallAgents) and through DOM interactions. The legacy
+// does, through the globals the tab publishes (renderKnowledgeTab, knOpenImpact,
+// knOpenFileSymbols, knGitMenuItems, knImpactButtonHtml, knIsAttached,
+// knInstallAgents) and through DOM interactions. The legacy
 // capture (knowledge.capture.test.ts) and the React side run the same scenarios on
 // the same page (knowledge.page.ts) and record the same things: the view's
 // normalized HTML, the window.api calls, the dialogs, menus and page actions the tab
@@ -1686,61 +1686,6 @@ export const SCENARIOS: Record<string, Scenario> = {
   },
 
   // --- The tab reached from the rest of the page ---
-  'links-side-card': {
-    async run(d) {
-      d.status(fullStatus());
-      await d.sideCard();
-      await flush(d);
-      d.snap('card');
-      await d.sideCard();
-      await flush(d);
-      d.snap('cached-card');
-      await d.tick(31_000);
-      d.status({ ...fullStatus(), folders: [folderStatus(ROOT, { mode: 'project', job: { state: 'running' } }), folderStatus(APP, { mode: 'in-place' })] });
-      await d.sideCard();
-      await flush(d);
-      d.snap('card-after-ttl');
-      d.status(fullStatus());
-      await d.input('.kn-side-search input', 'parse config');
-      await d.submit('.kn-side-search');
-      await flush(d);
-      await flush(d);
-      d.snap('searched');
-    },
-  },
-  'links-side-card-open-and-search-empty': {
-    async run(d) {
-      await d.sideCard();
-      await flush(d);
-      await d.click('#ws-kn-card [data-kn-act="open"]');
-      await flush(d);
-      d.snap('opened');
-      await d.showTab('overview');
-      await d.submit('.kn-side-search');
-      d.snap('other-tab');
-    },
-  },
-  'links-side-card-off-and-unavailable': {
-    async run(d) {
-      d.answer('getKnowledgeSettings', { settings: { enabled: false } });
-      await d.sideCard();
-      await flush(d);
-      d.snap('off');
-      d.answer('getKnowledgeSettings', { settings: { enabled: true } });
-      d.answer('getKnowledgeStatus', { error: 'The program could not start' });
-      await d.sideCard();
-      await flush(d);
-      d.snap('unavailable');
-    },
-  },
-  'links-side-card-no-folders': {
-    async run(d) {
-      d.status({ binary: { ...BINARY }, folders: [] });
-      await d.sideCard();
-      await flush(d);
-      d.snap('no-folders');
-    },
-  },
   'links-open-impact-from-outside': {
     async run(d) {
       d.status(fullStatus());
@@ -1774,18 +1719,6 @@ export const SCENARIOS: Record<string, Scenario> = {
       await d.knOpenFileSymbols(API, 'lib/index.ts');
       await flush(d);
       d.snap('symbols-in-tab');
-    },
-  },
-  'links-open-search': {
-    async run(d) {
-      d.status(fullStatus());
-      await d.showTab('overview');
-      await d.knOpenSearch(APP, 'parse');
-      await flush(d);
-      d.snap('search-with-query');
-      await d.knOpenSearch(API, '  ');
-      await flush(d);
-      d.snap('search-blank-query');
     },
   },
   'links-git-menu': {

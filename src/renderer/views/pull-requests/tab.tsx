@@ -52,6 +52,8 @@ import {
   type PrTexts, type PromptKind, type PromptRepo, type Search, type SearchWhere,
 } from './search';
 import { prOpenNewPullRequest } from './new-pr';
+import { prRemotesKey, prSavedRemote, prSaveRemote } from './saved-remote';
+import { showWantedPr } from './wanted-pr';
 import { prChangeBaseDialog, prdContext, prdRepaint, prdState, prFindPr, prFlushPending, prTypingIn } from './detail';
 import { closeCheckMenu, openCheckMenu } from './check-menu';
 import { PrTabCtl, itemKey, type PickerSnap, type TabActions } from './tab-ctl';
@@ -66,7 +68,7 @@ export {
   PR_DEFAULT_FILTER, PR_FILTERS, PR_ICONS, PR_NARROWED_PAGE_SIZE, PR_PAGE_SIZE, PR_STATE_LABELS,
   prCanEdit, prEmptyText, prFilterLabel, prIsDefaultFilter, prMergeBlock, prMergeLists, prMultiSummaryText,
   prPageStates, prPagedWords, prStatus, prToggleFilter, prVisible, prWebTitle, prWebUrl, prWhenText, prWordList,
-  PR_ACTION_COPY, PR_METHOD_LABELS,
+  PR_ACTION_COPY, PR_METHOD_LABELS, prRemotesKey, prSavedRemote, prSaveRemote,
 };
 export type { PrAction };
 
@@ -244,27 +246,6 @@ export function prRepoState(projectId: string, state: PrTabState, path: string):
   return data;
 }
 
-// --- The remote chosen per repository, kept in localStorage ---
-
-export function prRemotesKey(projectId: string): string {
-  return `pullRequests.remotes.${projectId}`;
-}
-
-export function prSavedRemote(projectId: string, path: string): string | null {
-  try {
-    const saved = JSON.parse(localStorage.getItem(prRemotesKey(projectId)) || '{}') as Record<string, unknown>;
-    return typeof saved[path] === 'string' ? saved[path] : null;
-  } catch { return null; }
-}
-
-export function prSaveRemote(projectId: string, path: string, remote: string): void {
-  try {
-    const saved = JSON.parse(localStorage.getItem(prRemotesKey(projectId)) || '{}') as Record<string, unknown>;
-    saved[path] = remote;
-    localStorage.setItem(prRemotesKey(projectId), JSON.stringify(saved));
-  } catch { /* storage refused */ }
-}
-
 /** escapeHtml leaves quotes alone; attribute values need them escaped too. */
 export function prAttr(value: unknown): string {
   return String(value ?? '')
@@ -272,9 +253,7 @@ export function prAttr(value: unknown): string {
     .replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function prPlural(n: number, word: string): string {
-  return plural(n, word);
-}
+export const prPlural = (n: number, word: string): string => plural(n, word);
 
 // --- Search and People (search.ts has the pure parts) ---
 
@@ -1092,14 +1071,14 @@ export function prRemoteOpts(data: Pick<PrRepoData, 'remote'>, extra: Record<str
   return data.remote ? { remote: data.remote, ...extra } : { ...extra };
 }
 
-/** Read every open pull request again; then the pages, as many as were read. */
-export async function prLoad(project: Project, state: PrTabState, repoPath: string, { quiet = false }: { quiet?: boolean } = {}): Promise<boolean> {
+/** Read every open pull request again, or (`maxAge`) take a list the app has had for no longer; then the pages, as many as were read. */
+export async function prLoad(project: Project, state: PrTabState, repoPath: string, { quiet = false, maxAge = 0 }: { quiet?: boolean; maxAge?: number } = {}): Promise<boolean> {
   const data = prRepoState(project.id, state, repoPath);
   const request = ++prSeq;
   data.request = request;
   data.loading = true;
   if (!quiet) prRepaint(project, state, repoPath);
-  const result = await prApi<ListAnswer>('getPullRequests', project.id, repoPath, prRemoteOpts(data));
+  const result = await prApi<ListAnswer>('getPullRequests', project.id, repoPath, prRemoteOpts(data, maxAge ? { maxAge } : {}));
   if (state.repos.get(repoPath) !== data || data.request !== request) return false;
   data.loading = false;
   if (Array.isArray(result?.remotes)) data.remotes = result.remotes;
@@ -1108,6 +1087,7 @@ export async function prLoad(project: Project, state: PrTabState, repoPath: stri
     data.errorCode = result?.code || null;
     if (!quiet || !data.open) data.open = null;
     prRepaint(project, state, repoPath);
+    prShowWanted(project, state, repoPath, { error: data.error });
     return false;
   }
   if (!data.remote && result.remote) data.remote = result.remote;
@@ -1116,6 +1096,7 @@ export async function prLoad(project: Project, state: PrTabState, repoPath: stri
   data.open = { repo: result.repo, items: result.items || [], totalCount: result.totalCount || 0, truncated: !!result.truncated };
   data.loadedAt = Date.now();
   prRepaint(project, state, repoPath);
+  prShowWanted(project, state, repoPath, true);
   const states = prPageStates(state.filter);
   if (states.length) {
     const key = states.join(',');
@@ -1270,7 +1251,7 @@ function prStaleDetails(data: PrRepoData): void {
   }
 }
 
-export async function prRefresh(project: Project, state: PrTabState, repoPath: string, { notice = false }: { notice?: boolean } = {}): Promise<void> {
+export async function prRefresh(project: Project, state: PrTabState, repoPath: string, { notice = false, maxAge = 0 }: { notice?: boolean; maxAge?: number } = {}): Promise<void> {
   if (notice) {
     prSetNotice(project, state, { kind: 'busy', text: 'Reading pull requests…' });
     // The search tries again the pull requests it could not read.
@@ -1279,7 +1260,7 @@ export async function prRefresh(project: Project, state: PrTabState, repoPath: s
     texts.error = null;
     prStaleDetails(prRepoState(project.id, state, repoPath));
   }
-  const ok = await prLoad(project, state, repoPath, { quiet: true });
+  const ok = await prLoad(project, state, repoPath, { quiet: true, maxAge });
   if (notice && state.notice?.kind === 'busy') {
     const data = prRepoState(project.id, state, repoPath);
     prSetNotice(project, state, ok || !data.error ? null : { kind: 'error', text: data.error });
@@ -1312,9 +1293,27 @@ export function prEnsureLoaded(project: Project, state: PrTabState): void {
     if (repo.git === false) continue;
     const data = prRepoState(project.id, state, repo.path);
     if (data.loading) continue;
-    if (!data.open) { void prLoad(project, state, repo.path); continue; }
-    if (Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path);
+    const maxAge = prShowWanted(project, state, repo.path, false) ? 0 : PR_STALE_MS;
+    if (!data.open) void prLoad(project, state, repo.path, { maxAge });
+    else if (!maxAge || Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path, { maxAge });
   }
+}
+
+/** The pull request asked for from elsewhere (wanted-pr.ts), in the list there is; `wasRead` once that was read again, or could not be. True while one is asked for. */
+function prShowWanted(project: Project, state: PrTabState, repoPath: string, wasRead: boolean | { error: string | null }): boolean {
+  const body = prActiveBody(project);
+  const data = prRepoState(project.id, state, repoPath);
+  return showWantedPr(project.id, repoPath, wasRead, body && prIsShown(state, repoPath) ? {
+    open: data.open,
+    show: (number) => {
+      data.expanded.add(number);
+      const isListed = prShownView(data, state).items.some(pr => pr.number === number);
+      if (!isListed) Object.assign(state, { search: '', people: [], filter: [...PR_DEFAULT_FILTER], notice: { kind: 'ok', text: `The search and the filters were cleared to show #${number}.` } });
+      (isListed ? prPaintList : prPaint)(project, state, body);
+      body.querySelector(prItemSelectorFor(state, repoPath, number))?.scrollIntoView({ block: 'start' });
+    },
+    say: (text) => { prSetNotice(project, state, { kind: 'error', text }); body.querySelector('.wt-notice')?.scrollIntoView({ block: 'center' }); },
+  } : null);
 }
 
 export function renderProjectPullRequestsTab(project: Project, body: HTMLElement): void {

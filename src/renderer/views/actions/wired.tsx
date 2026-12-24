@@ -16,6 +16,7 @@ import type { ActionsTabProps } from './tab/ActionsTab';
 import type { ActionsTabController, PageHooks } from './tab/controller';
 import { actOpenGitHubPage, actOpenWeb, actRerunDialog } from './tab/dialogs';
 import type { Entry, Page, Project, RepoData, WorkflowFile } from './tab/types';
+import { wasRunRead } from './tab/wanted-run';
 import { ManageController } from './manage/controller';
 import { ManageView } from './manage/ManageView';
 import type { ManageHost, ManagePage } from './manage/types';
@@ -110,6 +111,13 @@ function ManagePageView({ controller, data, kind }: { controller: ActionsTabCont
 
 // --- The run and job pages ---
 
+/** The run asked for from elsewhere was read, or GitHub has it no more. */
+function tellWhoAsked(controller: ActionsTabController, data: RepoData): void {
+  const { page } = data;
+  const entry = page.kind === 'run' ? runEntry(data, page) : undefined;
+  if (page.kind === 'run' && entry) wasRunRead(controller.project.id, repoPathOf(controller), { runId: page.runId, code: entry.error ? entry.errorCode : null });
+}
+
 function runHost(controller: ActionsTabController, data: RepoData): RunHost {
   return {
     go: (next, opts) => {
@@ -128,6 +136,7 @@ function runHost(controller: ActionsTabController, data: RepoData): RunHost {
     retry: () => controller.refresh(),
     changed: () => controller.bump(),
     loaded: (what, answer) => {
+      tellWhoAsked(controller, data);
       // The run's Workflow file page reads the file at the run's commit.
       const page = data.page;
       if (what === 'run' && answer && 'run' in answer && page.kind === 'run' && page.tab === 'workflow' && !answer.workflow?.dynamic) {

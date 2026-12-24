@@ -19,7 +19,7 @@ import {
   gitGraphSelection, gitGraphShownRepos,
 } from './state';
 import { pageDeps } from './page-deps';
-import { gitGraphLoadGraph, gitGraphOpenPendingUncommitted, gitGraphReloadSlice, gitGraphStillActive } from './data';
+import { gitGraphFocusPending, gitGraphLoadGraph, gitGraphOpenPendingUncommitted, gitGraphReloadSlice, gitGraphStillActive } from './data';
 import { GgFindWidget, gitGraphFindDrawn } from './find';
 import {
   GgDetailsBody, gitGraphDetailsDrawn, gitGraphIsUncommittedOpen, gitGraphMaybeAutoCenterDetails, gitGraphRenderDetailsPanel,
@@ -410,9 +410,15 @@ export async function gitGraphRetryUnread(project: GgProject, state: GgState, bo
 export function gitGraphCatchUp(project: GgProject, state: GgState, body: GgBody): void {
   // A repository that was not read may answer by now.
   if (state.repositories?.some(repo => repo.error)) void gitGraphRetryUnread(project, state, body);
+  else gitGraphGoOn(project, state, body);
+}
+
+/** The same, where the repositories were just read. */
+export function gitGraphGoOn(project: GgProject, state: GgState, body: GgBody): void {
   // Staged or committed meanwhile: what is on screen stays until the new rows arrive.
-  else if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
+  if (state.stale) void gitGraphLoadGraph(project, state, body, { reset: true, keepScroll: true });
   else if (state.pendingUncommittedRepo) gitGraphOpenPendingUncommitted(project, state, body);
+  else if (state.pendingFocusHash && !state.loading && !state.loadingMore) gitGraphFocusPending(project, state, body);
 }
 
 /**

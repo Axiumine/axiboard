@@ -1,0 +1,116 @@
+{
+  "rows": {
+    "html": [
+      "<section aria-busy=\"true\" aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\"></span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div aria-hidden=\"true\" class=\"is-rows ov-w-skeleton\">",
+      "      <span style=\"width: 72%\"></span>",
+      "      <span style=\"width: 54%\"></span>",
+      "      <span style=\"width: 64%\"></span>",
+      "      <span style=\"width: 40%\"></span>",
+      "    </div>",
+      "    <span class=\"ov-w-hidden\">Reading…</span>",
+      "  </div>",
+      "</section>"
+    ]
+  },
+  "figures": {
+    "html": [
+      "<section aria-busy=\"true\" aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\"></span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div aria-hidden=\"true\" class=\"is-figures ov-w-skeleton\">",
+      "      <span></span>",
+      "      <span></span>",
+      "      <span></span>",
+      "      <span></span>",
+      "    </div>",
+      "    <span class=\"ov-w-hidden\">Reading…</span>",
+      "  </div>",
+      "</section>"
+    ]
+  },
+  "bars": {
+    "html": [
+      "<section aria-busy=\"true\" aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\"></span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div aria-hidden=\"true\" class=\"is-bars ov-w-skeleton\">",
+      "      <span style=\"width: 72%\"></span>",
+      "      <span style=\"width: 54%\"></span>",
+      "      <span style=\"width: 64%\"></span>",
+      "      <span style=\"width: 40%\"></span>",
+      "    </div>",
+      "    <span class=\"ov-w-hidden\">Reading…</span>",
+      "  </div>",
+      "</section>"
+    ]
+  },
+  "strip": {
+    "html": [
+      "<section aria-busy=\"true\" aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\"></span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div aria-hidden=\"true\" class=\"is-strip ov-w-skeleton\">",
+      "      <span style=\"width: 72%\"></span>",
+      "      <span style=\"width: 54%\"></span>",
+      "      <span style=\"width: 64%\"></span>",
+      "      <span style=\"width: 40%\"></span>",
+      "    </div>",
+      "    <span class=\"ov-w-hidden\">Reading…</span>",
+      "  </div>",
+      "</section>"
+    ]
+  },
+  "text": {
+    "html": [
+      "<section aria-busy=\"true\" aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\"></span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <div aria-hidden=\"true\" class=\"is-text ov-w-skeleton\">",
+      "      <span style=\"width: 72%\"></span>",
+      "      <span style=\"width: 54%\"></span>",
+      "      <span style=\"width: 64%\"></span>",
+      "      <span style=\"width: 40%\"></span>",
+      "    </div>",
+      "    <span class=\"ov-w-hidden\">Reading…</span>",
+      "  </div>",
+      "</section>"
+    ]
+  },
+  "own": {
+    "html": [
+      "<section aria-busy=\"true\" aria-labelledby=\"title-id\" class=\"ov-w-card\" data-widget=\"pulls\">",
+      "  <header class=\"ov-w-head\">",
+      "    <h3 class=\"ov-w-title\" id=\"title-id\" title=\"Pull requests\">Pull requests</h3>",
+      "    <span class=\"ov-w-count\"></span>",
+      "    <button aria-label=\"Open Pull requests\" class=\"ov-w-link\" type=\"button\">Open</button>",
+      "  </header>",
+      "  <div class=\"ov-w-content\">",
+      "    <span class=\"ov-w-hidden\">Reading…</span>",
+      "  </div>",
+      "</section>"
+    ]
+  }
+}

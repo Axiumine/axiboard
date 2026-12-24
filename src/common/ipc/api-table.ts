@@ -11,6 +11,7 @@
 import { FACTORY_TABLE } from './api-table-factory';
 import { GITLAB_TABLE } from './api-table-gitlab';
 import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
+import { OVERVIEW_TABLE } from './api-table-overview';
 import { SESSIONS_TABLE } from './api-table-sessions';
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
@@ -133,9 +134,9 @@ export const API_TABLE = {
   listTasksForProjects: { kind: 'invoke', channel: 'list-tasks-for-projects', args: ['projectPaths'] },
   getTaskRun: { kind: 'invoke', channel: 'get-task-run', args: ['projectPath', 'label'] },
   startTask: { kind: 'invoke', channel: 'start-task', args: ['projectPath', 'label'] },
-  stopTask: { kind: 'invoke', channel: 'stop-task', args: ['projectPath', 'label'] },
+  stopTask: { kind: 'invoke', channel: 'stop-task', args: ['projectPath', 'label', 'startedAt'] },
   stopAllTasks: { kind: 'invoke', channel: 'stop-all-tasks', args: ['projectPath'] },
-  restartTask: { kind: 'invoke', channel: 'restart-task', args: ['projectPath', 'label'] },
+  restartTask: { kind: 'invoke', channel: 'restart-task', args: ['projectPath', 'label', 'startedAt'] },
   browseFolder: { kind: 'invoke', channel: 'browse-folder', args: ['lastAdded'] },
   browseFolders: { kind: 'invoke', channel: 'browse-folders', args: ['lastAdded'] },
   addProject: { kind: 'invoke', channel: 'add-project', args: ['projectPath'] },
@@ -233,7 +234,6 @@ export const API_TABLE = {
   createProjectEnvFile: { kind: 'invoke', channel: 'create-project-env-file', args: ['id', 'folderPath'] },
   excludeProjectEnvFile: { kind: 'invoke', channel: 'exclude-project-env-file', args: ['id', 'folderPath'] },
   addProjectFiles: { kind: 'invoke', channel: 'add-project-files', args: ['id', 'sourcePaths'] },
-  listRecentProjectFiles: { kind: 'invoke', channel: 'list-recent-project-files', args: ['id'] },
   getProjectPlan: { kind: 'invoke', channel: 'get-project-plan', args: ['id', 'opts'] },
   setPlanItem: { kind: 'invoke', channel: 'set-plan-item', args: ['id', 'kind', 'line', 'done', 'expected'] },
   appendPlanItem: { kind: 'invoke', channel: 'append-plan-item', args: ['id', 'kind', 'text'] },
@@ -245,7 +245,6 @@ export const API_TABLE = {
   retryPlanMigration: { kind: 'invoke', channel: 'retry-plan-migration', args: ['id'] },
   listTemplates: { kind: 'invoke', channel: 'list-templates', args: [] },
   getKnowledgeStatus: { kind: 'invoke', channel: 'get-knowledge-status', args: ['id'] },
-  getKnowledgeSettings: { kind: 'invoke', channel: 'get-knowledge-settings', args: ['id'] },
   setKnowledgeSettings: { kind: 'invoke', channel: 'set-knowledge-settings', args: ['id', 'patch'] },
   knowledgeQuery: { kind: 'invoke', channel: 'knowledge-query', args: ['id', 'folder', 'tool', 'args'] },
   knowledgeCompare: { kind: 'invoke', channel: 'knowledge-compare', args: ['id', 'base', 'target', 'opts'] },
@@ -473,6 +472,7 @@ export const API_TABLE = {
   ...SESSIONS_TABLE,
   ...FACTORY_TABLE,
   ...MERGE_QUEUE_TABLE,
+  ...OVERVIEW_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

@@ -56,7 +56,7 @@ export function renderTodosBody(project: ShellProject, body: HTMLElement, state:
   mountIsland(body, <DrawContext.Provider value={draws}><TodosView project={project} state={state} redraw={() => own.renderTodosBody(project, body, state)} /></DrawContext.Provider>, { sync: true });
 }
 
-/** Read the plan again (the side cards and the metas count from the same answer) and draw the tab that shows it. */
+/** Read the plan again (the metas count from the same answer) and draw the tab that shows it. */
 export async function reloadPlanAndRender(project: ShellProject, state: PlanTabState): Promise<void> {
   await own.loadProjectPlan(project);
   const body = projectViewerEl()?.querySelector<HTMLElement>('#ws-body');

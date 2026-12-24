@@ -11,6 +11,8 @@ import type { Confirmation, ContextUsage, SessionQuiet } from './dto';
 type RemoteEvents = {
   /** More of a project's past was read, or its activity settings changed: its id, or null for every project. Read its activity again. */
   'activity-changed': [projectId: string | null];
+  /** Another remote was chosen for a repository of a project, on 'github' or 'gitlab': the lists read without naming one come from it now. */
+  'chosen-remote-changed': [projectId: string, service: string, path: string, remote: string];
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
@@ -39,6 +41,10 @@ type RemoteEvents = {
   'notification-sent': [notification: UserNotification];
   /** How many every device shows, and what each has of its own (countsFor). */
   'notifications-changed': [counts: NotificationCounts, own?: OwnCounts];
+  /** The layout of a project's Overview was saved or removed: its id, or null for the common layout. Read it again. */
+  'overview-layout-changed': [projectId: string | null];
+  /** Sources of a project's Overview changed: its id, or null for every project, and their names. Read again the ones on screen. */
+  'overview-source-changed': [projectId: string | null, sources: string[]];
   'process-exited': unknown[];
   'project-plan-changed': unknown[];
   'projects-changed': unknown[];
@@ -83,6 +89,7 @@ type DesktopEvent = RemoteEvent | keyof TerminalEvents | 'remote-access-hello';
 /** The events, sorted: a desktop test checks them against what the desktop forwards. */
 const REMOTE_EVENTS = [
   'activity-changed',
+  'chosen-remote-changed',
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',
@@ -104,6 +111,8 @@ const REMOTE_EVENTS = [
   'merge-queue-dashboard-exit',
   'notification-sent',
   'notifications-changed',
+  'overview-layout-changed',
+  'overview-source-changed',
   'process-exited',
   'project-plan-changed',
   'projects-changed',

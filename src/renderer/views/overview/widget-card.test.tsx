@@ -4,15 +4,18 @@
 // card changed. How each card looks is in overview-grid.golden.test.tsx.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { menuRow } from '../../../../testing/overview-stand-ins';
+import { partly } from '../../../../testing/stand-in';
 import { nth, queryOf } from '../../../../testing/test-dom';
 import type { CardDef } from '../../../../shared/src/overview/card';
 import type { Action, Body, Figure, Row, WidgetView } from '../../../../shared/src/overview/types';
+import type * as Menu from '../../ui/context-menu';
 import type { RunAction } from './bodies/parts';
 import { FieldName } from './bodies/TodoField';
 import { BODIES, NOW, readyOf, SEVEN_FIGURES } from './overview.scenarios';
 import { WidgetCard } from './WidgetCard';
 
-const showContextMenu = vi.hoisted(() => vi.fn());
+const showContextMenu = vi.hoisted(() => vi.fn<typeof Menu.showContextMenu>());
 vi.mock('../../ui/context-menu', () => ({ showContextMenu }));
 
 const DEF: CardDef = { id: 'pulls', tab: 'git', title: 'Pull requests', about: '', size: { w: 6, h: 5 }, min: { w: 3, h: 2 }, shape: 'rows' };
@@ -183,7 +186,7 @@ describe('figures', () => {
   beforeEach(() => {
     vi.stubGlobal('ResizeObserver', class {
       constructor(heard: ResizeObserverCallback) {
-        resize = width => act(() => { heard([{ contentRect: new DOMRect(0, 0, width, 40) } as ResizeObserverEntry], this as unknown as ResizeObserver); });
+        resize = width => act(() => { heard([partly<ResizeObserverEntry>({ contentRect: new DOMRect(0, 0, width, 40) })], partly<ResizeObserver>(this)); });
       }
       observe(): void { /* The test says when. */ }
       disconnect(): void { resize = () => undefined; }
@@ -225,8 +228,9 @@ describe('figures', () => {
     fireEvent.click(more, { detail: 2 });
     expect(showContextMenu).not.toHaveBeenCalled();
     fireEvent.click(more, { detail: 1 });
-    const [lines, at] = nth(showContextMenu.mock.calls, 0) as [{ label: string; disabled?: true; onClick?: () => unknown }[], { anchor: HTMLElement }];
-    expect(at.anchor).toBe(more);
+    const [entries, at] = nth(showContextMenu.mock.calls, 0);
+    const lines = entries.map((_, index) => menuRow(entries, index));
+    expect(at?.anchor).toBe(more);
     // The last one opens nothing.
     expect(lines.map(({ label, disabled }) => [label, !!disabled])).toEqual([['9 todos open', false], ['4 pull requests', false], ['1 checks failed', false], ['$39.30 this week', true]]);
     nth(lines, 0).onClick?.();

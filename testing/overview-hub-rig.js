@@ -12,7 +12,7 @@ const { createSourceHub } = require(paths.file('src/main/overview/hub'));
 
 /** @typedef {import('../src/main/overview/hub').SourceHubDeps} HubDeps */
 /** @typedef {import('../src/main/overview/reading').OverviewProject} OverviewProject */
-/** @typedef {import('../src/main/overview/reading').ReadTools} ReadTools */
+/** @typedef {import('../src/main/overview/reading').ReadTools<unknown>} ReadTools */
 
 /** A moment in the middle of a day. */
 const START = Date.UTC(2026, 11, 24, 12);

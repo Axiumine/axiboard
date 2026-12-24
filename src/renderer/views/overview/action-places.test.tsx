@@ -10,7 +10,11 @@ import type { Action } from '../../../../shared/src/overview/types';
 import { runForOverview, runSessionsAction } from './actions';
 import { dropEdit, isComposed, openEdit, whenEditAsked } from './edit/open-edits';
 import { setEditInPage } from './edit/leave';
+import type { Edit } from '../../../../shared/src/overview/edit';
+import type { EditState, EditStore } from '../../../../shared/src/overview/edit-store';
+import { callArg, callsOf } from '../../../../testing/must';
 import { need } from '../../../../testing/need-value';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const REPO = '/work/shop';
 const said = (): unknown[] => alerts.mock.calls.map(([text]) => text);
@@ -106,7 +110,7 @@ describe('an answer that comes', () => {
     openPage({ getProjectGitInfo: { repositories: [{ path: REPO, changes: [{}] }, { path: '/work/shop-api', changes: [{}] }] } });
     at.window = { projectId: 'p1', tab: 'overview' };
     await press({ op: 'commit' });
-    const lines = need(page.showContextMenu.mock.calls[0], 'menu')[0] as { onClick: () => void }[];
+    const lines = unchecked<{ onClick: () => void }[]>(callArg(page.showContextMenu, 0, 0));
     const { answer } = later('askTabWindow');
     need(lines[0], 'line').onClick();
     at.window = { projectId: 'p1', tab: 'plan' };
@@ -188,7 +192,7 @@ describe('an Overview in a window of its own', () => {
     at.window = { projectId: 'p1', tab: 'overview' };
     await press({ op: 'open-page', page: 'stats' });
     await press({ op: 'open-page', page: 'task-manager' });
-    expect(asked('openToolWindow').mock.calls).toEqual([['stats'], ['task-manager']]);
+    expect(callsOf(asked('openToolWindow'))).toEqual([['stats'], ['task-manager']]);
     expect(page.showStatsPage).not.toHaveBeenCalled();
   });
 });
@@ -222,7 +226,7 @@ describe('an action another window asked for', () => {
     expect(page.selectProject).not.toHaveBeenCalled();
     await runSessionsAction('p2', action, SOURCES);
     expect(page.selectProject).toHaveBeenCalledExactlyOnceWith('p2', { tab: 'overview' });
-    expect(page.showProjectCards.mock.calls).toEqual([[PROJECT], [OTHER]]);
+    expect(callsOf(page.showProjectCards)).toEqual([[PROJECT], [OTHER]]);
     at.selected = null;
     await runSessionsAction('p1', action, SOURCES);
     expect(page.selectProject).toHaveBeenLastCalledWith('p1', { tab: 'overview' });
@@ -235,9 +239,10 @@ describe('an action another window asked for', () => {
     const empty = { layout: { version: 1 as const, items: [] }, revision: 0 };
     openEdit(PROJECT, { ...empty, own: false, common: empty });
     const editor = document.createElement('div');
-    editor.getClientRects = () => [new DOMRect()] as unknown as DOMRectList;
+    editor.getClientRects = () => partly<DOMRectList>({ length: 1 });
     let isUnsaved = false;
-    const taken = setEditInPage({ project: PROJECT, store: { get isUnsaved() { return isUnsaved; }, state: () => ({ edit: { scope: 'all' }, isSaving: false }) } } as never, editor);
+    const store = partly<EditStore>({ get isUnsaved() { return isUnsaved; }, state: () => partly<EditState>({ edit: partly<Edit>({ scope: 'all' }), isSaving: false }) });
+    const taken = setEditInPage({ project: PROJECT, store }, editor);
     isUnsaved = true;
     await runSessionsAction('p2', { op: 'open-sessions' }, SOURCES);
     expect(api['confirmUnsavedChanges']).toHaveBeenCalledOnce();

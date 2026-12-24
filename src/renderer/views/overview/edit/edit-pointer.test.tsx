@@ -16,7 +16,7 @@ const ITEMS: readonly Placed[] = [
   { id: 'todos', x: 6, y: 0, w: 6, h: 4 },
   { id: 'plan', x: 0, y: 4, w: 4, h: 3 },
 ];
-const START = { needs: '0,0 6x4', todos: '6,0 6x4', plan: '0,4 4x3' };
+const START: Readonly<Record<string, string>> = { needs: '0,0 6x4', todos: '6,0 6x4', plan: '0,4 4x3' };
 
 beforeEach(async () => {
   setUp();
@@ -72,7 +72,7 @@ describe('a widget dragged by itself', () => {
     // The others are already where they would be.
     const { [id]: held, ...others } = places();
     expect({ ...others, [id]: landing() }).toEqual(expected);
-    expect(held).toBe(START[id as keyof typeof START]);
+    expect(held).toBe(START[id]);
     pointer.up();
     expect(places()).toEqual(expected);
   });

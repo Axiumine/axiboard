@@ -9,7 +9,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import type { RenderResult } from '@testing-library/react';
 import type { ReactElement } from 'react';
 import { vi } from 'vitest';
-import type { SourceName } from '../shared/src/overview/sources';
+import type { SourceAnswer, SourceName } from '../shared/src/overview/sources';
 import type { Placed } from '../shared/src/overview/types';
 import type { OverviewLayoutDto } from '../shared/src/remote/dto-overview';
 import type { WindowApi } from '../src/common/ipc/types';
@@ -138,7 +138,8 @@ export const main = {
   getOverviewLayout: vi.fn<WindowApi['getOverviewLayout']>(),
   saveOverviewLayout: vi.fn<WindowApi['saveOverviewLayout']>(),
   resetOverviewLayout: vi.fn<WindowApi['resetOverviewLayout']>(),
-  readOverviewSource: vi.fn(),
+  /** No test here has a source give a value. */
+  readOverviewSource: vi.fn<(projectId: string, source: SourceName, opts?: { force?: boolean }) => Promise<SourceAnswer<never>>>(),
   confirmUnsavedChanges: vi.fn<WindowApi['confirmUnsavedChanges']>(),
   setOverviewUnsaved: vi.fn<WindowApi['setOverviewUnsaved']>(),
   answerOverviewClose: vi.fn<WindowApi['answerOverviewClose']>(),

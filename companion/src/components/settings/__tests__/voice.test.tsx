@@ -201,7 +201,7 @@ describe('a try', () => {
   it('waits for an engine', async () => {
     isReady = false;
     const tab = await show();
-    expect(tab.texts()).toContain('The computer needs an engine first: download one above.');
+    expect(tab.texts()).toContain('It needs an engine first: download one above, or use one that is on the computer’s disk.');
     expect(tab.texts()).not.toContain('Start');
   });
 });

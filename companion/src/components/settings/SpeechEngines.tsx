@@ -6,7 +6,7 @@ import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
 import type { SpeechEngineDto } from '@axiboard/shared/remote/dto-speech';
 import { FactoryButton } from '@/components/factory/FactoryButton';
-import { ErrorText, Hint, formStyles } from '@/components/form';
+import { ErrorText, Hint } from '@/components/form';
 import { askEngine, isComing, sizeText, stateText, stoppedText, useSpeechEngines, type EngineMethod } from '@/settings/speech';
 import { colors, spacing } from '@/theme';
 
@@ -65,9 +65,9 @@ function Engine({ engine }: { engine: SpeechEngineDto }) {
       ) : null}
       <Hint>
         {`${license.credit}. Licence: `}
-        <Text style={formStyles.link} accessibilityRole="link" onPress={() => open(license.url)}>{license.name}</Text>
+        <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.url)}>{license.name}</Text>
         {'. '}
-        <Text style={formStyles.link} accessibilityRole="link" onPress={() => open(license.page)}>About the model</Text>
+        <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.page)}>About the model</Text>
       </Hint>
       <ErrorText>{stoppedText(engine) ?? refused}</ErrorText>
       <Actions engine={engine} ask={ask} />
@@ -100,5 +100,6 @@ const styles = StyleSheet.create({
   track: { height: 4, borderRadius: 2, overflow: 'hidden', backgroundColor: colors.raised },
   done: { height: 4, backgroundColor: colors.accent },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs },
+  link: { color: colors.accent },
   wait: { alignSelf: 'flex-start', marginTop: spacing.sm },
 });

@@ -34,7 +34,7 @@ export function VoiceTry() {
   };
   return (
     <SettingRow id={VOICE_TRY.id}>
-      <Hint>{isReady ? VOICE_TRY.description : 'The computer needs an engine first: download one above.'}</Hint>
+      <Hint>{isReady ? VOICE_TRY.description : 'It needs an engine first: download one above, or use one that is on the computer’s disk.'}</Hint>
       {isReady ? (
         <View style={styles.row}>
           <FactoryButton label={isListening ? 'Done' : 'Start'} accessibilityLabel={isListening ? 'Finish the try' : 'Try the dictation'} disabled={phase !== 'idle' && !isListening} onPress={isListening ? () => { void finishDictation(); } : start} />

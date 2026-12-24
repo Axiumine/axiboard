@@ -7,9 +7,9 @@ import type { ForgeService, IssueItem, IssuesSource, OverlapItem, OverlapsSource
 import { defaultFilter } from '../../../common/gitlab-issue-filter';
 import { DEFAULT_QUERY } from '../../../common/issue-query';
 import { overlapPairs, type ChangedFiles } from '../../../common/pr-overlap';
-import { fieldsOf } from '../../../common/unknown-values';
+import type { OpenFiles } from '../../open-pull-files';
 import type { MineIssue } from '../../pull-requests-mine';
-import { CHOSEN_REMOTE, listIn, SourceError, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
+import { CHOSEN_REMOTE, listIn, partsOf, SourceError, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
 import { readParts, type PartRead } from '../repo-parts';
 import { countIn, NO_FORGE, timeIn } from './forge';
 import { issueItem } from './forge-mine';
@@ -18,6 +18,8 @@ type Ask = ReadTools['ask'];
 
 /** An issue of a tab's list, GitHub's or GitLab's. */
 interface ListedIssue extends Omit<MineIssue, 'labels'> { labels: { name: string }[] }
+/** The list itself, with what both services count. */
+interface IssueList { items: ListedIssue[]; openCount: number | null; totalCount: number | null }
 
 /** What the tab opens with, so that one answer does for both. */
 const ISSUE_LISTS: Readonly<Record<ForgeService, { channel: string; opts: object }>> = {
@@ -28,8 +30,8 @@ const ISSUE_LISTS: Readonly<Record<ForgeService, { channel: string; opts: object
 async function issuesOf(ask: Ask, projectId: string, { path }: OverviewRepo, { service, maxAge }: { service: ForgeService; maxAge: number }): Promise<PartRead<IssueItem>> {
   const { channel, opts } = ISSUE_LISTS[service];
   try {
-    const { items, openCount, totalCount } = fieldsOf(await ask<unknown>(channel, projectId, path, { ...opts, maxAge }));
-    const listed = (listIn(items, 'the issues') as ListedIssue[]).map(issue => issueItem({ ...issue, labels: issue.labels.map(({ name }) => name) }, service, path));
+    const { items, openCount, totalCount } = partsOf(await ask<IssueList>(channel, projectId, path, { ...opts, maxAge }));
+    const listed = listIn(items, 'the issues').map(issue => issueItem({ ...issue, labels: issue.labels.map(({ name }) => name) }, service, path));
     return { items: listed, total: countIn(openCount ?? totalCount, listed.length) };
   } catch (error) {
     // A repository that does without issues has none.
@@ -55,9 +57,9 @@ const FILES: Readonly<Record<ForgeService, string>> = { github: 'get-overlapping
 
 /** Files are compared inside one repository: two of them may well have a file of the same name. */
 async function overlapsOf(ask: Ask, projectId: string, { path }: OverviewRepo, { service, maxAge }: { service: ForgeService; maxAge: number }): Promise<PartRead<OverlapItem>> {
-  const { pulls, isCut } = fieldsOf(await ask<unknown>(FILES[service], projectId, path, { maxAge }));
+  const { pulls, isCut } = partsOf(await ask<OpenFiles>(FILES[service], projectId, path, { maxAge }));
   const named = ({ number, title }: ChangedFiles): OverlapItem['first'] => ({ number, title: oneLine(title) });
-  const items = overlapPairs(listIn(pulls, 'the files of the pull requests') as ChangedFiles[])
+  const items = overlapPairs(listIn(pulls, 'the files of the pull requests'))
     .map(({ first, second, files }): OverlapItem => ({ service, repoPath: path, first: named(first), second: named(second), files }));
   return { items, total: items.length, isCut: isCut === true };
 }

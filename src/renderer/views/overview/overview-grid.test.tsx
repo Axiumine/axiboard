@@ -38,7 +38,7 @@ const shape = (): string => query(document, '.ov-w-grid').className;
 const byName = (a: string, b: string): number => a.localeCompare(b);
 /** The sources asked for since the last time this was called. */
 function asked(): SourceName[] {
-  const names = main.readOverviewSource.mock.calls.map(([, name]) => name as SourceName);
+  const names = main.readOverviewSource.mock.calls.map(([, name]) => name);
   main.readOverviewSource.mockClear();
   return names.sort(byName);
 }

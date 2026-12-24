@@ -43,7 +43,7 @@ export interface ProjectSessions {
   /** Whether a session has this id, one in no list any more too, as long as something is kept of it. */
   isSession: (sessionId: string) => boolean;
   /** Those of these ids that are of sessions of the project. */
-  among: (projectId: string, sessionIds: Iterable<string>) => Set<string>;
+  among: (projectId: string, sessionIds: Iterable<string, unknown, unknown>) => Set<string>;
   /** The sessions of the project that have a terminal, each once. */
   openIn: (projectId: string) => OpenTerminal[];
   /** The id the session has now. */
@@ -87,7 +87,7 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
   const ownerOf = (sessionId: string): string | null | undefined => owners({ db, live })(sessionId);
   const isSession = (sessionId: string): boolean => placeOf({ db, live }, sessionId) !== null;
 
-  function among(projectId: string, sessionIds: Iterable<string>): Set<string> {
+  function among(projectId: string, sessionIds: Iterable<string, unknown, unknown>): Set<string> {
     const owner = owners({ db, live });
     return new Set([...sessionIds].filter(id => owner(id) === projectId));
   }

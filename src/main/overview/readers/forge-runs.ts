@@ -7,11 +7,11 @@ import { oneLine } from '../../../../shared/src/overview/plain-text';
 import type {
   BranchHealth, DeployItem, DeploymentsSource, HealthSource, RunItem, RunsSource, RunVerdict,
 } from '../../../../shared/src/overview/sources-forge';
-import type { Deployment, Run } from '../../../../shared/src/remote/dto-actions';
+import type { Deployment, DeploymentsAnswer, Run, RunsAnswer } from '../../../../shared/src/remote/dto-actions';
 import { quote } from '../../../common/issue-query';
 import { fieldsOf } from '../../../common/unknown-values';
 import type { BriefPipeline } from '../../gitlab/pipelines-brief';
-import { CHOSEN_REMOTE, listIn, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
+import { CHOSEN_REMOTE, listIn, partsOf, type Good, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
 import { readParts, type PartRead } from '../repo-parts';
 import { countIn, NO_FORGE, timeIn } from './forge';
 import { askPerServer } from './forge-mine';
@@ -52,13 +52,13 @@ interface Which { branch?: string; count: number; maxAge: number }
 
 async function gitHubRuns(ask: Ask, projectId: string, path: string, { branch, count, maxAge }: Which): Promise<{ runs: Run[]; total: unknown }> {
   const query = branch === undefined ? '' : `branch:${quote(branch)}`;
-  const { runs, total } = fieldsOf(await ask<unknown>('get-actions-runs', projectId, path, { workflowId: null, page: 1, perPage: count, query, maxAge }));
-  return { runs: listIn(runs, 'the runs') as Run[], total };
+  const { runs, total } = partsOf(await ask<Good<RunsAnswer>>('get-actions-runs', projectId, path, { workflowId: null, page: 1, perPage: count, query, maxAge }));
+  return { runs: listIn(runs, 'the runs'), total };
 }
 
 async function gitLabRuns(ask: Ask, projectId: string, path: string, { branch, count }: Which): Promise<PartRead<RunItem>> {
-  const { items, total } = fieldsOf(await ask<unknown>('get-gitlab-pipelines-brief', projectId, path, { ref: branch ?? null, count }));
-  const runs = (listIn(items, 'the pipelines') as BriefPipeline[]).map(one => runOfGitLab(path, one));
+  const { items, total } = partsOf(await ask<{ items: BriefPipeline[]; total: number | null }>('get-gitlab-pipelines-brief', projectId, path, { ref: branch ?? null, count }));
+  const runs = listIn(items, 'the pipelines').map(one => runOfGitLab(path, one));
   return { items: runs, total: countIn(total, runs.length) };
 }
 
@@ -120,7 +120,7 @@ export function healthReader(): SourceReader<HealthSource, 'network'> {
     events: RUN_EVENTS,
     read({ id }, tools) {
       const { maxAge } = tools;
-      const branches = askPerServer(id, tools, { github: 'get-actions-default-branches', gitlab: '' });
+      const branches = askPerServer<{ branch: string }>(id, tools, { github: 'get-actions-default-branches', gitlab: '' });
       return readParts<BranchHealth>(tools, {
         none: NO_FORGE,
         services: {
@@ -169,9 +169,9 @@ const deployItem = (repoPath: string, { id, environment, ref, sha, createdAt, ac
   ({ repoPath, id, environment: oneLine(environment), version: oneLine(ref) || sha.slice(0, 7), state, createdAt, runId: actions?.runId ?? null });
 
 async function deploymentsOf(ask: Ask, projectId: string, { path }: OverviewRepo, maxAge: number): Promise<PartRead<DeployItem>> {
-  const { deployments, environments, hasNextPage } = fieldsOf(await ask<unknown>('get-actions-deployments', projectId, path, { maxAge }));
+  const { deployments, environments, hasNextPage } = partsOf(await ask<Good<DeploymentsAnswer>>('get-actions-deployments', projectId, path, { maxAge }));
   const byPlace = new Map<string, Deployment[]>();
-  for (const one of listIn(deployments, 'the deployments') as Deployment[]) byPlace.set(one.environment, [...byPlace.get(one.environment) ?? [], one]);
+  for (const one of listIn(deployments, 'the deployments')) byPlace.set(one.environment, [...byPlace.get(one.environment) ?? [], one]);
   const items = [...byPlace.values()].flatMap(saidOf).map(({ deployment, state }) => deployItem(path, deployment, state));
   // The page has the latest of all: an environment left out of it was deployed before them.
   const isCut = hasNextPage === true && listIn(environments, 'the environments').some(one => !byPlace.has(String(fieldsOf(one)['name'])));

@@ -97,7 +97,7 @@ const stale: WidgetDef = {
 function staleList(sources: WidgetInput['sources']): { sessions: readonly StaleSession[]; notes: string[] } {
   const { sessions, openCode, unread } = softSource({ sources, now: 0 }, 'restart') ?? { sessions: [], openCode: 0, unread: [] };
   const why = sources.restart?.state === 'error' ? [sources.restart.message] : unread.map(({ message }) => message);
-  const notes = [];
+  const notes: string[] = [];
   if (openCode) notes.push("OpenCode sessions are not listed: their tools run in OpenCode's shared service, which gets the new variables only after the service itself restarts.");
   if (why.length) notes.push(`Could not tell every session to restart: ${why.join(' ')}`);
   return { sessions, notes };

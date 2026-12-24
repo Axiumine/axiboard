@@ -9,6 +9,10 @@ const { CardFit } = require('../shared/src/overview/fit');
 const { viewOf, WIDGETS } = require('../shared/src/overview/registry');
 const { SOURCE_LABELS } = require('../shared/src/overview/sources');
 
+/** @typedef {import('../shared/src/overview/catalog').WidgetId} WidgetId */
+/** @typedef {import('../shared/src/overview/types').WidgetView} WidgetView */
+/** @typedef {{ done: boolean }} Tickable what may be ticked: a phase or an item of a plan, with whatever else a test gives it */
+
 /** Those of src/renderer/views/overview/fit.ts. */
 const cardFit = new CardFit({
   pitch: 40, gap: 12, borders: 2, head: 40, foot: 10, lowHead: 30, lowFoot: 6,
@@ -57,10 +61,10 @@ const openSession = (/** @type {string} */ sessionId, live = {}, rest = {}) =>
   ({ session: { sessionId, type: 'claude' }, live: { busy: false, attention: false, exited: false, starting: false, ...live }, title: `Session ${sessionId}`, asks: false, ...rest });
 
 /** A plan with the phases and todos given, kept by Axiboard. */
-const planOf = (/** @type {any[]} */ phases, /** @type {any[]} */ todos = [], rest = {}) => ({
+const planOf = (/** @type {Tickable[]} */ phases, /** @type {unknown[]} */ todos = [], rest = {}) => ({
   store: 'db', plan: { phases, done: phases.filter(({ done }) => done).length, total: phases.length }, todos, closers: {}, weeks: [], since: null, ...rest,
 });
-const phaseOf = (/** @type {string} */ id, /** @type {any[]} */ items = [], rest = {}) =>
+const phaseOf = (/** @type {string} */ id, /** @type {Tickable[]} */ items = [], rest = {}) =>
   ({ id, line: 1, title: `Phase ${id}`, done: false, items, ticked: items.filter(({ done }) => done).length, ...rest });
 const itemOf = (/** @type {string} */ id, rest = {}) => ({ id, line: 1, text: `Item ${id}`, done: false, ...rest });
 
@@ -83,15 +87,16 @@ const queueOf = (/** @type {unknown[]} */ items, rest = {}) => ({
 });
 
 /** The view of a widget whose sources were all read now, but those of `answers`, which are answers and not values. */
-function viewIn(/** @type {any} */ id, /** @type {Record<string, unknown>} */ values, answers = {}, now = NOW) {
+function viewIn(/** @type {WidgetId} */ id, /** @type {Record<string, unknown>} */ values, answers = {}, now = NOW) {
   const read = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, ready(value)]));
   return viewOf(id, /** @type {any} */ (inputOf({ ...read, ...answers }, now)));
 }
 
 /** The rows of a view, or a failure that shows it: one without rows is never told as one with none. */
-function rowsOf(/** @type {any} */ view) {
-  assert.equal(view.body?.kind, 'rows', JSON.stringify(view));
-  return view.body.rows;
+function rowsOf(/** @type {WidgetView} */ view) {
+  const body = view.state === 'ready' ? view.body : null;
+  assert.ok(body?.kind === 'rows', JSON.stringify(view));
+  return body.rows;
 }
 
 /** An object without some of its keys. */
@@ -110,9 +115,9 @@ const failedView = (/** @type {string[]} */ needs, last = {}) => ({
  * whether it is drawn in its shape until then. None for a widget that does it all right. `values` have something to show;
  * `needs` are the sources it cannot do without.
  */
-function wrongStates(/** @type {string} */ id, /** @type {Record<string, unknown>} */ values, needs = Object.keys(values)) {
-  const full = /** @type {any} */ (viewIn(id, values));
-  const { sources, shape } = WIDGETS[/** @type {keyof typeof WIDGETS} */ (id)];
+function wrongStates(/** @type {WidgetId} */ id, /** @type {Record<string, unknown>} */ values, needs = Object.keys(values)) {
+  const full = viewIn(id, values);
+  const { sources, shape } = WIDGETS[id];
   const failedWith = (/** @type {(name: string) => unknown} */ lastOf) => viewIn(id, values, Object.fromEntries(needs.map(name => [name, failed(WHY, lastOf(name))])));
   const missing = { text: 'Not here' };
   /** @type {[what: string, says: unknown, expected: unknown][]} */
@@ -123,7 +128,7 @@ function wrongStates(/** @type {string} */ id, /** @type {Record<string, unknown
     ...needs.map((name) => /** @type {[string, unknown, unknown]} */ ([`${name} missing`, viewIn(id, values, { [name]: { state: 'missing', ...missing } }), { state: 'missing', ...missing }])),
     ['failed', failedWith(() => undefined), failedView(needs)],
     ['failed after it was read', failedWith(name => values[name]), failedView(needs, { last: { ...full, asOf: NOW - HOUR } })],
-    ['the shape it is drawn in until then', shape, full.body?.kind],
+    ['the shape it is drawn in until then', shape, full.state === 'ready' ? full.body.kind : undefined],
     ['the sources it reads', needs.filter(name => !sources.some(one => one === name)), []],
   ];
   return states.filter(([, says, expected]) => !isDeepStrictEqual(says, expected)).map(([what, says, expected]) => ({ id, what, says, expected }));

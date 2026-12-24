@@ -4,7 +4,7 @@
 // is not there any more. Where the user is by then is in action-places.test.tsx.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { alerts, api, asked, at, button, gitOf, graphOf, OTHER, openPage, page, press, PROJECT, pullsOf, readAgain, settled, SOURCES } from '../../../../testing/overview-actions-world';
-import { callArg } from '../../../../testing/must';
+import { callArg, callsOf } from '../../../../testing/must';
 import { need } from '../../../../testing/need-value';
 import { unchecked } from '../../../../testing/stand-in';
 import type { Action } from '../../../../shared/src/overview/types';
@@ -158,7 +158,7 @@ describe('something of a repository', () => {
     Object.assign(api, { openExternal: vi.fn(() => Promise.resolve()) });
     await press({ op: 'open-pull-request', repoPath: REPO, number: 480, url: 'https://example.com/pull/480' });
     await press({ op: 'open-url', url: 'https://example.com/run' });
-    expect(asked('openExternal').mock.calls).toEqual([['https://example.com/pull/480'], ['https://example.com/run']]);
+    expect(callsOf(asked('openExternal'))).toEqual([['https://example.com/pull/480'], ['https://example.com/run']]);
     expect(page.showProjectTab).toHaveBeenCalledOnce();
   });
 
@@ -301,7 +301,7 @@ describe('a session', () => {
     at.openIds.add('s2');
     await press({ op: 'open-session', id: 's1' });
     await press({ op: 'open-session', id: 's2', title: 'Orders' });
-    expect(page.openInApp.mock.calls).toEqual([[{ kind: 'session', sessionId: 's1' }], [{ kind: 'session', sessionId: 's2' }]]);
+    expect(callsOf(page.openInApp)).toEqual([[{ kind: 'session', sessionId: 's1' }], [{ kind: 'session', sessionId: 's2' }]]);
     await press({ op: 'open-session', id: 's3', title: 'Invoices' });
     expect(page.openConversation).toHaveBeenCalledExactlyOnceWith('s3', 'Invoices');
     expect(await press({ op: 'open-session', id: 's4' })).toBe(false);
@@ -399,7 +399,7 @@ describe('a commit', () => {
 
 describe('a new pull request', () => {
   type Dialog = { repo: string; api: Record<'branches' | 'create', (given: unknown) => unknown>; onCreated: (answer: { message?: string }) => void; onClosed: () => void };
-  const dialog = (): Dialog => unchecked<Dialog>(callArg(page.openNewPullRequest, page.openNewPullRequest.mock.calls.length - 1, 0));
+  const dialog = (): Dialog => unchecked<Dialog>(callArg(page.openNewPullRequest, callsOf(page.openNewPullRequest).length - 1, 0));
 
   test('of GitHub is written over the Overview, on the remote that was chosen', async () => {
     openPage({ getProjectForges: { repositories: [{ path: REPO, github: true }] } });
@@ -409,14 +409,14 @@ describe('a new pull request', () => {
     expect(repo).toBe('shop');
     calls.branches('ma');
     calls.create({ title: 'Fix' });
-    expect(page.prApi.mock.calls).toEqual([
+    expect(callsOf(page.prApi)).toEqual([
       ['getPullRequestBranches', 'p1', REPO, { remote: 'upstream', query: 'ma' }],
       ['editPullRequest', 'p1', REPO, { remote: 'upstream', kind: 'create', title: 'Fix' }],
     ]);
     onClosed();
     onCreated({ message: 'Created #12' });
     onCreated({});
-    expect(page.gitCommitToast.mock.calls).toEqual([['Created #12'], ['Pull request created.']]);
+    expect(callsOf(page.gitCommitToast)).toEqual([['Created #12'], ['Pull request created.']]);
     expect(readAgain()).toContain('pulls');
     page.chosenRemote.mockReturnValue(null);
     await press({ op: 'new-pull-request', repoPath: REPO });

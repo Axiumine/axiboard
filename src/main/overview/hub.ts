@@ -167,12 +167,6 @@ class Hub implements SourceHub {
   readonly #askingGitHub = createTurns(ASKED_AT_ONCE);
   readonly #askingGitLab = createTurns(ASKED_AT_ONCE);
 
-  /** What the readers ask the app with. */
-  readonly #ask = async <R>(channel: string, ...args: unknown[]): Promise<R> => {
-    const { ask, limit } = this.#deps;
-    return limit.guard(channel, args, async () => checked(await ask(channel, ...args)) as R);
-  };
-
   constructor(deps: SourceHubDeps) {
     this.#deps = deps;
     this.#readers = new Map(Object.entries(deps.readers));
@@ -408,6 +402,13 @@ class Hub implements SourceHub {
     if (entry.hasWarned || isGone) return;
     entry.hasWarned = true;
     this.#deps.warn(`${entry.source} of project ${id}: ${[...new Set(failures.map(messageOf))].join('; ')}`);
+  }
+
+  /** What the readers ask the app with. `R` is what the handler of the channel answers, as its reader knows it. */
+  #ask<R>(channel: string, ...args: unknown[]): Promise<R>;
+  #ask(channel: string, ...args: unknown[]): Promise<unknown> {
+    const { ask, limit } = this.#deps;
+    return limit.guard(channel, args, async () => checked(await ask(channel, ...args)));
   }
 
   /** Asks in its turn, when it is a service that is asked. What waits for its turn asks nothing once the time is over. */

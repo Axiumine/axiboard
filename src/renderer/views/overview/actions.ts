@@ -90,14 +90,14 @@ const CHANGES = {
 
 const HANDLERS: Handlers = { ...OPENERS, ...CHANGES, ...SETTINGS_ACTIONS, ...ACTIVITY_ACTIONS, ...KNOWLEDGE_ACTIONS };
 
-/** The handler of an action, which takes that action: the table says so by name. */
-const handlerOf = (action: Action): ((action: Action, run: Run) => unknown) => HANDLERS[action.op] as (action: Action, run: Run) => unknown;
+/** Has an action done by the handler of its name, which takes that action. */
+const handle = <O extends Action['op']>(op: O, action: Extract<Action, { op: O }>, run: Run): unknown => HANDLERS[op](action, run);
 
 /** Does what a widget asks. It never rejects: false when it was not done, after telling the user why, if they are still there for what was to open. */
 export async function runAction(project: ShellProject, action: Action, { anchor, confirm, sources }: ActionOrigin): Promise<boolean> {
   if (confirm && !confirmOnTarget(confirm)) return false;
   try {
-    await handlerOf(action)(action, { project, action, anchor, sources, isHere: hereNow() });
+    await handle(action.op, action, { project, action, anchor, sources, isHere: hereNow() });
     return true;
   } catch (error) {
     if (error instanceof Left) return false;

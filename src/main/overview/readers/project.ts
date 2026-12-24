@@ -100,7 +100,7 @@ export function schedulesReader({ pausedReason, isKnown }: SchedulesDeps): Sourc
     kind: 'now',
     events: ['projects-changed'],
     async read({ id }, { ask, now }) {
-      const all = listIn(await ask('list-schedules'), 'the schedules') as ListedSchedule[];
+      const all = listIn(await ask<ListedSchedule[]>('list-schedules'), 'the schedules');
       const at = now();
       const schedules = all.filter(({ projectId }) => projectId === id).map((schedule): ScheduleItem => ({
         id: schedule.id, name: schedule.name,

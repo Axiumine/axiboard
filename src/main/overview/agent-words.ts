@@ -2,19 +2,18 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The words of the agents in what a source answers, taken away for a device the user keeps them off: this computer and the
 // phones have a switch each ("Agent's Words in…" in the settings).
-import type { UnreadItem, WaitingItem } from '../../../shared/src/overview/sources-sessions';
 import { fieldsOf, isList } from '../../common/unknown-values';
 
 type Strip = (value: unknown) => unknown;
 
 const withoutQuestions: Strip = (value) => {
   const { items } = fieldsOf(value);
-  return isList(items) ? { ...fieldsOf(value), items: (items as WaitingItem[]).map(item => (item.kind === 'question' ? { ...item, text: null } : item)) } : value;
+  return isList(items) ? { ...fieldsOf(value), items: items.map(item => (fieldsOf(item)['kind'] === 'question' ? { ...fieldsOf(item), text: null } : item)) } : value;
 };
 
 const withoutMessages: Strip = (value) => {
   const { unread } = fieldsOf(value);
-  return isList(unread) ? { ...fieldsOf(value), unread: (unread as UnreadItem[]).map(item => ({ ...item, said: null })) } : value;
+  return isList(unread) ? { ...fieldsOf(value), unread: unread.map(item => ({ ...fieldsOf(item), said: null })) } : value;
 };
 
 /** By source: on this computer a question comes without them already (open-questions.ts). */

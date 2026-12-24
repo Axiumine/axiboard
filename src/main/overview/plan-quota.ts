@@ -60,7 +60,7 @@ export function codexWindows(answer: unknown): QuotaWindow[] {
   const { rate_limit: main, additional_rate_limits: extras } = fieldsOf(answer);
   const both = (rate: unknown, name: string): QuotaWindow[] => ['primary_window', 'secondary_window'].flatMap(key => codexWindow(fieldsOf(rate)[key], name));
   const ofModels = (isList(extras) ? extras : []).map(fieldsOf).flatMap(({ limit_name: name, metered_feature: feature, rate_limit: rate }) =>
-    both(rate, [name, feature].find(text => typeof text === 'string' && text) as string | undefined ?? 'other').filter(isUsed));
+    both(rate, [name, feature].find((text): text is string => typeof text === 'string' && text !== '') ?? 'other').filter(isUsed));
   return [...both(main, ''), ...ofModels];
 }
 

@@ -5,10 +5,9 @@
 import { oneLine } from '../../../../shared/src/overview/plain-text';
 import type { PullItem, PullsSource } from '../../../../shared/src/overview/sources';
 import type { GitLabSource } from '../../../../shared/src/overview/sources-forge';
-import type { MergeRequestRow } from '../../../../shared/src/remote/dto-gitlab';
-import type { PullRequest } from '../../../../shared/src/remote/dto-review';
-import { fieldsOf } from '../../../common/unknown-values';
-import { CHOSEN_REMOTE, listIn, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
+import type { MergeRequestRow, MergeRequestsAnswer } from '../../../../shared/src/remote/dto-gitlab';
+import type { OpenListing, PullRequest } from '../../../../shared/src/remote/dto-review';
+import { CHOSEN_REMOTE, listIn, partsOf, type Good, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
 import { readParts, type PartRead, type ServicePlan } from '../repo-parts';
 
 type Ask = ReadTools['ask'];
@@ -25,8 +24,8 @@ const ofGitHub = (repoPath: string, pull: PullRequest): PullItem => ({
 });
 
 async function pullsOfGitHub(ask: Ask, projectId: string, { path }: OverviewRepo, maxAge: number): Promise<Pulls> {
-  const { items, totalCount } = fieldsOf(await ask<unknown>('get-pull-requests', projectId, path, { maxAge }));
-  const listed = (listIn(items, 'the pull requests') as PullRequest[]).map(pull => ofGitHub(path, pull));
+  const { items, totalCount } = partsOf(await ask<OpenListing>('get-pull-requests', projectId, path, { maxAge }));
+  const listed = listIn(items, 'the pull requests').map(pull => ofGitHub(path, pull));
   return { items: listed, total: countIn(totalCount, listed.length) };
 }
 
@@ -52,8 +51,8 @@ const ofGitLab = (repoPath: string, row: MergeRequestRow): PullItem => ({
 /** The page the GitLab view opens with, which has the newest, and one of those that changed last. `total` counts all of them. */
 async function pullsOfGitLab(ask: Ask, projectId: string, { path }: OverviewRepo, maxAge: number): Promise<Pulls> {
   const read = async (opts: object): Promise<{ rows: MergeRequestRow[]; total: unknown; nextPage: unknown }> => {
-    const { items, total, nextPage } = fieldsOf(await ask<unknown>('get-gitlab-merge-requests', projectId, path, { state: 'opened', page: 1, maxAge, ...opts }));
-    return { rows: listIn(items, 'the merge requests') as MergeRequestRow[], total, nextPage };
+    const { items, total, nextPage } = partsOf(await ask<Good<MergeRequestsAnswer>>('get-gitlab-merge-requests', projectId, path, { state: 'opened', page: 1, maxAge, ...opts }));
+    return { rows: listIn(items, 'the merge requests'), total, nextPage };
   };
   const { rows, total, nextPage } = await read({});
   const changed = typeof nextPage === 'number' ? (await read({ sort: 'updated-desc' })).rows : [];

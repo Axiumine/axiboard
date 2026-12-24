@@ -8,6 +8,7 @@ import type { Mock } from 'vitest';
 import type { SourceName } from '../shared/src/overview/sources';
 import type { Action } from '../shared/src/overview/types';
 import type { PProject } from '../src/renderer/views/projects/types';
+import { callsOf } from './must';
 import { need } from './need-value';
 import { partly, unchecked } from './stand-in';
 import { deferred } from './test-dom';
@@ -39,23 +40,27 @@ const spies = await vi.hoisted(async () => {
       worktrees: null as { mainPath: string }[] | null,
       isTabLoaded: false,
     },
-    /** The states of the views, made when they are first asked for. */
-    states: new Map<string, Record<string, unknown>>(),
   };
 });
 export const { page, at } = spies;
 
-/** What a view keeps of a project: `make` gives it the first time. */
-function stateOf<T extends Record<string, unknown>>(name: string, make: () => T): T {
-  const kept = spies.states.get(name) ?? make();
-  spies.states.set(name, kept);
-  return kept as T;
+/** The states the views keep, to be dropped before each test. */
+const states: { clear: () => void }[] = [];
+
+/** What a view keeps of each project: `make` gives it the first time. */
+function perProject<T>(make: () => T): (id: string) => T {
+  const kept = new Map<string, T>();
+  states.push(kept);
+  return (id) => {
+    const state = kept.get(id) ?? make();
+    kept.set(id, state);
+    return state;
+  };
 }
 
-export const graphOf = (id: string): Record<string, unknown> => stateOf(`graph ${id}`, () => ({ selectedRepo: '/work/shown', pendingFocusHash: null }));
-export const gitOf = (id: string): { selectedFiles: Map<string, string>; selectionHint: Map<string, unknown> } =>
-  stateOf(`git ${id}`, () => ({ selectedFiles: new Map<string, string>(), selectionHint: new Map<string, unknown>() }));
-export const pullsOf = (id: string): Record<string, unknown> => stateOf(`pulls ${id}`, () => ({ notice: { text: 'of another one' } }));
+export const graphOf = perProject((): Record<string, unknown> => ({ selectedRepo: '/work/shown', pendingFocusHash: null }));
+export const gitOf = perProject(() => ({ selectedFiles: new Map<string, string>(), selectionHint: new Map<string, unknown>() }));
+export const pullsOf = perProject((): Record<string, unknown> => ({ notice: { text: 'of another one' } }));
 
 vi.mock('../src/renderer/views/project-page/shell-page', () => ({
   call: Object.assign(page, {
@@ -126,7 +131,7 @@ export const confirms: Mock<(text?: string) => boolean> = vi.fn();
 export function openPage(answers: Record<string, unknown> = {}): void {
   vi.resetAllMocks();
   for (const name of Object.keys(api)) Reflect.deleteProperty(api, name);
-  spies.states.clear();
+  for (const kept of states) kept.clear();
   dropEdit('p1');
   Object.assign(at, { window: null, selected: PROJECT, tab: 'overview', isWorking: false, projects: [PROJECT, OTHER], processViewer: true, worktrees: null, isTabLoaded: false });
   at.openIds.clear();
@@ -155,7 +160,7 @@ export const press = (action: Action, { confirm, project = PROJECT }: { confirm?
   runAction(project, action, { anchor: button(), confirm, sources: SOURCES });
 
 /** The sources of PROJECT that were read again. */
-export const readAgain = (): unknown[] => asked('readOverviewSource').mock.calls.map(([, name]: unknown[]) => name);
+export const readAgain = (): unknown[] => callsOf(asked('readOverviewSource')).map(([, name]) => name);
 
 const EMPTY = { layout: { version: 1 as const, items: [] }, revision: 0 };
 
@@ -180,7 +185,7 @@ const SEEN = [
 ] as const;
 
 /** What was opened, by the name of what opens it. */
-export const seen = (): string[] => [...SEEN.filter(name => page[name].mock.calls.length > 0), ...(alerts.mock.calls.length ? ['alert'] : [])];
+export const seen = (): string[] => [...SEEN.filter(name => callsOf(page[name]).length > 0), ...(alerts.mock.calls.length ? ['alert'] : [])];
 
 /** The main process, or the module of the page that reads it, answers `name` when the test says so. */
 export function later(name: string): { answer: (value: unknown) => void; fail: (error: Error) => void } {

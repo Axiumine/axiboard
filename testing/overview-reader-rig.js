@@ -5,6 +5,7 @@
 // What a reader of the Overview's sources (src/main/overview/readers/) is given to read with, for the tests: by itself, or
 // through the real hub (hub.ts), with a clock that only the test moves.
 const paths = require('./paths');
+const { partly } = require('./stand-in');
 
 /** @type {typeof import('../src/main/overview/reading')} */
 const { checked, SourceError } = require(paths.file('src/main/overview/reading'));
@@ -14,6 +15,8 @@ const { createSourceHub } = require(paths.file('src/main/overview/hub'));
 /**
  * @typedef {Record<string, (...args: any[]) => unknown>} Answers what each channel answers, by its arguments
  * @typedef {import('../src/main/overview/reading').OverviewRepo} OverviewRepo
+ * @typedef {import('../src/main/overview/reading').SourceReaders} SourceReaders
+ * @typedef {import('../src/main/overview/github-limit').GitHubLimit} GitHubLimit
  */
 
 const PROJECT = { id: 'p1', name: 'App', root: '/w/app', folders: ['/w/docs'] };
@@ -49,15 +52,15 @@ function readTools({ answers = {}, repos = {}, last = null, maxAge = 60_000, now
   return { tools, asked, early };
 }
 
-/** @param {any} readers @param {{ ask?: (channel: string, ...args: any[]) => unknown, project?: typeof PROJECT, limit?: unknown, chosenRemotes?: () => any[], ownerOf?: (id: string) => string | null | undefined }} [given] */
+/** @param {Partial<SourceReaders>} readers @param {{ ask?: (channel: string, ...args: any[]) => unknown, project?: typeof PROJECT, limit?: GitHubLimit, chosenRemotes?: () => any[], ownerOf?: (id: string) => string | null | undefined }} [given] */
 function hubOf(readers, { ask = () => null, project = PROJECT, limit, chosenRemotes = () => [], ownerOf = () => undefined } = {}) {
   const clock = { now: NOW };
   /** @type {string[]} */
   const warned = [];
-  /** @type {any} */
-  const untouched = { guard: (/** @type {string} */ _channel, /** @type {unknown[]} */ _args, /** @type {() => unknown} */ call) => call() };
+  /** @type {GitHubLimit} */
+  const untouched = { guard: (_channel, _args, call) => call() };
   const hub = createSourceHub({
-    readers, ask, chosenRemotes, limit: /** @type {any} */ (limit ?? untouched),
+    readers: partly(readers), ask, chosenRemotes, limit: limit ?? untouched,
     projectOf: id => (id === project.id ? project : null),
     emit: () => undefined, now: () => clock.now, sessions: { idsOf: () => new Set(), ownerOf },
     watch: async () => undefined, warn: (message) => { warned.push(message); },

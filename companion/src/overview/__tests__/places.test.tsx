@@ -6,6 +6,7 @@ import { createRoot } from 'test-renderer';
 
 import type { Project } from '@/projects/model';
 import { cellsOf } from '@axiboard/shared/overview/cells';
+import { widthOfFigure } from '@axiboard/shared/overview/figures';
 import { rowsThatFit } from '@axiboard/shared/overview/fit';
 import type { Placed } from '@axiboard/shared/overview/types';
 import { CARD_PADDING, cardScaleFor, figureLookFor, GAP } from '../fit';
@@ -90,6 +91,15 @@ describe('the room of a card', () => {
     expect(over.beside).toBeNull();
     expect(beside.beside).toBeGreaterThan(0);
     expect(beside.fonts.value.short).toBeLessThan(over.fonts.value.short);
+  });
+
+  it('gives a figure the room its bold digits need, also over a word shorter than they are', () => {
+    const look = figureLookFor(cardScaleFor(1), false);
+    // As measured in Axiboard Remote on a Mac: 0.65 of the size for a digit or a sign, 0.3 for a stroke.
+    expect(widthOfFigure({ key: 'more', value: '+3', label: 'more' }, look)).toBeGreaterThanOrEqual(2 * 0.65 * 23);
+    expect(widthOfFigure({ key: 'n', value: '3/6', label: '' }, look)).toBeGreaterThanOrEqual((2 * 0.65 + 0.3) * 23);
+    // Its word is what it was.
+    expect(widthOfFigure({ key: 'n', value: '1', label: 'waiting for you' }, look)).toBe(Math.ceil(cardScaleFor(1).widthOf('waiting for you', 12)));
   });
 });
 

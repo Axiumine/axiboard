@@ -11,6 +11,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - A project’s Files tab: drag files or folders from your computer onto the tree to move them into the folder you drop them on (a file’s row means its folder, the empty part means the root). A name already there is not overwritten.
 
+### Fixed
+
+- Axiboard Mobile, on Android: the keyboard no longer covers the field for a new todo in a card low on a project's Overview.
+- Axiboard Mobile and Axiboard Remote: with a large text, a row of a project's Overview keeps room for its name beside the tab and the time.
+- Axiboard Mobile and Axiboard Remote: with a large text, the names over a chart of a project's Overview are no longer cut in half.
+- Axiboard Mobile and Axiboard Remote: Back, or Escape, while a row of a list is dragged puts it back in its place, and nothing else.
+- Axiboard Remote built again on the same computer after a new version shows that version, not the one before.
+- Axiboard Mobile and Axiboard Remote: the Overview's **At a glance** no longer cuts its last number in a small card.
+
 ## [1.29.0] - 2026-12-24
 
 ### Added

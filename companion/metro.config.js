@@ -6,6 +6,9 @@ const path = require('path');
 const { getDefaultConfig } = require('expo/metro-config');
 
 const config = getDefaultConfig(__dirname);
+// expo-constants, on the web, carries what app.json says inside its own code, and Metro's cache does not know it: without
+// this, Axiboard Remote built again on the same computer after a new version shows the one before.
+config.cacheVersion = `${config.cacheVersion ?? ''}:${JSON.stringify(require('./app.json'))}`;
 config.watchFolders = [...(config.watchFolders || []), path.resolve(__dirname, '..', 'shared')];
 // What those modules need once transformed (Babel's runtime helpers) comes from this app's packages.
 config.resolver.nodeModulesPaths = [...(config.resolver.nodeModulesPaths || []), path.resolve(__dirname, 'node_modules')];

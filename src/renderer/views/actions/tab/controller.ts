@@ -112,6 +112,9 @@ export interface PageHooks {
   click?(controller: ActionsTabController, target: HTMLElement, event: React.MouseEvent): void;
 }
 
+/** `maxAge`: a list the app has had for no longer than this will do. */
+interface ReadOptions { quiet?: boolean; maxAge?: number }
+
 export class ActionsTabController {
   readonly state: TabState;
   private listeners = new Set<() => void>();
@@ -207,7 +210,7 @@ export class ActionsTabController {
     if (state.repositories && !stale) {
       this.ready = true;
       this.paint();
-      this.ensureLoaded();
+      this.ensureLoaded({ maxAge: ACT_STALE_MS });
       this.schedule();
       return;
     }
@@ -218,7 +221,7 @@ export class ActionsTabController {
       if (!this.mounted) return;
       this.ready = true;
       this.paint();
-      this.ensureLoaded();
+      this.ensureLoaded({ maxAge: ACT_STALE_MS });
       this.schedule();
     });
   }
@@ -349,7 +352,7 @@ export class ActionsTabController {
     }
   }
 
-  async loadRuns({ quiet = false } = {}): Promise<void> {
+  async loadRuns({ quiet = false, ...age }: ReadOptions = {}): Promise<void> {
     const current = this.current();
     if (!current) return;
     const { repo, data } = current;
@@ -362,7 +365,7 @@ export class ActionsTabController {
     if (!quiet) this.paintMain();
     const workflowId = data.page.kind === 'runs' ? data.page.workflowId || null : null;
     const result = await actApi<RunsAnswer>('getActionsRuns', this.project.id, repo.path, actRemoteOpts(data, {
-      workflowId, page: data.pageNo, perPage: 25, query: data.query.trim(),
+      workflowId, page: data.pageNo, perPage: 25, query: data.query.trim(), ...age,
     }));
     if (entry.request !== request) return;
     entry.loading = false;
@@ -413,14 +416,14 @@ export class ActionsTabController {
     if (data.page.kind === 'run' ? data.page.tab === 'workflow' : data.page.kind === 'file' && data.page.path === filePath && data.page.ref === ref) this.paintMain(); // a run's tab shows it too
   }
 
-  /** What the page on screen needs, read now. */
-  loadPage({ quiet = false } = {}): void {
+  /** What the page on screen needs, read now; for the runs, a list the app has had for no longer than `maxAge` will do. */
+  loadPage({ quiet = false, ...age }: ReadOptions = {}): void {
     const current = this.current();
     if (!current || current.repo.git === false) return;
     const { repo, data } = current;
     const page = data.page;
     if (page.kind === 'runs') {
-      void this.loadRuns({ quiet });
+      void this.loadRuns({ quiet, ...age });
       if (page.workflowId) void this.loadDispatchInfo(repo.path, page.workflowId);
     } else if (page.kind === 'file') {
       void this.loadFile(page.path, page.ref);
@@ -429,13 +432,13 @@ export class ActionsTabController {
     }
   }
 
-  /** Read the workflows (when never read, or long ago) and the page on screen. */
-  ensureLoaded(): void {
+  /** Read the workflows (when never read, or long ago) and the page on screen, whose runs may be `maxAge` old. */
+  ensureLoaded(age: Pick<ReadOptions, 'maxAge'> = {}): void {
     const current = this.current();
     if (!current || current.repo.git === false) return;
     const { repo, data } = current;
     if (!data.workflows.loading && (!data.workflows.data || Date.now() - data.workflows.loadedAt > 5 * ACT_STALE_MS)) void this.loadWorkflows(repo.path);
-    this.loadPage({ quiet: true });
+    this.loadPage({ quiet: true, ...age });
   }
 
   refresh({ notice = false } = {}): void {

@@ -22,7 +22,7 @@ import { checkParams as checkIssue } from './gitlab/issues-edits';
 import { checkParams as checkMergeRequest } from './gitlab/merge-request-edits';
 import { checkParams as checkPipelines } from './gitlab/pipeline-edits';
 import { allow } from './remote-api';
-import { fields, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
+import { fields, isMaxAge, isPath, isPlainObject, isString, isText, oneOf, optional, type Check } from './remote-checks';
 import { fieldsOf, isList } from '../common/unknown-values';
 
 const isId = isString(200);
@@ -51,6 +51,7 @@ const MR_LIST_OPTS = optional(fields({
   target: optional(isName),
   search: optional(isSearch),
   sort: optional(oneOf('created-desc', 'created-asc', 'updated-desc', 'updated-asc')),
+  maxAge: optional(isMaxAge),
 }));
 // One part of a merge request's page: its iid, or for the jobs the pipeline's id (merge-request-detail.ts).
 const MR_OPTS = fields({

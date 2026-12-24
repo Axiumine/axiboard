@@ -5,7 +5,7 @@ import type { PullItem, PullsSource } from '../../../../shared/src/overview/sour
 import type { MergeRequestRow } from '../../../../shared/src/remote/dto-gitlab';
 import type { PullRequest } from '../../../../shared/src/remote/dto-review';
 import { fieldsOf } from '../../../common/unknown-values';
-import { listIn, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
+import { CHOSEN_REMOTE, listIn, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
 import { readParts, type PartRead } from '../repo-parts';
 
 type Ask = ReadTools['ask'];
@@ -18,8 +18,8 @@ const ofGitHub = (repoPath: string, pull: PullRequest): PullItem => ({
   additions: pull.additions, deletions: pull.deletions, updatedAt: pull.updatedAt ?? null,
 });
 
-async function pullsOfGitHub(ask: Ask, projectId: string, { path }: OverviewRepo): Promise<Pulls> {
-  const { items, totalCount } = fieldsOf(await ask<unknown>('get-pull-requests', projectId, path));
+async function pullsOfGitHub(ask: Ask, projectId: string, { path }: OverviewRepo, maxAge: number): Promise<Pulls> {
+  const { items, totalCount } = fieldsOf(await ask<unknown>('get-pull-requests', projectId, path, { maxAge }));
   const listed = (listIn(items, 'the pull requests') as PullRequest[]).map(pull => ofGitHub(path, pull));
   return { items: listed, total: countIn(totalCount, listed.length) };
 }
@@ -44,9 +44,9 @@ const ofGitLab = (repoPath: string, row: MergeRequestRow): PullItem => ({
 });
 
 /** The page the GitLab view opens with, which has the newest, and one of those that changed last. `total` counts all of them. */
-async function pullsOfGitLab(ask: Ask, projectId: string, { path }: OverviewRepo): Promise<Pulls> {
+async function pullsOfGitLab(ask: Ask, projectId: string, { path }: OverviewRepo, maxAge: number): Promise<Pulls> {
   const read = async (opts: object): Promise<{ rows: MergeRequestRow[]; total: unknown; nextPage: unknown }> => {
-    const { items, total, nextPage } = fieldsOf(await ask<unknown>('get-gitlab-merge-requests', projectId, path, { state: 'opened', page: 1, ...opts }));
+    const { items, total, nextPage } = fieldsOf(await ask<unknown>('get-gitlab-merge-requests', projectId, path, { state: 'opened', page: 1, maxAge, ...opts }));
     return { rows: listIn(items, 'the merge requests') as MergeRequestRow[], total, nextPage };
   };
   const { rows, total, nextPage } = await read({});
@@ -59,13 +59,13 @@ const changedAt = ({ updatedAt }: PullItem): number => (updatedAt ? Date.parse(u
 
 export const pullsReader: SourceReader<PullsSource, 'network'> = {
   kind: 'network',
-  events: [],
+  events: [CHOSEN_REMOTE, 'edit-pull-request', 'run-pull-request-action', 'edit-gitlab-merge-request'],
   read: ({ id }, tools) => readParts<PullItem>(tools, {
     none: 'No GitHub or GitLab repository in this project',
     order: (a, b) => changedAt(b) - changedAt(a),
     services: {
-      github: { read: (repo, ask) => pullsOfGitHub(ask, id, repo), signIn: 'Sign in to GitHub to see pull requests' },
-      gitlab: { read: (repo, ask) => pullsOfGitLab(ask, id, repo), signIn: 'Sign in to GitLab to see merge requests' },
+      github: { read: (repo, ask) => pullsOfGitHub(ask, id, repo, tools.maxAge), signIn: 'Sign in to GitHub to see pull requests' },
+      gitlab: { read: (repo, ask) => pullsOfGitLab(ask, id, repo, tools.maxAge), signIn: 'Sign in to GitLab to see merge requests' },
     },
   }),
 };

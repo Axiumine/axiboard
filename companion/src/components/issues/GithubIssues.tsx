@@ -11,9 +11,9 @@ import { Sheet } from '@/components/Sheet';
 import { BUILD_LABEL, buildRequest, issueBuildKey } from '@/factory/mark-model';
 import { useFactoryMarks } from '@/factory/mark-queries';
 import { useFactorySend } from '@/factory/queries';
+import { useChosenRemotes } from '@/git/chosen-remotes';
 import { countsText, githubLine, type IssueLine, type IssueState, type RepoRef } from '@/issues/model';
 import { reloadGithubIssues, useGithubIssues } from '@/issues/queries';
-import { useProjectUi } from '@/projects/ui-store';
 import { useCapability } from '@/store/connection';
 import { spacing } from '@/theme';
 import { IssueListView } from './IssueListView';
@@ -21,7 +21,7 @@ import { partStyles } from './parts';
 
 /** GH Issues: the issues of a repository on GitHub, read by gh on the computer. A repository with several GitHub remotes has a choice of them, the one of Pull Requests and Actions. */
 export function GithubIssues({ projectId, folder, active }: { projectId: string; folder: string; active: boolean }) {
-  const [remotes, patchUi] = useProjectUi(projectId, (ui) => ui.pullRemotes);
+  const [remotes, chooseRemote] = useChosenRemotes(projectId, 'github');
   const remote = remotes?.[folder];
   const ref = useMemo<RepoRef>(() => ({ projectId, folder, remote }), [projectId, folder, remote]);
   const [state, setState] = useState<IssueState>('opened');
@@ -30,6 +30,8 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
   const rows = useMemo(() => pages?.flatMap((page) => (page.items ?? []).map(githubLine)), [pages]);
   const first = pages?.[0];
   const choices = first?.remotes ?? [];
+  // What is opened is of the remote the list is of, whatever is chosen meanwhile.
+  const shown = refParams({ ...ref, remote: remote ?? first?.remote });
   // A long press on an issue offers what the desktop's Start menu does: the factory builds it, while no job works on it.
   const factory = useFactoryMarks(projectId);
   const { send } = useFactorySend(projectId);
@@ -41,7 +43,7 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
       {choices.length > 1 ? (
         <View style={styles.remotes}>
           <Text style={partStyles.meta}>Remote</Text>
-          <Chips items={choices.map((choice) => ({ key: choice.name, label: `${choice.name} (${choice.slug})` }))} selected={remote ?? first?.remote ?? null} onSelect={(name) => patchUi({ pullRemotes: { ...remotes, [folder]: name } })} />
+          <Chips items={choices.map((choice) => ({ key: choice.name, label: `${choice.name} (${choice.slug})` }))} selected={remote ?? first?.remote ?? null} onSelect={(name) => chooseRemote(folder, name)} />
         </View>
       ) : null}
       <IssueListView
@@ -50,10 +52,10 @@ export function GithubIssues({ projectId, folder, active }: { projectId: string;
         state={state}
         onState={setState}
         counts={countsText(first?.openCount, first?.closedCount)}
-        onOpen={(row) => router.push({ pathname: '/issues/[number]', params: { number: String(row.number), ...refParams(ref), title: row.title } })}
+        onOpen={(row) => router.push({ pathname: '/issues/[number]', params: { number: String(row.number), ...shown, title: row.title } })}
         onLongPress={factory?.enabled ? setMenu : undefined}
         onReload={() => reloadGithubIssues(ref)}
-        onNew={canCreate ? () => router.push({ pathname: '/issues/new', params: refParams(ref) }) : undefined}
+        onNew={canCreate ? () => router.push({ pathname: '/issues/new', params: shown }) : undefined}
       />
       <Sheet
         visible={menu !== null}

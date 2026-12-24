@@ -9,7 +9,8 @@
 // newer phone can say what to do. They hear 'overview-source-changed' with the project's id, or null for every project,
 // and the names of the sources to read again.
 //
-// They say when a project is on their screen, as the windows do: the last visit is one for every device.
+// They say when a project is on their screen, as the windows do: the last visit is one for every device. So is the remote
+// chosen for a repository: a phone chooses one for the computer too, and hears when another is chosen.
 import type { UnreadItem, WaitingItem } from '../../shared/src/overview/sources-sessions';
 import { COLUMNS, MAX_ITEMS, MAX_ROWS } from '../../shared/src/overview/layout';
 import { fieldsOf, isList } from '../common/unknown-values';
@@ -17,7 +18,7 @@ import { getHandler } from './ipc-registry';
 import { MAX_SOURCE_NAME } from './overview/ipc';
 import { agentWordsStayHere } from './remote-agent-words';
 import { allow, allowEvent } from './remote-api';
-import { arrayOf, fields, isBool, isInt, isString, oneOf, optional, type Check } from './remote-checks';
+import { arrayOf, fields, isBool, isInt, isPath, isString, oneOf, optional, type Check } from './remote-checks';
 
 const isId = isString(200);
 const isProjectOrCommon: Check = v => v === null || isId(v);
@@ -57,3 +58,5 @@ async function readSource(_client: unknown, projectId: string, source: string, o
 allow('read-overview-source', [isId, isString(MAX_SOURCE_NAME), optional(fields({ force: optional(isBool) }))], { run: readSource });
 allowEvent('overview-source-changed');
 allow('see-project', [isId, isBool]);
+allow('set-chosen-remote', [fields({ projectId: isId, service: oneOf('github', 'gitlab'), path: isPath, remote: isString(200) }, ['projectId', 'service', 'path', 'remote']), optional(isBool)]);
+allowEvent('chosen-remote-changed');

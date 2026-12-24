@@ -1071,14 +1071,14 @@ export function prRemoteOpts(data: Pick<PrRepoData, 'remote'>, extra: Record<str
   return data.remote ? { remote: data.remote, ...extra } : { ...extra };
 }
 
-/** Read every open pull request again; then the pages, as many as were read. */
-export async function prLoad(project: Project, state: PrTabState, repoPath: string, { quiet = false }: { quiet?: boolean } = {}): Promise<boolean> {
+/** Read every open pull request again, or (`maxAge`) take a list the app has had for no longer; then the pages, as many as were read. */
+export async function prLoad(project: Project, state: PrTabState, repoPath: string, { quiet = false, maxAge = 0 }: { quiet?: boolean; maxAge?: number } = {}): Promise<boolean> {
   const data = prRepoState(project.id, state, repoPath);
   const request = ++prSeq;
   data.request = request;
   data.loading = true;
   if (!quiet) prRepaint(project, state, repoPath);
-  const result = await prApi<ListAnswer>('getPullRequests', project.id, repoPath, prRemoteOpts(data));
+  const result = await prApi<ListAnswer>('getPullRequests', project.id, repoPath, prRemoteOpts(data, maxAge ? { maxAge } : {}));
   if (state.repos.get(repoPath) !== data || data.request !== request) return false;
   data.loading = false;
   if (Array.isArray(result?.remotes)) data.remotes = result.remotes;
@@ -1251,7 +1251,7 @@ function prStaleDetails(data: PrRepoData): void {
   }
 }
 
-export async function prRefresh(project: Project, state: PrTabState, repoPath: string, { notice = false }: { notice?: boolean } = {}): Promise<void> {
+export async function prRefresh(project: Project, state: PrTabState, repoPath: string, { notice = false, maxAge = 0 }: { notice?: boolean; maxAge?: number } = {}): Promise<void> {
   if (notice) {
     prSetNotice(project, state, { kind: 'busy', text: 'Reading pull requests…' });
     // The search tries again the pull requests it could not read.
@@ -1260,7 +1260,7 @@ export async function prRefresh(project: Project, state: PrTabState, repoPath: s
     texts.error = null;
     prStaleDetails(prRepoState(project.id, state, repoPath));
   }
-  const ok = await prLoad(project, state, repoPath, { quiet: true });
+  const ok = await prLoad(project, state, repoPath, { quiet: true, maxAge });
   if (notice && state.notice?.kind === 'busy') {
     const data = prRepoState(project.id, state, repoPath);
     prSetNotice(project, state, ok || !data.error ? null : { kind: 'error', text: data.error });
@@ -1293,9 +1293,9 @@ export function prEnsureLoaded(project: Project, state: PrTabState): void {
     if (repo.git === false) continue;
     const data = prRepoState(project.id, state, repo.path);
     if (data.loading) continue;
-    const isWanted = prShowWanted(project, state, repo.path, false);
-    if (!data.open) void prLoad(project, state, repo.path);
-    else if (isWanted || Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path);
+    const maxAge = prShowWanted(project, state, repo.path, false) ? 0 : PR_STALE_MS;
+    if (!data.open) void prLoad(project, state, repo.path, { maxAge });
+    else if (!maxAge || Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path, { maxAge });
   }
 }
 

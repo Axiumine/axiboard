@@ -21,8 +21,8 @@ const GITLAB_CHANNELS = /^get-gitlab-/;
 
 export interface GitHubLimitDeps {
   now: () => number;
-  /** The GitHub host a folder is read from: that of the remote named, or of the usual one. */
-  hostOf: (folder: string, remote: string | null) => Promise<string>;
+  /** The GitHub host a folder of a project is read from: that of the remote named, else of the chosen or the usual one. */
+  hostOf: (projectId: string, folder: string, remote: string | null) => Promise<string>;
   /** When the login of a host is answered again; null when GitHub does not say. */
   resetOf: (host: string) => Promise<number | null>;
   warn: (message: string) => void;
@@ -107,9 +107,9 @@ function createWatch(warn: GitHubLimitDeps['warn']): <R>(channel: string, call: 
 export function createGitHubLimit({ hostOf, warn, ...deps }: GitHubLimitDeps): GitHubLimit {
   const waits = createWaits(deps);
   const watched = createWatch(warn);
-  /** The handlers take the folder, then the remote among their options. */
-  const hostAsked = ([, folder, opts]: readonly unknown[]): Promise<string> =>
-    hostOf(typeof folder === 'string' ? folder : '', textOf(fieldsOf(opts)['remote'])).catch(() => 'github.com');
+  /** The handlers take the project, the folder, then the remote among their options. */
+  const hostAsked = ([projectId, folder, opts]: readonly unknown[]): Promise<string> =>
+    hostOf(textOf(projectId) ?? '', textOf(folder) ?? '', textOf(fieldsOf(opts)['remote'])).catch(() => 'github.com');
 
   async function stopIfWaiting(args: readonly unknown[]): Promise<void> {
     if (waits.isEmpty()) return;

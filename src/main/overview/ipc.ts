@@ -4,11 +4,12 @@
 // page or a phone and is checked here; a wrong one is answered with `{ error }`, or for a source with its
 // error state (hub.ts).
 import type { SourceAnswer } from '../../../shared/src/overview/sources';
-import type { ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from '../../../shared/src/remote/dto-overview';
+import type { ChooseRemoteAnswer, ChosenRemote, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from '../../../shared/src/remote/dto-overview';
 import { fieldsOf, isWhole } from '../../common/unknown-values';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { SourceHub } from './hub';
 import type { OverviewLayouts } from './layouts';
+import type { ChosenRemotes } from './remotes';
 import type { Visits } from './visits';
 
 export interface OverviewIpcDeps {
@@ -18,6 +19,9 @@ export interface OverviewIpcDeps {
   layoutChanged: (projectId: string | null) => void;
   hub: Pick<SourceHub, 'read'>;
   visits: Pick<Visits, 'see'>;
+  remotes: Pick<ChosenRemotes, 'choose' | 'list'>;
+  /** Tells every window, every phone and the hub of the sources. */
+  remoteChosen: (choice: ChosenRemote) => void;
 }
 
 /** A source's name is checked by its length alone: the hub answers one it does not know. */
@@ -27,8 +31,18 @@ const NO_PROJECT = { error: 'There is no such project.' };
 const NO_SOURCE: SourceAnswer<unknown> = { state: 'error', message: 'There is no such source.' };
 const NO_REVISION = { error: 'A layout is saved from the revision it was read with.' };
 const NO_VIEW = { error: 'Say whether the project is in view.' };
+const NO_REMOTE = { error: 'Not a remote of a repository of the project.' };
 
-export function registerOverview(ipcMain: Pick<IpcMainLike, 'handle'>, { guarded }: Pick<Wrappers, 'guarded'>, { layouts, isProject, layoutChanged, hub, visits }: OverviewIpcDeps): void {
+const isText = (value: unknown, max: number): value is string => typeof value === 'string' && value !== '' && value.length <= max;
+
+/** A choice as it was sent; null when it is none. A name that starts with a dash would read as an option of git. */
+function choiceIn(value: unknown): ChosenRemote | null {
+  const { projectId, service, path, remote } = fieldsOf(value);
+  if (!isText(projectId, 200) || !isText(path, 4096) || !isText(remote, 200) || remote.startsWith('-')) return null;
+  return service === 'github' || service === 'gitlab' ? { projectId, service, path, remote } : null;
+}
+
+export function registerOverview(ipcMain: Pick<IpcMainLike, 'handle'>, { guarded }: Pick<Wrappers, 'guarded'>, { layouts, isProject, layoutChanged, hub, visits, remotes, remoteChosen }: OverviewIpcDeps): void {
   const isKnown = (projectId: unknown): projectId is string => typeof projectId === 'string' && isProject(projectId);
 
   ipcMain.handle('get-overview-layout', guarded((projectId: unknown) => (isKnown(projectId) ? layouts.get(projectId) : NO_PROJECT)));
@@ -52,5 +66,13 @@ export function registerOverview(ipcMain: Pick<IpcMainLike, 'handle'>, { guarded
   ipcMain.handle('see-project', guarded((projectId: unknown, inView: unknown): SeeProjectAnswer => {
     if (!isKnown(projectId)) return NO_PROJECT;
     return typeof inView === 'boolean' ? visits.see(projectId, inView) : NO_VIEW;
+  }));
+  ipcMain.handle('get-chosen-remotes', guarded(() => remotes.list()));
+  ipcMain.handle('set-chosen-remote', guarded((value: unknown, isOld: unknown): ChooseRemoteAnswer => {
+    const choice = choiceIn(value);
+    if (!choice) return NO_REMOTE;
+    if (!isProject(choice.projectId)) return NO_PROJECT;
+    if (remotes.choose(choice, { isOld: isOld === true })) remoteChosen(choice);
+    return { ok: true };
   }));
 }

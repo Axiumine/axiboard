@@ -9,6 +9,9 @@ import { isList, isRecord } from '../../common/unknown-values';
 
 const RETRY_MS = 60_000;
 
+/** The event after which what comes from a repository's remote is to be read again. */
+export const CHOSEN_REMOTE = 'chosen-remote-changed';
+
 export interface OverviewProject {
   id: string;
   name: string;
@@ -36,6 +39,8 @@ export interface OverviewRepo {
   path: string;
   name: string;
   key: string;
+  /** For one on a service: its server, and what its remote names there, such as `owner/name`. */
+  on?: { host: string; slug: string };
   /**
    * Why it could not be read, or could not be told to be on the service. `isKnown`: the name and the key are those of the
    * last time it was; else they are the folder's. `isGuess`: nothing says that there is a repository on the service at all.
@@ -52,6 +57,8 @@ export type WatchedBy = 'git' | 'hg';
 export interface ReadTools<T = unknown> {
   /** Calls a handler as the window would; throws a SourceError when it answers that it failed. */
   ask: <R>(channel: string, ...args: unknown[]) => Promise<R>;
+  /** For a list the tabs show too (forge-answers.ts): how old an answer the app already has may be, in milliseconds. */
+  maxAge: number;
   /** The last value this source gave, with its time; null when there is none. */
   last: { value: T; readAt: number } | null;
   /** The project's repositories, each once, and the folders that could not be read. */

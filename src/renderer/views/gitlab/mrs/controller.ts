@@ -95,11 +95,11 @@ export class MrsController {
     if (wanted) void this.showWanted(wanted);
     const { data } = this;
     if (data.loading || (!data.error && Date.now() - data.loadedAt < MRS_STALE_MS)) return;
-    await this.load();
+    await this.load({ maxAge: MRS_STALE_MS });
   }
 
-  /** A page of the list: the first, or (more) the next. */
-  async load({ more = false } = {}): Promise<void> {
+  /** A page of the list: the first, or (more) the next. With `maxAge`, one the app has had for no longer will do. */
+  async load({ more = false, maxAge = 0 } = {}): Promise<void> {
     const { data } = this;
     const request = ++data.request;
     data.loading = true;
@@ -107,7 +107,7 @@ export class MrsController {
     if (!more) data.page = 1;
     else data.page = data.nextPage ?? data.page;
     this.bump();
-    const answer = await ask<ListAnswer>('getGitlabMergeRequests', this.project.id, this.path, { remote: this.remote, ...listOptions(data.filters, data.page) });
+    const answer = await ask<ListAnswer>('getGitlabMergeRequests', this.project.id, this.path, { remote: this.remote, ...listOptions(data.filters, data.page), ...(maxAge > 0 && { maxAge }) });
     // A newer read, or another project, has taken this one's place.
     if (this.data !== data || data.request !== request) return;
     data.loading = false;

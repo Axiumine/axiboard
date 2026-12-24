@@ -111,16 +111,17 @@ export class IssuesController {
     if (!repo || repo.git === false) return;
     const data = this.repoData(repo.path);
     if (data.loading || (!data.error && Date.now() - data.loadedAt < ISSUES_STALE_MS)) return;
-    await this.load(repo.path);
+    await this.load(repo.path, { maxAge: ISSUES_STALE_MS });
   }
 
-  async load(path: string, { more = false } = {}): Promise<void> {
+  /** Reads the list, or (`maxAge`) takes one the app has had for no longer. */
+  async load(path: string, { more = false, maxAge = 0 } = {}): Promise<void> {
     const data = this.repoData(path);
     const request = ++data.request;
     data.loading = true;
     data.error = null;
     this.bump();
-    const answer = await ask<IssuesAnswer>('getIssues', this.project.id, path, withRemote(data.remote, { query: data.query, ...(more && { after: data.endCursor }) }));
+    const answer = await ask<IssuesAnswer>('getIssues', this.project.id, path, withRemote(data.remote, { query: data.query, ...(more && { after: data.endCursor }), ...(maxAge > 0 && { maxAge }) }));
     // A newer read, or another remote, has taken this one's place.
     if (this.state.repos.get(path) !== data || data.request !== request) return;
     data.loading = false;

@@ -96,17 +96,18 @@ export class IssuesController {
   async loadShown(): Promise<void> {
     const { data } = this;
     if (data.loading || (!data.error && Date.now() - data.loadedAt < ISSUES_STALE_MS)) return;
-    await this.load();
+    await this.load({ maxAge: ISSUES_STALE_MS });
   }
 
-  async load({ more = false } = {}): Promise<void> {
+  /** Reads the list, or (`maxAge`) takes one the app has had for no longer. */
+  async load({ more = false, maxAge = 0 } = {}): Promise<void> {
     const { data } = this;
     if (more && !data.nextPage) return;
     const request = ++data.request;
     data.loading = true;
     data.error = null;
     this.bump();
-    const answer = await ask<IssuesAnswer>('getGitlabIssues', this.project.id, this.path, this.opts({ filter: data.filter, page: more ? data.nextPage : 1 }));
+    const answer = await ask<IssuesAnswer>('getGitlabIssues', this.project.id, this.path, this.opts({ filter: data.filter, page: more ? data.nextPage : 1, ...(maxAge > 0 && { maxAge }) }));
     // A newer read, or another remote, has taken this one's place.
     if (data.request !== request) return;
     data.loading = false;

@@ -7,6 +7,9 @@ import type { SourceAnswer, SourceData, SourceName } from '../../../shared/src/o
 import type { Action, OverviewLayout, ProjectTabKey } from '../../../shared/src/overview/types';
 import type { ChooseRemoteAnswer, ChosenRemote, ForgeName, OverviewLayoutDto, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from '../../../shared/src/remote/dto-overview';
 
+/** What the window of a tab does for another one of its project: an action of a widget, or starting to compose the Overview. */
+export type TabWindowAction = Action | { op: 'edit-overview' };
+
 /** The part of window.api for the Overview (types.d.ts has the rest). */
 export interface OverviewApi {
   getOverviewLayout(projectId: string): Promise<OverviewLayoutDto | { error: string }>;
@@ -32,9 +35,9 @@ export interface OverviewApi {
    * From a project's own window: when `tab` has a window of its own too, that one comes forward and is given the action, with
    * the sources of the widget it comes from, as soon as its page is there. False when it has none.
    */
-  askTabWindow(tab: ProjectTabKey, action: Action, sources: readonly SourceName[]): Promise<boolean>;
-  /** The Overview in another window of the project asked for this, which is about the tab of this window. */
-  onTabWindowAction(callback: (action: Action, sources: SourceName[]) => void): () => void;
+  askTabWindow(tab: ProjectTabKey, action: TabWindowAction, sources: readonly SourceName[]): Promise<boolean>;
+  /** Another window of the project asked for this, which is about the tab of this window. */
+  onTabWindowAction(callback: (action: TabWindowAction, sources: SourceName[]) => void): () => void;
   /** A project's own window shows its project: what was asked of it while it was loading comes now. */
   tabWindowReady(): void;
   /** This page has an Overview that was composed and not saved, or no longer has one. */

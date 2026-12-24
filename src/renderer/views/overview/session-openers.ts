@@ -8,7 +8,7 @@ import { openSessions, sessionMap } from '../../app/shell/state';
 import { openConversation } from '../activity/open-session';
 import { projectWindow } from '../project-page/project-window';
 import { showProjectCards } from '../sessions-tab/sessions-tab';
-import { Gone, type Handlers } from './action-run';
+import { askMainWindow, Gone, type Handlers } from './action-run';
 import { ensureOverviewPrefs, setOverviewPrefs } from './overview';
 
 export const SESSION_OPENERS = {
@@ -17,10 +17,11 @@ export const SESSION_OPENERS = {
     else if (title) openConversation(id, title);
     else throw new Gone('This session is no longer here.');
   },
-  'open-sessions': (action, { project }) => {
-    if (projectWindow()) throw new Error('The sessions are in the main window.');
-    showProjectCards(project);
+  'open-sessions': (action, run) => {
+    if (projectWindow()) return askMainWindow(run);
+    showProjectCards(run.project);
     // The choices are those of the project's cards once these are on screen.
     setOverviewPrefs({ ...listPatch(action, ensureOverviewPrefs().group.collapsed) });
+    return undefined;
   },
 } satisfies Partial<Handlers>;

@@ -5,7 +5,7 @@
 // user has moved on, and must not be taken there at the next visit.
 
 /** Longer than a view takes to know its repositories. */
-const WANTED_MS = 60_000;
+export const WANTED_MS = 60_000;
 
 export class Wanted<T> {
   readonly #wanted = new Map<string, { what: T; at: number }>();

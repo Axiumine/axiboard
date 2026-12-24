@@ -29,7 +29,7 @@ export const PROJECT_WINDOW_TABS = new Set(['overview', 'plan', 'todos', 'files'
 export const PROJECT_WINDOW_SPEC = { title: 'Axiboard', width: 1000, height: 760, minWidth: 520, minHeight: 360, onTop: false, webview: true };
 export const NOTE_WINDOW_SPEC = { title: 'Note', width: 560, height: 640, minWidth: 340, minHeight: 260, onTop: false };
 // What a project window asks the main window to do (the renderer's onProjectWindowRun handler, app/shell/init.ts).
-export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession', 'restartSession']);
+export const PROJECT_WINDOW_RUN = new Set(['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction']);
 // The events a project's page lives on. Terminal output, notices and the
 // rest stay with the main window. Its session rows show the context, and
 // keep it through a session's change of id.

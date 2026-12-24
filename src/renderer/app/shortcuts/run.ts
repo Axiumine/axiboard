@@ -52,10 +52,12 @@ const projectTab = (tab: string): Run => inProject((project) => {
   button()?.click();
 });
 
-/** The Overview of the project where the user is, open for editing: in a tab's own window too, which moves to it. */
-const editOverview = inProject((project) => {
-  if (projectWindow()) queryInPage<HTMLElement>('.ws-window-tab-btn[data-window-tab="overview"]')?.click();
-  else projectTab('overview')();
+/** The Overview of the project where the user is, open for editing. A tab's own window moves to it, unless the Overview has a window too, which then does it. */
+const editOverview = inProject(async (project) => {
+  if (projectWindow()) {
+    if (await window.api.askTabWindow('overview', { op: 'edit-overview' }, [])) return;
+    queryInPage<HTMLElement>('.ws-window-tab-btn[data-window-tab="overview"]')?.click();
+  } else projectTab('overview')();
   askEdit(project.id);
 });
 

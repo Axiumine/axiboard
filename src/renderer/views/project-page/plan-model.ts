@@ -49,8 +49,7 @@ export interface PlanTabState {
   undo?: { id: string; text: string; tab: string } | null;
   /** The Add field that is open: a phase's id for an item, 'phase' for a new phase. */
   adding?: string | null;
-  /** The phase to take into sight once, by its id (wanted-phase.ts). */
-  wanted?: string | null;
+
   /** A short note for the user (an export), shown until dismissed. */
   notice?: string | null;
   writers?: PlanWriter[];

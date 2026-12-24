@@ -5,16 +5,20 @@
 import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Action } from '../../../../shared/src/overview/types';
 import { hasActive } from '../../../../shared/src/plan-entries';
+import type { TabWindowAction } from '../../../common/ipc/overview-api';
 import { fieldsOf, textIn } from '../../../common/unknown-values';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { changePlan, loadProjectPlan, type PlanOp } from '../project-page/plan-model';
 import { projectWindow } from '../project-page/project-window';
 import { call } from '../project-page/shell-page';
 import type { ShellProject } from '../project-page/shell-state';
+import { selectProject } from '../projects/drawers-render';
 import { applyTaskRun, showTaskLog } from '../task-runner/task-runner';
 import { OPENERS } from './action-openers';
-import { done, Gone, type Handlers, type Run } from './action-run';
+import { done, Gone, hereNow, Left, type Handlers, type Run } from './action-run';
 import { ACTIVITY_ACTIONS } from './activity-actions';
+import { leaveOverview } from './edit/leave';
+import { askEdit } from './edit/open-edits';
 import type { ActionOrigin } from './grid-deps';
 import { KNOWLEDGE_ACTIONS } from './knowledge-actions';
 import { SETTINGS_ACTIONS } from './settings-actions';
@@ -89,22 +93,38 @@ const HANDLERS: Handlers = { ...OPENERS, ...CHANGES, ...SETTINGS_ACTIONS, ...ACT
 /** The handler of an action, which takes that action: the table says so by name. */
 const handlerOf = (action: Action): ((action: Action, run: Run) => unknown) => HANDLERS[action.op] as (action: Action, run: Run) => unknown;
 
-/** Does what a widget asks. It never rejects: false when it was not done, after telling the user why. */
+/** Does what a widget asks. It never rejects: false when it was not done, after telling the user why, if they are still there for what was to open. */
 export async function runAction(project: ShellProject, action: Action, { anchor, confirm, sources }: ActionOrigin): Promise<boolean> {
   if (confirm && !confirmOnTarget(confirm)) return false;
   try {
-    await handlerOf(action)(action, { project, action, anchor, sources });
+    await handlerOf(action)(action, { project, action, anchor, sources, isHere: hereNow() });
     return true;
   } catch (error) {
+    if (error instanceof Left) return false;
     alertOnTarget(textIn(error));
     if (error instanceof Gone) await readSourcesAgain(project.id, sources);
     return false;
   }
 }
 
-/** Does what the Overview in another window asked for: this window is the one with the tab it is about. The question before it was asked there. */
-export async function runForOverview(action: Action, sources: readonly SourceName[]): Promise<void> {
-  const project = call.findTreeProject(projectWindow()?.projectId);
+/** Does here what the Overview in another window asked for. The question before it was asked there. */
+async function runFor(project: ShellProject | null | undefined, action: Action, sources: readonly SourceName[]): Promise<void> {
   if (!project) alertOnTarget('This project is not in Axiboard any more.');
   else await runAction(project, action, { anchor: document.body, confirm: undefined, sources });
+}
+
+/** Does what another window of the project asked for: this window is the one with the tab it is about. */
+export async function runForOverview(action: TabWindowAction, sources: readonly SourceName[]): Promise<void> {
+  const project = call.findTreeProject(projectWindow()?.projectId);
+  if (project && action.op === 'edit-overview') askEdit(project.id);
+  else if (action.op !== 'edit-overview') await runFor(project, action, sources);
+}
+
+/** Does in the main window what the Overview in its own window asked of the sessions, on their project (project-window.ts, PROJECT_WINDOW_RUN). */
+export async function runSessionsAction(projectId: string, action: Action, sources: readonly SourceName[]): Promise<void> {
+  // An Overview that is composed here may be saved first.
+  if (!await leaveOverview()) return;
+  const project = call.findTreeProject(projectId);
+  if (project && call.selectedProject()?.id !== projectId) selectProject(projectId, { tab: 'overview' });
+  await runFor(project, action, sources);
 }

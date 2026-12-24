@@ -21,6 +21,7 @@ import { active, changePlan, itemPrompt, phaseKey, planReadOnly } from './plan-m
 import type { PlanData, PlanItem, PlanPhase, PlanTabState } from './plan-model';
 import { applyAndReload, showEntryMenu } from './plan-actions';
 import type { ShellProject } from './shell-state';
+import { takeWantedPhase } from './wanted-phase';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { RowFactoryMark } from '../factory/FactoryMark';
 
@@ -269,15 +270,13 @@ function PhaseItem({ project, state, data, phase, item }: PhaseModel & { item: P
 
 /** A phase of the Plan tab. The one another place asked for comes into sight, once. */
 export function PhaseRow(props: PhaseModel): ReactElement {
-  const { state, phase } = props;
+  const { project, state, phase } = props;
   const [expanded, setExpanded] = useDrawState(() => phaseStartsOpen(state, props.data, phase));
   const row = useRef<HTMLDivElement>(null);
   const draw = useDraw();
   useEffect(() => {
-    if (!state.wanted || state.wanted !== phase.id) return;
-    state.wanted = null;
-    row.current?.scrollIntoView({ block: 'nearest' });
-  }, [draw, state, phase.id]);
+    if (takeWantedPhase(project.id, phase.id)) row.current?.scrollIntoView({ block: 'nearest' });
+  }, [draw, project.id, phase.id]);
   return (
     <div ref={row} className={phaseClass(props.data, phase, expanded)}>
       <PhaseRowBody {...props} expanded={expanded} onToggle={setExpanded} />

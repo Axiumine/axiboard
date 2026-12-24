@@ -71,6 +71,7 @@ import { projectViewerEl, ui as projectsUiOf } from '../project-page/shell-state
 import { projectWindow as projectWindowInfo } from '../project-page/project-window';
 import { setProjectGitView } from '../git-workspace/workspace';
 import { gitGraphSaveUiPrefs, gitGraphState } from '../git-graph/state';
+import { gitGraphAsk } from '../git-graph/asked';
 import { gitGraphFocusPending } from '../git-graph/data';
 import { knIsAttached, knOpenFileSymbols } from '../knowledge/links';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
@@ -1445,9 +1446,7 @@ export function showCommitInGitGraph(project: Project, repoRoot: string | null |
       env.gitGraphSaveUiPrefs(project.id, state);
     }
   }
-  state.pendingFocusHash = hash;
-  state.pendingFocusRepo = folder.path;
-  state.focusTries = 0;
+  gitGraphAsk(state, { pendingFocusHash: hash, pendingFocusRepo: folder.path, focusTries: 0 });
   env.showProjectTab(project, 'git');
   // Already loaded: the commit can be picked right away.
   const body = env.projectViewer?.querySelector<HTMLElement>('#git-workspace-view');

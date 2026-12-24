@@ -17,7 +17,7 @@ import { prSavedRemote } from '../pull-requests/saved-remote';
 import { showScheduleDialog } from '../schedules/ScheduleDialog';
 import { loadSchedules } from '../schedules/schedules-model';
 import { processViewerMain } from '../task-manager/island';
-import { Gone, type Handlers, type Run } from './action-run';
+import { Gone, Left, whileHere, type Handlers, type Run } from './action-run';
 import { openChanges, showGit } from './git-openers';
 import { readSourcesAgain } from './use-sources';
 
@@ -29,7 +29,7 @@ async function pick(act: () => unknown): Promise<void> {
   try {
     await act();
   } catch (error) {
-    alertOnTarget(textIn(error));
+    if (!(error instanceof Left)) alertOnTarget(textIn(error));
   }
 }
 
@@ -55,11 +55,13 @@ function commitChoice({ path, branch, changes }: Record<string, unknown> & { pat
   const files = isList(changes) ? changes.map(fieldsOf) : [];
   if (!files.length) return { label: `${name} (nothing to commit)` };
   if (files.some(({ staged }) => staged === true)) return { label: name, act: () => openCommitDialog({ projectId: run.project.id, repoPath: path }) };
-  return { label: name, act: () => openChanges({ op: 'open-changes', vcs: 'git', repoPath: path }, run) };
+  // Of the one that was picked, also where another window does it: it must not ask again.
+  const action = { op: 'open-changes', vcs: 'git', repoPath: path } as const;
+  return { label: name, act: () => openChanges(action, { ...run, action }) };
 }
 
 async function commit({ repoPath }: { repoPath?: string }, run: Run): Promise<void> {
-  const repos = repositoriesIn(await window.api.getProjectGitInfo(run.project.id), repoPath).filter(({ git }) => git !== false);
+  const repos = repositoriesIn(await whileHere(run, window.api.getProjectGitInfo(run.project.id)), repoPath).filter(({ git }) => git !== false);
   await chooseOne(repos.map(repo => commitChoice(repo, run)), run, repos.length ? 'There is nothing to commit.' : 'This project has no Git repository.');
 }
 
@@ -81,21 +83,28 @@ function newOnGitHub(path: string, { project: { id } }: Run): void {
   });
 }
 
-/** GitLab's is a page of its view. */
-const newOnGitLab = (path: string, run: Run): Promise<boolean> => showGit(run, 'gitlab-mrs', path, () => { newMrs.want(run.project.id, path, true); });
+/** GitLab's is a page of its view. Another window that has it is given the repository that was picked: it must not ask again. */
+function newOnGitLab(repoPath: string, run: Run): Promise<boolean> {
+  const { id } = run.project;
+  return showGit({ ...run, action: { op: 'new-pull-request', repoPath, service: 'gitlab' } }, 'gitlab-mrs', repoPath, () => { newMrs.want(id, repoPath, true); });
+}
 
-async function newPullRequest({ repoPath }: { repoPath?: string }, run: Run): Promise<void> {
-  const repos = repositoriesIn(await window.api.getProjectForges(run.project.id), repoPath);
+async function newPullRequest({ repoPath, service }: { repoPath?: string; service?: 'gitlab' }, run: Run): Promise<void> {
+  if (service && repoPath) {
+    await newOnGitLab(repoPath, run);
+    return;
+  }
+  const repos = repositoriesIn(await whileHere(run, window.api.getProjectForges(run.project.id)), repoPath);
   await chooseOne(repos.flatMap(({ path, github, gitlab }) => [
     ...(github === true ? [{ label: `${baseName(path)} · GitHub`, act: () => { newOnGitHub(path, run); } }] : []),
     ...(gitlab === true ? [{ label: `${baseName(path)} · GitLab`, act: () => newOnGitLab(path, run) }] : []),
   ]), run, 'No repository of this project is on GitHub or on GitLab.');
 }
 
-async function openSchedule({ id }: { id: string }, { project }: Run): Promise<void> {
-  const schedule = (await loadSchedules()).find(one => one.id === id);
+async function openSchedule({ id }: { id: string }, run: Run): Promise<void> {
+  const schedule = (await whileHere(run, loadSchedules())).find(one => one.id === id);
   if (!schedule) throw new Gone('This schedule is no longer there.');
-  showScheduleDialog({ schedule, project });
+  showScheduleDialog({ schedule, project: run.project });
 }
 
 /** In a tab's own window, which has no other page, they open in the window they have. */

@@ -61,6 +61,9 @@ function subscribe(listener: () => void): () => void {
 /** The edit of a project's Overview, while there is one. */
 export const useOpenEdit = (projectId: string): OpenEdit | null => useSyncExternalStore(subscribe, () => edits.get(projectId)?.open ?? null);
 
+/** Whether a project's Overview is being composed in this window. */
+export const isComposed = (projectId: string): boolean => edits.has(projectId);
+
 /** Starts composing what the project shows; the edit that is there, when there is one. */
 export function openEdit({ id, name }: PProject, answer: OverviewLayoutDto): void {
   if (edits.has(id)) return;

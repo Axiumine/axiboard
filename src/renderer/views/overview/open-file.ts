@@ -6,7 +6,7 @@ import type { Action } from '../../../../shared/src/overview/types';
 import { ensureProjectEditor, openFileInProjectEditor } from '../project-files/files-tab';
 import { selectProjectFile } from '../project-page/project-files';
 import { projectEntryPath } from '../viewer/file-actions';
-import { showTab, type Run } from './action-run';
+import { showTab, whileHere, type Run } from './action-run';
 
 type ShownFile = { root: string; path: string; prepare?: () => void };
 
@@ -37,7 +37,7 @@ function startFile({ id, root }: Run['project'], name: string): void {
 /** One of the project's own files, to write: it may not be there yet. */
 export async function writeFile({ name }: Extract<Action, { op: 'write-file' }>, run: Run): Promise<boolean> {
   const { project } = run;
-  const folder = await window.api.listProjectDirectory(project.root, '');
+  const folder = await whileHere(run, window.api.listProjectDirectory(project.root, ''));
   const isMissing = !!folder?.ok && !folder.entries.some(entry => entry.name === name);
   return showFile(run, { root: project.root, path: name, ...(isMissing && { prepare: () => { startFile(project, name); } }) });
 }

@@ -6,12 +6,13 @@ import type { Action } from '../../../../shared/src/overview/types';
 import { hgProjectId, type Vcs } from '../../../../shared/src/vcs-id';
 import { fieldsOf } from '../../../common/unknown-values';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { gitGraphAsk } from '../git-graph/asked';
 import { gitGraphState } from '../git-graph/state';
-import { gitTabState, setProjectGitView } from '../git-workspace/workspace';
+import { gitTabState, projectGitView, setProjectGitView } from '../git-workspace/workspace';
 import { tabWithRepo } from '../project-page/vcs-presence';
 import { wtTabState } from '../worktrees/worktrees-actions';
 import { wtActionDialogs, wtActions } from '../worktrees/worktrees-tab';
-import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { Gone, hereNow, showTab, whileHere, type Handlers, type Run } from './action-run';
 import { readSourcesAgain } from './use-sources';
 
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
@@ -39,7 +40,7 @@ export const rowIsOld = ({ project, sources }: Run) => (): void => { void readSo
 
 function openCommit({ vcs, repoPath, hash: commit }: Of<'open-commit'>, run: Run): Promise<boolean> {
   return showRepositories(run, { vcs, view: 'history', repoPath }, () => {
-    Object.assign(gitGraphState(idIn(vcs, run)), {
+    gitGraphAsk(gitGraphState(idIn(vcs, run)), {
       pendingFocusHash: commit, pendingFocusRepo: repoPath, focusTries: 0,
       onFocusMissed: (missed: string) => {
         // The one of another place, asked for since.
@@ -57,12 +58,12 @@ const NOT_CHANGED = 'File is not currently changed';
 export async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, run: Run): Promise<void> {
   const id = idIn(vcs, run);
   if (file && repoPath !== undefined && !file.path.endsWith('/')) {
-    const { error } = fieldsOf(await window.api.getProjectGitDiff(id, repoPath, file.path, file.side === 'staged' ? 'staged' : 'unstaged'));
+    const { error } = fieldsOf(await whileHere(run, window.api.getProjectGitDiff(id, repoPath, file.path, file.side === 'staged' ? 'staged' : 'unstaged')));
     if (error === NOT_CHANGED) throw new Gone('This file has no changes any more.');
   }
   await showRepositories(run, { vcs, view: 'history', repoPath }, () => {
     const history = gitGraphState(id);
-    history.pendingUncommittedRepo = repoPath ?? history.selectedRepo;
+    gitGraphAsk(history, { pendingUncommittedRepo: repoPath ?? history.selectedRepo });
     if (!file || repoPath === undefined) return;
     const { selectedFiles, selectionHint } = gitTabState(id);
     selectedFiles.set(repoPath, `${file.side}\0${file.path}`);
@@ -75,7 +76,9 @@ export async function openChanges({ vcs, repoPath, file }: Of<'open-changes'>, r
 async function openMerged({ repoPath, mainPath }: Of<'open-merged'>, run: Run): Promise<void> {
   const { project } = run;
   if (!await showRepositories(run, { view: 'worktrees', repoPath })) return;
-  await wtActions().reload(project, { passive: true });
+  // They are at that view now, and it can take its time to read them all.
+  const isOnTab = hereNow();
+  await whileHere({ isHere: () => isOnTab() && projectGitView(project) === 'worktrees' }, wtActions().reload(project, { passive: true }));
   const { repositories } = wtTabState(project.id);
   // Where there are none, the view says why.
   if (!repositories) return;

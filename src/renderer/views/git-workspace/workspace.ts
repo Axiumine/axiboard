@@ -18,6 +18,7 @@ import type { GitViewId } from '../../../../shared/src/git-views';
 import * as RepoSelection from '../../../../shared/src/repo-selection';
 import { actTabState } from '../actions/tab/controller';
 import { renderProjectActionsTab } from '../actions/tab/mount';
+import { gitGraphDropOldAsk } from '../git-graph/asked';
 import { renderProjectGitGraphTab } from '../git-graph/data';
 import { gitGraphState } from '../git-graph/state';
 import { gitlabTabState } from '../gitlab/model';
@@ -121,7 +122,10 @@ export const pageDeps = {
   renderProjectActionsTab: (project: Project, body: HTMLElement): void => renderProjectActionsTab(project, body),
   renderProjectIssuesTab: (project: Project, body: HTMLElement): void => renderProjectIssuesTab(project, body),
   renderGitlabView: (project: Project, body: HTMLElement, view: GitlabView): void => renderGitlabView(project, body, view),
-  renderProjectGitGraphTab: (project: Project, body: HTMLElement): void => renderProjectGitGraphTab(project, body),
+  renderProjectGitGraphTab: (project: Project, body: HTMLElement): void => {
+    gitGraphDropOldAsk(gitGraphState(project.id));
+    renderProjectGitGraphTab(project, body);
+  },
 };
 
 /**

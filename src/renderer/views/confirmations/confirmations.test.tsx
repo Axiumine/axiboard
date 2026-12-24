@@ -29,6 +29,7 @@ let listener: ((open: Confirmation[]) => void) | null = null;
 const api = {
   getConfirmations: vi.fn(() => Promise.resolve(first)),
   answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
+  confirmationInSight: vi.fn(() => Promise.resolve()),
   onConfirmationsChanged: (callback: (open: Confirmation[]) => void) => { listener = callback; return () => { listener = null; }; },
 };
 
@@ -56,7 +57,7 @@ beforeEach(() => {
   first = [question('one', 's1'), question('two', 's2')];
   listener = null;
   Object.assign(window, { api });
-  vi.useFakeTimers();
+  vi.useFakeTimers({ now: Date.UTC(2026, 0, 5, 9, 50, 30) });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -77,7 +78,7 @@ test('the question of the session in front says all of it; another one says who 
   expect(texts('.confirm-title')).toEqual(['Start the task "one"', 'Start the task "two"']);
   expect(texts('.confirm-details dt')).toEqual(['Command', 'Folder']);
   expect(texts('.confirm-details dd')).toEqual(['npm run build\n&& npm run deploy', '/work/app']);
-  expect(texts('.confirm-note')).toEqual([`No answer by ${new Date(first[0]?.expiresAt ?? 0).toLocaleTimeString()} counts as a no.`]);
+  expect(texts('.confirm-note')).toEqual([`No answer by ${new Date(first[0]?.expiresAt ?? 0).toLocaleTimeString()} (9 min left) counts as a no.`]);
   expect(texts('.confirm-actions button')).toEqual(["Don't allow", 'Allow', 'Show']);
   expect(document.activeElement).toBe(document.body);
   await settle(() => { button('Show').click(); });
@@ -137,6 +138,55 @@ test('Allow waits for the end of a question that does not fit to have been in si
   await settle(() => { window.dispatchEvent(new Event('resize')); });
   expect(button('Allow').disabled).toBe(false);
   expect(texts('.confirm-note')[0]).toMatch(/counts as a no/);
+});
+
+const inSight = (): string[] => api.confirmationInSight.mock.calls.map(args => String(must<readonly unknown[]>(args)[0]));
+const byVoice = (id: string, more: Partial<Confirmation> = {}) => question(id, 'user:voice', { from: 'Voice', client: 'Voice', answers: 'voice-or-click', expiresAt: Date.now() + 60_000, ...more });
+
+test('a question of the voice comes first, in every window, and says what is left and that it can be answered by speaking', async () => {
+  fns.mode.session = true;
+  fns.open.set('s1', {});
+  first = [question('one', 's1'), byVoice('two'), byVoice('three', { answers: 'click' })];
+  await install();
+  expect(texts('.confirm-from')).toEqual(['Voice asks', 'Voice asks', 'Session s1 asks']);
+  const notes = () => texts('.confirm-note').slice(0, 2);
+  expect(notes()).toEqual(['No answer in 60 s counts as a no. Say yes or no, or click.', 'No answer in 60 s counts as a no. Only a click answers this one.']);
+  await settle(() => { vi.advanceTimersByTime(18_000); });
+  expect(notes()[0]).toBe('No answer in 42 s counts as a no. Say yes or no, or click.');
+  await settle(() => { vi.advanceTimersByTime(60_000); });
+  expect(notes()[0]).toMatch(/^No answer in 0 s/);
+  expect(document.querySelector('.confirm-note [role=timer]')?.textContent).toMatch(/^No answer in 0 s counts as a no\.$/);
+});
+
+test('the main process is told once of a question whose end was in sight, and never of one that is not shown in full', async () => {
+  await install();
+  expect(inSight()).toEqual(['one']);
+  await settle(() => { button('Show').click(); });
+  expect(inSight()).toEqual(['one', 'two']);
+  await settle(() => { vi.advanceTimersByTime(3000); });
+  expect(inSight()).toEqual(['one', 'two']);
+});
+
+test('a question that does not fit is in sight once its end was, and one in a window nobody sees once it is seen', async () => {
+  const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+  first = [byVoice('one')];
+  await install();
+  expect(inSight()).toEqual([]);
+  visibility.mockReturnValue('visible');
+  await settle(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  expect(inSight()).toEqual([]);
+  const box = must(document.querySelector<HTMLElement>('.confirm-details'));
+  await settle(() => { box.scrollTop = 600; box.dispatchEvent(new Event('scroll')); });
+  expect(inSight()).toEqual(['one']);
+  height.mockReturnValue(300);
+  visibility.mockReturnValue('hidden');
+  await tell([byVoice('two')]);
+  expect(inSight()).toEqual(['one']);
+  visibility.mockReturnValue('visible');
+  await settle(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  expect(inSight()).toEqual(['one', 'two']);
 });
 
 test('a question answered elsewhere or out of time goes, and a late first read does not bring it back', async () => {

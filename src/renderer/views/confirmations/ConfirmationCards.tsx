@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The questions of sessions that wait for the user's yes or no, in a corner of
 // the window, over whatever is in sight. The one of the session in front says
-// all it is about, and so does one of an app outside Axiboard; another one says
-// who asks, and Show leads there. Nothing
-// here takes the focus, so that no key pressed for something else is a yes, and
-// Allow waits a moment after the cards move, and for the end of a long one.
-// The words are the main process's.
+// all it is about, and so does one of an app outside Axiboard or of the voice;
+// another one says who asks, and Show leads there. Nothing here takes the focus,
+// so that no key pressed for something else is a yes, and Allow waits a moment
+// after the cards move, and for the end of a long one. The words are the main
+// process's, and so is whether a spoken yes counts.
 import { useEffect, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
+import { originOf } from '../../../../shared/src/session-origin';
 import type { Confirmation } from '../../../common/ipc/confirmations-api';
 import { openInApp } from '../../app/shell/open-in-app';
 import { appValue, openSessions } from '../../app/shell/state';
@@ -16,7 +17,7 @@ import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { useValue } from '../../state/useStore';
-import { useSettled, useUnread } from './answer-guards';
+import { useInSight, useSettled, useTimeLeft, useUnread } from './answer-guards';
 
 /** The open questions, as main says them; its first answer is old once a change was heard. */
 function useConfirmations(): Confirmation[] {
@@ -45,11 +46,32 @@ function Answers({ id, held }: Readonly<{ id: string; held: boolean }>): ReactEl
   );
 }
 
+/** A time shorter than this is told in seconds. */
+const SHORT_MS = 90_000;
+
+const isOfVoice = ({ sessionId }: Confirmation): boolean => originOf(sessionId) === 'voice';
+
+/** Until when it waits and, for a question that says how it is answered, whether a spoken yes counts. */
+function Note({ question }: Readonly<{ question: Confirmation }>): ReactElement {
+  const { expiresAt, answers } = question;
+  const left = useTimeLeft(expiresAt);
+  const until = left < SHORT_MS ? `in ${Math.ceil(left / 1000)} s` : `by ${new Date(expiresAt).toLocaleTimeString()} (${Math.floor(left / 60_000)} min left)`;
+  const bySpeaking = answers === 'voice-or-click' ? 'Say yes or no, or click.' : 'Only a click answers this one.';
+  return (
+    <>
+      {/* A timer is not read out at every change, as the rest of the stack is. */}
+      <span key="until" role="timer">{`No answer ${until} counts as a no.`}</span>
+      {answers ? <span key="how">{` ${bySpeaking}`}</span> : null}
+    </>
+  );
+}
+
 type CardProps = Readonly<{ question: Confirmation; full: boolean; settled: boolean; onShow: () => void }>;
 
 function Card({ question, full, settled, onShow }: CardProps): ReactElement {
   const box = useRef<HTMLDListElement>(null);
-  const { unread, look } = useUnread(box, full);
+  const { unread, look, read } = useUnread(box, full);
+  useInSight(question.id, read);
   return (
     <section className="confirm-card" aria-label={`Question from ${question.from}`}>
       <div className="confirm-from">{question.from} asks</div>
@@ -66,7 +88,7 @@ function Card({ question, full, settled, onShow }: CardProps): ReactElement {
             ))}
           </dl>
           <div className="confirm-note">
-            {unread ? 'There is more below: scroll to the end to allow.' : `No answer by ${new Date(question.expiresAt).toLocaleTimeString()} counts as a no.`}
+            {unread ? 'There is more below: scroll to the end to allow.' : <Note question={question} />}
           </div>
         </>
       ) : null}
@@ -79,12 +101,15 @@ function Card({ question, full, settled, onShow }: CardProps): ReactElement {
   );
 }
 
-/** A project's or a session's window shows the questions of the sessions it has. */
+/** The voice's first: under a full stack it would not be in sight, and it waits the shortest. */
+const voiceFirst = (open: Confirmation[]): Confirmation[] => [...open.filter(isOfVoice), ...open.filter(question => !isOfVoice(question))];
+
+/** A project's or a session's window shows the questions of the sessions it has, and those of the voice, which is in every window. */
 export function ConfirmationCards(): ReactElement | null {
   const open = useConfirmations();
   const front = useValue(appValue('activeSessionId'));
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
-  const own = projectWindow() || sessionWindow() ? open.filter(question => openSessions.has(question.sessionId)) : open;
+  const own = voiceFirst(projectWindow() || sessionWindow() ? open.filter(question => isOfVoice(question) || openSessions.has(question.sessionId)) : open);
   // An app outside Axiboard has no session to show: its question says it all at once.
   const isFull = ({ id, sessionId, client }: Confirmation): boolean => client !== undefined || sessionId === front || shown.has(id);
   const settled = useSettled(own.map(question => `${question.id}:${String(isFull(question))}`).join());

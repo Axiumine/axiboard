@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The questions Axiboard asks the user before a tool does what cannot be
 // taken back: only a yes is a yes.
-const { test } = require('node:test');
+const { afterEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { Confirmations, ANSWER_MS } = require(srcPaths.file('src/main/manage/confirmations'));
+const { Confirmations, ANSWER_MS, SPOKEN_WAIT_MS } = require(srcPaths.file('src/main/manage/confirmations'));
 
 const question = (sessionId = 's1') => ({ sessionId, from: 'Parser', tool: 'run_task', title: 'Start the task "dev"', details: [{ label: 'Command', value: 'npm run dev' }] });
 
@@ -85,4 +85,136 @@ test('one question waits for each session, under whatever id it has', async () =
   confirmations.sessionClosed('b');
   assert.equal(await first.answer, 'closed');
   assert.equal(told.length, 3);
+});
+
+/** What a test left open: its timers would hold the run back. */
+const opened = [];
+afterEach(() => { for (const confirmations of opened.splice(0)) confirmations.closeAll(); });
+
+/** Questions with a clock a test moves, and the first of them asked by voice. */
+function spoken(more = {}) {
+  const world = { now: 10_000 };
+  const confirmations = new Confirmations({ changed: () => {}, now: () => world.now });
+  opened.push(confirmations);
+  const asked = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click', ...more }, { timeoutMs: 60_000 });
+  return Object.assign(world, { confirmations, asked, say: (yes, at = world.now) => confirmations.answerByVoice(asked.id, yes, at) });
+}
+
+test('a spoken yes counts where the question takes one, and only a while after it was in sight', async () => {
+  const world = spoken();
+  world.now += 5000;
+  assert.equal(world.say(true), 'too-soon', 'no window has shown it yet');
+  world.confirmations.inSight(world.asked.id);
+  world.now += SPOKEN_WAIT_MS;
+  assert.equal(world.say(true, world.now - 1), 'too-soon', 'the yes began before the wait was over');
+  assert.equal(world.say(true, 9000), 'too-soon', 'the yes began before the question was there');
+  assert.equal(world.confirmations.list().length, 1);
+  world.confirmations.inSight(world.asked.id); // Another window shows it later: the first one counts.
+  assert.equal(world.say(true), 'taken');
+  assert.equal(await world.asked.answer, 'yes');
+  assert.equal(world.say(true), 'not-open');
+  assert.equal(SPOKEN_WAIT_MS, 1000);
+});
+
+test('a spoken no needs no wait, but not one said before the question was asked', async () => {
+  const world = spoken();
+  assert.equal(world.say(false, 9999), 'too-soon');
+  assert.equal(world.say(false), 'taken');
+  assert.equal(await world.asked.answer, 'no');
+});
+
+test('a time that is not one is before every question', () => {
+  const world = spoken();
+  world.confirmations.inSight(world.asked.id);
+  world.now += 5000;
+  for (const at of [Number.NaN, Number.POSITIVE_INFINITY, world.now + 1]) for (const yes of [true, false]) assert.equal(world.say(yes, at), 'too-soon');
+  assert.equal(world.confirmations.list().length, 1);
+});
+
+test('where only a click answers, nothing said does: a question that says so, and every one that says nothing', () => {
+  for (const answers of ['click', undefined]) {
+    const world = spoken({ answers });
+    world.confirmations.inSight(world.asked.id);
+    world.now += 5000;
+    assert.equal(world.say(true), 'click-only');
+    assert.equal(world.say(false), 'click-only');
+    assert.equal(world.confirmations.answer(world.asked.id, true), true);
+  }
+});
+
+test('a question for the computer alone is not told to the phones, whose answer to it is none', async () => {
+  const { confirmations } = make();
+  const here = confirmations.request({ ...question('a'), where: 'computer' });
+  const there = confirmations.request(question('b'));
+  assert.deepEqual(confirmations.list().map(({ id }) => id), [here.id, there.id]);
+  assert.deepEqual(confirmations.forPhones().map(({ id }) => id), [there.id]);
+  for (const yes of [true, false]) assert.equal(confirmations.answerFromPhone(here.id, yes), false);
+  assert.equal(confirmations.answerFromPhone('none', true), false);
+  assert.equal(confirmations.list().length, 2);
+  assert.equal(confirmations.answerFromPhone(there.id, true), true);
+  assert.equal(await there.answer, 'yes');
+  confirmations.answer(here.id, true);
+  assert.equal(await here.answer, 'yes');
+});
+
+test('an answer after the time is over is none, also when the computer slept and no timer ran', async () => {
+  for (const how of [
+    (world) => world.confirmations.answer(world.asked.id, true),
+    (world) => world.confirmations.answerFromPhone(world.asked.id, true),
+    (world) => world.say(true) !== 'not-open',
+  ]) {
+    const world = spoken();
+    world.confirmations.inSight(world.asked.id);
+    world.now += 60_000;
+    assert.equal(how(world), false);
+    assert.equal(await world.asked.answer, 'timeout');
+    assert.deepEqual(world.confirmations.list(), []);
+  }
+});
+
+test('answers that come together: the first counts, and a yes that finds the question closed does nothing', async () => {
+  const world = spoken();
+  world.confirmations.inSight(world.asked.id);
+  world.now += 5000;
+  assert.equal(world.confirmations.answer(world.asked.id, false), true);
+  assert.equal(world.say(true), 'not-open');
+  assert.equal(await world.asked.answer, 'no');
+  const other = spoken();
+  other.confirmations.inSight(other.asked.id);
+  other.now += 5000;
+  other.confirmations.sessionClosed('user:voice');
+  other.confirmations.inSight(other.asked.id);
+  assert.equal(other.say(true), 'not-open');
+  assert.equal(await other.asked.answer, 'closed');
+});
+
+test('a second question of the voice does not open while the first waits: a yes is never for one of two', () => {
+  const world = spoken();
+  assert.equal(world.confirmations.request({ ...question('user:voice'), title: 'Another', answers: 'voice-or-click' }), null);
+  assert.equal(world.confirmations.list().length, 1);
+});
+
+test('how a question may be answered only goes up, and only for who asked it', () => {
+  const world = spoken();
+  const { confirmations } = world;
+  confirmations.clickOnly('someone else');
+  assert.equal(confirmations.list()[0].answers, 'voice-or-click');
+  confirmations.clickOnly('user:voice');
+  confirmations.clickOnly('user:voice');
+  assert.equal(confirmations.list()[0].answers, 'click');
+  confirmations.inSight(world.asked.id);
+  world.now += 5000;
+  assert.equal(world.say(true), 'click-only');
+  assert.equal(confirmations.answer(world.asked.id, true), true);
+});
+
+test('questions that close one another while the windows are told are each closed once', async () => {
+  const outcomes = [];
+  const confirmations = new Confirmations({ changed: () => { if (outcomes.length === 0 && closing) confirmations.closeAll(); } });
+  let closing = false;
+  const asked = ['a', 'b', 'c'].map(sessionId => confirmations.request({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] }));
+  closing = true;
+  confirmations.closeAll();
+  for (const { answer } of asked) outcomes.push(await answer);
+  assert.deepEqual([outcomes, confirmations.list()], [['closed', 'closed', 'closed'], []]);
 });

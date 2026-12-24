@@ -55,6 +55,10 @@ export type Confirmation = {
   client?: string;
   /** The project that app asks about, when there is one; none from an older desktop. */
   projectId?: string;
+  /** How it may be answered on the computer; a phone always answers with a press. None from an older desktop. */
+  answers?: 'voice-or-click' | 'click';
+  /** 'computer' never reaches a phone: the desktop keeps those questions to itself. */
+  where?: 'computer';
 };
 export type ContextUsage = { tokens: number; window: number | null };
 

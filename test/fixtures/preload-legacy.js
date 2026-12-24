@@ -533,6 +533,7 @@ contextBridge.exposeInMainWorld('api', {
   getSessionChanges: (sessionId) => ipcRenderer.invoke('get-session-changes', sessionId),
   getConfirmations: () => ipcRenderer.invoke('get-confirmations'),
   answerConfirmation: (id, yes) => ipcRenderer.invoke('answer-confirmation', id, yes),
+  confirmationInSight: (id) => ipcRenderer.invoke('confirmation-in-sight', id),
   onConfirmationsChanged: (callback) => {
     ipcRenderer.on('confirmations-changed', (_event, open) => callback(open));
   },

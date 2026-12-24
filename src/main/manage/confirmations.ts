@@ -5,26 +5,39 @@
 // phone answers, and the first answer wins. Only a yes is a yes: no answer in
 // time, a cancelled call, a closed session and the app that quits are a no.
 // The words of a question are the main process's, never an agent's.
+//
+// A question says whether a spoken yes may answer it, and whether it is for the
+// computer alone: no phone then hears of it, or answers it. Each way of
+// answering is a method of its own, so that whoever answers says which it is.
 
 import { randomUUID } from 'node:crypto';
-import type { Confirmation, ConfirmationDetail } from '../../common/ipc/confirmations-api';
+import type { Answers, Confirmation, ConfirmationDetail } from '../../common/ipc/confirmations-api';
 
 /** How long a question waits: a tool call may not take much longer. */
 export const ANSWER_MS = 570_000;
+/** How long after a question was in sight a yes that is said may begin: what the Allow button waits too. */
+export const SPOKEN_WAIT_MS = 1000;
 
 export type Outcome = 'yes' | 'no' | 'timeout' | 'cancelled' | 'closed';
+
+/** What became of a spoken answer. 'too-soon': it began before the question could be read. */
+export type SpokenAnswer = 'taken' | 'not-open' | 'click-only' | 'too-soon';
 
 export interface Question {
   sessionId: string;
   /** The name of the session that asks. */
   from: string;
-  /** The name of the app outside Axiboard that asks, when it is not a session (external/). */
+  /** The name of who asks, when it is not a session: an app outside Axiboard (external/), or the voice (voice/). */
   client?: string;
   /** The project that app asks about: it has none of its own. */
   projectId?: string;
   tool: string;
   title: string;
   details: ConfirmationDetail[];
+  /** How it may be answered; left out, with a click. */
+  answers?: Answers;
+  /** 'computer': no paired phone hears of it, or answers it. Left out, every device does. */
+  where?: 'computer';
 }
 
 export interface Asked {
@@ -41,8 +54,17 @@ interface ConfirmationsDeps {
 
 interface Open {
   question: Confirmation;
+  /** When a window first showed all of it; null until one has. */
+  inSightAt: number | null;
   settle: (outcome: Outcome) => void;
 }
+
+/** Whether a yes that began to be said then may be one to what was in sight since `inSightAt`. */
+export const isSpokenInTime = (spokenAt: number, inSightAt: number | null, now: number): boolean =>
+  inSightAt !== null && spokenAt >= inSightAt + SPOKEN_WAIT_MS && spokenAt <= now;
+
+/** Whether a paired phone may hear of a question, and answer it. */
+export const isForPhones = ({ where }: { readonly where?: unknown }): boolean => where !== 'computer';
 
 export class Confirmations {
   private readonly deps: ConfirmationsDeps;
@@ -56,18 +78,24 @@ export class Confirmations {
     return [...this.open.values()].map(entry => entry.question);
   }
 
+  /** Those a paired phone may hear of. */
+  forPhones(): Confirmation[] {
+    return this.list().filter(isForPhones);
+  }
+
   /** Asks the user; null when the session already has a question open. */
   request(question: Question, { timeoutMs = ANSWER_MS, signal }: { timeoutMs?: number; signal?: AbortSignal } = {}): Asked | null {
     if (this.list().some(other => other.sessionId === question.sessionId)) return null;
     const id = randomUUID();
     if (signal?.aborted) return { id, answer: Promise.resolve('cancelled') };
-    const askedAt = (this.deps.now ?? Date.now)();
+    const askedAt = this.now();
     const answer = new Promise<Outcome>((resolve) => {
       const cancelled = () => { this.settle(id, 'cancelled'); };
       const timer = setTimeout(() => { this.settle(id, 'timeout'); }, timeoutMs);
       signal?.addEventListener('abort', cancelled, { once: true });
       this.open.set(id, {
         question: { ...question, id, askedAt, expiresAt: askedAt + timeoutMs },
+        inSightAt: null,
         settle: (outcome) => {
           clearTimeout(timer);
           signal?.removeEventListener('abort', cancelled);
@@ -79,9 +107,46 @@ export class Confirmations {
     return { id, answer };
   }
 
-  /** The user's answer; false when the question is not open any more. */
+  /** The user's answer, with a click on the computer; false when the question is not open any more. */
   answer(id: string, yes: boolean): boolean {
-    return this.settle(id, yes ? 'yes' : 'no');
+    return !!this.stillOpen(id) && this.settle(id, yes ? 'yes' : 'no');
+  }
+
+  /** The same from a paired phone; false also for a question it never heard of. */
+  answerFromPhone(id: string, yes: boolean): boolean {
+    const entry = this.stillOpen(id);
+    return !!entry && isForPhones(entry.question) && this.answer(id, yes);
+  }
+
+  /**
+   * An answer that was said, which began at `spokenAt`. A yes counts only where
+   * the question takes one, and a moment after a window showed all of it: one
+   * that was already being said is a yes to something else.
+   */
+  answerByVoice(id: string, yes: boolean, spokenAt: number): SpokenAnswer {
+    const entry = this.stillOpen(id);
+    if (!entry) return 'not-open';
+    const { answers, askedAt } = entry.question;
+    if (answers !== 'voice-or-click') return 'click-only';
+    const now = this.now();
+    const isInTime = yes ? isSpokenInTime(spokenAt, entry.inSightAt, now) : spokenAt >= askedAt && spokenAt <= now;
+    if (!isInTime) return 'too-soon';
+    this.answer(id, yes);
+    return 'taken';
+  }
+
+  /** From now on only a click answers what is open of who asks: a text others wrote came into the conversation. */
+  clickOnly(sessionId: string): void {
+    const entry = [...this.open.values()].find(({ question }) => question.sessionId === sessionId && question.answers === 'voice-or-click');
+    if (!entry) return;
+    entry.question = { ...entry.question, answers: 'click' };
+    this.tell();
+  }
+
+  /** A window shows all of a question. The first to do so counts. */
+  inSight(id: string): void {
+    const entry = this.stillOpen(id);
+    if (entry) entry.inSightAt ??= this.now();
   }
 
   sessionClosed(sessionId: string): void {
@@ -100,6 +165,15 @@ export class Confirmations {
     this.tell();
   }
 
+  /** The question, unless its time is over: a timer runs late after the computer slept. */
+  private stillOpen(id: string): Open | null {
+    const entry = this.open.get(id);
+    if (!entry) return null;
+    if (this.now() < entry.question.expiresAt) return entry;
+    this.settle(id, 'timeout');
+    return null;
+  }
+
   private closeThose(match: (question: Confirmation) => boolean): void {
     for (const question of this.list().filter(match)) this.settle(question.id, 'closed');
   }
@@ -115,5 +189,9 @@ export class Confirmations {
 
   private tell(): void {
     this.deps.changed(this.list());
+  }
+
+  private now(): number {
+    return (this.deps.now ?? Date.now)();
   }
 }

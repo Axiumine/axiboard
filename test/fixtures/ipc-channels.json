@@ -38,6 +38,7 @@
   "compactDatabase": "invoke compact-database",
   "confirmGitGraphAvatarsGitLabHost": "invoke confirm-git-graph-avatars-gitlab-host",
   "confirmUnsavedChanges": "invoke confirm-unsaved-changes",
+  "confirmationInSight": "invoke confirmation-in-sight",
   "createProject": "invoke create-project",
   "createProjectEntry": "invoke create-project-entry",
   "createProjectEnvFile": "invoke create-project-env-file",

@@ -38,6 +38,7 @@
   "compactDatabase": "function",
   "confirmGitGraphAvatarsGitLabHost": "function",
   "confirmUnsavedChanges": "function",
+  "confirmationInSight": "function",
   "createProject": "function",
   "createProjectEntry": "function",
   "createProjectEnvFile": "function",

@@ -124,7 +124,8 @@ allow('mcp-diff-accept-edited', [isId, isId, isString(MAX_PHONE_UPLOAD_BYTES)], 
 allow('get-agent-setup-changes', [isId], { channel: 'get-agent-setup-changes-device' });
 allow('accept-agent-setup', [isId, isString(64)]);
 
-// The questions of sessions (manage/confirmations.ts): a phone answers one as a window does.
+// The questions of sessions (manage/confirmations.ts): a phone answers one as a window does, but those for the computer alone,
+// which it is not told of (ipc/confirmations.ts).
 allow('get-confirmations');
 allow('answer-confirmation', [isId, isBool]);
 

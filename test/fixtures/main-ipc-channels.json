@@ -28,6 +28,7 @@
   "handle compact-database",
   "handle confirm-git-graph-avatars-gitlab-host",
   "handle confirm-unsaved-changes",
+  "handle confirmation-in-sight",
   "handle count-agent-setup-changes",
   "handle create-project",
   "handle create-project-entry",

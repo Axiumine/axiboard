@@ -15,7 +15,8 @@ import type { NetworkInterfaceInfo } from 'os';
 import type { Duplex } from 'stream';
 import { PROTOCOL_VERSION, KEY_BYTES, toBase64, fromBase64, encodeUtf8 } from '../../shared/src/remote-protocol';
 import { narrowed } from '../common/narrow';
-import { fieldsOf, messageOf } from '../common/unknown-values';
+import { fieldsOf, isList, messageOf } from '../common/unknown-values';
+import { isForPhones } from './manage/confirmations';
 import { HANDSHAKE_TIMEOUT_MS, createBacklog, createPreAuthGate, endUnfinished } from './remote-limits';
 import { createListener, isLoopback } from './remote-listener';
 import type { Socket, WebHandler } from './remote-listener';
@@ -195,9 +196,11 @@ function sendEvent(log: Logger, client: Client, event: string, args: unknown[]):
 
 /**
  * An event as phones may have it: without the words of a CLI's raw notice, whose secrets nobody masked. Phones say what the
- * session's alert holds (session-alerts.ts), which is masked and which the user can turn off.
+ * session's alert holds (session-alerts.ts), which is masked and which the user can turn off. The questions for the computer
+ * alone are left out of the open ones (manage/confirmations.ts).
  */
 function forPhones(event: string, args: unknown[]): unknown[] {
+  if (event === 'confirmations-changed') return args.map(open => (isList(open) ? open.filter(question => isForPhones(fieldsOf(question))) : []));
   return event === 'terminal-notification' ? [args[0], '', ...args.slice(2)] : args;
 }
 

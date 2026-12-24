@@ -5,11 +5,12 @@
 // session that waits for one.
 
 import type { Confirmation } from '../../common/ipc/confirmations-api';
-import { CONFIRM_PREFIX } from '../alert-words';
+import { originOf } from '../../../shared/src/session-origin';
+import { ATTENTION_BODY, CONFIRM_PREFIX } from '../alert-words';
 import type { Sink } from '../broadcast';
 import { registerConfirmations } from '../ipc/confirmations';
 import type { IpcMainLike } from '../ipc/handler-types';
-import { Confirmations } from '../manage/confirmations';
+import { Confirmations, isForPhones } from '../manage/confirmations';
 
 /** What a question marks, and reads, of a session of main.ts's activeSessions. */
 interface AskingSession {
@@ -34,7 +35,18 @@ const liveSession = (sessions: ConfirmationWiringDeps['activeSessions'], id: str
 interface Marked {
   sessionId: string;
   session: AskingSession | undefined;
-  isClient: boolean;
+  asker: 'session' | 'client' | 'quiet';
+}
+
+/**
+ * Who asks: a session, an app outside Axiboard, or one whose question raises no
+ * alert. An alert reaches the phones too, so a question for the computer alone
+ * raises none; nor does one of the voice, whose user is there talking to it.
+ */
+function askerOf({ sessionId, client, where }: Confirmation): Marked['asker'] {
+  if (originOf(sessionId) === 'voice') return 'quiet';
+  if (client === undefined) return 'session';
+  return isForPhones({ where }) ? 'client' : 'quiet';
 }
 
 /**
@@ -42,22 +54,21 @@ interface Marked {
  * listens now. An app outside Axiboard is no session: only the alerts hear of
  * its question (session-alerts.ts), and the windows mark no row for it.
  */
-function startWaiting({ activeSessions, emit }: ConfirmationWiringDeps, { sessionId, title, client }: Confirmation): Marked {
-  if (client !== undefined) {
-    emit('client-question', sessionId, CONFIRM_PREFIX + title);
-    return { sessionId, session: undefined, isClient: true };
-  }
+function startWaiting({ activeSessions, emit }: ConfirmationWiringDeps, question: Confirmation): Marked {
+  const { sessionId, title } = question;
+  const asker = askerOf(question);
+  if (asker === 'client') emit('client-question', sessionId, CONFIRM_PREFIX + title);
+  if (asker !== 'session') return { sessionId, session: undefined, asker };
   const session = liveSession(activeSessions, sessionId);
   if (session) session._confirming = true;
-  emit('terminal-notification', sessionId, CONFIRM_PREFIX + title, 'attention');
-  return { sessionId, session, isClient: false };
+  // The phones hear that the session waits, as they see its state; of what, only when they may answer.
+  emit('terminal-notification', sessionId, isForPhones(question) ? CONFIRM_PREFIX + title : ATTENTION_BODY, 'attention');
+  return { sessionId, session, asker };
 }
 
-function stopWaiting({ emit }: ConfirmationWiringDeps, { sessionId, session, isClient }: Marked): void {
-  if (isClient) {
-    emit('client-question-over', sessionId);
-    return;
-  }
+function stopWaiting({ emit }: ConfirmationWiringDeps, { sessionId, session, asker }: Marked): void {
+  if (asker === 'client') emit('client-question-over', sessionId);
+  if (asker !== 'session') return;
   if (session) session._confirming = false;
   // A question of the CLI's own that still waits keeps the mark.
   if (!(session?._titleAttention || session?._needsAttention)) emit('terminal-notification', sessionId, '', 'answered');

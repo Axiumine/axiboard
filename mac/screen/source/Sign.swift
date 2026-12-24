@@ -6,18 +6,25 @@
 import AppKit
 
 @MainActor final class Sign: NSObject {
+    private static let checkEvery: TimeInterval = 10
+
     /// What Stop does.
     var stop: () -> Void = {}
+    /// Asked now and then while the sign is there, to take away what has lasted its time.
+    var check: () -> Void = {}
     private var item: NSStatusItem?
+    private var checking: Timer?
 
     func show(_ names: [String]) {
         guard !names.isEmpty else {
             item.map(NSStatusBar.system.removeStatusItem)
-            item = nil
+            checking?.invalidate()
+            (item, checking) = (nil, nil)
             return
         }
         let shown = item ?? NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         item = shown
+        checking = checking ?? Timer.scheduledTimer(withTimeInterval: Self.checkEvery, repeats: true) { [weak self] _ in MainActor.assumeIsolated { self?.check() } }
         let title = "Axiboard may look at your screen"
         shown.button?.image = NSImage(systemSymbolName: "eye", accessibilityDescription: title)
         shown.button?.toolTip = title

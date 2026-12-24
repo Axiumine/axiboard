@@ -9,7 +9,6 @@ import AppKit
 @MainActor final class Program {
     /// What waits its turn: only who asks without end has more.
     private static let mostWaiting = 64
-    private static let tidyEvery: TimeInterval = 10
 
     private let channel = Channel()
     private let sign = Sign()
@@ -18,6 +17,7 @@ import AppKit
     init(commander: Int32, privateApps: PrivateApps) {
         desk = Desk(sight: Screen(commander: commander), key: Password(), privateApps: privateApps, commander: commander, changed: { [sign] in sign.show($0) })
         sign.stop = { [weak self] in self?.end() }
+        sign.check = { [desk] in desk.forgetOld() }
     }
 
     func start() {
@@ -25,7 +25,6 @@ import AppKit
         listen(DistributedNotificationCenter.default(), Notification.Name("com.apple.screenIsLocked"))
         listen(workspace, NSWorkspace.willSleepNotification)
         listen(workspace, NSWorkspace.sessionDidResignActiveNotification)
-        Timer.scheduledTimer(withTimeInterval: Self.tidyEvery, repeats: true) { [desk] _ in MainActor.assumeIsolated { desk.forgetOld() } }
         answerCommands()
     }
 

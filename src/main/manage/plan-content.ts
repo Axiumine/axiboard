@@ -13,6 +13,7 @@ import { readArguments } from '../session-control-tools';
 import type { Cli } from '../session-control-types';
 import { choice, schema, text, type Tool, type ToolProperty } from '../tool-schema';
 import { visible } from './confirm-text';
+import { KINDS, risksOf, type Kind, type StepRisk } from './step-risk';
 
 /** A session a step starts, as the model names it. */
 export interface SessionToStart { project: string; cli?: Cli; model?: string; effort?: string; prompt: string }
@@ -27,6 +28,8 @@ export interface PlanStep<S = PlannedSession> {
   /** The apps whose screen it uses, by name. */
   apps: readonly string[];
   sessions: readonly S[];
+  /** What it may do that does not simply come back (step-risk.ts). */
+  marks: readonly StepRisk[];
 }
 
 export interface PlanContent {
@@ -41,7 +44,7 @@ export interface PlanContent {
 /** What the model sends. */
 interface PlanArguments {
   goal: string;
-  steps: { text: string; apps?: string[] | null; sessions?: SessionToStart[] | null }[];
+  steps: { text: string; does?: Kind[] | null; apps?: string[] | null; sessions?: SessionToStart[] | null }[];
   risks?: string[];
   touches?: string[];
   alternatives?: string[];
@@ -64,6 +67,10 @@ const SESSION: ToolProperty = {
 const STEP: ToolProperty = {
   ...schema({
     text: text('What the step does, in one sentence.', SENTENCE),
+    does: {
+      type: 'array', minItems: 1, maxItems: KINDS.length, items: choice('One kind.', [...KINDS]),
+      description: 'Everything it does, its sessions too: "reads" only looks, "adds" makes something new; "deletes", "moves", "overwrites" and "publishes" (sends, uploads, pushes, pays) may not come back.',
+    },
     apps: { type: 'array', description: 'The apps whose screen it uses, by name. No other app may be used.', minItems: 0, maxItems: 5, items: text('An app\'s name.', { minLength: 1, maxLength: 80, pattern: '\\S' }) },
     sessions: { type: 'array', description: 'The sessions it starts. No other session is started.', minItems: 0, maxItems: 3, items: SESSION },
   }, ['text']),
@@ -113,6 +120,7 @@ const contentOf: { call(values: object, resolve: ResolveSession): PlanContent }[
   steps: values.steps.map((step, index) => ({
     id: `step-${index + 1}`, text: line(step.text), apps: [...new Set(lines(step.apps ?? []))],
     sessions: (step.sessions ?? []).map(session).map(asked => ({ ...asked, ...resolve(asked) })),
+    marks: risksOf(step.does ?? [], [step.text, ...(step.sessions ?? []).map(({ prompt }) => prompt)]),
   })),
   risks: lines(values.risks), touches: lines(values.touches), alternatives: lines(values.alternatives), questions: lines(values.questions),
 });

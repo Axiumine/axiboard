@@ -55,7 +55,8 @@ interface Progress { key: string; state: StepState }
 
 interface Kept extends Exact {
   content: PlanContent;
-  answers: Answers;
+  /** How high this conversation puts a yes. What the plan itself does may put it higher. */
+  level: Answers;
   state: PlanState;
   mode: Mode | null;
   sight: Sight;
@@ -99,6 +100,8 @@ const OPEN: ReadonlySet<PlanState> = new Set(['proposed', 'approved', 'paused'])
 
 const notBegun = (): Progress => ({ key: randomUUID(), state: 'waiting' });
 const isAllDone = ({ steps }: Kept): boolean => [...steps.values()].every(({ state }) => state === 'done');
+/** What deletes, moves, overwrites or publishes something is approved with a click, whoever thought of it. */
+const answersOf = ({ level, content }: Pick<Kept, 'level' | 'content'>): Answers => (content.steps.some(({ marks }) => marks.length) ? 'click' : level);
 /** All a step says and nothing else: its id is only its place in one text. */
 const saysOf = ({ text, apps, sessions }: PlanStep): string => JSON.stringify([text, apps, sessions]);
 
@@ -138,19 +141,19 @@ export class PlanProposals {
 
   // --- What the model may do: write it, and nothing that says yes ---
 
-  /** Puts a plan in the place of one the user has not approved. `answers`: how high this conversation puts a yes (voice/levels.ts). */
-  propose(content: PlanContent, answers: Answers): PlanView {
+  /** Puts a plan in the place of one the user has not approved. `level`: how high this conversation puts a yes (voice/levels.ts). */
+  propose(content: PlanContent, level: Answers): PlanView {
     this.endIfOld();
     if (this.kept?.state === 'approved' || this.kept?.state === 'paused') refuse(AT_WORK);
     if (this.kept?.state === 'proposed') this.end(this.kept, 'withdrawn');
-    return this.put({ id: randomUUID(), revision: 0 }, { content, answers, steps: new Map(content.steps.map(({ id }) => [id, notBegun()])) });
+    return this.put({ id: randomUUID(), revision: 0 }, { content, level, steps: new Map(content.steps.map(({ id }) => [id, notBegun()])) });
   }
 
   /** Another text for the plan, never under a step that is being done: a yes to the one before is for nothing now. */
-  revise(content: PlanContent, answers: Answers): PlanView {
+  revise(content: PlanContent, level: Answers): PlanView {
     const plan = this.open() ?? refuse(NONE);
     if (plan.state === 'approved' && plan.running) refuse(IN_A_STEP);
-    return this.put(plan, { content, answers: answers === 'click' ? answers : plan.answers, steps: carriedOver(plan, content) });
+    return this.put(plan, { content, level: level === 'click' ? level : plan.level, steps: carriedOver(plan, content) });
   }
 
   // --- What the user may do ---
@@ -175,14 +178,14 @@ export class PlanProposals {
   approveByVoice(mode: Mode, spokenAt: number): Approval {
     const plan = this.open();
     if (plan?.state !== 'proposed') return 'not-open';
-    if (plan.answers !== 'voice-or-click') return 'click-only';
+    if (answersOf(plan) !== 'voice-or-click') return 'click-only';
     return whyNotHeard(spokenAt, plan.sight, this.now()) ?? this.approve(plan, mode);
   }
 
   /** From now on only a click approves it: a text others wrote came into the conversation. */
   clickOnly(): void {
     const plan = this.open();
-    if (plan?.answers === 'voice-or-click') this.touch(Object.assign(plan, { answers: 'click' }));
+    if (plan?.level === 'voice-or-click') this.touch(Object.assign(plan, { level: 'click' }));
   }
 
   /** The user takes out the step with this place in the list, from 1. What was done stays done, and with nothing else left the plan is done. */
@@ -193,7 +196,7 @@ export class PlanProposals {
     if (!step) return 'no-step';
     if (plan.steps.get(step.id)?.state === 'done') return 'already-done';
     if (plan.content.steps.length === 1) return 'only-step';
-    this.put(plan, { content: withoutStep(plan.content, step.id), answers: plan.answers, steps: withoutProgress(plan, step.id) });
+    this.put(plan, { content: withoutStep(plan.content, step.id), level: plan.level, steps: withoutProgress(plan, step.id) });
     return 'removed';
   }
 
@@ -258,11 +261,11 @@ export class PlanProposals {
   // --- Inside ---
 
   /** A text to approve, in the place of the one before. */
-  private put({ id, revision: before }: Pick<Exact, 'id' | 'revision'>, { content, answers, steps }: Pick<Kept, 'content' | 'answers' | 'steps'>): PlanView {
+  private put({ id, revision: before }: Pick<Exact, 'id' | 'revision'>, { content, level, steps }: Pick<Kept, 'content' | 'level' | 'steps'>): PlanView {
     const revision = before + 1;
     const now = this.now();
     this.kept = {
-      id, revision, hash: hashOf(id, revision, content), content, answers, steps, state: 'proposed', mode: null, sight: new Sight(), running: null, proposedAt: now, touchedAt: now,
+      id, revision, hash: hashOf(id, revision, content), content, level, steps, state: 'proposed', mode: null, sight: new Sight(), running: null, proposedAt: now, touchedAt: now,
     };
     return this.goOn(this.kept);
   }
@@ -319,9 +322,9 @@ export class PlanProposals {
     return view;
   }
 
-  private viewOf({ id, revision, hash, state, mode, answers, content, steps, proposedAt, touchedAt }: Kept): PlanView {
+  private viewOf({ id, revision, hash, state, mode, level, content, steps, proposedAt, touchedAt }: Kept): PlanView {
     return {
-      id, revision, hash, state, mode, answers, content, apps: appsOf(content), proposedAt, expiresAt: touchedAt + PLAN_MS,
+      id, revision, hash, state, mode, answers: answersOf({ level, content }), content, apps: appsOf(content), proposedAt, expiresAt: touchedAt + PLAN_MS,
       steps: [...steps].map(([stepId, progress]) => ({ id: stepId, state: progress.state })),
     };
   }

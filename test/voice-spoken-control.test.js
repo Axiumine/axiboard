@@ -7,8 +7,8 @@ const assert = require('node:assert/strict');
 const { createVoiceApp, settled } = require('../testing/voice-app');
 
 const WORK = { project: 'App', prompt: 'Fix the parser' };
-const PLAN = { goal: 'A page', steps: [{ text: 'Look' }, { text: 'Code', sessions: [{ project: 'App', prompt: 'Write it' }] }] };
-const ON_SCREEN = { goal: 'A drawing', steps: [{ text: 'Open' }, { text: 'Draw', apps: ['Figma'] }, { text: 'Save', apps: ['Figma'] }] };
+const PLAN = { goal: 'A page', steps: [{ text: 'Look', does: ['adds'] }, { text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'Write it' }] }] };
+const ON_SCREEN = { goal: 'A drawing', steps: [{ text: 'Open', does: ['adds'] }, { text: 'Draw', does: ['adds'], apps: ['Figma'] }, { text: 'Save', does: ['adds'], apps: ['Figma'] }] };
 
 /** The voice, with a clock the test moves. `say` speaks now, or began `ago` milliseconds ago. */
 function speaking(t) {
@@ -251,7 +251,7 @@ test('the sessions of an approved step start as they were approved', async (t) =
 test('a folder that changed after the approval, or a plan that was stopped: the session of the step does not start', async (t) => {
   const app = speaking(t);
   const { plans, sessions } = app.voice;
-  const only = { goal: 'x', steps: [{ text: 'Code', sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] }] };
+  const only = { goal: 'x', steps: [{ text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] }] };
   const plan = app.propose(only);
   await app.say('sì');
   const step = plans.begin(plan, 'step-1');
@@ -268,13 +268,13 @@ test('a session of a step that did not start is started again, those that did ar
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
   const app = createVoiceApp({ answer: nth => (nth === 2 ? { error: 'No room.' } : null) });
   const { control, plans, sessions } = app.voice;
-  const code = { text: 'Code', sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] };
+  const code = { text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] };
   const click = (plan) => {
     plans.inSight(plan, 1, true);
     plans.approve(plan, 'do-it');
     return plans.begin(plan, 'step-1');
   };
-  const first = click(control.propose({ goal: 'x', steps: [code, { text: 'Look' }] }, control.startConversation()));
+  const first = click(control.propose({ goal: 'x', steps: [code, { text: 'Look', does: ['adds'] }] }, control.startConversation()));
   await assert.rejects(sessions.startThoseOf(first), { why: 'No room.' });
   plans.finish(first, 'failed');
   assert.equal(plans.removeStep(2), 'removed', 'a new text to approve, with the step as it was');
@@ -287,7 +287,7 @@ test('a session of a step that did not start is started again, those that did ar
 test('where the user does the steps, the app starts no session', async (t) => {
   const app = speaking(t);
   const { plans, sessions } = app.voice;
-  const plan = app.propose({ goal: 'x', steps: [{ text: 'Code', sessions: [WORK] }] });
+  const plan = app.propose({ goal: 'x', steps: [{ text: 'Code', does: ['adds'], sessions: [WORK] }] });
   assert.deepEqual(await app.say('guidami'), { did: 'approved', mode: 'guide' });
   await assert.rejects(sessions.startThoseOf(plans.begin(plan, 'step-1')), /The user does the steps of this plan/);
   assert.deepEqual(app.launches, []);
@@ -299,5 +299,5 @@ test('the model\'s other text for a plan is to be approved again', async (t) => 
   await app.say('sì');
   const next = app.voice.control.revise({ ...PLAN, goal: 'Another' }, app.conversation);
   assert.deepEqual([next.revision, next.state], [2, 'proposed']);
-  assert.throws(() => app.voice.control.propose({ goal: 'x', steps: [{ text: 'x', sessions: [{ project: 'Nowhere', prompt: 'x' }] }] }, app.conversation), /No project named/);
+  assert.throws(() => app.voice.control.propose({ goal: 'x', steps: [{ text: 'x', does: ['adds'], sessions: [{ project: 'Nowhere', prompt: 'x' }] }] }, app.conversation), /No project named/);
 });

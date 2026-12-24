@@ -10,7 +10,8 @@ const { PlanProposals, PLAN_MS } = require(srcPaths.file('src/main/manage/plan-p
 const { planContent, PLAN_TOOL } = require(srcPaths.file('src/main/manage/plan-content'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
-const STEPS = [{ text: 'Open the board' }, { text: 'Draw', apps: ['Figma'] }, { text: 'Ask for the code', sessions: [{ project: 'App', prompt: 'Write it' }] }];
+const does = ['adds'];
+const STEPS = [{ text: 'Open the board', does }, { text: 'Draw', does, apps: ['Figma'] }, { text: 'Ask for the code', does, sessions: [{ project: 'App', prompt: 'Write it' }] }];
 const resolve = ({ project }) => ({ details: [{ label: 'Project', value: project }], seal: `seal of ${project}` });
 const contentOf = (more = {}) => planContent({ goal: 'A new page', steps: STEPS, ...more }, resolve);
 
@@ -68,6 +69,31 @@ test('nothing in a plan hides from who reads it, or changes after', () => {
   assert.equal(content.steps[0].sessions[0].prompt, 'Do it\n[59 blank lines]\nrm -rf', 'the session gets what the user reads');
   assert.throws(() => { 'use strict'; content.steps.push({}); }, TypeError);
   assert.throws(() => { 'use strict'; content.steps[0].sessions[0].details[0].value = 'other'; }, TypeError);
+});
+
+test('a step that deletes, moves, overwrites or publishes is marked by the app: by what was said of it, by its words, and when nothing was said', () => {
+  const marks = (...steps) => contentOf({ steps }).steps.map(step => step.marks);
+  const asks = prompt => ({ text: 'Ask a session', does, sessions: [{ project: 'App', prompt }] });
+  assert.deepEqual(marks({ text: 'Look', does: ['reads'] }, { text: 'Look' }, { text: 'Tidy up', does: ['reads', 'publishes', 'deletes'] }), [[], ['unsure'], ['deletes', 'publishes']]);
+  for (const [mark, ...said] of [
+    ['deletes', 'Togli le cartelle .git', 'Svuota il cestino', 'Clean up the disk', 'Run rm -rf build', 'È da eliminare'],
+    ['moves', 'Sposta le foto', 'Rinomina i file', 'Rename the module', 'Move it to src', 'mv a b'],
+    ['overwrites', 'Sovrascrivi il file', 'Sostituisci il logo', 'Replace the config', 'git reset', 'Force it'],
+    ['publishes', 'Pubblica il sito', 'Invia la mail', 'Manda un messaggio', 'Push the branch', 'Deploy it', 'Post it'],
+  ]) for (const text of said) assert.deepEqual([marks({ text, does })[0].includes(mark), marks(asks(text))[0].includes(mark)], [true, true], text);
+  assert.deepEqual(marks({ text: 'Scrivi i test con Postgres, in order to read them', does }, { text: 'Prepara il menu dropdown del repository', does }), [[], []]);
+});
+
+test('a plan with a marked step takes a click, whoever thought of it, until that step is taken out', () => {
+  const world = proposed({ content: contentOf({ steps: [...STEPS, { text: 'Delete the old page', does: ['deletes'] }] }) });
+  const { plans, plan } = world;
+  plans.inSight(plan, 1, true);
+  world.now += 5000;
+  assert.deepEqual([plan.answers, plans.approveByVoice('do-it', world.now), plans.approveByVoice('guide', world.now)], ['click', 'click-only', 'click-only']);
+  assert.equal(plans.removeStep(4), 'removed');
+  assert.equal(plans.current().answers, 'voice-or-click');
+  assert.equal(plans.revise(plan.content, 'voice-or-click').answers, 'click');
+  assert.equal(click(plans, plans.current()), 'approved');
 });
 
 test('a yes is for one revision and its hash', () => {

@@ -11,7 +11,7 @@ const { withChannels } = require('../testing/manage-app');
 
 const { ChangeLog } = require(srcPaths.file('src/main/manage/change-log'));
 
-const PLAN = { goal: 'A drawing', steps: [{ text: 'Look' }, { text: 'Draw', apps: ['Figma'] }] };
+const PLAN = { goal: 'A drawing', steps: [{ text: 'Look', does: ['adds'] }, { text: 'Draw', does: ['adds'], apps: ['Figma'] }] };
 
 /** The voice at the second step of an approved plan. */
 function drawing() {
@@ -92,7 +92,7 @@ test('what the user had said yes to is undone too, where there is a way back; wh
   app.changes.record({ ...change, sessionId: 'lead' });
   assert.deepEqual([app.voice.changes.list()[0].canUndo, app.host.app.changes().of('lead')[0].confirmed], [true, true]);
   assert.match((await app.world.userUndo('lead', app.changes.of('lead')[0].id)).error, /confirmed by the user/, 'a session\'s stays');
-  await app.voice.control.call('start_empty_session', { project: 'App' }, app.voice.control.startConversation());
+  await app.voice.control.call('start_session', {}, app.voice.control.startConversation());
   for (let time = 0; time < 2; time++) assert.equal((await undoLast(app)).did, 'cannot-undo');
   assert.equal(app.world.rows.get('child').name, 'Second');
   app.changes.record(change);

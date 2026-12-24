@@ -64,6 +64,8 @@ export type AppCommand =
   /** A tab of the project the user is in. */
   | { kind: 'tab'; tab: ProjectTab }
   | { kind: 'session'; sessionId: string }
+  /** A file of one of the project's folders, in the editor of its Files tab. `path` is from the folder, with '/'. */
+  | { kind: 'file'; projectId: string; folder: string; path: string }
   | { kind: 'settings'; page?: SettingsPage };
 
 /** A command as a window is asked for it: after `until` (Date.now()) it is not begun any more, as it would be done once it was said not to be. */
@@ -84,7 +86,7 @@ const known = (names: ReadonlySet<string>, name: string | undefined): string | n
 export function whyRefused(asked: AppCommand): string | null {
   if (asked.kind === 'command') return harmless.has(asked.id) ? null : leftOut.get(asked.id) ?? UNKNOWN;
   if (asked.kind === 'settings') return known(pages, asked.page);
-  return asked.kind === 'session' ? null : known(tabs, asked.tab);
+  return asked.kind === 'session' || asked.kind === 'file' ? null : known(tabs, asked.tab);
 }
 
 /** Whether it is done in the main window, and not in the one the user is in. */

@@ -43,6 +43,11 @@ vi.mock('../../views/palette/palette-commands', () => ({
 }));
 vi.mock('../../views/palette/settings-commands', () => ({ openSettingsPage: (page: string) => { h.ran.push(`page ${page}`); return Promise.resolve(h.tab); } }));
 vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: () => { h.ran.push('palette'); } }));
+vi.mock('../../views/project-files/files-tab', () => ({
+  filesRoots: ({ id }: { id: string }) => [{ path: `/work/${id}` }, { path: '/work/api' }],
+  filesUi: ({ id }: { id: string }) => ({ set root(folder: string) { h.ran.push(`root of ${id} ${folder}`); } }),
+  openFileInProjectEditor: ({ id }: { id: string }, rel: string, { root }: { root: string }) => { h.ran.push(`file of ${id} ${root} ${rel}`); },
+}));
 vi.mock('../../views/grid/grid-view', () => ({ getOrderedOpenSessionIds: () => h.listed }));
 vi.mock('../../views/overview/overview', () => ({ isSessionOverviewOpen: () => h.overviewOpen }));
 vi.mock('../../views/overview/edit/leave', () => ({ isOverviewUnsaved: () => h.unsaved }));
@@ -185,6 +190,21 @@ test('a project from another tab of the sidebar: Projects first, so that what co
   expect(await asked({ kind: 'project', projectId: 'p1' })).toEqual([true, ['Projects', 'selectProject "p1" {}']]);
   h.sidebarTab = 'projects';
   expect(await asked({ kind: 'project', projectId: 'p1' })).toEqual([true, ['selectProject "p1" {}']]);
+});
+
+test('a file, in the editor of its project, with its folder to the front', async () => {
+  const file: AppCommand = { kind: 'file', projectId: 'p2', folder: '/work/api', path: 'src/index.ts' };
+  expect(await asked(file)).toEqual([true, ['root of p2 /work/api', 'selectProject "p2" {"tab":"files"}', 'file of p2 /work/api src/index.ts']]);
+  for (const other of [{ ...file, folder: '/etc' }, { ...file, projectId: 'gone' }]) expect(await asked(other)).toEqual(NOTHING);
+  h.unsaved = true;
+  expect(await asked(file)).toEqual(NOTHING);
+  h.unsaved = false;
+  // The project goes while the window looks whether the file can be shown.
+  const { projects } = h;
+  const going = asked(file);
+  h.projects = [];
+  expect(await going).toEqual(NOTHING);
+  h.projects = projects;
 });
 
 test('a tab of the project the user is in, by its place or by its command; a page of Settings, or Settings', async () => {

@@ -17,6 +17,7 @@ import { isOverviewUnsaved } from '../../views/overview/edit/leave';
 import { isSessionOverviewOpen } from '../../views/overview/overview';
 import { paletteCommands } from '../../views/palette/palette-commands';
 import { openSettingsPage } from '../../views/palette/settings-commands';
+import { filesRoots, filesUi, openFileInProjectEditor } from '../../views/project-files/files-tab';
 import { openCommandPalette } from '../../views/project-files/quick-open';
 import { refreshVcs, tabWithRepo } from '../../views/project-page/vcs-presence';
 import { selectProject } from '../../views/projects/drawers-render';
@@ -89,11 +90,20 @@ async function canShow(sessionId: string): Promise<boolean> {
 
 const projectNamed = (projectId: string): PProject | undefined => app.cachedProjectTree.projects.find(({ id }) => id === projectId);
 
+type AskedFile = Extract<AppCommand, { kind: 'file' }>;
+
+function isInProject({ projectId, folder }: AskedFile): boolean {
+  const project = projectNamed(projectId);
+  return !!project && filesRoots(project).some(root => root.path === folder);
+}
+
+
 async function isThere(asked: AppCommand): Promise<boolean> {
   switch (asked.kind) {
     case 'command': return await CAN[asked.id]?.() ?? true;
     case 'settings': return true;
     case 'session': return canShow(asked.sessionId);
+    case 'file': return isInProject(asked);
     default: {
       const project = asked.kind === 'tab' ? projectOf(currentPlace()) : projectNamed(asked.projectId);
       return !!project && hasTab(project, asked.tab);
@@ -104,7 +114,7 @@ async function isThere(asked: AppCommand): Promise<boolean> {
 /** Whether it would leave an Overview that is not saved: the user would be asked first, and answer once the command had been called undone. */
 function leavesUnsaved(asked: AppCommand): boolean {
   if (asked.kind === 'command' || asked.kind === 'settings' || !isOverviewUnsaved()) return false;
-  if (asked.kind === 'session' || (asked.tab ?? 'overview') !== 'overview') return true;
+  if (asked.kind === 'session' || asked.kind === 'file' || (asked.tab ?? 'overview') !== 'overview') return true;
   return asked.kind === 'project' && asked.projectId !== projectOf(currentPlace())?.id;
 }
 
@@ -156,12 +166,23 @@ function goToSession(sessionId: string): boolean {
   return true;
 }
 
+/** In the Files tab's editor, with its folder to the front, as Go to File does it. */
+function goToFile({ projectId, folder, path }: AskedFile): boolean {
+  const project = projectNamed(projectId);
+  if (!project) return false;
+  filesUi(project).root = folder;
+  goToProject(projectId, 'files');
+  void openFileInProjectEditor(project, path, { root: folder });
+  return true;
+}
+
 async function go(asked: AppCommand): Promise<AppCommandDone> {
   switch (asked.kind) {
     case 'command': return runCommand(asked.id);
     case 'project': return goToProject(asked.projectId, asked.tab);
     case 'tab': return goToTab(asked.tab);
     case 'session': return goToSession(asked.sessionId);
+    case 'file': return goToFile(asked);
     case 'settings': return asked.page ? openSettingsPage(asked.page) : runCommand('settings');
   }
 }

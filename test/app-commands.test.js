@@ -61,7 +61,7 @@ test('every command of the app is allowed, or left out with a reason', () => {
 
 test('nothing that is not in the list', () => {
   for (const asked of [command('delete-everything'), command('constructor'), { kind: 'tab', tab: 'secrets' }, { kind: 'project', projectId: 'p1', tab: 'x' }, { kind: 'settings', page: 'toString' }]) assert.equal(whyRefused(asked), NO_SUCH);
-  for (const asked of [{ kind: 'tab', tab: 'git' }, { kind: 'project', projectId: 'p1' }, { kind: 'project', projectId: 'p1', tab: 'plan' }, { kind: 'session', sessionId: 's1' }, { kind: 'settings' }, ...Object.keys(SETTINGS_PAGES).map(page => ({ kind: 'settings', page }))]) assert.equal(whyRefused(asked), null);
+  for (const asked of [{ kind: 'tab', tab: 'git' }, { kind: 'project', projectId: 'p1' }, { kind: 'project', projectId: 'p1', tab: 'plan' }, { kind: 'session', sessionId: 's1' }, { kind: 'file', projectId: 'p1', folder: '/work/p1', path: 'src/index.ts' }, { kind: 'settings' }, ...Object.keys(SETTINGS_PAGES).map(page => ({ kind: 'settings', page }))]) assert.equal(whyRefused(asked), null);
 });
 
 test('the tabs of a project are those that open in a window, with its sessions; its note is no tab', () => {

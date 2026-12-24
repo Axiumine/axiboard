@@ -8,6 +8,7 @@ import { askWhichStays, cancelEdit, setInSight } from '@/overview/edit/leave';
 import { closeEdit, enter, isEntered, type OpenEdit } from '@/overview/edit/open-edits';
 import type { Aim } from '@/overview/edit/sight';
 import type { Project } from '@/projects/model';
+import { ON_COMPUTER } from '@/shell/words';
 import type { Direction, EditScope } from '@axiboard/shared/overview/edit';
 import type { EditState, EditStore } from '@axiboard/shared/overview/edit-store';
 import { shapeFor } from '@axiboard/shared/overview/phone-layout';
@@ -16,7 +17,7 @@ import { Announcer } from './Announcer';
 import { EditBar } from './EditBar';
 import { EditGrid } from './EditGrid';
 import { EditList } from './EditList';
-import { ScopeSheet } from './ScopeSheet';
+import { ScopePage, ScopeSheet } from './ScopeSheet';
 import { SizeSheet } from './SizeSheet';
 
 // An Overview while it is composed, in place of its widgets: in the grid where there is room for it, else in a list. What is
@@ -52,17 +53,29 @@ function useOnPage(open: OpenEdit, inView: boolean, found: EditState['found']): 
 
 /** The question which projects it is for: at the start, where Cancel gives up the edit, and then from the bar. */
 function useScopeQuestion(open: OpenEdit) {
-  const [isAsked, setIsAsked] = useState(() => !isEntered(open));
+  const [isFirst, setIsFirst] = useState(() => !isEntered(open));
+  const [isAsked, setIsAsked] = useState(isFirst);
+  // Each time a new sheet: one that the phone refused to show would never come.
+  const [round, setRound] = useState(0);
+  const end = () => {
+    setIsFirst(false);
+    setIsAsked(false);
+  };
   return {
+    isFirst,
     isAsked,
-    ask: () => setIsAsked(true),
+    round,
+    ask: () => {
+      setIsAsked(true);
+      setRound((before) => before + 1);
+    },
     onChosen: (scope: EditScope) => {
       enter(open);
       open.store.setScope(scope);
-      setIsAsked(false);
+      end();
     },
     onClose: () => {
-      if (isEntered(open)) setIsAsked(false);
+      if (isEntered(open)) end();
       else closeEdit(open);
     },
   };
@@ -99,6 +112,7 @@ export function EditView({ open, project, inView, now, area }: EditViewProps) {
     onRedo: () => store.redo(),
   });
 
+  if (question.isFirst && !ON_COMPUTER) return <ScopePage open={open} edit={edit} onChosen={question.onChosen} onClose={question.onClose} />;
   const show = (id: string) => {
     setIsAdding(false);
     setAsked({ aim: { id }, last });
@@ -110,7 +124,7 @@ export function EditView({ open, project, inView, now, area }: EditViewProps) {
       {isGrid ? <EditGrid {...body} project={project} inView={inView} now={now} area={area} /> : <EditList {...body} />}
       <SizeSheet store={store} items={items} id={picked} isGrid={isGrid} onClose={() => setPicked(null)} />
       <AddSheet visible={isAdding} items={items} onAdd={(id) => store.add(id)} onShow={show} onClose={() => setIsAdding(false)} />
-      <ScopeSheet visible={question.isAsked && inView} open={open} edit={edit} onChosen={question.onChosen} onClose={question.onClose} />
+      <ScopeSheet key={question.round} visible={question.isAsked && inView} open={open} edit={edit} onChosen={question.onChosen} onClose={question.onClose} />
       <Announcer last={last} />
     </View>
   );

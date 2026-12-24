@@ -28,6 +28,8 @@ const MINUTE = 60_000;
 const AWAY_MS = 30 * MINUTE;
 /** While a project stays in view, its time is written this often at most. */
 const SEEN_EVERY_MS = MINUTE;
+/** A clock that goes back by more than this was wrong until then; by less it is only set right, as it is all the time. */
+const CLOCK_MS = 5 * MINUTE;
 /** How long the marks of a session that is in no list any more are kept. */
 const KEPT_MS = 30 * 24 * 60 * MINUTE;
 
@@ -55,16 +57,24 @@ export class Visits {
    * A project is in view on some device, or was just left there. `sinceAt` is the end of the visit before this one, null
    * during the first. Only being in view starts a visit, also when it was in view all along on a computer that slept.
    */
-  see(projectId: string, inView: boolean): { sinceAt: string | null } {
-    const now = this.#now();
+  see(projectId: string, inView: boolean, now: number = this.#now()): { sinceAt: string | null } {
     const row = this.#get(projectId);
     if (!row) return this.#save(projectId, null, now);
     const away = now - Date.parse(row.lastSeenAt);
-    // Below zero when the clock went back: the later time stays.
+    if (away < -CLOCK_MS) return this.#setBack(projectId, row.sinceAt, now);
+    // A little below zero when the clock was set right: the later time stays.
     if (away < (inView ? SEEN_EVERY_MS : 1)) return { sinceAt: row.sinceAt };
     if (!inView || away <= AWAY_MS) return this.#save(projectId, row.sinceAt, now);
     const saved = this.#save(projectId, row.lastSeenAt, now);
     this.#started(projectId);
+    return saved;
+  }
+
+  /** The clock was ahead: with the times it gave no visit would start until they come. */
+  #setBack(projectId: string, sinceAt: string | null, now: number): { sinceAt: string | null } {
+    const isToCome = sinceAt !== null && Date.parse(sinceAt) > now;
+    const saved = this.#save(projectId, isToCome ? textOf(now) : sinceAt, now);
+    if (isToCome) this.#started(projectId);
     return saved;
   }
 
@@ -110,6 +120,8 @@ interface Asked {
   openedAt?: number;
   /** It is not the question that was open: that one had its answer, though nothing said so. */
   isAnother?: boolean;
+  /** When it was heard: now, when that is left out. */
+  at?: number;
 }
 
 const COLUMNS = 'sessionId, finishedAt, askedAt, askedKind, isAsking';
@@ -147,11 +159,13 @@ export class SessionMarks {
   }
 
   /** It waits for the user. The question that is open already keeps its time, and takes its kind when that comes later. */
-  asked(sessionId: string, { kind = null, openedAt = 0, isAnother = false }: Asked = {}): boolean {
+  asked(sessionId: string, asked: Asked = {}): boolean {
+    const question: Required<Asked> = { kind: null, openedAt: 0, isAnother: false, at: this.#now(), ...asked };
+    const { kind, at } = question;
     const row = this.#get(sessionId);
-    const since = openSince(row, { kind, openedAt, isAnother });
+    const since = openSince(row, question);
     if (since !== null && (kind === null || kind === row?.askedKind)) return false;
-    this.#ask(sessionId, since ?? textOf(this.#now()), kind);
+    this.#ask(sessionId, since ?? textOf(at), kind);
     return true;
   }
 

@@ -11,7 +11,7 @@
 // Those on this computer (`git`, `hg`) are watched from before they are read (hub.ts), and each has a time of its own: a
 // repository on a disk that does not answer takes nothing from the others.
 import type { RepoPart } from '../../../shared/src/overview/sources';
-import { messageOf } from '../../common/unknown-values';
+import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
 import { mapLimit } from '../disk-usage';
 import { missingProgram, plainFailure } from './forge-failures';
 import { retryIn, SourceError, type Answered, type OverviewRepo, type ReadTools } from './reading';
@@ -103,7 +103,7 @@ const isLocal = (service: Service | null): service is 'git' | 'hg' => service ==
 const isForge = (service: Service | null): service is 'github' | 'gitlab' => service === 'github' || service === 'gitlab';
 
 const partOf = <T>({ repo, service }: Place, { items, total, isCut }: PartRead<T>, readAt: number): RepoPart<T> =>
-  ({ key: repo.key, name: repo.name, service, repoPath: repo.path, items, total, ...(isCut && { isCut }), readAt });
+  ({ key: repo.key, name: repo.name, service, repoPath: repo.path, ...(repo.on?.remote && { remote: repo.on.remote }), items, total, ...(isCut && { isCut }), readAt });
 
 const inWords = (service: Service | null, error: unknown): unknown => (isForge(service) ? plainFailure(service, error) : error);
 
@@ -126,13 +126,16 @@ async function readPlace<T>(place: Place, { services }: PartsPlan<T>, tools: Rea
 
 const isSignedOut = ({ error }: Failed): boolean => error instanceof SourceError && error.code !== null && SIGNED_OUT.has(error.code);
 
+/** What a repository gave before; nothing, when it never did. */
+function keptOf<T>(before: RepoPart<T> | undefined): Pick<RepoPart<T>, 'remote' | 'items' | 'total' | 'isCut' | 'readAt'> {
+  if (!before) return { items: [], total: 0, readAt: null };
+  const { remote, items, total, isCut, readAt } = before;
+  return { ...(remote && { remote }), items, total, ...(isCut && { isCut }), readAt };
+}
+
 /** The part of a repository that failed: what it gave before, when it did, and why it gives nothing now. */
 function failedPart<T>({ repo, service }: Place, before: RepoPart<T> | undefined, { message, until }: { message: string; until?: number | null }): RepoPart<T> {
-  return {
-    key: repo.key, name: repo.name, service, repoPath: repo.path, items: before?.items ?? [], total: before?.total ?? 0, readAt: before?.readAt ?? null,
-    ...(before?.isCut && { isCut: before.isCut }),
-    failed: { message, ...(typeof until === 'number' ? { until } : {}) },
-  };
+  return { key: repo.key, name: repo.name, service, repoPath: repo.path, ...keptOf(before), failed: { message, ...(typeof until === 'number' ? { until } : {}) } };
 }
 
 /** What to say of a service there is nothing to ask with: its program is missing, or the login is. */
@@ -177,6 +180,16 @@ function noneOf<T>(failed: readonly Failed[], plan: PartsPlan<T>, now: number): 
   const service = SERVICES.find(name => failed.some(one => one.service === name)) ?? 'github';
   const { text: missing, canSignIn } = awayText(service, failed, plan);
   return { missing, ...(canSignIn && { act: { label: 'Sign in', action: { op: 'sign-in' as const, service } } }), isSignedOut: true };
+}
+
+/** What is left of a source's value without one of its repositories; null when that is nothing. */
+export function withoutRepo(value: unknown, service: unknown, path: unknown): unknown {
+  const { parts } = fieldsOf(value);
+  const left = (isList(parts) ? parts : []).filter((part) => {
+    const of = fieldsOf(part);
+    return of['service'] !== service || of['repoPath'] !== path;
+  });
+  return left.length ? { parts: left } : null;
 }
 
 interface Early<T> { add: (outcome: Outcome<T>) => Outcome<T>; end: () => void }

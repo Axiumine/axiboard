@@ -47,8 +47,10 @@ type View = {
   /** The page hears commands once it is up. */
   ready: boolean;
   crashes: number[];
-  /** Who waits to know whether it closed. */
+  /** Who waits to know whether it closed or, for the main window, whether its page lets it. */
   closing: ((gone: boolean) => void)[];
+  /** The main window is closing: `asks` until its page has let it go, then `goes`. */
+  leaving: 'no' | 'asks' | 'goes';
 };
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -67,6 +69,8 @@ function start() {
   let tray: Tray | null = null;
   let keepText: string | null = null;
   let quitting = false;
+  /** The system's session ends: nothing may hold that. */
+  let ending = false;
   let state: WindowState = readWindowState(stateFile);
   const keep = (change: Partial<WindowState>) => { state = { ...state, ...change }; writeWindowState(stateFile, state); };
   // What the main page has to hear once it is up (a pairing link can start the app).
@@ -137,7 +141,7 @@ function start() {
     const contents = created.webContents;
     const { id } = contents;
     const view: View = {
-      window: created, spec, ready: false, crashes: [], closing: [],
+      window: created, spec, ready: false, crashes: [], closing: [], leaving: 'no',
       sockets: createSockets({ WebSocket: WebSocket as unknown as WsConstructor, emit: (event) => send(view, CHANNEL.socketEvent, event) }),
     };
     views.set(id, view);
@@ -149,9 +153,10 @@ function start() {
       view.sockets.closeAll();
       for (const done of view.closing.splice(0)) done(true);
     });
-    // Windows is shutting down, or the user signs out: nothing may hold that.
-    created.on('query-session-end', () => { quitting = true; });
-    created.on('session-end', () => { quitting = true; });
+    // Windows is shutting down, or the user signs out.
+    const end = () => { quitting = true; ending = true; };
+    created.on('query-session-end', end);
+    created.on('session-end', end);
     created.on('focus', () => send(view, CHANNEL.focus, true));
     created.on('blur', () => send(view, CHANNEL.focus, false));
     contents.on('did-start-navigation', (details) => {
@@ -159,6 +164,14 @@ function start() {
       if (!details.isMainFrame || details.isSameDocument) return;
       view.ready = false;
       view.sockets.closeAll();
+    });
+    // The page holds its unload while something in it is unsaved, and Electron then keeps the window without a word. Only
+    // the main one, as it closes, is asked for it: what loads its page again, or closes one of its own, has asked before.
+    contents.on('will-prevent-unload', (event) => {
+      const asks = view.leaving === 'asks' && !ending;
+      view.leaving = 'no';
+      if (asks) askToLeave(view);
+      else event.preventDefault();
     });
     contents.on('did-finish-load', () => contents.setZoomFactor(factor()));
     contents.on('render-process-gone', (_event, details) => {
@@ -196,7 +209,10 @@ function start() {
     created.on('close', (event) => {
       if (!created.isMinimized()) keep({ bounds: created.getNormalBounds(), maximized: created.isMaximized() });
       // Kept running: the page stays, with its connection, and only goes out of sight.
-      if (quitting || keepText === null) return;
+      if (quitting || keepText === null) {
+        if (view.leaving === 'no') view.leaving = 'asks';
+        return;
+      }
       event.preventDefault();
       sayItStays();
       if (created.isFullScreen()) {
@@ -205,6 +221,21 @@ function start() {
       } else created.hide();
     });
     created.on('closed', () => { if (main === view) main = null; });
+  }
+
+  /** The main window was held by what is unsaved in its page. That asks the user, and then the window, or the app, goes; meanwhile neither is closing. */
+  function askToLeave(view: View) {
+    const wasQuitting = quitting;
+    quitting = false;
+    view.closing.push((goes) => {
+      if (!goes) return;
+      view.leaving = 'goes';
+      if (wasQuitting) app.quit();
+      else if (!view.window.isDestroyed()) view.window.close();
+    });
+    // It may be out of sight, in the tray.
+    bringToFront(view.window);
+    send(view, CHANNEL.command, { type: 'close' } satisfies ShellCommand);
   }
 
   /** The kind of thing a window of its own shows, or null for what is not one. */
@@ -426,9 +457,8 @@ function start() {
   });
   handle(CHANNEL.windowsClose, closeOwned);
   on(CHANNEL.windowAnswer, (view, goes: unknown) => {
-    if (view.spec === null) return;
-    if (goes === true) view.window.destroy();
-    else for (const done of view.closing.splice(0)) done(false);
+    if (view.spec !== null && goes === true) view.window.destroy();
+    else for (const done of view.closing.splice(0)) done(goes === true);
   });
   on(CHANNEL.pointer, (_view, pointer: unknown) => {
     const now = pointer === 'touch' ? 'touch' : 'mouse';

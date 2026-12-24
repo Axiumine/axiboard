@@ -4,7 +4,7 @@
 // of the project's own list (activity/ownership.ts), and what one is called. A session that has just started has no row
 // yet, and one that ended is no longer live: both are looked at. A live one has two ids, the one it was launched with and
 // the one its CLI gave it: it is always told by the second, once there is one.
-import { createOwnership } from '../activity/ownership';
+import { createOwnership, type OwnerOf } from '../activity/ownership';
 import type { DbModule } from '../main-types';
 import { sessionTitle } from '../session-title';
 
@@ -38,8 +38,10 @@ export interface ProjectSessionsDeps {
 
 export interface ProjectSessions {
   idsOf: (projectId: string) => Set<string>;
-  /** Null for a session in no project, undefined for an id no session has. */
+  /** Null for a session in no project, undefined for an id no session has. It may look up the folders of all the projects: `isSession` does not. */
   ownerOf: (sessionId: string) => string | null | undefined;
+  /** Whether a session has this id, one in no list any more too, as long as something is kept of it. */
+  isSession: (sessionId: string) => boolean;
   /** Those of these ids that are of sessions of the project. */
   among: (projectId: string, sessionIds: Iterable<string>) => Set<string>;
   /** The sessions of the project that have a terminal, each once. */
@@ -67,19 +69,23 @@ function placeOf({ db, live }: ProjectSessionsDeps, sessionId: string): { filed:
   return { filed: meta?.projectId ?? session?.projectId, folder: session?.projectPath ?? row?.projectPath };
 }
 
-/** The projects of several sessions: their folders are looked up once. */
+/** The projects of several sessions. The folders are looked up once, and only for a session that is filed in no project. */
 function owners(deps: ProjectSessionsDeps): ProjectSessions['ownerOf'] {
   const { db } = deps;
-  const ownerOfFolder = createOwnership({ listProjects: () => db.listProjects(), getAllMeta: () => new Map() });
+  let ownerOfFolder: OwnerOf | null = null;
   return (sessionId) => {
     const place = placeOf(deps, sessionId);
     if (!place) return undefined;
-    return place.filed && db.getProject(place.filed) ? place.filed : ownerOfFolder(sessionId, place.folder);
+    if (place.filed && db.getProject(place.filed)) return place.filed;
+    if (!place.folder) return null;
+    ownerOfFolder ??= createOwnership({ listProjects: () => db.listProjects(), getAllMeta: () => new Map() });
+    return ownerOfFolder(sessionId, place.folder);
   };
 }
 
 export function createProjectSessions({ db, live }: ProjectSessionsDeps): ProjectSessions {
   const ownerOf = (sessionId: string): string | null | undefined => owners({ db, live })(sessionId);
+  const isSession = (sessionId: string): boolean => placeOf({ db, live }, sessionId) !== null;
 
   function among(projectId: string, sessionIds: Iterable<string>): Set<string> {
     const owner = owners({ db, live });
@@ -114,5 +120,5 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
     return [{ id, title: titleOf(id), folder: projectPath }];
   });
 
-  return { idsOf, ownerOf, among, openIn, idNow, isKnown, titleOf, running };
+  return { idsOf, ownerOf, isSession, among, openIn, idNow, isKnown, titleOf, running };
 }

@@ -636,7 +636,7 @@ export async function listOpen(dir: string, { remote = null }: { remote?: string
 }
 
 /** GitHub, or gh, gave up waiting: worth asking again for less. */
-function isGitHubTimeout(error: unknown): boolean {
+export function isGitHubTimeout(error: unknown): boolean {
   return /HTTP 50[234]|Bad Gateway|Gateway Time-?out|did not answer within|timed? ?out|Something went wrong while executing your query/i.test(String(error));
 }
 

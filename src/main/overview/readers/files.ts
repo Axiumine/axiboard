@@ -13,7 +13,7 @@ import { mapLimit } from '../../disk-usage';
 import type { DescribedOpenedFiles } from '../../opened-files';
 import { ADDED_FILES_DIR } from '../../project-layout';
 import { recentFilesIn } from '../../recent-files';
-import { hasEntry, look } from '../folder-look';
+import { entryIn, fileIn, look } from '../folder-look';
 import { SourceError, type SourceReader } from '../reading';
 
 /** More than the tallest card has room for. */
@@ -54,8 +54,8 @@ export const addedReader: SourceReader<AddedSource, 'now'> = {
   kind: 'now',
   events: ['projects-changed'],
   async read({ root }) {
-    const isThere = await inFolder(root, () => hasEntry(root, ADDED_FILES_DIR));
-    const files = isThere ? await inFolder(path.join(root, ADDED_FILES_DIR), () => filesIn(root, ADDED_FILES_DIR)) : [];
+    const dir = await inFolder(root, () => entryIn(root, ADDED_FILES_DIR));
+    const files = dir === null ? [] : await inFolder(dir, () => filesIn(root, ADDED_FILES_DIR));
     files.sort((a, b) => b.at - a.at);
     return { value: { files: files.slice(0, MOST_ROWS), total: files.length } };
   },
@@ -128,10 +128,10 @@ async function readText(file: string): Promise<{ text: string; isWhole: boolean 
  */
 function keptOf<T>(name: string, none: T, make: (text: string, isWhole: boolean) => T): (root: string) => Promise<T> {
   const kept = new Map<string, { stamp: string; made: T }>();
-  async function readNow(file: string): Promise<T> {
-    const stat = await fs.promises.stat(file);
-    // Not opened: a pipe would never end.
-    if (!stat.isFile()) throw new SourceError(`${name} is not a file.`);
+  async function readNow(root: string): Promise<T> {
+    const found = await fileIn(root, name);
+    if (!found) return none;
+    const { file, stat } = found;
     const stamp = `${stat.mtimeMs}:${stat.size}`;
     const before = kept.get(file);
     if (before?.stamp === stamp) return before.made;
@@ -141,9 +141,8 @@ function keptOf<T>(name: string, none: T, make: (text: string, isWhole: boolean)
     return made;
   }
   return root => inFolder(root, async () => {
-    if (!await hasEntry(root, name)) return none;
     try {
-      return await readNow(path.join(root, name));
+      return await readNow(root);
     } catch (error) {
       throw error instanceof SourceError ? error : new SourceError(`${name} cannot be read.`);
     }

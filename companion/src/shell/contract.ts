@@ -22,7 +22,7 @@ export type ShellCommand =
   | { type: 'open-path'; path: string }
   /** A window of its own opened this: a screen of the main window's. */
   | { type: 'push'; path: string }
-  /** This window of its own is asked to close: it saves what it has, then answers (windows.answerClose). */
+  /** This window is asked to close: it saves what it has, then answers (windows.answerClose). The main one is asked only when something unsaved in it held its closing. */
   | { type: 'close' }
   | { type: 'notification'; data: Record<string, unknown> }
   /** The system did not show a notification (turned off for the app, or refused): the app says it itself. */
@@ -98,7 +98,7 @@ export interface AxiboardShell {
     openInMain(path: string): void;
     /** Closes every window of its own, each after what it has to save; false when the user kept one open. */
     closeAll(): Promise<boolean>;
-    /** Whether this window of its own, asked to close, can go. */
+    /** Whether this window, asked to close, can go. */
     answerClose(goes: boolean): void;
     /** How the app is used now, for the size of what it draws: with a mouse, as a program of a computer; with the fingers, larger. */
     setPointer(pointer: 'mouse' | 'touch'): void;

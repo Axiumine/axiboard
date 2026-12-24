@@ -21,26 +21,49 @@ export interface PlanMarks {
   doneBy?: string | null;
 }
 
+const COLUMNS = { plan_entries: ['doneAt', 'doneBy'], projects: ['planDatesSince'] } as const;
+
+const UNDATE = 'UPDATE plan_entries SET doneAt = NULL, doneBy = NULL WHERE';
+/** There is an open item in the phase now, which has no tick of its own. */
+const HAS_WORK = `ON plan_entries WHEN NEW.kind = 'item' AND NEW.done IS NOT 1 AND NEW.deletedAt IS NULL
+    BEGIN ${UNDATE} id = NEW.phaseId AND done IS NULL; END`;
+
 // An older version of the app that opens this database writes no dates: what it closes has none, and what it opens again
 // must lose its own, or it would have an old one when it is closed the next time. A phase with no tick of its own opens with
-// its items.
-const REOPENED = `
-  CREATE TRIGGER IF NOT EXISTS plan_entries_reopened AFTER UPDATE OF done ON plan_entries
-    WHEN OLD.done = 1 AND NEW.done IS NOT 1
-    BEGIN UPDATE plan_entries SET doneAt = NULL, doneBy = NULL WHERE id = NEW.id OR (id = NEW.phaseId AND done IS NULL); END`;
+// its items: when one of them is opened, and when an open one is added to it, moved into it or restored.
+const TRIGGERS = {
+  plan_entries_reopened: `AFTER UPDATE OF done ON plan_entries WHEN OLD.done = 1 AND NEW.done IS NOT 1
+    BEGIN ${UNDATE} id = NEW.id OR (id = NEW.phaseId AND done IS NULL); END`,
+  plan_entries_added: `AFTER INSERT ${HAS_WORK}`,
+  plan_entries_placed: `AFTER UPDATE OF phaseId, deletedAt ${HAS_WORK}`,
+} as const;
 
-/** The columns, added once, and from when each plan in the database has its dates: set once, and never changed. */
+const UNDATED = "planStore = 'db' AND planDatesSince IS NULL";
+
+/** The statements that add what the database lacks; none when it has it all. */
+function lacking(db: Database.Database): string[] {
+  const namesIn = (query: string): Set<string> => new Set(db.prepare<[], { name: string }>(query).all().map(({ name }) => name));
+  const columns = Object.entries(COLUMNS).flatMap(([table, names]) => {
+    const there = namesIn(`PRAGMA table_info(${table})`);
+    return names.filter(name => !there.has(name)).map(name => `ALTER TABLE ${table} ADD COLUMN ${name} TEXT`);
+  });
+  const there = namesIn("SELECT name FROM sqlite_schema WHERE type = 'trigger'");
+  return [...columns, ...Object.entries(TRIGGERS).flatMap(([name, rule]) => (there.has(name) ? [] : [`CREATE TRIGGER ${name} ${rule}`]))];
+}
+
+/**
+ * The columns and the triggers, added once, and from when each plan in the database has its dates: set once, and never
+ * changed. The main process and the indexing worker both come here as they start: where nothing is missing nothing is
+ * written, and else the transaction waits for its turn to write, as one that began by reading would be refused at once.
+ */
 export function keepPlanMarks(db: Database.Database, now: string = new Date().toISOString()): void {
-  const addTo = (table: 'plan_entries' | 'projects', columns: readonly string[]): void => {
-    const there = new Set(db.prepare<[], { name: string }>(`PRAGMA table_info(${table})`).all().map(({ name }) => name));
-    for (const column of columns) if (!there.has(column)) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} TEXT`);
-  };
+  const isWhole = !lacking(db).length && db.prepare(`SELECT 1 FROM projects WHERE ${UNDATED} LIMIT 1`).get() === undefined;
+  if (isWhole) return;
   db.transaction(() => {
-    addTo('plan_entries', ['doneAt', 'doneBy']);
-    addTo('projects', ['planDatesSince']);
-    db.exec(REOPENED);
-    db.prepare<[string]>("UPDATE projects SET planDatesSince = ? WHERE planStore = 'db' AND planDatesSince IS NULL").run(now);
-  })();
+    // Looked at again: the other one may have added it meanwhile.
+    for (const statement of lacking(db)) db.exec(statement);
+    db.prepare<[string]>(`UPDATE projects SET planDatesSince = ? WHERE ${UNDATED}`).run(now);
+  }).immediate();
 }
 
 /** Whether a change has a session to link to the entry (plan_links): not one of the user, nor of an app outside Axiboard. */

@@ -26,10 +26,13 @@ type MovesProps = { item: Placed; items: Items; store: EditStore; isGrid: boolea
 function Moves({ item: { id }, items, store, isGrid }: MovesProps) {
   if (isGrid) return <View style={styles.line}>{GRID_MOVES.map(([to, label]) => <Tool key={to} label={label} onPress={() => store.nudge(id, to)} />)}</View>;
   const at = items.findIndex((item) => item.id === id);
+  const end = items.length - 1;
   return (
     <View style={styles.line}>
       <Tool label="Move up" icon="arrow-up" isOff={at <= 0} onPress={() => store.order(id, at - 1)} />
-      <Tool label="Move down" icon="arrow-down" isOff={at >= items.length - 1} onPress={() => store.order(id, at + 1)} />
+      <Tool label="Move down" icon="arrow-down" isOff={at >= end} onPress={() => store.order(id, at + 1)} />
+      <Tool label="To the top" isOff={at <= 0} onPress={() => store.order(id, 0)} />
+      <Tool label="To the end" isOff={at >= end} onPress={() => store.order(id, end)} />
     </View>
   );
 }

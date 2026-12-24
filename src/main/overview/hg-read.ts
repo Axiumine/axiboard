@@ -9,6 +9,7 @@ import { codeOf, messageOf } from '../../common/unknown-values';
 import { readHg } from '../hg-exec';
 import { splitUser } from '../hg-graph-rev';
 import { hgRootOf, hgStatus } from '../hg-status';
+import { fileIn } from './folder-look';
 import type { Within } from './git-read';
 import { SourceError } from './reading';
 
@@ -27,9 +28,10 @@ export async function toldByHg<T>(work: () => Promise<T>): Promise<T> {
   }
 }
 
-async function firstLineOf(file: string): Promise<string> {
+async function firstLineOf(folder: string, name: string): Promise<string> {
   try {
-    return (await fs.promises.readFile(file, 'utf8')).split('\n')[0]?.trim() ?? '';
+    const found = await fileIn(folder, name);
+    return found ? (await fs.promises.readFile(found.file, 'utf8')).split('\n')[0]?.trim() ?? '' : '';
   } catch {
     return '';
   }
@@ -38,7 +40,7 @@ async function firstLineOf(file: string): Promise<string> {
 /** The bookmark that is active, else the branch, as Mercurial keeps them: a repository where neither was ever set is on `default`. */
 async function branchOf(root: string): Promise<string> {
   const kept = path.join(root, '.hg');
-  return await firstLineOf(path.join(kept, 'bookmarks.current')) || await firstLineOf(path.join(kept, 'branch')) || 'default';
+  return await firstLineOf(kept, 'bookmarks.current') || await firstLineOf(kept, 'branch') || 'default';
 }
 
 function changesetOf(line: string): HgChangeset {

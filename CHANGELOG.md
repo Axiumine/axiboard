@@ -24,6 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 
 - Git tab: in a project with a folder that is not a Git repository, the History opens the commit, file or repository asked for at every visit, not only the first.
+- GitLab tab, in Axiboard, Axiboard Mobile and Axiboard Remote: the list no longer marks as **Approved** a merge request that nobody approved, in a project that requires no approval.
 - Axiboard Remote: on a touch screen, the field in use is scrolled back into sight when the on-screen keyboard covers it.
 - Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
 

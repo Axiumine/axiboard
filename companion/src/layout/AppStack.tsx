@@ -10,6 +10,7 @@ import { backFromLeft, cardFrame, opensSplit, trimForLeftTouch } from '@/layout/
 import { hasSidebar, splitNow, useHinge, useTwoPanes } from '@/layout/hinge';
 import { ScreenShown } from '@/layout/shown';
 import { AreaWidth } from '@/layout/size';
+import { lastTouched, noteTouch } from '@/layout/touched';
 import { onTouch } from '@/shell/touch';
 import { ON_COMPUTER } from '@/shell/words';
 
@@ -57,20 +58,6 @@ function carousel(full: boolean): StackCardStyleInterpolator {
 // over it went where the sidebar is.
 const CAROUSEL = carousel(false);
 const CAROUSEL_BOTH = carousel(true);
-
-// The screen the user last touched, and when: what a screen on the left opens
-// replaces the one on the right. Only a recent touch counts, so a screen opened
-// later by itself (after a session starts, say) is not taken for one.
-let touched: { key: string; at: number } | null = null;
-const TOUCH_COUNTS_MS = 2000;
-
-function noteTouch(key: string) {
-  touched = { key, at: Date.now() };
-}
-
-function lastTouched(): string | null {
-  return touched && Date.now() - touched.at < TOUCH_COUNTS_MS ? touched.key : null;
-}
 
 /** The last screen is in sight, and so is the one before it on a Duo's left screen, unless the last one takes both. */
 function isShown(state: StackState, at: number, isDuoOpen: boolean): boolean {

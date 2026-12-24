@@ -5,15 +5,16 @@ import type { Project } from './model';
 
 export type ProjectMenuAction =
   | 'new-session' | 'rename' | 'new-track' | 'new-squad' | 'note' | 'tasks' | 'attach-folder' | 'star' | 'wake' | 'snooze' | 'done' | 'settings' | 'remove'
-  | 'stop-all' | 'export-plan' | 'remove-icon';
+  | 'stop-all' | 'export-plan' | 'remove-icon' | 'edit-overview';
 export type ProjectMenuEntry = { action: ProjectMenuAction; label: string; destructive?: boolean };
 
 /**
  * A project's actions, in the order of its menu: the sheet the ⋯ of the
  * project page opens, and a long press on the project in the Projects list.
  * A snoozed project wakes instead of snoozing; a done one has neither.
+ * `canEditOverview` says whether the computer saves an Overview composed here.
  */
-export function projectMenu(project: Pick<Project, 'status' | 'snoozedUntil' | 'starred'>, now: number): ProjectMenuEntry[] {
+export function projectMenu(project: Pick<Project, 'status' | 'snoozedUntil' | 'starred'>, now: number, canEditOverview = false): ProjectMenuEntry[] {
   const done = project.status === 'done';
   const entries: ProjectMenuEntry[] = [
     { action: 'new-session', label: 'New session…' },
@@ -24,6 +25,7 @@ export function projectMenu(project: Pick<Project, 'status' | 'snoozedUntil' | '
     { action: 'tasks', label: 'Tasks…' },
     { action: 'export-plan', label: 'Export plan…' },
     { action: 'attach-folder', label: 'Attach a folder…' },
+    ...(canEditOverview ? [{ action: 'edit-overview', label: 'Edit overview' } as const] : []),
     { action: 'star', label: project.starred ? 'Unstar' : 'Star' },
   ];
   if (!done) entries.push(projectSnoozed(project, now) ? { action: 'wake', label: 'Wake now' } : { action: 'snooze', label: 'Snooze…' });

@@ -12,6 +12,7 @@ const { createExternalApp } = require('../testing/external-app');
 const { ClientRequests } = require(srcPaths.file('src/main/external/client-requests'));
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
+const { MAX_RUNNING } = require(srcPaths.file('src/main/external/client-sessions'));
 
 const WORK = { project: 'App', prompt: 'Fix the parser' };
 const NOT_YOURS = /You can only wait for the sessions you started/;
@@ -150,6 +151,7 @@ test('an app has three running at most; those that ended do not count', async ()
   const app = make({}, { reply: true });
   for (let i = 0; i < 3; i += 1) assert.equal((await app.use('start_session', WORK)).status, 'done');
   assert.deepEqual(app.launches.map(({ launch }) => launch.squadName), ['claude-1', 'claude-2', 'claude-3']);
+  assert.equal(MAX_RUNNING, 3);
   assert.match(await app.refused('start_session', WORK), /3 sessions you started are already running \(limit 3\)/);
   app.world.live.get('new-1').exited = true;
   assert.equal((await app.use('start_session', WORK)).status, 'done');

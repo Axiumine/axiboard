@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// paths.ts — which folder of a project a file of a widget is in.
+// paths.ts — the paths a widget names: which folder of the project a file is in, and how a file or a folder is called.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 
@@ -20,4 +20,7 @@ function placeOfFile(folders: readonly string[], path: string): { root: string |
   return isWhole(path) ? null : { root, path };
 }
 
-export { placeOfFile };
+/** The last part of a path, of this computer or of Windows. */
+const nameOf = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
+
+export { nameOf, placeOfFile };

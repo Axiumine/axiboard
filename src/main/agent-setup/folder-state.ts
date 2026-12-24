@@ -12,6 +12,9 @@ const NOTHING = fingerprint([]);
 /** A file that could not be read, or lies in a folder that could not: what was known of it still holds. */
 export const isUnread = (unread: readonly string[], name: string): boolean => unread.some(one => one === name || (one.endsWith('/') && name.startsWith(one)));
 
+/** Whether the last check found that it says something else than what was accepted. */
+export const wasChanged = ({ base, told }: SetupFile): boolean => told !== fingerprint(base);
+
 /** What a folder met for the first time says: accepted as it is, and nothing to tell. */
 export function baselineOf(setup: FolderSetup): Map<string, SetupFile> {
   return new Map([...setup.files].map(([name, entries]) => [name, { base: entries, told: fingerprint(entries) }]));

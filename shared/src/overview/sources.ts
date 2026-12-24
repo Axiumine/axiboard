@@ -28,17 +28,20 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: folders, cost, hg.
+// Not in the design's list: added, folders, cost, hg.
 //
 // Read again, by kind:
 //   now:     plan, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
-//            visits, recent, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
+//            visits, recent, added, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
 //   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, hg, activity, graphs, architecture
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { ProjectPlan } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
+import type {
+  AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
+} from './sources-files';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
 import type {
   ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
@@ -105,7 +108,18 @@ interface SourceData {
   later: LaterSource;
   changes: ChangesSource;
   marks: MarksSource;
+  recent: RecentSource;
+  added: AddedSource;
+  pinned: PinnedSource;
+  memoryFile: MemoryFileSource;
+  brief: BriefSource;
+  env: EnvSource;
+  restart: RestartSource;
+  lsp: LspSource;
+  setup: SetupSource;
+  folders: FoldersSource;
   signs: SignsSource;
+  space: SpaceSource;
   git: GitSource;
   graph: GraphSource;
   worktrees: WorktreesSource;
@@ -127,7 +141,18 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   later: 'the sessions set aside',
   changes: 'what the sessions changed',
   marks: 'what is new to read',
+  recent: 'the latest files',
+  added: 'the added files',
+  pinned: 'the pinned files',
+  memoryFile: 'the memory of the project',
+  brief: 'the brief',
+  env: 'the local.sh of the folders',
+  restart: 'the sessions to restart',
+  lsp: 'the language servers',
+  setup: "the changes to the agents' setup",
+  folders: 'the attached folders',
   signs: 'what the sessions are doing',
+  space: 'the room in the database',
   git: 'the repositories',
   graph: 'the commits',
   worktrees: 'the worktrees',
@@ -149,7 +174,18 @@ const SOURCE_KINDS = {
   later: 'now',
   changes: 'now',
   marks: 'now',
+  recent: 'now',
+  added: 'now',
+  pinned: 'now',
+  memoryFile: 'now',
+  brief: 'now',
+  env: 'now',
+  restart: 'now',
+  lsp: 'now',
+  setup: 'now',
+  folders: 'now',
   signs: 'heavy',
+  space: 'heavy',
   git: 'heavy',
   graph: 'heavy',
   worktrees: 'heavy',
@@ -160,10 +196,14 @@ const SOURCE_KINDS = {
 } as const satisfies Readonly<Record<SourceName, SourceKind>>;
 
 /**
- * The sources of repositories the computer keeps an eye on, while somebody asks for them: it stops 2 minutes after the last
- * time. So an app with their widgets on screen asks for them every minute, and is given what is known when nothing changed.
+ * The sources that an app with their widgets on screen asks for every minute. Those of repositories, as the computer keeps
+ * an eye on them while somebody asks for them: it stops 2 minutes after the last time, and gives what is known when nothing
+ * changed. And those of files, as no event says that something outside the app wrote one.
  */
-const WATCHED_SOURCES: ReadonlySet<SourceName> = new Set(['git', 'graph', 'worktrees', 'merged', 'days', 'hg']);
+const WATCHED_SOURCES: ReadonlySet<SourceName> = new Set([
+  'git', 'graph', 'worktrees', 'merged', 'days', 'hg',
+  'recent', 'added', 'pinned', 'memoryFile', 'brief', 'env', 'restart', 'setup', 'folders',
+]);
 
 /** How long the computer gives a source to be read, from its turn on, and how many heavy ones it reads at a time for a project. */
 const READ_LIMIT_MS: Readonly<Record<SourceKind, number>> = { now: 15_000, heavy: 60_000, network: 60_000 };

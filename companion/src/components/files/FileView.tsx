@@ -53,9 +53,10 @@ export function FileView({ source, line, section, inline = false }: { source: Fi
     refetchOnMount: source.kind === 'local' ? 'always' : true,
   });
   // Formatted or raw as last chosen (markdown-mode.ts); a search result's line opens raw.
-  const [raw, setRaw] = useState(() => initialRaw(line));
+  const isToWrite = source.kind === 'project' && !!source.isNew;
+  const [raw, setRaw] = useState(() => isToWrite || initialRaw(line));
   const editor = useRef<CodeEditorHandle>(null);
-  const [editing, setEditing] = useState(false);
+  const [editing, setEditing] = useState(isToWrite);
   const [edit, setEdit] = useState<EditorState>(CLEAN);
   const [saving, setSaving] = useState(false);
   const [findOpen, setFindOpen] = useState(false);

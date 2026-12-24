@@ -26,10 +26,11 @@ import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
 import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
+import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
 export interface OverviewWiringDeps extends SessionReadersDeps {
-  db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'];
+  db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
   activeSessions: ReadonlyMap<string, LiveSession & MarkedSession>;
@@ -66,6 +67,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
       hg: hgReader,
       pulls: pullsReader,
       ...sessionReaders(deps, { sessions, marks }),
+      ...fileReaders(deps, sessions),
     },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);

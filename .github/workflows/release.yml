@@ -310,9 +310,8 @@ jobs:
   companion:
     name: checks and tests (companion)
     needs: codeql
-    # Our private runners: the org's app1 runner (no Docker needed here; the checks of the desktop app run Docker, so they stay on
-    # the others).
-    runs-on: [app1]
+    # Our private runners (no Docker needed here).
+    runs-on: [self-hosted, Linux, X64]
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -9,7 +9,6 @@ import { readHg } from '../hg-exec';
 import { EVERY_BRANCH, readEach, type Within } from './git-read';
 
 const WEEKS = 26;
-const DAY_MS = 86_400_000;
 const HG_MS = 15_000;
 
 const two = (value: number): string => String(value).padStart(2, '0');
@@ -43,20 +42,17 @@ export function createCounter(now: number): DayCounter {
   const starts = [...days, dayAt(before + 1)].map(day => day.getTime());
   const names = days.map(nameOf);
   const seen = new Set<string>();
-  const startOf = (place: number): number => starts[place] ?? Infinity;
 
+  /** Looked for from the end, as most of what is read is of the last days. */
   function placeOf(ms: number): number | null {
-    if (!(ms >= startOf(0) && ms < startOf(days.length))) return null;
-    let place = Math.min(days.length - 1, Math.floor((ms - startOf(0)) / DAY_MS));
-    while (startOf(place) > ms) place -= 1;
-    while (startOf(place + 1) <= ms) place += 1;
-    return place;
+    const place = starts.findLastIndex(start => start <= ms);
+    return place < 0 || place === days.length ? null : place;
   }
 
   return {
-    from: names[0] ?? '',
+    from: nameOf(dayAt(0)),
     today: nameOf(today),
-    since: Math.floor(startOf(0) / 1000),
+    since: Math.floor(dayAt(0).getTime() / 1000),
     add(counts, hash, at) {
       const place = placeOf(at * 1000);
       if (place === null || seen.has(hash)) return;
@@ -88,8 +84,9 @@ export async function hgDays(dir: string, { since, add, read }: DayCounter, with
   const counts: Counts = new Map();
   const text = await within(() => readHg(['log', `--date=>${since} 0`, '--template={node} {date|hgdate}\\n'], dir, { timeoutMs: HG_MS }));
   for (const line of text.split('\n')) {
-    const [hash = '', at] = line.split(' ');
-    if (hash) add(counts, hash, Number(at));
+    // The node, the seconds and the hour's zone.
+    const space = line.indexOf(' ');
+    if (space > 0) add(counts, line.slice(0, space), Number.parseInt(line.slice(space), 10));
   }
   return read(counts);
 }

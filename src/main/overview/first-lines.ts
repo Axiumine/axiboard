@@ -37,8 +37,7 @@ function plainLine(line: string): string {
 export function firstLines(text: string): string {
   const plain = stripVTControlCharacters(text.slice(0, READ_CHARS)).replace(CONTROLS, ' ');
   // The secrets first, while the marks still say which words are code; and again, as a mark may have hidden one.
-  const words = redactProse(redactProse(plain).replace(COMMENT, ' ').replace(TAG, ' ').replace(LINK, '$1')
-    .replace(EMPHASIS, (_whole, strong: string | undefined, struck: string | undefined) => strong ?? struck ?? ''));
+  const words = redactProse(redactProse(plain).replace(COMMENT, ' ').replace(TAG, ' ').replace(LINK, '$1').replace(EMPHASIS, '$1$2'));
   const lines = words.split('\n').filter(line => !DRAWN.test(line.trim())).map(line => plainLine(line.replaceAll('`', ''))).filter(line => !NO_WORDS.has(line));
   const first = lines.slice(0, MAX_LINES).join('\n');
   return first.length > MAX_CHARS ? `${Array.from(first).slice(0, MAX_CHARS - 1).join('').trimEnd()}…` : first;

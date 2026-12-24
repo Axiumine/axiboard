@@ -75,15 +75,20 @@ function ownerOf(cwd: string, attached: readonly Place[]): Place[] {
 /** Where a session works. `isAway`: its disk did not say where that really is, and is not asked for more. */
 interface Cwd { real: string; isAway: boolean }
 
-/** Each folder a session works in. What is inside a folder that cannot be looked at is taken as it is written. */
-async function cwdsOf(running: readonly Running[], places: readonly Place[]): Promise<Map<string, Cwd>> {
+/** Finds where a session works, each folder once. What is inside a folder that cannot be looked at is taken as it is written. */
+function cwdFinder(places: readonly Place[]): (cwd: string) => Promise<Cwd> {
   const closed = places.filter(({ unread }) => unread !== null);
-  const cwds = [...new Set(running.map(({ cwd }) => cwd))];
-  return new Map(await mapLimit(cwds, FOLDERS_AT_ONCE, async (cwd): Promise<[string, Cwd]> => {
+  const known = new Map<string, Promise<Cwd>>();
+  async function find(cwd: string): Promise<Cwd> {
     const written = path.resolve(cwd);
     const real = closed.some(place => isInside(written, place.real)) ? null : await realPlaceOf(cwd);
-    return [cwd, { real: real ?? written, isAway: real === null }];
-  }));
+    return { real: real ?? written, isAway: real === null };
+  }
+  return (cwd) => {
+    const found = known.get(cwd) ?? find(cwd);
+    known.set(cwd, found);
+    return found;
+  };
 }
 
 /** The attached folders whose local.sh is loaded in `cwd`, besides the project's own; the innermost is the last. */
@@ -113,12 +118,13 @@ export async function readRestart(question: RestartQuestion): Promise<RestartSou
   const running = runningIn(question).sort((a, b) => a.startedAt - b.startedAt);
   if (!running.length) return { sessions: [], openCode: 0, unread: [] };
   const [own, attached] = await Promise.all([placeAt({ path: question.root, mode: 'own' }), mapLimit(question.folders, FOLDERS_AT_ONCE, placeAt)]);
-  const cwds = await cwdsOf(running, [own, ...attached]);
+  const findCwd = cwdFinder([own, ...attached]);
+  const placed = await mapLimit(running, FOLDERS_AT_ONCE, async ({ cwd, ...session }) => ({ ...session, at: await findCwd(cwd) }));
   const sessions: StaleSession[] = [];
   const unread = new Map<string, UnreadFolder>();
   let openCode = 0;
-  for (const { cwd, isOpenCode, ...session } of running) {
-    const { folder, loaded } = loadedBy(cwds.get(cwd) ?? { real: cwd, isAway: true }, own, attached);
+  for (const { at, isOpenCode, ...session } of placed) {
+    const { folder, loaded } = loadedBy(at, own, attached);
     const isStale = hasChangedSince(loaded, session.startedAt);
     if (isOpenCode) openCode += Number(isStale);
     else if (isStale) sessions.push({ ...session, folder });

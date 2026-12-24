@@ -49,6 +49,8 @@ test('the tree: the latest first with their tracks, the squads with who started 
   assert.deepEqual(value.squads, [
     { sessionId: 'head', title: 'T head', name: 'Head', at: null, depth: 0, startedBy: 'The boss' }, { sessionId: 'member', title: 'T member', name: null, at: 2, depth: 1 }, { sessionId: 'lost', title: 'T lost', name: null, at: null, depth: 0 },
   ]);
+  const own = (await treeReader({ listed: () => [row('mine'), row('child', { launchedBy: 'mine' })], tracksOf: () => [], titleOf: () => '' }).read({ id: 'p1' })).value;
+  assert.deepEqual(own.squads.map(({ sessionId, depth, startedBy }) => [sessionId, depth, startedBy]), [['mine', 0, undefined], ['child', 1, undefined]], 'one the user started');
   const many = Array.from({ length: 70 }, (_, i) => row(`m${i}`, { launchedBy: 'client:gone' }));
   const large = (await treeReader({ listed: () => many, tracksOf: () => [], titleOf: () => '' }).read({ id: 'p1' })).value;
   assert.deepEqual([large.recent.length, large.squads.length, large.total, large.membersTotal], [60, 60, 70, 70]);

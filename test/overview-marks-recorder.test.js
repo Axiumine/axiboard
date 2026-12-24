@@ -112,6 +112,9 @@ test('a question told again is the same; told the same way it is another one', (
   pass(50);
   hear('terminal-notification', 's', 'approve plan', 'attention');
   assert.equal(mark().asked, 200);
+  delete s._openedAt; // one that nobody knows when it was opened
+  hear('terminal-notification', 's', 'approve Bash: ls', 'attention');
+  assert.deepEqual([mark().asked, mark().kind], [200, 'permission']);
 });
 
 test('the words a CLI says a moment before it asks are of that question; those of long before are not', () => {

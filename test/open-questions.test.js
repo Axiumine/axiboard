@@ -146,3 +146,15 @@ test('the windows list, dismiss and open', async () => {
   assert.deepEqual(ask('open-question-session', 7), { opened: false });
   assert.deepEqual(did, [['dismiss', 'q1'], ['open', 'a'], ['open', 'b']]);
 });
+
+test('who asks for the dismissed ones too gets them, marked', async () => {
+  const w = world({ a: {}, b: {} });
+  w.answers.a = { stamp: '1', question: asked('q1', 10) };
+  w.answers.b = { stamp: '1', question: asked('q2', 20) };
+  w.questions.dismiss('q1');
+  assert.deepEqual((await w.questions.list(true)).map(({ callId, isDismissed }) => [callId, isDismissed]), [['q2', undefined], ['q1', true]]);
+  assert.deepEqual((await w.questions.list()).map(({ callId }) => callId), ['q2']);
+  const handlers = new Map();
+  registerOpenQuestions({ handle: (channel, fn) => handlers.set(channel, fn) }, { list: with_ => with_, dismiss() {} }, () => true);
+  assert.deepEqual([true, undefined, 'yes'].map(value => handlers.get('get-open-questions')({}, value)), [true, false, false]);
+});

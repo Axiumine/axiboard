@@ -4,6 +4,8 @@
 // keeps what it gave before, with the time of that, and says why it failed; one that is no longer in the project is not
 // kept. The source fails as a whole only when none could be read, and then the hub keeps its last value.
 //
+// One that is slow to answer does not hide the others: the first time, they are given without it.
+//
 // They are read from the one read longest ago: where there is no time for all of them, those left out come first the next time.
 //
 // Those on this computer (`git`, `hg`) are watched from before they are read (hub.ts), and each has a time of its own: a
@@ -19,6 +21,8 @@ import { startTimeLimit, type TimeLimit } from './time-limit';
 const AT_ONCE = 4;
 /** Less than a whole source has (hub.ts), so that a repository that never answers does not take the others with it. */
 const REPOS_MS = 45_000;
+/** How long the others wait for a slow one, the first time. */
+const SOON_MS = 8000;
 /** What one repository on this computer has of it. */
 const LOCAL_MS = 20_000;
 /** More rows than a card shows: the rest is in the total, and in the tab. */
@@ -175,21 +179,48 @@ function noneOf<T>(failed: readonly Failed[], plan: PartsPlan<T>, now: number): 
   return { missing, ...(canSignIn && { act: { label: 'Sign in', action: { op: 'sign-in' as const, service } } }), isSignedOut: true };
 }
 
+interface Early<T> { add: (outcome: Outcome<T>) => Outcome<T>; end: () => void }
+
+/** Gives those that were read, once, when the others have had their time; the source is read to its end all the same. */
+function startEarly<T>(places: readonly Place[], plan: PartsPlan<T>, tools: ReadTools<PartsValue<T>>): Early<T> {
+  const done = new Map<string, Outcome<T>>();
+  let isDue = false;
+  const give = (): void => {
+    if (!isDue || ![...done.values()].some(one => 'part' in one)) return;
+    isDue = false;
+    const outcomes = places.map((place): Outcome<T> => done.get(place.repo.key) ?? { ...place, error: new SourceError('It has not answered yet.') });
+    tools.soFar({ parts: firstOf(partsOf(outcomes, plan, undefined), plan.order) });
+  };
+  const timer = setTimeout(() => { isDue = true; give(); }, SOON_MS);
+  timer.unref();
+  return {
+    add(outcome) {
+      done.set(outcome.repo.key, outcome);
+      give();
+      return outcome;
+    },
+    end: () => { clearTimeout(timer); },
+  };
+}
+
 /** Reads every repository of the plan's services, and puts together what they give. */
 export async function readParts<T>(tools: ReadTools<PartsValue<T>>, plan: PartsPlan<T>): Promise<Answered<PartsValue<T>>> {
   const limit = startTimeLimit(REPOS_MS, lateAfter(REPOS_MS));
+  let early: Early<T> | null = null;
   try {
     const places = await placesOf(tools, plan);
     if (!places.length) return { missing: plan.none };
     // Only guesses: that nobody can say is not a failure, and not that there is none.
     const guess = places.every(({ repo }) => repo.unread?.isGuess) ? places[0]?.repo.unread : undefined;
     if (guess) return { missing: guess.message, isSignedOut: true };
-    const outcomes = await readInTurn(places, tools.last?.value, place => readPlace(place, plan, tools, limit));
+    const { add } = early = startEarly(places, plan, tools);
+    const outcomes = await readInTurn(places, tools.last?.value, async place => add(await readPlace(place, plan, tools, limit)));
     const failed = outcomes.filter(one => 'error' in one);
     if (failed.length === outcomes.length) return noneOf(failed, plan, tools.now());
     const failures = failed.filter(one => !isSignedOut(one)).map(({ error }) => error);
     return { value: { parts: firstOf(partsOf(outcomes, plan, tools.last?.value), plan.order) }, failures };
   } finally {
+    early?.end();
     limit.end();
   }
 }

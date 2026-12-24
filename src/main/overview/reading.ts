@@ -64,6 +64,8 @@ export interface ReadTools<T = unknown> {
   maxAge: number;
   /** The last value this source gave, with its time; null when there is none. */
   last: { value: T; readAt: number } | null;
+  /** Gives what there is so far, when the rest takes long: it is in sight until the read is over, in a source that never gave anything. */
+  soFar(value: T): void;
   /** The project's repositories, each once, and the folders that could not be read. */
   repos: (service: RepoService) => Promise<OverviewRepo[]>;
   /** Has a folder watched while somebody asks for this source: a change in it makes the answer old. To call before it is read. */

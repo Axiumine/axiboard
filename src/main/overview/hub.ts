@@ -14,6 +14,8 @@
 // - two `heavy` reads at most run at a time for a project;
 // - a read that takes too long is an error, and gives its turn to the next: what it answers later is dropped;
 // - a source that fails keeps the last value it gave, and says why it failed;
+// - the first read of a source may take long for a part of it: its reader then gives what it has so far, which answers who
+//   waits, and the windows are told when the rest is there;
 // - the repositories a source reads are watched for 2 minutes after somebody asks for it. What changes in them then makes it
 //   old, and is told; one nobody asked for in that time is read again when it is. After a read comes a rest, five times
 //   as long as the read was, a minute at most: an agent at work changes a repository all the time.
@@ -90,6 +92,9 @@ interface Entry {
   /** The project's folders when the last read began. */
   folders: string;
   running: Promise<Answer> | null;
+  /** What the running read answers with: all of it, or what its reader gives before the end. */
+  soonest: Promise<Answer> | null;
+  give: (soFar: Answer) => void;
   /** The running read has its turn, and what it reads is from now on. */
   hasBegun: boolean;
   next: Promise<Answer> | null;
@@ -114,7 +119,7 @@ interface Held {
 }
 
 const newEntry = (source: string, reader: SourceReader<unknown>): Entry => ({
-  source, reader, answer: null, readAt: 0, holds: 0, last: null, heard: 0, seen: 0, folders: '', running: null, hasBegun: false, next: null, hasWarned: false,
+  source, reader, answer: null, readAt: 0, holds: 0, last: null, heard: 0, seen: 0, folders: '', running: null, soonest: null, give: () => undefined, hasBegun: false, next: null, hasWarned: false,
   isForced: false, askedAt: 0, watched: new Map(), rest: 0, isTelling: false,
 });
 
@@ -301,8 +306,8 @@ class Hub implements SourceHub {
   /** Joins the read in progress; when an event came since it began, the one that follows it, which is one for all too. */
   #readOnce(held: Held, entry: Entry): Promise<Answer> {
     if (entry.next) return entry.next;
-    if (!entry.running) return this.#start(held, entry);
-    if (!entry.hasBegun || entry.heard === entry.seen || entry.reader.rest) return entry.running;
+    if (!entry.running || !entry.soonest) return this.#start(held, entry);
+    if (!entry.hasBegun || entry.heard === entry.seen || entry.reader.rest) return entry.soonest;
     const follow = (): Promise<Answer> => {
       entry.next = null;
       return this.#start(held, entry);
@@ -313,8 +318,15 @@ class Hub implements SourceHub {
 
   #start(held: Held, entry: Entry): Promise<Answer> {
     entry.hasBegun = false;
-    entry.running = this.#perform(held, entry).finally(() => { entry.running = null; });
-    return entry.running;
+    let isGiven = false;
+    const soFar = new Promise<Answer>((resolve) => { entry.give = (answer) => { isGiven = true; resolve(answer); }; });
+    entry.running = this.#perform(held, entry).finally(() => {
+      entry.running = null;
+      entry.soonest = null;
+      if (isGiven && !held.isGone) this.#announcer.add(held.id, [entry.source]);
+    });
+    entry.soonest = Promise.race([entry.running, soFar]);
+    return entry.soonest;
   }
 
   async #perform(held: Held, entry: Entry): Promise<Answer> {
@@ -368,12 +380,15 @@ class Hub implements SourceHub {
   }
 
   /** What a read asks with ends with its time: one that took too long asks nothing more. */
-  #toolsFor(held: Held, project: OverviewProject, { reader, last, watched, isForced }: Entry, limit: TimeLimit): ReadTools {
+  #toolsFor(held: Held, project: OverviewProject, entry: Entry, limit: TimeLimit): ReadTools {
+    const { reader, last, watched, isForced } = entry;
     const { sessions, now, watch } = this.#deps;
     return {
       ask: (channel, ...args) => limit.within(() => this.#ask(channel, ...args)),
       maxAge: isForced ? FORCE_MS : reader.maxAge ?? KEPT_MS,
       last,
+      // Where there is an earlier value, that is in sight meanwhile.
+      soFar: (value) => { if (!last) entry.give({ state: 'ready', value, readAt: now() }); },
       repos: service => held.repos(project, service),
       watch: async (by, folder) => {
         if (!reader.watches) return;

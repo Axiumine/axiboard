@@ -217,6 +217,15 @@
 .is-low .ov-w-why { line-height: 15px; }
 .is-low .ov-w-skeleton.is-figures > span { height: 14px; margin: 7px 0; }
 
+/* --- The files added, and the place to drop more: its heights are in own/Added.tsx too --- */
+.ov-w-added { display: flex; flex-direction: column; flex: 1 1 auto; gap: 6px; min-height: 0; }
+.ov-w-drop { display: flex; align-items: center; gap: 8px; flex: none; box-sizing: border-box; height: 48px; padding: 0 10px; border: 1px dashed rgb(from var(--accent) r g b / 0.4); border-radius: 8px; background: rgb(from var(--accent) r g b / 0.05); }
+.ov-w-drop.is-low { height: 28px; }
+.ov-w-drop.is-over { border-color: rgb(from var(--accent) r g b / 0.85); background: rgb(from var(--accent) r g b / 0.14); }
+.ov-w-drop.is-running { opacity: 0.65; }
+.ov-w-drop .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 19px; }
+.ov-w-drop .ov-w-under { font-size: 12px; line-height: 16px; }
+
 /* --- While it is read: it comes after a moment, as most of it is there before --- */
 .ov-w-skeleton { display: flex; flex-direction: column; animation: ov-w-come 0.2s 0.25s both; }
 .ov-w-skeleton > span { flex: none; height: 10px; margin: 9px 0; border-radius: 5px; background: var(--axc-plain-ffffff0f); }

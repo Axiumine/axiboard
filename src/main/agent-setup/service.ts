@@ -10,13 +10,14 @@
 import fs from 'fs';
 import path from 'path';
 import type { Database } from 'better-sqlite3';
+import { ENV_FILE_NAME } from '../../../shared/src/env-files-model';
 import type { AgentSetupAccepted, AgentSetupChanges } from '../../common/ipc/agent-setup-api';
 import { codeOf, fieldsOf, isList } from '../../common/unknown-values';
 import { isInside, realOrResolved } from '../real-path';
 import { acceptWrite, baselineOf, lookAt } from './folder-state';
 import { createSetupReader, setupFolders, SETUP_FILES } from './read';
 import type { SetupReader } from './read';
-import { accept, fileOf, pendingIn, reviewHash } from './review';
+import { accept, countWaiting, fileOf, pendingIn, reviewHash } from './review';
 import type { Pending } from './review';
 import { createSetupStore, setupHash } from './store';
 import type { SetupFile, SetupStore } from './store';
@@ -112,6 +113,19 @@ export class AgentSetup {
     } catch (err) {
       return this.#refused(projectId, err);
     }
+  }
+
+  /** The folders with files to review, for who only counts them: local.sh can hold secrets, and is not opened for that. */
+  waiting(projectId: string): { folder: string; files: number }[] {
+    const project = this.#deps.isOn() ? this.#deps.projects.byId(projectId) : null;
+    if (!project) return [];
+    const rows = this.#store.read(projectId);
+    return this.#foldersOf(project).flatMap(({ folder }) => {
+      const row = rows.get(folder);
+      const setup = row && this.#open().read(folder, [ENV_FILE_NAME]);
+      const files = row && setup ? countWaiting(row, setup) : 0;
+      return files ? [{ folder, files }] : [];
+    });
   }
 
   /** Takes what was shown as reviewed, unless the files say something else by now. */

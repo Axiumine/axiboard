@@ -38,14 +38,19 @@ async function showPhase(run: Run, id: string): Promise<void> {
   });
 }
 
-/** A tab, and in it the view or the thing that is named. */
-function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void | Promise<void> {
-  if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
-  return view && tab === 'plan' ? showPhase(run, view) : showTab(run, tab);
-}
-
 /** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
 const placeOf = ({ page }: Run, repoPath: string) => ({ projectId: page.project.id, folder: repoPath });
+
+/** A tab, and in it the view, the thing or the folder that is named. */
+function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void | Promise<void> {
+  if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
+  if (view && tab === 'plan') return showPhase(run, view);
+  return showTab(run, tab, () => {
+    const { get, patch } = useProjectUiStore.getState();
+    const { id } = run.page.project;
+    if (tab === 'files' && repoPath) patch(id, { files: { ...get(id).files, root: repoPath } });
+  });
+}
 
 /** A file of the project's folder or of an attached one: `path` is whole, or from the project's folder. */
 function openFile({ path }: { path: string }, { page: { project } }: Run): void {
@@ -116,7 +121,10 @@ export const OPENERS: Handlers = {
   'open-agent-setup': (_, { page }) => { router.push({ pathname: '/agent-setup', params: { id: page.project.id } }); },
   'new-session': (_, { page }) => { router.push({ pathname: '/new', params: { target: `p:${page.project.id}` } }); },
   'pick-task': (_, { page }) => { router.push({ pathname: '/tasks', params: { projectId: page.project.id } }); },
-  'write-file': ({ name }, run) => (name === 'note.md' ? openNote(run.page.project.id) : openFile({ path: name }, run)),
+  'write-file': ({ name }, { page: { project } }) => {
+    if (name === 'note.md') openNote(project.id);
+    else router.push({ pathname: '/file', params: { root: project.root, path: name, isNew: '1' } });
+  },
   'start-plan-item': startPlanItem,
   'review-activity': async (_, { page }) => { page.openSession(await reviewActivity(page.project.id)); },
   // This app has no login of a service: the view says how to sign in, on the computer.

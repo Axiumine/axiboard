@@ -10,7 +10,7 @@
 // - A source changed: it is asked for again when it is on screen, else when it comes there.
 // - The app is out of sight: nothing is asked. It can be seen again: what is older than a minute, or changed since.
 // - Every five minutes in sight: the sources of the network, which have no event that says that they changed.
-// - Every minute in sight: those of the repositories that are watched only while they are asked for.
+// - Every minute in sight: those of the repositories that are watched only while they are asked for, and those of files.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { SOURCE_KINDS, WATCHED_SOURCES, type SourceAnswer, type SourceName } from './sources';

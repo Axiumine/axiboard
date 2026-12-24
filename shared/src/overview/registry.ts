@@ -9,13 +9,16 @@ import type { SourceName } from './sources';
 import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
+import { added, brief, memorymd, pinned, recentfiles } from './widgets/files';
 import { prs } from './widgets/forge';
 import { changes, graph, heat, repos } from './widgets/git';
 import { hg } from './widgets/hg';
 import { context, nextstep, quiet, working } from './widgets/live-sessions';
 import { phase, phases, plan, plandone, plansessions } from './widgets/plan';
+import { preload, stale } from './widgets/preload';
 import { changed, later, recent, squads, tracks, unread } from './widgets/session-lists';
 import { waiting } from './widgets/sessions';
+import { folders, lsp, setup, space } from './widgets/settings';
 import { quicktodo, todos, todotrend } from './widgets/todos';
 import { cleanup, worktrees } from './widgets/worktrees';
 
@@ -48,6 +51,17 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
   prs,
   heat,
   hg,
+  recentfiles,
+  added,
+  memorymd,
+  pinned,
+  brief,
+  preload,
+  stale,
+  lsp,
+  folders,
+  setup,
+  space,
 };
 
 /** What a widget reads; nothing for one of a newer version. */

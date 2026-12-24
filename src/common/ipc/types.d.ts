@@ -116,7 +116,7 @@ export interface DefinitionAnswer { error?: string; message?: string; locations:
 
 /** A session main runs, as get-session-states describes it. */
 export interface SessionStateAnswer {
-  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; subagents?: unknown; context?: ContextUsage; quiet?: SessionQuiet;
+  sessionId: string; exited?: boolean; type?: string; projectPath?: string; projectId?: string | null; trackId?: string | null; runtime?: string; busy?: boolean; subagents?: unknown; context?: ContextUsage; quiet?: SessionQuiet;
 }
 
 /** What a session window asks the main window to run: the folder or the session it starts, then the options of the start. */

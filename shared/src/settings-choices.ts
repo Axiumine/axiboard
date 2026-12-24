@@ -81,7 +81,7 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'showOpenQuestions', tab: 'features', section: 'Notifications', kind: 'bool', label: 'Open questions',
     help: 'Unanswered agent questions of every project, in the notification center.', default: true, folder: false },
   { key: 'agentsSeeScreen', tab: 'features', section: 'Screen', kind: 'bool', label: 'Let sessions look at the screen',
-    help: 'A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. Not available on a Mac yet.', default: false, folder: false, where: 'computer' },
+    help: 'A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. On a Mac it takes macOS 14, a permission of the system, and Touch ID or your password once for each start of Axiboard.', default: false, folder: false, where: 'computer' },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

@@ -170,3 +170,15 @@ test('the windows are told when the scheduled tasks changed by themselves', asyn
   wired.args[0].notify();
   assert.equal(told(), before + 1);
 });
+
+test('the apps outside Axiboard reach the tunnels and the remote access of main', async () => {
+  const ctx = await boot();
+  const deps = h.record(ctx.first('createExternalApps', 'app/external-apps-wiring').args[0]);
+  const call = (/** @type {string} */ name) => {
+    const dependency = deps[name];
+    if (typeof dependency !== 'function') throw new Error(`no ${name}`);
+    return h.record(dependency());
+  };
+  assert.equal(typeof call('tunnels').routes, 'function');
+  assert.equal(typeof call('remoteAccess').enabled, 'boolean');
+});

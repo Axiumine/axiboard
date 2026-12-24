@@ -442,6 +442,7 @@
   "handle worktree-unlock",
   "handle write-handoff",
   "on ack-untitled-close",
+  "on answer-app-command",
   "on answer-overview-close",
   "on answer-place-folder",
   "on answer-untitled-close",

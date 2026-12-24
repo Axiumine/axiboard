@@ -616,6 +616,12 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('place-folder-asked', handler);
   },
   answerPlaceFolder: (id, folder, place) => ipcRenderer.send('answer-place-folder', id, folder, place),
+  onAppCommandAsked: (callback) => {
+    const handler = (_event, id, command) => callback(id, command);
+    ipcRenderer.on('app-command-asked', handler);
+    return () => ipcRenderer.removeListener('app-command-asked', handler);
+  },
+  answerAppCommand: (id, isDone) => ipcRenderer.send('answer-app-command', id, isDone),
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),

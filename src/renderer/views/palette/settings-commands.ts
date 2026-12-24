@@ -8,19 +8,19 @@ import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { filesKeyHint } from '../files-common/keys';
 import { gitCommitToast } from '../git-changes/commit-dialog';
 import { settingsMain } from '../settings/SettingsPanel';
+import { SETTINGS_PAGES } from '../../../common/shortcuts/app-commands';
+import { keysOf } from '../../../common/unknown-values';
+import type { SettingsPage } from '../../../common/shortcuts/app-commands';
 import type { PaletteCommand } from './palette-commands';
-
-const PAGES: [string, string][] = [
-  ['application', 'Application'], ['claude', 'Claude Code'], ['notifications', 'Notifications'], ['features', 'Features'], ['agents', 'Agents'], ['editor', 'Editor'],
-  ['knowledge', 'Node Knowledge'], ['improver', 'Prompt improver'], ['installers', 'Installers'], ['shortcuts', 'Shortcuts'],
-];
 
 const own = (id: string, label: string, keys: string, run: () => unknown): PaletteCommand => ({ id, label, group: 'App', keys, run });
 
-/** Settings, on one of its pages. */
-async function openPage(page: string): Promise<void> {
+/** Settings, on one of its pages; false when the page is not there. */
+export async function openSettingsPage(page: SettingsPage): Promise<boolean> {
   await settingsMain()?.openSettingsViewer('global');
-  document.getElementById(`sv-tab-${page}`)?.click();
+  const tab = document.getElementById(`sv-tab-${page}`);
+  tab?.click();
+  return !!tab;
 }
 
 /** The theme, now and for the next starts, as Settings › Application sets it. */
@@ -39,7 +39,7 @@ const themes = (): Promise<PaletteCommand[]> => Promise.resolve([{ id: DEFAULT_T
 })));
 
 export function settingsCommands(): PaletteCommand[] {
-  const pages = projectWindow() || sessionWindow() ? [] : PAGES.map(([page, label]) => own(`settings:${page}`, `Settings: ${label}`, '', () => openPage(page)));
+  const pages = projectWindow() || sessionWindow() ? [] : keysOf(SETTINGS_PAGES).map(page => own(`settings:${page}`, `Settings: ${SETTINGS_PAGES[page]}`, '', () => openSettingsPage(page)));
   return [
     ...pages,
     { ...own('app:theme', 'Change theme…', '', () => undefined), choices: themes },

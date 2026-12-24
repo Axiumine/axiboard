@@ -1175,6 +1175,12 @@
           ]
         },
         {
+          "method": "onAppCommandAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "pauseShortcuts",
           "args": [
             false

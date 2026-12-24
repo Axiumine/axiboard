@@ -3,9 +3,11 @@
 // The app's shortcuts in a window of index.html (islands/index.tsx): their keys
 // run their commands (run.ts), wherever the focus is, in a terminal too
 // (terminal-manager.ts leaves them to the page). The main process, which hears
-// the new untitled file's itself, asks here where the user is.
+// the new untitled file's itself, asks here where the user is, and for the
+// commands it runs for them (asked-commands.ts).
 import { registerKeys } from '../keymap/keymap';
 import { currentFolder, placeInFront } from '../nav/current-place';
+import { runAsked } from './asked-commands';
 import { commandOf, DIALOGS, startShortcuts } from './bindings';
 import { RUN } from './run';
 import type { CommandId } from '../../../common/shortcuts/commands';
@@ -33,5 +35,6 @@ function startKeys(): void {
     return true;
   } });
   window.api.onPlaceFolderAsked((id) => { window.api.answerPlaceFolder(id, currentFolder(), placeInFront()); });
+  window.api.onAppCommandAsked((id, command) => { void runAsked(command).then((isDone) => { window.api.answerAppCommand(id, isDone); }); });
   void startShortcuts();
 }

@@ -61,6 +61,8 @@ The desktop app's windows: their pages, their React views and the imperative hos
 
 **Which keys.** The shortcuts of Settings › Shortcuts are commands (`src/common/shortcuts/commands.ts`) with keys the user can change: a listener asks `app/shortcuts/bindings.ts` whether a press is its command (`isShortcut(id, event)`, `sessionStep(event)`), and a button shows them with `followKeys(id, show)`. `app/shortcuts/run.ts` says what each command does, `install.ts` listens to them. A new command goes in `commands.ts` and in `run.ts` (a test says when one is missing). The new untitled file's is heard by the main process (`src/main/app/untitled-window.ts`), in every page. Where the user is, for New and the + menu: `app/nav/current-place.ts`.
 
+**Without keys.** The main process can ask a window for a command, or for a place the palette goes to (`src/main/app/app-commands.ts`): only what `src/common/shortcuts/app-commands.ts` lists, where a new command of `commands.ts` must be put, as allowed or as left out with its reason. `app/shortcuts/asked-commands.ts` does it and answers whether there was something to do it on: a command of `run.ts` returns `false` when there was not.
+
 `app/keymap/keymap.ts`: `registerKeys({ id, target: 'window' | 'document', phase: 'capture' | 'bubble', windows: 'both' | 'this', priority?, handler })` returns its removal. Each group (type, target, phase, windows) is one native listener, added with its first binding. Bindings run by priority, then registration order; a handler returning true stops its group. `useKeyBinding(binding)` (`app/keymap/react.ts`) for a component; `keymapBindings()` lists them.
 
 | id | Listens on | Windows | Registered by | Keys |

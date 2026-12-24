@@ -19,8 +19,7 @@ import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import { createActivity } from './app/activity-wiring';
-import { createExternalApps } from './app/external-apps-wiring';
+import { createActivity } from './app/activity-wiring'; import { createVoice } from './app/voice-wiring'; import { createExternalApps } from './app/external-apps-wiring';
 import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
@@ -1297,13 +1296,14 @@ const { UnsavedClose } = require('./app/unsaved-close') as import('./app/untitle
 const places = new PlaceAsker(ipcMain);
 /** The window a page is shown in. */
 const windowOfPage = (page: Electron.WebContents) => BrowserWindow.fromWebContents(page);
+const isPlace = (page: Electron.WebContents) => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page)));
 const unsavedClose = new UnsavedClose({
   app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); }, ipcMain,
   untitled: new UntitledWindows(ipcMain, {
-    files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
-    isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),
+    files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(), isPlace,
   }),
 });
+createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward }); // The voice's services (app/voice-wiring.ts).
 
 // --- Markdown files opened with Axiboard from the system (app/open-with.ts) ---
 // Each one goes at the top of the Files tab's opened files and opens in a file

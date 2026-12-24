@@ -83,7 +83,7 @@ export function toggleDictation(sessionId: string): void {
 function startAt(focused: Element | null): boolean {
   const target = targetAt(focused);
   if (target) start(target);
-  else keep('', 'Click where the words go first.');
+  else keep('', 'Click where the words go first. A password field takes none.');
   return target !== null;
 }
 

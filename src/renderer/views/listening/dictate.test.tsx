@@ -113,7 +113,7 @@ describe('the keys that are held', () => {
     field('<input type="password">');
     await afterwards(() => { press(); });
     expect(voice.api.openDictation).not.toHaveBeenCalled();
-    expect(screen.getByRole('status')).toHaveTextContent('Click where the words go first.');
+    expect(screen.getByRole('status')).toHaveTextContent('Click where the words go first. A password field takes none.');
     await afterwards(() => { fireEvent.click(screen.getByRole('button', { name: 'Close' })); });
     expect(screen.queryByRole('status')).toBeNull();
   });
@@ -225,5 +225,5 @@ test('the header of a terminal has the button for the session in front, before t
 test('a page without that header has only the words', async () => {
   await afterwards(() => { installDictation(); });
   await afterwards(() => { dictateHere(); });
-  expect(screen.getByRole('status')).toHaveTextContent('Click where the words go first.');
+  expect(screen.getByRole('status')).toHaveTextContent('Click where the words go first. A password field takes none.');
 });

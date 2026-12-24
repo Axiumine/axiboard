@@ -47,6 +47,10 @@
   "params": 2,
   "kind": "local"
  },
+ "cancel-dictation": {
+  "params": 1,
+  "kind": "run"
+ },
  "cancel-git-graph-action": {
   "params": 3,
   "kind": "channel"
@@ -227,6 +231,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "finish-dictation": {
+  "params": 2,
+  "kind": "run"
+ },
  "fit-terminal": {
   "params": 3,
   "kind": "local"
@@ -351,6 +359,10 @@
  "get-database-space": {
   "params": 0,
   "kind": "channel"
+ },
+ "get-dictation": {
+  "params": 0,
+  "kind": "run"
  },
  "get-disk-folder-children": {
   "params": 3,
@@ -1158,6 +1170,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "send-dictation-piece": {
+  "params": 3,
+  "kind": "run"
+ },
  "send-notification": {
   "params": 1,
   "kind": "local"
@@ -1255,6 +1271,10 @@
  "stage-project-git-lines": {
   "params": 6,
   "kind": "channel"
+ },
+ "start-dictation": {
+  "params": 1,
+  "kind": "run"
  },
  "start-memory-update": {
   "params": 1,

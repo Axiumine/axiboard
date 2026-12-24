@@ -15,6 +15,7 @@ import type { DeviceAgentSetupChanges } from './dto-agent-setup';
 import type { PreparedDownload } from './dto-downloads';
 import type { DeviceInstallers, DeviceInstallerSettings, DeviceSkillUsage } from './dto-installers';
 import type { ActivityMemory, ActivityOverview, ActivityPage, ActivitySearch, ActivitySettings, ActivityUse } from '../activity-types';
+import type { Dictated } from '../dictation';
 import type { InstallationPart, InstallationRow } from '../installation';
 import type { CompactResult, DatabaseState, OldDataDeleted, OldDataPart, ProjectDataState } from '../maintenance-types';
 import type {
@@ -423,6 +424,12 @@ type RemoteMethods = {
   'review-activity': { params: [p1: string]; result: { sessionId: string } | { error: string } };
   'save-activity-setting': { params: [p1: string, p2: ActivityUse, p3: boolean]; result: ActivitySettings | { error: string } };
   'search-activity': { params: [p1: string, p2: ActivitySearch]; result: ActivityPage | { error: string } };
+  // remote-dictation.ts: what this device's microphone hears, for the computer to write (dictation.ts). The device names the dictation and numbers its pieces from 0; the last call says how many they were. `isReady`: the computer has an engine now.
+  'cancel-dictation': { params: [p1: string]; result: { ok: true } };
+  'finish-dictation': { params: [p1: string, p2: number]; result: Dictated };
+  'get-dictation': { params: []; result: { isReady: boolean } };
+  'send-dictation-piece': { params: [p1: string, p2: number, p3: string]; result: { ok: true } };
+  'start-dictation': { params: [p1: string]; result: { ok: true } };
   // remote-installation.ts: whether what Axiboard works with on the computer is in order, to read. A computer that lists them has the Installation section; one part is checked at a time, by its id in the list.
   'check-installation-part': { params: [p1: string]; result: InstallationRow | { error: string } };
   'get-installation-parts': { params: []; result: InstallationPart[] | { error: string } };

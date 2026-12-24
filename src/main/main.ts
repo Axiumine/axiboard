@@ -19,7 +19,7 @@ import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import { createActivity } from './app/activity-wiring'; import { createVoice } from './app/voice-wiring'; import { createExternalApps } from './app/external-apps-wiring';
+import { createActivity } from './app/activity-wiring'; import { createVoice } from './app/voice-wiring'; import { offerDictation } from './remote-dictation'; import { createExternalApps } from './app/external-apps-wiring';
 import { createInstallation } from './app/installation-wiring'; import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
@@ -1540,7 +1540,7 @@ const remoteLocalMethods = {
 };
 
 function remoteClientClosed(client: ClientHandle) {
-  sessionNotices.clientClosed(client); terminalFanout.detachClient(client); closeDeviceDashboards(client); deviceDownloadsGone(client);
+  sessionNotices.clientClosed(client); terminalFanout.detachClient(client); closeDeviceDashboards(client); deviceDownloadsGone(client); phoneDictations.clientClosed(client);
   for (const session of new Set(activeSessions.values())) releaseRemoteFit(session, client);
 }
 
@@ -1604,7 +1604,7 @@ function stopSessions() {
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 const externalApps = createExternalApps({ ipcMain, database: dbModule.database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
-const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess }); // The voice's services (app/voice-wiring.ts).
+const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess }); const phoneDictations = offerDictation(voice.speech); // The voice's services (app/voice-wiring.ts), and dictation for the phones.
 const remoteServer = createRemoteServer({
   protocol: createRemoteProtocol(nacl),
   auth: remoteAuth,

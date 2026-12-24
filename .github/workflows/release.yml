@@ -1,8 +1,13 @@
 name: Release
 
-# A version tag builds Axiboard, Axiboard Mobile and Axiboard Remote, and puts the builds in one draft GitHub release:
+# A version tag builds Axiboard, Axiboard Mobile and Axiboard Remote, and puts the builds in one draft GitHub release.
+# Pushing the tag starts nothing:
 #
 #   git tag v1.2.3 && git push origin v1.2.3
+#
+# nightly-release.yml runs this workflow on the latest tag at 03:00 in Italy. To release at once, by hand:
+#
+#   gh workflow run release.yml --ref v1.2.3
 #
 # - macOS: a dmg and a zip for Apple silicon (no Intel Macs), signed with
 #   Axiboard's Apple Developer ID and notarized by Apple (scripts/sign-mac.mjs;
@@ -42,13 +47,11 @@ name: Release
 # GitHub. Local builds are untouched: they are made by hand, when wanted
 # (npm run build:mac, build:win, build:linux).
 #
-# Run from the Actions tab, it takes the branch it is given through the same
-# gates and keeps the builds as workflow artifacts, without a release.
+# Run on a branch, it takes it through the same gates and keeps the builds as
+# workflow artifacts, without a release.
 
+# No push trigger on purpose (nightly-release.yml).
 on:
-  push:
-    tags:
-      - "v*.*.*"
   workflow_dispatch:
 
 permissions:

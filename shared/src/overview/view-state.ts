@@ -23,15 +23,18 @@ function softSource<N extends SourceName>(input: WidgetInput, name: N): SourceDa
   return valueOf<SourceData[N]>(input.sources[name])?.value ?? null;
 }
 
+type Values<N extends SourceName> = { [S in N]: SourceData[S] };
+
+const hasAll = <N extends SourceName>(values: Partial<Values<N>>, reads: Read<N>[]): values is Values<N> => reads.every(([name]) => name in values);
+
 /** Null when a source has no value to draw. */
-function valuesOf<N extends SourceName>(reads: Read<N>[]): Pick<SourceData, N> | null {
-  const values: [N, unknown][] = [];
+function valuesOf<N extends SourceName>(reads: Read<N>[]): Values<N> | null {
+  const values: Partial<Values<N>> = {};
   for (const [name, answer] of reads) {
-    const read = valueOf<unknown>(answer);
-    if (!read) return null;
-    values.push([name, read.value]);
+    const read = valueOf<SourceData[N]>(answer);
+    if (read) values[name] = read.value;
   }
-  return Object.fromEntries(values) as Pick<SourceData, N>;
+  return hasAll(values, reads) ? values : null;
 }
 
 /** The error of the sources that failed, over the view of their last values when that view has a content. */

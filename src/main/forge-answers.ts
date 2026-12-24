@@ -117,7 +117,7 @@ function through(channel: string, handler: Handler): Handler {
 /** Where the channels of GitHub and GitLab are registered. */
 export function forgeIpc(ipcMain: IpcMainLike): IpcMainLike {
   return {
-    handle: (channel, listener) => ipcMain.handle(channel, through(channel, listener as Handler)),
+    handle: (channel, listener) => ipcMain.handle(channel, through(channel, (...args) => Reflect.apply(listener, undefined, args) as unknown)),
     on: (channel, listener) => ipcMain.on(channel, listener),
   };
 }

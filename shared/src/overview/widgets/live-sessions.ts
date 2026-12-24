@@ -151,8 +151,8 @@ interface Apart { asking: ReadonlySet<string>; aside: ReadonlySet<string> }
  * of `waiting`. The ones set aside are left out, as the lists have them in a group of their own, unless they wait.
  */
 function countSteps({ sessions }: SessionsSource, pulls: SessionPullsSource['bySession'], { asking, aside }: Apart): Record<NextStepKey, Counted> {
-  const counts = Object.fromEntries(NEXT_STEPS.map(([key]) => [key, { all: 0, closed: 0 }])) as Record<NextStepKey, Counted>;
-  counts.attention.all = asking.size;
+  const none = (): Counted => ({ all: 0, closed: 0 });
+  const counts: Record<NextStepKey, Counted> = { attention: { ...none(), all: asking.size }, working: none(), review: none(), done: none(), idle: none() };
   const isApart = (id: string): boolean => asking.has(id) || aside.has(id);
   const open = sessions.filter(({ live, session }) => !live.exited && !isApart(session.sessionId));
   for (const one of open) counts[nextStepOf(isAtWork(one) ? 'working' : 'idle', pulls[one.session.sessionId] ?? [])].all += 1;

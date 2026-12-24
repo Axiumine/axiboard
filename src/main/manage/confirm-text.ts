@@ -36,9 +36,20 @@ function withoutGaps(value: string): string {
 export const visible = (value: string): string => withoutGaps(value.replace(HIDDEN, char => (char === '\n' || char === '\t' ? char : written(char))))
   .replace(SPACES, run => `[${run.length} spaces]`);
 
+const onOneLine = (name: string): string => name.replace(/\s+/g, ' ').replace(HIDDEN, written);
+
+/** Where a name is one of a list: as much of it as is read at a glance. */
+const GLANCE = 80;
+/** A name an agent may have written, for a page that sets it apart from the app's words by itself. */
+export function shortName(name: string): string {
+  const line = onOneLine(name).trim();
+  // Not in the middle of an emoji.
+  return line.length > GLANCE ? `${line.slice(0, GLANCE).replace(/[\uD800-\uDBFF]$/, '')}…` : line;
+}
+
 /** A name an agent may have written: between quotes, on one line. */
 export function quoted(name: string): string {
-  const line = name.replace(/\s+/g, ' ').replace(HIDDEN, written).replaceAll('"', '\\"');
+  const line = onOneLine(name).replaceAll('"', '\\"');
   const short = line.length > LONGEST_NAME ? `${line.slice(0, LONGEST_NAME)}…` : line;
   return `"${short}"`;
 }

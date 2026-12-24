@@ -8,7 +8,7 @@
 // so that no key pressed for something else is a yes, and Allow waits a moment
 // after the cards move, and for the end of a long one. The words are the main
 // process's, and so is whether a spoken yes counts.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { MouseEvent, ReactElement } from 'react';
 import { originOf } from '../../../../shared/src/session-origin';
 import type { Confirmation } from '../../../common/ipc/confirmations-api';
@@ -70,11 +70,16 @@ function Note({ question }: Readonly<{ question: Confirmation }>): ReactElement 
 
 type CardProps = Readonly<{ question: Confirmation; full: boolean; settled: boolean; onShow?: () => void }>;
 
+/** Says that a question is in sight, where a spoken yes may answer it. */
+function useQuestionInSight({ id, answers }: Confirmation): ((isInSight: boolean) => void) | null {
+  return useMemo(() => (answers === 'voice-or-click' ? (isInSight) => { void optionalApi()?.confirmationInSight?.(id, isInSight); } : null), [id, answers]);
+}
+
 function Card({ question, full, settled, onShow }: CardProps): ReactElement {
   const card = useRef<HTMLElement>(null);
   const box = useRef<HTMLDListElement>(null);
   const { unread, look, read } = useUnread(box, full);
-  useInSight(card, { id: question.id, read, answers: question.answers });
+  useInSight(card, { read, say: useQuestionInSight(question) });
   return (
     <section className="confirm-card" ref={card} aria-label={`Question from ${question.from}`}>
       <div className="confirm-from">{question.from} asks</div>
@@ -104,11 +109,10 @@ function Card({ question, full, settled, onShow }: CardProps): ReactElement {
   );
 }
 
-/** The questions of the voice alone, each with all it is about: for its panel. */
-export function VoiceQuestions(): ReactElement | null {
+/** The questions of the voice alone, each with all it is about: for its panel. Their place is there with none too: a screen reader reads only what comes into one that was there before. */
+export function VoiceQuestions(): ReactElement {
   const own = useConfirmations().filter(isOfVoice);
   const settled = useSettled(own.map(({ id }) => id).join());
-  if (!own.length) return null;
   return (
     <div className="voice-questions" aria-live="polite">
       {own.map(question => <Card key={question.id} question={question} full settled={settled} />)}
@@ -121,8 +125,8 @@ const voiceFirst = (open: Confirmation[]): Confirmation[] => [...open.filter(isO
 
 const hasOwnSessions = (): boolean => !!projectWindow() || !!sessionWindow();
 
-/** A project's or a session's window shows the questions of the sessions it has, and those of the voice, which is in every window. */
-export function ConfirmationCards(): ReactElement | null {
+/** A project's or a session's window shows the questions of the sessions it has, and those of the voice, which is in every window. With none, their place is still there, to be read when one comes. */
+export function ConfirmationCards(): ReactElement {
   const open = useConfirmations();
   const front = useValue(appValue('activeSessionId'));
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
@@ -132,7 +136,6 @@ export function ConfirmationCards(): ReactElement | null {
   // An app outside Axiboard has no session to show: its question says it all at once.
   const isFull = ({ id, sessionId, client }: Confirmation): boolean => client !== undefined || sessionId === front || shown.has(id);
   const settled = useSettled(own.map(question => `${question.id}:${String(isFull(question))}`).join());
-  if (!own.length) return null;
   const show = ({ id, sessionId }: Confirmation): void => {
     setShown(new Set([...shown, id]));
     openInApp({ kind: 'session', sessionId });

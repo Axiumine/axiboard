@@ -6,8 +6,6 @@
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { Answers } from '../../../common/ipc/confirmations-api';
-import { optionalApi } from '../../state/optional-api';
 import { useGlobalEvent } from '../sidebar/owner-document';
 
 const SETTLE_MS = 1000;
@@ -51,13 +49,18 @@ function isUncovered(card: HTMLElement): boolean {
   return POINTS.every(across => POINTS.every(down => card.contains(card.ownerDocument.elementFromPoint(left + width * across, top + height * down))));
 }
 
-/** Says to the main process, for as long as it is so, that the user can see all of a question that a spoken yes may answer; and at once when it no longer is. `read`: whether its end was in sight. */
-export function useInSight(card: RefObject<HTMLElement | null>, { id, read, answers }: { id: string; read: RefObject<boolean>; answers: Answers | undefined }): void {
+/**
+ * Says again and again, for as long as it is so, that the user can see all of
+ * what a spoken answer is for; and at once when it no longer is. `read`:
+ * whether its end was in sight. `say` stays the same function for the same
+ * thing; null where nothing said counts.
+ */
+export function useInSight(card: RefObject<HTMLElement | null>, { read, say }: { read: Readonly<RefObject<boolean>>; say: ((isInSight: boolean) => void) | null }): void {
   useEffect(() => {
-    if (answers !== 'voice-or-click') return undefined;
+    if (!say) return undefined;
     let was = false;
     const tell = (is: boolean): void => {
-      if (is || was) void optionalApi()?.confirmationInSight?.(id, is);
+      if (is || was) say(is);
       was = is;
     };
     const look = (): void => { tell(read.current && document.visibilityState === 'visible' && !!card.current && isUncovered(card.current)); };
@@ -67,7 +70,7 @@ export function useInSight(card: RefObject<HTMLElement | null>, { id, read, answ
       clearInterval(timer);
       tell(false);
     };
-  }, [card, id, read, answers]);
+  }, [card, read, say]);
 }
 
 /** The milliseconds until `expiresAt`, followed second by second. */

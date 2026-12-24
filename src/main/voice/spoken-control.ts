@@ -8,6 +8,7 @@
 
 import type { Confirmations, SpokenAnswer } from '../manage/confirmations';
 import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-proposals';
+import { OfferedList } from './offered-list';
 import type { Undone, VoiceChanges } from './voice-changes';
 import { controlIn, type Word } from './vocabulary';
 import { VOICE_ID } from './voice-id';
@@ -53,16 +54,12 @@ const notCounted = (why: Exclude<Approval | SpokenAnswer, 'approved' | 'taken'>)
 
 export class SpokenControl {
   readonly #deps: SpokenControlDeps;
-  /** The list on the screen: how many there are to pick from, and since when. */
-  #list: { count: number; since: number } | null = null;
+  /** What there is to choose from: "the second one", or a yes to the only one. */
+  readonly list: OfferedList;
 
   constructor(deps: SpokenControlDeps) {
     this.#deps = deps;
-  }
-
-  /** A numbered list is on the screen: "the second one" picks from it, once. Zero takes it away. */
-  offer(count: number): void {
-    this.#list = count > 0 ? { count, since: (this.#deps.now ?? Date.now)() } : null;
+    this.list = new OfferedList(deps.now ?? Date.now);
   }
 
   /** What was said, which began at `startedAt`; null when it decides nothing, and is for the model. */
@@ -98,7 +95,7 @@ export class SpokenControl {
   /** A yes, which for a plan may say who does it. */
   #yes(mode: Mode | null, at: number): Heard | null {
     const open = this.#open();
-    if (!open) return null;
+    if (!open) return mode !== 'guide' && this.list.count() === 1 ? this.#pick(1, at) : null;
     if (open.what === 'both') return { did: 'which-one' };
     if (open.what === 'plan') return this.#approve(open.plan, mode, at);
     // "Guide me" answers no question.
@@ -133,8 +130,8 @@ export class SpokenControl {
 
   /** A no to a list is for the list alone. */
   #noneOfTheList(): Heard | null {
-    if (!this.#list) return null;
-    this.#list = null;
+    if (!this.list.count()) return null;
+    this.list.offer(0);
     return { did: 'withdrawn' };
   }
 
@@ -147,8 +144,8 @@ export class SpokenControl {
   /** Everything of the voice's that is open or at work: said in a hurry, it is not asked which. */
   #end(): Heard | null {
     const { confirmations, plans } = this.#deps;
-    const wasOpen = this.#open() !== null || this.#list !== null;
-    this.#list = null;
+    const wasOpen = this.#open() !== null || this.list.count() > 0;
+    this.list.offer(0);
     confirmations().sessionClosed(VOICE_ID);
     if (plans.stop() && plans.current()?.state === 'stopped') return { did: 'stopped' };
     return wasOpen ? { did: 'withdrawn' } : null;
@@ -161,10 +158,9 @@ export class SpokenControl {
   }
 
   #pick(place: number, at: number): Heard | null {
-    if (!this.#list || place > this.#list.count) return null;
-    if (at < this.#list.since) return { did: 'too-soon' };
-    this.#list = null;
-    return { did: 'picked', place };
+    const picked = this.list.pick(place, at);
+    if (picked === 'none') return null;
+    return picked === 'picked' ? { did: 'picked', place } : notCounted(picked);
   }
 
   #removeStep(step: number): Heard | null {

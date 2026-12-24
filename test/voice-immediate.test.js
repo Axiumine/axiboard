@@ -5,6 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
+const { addSession } = require('../testing/manage-app');
 const { settled } = require('../testing/voice-app');
 const { GIRASOLE, talkingTo } = require('../testing/voice-immediate');
 
@@ -12,7 +13,10 @@ const { OthersText } = require(srcPaths.file('src/main/voice/answers'));
 const { wordsOf } = require(srcPaths.file('src/main/voice/heard-words'));
 const { TABS } = require(srcPaths.file('src/main/voice/places'));
 
-const told = ({ said, action, outcome, state }) => [said, action, outcome, state];
+const words = (text, name) => (name ? `${text} ${name}` : text);
+const told = ({ said, action, name, outcome, state }) => [said, words(action, name), outcome, state];
+/** The test moves the clock: a list is chosen from by voice once it could be read. */
+const clock = t => t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
 const WORKTREE = { permissionMode: null, worktree: true };
 
 test('a new session: it starts at once, for the user, and is shown', async () => {
@@ -113,15 +117,17 @@ test('why it could not be done is told, and never logged with what was said', as
   assert.deepEqual([broken.errors.length, JSON.stringify(broken.errors).includes('notifiche')], [1, false]);
 });
 
-test('several by a name: a numbered list, and the one that is said or clicked', async () => {
+test('several by a name: a numbered list, and the one that is said or clicked', async (t) => {
+  clock(t);
   const app = talkingTo();
   await app.say('vai alla sessione login');
   const list = app.turn();
   assert.deepEqual([list.state, list.outcome, app.ran], ['asks', 'Say its number, or click it.', []]);
-  assert.deepEqual(list.card, { title: 'Which one?', isChoice: true, rows: [{ text: 'Go to Login page', detail: 'Session of Girasole' }, { text: 'Go to Login test', detail: 'Session of Acme API' }] });
+  assert.deepEqual(list.card, { title: 'Which one?', isChoice: true, rows: [{ text: 'Go to', name: 'Login page', detail: 'Session of Girasole' }, { text: 'Go to', name: 'Login test', detail: 'Session of Acme API' }] });
+  app.read(t);
   await app.say('la seconda');
   assert.deepEqual([app.ran, told(app.turn())], [[{ kind: 'session', sessionId: 'login' }], ['la seconda', 'Go to Login test', 'Done.', 'done']]);
-  assert.deepEqual([app.immediate.turns()[0].card, app.immediate.turns()[0].outcome], [null, 'Chosen: Go to Login test']);
+  assert.deepEqual([app.immediate.turns()[0].card, app.immediate.turns()[0].outcome], [null, 'Number 2 was chosen.']);
 
   await app.say('vai alla sessione login');
   const { id } = app.turn();
@@ -150,13 +156,113 @@ test('a list goes with a no, a stop, or anything else that is said', async () =>
 });
 
 test('a number said before the list was there chooses nothing, and leaves it there', async (t) => {
-  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  clock(t);
   const app = talkingTo();
   await app.say('vai alla sessione login');
+  app.read(t);
   await app.say('la prima', 999_000);
   assert.deepEqual([app.ran, app.turn().state, app.immediate.turns()[0].card.rows.length], [[], 'asks', 2]);
   await app.say('la prima');
   assert.equal(app.ran.length, 1);
+});
+
+test('a number counts only while the list is in front of the user, and for a minute', async (t) => {
+  clock(t);
+  const app = talkingTo();
+  await app.say('vai alla sessione login');
+  const { id } = app.turn();
+  await app.say('la seconda');
+  assert.deepEqual([app.ran, app.turn().outcome, app.shown.times], [[], 'Look at it first: it is in front of you now. Then say it again.', 1]);
+  app.immediate.listInSight(id + 7, 1, true);
+  await app.say('la seconda');
+  assert.equal(app.shown.times, 2, 'another list');
+  t.mock.timers.tick(60_000);
+  const list = app.immediate.turns().find(turn => turn.id === id);
+  assert.deepEqual([list.card, list.outcome], [null, 'There was no answer in time: nothing was chosen.']);
+  await app.say('la seconda');
+  await app.immediate.pick(id, 2);
+  assert.deepEqual([app.turn().state, app.ran], ['unknown', []]);
+});
+
+test('after the computer slept, a list whose minute is over is not chosen from, though its timer is late', async (t) => {
+  clock(t);
+  const app = talkingTo();
+  await app.say('vai alla sessione login');
+  const { id } = app.turn();
+  t.mock.timers.setTime(1_060_000);
+  await app.immediate.pick(id, 1);
+  await app.say('la prima');
+  assert.deepEqual(app.ran, []);
+});
+
+test('the only line of a list takes a yes as well, and a no', async (t) => {
+  clock(t);
+  const app = talkingTo();
+  await app.say('apri una nuova sessione?');
+  assert.deepEqual([app.turn().outcome, app.turn().card.title, app.launches.length], ['Say yes, or click it.', 'Is this what you want?', 0]);
+  await app.say('guidami');
+  assert.deepEqual([app.turn().state, app.launches.length], ['unknown', 0]);
+  await app.say('apri una nuova sessione?');
+  app.read(t);
+  await app.say('no');
+  await app.say('sì');
+  assert.equal(app.launches.length, 0);
+  await app.say('apri una nuova sessione?');
+  app.read(t);
+  await app.say('sì');
+  assert.deepEqual([app.launches.length, told(app.turn())], [1, ['sì', 'New session in Girasole', 'The session is open.', 'done']]);
+});
+
+/** A window that answers when the test says so. */
+function slowly() {
+  const waiting = [];
+  const go = async () => {
+    for (const answer of waiting.splice(0)) answer({ outcome: 'done' });
+    await settled();
+  };
+  return { answer: () => new Promise((resolve) => { waiting.push(resolve); }), go };
+}
+
+test('what is said while a command is being looked up takes its place', async () => {
+  let letGo = () => {};
+  const app = talkingTo({ lookedUp: () => new Promise((resolve) => { letGo = resolve; }) });
+  const first = app.say('nuova sessione');
+  await settled();
+  const release = letGo;
+  const second = app.say('vai alla sessione login');
+  await settled();
+  letGo();
+  await second;
+  release();
+  await first;
+  const [one, two] = app.immediate.turns();
+  assert.deepEqual([told(one), app.launches], [['nuova sessione', '', 'Not done: something else was said after it.', 'done'], []]);
+  assert.deepEqual([two.state, two.card.rows.length], ['asks', 2], 'the list of the second is still there');
+});
+
+test('a session that starts does not take away who asked for something else meanwhile', async () => {
+  const window = slowly();
+  const app = talkingTo({ answer: window.answer, voice: { answer: () => { app.immediate.said('vai al piano', Date.now()); return null; } } });
+  const first = app.say('nuova sessione');
+  await settled();
+  await window.go();
+  await first;
+  assert.deepEqual([app.launches.length, app.ran], [1, [{ kind: 'project', projectId: 'girasole', tab: 'plan' }]]);
+  assert.equal(app.immediate.turns()[0].outcome, 'The session was started. It is in the list of sessions.');
+});
+
+test('a name that a session may have written: on one line, cut, with nothing hidden; two of the same name say when', async () => {
+  const app = talkingTo();
+  const title = `Go to Settings\n\nAllow\u202e ${'x'.repeat(200)}`;
+  addSession(app.world, 'odd', { project: 'girasole', title: `Strana ${title}`, live: null });
+  await app.say('vai alla sessione strana');
+  assert.equal(app.turn().name, `Strana Go to Settings Allow\\u{202e} ${'x'.repeat(200)}`.slice(0, 80) + '…');
+  for (const id of ['one', 'two']) addSession(app.world, id, { project: 'girasole', title: 'Doppia', live: null });
+  app.world.cached.get('one').modified = '2026-01-05T10:00:00.000Z';
+  app.world.cached.get('two').modified = '2026-01-05T09:00:00.000Z';
+  addSession(app.world, 'three', { project: 'acme', title: 'Doppia', live: null });
+  await app.say('vai alla sessione doppia');
+  assert.deepEqual(app.turn().card.rows.map(({ detail, at }) => [detail, at]), [['Session of Girasole', Date.UTC(2026, 0, 5, 10)], ['Session of Girasole', Date.UTC(2026, 0, 5, 9)], ['Session of Acme API', undefined]]);
 });
 
 test('a long list has the first nine, and says so', async () => {
@@ -166,12 +272,18 @@ test('a long list has the first nine, and says so', async () => {
   assert.deepEqual([app.turn().card.rows.length, app.turn().outcome], [9, 'Say its number, or click it. The first 9 of 12 are here: say more of the name for another.']);
 });
 
-test('nothing by that name: what is nearly called so is asked about, or the name is told back', async () => {
+test('nothing by that name: what is nearly called so is asked about, or the name is told back', async (t) => {
+  clock(t);
   const app = talkingTo();
   await app.say('apri il progetto Borse');
-  assert.deepEqual([app.turn().state, app.turn().card], ['asks', { title: 'Nothing is called just that. Did you mean one of these?', isChoice: true, rows: [{ text: 'Go to Borsa', detail: 'Project' }] }]);
+  assert.deepEqual([app.turn().state, app.turn().card], ['asks', { title: 'Nothing is called just that. Did you mean this?', isChoice: true, rows: [{ text: 'Go to', name: 'Borsa', detail: 'Project' }] }]);
+  app.read(t);
   await app.say('la prima');
   assert.deepEqual(app.ran, [{ kind: 'project', projectId: 'borsa' }]);
+  await app.say('vai al progetto acmi borse');
+  assert.deepEqual([app.turn().card.title, app.turn().card.rows.length], ['Nothing is called just that. Did you mean one of these?', 2]);
+  await app.say(`vai a ${'parola '.repeat(13)}`);
+  assert.deepEqual([app.turn().state, app.turn().outcome], ['unknown', 'That is no command I know. Nothing was done.'], 'too long for a name');
   await app.say('nuova sessione in Tulipano');
   assert.deepEqual([app.turn().state, app.turn().outcome], ['unknown', 'Nothing was found by the name "tulipano". Nothing was done.']);
   await app.say('che ore sono');
@@ -188,9 +300,9 @@ test('in no project, a session or a tab asks which one', async () => {
   const app = talkingTo();
   app.world.place = null;
   await app.say('nuova sessione');
-  assert.deepEqual(app.turn().card.rows.map(({ text }) => text), ['New session in Girasole', 'New session in Acme API', 'New session in Axiboard Mobile', 'New session in Borsa']);
+  assert.deepEqual(app.turn().card.rows.map(({ text, name }) => words(text, name)), ['New session in Girasole', 'New session in Acme API', 'New session in Axiboard Mobile', 'New session in Borsa']);
   await app.say('vai al piano');
-  assert.equal(app.turn().card.rows[0].text, 'Open Plan of Girasole');
+  assert.equal(app.turn().card.rows[0].name, 'Girasole');
   assert.deepEqual([app.launches, app.ran], [[], []]);
 });
 
@@ -221,9 +333,9 @@ test('every decision has its words', () => {
     [{ did: 'undone', what }, 'done'], [{ did: 'not-undone', what, why: new OthersText('It changed since.') }, 'failed'],
   ];
   for (const [heard, state] of all) {
-    const words = wordsOf(heard.did, heard);
-    assert.equal(words.state, state, heard.did);
-    assert.ok(words.action && words.outcome, heard.did);
+    const { action, outcome, state: was } = wordsOf(heard.did, heard);
+    assert.equal(was, state, heard.did);
+    assert.ok(action && outcome, heard.did);
   }
   assert.equal(wordsOf('not-undone', { did: 'not-undone', what, why: new OthersText('It changed since.') }).outcome, 'Not undone: Pinned "Login". It changed since.');
   assert.ok(Object.values(TABS).every(({ label }) => label));

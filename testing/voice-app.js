@@ -45,9 +45,9 @@ function fakeListening(/** @type {Record<string, unknown>} */ settings = {}) {
 
 /**
  * `answer`: what the launcher answers for the nth session, when it does not start it. `main`: the main window, when there is one.
- * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation; listening?: ReturnType<typeof fakeListening>['listening']; main?: ReturnType<import('../src/main/app/voice-wiring').VoiceDeps['mainWindow']> }} [options]
+ * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation; listening?: ReturnType<typeof fakeListening>['listening']; main?: ReturnType<import('../src/main/app/voice-wiring').VoiceDeps['mainWindow']>; windowOf?: import('../src/main/app/voice-wiring').VoiceDeps['windowOf'] }} [options]
  */
-function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION, listening = fakeListening().listening, main = null } = {}) {
+function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION, listening = fakeListening().listening, main = null, windowOf = () => null } = {}) {
   const app = createManageApp(world);
   const launches = /** @type {Launched[]} */ ([]);
   const logged = /** @type {string[]} */ ([]);
@@ -72,7 +72,7 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
   const voice = createVoice({
     ipcMain: { on() {}, handle: (channel, handler) => { handlers.set(channel, handler); } }, mainWindow: () => main, focusedWindow: () => null, isPlace: () => false, bringForward: (win) => { raised.push(win); },
     sessionTools: { control: app.control, host: app.host, changeView }, launcher,
-    ...dictation, listening,
+    ...dictation, listening, windowOf,
     log: { info: (...args) => { logged.push(args.map(String).join(' ')); }, error: (...args) => { world.errors.push(args); } },
   });
   const confirmations = app.host.app.confirmations();

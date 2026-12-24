@@ -563,6 +563,7 @@
   "updaterCheck": "function",
   "updaterDownload": "function",
   "updaterInstall": "function",
+  "voiceListInSight": "function",
   "watchFile": "function",
   "writeClipboard": "function",
   "writeHandoff": "function",

@@ -2,9 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One thing said or typed to the voice: the words, what they were taken for,
 // what came of it, and a card with a list. A list to choose from has numbers,
-// as its lines are chosen by saying them too.
+// as its lines are chosen by saying them too: the main process is told while
+// all of it is in sight. A name is set apart from the app's words, as a session
+// may have written it.
+import { useCallback, useRef } from 'react';
 import type { ReactElement } from 'react';
 import type { VoiceCard, VoiceCardRow, VoiceTurn } from '../../../common/ipc/voice-api';
+import { useInSight } from '../confirmations/answer-guards';
 import { openFileInWindow } from '../files/files-view';
 
 function openRow(opens: NonNullable<VoiceCardRow['opens']>): void {
@@ -12,11 +16,19 @@ function openRow(opens: NonNullable<VoiceCardRow['opens']>): void {
   else void window.api.openExternal(opens.url);
 }
 
+/** The app's words, then the name of something. */
+function Named({ words, name }: Readonly<{ words: string; name: string | undefined }>): ReactElement {
+  return <>{words}{name ? <> <bdi className="voice-name">{name}</bdi></> : null}</>;
+}
+
+const timeOf = (at: number): string => new Date(at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+
 function Line({ row }: Readonly<{ row: VoiceCardRow }>): ReactElement {
+  const detail = [row.detail, row.at && timeOf(row.at)].filter(Boolean).join(', ');
   return (
     <>
-      <span className="voice-line-text">{row.text}</span>
-      {row.detail ? <span className="voice-line-detail">{row.detail}</span> : null}
+      <span className="voice-line-text"><Named words={row.text} name={row.name} /></span>
+      {detail ? <span className="voice-line-detail">{detail}</span> : null}
     </>
   );
 }
@@ -27,26 +39,43 @@ function Row({ row, onPick }: Readonly<{ row: VoiceCardRow; onPick: (() => void)
   return <li>{press ? <button type="button" className="voice-line" onClick={press}><Line row={row} /></button> : <div className="voice-line"><Line row={row} /></div>}</li>;
 }
 
-function Card({ card, onPick }: Readonly<{ card: VoiceCard; onPick: (place: number) => void }>): ReactElement {
-  const rows = card.rows.map((row, at) => <Row key={at} row={row} onPick={card.isChoice ? () => { onPick(at + 1); } : null} />);
+/** Nothing of a list is out of its box. */
+const ALL_READ = { current: true };
+
+function Choices({ turn, card }: Readonly<{ turn: number; card: VoiceCard }>): ReactElement {
+  const list = useRef<HTMLOListElement>(null);
+  const say = useCallback((isInSight: boolean) => { void window.api.voiceListInSight(turn, isInSight); }, [turn]);
+  useInSight(list, { read: ALL_READ, say });
   return (
-    <div className="voice-card">
-      <div className="voice-card-title">{card.title}</div>
-      {card.isChoice ? <ol className="voice-lines voice-lines--numbered">{rows}</ol> : <ul className="voice-lines">{rows}</ul>}
-    </div>
+    <ol ref={list} className="voice-lines voice-lines--numbered" aria-label={card.title}>
+      {card.rows.map((row, at) => <Row key={at} row={row} onPick={() => { void window.api.pickForVoice(turn, at + 1); }} />)}
+    </ol>
   );
 }
 
-/** The newest one: a screen reader hears what came of it. */
-export function TurnView({ turn }: Readonly<{ turn: VoiceTurn }>): ReactElement {
+function Card({ turn, card }: Readonly<{ turn: number; card: VoiceCard }>): ReactElement {
+  if (card.isChoice) return <Choices key={turn} turn={turn} card={card} />;
+  return <ul className="voice-lines" aria-label={card.title}>{card.rows.map((row, at) => <Row key={at} row={row} onPick={null} />)}</ul>;
+}
+
+/** What came of it: a screen reader reads it as it changes. */
+function Outcome({ turn }: Readonly<{ turn: VoiceTurn }>): ReactElement {
   return (
-    <section className={`voice-turn voice-turn--${turn.state}`} aria-label="What you said last">
-      <p className="voice-said">{turn.said}</p>
-      <div role="status">
-        {turn.action ? <p className="voice-action">{turn.action}</p> : null}
-        <p className="voice-outcome">{turn.state === 'working' ? 'Working on it…' : turn.outcome}</p>
-      </div>
-      {turn.card ? <Card card={turn.card} onPick={(place) => { void window.api.pickForVoice(turn.id, place); }} /> : null}
+    <>
+      {turn.action ? <p className="voice-action"><Named words={turn.action} name={turn.name} /></p> : null}
+      <p className="voice-outcome">{turn.state === 'working' ? 'Working on it…' : turn.outcome}</p>
+      {turn.card ? <p className="voice-card-title">{turn.card.title}</p> : null}
+    </>
+  );
+}
+
+/** The newest one, or the place where it will be: a reader reads only what comes into a region that was there before. */
+export function TurnView({ turn }: Readonly<{ turn: VoiceTurn | undefined }>): ReactElement {
+  return (
+    <section className={`voice-turn voice-turn--${turn?.state ?? 'none'}`} aria-label={turn && 'What you said last'}>
+      {turn ? <p className="voice-said">{turn.said}</p> : null}
+      <div role="status">{turn ? <Outcome turn={turn} /> : null}</div>
+      {turn?.card ? <Card turn={turn.id} card={turn.card} /> : null}
     </section>
   );
 }
@@ -56,8 +85,8 @@ export function EarlierTurns({ turns }: Readonly<{ turns: readonly VoiceTurn[] }
   if (!turns.length) return null;
   return (
     <ol className="voice-earlier" aria-label="Said before">
-      {turns.map(({ id, said, action, outcome }) => (
-        <li key={id} title={outcome}><span className="voice-earlier-said">{said}</span><span className="voice-line-detail">{action || outcome}</span></li>
+      {turns.map(({ id, said, action, name, outcome }) => (
+        <li key={id} title={outcome}><span className="voice-earlier-said">{said}</span><span className="voice-line-detail">{action ? <Named words={action} name={name} /> : outcome}</span></li>
       ))}
     </ol>
   );

@@ -39,10 +39,10 @@ function worldOf(/** @type {World['projects']} */ projects) {
 }
 
 /**
- * `answer`: what the window says to a command it is asked for.
- * @param {{ projects?: World['projects']; world?: World; answer?: (command: AppCommand) => AppCommandAnswer; voice?: Parameters<typeof createVoiceApp>[0] }} [given]
+ * `answer`: what the window says to a command it is asked for. `lookedUp`: over when it is known where the user is.
+ * @param {{ projects?: World['projects']; world?: World; answer?: (command: AppCommand) => AppCommandAnswer | Promise<AppCommandAnswer>; lookedUp?: () => Promise<void>; voice?: Parameters<typeof createVoiceApp>[0] }} [given]
  */
-function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = () => ({ outcome: 'done' }), voice: options = {} } = {}) {
+function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = () => ({ outcome: 'done' }), lookedUp = async () => {}, voice: options = {} } = {}) {
   const app = createVoiceApp({ world, ...options });
   const { host, voice, confirmations } = app;
   const ran = /** @type {AppCommand[]} */ ([]);
@@ -56,13 +56,20 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
       projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),
       fileNames: async folders => folders.map(folder => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
     }),
-    projectInFront: async () => world.place?.projectId ?? null, showWhatWaits: () => { shown.times++; },
+    projectInFront: async () => { await lookedUp(); return world.place?.projectId ?? null; }, showWhatWaits: () => { shown.times++; },
     changed: (turns) => { told.push(turns); },
     log: { error: (...args) => { errors.push(args); } },
   });
   return {
     ...app, world, immediate, ran, told, errors, shown,
     say: (/** @type {string} */ said, at = Date.now()) => immediate.said(said, at),
+    /** The list of the last turn is on the screen, for as long as it takes to read it: the clock is the test's. */
+    read: (/** @type {import('node:test').TestContext} */ t) => {
+      for (let time = 0; time < 5; time++) {
+        immediate.listInSight(immediate.turns().at(-1)?.id ?? 0, 1, true);
+        t.mock.timers.tick(250);
+      }
+    },
     /** The last thing said, and what came of it. */
     turn: () => /** @type {import('../src/common/ipc/voice-api').VoiceTurn} */ (immediate.turns().at(-1)),
   };

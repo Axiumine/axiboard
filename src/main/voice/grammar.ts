@@ -8,7 +8,7 @@
 //
 // A sentence may be read in more ways than one, as a project may be called
 // "Plan": all of them are given, and what there is by those names says which
-// one was meant, or that the user must be asked (find.ts, immediate.ts).
+// one was meant, or that the user must be asked (meaning.ts).
 
 import { keysOf } from '../../common/unknown-values';
 import type { Cli } from '../session-control-types';
@@ -35,6 +35,17 @@ export type Reading =
   /** Without a kind, a project or a session. */
   | { do: 'go'; kind?: Kind; name: Said };
 
+export interface Sentence {
+  /**
+   * The ways to read the words just as they were said, then those without the
+   * last thing said around them, and so on: a project may be called "Grazie", so
+   * a "grazie" is taken off only when nothing is found with it.
+   */
+  tries: readonly (readonly Reading[])[];
+  /** "A new session?", with no "can you": it asks for nothing, or not surely. */
+  isQuestion: boolean;
+}
+
 /** Longer than this it is a speech. */
 const MAX_CHARS = 160;
 const MAX_NAME_WORDS = 12;
@@ -47,7 +58,9 @@ const each = (first: readonly string[], second: readonly string[]): string[] => 
 
 const FIRST = phrases(...AROUND, ...BEFORE, 'adesso', 'ora', 'now');
 const LAST = phrases(...AROUND, 'adesso', 'ora', 'subito', 'now', 'right now');
-const POLITE = phrases('puoi', 'mi puoi', 'potresti', 'mi potresti', 'vorrei', 'voglio', 'mi', 'can you', 'could you', 'would you', 'I want to', 'I\'d like to', 'I would like to', 'let\'s');
+/** A request, for all its question mark. */
+const CAN_YOU = ['puoi', 'mi puoi', 'potresti', 'mi potresti', 'can you', 'could you', 'would you'];
+const POLITE = phrases(...CAN_YOU, 'vorrei', 'voglio', 'mi', 'I want to', 'I\'d like to', 'I would like to', 'let\'s');
 const OPEN = ['apri', 'aprimi', 'apri pure', 'aprire', 'aprirmi', 'open', 'open up'];
 const START = phrases(...OPEN, 'crea', 'creami', 'creare', 'avvia', 'avviami', 'avviare', 'inizia', 'iniziare', 'fai', 'fammi', 'lancia', 'start', 'begin', 'create', 'make', 'launch');
 const GO = phrases(
@@ -84,19 +97,18 @@ function begun(words: Words): Words {
   for (let next = past(left, FIRST); next; next = past(left, FIRST)) left = next;
   return left;
 }
-/** Without what may be said after it. */
-function ended(words: Words): Words {
-  let left = words;
-  for (let next = upTo(left, LAST); next; next = upTo(left, LAST)) left = next;
-  return left;
+/** As they are, then without what may be said after a request, a thing at a time from the last. */
+function shorterAndShorter(words: Words): Words[] {
+  const next = upTo(words, LAST);
+  return [words, ...(next ? shorterAndShorter(next) : [])];
 }
 const isOneOf = (words: Words, of: readonly Words[]): boolean => past(words, of)?.length === 0;
 
 // --- The words of a name ---
 
-/** The same name with and without what may be around it: an article, a "please" after it. The longest first. */
+/** The same name with and without an article. */
 function namesIn(words: Words): Words[] {
-  const all = [words, skip(words, ARTICLES)].flatMap(name => [name, ended(name)]).filter(name => name.length > 0 && name.length <= MAX_NAME_WORDS);
+  const all = [words, skip(words, ARTICLES)].filter(name => name.length > 0 && name.length <= MAX_NAME_WORDS);
   return [...new Map(all.map(name => [name.join(' '), name])).values()];
 }
 const said = (names: readonly Words[]): string[] => [...new Set(names.map(name => name.join(' ')))];
@@ -145,26 +157,28 @@ function newSession(words: Words, hasVerb: boolean): { cli: Cli | undefined; lef
 }
 
 /** "In Girasole con Codex": the CLI said last, and the project before it. "In Codex" says which CLI alone. */
-function withCliLast(inside: Words): Reading | null {
+function withCliLast(inside: Words, exactly: Pick<Said, 'isExact'>): Reading | null {
   const last = CLI_SAID.find(({ said: named }) => upTo(inside, [named]));
   if (!last) return null;
   if (isOneOf(inside, [last.said])) return { do: 'start', cli: last.cli };
   const project = projectIn(inside.slice(0, -last.said.length));
-  return project && { do: 'start', cli: last.cli, project };
+  return project && { do: 'start', cli: last.cli, project: { ...project, ...exactly } };
 }
 
-/** Where it opens: here, or in the project that is named, after which its CLI may still come. */
+/** In the project that is named, after which its CLI may still come: but one may be called just what was said, the CLI's name and all. `exactly`: as in "una nuova sessione Girasole", nothing says that it is one. */
+function namedAs(start: Reading & { do: 'start' }, words: Words, exactly: Pick<Said, 'isExact'>): Reading[] {
+  const project = projectIn(words);
+  if (!project) return [];
+  const reading = start.cli ? null : withCliLast(words, exactly);
+  return reading ? [reading, { ...start, project: { ...project, isExact: true } }] : [{ ...start, project: { ...project, ...exactly } }];
+}
+
+/** Where it opens: here, or in the project that is named. */
 function startsIn({ cli, left }: { cli: Cli | undefined; left: Words }): Reading[] {
   const start = { do: 'start', ...(cli && { cli }) } as const;
-  const rest = ended(left);
-  if (!rest.length || isOneOf(rest, HERE)) return [start];
-  const inside = past(rest, WHERE);
-  if (!inside) return [{ ...start, project: { names: said(namesIn(rest)), isExact: true } }];
-  const project = projectIn(inside);
-  if (!project) return [];
-  const reading = cli ? null : withCliLast(inside);
-  // A project may be called just what was said, the CLI's name and all.
-  return reading ? [reading, { ...start, project: { ...project, isExact: true } }] : [{ ...start, project }];
+  if (!left.length || isOneOf(left, HERE)) return [start];
+  const inside = past(left, WHERE);
+  return inside ? namedAs(start, inside, {}) : namedAs(start, left, { isExact: true });
 }
 
 // --- A place, or something by its name ---
@@ -180,16 +194,20 @@ function tabsIn(words: Words): Reading[] {
   });
 }
 
-/** "Il piano di Girasole", "Girasole's plan". */
+/** "Il piano di Girasole", "Girasole's plan"; and "il piano Girasole", where nothing says that it is one. */
 function projectsOf(words: Words, tab: readonly Words[]): Said[] {
   return namesIn(words).flatMap((name) => {
-    const after = past(past(name, tab) ?? [], OF);
-    const before = upTo(upTo(name, tab) ?? [], [['s']]);
-    return [after, before].flatMap(project => (project && projectIn(project)) ?? []);
+    // "La scheda Git di Girasole", "the Git tab of Girasole", "Girasole's Git tab".
+    const [after, before] = [skip(past(skip(name, TAB), tab) ?? [], TAB), upTo(upTo(name, TAB) ?? name, tab) ?? []];
+    const named = [past(after, OF), upTo(before, [['s']])].flatMap(project => (project && projectIn(project)) ?? []);
+    const bare = [after, before].flatMap(project => projectIn(project) ?? []);
+    return [...named, ...bare.map(project => ({ ...project, isExact: true }) as const)];
   });
 }
 
 function goesTo(words: Words): Reading[] {
+  // "Vai a": more was coming.
+  if (!skip(words, ARTICLES).length) return [];
   const names = said(namesIn(words));
   const place = names.map(name => PLACE_SAID.get(name)).find(found => found);
   const named = keysOf(NOUNS).map(kind => ({ kind, names: said(namedBy(NOUNS[kind], words)) })).filter(({ names: those }) => those.length > 0);
@@ -201,13 +219,19 @@ function goesTo(words: Words): Reading[] {
   ];
 }
 
-/** Every way to read a whole sentence as a command; none when it is not one. */
-export function readingsOf(sentence: string): Reading[] {
-  const text = (afterName(sentence) ?? sentence).normalize('NFKC');
-  if (text.length > MAX_CHARS || CUT.test(text)) return [];
-  const words = begun(skip(begun(plain(text).split(' ')), POLITE));
+/** Every way to read these words, all of them, as a command. */
+function readingsOfWords(words: Words): Reading[] {
   const start = past(words, START);
   const go = past(words, GO);
   const session = newSession(start ?? words, start !== null);
   return [...(session ? startsIn(session) : []), ...(go ? goesTo(go) : [])];
+}
+
+/** Every way to read a whole sentence as a command; none when it is not one. */
+export function read(sentence: string): Sentence {
+  const text = (afterName(sentence) ?? sentence).normalize('NFKC');
+  if (text.length > MAX_CHARS || CUT.test(text)) return { tries: [], isQuestion: false };
+  const said = begun(plain(text).split(' '));
+  const tries = shorterAndShorter(begun(skip(said, POLITE))).map(readingsOfWords).filter(readings => readings.length > 0);
+  return { tries, isQuestion: text.includes('?') && !past(said, phrases(...CAN_YOU)) };
 }

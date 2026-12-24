@@ -242,7 +242,7 @@ test('a question answered elsewhere or out of time goes, and a late first read d
   await settle(() => { read(first); });
   expect(texts('.confirm-title')).toEqual(['Start the task "three"']);
   await tell([]);
-  expect(document.querySelector('.confirm-stack')).toBeNull();
+  expect(document.querySelector('.confirm-stack')?.childElementCount).toBe(0);
 });
 
 test('a window of one session or project shows the questions of its own sessions only', async () => {
@@ -259,5 +259,5 @@ test('a window of one session or project shows the questions of its own sessions
 test('a window without the questions in its api shows nothing', async () => {
   Object.assign(window, { api: undefined });
   await install();
-  expect(document.querySelector('.confirm-stack')).toBeNull();
+  expect(document.querySelector('.confirm-stack')?.childElementCount).toBe(0);
 });

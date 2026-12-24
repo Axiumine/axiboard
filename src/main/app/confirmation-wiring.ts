@@ -35,7 +35,7 @@ export interface ConfirmationWiringDeps {
 
 /** Electron's own, read at the first question: tests load this module without it. */
 // eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: Electron is not there when a test loads this module
-const electronWindowOf = (page: WebContents): SeenWindow | null => (require('electron') as typeof import('electron')).BrowserWindow.fromWebContents(page);
+export const electronWindowOf = (page: WebContents): SeenWindow | null => (require('electron') as typeof import('electron')).BrowserWindow.fromWebContents(page);
 
 const liveSession = (sessions: ConfirmationWiringDeps['activeSessions'], id: string): AskingSession | undefined =>
   [...sessions].find(([key, session]) => (session.realSessionId || key) === id)?.[1];

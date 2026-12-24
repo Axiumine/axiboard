@@ -11,6 +11,7 @@ import type { VoiceTurn } from '../../../common/ipc/voice-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { VoiceQuestions } from '../confirmations/ConfirmationCards';
 import { ChangesByVoice } from './ChangesByVoice';
+import { keepFocus } from './keep-focus';
 import { SayField } from './SayField';
 import { EarlierTurns, TurnView } from './TurnView';
 
@@ -48,10 +49,10 @@ export function VoicePanel(): ReactElement {
   const last = turns.at(-1);
   const say = (text: string, startedAt = Date.now()): void => { void window.api.sayToVoice(text, startedAt); };
   return (
-    <div className="voice-panel">
+    <div className="voice-panel" ref={keepFocus}>
       <SayField onSay={say} />
       <VoiceQuestions />
-      {last ? <TurnView turn={last} /> : null}
+      <TurnView turn={last} />
       {!last || last.state === 'unknown' ? <Examples onSay={say} /> : null}
       <EarlierTurns turns={turns.slice(0, -1).reverse()} />
       <ChangesByVoice />

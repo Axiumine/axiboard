@@ -121,7 +121,24 @@ test('a line of a list is picked by a click; a running session comes first', asy
   assert.deepEqual(card.rows.map(({ detail }) => detail), ['Session of App, running', 'Session of App']);
   await app.call('pick-for-voice', appPageEvent(), id, 1);
   const [turn] = await app.call('get-voice-turns', appPageEvent());
-  assert.deepEqual([turn.card, turn.action, turn.state], [null, 'Go to Login', 'failed'], 'there is no window here to show it');
+  assert.deepEqual([turn.card, turn.action, turn.name, turn.state], [null, 'Go to', 'Login', 'failed'], 'there is no window here to show it');
+});
+
+test('a list is in sight when a page of the app says so, in a window in front of the user', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
+  const seen = { isVisible: () => true, isMinimized: () => false, isFocused: () => true, isAlwaysOnTop: () => false };
+  for (const [event, win, picks] of [[appPageEvent(), seen, true], [appPageEvent(), { ...seen, isFocused: () => false }, false], [appPageEvent(), null, false], [null, seen, false]]) {
+    const world = Object.assign(createWorld({ permissionMode: null }), { place: { view: 'project', projectId: 'app' } });
+    const app = createVoiceApp({ world, windowOf: () => win });
+    await app.voice.immediate.said('nuova sessione?', Date.now());
+    const [{ id }] = app.voice.immediate.turns();
+    for (let time = 0; time < 5; time++) {
+      await app.handlers.get('voice-list-in-sight')(event && { ...event, sender: { ...event.sender, id: 3 } }, id, true);
+      t.mock.timers.tick(250);
+    }
+    await app.voice.immediate.said('sì', Date.now());
+    assert.equal(app.launches.length, picks ? 1 : 0);
+  }
 });
 
 test('no phone, no frame in a page and no empty text says anything', async () => {

@@ -560,6 +560,7 @@
   "updaterCheck": "invoke updater-check",
   "updaterDownload": "invoke updater-download",
   "updaterInstall": "invoke updater-install",
+  "voiceListInSight": "invoke voice-list-in-sight",
   "watchFile": "invoke watch-file",
   "writeClipboard": "invoke clipboard-write-text",
   "writeHandoff": "invoke write-handoff",

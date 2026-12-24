@@ -2,8 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import type { AppCommandDone, AskedAppCommand } from '../shortcuts/app-commands';
 
-/** A line of a card. `opens`: a file by its path, or a page, which a click opens as the app does. */
-export interface VoiceCardRow { text: string; detail?: string; opens?: { path: string } | { url: string } }
+/**
+ * A line of a card. `text`: the app's words. `name`: the name after them, which
+ * others may have written, and is set apart from them. `at`: when it was used
+ * last, where nothing else tells two apart. `opens`: a file by its path, or a
+ * page, which a click opens as the app does.
+ */
+export interface VoiceCardRow { text: string; name?: string; detail?: string; at?: number; opens?: { path: string } | { url: string } }
 export interface VoiceCard {
   title: string;
   rows: VoiceCardRow[];
@@ -17,6 +22,8 @@ export interface VoiceTurn {
   said: string;
   /** What it was taken for; '' while nobody knows, or when it was not understood. */
   action: string;
+  /** The name of what it is done on, after `action`: others may have written it. '' with none. */
+  name: string;
   outcome: string;
   /** 'asks': the user is to choose, or to answer. 'unknown': it was not understood, and nothing was done. */
   state: 'working' | 'done' | 'asks' | 'failed' | 'unknown';
@@ -35,5 +42,7 @@ export interface VoiceApi {
   sayToVoice(text: string, startedAt: number): Promise<void>;
   /** The line that was clicked in the list of a turn, from 1. */
   pickForVoice(turn: number, place: number): Promise<void>;
+  /** All of the list of a turn is in sight, or not any more: a number that is said counts only while it is. */
+  voiceListInSight(turn: number, isInSight: boolean): Promise<void>;
   onVoiceTurnsChanged: (callback: (turns: VoiceTurn[]) => void) => () => void;
 }

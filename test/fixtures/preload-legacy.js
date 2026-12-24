@@ -626,6 +626,7 @@ contextBridge.exposeInMainWorld('api', {
   getVoiceTurns: () => ipcRenderer.invoke('get-voice-turns'),
   sayToVoice: (text, startedAt) => ipcRenderer.invoke('say-to-voice', text, startedAt),
   pickForVoice: (turn, place) => ipcRenderer.invoke('pick-for-voice', turn, place),
+  voiceListInSight: (turn, isInSight) => ipcRenderer.invoke('voice-list-in-sight', turn, isInSight),
   onVoiceTurnsChanged: (callback) => {
     const handler = (_event, turns) => callback(turns);
     ipcRenderer.on('voice-turns-changed', handler);

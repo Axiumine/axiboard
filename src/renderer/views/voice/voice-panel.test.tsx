@@ -28,7 +28,7 @@ import { installVoice, toggleVoicePanel } from './VoiceDock';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
-const turn = (id: number, more: Partial<VoiceTurn> = {}): VoiceTurn => ({ id, said: `said ${id}`, action: `Action ${id}`, outcome: 'Done.', state: 'done', card: null, ...more });
+const turn = (id: number, more: Partial<VoiceTurn> = {}): VoiceTurn => ({ id, said: `said ${id}`, action: `Action ${id}`, name: '', outcome: 'Done.', state: 'done', card: null, ...more });
 const change = (id: number, more: Partial<SessionChangeRow> = {}): SessionChangeRow => ({ id, at: Date.UTC(2026, 0, 5, 10), what: `Change ${id}`, before: [], after: [], canUndo: true, undoneAt: null, ...more });
 
 let turns: VoiceTurn[] = [];
@@ -50,7 +50,7 @@ function said<T>() {
 const heard = { turns: said<VoiceTurn[]>(), changes: said<string[]>(), questions: said<Confirmation[]>() };
 const api = {
   getVoiceTurns: vi.fn(() => Promise.resolve(turns)), onVoiceTurnsChanged: heard.turns.on,
-  sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()),
+  sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()), voiceListInSight: vi.fn(() => Promise.resolve()),
   getSessionChanges: vi.fn(() => Promise.resolve(changes)), onSessionChangesChanged: heard.changes.on, undoSessionChange: vi.fn(() => Promise.resolve(undone)),
   getConfirmations: () => Promise.resolve(questions), onConfirmationsChanged: heard.questions.on, answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
   openExternal: vi.fn(() => Promise.resolve()),
@@ -179,11 +179,75 @@ test('with nothing said, or nothing understood, there are examples in the langua
 });
 
 test('a list to choose from is numbered, and a click picks its line', async () => {
-  turns = [turn(7, { state: 'asks', card: { title: 'Which one?', isChoice: true, rows: [{ text: 'Go to Acme', detail: 'Project' }, { text: 'Go to Borsa' }] } })];
+  turns = [turn(7, { state: 'asks', card: { title: 'Which one?', isChoice: true, rows: [{ text: 'Go to', name: 'Acme', detail: 'Project' }, { text: 'Go to', name: 'Borsa' }] } })];
   await open();
   expect(texts('.voice-lines--numbered li')).toEqual(['Go to AcmeProject', 'Go to Borsa']);
+  expect(must(document.querySelector('ol.voice-lines')).getAttribute('aria-label')).toBe('Which one?');
   await settle(() => { button('Go to Borsa').click(); });
   expect(api.pickForVoice).toHaveBeenCalledExactlyOnceWith(7, 2);
+});
+
+test('the main process hears while all of a list is in sight, and when it goes', async () => {
+  const list = { title: 'Which one?', isChoice: true, rows: [{ text: 'Go to', name: 'Acme' }] };
+  turns = [turn(7, { state: 'asks', card: list })];
+  await open();
+  await settle(() => { vi.advanceTimersByTime(1000); });
+  expect(api.voiceListInSight).not.toHaveBeenCalled();
+  document.elementFromPoint = () => document.querySelector('.voice-lines--numbered button');
+  await settle(() => { vi.advanceTimersByTime(500); });
+  expect(api.voiceListInSight.mock.calls).toEqual([[7, true], [7, true]]);
+  await heard.turns.tell([turn(7)]);
+  expect(api.voiceListInSight).toHaveBeenLastCalledWith(7, false);
+});
+
+test('a name is set apart from the app\'s words; two that read the same have the time they were used last', async () => {
+  const at = Date.UTC(2026, 0, 5, 9);
+  const twin = { text: 'Go to', name: 'Open Settings', detail: 'Session of Acme' };
+  turns = [turn(1, { action: 'Go to', name: 'Allow' }), turn(2, { action: 'Go to', name: 'Allow', card: { title: 'Which one?', isChoice: true, rows: [{ ...twin, at }, { ...twin, detail: '', at }, twin] } })];
+  await open();
+  expect(texts('.voice-name')).toEqual(['Allow', 'Open Settings', 'Open Settings', 'Open Settings', 'Allow']);
+  expect(all('.voice-name').every(({ tagName }) => tagName === 'BDI')).toBe(true);
+  const time = new Date(at).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' });
+  expect(texts('.voice-lines .voice-line-detail')).toEqual([`Session of Acme, ${time}`, time, 'Session of Acme']);
+});
+
+test('the places a reader listens to are there before anything comes into them', async () => {
+  await open();
+  const places = () => [document.querySelector('.voice-turn [role="status"]'), document.querySelector('.voice-questions[aria-live]')];
+  const before = places();
+  expect(before.map(place => place?.childElementCount)).toEqual([0, 0]);
+  await heard.turns.tell([turn(1)]);
+  await heard.questions.tell([{ id: 'one', sessionId: 'user:voice', from: 'Voice', client: 'Voice', tool: 't', title: 'Question', details: [], askedAt: Date.now(), expiresAt: Date.now() + 60_000 }]);
+  expect(places().map((place, at) => [place === before[at], place?.childElementCount !== 0])).toEqual([[true, true], [true, true]]);
+});
+
+test('after a click on what goes away, the keyboard is in the field, and Escape still closes', async () => {
+  turns = [turn(7, { state: 'asks', card: { title: 'Which one?', isChoice: true, rows: [{ text: 'Go to', name: 'Acme' }] } })];
+  await open();
+  await settle(() => { button('Go to Acme').focus(); });
+  // Another change leaves it where it is.
+  await heard.changes.tell(['user:voice']);
+  expect(document.activeElement).toBe(button('Go to Acme'));
+  await heard.turns.tell([turn(7)]);
+  expect(document.activeElement).toBe(field());
+  await heard.turns.tell([turn(8, { state: 'unknown' })]);
+  const elsewhere = document.body.appendChild(document.createElement('input'));
+  await settle(() => { must(document.querySelector<HTMLElement>('.voice-example')).focus(); });
+  await settle(() => { elsewhere.focus(); });
+  await heard.turns.tell([turn(9)]);
+  expect(document.activeElement, 'whoever went elsewhere stays there').toBe(elsewhere);
+  elsewhere.remove();
+});
+
+test('a button that goes grey gives the keyboard back too', async () => {
+  changes = [change(1)];
+  let answer: (undone: UndoAnswer) => void = () => {};
+  api.undoSessionChange.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));
+  await open();
+  await settle(() => { button('Undo').focus(); });
+  await settle(() => { button('Undo').click(); });
+  expect([button('Undo').disabled, document.activeElement === field()]).toEqual([true, true]);
+  await settle(() => { answer({ ok: true }); });
 });
 
 test('the lines of another card open a file or a page as the app does, or are only read', async () => {
@@ -230,7 +294,7 @@ test('while it is open the voice\'s questions are in it, with the time they have
   await settle(() => { allow().click(); });
   expect(api.answerConfirmation).toHaveBeenCalledExactlyOnceWith('one', true);
   await heard.questions.tell([question('two', 's1')]);
-  expect(document.querySelector('.voice-questions')).toBeNull();
+  expect(document.querySelector('.voice-questions')?.childElementCount).toBe(0);
   await settle(toggleVoicePanel);
   expect(texts('.confirm-stack .confirm-title')).toEqual(['Question two']);
 });

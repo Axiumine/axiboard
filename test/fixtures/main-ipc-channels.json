@@ -441,6 +441,7 @@
   "handle updater-download",
   "handle updater-install",
   "handle updater-state",
+  "handle voice-list-in-sight",
   "handle watch-file",
   "handle worktree-attach",
   "handle worktree-changes",

@@ -18,11 +18,12 @@ const LEAST = 3;
 
 const wordsOf = (name: string): string[] => plain(name.replace(HUMPS, '$1 ')).split(' ').filter(Boolean);
 
-/** The app's own name in a project's, which no engine writes as it is ("A Seaboard"). */
-function isAppName(said: string, called: string): boolean {
-  if (!called.startsWith(APP)) return false;
-  const [rest, of] = [afterName(said), afterName(called)];
-  return rest !== null && of !== null && plain(rest) === plain(of);
+/** The app's own name in a project's, wherever it is there, which no engine writes as it is ("A Seaboard", "Sito Assi Board"). */
+function hasAppName(asked: readonly string[], called: readonly string[]): boolean {
+  const at = called.indexOf(APP);
+  if (at < 0 || called.slice(0, at).some((word, index) => asked[index] !== word)) return false;
+  const rest = afterName(asked.slice(at).join(' '));
+  return rest !== null && plain(rest) === called.slice(at + 1).join(' ');
 }
 
 function isAlike(one: string, other: string): boolean {
@@ -39,7 +40,7 @@ export const withoutDots = (said: string): string => said.split(' ').filter(word
 export function likeness(said: string, name: string): Likeness | null {
   const [asked, called] = [said.split(' ').filter(Boolean), wordsOf(name)];
   if (!asked.length || !called.length) return null;
-  if (asked.join('') === called.join('') || isAppName(said, called.join(' '))) return 'same';
+  if (asked.join('') === called.join('') || hasAppName(asked, called)) return 'same';
   if (asked.every(word => called.includes(word))) return 'part';
   return asked.some(word => called.some(other => isAlike(word, other))) ? 'near' : null;
 }

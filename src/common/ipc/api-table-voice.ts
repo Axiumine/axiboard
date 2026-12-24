@@ -10,5 +10,6 @@ export const VOICE_TABLE = {
   getVoiceTurns: { kind: 'invoke', channel: 'get-voice-turns', args: [] },
   sayToVoice: { kind: 'invoke', channel: 'say-to-voice', args: ['text', 'startedAt'] },
   pickForVoice: { kind: 'invoke', channel: 'pick-for-voice', args: ['turn', 'place'] },
+  voiceListInSight: { kind: 'invoke', channel: 'voice-list-in-sight', args: ['turn', 'isInSight'] },
   onVoiceTurnsChanged: { kind: 'on', channel: 'voice-turns-changed', args: ['turns'] },
 } as const;

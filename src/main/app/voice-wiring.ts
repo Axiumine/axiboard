@@ -3,7 +3,9 @@
 // The voice, put together with the app: each of its services is made here, so
 // that main.ts has one call for all of them. What a service needs of main.ts is
 // a field of VoiceDeps.
+import type { WebContents } from 'electron';
 import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
+import { isInFront, type SeenWindow } from '../ipc/app-page';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoice } from '../ipc/voice';
 import { PlanProposals } from '../manage/plan-proposals';
@@ -19,6 +21,7 @@ import { VoiceSessions, type VoiceLauncher } from '../voice/voice-sessions';
 import { sayable } from '../voice/words';
 import { AppCommands } from './app-commands';
 import type { AppCommandsDeps } from './app-commands';
+import { electronWindowOf } from './confirmation-wiring';
 import { createListening, type Listening, type ListeningWiringDeps } from './listening-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
 
@@ -27,6 +30,8 @@ export interface VoiceDeps extends AppCommandsDeps {
   sessionTools: Pick<SessionControlWiring, 'control' | 'host' | 'changeView'>;
   launcher: VoiceLauncher;
   db: { DATA_DIR: string; listProjects(): { name: string }[] };
+  /** The window a page is in. */
+  windowOf?: (page: WebContents) => SeenWindow | null;
   /** Electron's. */
   net: { fetch: SpeechDeps['fetchImpl'] };
   utilityProcess: SpeechDeps['utilityProcess'];
@@ -82,7 +87,7 @@ function createHearing({ db, net, utilityProcess, ipcMain, log, listening: heari
 }
 
 export function createVoice(deps: VoiceDeps): Voice {
-  const { sessionTools: { control: { shared }, host, changeView }, launcher, log, ipcMain } = deps;
+  const { sessionTools: { control: { shared }, host, changeView }, launcher, log, ipcMain, windowOf = electronWindowOf } = deps;
   const confirmations = () => host.app.confirmations();
   const plans = new PlanProposals({ changed: () => {} });
   const changes = new VoiceChanges({ log: () => host.app.changes(), view: changeView });
@@ -100,7 +105,7 @@ export function createVoice(deps: VoiceDeps): Voice {
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
     showWhatWaits: () => { showMain(deps); },
   });
-  registerVoice(ipcMain, immediate);
+  registerVoice(ipcMain, immediate, page => isInFront(windowOf(page)));
   const { speech, listening } = createHearing(deps);
   // What is said goes the same way as what is typed.
   listening.onCommand(({ text, startedAt }) => { void immediate.said(text, startedAt); });

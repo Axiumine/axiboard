@@ -40,6 +40,8 @@
 .voice-say .ws-btn { height: auto; }
 .voice-say .ws-btn:disabled { opacity: 0.45; cursor: default; }
 
+/* With nothing in them they take no room, but are there: a screen reader reads what comes into them. */
+.voice-questions:empty, .voice-turn--none { margin-top: -12px; }
 .voice-questions { display: flex; flex: none; flex-direction: column; gap: 8px; }
 .voice-questions .confirm-card { box-shadow: none; background: var(--axc-plain-ffffff0a); }
 
@@ -51,8 +53,9 @@
 .voice-outcome { margin-top: 2px; }
 .voice-turn--failed .voice-outcome, .voice-refusal { color: var(--axc-plain-f08098); }
 
-.voice-card { margin-top: 10px; }
-.voice-card-title { margin-bottom: 4px; color: var(--axc-plain-8a8aa0); }
+.voice-card-title { margin: 10px 0 4px; color: var(--axc-plain-8a8aa0); }
+/* A name, which a session may have written: never to be taken for the app's own words. */
+.voice-name { padding: 0 4px; border-radius: 4px; background: var(--axc-plain-ffffff0f); font-weight: 400; color: var(--axc-plain-c8c8dc); }
 .voice-lines--numbered { counter-reset: voice-line; }
 .voice-lines--numbered > li { counter-increment: voice-line; }
 .voice-line { display: flex; align-items: baseline; gap: 8px; width: 100%; padding: 6px 8px; border: 0; border-radius: 6px; background: none; color: inherit; font: inherit; text-align: left; }

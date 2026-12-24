@@ -25,7 +25,7 @@ export class Turns {
 
   begin(said: string): number {
     this.#last += 1;
-    this.#set([...this.#turns, { id: this.#last, said, action: '', outcome: '', state: 'working' as const, card: null }].slice(-KEPT));
+    this.#set([...this.#turns, { id: this.#last, said, action: '', name: '', outcome: '', state: 'working' as const, card: null }].slice(-KEPT));
     return this.#last;
   }
 

@@ -206,17 +206,32 @@ test('a question and a plan both wait: a yes or a no is for neither, a stop is f
 
 test('one of the list on the screen, once, and only one there is', async (t) => {
   const app = speaking(t);
-  app.voice.spoken.offer(2);
+  const { list } = app.voice.spoken;
+  const offer = (count) => {
+    list.offer(count);
+    app.show(() => { list.inSight(1, true); });
+    app.wait(1000);
+  };
+  list.offer(2);
+  assert.deepEqual(await app.say('la seconda'), { did: 'look-first' });
+  offer(2);
   assert.deepEqual(await app.say('la seconda', 1), { did: 'too-soon' });
+  assert.deepEqual(await app.say('la seconda', 1001), { did: 'too-soon' });
   assert.equal(await app.say('la terza'), null);
   assert.deepEqual(await app.say('la seconda'), { did: 'picked', place: 2 });
   assert.equal(await app.say('la seconda'), null);
-  app.voice.spoken.offer(2);
-  assert.equal(await app.say('sì'), null, 'a yes picks nothing');
+  offer(2);
+  assert.equal(await app.say('sì'), null, 'a yes picks none of two');
   assert.deepEqual(await app.say('annulla'), { did: 'withdrawn' });
-  app.voice.spoken.offer(2);
-  app.voice.spoken.offer(0);
+  offer(1);
+  assert.equal(await app.say('guidami'), null);
+  assert.deepEqual(await app.say('sì'), { did: 'picked', place: 1 }, 'the only one');
+  offer(2);
+  list.offer(0);
   assert.equal(await app.say('la prima'), null);
+  offer(2);
+  app.wait(59_000);
+  assert.equal(await app.say('la prima'), null, 'its minute is over');
 });
 
 test('the sessions of an approved step start as they were approved', async (t) => {

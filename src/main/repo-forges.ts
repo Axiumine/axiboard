@@ -31,15 +31,20 @@ export interface GlabWord {
 
 /** How long glab's word on its servers holds: asking again contacts each of them. */
 const TRUSTED_MS = 5 * 60_000;
-/** How long glab is left alone after it gave no answer: one that hangs takes half a minute each time. */
-const SILENT_MS = 60_000;
+/**
+ * How long it holds when it left something open: glab said nothing, and one that hangs takes half a minute each time, or
+ * it has no login for a server asked about, where the user may be signing in.
+ */
+const OPEN_MS = 60_000;
+/** How long who asks waits for it, when the last word does not say what they ask. */
+const PATIENCE_MS = 2000;
 let word: GlabWord = { hosts: new Set(), signedOut: new Set(), isSilent: true };
-let askAgainAt = 0;
+let heardAt = -Infinity;
 let asking: Promise<GlabWord> | null = null;
 
 /** Asks glab. That it is not there, or that nobody is signed in, is an answer: it has no login for any server. */
-async function askGlab(): Promise<GlabWord> {
-  const listed = await glabHosts();
+async function askGlab(fresh: boolean): Promise<GlabWord> {
+  const listed = await glabHosts({ fresh });
   if (!listed.ok && listed.code !== 'glab-missing' && listed.code !== 'glab-auth') return { ...word, isSilent: true };
   const logins = listed.ok ? listed.hosts : [];
   const hosts = knownHosts(logins);
@@ -50,23 +55,48 @@ async function askGlab(): Promise<GlabWord> {
 /** The last thing glab said, without asking. */
 export const lastGlabWord = (): GlabWord => word;
 
-/** glab's word, asked again when it is old. No answer does not take the place of the last one: it is only tried again sooner. */
-export async function glabWord(fresh = false): Promise<GlabWord> {
-  if (!fresh && Date.now() < askAgainAt) return word;
-  if (!fresh && asking) return asking;
-  const mine = askGlab();
+/** Asks glab now. No answer does not take the place of the last one. */
+async function hearGlab(fresh = false): Promise<GlabWord> {
+  const mine = askGlab(fresh);
   asking = mine;
   try {
     const heard = await mine;
     // A later question, asked after a login, knows better.
     if (asking === mine) {
       word = heard;
-      askAgainAt = Date.now() + (heard.isSilent ? SILENT_MS : TRUSTED_MS);
+      heardAt = Date.now();
     }
     return heard;
   } finally {
     if (asking === mine) asking = null;
   }
+}
+
+/** The last word, in a while. */
+const lastWordIn = (ms: number): Promise<GlabWord> => new Promise((resolve) => { setTimeout(() => { resolve(word); }, ms).unref(); });
+
+export interface GlabQuestion {
+  /** The user has just signed in to a server: only a new answer will do. */
+  fresh?: boolean;
+  /** The servers it is about. */
+  about?: readonly string[];
+  /** How long to wait for a new answer, when the last one has no login for one of those. */
+  patience?: number;
+}
+
+/** Whether the last word still holds. */
+const isRecent = (isTold: boolean): boolean => Date.now() - heardAt < (isTold && !word.isSilent ? TRUSTED_MS : OPEN_MS);
+
+/**
+ * glab's word, asked again when it is old. Nobody waits for a slow one longer than needed: where the last word has a login
+ * for every server asked about it is given at once, and else after `patience`; the new one is for who asks next.
+ */
+export async function glabWord({ fresh = false, about = [], patience = PATIENCE_MS }: GlabQuestion = {}): Promise<GlabWord> {
+  if (fresh) return hearGlab(true);
+  const isTold = about.every(host => word.hosts.has(host));
+  if (isRecent(isTold)) return word;
+  const next = asking ?? hearGlab();
+  return about.length && isTold ? word : Promise.race([next, lastWordIn(patience)]);
 }
 
 /** The services and the hosts of one folder's remotes, by their names alone. A remote on GitHub's host that names no repository is passed over. */
@@ -88,10 +118,16 @@ export function withTrusted(forges: RepoForges, hosts: ReadonlySet<string>): Rep
   return { ...forges, gitlab: forges.gitlab || otherHosts.length < forges.otherHosts.length, otherHosts };
 }
 
-/** The services of each folder, in their order. `fresh` asks glab again: the user has just signed in to a server. */
-export async function projectForges(folders: readonly string[], { fresh = false }: { fresh?: boolean } = {}): Promise<{ ok: true; repositories: RepoForges[] }> {
+/**
+ * The services of each folder, in their order. `fresh` asks glab again: the user has just signed in to a server. With
+ * `isAsking` glab has not said all of it yet: a repository on neither service may be on GitLab, and it is to be asked again.
+ */
+export async function projectForges(folders: readonly string[], { fresh = false }: { fresh?: boolean } = {}): Promise<{ ok: true; repositories: RepoForges[]; isAsking?: true }> {
   const read = await Promise.all(folders.map(readForges));
-  if (!read.some(forges => forges.otherHosts.length)) return { ok: true, repositories: read };
-  const { hosts } = await glabWord(fresh);
-  return { ok: true, repositories: read.map(forges => withTrusted(forges, hosts)) };
+  const about = [...new Set(read.flatMap(({ otherHosts }) => otherHosts))];
+  if (!about.length) return { ok: true, repositories: read };
+  const { hosts } = await glabWord({ fresh, about });
+  const repositories = read.map(forges => withTrusted(forges, hosts));
+  const isOpen = asking !== null && repositories.some(({ otherHosts }) => otherHosts.length);
+  return { ok: true, repositories, ...(isOpen && { isAsking: true }) };
 }

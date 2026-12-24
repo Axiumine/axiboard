@@ -26,4 +26,17 @@ type ResetOverviewLayoutAnswer = { ok: true } | { error: string };
 /** `sinceAt` is when the user last saw the project before this visit, on any device; null during the first one. */
 type SeeProjectAnswer = { sinceAt: string | null } | { error: string };
 
-export type { SavedLayout, OverviewLayoutDto, SaveOverviewLayoutAnswer, ResetOverviewLayoutAnswer, SeeProjectAnswer };
+type ForgeName = 'github' | 'gitlab';
+
+/** The remote the user chose for a repository of a project that has several on a service: its pull requests, issues and runs come from there. */
+interface ChosenRemote {
+  projectId: string;
+  service: ForgeName;
+  /** The repository's folder, as the project lists it. */
+  path: string;
+  remote: string;
+}
+
+type ChooseRemoteAnswer = { ok: true } | { error: string };
+
+export type { SavedLayout, OverviewLayoutDto, SaveOverviewLayoutAnswer, ResetOverviewLayoutAnswer, SeeProjectAnswer, ForgeName, ChosenRemote, ChooseRemoteAnswer };

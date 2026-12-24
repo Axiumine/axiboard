@@ -67,6 +67,7 @@ import { installAgentSetup } from '../views/agent-setup/install';
 import { installSessionChanges } from '../views/session-changes/install';
 import { installConfirmations } from '../views/confirmations/install';
 import { installSidebarWindow } from '../views/sidebar/install';
+import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
 import { installProjectPage } from '../views/project-page/install';
 import { installNav } from '../app/nav/install';
 import { installShortcuts } from '../app/shortcuts/install';
@@ -110,6 +111,7 @@ step('installWebPagePanel', () => { installWebPagePanel(); });
 // (openCommitDialog, registerCommitInputAction, the Write commit message button).
 step('installGitWorkspace', () => { installGitWorkspace(); });
 step('installGitChanges', () => { installGitChanges(); });
+step('installChosenRemotes', () => { installChosenRemotes(); });
 // RF2: the UI primitives out of projects-view.js (showContextMenu and its helpers, the
 // openCtxMenu global, showPromptDialog, bindScrollingTabs, addScrollArrows).
 step('installLegacyPrimitives', () => { installLegacyPrimitives(); });

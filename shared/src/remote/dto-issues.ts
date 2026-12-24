@@ -8,7 +8,8 @@ import type { GitHubRemote, PullRequestMessage } from './dto-review';
 
 /** Which services a project's repositories are on: `otherHosts` are the hosts the desktop cannot tell. */
 export type RepoForges = { path: string; github: boolean; gitlab: boolean; otherHosts: string[] };
-export type ForgesAnswer = { ok?: boolean; error?: string; repositories?: RepoForges[] };
+/** `isAsking`: glab has not said yet which of those hosts are GitLab servers, so it is to be asked again soon. */
+export type ForgesAnswer = { ok?: boolean; error?: string; repositories?: RepoForges[]; isAsking?: boolean };
 
 /** What every answer says of the repository read: the remote used and the ones there are. Codes: the pull requests', and issues-off. */
 export type GithubIssueAnswer = { ok?: boolean; error?: string; code?: string; remote?: string; remotes?: GitHubRemote[] };

@@ -202,7 +202,16 @@ function drawView(project: Project, view: GitViewId, viewBody: HTMLElement): voi
  * The Git tab: the repositories (the row of the view on screen, bar-state.ts), the bar of the views the shown one has,
  * and the view. The Changes are the Uncommitted Changes of History, staged and committed in their row's panel.
  */
+/** What the tab was last drawn with. */
+let drawn: { project: Project; body: HTMLElement } | null = null;
+
+/** Draws the tab again when it is on screen with this project. */
+export function redrawGitWorkspace(projectId: string): void {
+  if (drawn?.project.id === projectId && drawn.body.isConnected && drawn.body.matches('.git-workspace-body')) renderProjectGitWorkspace(drawn.project, drawn.body);
+}
+
 export function renderProjectGitWorkspace(project: Project, body: HTMLElement): void {
+  drawn = { project, body };
   const view = projectGitView(project);
   const state = repoStateOf(project.id, view);
   const go = (next: GitViewId, repoPath?: string) => {

@@ -13,7 +13,9 @@ import { commands, reviews, signals, tools, totals } from './widgets/activity';
 import { costly, costmodel, costweek } from './widgets/activity-costs';
 import { board, factory, fjobs, fmode, fneeds, freport } from './widgets/factory';
 import { added, brief, memorymd, pinned, recentfiles } from './widgets/files';
-import { prs } from './widgets/forge';
+import { gitlab, myreviews, prs } from './widgets/forge';
+import { issues, myissues, overlap } from './widgets/forge-lists';
+import { cihealth, deploys, runs } from './widgets/forge-runs';
 import { changes, graph, heat, repos } from './widgets/git';
 import { hg } from './widgets/hg';
 import { kpi } from './widgets/kpi';
@@ -63,6 +65,14 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
   worktrees,
   cleanup,
   prs,
+  myreviews,
+  overlap,
+  issues,
+  myissues,
+  runs,
+  cihealth,
+  deploys,
+  gitlab,
   heat,
   hg,
   queue,

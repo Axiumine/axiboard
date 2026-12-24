@@ -15,14 +15,14 @@ function itemsOf<T>(parts: readonly RepoPart<T>[]): T[] {
   return parts.flatMap(({ items }) => items);
 }
 
-/** How many there are in all. A repository that was never read may have any number: then only the least is known, and 0 is not a number to show. */
+/** How many there are in all. A repository that was never read, or only in part, may have any number: then only the least is known, and 0 is not a number to show. */
 type PartsTotal = { isWhole: true; count: number } | { isWhole: false; atLeast: number };
 
 /** How many there are, more than the items when a repository has too many to list. */
 function totalOf(parts: readonly RepoPart<unknown>[]): PartsTotal {
   const read = parts.filter(({ readAt }) => readAt !== null);
   const count = read.reduce((sum, { total }) => sum + total, 0);
-  return read.length === parts.length ? { isWhole: true, count } : { isWhole: false, atLeast: count };
+  return read.length === parts.length && !read.some(({ isCut }) => isCut) ? { isWhole: true, count } : { isWhole: false, atLeast: count };
 }
 
 /** The parts whose last try did not work, each with why. */

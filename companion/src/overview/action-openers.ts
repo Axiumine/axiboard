@@ -5,7 +5,7 @@ import { Linking } from 'react-native';
 
 import { DEFAULT_PERIOD } from '@/activity/model';
 import { reviewActivity } from '@/activity/queries';
-import { openMergeRequest } from '@/components/gitlab/parts';
+import { openIssue as openGitlabIssue, openMergeRequest, openPipeline } from '@/components/gitlab/parts';
 import { openSymbol } from '@/components/knowledge/views';
 import { seekJob } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
@@ -165,8 +165,15 @@ export const OPENERS: Handlers = {
   'open-url': openUrl,
   'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
   'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest({ ...placeOf(run, repoPath), remote: undefined }, iid); },
-  'open-issue': ({ repoPath, number }, run) => { router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
-  'open-run': ({ repoPath, runId }, run) => { router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } }); },
+  'open-issue': ({ repoPath, number, service }, run) => {
+    if (service === 'gitlab') openGitlabIssue({ ...placeOf(run, repoPath), remote: undefined }, number);
+    else router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } });
+  },
+  'open-run': ({ repoPath, runId, service }, run) => {
+    if (service === 'gitlab') openPipeline({ ...placeOf(run, repoPath), remote: undefined }, runId);
+    else router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } });
+  },
+  'open-deployments': ({ repoPath }, run) => { router.push({ pathname: '/actions/deployments', params: placeOf(run, repoPath) }); },
   'open-job': openJob,
   'turn-on': ({ what }, run) => (what === 'activity' ? showActivitySettings(run) : showTab(run, what)),
   'open-signal': (signal, run) => showTab(run, 'activity', () => {

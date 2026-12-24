@@ -66,8 +66,11 @@ type Action =
   | { op: 'open-url'; url: string }
   | { op: 'open-pull-request'; repoPath: string; number: number }
   | { op: 'open-merge-request'; repoPath: string; iid: number }
-  | { op: 'open-issue'; repoPath: string; number: number }
-  | { op: 'open-run'; repoPath: string; runId: number }
+  /** Those of GitHub, or with `service` of GitLab, whose runs are its pipelines. */
+  | { op: 'open-issue'; repoPath: string; number: number; service?: 'gitlab' }
+  | { op: 'open-run'; repoPath: string; runId: number; service?: 'gitlab' }
+  /** The deployments of a repository on GitHub: one that no run made has no page of its own. */
+  | { op: 'open-deployments'; repoPath: string }
   /** The job's panel; with `at`, where the tab asks for the user, ready for the answer or with the spec open. */
   | { op: 'open-job'; jobId: string; at?: AskPlace }
   | { op: 'open-signal'; kind: SignalKind; subject: string }
@@ -207,6 +210,8 @@ type ReadyView = {
   /** All the rows there are, for “+N more”; with `isLeast`, there may be more than that. */
   total?: number;
   isLeast?: true;
+  /** Where “Open” goes, when it depends on what there is. */
+  opens?: Action;
   /** A line under the content. */
   note?: string;
   /** When it was read, or with `trouble` the oldest part of it, when that is not now. */

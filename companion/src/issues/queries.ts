@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useInfiniteQuery } from '@tanstack/react-query';
 
+import { firstAge } from '@/git/chosen-remotes';
 import { queryClient } from '@/remote/query';
 import { useConnection } from '@/store/connection';
 import { ask } from '@/worktrees/queries';
@@ -32,7 +33,7 @@ export function useGithubIssues(ref: RepoRef | null, state: IssueState, enabled:
   return useInfiniteQuery({
     queryKey: key('list', ref, state),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => page<GithubIssuesAnswer>('get-issues', ref as RepoRef, { query: GITHUB_QUERIES[state], after: pageParam }, 'The issues could not be read.'),
+    queryFn: ({ pageParam, queryKey }) => page<GithubIssuesAnswer>('get-issues', ref as RepoRef, { query: GITHUB_QUERIES[state], after: pageParam, ...firstAge(queryKey) }, 'The issues could not be read.'),
     getNextPageParam: (last) => (last.hasNextPage ? last.endCursor : undefined),
     enabled: enabled && online && !!ref,
     staleTime: STALE_MS,

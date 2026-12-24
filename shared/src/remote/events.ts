@@ -11,6 +11,8 @@ import type { Confirmation, ContextUsage, SessionQuiet } from './dto';
 type RemoteEvents = {
   /** More of a project's past was read, or its activity settings changed: its id, or null for every project. Read its activity again. */
   'activity-changed': [projectId: string | null];
+  /** Another remote was chosen for a repository of a project, on 'github' or 'gitlab': the lists read without naming one come from it now. */
+  'chosen-remote-changed': [projectId: string, service: string, path: string, remote: string];
   'cli-busy-state': unknown[];
   'cli-subagent-state': unknown[];
   'command-catalog-updated': unknown[];
@@ -87,6 +89,7 @@ type DesktopEvent = RemoteEvent | keyof TerminalEvents | 'remote-access-hello';
 /** The events, sorted: a desktop test checks them against what the desktop forwards. */
 const REMOTE_EVENTS = [
   'activity-changed',
+  'chosen-remote-changed',
   'cli-busy-state',
   'cli-subagent-state',
   'command-catalog-updated',

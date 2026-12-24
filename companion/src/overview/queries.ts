@@ -75,6 +75,9 @@ export async function readSourcesAgain(projectId: string, names: readonly Source
   await stores.of(projectId).readAgain(names);
 }
 
+/** What the app has of a project's Overview, when that or a part of it was already on screen. */
+export const knownAnswers = (projectId: string): WidgetInput['sources'] | undefined => stores.known(projectId)?.answers();
+
 /** The same for a change made elsewhere in the app, when the project's Overview or a part of it was already on screen: else nobody asked for them. */
 export async function readKnownSources(projectId: string, names: readonly SourceName[]): Promise<void> {
   await stores.known(projectId)?.readAgain(names);
@@ -85,21 +88,4 @@ export async function refreshSources(projectId: string, { onScreen, all }: { onS
   const store = stores.of(projectId);
   store.changed(all.filter((name) => !onScreen.includes(name)));
   await store.readAgain(onScreen);
-}
-
-/**
- * A pull request or a merge request was seen on its own screen, and it is not open any more: an Overview that still lists it
- * reads them again. Whoever closed it, here or on the service, nothing told the computer.
- *
- * Nothing of the Overview is in view then, so the pull requests are read this once, by themselves: the answer waits in the
- * store for when the user goes back. A read that is left to the return would first show the closed one in the list.
- */
-export function useClosedPull(projectId: string, repoPath: string, number: number, isClosed: boolean): void {
-  useEffect(() => {
-    const store = stores.known(projectId);
-    const pulls = store?.answers().pulls;
-    if (!isClosed || !store || pulls?.state !== 'ready') return;
-    const isListed = pulls.value.parts.some((part) => part.items.some((item) => item.repoPath === repoPath && item.number === number));
-    if (isListed) void store.readAgain(['pulls']);
-  }, [projectId, repoPath, number, isClosed]);
 }

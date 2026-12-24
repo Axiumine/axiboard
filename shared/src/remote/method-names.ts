@@ -292,6 +292,7 @@ const REMOTE_METHODS = [
   'search-sessions',
   'see-project',
   'send-notification',
+  'set-chosen-remote',
   'set-file-pinned',
   'set-folder-settings',
   'set-git-graph-avatars-gitlab-host',

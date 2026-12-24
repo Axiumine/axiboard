@@ -10,6 +10,7 @@
 
 import { glabFailure, runGlab, thrownFailure } from './glab';
 import type { GlabError, GlabLocation, GlabResult } from './glab';
+import type { TargetFailure } from './remote';
 import { fieldOf, isList } from '../../common/unknown-values';
 
 /** One host glab knows. */
@@ -56,7 +57,7 @@ function parseHosts(stdout: string): HostLogin[] | null {
  * The hosts glab is set up for. glab exits 1 when any of them does not answer, with the list on stdout all the
  * same, so the list is read whatever the exit code; a failure is glab missing, or an answer that is no list.
  */
-export async function glabHosts(): Promise<HostsResult> {
+async function readHosts(): Promise<HostsResult> {
   let result: GlabResult;
   try {
     result = await runGlab(['auth', 'status', '--all', '--output', 'json'], {});
@@ -68,7 +69,37 @@ export async function glabHosts(): Promise<HostsResult> {
   return result.code === 0 ? { error: 'glab gave its hosts in a form the app cannot read.', code: 'glab-failed' } : glabFailure(result);
 }
 
+let asking: Promise<HostsResult> | null = null;
+
+/**
+ * The same, asked once for all who want it at the same time: to tell, glab calls every host. After a login only a `fresh`
+ * question will do, and not the answer to one asked before it.
+ */
+export function glabHosts({ fresh = false }: { fresh?: boolean } = {}): Promise<HostsResult> {
+  if (asking && !fresh) return asking;
+  const mine = readHosts();
+  asking = mine;
+  void mine.finally(() => { if (asking === mine) asking = null; });
+  return mine;
+}
+
 /** The hosts the app takes as GitLab's on glab's word: every one glab holds a token for. */
 export function knownHosts(hosts: HostLogin[]): Set<string> {
   return new Set(hosts.filter(login => login.tokenSource !== null).map(login => login.host));
+}
+
+/** The hosts to take as GitLab's; while glab does not tell them, none, with why. */
+export interface TrustedHosts { hosts: Set<string>; failure: GlabError | null }
+
+export async function trustedHosts(): Promise<TrustedHosts> {
+  const listed = await glabHosts();
+  return listed.ok ? { hosts: knownHosts(listed.hosts), failure: null } : { hosts: new Set(), failure: listed };
+}
+
+/**
+ * Why a folder has no GitLab project. One with a remote on a host nobody knows may well have one that only glab can tell:
+ * when glab failed, that is the reason, and not that there is no remote.
+ */
+export function whyNoProject(found: TargetFailure, glab: GlabError | null): { error: string; code: string } {
+  return glab && found.code === 'no-remote' && found.otherHosts.length ? { error: glab.error, code: glab.code } : { error: found.error, code: found.code };
 }

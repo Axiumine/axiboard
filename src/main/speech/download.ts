@@ -98,9 +98,10 @@ class Connection {
     });
   }
 
-  async* chunks(response: Response): AsyncGenerator<Uint8Array> {
-    if (!response.body) return;
-    for await (const chunk of response.body) {
+  async* chunks(response: Response): AsyncGenerator<Uint8Array, void, undefined> {
+    const body: AsyncIterable<Uint8Array, void, undefined> | null = response.body;
+    if (!body) return;
+    for await (const chunk of body) {
       this.heard();
       yield chunk;
     }
@@ -114,7 +115,7 @@ class Connection {
 }
 
 /** Write what comes after the `from` bytes that are there. The file ends whole, or this throws. */
-async function write(request: DownloadRequest, from: number, chunks: AsyncIterable<Uint8Array>): Promise<void> {
+async function write(request: DownloadRequest, from: number, chunks: AsyncIterable<Uint8Array, void, undefined>): Promise<void> {
   const part = await fs.promises.open(partOf(request.target), from > 0 ? 'a' : 'w');
   let bytes = from;
   try {
@@ -148,7 +149,7 @@ async function receive(request: DownloadRequest, have: number, deps: DownloadDep
 /** The SHA-256 of a file, read a piece at a time. */
 export async function sha256Of(file: string, signal?: AbortSignal): Promise<string> {
   const hash = crypto.createHash('sha256');
-  const chunks: AsyncIterable<Buffer> = fs.createReadStream(file, { highWaterMark: 1024 * 1024, ...(signal ? { signal } : {}) });
+  const chunks: AsyncIterable<Buffer, void, undefined> = fs.createReadStream(file, { highWaterMark: 1024 * 1024, ...(signal ? { signal } : {}) });
   for await (const chunk of chunks) hash.update(chunk);
   return hash.digest('hex');
 }

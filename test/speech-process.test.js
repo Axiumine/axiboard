@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { fakeChild } = require('../testing/speech-fakes');
+const { FakeChild } = require('../testing/speech-fakes');
 const { EngineProcess } = require(srcPaths.file('src/main/speech/engine-process'));
 
 const FILES = { engine: '/engine.gguf', detector: '/detector.gguf' };
@@ -17,7 +17,7 @@ function setUp() {
   const children = [];
   const failedToStart = [];
   const engine = new EngineProcess({
-    fork: () => { const child = fakeChild(); children.push(child); return child; },
+    fork: () => { const child = new FakeChild(); children.push(child); return child; },
     idleMs: IDLE,
     onUnusable: (files) => { failedToStart.push(files); },
   });

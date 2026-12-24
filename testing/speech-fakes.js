@@ -7,48 +7,76 @@ const { EventEmitter } = require('node:events');
 const RATE = 16_000;
 const FRAME = 512;
 
+/** @param {number} ms */
 const samplesOf = (ms) => Math.round(ms * RATE / 1000);
 
-/** Audio of [value, ms] parts, one after the other. */
+/**
+ * Audio of [value, ms] parts, one after the other.
+ * @param {...[value: number, ms: number]} parts
+ */
 function audioOf(...parts) {
   return Float32Array.from(parts.flatMap(([value, ms]) => Array.from({ length: samplesOf(ms) }, () => value)));
 }
 
 /** Finds a voice in every whole frame that is not silent, as the real one does: a part of a frame waits for its rest. */
 function fakeDetector() {
+  /** @type {number[]} */
   let rest = [];
   return {
+    /** @param {Float32Array} samples */
     probabilities: async (samples) => {
       const all = [...rest, ...samples];
-      const frames = Math.floor(all.length / FRAME);
-      rest = all.slice(frames * FRAME);
-      return Array.from({ length: frames }, (_, at) => (all.slice(at * FRAME, (at + 1) * FRAME).some((value) => value !== 0) ? 0.9 : 0.1));
+      /** @type {number[]} */
+      const found = [];
+      for (; all.length >= FRAME; all.splice(0, FRAME)) found.push(all.slice(0, FRAME).some((value) => value !== 0) ? 0.9 : 0.1);
+      rest = all;
+      return found;
     },
   };
 }
 
-/** The value of the voice in a piece of audio (the most frequent one that is not silence). */
+/**
+ * The value of the voice in a piece of audio (the most frequent one that is not silence).
+ * @param {Float32Array} samples
+ */
 function voiceIn(samples) {
+  /** @type {Map<number, number>} */
   const counts = new Map();
   for (const value of samples) if (value !== 0) counts.set(value, (counts.get(value) ?? 0) + 1);
   return [...counts].toSorted((a, b) => b[1] - a[1])[0]?.[0] ?? 0;
 }
 
+/** @typedef {import('../src/main/speech/engine-protocol').ToEngine} ToEngine */
+
 /** The engine's process as the app sees it: what it was sent, and `answer` and `exit` to play its part. */
-function fakeChild() {
-  const child = new EventEmitter();
-  child.sent = [];
-  child.killed = false;
-  child.postMessage = (message) => { child.sent.push(message); };
-  child.answer = (message) => { child.emit('message', message); };
-  child.exit = (code = 0) => { child.emit('exit', code); };
-  child.kill = () => {
-    child.killed = true;
-    queueMicrotask(() => { child.exit(); });
+class FakeChild extends EventEmitter {
+  /** @type {ToEngine[]} */
+  sent = [];
+  killed = false;
+
+  /** @param {ToEngine} message */
+  postMessage(message) {
+    this.sent.push(message);
+  }
+
+  /** @param {unknown} message */
+  answer(message) {
+    this.emit('message', message);
+  }
+
+  exit(code = 0) {
+    this.emit('exit', code);
+  }
+
+  kill() {
+    this.killed = true;
+    queueMicrotask(() => { this.exit(); });
     return true;
-  };
-  child.types = () => child.sent.map((message) => message.type);
-  return child;
+  }
+
+  types() {
+    return this.sent.map((message) => message.type);
+  }
 }
 
-module.exports = { RATE, FRAME, audioOf, fakeChild, fakeDetector, samplesOf, voiceIn };
+module.exports = { RATE, FRAME, audioOf, FakeChild, fakeDetector, samplesOf, voiceIn };

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the app and the process of the speech engine say to each other. Audio
 // goes one way and text the other; neither is written anywhere.
-import { isRecord } from '../../common/unknown-values';
+import { isList, isRecord } from '../../common/unknown-values';
 
 /**
  * dictation: everything that is said is wanted, from a shortcut to its release or from the phone.
@@ -48,7 +48,7 @@ const TO_ENGINE: Shapes = {
     stream: number,
     mode: (value) => value === 'dictation' || value === 'calls',
     language: (value) => value === undefined || text(value),
-    vocabulary: (value) => Array.isArray(value) && value.every(text),
+    vocabulary: (value) => isList(value) && value.every(text),
   },
   audio: { stream: number, samples: (value) => value instanceof Float32Array },
   close: { stream: number },

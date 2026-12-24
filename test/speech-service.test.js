@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
-const { fakeChild } = require('../testing/speech-fakes');
+const { FakeChild } = require('../testing/speech-fakes');
 const { ENGINES, filesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
 const { createSpeech } = require(srcPaths.file('src/main/speech/service'));
 
@@ -31,8 +31,8 @@ function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], pla
     dataDir, platform, arch,
     utilityProcess: {
       fork: (...args) => {
-        const child = fakeChild();
-        const post = child.postMessage;
+        const child = new FakeChild();
+        const post = child.postMessage.bind(child);
         child.postMessage = (message) => {
           post(message);
           if (message.type === 'probe') queueMicrotask(() => { child.answer(gpu === null ? { type: 'unusable', message: 'no library' } : { type: 'probed', gpu }); });

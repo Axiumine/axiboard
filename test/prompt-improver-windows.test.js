@@ -87,6 +87,11 @@ test('Insert and Replace go to the main window, for the session the window was o
   windows.applied('id2', { ok: false, error: 'The CLI is working: wait for the turn to end, or insert it.' });
   assert.deepEqual(await refused, { ok: false, error: 'The CLI is working: wait for the turn to end, or insert it.' });
 
+  const dictated = windows.apply({ how: 'dictate', sessionId: 's1', text: 'x' });
+  assert.equal(sent.at(-1)[1].how, 'dictate');
+  windows.applied('id3', { ok: true });
+  assert.deepEqual(await dictated, { ok: true });
+
   assert.match((await windows.apply({ how: 'send', sessionId: 's1', text: 'x' })).error, /Nothing to put/);
   assert.match((await windows.apply({ how: 'insert', sessionId: 's1', text: '  ' })).error, /Nothing to put/);
 });

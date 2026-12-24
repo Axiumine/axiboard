@@ -348,7 +348,7 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   openCommandsWindow(info?: unknown): Promise<unknown>;
   insertInChat(sessionId?: unknown, text?: unknown, kind?: unknown): Promise<boolean>;
   answerChatInsert(id?: unknown, taken?: unknown): Promise<unknown>;
-  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' }) => void): Unsubscribe;
+  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' | 'said' }) => void): Unsubscribe;
   sendInput(id?: unknown, data?: unknown): void;
   resizeTerminal(id?: unknown, cols?: unknown, rows?: unknown): void;
   closeTerminal(id?: unknown): void;

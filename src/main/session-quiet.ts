@@ -62,7 +62,8 @@ interface Turn {
   isWhole: boolean;
 }
 
-const asksUser = (session: QuietSession): boolean => !!(session._titleAttention || session._needsAttention || session._confirming);
+/** Whether the session waits for an answer of the user's. */
+export const asksUser = (session: Pick<QuietSession, '_titleAttention' | '_needsAttention' | '_confirming'>): boolean => !!(session._titleAttention || session._needsAttention || session._confirming);
 
 const isSame = (a: SessionQuiet | undefined, b: SessionQuiet | null): boolean => a?.since === b?.since && a?.command === b?.command && a?.workingSince === b?.workingSince;
 

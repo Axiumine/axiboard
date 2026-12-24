@@ -54,7 +54,7 @@ export interface PromptImproverWindowsDeps {
   timeoutMs?: number;
 }
 
-/** What Insert and Replace ask for, and what comes back. */
+/** What Insert, Replace and a dictation ask for, and what comes back. */
 export interface ApplyResult { ok: boolean; error?: string }
 
 interface PendingApply {
@@ -63,7 +63,7 @@ interface PendingApply {
 }
 
 const APPLY_TIMEOUT_MS = 10000;
-const HOW = new Set(['insert', 'replace']);
+const HOW = new Set(['insert', 'replace', 'dictate']);
 
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '');
 const isCli = (value: unknown): value is Cli => value === 'claude' || value === 'codex' || value === 'opencode';

@@ -12,6 +12,7 @@ import { PromptImproverController, improverModel } from './controller';
 import { ImproverDialog } from './PromptImprover';
 import { mainCommandPalette } from '../commands/CommandPalette';
 import type { ApplyRequest, Dialog, ImproverHost, Read } from './controller';
+import { hidesPrompt } from './hides-prompt';
 import * as TuiPromptReader from './tui-prompt-reader';
 import type { Xterm } from './tui-prompt-reader';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
@@ -100,7 +101,8 @@ export function sessionLabel(session: Session | null): { title: string; folder: 
 /**
  * Puts `text` into the session's terminal: `insert` types it where the cursor
  * is, `replace` clears the box first, only while the session is idle and its
- * box still holds `readText`. Then the session is shown.
+ * box still holds `readText`. Then the session is shown. `dictate` types it
+ * too, but never where it would answer something, and leaves the page as it is.
  */
 export function applyToSession({ sessionId, cli, how, readText, readConfident, text }: ApplyRequest): { ok: boolean; error?: string } {
   const globals = g();
@@ -110,6 +112,13 @@ export function applyToSession({ sessionId, cli, how, readText, readConfident, t
   }
   const keys = globals.TuiPromptReader.typeKeys(String(text || '').trim());
   if (!keys) return { ok: false, error: 'There is nothing to put in the session.' };
+  if (how === 'dictate') {
+    if (globals.commandCatalogState(sessionId) === 'attention') return { ok: false, error: 'The CLI is waiting for your answer.' };
+    if (hidesPrompt(entry, cli)) return { ok: false, error: 'The terminal shows a menu, not its prompt.' };
+    // The next sentence goes after it.
+    api().sendInput(sessionId, `${keys} `);
+    return { ok: true };
+  }
   if (how === 'replace') {
     const state = globals.commandCatalogState(sessionId);
     if (state === 'attention') return { ok: false, error: 'The CLI is waiting for your answer.' };

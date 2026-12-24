@@ -8,8 +8,8 @@ import { applyToDraft } from '../../../../shared/src/command-catalog-model';
 import { getChatDraft, setChatDraft } from './chat-drafts';
 import { wantChatFocus } from './chat-focus';
 
-/** A command takes the place of one already leading the draft; any other text goes after it. */
-export type ChatInsertKind = 'command' | 'text';
+/** A command takes the place of one already leading the draft; any other text goes after it, on a line of its own; what is dictated, on the same line. */
+export type ChatInsertKind = 'command' | 'text' | 'said';
 
 /**
  * Whether a session not on screen is shown as a Chat, and how to show it. islands/index.tsx
@@ -24,11 +24,12 @@ function chatFieldOnScreen(sessionId: string): HTMLTextAreaElement | null {
   return panel && area && area.style.display !== 'none' ? panel.querySelector<HTMLTextAreaElement>('.chat-field') : null;
 }
 
-const appended = (draft: string, text: string): string => (draft.trim() ? `${draft.trimEnd()}\n${text}` : text);
+const appended = (draft: string, text: string, between: string): string => (draft.trim() ? `${draft.trimEnd()}${between}${text}` : text);
 
 function write(sessionId: string, text: string, kind: ChatInsertKind): void {
   const draft = getChatDraft(sessionId);
-  setChatDraft(sessionId, kind === 'command' ? applyToDraft(draft, text) : appended(draft, text));
+  const between = kind === 'said' ? ' ' : '\n';
+  setChatDraft(sessionId, kind === 'command' ? applyToDraft(draft, text) : appended(draft, text, between));
 }
 
 /** The focus in the session's Chat, now or when its box is first drawn. */
@@ -47,8 +48,16 @@ export function insertIntoChat(sessionId: string, text: string, kind: ChatInsert
   return true;
 }
 
+/** What is dictated goes on after the draft: the user may be somewhere else by now, and stays there. */
+function follow(sessionId: string, text: string): boolean {
+  if (!chatFieldOnScreen(sessionId) && !chatModeSource.holds(sessionId)) return false;
+  write(sessionId, text, 'said');
+  return true;
+}
+
 /** The same asked from a window of its own: a session shown as a Chat is brought on screen first. */
 export function insertFromElsewhere(sessionId: string, text: string, kind: ChatInsertKind): boolean {
+  if (kind === 'said') return follow(sessionId, text);
   if (insertIntoChat(sessionId, text, kind)) return true;
   if (!chatModeSource.holds(sessionId)) return false;
   chatModeSource.show(sessionId);

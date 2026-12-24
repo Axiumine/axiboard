@@ -27,7 +27,7 @@ function boardWith({ chosen = LOCAL, enabled = ['claude', 'codex'], mayGoOut = a
   });
   const plans = new PlanProposals({ changed: plan => board.planChanged(plan) });
   const board = new Board({
-    thinker: { plan: thinking, ask: thinking }, plans, chosen: () => world.chosen, isCliEnabled: cli => enabled.includes(cli),
+    thinker: { plan: thinking, ask: thinking }, plans, chosen: () => world.chosen, localModel: () => 'small', isCliEnabled: cli => enabled.includes(cli),
     steps: { isYours: () => false, noteOf: () => '', startedFor: () => [], stateOf: () => 'working' },
     mayGoOut: async (by, signal) => { world.asked.push([by.label, signal.aborted]); return mayGoOut(signal); },
     projects: () => [{ ref: 'p1', name: 'Sito', id: 'site' }], projectInFront: async () => 'site',
@@ -103,31 +103,35 @@ test('what goes wrong is on the board in words; what nobody foresaw goes to the 
   await settled();
   await world.answer(new ReasoningProblem('Ollama does not answer.'));
   assert.equal(world.board.view().problem, 'Ollama does not answer.');
-  assert.equal(world.board.thinkAgain(), 'thinking');
-  assert.equal(world.board.view().problem, null);
+  assert.equal(world.board.again(), 'thinking');
+  assert.deepEqual([world.board.view().problem, world.board.view().thinking.at], [null, 'plan']);
   await settled();
   await world.answer(new TypeError('a bug'));
   assert.equal(world.board.view().problem, 'Something went wrong, and there is no answer.');
   assert.equal(world.errors.length, 1);
+  assert.equal(boardWith().board.again(), 'no-plan');
   assert.doesNotMatch(world.errors.flat().map(String).join(' '), /segreto/);
 });
 
 test('thought of again by another one: with no model of the first, only if it is on, and the plan there is stays meanwhile', async () => {
   const world = boardWith();
-  assert.equal(world.board.thinkAgain('claude'), 'no-plan');
+  assert.equal(world.board.thinkWith('claude'), 'no-plan');
   await world.planned();
-  assert.deepEqual([world.board.thinkAgain('opencode'), world.board.thinkAgain('nobody')], ['no-plan', 'no-plan']);
-  assert.equal(world.board.thinkAgain('claude'), 'thinking');
-  assert.equal(world.board.view().plan.state, 'proposed');
+  assert.deepEqual([world.board.thinkWith('opencode'), world.board.thinkWith('nobody'), world.board.isRewriting()], ['no-plan', 'no-plan', false]);
+  assert.equal(world.board.thinkWith('claude'), 'thinking');
+  assert.deepEqual([world.board.view().plan.state, world.board.isRewriting()], ['proposed', true]);
   await settled();
   assert.deepEqual(world.thinks[1].who, { provider: 'claude', model: '', effort: '' });
   await world.answer({ content: contentOf({ goal: 'Meglio' }), isInOtherLanguage: false });
   const { plan, by, others } = world.board.view();
   assert.deepEqual([plan.goal, plan.revision, by.provider, others.map(({ provider }) => provider)], ['Meglio', 1, 'claude', ['codex']]);
   world.chosen = CODEX;
-  world.board.thinkAgain('codex');
+  world.board.thinkWith('codex');
   await settled();
   assert.deepEqual(world.thinks[2].who, CODEX, 'the one of Settings, as it is there');
+  world.board.thinkWith('local');
+  await settled();
+  assert.deepEqual(world.thinks[3].who, { provider: 'local', model: 'small', effort: '' });
 });
 
 test('a change is a new text to approve, by whoever wrote the first, with what is new in it', async () => {
@@ -153,12 +157,15 @@ test('what was thought of a text that changed meanwhile is not used, nor a plan 
   await world.answer({ content: contentOf(), isInOtherLanguage: false });
   assert.match(world.board.view().problem, /^The plan changed while this was being thought through/);
   assert.equal(world.board.view().plan.revision, 2);
-  world.board.thinkAgain();
+  world.board.again();
+  assert.equal(world.board.view().thinking.at, 'change');
+  world.board.cancel();
+  world.board.thinkWith('claude');
   await settled();
   world.approve();
   await world.answer({ content: contentOf(), isInOtherLanguage: false });
   assert.match(world.board.view().problem, /^A plan is being carried out/);
-  assert.deepEqual([world.board.think('x'), world.board.thinkAgain()], ['at-work', 'at-work']);
+  assert.deepEqual([world.board.think('x'), world.board.thinkWith('claude')], ['at-work', 'at-work']);
   world.plans.begin(world.plans.current(), 'step-1');
   assert.equal(world.board.change('altro'), 'at-work');
   world.plans.pause();
@@ -171,8 +178,12 @@ test('more words, on the plan or on a step, are of that text alone', async () =>
   await world.planned({ steps: TWO });
   assert.equal(world.board.explain(3), 'no-plan');
   world.board.explain(2);
+  assert.equal(world.board.isRewriting(), false);
   await settled();
-  const { question } = world.thinks[1];
+  await world.answer(new ReasoningProblem('No.'));
+  world.board.again();
+  await settled();
+  const { question } = world.thinks[2];
   assert.match(question.user, /Explain step 2 better: "Leggi il risultato"\n\nWrite in Italian\.$/);
   assert.match(question.system, /plain words/);
   await world.answer('Perché serve.');

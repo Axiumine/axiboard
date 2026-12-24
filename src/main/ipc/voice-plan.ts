@@ -1,0 +1,61 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The board of the voice, for the pages of the app alone: a paired phone has no
+// such call. What a page says is checked here, one act at a time.
+import type { WebContents } from 'electron';
+import { fieldsOf } from '../../common/unknown-values';
+import type { VoicePlanAct } from '../../common/ipc/voice-plan-api';
+import type { Exact, PlanProposals } from '../manage/plan-proposals';
+import type { Board } from '../reasoning/board';
+import type { PlanActs } from '../reasoning/plan-acts';
+import { isAppPage } from './app-page';
+import type { PageEvent } from './app-page';
+import type { IpcMainLike } from './handler-types';
+
+/** Longer than this nobody writes what they want otherwise. */
+const MAX_CHARS = 4000;
+const NOT_DONE = 'It was not done.';
+
+/** A call, and which page made it. */
+type CallOfPage = PageEvent & { sender: WebContents };
+
+export interface VoicePlanCalls {
+  board: Pick<Board, 'view'>;
+  acts: PlanActs;
+  plans: Pick<PlanProposals, 'inSight'>;
+  isPageInFront: (page: WebContents) => boolean;
+}
+
+const exactIn = (value: unknown): Exact => {
+  const { id, revision, hash } = fieldsOf(value);
+  return { id: String(id), revision: Number(revision), hash: String(hash) };
+};
+
+const ALONE = new Set<unknown>(['explain-all', 'stop', 'pause', 'resume', 'step-done', 'try-again', 'cancel-thinking', 'think-again'] satisfies VoicePlanAct['act'][]);
+const isAlone = (act: unknown): act is Exclude<VoicePlanAct['act'], 'remove-step' | 'explain' | 'think-with' | 'change' | 'open-session'> => ALONE.has(act);
+
+const textIn = (value: unknown): string => (typeof value === 'string' ? value.trim().slice(0, MAX_CHARS) : '');
+
+/** One of the acts with all it takes, or null. */
+export function actIn(value: unknown): VoicePlanAct | null {
+  const { act, step, provider, sessionId, wanted } = fieldsOf(value);
+  if (isAlone(act)) return { act };
+  if (act === 'remove-step' || act === 'explain') return Number.isInteger(step) ? { act, step: Number(step) } : null;
+  const text = textIn({ 'think-with': provider, 'open-session': sessionId, change: wanted }[String(act)]);
+  if (!text) return null;
+  if (act === 'think-with') return { act, provider: text };
+  return act === 'open-session' ? { act, sessionId: text } : { act: 'change', wanted: text };
+}
+
+export function registerVoicePlan(ipcMain: Pick<IpcMainLike, 'handle'>, { board, acts, plans, isPageInFront }: VoicePlanCalls): void {
+  ipcMain.handle('get-voice-board', (event: PageEvent | null) => (isAppPage(event) ? board.view() : null));
+  ipcMain.handle('voice-plan-in-sight', (event: CallOfPage | null, exact: unknown, isInSight: unknown) => {
+    if (event && isAppPage(event)) plans.inSight(exactIn(exact), event.sender.id, isInSight === true && isPageInFront(event.sender));
+  });
+  ipcMain.handle('approve-voice-plan', (event: PageEvent | null, exact: unknown, mode: unknown) =>
+    (isAppPage(event) && (mode === 'do-it' || mode === 'guide') ? acts.approve(exactIn(exact), mode) : NOT_DONE));
+  ipcMain.handle('act-on-voice-plan', (event: PageEvent | null, value: unknown) => {
+    const act = isAppPage(event) ? actIn(value) : null;
+    return act ? acts.act(act) : NOT_DONE;
+  });
+}

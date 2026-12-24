@@ -26,6 +26,8 @@ export interface BoardDeps {
   steps: StepsNow;
   /** Who thinks, as the user chose it in Settings. */
   chosen: () => WorkChoice;
+  /** The model of this computer, by its name. */
+  localModel: () => string;
   isCliEnabled: (cli: WorkCli) => boolean;
   /** Asks the user before anything of theirs goes to this one the first time. False: not sent. */
   mayGoOut: (by: VoiceThinker, signal: AbortSignal) => Promise<boolean>;
@@ -61,6 +63,7 @@ export class Board {
   #last: { id: string; revision: number; content: PlanContent } | null = null;
   /** A plan that was over when the window was closed. */
   #over: string | null = null;
+  #asked: () => Began = () => 'no-plan';
   #ending = new AbortController();
 
   constructor(deps: BoardDeps) {
@@ -108,17 +111,24 @@ export class Board {
     // The one that waits is for something else: a yes must not be for it while this one is thought of.
     this.#deps.plans.stop();
     this.#notes = { ...NOTHING, request };
-    this.#plan(this.#deps.chosen());
-    return 'thinking';
+    return this.#plan(this.#deps.chosen());
   }
 
-  /** The same task again, by the same one or by another. The plan there is stays until the other comes. */
-  thinkAgain(provider?: string): Began {
-    const who = provider === undefined ? this.#who() : this.#named(provider);
-    if (!this.#notes.request || !who) return 'no-plan';
-    if (this.#isAtWork()) return 'at-work';
-    this.#plan(who);
-    return 'thinking';
+  /** The same task, by another one. The plan there is stays until the other comes. */
+  thinkWith(provider: string): Began {
+    const who = this.#named(provider);
+    return this.#notes.request && who ? this.#plan(who) : 'no-plan';
+  }
+
+  /** What was asked last and did not come, asked again. */
+  again(): Began {
+    return this.#notes.problem ? this.#asked() : 'no-plan';
+  }
+
+  /** Whether another text is being written: a yes to the one there is would be for what goes away. */
+  isRewriting(): boolean {
+    const at = this.#notes.thinking?.at;
+    return at === 'plan' || at === 'change';
   }
 
   /** What the user wants otherwise: the whole plan is written again, and approved again. */
@@ -127,6 +137,7 @@ export class Board {
     if (!plan || !IS_OPEN.has(plan.state)) return 'no-plan';
     if (plan.steps.some(({ state }) => state === 'running') && plan.state === 'approved') return 'at-work';
     const who = this.#who();
+    this.#asked = () => this.change(wanted);
     void this.#thinking('change', who, async (asking) => {
       const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: this.#notes.request || plan.content.goal, change: { plan: plan.content, wanted }, ...await this.#places() }, asking);
       return () => {
@@ -142,6 +153,7 @@ export class Board {
     const plan = this.#deps.plans.current();
     if (!plan || (step !== null && !plan.content.steps[step - 1])) return 'no-plan';
     const who = this.#who();
+    this.#asked = () => this.explain(step);
     void this.#thinking('explanation', who, async (asking) => {
       const { content } = plan;
       const user = explainMessage({ content, step, language: languageOf(content.steps.map(({ text }) => text).join('\n')) });
@@ -165,12 +177,15 @@ export class Board {
 
   // --- Inside ---
 
-  #plan(who: WorkChoice): void {
+  #plan(who: WorkChoice): Began {
+    if (this.#isAtWork()) return 'at-work';
     const { request } = this.#notes;
+    this.#asked = () => this.#plan(who);
     void this.#thinking('plan', who, async (asking) => {
       const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: request, change: null, ...await this.#places() }, asking);
       return () => { this.#setPlan(this.#deps.plans.propose(content, 'voice-or-click'), who, isInOtherLanguage); };
     });
+    return 'thinking';
   }
 
   /** One thing is thought of at a time: another one takes its place. `think` gives what is done with the answer, unless it was cancelled meanwhile. */
@@ -221,6 +236,7 @@ export class Board {
   #named(provider: string): WorkChoice | null {
     const chosen = this.#deps.chosen();
     if (chosen.provider === provider) return chosen;
+    if (provider === 'local') return { provider, model: this.#deps.localModel(), effort: '' };
     return isWorkCli(provider) && this.#deps.isCliEnabled(provider) ? { provider, model: '', effort: '' } : null;
   }
 

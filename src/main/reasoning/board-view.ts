@@ -4,17 +4,17 @@
 // it, what it marks, its sessions with what they do now, and what is not as it
 // was in the text before.
 
-import type { VoicePlan, VoicePlanStep } from '../../common/ipc/voice-plan-api';
+import type { VoiceBoard, VoicePlan, VoicePlanStep } from '../../common/ipc/voice-plan-api';
 import { present } from '../../common/present';
 import type { PlanContent, PlanStep } from '../manage/plan-content';
 import type { PlanView } from '../manage/plan-proposals';
-import type { Started } from '../voice/voice-sessions';
 
 /** What is known of a step besides its text. */
 export interface StepsNow {
   isYours: (plan: PlanView, stepId: string) => boolean;
   noteOf: (key: string) => string;
-  startedFor: (key: string) => readonly Started[];
+  /** The sessions of a step that started, by the ids they have now. */
+  startedFor: (key: string) => readonly { sessionId: string }[];
   stateOf: (sessionId: string) => string;
 }
 
@@ -51,4 +51,17 @@ export function boardPlan(plan: PlanView, before: PlanContent | null, now: Steps
     risks: content.risks, touches: content.touches, alternatives: content.alternatives, questions: content.questions,
     added: before ? without(sentences(content), sentences(before)) : [], gone: before ? without(before.steps.map(({ text }) => text), texts) : [],
   };
+}
+
+/** What there is for the user on the board: to wait for, to read or to do. By a name that changes with it; null for nothing. */
+export function waitsOn(board: VoiceBoard | null): string | null {
+  if (!board) return null;
+  const { thinking, problem, plan } = board;
+  if (thinking) return `thinking since ${thinking.since}`;
+  if (problem) return `problem: ${problem}`;
+  if (!plan || plan.state === 'stopped' || plan.state === 'paused') return null;
+  if (plan.state !== 'approved') return `${plan.id} ${plan.revision} ${plan.state}`;
+  // At work the sessions need nobody, but for a step that is the user's or that failed.
+  const theirs = plan.steps.find(({ isYours, state }) => isYours || state === 'failed');
+  return theirs ? `${plan.id} ${theirs.id} ${theirs.state}` : null;
 }

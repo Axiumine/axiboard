@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The board of the voice, put together with the app: who thinks a task through,
+// the plan it becomes and what carries it out (src/main/reasoning).
+
+import type { WebContents } from 'electron';
+import { fieldsOf } from '../../common/unknown-values';
+import { voiceChoices } from '../../common/voice-choices';
+import { workChoice, type WorkChoice, type WorkCli } from '../../../shared/src/settings-work';
+import type { Sink } from '../broadcast';
+import type { IpcMainLike } from '../ipc/handler-types';
+import { registerVoicePlan } from '../ipc/voice-plan';
+import type { LocalModel } from '../local-model/service';
+import type { Confirmations } from '../manage/confirmations';
+import { PlanProposals } from '../manage/plan-proposals';
+import { Board } from '../reasoning/board';
+import { CliQuestions, type CliQuestionDeps } from '../reasoning/cli-question';
+import { Consent, type ConsentDeps } from '../reasoning/consent';
+import { PlanActs } from '../reasoning/plan-acts';
+import type { NamedProject } from '../reasoning/plan-request';
+import { PlanWork } from '../reasoning/plan-work';
+import { Thinker } from '../reasoning/thinker';
+import type { SessionControl } from '../session-control';
+import type { VoiceSessions } from '../voice/voice-sessions';
+import { sayable } from '../voice/words';
+import type { AppCommands } from './app-commands';
+
+/** What thinking needs of main.ts. */
+export interface ReasoningDeps extends Omit<CliQuestionDeps, 'log'>, Pick<ConsentDeps, 'getSetting' | 'setSetting'> {
+  isCliEnabled: (cli: WorkCli) => boolean;
+}
+
+export interface VoiceBoardDeps {
+  reasoning: ReasoningDeps;
+  sessions: VoiceSessions;
+  model: Pick<LocalModel, 'answer'>;
+  commands: Pick<AppCommands, 'run'>;
+  live: Pick<SessionControl['shared']['live'], 'waitFor' | 'stateOf' | 'currentId'>;
+  confirmations: () => Pick<Confirmations, 'request'>;
+  listProjects: () => { id: string; name: string; status?: string }[];
+  projectInFront: () => Promise<string | null>;
+  /** The saved settings of the app. */
+  getSettings: () => unknown;
+  send: (channel: string, ...args: unknown[]) => void;
+  addSink: (sink: Sink) => unknown;
+  log: { error(...args: unknown[]): void };
+}
+
+export interface VoiceBoardOfApp { board: Board; work: PlanWork; acts: PlanActs }
+
+/** What a session tells of itself, after which its state may be another. */
+const OF_SESSIONS = new Set(['session-detected', 'session-forked', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
+/** They come many at a time, and the state is known a moment after. */
+const SOON_MS = 250;
+/** Whoever thinks is told of these many projects, by a short name each. */
+const MAX_PROJECTS = 60;
+
+/** The plans of the voice: who made them hears of each change, once there is somebody to tell. */
+export function createPlans(): { plans: PlanProposals; followedBy: (board: VoiceBoardOfApp) => void } {
+  let follower: VoiceBoardOfApp | null = null;
+  const plans = new PlanProposals({
+    changed: (plan) => {
+      follower?.board.planChanged(plan);
+      follower?.work.follow(plan);
+    },
+  });
+  return { plans, followedBy: (board) => { follower = board; } };
+}
+
+/** The board is drawn again when the sessions of its plan may be at something else. */
+function followSessions(board: Board, addSink: VoiceBoardDeps['addSink']): void {
+  let timer: NodeJS.Timeout | null = null;
+  const tell = (): void => {
+    timer = null;
+    if (board.view()?.plan?.steps.some(({ sessions }) => sessions.some(({ sessionId }) => sessionId !== null))) board.tell();
+  };
+  addSink((channel) => { if (OF_SESSIONS.has(channel)) timer ??= setTimeout(tell, SOON_MS).unref(); });
+}
+
+export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): VoiceBoardOfApp {
+  const { reasoning, sessions, model, commands, live, confirmations, listProjects, projectInFront, getSettings, send, addSink, log } = deps;
+  const { getSetting, setSetting, isCliEnabled } = reasoning;
+  const work = new PlanWork({ plans, sessions, live, changed: () => { board.tell(); }, log });
+  const consent = new Consent({ confirmations, getSetting, setSetting });
+  const localModel = (): string => voiceChoices(getSettings()).model;
+  const chosen = (): WorkChoice => {
+    const choice = workChoice('workReasoning', fieldsOf(getSettings()));
+    return choice.provider === 'local' ? { ...choice, model: localModel() } : choice;
+  };
+  const board = new Board({
+    thinker: new Thinker({ local: model, cli: new CliQuestions({ ...reasoning, log }), resolve: sessions.resolve }), plans, chosen, localModel, isCliEnabled,
+    steps: {
+      isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key),
+      startedFor: key => sessions.startedFor(key).map(({ sessionId }) => ({ sessionId: live.currentId(sessionId) })), stateOf: id => live.stateOf(id),
+    },
+    mayGoOut: (by, signal) => consent.mayGoOut(by, signal),
+    projects: (): NamedProject[] => listProjects().filter(({ status }) => status !== 'done').slice(0, MAX_PROJECTS).map(({ id, name }, index) => ({ id, name: sayable(name), ref: `p${index + 1}` })),
+    projectInFront, changed: (view) => { send('voice-board-changed', view); }, now: () => Date.now(), log,
+  });
+  followSessions(board, addSink);
+  const openSession = async (sessionId: string): Promise<boolean> => (await commands.run({ kind: 'session', sessionId })).outcome === 'done';
+  return { board, work, acts: new PlanActs({ board, work, plans, openSession }) };
+}
+
+export function registerVoiceBoard(ipcMain: Pick<IpcMainLike, 'handle'>, plans: PlanProposals, { board, acts }: VoiceBoardOfApp, isPageInFront: (page: WebContents) => boolean): void {
+  registerVoicePlan(ipcMain, { board, acts, plans, isPageInFront });
+}

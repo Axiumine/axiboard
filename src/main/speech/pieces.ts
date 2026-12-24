@@ -24,17 +24,17 @@ const LONGEST = samplesIn(50_000);
 /** A voice shorter than this is a click or a whistle. "Sì" and "no" last from 220 ms, and answer the app's questions. */
 const LEAST_VOICE = samplesIn(100);
 
-export interface Piece {
-  samples: Float32Array;
-  /** Where the voice begins and ends, in samples since the microphone was opened. */
-  from: number;
-  to: number;
-}
+/** Where a voice begins and ends, in samples since the microphone was opened. */
+interface Stretch { from: number; to: number }
+
+const isVoice = ({ from, to }: Stretch): boolean => to - from >= LEAST_VOICE;
+
+export interface Piece extends Stretch { samples: Float32Array }
 
 interface PieceCutterDeps {
   detector: VoiceDetector;
   onPiece: (piece: Piece) => void;
-  /** A voice began, or ended. */
+  /** A voice began, or ended. Not of what is too short to be one. */
   onVoice: (speaking: boolean) => void;
 }
 
@@ -67,7 +67,7 @@ export class PieceCutter {
   private readonly heard = new Heard();
   private frames = 0;
   /** The voice that is open: where it began and where it was last heard. */
-  private voice: { from: number; to: number } | null = null;
+  private voice: Stretch | null = null;
   /** Where the last piece ended: the next one takes no audio before it. */
   private given = 0;
 
@@ -90,20 +90,23 @@ export class PieceCutter {
     const from = this.frames * FRAME;
     this.frames += 1;
     const to = this.frames * FRAME;
-    if (speaking) {
-      if (!this.voice) this.deps.onVoice(true);
-      this.voice = { from: this.voice?.from ?? from, to };
-    }
+    if (speaking) this.speaks(from, to);
     if (!this.voice) return;
     const lasted = this.voice.to - this.voice.from;
     const silence = to - this.voice.to;
     if (silence >= (lasted >= LONG ? SHORT_PAUSE : PAUSE) || lasted >= LONGEST) this.give(this.voice);
   }
 
-  private give({ from, to }: { from: number; to: number }): void {
+  private speaks(from: number, to: number): void {
+    const wasVoice = this.voice !== null && isVoice(this.voice);
+    this.voice = { from: this.voice?.from ?? from, to };
+    if (!wasVoice && isVoice(this.voice)) this.deps.onVoice(true);
+  }
+
+  private give({ from, to }: Stretch): void {
     this.voice = null;
+    if (!isVoice({ from, to })) return;
     this.deps.onVoice(false);
-    if (to - from < LEAST_VOICE) return;
     const start = Math.max(from - BEFORE, this.given);
     // After a cut without a pause the voice goes on: what follows belongs to the next piece.
     const end = to - from >= LONGEST ? to : to + AFTER;

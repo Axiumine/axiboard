@@ -23,10 +23,10 @@ export class SpeechError extends Error {
 export type MicrophoneEvent =
   /** A voice is heard, or no longer. */
   | { type: 'voice'; speaking: boolean }
-  /** One more sentence. */
-  | { type: 'text'; text: string }
+  /** One more sentence. `startedAt`: when its voice began (Date.now), however late the engine wrote it. */
+  | { type: 'text'; text: string; startedAt: number }
   /** Always listening: the app was called by its name, with what was said after it ('' for the name alone: a `text` may follow). */
-  | { type: 'called'; text: string }
+  | { type: 'called'; text: string; startedAt: number }
   /** It is over, and nothing more comes. */
   | { type: 'failed'; code: SpeechFailure; message: string };
 
@@ -44,10 +44,37 @@ const LARGEST_16_BIT = 32_768;
 const asNumbers = (samples: Float32Array | Int16Array): Float32Array =>
   samples instanceof Float32Array ? samples : Float32Array.from(samples, (value) => value / LARGEST_16_BIT);
 
+const SAMPLES_IN_A_MS = 16;
+/** Some minutes of audio, more than the longest sentence and the wait for its text. */
+const MARKS = 4096;
+
+/** When each sample came in: the engine names a voice by its place in the audio, which stops when the microphone does. */
+class SampleClock {
+  private readonly now: () => number;
+  private marks: { end: number; at: number }[] = [];
+  private length = 0;
+
+  constructor(now: () => number) {
+    this.now = now;
+  }
+
+  heard(count: number): void {
+    this.length += count;
+    this.marks.push({ end: this.length, at: this.now() });
+    if (this.marks.length > MARKS) this.marks.shift();
+  }
+
+  timeOf(sample: number): number {
+    const mark = this.marks.find(({ end }) => end > sample);
+    return mark ? mark.at - (mark.end - sample) / SAMPLES_IN_A_MS : this.now();
+  }
+}
+
 type EngineStreams = Pick<EngineProcess, 'audio' | 'close' | 'drop'>;
 
 /** Open a microphone on the engine `start` gives a stream of; `onEvent` hears what it brings. */
-export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: StreamEvent) => void) => Promise<number>, onEvent: (event: MicrophoneEvent) => void): Microphone {
+export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: StreamEvent) => void) => Promise<number>, onEvent: (event: MicrophoneEvent) => void, now: () => number = Date.now): Microphone {
+  const clock = new SampleClock(now);
   let isOver = false;
   let finish: (text: string) => void;
   let giveUp: (err: SpeechError) => void;
@@ -67,7 +94,7 @@ export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: S
       case 'closed': isOver = true; finish(event.text); break;
       case 'failed': fail(new SpeechError('engine-failed', event.message)); break;
       case 'voice': onEvent({ type: 'voice', speaking: event.speaking }); break;
-      default: onEvent({ type: event.type, text: event.text });
+      default: onEvent({ type: event.type, text: event.text, startedAt: clock.timeOf(event.from) });
     }
   };
   const stream = start(hear).catch((err: unknown) => {
@@ -77,7 +104,10 @@ export function openMicrophone(engine: EngineStreams, start: (onEvent: (event: S
   const whenOpen = (work: (id: number) => void): void => { void stream.then((id) => { if (id !== null) work(id); }); };
 
   return {
-    push: (samples) => { whenOpen((id) => { engine.audio(id, asNumbers(samples)); }); },
+    push: (samples) => {
+      clock.heard(samples.length);
+      whenOpen((id) => { engine.audio(id, asNumbers(samples)); });
+    },
     close: () => {
       whenOpen((id) => { engine.close(id); });
       return outcome;

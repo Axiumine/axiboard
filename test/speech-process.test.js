@@ -52,12 +52,12 @@ test('each dictation hears its own events, and none after its end', () => {
   const second = open();
   const [child] = children;
   child.answer({ type: 'loaded' });
-  child.answer({ type: 'text', stream: first.stream, text: 'uno' });
+  child.answer({ type: 'text', stream: first.stream, text: 'uno', from: 0 });
   child.answer({ type: 'closed', stream: first.stream, text: 'uno' });
-  child.answer({ type: 'text', stream: first.stream, text: 'dopo' });
+  child.answer({ type: 'text', stream: first.stream, text: 'dopo', from: 0 });
   child.answer({ type: 'voice', stream: second.stream, speaking: true });
   child.answer({ odd: true });
-  assert.deepEqual(first.events, [{ type: 'text', stream: 1, text: 'uno' }, { type: 'closed', stream: 1, text: 'uno' }]);
+  assert.deepEqual(first.events, [{ type: 'text', stream: 1, text: 'uno', from: 0 }, { type: 'closed', stream: 1, text: 'uno' }]);
   assert.deepEqual(second.events, [{ type: 'voice', stream: 2, speaking: true }]);
 });
 
@@ -68,7 +68,7 @@ test('a dropped dictation hears nothing more', () => {
   engine.drop(stream);
   engine.audio(stream, new Float32Array(1));
   engine.close(stream);
-  children[0].answer({ type: 'text', stream, text: 'tardi' });
+  children[0].answer({ type: 'text', stream, text: 'tardi', from: 0 });
   assert.deepEqual(events, []);
   assert.deepEqual(children[0].types(), ['load', 'open', 'drop']);
 });
@@ -114,7 +114,7 @@ test('another engine takes the place of the one that is there', async () => {
   children[0].answer({ type: 'unusable', message: 'the last words of the old one' });
   await Promise.resolve();
   assert.equal(children[1].killed, false);
-  children[1].answer({ type: 'text', stream: next.stream, text: 'eccomi' });
+  children[1].answer({ type: 'text', stream: next.stream, text: 'eccomi', from: 0 });
   assert.equal(next.events.length, 1);
 });
 

@@ -72,10 +72,10 @@ test('a yes and a no are heard, short as they are', async () => {
   assert.deepEqual(pieces.map(({ samples }) => Math.max(...samples)), [1, 2]);
 });
 
-test('a click of the keys is not a voice', async () => {
+test('a click of the keys is not a voice, and nobody is told of one', async () => {
   const { pieces, voice } = await cut(audioOf([0, 600], [1, 60], [0, 1000], [1, 60], [0, 1000]));
   assert.deepEqual(pieces, []);
-  assert.deepEqual(voice, [true, false, true, false]);
+  assert.deepEqual(voice, []);
 });
 
 test('a long speech is cut at the first short pause after half a minute', async () => {

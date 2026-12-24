@@ -67,10 +67,10 @@ test('dictation is opened, fed and closed, and its close brings the text', async
   const [{ stream, language, mode, vocabulary }] = sent('open');
   assert.deepEqual([mode, language, vocabulary.at(0), vocabulary.at(-1)], ['dictation', 'it', 'Axiboard', 'Girasole']);
   child.answer({ type: 'voice', stream, speaking: true });
-  child.answer({ type: 'text', stream, text: 'Apri il piano' });
+  child.answer({ type: 'text', stream, text: 'Apri il piano', from: 0 });
   child.answer({ type: 'closed', stream, text: 'Apri il piano' });
   assert.equal(await text, 'Apri il piano');
-  assert.deepEqual(events, [{ type: 'voice', speaking: true }, { type: 'text', text: 'Apri il piano' }]);
+  assert.deepEqual(events, [{ type: 'voice', speaking: true }, { type: 'text', text: 'Apri il piano', startedAt: events[1].startedAt }]);
   const [[file, args, options]] = forks;
   assert.match(file, /speech-engine\.(ts|js)$/);
   assert.deepEqual([args, options], [[], { serviceName: 'Axiboard Dictation', stdio: 'ignore' }]);
@@ -90,8 +90,8 @@ test('always listening, a call is told with what was said after the name', async
   await tick();
   const [{ stream, mode }] = sent('open');
   assert.equal(mode, 'calls');
-  children[0].answer({ type: 'called', stream, text: 'fermati' });
-  assert.deepEqual(events, [{ type: 'called', text: 'fermati' }]);
+  children[0].answer({ type: 'called', stream, text: 'fermati', from: 0 });
+  assert.deepEqual(events, [{ type: 'called', text: 'fermati', startedAt: events[0].startedAt }]);
 });
 
 test('without a graphics card the engine is the one made for it, and it is told no language', async (t) => {
@@ -151,7 +151,7 @@ test('a dictation that is cancelled says nothing more, before it began and after
   microphone.cancel();
   await tick();
   children[0].answer({ type: 'loaded' });
-  children[0].answer({ type: 'text', stream: 2, text: 'tardi' });
+  children[0].answer({ type: 'text', stream: 2, text: 'tardi', from: 0 });
   assert.deepEqual(events, []);
   await assert.rejects(microphone.close(), { code: 'cancelled' });
 });

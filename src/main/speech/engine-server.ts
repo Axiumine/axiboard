@@ -135,14 +135,15 @@ class EngineServer {
   }
 
   private tell(stream: Stream, piece: Piece, text: string): void {
+    const { from } = piece;
     if (stream.mode === 'dictation') {
       stream.said.push(text);
-      this.port.postMessage({ type: 'text', stream: stream.id, text });
+      this.port.postMessage({ type: 'text', stream: stream.id, text, from });
       return;
     }
     const wanted = afterName(text);
-    if (wanted !== null) this.port.postMessage({ type: 'called', stream: stream.id, text: wanted });
-    else if (piece.from <= stream.waitsUntil) this.port.postMessage({ type: 'text', stream: stream.id, text });
+    if (wanted !== null) this.port.postMessage({ type: 'called', stream: stream.id, text: wanted, from });
+    else if (from <= stream.waitsUntil) this.port.postMessage({ type: 'text', stream: stream.id, text, from });
     stream.waitsUntil = wanted === '' ? piece.to + WAIT : -1;
   }
 }

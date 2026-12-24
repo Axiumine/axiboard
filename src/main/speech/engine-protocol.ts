@@ -19,11 +19,11 @@ export type ToEngine =
   | { type: 'close'; stream: number }
   | { type: 'drop'; stream: number };
 
-/** What a stream tells: a voice begins or ends, a sentence, or that the app was called (with what was said after its name). */
+/** What a stream tells: a voice begins or ends, a sentence, or that the app was called (with what was said after its name). `from`: where its voice begins, in samples since the microphone was opened. */
 export type StreamEvent =
   | { type: 'voice'; stream: number; speaking: boolean }
-  | { type: 'text'; stream: number; text: string }
-  | { type: 'called'; stream: number; text: string }
+  | { type: 'text'; stream: number; text: string; from: number }
+  | { type: 'called'; stream: number; text: string; from: number }
   | { type: 'closed'; stream: number; text: string }
   | { type: 'failed'; stream: number; message: string };
 
@@ -60,8 +60,8 @@ const FROM_ENGINE: Shapes = {
   loaded: {},
   unusable: { message: text },
   voice: { stream: number, speaking: truth },
-  text: { stream: number, text },
-  called: { stream: number, text },
+  text: { stream: number, text, from: number },
+  called: { stream: number, text, from: number },
   closed: { stream: number, text },
   failed: { stream: number, message: text },
 };

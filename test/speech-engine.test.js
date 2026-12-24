@@ -5,7 +5,10 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { audioOf, fakeDetector, voiceIn } = require('../testing/speech-fakes');
+const { audioOf, fakeDetector, FRAME, voiceIn } = require('../testing/speech-fakes');
+
+/** The frame of the detector that a voice beginning at `ms` is found in. */
+const sampleAt = (ms) => Math.floor(ms * 16 / FRAME) * FRAME;
 const { serveEngine } = require(srcPaths.file('src/main/speech/engine-server'));
 
 const FILES = { engine: '/engine.gguf', detector: '/detector.gguf' };
@@ -69,10 +72,10 @@ test('each sentence is told as it ends, and all of them when the dictation does'
     { type: 'loaded' },
     { type: 'voice', stream: 7, speaking: true },
     { type: 'voice', stream: 7, speaking: false },
-    { type: 'text', stream: 7, text: 'Apri una sessione' },
+    { type: 'text', stream: 7, text: 'Apri una sessione', from: sampleAt(600) },
     { type: 'voice', stream: 7, speaking: true },
     { type: 'voice', stream: 7, speaking: false },
-    { type: 'text', stream: 7, text: 'e leggi il piano' },
+    { type: 'text', stream: 7, text: 'e leggi il piano', from: sampleAt(2200) },
     { type: 'closed', stream: 7, text: 'Apri una sessione e leggi il piano' },
   ]);
 });
@@ -130,7 +133,7 @@ test('always listening, only what begins with the app\'s name leaves the process
   open(1, { mode: 'calls' });
   say(1, [1, 800], [0, 800], [2, 800], [0, 800], [3, 800], [0, 800]);
   await settled();
-  assert.deepEqual(told('called'), [{ type: 'called', stream: 1, text: 'apri una sessione' }]);
+  assert.deepEqual(told('called'), [{ type: 'called', stream: 1, text: 'apri una sessione', from: sampleAt(1600) }]);
   assert.deepEqual(told('text'), []);
   assert.doesNotMatch(JSON.stringify(sent), /mare|cane/);
 });
@@ -142,8 +145,8 @@ test('called by its name alone, the app takes what is said next, once and only i
   soon.open(1, { mode: 'calls' });
   soon.say(1, [1, 800], [0, 5000], [2, 800], [0, 800], [3, 800], [0, 800]);
   await soon.settled();
-  assert.deepEqual(soon.told('called'), [{ type: 'called', stream: 1, text: '' }]);
-  assert.deepEqual(soon.told('text'), [{ type: 'text', stream: 1, text: 'fermati' }]);
+  assert.deepEqual(soon.told('called'), [{ type: 'called', stream: 1, text: '', from: 0 }]);
+  assert.deepEqual(soon.told('text'), [{ type: 'text', stream: 1, text: 'fermati', from: sampleAt(5800) }]);
 
   const late = setUp({ sentences });
   late.send({ type: 'load', ...FILES });

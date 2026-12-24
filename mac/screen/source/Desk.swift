@@ -1,0 +1,196 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What may be done, and when: the limits are here, whoever asks. The app asks
+// the user which program a session may look at; this program cannot see that
+// answer, so it has the user unlock it once with Touch ID or the password of
+// the Mac, and holds each yes to one program and to ten minutes.
+//
+// It cannot tell the app from a program that acts as the app: see Commander.swift.
+
+import Foundation
+
+/// The screen, as the system shows it.
+@MainActor protocol Sight: AnyObject {
+    var isScreenLocked: Bool { get }
+    /// The user let this program record the screen.
+    var mayRecord: Bool { get }
+    func askToRecord()
+    /// From the front to the back.
+    func windows() -> [ScreenWindow]
+    func look(at window: ScreenWindow) async -> Picture?
+    /// The display the pointer is on, without Axiboard's windows.
+    func lookAtDisplay() async -> Picture?
+}
+
+/// What only the user of this Mac can do.
+@MainActor protocol Key: AnyObject {
+    func unlock() async -> Bool
+    func cancel()
+}
+
+/// A window of Axiboard's: of the app that asks, or of another of its programs.
+func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commander || letters(of: app).hasPrefix("axiboard") }
+
+@MainActor final class Desk {
+    static let allowedFor: TimeInterval = 10 * 60
+    static let mostPictures = 30
+    static let picturesIn: TimeInterval = 60
+    /// After a no, before the password may be asked again.
+    static let restAfterNo: TimeInterval = 30
+
+    private let sight: Sight
+    private let key: Key
+    private let privateApps: PrivateApps
+    private let commander: Int32
+    private let now: () -> Date
+    /// What may be looked at is another: the names of the programs, for the sign in the menu bar.
+    private let changed: ([String]) -> Void
+
+    private var isGreeted = false
+    private var isUnlocked = false
+    private var refusedAt: Date?
+    private var allowed: [Allowed: Date] = [:]
+    private var pictures: [Date] = []
+    /// Raised by each stop: what was going on then no longer counts.
+    private var stops = 0
+
+    init(sight: Sight, key: Key, privateApps: PrivateApps, commander: Int32, now: @escaping () -> Date = Date.init, changed: @escaping ([String]) -> Void) {
+        self.sight = sight
+        self.key = key
+        self.privateApps = privateApps
+        self.commander = commander
+        self.now = now
+        self.changed = changed
+    }
+
+    func answer(_ command: Command) async -> Answer {
+        do { return try await done(command) } catch { return Answer(id: command.id, why: error as? Refusal ?? .failed) }
+    }
+
+    /// Nothing may be looked at any more without a new yes.
+    func stop() {
+        stops += 1
+        key.cancel()
+        guard !allowed.isEmpty else { return }
+        allowed = [:]
+        tell()
+    }
+
+    /// The same, and the password is asked again.
+    func lock() {
+        stop()
+        isUnlocked = false
+    }
+
+    /// Takes away what has lasted its time, for the sign in the menu bar.
+    func forgetOld() {
+        let count = allowed.count
+        allowed = allowed.filter { $0.value > now() }
+        if allowed.count != count { tell() }
+    }
+
+    // --- Each thing that is asked ---
+
+    private func done(_ command: Command) async throws -> Answer {
+        var answer = Answer(id: command.id)
+        if case .hello(let version) = command.ask {
+            guard version == Protocol.version else { throw Refusal.version }
+            isGreeted = true
+            (answer.version, answer.can) = (Protocol.version, Protocol.can)
+            return answer
+        }
+        guard isGreeted else { throw Refusal.version }
+        switch command.ask {
+        case .windows: answer.windows = sight.windows().map(told)
+        case .askPermission: sight.askToRecord()
+        case .unlock: try await unlock()
+        case .allow(let what): try allow(what)
+        case .look(let id): show(try await look(at: id), in: &answer)
+        case .lookAtDisplay: show(try await lookAtDisplay(), in: &answer)
+        case .stop: stop()
+        case .hello, .unknown: throw Refusal.unknown
+        }
+        return answer
+    }
+
+    /// Any program could start this one: until the user unlocks it, it tells no more than the system tells everyone.
+    private func told(_ window: ScreenWindow) -> ToldWindow {
+        ToldWindow(id: window.id, app: window.app, bundle: window.bundle, title: isUnlocked ? window.title : nil, area: window.area, isPlain: window.isPlain, isOurs: isOurs(window))
+    }
+
+    private func unlock() async throws {
+        if isUnlocked { return }
+        guard sight.mayRecord else { throw Refusal.noPermission }
+        if let refusedAt, now().timeIntervalSince(refusedAt) < Self.restAfterNo { throw Refusal.often }
+        let before = stops
+        let isTheirs = await key.unlock()
+        guard isTheirs, stops == before, !sight.isScreenLocked else {
+            refusedAt = now()
+            throw Refusal.notUnlocked
+        }
+        isUnlocked = true
+    }
+
+    private func allow(_ what: Allowed) throws {
+        guard isUnlocked else { throw Refusal.notUnlocked }
+        forgetOld()
+        guard allowed[what] == nil else { return }
+        allowed[what] = now() + Self.allowedFor
+        tell()
+    }
+
+    private func look(at id: String) async throws -> Picture {
+        let check = { [self] () throws -> ScreenWindow in
+            try checkScreen()
+            guard let window = sight.windows().first(where: { $0.id == id }) else { throw Refusal.gone }
+            if isOurs(window) { throw Refusal.ours }
+            guard isAllowed(.app(window.app)) || isAllowed(.display) else { throw Refusal.notAllowed }
+            return window
+        }
+        let window = try check()
+        return try await picture(by: { await self.sight.look(at: window) }, check: { _ = try check() })
+    }
+
+    private func lookAtDisplay() async throws -> Picture {
+        try await picture(by: { await self.sight.lookAtDisplay() }, check: { [self] in
+            try checkScreen()
+            guard isAllowed(.display) else { throw Refusal.notAllowed }
+        })
+    }
+
+    // --- The limits ---
+
+    /// Checked before the picture, and again after it: it is thrown away when something changed meanwhile.
+    private func picture(by take: () async -> Picture?, check: () throws -> Void) async throws -> Picture {
+        try check()
+        pictures = pictures.filter { now().timeIntervalSince($0) < Self.picturesIn }
+        guard pictures.count < Self.mostPictures else { throw Refusal.often }
+        pictures.append(now())
+        guard let picture = await take() else { throw Refusal.failed }
+        try check()
+        return picture
+    }
+
+    private func checkScreen() throws {
+        if sight.isScreenLocked { throw Refusal.screenLocked }
+        guard isUnlocked else { throw Refusal.notUnlocked }
+        guard sight.mayRecord else { throw Refusal.noPermission }
+        if sight.windows().contains(where: { !isOurs($0) && privateApps.has($0) }) { throw Refusal.isPrivate }
+    }
+
+    private func isAllowed(_ what: Allowed) -> Bool { allowed[what].map { $0 > now() } ?? false }
+    private func isOurs(_ window: ScreenWindow) -> Bool { AxiboardScreen.isOurs(app: window.app, pid: window.pid, commander: commander) }
+
+    private func show(_ picture: Picture, in answer: inout Answer) {
+        (answer.width, answer.height, answer.area, answer.body) = (picture.width, picture.height, picture.area, picture.pixels)
+    }
+
+    private func tell() {
+        changed(allowed.keys.map { what in
+            switch what {
+            case .app(let name): return name
+            case .display: return "The whole screen"
+            }
+        }.sorted())
+    }
+}

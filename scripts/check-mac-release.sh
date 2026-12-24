@@ -8,7 +8,8 @@
 # Every app in it (mac*/*.app), and the app inside every zip, must be signed with the Developer ID of Axiboard's team
 # (TEAM in scripts/sign-mac.mjs) with the hardened runtime, accepted by Gatekeeper as notarized, and carry its stapled
 # ticket, so that it opens without a question and offline; the programs it carries in Resources/bin too (gh, glab,
-# herdr-core). Every dmg must be signed, notarized and stapled as well. The app's designated requirement must name the
+# herdr-core), and the one that sees the screen (Contents/Helpers), which must have no entitlement: Axiboard's own app has
+# it, Axiboard Remote's has not. Every dmg must be signed, notarized and stapled as well. The app's designated requirement must name the
 # team: it is what lets the next release replace the running app. Each problem is an error of GitHub Actions; the exit
 # status says whether there was any.
 set -o pipefail
@@ -46,6 +47,20 @@ check_app() {
   for program in "$app"/Contents/Resources/bin/*; do
     [ -f "$program" ] && [ -x "$program" ] && signed_by "$program"
   done
+  check_screen "$app"
+}
+
+# The program that sees the screen (mac/screen): nothing may be loaded into it, so it is signed without entitlements.
+check_screen() {
+  local app="$1" name program
+  name=$(basename "$app" .app)
+  program="$app/Contents/Helpers/$name Screen.app"
+  if [ ! -d "$program" ]; then
+    [ "$name" = "Axiboard Remote" ] || problem "$app has no $name Screen.app"
+    return
+  fi
+  signed_by "$program"
+  codesign -d --entitlements - --xml "$program" 2> /dev/null | grep -q "<key>" && problem "$program has entitlements"
 }
 
 check_dmg() {

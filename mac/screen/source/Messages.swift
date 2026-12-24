@@ -1,0 +1,139 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the app asks and what it is answered. A new thing to ask (the mouse, the
+// keys) is a new "do" and a new word in "can": what is here stays as it is. A
+// change to what is here raises `version`, and the two then refuse each other.
+
+import Foundation
+
+enum Protocol {
+    static let version = 1
+    static let can = ["see"]
+}
+
+/// What the user said yes to.
+enum Allowed: Hashable {
+    case app(String)
+    case display
+}
+
+enum Ask: Equatable {
+    case hello(version: Int)
+    case windows
+    /// Has the system ask for the permission to record the screen.
+    case askPermission
+    case unlock
+    case allow(Allowed)
+    case look(window: String)
+    case lookAtDisplay
+    case stop
+    case unknown
+}
+
+struct Command: Decodable {
+    let id: Int
+    let ask: Ask
+
+    private enum Keys: String, CodingKey { case id, `do`, version, app, display, window }
+
+    init(from decoder: Decoder) throws {
+        let fields = try decoder.container(keyedBy: Keys.self)
+        id = try fields.decode(Int.self, forKey: .id)
+        ask = Self.ask(in: fields)
+    }
+
+    private static func ask(in fields: KeyedDecodingContainer<Keys>) -> Ask {
+        let text = { (key: Keys) in try? fields.decode(String.self, forKey: key) }
+        switch text(.do) {
+        case "hello": return (try? fields.decode(Int.self, forKey: .version)).map(Ask.hello) ?? .unknown
+        case "windows": return .windows
+        case "ask-permission": return .askPermission
+        case "unlock": return .unlock
+        case "allow":
+            if let app = text(.app) { return .allow(.app(app)) }
+            return (try? fields.decode(Bool.self, forKey: .display)) == true ? .allow(.display) : .unknown
+        case "look": return text(.window).map(Ask.look) ?? .unknown
+        case "look-at-display": return .lookAtDisplay
+        case "stop": return .stop
+        default: return .unknown
+        }
+    }
+}
+
+/// Why something was not done. The words for the user and the agent are the app's.
+enum Refusal: String, Error, Encodable {
+    case version
+    case unknown
+    case screenLocked = "screen-locked"
+    case noPermission = "no-permission"
+    case notUnlocked = "not-unlocked"
+    case notAllowed = "not-allowed"
+    case isPrivate = "private"
+    case ours
+    case gone
+    case often
+    case failed
+}
+
+/// In points, from the top left corner of the first display.
+struct Area: Codable, Equatable { let x, y, width, height: Double }
+
+struct ScreenWindow: Equatable {
+    let id: String
+    /// The name of its program, in the language of the computer.
+    let app: String
+    /// The id of its program, the same in every language.
+    let bundle: String?
+    /// Nil when the system does not tell.
+    let title: String?
+    let pid: Int32
+    let area: Area
+    /// Not a bar, a menu or a part of the desktop.
+    let isPlain: Bool
+}
+
+/// A window as the app is told of it.
+struct ToldWindow: Encodable {
+    let id: String
+    let app: String
+    let bundle: String?
+    let title: String?
+    let area: Area
+    let isPlain: Bool
+    let isOurs: Bool
+}
+
+/// Four bytes for each pixel: blue, green, red and alpha.
+struct Picture {
+    let width: Int
+    let height: Int
+    let pixels: Data
+    let area: Area
+}
+
+/// `id` is the command's; 0 for what nobody asked.
+struct Answer: Encodable {
+    var id: Int
+    var ok = true
+    var why: Refusal?
+    var event: String?
+    var version: Int?
+    var can: [String]?
+    var windows: [ToldWindow]?
+    var width: Int?
+    var height: Int?
+    var area: Area?
+    var body = Data()
+
+    private enum CodingKeys: String, CodingKey { case id, ok, why, event, version, can, windows, width, height, area }
+
+    init(id: Int) { self.id = id }
+    init(id: Int, why: Refusal) { self.id = id; self.why = why; ok = false }
+
+    var head: Data {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = .sortedKeys
+        // Numbers and text alone: there is nothing in it that cannot be written.
+        return (try? encoder.encode(self)) ?? Data()
+    }
+}

@@ -1,0 +1,9 @@
+{
+  "brands": [
+    "1password", "bitwarden", "buttercup", "dashlane", "enpass", "keepass", "keeperpassword", "keychainaccess", "kwalletmanager", "lastpass", "macpass",
+    "nordpass", "padloc", "passbolt", "passwordsafe", "protonpass", "psono", "qtpass", "roboform", "seahorse", "securityagent", "stickypassword", "zohovault"
+  ],
+  "words": ["authy", "keeper", "passwords", "secrets", "strongbox"],
+  "browsers": ["arc", "brave", "chrome", "chromium", "edge", "firefox", "librewolf", "opera", "safari", "vivaldi", "zen"],
+  "inBrowser": ["googlepasswordmanager", "keepersecurity"]
+}

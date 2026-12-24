@@ -17,6 +17,15 @@ test('a password manager is known by the name of its program, however a system w
   }
 });
 
+test('on a Mac one is known by its id too: its name there is in the language of the user', () => {
+  const isOne = (app, program, title = '') => isPasswordManager({ app, program, title });
+  assert.equal(isOne('Accesso Portachiavi', 'com.apple.keychainaccess'), true);
+  assert.equal(isOne('Password', 'com.apple.Passwords'), true);
+  assert.equal(isOne('SecurityAgent', 'com.apple.SecurityAgent'), true);
+  assert.equal(isOne('Navigatore', 'com.google.Chrome', 'Google Password Manager'), true);
+  assert.equal(isOne('Anteprima', 'com.apple.Preview', 'bitwarden.pdf'), false);
+});
+
 test('an everyday program is not one, whatever its window says', () => {
   for (const [app, title] of [['Firefox', 'News'], ['Code', 'keepass.ts - App'], ['Slack', 'Passwords and other stories'], ['Goalkeeper', ''], ['Secretstash', ''], ['', '']]) {
     assert.equal(isPrivate(app, title), false, app);

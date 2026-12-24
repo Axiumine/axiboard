@@ -91,6 +91,22 @@ test('the microphone is for the app and its helpers: the other programs in it ar
   }
 });
 
+test('the program that sees the screen has no entitlement at all, so nothing can be loaded into it', async () => {
+  const screen = '/dist/Axiboard-Test.app/Contents/Helpers/Axiboard-Test Screen.app';
+  const optionsForFile = (file) => ({ entitlements: file.endsWith('Axiboard-Test.app') ? 'app.plist' : 'inherit.plist', timestamp: 'none' });
+  for (const keychain of [undefined, KEYCHAIN]) {
+    const { given } = await signed({ ...APP, app: '/dist/Axiboard-Test.app', optionsForFile, ...(keychain ? { keychain } : {}) }, { all: ['team'] });
+    for (const file of [screen, `${screen}/Contents/MacOS/axiboard-screen`]) {
+      const { entitlements, timestamp, hardenedRuntime } = given.optionsForFile(file, {});
+      assert.equal(hardenedRuntime, true);
+      assert.equal(path.relative(path.join(__dirname, '..'), entitlements), 'build/entitlements.mac.screen.plist');
+      assert.equal(timestamp, 'none');
+      assert.doesNotMatch(readFileSync(entitlements, 'utf8'), /<key>/);
+    }
+    assert.equal(given.optionsForFile('/dist/Axiboard-Test.app/Contents/Resources/bin/gh', {}).entitlements, 'inherit.plist');
+  }
+});
+
 test('only the entitlements of the app name the microphone, and macOS is told what it is for', () => {
   const plist = (file) => readFileSync(path.join(__dirname, '..', file), 'utf8');
   const { entitlements, entitlementsInherit, extendInfo } = pkg.build.mac;

@@ -191,7 +191,8 @@
       "!node_modules/prettier/plugins/{acorn,angular,flow,glimmer,meriyah}.js",
       "!node_modules/@transcribe-cpp/!(${platform}-${arch}-*){,/**}",
       "!node_modules/@koromix/!(koffi-${platform}-${arch}){,/**}",
-      "!node_modules/koffi/{doc,lib,vendor,src/koffi/src}{,/**}",
+      "!node_modules/koffi/{doc,lib,vendor}{,/**}",
+      "!node_modules/koffi/src/**/*.{asm,cc,def,hh,inc,S}",
       "!node_modules/koffi/{CHANGELOG.md,cnoke.cjs}"
     ],
     "asarUnpack": [

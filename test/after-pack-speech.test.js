@@ -4,6 +4,7 @@
 // system's with it. And what a build says of a newer library and of a model that is no longer where it was.
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { spawnSync } = require('node:child_process');
 const fs = require('node:fs');
 const http = require('node:http');
 const os = require('node:os');
@@ -63,6 +64,23 @@ test('the library is the version package.json fixes, and what is native in it st
   assert.match(pkg.dependencies['transcribe-cpp'], /^\d+\.\d+\.\d+$/);
   assert.equal(LIBRARY_VERSION, pkg.dependencies['transcribe-cpp']);
   for (const folder of ['node_modules/@transcribe-cpp/**', 'node_modules/@koromix/**']) assert.ok(pkg.build.asarUnpack.includes(folder), folder);
+});
+
+test('what the build keeps of the library still opens, and has no sources in it', (t) => {
+  const left = fs.mkdtempSync(path.join(os.tmpdir(), 'after-pack-speech-kept-'));
+  t.after(() => { fs.rmSync(left, { recursive: true, force: true }); });
+  const dropped = pkg.build.files.filter((pattern) => pattern.startsWith('!'))
+    .map((pattern) => pattern.slice(1).replaceAll('${platform}', process.platform).replaceAll('${arch}', process.arch));
+  const root = path.join(__dirname, '..');
+  const isKept = (file) => !dropped.some((pattern) => path.matchesGlob(path.relative(root, file).split(path.sep).join('/'), pattern));
+  for (const name of ['koffi', 'transcribe-cpp', '@koromix', '@transcribe-cpp']) {
+    fs.cpSync(path.join(root, 'node_modules', name), path.join(left, 'node_modules', name), { recursive: true, filter: isKept });
+  }
+  const files = fs.readdirSync(path.join(left, 'node_modules', 'koffi'), { recursive: true });
+  assert.deepEqual(files.filter((file) => /\.(cc|hh|inc|S|asm|def|md)$/.test(file) && file !== 'README.md'), []);
+  const open = "import('transcribe-cpp').then(async (library) => { await library.initialize(); console.log((await library.getAvailableBackendsAsync()).map((device) => device.deviceType).find((type) => type === 'cpu')); })";
+  const { stdout, stderr } = spawnSync(process.execPath, ['-e', open], { cwd: left, encoding: 'utf8' });
+  assert.equal(stdout, 'cpu\n', stderr);
 });
 
 test('each system the app is built for has its library, but Windows on Arm', () => {

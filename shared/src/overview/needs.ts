@@ -5,7 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { CATALOG } from './catalog';
-import { gapsIn, joinedView } from './gaps';
+import { gapsIn, joinedView, type Gaps } from './gaps';
 import type { RepoPart, SourceName } from './sources';
 import type { OpenJob } from './sources-factory';
 import type { MineItem, OpenMine } from './sources-forge';
@@ -75,26 +75,32 @@ const setupNeeds = (input: WidgetInput): Need[] =>
 const inOrder = (a: Need, b: Need): number => a.place - b.place || (a.at ?? Infinity) - (b.at ?? Infinity) || 0;
 
 /** What waits for the user, of what could be read. A session stands once, for the first of its reasons, and so does a pull request. */
-function needsOf(input: WidgetInput): Row[] {
-  const { now } = input;
+function needsOf(input: WidgetInput): Need[] {
   const jobs = softSource(input, 'factory')?.jobs ?? [];
-  const needs = [...sessionNeeds(input), ...factoryNeeds(jobs, now), ...queueNeeds(input), ...pullNeeds(input, jobs), ...setupNeeds(input)];
-  needs.sort(inOrder);
-  return needs.map(({ from, at, row }) => ({ ...row, key: `${from}:${row.key}`, meta: joined([from, agoText(at, now)]) }));
+  return [...sessionNeeds(input), ...factoryNeeds(jobs, input.now), ...queueNeeds(input), ...pullNeeds(input, jobs), ...setupNeeds(input)].sort(inOrder);
 }
 
-const SOURCES = ['waiting', 'factory', 'queue', 'mine', 'setup'] as const satisfies readonly SourceName[];
+const NEEDS_SOURCES = ['waiting', 'factory', 'queue', 'mine', 'setup'] as const satisfies readonly SourceName[];
 /** These are read on the computer, at once: a list without them would be another one a moment later. */
 const AT_ONCE = ['waiting', 'factory', 'queue', 'setup'] as const satisfies readonly SourceName[];
 
-function needsView(input: WidgetInput): WidgetView {
-  if (AT_ONCE.some(name => !input.sources[name])) return { state: 'loading' };
-  const gaps = gapsIn(input, SOURCES);
-  const rows = needsOf(input);
+/** What waits for the user and what is missing from it, or null while it is not known yet; `isLeast` when there may be more. */
+function readNeeds(input: WidgetInput): { needs: Need[]; gaps: Gaps; isLeast: boolean } | null {
+  if (AT_ONCE.some(name => !input.sources[name])) return null;
+  const gaps = gapsIn(input, NEEDS_SOURCES);
   const isLeast = gaps.reading.length > 0 || !!gaps.trouble || !!softSource(input, 'mine')?.parts.some(({ isCut }) => isCut);
+  return { needs: needsOf(input), gaps, isLeast };
+}
+
+function needsView(input: WidgetInput): WidgetView {
+  const read = readNeeds(input);
+  if (!read) return { state: 'loading' };
+  const { gaps, isLeast } = read;
+  const rows = read.needs.map(({ from, at, row }): Row => ({ ...row, key: `${from}:${row.key}`, meta: joined([from, agoText(at, input.now)]) }));
   return joinedView({ rows, none: 'Nothing needs you', count: `${numberText(rows.length)}${isLeast ? '+' : ''} waiting`, ...(isLeast && { isLeast }) }, gaps);
 }
 
-const needs: WidgetDef = { ...CATALOG.needs, sources: SOURCES, shape: 'rows', view: needsView };
+const needs: WidgetDef = { ...CATALOG.needs, sources: NEEDS_SOURCES, shape: 'rows', view: needsView };
 
-export { needs, needsOf };
+export type { Need };
+export { NEEDS_SOURCES, needs, readNeeds };

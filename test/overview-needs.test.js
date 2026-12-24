@@ -5,8 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { needsOf } = require('../shared/src/overview/needs');
-const { ago, DAY, factoryOf, failed, HOUR, inputOf, jobOf, LAB, NOW, partOf, pull, queueItem, queueOf, ready, rowsOf, SHOP, viewIn } = require('../testing/overview-rig');
+const { ago, DAY, factoryOf, failed, HOUR, jobOf, LAB, NOW, partOf, pull, queueItem, queueOf, rowsOf, SHOP, viewIn } = require('../testing/overview-rig');
 
 const waits = (sessionId, kind, askedAt, rest = {}) => ({ sessionId, session: `Session ${sessionId}`, kind, askedAt, ...rest });
 const confirmation = (rest = {}) => ({ id: 'c1', sessionId: 'a', title: 'Run a task', details: [], ...rest });
@@ -102,7 +101,9 @@ test('what cannot be read is told under the others, which stay, with what was th
   assert.equal(needsIn({ queue }, { mine: SIGN_IN }).note, 'Sign in to GitHub');
 });
 
-test('the rows can be had without the widget, of what there is so far', () => {
-  assert.deepEqual(needsOf(inputOf({})), []);
-  assert.equal(needsOf(inputOf({ queue: ready(queueOf([left('a')])) })).length, 1);
+test('with none of its tabs read it says so, and not that nothing waits', () => {
+  const no = failed('No access.');
+  const view = needsIn({}, { waiting: no, factory: no, queue: no, mine: no, setup: no });
+  assert.equal(view.state === 'empty', false, JSON.stringify(view));
+  assert.match(JSON.stringify(view), /could not be read/i);
 });

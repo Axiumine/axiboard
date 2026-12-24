@@ -5,13 +5,14 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { failed, HOUR, itemOf, LAB, NOW, openSession, partOf, phaseOf, planOf, pull, viewIn, without } = require('../testing/overview-rig');
+const { factoryOf, failed, HOUR, itemOf, jobOf, LAB, NOW, openSession, partOf, phaseOf, planOf, pull, queueItem, queueOf, viewIn, without } = require('../testing/overview-rig');
 
 const cost = (parts, rest = {}) => ({ parts, ...rest });
 const paid = { cli: 'claude', usd: 3, billing: 'api', unpriced: [] };
 const estimated = { cli: 'codex', usd: 7.5, billing: 'plan', unpriced: [] };
 const values = {
-  sessions: { sessions: [] }, waiting: { items: [] }, plan: planOf([]), pulls: { parts: [partOf([])] }, cost: cost([paid]),
+  sessions: { sessions: [] }, waiting: { items: [] }, factory: factoryOf([]), queue: queueOf([]), mine: { parts: [partOf([])] }, setup: { folders: [] },
+  plan: planOf([]), pulls: { parts: [partOf([])] }, cost: cost([paid]),
 };
 const viewWith = (changes, answers) => viewIn('kpi', { ...values, ...changes }, answers);
 const figure = (view, key) => view.body.figures.find(one => one.key === key);
@@ -21,12 +22,12 @@ const retry = (...sources) => ({ label: 'Retry', action: { op: 'read-again', sou
 
 test('it is read once one of its sources has answered: the others say that they are still being read', () => {
   assert.deepEqual(viewIn('kpi', {}), { state: 'loading' });
-  const view = viewIn('kpi', { waiting: { items: [] } });
+  const view = viewIn('kpi', { sessions: { sessions: [] }, waiting: { items: [] } });
   assert.deepEqual(view.body.figures.map(({ key, label, value }) => [key, label, value]), [
-    ['working', 'working', '…'], ['waiting', 'need you', '0'], ['phases', 'phases', '…'], ['todos', 'open todos', '…'],
+    ['working', 'working', '0'], ['waiting', 'need you', '…'], ['phases', 'phases', '…'], ['todos', 'open todos', '…'],
     ['pulls', 'open PRs', '…'], ['checks', 'checks failed', '…'], ['cost', 'cost · week', '…'],
   ]);
-  assert.equal(said(view, 'working').hint, 'Still being read');
+  assert.equal(said(view, 'waiting').hint, 'Still being read');
   assert.equal(view.trouble, undefined);
 });
 
@@ -47,14 +48,36 @@ test('what works opens alone, and more of them as a list; one that waits or ende
   assert.deepEqual(work(openSession('a', { subagents: true }), openSession('b', { busy: true })), { value: '2', tone: 'busy', open: { op: 'open-sessions', step: 'working' } });
 });
 
-test('who needs the user is counted once, and opens the one that waits for longest', () => {
+test('what needs the user is counted as in “Needs you”, tab by tab, and opens the first of it', () => {
   const waiting = { items: [
     { sessionId: 'a', session: 'A', kind: 'permission', askedAt: NOW - HOUR }, { sessionId: 'a', session: 'A', kind: 'attention' },
     { sessionId: 'b', session: 'B', kind: 'plan', askedAt: NOW - 2 * HOUR },
   ] };
-  assert.deepEqual(said(viewWith({ waiting }), 'waiting'), {
-    value: '2', tone: 'warn', isFirst: true, hint: 'Opens the session that waits for longest', open: { op: 'open-session', id: 'b' },
+  const factory = factoryOf([jobOf('j', { stage: 'needs-info', since: NOW - HOUR })]);
+  const queue = queueOf([queueItem('q', 'rejected', { fix: { sessionId: null, offered: true } })]);
+  const all = { waiting, factory, queue, mine: { parts: [partOf([{ ...pull(6), role: 'review' }])] } };
+  assert.deepEqual(said(viewWith(all), 'waiting'), {
+    value: '5', tone: 'warn', isFirst: true, hint: 'Sessions: 2, Factory: 1, Queue: 1, Git: 1. Opens the first of them', open: { op: 'open-session', id: 'a' },
   });
+  assert.equal(viewIn('needs', { ...values, ...all }).count, '5 waiting');
+  const setup = { folders: [{ path: '/work/shop', name: 'shop', files: 2 }] };
+  assert.equal(said(viewWith({ setup }), 'waiting').hint, 'Settings: 1. Opens it');
+});
+
+test('the question of an app outside Axiboard is counted, and has nothing to open', () => {
+  const item = { sessionId: 'client:1', session: 'Notes', kind: 'confirmation', confirmation: { id: 'c', sessionId: 'client:1', title: 'Add a todo', details: [], client: 'Notes' } };
+  assert.deepEqual(said(viewWith({ waiting: { items: [item] } }), 'waiting'), { value: '1', tone: 'warn', isFirst: true, hint: 'Apps: 1' });
+});
+
+test('what needs the user is the least there is while a tab is missing, and never a zero that is not sure', () => {
+  const factory = factoryOf([jobOf('j', { stage: 'needs-info', since: NOW - HOUR })]);
+  const reading = { mine: undefined };
+  const one = said(viewWith({ factory }, reading), 'waiting');
+  assert.deepEqual([one.value, one.hint], ['1+', 'Factory: 1. Opens it. There may be more']);
+  assert.deepEqual(said(viewWith({}, reading), 'waiting'), { value: '…', isFirst: true, hint: 'Still being read' });
+  const isFailed = { mine: failed('GitHub did not answer.') };
+  assert.deepEqual([said(viewWith({}, isFailed), 'waiting').value, said(viewWith({}, isFailed), 'waiting').hint], ['–', 'GitHub could not be read']);
+  assert.equal(said(viewWith({ factory }, isFailed), 'waiting').hint, 'Factory: 1. Opens it. GitHub could not be read');
 });
 
 test('the phases are told with those of the archive, the todos without', () => {
@@ -119,7 +142,7 @@ test('what was read before stands in the place of what failed, with its time', (
   const view = viewWith({ pulls }, { plan, waiting: failed('No.', { items: [] }), cost: failed('Slow.', cost([paid, estimated])) });
   assert.equal(said(view, 'phases').value, '0/1');
   assert.equal(said(view, 'phases').hint, 'As of 11:05. Could not read the plan: Slow. Phases done, of all of them');
-  assert.equal(said(view, 'waiting').hint, 'As of 13:05. Could not read what waits for you: No.');
+  assert.equal(said(view, 'waiting').hint, 'What waits for you could not be read, as of 13:05');
   assert.deepEqual([said(view, 'cost').value, said(view, 'estimated').value], ['$3.00', '($7.50)']);
   assert.match(said(view, 'cost').hint, /^As of 13:05\. Could not read the costs: Slow\. Claude Code: counted from the tokens/);
   assert.equal(view.asOf, NOW - 3 * HOUR, 'the oldest of what is shown');

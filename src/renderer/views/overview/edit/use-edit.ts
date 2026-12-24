@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // An Overview being composed, as its components use it: how it is now, and what can be done to it (edit-store.ts).
 import { useMemo, useSyncExternalStore } from 'react';
-import type { Direction, Drop, EditScope, Items, StartFrom } from '../../../../../shared/src/overview/edit';
+import type { Direction, EditScope, Items, StartFrom } from '../../../../../shared/src/overview/edit';
 import type { EditState } from '../../../../../shared/src/overview/edit-store';
 import { leaveEdit } from './leave';
 import { closeEdit, saveAndClose, type OpenEdit } from './open-edits';
@@ -10,12 +10,9 @@ import { closeEdit, saveAndClose, type OpenEdit } from './open-edits';
 interface EditActions {
   add: (id: string) => void;
   remove: (id: string) => void;
-  move: (id: string, x: number, y: number) => void;
   /** One step with an arrow. */
   nudge: (id: string, to: Direction) => void;
   resize: (id: string, w: number, h: number) => void;
-  /** What was dragged is let go there. */
-  drop: (id: string, to: Drop) => void;
   undo: () => void;
   redo: () => void;
   start: (from: StartFrom) => void;
@@ -37,10 +34,8 @@ function actionsOf(open: OpenEdit): EditActions {
   return {
     add: (id) => { store.add(id); },
     remove: (id) => { store.remove(id); },
-    move: (id, x, y) => { store.move(id, x, y); },
     nudge: (id, to) => { store.nudge(id, to); },
     resize: (id, w, h) => { store.resize(id, w, h); },
-    drop: (id, to) => { store.drop(id, to); },
     undo: () => { store.undo(); },
     redo: () => { store.redo(); },
     start: (from) => { store.startFrom(from); },

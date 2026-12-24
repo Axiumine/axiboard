@@ -21,12 +21,12 @@ export function setEditInPage(open: OpenEdit, editor: HTMLElement): () => void {
 /** An edit in the page is not always in sight: a session or the settings may be over it. */
 const editInSight = (): OpenEdit | null => (inPage && inPage.editor.getClientRects().length > 0 ? inPage.open : null);
 
-/** It could not be saved: the edit says why, where the user can see it. */
+/** It could not be saved, for an error or for another layout in its place: the edit says why, where the user can see it. */
 function tellNotSaved(open: OpenEdit): void {
   if (editInSight() === open) return;
-  const { edit, error, found } = open.store.state();
+  const { edit, error } = open.store.state();
   const name = editName(edit.scope, open.project.name);
-  alertOnTarget(`${name.charAt(0).toUpperCase()}${name.slice(1)} is not saved.\n${error ?? (found ? CHANGED_ELSEWHERE : '')}`);
+  alertOnTarget(`${name.charAt(0).toUpperCase()}${name.slice(1)} is not saved.\n${error ?? CHANGED_ELSEWHERE}`);
 }
 
 async function ask(open: OpenEdit): Promise<boolean> {

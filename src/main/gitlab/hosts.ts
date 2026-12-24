@@ -57,7 +57,7 @@ function parseHosts(stdout: string): HostLogin[] | null {
  * The hosts glab is set up for. glab exits 1 when any of them does not answer, with the list on stdout all the
  * same, so the list is read whatever the exit code; a failure is glab missing, or an answer that is no list.
  */
-export async function glabHosts(): Promise<HostsResult> {
+async function readHosts(): Promise<HostsResult> {
   let result: GlabResult;
   try {
     result = await runGlab(['auth', 'status', '--all', '--output', 'json'], {});
@@ -67,6 +67,20 @@ export async function glabHosts(): Promise<HostsResult> {
   const hosts = parseHosts(result.stdout);
   if (hosts) return { ok: true, hosts, glab: result.glab ?? null };
   return result.code === 0 ? { error: 'glab gave its hosts in a form the app cannot read.', code: 'glab-failed' } : glabFailure(result);
+}
+
+let asking: Promise<HostsResult> | null = null;
+
+/**
+ * The same, asked once for all who want it at the same time: to tell, glab calls every host. After a login only a `fresh`
+ * question will do, and not the answer to one asked before it.
+ */
+export function glabHosts({ fresh = false }: { fresh?: boolean } = {}): Promise<HostsResult> {
+  if (asking && !fresh) return asking;
+  const mine = readHosts();
+  asking = mine;
+  void mine.finally(() => { if (asking === mine) asking = null; });
+  return mine;
 }
 
 /** The hosts the app takes as GitLab's on glab's word: every one glab holds a token for. */

@@ -43,8 +43,8 @@ let heardAt = -Infinity;
 let asking: Promise<GlabWord> | null = null;
 
 /** Asks glab. That it is not there, or that nobody is signed in, is an answer: it has no login for any server. */
-async function askGlab(): Promise<GlabWord> {
-  const listed = await glabHosts();
+async function askGlab(fresh: boolean): Promise<GlabWord> {
+  const listed = await glabHosts({ fresh });
   if (!listed.ok && listed.code !== 'glab-missing' && listed.code !== 'glab-auth') return { ...word, isSilent: true };
   const logins = listed.ok ? listed.hosts : [];
   const hosts = knownHosts(logins);
@@ -56,8 +56,8 @@ async function askGlab(): Promise<GlabWord> {
 export const lastGlabWord = (): GlabWord => word;
 
 /** Asks glab now. No answer does not take the place of the last one. */
-async function hearGlab(): Promise<GlabWord> {
-  const mine = askGlab();
+async function hearGlab(fresh = false): Promise<GlabWord> {
+  const mine = askGlab(fresh);
   asking = mine;
   try {
     const heard = await mine;
@@ -92,7 +92,7 @@ const isRecent = (isTold: boolean): boolean => Date.now() - heardAt < (isTold &&
  * for every server asked about it is given at once, and else after `patience`; the new one is for who asks next.
  */
 export async function glabWord({ fresh = false, about = [], patience = PATIENCE_MS }: GlabQuestion = {}): Promise<GlabWord> {
-  if (fresh) return hearGlab();
+  if (fresh) return hearGlab(true);
   const isTold = about.every(host => word.hosts.has(host));
   if (isRecent(isTold)) return word;
   const next = asking ?? hearGlab();

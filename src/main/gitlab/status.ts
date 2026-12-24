@@ -5,7 +5,7 @@
 // what to do next, so the tab can show it as its empty state.
 
 import { glabFailure } from './glab';
-import type { GlabLocation } from './glab';
+import type { GlabError, GlabLocation } from './glab';
 import { glabHosts, knownHosts, whyNoProject } from './hosts';
 import type { HostLogin, HostsResult } from './hosts';
 import { resolveProject } from './remote';
@@ -18,6 +18,8 @@ export type Status =
   | { state: 'no-project'; error: string; otherHosts: string[]; hosts: HostLogin[] }
   | { state: 'signed-out'; target: ProjectTarget; hosts: HostLogin[]; error: string }
   | { state: 'failed'; error: string; code: string };
+
+const SILENT = /did not answer within/;
 
 /** The command that signs in to `host`, naming a bundled glab by its full path (it is not on the PATH). */
 function signInCommand(host: string, glab: GlabLocation | null): string {
@@ -36,11 +38,17 @@ function withoutProject(failure: TargetFailure, listed: HostsResult): Status {
   return { state: 'no-project', error: failure.error, otherHosts: failure.otherHosts, hosts: listed.ok ? listed.hosts : [] };
 }
 
+/** A glab that said nothing in its time, or had no network, did not say that the login is missing. */
+function unlisted({ error, code }: GlabError): Status | null {
+  return code === 'network' || SILENT.test(error) ? { state: 'failed', error, code } : null;
+}
+
 /**
  * A login that holds a token but whose host glab could not reach (a certificate this computer does not trust, a
  * host that is down): signing in again would not help, so the tab says what happened instead of asking for a login.
  */
-function unreached(login: HostLogin | undefined): Status | null {
+function unreached(login: HostLogin | undefined, listed: HostsResult): Status | null {
+  if (!listed.ok) return unlisted(listed);
   if (!login?.tokenSource || !login.error) return null;
   const failure = glabFailure({ stdout: '', stderr: login.error, code: 1 });
   if (failure.code !== 'network') return null;
@@ -65,7 +73,7 @@ export async function projectStatus(dir: string, remote: string | null = null): 
   if (resolved.failure) return withoutProject(resolved.failure, listed);
   const login = hosts.find(h => h.host === resolved.target.host);
   if (login?.signedIn) return { state: 'ready', target: resolved.target, hosts };
-  const stopped = unreached(login);
+  const stopped = unreached(login, listed);
   if (stopped) return stopped;
   return { state: 'signed-out', target: resolved.target, hosts, error: `Sign in to ${resolved.target.host}: in a terminal, run ${signInCommand(resolved.target.host, glab)}, then try again.` };
 }

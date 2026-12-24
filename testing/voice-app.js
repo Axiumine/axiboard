@@ -49,14 +49,15 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
     names: { session: id => world.rows.get(id)?.name || world.cached.get(id)?.aiTitle || id, project: id => world.projects.find(row => row.id === id)?.name, track: () => null },
     undo: (sessionId, id) => (world.userUndo ? world.userUndo(sessionId, id) : Promise.resolve({ ok: false, error: 'none' })),
   });
+  const handlers = /** @type {Map<string, (...args: any[]) => unknown>} */ (new Map());
   const voice = createVoice({
-    ipcMain: { on() {} }, mainWindow: () => null, focusedWindow: () => null, isPlace: () => false, bringForward() {},
+    ipcMain: { on() {}, handle: (channel, handler) => { handlers.set(channel, handler); } }, mainWindow: () => null, focusedWindow: () => null, isPlace: () => false, bringForward() {},
     sessionTools: { control: app.control, host: app.host, changeView }, launcher,
     ...dictation,
     log: { info: (...args) => { logged.push(args.map(String).join(' ')); }, error: (...args) => { world.errors.push(args); } },
   });
   const confirmations = app.host.app.confirmations();
-  return { ...app, voice, launches, logged, confirmations, changes: app.host.app.changes() };
+  return { ...app, voice, handlers, launches, logged, confirmations, changes: app.host.app.changes() };
 }
 
 /** The calls that wait for one another are over, whatever the clock says. */

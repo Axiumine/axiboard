@@ -25,6 +25,12 @@ export function past(words: Words, of: readonly Words[]): Words | null {
   return found ? words.slice(found.length) : null;
 }
 
+/** The words before one of these phrases; null when they end with none. */
+export function upTo(words: Words, of: readonly Words[]): Words | null {
+  const found = of.find(phrase => phrase.every((word, index) => words[words.length - phrase.length + index] === word));
+  return found ? words.slice(0, words.length - found.length) : null;
+}
+
 export const skip = (words: Words, of: readonly Words[]): Words => past(words, of) ?? words;
 
 /** Said around an answer or a request; nothing alone. */

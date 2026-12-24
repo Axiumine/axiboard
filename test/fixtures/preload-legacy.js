@@ -623,6 +623,14 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('app-command-asked', handler);
   },
   answerAppCommand: (id, isDone) => ipcRenderer.send('answer-app-command', id, isDone),
+  getVoiceTurns: () => ipcRenderer.invoke('get-voice-turns'),
+  sayToVoice: (text, startedAt) => ipcRenderer.invoke('say-to-voice', text, startedAt),
+  pickForVoice: (turn, place) => ipcRenderer.invoke('pick-for-voice', turn, place),
+  onVoiceTurnsChanged: (callback) => {
+    const handler = (_event, turns) => callback(turns);
+    ipcRenderer.on('voice-turns-changed', handler);
+    return () => ipcRenderer.removeListener('voice-turns-changed', handler);
+  },
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),

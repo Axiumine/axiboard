@@ -107,7 +107,7 @@ export class SpokenControl {
 
   #no(at: number): Heard | null {
     const open = this.#open();
-    if (!open) return null;
+    if (!open) return this.#noneOfTheList();
     if (open.what === 'both') return { did: 'which-one' };
     if (at < open.since) return { did: 'too-soon' };
     if (open.what === 'plan') return this.#end();
@@ -121,6 +121,13 @@ export class SpokenControl {
   #pause(orNo: boolean, at: number): Heard | null {
     if (this.#deps.plans.pause()) return { did: 'paused' };
     return orNo ? this.#no(at) : null;
+  }
+
+  /** A no to a list is for the list alone. */
+  #noneOfTheList(): Heard | null {
+    if (!this.#list) return null;
+    this.#list = null;
+    return { did: 'withdrawn' };
   }
 
   #answer(id: string, yes: boolean, at: number): Heard | null {

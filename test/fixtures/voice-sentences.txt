@@ -1,0 +1,135 @@
+# What is said or typed to the voice, and what it does without a model
+# (src/main/voice/grammar.ts, immediate.ts; read by test/voice-sentences.test.js).
+#
+#   sentence => what is done
+#   sentence => ? one | another     the user is asked which one, and nothing is done
+#   sentence                        under "Nothing": nothing is done, and nothing starts
+#
+# The user is in the project Girasole. There are also Acme API, Axiboard Mobile
+# and Borsa; the sessions "Correggi il parser" and "Login page" of Girasole,
+# "Login test" and "Release notes" of Acme API; the phases "Phase 12: Pagamenti" and
+# "Phase 13: Statistiche", the todo "Aggiorna il manuale", and a few files.
+
+## Commands
+
+# A new session
+Apri una nuova sessione => New session in Girasole
+nuova sessione => New session in Girasole
+Axiboard, apri una nuova sessione. => New session in Girasole
+A Seaboard, nuova sessione! => New session in Girasole
+Puoi aprirmi una nuova sessione, per favore? => New session in Girasole
+APRI UN'ALTRA SESSIONE => New session in Girasole
+Crea una sessione qui => New session in Girasole
+Nuova sessione Codex => New Codex session in Girasole
+Apri una sessione vuota con Claude Code => New Claude session in Girasole
+Nuova sessione Codex in Acme API => New Codex session in Acme API
+Apri una nuova sessione nel progetto Borsa => New session in Borsa
+Avvia una nuova sessione in Borsa con OpenCode => New OpenCode session in Borsa
+Nuova sessione in Azi Board Mobile => New session in Axiboard Mobile
+Open a new session => New session in Girasole
+new session => New session in Girasole
+Hey Axiboard, could you please open a new session? => New session in Girasole
+Start a new Codex session => New Codex session in Girasole
+new Claude session in Borsa => New Claude session in Borsa
+Open a new session in the Acme API project => New session in Acme API
+Create an empty session in Borsa with Open Code => New OpenCode session in Borsa
+Start another session here, please => New session in Girasole
+
+# A project, a session, a file, a phase, a todo
+Vai a Borsa => Go to Borsa
+Vai al progetto Acme => Go to Acme API
+Apri il progetto Borsa => Go to Borsa
+Portami ad Azi Bord Mobile => Go to Axiboard Mobile
+Apri la sessione Correggi il parser => Go to Correggi il parser
+Vai alla sessione del parser => Go to Correggi il parser
+Apri il file read me => Go to README.md
+Aprimi il file index punto ts => Go to index.ts
+Vai alla fase 12 => Go to Phase 12: Pagamenti
+Mostrami la fase statistiche => Go to Phase 13: Statistiche
+Apri il todo del manuale => Go to Aggiorna il manuale
+Go to Borsa => Go to Borsa
+Switch to the Acme API project => Go to Acme API
+Open the project called Borsa => Go to Borsa
+Take me to the release notes session => Go to Release notes
+Go to Login page => Go to Login page
+Open the file voice control => Go to voiceControl.ts
+Show me phase 13 => Go to Phase 13: Statistiche
+
+# A tab of a project
+Vai al piano => Open Plan of Girasole
+Mostrami il piano, grazie => Open Plan of Girasole
+Apri la scheda Git => Open Git of Girasole
+Vai alle attivita => Open Activity of Girasole
+Apri il piano di Borsa => Open Plan of Borsa
+Fammi vedere le cose da fare => Open Todos of Girasole
+Apri le impostazioni del progetto => Open Settings of Girasole
+Apri le impostazioni di Borsa => Open Settings of Borsa
+Go to the plan => Open Plan of Girasole
+Show me Borsa's plan => Open Plan of Borsa
+Open the files tab => Open Files of Girasole
+Show the plan of Acme API => Open Plan of Acme API
+
+# A place of the app
+Apri le impostazioni => Open Settings
+Ehi Axiboard, apri le impostazioni => Open Settings
+Mostra le notifiche => Open Notifications
+Apri le impostazioni di Claude => Open Settings, Claude Code
+Vai alla sessione successiva => Open Next session
+Aprimi le scorciatoie da tastiera => Open Settings, Shortcuts
+Open Settings => Open Settings
+Can you show me the notifications? => Open Notifications
+Open the notification settings => Open Settings, Notifications
+Go to the previous session => Open Previous session
+
+## Asked
+
+Vai alla sessione login => ? Go to Login page | Go to Login test
+Open the login session => ? Go to Login page | Go to Login test
+Vai alla fase pagamento => ? Go to Phase 12: Pagamenti
+Vai ad Acme => ? Go to Acme API
+
+## Nothing
+
+Una nuova sessione sarebbe utile domani
+Ieri ho aperto una nuova sessione e non andava
+Non aprire una nuova sessione
+Apri una nuova sessione e digli di correggere il parser
+Apri una nuova sessione poi vai al piano
+Mi ha detto di aprire le impostazioni
+Le notifiche non arrivano più sul telefono
+Il piano di Borsa è quasi finito
+Quando apri le impostazioni si blocca
+Dovremmo andare al progetto Borsa la settimana prossima
+Come faccio ad aprire una nuova sessione?
+Perché non mi mostri le notifiche?
+Apri una nuova
+Nuova sessione in
+Nuova sessione nel progetto
+Vai
+Apri la porta che fa caldo
+Vai a prendere il pane
+Fammi vedere come funziona il parser
+Apri il progetto Tulipano
+Nuova sessione in Tulipano
+Vai alla sessione...
+Apri le impostazioni e cancella tutto
+Sessione finita, andiamo a casa
+Impostazioni
+I was going to open a new session when it crashed
+Don't open a new session
+Open a new session and tell it to fix the parser
+Never go to the plan without asking
+The settings are fine as they are
+Go to the shop and buy some milk
+How do I open the settings?
+What does the plan say about payments?
+Open the window, it is hot in here
+Show me why the build fails
+Open the project Tulip
+New session in Tulip
+He said go to Borsa
+New session notes are ready
+Let's open a bottle of wine
+We had a new session with Codex yesterday
+Open Settings, then close them
+Go to

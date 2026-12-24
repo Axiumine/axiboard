@@ -1,0 +1,70 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// What is said to the voice, over the world of manage-app.js: the grammar, the
+// search, the decisions and the sessions are the real ones. The commands of the
+// app are only written down, and so are the sessions that start.
+const srcPaths = require('./paths');
+const { addSession, createWorld } = require('./manage-app');
+const { createVoiceApp } = require('./voice-app');
+
+/** @type {typeof import('../src/main/voice/find')} */
+const { Finder } = require(srcPaths.file('src/main/voice/find'));
+/** @type {typeof import('../src/main/voice/immediate')} */
+const { Immediate } = require(srcPaths.file('src/main/voice/immediate'));
+
+/** @typedef {import('./manage-world').World} World */
+/** @typedef {import('../src/main/app/app-commands').AppCommandAnswer} AppCommandAnswer */
+/** @typedef {import('../src/common/shortcuts/app-commands').AppCommand} AppCommand */
+
+/** The projects of voice-sentences.txt; the user is in the first. */
+const GIRASOLE = [['girasole', 'Girasole'], ['acme', 'Acme API'], ['mobile', 'Axiboard Mobile'], ['borsa', 'Borsa']].map(([id = '', name = '']) => ({ id, name, root: `/work/${id}` }));
+const FILES = ['README.md', 'package.json', 'src/index.ts', 'src/voiceControl.ts', 'test/index.test.ts'];
+
+function worldOf(/** @type {World['projects']} */ projects) {
+  const world = createWorld({ permissionMode: null });
+  world.rows.clear();
+  world.live.clear();
+  Object.assign(world, {
+    projects, folders: {}, place: { view: 'project', projectId: 'girasole', tab: 'overview' },
+    plans: { girasole: {
+      phases: [{ id: 'h12', title: 'Phase 12: Pagamenti', done: false }, { id: 'h13', title: 'Phase 13: Statistiche', done: false }, { id: 'h1', title: 'Phase 1: Avvio', done: true }],
+      todos: [{ id: 't1', text: 'Aggiorna il manuale', done: false }, { id: 't2', text: 'Scegli il nome', done: true }],
+    } },
+  });
+  for (const [id, project, title] of [['parser', 'girasole', 'Correggi il parser'], ['page', 'girasole', 'Login page'], ['login', 'acme', 'Login test'], ['notes', 'acme', 'Release notes']]) {
+    addSession(world, String(id), { project, title, live: null });
+  }
+  return world;
+}
+
+/**
+ * `answer`: what the window says to a command it is asked for.
+ * @param {{ projects?: World['projects']; world?: World; answer?: (command: AppCommand) => AppCommandAnswer; voice?: Parameters<typeof createVoiceApp>[0] }} [given]
+ */
+function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = () => ({ outcome: 'done' }), voice: options = {} } = {}) {
+  const app = createVoiceApp({ world, ...options });
+  const { host, voice, confirmations } = app;
+  const ran = /** @type {AppCommand[]} */ ([]);
+  const told = /** @type {import('../src/common/ipc/voice-api').VoiceTurn[][]} */ ([]);
+  const errors = /** @type {unknown[][]} */ ([]);
+  const immediate = new Immediate({
+    spoken: voice.spoken, sessions: voice.sessions, confirmations: () => confirmations,
+    commands: { run: async (command) => { ran.push(command); return answer(command); } },
+    finder: new Finder({
+      projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),
+      fileNames: async folders => folders.map(folder => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
+    }),
+    projectInFront: async () => world.place?.projectId ?? null,
+    changed: (turns) => { told.push(turns); },
+    log: { error: (...args) => { errors.push(args); } },
+  });
+  return {
+    ...app, world, immediate, ran, told, errors,
+    say: (/** @type {string} */ said, at = Date.now()) => immediate.said(said, at),
+    /** The last thing said, and what came of it. */
+    turn: () => /** @type {import('../src/common/ipc/voice-api').VoiceTurn} */ (immediate.turns().at(-1)),
+  };
+}
+
+module.exports = { FILES, GIRASOLE, talkingTo, worldOf };

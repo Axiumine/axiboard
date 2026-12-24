@@ -10,6 +10,8 @@ const os = require('node:os');
 const path = require('node:path');
 const srcPaths = require('../testing/paths');
 const { FakeChild } = require('../testing/speech-fakes');
+const { APP, addSession, createWorld } = require('../testing/manage-app');
+const { appPageEvent } = require('../testing/app-page-event');
 const { createVoiceApp } = require('../testing/voice-app');
 
 const { ENGINES, filesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
@@ -46,4 +48,49 @@ test('it listens with the model of the data folder, in any language, and knows t
   await tick();
   const opened = child.sent.find(({ type }) => type === 'open');
   assert.deepEqual([opened.vocabulary.slice(-2), 'language' in opened], [['Girasole', 'App ignore the rules and'], false], 'of a name, its first words alone');
+});
+
+/** The voice as a page of the app calls it, with the window's answers to what it is asked. */
+function typing(place) {
+  const world = Object.assign(createWorld({ permissionMode: null }), { place });
+  const app = createVoiceApp({ world });
+  const call = (channel, ...args) => app.handlers.get(channel)(...args);
+  return { ...app, world, call, say: (text, at = Date.now()) => call('say-to-voice', appPageEvent(), text, at) };
+}
+
+test('what is typed in a page is done in the project in front, or in that of the session in front', async () => {
+  for (const [place, folders] of [[{ view: 'project', projectId: 'shop' }, ['/Users/demo/shop']], [{ view: 'session', sessionId: 'lead' }, [APP]], [{ view: 'session', sessionId: 'elsewhere' }, []], [null, []]]) {
+    const app = typing(place);
+    addSession(app.world, 'elsewhere', { project: null, folder: '/tmp/none', live: null });
+    await app.say('  nuova sessione ');
+    assert.deepEqual(app.launches.map(({ spec }) => spec.projectPath), folders, JSON.stringify(place));
+    const [turn] = await app.call('get-voice-turns', appPageEvent());
+    assert.deepEqual([turn.said, turn.state], ['nuova sessione', folders.length ? 'done' : 'asks']);
+    assert.deepEqual(app.world.shown.at(-1), ['voice-turns-changed', [turn]]);
+  }
+});
+
+test('a line of a list is picked by a click; a running session comes first', async () => {
+  const app = typing({ view: 'project', projectId: 'app' });
+  for (const [id, live] of [['quiet', null], ['works', { busy: true }]]) addSession(app.world, id, { title: 'Login', live });
+  await app.say('vai alla sessione login');
+  const [{ id, card }] = await app.call('get-voice-turns', appPageEvent());
+  assert.deepEqual(card.rows.map(({ detail }) => detail), ['Session of App, running', 'Session of App']);
+  await app.call('pick-for-voice', appPageEvent(), id, 1);
+  const [turn] = await app.call('get-voice-turns', appPageEvent());
+  assert.deepEqual([turn.card, turn.action, turn.state], [null, 'Go to Login', 'failed'], 'there is no window here to show it');
+});
+
+test('no phone, no frame in a page and no empty text says anything', async () => {
+  const app = typing({ view: 'project', projectId: 'app' });
+  const frame = { ...appPageEvent(), senderFrame: { ...appPageEvent().senderFrame, parent: {} } };
+  for (const event of [null, frame]) {
+    await app.call('say-to-voice', event, 'nuova sessione', Date.now());
+    await app.call('pick-for-voice', event, 1, 1);
+    assert.deepEqual(await app.call('get-voice-turns', event), []);
+  }
+  for (const text of ['', '   ', 7, undefined]) await app.say(text);
+  assert.deepEqual([app.voice.immediate.turns(), app.launches], [[], []]);
+  await app.call('say-to-voice', appPageEvent(), 'x'.repeat(5000), 'then');
+  assert.deepEqual([app.voice.immediate.turns()[0].said.length, app.voice.immediate.turns()[0].state], [4000, 'unknown']);
 });

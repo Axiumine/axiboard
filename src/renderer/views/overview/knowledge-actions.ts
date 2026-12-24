@@ -19,11 +19,11 @@ async function openSymbol({ folder, name }: Extract<Action, { op: 'open-symbol' 
   if (await showTab(run, 'knowledge')) knShowSymbol(project, folder, name);
 }
 
-export const KNOWLEDGE_ACTIONS: Handlers = {
+export const KNOWLEDGE_ACTIONS = {
   'open-symbol': openSymbol,
   // A folder that is being indexed is not indexed twice: the main process gives the job that runs.
   'index-folder': async ({ folder }, { project }) => {
     done(await window.api.knowledgeIndex(project.id, folder, {}), 'Indexing did not start.');
     await readSourcesAgain(project.id, ['graphs']);
   },
-};
+} satisfies Partial<Handlers>;

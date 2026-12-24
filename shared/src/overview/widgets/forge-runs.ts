@@ -22,7 +22,7 @@ const ICONS: Readonly<Record<RunVerdict, IconName>> = { passed: 'check', failed:
 const openRun = ({ service, repoPath, id }: RunItem): Action => ({ op: 'open-run', repoPath, runId: id, ...(service === 'gitlab' && { service }) });
 
 /** “CI”, “Pipeline #812” where it has no name. */
-const nameOf = ({ workflow, number, id }: RunItem): string => workflow || `Pipeline #${number ?? id}`;
+const runName = ({ workflow, number, id }: RunItem): string => workflow || `Pipeline #${number ?? id}`;
 
 const MINUTE = 60_000;
 
@@ -38,7 +38,7 @@ function runRow(run: RunItem, part: RepoPart<RunItem>, { told, now }: { told: To
   return {
     key: `${service}:${part.key}:${id}`, icon: iconOf(service, told, ICONS[verdict]), tone: TONES[verdict],
     // The title is in sight with the name: many runs in a row are of the same workflow.
-    text: joined([nameOf(run), title]),
+    text: joined([runName(run), title]),
     detail: joined([told.repository && part.name, partTime(part, now), branch, meta !== ago && ago]),
     state: word,
     ...(meta && { meta }),
@@ -98,7 +98,7 @@ const LEVELS: Readonly<Record<RunVerdict, Cell['level']>> = { passed: 4, failed:
 function cellsOf({ runs: all }: BranchHealth, now: number): Cell[] {
   const cells = all.map((run): Cell => {
     const { id, workflow, number, verdict, word, startedAt, title } = run;
-    const name = workflow && number !== null ? `${workflow} #${number}` : nameOf(run);
+    const name = workflow && number !== null ? `${workflow} #${number}` : runName(run);
     return {
       key: String(id), level: LEVELS[verdict], tone: TONES[verdict],
       title: joined([`${name}: ${word}`, startedAt && agoLong(timeIn(startedAt), now), title]),
@@ -199,4 +199,4 @@ const deploys: WidgetDef = {
   view: input => fromSources(input, ['deployments'], ({ deployments }) => deploysView(deployments, input.now)),
 };
 
-export { cihealth, deploys, runs };
+export { cihealth, deploys, openRun, runName, runs };

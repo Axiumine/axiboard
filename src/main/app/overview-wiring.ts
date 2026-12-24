@@ -26,7 +26,7 @@ import { planSessionsReader } from '../overview/readers/plan-sessions';
 import { mergedReader, worktreesReader } from '../overview/readers/worktrees';
 import type { OverviewProject } from '../overview/reading';
 import { ChosenRemotes } from '../overview/remotes';
-import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
+import { MARKS_CHANGED, SessionMarks, VISIT_STARTED, Visits } from '../overview/visits';
 import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
@@ -58,11 +58,12 @@ type Warn = (message: string) => void;
 interface Shared {
   sessions: ProjectSessions;
   marks: SessionMarks;
+  visits: Visits;
   remotes: ChosenRemotes;
   warn: Warn;
 }
 
-function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }: Shared): SourceHub {
+function createHub(deps: OverviewWiringDeps, { sessions, marks, visits, remotes, warn }: Shared): SourceHub {
   const { db, emit } = deps;
   const now = Date.now;
   const askForge = forgeAsker((projectId, service, folder) => remotes.of(projectId, service, folder));
@@ -78,7 +79,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }:
       days: daysReader,
       hg: hgReader,
       ...forgeReaders(deps),
-      ...sessionReaders(deps, { sessions, marks }),
+      ...sessionReaders(deps, { sessions, marks, visits }),
       ...fileReaders(deps, sessions),
       ...projectReaders(deps, sessions),
       ...activityReaders(deps, ask),
@@ -116,10 +117,10 @@ export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Overv
   const { db, wrappers, emit, addSink, activeSessions, log } = deps;
   const warn: Warn = (message) => { log.warn('[overview]', message); };
   const layouts = new OverviewLayouts(db.database, { warn });
-  const visits = new Visits(db.database);
+  const visits = new Visits(db.database, { started: (projectId) => { hub.hear(VISIT_STARTED, [projectId]); } });
   const marks = new SessionMarks(db.database);
   const remotes = new ChosenRemotes(db.database);
-  const shared: Shared = { sessions: createProjectSessions({ db, live: activeSessions }), marks, remotes, warn };
+  const shared: Shared = { sessions: createProjectSessions({ db, live: activeSessions }), marks, visits, remotes, warn };
   const hub = createHub(deps, shared);
   connectForgeAnswers({
     chosenRemote: (projectId, service, folder) => remotes.of(projectId, service, folder),

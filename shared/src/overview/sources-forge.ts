@@ -10,7 +10,10 @@ import type { PullItem, RepoPart } from './sources';
 type ForgeService = 'github' | 'gitlab';
 
 /** An open one of the user's own, or one that waits for the user's review. One that is both is the user's own. */
-type MineItem = PullItem & { role: 'own' | 'review' };
+type OpenMine = PullItem & { role: 'own' | 'review' };
+/** One that was merged lately, whoever opened it: the question about the user's own brings the last ones of each repository. */
+type MergedPull = Pick<PullItem, 'service' | 'repoPath' | 'number' | 'title' | 'author'> & { role: 'merged'; mergedAt: string | null; /** Its page, on GitHub. */ url?: string };
+type MineItem = OpenMine | MergedPull;
 /** Those of the project's repositories only. */
 type MineSource = { parts: RepoPart<MineItem>[] };
 
@@ -82,6 +85,6 @@ type DeploymentsSource = { parts: RepoPart<DeployItem>[] };
 type GitLabSource = { parts: RepoPart<PullItem>[] };
 
 export type {
-  BranchHealth, DeployItem, DeploymentsSource, ForgeService, GitLabSource, HealthSource, IssueItem, IssuesSource, MineItem, MineSource, OverlapItem,
-  OverlapsSource, RunItem, RunsSource, RunVerdict,
+  BranchHealth, DeployItem, DeploymentsSource, ForgeService, GitLabSource, HealthSource, IssueItem, IssuesSource, MergedPull, MineItem, MineSource, OpenMine,
+  OverlapItem, OverlapsSource, RunItem, RunsSource, RunVerdict,
 };

@@ -55,4 +55,4 @@ function rowsView<T>({ parts, source, noun, none, order, row }: ListOf<T>): Widg
 }
 
 export type { Told };
-export { iconOf, joined, rowsView, timeIn, underneath };
+export { iconOf, joined, rowsView, timeIn, toldOf, underneath };

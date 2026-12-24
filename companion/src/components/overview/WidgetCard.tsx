@@ -145,7 +145,7 @@ type BodyProps = Pick<CardProps, 'def' | 'view' | 'grows' | 'own' | 'onAction'> 
 
 function CardBody({ def, view, room, width, low, grows, own, onAction }: BodyProps) {
   const { fit, widthOf } = useCardScale();
-  if (view.state === 'loading') return <Skeleton shape={def.shape ?? 'rows'} room={room} />;
+  if (view.state === 'loading') return <Skeleton shape={def.shape} room={room} />;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message title={def.title} isTrouble={view.state === 'error'} room={room} width={width} low={low} onAction={onAction} {...view} act={view.act} />;
   const { height, note, trouble, saysWhy } = underOf(fit, view, { room, grows });

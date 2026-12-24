@@ -52,7 +52,7 @@ import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
 import type { QueueSource } from './sources-queue';
 import type {
-  ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
+  ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, VisitsSource, WaitingItem, WaitingSource,
 } from './sources-sessions';
 import type { RowButton } from './types';
 
@@ -77,6 +77,7 @@ type PullItem = {
   checks: PullRequest['checks'];
   additions: number | null;
   deletions: number | null;
+  createdAt: string | null;
   updatedAt: string | null;
 };
 
@@ -119,6 +120,7 @@ interface SourceData {
   later: LaterSource;
   changes: ChangesSource;
   marks: MarksSource;
+  visits: VisitsSource;
   recent: RecentSource;
   added: AddedSource;
   pinned: PinnedSource;
@@ -172,6 +174,7 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   later: 'the sessions set aside',
   changes: 'what the sessions changed',
   marks: 'what is new to read',
+  visits: 'the last visit',
   recent: 'the latest files',
   added: 'the added files',
   pinned: 'the pinned files',
@@ -230,6 +233,7 @@ const SOURCE_KINDS = {
   later: 'now',
   changes: 'now',
   marks: 'now',
+  visits: 'now',
   recent: 'now',
   added: 'now',
   pinned: 'now',

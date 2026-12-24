@@ -26,7 +26,7 @@ import type { ProjectTab } from '@/projects/tabs';
 import { ON_COMPUTER } from '@/shell/words';
 import { useAppActive } from '@/terminal/app-active';
 import { colors, spacing } from '@/theme';
-import { CATALOG, type WidgetId } from '@axiboard/shared/overview/catalog';
+import type { WidgetId } from '@axiboard/shared/overview/catalog';
 import { cellsOf } from '@axiboard/shared/overview/cells';
 import { isWidgetId, knownWidgets } from '@axiboard/shared/overview/layout';
 import { shapeFor } from '@axiboard/shared/overview/phone-layout';
@@ -74,7 +74,7 @@ function WidgetView({ id, frame, project, sources, now, sight, run }: WidgetProp
   return (
     <FieldName value={`${project.id}:${id}`}>
       <WidgetCard
-        def={WIDGETS[id] ?? CATALOG[id]}
+        def={WIDGETS[id]}
         view={viewOf(id, { sources, now }, reportOnce)}
         h={h}
         grows={grows}

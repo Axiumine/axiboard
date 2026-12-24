@@ -114,7 +114,7 @@ function Content({ def, view, room, own, onAction }: ContentProps): ReactElement
 type InsideProps = Omit<CardProps, 'grows' | 'style' | 'h'> & Readonly<{ titleId: string; room: number; low: boolean; grows: boolean }>;
 
 function CardBody({ def, view, room, low, grows, own, onAction }: Omit<InsideProps, 'now' | 'titleId'>): ReactElement | null {
-  if (view.state === 'loading') return <><Skeleton shape={def.shape ?? 'rows'} room={room} /><span className="ov-w-hidden">Reading…</span></>;
+  if (view.state === 'loading') return <><Skeleton shape={def.shape} room={room} /><span className="ov-w-hidden">Reading…</span></>;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message isTrouble={view.state === 'error'} room={room} onAction={onAction} {...view} act={low ? undefined : view.act} />;
   const { height, note, trouble, saysWhy } = underOf(cardFit, view, { room, grows });

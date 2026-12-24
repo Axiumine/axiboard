@@ -11,7 +11,7 @@ import { showProjectCards } from '../sessions-tab/sessions-tab';
 import { Gone, type Handlers } from './action-run';
 import { ensureOverviewPrefs, setOverviewPrefs } from './overview';
 
-export const SESSION_OPENERS: Handlers = {
+export const SESSION_OPENERS = {
   'open-session': ({ id, title }) => {
     if (sessionMap().has(id) || openSessions.has(id)) openInApp({ kind: 'session', sessionId: id });
     else if (title) openConversation(id, title);
@@ -23,4 +23,4 @@ export const SESSION_OPENERS: Handlers = {
     // The choices are those of the project's cards once these are on screen.
     setOverviewPrefs({ ...listPatch(action, ensureOverviewPrefs().group.collapsed) });
   },
-};
+} satisfies Partial<Handlers>;

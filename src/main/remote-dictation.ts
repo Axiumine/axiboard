@@ -31,6 +31,7 @@ const PIECE_MS = 50;
 const TOGETHER = 50;
 
 const OVER = 'This dictation is over.';
+const STILL_WRITING = 'The computer is still writing what you said before. Try again in a moment.';
 const LOST = 'Part of what you said did not arrive. Try again.';
 const TOO_LONG = 'A dictation lasts two minutes at most.';
 const TOO_FAST = 'The sound came too fast for a voice.';
@@ -51,6 +52,7 @@ interface Dictation {
   id: string;
   client: ClientHandle;
   microphone: Microphone;
+  /** By a clock that nobody sets (performance.now). */
   startedAt: number;
   /** The place of the piece that comes next, and the ones that came before their turn. */
   next: number;
@@ -81,9 +83,11 @@ export class PhoneDictations {
 
   start(client: ClientHandle, id: string): void {
     const last = this.dictations.get(client.device.id);
+    // The windows of Axiboard Remote are one device: what was said in one is not lost to another.
+    if (last?.isWriting) throw new Error(STILL_WRITING);
     if (last) this.end(last);
     const dictation: Dictation = {
-      id, client, startedAt: Date.now(), next: 0, early: new Map(), came: 0, samples: 0, isWriting: false, isPartial: false, failure: null, limit: undefined,
+      id, client, startedAt: performance.now(), next: 0, early: new Map(), came: 0, samples: 0, isWriting: false, isPartial: false, failure: null, limit: undefined,
       microphone: this.speech.open({
         mode: 'dictation',
         onEvent: (event) => {
@@ -155,7 +159,7 @@ export class PhoneDictations {
   private whyNotMore(dictation: Dictation, at: number): string | null {
     dictation.came += 1;
     if (dictation.failure) return FAILURES[dictation.failure];
-    if (dictation.came > TOGETHER + (Date.now() - dictation.startedAt) / PIECE_MS) return TOO_FAST;
+    if (dictation.came > TOGETHER + (performance.now() - dictation.startedAt) / PIECE_MS) return TOO_FAST;
     if (dictation.samples >= MOST_SAMPLES) return TOO_LONG;
     return at > dictation.next + MOST_EARLY ? LOST : null;
   }

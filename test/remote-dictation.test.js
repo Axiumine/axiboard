@@ -20,6 +20,8 @@ const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 /** The app's dictation, with every microphone it opened. */
 function setUp(t, { isReady = async () => true, text = 'Ciao a tutti' } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 1_000_000 });
+  let passed = 0;
+  t.mock.method(performance, 'now', () => passed);
   const microphones = [];
   const answer = (one) => {
     one.state = 'closed';
@@ -43,7 +45,7 @@ function setUp(t, { isReady = async () => true, text = 'Ciao a tutti' } = {}) {
     const { result, error } = await api.call(method, params, client);
     return error === undefined ? result : { error };
   };
-  return { api, call, microphones, dictation, pass: (ms) => { t.mock.timers.tick(ms); } };
+  return { api, call, microphones, dictation, pass: (ms) => { passed += ms; t.mock.timers.tick(ms); } };
 }
 
 test('what a phone says comes back as text, and is a dictation: never a command', async (t) => {
@@ -99,6 +101,22 @@ test('one dictation for each device: a new one takes the place of the last, and 
   assert.match((await call(me, 'send-dictation-piece', ID, 0, sound(1))).error, /over/);
   await call(you, 'send-dictation-piece', ID, 0, sound(7));
   assert.deepEqual(microphones[1].heard, [7]);
+});
+
+test('a dictation that is being written is not lost to the next one, from another window of the same device', async (t) => {
+  const { call, microphones } = setUp(t, { text: null });
+  const [one, other] = [phone(), phone()];
+  await call(one, 'start-dictation', ID);
+  await call(one, 'send-dictation-piece', ID, 0, sound(1));
+  const answer = call(one, 'finish-dictation', ID, 1);
+  await settled();
+  assert.match((await call(other, 'start-dictation', OTHER)).error, /still writing/);
+  assert.match((await call(other, 'send-dictation-piece', OTHER, 0, sound(1))).error, /over/);
+  assert.deepEqual(await call(other, 'cancel-dictation', OTHER), { ok: true });
+  assert.deepEqual(microphones.map(({ state }) => state), ['closed']);
+  microphones[0].finish('Ciao a tutti');
+  assert.deepEqual(await answer, { text: 'Ciao a tutti', isPartial: false });
+  assert.deepEqual(await call(other, 'start-dictation', OTHER), { ok: true });
 });
 
 test('cancelled, or its connection gone, it is thrown away', async (t) => {
@@ -171,6 +189,14 @@ test('pieces cannot come much faster than a voice', async (t) => {
   assert.deepEqual(await send(20), { ok: true });
   assert.match((await send(1)).error, /too fast/);
   assert.equal(microphones[0].state, 'cancelled');
+});
+
+test('how fast they come is not measured by the clock of the day, which can be set', async (t) => {
+  const { call } = setUp(t);
+  const me = phone();
+  await call(me, 'start-dictation', ID);
+  t.mock.timers.setTime(0);
+  for (let at = 0; at < 50; at += 1) assert.deepEqual(await call(me, 'send-dictation-piece', ID, at, sound(1)), { ok: true });
 });
 
 test('what is not a piece of sound is refused', async (t) => {

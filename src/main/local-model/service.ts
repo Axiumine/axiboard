@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The model the user chose, as the voice asks it: each request with its limits,
+// its time and how long it stays in memory. Ollama reads a long beginning again
+// each time, about ten seconds of it, until it has seen two requests part after
+// it: warm() sends those two, when the voice is opened and never when the app
+// starts. Where the memory is short the model is let go of sooner, and the user
+// is told.
+import type { Tool } from '../tool-schema';
+import type { ChatAnswer, ChatMessage, ChatRequest } from './chat';
+import type { Ollama } from './ollama';
+import { ModelProblem } from './problem';
+
+export interface LocalModelDeps {
+  ollama: Pick<Ollama, 'chat' | 'running' | 'unload'>;
+  /** The name of the model in Settings; '' for none. */
+  chosen: () => string;
+  /** What a program could still take of the memory. */
+  freeMb: () => number;
+  now: () => number;
+  log: { error(...args: unknown[]): void };
+}
+
+/** What every command begins with, to the letter: the words for the model, and its tools. */
+export interface Beginning { system: string; tools: readonly Tool[] }
+export interface Question {
+  system: string;
+  user: string;
+  /** PNG or JPEG in base64, for a model that sees. */
+  images?: string[];
+  /** A JSON schema the whole answer follows. */
+  format?: object;
+  maxTokens?: number;
+}
+export interface Step { messages: readonly ChatMessage[]; tools: readonly Tool[] }
+
+const KEPT = '10m';
+const KEPT_MS = 10 * 60_000;
+const KEPT_WHEN_SHORT = '1m';
+/** A command is short, and so is what is said of it. */
+const STEP_TOKENS = 700;
+const ANSWER_TOKENS = 3000;
+/** The first request may have to load the model and read everything. */
+const STEP_MS = 60_000;
+const ANSWER_MS = 180_000;
+/** Reading what was read already takes a tenth of a second. */
+const READ_AGAIN_MS = 2000;
+/** In use, a model takes what it does on the disk and half as much again. */
+const IN_USE = 1.5;
+const SHORT = 'Little memory is free, so the model leaves it a minute after each command. The first command after that takes longer.';
+
+/** Two requests that part at their first letter, after the same beginning. */
+const PARTING = ['0', 'x'];
+
+export class LocalModel {
+  readonly #deps: LocalModelDeps;
+  /** The beginning that was read, for the model it was read by. */
+  #warmed = '';
+  #warming: Promise<void> | null = null;
+  /** When it was last asked: Ollama lets go of it some time after. */
+  #askedAt = 0;
+  /** How many times in a row everything was read again. */
+  #readAgain = 0;
+  #isShort = false;
+
+  constructor(deps: LocalModelDeps) {
+    this.#deps = deps;
+  }
+
+  /** Whether there is a model to ask: with none, only the commands that need none are done. */
+  isChosen(): boolean {
+    return this.#deps.chosen() !== '';
+  }
+
+  /** What the user should know of the memory; '' when there is nothing. */
+  note(): string {
+    return this.#isShort ? SHORT : '';
+  }
+
+  /** One question with no tools, and its answer. Whatever goes wrong is a ModelProblem, with a sentence for the user. */
+  async answer({ system, user, images, format, maxTokens = ANSWER_TOKENS }: Question, signal: AbortSignal): Promise<string> {
+    const messages: ChatMessage[] = [{ role: 'system', content: system }, { role: 'user', content: user, ...(images && { images }) }];
+    const { text, isCut } = await this.#ask({ messages, maxTokens, ...(format && { format }) }, signal, ANSWER_MS);
+    if (isCut) throw new ModelProblem('too-long', 'The answer was cut');
+    return text;
+  }
+
+  /** One step of a command: what the model says, or the tools it wants. A call that cannot be read is asked for once more. */
+  async step({ messages, tools }: Step, signal: AbortSignal): Promise<ChatAnswer> {
+    await this.#warming;
+    const request = { messages, tools, maxTokens: STEP_TOKENS };
+    const answer = await this.#ask(request, signal, STEP_MS).catch((err: unknown) => {
+      if (err instanceof ModelProblem && err.code === 'bad-call') return this.#ask({ ...request, isSecondTry: true }, signal, STEP_MS);
+      throw err;
+    });
+    this.#noteReading(answer.readMs);
+    return answer;
+  }
+
+  /** Has the beginning of every command read, so that the first one is quick. Never throws: the command itself says what is wrong. */
+  warm(beginning: Beginning): Promise<void> {
+    const key = JSON.stringify([this.#deps.chosen(), beginning]);
+    const isReady = this.#warmed === key && this.#deps.now() - this.#askedAt < KEPT_MS;
+    if (this.#warming || isReady || !this.isChosen()) return this.#warming ?? Promise.resolve();
+    this.#warming = this.#read(beginning).then((isRead) => {
+      this.#warmed = isRead ? key : '';
+      this.#warming = null;
+    });
+    return this.#warming;
+  }
+
+  /** The voice is off: the memory is given back. */
+  async release(): Promise<void> {
+    this.#warmed = '';
+    this.#readAgain = 0;
+    if (this.isChosen()) await this.#deps.ollama.unload(this.#deps.chosen());
+  }
+
+  async #read({ system, tools }: Beginning): Promise<boolean> {
+    try {
+      await this.#lookAtMemory();
+      // Loaded only to be let go of again, it would take the memory for nothing.
+      if (this.#isShort) return false;
+      for (const content of PARTING) {
+        await this.#ask({ messages: [{ role: 'system', content: system }, { role: 'user', content }], tools, maxTokens: 1 }, new AbortController().signal, STEP_MS);
+      }
+      return true;
+    } catch (err) {
+      if (!(err instanceof ModelProblem)) this.#deps.log.error('[voice] the model could not be made ready:', err);
+      return false;
+    }
+  }
+
+  async #lookAtMemory(): Promise<void> {
+    const { chosen, freeMb, ollama } = this.#deps;
+    const bytes = (await ollama.running())?.models.find(({ name }) => name === chosen())?.bytes ?? 0;
+    this.#isShort = freeMb() * 1e6 < bytes * IN_USE;
+  }
+
+  /** Ollama drops what it had read when the memory is short: once may happen, twice in a row says that it is. */
+  #noteReading(readMs: number): void {
+    if (!this.#warmed) return;
+    this.#readAgain = readMs > READ_AGAIN_MS ? this.#readAgain + 1 : 0;
+    if (this.#readAgain > 1) this.#isShort = true;
+  }
+
+  async #ask(request: Omit<ChatRequest, 'model' | 'keepAlive'>, signal: AbortSignal, withinMs: number): Promise<ChatAnswer> {
+    const model = this.#deps.chosen();
+    if (!model) throw new ModelProblem('missing', 'No model is chosen');
+    this.#askedAt = this.#deps.now();
+    const inTime = AbortSignal.timeout(withinMs);
+    try {
+      return await this.#deps.ollama.chat({ ...request, model, keepAlive: this.#isShort ? KEPT_WHEN_SHORT : KEPT }, { signal: AbortSignal.any([signal, inTime]) });
+    } catch (err) {
+      if (inTime.aborted && !signal.aborted) throw new ModelProblem('too-slow', 'The model did not answer in time', err);
+      throw err;
+    }
+  }
+}

@@ -11,8 +11,27 @@
  */
 export type ProblemCode = 'offline' | 'elsewhere' | 'cloud' | 'missing' | 'no-tools' | 'bad-call' | 'too-long' | 'too-slow' | 'cancelled' | 'failed';
 
+/** For the user, who may do something about it. */
+const FOR_USER: Readonly<Record<ProblemCode, string>> = {
+  offline: 'Ollama does not answer. Open it, or install it from ollama.com.',
+  elsewhere: 'The address of Ollama is not on this computer, so nothing was sent to it.',
+  cloud: 'This model runs on a server, and the voice only uses models of this computer. Choose another one in Settings › Voice.',
+  missing: 'The model is not on this computer. Download it in Settings › Voice.',
+  'no-tools': 'This model cannot use tools. Choose another one in Settings › Voice.',
+  'bad-call': 'I did not understand.',
+  'too-long': 'The model went on for too long, and was stopped.',
+  'too-slow': 'The model took too long, and was stopped.',
+  cancelled: 'Cancelled.',
+  failed: 'The model could not answer.',
+};
+
 export class ModelProblem extends Error {
   readonly code: ProblemCode;
+
+  /** In a sentence that can be shown. */
+  get forUser(): string {
+    return FOR_USER[this.code];
+  }
 
   constructor(code: ProblemCode, message: string, cause?: unknown) {
     super(message, { cause });

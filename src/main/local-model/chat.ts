@@ -32,6 +32,8 @@ export interface ChatRequest {
   keepAlive: string;
   /** The most it may write, in tokens. */
   maxTokens: number;
+  /** After an answer that could not be read: the same words again would give the same one. */
+  isSecondTry?: boolean;
 }
 
 export interface ChatAnswer {
@@ -58,12 +60,12 @@ const messageFor = (message: ChatMessage): object => {
 const toolFor = ({ name, description, inputSchema }: Tool): object => ({ type: 'function', function: { name, description, parameters: inputSchema } });
 
 /** The body of /api/chat. The same request has the same beginning, to the letter: Ollama reads only what is new in it. */
-export function bodyOf({ model, messages, tools, format, think = false, keepAlive, maxTokens }: ChatRequest): object {
+export function bodyOf({ model, messages, tools, format, think = false, keepAlive, maxTokens, isSecondTry = false }: ChatRequest): object {
   return {
     model, stream: true, think, keep_alive: keepAlive,
     messages: messages.map(messageFor),
     ...(tools && { tools: tools.map(toolFor) }), ...(format && { format }),
-    options: { temperature: 0, seed: 1, num_ctx: CONTEXT, num_predict: maxTokens },
+    options: { temperature: isSecondTry ? 0.5 : 0, seed: 1, num_ctx: CONTEXT, num_predict: maxTokens },
   };
 }
 

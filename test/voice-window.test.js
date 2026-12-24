@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The window of the voice: where it opens, when it comes by itself and goes
+// again, and that it takes no keyboard from whoever is typing somewhere else.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const srcPaths = require('../testing/paths');
+
+const { createVoiceWindow } = require(srcPaths.file('src/main/app/voice-window-wiring'));
+
+const AREA = { x: 0, y: 25, width: 1440, height: 875 };
+
+/** The app around it: `say` changes the last thing said, `ask` the voice's open question. */
+function appWith({ saved = {}, area = AREA, main = new EventEmitter() } = {}) {
+  const made = [];
+  const state = { turns: [], questions: [], dropped: 0 };
+  let sink = () => {};
+  const createPageWindow = (kind, spec, options) => {
+    const win = Object.assign(new EventEmitter(), {
+      kind, spec, options, did: [], sent: [], focused: false, webContents: Object.assign(new EventEmitter(), { send: (...args) => { win.sent.push(args); }, setWindowOpenHandler: (handler) => { win.opens = handler; } }),
+      isFocused: () => win.focused, loadFile: async (file) => { win.file = file; },
+      show: () => { win.did.push('show'); }, focus: () => { win.did.push('focus'); }, showInactive: () => { win.did.push('showInactive'); },
+      close: () => { win.emit('closed'); }, destroy: () => { win.emit('closed'); },
+    });
+    made.push(win);
+    return win;
+  };
+  const window = createVoiceWindow({
+    windows: { createPageWindow, toolWindowSettings: () => saved }, mainWindow: () => main, addSink: (each) => { sink = each; },
+    screen: { getCursorScreenPoint: () => ({ x: 1, y: 1 }), getDisplayNearestPoint: () => ({ workArea: area }) },
+    confirmations: () => ({ list: () => state.questions }), immediate: () => ({ turns: () => state.turns, dropList: () => { state.dropped++; } }),
+  });
+  return {
+    window, made, state, main, hear: (channel, ...args) => { sink(channel, args); },
+    say: (id, turn) => { state.turns = [{ id, state: turn }]; sink('voice-turns-changed', [state.turns]); },
+    ask: (...ids) => { state.questions = ids.map(id => ({ id, sessionId: 'user:voice' })); sink('confirmations-changed', [state.questions]); },
+  };
+}
+const clock = t => t.mock.timers.enable({ apis: ['setTimeout'] });
+
+test('the user opens it: in the corner of their screen, with the keyboard; once more, it comes forward', () => {
+  const app = appWith();
+  app.window.open();
+  const [win] = app.made;
+  assert.deepEqual([win.kind, win.spec.onTop, win.spec.isPanel, win.options], ['voice', true, true, { inactive: false, bounds: { x: 1440 - 460 - 24, y: 49, width: 460, height: 560 } }]);
+  assert.match(win.file, /voice\.html$/);
+  assert.deepEqual(win.opens({ url: 'https://example.com' }), { action: 'deny' });
+  assert.deepEqual(win.did, []);
+  win.emit('ready-to-show');
+  app.window.open();
+  assert.deepEqual([win.did, app.made.length], [['focus', 'show', 'focus'], 1]);
+});
+
+test('it opens where it was left, when that is on the screen the user is on, and never larger than it', () => {
+  const at = (options) => { const app = appWith(options); app.window.open(); return app.made[0].options.bounds; };
+  assert.deepEqual(at({ saved: { x: 100, y: 200, width: 500, height: 400 } }), { x: 100, y: 200, width: 500, height: 400 });
+  assert.deepEqual(at({ saved: { x: 3000, y: 200, width: 500, height: 400 } }), { x: 1440 - 500 - 24, y: 49, width: 500, height: 400 });
+  assert.deepEqual(at({ saved: { x: 100, y: null } }).x, 1440 - 460 - 24);
+  assert.deepEqual(at({ area: { x: 0, y: 0, width: 320, height: 300 } }), { x: 0, y: 0, width: 320, height: 300 });
+});
+
+test('a question, a list or something not done brings it, without the keyboard; a command that was done does not', () => {
+  for (const does of [app => app.ask('q1'), app => app.say(1, 'asks'), app => app.say(1, 'failed'), app => app.say(1, 'unknown')]) {
+    const app = appWith();
+    app.say(0, 'working');
+    app.say(0, 'done');
+    app.state.questions = [{ id: 'x', sessionId: 's1' }];
+    app.hear('confirmations-changed', app.state.questions);
+    assert.equal(app.made.length, 0);
+    does(app);
+    assert.deepEqual([app.made.length, app.made[0].options.inactive, app.made[0].did], [1, true, []]);
+  }
+});
+
+test('one that came by itself goes a moment after there is nothing to answer', (t) => {
+  clock(t);
+  const app = appWith();
+  app.ask('q1');
+  t.mock.timers.tick(60_000);
+  assert.equal(app.state.dropped, 0, 'the question is still there');
+  app.say(1, 'working');
+  app.ask();
+  t.mock.timers.tick(60_000);
+  assert.equal(app.state.dropped, 0, 'something is being done');
+  app.say(1, 'done');
+  t.mock.timers.tick(3999);
+  assert.equal(app.state.dropped, 0);
+  t.mock.timers.tick(1);
+  assert.equal(app.state.dropped, 1, 'closed, and its list with it');
+  app.say(2, 'failed');
+  t.mock.timers.tick(9999);
+  assert.deepEqual([app.made.length, app.state.dropped], [2, 1]);
+  t.mock.timers.tick(1);
+  assert.equal(app.state.dropped, 2);
+  app.say(2, 'failed');
+  assert.equal(app.made.length, 2, 'it does not come back for what was read');
+});
+
+test('it stays when the user opened it, went into it, or is typing in it', (t) => {
+  clock(t);
+  const opened = appWith();
+  opened.window.open();
+  opened.say(1, 'failed');
+  const entered = appWith();
+  entered.say(1, 'failed');
+  entered.made[0].emit('focus');
+  const typing = appWith();
+  typing.say(1, 'failed');
+  typing.made[0].focused = true;
+  t.mock.timers.tick(60_000);
+  assert.deepEqual([opened, entered, typing].map(({ state }) => state.dropped), [0, 0, 0]);
+  opened.say(2, 'failed');
+  assert.deepEqual(opened.made[0].did, ['showInactive', 'showInactive'], 'above the others again');
+});
+
+test('one the user closed comes back for something else, and when what waits is to be looked at', () => {
+  const app = appWith();
+  app.ask('q1');
+  app.made[0].close();
+  app.hear('confirmations-changed', app.state.questions);
+  assert.equal(app.made.length, 1);
+  app.window.show();
+  assert.equal(app.made.length, 2);
+  app.made[1].close();
+  app.ask('q2');
+  assert.equal(app.made.length, 3);
+});
+
+test('its page hears what it shows, and nothing else', () => {
+  const app = appWith();
+  app.hear('voice-turns-changed', []);
+  app.window.open();
+  for (const channel of ['voice-turns-changed', 'session-changes-changed', 'shortcuts-changed', 'terminal-data']) app.hear(channel, 1);
+  assert.deepEqual(app.made[0].sent, [['voice-turns-changed', 1], ['session-changes-changed', 1], ['shortcuts-changed', 1]]);
+});
+
+test('it closes with the main window, and is made again after its page fell', () => {
+  const app = appWith();
+  app.window.open();
+  app.main.emit('closed');
+  assert.equal(app.state.dropped, 1);
+  app.window.open();
+  assert.equal(app.main.listenerCount('closed'), 1);
+  app.made[1].webContents.emit('render-process-gone');
+  app.window.open();
+  assert.deepEqual([app.made.length, app.state.dropped], [3, 2]);
+  const alone = appWith({ main: null });
+  alone.window.open();
+  alone.made[0].close();
+  assert.equal(alone.state.dropped, 1);
+});

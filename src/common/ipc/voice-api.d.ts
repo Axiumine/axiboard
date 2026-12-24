@@ -36,6 +36,8 @@ export interface VoiceApi {
   onAppCommandAsked(callback: (id: number, command: AskedAppCommand) => void): () => void;
   /** `isDone` is false when there was nothing here to do it on. */
   answerAppCommand(id: number, isDone: AppCommandDone): void;
+  /** The window of the voice, with the keyboard in its field. */
+  openVoiceWindow(): Promise<void>;
   /** The last things said or typed, the newest last. */
   getVoiceTurns(): Promise<VoiceTurn[]>;
   /** What was typed, begun at `startedAt`: an answer that began before what it answers was there counts for nothing. Over when it is done, or the user is asked. */

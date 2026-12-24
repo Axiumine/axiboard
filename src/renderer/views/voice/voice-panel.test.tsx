@@ -2,29 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The voice's panel: what is typed goes to the main process with the time it
 // was begun, what came of it is shown and heard, a list is chosen from, and the
-// keyboard goes in and out. The main process is a fake one.
+// voice's questions are answered. The main process is a fake one.
 import { act } from 'react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { Confirmation } from '../../../common/ipc/confirmations-api';
+import type { ListeningMode, ListeningNow } from '../../../common/ipc/listening-api';
 import type { SessionChangeRow, UndoAnswer } from '../../../common/ipc/session-changes-api';
 import type { VoiceTurn } from '../../../common/ipc/voice-api';
 import { must } from '../../../../testing/must';
 
-const files = vi.hoisted(() => ({ openFileInWindow: vi.fn(() => Promise.resolve()) }));
-const sidebar = vi.hoisted(() => ({ revealFromSidebar: vi.fn<(takeFocus: boolean) => void>() }));
-vi.mock('../files/files-view', () => files);
-vi.mock('../sidebar/reveal', () => sidebar);
-vi.mock('../../app/shell/open-in-app', () => ({ openInApp: vi.fn() }));
-vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => false, sessionWindow: () => false }));
-vi.mock('../../app/shell/state', async () => {
-  const { ObservableValue } = await import('../../state/observable');
-  const front = new ObservableValue(null);
-  return { openSessions: new Map<string, object>(), appValue: () => front };
-});
-
-import { installConfirmations } from '../confirmations/install';
-import { isVoicePanelOpen } from './open-state';
-import { installVoice, toggleVoicePanel } from './VoiceDock';
+import { mountIsland, unmountIsland } from '../../app/mount';
+import { VoicePanel } from './VoicePanel';
 
 Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
@@ -47,13 +35,14 @@ function said<T>() {
     tell: (value: T) => settle(() => { for (const callback of callbacks) callback(value); }),
   };
 }
-const heard = { turns: said<VoiceTurn[]>(), changes: said<string[]>(), questions: said<Confirmation[]>() };
+const heard = { turns: said<VoiceTurn[]>(), changes: said<string[]>(), questions: said<Confirmation[]>(), listening: said<ListeningNow>() };
 const api = {
   getVoiceTurns: vi.fn(() => Promise.resolve(turns)), onVoiceTurnsChanged: heard.turns.on,
   sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()), voiceListInSight: vi.fn(() => Promise.resolve()),
   getSessionChanges: vi.fn(() => Promise.resolve(changes)), onSessionChangesChanged: heard.changes.on, undoSessionChange: vi.fn(() => Promise.resolve(undone)),
   getConfirmations: () => Promise.resolve(questions), onConfirmationsChanged: heard.questions.on, answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
-  openExternal: vi.fn(() => Promise.resolve()),
+  openExternal: vi.fn(() => Promise.resolve()), openFileWindow: vi.fn(() => Promise.resolve(true)),
+  onListeningChanged: heard.listening.on, openVoiceCommand: vi.fn(() => Promise.resolve()), closeMicrophone: vi.fn(() => Promise.resolve()),
 };
 
 const all = <T extends HTMLElement>(selector: string): T[] => [...document.querySelectorAll<T>(selector)];
@@ -65,67 +54,29 @@ const type = (text: string) => settle(() => {
   field().dispatchEvent(new Event('input', { bubbles: true }));
 });
 const submit = () => settle(() => { must(document.querySelector('form')).requestSubmit(); });
-const open = async (): Promise<void> => {
-  await settle(installVoice);
-  await settle(toggleVoicePanel);
-};
+let place = document.createElement('main');
+const open = () => settle(() => {
+  mountIsland(place, <VoicePanel />, { sync: true });
+  field().focus();
+});
+const listening = (mode: ListeningMode, isOn: boolean): ListeningNow => ({
+  state: { mode, isHearing: false, isReady: true, isSpeaking: false, isWriting: false, isCalled: false, level: 0, problem: null }, shortcut: { keys: 'Ctrl+Shift+Space', isOn, problem: null }, hasEngine: true,
+});
 
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.UTC(2026, 0, 5, 10), toFake: ['Date', 'setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] });
   [turns, changes, questions, undone] = [[], [], [], { ok: true }];
-  isVoicePanelOpen.set(false);
-  document.body.innerHTML = '<button id="before">Before</button>';
-  must(document.getElementById('before')).focus();
+  place = document.createElement('main');
+  document.body.replaceChildren(place);
   Object.assign(window, { api });
   // jsdom lays nothing out: nothing is ever in sight here.
   document.elementFromPoint = () => null;
 });
 afterEach(async () => {
-  await settle(() => { isVoicePanelOpen.set(false); });
+  await settle(() => { unmountIsland(place, { sync: true }); });
   vi.useRealTimers();
   vi.restoreAllMocks();
   for (const each of Object.values(api)) if (vi.isMockFunction(each)) each.mockClear();
-  files.openFileInWindow.mockClear();
-  sidebar.revealFromSidebar.mockClear();
-});
-
-test('its command opens it on its field, comes back to it, and closes it from inside', async () => {
-  await settle(installVoice);
-  expect(document.querySelector('.voice-dock')).toBeNull();
-  await settle(toggleVoicePanel);
-  expect(document.activeElement).toBe(field());
-  await settle(() => { must(document.getElementById('before')).focus(); });
-  await settle(toggleVoicePanel);
-  expect(document.activeElement).toBe(field());
-  await settle(toggleVoicePanel);
-  expect(document.querySelector('.voice-dock')).toBeNull();
-  expect(document.activeElement?.id).toBe('before');
-});
-
-test('its keys pressed in the sidebar\'s own window bring this one forward, and do not close it', async () => {
-  await open();
-  expect(sidebar.revealFromSidebar).toHaveBeenCalledExactlyOnceWith(true);
-  vi.spyOn(document, 'hasFocus').mockReturnValue(false);
-  await settle(toggleVoicePanel);
-  expect([sidebar.revealFromSidebar.mock.calls.length, document.activeElement === field()]).toEqual([2, true]);
-});
-
-test('Escape and the cross close it, and the page behind does not hear that Escape; another key does nothing', async () => {
-  const page = vi.fn<(event: Event) => void>();
-  document.addEventListener('keydown', page);
-  await open();
-  const press = (key: string) => settle(() => { field().dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })); });
-  await press('a');
-  expect([page.mock.calls.length, isVoicePanelOpen.get()]).toEqual([1, true]);
-  await press('Escape');
-  expect([page.mock.calls.length, isVoicePanelOpen.get(), document.activeElement?.id]).toEqual([1, false, 'before']);
-  await settle(toggleVoicePanel);
-  // Whoever went on somewhere else stays there.
-  const elsewhere = document.body.appendChild(document.createElement('input'));
-  await settle(() => { elsewhere.focus(); });
-  await settle(() => { button('Close').click(); });
-  expect(document.activeElement).toBe(elsewhere);
-  document.removeEventListener('keydown', page);
 });
 
 test('what is typed is said with the time it was begun, and the field is empty again', async () => {
@@ -255,9 +206,13 @@ test('the lines of another card open a file or a page as the app does, or are on
   await open();
   await settle(() => { button('index.ts').click(); });
   await settle(() => { button('The guide').click(); });
-  expect(files.openFileInWindow).toHaveBeenCalledExactlyOnceWith('/work/app/index.ts');
+  expect(api.openFileWindow).toHaveBeenCalledExactlyOnceWith('/work/app/index.ts');
   expect(api.openExternal).toHaveBeenCalledExactlyOnceWith('https://example.com');
   expect([texts('div.voice-line'), document.querySelector('ol.voice-lines')]).toEqual([['Three tests'], null]);
+  expect(texts('[role="alert"]')).toEqual([]);
+  api.openFileWindow.mockResolvedValueOnce(false);
+  await settle(() => { button('index.ts').click(); });
+  expect(texts('[role="alert"]')).toEqual(['It could not be opened: it is no longer there.']);
 });
 
 test('what the voice did, with Undo where there is a way back, and why it was refused', async () => {
@@ -278,15 +233,13 @@ test('what the voice did, with Undo where there is a way back, and why it was re
   expect(document.querySelector('.voice-changes')).toBeNull();
 });
 
-test('while it is open the voice\'s questions are in it, with the time they have, and the others stay in the corner', async () => {
+test('the voice\'s questions are in it, with the time they have, and nobody else\'s', async () => {
   const question = (id: string, sessionId: string): Confirmation => ({
     id, sessionId, from: 'Voice', client: 'Voice', tool: 't', title: `Question ${id}`, details: [{ label: 'Folder', value: '/work' }], askedAt: Date.now(), expiresAt: Date.now() + 60_000, answers: 'voice-or-click',
   });
   questions = [question('one', 'user:voice'), question('two', 's1')];
-  await settle(installConfirmations);
-  expect(texts('.confirm-stack .confirm-title')).toEqual(['Question one', 'Question two']);
   await open();
-  expect([texts('.confirm-stack .confirm-title'), texts('.voice-questions .confirm-title')]).toEqual([['Question two'], ['Question one']]);
+  expect(texts('.confirm-title')).toEqual(['Question one']);
   expect(must(document.querySelector('.voice-questions [role="timer"]')).textContent).toBe('No answer in 60 s counts as a no.');
   const allow = (): HTMLButtonElement => must(document.querySelector('.voice-questions .ws-btn--primary'));
   expect(allow().disabled).toBe(true);
@@ -295,6 +248,20 @@ test('while it is open the voice\'s questions are in it, with the time they have
   expect(api.answerConfirmation).toHaveBeenCalledExactlyOnceWith('one', true);
   await heard.questions.tell([question('two', 's1')]);
   expect(document.querySelector('.voice-questions')?.childElementCount).toBe(0);
-  await settle(toggleVoicePanel);
-  expect(texts('.confirm-stack .confirm-title')).toEqual(['Question two']);
+});
+
+test('its microphone opens for a command and closes, and is not there where there is none', async () => {
+  await open();
+  const speak = () => button('Speak');
+  expect(all('.voice-microphone')).toEqual([]);
+  await heard.listening.tell(listening('off', false));
+  expect([speak().title, speak().getAttribute('aria-pressed')]).toEqual(['Speak', 'false']);
+  await heard.listening.tell(listening('off', true));
+  expect(speak().title).toMatch(/^Speak \(.+, from any app\)$/);
+  await settle(() => { speak().click(); });
+  expect(api.openVoiceCommand).toHaveBeenCalledOnce();
+  await heard.listening.tell(listening('command', true));
+  expect([speak().title, speak().getAttribute('aria-pressed')]).toEqual(['Close the microphone', 'true']);
+  await settle(() => { speak().click(); });
+  expect([api.closeMicrophone.mock.calls.length, api.openVoiceCommand.mock.calls.length]).toEqual([1, 1]);
 });

@@ -408,6 +408,7 @@
   "openToolWindow": "function",
   "openUntitledFile": "function",
   "openVoiceCommand": "function",
+  "openVoiceWindow": "function",
   "openWebWindow": "function",
   "pasteProjectEntry": "function",
   "patchSetting": "function",

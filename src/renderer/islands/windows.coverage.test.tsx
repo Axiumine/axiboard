@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The entry of each tool window (commands, file-window, prompt-improver, stats, task-manager, web-window, annotations, listening): what each
+// The entry of each tool window (commands, file-window, prompt-improver, stats, task-manager, web-window, annotations, listening, voice): what each
 // one installs, and in which order. The modules they install are stand-ins that log their call.
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 
@@ -18,6 +18,7 @@ vi.mock('../views/stats/island', () => ({ installStatsWindow: logged('installSta
 vi.mock('../views/task-manager/island', () => ({ installTaskManagerWindow: logged('installTaskManagerWindow') }));
 vi.mock('../views/screen/island', () => ({ installAnnotations: logged('installAnnotations') }));
 vi.mock('../views/listening/island', () => ({ installListening: logged('installListening') }));
+vi.mock('../views/voice/island', () => ({ installVoiceWindow: logged('installVoiceWindow') }));
 vi.mock('../views/web/island', () => ({ installWebWindow: logged('installWebWindow') }));
 
 beforeEach(() => {
@@ -34,6 +35,7 @@ describe('the tool windows\' entries', () => {
     ['web-window', () => import('./web-window'), ['installBridge', 'installWebWindow', 'windowPinAtLoad']],
     ['annotations', () => import('./annotations'), ['installAnnotations']],
     ['listening', () => import('./listening'), ['installBridge', 'installListening']],
+    ['voice', () => import('./voice'), ['installBridge', 'installVoiceWindow']],
   ])('%s installs its window in order', async (_name, load, expected) => {
     await load();
     expect(calls).toEqual(expected);

@@ -7,6 +7,7 @@ export const VOICE_TABLE = {
   onAppCommandAsked: { kind: 'on', channel: 'app-command-asked', args: ['id', 'command'] },
   answerAppCommand: { kind: 'send', channel: 'answer-app-command', args: ['id', 'isDone'] },
   // What is said and typed to the voice, and what came of it (src/main/ipc/voice.ts).
+  openVoiceWindow: { kind: 'invoke', channel: 'open-voice-window', args: [] },
   getVoiceTurns: { kind: 'invoke', channel: 'get-voice-turns', args: [] },
   sayToVoice: { kind: 'invoke', channel: 'say-to-voice', args: ['text', 'startedAt'] },
   pickForVoice: { kind: 'invoke', channel: 'pick-for-voice', args: ['turn', 'place'] },

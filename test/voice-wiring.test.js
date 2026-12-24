@@ -5,6 +5,7 @@
 // projects. What else is put together is seen in the tests of each part.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -155,15 +156,33 @@ test('no phone, no frame in a page and no empty text says anything', async () =>
   assert.deepEqual([app.voice.immediate.turns()[0].said.length, app.voice.immediate.turns()[0].state], [4000, 'unknown']);
 });
 
-test('a yes to a question the user has not before them brings the main window forward, when there is one', async (t) => {
+/** The windows of pages, which only write down what they are asked. */
+function fakeWindows() {
+  const made = [];
+  const createPageWindow = (kind, _spec, { inactive }) => {
+    const win = Object.assign(new EventEmitter(), { webContents: Object.assign(new EventEmitter(), { send() {}, setWindowOpenHandler() {} }), loadFile: async () => {}, focus() {}, showInactive() {}, isFocused: () => false });
+    made.push([kind, inactive]);
+    return win;
+  };
+  return { made, windows: { createPageWindow, toolWindowSettings: () => ({}) } };
+}
+
+test('a yes to a question the user has not before them brings the voice\'s window, without the keyboard', async (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
-  const main = { isDestroyed: () => false, webContents: {} };
-  for (const [win, raised] of [[main, [main]], [null, []]]) {
-    const app = createVoiceApp({ main: win });
-    app.confirmations.request({ sessionId: 'user:voice', from: 'Voice', tool: 'start_session', title: 'Start?', details: [], answers: 'voice-or-click' });
-    t.mock.timers.tick(5000);
-    await app.voice.immediate.said('sì', Date.now());
-    assert.deepEqual([app.raised, app.confirmations.list().length], [raised, 1]);
-    app.confirmations.closeAll();
-  }
+  const { made, windows } = fakeWindows();
+  const app = createVoiceApp({ windows });
+  app.confirmations.request({ sessionId: 'user:voice', from: 'Voice', tool: 'start_session', title: 'Start?', details: [], answers: 'voice-or-click' });
+  t.mock.timers.tick(5000);
+  await app.voice.immediate.said('sì', Date.now());
+  assert.deepEqual([made, app.confirmations.list().length], [[['voice', true]], 1]);
+  app.confirmations.closeAll();
+});
+
+test('the window opens for a page of the app that asks, and for nobody else', async () => {
+  const { made, windows } = fakeWindows();
+  const app = createVoiceApp({ windows });
+  await app.handlers.get('open-voice-window')(null);
+  assert.deepEqual(made, []);
+  await app.handlers.get('open-voice-window')(appPageEvent());
+  assert.deepEqual(made, [['voice', false]]);
 });

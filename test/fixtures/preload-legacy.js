@@ -623,6 +623,7 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('app-command-asked', handler);
   },
   answerAppCommand: (id, isDone) => ipcRenderer.send('answer-app-command', id, isDone),
+  openVoiceWindow: () => ipcRenderer.invoke('open-voice-window'),
   getVoiceTurns: () => ipcRenderer.invoke('get-voice-turns'),
   sayToVoice: (text, startedAt) => ipcRenderer.invoke('say-to-voice', text, startedAt),
   pickForVoice: (turn, place) => ipcRenderer.invoke('pick-for-voice', turn, place),

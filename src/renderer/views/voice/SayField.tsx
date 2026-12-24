@@ -4,6 +4,7 @@
 // begun: a yes begun before the question was there is not one to it.
 import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
+import { MicrophoneButton } from './MicrophoneButton';
 
 export function SayField({ onSay }: Readonly<{ onSay: (text: string, startedAt: number) => void }>): ReactElement {
   const [text, setText] = useState('');
@@ -23,6 +24,7 @@ export function SayField({ onSay }: Readonly<{ onSay: (text: string, startedAt: 
         type="text" className="ws-input" value={text} spellCheck={false} maxLength={4000}
         aria-label="Tell Axiboard what to do" placeholder="Tell Axiboard what to do" onChange={(event) => { change(event.target.value); }}
       />
+      <MicrophoneButton />
       <button type="submit" className="ws-btn ws-btn--sm ws-btn--primary" disabled={!text.trim()}>Do it</button>
     </form>
   );

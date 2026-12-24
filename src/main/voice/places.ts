@@ -30,6 +30,7 @@ export const PLACES: readonly Place[] = [
   settings('Notifications', 'notifications', 'notifiche', 'notification', 'notifications'),
   settings('Features', 'features', 'funzioni', 'funzionalità', 'features'),
   settings('Agents', 'agents', 'agenti', 'agent', 'agents'),
+  settings('Voice', 'voice', 'voce', 'dettatura', 'microfono', 'voice', 'dictation', 'microphone'),
   settings('Editor', 'editor', 'editor'),
   settings('Node Knowledge', 'knowledge', 'node knowledge', 'knowledge'),
   settings('Prompt improver', 'improver', 'prompt improver'),

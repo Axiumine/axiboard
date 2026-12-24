@@ -5,15 +5,16 @@
 // as its lines are chosen by saying them too: the main process is told while
 // all of it is in sight. A name is set apart from the app's words, as a session
 // may have written it.
-import { useCallback, useRef } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { VoiceCard, VoiceCardRow, VoiceTurn } from '../../../common/ipc/voice-api';
 import { useInSight } from '../confirmations/answer-guards';
-import { openFileInWindow } from '../files/files-view';
 
-function openRow(opens: NonNullable<VoiceCardRow['opens']>): void {
-  if ('path' in opens) void openFileInWindow(opens.path);
-  else void window.api.openExternal(opens.url);
+/** Whether it opened: a file may have gone since it was listed. */
+async function openRow(opens: NonNullable<VoiceCardRow['opens']>): Promise<boolean> {
+  if ('path' in opens) return !!await window.api.openFileWindow(opens.path);
+  await window.api.openExternal(opens.url);
+  return true;
 }
 
 /** The app's words, then the name of something. */
@@ -34,9 +35,15 @@ function Line({ row }: Readonly<{ row: VoiceCardRow }>): ReactElement {
 }
 
 function Row({ row, onPick }: Readonly<{ row: VoiceCardRow; onPick: (() => void) | null }>): ReactElement {
+  const [isGone, setIsGone] = useState(false);
   const { opens } = row;
-  const press = onPick ?? (opens && (() => { openRow(opens); }));
-  return <li>{press ? <button type="button" className="voice-line" onClick={press}><Line row={row} /></button> : <div className="voice-line"><Line row={row} /></div>}</li>;
+  const press = onPick ?? (opens && (() => { void openRow(opens).then((isOpen) => { setIsGone(!isOpen); }); }));
+  return (
+    <li>
+      {press ? <button type="button" className="voice-line" onClick={press}><Line row={row} /></button> : <div className="voice-line"><Line row={row} /></div>}
+      {isGone ? <p className="voice-refusal" role="alert">It could not be opened: it is no longer there.</p> : null}
+    </li>
+  );
 }
 
 /** Nothing of a list is out of its box. */

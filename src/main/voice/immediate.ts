@@ -90,6 +90,12 @@ export class Immediate {
     if (this.#list?.turn === turn) this.#deps.spoken.list.inSight(page, isInSight);
   }
 
+  /** Nothing is to be chosen any more: something else was asked for, or the window that listed it was closed. */
+  dropList(): void {
+    this.#deps.spoken.list.offer(0);
+    this.#closeList(NOTHING_CHOSEN);
+  }
+
   // --- What the words mean ---
 
   async #command(turn: number, text: string): Promise<void> {
@@ -109,8 +115,7 @@ export class Immediate {
   /** What was asked before, and is not done yet, gives way to this turn. */
   #follow(turn: number): void {
     this.#latest = turn;
-    this.#deps.spoken.list.offer(0);
-    this.#closeList(NOTHING_CHOSEN);
+    this.dropList();
   }
 
   /** Nothing is done: the only place where what no table knows ends up, or what is called as nothing is. */

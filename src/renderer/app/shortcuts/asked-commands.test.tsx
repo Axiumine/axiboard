@@ -71,7 +71,6 @@ vi.mock('../nav/current-place', () => ({ currentPlace: () => h.place }));
 vi.mock('./new-here', () => ({ projectOf: (place: { project?: object } | null) => place?.project ?? null }));
 vi.mock('./run', () => ({ projectTab: (tab: string) => () => { h.ran.push(`tab ${tab}`); return h.tab; }, sidebarIsAway: () => h.away }));
 
-import { isVoicePanelOpen } from '../../views/voice/open-state';
 import { runAsked } from './asked-commands';
 
 const command = (id: CommandId): AppCommand => ({ kind: 'command', id });
@@ -123,14 +122,6 @@ test('what is open stays open: the keys of these would close it', async () => {
   for (const button of document.querySelectorAll('button')) button.setAttribute('aria-expanded', 'true');
   h.overviewOpen = true;
   for (const id of ['notifications', 'commands', 'session-overview'] as const) expect(await asked(command(id))).toEqual([true, []]);
-});
-
-test('the voice\'s panel opens, and stays open when it is asked for again', async () => {
-  isVoicePanelOpen.set(false);
-  expect(await asked(command('voice'))).toEqual([true, ['voice']]);
-  isVoicePanelOpen.set(true);
-  expect(await asked(command('voice'))).toEqual([true, []]);
-  isVoicePanelOpen.set(false);
 });
 
 test('the next session is another one than the one in front', async () => {

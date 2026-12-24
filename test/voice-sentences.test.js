@@ -115,6 +115,7 @@ test('a name that has the words said around a request: it is looked for as it wa
     'Open Axiboard\'s Git tab': 'Open Git of Axiboard',
     'Vai al piano, per favore': 'Open Plan of Girasole',
     'Apri le impostazioni di Axiboard': '? Open Settings | Open Settings of Axiboard',
+    'Apri le impostazioni della voce': 'Open Settings, Voice',
   }, withThese('Axiboard', 'Sito Axiboard', 'Sito', 'Grazie', 'Ok Computer', 'Fine'));
 });
 

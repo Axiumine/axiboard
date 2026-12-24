@@ -24,12 +24,15 @@ import type { AppCommandsDeps } from './app-commands';
 import { electronWindowOf } from './confirmation-wiring';
 import { createListening, type Listening, type ListeningWiringDeps } from './listening-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
+import { createVoiceWindow, type VoiceWindowWiringDeps } from './voice-window-wiring';
 
 export interface VoiceDeps extends AppCommandsDeps {
   ipcMain: AppCommandsDeps['ipcMain'] & Pick<IpcMainLike, 'handle' | 'on'>;
   sessionTools: Pick<SessionControlWiring, 'control' | 'host' | 'changeView'>;
   launcher: VoiceLauncher;
   db: { DATA_DIR: string; listProjects(): { name: string }[] };
+  windows: VoiceWindowWiringDeps['windows'];
+  mainWindow: AppCommandsDeps['mainWindow'] & VoiceWindowWiringDeps['mainWindow'];
   /** The window a page is in. */
   windowOf?: (page: WebContents) => SeenWindow | null;
   /** Electron's. */
@@ -68,12 +71,6 @@ async function projectInFront({ control: { shared }, host }: VoiceDeps['sessionT
   return shared.placeOf(place.sessionId, host.db.getCachedSessionInfo(place.sessionId)?.projectPath).project?.id ?? null;
 }
 
-/** The window that has the questions, before every other. */
-function showMain({ mainWindow, bringForward }: Pick<VoiceDeps, 'mainWindow' | 'bringForward'>): void {
-  const win = mainWindow();
-  if (win) bringForward(win);
-}
-
 /** Dictation and the microphone, as Settings › Voice has them. */
 function createHearing({ db, net, utilityProcess, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
   const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
@@ -103,9 +100,10 @@ export function createVoice(deps: VoiceDeps): Voice {
     finder: new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames }),
     projectInFront: () => projectInFront(deps.sessionTools),
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
-    showWhatWaits: () => { showMain(deps); },
+    showWhatWaits: () => { window.show(); },
   });
-  registerVoice(ipcMain, immediate, page => isInFront(windowOf(page)));
+  const window = createVoiceWindow({ windows: deps.windows, mainWindow: deps.mainWindow, screen: deps.listening.screen, addSink: deps.listening.addSink, confirmations, immediate: () => immediate });
+  registerVoice(ipcMain, immediate, { isPageInFront: page => isInFront(windowOf(page)), openWindow: () => { window.open(); } });
   const { speech, listening } = createHearing(deps);
   // What is said goes the same way as what is typed.
   listening.onCommand(({ text, startedAt }) => { void immediate.said(text, startedAt); });

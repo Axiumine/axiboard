@@ -308,6 +308,7 @@
   "handle open-terminal",
   "handle open-tool-window",
   "handle open-voice-command",
+  "handle open-voice-window",
   "handle open-web-window",
   "handle paste-project-entry",
   "handle patch-setting",

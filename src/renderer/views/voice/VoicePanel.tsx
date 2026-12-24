@@ -2,18 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The voice, as the user sees it: a field to type in, what was said last with
 // what came of it, the questions that wait for an answer with the time they
-// have left, and what was done, with Undo. It works with no microphone. Nothing
-// here knows where it is shown: the main window puts it over the page
-// (VoiceDock.tsx).
+// have left, and what was done, with Undo. It works with no microphone. It is
+// shown in a window of its own, above the others (island.tsx).
 import { useEffect, useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { VoiceTurn } from '../../../common/ipc/voice-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
-import { VoiceQuestions } from '../confirmations/ConfirmationCards';
 import { ChangesByVoice } from './ChangesByVoice';
 import { keepFocus } from './keep-focus';
 import { SayField } from './SayField';
 import { EarlierTurns, TurnView } from './TurnView';
+import { VoiceQuestions } from './VoiceQuestions';
 
 const EXAMPLES = {
   it: ['Apri una nuova sessione', 'Vai al piano', 'Apri le impostazioni'],

@@ -46,6 +46,11 @@ const install = async () => {
   const page = await import('./install');
   await settle(() => { page.installConfirmations(); });
 };
+/** The voice's window, as far as its questions go. */
+const installVoiceQuestions = async () => {
+  const [{ mountIsland }, { VoiceQuestions }] = await Promise.all([import('../../app/mount'), import('../voice/VoiceQuestions')]);
+  await settle(() => { mountIsland(document.body.appendChild(document.createElement('main')), <VoiceQuestions />, { sync: true }); });
+};
 
 beforeEach(() => {
   vi.resetModules();
@@ -152,26 +157,26 @@ function layOut(over: (x: number, y: number) => Element | null = () => null): vo
   Object.assign(document, { elementFromPoint: (x: number, y: number) => over(x, y) ?? document.querySelector('.confirm-title') });
 }
 
-test('a question of the voice comes first, in every window, and says what is left and that it can be answered by speaking', async () => {
+test('a question of the voice is in its own window alone, and says what is left and that it can be answered by speaking', async () => {
   layOut();
-  fns.mode.session = true;
-  fns.open.set('s1', {});
   first = [question('one', 's1'), byVoice('two'), byVoice('three', { answers: 'click' })];
   await install();
-  expect(texts('.confirm-from')).toEqual(['Voice asks', 'Voice asks', 'Session s1 asks']);
-  const notes = () => texts('.confirm-note').slice(0, 2);
+  expect(texts('.confirm-from')).toEqual(['Session s1 asks']);
+  await installVoiceQuestions();
+  expect([texts('.voice-questions .confirm-from'), texts('.confirm-stack .confirm-from')]).toEqual([['Voice asks', 'Voice asks'], ['Session s1 asks']]);
+  const notes = () => texts('.voice-questions .confirm-note');
   expect(notes()).toEqual(['No answer in 60 s counts as a no. Say yes or no, or click.', 'No answer in 60 s counts as a no. Only a click answers this one.']);
   await settle(() => { vi.advanceTimersByTime(18_000); });
   expect(notes()[0]).toBe('No answer in 42 s counts as a no. Say yes or no, or click.');
   await settle(() => { vi.advanceTimersByTime(60_000); });
   expect(notes()[0]).toMatch(/^No answer in 0 s/);
-  expect(document.querySelector('.confirm-note [role=timer]')?.textContent).toMatch(/^No answer in 0 s counts as a no\.$/);
+  expect(document.querySelector('.voice-questions [role=timer]')?.textContent).toMatch(/^No answer in 0 s counts as a no\.$/);
 });
 
 test('while a question of the voice is in sight the main process is told so, again and again, and once when it goes', async () => {
   layOut();
   first = [byVoice('two')];
-  await install();
+  await installVoiceQuestions();
   expect(inSight().at(-1)).toBe('two true');
   api.confirmationInSight.mockClear();
   await settle(() => { vi.advanceTimersByTime(1000); });
@@ -186,7 +191,7 @@ test('of a question that nothing said can answer, the main process is told nothi
   layOut();
   fns.open.set('s1', {});
   first = [question('one', 's1'), byVoice('two', { answers: 'click' })];
-  await install();
+  await installVoiceQuestions();
   await looks();
   expect(inSight()).toEqual([]);
 });
@@ -198,7 +203,7 @@ test('a question under a dialog, or in part outside the window, is not in sight'
   let from = { x: 0, y: 0 };
   layOut((x, y) => (x > from.x && y > from.y ? dialog : null));
   first = [byVoice('one')];
-  await install();
+  await installVoiceQuestions();
   await looks();
   expect(inSight()).toEqual([]);
   from = { x: 500, y: 300 };
@@ -220,7 +225,7 @@ test('a question that does not fit is in sight once its end was, and only in a w
   vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
   const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
   first = [byVoice('one')];
-  await install();
+  await installVoiceQuestions();
   await looks();
   expect(inSight()).toEqual([]);
   const box = must(document.querySelector<HTMLElement>('.confirm-details'));

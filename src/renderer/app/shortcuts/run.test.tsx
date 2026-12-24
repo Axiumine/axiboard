@@ -14,7 +14,6 @@ import { resetKeymapForTests } from '../keymap/keymap';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../shell/window-mode';
 import { setListEnv } from '../../views/projects/list-env';
 import type { ListEnv } from '../../views/projects/list-env';
-import { isVoicePanelOpen } from '../../views/voice/open-state';
 import { shortcutChanges } from './bindings';
 import { installShortcuts } from './install';
 import { RUN, RUN_ELSEWHERE } from './run';
@@ -65,7 +64,8 @@ const env = new Proxy(answers, {
 let before: ListEnv;
 let asked: (id: number) => void;
 let commandAsked: (id: number, command: object) => void;
-const api = {
+const openVoiceWindow = vi.fn(() => Promise.resolve());
+const api = { openVoiceWindow,
   platform: 'darwin', getShortcuts: () => Promise.resolve({}), pauseShortcuts: () => Promise.resolve(), onShortcutsChanged: () => () => {}, focusSidebarWindow: vi.fn(),
   onPlaceFolderAsked: (callback: typeof asked) => { asked = callback; return () => {}; }, answerPlaceFolder: vi.fn(),
   onAppCommandAsked: (callback: typeof commandAsked) => { commandAsked = callback; return () => {}; }, answerAppCommand: vi.fn(),
@@ -124,12 +124,11 @@ test('the session in front: what its menu does', () => {
 /** The commands that say there is nothing here to do them on. */
 const nothingFor = (ids: readonly CommandId[]) => ids.filter(id => RUN[id]?.() === false);
 
-test('the voice\'s panel opens in the main window, and in no other', () => {
-  isVoicePanelOpen.set(false);
-  expect([RUN.voice?.(), isVoicePanelOpen.get()]).toEqual([true, true]);
-  isVoicePanelOpen.set(false);
+test('the voice\'s window opens from every window of the app', () => {
+  expect(RUN.voice?.()).toBe(true);
   setSessionWindowInfo({ sessionId: 's1' });
-  expect([RUN.voice?.(), isVoicePanelOpen.get()]).toEqual([false, false]);
+  expect(RUN.voice?.()).toBe(true);
+  expect(openVoiceWindow).toHaveBeenCalledTimes(2);
 });
 
 test('a command with nothing here to do it on says so', () => {

@@ -406,6 +406,7 @@
   "openToolWindow": "invoke open-tool-window",
   "openUntitledFile": "send open-untitled-file",
   "openVoiceCommand": "invoke open-voice-command",
+  "openVoiceWindow": "invoke open-voice-window",
   "openWebWindow": "invoke open-web-window",
   "pasteProjectEntry": "invoke paste-project-entry",
   "patchSetting": "invoke patch-setting",

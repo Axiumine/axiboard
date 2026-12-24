@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { originWords } from '@axiboard/shared/session-origin';
 import { cleanDisplayName, sessionTitle, type Folder, type Session } from './model';
 
 // Sessions that other sessions started (the desktop's session-launches.js):
@@ -53,26 +54,35 @@ function childCount(session: Session, byId: ReadonlyMap<string, Session>): numbe
 
 /**
  * The Sessions list's chip: who started a session and its name in the squad,
- * or how many it started when nobody started it; null otherwise.
+ * or how many it started when nobody started it, or where the user started it
+ * from, when not at the computer; null otherwise.
  */
 export function launchChip(session: Session, byId: ReadonlyMap<string, Session>): string | null {
   const launcher = launcherOf(session, byId);
   const started = startedChip(launcher ? shortTitle(launcher) : cut(session.launchedFrom ?? ''), session);
   if (started) return started;
   const count = childCount(session, byId);
-  return count ? `⇢ ${count}` : null;
+  if (count) return `⇢ ${count}`;
+  const origin = originWords(session.origin);
+  return origin && `↳ ${origin.name}`;
+}
+
+/** The group of the sessions the user started from the phone, or by voice. */
+function originGroup(origin: Session['origin']): { key: string; label: string } | null {
+  const words = originWords(origin);
+  return words && { key: `user:${words.name}`, label: `Started ${words.how}` };
 }
 
 /**
  * The group of a session under "Launched by": a launcher that nobody started is
  * with the sessions it started; those of a launcher that is itself in another
- * group have one of their own, and so have those of an app outside Axiboard; the
- * others are together, last.
+ * group have one of their own, and so have those of an app outside Axiboard, and
+ * those the user started from the phone or by voice; the others are together, last.
  */
 export function launchGroupOf(session: Session, byId: ReadonlyMap<string, Session>): { key: string; label: string; last?: boolean } {
   if (session.launchedFrom) return { key: String(session.launchedBy), label: `Started from ${session.launchedFrom}` };
   const head = launcherOf(session, byId) || (childCount(session, byId) ? session : null);
-  if (!head) return { key: 'none', label: 'Not started by a session', last: true };
+  if (!head) return originGroup(session.origin) ?? { key: 'none', label: 'Not started by a session', last: true };
   const title = shortTitle(head);
   return { key: head.sessionId, label: launcherOf(head, byId) ? `Started by ${title}` : `${title} and the sessions it started` };
 }

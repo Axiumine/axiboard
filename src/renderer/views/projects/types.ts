@@ -4,6 +4,7 @@
 // sidebar), as far as legacy projects-view.js touched them. Rows carry more fields than
 // are named here; they pass through untouched.
 
+import type { SessionOrigin } from '../../../../shared/src/session-origin';
 import type { PlanArchive } from '../../../common/ipc/plan-api';
 import type { ProjectTask } from '../task-runner/model';
 import type { FilesUi } from '../project-files/files-ui-types';
@@ -30,6 +31,8 @@ export interface PSession {
   launchedBy?: string | null;
   /** The name of the app outside Axiboard that started it. */
   launchedFrom?: string;
+  /** Where the user started it from, when not from the window. */
+  origin?: SessionOrigin;
   squadName?: string | null;
   [key: string]: unknown;
 }

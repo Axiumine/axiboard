@@ -45,6 +45,17 @@ test('a new session gets a fresh id, the folder defaults and its project', async
   assert.deepEqual(launched, [result.sessionId]);
 });
 
+test('where the user starts a session from is said by the main process alone, and only of a new one', async () => {
+  const { launcher, opened } = setup();
+  const spec = { mode: 'new', projectPath: '/p/app', options: { model: 'opus', origin: 'voice' } };
+  await launcher.launch(spec, { origin: 'phone' });
+  await launcher.launch(spec);
+  await launcher.launch({ mode: 'fork', sessionId: 'claude-1' }, { origin: 'phone' });
+  await launcher.launch({ mode: 'resume', sessionId: 'claude-1' }, { origin: 'phone' });
+  await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal' }, { origin: 'phone' });
+  assert.deepEqual(opened.map(call => call[3].origin), ['phone', undefined, 'phone', undefined, undefined]);
+});
+
 test('a plain terminal can be started too', async () => {
   const { launcher, opened } = setup();
   await launcher.launch({ mode: 'new', projectPath: '/p/app', runtime: 'terminal' });

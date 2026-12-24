@@ -2323,7 +2323,7 @@ inApp("a session that another one starts gets what the user's own start in the s
     .replace(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g, '<hash>');
   const startOf = (app, id) => {
     const { file, args, cwd, env, labels } = app.started.at(-1);
-    const { launch: _theirs, ...options } = app.inputs.at(-1).options; // which session started it, and nothing else
+    const options = Object.fromEntries(Object.entries(app.inputs.at(-1).options).filter(([key]) => key !== 'launch' && key !== 'origin')); // but for who started it
     const mcpFile = path.join(mcpDir, `${id}.json`);
     return same(JSON.stringify({
       file, args, cwd, env, labels, options, cli: world.runCli(app.started.at(-1)).args,

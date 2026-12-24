@@ -22,7 +22,7 @@ test('the lists of a project: on disk and only in a terminal, without what the l
     { sessionId: 'a', projectPath: ROOT, runtime: null, modified: '2026-12-24T00:00:00.000Z', summary: 'First words' }, { sessionId: 'b', projectPath: ROOT, runtime: 'opencode', modified: null },
     { sessionId: 'hidden', projectPath: HIDDEN, modified: DAY }, { sessionId: 'off', projectPath: ROOT, runtime: 'codex' }, { sessionId: 'none', projectPath: null }, { sessionId: 'other', projectPath: path.dirname(ROOT), modified: 'no date' },
   ];
-  const metas = new Map([['a', { trackId: 't1', launchedBy: 'b', squadName: 'Tests', archived: 1 }], ['new', { trackId: 't2' }]]);
+  const metas = new Map([['a', { trackId: 't1', launchedBy: 'b', squadName: 'Tests', archived: 1 }], ['new', { trackId: 't2' }], ['kept', { launchedBy: 'user:phone' }]]);
   const live = [{ id: 'a', session: {} }, { id: 'new', session: { _openedAt: DAY + 5, trackId: 't3' } }, { id: 'kept', session: {} }, { id: 'shell', session: { isPlainTerminal: true } }, { id: 'ended', session: { exited: true } }];
   const listed = createListedSessions({
     db: { listProjects: () => [{ id: 'p1', root: ROOT }], getAllMeta: () => metas, getMeta: id => metas.get(id) ?? null, getAllCached: () => cached, getSetting: () => global },

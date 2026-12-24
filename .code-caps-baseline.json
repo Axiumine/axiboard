@@ -47,7 +47,7 @@
     "src/main/app/harness-watchers.ts::function::createHarnessWatchers.startHarnessWatchers": 83,
     "src/main/app/hc-adopt.ts::function::createHcAdopt": 198,
     "src/main/app/hc-adopt.ts::function::createHcAdopt.adoptHcSessions": 70,
-    "src/main/app/open-terminal-launch.ts::function::createLaunchHelpers": 77,
+    "src/main/app/open-terminal-launch.ts::function::createLaunchHelpers": 76,
     "src/main/app/open-terminal.ts::file::-": 769,
     "src/main/app/open-terminal.ts::function::register": 517,
     "src/main/app/open-terminal.ts::function::register.ipcMain.handle()": 515,

@@ -65,7 +65,7 @@ function sessionsRig(over = {}) {
     searchByType: (type, query, limit, titleOnly) => ({ search: [type, query, limit, titleOnly] }),
     sideQuestions: (id) => [{ side: id }],
     sessionAlerts: { noticesChanged: (notices) => log.push(['alerts', notices]), refresh: () => log.push('refresh') },
-    sessionLauncher: { launch: (spec) => ({ launched: spec }) },
+    sessionLauncher: { launch: (spec, trusted) => ({ launched: spec, trusted }) },
     sessionNotices: { publish: (notices) => log.push(['publish', notices]) },
     sessionsReady: Promise.resolve(),
     sessionStates: (active) => ({ count: active.size }),
@@ -321,10 +321,10 @@ test('front-session records the session in front only when the main window says 
   assert.deepEqual([without.ctx.frontSessionId, without.log], [null, []]);
 });
 
-test('launch-session hands the spec to the launcher, an empty one when there is none', () => {
+test('launch-session hands the spec to the launcher, an empty one when there is none, as one of the phone', () => {
   const { rec } = sessionsRig();
-  assert.deepEqual(rec.invoke('launch-session', { cli: 'claude' }), { launched: { cli: 'claude' } });
-  assert.deepEqual(rec.invoke('launch-session', null), { launched: {} });
+  assert.deepEqual(rec.invoke('launch-session', { cli: 'claude' }), { launched: { cli: 'claude' }, trusted: { origin: 'phone' } });
+  assert.deepEqual(rec.invoke('launch-session', null), { launched: {}, trusted: { origin: 'phone' } });
 });
 
 // --- terminals ---

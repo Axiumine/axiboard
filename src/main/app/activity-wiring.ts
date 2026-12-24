@@ -11,6 +11,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import type { BrowserWindow, Dialog, IpcMainInvokeEvent } from 'electron';
 import type { ActivityProgress } from '../../../shared/src/activity-types';
+import { originOf, originWords, starterIdOf } from '../../../shared/src/session-origin';
 import type { ActivityCounts, CountAsk } from '../activity/counts';
 import type { HistoryDeps, HistoryProject } from '../activity/history';
 import type { PrdSpec } from '../activity/history-prd';
@@ -104,6 +105,14 @@ function specsOf(store: FactoryStore, files: ReturnType<typeof createJobFiles>, 
   });
 }
 
+/** Who started a session, in words that go after "Started by". */
+function starterOf(launchedBy: string | null | undefined, scheduleId: string | null | undefined): string {
+  if (starterIdOf(launchedBy)) return isClientId(launchedBy) ? 'an app outside Axiboard' : 'another session';
+  if (scheduleId) return 'a schedule';
+  const origin = originWords(originOf(launchedBy));
+  return origin ? `you, ${origin.how}` : 'you';
+}
+
 /** What the history tells beside the actions: the plan, the brief and the specs, and where a session comes from. */
 function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<HistoryDeps, 'service'> {
   const jobs = new FactoryStore(db.database);
@@ -120,9 +129,7 @@ function historySources({ db, projects, appVersion }: ActivityWiringDeps): Omit<
       const { launchedBy, scheduleId } = db.getMeta(sessionId) ?? {};
       const cached = db.getCachedSessionInfo(sessionId);
       const prompt = cached && (parseMessageWindows(cached).head[0] ?? cached.firstPrompt);
-      const starter = isClientId(launchedBy) ? 'an app outside Axiboard' : 'another session';
-      const startedBy = scheduleId ? 'a schedule' : 'you';
-      return { startedBy: launchedBy ? starter : startedBy, firstPrompt: prompt ? redact(prompt) : null };
+      return { startedBy: starterOf(launchedBy, scheduleId), firstPrompt: prompt ? redact(prompt) : null };
     },
   };
 }

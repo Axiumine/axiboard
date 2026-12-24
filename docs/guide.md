@@ -832,9 +832,9 @@ A session you start and every session started from it, at any level, form a **sq
 
 In the app:
 
-- A session's row (sidebar, drawer, track card) and its card in the Session Overview show `↳ <launcher> · <name in the squad>` for a session another one started, and `⇢ n` for a session of yours that started others.
+- A session's row (sidebar, drawer, track card) and its card in the Session Overview show `↳ <launcher> · <name in the squad>` for a session another one started, and `⇢ n` for a session of yours that started others. One you started from a paired phone, which started no other, shows `↳ phone`: it is yours in everything else, and the limits on started sessions do not count it.
 - A session's menu has **Open launching session**, **Launched sessions** and, in a squad, **Squad messages**.
-- The Session Overview and the drawers can group by **Launched by**: "<title> and the sessions it started", "Started by <title>", and "Not started by a session" last.
+- The Session Overview and the drawers can group by **Launched by**: "<title> and the sessions it started", "Started by <title>", "Started from the phone", and "Not started by a session" last.
 - On a paired phone, the row has the same `↳` chip, and the session's screen says **Launched by <title>** under its header, which opens that session.
 
 ### Messages

@@ -1070,9 +1070,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 8
     },
@@ -1084,9 +1081,6 @@
     },
     "sonarjs/function-return-type": {
       "count": 2
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 1
     }
   },
   "src/main/app/open-terminal.ts": {
@@ -11789,7 +11783,7 @@
       "count": 1
     },
     "no-unused-vars": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/assertions-in-test-cases": {
       "count": 1
@@ -11807,7 +11801,7 @@
       "count": 4
     },
     "sonarjs/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "test/session-transitions.test.js": {

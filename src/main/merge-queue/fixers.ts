@@ -3,6 +3,7 @@
 // Rejected commits nobody deals with: a fixer session for one, started by the user or, where that is turned on, by
 // itself; and a notification when nobody is on one. The fixer's land takes the place of the rejected commit.
 
+import { starterIdOf } from '../../../shared/src/session-origin';
 import type { QueueFix } from '../../common/ipc/merge-queue-api';
 import { messageOf } from '../../common/unknown-values';
 import type { SentNotification } from '../notification-center-types';
@@ -249,7 +250,7 @@ export class Fixers {
     const { sessions, host } = this.#deps;
     const { agentSessions, agentSessionsMaxRunning: most = Infinity } = sessions.settingsFor(repository);
     if (!agentSessions) refuse(TURNED_OFF);
-    const started = sessions.running().filter(one => host.getMeta(one.sessionId)?.launchedBy).length;
+    const started = sessions.running().filter(one => starterIdOf(host.getMeta(one.sessionId)?.launchedBy)).length;
     if (started >= most) refuse(`${started} sessions started by sessions are already running (limit ${most}).`);
   }
 

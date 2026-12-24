@@ -8,6 +8,7 @@
 import crypto from 'crypto';
 import { findOpenSession } from './session-launch';
 import { withSetup, type WorktreeSetup } from './worktree-setup';
+import type { SessionOrigin } from '../../shared/src/session-origin';
 
 /** The options of a session, as open-terminal reads them. */
 type SessionOptions = Record<string, unknown>;
@@ -44,6 +45,8 @@ export interface TrustedLaunch {
   launch?: { launchedBy?: string; squadId?: string; squadName?: string };
   /** The session the new one continues, and so may read (remote-handoff.ts). */
   continueFrom?: string;
+  /** Where the user asks for it from, when not from the window. A session that goes on keeps what is said of its start. */
+  origin?: SessionOrigin;
   /** The post-create command to run in front of the CLI, in the worktree an agent asked for. Never in the options, which are saved. */
   setup?: WorktreeSetup;
 }
@@ -84,14 +87,16 @@ interface SessionLauncherDeps {
 
 /**
  * Takes out of a client's options what only the computer may say: who started the session (`launch`, which would
- * make it look like another's child) and the one it continues, which it would be given to read (`continueFrom`).
- * What the main process says of them itself (`trusted`) goes in.
+ * make it look like another's child), where the user started it from (`origin`), and the one it continues, which it
+ * would be given to read (`continueFrom`). What the main process says of them itself (`trusted`) goes in.
  */
-function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null): void {
+function applyTrusted(options: SessionOptions, trusted: TrustedLaunch | null, isNew: boolean): void {
   delete options.launch;
+  delete options.origin;
   delete options.continueFrom;
   if (options.type === 'terminal') return;
   if (trusted?.launch) options.launch = { ...trusted.launch };
+  if (trusted?.origin && isNew) options.origin = trusted.origin;
   if (trusted?.continueFrom) options.continueFrom = trusted.continueFrom;
 }
 
@@ -171,7 +176,7 @@ export function createSessionLauncher({ openTerminal, effectiveSettings, session
     }
 
     if (spec.initialPrompt && options.type !== 'terminal') options.initialPrompt = spec.initialPrompt;
-    applyTrusted(options, trusted);
+    applyTrusted(options, trusted, isNew);
 
     // Nobody may be at the desktop to review a diff: Claude asks for
     // permission in the terminal instead, where the phone can answer.

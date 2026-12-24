@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
+const { appPageEvent } = require('../testing/app-page-event');
 
 const { createConfirmations } = require(srcPaths.file('src/main/app/confirmation-wiring'));
 const { sessionStates } = require(srcPaths.file('src/main/session-states'));
@@ -31,12 +32,23 @@ test('windows and phones hear of the questions and answer them; only true is a y
   const first = confirmations.request(question());
   assert.equal(emitted[0][0], 'confirmations-changed');
   assert.deepEqual(handlers['get-confirmations'](), emitted[0][1]);
-  assert.deepEqual(handlers['answer-confirmation']({}, first.id, 'yes'), { ok: true });
+  assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), first.id, 'yes'), { ok: true });
   assert.equal(await first.answer, 'no');
-  assert.deepEqual(handlers['answer-confirmation']({}, first.id, true), { ok: false });
+  assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), first.id, true), { ok: false });
   const second = confirmations.request(question());
-  handlers['answer-confirmation']({}, second.id, true);
-  assert.equal(await second.answer, 'yes');
+  handlers['answer-confirmation'](null, second.id, true);
+  assert.equal(await second.answer, 'yes', 'a phone, whose calls have no event');
+});
+
+test('a yes that does not come from one of the app\'s pages is none, and the question stays open', async () => {
+  const { confirmations, handlers } = wired({});
+  const asked = confirmations.request(question());
+  for (const event of [appPageEvent({ url: 'https://example.com/' }), appPageEvent({ type: 'webview' }), appPageEvent({ parent: {} }), appPageEvent({ frame: null })]) {
+    assert.deepEqual(handlers['answer-confirmation'](event, asked.id, true), { ok: false });
+  }
+  assert.equal(confirmations.list().length, 1);
+  assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), asked.id, true), { ok: true });
+  assert.equal(await asked.answer, 'yes');
 });
 
 test('a session that ends, and the app that quits, close the questions; a new id takes its own', async () => {

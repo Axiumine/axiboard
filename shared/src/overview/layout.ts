@@ -65,14 +65,15 @@ function settle(items: readonly Placed[], moved?: string, from?: Placed): Placed
 
 /** The highest, then leftmost, free place of that size. */
 function firstFree(items: readonly Placed[], w: number, h: number): { x: number; y: number } {
+  const isFree = (x: number, y: number): boolean => !items.some((item) => sharesColumns(item, { x, w }) && item.y < y + h && y < item.y + item.h);
   // A free place can always be moved up to the top or to the bottom of a widget, so only those rows are tried.
-  const rows = [0, ...items.map((item) => item.y + item.h)].sort((a, b) => a - b);
+  const rows = [0, ...items.map((item) => item.y + item.h)].sort((a, b) => b - a);
+  // Under all the others there is always one: from there up, and from the right to the left, the last found is the one.
+  let place = { x: 0, y: Math.max(...rows) };
   for (const y of rows) {
-    for (let x = 0; x + w <= COLUMNS; x++) {
-      if (!items.some((item) => sharesColumns(item, { x, w }) && item.y < y + h && y < item.y + item.h)) return { x, y };
-    }
+    for (let x = COLUMNS - w; x >= 0; x--) if (isFree(x, y)) place = { x, y };
   }
-  return { x: 0, y: rows.at(-1) ?? 0 };
+  return place;
 }
 
 /** Adds a widget of the catalogue, at its size, in the first free place; nothing if it is there already. */

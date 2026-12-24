@@ -5,6 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { contextTokens } from '../../context-usage-text';
+import type { ContextUsage } from '../../remote/dto';
 import { NEXT_STEPS, nextStepOf, type NextStepKey } from '../../session-next-step';
 import { spanShort } from '../../session-quiet-text';
 import { CATALOG } from '../catalog';
@@ -82,14 +83,12 @@ const working: WidgetDef = {
 };
 
 function quietView({ sessions }: SessionsSource, input: WidgetInput): WidgetView {
-  const since = ({ live: { quiet } }: OpenSession): number => quiet?.since ?? Infinity;
-  const still = sessions.filter(one => isAtWork(one) && one.live.quiet).sort((a, b) => since(a) - since(b));
+  const still = sessions.flatMap(one => (isAtWork(one) && one.live.quiet ? { one, ...one.live.quiet } : [])).sort((a, b) => a.since - b.since);
   if (!still.length) return { state: 'empty', text: 'No quiet sessions' };
   const signs = signsIn(input);
-  const rows = still.map((one): Row => {
+  const rows = still.map(({ one, command }): Row => {
     const sign = signs.get(one.session.sessionId);
     const row = workRow(one, sign, input.now);
-    const { command } = one.live.quiet ?? {};
     // The app looks at the quiet ones once a minute: a command is not told once the Activity of the project is off.
     return command && sign?.doing !== null ? { ...row, detail: command, lines: 1 } : row;
   });
@@ -107,9 +106,7 @@ const quiet: WidgetDef = {
 const LEVELS: readonly [from: number, tone: Tone][] = [[95, 'bad'], [80, 'warn']];
 
 /** “72% · 144k”; only the tokens while the window of its model is not known, as no share is guessed. */
-function contextBar({ session: { sessionId }, title, live: { context: usage } }: OpenSession): Bar | null {
-  if (!usage) return null;
-  const { tokens, window } = usage;
+function contextBar({ session: { sessionId }, title }: OpenSession, { tokens, window }: ContextUsage): Bar {
   const bar = { key: sessionId, label: nameOf(title), open: { op: 'open-session', id: sessionId } as const };
   if (!window) return { ...bar, share: 0, text: contextTokens(tokens) };
   // As it is written: a colour never says more than the number.
@@ -121,8 +118,8 @@ function contextBar({ session: { sessionId }, title, live: { context: usage } }:
 function contextView({ sessions }: SessionsSource): WidgetView {
   const open = sessions.filter(({ live, session: { type } }) => !live.exited && type !== 'terminal');
   if (!open.length) return { state: 'empty', text: 'No open sessions' };
-  const tokensOf = new Map(open.map(({ session, live }) => [session.sessionId, live.context?.tokens ?? 0]));
-  const bars = open.flatMap(one => contextBar(one) ?? []).sort((a, b) => b.share - a.share || (tokensOf.get(b.key) ?? 0) - (tokensOf.get(a.key) ?? 0));
+  const bars = open.flatMap(one => (one.live.context ? { bar: contextBar(one, one.live.context), tokens: one.live.context.tokens } : []))
+    .sort((a, b) => b.bar.share - a.bar.share || b.tokens - a.tokens).map(({ bar }) => bar);
   if (!bars.length) return { state: 'empty', text: 'No open session says how full its context is yet' };
   const left = open.length - bars.length;
   return {

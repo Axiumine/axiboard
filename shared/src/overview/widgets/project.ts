@@ -90,10 +90,11 @@ const taskOrder = (task: TaskItem): number => (isRunning(task) ? Number.MAX_SAFE
 
 function tasksTrouble({ unread }: TasksSource): Trouble | undefined {
   if (!unread.length) return undefined;
-  const names = unread.map(({ folder }) => baseName(folder));
+  const isOne = unread.length === 1;
+  const which = isOne ? unread.map(({ folder }) => baseName(folder)).join('') : `${unread.length} folders`;
   return {
-    text: names.length === 1 ? `Could not read the tasks of ${names.join('')}` : `Could not read the tasks of ${names.length} folders`,
-    why: unread.map(({ message }, index) => (names.length === 1 ? message : `${names[index] ?? ''}: ${message}`)).join('\n'),
+    text: `Could not read the tasks of ${which}`,
+    why: unread.map(({ folder, message }) => (isOne ? message : `${baseName(folder)}: ${message}`)).join('\n'),
     act: { label: 'Retry', action: { op: 'read-again', sources: ['tasks'] } },
   };
 }

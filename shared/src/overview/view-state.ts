@@ -34,30 +34,34 @@ function valuesOf<N extends SourceName>(reads: Read<N>[]): Pick<SourceData, N> |
   return Object.fromEntries(values) as Pick<SourceData, N>;
 }
 
-/** Why the sources failed, each reason once. */
-function reasonsOf(answers: readonly (SourceAnswer<unknown> | undefined)[]): string {
-  return [...new Set(answers.flatMap(answer => (answer?.state === 'error' ? answer.message : [])).filter(Boolean))].join('\n');
-}
-
 /** The error of the sources that failed, over the view of their last values when that view has a content. */
-function failedView<N extends SourceName>(reads: Read<N>[], build: (values: Pick<SourceData, N>) => WidgetView): WidgetView | null {
-  const failed = reads.filter(([, answer]) => answer?.state === 'error');
-  const sources = failed.map(([name]) => name);
-  const first = sources.find(Boolean);
+function failedView<N extends SourceName>(reads: Read<N>[], last: WidgetView | null): WidgetView | null {
+  const failed = reads.flatMap(([name, answer]) => (answer?.state === 'error' ? { name, answer } : []));
+  const sources = failed.map(({ name }) => name);
+  const first = sources.at(0);
   if (!first) return null;
-  const why = reasonsOf(failed.map(([, answer]) => answer));
+  // Each reason once.
+  const why = [...new Set(failed.map(({ answer }) => answer.message).filter(Boolean))].join('\n');
   const error = {
     state: 'error' as const,
     text: `Could not read ${SOURCE_LABELS[first]}`,
     ...(why && { why }),
     act: { label: 'Retry', action: { op: 'read-again' as const, sources } },
   };
-  const values = valuesOf(reads);
-  if (!values) return error;
-  const view = build(values);
+  if (last?.state !== 'ready') return error;
   // The oldest of the values that could not be read again.
-  const asOf = Math.min(...failed.map(([, answer]) => valueOf<unknown>(answer)?.readAt ?? Infinity));
-  return view.state === 'ready' ? { ...error, last: { ...view, asOf } } : error;
+  const asOf = Math.min(...reads.flatMap(([, answer]) => (answer?.state === 'error' && answer.last ? answer.last.readAt : [])));
+  return { ...error, last: { ...last, asOf } };
+}
+
+/** What is said of the first source that is off or not connected. */
+function stoppedView<N extends SourceName>(reads: Read<N>[]): WidgetView | null {
+  for (const [, answer] of reads) {
+    if (answer?.state === 'off' || answer?.state === 'missing') {
+      return { state: answer.state, text: answer.text, ...(answer.act && { act: answer.act }) };
+    }
+  }
+  return null;
 }
 
 /**
@@ -66,16 +70,12 @@ function failedView<N extends SourceName>(reads: Read<N>[], build: (values: Pick
  */
 function fromSources<N extends SourceName>(input: WidgetInput, names: N[], build: (values: Pick<SourceData, N>) => WidgetView): WidgetView {
   const reads = names.map((name): Read<N> => [name, input.sources[name]]);
-  for (const [, answer] of reads) {
-    if (answer?.state === 'off' || answer?.state === 'missing') {
-      return { state: answer.state, text: answer.text, ...(answer.act && { act: answer.act }) };
-    }
-  }
-  if (reads.some(([, answer]) => !answer)) return { state: 'loading' };
-  const failed = failedView(reads, build);
-  if (failed) return failed;
+  const stopped = stoppedView(reads);
+  if (stopped) return stopped;
   const values = valuesOf(reads);
-  return values ? build(values) : { state: 'loading' };
+  const view = values && build(values);
+  const isAnswered = reads.every(([, answer]) => answer);
+  return (isAnswered ? failedView(reads, view) : null) ?? view ?? { state: 'loading' };
 }
 
 /** The view with its time, while some of what it is made of is from before, not recent, and still being read again. */

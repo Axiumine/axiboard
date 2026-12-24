@@ -114,21 +114,27 @@ function cellsOf({ runs: all }: BranchHealth, now: number): Cell[] {
   return cells.reverse();
 }
 
-type Judged = { part: RepoPart<BranchHealth>; health: BranchHealth };
+/** A branch with runs. `last` is the last one with a verdict, or the last one while none has. */
+type Judged = { part: RepoPart<BranchHealth>; health: BranchHealth; last: RunItem };
 
-/** A repository of several: the colour is that of the last run with a verdict, which it opens. */
-function healthRow({ part, health }: Judged, now: number): Row[] {
-  const last = health.runs.find(({ verdict }) => verdict === 'passed' || verdict === 'failed') ?? health.runs.at(0);
-  if (!last) return [];
+function judgedIn(part: RepoPart<BranchHealth>): Judged[] {
+  return part.items.flatMap((health) => {
+    const last = health.runs.find(({ verdict }) => verdict === 'passed' || verdict === 'failed') ?? health.runs.at(0);
+    return last ? { part, health, last } : [];
+  });
+}
+
+/** A repository of several: the colour is that of its last run, which it opens. */
+function healthRow({ part, health, last }: Judged, now: number): Row {
   const { passed, time } = healthText(health);
-  return [{
+  return {
     key: part.key, icon: ICONS[last.verdict], tone: TONES[last.verdict],
     text: part.name,
     detail: joined([partTime(part, now), lastText(health), last.verdict === 'failed' && 'the last one failed']),
     state: passed,
     ...(time && { meta: time }),
     open: openRun(last),
-  }];
+  };
 }
 
 function noRunsText(parts: HealthSource['parts']): string {
@@ -139,11 +145,11 @@ function noRunsText(parts: HealthSource['parts']): string {
 
 function healthView({ parts }: HealthSource, now: number): WidgetView {
   const { asOf, trouble } = partsSummary(parts, 'health', '');
-  const judged = parts.flatMap(part => part.items.filter(({ runs: all }) => all.length).map((health): Judged => ({ part, health })));
+  const judged = parts.flatMap(judgedIn);
   const first = judged.at(0);
   if (!first) return noneOr(noRunsText(parts), trouble);
   const more = { ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }) };
-  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.flatMap(one => healthRow(one, now)).map(underneath) }, total: judged.length, ...more };
+  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.map(one => underneath(healthRow(one, now))) }, total: judged.length, ...more };
   const { passed, time } = healthText(first.health);
   return {
     state: 'ready',

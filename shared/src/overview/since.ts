@@ -141,8 +141,7 @@ function arePullsCut(input: WidgetInput, from: number): boolean {
 }
 
 /** What was read only in part since `from`: “runs”. */
-function cutSince(input: WidgetInput, from: number): string[] {
-  const finishedThen = softSource(input, 'visits')?.finished ?? [];
+function cutSince(input: WidgetInput, { finished: finishedThen }: VisitsSource, from: number): string[] {
   const ended = softSource(input, 'factory')?.ended ?? [];
   const lists: [name: string, isCut: boolean][] = [
     ['sessions', finishedThen.length >= MOST.finished],
@@ -158,10 +157,11 @@ const REST = ['pulls', 'mine', 'runs', 'plan', 'factory'] as const satisfies rea
 /** These are read on the computer, at once. */
 const AT_ONCE = ['plan', 'factory'] as const satisfies readonly SourceName[];
 
-function sinceView({ sinceAt }: VisitsSource, input: WidgetInput): WidgetView {
+function sinceView(visits: VisitsSource, input: WidgetInput): WidgetView {
+  const { sinceAt } = visits;
   if (AT_ONCE.some(name => !input.sources[name])) return { state: 'loading' };
   const when = sinceAt === null ? '' : clockText(sinceAt, input.now);
-  const cut = cutSince(input, countsFrom(sinceAt, input.now));
+  const cut = cutSince(input, visits, countsFrom(sinceAt, input.now));
   const note = joined([!when && 'Last 24 hours', cut.length > 0 && `Only the latest ${listed(cut)} were looked at`]);
   const none = when ? `Nothing new since ${when}` : 'Nothing new in the last 24 hours';
   return joinedView({

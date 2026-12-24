@@ -15,6 +15,7 @@ import { present } from '../../common/present';
 import { refuse } from '../session-control-messages';
 import { isSpokenInTime } from './confirmations';
 import { appsOf, hashOf, withoutStep, type PlanContent, type PlanStep } from './plan-content';
+import { Sight } from './sight';
 
 /** A plan nobody answers, or that stands still, is over after this long. */
 export const PLAN_MS = 30 * 60 * 1000;
@@ -26,7 +27,7 @@ export interface Exact { id: string; revision: number; hash: string }
 
 export type PlanState = 'proposed' | 'approved' | 'paused' | 'done' | 'stopped' | 'withdrawn' | 'expired';
 export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'stopped';
-/** What became of an approval. 'changed': it was for another text than the one there is. 'not-in-sight': no window showed all of it. 'too-soon': it was said before the plan could be read. */
+/** What became of an approval. 'changed': it was for another text than the one there is. 'not-in-sight': no window shows all of it. 'too-soon': it was said before the plan could be read. */
 export type Approval = 'approved' | 'not-open' | 'changed' | 'not-in-sight' | 'click-only' | 'too-soon';
 
 export interface PlanView extends Exact {
@@ -57,7 +58,7 @@ interface Kept extends Exact {
   answers: Answers;
   state: PlanState;
   mode: Mode | null;
-  inSightAt: number | null;
+  sight: Sight;
   steps: Map<string, Progress>;
   running: ApprovedStep | null;
   proposedAt: number;
@@ -154,18 +155,18 @@ export class PlanProposals {
 
   // --- What the user may do ---
 
-  /** A window shows all of this text of the plan. The first to do so counts. */
-  inSight(exact: Exact): void {
+  /** A page shows all of this text of the plan, with nothing over it, or does not any more (sight.ts). */
+  inSight(exact: Exact, page: number, isInSight: boolean): void {
     const plan = this.open();
-    if (plan && isSame(plan, exact)) plan.inSightAt ??= this.now();
+    if (plan && isSame(plan, exact)) plan.sight.tell(page, isInSight, this.now());
   }
 
-  /** A click on the computer. `exact` is what the window showed, which said so of all of it (inSight). */
+  /** A click on the computer. `exact` is what the window showed, which says so of all of it (inSight). */
   approve(exact: Exact, mode: Mode): Approval {
     const plan = this.open();
     if (plan?.state !== 'proposed') return 'not-open';
     if (!isSame(plan, exact)) return 'changed';
-    if (plan.inSightAt === null) return 'not-in-sight';
+    if (plan.sight.since(this.now()) === null) return 'not-in-sight';
     this.touch(Object.assign(plan, { state: 'approved', mode }));
     return 'approved';
   }
@@ -175,7 +176,7 @@ export class PlanProposals {
     const plan = this.open();
     if (plan?.state !== 'proposed') return 'not-open';
     if (plan.answers !== 'voice-or-click') return 'click-only';
-    return isSpokenInTime(spokenAt, plan.inSightAt, this.now()) ? this.approve(plan, mode) : 'too-soon';
+    return isSpokenInTime(spokenAt, plan.sight, this.now()) ? this.approve(plan, mode) : 'too-soon';
   }
 
   /** From now on only a click approves it: a text others wrote came into the conversation. */
@@ -261,7 +262,7 @@ export class PlanProposals {
     const revision = before + 1;
     const now = this.now();
     this.kept = {
-      id, revision, hash: hashOf(id, revision, content), content, answers, steps, state: 'proposed', mode: null, inSightAt: null, running: null, proposedAt: now, touchedAt: now,
+      id, revision, hash: hashOf(id, revision, content), content, answers, steps, state: 'proposed', mode: null, sight: new Sight(), running: null, proposedAt: now, touchedAt: now,
     };
     return this.goOn(this.kept);
   }

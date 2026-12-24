@@ -28,7 +28,7 @@ function proposed({ answers = 'voice-or-click', content = contentOf() } = {}) {
 }
 /** A click on a text that is all in sight. */
 function click(plans, plan, mode = 'do-it') {
-  plans.inSight(plan);
+  plans.inSight(plan, 1, true);
   return plans.approve(plan, mode);
 }
 /** The same, approved with a click. */
@@ -76,8 +76,11 @@ test('a yes is for one revision and its hash', () => {
   for (const other of [{ ...plan, revision: 2 }, { ...plan, hash: 'x' }, { ...plan, id: 'x' }]) assert.equal(plans.approve(other, 'do-it'), 'changed');
   assert.equal(plans.current().state, 'proposed');
   assert.equal(plans.approve(plan, 'guide'), 'not-in-sight');
-  plans.inSight({ ...plan, revision: 2 });
+  plans.inSight({ ...plan, revision: 2 }, 1, true);
   assert.equal(plans.approve(plan, 'guide'), 'not-in-sight', 'the window showed another text');
+  plans.inSight(plan, 1, true);
+  plans.inSight(plan, 1, false);
+  assert.equal(plans.approve(plan, 'guide'), 'not-in-sight', 'something came over it');
   assert.equal(click(plans, plan, 'guide'), 'approved');
   assert.deepEqual([plans.current().state, plans.current().mode], ['approved', 'guide']);
   assert.equal(plans.approve(plan, 'do-it'), 'not-open', 'a second yes changes nothing');
@@ -268,14 +271,14 @@ test('a spoken yes: a moment after this text was in sight, and only where it may
   const { plans, plan } = world;
   world.now += 5000;
   assert.equal(plans.approveByVoice('do-it', world.now), 'too-soon', 'no window showed it');
-  plans.inSight({ ...plan, revision: 7 });
+  plans.inSight({ ...plan, revision: 7 }, 1, true);
   assert.equal(plans.approveByVoice('do-it', world.now), 'too-soon', 'it showed another text');
-  plans.inSight(plan);
+  plans.inSight(plan, 1, true);
   world.now += 1000;
   assert.equal(plans.approveByVoice('do-it', world.now - 1), 'too-soon');
   const next = plans.revise(contentOf(), 'voice-or-click');
   assert.equal(plans.approveByVoice('do-it', world.now), 'too-soon', 'the text changed under the yes');
-  plans.inSight(next);
+  plans.inSight(next, 1, true);
   world.now += 1000;
   assert.equal(plans.approveByVoice('guide', world.now), 'approved');
   assert.equal(plans.approveByVoice('guide', world.now), 'not-open');
@@ -294,6 +297,6 @@ test('how a yes may be given only goes up, for the plan that waits and its next 
   assert.equal(clean.plans.revise(contentOf(), 'click').answers, 'click');
   clean.plans.stop();
   clean.plans.clickOnly();
-  clean.plans.inSight(clean.plan);
+  clean.plans.inSight(clean.plan, 1, true);
   assert.equal(clean.plans.current().state, 'withdrawn');
 });

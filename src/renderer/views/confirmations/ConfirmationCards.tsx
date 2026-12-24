@@ -69,11 +69,12 @@ function Note({ question }: Readonly<{ question: Confirmation }>): ReactElement 
 type CardProps = Readonly<{ question: Confirmation; full: boolean; settled: boolean; onShow: () => void }>;
 
 function Card({ question, full, settled, onShow }: CardProps): ReactElement {
+  const card = useRef<HTMLElement>(null);
   const box = useRef<HTMLDListElement>(null);
   const { unread, look, read } = useUnread(box, full);
-  useInSight(question.id, read);
+  useInSight(card, { id: question.id, read, answers: question.answers });
   return (
-    <section className="confirm-card" aria-label={`Question from ${question.from}`}>
+    <section className="confirm-card" ref={card} aria-label={`Question from ${question.from}`}>
       <div className="confirm-from">{question.from} asks</div>
       <h3 className="confirm-title">{question.title}</h3>
       {full ? (

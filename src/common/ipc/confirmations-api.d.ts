@@ -37,7 +37,7 @@ export interface ConfirmationsApi {
   getConfirmations(): Promise<Confirmation[]>;
   /** `ok` is false when the question is not open any more. */
   answerConfirmation(id: string, yes: boolean): Promise<{ ok: boolean }>;
-  /** This window shows all of a question, to its end: a spoken yes may answer it from a moment later. */
-  confirmationInSight(id: string): Promise<void>;
+  /** This window shows all of a question, seen to its end and with nothing over it, or does not any more. Said again and again while it does: only then may a spoken yes answer it. */
+  confirmationInSight(id: string, isInSight: boolean): Promise<void>;
   onConfirmationsChanged: (callback: (open: Confirmation[]) => void) => () => void;
 }

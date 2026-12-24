@@ -140,10 +140,20 @@ test('Allow waits for the end of a question that does not fit to have been in si
   expect(texts('.confirm-note')[0]).toMatch(/counts as a no/);
 });
 
-const inSight = (): string[] => api.confirmationInSight.mock.calls.map(args => String(must<readonly unknown[]>(args)[0]));
+/** What the main process is told, in order, each time it is another thing. */
+const inSight = (): string[] => api.confirmationInSight.mock.calls.map(args => `${String(must<readonly unknown[]>(args)[0])} ${String(must<readonly unknown[]>(args)[1])}`)
+  .filter((told, at, all) => told !== all[at - 1]);
 const byVoice = (id: string, more: Partial<Confirmation> = {}) => question(id, 'user:voice', { from: 'Voice', client: 'Voice', answers: 'voice-or-click', expiresAt: Date.now() + 60_000, ...more });
+/** The page looks at its cards every so often. */
+const looks = () => settle(() => { vi.advanceTimersByTime(250); });
+/** What is under a point of the window: the card of a question, or what `over` says is over it there. */
+function layOut(over: (x: number, y: number) => Element | null = () => null): void {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 400, 200));
+  Object.assign(document, { elementFromPoint: (x: number, y: number) => over(x, y) ?? document.querySelector('.confirm-title') });
+}
 
 test('a question of the voice comes first, in every window, and says what is left and that it can be answered by speaking', async () => {
+  layOut();
   fns.mode.session = true;
   fns.open.set('s1', {});
   first = [question('one', 's1'), byVoice('two'), byVoice('three', { answers: 'click' })];
@@ -158,35 +168,70 @@ test('a question of the voice comes first, in every window, and says what is lef
   expect(document.querySelector('.confirm-note [role=timer]')?.textContent).toMatch(/^No answer in 0 s counts as a no\.$/);
 });
 
-test('the main process is told once of a question whose end was in sight, and never of one that is not shown in full', async () => {
+test('while a question of the voice is in sight the main process is told so, again and again, and once when it goes', async () => {
+  layOut();
+  first = [byVoice('two')];
   await install();
-  expect(inSight()).toEqual(['one']);
-  await settle(() => { button('Show').click(); });
-  expect(inSight()).toEqual(['one', 'two']);
-  await settle(() => { vi.advanceTimersByTime(3000); });
-  expect(inSight()).toEqual(['one', 'two']);
+  expect(inSight().at(-1)).toBe('two true');
+  api.confirmationInSight.mockClear();
+  await settle(() => { vi.advanceTimersByTime(1000); });
+  expect(api.confirmationInSight.mock.calls).toEqual(Array.from({ length: 4 }, () => ['two', true]));
+  await tell([]);
+  await settle(() => { vi.advanceTimersByTime(1000); });
+  expect(api.confirmationInSight).toHaveBeenCalledTimes(5);
+  expect(inSight()).toEqual(['two true', 'two false']);
 });
 
-test('a question that does not fit is in sight once its end was, and one in a window nobody sees once it is seen', async () => {
-  const height = vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
-  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
-  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('hidden');
+test('of a question that nothing said can answer, the main process is told nothing', async () => {
+  layOut();
+  fns.open.set('s1', {});
+  first = [question('one', 's1'), byVoice('two', { answers: 'click' })];
+  await install();
+  await looks();
+  expect(inSight()).toEqual([]);
+});
+
+test('a question under a dialog, or in part outside the window, is not in sight', async () => {
+  const dialog = document.createElement('div');
+  document.body.append(dialog);
+  /** From which point on, to the right and down, the dialog is over it. */
+  let from = { x: 0, y: 0 };
+  layOut((x, y) => (x > from.x && y > from.y ? dialog : null));
   first = [byVoice('one')];
   await install();
+  await looks();
   expect(inSight()).toEqual([]);
-  visibility.mockReturnValue('visible');
-  await settle(() => { document.dispatchEvent(new Event('visibilitychange')); });
+  from = { x: 500, y: 300 };
+  await looks();
+  expect(inSight()).toEqual(['one true']);
+  from = { x: 400, y: 280 };
+  await looks();
+  expect(inSight()).toEqual(['one true', 'one false']);
+  from = { x: 500, y: 300 };
+  await looks();
+  Object.assign(document, { elementFromPoint: () => null });
+  await looks();
+  expect(inSight()).toEqual(['one true', 'one false', 'one true', 'one false']);
+});
+
+test('a question that does not fit is in sight once its end was, and only in a window the user can see', async () => {
+  layOut();
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  first = [byVoice('one')];
+  await install();
+  await looks();
   expect(inSight()).toEqual([]);
   const box = must(document.querySelector<HTMLElement>('.confirm-details'));
   await settle(() => { box.scrollTop = 600; box.dispatchEvent(new Event('scroll')); });
-  expect(inSight()).toEqual(['one']);
-  height.mockReturnValue(300);
+  await looks();
+  expect(inSight()).toEqual(['one true']);
   visibility.mockReturnValue('hidden');
-  await tell([byVoice('two')]);
-  expect(inSight()).toEqual(['one']);
+  await looks();
   visibility.mockReturnValue('visible');
-  await settle(() => { document.dispatchEvent(new Event('visibilitychange')); });
-  expect(inSight()).toEqual(['one', 'two']);
+  await looks();
+  expect(inSight()).toEqual(['one true', 'one false', 'one true']);
 });
 
 test('a question answered elsewhere or out of time goes, and a late first read does not bring it back', async () => {

@@ -117,11 +117,16 @@ test('only a page of the app says that a question was in sight', (t) => {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
   const { confirmations, handlers } = wired({});
   const { id } = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click' });
-  const later = () => { t.mock.timers.tick(5000); return Date.now(); };
-  for (const event of [null, appPageEvent({ type: 'webview' })]) handlers['confirmation-in-sight'](event, id);
-  assert.equal(confirmations.answerByVoice(id, true, later()), 'too-soon');
-  assert.equal(handlers['confirmation-in-sight'](appPageEvent(), id), undefined);
-  assert.equal(confirmations.answerByVoice(id, true, later()), 'taken');
+  const show = (event, isInSight = true) => {
+    for (let time = 0; time < 5; time++) {
+      t.mock.timers.tick(250);
+      assert.equal(handlers['confirmation-in-sight'](event, id, isInSight), undefined);
+    }
+    return confirmations.answerByVoice(id, true, Date.now());
+  };
+  for (const event of [null, appPageEvent({ type: 'webview' })]) assert.equal(show(event), 'too-soon');
+  assert.equal(show(appPageEvent(), 'yes'), 'too-soon', 'only true is in sight');
+  assert.equal(show(appPageEvent()), 'taken');
 });
 
 test('the mark stays while the CLI itself asks, and a session not running here is only said', () => {

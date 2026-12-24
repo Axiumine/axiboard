@@ -9,6 +9,9 @@ import { isAppPage } from './app-page';
 import type { PageEvent } from './app-page';
 import type { IpcMainLike } from './handler-types';
 
+/** A call, and which page made it. */
+type CallOfPage = PageEvent & { sender: { id: number } };
+
 export function registerConfirmations(ipcMain: Pick<IpcMainLike, 'handle'>, confirmations: Confirmations): void {
   ipcMain.handle('get-confirmations', (event: PageEvent | null) => (isAppPage(event) ? confirmations.list() : confirmations.forPhones()));
   // Only true is a yes, from one of the app's pages or a paired phone, whose calls have no event.
@@ -16,7 +19,7 @@ export function registerConfirmations(ipcMain: Pick<IpcMainLike, 'handle'>, conf
     if (event === null) return { ok: confirmations.answerFromPhone(String(id), yes === true) };
     return { ok: isAppPage(event) && confirmations.answer(String(id), yes === true) };
   });
-  ipcMain.handle('confirmation-in-sight', (event: PageEvent | null, id: unknown) => {
-    if (isAppPage(event)) confirmations.inSight(String(id));
+  ipcMain.handle('confirmation-in-sight', (event: CallOfPage | null, id: unknown, isInSight: unknown) => {
+    if (event && isAppPage(event)) confirmations.inSight(String(id), event.sender.id, isInSight === true);
   });
 }

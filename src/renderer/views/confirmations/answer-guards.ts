@@ -2,10 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // When Allow is not to be taken yet: just after the questions moved, and while
 // part of what one says has never been in sight. A spoken yes waits for the same
-// in the main process, which is told here when all of a question was in sight.
+// in the main process, which is told here while all of a question is in sight.
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
+import type { Answers } from '../../../common/ipc/confirmations-api';
 import { optionalApi } from '../../state/optional-api';
 import { useGlobalEvent } from '../sidebar/owner-document';
 
@@ -39,16 +40,34 @@ export function useUnread(box: RefObject<HTMLElement | null>, shown: boolean): {
   return { unread, look, read };
 }
 
-/** Says to the main process, once, that all of a question was in sight, in a window the user can see. */
-export function useInSight(id: string, read: RefObject<boolean>): void {
-  const told = useRef(false);
-  const tell = (): void => {
-    if (told.current || !read.current || document.visibilityState !== 'visible') return;
-    told.current = true;
-    void optionalApi()?.confirmationInSight?.(id);
-  };
-  useEffect(tell); // After every drawing: a scroll to the end draws the card again.
-  useGlobalEvent('document', 'visibilitychange', tell);
+/** How often it is looked at whether a question is in sight: the main process forgets it after a second and a half (manage/sight.ts). */
+const LOOK_MS = 250;
+/** Where a card is looked at, as parts of its width and of its height. */
+const POINTS = [0.03, 0.25, 0.5, 0.75, 0.97];
+
+/** Whether nothing is over a card, no dialog and no menu, and none of it is outside the window. */
+function isUncovered(card: HTMLElement): boolean {
+  const { left, top, width, height } = card.getBoundingClientRect();
+  return POINTS.every(across => POINTS.every(down => card.contains(card.ownerDocument.elementFromPoint(left + width * across, top + height * down))));
+}
+
+/** Says to the main process, for as long as it is so, that the user can see all of a question that a spoken yes may answer; and at once when it no longer is. `read`: whether its end was in sight. */
+export function useInSight(card: RefObject<HTMLElement | null>, { id, read, answers }: { id: string; read: RefObject<boolean>; answers: Answers | undefined }): void {
+  useEffect(() => {
+    if (answers !== 'voice-or-click') return undefined;
+    let was = false;
+    const tell = (is: boolean): void => {
+      if (is || was) void optionalApi()?.confirmationInSight?.(id, is);
+      was = is;
+    };
+    const look = (): void => { tell(read.current && document.visibilityState === 'visible' && !!card.current && isUncovered(card.current)); };
+    look();
+    const timer = setInterval(look, LOOK_MS);
+    return () => {
+      clearInterval(timer);
+      tell(false);
+    };
+  }, [card, id, read, answers]);
 }
 
 /** The milliseconds until `expiresAt`, followed second by second. */

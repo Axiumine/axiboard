@@ -12,26 +12,29 @@ const ON_SCREEN = { goal: 'A drawing', steps: [{ text: 'Open' }, { text: 'Draw',
 
 /** The voice, with a clock the test moves. `say` speaks now, or began `ago` milliseconds ago. */
 function speaking(t) {
-  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
   const app = createVoiceApp();
+  /** A page that shows something says so again and again. */
+  const show = (tell) => { tell(); setInterval(tell, 250); };
   const conversation = app.voice.control.startConversation();
   const say = (said, ago = 0) => app.voice.spoken.hear(said, Date.now() - ago);
   const wait = ms => t.mock.timers.tick(ms);
   const question = () => app.confirmations.list().find(({ sessionId }) => sessionId === 'user:voice');
   const ask = async ({ isSeen = true } = {}) => {
     const { value } = await app.voice.control.call('start_session', WORK, conversation);
-    if (isSeen) app.confirmations.inSight(question().id);
+    const { id } = question();
+    if (isSeen) show(() => { app.confirmations.inSight(id, 1, true); });
     wait(1000);
     return value.requestId;
   };
   const propose = (args) => {
     const plan = app.voice.control.propose(args, conversation);
-    app.voice.plans.inSight(plan);
+    show(() => { app.voice.plans.inSight(plan, 1, true); });
     wait(1000);
     return plan;
   };
   t.after(() => { app.confirmations.closeAll(); app.voice.plans.stop(); });
-  return { ...app, conversation, say, wait, question, ask, propose, outcome: async (id) => { await settled(); return (await app.voice.control.stateOf(id, conversation, { seconds: 0 })).status; } };
+  return { ...app, conversation, say, wait, show, question, ask, propose, outcome: async (id) => { await settled(); return (await app.voice.control.stateOf(id, conversation, { seconds: 0 })).status; } };
 }
 
 test('with nothing open, no decision does anything: it is for the model', async (t) => {
@@ -61,7 +64,8 @@ test('a yes that began before the question could be read counts for nothing', as
   const app = speaking(t);
   await app.ask({ isSeen: false });
   assert.deepEqual(await app.say('sì'), { did: 'too-soon' }, 'no window showed it');
-  app.confirmations.inSight(app.question().id);
+  const { id } = app.question();
+  app.show(() => { app.confirmations.inSight(id, 1, true); });
   app.wait(1500);
   assert.deepEqual(await app.say('sì', 600), { did: 'too-soon' });
   assert.deepEqual(await app.say('no', 5000), { did: 'too-soon' });
@@ -95,7 +99,7 @@ test('a question that closes between looking and answering is no answer', async 
 test('the question of a session is not the voice\'s: nothing said answers it', async (t) => {
   const app = speaking(t);
   const asked = app.confirmations.request({ sessionId: 'lead', from: 'x', tool: 'run_task', title: 't', details: [] });
-  app.confirmations.inSight(asked.id);
+  app.show(() => { app.confirmations.inSight(asked.id, 1, true); });
   app.wait(5000);
   for (const said of ['sì', 'no', 'stop', 'annulla', 'fallo tu']) assert.equal(await app.say(said), null, said);
   assert.equal(app.confirmations.list().length, 1);
@@ -251,7 +255,7 @@ test('a session of a step that did not start is started again, those that did ar
   const { control, plans, sessions } = app.voice;
   const code = { text: 'Code', sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] };
   const click = (plan) => {
-    plans.inSight(plan);
+    plans.inSight(plan, 1, true);
     plans.approve(plan, 'do-it');
     return plans.begin(plan, 'step-1');
   };

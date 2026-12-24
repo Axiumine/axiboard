@@ -18,7 +18,7 @@ function drawing() {
   const app = createVoiceApp();
   const { control, plans } = app.voice;
   const plan = control.propose(PLAN, control.startConversation());
-  plans.inSight(plan);
+  plans.inSight(plan, 1, true);
   plans.approve(plan, 'do-it');
   plans.finish(plans.begin(plan, 'step-1'), 'done');
   const step = plans.begin(plan, 'step-2');

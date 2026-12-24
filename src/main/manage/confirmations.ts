@@ -12,10 +12,11 @@
 
 import { randomUUID } from 'node:crypto';
 import type { Answers, Confirmation, ConfirmationDetail } from '../../common/ipc/confirmations-api';
+import { Sight } from './sight';
 
 /** How long a question waits: a tool call may not take much longer. */
 export const ANSWER_MS = 570_000;
-/** How long after a question was in sight a yes that is said may begin: what the Allow button waits too. */
+/** How long a question must have been in sight before a yes to it begins to be said: what the Allow button waits too. */
 export const SPOKEN_WAIT_MS = 1000;
 
 export type Outcome = 'yes' | 'no' | 'timeout' | 'cancelled' | 'closed';
@@ -54,14 +55,15 @@ interface ConfirmationsDeps {
 
 interface Open {
   question: Confirmation;
-  /** When a window first showed all of it; null until one has. */
-  inSightAt: number | null;
+  sight: Sight;
   settle: (outcome: Outcome) => void;
 }
 
-/** Whether a yes that began to be said then may be one to what was in sight since `inSightAt`. */
-export const isSpokenInTime = (spokenAt: number, inSightAt: number | null, now: number): boolean =>
-  inSightAt !== null && spokenAt >= inSightAt + SPOKEN_WAIT_MS && spokenAt <= now;
+/** Whether a yes that began to be said then may be one to what `sight` is of: in sight since a while before, and still. */
+export function isSpokenInTime(spokenAt: number, sight: Sight, now: number): boolean {
+  const since = sight.since(now);
+  return since !== null && spokenAt >= since + SPOKEN_WAIT_MS && spokenAt <= now;
+}
 
 /** Whether a paired phone may hear of a question, and answer it. */
 export const isForPhones = ({ where }: { readonly where?: unknown }): boolean => where !== 'computer';
@@ -95,7 +97,7 @@ export class Confirmations {
       signal?.addEventListener('abort', cancelled, { once: true });
       this.open.set(id, {
         question: { ...question, id, askedAt, expiresAt: askedAt + timeoutMs },
-        inSightAt: null,
+        sight: new Sight(),
         settle: (outcome) => {
           clearTimeout(timer);
           signal?.removeEventListener('abort', cancelled);
@@ -120,8 +122,8 @@ export class Confirmations {
 
   /**
    * An answer that was said, which began at `spokenAt`. A yes counts only where
-   * the question takes one, and a moment after a window showed all of it: one
-   * that was already being said is a yes to something else.
+   * the question takes one, and while a window shows all of it, since a moment
+   * before: one that was already being said is a yes to something else.
    */
   answerByVoice(id: string, yes: boolean, spokenAt: number): SpokenAnswer {
     const entry = this.stillOpen(id);
@@ -129,7 +131,7 @@ export class Confirmations {
     const { answers, askedAt } = entry.question;
     if (answers !== 'voice-or-click') return 'click-only';
     const now = this.now();
-    const isInTime = yes ? isSpokenInTime(spokenAt, entry.inSightAt, now) : spokenAt >= askedAt && spokenAt <= now;
+    const isInTime = yes ? isSpokenInTime(spokenAt, entry.sight, now) : spokenAt >= askedAt && spokenAt <= now;
     if (!isInTime) return 'too-soon';
     this.answer(id, yes);
     return 'taken';
@@ -143,10 +145,9 @@ export class Confirmations {
     this.tell();
   }
 
-  /** A window shows all of a question. The first to do so counts. */
-  inSight(id: string): void {
-    const entry = this.stillOpen(id);
-    if (entry) entry.inSightAt ??= this.now();
+  /** A page shows all of a question, with nothing over it, or does not any more (sight.ts). */
+  inSight(id: string, page: number, isInSight: boolean): void {
+    this.stillOpen(id)?.sight.tell(page, isInSight, this.now());
   }
 
   sessionClosed(sessionId: string): void {

@@ -11,7 +11,7 @@ const pageUrl = (name = 'index.html') => pathToFileURL(appPaths.page(name)).href
 
 /** @param {{ type?: string, url?: string, parent?: object | null, frame?: object | null }} [event] */
 function appPageEvent({ type = 'window', url = pageUrl(), parent = null, frame = { url, parent } } = {}) {
-  return { sender: { getType: () => type }, senderFrame: frame };
+  return { sender: { id: 1, getType: () => type }, senderFrame: frame };
 }
 
 module.exports = { appPageEvent, pageUrl };

@@ -97,23 +97,49 @@ function spoken(more = {}) {
   const confirmations = new Confirmations({ changed: () => {}, now: () => world.now });
   opened.push(confirmations);
   const asked = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click', ...more }, { timeoutMs: 60_000 });
-  return Object.assign(world, { confirmations, asked, say: (yes, at = world.now) => confirmations.answerByVoice(asked.id, yes, at) });
+  /** A page shows it for so long, and says so as the pages do; the last time now. */
+  const show = (ms, page = 1) => {
+    for (let gone = 0; gone < ms; gone += 250) {
+      confirmations.inSight(asked.id, page, true);
+      world.now += 250;
+    }
+    confirmations.inSight(asked.id, page, true);
+  };
+  return Object.assign(world, { confirmations, asked, show, say: (yes, at = world.now) => confirmations.answerByVoice(asked.id, yes, at) });
 }
 
-test('a spoken yes counts where the question takes one, and only a while after it was in sight', async () => {
+test('a spoken yes counts where the question takes one, and only once it was in sight for a while', async () => {
   const world = spoken();
   world.now += 5000;
   assert.equal(world.say(true), 'too-soon', 'no window has shown it yet');
-  world.confirmations.inSight(world.asked.id);
-  world.now += SPOKEN_WAIT_MS;
+  world.show(SPOKEN_WAIT_MS);
   assert.equal(world.say(true, world.now - 1), 'too-soon', 'the yes began before the wait was over');
   assert.equal(world.say(true, 9000), 'too-soon', 'the yes began before the question was there');
   assert.equal(world.confirmations.list().length, 1);
-  world.confirmations.inSight(world.asked.id); // Another window shows it later: the first one counts.
+  world.show(0, 2); // Another window shows it later: the first one counts.
   assert.equal(world.say(true), 'taken');
   assert.equal(await world.asked.answer, 'yes');
   assert.equal(world.say(true), 'not-open');
   assert.equal(SPOKEN_WAIT_MS, 1000);
+});
+
+test('a question that is covered, or whose window went, takes no spoken yes until it was in sight again for a while', () => {
+  const world = spoken();
+  world.show(5000);
+  world.confirmations.inSight(world.asked.id, 1, false);
+  assert.equal(world.say(true), 'too-soon', 'a dialog came over it');
+  world.show(750);
+  assert.equal(world.say(true), 'too-soon', 'the wait begins again');
+  world.show(5000, 2);
+  world.confirmations.inSight(world.asked.id, 1, false);
+  world.now += 1500;
+  world.confirmations.inSight(world.asked.id, 2, true);
+  world.now += 1501;
+  assert.equal(world.say(true), 'too-soon', 'its window says nothing any more');
+  world.show(750, 2);
+  assert.equal(world.say(true), 'too-soon', 'and so it begins again');
+  world.show(1000, 3);
+  assert.equal(world.say(true), 'taken');
 });
 
 test('a spoken no needs no wait, but not one said before the question was asked', async () => {
@@ -125,8 +151,7 @@ test('a spoken no needs no wait, but not one said before the question was asked'
 
 test('a time that is not one is before every question', () => {
   const world = spoken();
-  world.confirmations.inSight(world.asked.id);
-  world.now += 5000;
+  world.show(5000);
   for (const at of [Number.NaN, Number.POSITIVE_INFINITY, world.now + 1]) for (const yes of [true, false]) assert.equal(world.say(yes, at), 'too-soon');
   assert.equal(world.confirmations.list().length, 1);
 });
@@ -134,8 +159,7 @@ test('a time that is not one is before every question', () => {
 test('where only a click answers, nothing said does: a question that says so, and every one that says nothing', () => {
   for (const answers of ['click', undefined]) {
     const world = spoken({ answers });
-    world.confirmations.inSight(world.asked.id);
-    world.now += 5000;
+    world.show(5000);
     assert.equal(world.say(true), 'click-only');
     assert.equal(world.say(false), 'click-only');
     assert.equal(world.confirmations.answer(world.asked.id, true), true);
@@ -164,8 +188,7 @@ test('an answer after the time is over is none, also when the computer slept and
     (world) => world.say(true) !== 'not-open',
   ]) {
     const world = spoken();
-    world.confirmations.inSight(world.asked.id);
-    world.now += 60_000;
+    world.show(60_000);
     assert.equal(how(world), false);
     assert.equal(await world.asked.answer, 'timeout');
     assert.deepEqual(world.confirmations.list(), []);
@@ -174,16 +197,14 @@ test('an answer after the time is over is none, also when the computer slept and
 
 test('answers that come together: the first counts, and a yes that finds the question closed does nothing', async () => {
   const world = spoken();
-  world.confirmations.inSight(world.asked.id);
-  world.now += 5000;
+  world.show(5000);
   assert.equal(world.confirmations.answer(world.asked.id, false), true);
   assert.equal(world.say(true), 'not-open');
   assert.equal(await world.asked.answer, 'no');
   const other = spoken();
-  other.confirmations.inSight(other.asked.id);
-  other.now += 5000;
+  other.show(5000);
   other.confirmations.sessionClosed('user:voice');
-  other.confirmations.inSight(other.asked.id);
+  other.show(0);
   assert.equal(other.say(true), 'not-open');
   assert.equal(await other.asked.answer, 'closed');
 });
@@ -202,8 +223,7 @@ test('how a question may be answered only goes up, and only for who asked it', (
   confirmations.clickOnly('user:voice');
   confirmations.clickOnly('user:voice');
   assert.equal(confirmations.list()[0].answers, 'click');
-  confirmations.inSight(world.asked.id);
-  world.now += 5000;
+  world.show(5000);
   assert.equal(world.say(true), 'click-only');
   assert.equal(confirmations.answer(world.asked.id, true), true);
 });

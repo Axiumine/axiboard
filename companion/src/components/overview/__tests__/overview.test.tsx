@@ -220,6 +220,26 @@ describe('a press on a widget', () => {
     expect(page.onSelectTab.mock.calls).toEqual([['plan']]);
   });
 
+  it('starts a session on a todo with the CLI that is chosen, and shows it', async () => {
+    keepsLayouts(shown([item('todos', 0, 0)]));
+    page = newOverview();
+    const todo = { id: 't', text: 'Write the invoice', line: 0, done: false, archivedAt: null };
+    const plan = { plan: { phases: [], done: 0, total: 0, next: null }, todos: [todo], hasPlan: true, hasTracker: true, hasTodos: true, store: 'db', closers: {}, weeks: [], since: null };
+    page.reads({ plan: ready(plan) });
+    computer.answers({
+      'get-harnesses': () => [{ id: 'claude', label: 'Claude Code', enabled: true }], 'get-project-plan': () => plan, 'launch-session': () => ({ sessionId: 'new' }),
+    });
+    await page.draw();
+    await page.isHigh(800);
+    await page.tap('Start: Write the invoice');
+    await page.pass(0);
+    expect(computer.callsOf('launch-session')).toEqual([]);
+    await page.tap('Claude Code in Shop');
+    await page.pass(1000);
+    expect(computer.callsOf('launch-session')).toEqual([[expect.objectContaining({ mode: 'new', runtime: 'claude', projectId: 'p', planItem: { file: 'todos', itemText: 'Write the invoice' } })]]);
+    expect(jest.mocked(router.push)).toHaveBeenLastCalledWith({ pathname: '/session/[id]', params: { id: 'new', tab: 'terminal' } });
+  });
+
   it('asks which repository a pull request is for, when there are two', async () => {
     keepsLayouts(shown([item('actions', 0, 0)]));
     page = newOverview();

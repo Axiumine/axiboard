@@ -230,6 +230,8 @@ describe('the size and the place of a widget', () => {
     await page.tap('Move up');
     expect(listed()[1]).toBe('Plan');
     expect(off()).toEqual([]);
+    await page.tap('Move down');
+    expect(listed()[2]).toBe('Plan');
     await page.tap('To the top');
     expect(listed()[0]).toBe('Plan');
   });

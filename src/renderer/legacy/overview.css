@@ -153,7 +153,8 @@
 .ov-w-card .ov-w-columns { display: flex; gap: 8px; min-height: 0; }
 .ov-w-columns > li { display: flex; flex: 1 1 0; min-width: 0; }
 .ov-w-column { display: flex; flex-direction: column; flex: 1 1 0; gap: 4px; min-width: 0; align-items: center; }
-.ov-w-column .ov-w-unit { max-width: 100%; }
+/* The month some of the names have is wider than a column, and not than the space around it. */
+.ov-w-column .ov-w-unit { max-width: none; overflow: visible; }
 .ov-w-sides { display: flex; justify-content: center; flex: 1 1 0; width: 100%; min-height: 0; }
 .ov-w-fill { display: flex; flex-direction: column; flex: 1 1 0; justify-content: flex-end; align-items: center; width: 100%; min-height: 0; padding-top: 18px; }
 .ov-w-top { flex: none; height: 18px; margin-top: -18px; color: var(--axc-plain-d0d0e0); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -166,8 +167,6 @@
 .ov-w-serie::before { width: 8px; height: 8px; border-radius: 2px; background: var(--axc-plain-707088); content: ''; }
 .ov-w-serie:last-child::before { background: var(--accent); }
 .is-double .ov-w-sides { gap: 2px; }
-/* The month some of the names have is wider than the two columns, and not than the space around them. */
-.ov-w-columns.is-double .ov-w-unit { max-width: none; overflow: visible; }
 .is-double .ov-w-fill { flex: 0 1 14px; }
 .is-double .ov-w-body { width: 100%; }
 /* Texts wider than their columns, such as amounts, go out to the two sides, and the columns stay as wide as the others. */
@@ -227,7 +226,7 @@
 .ov-w-refs > .gg-pill > span { overflow: hidden; text-overflow: ellipsis; }
 
 /* --- The tracks: the project page's cards, which scroll in the widget --- */
-.ov-w-tracks { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; margin-inline-end: -8px; padding-inline-end: 8px; overflow-y: auto; scrollbar-width: thin; }
+.ov-w-tracks { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; margin-inline-end: -8px; padding-inline-end: 8px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
 .ov-w-tracks > .tcard { flex: none; }
 .ov-w-card .ov-w-new-track { flex: none; align-self: flex-start; margin-inline-start: -8px; }
 
@@ -296,7 +295,7 @@
 .ov-e-error { margin: 8px 0 0; color: var(--axc-plain-e36a78); overflow-wrap: anywhere; }
 .ov-e-main { position: relative; display: flex; flex: 1 1 0; min-height: 0; }
 .ov-e-main[hidden] { display: none; }
-.ov-e-stage { flex: 1 1 0; min-width: 0; padding: 14px 28px 28px; overflow-y: auto; }
+.ov-e-stage { flex: 1 1 0; min-width: 0; padding: 14px 28px 28px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
 .ov-e-start { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 14px; color: var(--axc-plain-9090a8); font-size: 12px; }
 .ov-e-hint { color: var(--axc-plain-9090a8); font-size: 12px; line-height: 18px; }
 .ov-e-editor button:focus-visible, .ov-e-slot:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.8); outline-offset: 2px; }
@@ -308,7 +307,7 @@
 .ov-e-search { display: flex; flex-direction: column; gap: 8px; flex: none; padding: 14px 14px 10px; }
 .ov-e-search .ws-input { box-sizing: border-box; width: 100%; }
 .ov-e-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--axc-plain-9090a8); font-size: 12px; font-variant-numeric: tabular-nums; }
-.ov-e-list { flex: 1 1 0; min-height: 0; padding: 0 8px 20px; overflow-y: auto; }
+.ov-e-list { flex: 1 1 0; min-height: 0; padding: 0 8px 20px; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--axc-plain-ffffff29) transparent; }
 .ov-e-list ul { margin: 0; padding: 0; list-style: none; }
 .ov-e-group { display: flex; justify-content: space-between; margin: 0; padding: 12px 8px 4px; color: var(--axc-plain-9090a8); font-size: 12px; font-weight: 600; }
 .ov-e-pick { display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: start; cursor: grab; touch-action: pan-y; }

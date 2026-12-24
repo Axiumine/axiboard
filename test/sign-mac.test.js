@@ -74,6 +74,34 @@ test('every program in the app gets the hardened runtime and keeps its entitleme
   assert.deepEqual(bare.optionsForFile('/dist/Axiboard.app', {}), { hardenedRuntime: true });
 });
 
+test('the microphone is for the app and its helpers: the other programs in it are signed without it', async () => {
+  const app = '/dist/Axiboard.app';
+  // As electron-builder does: the app has its entitlements, everything in it the ones of entitlementsInherit.
+  const optionsForFile = (file) => ({ entitlements: file === app ? 'app.plist' : 'inherit.plist' });
+  const helpers = ['Axiboard Helper', 'Axiboard Helper (Renderer)', 'Axiboard Helper (GPU)', 'Axiboard Helper (Plugin)'].map((name) => `${app}/Contents/Frameworks/${name}.app`);
+  const others = ['bin/gh', 'bin/glab', 'bin/herdr-core', 'bin/git-mq', 'bin/Fake Helper.app', 'app.asar.unpacked/node_modules/koffi/koffi.node'].map((name) => `${app}/Contents/Resources/${name}`);
+  for (const keychain of [undefined, KEYCHAIN]) {
+    const { given } = await signed({ ...APP, optionsForFile, ...(keychain ? { keychain } : {}) }, { all: ['team'] });
+    const entitlementsOf = (file) => given.optionsForFile(file, {}).entitlements;
+    assert.equal(entitlementsOf(app), 'app.plist');
+    for (const helper of helpers) assert.equal(entitlementsOf(helper), 'app.plist', helper);
+    assert.equal(entitlementsOf(`${helpers[0]}/Contents/MacOS/Axiboard Helper`), 'app.plist');
+    for (const other of others) assert.equal(entitlementsOf(other), 'inherit.plist', other);
+    assert.equal(entitlementsOf(`${app}/Contents/Frameworks/Electron Framework.framework`), 'inherit.plist');
+  }
+});
+
+test('only the entitlements of the app name the microphone, and macOS is told what it is for', () => {
+  const plist = (file) => readFileSync(path.join(__dirname, '..', file), 'utf8');
+  const { entitlements, entitlementsInherit, extendInfo } = pkg.build.mac;
+  const MICROPHONE = '<key>com.apple.security.device.audio-input</key>\n  <true/>\n';
+  assert.ok(plist(entitlements).includes(MICROPHONE));
+  assert.equal(plist(entitlements).replace(`  ${MICROPHONE}`, ''), plist(entitlementsInherit), 'the rest is the same');
+  assert.doesNotMatch(plist(entitlementsInherit), /audio-input/);
+  assert.match(extendInfo.NSMicrophoneUsageDescription, /on this Mac/);
+  assert.equal(extendInfo.NSCameraUsageDescription, undefined);
+});
+
 test('the identity is the team, not one certificate: a renewed one that lasts longer is the one that signs', async () => {
   const { given } = await signed({ ...APP, keychain: KEYCHAIN }, { all: ['team', 'team-renewed', 'other-team'] });
   assert.equal(given.identity, hashOf('team-renewed'));

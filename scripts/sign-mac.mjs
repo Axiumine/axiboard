@@ -12,6 +12,9 @@
 // keychain of the build, but picks from it only a certificate it can name: this one is picked here, by its team. Without
 // CSC_LINK the app is signed ad hoc, as any build made from the source: it runs, and does not replace itself.
 //
+// The microphone is an entitlement of the app and of Electron's helpers (build/entitlements.mac.app.plist): gh, glab,
+// herdr-core and the other programs in the app are signed without it (build/entitlements.mac.plist).
+//
 // Notarization asks for four things of everything in the app: the hardened runtime, a secure timestamp, the entitlements
 // and the Developer ID. Each nested program (gh, glab, herdr-core, node-pty's helper, better-sqlite3, Electron's
 // helpers) is signed with them one by one, by @electron/osx-sign. electron-builder sends the app to Apple and staples the
@@ -67,12 +70,30 @@ const signBundle = (options) => {
 };
 
 /**
- * @param {import('@electron/osx-sign').SignOptions} options what electron-builder would sign with
+ * What electron-builder would sign with, and Electron's helpers with the entitlements of the app: it knows only the app and
+ * "everything in it", and a helper is what asks the system for the microphone.
+ * @param {import('@electron/osx-sign').SignOptions} options
+ * @returns {import('@electron/osx-sign').SignOptions}
+ */
+function helpersAsTheApp({ optionsForFile, ...options }) {
+  if (!optionsForFile) return options;
+  const helpers = `${options.app}/Contents/Frameworks/${basename(options.app, '.app')} Helper`;
+  return {
+    ...options,
+    optionsForFile: (file, about) => (file.startsWith(helpers)
+      ? { ...optionsForFile(file, about), entitlements: optionsForFile(options.app, about).entitlements }
+      : optionsForFile(file, about)),
+  };
+}
+
+/**
+ * @param {import('@electron/osx-sign').SignOptions} planned what electron-builder would sign with
  * @param {unknown} [_packager]
  * @param {{ run?: Run, env?: Env, signApp?: (options: import('@electron/osx-sign').SignOptions) => Promise<void> }} [tools]
  * @returns {Promise<void>}
  */
-export async function sign(options, _packager, { run = execFileSync, env = process.env, signApp = signBundle } = {}) {
+export async function sign(planned, _packager, { run = execFileSync, env = process.env, signApp = signBundle } = {}) {
+  const options = helpersAsTheApp(planned);
   const { keychain, optionsForFile } = options;
   if (!keychain) {
     // Apple would reject an app that is not signed with the Developer ID, after minutes of waiting.

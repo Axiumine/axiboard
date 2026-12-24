@@ -224,13 +224,14 @@
         }
       ],
       "artifactName": "Axiboard-${version}-${arch}.${ext}",
-      "entitlements": "build/entitlements.mac.plist",
+      "entitlements": "build/entitlements.mac.app.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "identity": "-",
       "sign": "./scripts/sign-mac.mjs",
       "extendInfo": {
+        "NSMicrophoneUsageDescription": "Axiboard writes what you say, on this Mac, when you open its microphone.",
         "CFBundleDocumentTypes": [
           {
             "CFBundleTypeName": "Markdown document",

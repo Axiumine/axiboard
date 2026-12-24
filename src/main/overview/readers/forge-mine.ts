@@ -6,7 +6,7 @@
 import { oneLine } from '../../../../shared/src/overview/plain-text';
 import type { ForgeService, IssueItem, IssuesSource, MineItem, MineSource } from '../../../../shared/src/overview/sources-forge';
 import type { PullItem } from '../../../../shared/src/overview/sources';
-import { isList, isRecord } from '../../../common/unknown-values';
+import { isList, isRecord, present } from '../../../common/unknown-values';
 import type { MineIssue, MinePull } from '../../pull-requests-mine';
 import { checked, CHOSEN_REMOTE, SourceError, type OverviewRepo, type ReadTools, type SourceReader } from '../reading';
 import { readParts, type PartRead, type ServicePlan } from '../repo-parts';
@@ -15,21 +15,23 @@ import { NO_FORGE } from './forge';
 /** The channel that asks each service (app/overview-forge-wiring.ts). */
 export type Channels = Readonly<Record<ForgeService, string>>;
 
-const slugOf = ({ on }: OverviewRepo): string => on?.slug ?? '';
+/** What a repository that could be read names on its service. */
+const onOf = ({ on }: OverviewRepo): NonNullable<OverviewRepo['on']> => present(on, 'name on the service');
 
 /** Asks each server once in a read, and gives what it said of a repository. */
 export function askPerServer(projectId: string, { ask, repos }: Pick<ReadTools, 'ask' | 'repos'>, channels: Channels): (service: ForgeService, repo: OverviewRepo) => Promise<Record<string, unknown>> {
   const answers = new Map<string, Promise<unknown>>();
-  const askOf = async (service: ForgeService, { path, on }: OverviewRepo): Promise<unknown> => {
-    const slugs = (await repos(service)).filter(repo => !repo.unread && repo.on?.host === on?.host).map(slugOf);
-    return ask<unknown>(channels[service], projectId, path, { host: on?.host, slugs });
+  const askOf = async (service: ForgeService, path: string, host: string): Promise<unknown> => {
+    const slugs = (await repos(service)).filter(({ unread }) => !unread).map(onOf).filter(on => on.host === host).map(({ slug }) => slug);
+    return ask<unknown>(channels[service], projectId, path, { host, slugs });
   };
   return async (service, repo) => {
-    const key = `${service} ${repo.on?.host ?? ''}`;
-    const asked = answers.get(key) ?? askOf(service, repo);
+    const { host, slug } = onOf(repo);
+    const key = `${service} ${host}`;
+    const asked = answers.get(key) ?? askOf(service, repo.path, host);
     answers.set(key, asked);
     const answer = await asked;
-    const found = isRecord(answer) && isRecord(answer['repos']) ? checked(answer['repos'][slugOf(repo)]) : null;
+    const found = isRecord(answer) && isRecord(answer['repos']) ? checked(answer['repos'][slug]) : null;
     if (!isRecord(found)) throw new SourceError('The computer could not read it.');
     return found;
   };

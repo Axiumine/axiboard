@@ -15,7 +15,7 @@
 // only glab can tell to be GitLab's, while glab does not say.
 import path from 'node:path';
 import type { ChosenRemote } from '../../../shared/src/remote/dto-overview';
-import { codeOf } from '../../common/unknown-values';
+import { codeOf, present } from '../../common/unknown-values';
 import * as git from '../git';
 import { parseGitLabRemote, resolveProject } from '../gitlab/remote';
 import { hgFolders } from '../hg-folders';
@@ -204,12 +204,11 @@ async function inMercurial({ folder, isOwn }: Target): Promise<Found[]> {
   await holderOf(path.resolve(folder), '.hg', isOwn);
   if (isOwn && !isHgRoot(folder)) return [];
   const listed = hgFolders({ getProject: id => ({ id }), listProjectFolders: () => [{ path: folder }] }, '');
-  return listed.flatMap(({ path: dir }) => {
-    const top = hgRootOf(dir);
-    if (top === null) return [];
+  return listed.map(({ path: dir }) => {
+    const top = present(hgRootOf(dir), 'repository of a listed folder');
     const source = sharedSource(top);
     const main = source ?? realOf(top);
-    return [{ path: dir, name: path.basename(main), fullName: main, key: main, isExtra: source !== null, service: null }];
+    return { path: dir, name: path.basename(main), fullName: main, key: main, isExtra: source !== null, service: null };
   });
 }
 

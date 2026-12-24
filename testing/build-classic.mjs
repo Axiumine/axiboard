@@ -56,6 +56,7 @@ const GLOBALS = {
   'prompt-improver-model': 'PromptImproverModel',
   'settings-choices': 'SettingsChoices',
   'settings-work': 'SettingsWork',
+  'settings-voice': 'SettingsVoice',
   'settings-model': 'SettingsModel',
   'markdown-links': 'MarkdownLinks',
   'terminal-links': 'TerminalFileLinks',

@@ -15,9 +15,10 @@ import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
 import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, ALERT_FIELDS, FEATURE_FIELDS, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
 import type { AccentPreset, FieldChoice } from './settings-choices';
+import { VOICE_FIELDS } from './settings-voice';
 import { WORK_FIELDS } from './settings-work';
 
-type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver';
+type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver' | 'voice';
 interface Tab { key: TabKey; label: string }
 
 type FieldKind = 'bool' | 'int' | 'text' | 'path' | 'choice' | 'color' | 'harnesses' | 'editorPrefs';
@@ -73,12 +74,12 @@ interface SearchFound<T> { titles: T[]; descriptions: T[] }
 const DESKTOP_TABS: readonly Tab[] = [
   { key: 'application', label: 'Application' },
   { key: 'notifications', label: 'Notifications' }, { key: 'features', label: 'Features' },
-  { key: 'agents', label: 'Agents' },
+  { key: 'agents', label: 'Agents' }, { key: 'voice', label: 'Voice' },
   { key: 'editor', label: 'Editor' },
   { key: 'knowledge', label: 'Node Knowledge' },
   { key: 'improver', label: 'Prompt Improver' },
 ];
-const PHONE_TABS: readonly Tab[] = [{ key: 'computer', label: 'Computer' }, ...DESKTOP_TABS];
+const PHONE_TABS: readonly Tab[] = [{ key: 'computer', label: 'Computer' }, ...DESKTOP_TABS.filter(({ key }) => key !== 'voice')]; // the voice's microphone is the computer's
 
 // The themes of the whole app (app-themes.js): the app's own look, then the
 // built-in ones and the community ones.
@@ -124,7 +125,7 @@ const KNOWLEDGE_SOURCE_LABELS: Readonly<Record<string, string>> = { override: 'f
 const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab (settings-choices.ts)
   { key: 'disabledHarnesses', tab: 'agents', section: 'CLI Agents', kind: 'harnesses', label: 'CLI Agents',
     help: 'Scan for the sessions of an agent, show them, and offer it when starting one', default: [], folder: false },
-  ...WORK_FIELDS, // who does the work (settings-work.ts)
+  ...WORK_FIELDS, ...VOICE_FIELDS, // who does the work, and the voice (settings-work.ts, settings-voice.ts)
   { key: 'permissionMode', tab: 'agents', section: 'Claude CLI Options', kind: 'choice', label: 'Permission Mode',
     help: 'Permission mode passed to the claude command', default: null, folder: true, choices: SessionConfig.PERMISSION_MODES },
   { key: 'worktree', tab: 'agents', section: 'Claude CLI Options', kind: 'bool', label: 'Worktree',

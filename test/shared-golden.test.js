@@ -26,7 +26,7 @@ const paths = require('../testing/paths');
 // app-themes, session-config, app-themes, settings-choices and settings-work
 // before settings-model), with the desktop's copy of each.
 const MODULES = [
-  'app-theme-data', 'app-themes', 'session-config', 'settings-choices', 'settings-work', 'settings-model',
+  'app-theme-data', 'app-themes', 'session-config', 'settings-choices', 'settings-work', 'settings-voice', 'settings-model',
   'remote-protocol', 'plan-parser', 'snooze', 'git-graph-layout', 'git-diff-model', 'text-search',
   'file-icons', 'usage-chart', 'file-selection', 'git-change-actions', 'star-tints', 'donate',
   'knowledge-model', 'actions-model', 'repo-colors', 'repo-selection', 'action-icons', 'pinned-order',

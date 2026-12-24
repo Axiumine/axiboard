@@ -12491,6 +12491,139 @@
     ]
    }
   },
+  "settings-voice": {
+   "keys": [
+    "VOICE_FIELDS"
+   ],
+   "values": {
+    "VOICE_FIELDS": [
+     {
+      "key": "voiceEngine",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "text",
+      "label": "Engine",
+      "help": "The speech model that writes what you say, on this computer. Nothing you say leaves it.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceLanguage",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "choice",
+      "label": "Language",
+      "choices": [
+       {
+        "value": "",
+        "label": "Automatic"
+       },
+       {
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "value": "it",
+        "label": "Italian"
+       },
+       {
+        "value": "es",
+        "label": "Spanish"
+       },
+       {
+        "value": "fr",
+        "label": "French"
+       },
+       {
+        "value": "de",
+        "label": "German"
+       },
+       {
+        "value": "pt",
+        "label": "Portuguese"
+       },
+       {
+        "value": "nl",
+        "label": "Dutch"
+       },
+       {
+        "value": "pl",
+        "label": "Polish"
+       },
+       {
+        "value": "sv",
+        "label": "Swedish"
+       },
+       {
+        "value": "da",
+        "label": "Danish"
+       },
+       {
+        "value": "fi",
+        "label": "Finnish"
+       },
+       {
+        "value": "cs",
+        "label": "Czech"
+       },
+       {
+        "value": "ro",
+        "label": "Romanian"
+       },
+       {
+        "value": "hu",
+        "label": "Hungarian"
+       },
+       {
+        "value": "el",
+        "label": "Greek"
+       },
+       {
+        "value": "ru",
+        "label": "Russian"
+       }
+      ],
+      "help": "The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "voiceShortcut",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Speak a command",
+      "help": "From any app. The microphone opens, and closes when you stop speaking.",
+      "default": "Ctrl+Alt+KeyV",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceMicrophone",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Microphone",
+      "help": "When it is not connected, the one your system uses.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "voiceAlwaysListening",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "bool",
+      "label": "Always listening",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while the screen is locked or the computer sleeps.",
+      "default": false,
+      "folder": false
+     }
+    ]
+   },
+   "probes": {}
+  },
   "settings-model": {
    "keys": [
     "DESKTOP_TABS",
@@ -12535,6 +12668,10 @@
      {
       "key": "agents",
       "label": "Agents"
+     },
+     {
+      "key": "voice",
+      "label": "Voice"
      },
      {
       "key": "editor",
@@ -12853,6 +12990,129 @@
       "default": "",
       "folder": false,
       "maxLength": 64
+     },
+     {
+      "key": "voiceEngine",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "text",
+      "label": "Engine",
+      "help": "The speech model that writes what you say, on this computer. Nothing you say leaves it.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceLanguage",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "choice",
+      "label": "Language",
+      "choices": [
+       {
+        "value": "",
+        "label": "Automatic"
+       },
+       {
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "value": "it",
+        "label": "Italian"
+       },
+       {
+        "value": "es",
+        "label": "Spanish"
+       },
+       {
+        "value": "fr",
+        "label": "French"
+       },
+       {
+        "value": "de",
+        "label": "German"
+       },
+       {
+        "value": "pt",
+        "label": "Portuguese"
+       },
+       {
+        "value": "nl",
+        "label": "Dutch"
+       },
+       {
+        "value": "pl",
+        "label": "Polish"
+       },
+       {
+        "value": "sv",
+        "label": "Swedish"
+       },
+       {
+        "value": "da",
+        "label": "Danish"
+       },
+       {
+        "value": "fi",
+        "label": "Finnish"
+       },
+       {
+        "value": "cs",
+        "label": "Czech"
+       },
+       {
+        "value": "ro",
+        "label": "Romanian"
+       },
+       {
+        "value": "hu",
+        "label": "Hungarian"
+       },
+       {
+        "value": "el",
+        "label": "Greek"
+       },
+       {
+        "value": "ru",
+        "label": "Russian"
+       }
+      ],
+      "help": "The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "voiceShortcut",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Speak a command",
+      "help": "From any app. The microphone opens, and closes when you stop speaking.",
+      "default": "Ctrl+Alt+KeyV",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceMicrophone",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Microphone",
+      "help": "When it is not connected, the one your system uses.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "voiceAlwaysListening",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "bool",
+      "label": "Always listening",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while the screen is locked or the computer sleeps.",
+      "default": false,
+      "folder": false
      },
      {
       "key": "permissionMode",
@@ -14259,6 +14519,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14332,6 +14597,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14405,6 +14675,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14478,6 +14753,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14551,6 +14831,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14624,6 +14909,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14697,6 +14987,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14770,6 +15065,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14843,6 +15143,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14916,6 +15221,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14989,6 +15299,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15062,6 +15377,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15135,6 +15455,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15208,6 +15533,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15281,6 +15611,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -15354,6 +15689,11 @@
        "workSessionsProvider": "",
        "workSessionsModel": "",
        "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -40041,6 +40381,14 @@
      "providerLabel",
      "workChoice",
      "workPatch"
+    ]
+   }
+  },
+  "settings-voice": {
+   "error": null,
+   "globals": {
+    "SettingsVoice": [
+     "VOICE_FIELDS"
     ]
    }
   },

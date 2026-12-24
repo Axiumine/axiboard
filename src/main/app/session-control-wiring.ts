@@ -160,6 +160,8 @@ export class SessionControlWiring {
   /** The settings that apply in a folder, also in a worktree a session was started in. */
   private readonly folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
   private readonly confirmations: Confirmations;
+  /** The log of changes in words, with the user's undo: for the windows, and for the voice (voice-wiring.ts). */
+  readonly changeView: ReturnType<typeof createChangeView>;
   private changeLog: ChangeLog | null = null;
   /** The user's undo of a change, which the core offers when it is made. */
   private userUndo: UserUndo = () => Promise.resolve({ ok: false, error: 'Axiboard cannot undo changes now.' });
@@ -174,7 +176,8 @@ export class SessionControlWiring {
     this.confirmations = createConfirmations(deps);
     this.host = this.controlDeps();
     this.control = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
-    this.registerChanges();
+    this.changeView = this.makeChangeView();
+    registerSessionChanges(deps.ipcMain, this.changeView);
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
     addSink((channel, args) => { this.wakeOn(channel, args); });
@@ -329,9 +332,9 @@ export class SessionControlWiring {
   }
 
   /** What the window shows of that log, with the user's undo. */
-  private registerChanges(): void {
-    const { db, ipcMain } = this.deps;
-    registerSessionChanges(ipcMain, createChangeView({
+  private makeChangeView(): ReturnType<typeof createChangeView> {
+    const { db } = this.deps;
+    return createChangeView({
       log: () => this.changes(),
       names: {
         session: (id) => {
@@ -342,7 +345,7 @@ export class SessionControlWiring {
         track: (projectId, id) => db.listTracks(projectId).find(track => track.id === id)?.name,
       },
       undo: (sessionId, id) => this.userUndo(sessionId, id),
-    }));
+    });
   }
 
   /** A session that changes its id keeps its changes in that log; a detected id is the same conversation under its real one. */

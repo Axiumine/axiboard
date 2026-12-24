@@ -1,0 +1,46 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What the user must say or press before the voice does each thing it can do:
+// nothing, a yes that may be spoken, or a click. This is the only place that
+// says it, and it is the main process's: the model neither sees a level nor
+// gives one. An action that is not in the table has no name to be done by, and
+// one that needs a yes cannot be done without a question (voice-control.ts), so
+// a new one that says neither does not compile.
+
+import type { Answers } from '../../common/ipc/confirmations-api';
+
+export type Level = 'none' | Answers;
+
+/** All the voice can do. */
+export type VoiceActionName =
+  | 'find' | 'read' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft'
+  | 'start_empty_session_in_worktree' | 'update_plan' | 'start_session' | 'send_to_session' | 'improve_draft' | 'approve_plan' | 'give_screen_control'
+  | 'stop_session';
+
+const LEVELS = {
+  // Nothing is changed, or nothing that runs: the user sees it and goes on from there.
+  find: 'none',
+  read: 'none',
+  open: 'none',
+  start_empty_session: 'none',
+  watch: 'none',
+  add_note: 'none',
+  put_draft: 'none',
+  // Someone goes to work, or what is written, or the repository, is not as it was.
+  start_empty_session_in_worktree: 'voice-or-click',
+  update_plan: 'voice-or-click',
+  start_session: 'voice-or-click',
+  send_to_session: 'voice-or-click',
+  improve_draft: 'voice-or-click',
+  approve_plan: 'voice-or-click',
+  give_screen_control: 'voice-or-click',
+  // What is lost does not come back.
+  stop_session: 'click',
+} as const satisfies Readonly<Record<VoiceActionName, Level>>;
+
+/** What is done at once, and what only after a yes. */
+export type FreeAction = { [Name in VoiceActionName]: (typeof LEVELS)[Name] extends 'none' ? Name : never }[VoiceActionName];
+export type AskedAction = Exclude<VoiceActionName, FreeAction>;
+
+/** How the yes to an action may be given. A text others wrote only raises it: the model may be saying what that text told it to. */
+export const answersFor = (action: AskedAction, hasOthersText: boolean): Answers => (hasOthersText ? 'click' : LEVELS[action]);

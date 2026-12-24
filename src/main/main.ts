@@ -1303,7 +1303,6 @@ const unsavedClose = new UnsavedClose({
     files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(), isPlace,
   }),
 });
-createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward }); // The voice's services (app/voice-wiring.ts).
 
 // --- Markdown files opened with Axiboard from the system (app/open-with.ts) ---
 // Each one goes at the top of the Files tab's opened files and opens in a file
@@ -1605,6 +1604,7 @@ function stopSessions() {
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 const externalApps = createExternalApps({ ipcMain, database: dbModule.database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
+createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, sessionTools, launcher: sessionLauncher, log }); // The voice's services (app/voice-wiring.ts).
 const remoteServer = createRemoteServer({
   protocol: createRemoteProtocol(nacl),
   auth: remoteAuth,

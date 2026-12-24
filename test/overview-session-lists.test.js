@@ -81,6 +81,7 @@ test('what the sessions changed in Axiboard: sixty at most, in words, with what 
   assert.deepEqual(changes.map(({ id, canUndo, isUndone, title }) => [id, canUndo, isUndone, title]), [[3, true, false, 'T s1'], [2, false, true, 'T s1'], [1, false, false, 'T s1']]);
   assert.ok(changes[0].what && !('before' in changes[0]));
   assert.equal(hasMore, false);
+  assert.equal((await read([change(1, { sessionId: 'user:voice' })])).changes[0].title, 'Voice');
   const many = await read(Array.from({ length: 61 }, (_, i) => change(i)));
   assert.deepEqual([many.changes.length, many.hasMore], [60, true]);
 });

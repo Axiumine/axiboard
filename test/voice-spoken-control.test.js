@@ -1,0 +1,248 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// What a decision that is said does, by what is open: a question of the voice, a
+// plan, a list; and what it must not do.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { createVoiceApp, settled } = require('../testing/voice-app');
+
+const WORK = { project: 'App', prompt: 'Fix the parser' };
+const PLAN = { goal: 'A page', steps: [{ text: 'Look' }, { text: 'Code', sessions: [{ project: 'App', prompt: 'Write it' }] }] };
+const ON_SCREEN = { goal: 'A drawing', steps: [{ text: 'Open' }, { text: 'Draw', apps: ['Figma'] }, { text: 'Save', apps: ['Figma'] }] };
+
+/** The voice, with a clock the test moves. `say` speaks now, or began `ago` milliseconds ago. */
+function speaking(t) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
+  const app = createVoiceApp();
+  const conversation = app.voice.control.startConversation();
+  const say = (said, ago = 0) => app.voice.spoken.hear(said, Date.now() - ago);
+  const wait = ms => t.mock.timers.tick(ms);
+  const question = () => app.confirmations.list().find(({ sessionId }) => sessionId === 'user:voice');
+  const ask = async ({ isSeen = true } = {}) => {
+    const { value } = await app.voice.control.call('start_session', WORK, conversation);
+    if (isSeen) app.confirmations.inSight(question().id);
+    wait(1000);
+    return value.requestId;
+  };
+  const propose = (args) => {
+    const plan = app.voice.control.propose(args, conversation);
+    app.voice.plans.inSight(plan);
+    wait(1000);
+    return plan;
+  };
+  t.after(() => { app.confirmations.closeAll(); app.voice.plans.stop(); });
+  return { ...app, conversation, say, wait, question, ask, propose, outcome: async (id) => { await settled(); return (await app.voice.control.stateOf(id, { seconds: 0 })).status; } };
+}
+
+test('with nothing open, no decision does anything: it is for the model', async (t) => {
+  const app = speaking(t);
+  for (const said of ['sì', 'no', 'fallo tu', 'guidami', 'pausa', 'riprendi', 'stop', 'annulla', 'togli il passo 1', 'spiega meglio', 'la seconda']) assert.equal(await app.say(said), null, said);
+  assert.equal(await app.say('apri le impostazioni'), null);
+  assert.deepEqual(app.launches, []);
+});
+
+test('a spoken yes starts what was asked, a spoken no does not', async (t) => {
+  const app = speaking(t);
+  const yes = await app.ask();
+  assert.deepEqual(await app.say('Sì.'), { did: 'answered', yes: true });
+  assert.equal(await app.outcome(yes), 'done');
+  assert.equal(await app.say('sì'), null, 'a second yes finds nothing');
+  const no = await app.ask();
+  assert.deepEqual(await app.say('no, grazie'), { did: 'answered', yes: false });
+  assert.equal(await app.outcome(no), 'refused');
+  const did = await app.ask();
+  assert.equal(await app.say('guidami'), null, 'no answer to a question');
+  assert.deepEqual(await app.say('ok, fallo tu'), { did: 'answered', yes: true });
+  assert.equal(await app.outcome(did), 'done');
+  assert.equal(app.launches.length, 2);
+});
+
+test('a yes that began before the question could be read counts for nothing', async (t) => {
+  const app = speaking(t);
+  await app.ask({ isSeen: false });
+  assert.deepEqual(await app.say('sì'), { did: 'too-soon' }, 'no window showed it');
+  app.confirmations.inSight(app.question().id);
+  app.wait(1500);
+  assert.deepEqual(await app.say('sì', 600), { did: 'too-soon' });
+  assert.deepEqual(await app.say('no', 5000), { did: 'too-soon' });
+  await settled();
+  assert.deepEqual([app.launches.length, app.confirmations.list().length], [0, 1]);
+  assert.deepEqual(await app.say('sì'), { did: 'answered', yes: true });
+});
+
+test('a yes after the minute is over, or on a question closed meanwhile, starts nothing', async (t) => {
+  const app = speaking(t);
+  const late = await app.ask();
+  app.wait(59_000);
+  assert.equal(await app.say('sì'), null);
+  assert.equal(await app.outcome(late), 'expired');
+  const closed = await app.ask();
+  const { id } = app.question();
+  app.confirmations.closeAll();
+  assert.equal(await app.say('sì'), null);
+  assert.equal(app.confirmations.answer(id, true), false);
+  assert.equal(await app.outcome(closed), 'expired');
+  assert.equal(app.launches.length, 0);
+});
+
+test('a question that closes between looking and answering is no answer', async (t) => {
+  const app = speaking(t);
+  await app.ask();
+  t.mock.method(app.confirmations, 'answerByVoice', () => 'not-open');
+  assert.equal(await app.say('sì'), null);
+});
+
+test('the question of a session is not the voice\'s: nothing said answers it', async (t) => {
+  const app = speaking(t);
+  const asked = app.confirmations.request({ sessionId: 'lead', from: 'x', tool: 'run_task', title: 't', details: [] });
+  app.confirmations.inSight(asked.id);
+  app.wait(5000);
+  for (const said of ['sì', 'no', 'stop', 'annulla', 'fallo tu']) assert.equal(await app.say(said), null, said);
+  assert.equal(app.confirmations.list().length, 1);
+});
+
+test('after a text others wrote, a spoken yes answers no question; a no still takes it away', async (t) => {
+  const app = speaking(t);
+  const id = await app.ask();
+  app.conversation.othersTextComesIn();
+  assert.deepEqual(await app.say('sì'), { did: 'click-only' });
+  assert.equal(app.confirmations.list().length, 1);
+  assert.deepEqual(await app.say('no'), { did: 'withdrawn' });
+  assert.equal(await app.outcome(id), 'expired');
+  app.propose(PLAN);
+  assert.deepEqual(await app.say('sì'), { did: 'click-only' });
+  assert.equal(app.voice.plans.current().state, 'proposed');
+  assert.equal(app.launches.length, 0);
+});
+
+test('stop and cancel close the question, whenever they were said', async (t) => {
+  const app = speaking(t);
+  for (const said of ['stop', 'annulla', 'fermati', 'lascia stare']) {
+    const id = await app.ask({ isSeen: false });
+    assert.deepEqual(await app.say(said, 60_000), { did: 'withdrawn' }, said);
+    assert.equal(await app.outcome(id), 'expired');
+  }
+});
+
+test('a plan without apps is approved with a yes; one that uses the screen needs who does it', async (t) => {
+  const app = speaking(t);
+  app.propose(PLAN);
+  assert.deepEqual(await app.say('sì'), { did: 'approved', mode: 'do-it' });
+  assert.deepEqual(await app.say('stop'), { did: 'stopped' });
+  app.propose(ON_SCREEN);
+  assert.deepEqual(await app.say('ok, sono d\'accordo'), { did: 'who-does-it' });
+  assert.equal(app.voice.plans.current().state, 'proposed');
+  assert.deepEqual(await app.say('ok, sono d\'accordo, fallo tu'), { did: 'approved', mode: 'do-it' });
+  assert.deepEqual(await app.say('annulla'), { did: 'stopped' });
+  app.propose(ON_SCREEN);
+  assert.deepEqual(await app.say('guidami'), { did: 'approved', mode: 'guide' });
+});
+
+test('a yes said before the plan was there, and a no', async (t) => {
+  const app = speaking(t);
+  app.propose(PLAN);
+  assert.deepEqual([await app.say('sì', 500), await app.say('no', 1500)], [{ did: 'too-soon' }, { did: 'too-soon' }]);
+  assert.deepEqual(await app.say('no'), { did: 'withdrawn' });
+  assert.equal(app.voice.plans.current().state, 'withdrawn');
+});
+
+test('a plan at work: pause, go on, stop', async (t) => {
+  const app = speaking(t);
+  app.propose(PLAN);
+  assert.equal(await app.say('pausa'), null, 'it is not at work yet');
+  await app.say('sì');
+  assert.equal(await app.say('no'), null);
+  assert.deepEqual([await app.say('no, aspetta'), await app.say('riprendi'), await app.say('stop!')], [{ did: 'paused' }, { did: 'resumed' }, { did: 'stopped' }]);
+  assert.equal(await app.say('riprendi'), null);
+});
+
+test('a step taken out by its number: the plan has to be approved again', async (t) => {
+  const app = speaking(t);
+  app.propose(ON_SCREEN);
+  assert.deepEqual(await app.say('togli il passo 3'), { did: 'step-removed', step: 3 });
+  assert.deepEqual(await app.say('fallo tu'), { did: 'too-soon' }, 'nobody saw the new text yet');
+  assert.deepEqual([await app.say('togli il passo 7'), await app.say('remove step two')], [{ did: 'no-step', step: 7 }, { did: 'step-removed', step: 2 }]);
+  assert.deepEqual(await app.say('togli il primo passo'), { did: 'only-step', step: 1 });
+});
+
+test('a question and a plan both wait: a yes or a no is for neither, a stop is for both', async (t) => {
+  const app = speaking(t);
+  app.propose(PLAN);
+  const id = await app.ask();
+  for (const said of ['sì', 'no', 'fallo tu']) assert.deepEqual(await app.say(said), { did: 'which-one' }, said);
+  assert.deepEqual([app.confirmations.list().length, app.voice.plans.current().state], [1, 'proposed']);
+  assert.deepEqual(await app.say('spiega meglio'), { did: 'explain', about: 'question' });
+  assert.deepEqual(await app.say('stop'), { did: 'withdrawn' });
+  assert.deepEqual([await app.outcome(id), app.voice.plans.current().state], ['expired', 'withdrawn']);
+  app.propose(PLAN);
+  assert.deepEqual(await app.say('spiega meglio'), { did: 'explain', about: 'plan' });
+});
+
+test('one of the list on the screen, once, and only one there is', async (t) => {
+  const app = speaking(t);
+  app.voice.spoken.offer(2);
+  assert.deepEqual(await app.say('la seconda', 1), { did: 'too-soon' });
+  assert.equal(await app.say('la terza'), null);
+  assert.deepEqual(await app.say('la seconda'), { did: 'picked', place: 2 });
+  assert.equal(await app.say('la seconda'), null);
+  app.voice.spoken.offer(2);
+  assert.equal(await app.say('sì'), null, 'a yes picks nothing');
+  assert.deepEqual(await app.say('annulla'), { did: 'withdrawn' });
+  app.voice.spoken.offer(2);
+  app.voice.spoken.offer(0);
+  assert.equal(await app.say('la prima'), null);
+});
+
+test('the sessions of an approved step start as they were approved', async (t) => {
+  const app = speaking(t);
+  const plan = app.propose(PLAN);
+  const { plans, sessions } = app.voice;
+  assert.throws(() => plans.begin(plan, 'step-1'), /has not approved/);
+  await app.say('sì');
+  plans.finish(plans.begin(plan, 'step-1'), 'done');
+  const step = plans.begin(plan, 'step-2');
+  assert.deepEqual(await sessions.startThoseOf(step), [{ sessionId: 'new-1', projectId: 'app', project: 'App' }]);
+  assert.deepEqual([app.launches[0].spec.initialPrompt, app.launches[0].trusted], ['Task:\nWrite it', { origin: 'voice' }]);
+  assert.equal((await sessions.startThoseOf(step)).length, 1, 'asked again, they are not started twice');
+  assert.equal(app.launches.length, 1);
+});
+
+test('a folder that changed after the approval, or a plan that was stopped: the session of the step does not start', async (t) => {
+  const app = speaking(t);
+  const { plans, sessions } = app.voice;
+  const only = { goal: 'x', steps: [{ text: 'Code', sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] }] };
+  const plan = app.propose(only);
+  await app.say('sì');
+  const step = plans.begin(plan, 'step-1');
+  app.world.settings.permissionMode = 'bypassPermissions';
+  await assert.rejects(sessions.startThoseOf(step), /changed after the user was asked/);
+  app.world.settings.permissionMode = null;
+  const starting = sessions.startThoseOf(step);
+  await app.say('stop');
+  await assert.rejects(starting, /may not go on/);
+  assert.ok(app.launches.length < 2);
+});
+
+test('a session of a step that did not start is started again, those that did are not', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
+  const app = createVoiceApp({ answer: nth => (nth === 2 ? { error: 'No room.' } : null) });
+  const { control, plans, sessions } = app.voice;
+  const plan = control.propose({ goal: 'x', steps: [{ text: 'Code', sessions: [{ project: 'App', prompt: 'a' }, { project: 'App', prompt: 'b' }] }] }, control.startConversation());
+  plans.approve(plan, 'do-it');
+  const first = plans.begin(plan, 'step-1');
+  await assert.rejects(sessions.startThoseOf(first), /No room/);
+  plans.finish(first, 'failed');
+  const started = await sessions.startThoseOf(plans.begin(plan, 'step-1'));
+  assert.deepEqual(started.map(({ sessionId }) => sessionId), ['new-1', 'new-3']);
+  assert.deepEqual(app.launches.map(({ spec }) => spec.initialPrompt), ['Task:\na', 'Task:\nb', 'Task:\nb']);
+  plans.stop();
+});
+
+test('the model\'s other text for a plan is to be approved again', async (t) => {
+  const app = speaking(t);
+  app.propose(PLAN);
+  await app.say('sì');
+  const next = app.voice.control.revise({ ...PLAN, goal: 'Another' }, app.conversation);
+  assert.deepEqual([next.revision, next.state], [2, 'proposed']);
+  assert.throws(() => app.voice.control.propose({ goal: 'x', steps: [{ text: 'x', sessions: [{ project: 'Nowhere', prompt: 'x' }] }] }, app.conversation), /No project named/);
+});

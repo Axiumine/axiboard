@@ -4,6 +4,8 @@
 // keeps what it gave before, with the time of that, and says why it failed; one that is no longer in the project is not
 // kept. The source fails as a whole only when none could be read, and then the hub keeps its last value.
 //
+// They are read from the one read longest ago: where there is no time for all of them, those left out come first the next time.
+//
 // Those on this computer (`git`, `hg`) are watched from before they are read (hub.ts), and each has a time of its own: a
 // repository on a disk that does not answer takes nothing from the others.
 import type { RepoPart } from '../../../shared/src/overview/sources';
@@ -18,6 +20,8 @@ const AT_ONCE = 4;
 const REPOS_MS = 45_000;
 /** What one repository on this computer has of it. */
 const LOCAL_MS = 20_000;
+/** More rows than a card shows: the rest is in the total, and in the tab. */
+const MOST_ITEMS = 60;
 
 const SERVICES = ['github', 'gitlab', 'git', 'hg'] as const;
 type Service = (typeof SERVICES)[number];
@@ -45,6 +49,8 @@ export interface PartsPlan<T> {
   services: { readonly [S in Service]?: ServicePlan<T> };
   /** What to say in a project that has no such repository. */
   none: string;
+  /** The order of the widgets' rows, for a source that may have a great many items: only the first ones are given. */
+  order?: (a: T, b: T) => number;
 }
 
 export interface PartsValue<T> { parts: RepoPart<T>[] }
@@ -59,7 +65,28 @@ async function placesOf<T>({ repos }: ReadTools<PartsValue<T>>, { services }: Pa
   const wanted = SERVICES.filter(service => services[service]);
   const lists = await Promise.all(wanted.map(async service =>
     (await repos(services[service]?.isByCheckout ? 'checkout' : service)).map((repo): Place => ({ repo, service: repo.unread?.isKnown === false ? null : service }))));
-  return [...new Map(lists.flat().map(place => [place.repo.key, place])).values()];
+  const places = [...new Map(lists.flat().map(place => [place.repo.key, place])).values()];
+  // Beside the repositories there are, a guess is not one that is missing.
+  const sure = places.filter(({ repo }) => !repo.unread?.isGuess);
+  return sure.length ? sure : places;
+}
+
+/** Reads each place, those read longest ago first, and gives what came of them in the order of the places. */
+async function readInTurn<T>(places: readonly Place[], last: PartsValue<T> | undefined, read: (place: Place) => Promise<Outcome<T>>): Promise<Outcome<T>[]> {
+  const readAt = new Map(last?.parts.map(part => [part.key, part.readAt ?? 0]));
+  const timeOf = ({ repo }: Place): number => readAt.get(repo.key) ?? 0;
+  const outcomes = await mapLimit([...places].sort((a, b) => timeOf(a) - timeOf(b)), AT_ONCE, read);
+  const byKey = new Map(outcomes.map(one => [one.repo.key, one]));
+  return places.flatMap(({ repo }) => byKey.get(repo.key) ?? []);
+}
+
+/** The first items of all the parts together; each keeps the number of its own. */
+function firstOf<T>(parts: RepoPart<T>[], order: PartsPlan<T>['order']): RepoPart<T>[] {
+  const all = parts.flatMap(({ items }) => items);
+  if (!order || all.length <= MOST_ITEMS) return parts;
+  all.sort(order);
+  const first = new Set(all.slice(0, MOST_ITEMS));
+  return parts.map(part => ({ ...part, items: part.items.filter(item => first.has(item)) }));
 }
 
 const lateAfter = (ms: number): string => `It did not answer within ${ms / 1000} seconds.`;
@@ -137,11 +164,14 @@ export async function readParts<T>(tools: ReadTools<PartsValue<T>>, plan: PartsP
   try {
     const places = await placesOf(tools, plan);
     if (!places.length) return { missing: plan.none };
-    const outcomes = await mapLimit(places, AT_ONCE, place => readPlace(place, plan, tools, limit));
+    // Only guesses: that nobody can say is not a failure, and not that there is none.
+    const guess = places.every(({ repo }) => repo.unread?.isGuess) ? places[0]?.repo.unread : undefined;
+    if (guess) return { missing: guess.message, isSignedOut: true };
+    const outcomes = await readInTurn(places, tools.last?.value, place => readPlace(place, plan, tools, limit));
     const failed = outcomes.filter(one => 'error' in one);
     if (failed.length === outcomes.length) return noneOf(failed, plan, tools.now());
     const failures = failed.filter(one => !isSignedOut(one)).map(({ error }) => error);
-    return { value: { parts: partsOf(outcomes, plan, tools.last?.value) }, failures };
+    return { value: { parts: firstOf(partsOf(outcomes, plan, tools.last?.value), plan.order) }, failures };
   } finally {
     limit.end();
   }

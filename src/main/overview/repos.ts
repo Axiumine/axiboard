@@ -26,12 +26,13 @@ import { glabWord, lastGlabWord, readForges, withTrusted, type GlabWord, type Re
 import { isHgRoot } from '../vcs-detect';
 import { FOLDER_MS, hasEntry, holderOf, look, whyClosed, type Looked } from './folder-look';
 import { SourceError, type OverviewProject, type OverviewRepo, type RepoService } from './reading';
-import { startTimeLimit } from './time-limit';
 
 export const GIT_MISSING = 'Git is not installed on this computer, or not on its PATH.';
 
 /** How long the repositories found hold, unless the project's folders change first. */
 const KEPT_MS = 60_000;
+/** How long a folder that could not be read is left alone. The sources that are read together look at it once. */
+const AGAIN_MS = 5000;
 
 /** A repository found in a folder. */
 interface Found extends OverviewRepo {
@@ -46,10 +47,13 @@ interface Found extends OverviewRepo {
 }
 
 /** Why something of a folder is missing from what was found: of all of it or, with a `service`, only what may be there. */
-interface Unread { message: string; service: 'gitlab' | null }
+interface Unread { message: string; service: 'gitlab' | null; isGuess?: true }
 
 /** What the look at one folder came to. */
 interface Search { folder: string; found: Found[]; unread?: Unread }
+
+/** The same with what the folder had before; `isWhole` when nothing of it is missing. */
+interface Settled { folder: string; repos: Found[]; isWhole: boolean }
 
 /** A folder to look at. The project's own counts only with a repository of its own, an attached one also inside another. */
 interface Target { folder: string; isOwn: boolean }
@@ -135,23 +139,15 @@ async function onGitLab({ path: folder, otherHosts }: RepoForges): Promise<Found
 const onServices = async (forges: RepoForges): Promise<Found[]> =>
   [...(forges.github ? [await onGitHub(forges.path)] : []), ...(forges.gitlab ? [await onGitLab(forges)] : [])];
 
-/** glab's word on the servers it knows; when it takes too long, what it said before. */
-async function toldByGlab(): Promise<GlabWord> {
-  const limit = startTimeLimit(FOLDER_MS, 'glab did not answer.');
-  try {
-    return await limit.within(() => glabWord());
-  } catch {
-    return { ...lastGlabWord(), isSilent: true };
-  } finally {
-    limit.end();
-  }
-}
-
-/** Why a repository on one of these hosts, which are not known to be GitLab's, may be missing; null when none is. */
-function untold(otherHosts: readonly string[], { signedOut, isSilent }: GlabWord): string | null {
+/**
+ * Why a repository on one of these hosts, which are not known to be GitLab's, may be missing; null when none is. A host
+ * glab never named is a guess: nothing says that there is a repository to miss.
+ */
+function untold(otherHosts: readonly string[], { signedOut, isSilent }: GlabWord): Unread | null {
   const left = otherHosts.find(host => signedOut.has(host));
-  if (left !== undefined) return `glab is not signed in to ${left}.`;
-  return isSilent && otherHosts.length ? `glab did not say whether ${otherHosts.join(' or ')} is a GitLab server.` : null;
+  if (left !== undefined) return { message: `glab is not signed in to ${left}.`, service: 'gitlab' };
+  if (!isSilent || !otherHosts.length) return null;
+  return { message: `glab did not say whether ${otherHosts.join(' or ')} is a GitLab server.`, service: 'gitlab', isGuess: true };
 }
 
 /** All of a folder, or nothing of it. */
@@ -160,14 +156,14 @@ const searchOf = (one: Looked<Found[]>): Search =>
 
 async function lookOnServices(targets: readonly Target[]): Promise<Search[]> {
   const read = await Promise.all(targets.map(target => look(target.folder, () => forgesIn(target))));
-  const isGlabNeeded = read.some(one => 'found' in one && one.found.otherHosts.length > 0);
-  const word = isGlabNeeded ? await toldByGlab() : lastGlabWord();
+  const about = [...new Set(read.flatMap(one => ('found' in one ? one.found.otherHosts : [])))];
+  const word = about.length ? await glabWord({ about, patience: FOLDER_MS }) : lastGlabWord();
   return Promise.all(read.map(async (one) => {
     if (!('found' in one)) return searchOf(one);
     const forges = withTrusted(one.found, word.hosts);
     const search = searchOf(await look(one.folder, () => onServices(forges)));
-    const message = untold(forges.otherHosts, word);
-    return search.unread || message === null ? search : { ...search, unread: { message, service: 'gitlab' } };
+    const unread = untold(forges.otherHosts, word);
+    return search.unread || !unread ? search : { ...search, unread };
   }));
 }
 
@@ -208,9 +204,11 @@ type Family = 'services' | 'git' | 'hg';
 const eachIn = (targets: readonly Target[], work: (target: Target) => Promise<Found[]>): Promise<Search[]> =>
   Promise.all(targets.map(async target => searchOf(await look(target.folder, () => work(target)))));
 
-function lookFor(family: Family, project: OverviewProject, { gitFolders }: ReposDeps): Promise<Search[]> {
-  if (family === 'hg') return eachIn(hgTargets(project), inMercurial);
-  const targets = targetsOf(project, gitFolders());
+/** `isWanted` says which of the folders to look at. */
+function lookFor(family: Family, project: OverviewProject, { gitFolders }: ReposDeps, isWanted: (folder: string) => boolean): Promise<Search[]> {
+  const among = (all: readonly Target[]): Target[] => all.filter(({ folder }) => isWanted(folder));
+  if (family === 'hg') return eachIn(among(hgTargets(project)), inMercurial);
+  const targets = among(targetsOf(project, gitFolders()));
   return family === 'git' ? eachIn(targets, inGit) : lookOnServices(targets);
 }
 
@@ -234,8 +232,8 @@ function eachOnce(found: readonly Found[]): OverviewRepo[] {
 }
 
 /** A folder that may hold a repository, and nobody knows which. */
-const unknownIn = (folder: string, { message, service }: Unread): Found =>
-  ({ path: folder, name: path.basename(folder), fullName: folder, key: folder, isExtra: false, service, unread: { message, isKnown: false } });
+const unknownIn = (folder: string, { message, service, isGuess }: Unread): Found =>
+  ({ path: folder, name: path.basename(folder), fullName: folder, key: folder, isExtra: false, service, unread: { message, isKnown: false, ...(isGuess && { isGuess }) } });
 
 /** Why a repository the folder had is not among those found, when it is not for being gone: null then. */
 async function whyLost(repo: Found, { folder, unread }: Search): Promise<string | null> {
@@ -254,40 +252,66 @@ async function lostOf(search: Search, before: readonly Found[]): Promise<Found[]
   return marked.flat();
 }
 
+type SearchFolders = (project: OverviewProject, family: Family, isWanted?: (folder: string) => boolean) => Promise<Settled[]>;
+
 /** Looks for the repositories of one project, and keeps what each folder had for when it cannot be read. */
-function createSearch(deps: ReposDeps): (project: OverviewProject, family: Family) => Promise<Found[]> {
+function createSearch(deps: ReposDeps): SearchFolders {
   const known: Record<Family, Map<string, Found[]>> = { services: new Map(), git: new Map(), hg: new Map() };
 
-  async function settle(search: Search, had: Map<string, Found[]>): Promise<Found[]> {
+  async function settle(search: Search, had: Map<string, Found[]>): Promise<Settled> {
     const { folder, found, unread } = search;
     const all = [...found, ...await lostOf(search, had.get(folder) ?? [])];
     had.set(folder, all);
     const isTold = !unread || all.some(({ service }) => unread.service === null || service === unread.service);
-    return isTold ? all : [...all, unknownIn(folder, unread)];
+    return { folder, repos: isTold ? all : [...all, unknownIn(folder, unread)], isWhole: !unread && all.every(repo => !repo.unread) };
   }
 
-  return async (project, family) => (await Promise.all((await lookFor(family, project, deps)).map(one => settle(one, known[family])))).flat();
+  return async (project, family, isWanted = () => true) =>
+    Promise.all((await lookFor(family, project, deps, isWanted)).map(one => settle(one, known[family])));
 }
 
+/** What was found in the folders of a project, and when they were last looked at: all of them, and those that could not be read. */
+interface Kept { folders: string; at: number; triedAt: number; settled: Promise<Settled[]> }
+
 /**
- * Finds the repositories of one project and remembers them for a minute, while its folders stay the same. None found,
- * or a folder that could not be read, is not remembered.
+ * Finds the repositories of one project and remembers them for a minute, while its folders stay the same. Only a folder that
+ * could not be read is looked at again before that. None found is not remembered.
  */
 export function createRepos(deps: ReposDeps): ReposOf {
   const { now } = deps;
   const search = createSearch(deps);
-  const kept = new Map<Family, { folders: string; at: number; found: Promise<Found[]> }>();
+  const kept = new Map<Family, Kept>();
 
-  function find(project: OverviewProject, family: Family): Promise<Found[]> {
+  const isWithin = (at: number, ms: number): boolean => now() - at >= 0 && now() - at < ms;
+
+  async function tryAgain(settled: Promise<Settled[]>, project: OverviewProject, family: Family): Promise<Settled[]> {
+    const before = await settled;
+    const left = new Set(before.filter(({ isWhole }) => !isWhole).map(({ folder }) => folder));
+    if (!left.size) return before;
+    const again = new Map((await search(project, family, folder => left.has(folder))).map(one => [one.folder, one]));
+    return before.map(one => again.get(one.folder) ?? one);
+  }
+
+  async function find(project: OverviewProject, family: Family): Promise<Found[]> {
     const folders = foldersOf(project);
-    const before = kept.get(family);
-    const age = before ? now() - before.at : -1;
-    if (before?.folders === folders && age >= 0 && age < KEPT_MS) return before.found;
-    const entry = { folders, at: now(), found: search(project, family) };
-    kept.set(family, entry);
-    const forget = (): void => { if (kept.get(family) === entry) kept.delete(family); };
-    entry.found.then((found) => { if (!found.length || found.some(({ unread }) => unread)) forget(); }, forget);
-    return entry.found;
+    let entry = kept.get(family);
+    if (entry?.folders !== folders || !isWithin(entry.at, KEPT_MS)) {
+      const at = now();
+      entry = { folders, at, triedAt: at, settled: search(project, family) };
+      kept.set(family, entry);
+    } else if (!isWithin(entry.triedAt, AGAIN_MS)) {
+      Object.assign(entry, { triedAt: now(), settled: tryAgain(entry.settled, project, family) });
+    }
+    const mine = entry;
+    const forget = (): void => { if (kept.get(family) === mine) kept.delete(family); };
+    try {
+      const found = (await mine.settled).flatMap(({ repos }) => repos);
+      if (!found.length) forget();
+      return found;
+    } catch (error) {
+      forget();
+      throw error;
+    }
   }
 
   return async (project, service) => {

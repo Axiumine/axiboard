@@ -38,9 +38,9 @@ export interface OverviewRepo {
   key: string;
   /**
    * Why it could not be read, or could not be told to be on the service. `isKnown`: the name and the key are those of the
-   * last time it was; else they are the folder's.
+   * last time it was; else they are the folder's. `isGuess`: nothing says that there is a repository on the service at all.
    */
-  unread?: { message: string; isKnown: boolean };
+  unread?: { message: string; isKnown: boolean; isGuess?: true };
 }
 
 /** Where the repositories are looked for: on a service, or on this computer. A `checkout` is a folder under git: two worktrees of one repository are two. */

@@ -10,7 +10,7 @@ import { listOptions } from './filters';
 import { loadMr, openNewMr } from './mr-controller';
 import { emptyData, emptyDetail, emptyFilters } from './model';
 import type { Filters, ListAnswer, MrDetail, MrState, MrsData, Notice, Page, PlanLink } from './model';
-import { takeWantedMr, type WantedMr } from './wanted-mr';
+import { wantedMrs, type WantedMr } from './wanted-mr';
 
 /** Showing the view again reads the list once it is older than this. */
 export const MRS_STALE_MS = 60_000;
@@ -91,7 +91,7 @@ export class MrsController {
   /** Read what the view needs when it comes on screen. */
   async open(): Promise<void> {
     void readLinks(this.project.id).then((links) => { this.data.links = links; this.bump(); });
-    const wanted = takeWantedMr(this.project.id, this.path);
+    const wanted = wantedMrs.take(this.project.id, this.path);
     if (wanted) void this.showWanted(wanted);
     const { data } = this;
     if (data.loading || (!data.error && Date.now() - data.loadedAt < MRS_STALE_MS)) return;

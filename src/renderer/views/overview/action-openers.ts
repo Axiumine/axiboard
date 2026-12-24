@@ -4,7 +4,7 @@
 import type { Action } from '../../../../shared/src/overview/types';
 import { scheduleReview } from '../activity/open-session';
 import { wantJob } from '../factory/pending-job';
-import { wantMr } from '../gitlab/mrs/wanted-mr';
+import { wantedMrs } from '../gitlab/mrs/wanted-mr';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectFilesFolder } from '../project-page/project-files';
 import { wantPhase } from '../project-page/wanted-phase';
@@ -64,7 +64,7 @@ export const OPENERS: Handlers = {
     prTabState(run.project.id).notice = null;
     wantPr(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
   }),
-  'open-merge-request': ({ repoPath, iid }, run) => showGit(run, 'gitlab-mrs', repoPath, () => { wantMr(run.project.id, repoPath, { iid, onGone: rowIsOld(run) }); }),
+  'open-merge-request': ({ repoPath, iid }, run) => showGit(run, 'gitlab-mrs', repoPath, () => { wantedMrs.want(run.project.id, repoPath, { iid, onGone: rowIsOld(run) }); }),
   'open-job': ({ jobId }, run) => showTab(run, 'factory', () => { wantJob(run.project.id, jobId); }),
   'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
   'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },

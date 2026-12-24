@@ -6,8 +6,8 @@
 
 import { glabFailure } from './glab';
 import type { GlabLocation } from './glab';
-import { glabHosts, knownHosts } from './hosts';
-import type { HostLogin } from './hosts';
+import { glabHosts, knownHosts, whyNoProject } from './hosts';
+import type { HostLogin, HostsResult } from './hosts';
 import { resolveProject } from './remote';
 import type { ProjectTarget, TargetFailure } from './remote';
 
@@ -25,10 +25,15 @@ function signInCommand(host: string, glab: GlabLocation | null): string {
   return host === 'gitlab.com' ? `${program} auth login` : `${program} auth login --hostname ${host}`;
 }
 
-/** A folder with no project: no GitLab remote (with the hosts it could be on) or a folder git cannot read. */
-function withoutProject(failure: TargetFailure, hosts: HostLogin[]): Status {
-  if (failure.code === 'git-failed') return { state: 'failed', error: failure.error, code: failure.code };
-  return { state: 'no-project', error: failure.error, otherHosts: failure.otherHosts, hosts };
+/**
+ * A folder with no project: no GitLab remote (with the hosts it could be on), a folder git cannot read, or hosts nobody
+ * knows while glab does not say which are GitLab's.
+ */
+function withoutProject(failure: TargetFailure, listed: HostsResult): Status {
+  // That nobody is signed in is an answer.
+  const why = whyNoProject(failure, listed.ok || listed.code === 'glab-auth' ? null : listed);
+  if (failure.code === 'git-failed' || why.code !== failure.code) return { state: 'failed', ...why };
+  return { state: 'no-project', error: failure.error, otherHosts: failure.otherHosts, hosts: listed.ok ? listed.hosts : [] };
 }
 
 /**
@@ -57,7 +62,7 @@ export async function projectStatus(dir: string, remote: string | null = null): 
   const hosts = listed.ok ? listed.hosts : [];
   const glab = listed.ok ? listed.glab : null;
   const resolved = await resolveProject(dir, { remoteName: remote, trusted: knownHosts(hosts) });
-  if (resolved.failure) return withoutProject(resolved.failure, hosts);
+  if (resolved.failure) return withoutProject(resolved.failure, listed);
   const login = hosts.find(h => h.host === resolved.target.host);
   if (login?.signedIn) return { state: 'ready', target: resolved.target, hosts };
   const stopped = unreached(login);

@@ -11,9 +11,6 @@ import { readParts, type PartRead } from '../repo-parts';
 type Ask = ReadTools['ask'];
 type Pulls = PartRead<PullItem>;
 
-/** Pages of 30 merge requests, as the GitLab view lists them; `total` counts those that come after. */
-const MAX_PAGES = 10;
-
 const countIn = (value: unknown, listed: number): number => (typeof value === 'number' ? Math.max(value, listed) : listed);
 
 const ofGitHub = (repoPath: string, pull: PullRequest): PullItem => ({
@@ -46,25 +43,26 @@ const ofGitLab = (repoPath: string, row: MergeRequestRow): PullItem => ({
   additions: null, deletions: null, updatedAt: row.updatedAt,
 });
 
+/** The page the GitLab view opens with, which has the newest, and one of those that changed last. `total` counts all of them. */
 async function pullsOfGitLab(ask: Ask, projectId: string, { path }: OverviewRepo): Promise<Pulls> {
-  // By number: one that moves to the next page between two requests comes twice.
-  const listed = new Map<number, PullItem>();
-  let total = 0;
-  let page: unknown = 1;
-  for (let read = 0; typeof page === 'number' && read < MAX_PAGES; read += 1) {
-    const answer = fieldsOf(await ask<unknown>('get-gitlab-merge-requests', projectId, path, { state: 'opened', page }));
-    for (const row of listIn(answer['items'], 'the merge requests') as MergeRequestRow[]) listed.set(row.iid, ofGitLab(path, row));
-    total = countIn(answer['total'], listed.size);
-    page = answer['nextPage'];
-  }
-  return { items: [...listed.values()], total };
+  const read = async (opts: object): Promise<{ rows: MergeRequestRow[]; total: unknown; nextPage: unknown }> => {
+    const { items, total, nextPage } = fieldsOf(await ask<unknown>('get-gitlab-merge-requests', projectId, path, { state: 'opened', page: 1, ...opts }));
+    return { rows: listIn(items, 'the merge requests') as MergeRequestRow[], total, nextPage };
+  };
+  const { rows, total, nextPage } = await read({});
+  const changed = typeof nextPage === 'number' ? (await read({ sort: 'updated-desc' })).rows : [];
+  const items = [...new Map([...rows, ...changed].map(row => [row.iid, ofGitLab(path, row)])).values()];
+  return { items, total: countIn(total, items.length) };
 }
+
+const changedAt = ({ updatedAt }: PullItem): number => (updatedAt ? Date.parse(updatedAt) || 0 : 0);
 
 export const pullsReader: SourceReader<PullsSource, 'network'> = {
   kind: 'network',
   events: [],
   read: ({ id }, tools) => readParts<PullItem>(tools, {
-    none: 'No GitHub repository in this project',
+    none: 'No GitHub or GitLab repository in this project',
+    order: (a, b) => changedAt(b) - changedAt(a),
     services: {
       github: { read: (repo, ask) => pullsOfGitHub(ask, id, repo), signIn: 'Sign in to GitHub to see pull requests' },
       gitlab: { read: (repo, ask) => pullsOfGitLab(ask, id, repo), signIn: 'Sign in to GitLab to see merge requests' },

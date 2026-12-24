@@ -21,8 +21,8 @@ const GITLAB_CHANNELS = /^get-gitlab-/;
 
 export interface GitHubLimitDeps {
   now: () => number;
-  /** The GitHub host of a repository's folder. */
-  hostOf: (folder: string) => Promise<string>;
+  /** The GitHub host a folder is read from: that of the remote named, or of the usual one. */
+  hostOf: (folder: string, remote: string | null) => Promise<string>;
   /** When the login of a host is answered again; null when GitHub does not say. */
   resetOf: (host: string) => Promise<number | null>;
   warn: (message: string) => void;
@@ -32,6 +32,8 @@ export interface GitHubLimit {
   /** Makes `call`, which asks `channel` with `args`, unless the limit stops it; then it throws what to tell the user. */
   guard<R>(channel: string, args: readonly unknown[], call: () => Promise<R>): Promise<R>;
 }
+
+const textOf = (value: unknown): string | null => (typeof value === 'string' && value ? value : null);
 
 const isGitLabs = (channel: string, [, , opts]: readonly unknown[]): boolean => GITLAB_CHANNELS.test(channel) || fieldsOf(opts)['forge'] === 'gitlab';
 
@@ -105,11 +107,13 @@ function createWatch(warn: GitHubLimitDeps['warn']): <R>(channel: string, call: 
 export function createGitHubLimit({ hostOf, warn, ...deps }: GitHubLimitDeps): GitHubLimit {
   const waits = createWaits(deps);
   const watched = createWatch(warn);
-  const hostAsked = (folder: string): Promise<string> => hostOf(folder).catch(() => 'github.com');
+  /** The handlers take the folder, then the remote among their options. */
+  const hostAsked = ([, folder, opts]: readonly unknown[]): Promise<string> =>
+    hostOf(typeof folder === 'string' ? folder : '', textOf(fieldsOf(opts)['remote'])).catch(() => 'github.com');
 
-  async function stopIfWaiting(folder: string): Promise<void> {
+  async function stopIfWaiting(args: readonly unknown[]): Promise<void> {
     if (waits.isEmpty()) return;
-    const until = await waits.of(await hostAsked(folder));
+    const until = await waits.of(await hostAsked(args));
     if (until !== null) throw limitError(until);
   }
 
@@ -117,23 +121,22 @@ export function createGitHubLimit({ hostOf, warn, ...deps }: GitHubLimitDeps): G
     async guard(channel, args, call) {
       if (isGitLabs(channel, args)) return call();
       if (!GITHUB_CHANNELS.test(channel)) return watched(channel, call);
-      const folder = typeof args[1] === 'string' ? args[1] : '';
-      await stopIfWaiting(folder);
+      await stopIfWaiting(args);
       try {
         return await call();
       } catch (error) {
         const limit = limitIn(error);
         if (!limit) throw error;
-        const host = await hostAsked(folder);
+        const host = await hostAsked(args);
         throw limitError(await waits.of(host) ?? await waits.start(host, limit));
       }
     },
   };
 }
 
-/** The host of the remote the app reads pull requests and runs from. */
-export async function gitHubHostOf(folder: string): Promise<string> {
-  return (await resolveRepo(folder))?.host ?? 'github.com';
+/** The host of the remote the app reads pull requests and runs from: the one named, when it is there. */
+export async function gitHubHostOf(folder: string, remote: string | null): Promise<string> {
+  return (await resolveRepo(folder, remote))?.host ?? 'github.com';
 }
 
 /** What `gh api rate_limit` says, a question that does not count: the latest reset among the limits that are used up. */

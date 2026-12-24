@@ -253,9 +253,7 @@ export function prAttr(value: unknown): string {
     .replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
-export function prPlural(n: number, word: string): string {
-  return plural(n, word);
-}
+export const prPlural = (n: number, word: string): string => plural(n, word);
 
 // --- Search and People (search.ts has the pure parts) ---
 
@@ -1089,6 +1087,7 @@ export async function prLoad(project: Project, state: PrTabState, repoPath: stri
     data.errorCode = result?.code || null;
     if (!quiet || !data.open) data.open = null;
     prRepaint(project, state, repoPath);
+    prShowWanted(project, state, repoPath, { error: data.error });
     return false;
   }
   if (!data.remote && result.remote) data.remote = result.remote;
@@ -1294,17 +1293,17 @@ export function prEnsureLoaded(project: Project, state: PrTabState): void {
     if (repo.git === false) continue;
     const data = prRepoState(project.id, state, repo.path);
     if (data.loading) continue;
-    if (!data.open) { void prLoad(project, state, repo.path); continue; }
-    if (prShowWanted(project, state, repo.path, false) || Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path);
+    const isWanted = prShowWanted(project, state, repo.path, false);
+    if (!data.open) void prLoad(project, state, repo.path);
+    else if (isWanted || Date.now() - data.loadedAt > PR_STALE_MS) void prRefresh(project, state, repo.path);
   }
 }
 
-/** The pull request asked for from elsewhere (wanted-pr.ts), in the list there is; `isRead` once it was read again. True while one is asked for. */
-function prShowWanted(project: Project, state: PrTabState, repoPath: string, isRead: boolean): boolean {
+/** The pull request asked for from elsewhere (wanted-pr.ts), in the list there is; `wasRead` once that was read again, or could not be. True while one is asked for. */
+function prShowWanted(project: Project, state: PrTabState, repoPath: string, wasRead: boolean | { error: string | null }): boolean {
   const body = prActiveBody(project);
   const data = prRepoState(project.id, state, repoPath);
-  if (!body || !data.open || !prIsShown(state, repoPath)) return false;
-  return showWantedPr(project.id, repoPath, isRead, {
+  return showWantedPr(project.id, repoPath, wasRead, body && prIsShown(state, repoPath) ? {
     open: data.open,
     show: (number) => {
       data.expanded.add(number);
@@ -1314,7 +1313,7 @@ function prShowWanted(project: Project, state: PrTabState, repoPath: string, isR
       body.querySelector(prItemSelectorFor(state, repoPath, number))?.scrollIntoView({ block: 'start' });
     },
     say: (text) => { prSetNotice(project, state, { kind: 'error', text }); body.querySelector('.wt-notice')?.scrollIntoView({ block: 'center' }); },
-  });
+  } : null);
 }
 
 export function renderProjectPullRequestsTab(project: Project, body: HTMLElement): void {

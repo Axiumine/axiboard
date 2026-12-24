@@ -47,7 +47,8 @@ import type { ControlTokens, createControlTokens } from '../session-control-toke
 import type { ProjectSessionRow } from '../session-control-types';
 import type { SessionAlert } from '../session-alerts';
 import { awaitsPostCreate } from '../worktree-setup';
-import type { createSquadDelivery } from '../squad-delivery';
+import { withSendNow, type WithSendNow } from '../send-now';
+import type { createSquadDelivery, SquadDeliveryOptions } from '../squad-delivery';
 import type { createSquadStore, SquadStore } from '../squad-store';
 import { WorktreeSettings } from '../worktree-settings';
 import type { PlaceAsker } from './place-asker';
@@ -147,7 +148,7 @@ async function carryClaudeAnswers({ claudeConfigFiles, copyIncludesDecision, log
 
 export class SessionControlWiring {
   readonly squads: SquadStore;
-  readonly delivery: ReturnType<typeof createSquadDelivery>;
+  readonly delivery: ReturnType<typeof createSquadDelivery> & WithSendNow;
   readonly control: ReturnType<typeof withQueueTools>;
   /** What the core is made from, for the tools of the apps outside Axiboard too (external-apps-wiring.ts). */
   readonly host: ControlDeps & { app: ManageSources };
@@ -238,16 +239,17 @@ export class SessionControlWiring {
   // --- What the parts ask of the app ---
 
   /** Typed into Claude's and Codex's terminal; sent to OpenCode through its service, never typed there. */
-  private makeDelivery(): ReturnType<typeof createSquadDelivery> {
+  private makeDelivery(): ReturnType<typeof createSquadDelivery> & WithSendNow {
     const { activeSessions, make } = this.deps;
-    return make.createSquadDelivery({
+    const options: SquadDeliveryOptions = {
       stateOf: id => this.deliveryState(id),
       write: createTypeIntoSession(() => ({ activeSessions })).typeIntoSession,
       confirmIdle: async id => (await this.opencode.state(id)) === 'idle',
       sendPrompt: (id, line, messageId) => this.opencode.prompt(id, line, messageId),
       findPrompt: (id, messageId) => this.opencode.findPrompt(id, messageId),
       newMessageId,
-    });
+    };
+    return withSendNow(make.createSquadDelivery(options), options);
   }
 
   private controlDeps(): ControlDeps & { app: ManageSources } {

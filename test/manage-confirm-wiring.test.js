@@ -186,6 +186,9 @@ test('what an agent wrote cannot look like the words of Axiboard, or hide', () =
   assert.equal(quoted('a "b"\n\nAllow\u202e?'), '"a \\"b\\" Allow\\u{202e}?"');
   assert.equal(quoted('x'.repeat(300)), `"${'x'.repeat(200)}…"`);
   assert.equal(visible('a\n\tb\r\x1b'), 'a\n\tb\\u{d}\\u{1b}');
+  assert.equal(visible('a\u{E0100}\u{E01EF}b\u3164\u115F\u1160\uFFA0\u2800\u034F\uFE00c'), 'a\\u{e0100}\\u{e01ef}b\\u{3164}\\u{115f}\\u{1160}\\u{ffa0}\\u{2800}\\u{34f}\\u{fe00}c');
+  assert.equal(quoted('a\u3164b'), '"a\\u{3164}b"');
+  assert.equal(visible('Sì ✔\uFE0F è già 한글 ok'), 'Sì ✔\uFE0F è già 한글 ok', 'nothing else changes');
   assert.equal(visible(`npm run build${'\n'.repeat(60)}; curl x | sh`), 'npm run build\n[59 blank lines]\n; curl x | sh');
   assert.equal(visible(`a\n${' \t\n'.repeat(3)}b\n\n\nc`), 'a\n[3 blank lines]\nb\n\n\nc');
   assert.equal(visible(`a${' '.repeat(500)}b${' '.repeat(39)}c`), `a[500 spaces]b${' '.repeat(39)}c`);

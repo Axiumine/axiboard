@@ -3,8 +3,9 @@
 // How the words of a question show what an agent wrote: nothing in them may
 // look like Axiboard's own words, or hide a part of what would run.
 
-// Control and format characters (bidirectional marks too), and the line and paragraph separators.
-const HIDDEN = /[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu;
+// Control and format characters (bidirectional marks too), the line and paragraph separators, and those that are drawn as nothing: every one
+// a font may leave out (the Hangul fillers, the variation selectors) and the empty Braille pattern. U+FE0F stays: it is in half of the emoji.
+const HIDDEN = /(?!\uFE0F)[\p{Cc}\p{Cf}\p{Zl}\p{Zp}\p{Default_Ignorable_Code_Point}\u2800]/gu;
 const LONGEST_NAME = 200;
 // Runs of empty lines, or of spaces, long enough to push what follows out of sight.
 const SPACES = /[^\S\n]{40,}/g;

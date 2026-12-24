@@ -16,7 +16,7 @@ function world({ on = true, locked = false, ...screen } = {}) {
   const state = { on, locked, asked: [], drawn: [], yes: () => Promise.resolve() };
   const fake = fakeEyes(screen);
   const looks = new Looks({
-    eyes: fake.eyes, isOn: () => state.on, isLocked: () => state.locked,
+    eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked),
     drawings: { show: (drawing) => { state.drawn.push(drawing); }, clear: () => { state.drawn.push('cleared'); } },
   });
   const looker = { id: 's1', name: 'Fix the parser', allow: (what) => { state.asked.push(what); return state.yes(what); } };

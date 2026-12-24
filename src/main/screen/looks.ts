@@ -48,7 +48,7 @@ export interface Drawing {
 interface LooksDeps {
   eyes: Eyes;
   isOn: () => boolean;
-  isLocked: () => boolean;
+  isLocked: () => Promise<boolean>;
   drawings: { show(drawing: Drawing): void; clear(): void };
 }
 
@@ -90,14 +90,14 @@ export class Looks {
   }
 
   async look(looker: Looker, args: LookArgs, signal?: AbortSignal): Promise<ImageAnswer> {
-    this.check(signal);
+    await this.check(signal);
     if (args.shot !== undefined) return this.closer(looker, args.shot, args);
     const taken = await this.take(looker, args, signal);
     return this.answer(looker, taken, wholeOf(taken.picture.size));
   }
 
   async annotate(looker: Looker, { shot: id, marks }: AnnotateArgs): Promise<{ drawn: number; seconds?: number }> {
-    this.check();
+    await this.check();
     const { drawings } = this.deps;
     const shot = this.shots.find(id, looker.id);
     if (!marks.length) {
@@ -113,10 +113,10 @@ export class Looks {
 
   // --- What may be looked at ---
 
-  private check(signal?: AbortSignal): void {
+  private async check(signal?: AbortSignal): Promise<void> {
     if (!this.deps.isOn()) refuse(OFF);
     if (this.deps.eyes.sees === 'nothing') refuse(NO_EYES);
-    if (this.deps.isLocked()) refuse(LOCKED);
+    if (await this.deps.isLocked()) refuse(LOCKED);
     if (signal?.aborted) refuse(CANCELLED);
   }
 
@@ -142,7 +142,7 @@ export class Looks {
   private async takeWindow(looker: Looker, app: string | undefined, signal?: AbortSignal): Promise<Taken> {
     const wanted = chosen(await this.windows(), app);
     await looker.allow({ kind: 'app', app: wanted.app }, signal);
-    this.check(signal);
+    await this.check(signal);
     const window = (await this.windows()).find(({ id }) => id === wanted.id) ?? refuse('The window was closed or hidden before the user answered.');
     const picture = await this.deps.eyes.lookAt(window);
     await this.checkStill(window);
@@ -153,7 +153,7 @@ export class Looks {
   private async takeDisplay(looker: Looker, signal?: AbortSignal): Promise<Taken> {
     await this.windows();
     await looker.allow({ kind: 'screen' }, signal);
-    this.check(signal);
+    await this.check(signal);
     await this.windows();
     const seen = await this.deps.eyes.lookAtDisplay();
     await this.windows();
@@ -163,7 +163,7 @@ export class Looks {
 
   private async takePicked(looker: Looker, signal?: AbortSignal): Promise<Taken> {
     await looker.allow({ kind: 'picked' }, signal);
-    this.check(signal);
+    await this.check(signal);
     const picture = await this.deps.eyes.lookAtPicked() ?? refuse('The user chose nothing to share.');
     return { picture, place: null, window: null };
   }

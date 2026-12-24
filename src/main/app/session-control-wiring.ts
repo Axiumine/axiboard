@@ -38,6 +38,7 @@ import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
 import { createLaunchQuota } from '../launch-quota';
 import { claudeUsage } from '../usage-cache';
 import { lastMessages, type createSessionControl } from '../session-control';
+import { withScreenTools, type ScreenTools } from '../screen/screen-tools';
 import { withQueueTools, type QueueSessions } from '../merge-queue/session-bridge';
 import type { SessionHost } from '../merge-queue/session-place';
 import type { FixerHost } from '../merge-queue/fixers';
@@ -152,6 +153,8 @@ export class SessionControlWiring {
   readonly host: ControlDeps & { app: ManageSources };
   /** The merge queue's tools, once the app has made the queue (merge-queue-wiring.ts). */
   private queueSessions: QueueSessions | null = null;
+  /** The tools that look at the screen, once the app has made them (screen-wiring.ts). */
+  private screenTools: ScreenTools | null = null;
   readonly tokens: ControlTokens;
   readonly opencode: OpencodeTools;
   /** The MCP server, and what each session gets to reach it. */
@@ -175,7 +178,7 @@ export class SessionControlWiring {
     this.delivery = this.makeDelivery();
     this.confirmations = createConfirmations(deps);
     this.host = this.controlDeps();
-    this.control = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
+    this.control = withScreenTools(withQueueTools(make.createSessionControl(this.host), () => this.queueSessions), () => this.screenTools);
     this.changeView = this.makeChangeView();
     registerSessionChanges(deps.ipcMain, this.changeView);
     // Every event from the start of the app, not from when the server runs.
@@ -226,6 +229,10 @@ export class SessionControlWiring {
 
   serveQueue(sessions: QueueSessions): void {
     this.queueSessions = sessions;
+  }
+
+  serveScreen(tools: ScreenTools): void {
+    this.screenTools = tools;
   }
 
   // --- What the parts ask of the app ---

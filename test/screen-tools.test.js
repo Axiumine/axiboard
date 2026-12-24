@@ -21,7 +21,7 @@ function world({ on = true, sees = 'windows', mayLook = true } = {}) {
   const logged = [];
   const drawn = [];
   const { eyes } = fakeEyes({ sees });
-  const looks = new Looks({ eyes, isOn: () => on, isLocked: () => false, drawings: { show: (drawing) => { drawn.push(drawing); }, clear: () => {} } });
+  const looks = new Looks({ eyes, isOn: () => on, isLocked: () => Promise.resolve(false), drawings: { show: (drawing) => { drawn.push(drawing); }, clear: () => {} } });
   const allowed = [];
   const lookers = {
     mayLook: () => mayLook,

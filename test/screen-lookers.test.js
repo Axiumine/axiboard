@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Who may look at the screen (src/main/screen/lookers.ts): a session the user
-// started, after a yes on the computer, and a step of a plan they approved.
+// started, after a yes on the computer.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { SessionLookers, planLooker } = require(srcPaths.file('src/main/screen/lookers'));
+const { SessionLookers } = require(srcPaths.file('src/main/screen/lookers'));
 const { Consents, CONSENT_MS } = require(srcPaths.file('src/main/screen/consents'));
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
-const { PlanProposals } = require(srcPaths.file('src/main/manage/plan-proposals'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
 const saying = reason => err => err instanceof Refusal && reason.test(err.message);
@@ -17,11 +16,11 @@ const FIREFOX = { kind: 'app', app: 'Firefox' };
 
 /** Sessions, what is known of them, and the questions they ask. */
 function world(meta = {}) {
-  const state = { now: 0, metas: { s1: meta }, live: true };
+  const state = { now: 0, metas: { s1: meta }, live: true, keys: 'Ctrl+Alt+Backspace' };
   const confirmations = new Confirmations({ changed: () => {} });
   const consents = new Consents({ given: () => {}, now: () => state.now });
   const lookers = new SessionLookers({
-    consents, stopKeys: 'Ctrl+Alt+Backspace', app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }),
+    consents, stopKeys: () => state.keys, app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }),
     db: { getMeta: id => state.metas[id], getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) },
     liveState: () => (state.live ? { sessionId: 's1', type: 'cli', projectPath: '/work/app', runtime: 'codex' } : null),
   });
@@ -46,8 +45,15 @@ test('a session of the user\'s asks them, on the computer alone and with a click
   assert.match(said['It sees'], /window of this program, each time it asks/);
   assert.match(said['It goes to'], /The model of Codex/);
   assert.match(said['It may draw'], /30 seconds/);
-  assert.match(said['To end it'], /^Press Ctrl\+Alt\+Backspace, or turn it off in Settings › Features/);
+  assert.match(said['To end it'], /^Press Ctrl\+Alt\+Backspace, or turn it off in Settings › Features\.$/);
   assert.deepEqual(confirmations.forPhones(), []);
+});
+
+test('keys that another program has are not named in the question', async () => {
+  const { allow, state } = world();
+  state.keys = null;
+  const { details } = await allow(FIREFOX);
+  assert.equal(details.at(-1).value, 'Turn it off in Settings › Features.');
 });
 
 test('the question of the whole screen, and of what the user picks, say what is seen', async () => {
@@ -102,34 +108,4 @@ test('only a session the user started may look: from the window, the phone or by
     assert.equal(may(meta), false, JSON.stringify(meta));
     assert.throws(() => world(meta).lookers.of('s1'), saying(/Only a session the user started/));
   }
-});
-
-// --- A step of a plan ---
-
-const step = (id, apps) => ({ id, text: 'Export it', apps, sessions: [] });
-function approved(mode = 'do-it') {
-  const plans = new PlanProposals({ changed: () => {} });
-  const plan = plans.propose({ goal: 'Export', steps: [step('a', ['Google Chrome', 'Gimp'])], risks: [], touches: [], alternatives: [], questions: [] }, 'click');
-  plans.inSight(plan, 1, true);
-  assert.equal(plans.approve(plan, mode), 'approved');
-  return { plans, begun: plans.begin(plan, 'a') };
-}
-
-test('a step looks at the apps the user approved, as the system writes them, and at nothing else', async () => {
-  const { plans, begun } = approved();
-  const looker = planLooker(plans, begun);
-  await looker.allow({ kind: 'app', app: 'google-chrome' });
-  await looker.allow({ kind: 'app', app: 'org.gimp.GIMP' });
-  for (const wanted of [FIREFOX, { kind: 'app', app: 'Chrome' }, { kind: 'screen' }, { kind: 'picked' }]) await assert.rejects(looker.allow(wanted), saying(/The plan the user approved does not say/));
-  assert.match(looker.id, /^plan:/);
-  assert.equal(looker.name, 'your plan');
-});
-
-test('a step that is over, was stopped or is the user\'s own to do looks at nothing', async () => {
-  const { plans, begun } = approved();
-  const looker = planLooker(plans, begun);
-  plans.stop();
-  await assert.rejects(looker.allow({ kind: 'app', app: 'Gimp' }), saying(/The plan the user approved does not say/));
-  const guided = approved('guide');
-  await assert.rejects(planLooker(guided.plans, guided.begun).allow({ kind: 'app', app: 'Gimp' }), saying(/does not say/));
 });

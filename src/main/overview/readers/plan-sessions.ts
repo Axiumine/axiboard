@@ -6,10 +6,12 @@ import type { PlanSession, PlanSessionsSource, PlanSessionState } from '../../..
 import type { ProjectPlan } from '../../../../shared/src/remote/dto';
 import type { SessionState } from '../../session-states';
 import type { ProjectSessions } from '../project-sessions';
-import { listIn, type SourceReader } from '../reading';
+import type { SourceReader } from '../reading';
+import { OPEN_EVENTS, openStates, type OpenSessionsDeps } from './sessions';
 
 export interface PlanSessionsDeps {
-  sessions: Pick<ProjectSessions, 'ownerOf' | 'titleOf'>;
+  pendingDiffs: OpenSessionsDeps['pendingDiffs'];
+  sessions: Pick<ProjectSessions, 'ownerOf' | 'idNow' | 'titleOf'>;
   isArchived: (sessionId: string) => boolean;
 }
 
@@ -20,9 +22,9 @@ interface Link { file: string; itemText: string; sessionId: string; kind: string
 const LISTED = 50;
 const placeOf = ({ state }: PlanSession): number => (state === 'working' ? 0 : 1);
 
-function stateOf(live: SessionState | undefined): PlanSessionState {
+function stateOf(live: SessionState | undefined, isAsked: boolean): PlanSessionState {
   if (!live || live.exited) return 'closed';
-  if (live.attention) return 'waiting';
+  if (live.attention || isAsked) return 'waiting';
   return live.busy || live.subagents ? 'working' : 'open';
 }
 
@@ -38,23 +40,22 @@ function itemOf(plan: ProjectPlan): (link: Link) => string | null {
 }
 
 /** The last link of each session: a session may be started again from another item. */
-function lastLinks(links: readonly Link[]): Link[] {
-  const started = links.filter(({ kind, file }) => kind === 'started' && file === 'plan');
+function lastLinks(links: readonly Link[], idNow: ProjectSessions['idNow']): Link[] {
+  const started = links.filter(({ kind, file }) => kind === 'started' && file === 'plan').map(link => ({ ...link, sessionId: idNow(link.sessionId) }));
   return [...new Map(started.map(link => [link.sessionId, link])).values()];
 }
 
-export function planSessionsReader({ sessions, isArchived }: PlanSessionsDeps): SourceReader<PlanSessionsSource, 'now'> {
+export function planSessionsReader({ pendingDiffs, sessions, isArchived }: PlanSessionsDeps): SourceReader<PlanSessionsSource, 'now'> {
   return {
     kind: 'now',
-    events: ['project-plan-changed', 'cli-busy-state', 'terminal-notification', 'confirmations-changed', 'process-exited', 'session-detected', 'session-forked'],
+    events: ['project-plan-changed', 'projects-changed', ...OPEN_EVENTS],
     async read({ id }, { ask }) {
-      const [plan, states] = await Promise.all([ask<ProjectPlan & { links?: Link[] }>('get-project-plan', id, { archive: true }), ask<unknown>('get-session-states')]);
-      const live = new Map((listIn(states, 'the live sessions') as SessionState[]).map(state => [state.sessionId, state]));
+      const [plan, { states, asked }] = await Promise.all([ask<ProjectPlan & { links?: Link[] }>('get-project-plan', id, { archive: true }), openStates(ask, { pendingDiffs, sessions })]);
       const textOf = itemOf(plan);
-      const listed = lastLinks(plan.links ?? [])
+      const listed = lastLinks(plan.links ?? [], sessions.idNow)
         .filter(({ sessionId }) => sessions.ownerOf(sessionId) !== undefined && !isArchived(sessionId))
         .map((link): PlanSession => ({
-          sessionId: link.sessionId, title: sessions.titleOf(link.sessionId), state: stateOf(live.get(link.sessionId)), item: textOf(link), startedAt: Date.parse(link.at),
+          sessionId: link.sessionId, title: sessions.titleOf(link.sessionId), state: stateOf(states.get(link.sessionId), asked.has(link.sessionId)), item: textOf(link), startedAt: Date.parse(link.at),
         }))
         .sort((a, b) => placeOf(a) - placeOf(b) || b.startedAt - a.startedAt);
       return { value: { sessions: listed.slice(0, LISTED), total: listed.length } };

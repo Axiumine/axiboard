@@ -5,6 +5,7 @@
 // session that waits for one.
 
 import type { Confirmation } from '../../common/ipc/confirmations-api';
+import { CONFIRM_PREFIX } from '../alert-words';
 import type { Sink } from '../broadcast';
 import { registerConfirmations } from '../ipc/confirmations';
 import type { IpcMainLike } from '../ipc/handler-types';
@@ -43,12 +44,12 @@ interface Marked {
  */
 function startWaiting({ activeSessions, emit }: ConfirmationWiringDeps, { sessionId, title, client }: Confirmation): Marked {
   if (client !== undefined) {
-    emit('client-question', sessionId, `Waits for your answer: ${title}`);
+    emit('client-question', sessionId, CONFIRM_PREFIX + title);
     return { sessionId, session: undefined, isClient: true };
   }
   const session = liveSession(activeSessions, sessionId);
   if (session) session._confirming = true;
-  emit('terminal-notification', sessionId, `Waits for your answer: ${title}`, 'attention');
+  emit('terminal-notification', sessionId, CONFIRM_PREFIX + title, 'attention');
   return { sessionId, session, isClient: false };
 }
 

@@ -25,6 +25,8 @@ const NOT_DONE: Record<Exclude<Outcome, 'yes'>, RequestState> = {
 export type RequestState = { status: 'waiting' | 'refused' | 'expired' | 'failed'; message: string } | { status: 'done'; result: unknown };
 
 export interface Asking {
+  /** The project it is about: its Overview shows the question too. */
+  projectId?: string;
   tool: string;
   title: string;
   details: ConfirmationDetail[];

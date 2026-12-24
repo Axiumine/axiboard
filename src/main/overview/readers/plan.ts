@@ -4,7 +4,7 @@
 // widgets count by, which are those of this computer, whatever time a phone that shows them has.
 import type { ProjectPlan } from '../../../../shared/src/remote/dto';
 import type { PlanCloser, PlanSource, PlanWeek } from '../../../../shared/src/overview/sources-plan';
-import { dayText, monthOf } from '../../../../shared/src/overview/when';
+import { dateText, monthOf } from '../../../../shared/src/overview/when';
 import type { ProjectSessions } from '../project-sessions';
 import type { SourceReader } from '../reading';
 
@@ -42,7 +42,7 @@ function weeksAt(now: number): PlanWeek[] {
 
 function sinceOf({ datesSince }: ProjectPlan, now: number): PlanSource['since'] {
   const at = Date.parse(datesSince ?? '');
-  return Number.isNaN(at) ? null : { at, day: dayText(at, now) };
+  return Number.isNaN(at) ? null : { at, day: dateText(at, now) };
 }
 
 export const planReader = (deps: PlanReaderDeps): SourceReader<PlanSource, 'now'> => ({

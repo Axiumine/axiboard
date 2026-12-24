@@ -3,11 +3,8 @@
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
 import { placeOfFile } from '../../../../shared/src/overview/paths';
 import type { Action } from '../../../../shared/src/overview/types';
-import { openInApp } from '../../app/shell/open-in-app';
-import { openSessions, sessionMap } from '../../app/shell/state';
 import { scheduleReview } from '../activity/open-session';
 import { wantJob } from '../factory/pending-job';
-import { setProjectGitView } from '../git-workspace/workspace';
 import { wantMr } from '../gitlab/mrs/wanted-mr';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectProjectFile } from '../project-page/project-files';
@@ -17,40 +14,30 @@ import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
-import { readSourcesAgain } from './use-sources';
+import { GIT_OPENERS, rowIsOld, showRepositories } from './git-openers';
+import { SESSION_OPENERS } from './session-openers';
 
 /** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
-const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<void> => showTab(run, 'git', () => {
-  setProjectGitView(run.project, view, repoPath);
-  want?.();
-});
+const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<boolean> => showRepositories(run, { view, repoPath }, want);
 
 /** The Plan tab, on a phase. */
-async function showPhase(run: Run, id: string): Promise<void> {
+async function showPhase(run: Run, id: string): Promise<boolean> {
   if (!await wantPhase(run.project, id)) throw new Gone('This phase is no longer in the plan.');
-  await showTab(run, 'plan');
+  return showTab(run, 'plan');
 }
 
 /** A tab, and in it the view or the thing that is named. */
-function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<void> {
-  if (view && tab === 'git') return showGit(run, view, repoPath);
+function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<boolean> {
+  if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
   return view && tab === 'plan' ? showPhase(run, view) : showTab(run, tab);
 }
 
-/** What was pressed is not open any more, as the view it opened found out: the widget's row is old. */
-const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
-
 /** A file of the project's folder or of an attached one, in the Files tab: `path` is whole, or from the project's folder. */
-function openFile({ path }: { path: string }, run: Run): Promise<void> {
+function openFile({ path }: { path: string }, run: Run): Promise<boolean> {
   const { project } = run;
   const file = placeOfFile([project.root, ...(project.folders ?? []).map(folder => folder.path)], path);
   if (!file) throw new Error('This file is not in a folder of the project.');
   return showTab(run, 'files', () => selectProjectFile(project, file.path, file.root));
-}
-
-function openSession({ id }: { id: string }): void {
-  if (!sessionMap().has(id) && !openSessions.has(id)) throw new Gone('This session is no longer here.');
-  openInApp({ kind: 'session', sessionId: id });
 }
 
 /** The menu of the CLIs that can start on a phase, an item or a todo, as in their own tab. */
@@ -74,8 +61,9 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
 }
 
 export const OPENERS: Handlers = {
+  ...GIT_OPENERS,
+  ...SESSION_OPENERS,
   'open-tab': openTab,
-  'open-session': openSession,
   'open-file': openFile,
   'open-url': async ({ url }) => { await window.api.openExternal(url); },
   'open-pull-request': ({ repoPath, number }, run) => showGit(run, 'pulls', repoPath, () => {

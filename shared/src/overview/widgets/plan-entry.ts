@@ -29,13 +29,10 @@ function entryRow({ id, line, text, done }: PlanItem, { file, canChange }: { fil
   };
 }
 
-/** “1 phase”, “7 phases”. */
-const countOf = (count: number, one: string): string => `${count} ${one}${count === 1 ? '' : 's'}`;
-
 /** Which of the weeks is the one `now` is in: the last that has begun. */
 const weekAt = (weeks: PlanSource['weeks'], now: number): number => weeks.filter(({ at }) => at <= now).length - 1;
 
 /** What is said while the first of the weeks told is not all counted. */
 const countingNote = ({ since, weeks }: PlanSource): { note?: string } => (since && since.at > (weeks[0]?.at ?? Infinity) ? { note: `Counting since ${since.day}` } : {});
 
-export { countingNote, countOf, entryRow, isReadOnly, readOnlyNote, undatedText, weekAt };
+export { countingNote, entryRow, isReadOnly, readOnlyNote, undatedText, weekAt };

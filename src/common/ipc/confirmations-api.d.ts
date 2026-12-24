@@ -15,6 +15,8 @@ export interface Confirmation {
   from: string;
   /** The name of the app outside Axiboard that asks: there is then no session, and `sessionId` is of no use to open one. */
   client?: string;
+  /** The project that app asks about, when there is one. */
+  projectId?: string;
   tool: string;
   title: string;
   details: ConfirmationDetail[];

@@ -11,7 +11,8 @@ import type { Action, Row, Tone, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
-import { countingNote, countOf, entryRow, isReadOnly, readOnlyNote, undatedText, weekAt } from './plan-entry';
+import { countingNote, entryRow, isReadOnly, readOnlyNote, undatedText, weekAt } from './plan-entry';
+import { countOf, nameOf } from './session-words';
 
 /** The phase the plan is at: the first one that is not done, of those not in the archive. */
 const currentPhase = ({ plan }: ProjectPlan): Phase | undefined => active(plan.phases).find(({ done }) => !done);
@@ -101,7 +102,7 @@ function sessionRow({ sessionId, title, state, item, startedAt }: PlanSession, n
   const open: Action = { op: 'open-session', id: sessionId };
   const when = agoText(startedAt, now);
   return {
-    key: sessionId, icon: 'session', ...said, text: title || 'New session', open,
+    key: sessionId, icon: 'session', ...said, text: nameOf(title), open,
     ...(item !== null && { detail: item }),
     ...(when && { meta: when }),
     buttons: [{ label: button, action: open }],

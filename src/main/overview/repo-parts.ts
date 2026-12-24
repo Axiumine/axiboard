@@ -3,31 +3,41 @@
 // How a source reads several repositories, for every source that does: each by itself, a few at a time. One that fails
 // keeps what it gave before, with the time of that, and says why it failed; one that is no longer in the project is not
 // kept. The source fails as a whole only when none could be read, and then the hub keeps its last value.
+//
+// Those on this computer (`git`, `hg`) are watched from before they are read (hub.ts), and each has a time of its own: a
+// repository on a disk that does not answer takes nothing from the others.
 import type { RepoPart } from '../../../shared/src/overview/sources';
 import { messageOf } from '../../common/unknown-values';
 import { mapLimit } from '../disk-usage';
 import { retryIn, SourceError, type Answered, type OverviewRepo, type ReadTools } from './reading';
 import { startTimeLimit, type TimeLimit } from './time-limit';
 
-/** Repositories read at a time: each is a program and its network. */
+/** Repositories read at a time: each is a program and its network, or a program that reads the disk. */
 const AT_ONCE = 4;
 /** Less than a whole source has (hub.ts), so that a repository that never answers does not take the others with it. */
 const REPOS_MS = 45_000;
+/** What one repository on this computer has of it. */
+const LOCAL_MS = 20_000;
 
-type Service = 'github' | 'gitlab';
-const SERVICES = ['github', 'gitlab'] as const;
-const SERVICE_NAMES: Record<Service, string> = { github: 'GitHub', gitlab: 'GitLab' };
-/** There is no login to ask with: the command of the service is missing, or signed out. */
-const SIGNED_OUT = new Set(['gh-missing', 'gh-auth', 'glab-missing', 'glab-auth']);
+const SERVICES = ['github', 'gitlab', 'git', 'hg'] as const;
+type Service = (typeof SERVICES)[number];
+const SERVICE_NAMES: Record<Service, string> = { github: 'GitHub', gitlab: 'GitLab', git: 'Git', hg: 'Mercurial' };
+/** There is nothing to ask with: the command of the service is missing, or signed out. */
+const SIGNED_OUT = new Set(['gh-missing', 'gh-auth', 'glab-missing', 'glab-auth', 'hg-missing']);
 
 /** What one repository gives: `total` is how many there are, more than the items when they are too many to list. */
 export interface PartRead<T> { items: T[]; total: number }
 
-/** How a source reads a repository of one service: with the `ask` it is given, which ends with its time. */
+/**
+ * How a source reads a repository of one service: with the `ask` it is given, which ends with its time, or with programs it
+ * starts itself, each through `within`, so that none starts after that.
+ */
 export interface ServicePlan<T> {
-  read: (repo: OverviewRepo, ask: ReadTools['ask']) => Promise<PartRead<T>>;
-  /** What to say while nobody is signed in: "Sign in to GitHub to see pull requests". */
+  read: (repo: OverviewRepo, ask: ReadTools['ask'], within: TimeLimit['within']) => Promise<PartRead<T>>;
+  /** What to say while nobody is signed in, or the program is missing: "Sign in to GitHub to see pull requests". */
   signIn: string;
+  /** For git: each folder by itself, and not each repository once. */
+  isByCheckout?: true;
 }
 
 export interface PartsPlan<T> {
@@ -48,19 +58,28 @@ type Failed = Place & { error: unknown };
 async function placesOf<T>({ repos }: ReadTools<PartsValue<T>>, { services }: PartsPlan<T>): Promise<Place[]> {
   const wanted = SERVICES.filter(service => services[service]);
   const lists = await Promise.all(wanted.map(async service =>
-    (await repos(service)).map((repo): Place => ({ repo, service: repo.unread?.isKnown === false ? null : service }))));
+    (await repos(services[service]?.isByCheckout ? 'checkout' : service)).map((repo): Place => ({ repo, service: repo.unread?.isKnown === false ? null : service }))));
   return [...new Map(lists.flat().map(place => [place.repo.key, place])).values()];
 }
 
+const lateAfter = (ms: number): string => `It did not answer within ${ms / 1000} seconds.`;
+
+const isLocal = (service: Service | null): service is 'git' | 'hg' => service === 'git' || service === 'hg';
+
 async function readPlace<T>(place: Place, { services }: PartsPlan<T>, tools: ReadTools<PartsValue<T>>, limit: TimeLimit): Promise<Outcome<T>> {
   const { repo, service } = place;
+  const own = isLocal(service) ? startTimeLimit(LOCAL_MS, lateAfter(LOCAL_MS)) : null;
+  const within: TimeLimit['within'] = work => limit.within(() => (own ? own.within(work) : work()));
   try {
     const how = service && services[service];
     if (repo.unread || !how) throw new SourceError(repo.unread?.message ?? 'It could not be read.');
-    const { items, total } = await limit.within(() => how.read(repo, (channel, ...args) => limit.within(() => tools.ask(channel, ...args))));
+    if (isLocal(service)) await within(() => tools.watch(service, repo.path));
+    const { items, total } = await within(() => how.read(repo, (channel, ...args) => within(() => tools.ask(channel, ...args)), within));
     return { ...place, part: { key: repo.key, name: repo.name, service, repoPath: repo.path, items, total, readAt: tools.now() } };
   } catch (error) {
     return { ...place, error };
+  } finally {
+    own?.end();
   }
 }
 
@@ -74,7 +93,7 @@ function failedPart<T>({ repo, service }: Place, before: RepoPart<T> | undefined
   };
 }
 
-/** The services whose repositories were all asked for in vain, for want of a login. */
+/** The services whose repositories were all asked for in vain, for want of a login or of a program. */
 function signedOutOf<T>(outcomes: readonly Outcome<T>[]): Service[] {
   return SERVICES.filter((service) => {
     const asked = outcomes.filter(one => one.service === service && !one.repo.unread);
@@ -99,17 +118,22 @@ function partsOf<T>(outcomes: readonly Outcome<T>[], { services }: PartsPlan<T>,
     failedPart<T>({ repo: { key: service, name: SERVICE_NAMES[service], path: '' }, service }, undefined, { message: services[service]?.signIn ?? '' }))];
 }
 
-/** None could be read: a login is missing, or the source fails with the error that can be tried again first. */
+/** None could be read: a login or a program is missing, or the source fails with the error that can be tried again first. */
 function noneOf<T>(failed: readonly Failed[], { services }: PartsPlan<T>, now: number): Answered<PartsValue<T>> {
-  const first = failed.filter(one => !isSignedOut(one)).sort((a, b) => retryIn(a.error, now) - retryIn(b.error, now)).at(0);
+  // A folder that is gone may be none of these repositories: what keeps the known ones from being read comes before it.
+  const known = failed.filter(({ service }) => service);
+  const first = (known.length ? known : failed).filter(one => !isSignedOut(one)).sort((a, b) => retryIn(a.error, now) - retryIn(b.error, now)).at(0);
   if (first) throw first.error;
-  const service = failed.some(one => one.service === 'github') ? 'github' : 'gitlab';
-  return { missing: services[service]?.signIn ?? '', act: { label: 'Sign in', action: { op: 'sign-in', service } }, isSignedOut: true };
+  const service = SERVICES.find(name => failed.some(one => one.service === name)) ?? 'github';
+  const missing = services[service]?.signIn ?? '';
+  // A program that is missing is not a thing to sign in to.
+  if (isLocal(service)) return { missing, isSignedOut: true };
+  return { missing, act: { label: 'Sign in', action: { op: 'sign-in', service } }, isSignedOut: true };
 }
 
 /** Reads every repository of the plan's services, and puts together what they give. */
 export async function readParts<T>(tools: ReadTools<PartsValue<T>>, plan: PartsPlan<T>): Promise<Answered<PartsValue<T>>> {
-  const limit = startTimeLimit(REPOS_MS, `It did not answer within ${REPOS_MS / 1000} seconds.`);
+  const limit = startTimeLimit(REPOS_MS, lateAfter(REPOS_MS));
   try {
     const places = await placesOf(tools, plan);
     if (!places.length) return { missing: plan.none };

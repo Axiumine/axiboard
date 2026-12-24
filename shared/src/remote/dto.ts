@@ -49,6 +49,8 @@ export type Confirmation = {
   id: string; sessionId: string; from: string; tool: string; title: string; details: { label: string; value: string }[]; askedAt: number; expiresAt: number;
   /** The id of the app outside Axiboard that asks, when it is no session (client-id.ts); none from an older desktop. */
   client?: string;
+  /** The project that app asks about, when there is one; none from an older desktop. */
+  projectId?: string;
 };
 export type ContextUsage = { tokens: number; window: number | null };
 

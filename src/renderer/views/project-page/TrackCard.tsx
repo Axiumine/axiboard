@@ -203,18 +203,29 @@ function trackMenuAt(project: ShellProject, track: ShellTrack, e: { preventDefau
   call.showContextMenu(call.trackMenuItems(project, track), { x: e.clientX, y: e.clientY });
 }
 
-/** The page's cards drawn by React, by element: how to draw one again in place. */
-const cardRedraws = new WeakMap<Element, () => void>();
+/** What a card is of. */
+interface CardOf { project: ShellProject; track: ShellTrack | null }
+
+/** The page's cards drawn by React, by element: how to draw one again in place, with the project as it is now when that is given. */
+const cardRedraws = new WeakMap<Element, (now?: CardOf) => void>();
 
 /** A track's card in the Overview's tree. */
-export function TrackCard({ project, track }: { project: ShellProject; track: ShellTrack | null }): ReactElement {
+export function TrackCard(given: CardOf): ReactElement {
   const [, redraw] = useState(0);
+  // A refresh of the sessions alone brings another project here, not to what drew the card: it holds until the card is given a new one.
+  const [fresh, setFresh] = useState<{ now: CardOf; from: ShellProject } | null>(null);
+  const { project, track } = fresh?.from === given.project ? fresh.now : given;
+  const from = useRef(given.project);
+  useLayoutEffect(() => { from.current = given.project; });
   const card = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const el = card.current;
     /* v8 ignore if -- the card is attached before its layout effect runs */
     if (!el) return undefined;
-    cardRedraws.set(el, () => flushSync(() => redraw(n => n + 1)));
+    cardRedraws.set(el, now => flushSync(() => {
+      redraw(n => n + 1);
+      if (now) setFresh({ now, from: from.current });
+    }));
     return () => { cardRedraws.delete(el); };
   }, []);
   const { model, className, sessionKey, doneKey, archivedKey } = trackCardDraw(project, track);
@@ -230,7 +241,7 @@ export function TrackCard({ project, track }: { project: ShellProject; track: Sh
       <TrackCardParts
         model={model}
         onToggle={() => { toggleDone(doneKey, model.collapsed); redraw(n => n + 1); }}
-        onArchived={() => toggleArchived(archivedKey, model.archivedOpen)}
+        onArchived={() => { toggleArchived(archivedKey, model.archivedOpen); redraw(n => n + 1); }}
       />
     </div>
   );
@@ -249,10 +260,10 @@ export function TrackCards({ project }: { project: ShellProject }): ReactNode {
 }
 
 /** Draw a card of the Overview's tree again in place (its sessions changed); false for a card that is not one. */
-export function redrawTrackCard(card: Element): boolean {
+export function redrawTrackCard(card: Element, now?: CardOf): boolean {
   const redraw = cardRedraws.get(card);
   if (!redraw) return false;
-  redraw();
+  redraw(now);
   return true;
 }
 

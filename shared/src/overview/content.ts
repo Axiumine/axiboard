@@ -8,7 +8,19 @@ import type { Bar, Body, Figure, Row } from './types';
 
 type RowsBody = Extract<Body, { kind: 'rows' }>;
 
-const isTall = ({ detail, buttons }: Row): boolean => !!detail && !!buttons?.length;
+const isTall = ({ detail, buttons, lines }: Row): boolean => !!detail && (!!buttons?.length || lines !== undefined);
+
+/** Its detail goes under the text only where no row goes out of sight for it. */
+const mayBeShort = (row: Row): boolean => !isTall(row) || (row.lines === 1 && !row.buttons?.length);
+
+/** The letters a line of a detail has room for in the least wide card; with a larger text it ends sooner, cut. */
+const LETTERS = 38;
+
+/** The lines the detail of a tall row has, when it may take `most`: a text that needs fewer leaves some room. */
+function linesOf({ detail = '', lines = 1 }: Row, most: number): number {
+  const needed = detail.split('\n').reduce((sum, line) => sum + Math.max(1, Math.ceil(line.length / LETTERS)), 0);
+  return Math.min(lines, most, needed);
+}
 
 /** All that a row says: a narrow card leaves some of it out, and a long text is cut. */
 const allOf = ({ text, state, detail, meta }: Row): string => [text, state, detail, meta].filter(Boolean).join(' · ');
@@ -35,15 +47,39 @@ function roomIn(fit: CardFit, body: RowsBody, height: number): { room: number; p
 /** Ticked, or said to be done where nothing can be ticked: “done”, or “4/4 done” of a phase. */
 const isDone = ({ check, state = '' }: Row): boolean => check?.done ?? /(^|\d )done$/.test(state);
 
+const headingsIn = (rows: readonly Row[]): number => rows.filter(({ isHeading }) => isHeading).length;
+
+/** What was placed without a heading that has nothing under it, and with the headings out of what is counted. */
+function withoutHeadings({ from, count, more }: Fit, rows: readonly Row[]): Fit {
+  const shown = rows.slice(from, from + count);
+  const kept = more > 0 ? shown.slice(0, shown.findLastIndex(({ isHeading }) => !isHeading) + 1) : shown;
+  return { from, count: kept.length, more: more - (headingsIn(rows) - headingsIn(shown)) };
+}
+
+type Placed = Fit & {
+  /** Each row takes one line, those that could take two as well: the card is too low for them. */
+  allShort: boolean;
+  /** How many lines a detail may take (linesOf). */
+  lines: number;
+};
+
 /**
- * The rows that fit in `room`, with the height `heightOf` gives each; in a card too low for the first of two lines, each of
- * them takes one.
+ * The rows that fit in `room`, with the height `heightOf` gives each when its detail takes one line. A detail has more lines
+ * when no row goes out of sight for it. `total` is without the headings.
  */
-function placeRows(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: { room: number; total: number; heightOf: (row: Row) => number }): Fit & { allShort: boolean } {
+function placeRows(fit: CardFit, rows: readonly Row[], { room, total, heightOf }: { room: number; total: number; heightOf: (row: Row) => number }): Placed {
   const firstOpen = rows.findIndex((row) => !isDone(row));
-  const counts = { total, done: Math.max(0, firstOpen) };
-  const placed = fit.fitRows(room, rows.map(heightOf), counts);
-  return placed.count ? { ...placed, allShort: false } : { ...fit.fitRows(room, rows.map(() => fit.heights.row), counts), allShort: true };
+  const counts = { total: total + headingsIn(rows), done: Math.max(0, firstOpen) };
+  const placeWith = (lines: number): Fit => withoutHeadings(fit.fitRows(room, rows.map((row) => heightOf(row) + (linesOf(row, lines) - 1) * fit.heights.under), counts), rows);
+  const short = fit.fitRows(room, rows.map(() => fit.heights.row), counts);
+  const placed = placeWith(1);
+  let lines = Math.max(1, ...rows.map((row) => row.lines ?? 1));
+  while (lines > 1 && placeWith(lines).count < placed.count) lines -= 1;
+  const isBetterShort = placed.count < short.count && rows.every(mayBeShort);
+  if (placed.count && !isBetterShort) return { ...placed, allShort: false, lines };
+  // Where only a heading fits, the first row under it takes its place.
+  const from = short.count === 1 && short.more > 0 && rows[short.from]?.isHeading ? short.from + 1 : short.from;
+  return { ...withoutHeadings({ ...short, from }, rows), allShort: true, lines: 1 };
 }
 
 /** “+3 more”; when no row has room beside it, only how many there are to see. */
@@ -80,4 +116,4 @@ function columnsWithText(bars: readonly Bar[]): ReadonlySet<number> {
 const barText = ({ label, text, title }: Bar): string => title ?? `${label}: ${text}`;
 
 export type { RowsBody };
-export { allOf, barText, columnsWithText, isLong, isTall, moreText, percentOf, placeFigures, placeRows, roomIn, wordsOf };
+export { allOf, barText, columnsWithText, isLong, isTall, linesOf, moreText, percentOf, placeFigures, placeRows, roomIn, wordsOf };

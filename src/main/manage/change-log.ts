@@ -146,6 +146,13 @@ export class ChangeLog {
   }
 }
 
+/** The last changes made to a project, or by its sessions, the newest first. */
+export function changesAbout(database: Database.Database, projectId: string, limit: number): Change[] {
+  database.exec(SCHEMA);
+  const rows = database.prepare<[string, string, number], ChangeRow>('SELECT * FROM session_changes WHERE projectId = ? OR targetProjectId = ? ORDER BY id DESC LIMIT ?');
+  return rows.all(projectId, projectId, limit).map(changeOf);
+}
+
 /** A project is deleted: what its sessions did and what was done to it or to them goes. `sessionIds` are its sessions. */
 export function forgetChanges(database: Database.Database, projectId: string, sessionIds: readonly string[]): void {
   database.exec(SCHEMA);

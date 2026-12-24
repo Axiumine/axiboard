@@ -18,7 +18,7 @@ import {
   gitGraphSaveUiPrefs, gitGraphState, gitGraphSyncSlices, gitGraphTabState, gitGraphTakeSelection, gitGraphWhileShown,
 } from './state';
 import { createElement } from 'react';
-import { GitGraphReadingRepository, gitGraphCatchUp, gitGraphClearForSelection, gitGraphPaint } from './paint';
+import { GitGraphReadingRepository, gitGraphCatchUp, gitGraphClearForSelection, gitGraphGoOn, gitGraphPaint } from './paint';
 import { gitGraphDraw } from './root';
 import { gitGraphIsUncommittedOpen, gitGraphOpenDetails } from './details';
 import { gitGraphBindKeyboard } from './keyboard';
@@ -193,7 +193,7 @@ export function gitGraphLoadGraph(project: GgProject, state: GgState, body: GgBo
 /**
  * A commit asked for from elsewhere (a file's Timeline on the Files tab):
  * select it and open its details once its row is loaded, loading a few more
- * pages if it is further down. Not shown by the current filters: left alone.
+ * pages if it is further down. Not shown by the current filters: whoever asked is told.
  */
 export function gitGraphFocusPending(project: GgProject, state: GgState, body: GgBody): void {
   const hash = state.pendingFocusHash;
@@ -203,19 +203,15 @@ export function gitGraphFocusPending(project: GgProject, state: GgState, body: G
   const tag = state.pendingFocusRepo && gitGraphIsMulti(state) ? gitGraphRepoTag(state, state.pendingFocusRepo) : null;
   const key = tag ? gitGraphRepoKey(tag, hash) : hash;
   const row = (state.rows || []).find(r => r.hash === key);
-  if (row) {
-    state.pendingFocusHash = null;
-    state.focusTries = 0;
-    state.selectedHash = row.hash;
-    gitGraphOpenDetails(project, state, body, row);
-    return;
-  }
-  if (state.hasMore && !state.loadingMore && (state.focusTries = (state.focusTries || 0) + 1) <= 5) {
+  if (!row && state.hasMore && !state.loadingMore && (state.focusTries = (state.focusTries || 0) + 1) <= 5) {
     void gitGraphLoadGraph(project, state, body, { reset: false });
     return;
   }
   state.pendingFocusHash = null;
   state.focusTries = 0;
+  if (!row) { state.onFocusMissed?.(hash); return; }
+  state.selectedHash = row.hash;
+  gitGraphOpenDetails(project, state, body, row);
 }
 
 /**
@@ -505,6 +501,12 @@ export function gitGraphInitProjectFolder(project: GgProject, state: GgState, bo
 
 // --- Entry point ---
 
+/** Loads the repositories to show from an empty table: what was loaded is of others. */
+function gitGraphLoadSelection(project: GgProject, state: GgState, body: GgBody): void {
+  gitGraphClearForSelection(state);
+  void gitGraphLoadGraph(project, state, body, { reset: true });
+}
+
 export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void {
   const state = gitGraphState(project.id);
   const prefs = gitGraphLoadUiPrefs(project.id);
@@ -533,11 +535,7 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
 
   if (state.repositories && !repositoriesStale) {
     // Another view handed over other repositories (Pull Requests, Worktrees): what is loaded is of the ones shown before.
-    if (state.loadedKey && state.loadedKey !== gitGraphSelectionKey(state)) {
-      gitGraphClearForSelection(state);
-      void gitGraphLoadGraph(project, state, body, { reset: true });
-      return;
-    }
+    if (state.loadedKey && state.loadedKey !== gitGraphSelectionKey(state)) { gitGraphLoadSelection(project, state, body); return; }
     gitGraphPaint(project, state, body);
     gitGraphCatchUp(project, state, body);
     return;
@@ -557,13 +555,10 @@ export function renderProjectGitGraphTab(project: GgProject, body: GgBody): void
       // and losing the user's place.
       state.repositories = pageDeps.gitGraphSortRepositories(repositories, state.repositoryDropdownOrder);
       // The rows' tags are positions among the tabs: with several repositories
-      // shown, a changed list means loading again.
-      if (gitGraphIsMulti(state) || (state.loadedKey && state.loadedKey.includes('\n'))) {
-        gitGraphClearForSelection(state);
-        void gitGraphLoadGraph(project, state, body, { reset: true });
-        return;
-      }
+      // shown, a changed list means loading again; so do others than the ones loaded.
+      if (gitGraphIsMulti(state) || (state.loadedKey && state.loadedKey !== gitGraphSelectionKey(state))) { gitGraphLoadSelection(project, state, body); return; }
       gitGraphPaint(project, state, body);
+      gitGraphGoOn(project, state, body);
       return;
     }
     const repo = repositories.find(r => r.path === state.selectedRepo) || repositories.find(r => !r.error) || repositories[0];

@@ -10,9 +10,10 @@
 // - A source changed: it is asked for again when it is on screen, else when it comes there.
 // - The app is out of sight: nothing is asked. It can be seen again: what is older than a minute, or changed since.
 // - Every five minutes in sight: the sources of the network, which have no event that says that they changed.
+// - Every minute in sight: those of the repositories that are watched only while they are asked for.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { SOURCE_KINDS, type SourceAnswer, type SourceName } from './sources';
+import { SOURCE_KINDS, WATCHED_SOURCES, type SourceAnswer, type SourceName } from './sources';
 import type { WidgetInput } from './widget';
 
 type Answers = WidgetInput['sources'];
@@ -32,6 +33,8 @@ interface SourceReader {
 /** What comes back in sight, a widget or the whole app, is asked for again when it is older than this. */
 const FRESH_MS = 60_000;
 const NETWORK_MS = 5 * 60_000;
+/** Under a minute, as the apps say every minute that time went by, give or take. */
+const WATCHED_MS = 50_000;
 
 interface Held {
   askedAt: number;
@@ -40,6 +43,12 @@ interface Held {
   reading: Promise<void> | null;
   /** The forced read that follows the one in progress. */
   next: Promise<void> | null;
+}
+
+/** How often a source on screen is asked for again though nothing said that it changed; never for most. */
+function everyMs(name: SourceName): number {
+  if (SOURCE_KINDS[name] === 'network') return NETWORK_MS;
+  return WATCHED_SOURCES.has(name) ? WATCHED_MS : Infinity;
 }
 
 const isStale = ({ askedAt }: Held): boolean => Date.now() - askedAt > FRESH_MS;
@@ -117,7 +126,7 @@ class SourceStore {
 
   /** Time went by with the Overview in sight. */
   tick(): void {
-    this.#askFor(({ askedAt }, name) => SOURCE_KINDS[name] === 'network' && Date.now() - askedAt >= NETWORK_MS);
+    this.#askFor(({ askedAt }, name) => Date.now() - askedAt >= everyMs(name));
   }
 
   /** Reads these now, whatever is known of them. */

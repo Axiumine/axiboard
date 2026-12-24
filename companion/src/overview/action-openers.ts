@@ -6,30 +6,25 @@ import { Linking } from 'react-native';
 import { reviewActivity } from '@/activity/queries';
 import { openMergeRequest } from '@/components/gitlab/parts';
 import { useJobStore } from '@/factory/job-store';
-import { carryRepoPatch } from '@/git/repo-choice';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
-import { parseGitView } from '@/projects/tabs';
 import { rememberScroll, useProjectUiStore } from '@/projects/ui-store';
+import { useViewPrefs } from '@/sessions/list-prefs';
 import { useConnection } from '@/store/connection';
+import { listPatch } from '@axiboard/shared/overview/list-view';
 import { placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
 import { active } from '@axiboard/shared/plan-entries';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { GIT_OPENERS, showRepositories } from './git-openers';
 
 // The actions of the widgets that open something: a tab, a session, a file, a screen, a sheet.
 
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 
 /** A view of the Git tab, on one repository when it is named. */
-function showGit(run: Run, view: string, repoPath?: string): void {
-  const { id } = run.page.project;
-  showTab(run, 'git', () => {
-    const { get, patch } = useProjectUiStore.getState();
-    patch(id, { gitView: parseGitView(view) ?? 'history', ...(repoPath && carryRepoPatch(get(id), repoPath)) });
-  });
-}
+const showGit = (run: Run, view: string, repoPath?: string): void => showRepositories(run, { vcs: 'git', view, repoPath });
 
 /** The Plan tab, on a phase. */
 async function showPhase(run: Run, id: string): Promise<void> {
@@ -45,7 +40,7 @@ async function showPhase(run: Run, id: string): Promise<void> {
 
 /** A tab, and in it the view or the thing that is named. */
 function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void | Promise<void> {
-  if (view && tab === 'git') return showGit(run, view, repoPath);
+  if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
   return view && tab === 'plan' ? showPhase(run, view) : showTab(run, tab);
 }
 
@@ -63,6 +58,15 @@ function openSession({ id }: Of<'open-session'>, { page }: Run): void {
   const isHere = projectSessions(page.project).some(({ sessionId }) => sessionId === id) || id in useConnection.getState().live;
   if (!isHere) throw new Gone('This session is no longer here.');
   page.openSession(id);
+}
+
+/** The cards of the project's Session tab, which it has even while no session runs. */
+function openSessions(action: Of<'open-sessions'>, { page }: Run): void {
+  if (!page.hasSessions) throw new Error('The sessions are in the main window.');
+  const prefs = useViewPrefs.getState();
+  prefs.change('project', listPatch(action, prefs.project.group.collapsed));
+  useProjectUiStore.getState().patch(page.project.id, { sessionsMode: 'cards' });
+  page.selectTab('session');
 }
 
 function openUrl({ url }: Of<'open-url'>): Promise<unknown> {
@@ -90,8 +94,10 @@ async function startPlanItem({ file, id }: Of<'start-plan-item'>, { page }: Run)
 }
 
 export const OPENERS: Handlers = {
+  ...GIT_OPENERS,
   'open-tab': openTab,
   'open-session': openSession,
+  'open-sessions': openSessions,
   'open-file': openFile,
   'open-url': openUrl,
   'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },

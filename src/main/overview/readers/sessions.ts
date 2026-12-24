@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the sessions of the project wait for the user to answer: Axiboard's own questions, the agents' questions, the
-// changes they want reviewed, and the sessions that wait for a permission or for the approval of a plan. Which of the
-// two, and since when, is in their marks (visits.ts); one that did not say what it waits for is told as it is.
-import type { WaitingItem, WaitingSource } from '../../../../shared/src/overview/sources';
+// The sessions of the project that have a terminal, and what they wait for the user to answer: Axiboard's own questions,
+// the agents' questions, the changes they want reviewed, and the sessions that wait for a permission or for the approval
+// of a plan. Which of the two, and since when, is in their marks (visits.ts); one that did not say what it waits for is
+// told as it is. A session that waits is told as such by both sources, so that no widget says of it that it works.
+import type { OpenSession, SessionsSource, WaitingItem, WaitingSource } from '../../../../shared/src/overview/sources-sessions';
 import type { Confirmation } from '../../../../shared/src/remote/dto';
-import type { OpenQuestionDto } from '../../../../shared/src/remote/dto-session-extras';
+import type { OpenQuestion } from '../../../common/ipc/notifications-api';
 import { ATTENTION_BODY } from '../../alert-words';
 import type { SessionState } from '../../session-states';
-import { listIn, type ReadTools, type SourceReader } from '../reading';
+import type { OpenTerminal, ProjectSessions } from '../project-sessions';
+import { listFrom, type ReadTools, type SourceReader } from '../reading';
 import type { SessionMark, SessionMarks } from '../visits';
 
 /** A change an agent opened for review and nobody answered yet (mcp-bridge.ts). */
@@ -20,24 +22,22 @@ export interface PendingDiff {
   openedAt: number;
 }
 
-export interface WaitingDeps {
+export interface OpenSessionsDeps {
   pendingDiffs: () => readonly PendingDiff[];
-  titleOf: (sessionId: string) => string;
+  sessions: Pick<ProjectSessions, 'among' | 'openIn' | 'idNow' | 'titleOf'>;
+}
+
+export interface WaitingDeps extends OpenSessionsDeps {
   marks: Pick<SessionMarks, 'of'>;
 }
 
 type Untitled = WaitingItem extends infer Item ? Item extends WaitingItem ? Omit<Item, 'session'> : never : never;
 
-/** A list a handler gives, as that handler declares it. */
-async function listFrom<T>(ask: ReadTools['ask'], channel: string, what: string): Promise<T[]> {
-  return listIn(await ask<unknown>(channel), what) as T[];
-}
-
 const ofConfirmation = (confirmation: Confirmation): Untitled =>
   ({ kind: 'confirmation', sessionId: confirmation.sessionId, askedAt: confirmation.askedAt, confirmation });
 
 /** With the agents' words switched off the text only says that it waits: that is no text of the question. */
-const ofQuestion = ({ sessionId, callId, text, more, at }: OpenQuestionDto): Untitled =>
+const ofQuestion = ({ sessionId, callId, text, more, at }: OpenQuestion): Untitled =>
   ({ kind: 'question', sessionId, askedAt: at, callId, text: text === ATTENTION_BODY ? null : text, more });
 
 const ofDiff = ({ sessionId, diffId, oldFilePath, tabName, openedAt }: PendingDiff): Untitled =>
@@ -50,7 +50,7 @@ function ofMark(sessionId: string, mark: SessionMark | undefined): Untitled {
   return { kind, sessionId, askedAt: Date.parse(mark.askedAt) };
 }
 
-/** The sessions that ask for the user, but for those whose question is already told. */
+/** The sessions that ask for the user, but for those whose question is already told, or was dismissed. */
 function ofStates(states: readonly SessionState[], told: ReadonlySet<string>, marks: WaitingDeps['marks']): Untitled[] {
   const asking = states.filter(({ sessionId, attention, exited }) => attention && !exited && !told.has(sessionId)).map(({ sessionId }) => sessionId);
   if (!asking.length) return [];
@@ -58,25 +58,70 @@ function ofStates(states: readonly SessionState[], told: ReadonlySet<string>, ma
   return asking.map(sessionId => ofMark(sessionId, known.get(sessionId)));
 }
 
-export function waitingReader({ pendingDiffs, titleOf, marks }: WaitingDeps): SourceReader<WaitingSource, 'now'> {
+/** The sessions with a question of theirs in sight, whatever their terminal says. */
+export async function questioners(ask: ReadTools['ask'], { idNow }: Pick<ProjectSessions, 'idNow'>): Promise<Set<string>> {
+  return new Set((await listFrom<OpenQuestion>(ask, ['get-open-questions'], 'the open questions')).map(({ sessionId }) => idNow(sessionId)));
+}
+
+const DIFF_EVENTS = ['mcp-open-diff', 'mcp-close-tab', 'mcp-diff-resolved', 'mcp-close-all-diffs'];
+/** What a session is and does, whatever it says. */
+const STATE_EVENTS = ['terminal-notification', 'cli-busy-state', 'confirmations-changed', 'process-exited', 'session-detected', 'session-forked'];
+
+export function waitingReader({ pendingDiffs, sessions, marks }: WaitingDeps): SourceReader<WaitingSource, 'now'> {
   return {
     kind: 'now',
-    events: [
-      'terminal-notification', 'cli-busy-state', 'confirmations-changed', 'mcp-open-diff', 'mcp-close-tab', 'mcp-diff-resolved', 'mcp-close-all-diffs',
-      'process-exited', 'session-detected', 'session-forked', 'global-settings-changed',
-    ],
-    async read(_project, { ask, sessionIds }) {
+    events: [...STATE_EVENTS, ...DIFF_EVENTS, 'global-settings-changed', 'open-questions-changed'],
+    async read({ id: projectId }, { ask }) {
       const [confirmations, questions, states] = await Promise.all([
-        listFrom<Confirmation>(ask, 'get-confirmations', 'the questions to confirm'),
-        listFrom<OpenQuestionDto>(ask, 'get-open-questions', 'the open questions'),
-        listFrom<SessionState>(ask, 'get-session-states', 'the live sessions'),
+        listFrom<Confirmation>(ask, ['get-confirmations'], 'the questions to confirm'),
+        // With those the user dismissed: a session that waits on one is not told in its place.
+        listFrom<OpenQuestion>(ask, ['get-open-questions', true], 'the open questions'),
+        listFrom<SessionState>(ask, ['get-session-states'], 'the live sessions'),
       ]);
-      const told = [...confirmations.map(ofConfirmation), ...questions.map(ofQuestion), ...pendingDiffs().map(ofDiff)];
-      const everywhere = [...told, ...ofStates(states, new Set(told.map(({ sessionId }) => sessionId)), marks)];
-      // Most of the time nothing waits, and then the sessions of the project need not be listed.
-      const own = everywhere.length ? sessionIds() : new Set<string>();
-      const items = everywhere.filter(({ sessionId }) => own.has(sessionId)).map(item => ({ ...item, session: titleOf(item.sessionId) }));
-      return { value: { items } };
+      // A question goes on when its session has another id: it is told under that.
+      const underIdNow = <T extends { sessionId: string }>(one: T): T => ({ ...one, sessionId: sessions.idNow(one.sessionId) });
+      const told = [...confirmations.map(ofConfirmation), ...questions.filter(({ isDismissed }) => !isDismissed).map(ofQuestion), ...pendingDiffs().map(ofDiff)].map(underIdNow);
+      const everywhere = [...told, ...ofStates(states, new Set([...told, ...questions.map(underIdNow)].map(({ sessionId }) => sessionId)), marks)];
+      const own = sessions.among(projectId, new Set(everywhere.map(({ sessionId }) => sessionId)));
+      // An app outside Axiboard has no session, and its question says the project when it is about one.
+      const isOwn = (item: Untitled): boolean => own.has(item.sessionId) || (item.kind === 'confirmation' && item.confirmation.projectId === projectId);
+      return { value: { items: everywhere.filter(isOwn).map(item => ({ ...item, session: sessions.titleOf(item.sessionId) })) } };
+    },
+  };
+}
+
+/** No more of a live session than the widgets say. */
+const liveOf = ({ busy, attention, exited, starting, subagents, context, quiet }: SessionState): OpenSession['live'] =>
+  ({ busy, attention, exited, starting, subagents, ...(context && { context }), ...(quiet && { quiet }) });
+
+/** Since when it works; nothing for one that does not. */
+const workingSince = ({ _workingSince: since }: OpenTerminal['session'], { busy, subagents, exited }: SessionState): { workingSince?: number } =>
+  (since !== undefined && (busy || subagents) && !exited ? { workingSince: since } : {});
+
+function openSession({ id, session }: OpenTerminal, state: SessionState, { title, isAsked }: { title: string; isAsked: boolean }): OpenSession {
+  const { projectPath, runtime, isPlainTerminal } = session;
+  return {
+    session: { sessionId: id, projectPath: projectPath ?? '', runtime: runtime ?? null, type: isPlainTerminal ? 'terminal' : 'cli' },
+    live: liveOf(state),
+    title: title || (isPlainTerminal ? 'Terminal' : ''),
+    asks: (state.attention || isAsked) && !state.exited,
+    ...workingSince(session, state),
+  };
+}
+
+export function sessionsReader({ pendingDiffs, sessions }: OpenSessionsDeps): SourceReader<SessionsSource, 'now'> {
+  return {
+    kind: 'now',
+    events: [...STATE_EVENTS, ...DIFF_EVENTS, 'open-questions-changed', 'cli-subagent-state', 'session-context', 'session-quiet', 'projects-changed'],
+    async read({ id: projectId }, { ask }) {
+      const [live, asked] = await Promise.all([listFrom<SessionState>(ask, ['get-session-states'], 'the live sessions'), questioners(ask, sessions)]);
+      const states = new Map(live.map(state => [state.sessionId, state]));
+      for (const { sessionId } of pendingDiffs()) asked.add(sessions.idNow(sessionId));
+      const open = sessions.openIn(projectId).flatMap((one) => {
+        const state = states.get(one.id);
+        return state ? openSession(one, state, { title: sessions.titleOf(one.id), isAsked: asked.has(one.id) }) : [];
+      });
+      return { value: { sessions: open } };
     },
   };
 }

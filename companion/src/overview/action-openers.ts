@@ -10,7 +10,9 @@ import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { useProjectUiStore } from '@/projects/ui-store';
+import { useViewPrefs } from '@/sessions/list-prefs';
 import { useConnection } from '@/store/connection';
+import { listPatch } from '@axiboard/shared/overview/list-view';
 import { placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
 import { active } from '@axiboard/shared/plan-entries';
@@ -38,6 +40,15 @@ function openSession({ id }: Of<'open-session'>, { page }: Run): void {
   const isHere = projectSessions(page.project).some(({ sessionId }) => sessionId === id) || id in useConnection.getState().live;
   if (!isHere) throw new Gone('This session is no longer here.');
   page.openSession(id);
+}
+
+/** The cards of the project's Session tab, which it has even while no session runs. */
+function openSessions(action: Of<'open-sessions'>, { page }: Run): void {
+  if (!page.hasSessions) throw new Error('The sessions are in the main window.');
+  const prefs = useViewPrefs.getState();
+  prefs.change('project', listPatch(action, prefs.project.group.collapsed));
+  useProjectUiStore.getState().patch(page.project.id, { sessionsMode: 'cards' });
+  page.selectTab('session');
 }
 
 function openUrl({ url }: Of<'open-url'>): Promise<unknown> {
@@ -68,6 +79,7 @@ export const OPENERS: Handlers = {
   ...GIT_OPENERS,
   'open-tab': ({ tab, view, repoPath }, run) => ((tab === 'git' || tab === 'hg') && view ? showRepositories(run, { vcs: tab, view, repoPath }) : showTab(run, tab)),
   'open-session': openSession,
+  'open-sessions': openSessions,
   'open-file': openFile,
   'open-url': openUrl,
   'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },

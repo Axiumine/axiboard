@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// when.ts — the times of the widgets in a few letters: how long ago, and at what time.
+// when.ts — the times of the widgets in a few letters: how long ago, at what time, and when next.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { formatAge } from '../factory-board-model';
 
+const DAY_MS = 86_400_000;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
@@ -14,12 +15,27 @@ function agoText(at: number | string | null | undefined, now: number): string {
   return Number.isFinite(ms) ? formatAge(new Date(ms).toISOString(), now) : '';
 }
 
+const timeOf = (date: Date): string => [date.getHours(), date.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
+
+/** The day of the calendar a time is in, as a number: a day of 23 or 25 hours counts as one. */
+function dayNumber(ms: number): number {
+  const date = new Date(ms);
+  return Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / DAY_MS;
+}
+const daysBetween = (from: number, to: number): number => dayNumber(to) - dayNumber(from);
+
 /** The time of day where the app runs, with the day when that is not today: “14:05”, “Dec 22, 14:05”. */
 function clockText(at: number, now: number): string {
   const date = new Date(at);
-  const time = [date.getHours(), date.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
-  const isToday = date.toDateString() === new Date(now).toDateString();
-  return isToday ? time : `${MONTHS[date.getMonth()] ?? ''} ${date.getDate()}, ${time}`;
+  return daysBetween(at, now) === 0 ? timeOf(date) : `${MONTHS[date.getMonth()] ?? ''} ${date.getDate()}, ${timeOf(date)}`;
+}
+
+/** When something that is to come is: “19:00”, “tomorrow 08:30”, “Fri 08:30” within a week, else “Dec 28, 08:30”. */
+function dueText(at: number, now: number): string {
+  const date = new Date(at);
+  const days = daysBetween(now, at);
+  if (days === 1) return `tomorrow ${timeOf(date)}`;
+  return days > 1 && days < 7 ? `${WEEKDAYS[date.getDay()] ?? ''} ${timeOf(date)}` : clockText(at, now);
 }
 
 /** A day named “2026-12-23”, wherever the app runs: “Wed, Dec 23”. */
@@ -28,4 +44,4 @@ function dayText(day: string): string {
   return `${WEEKDAYS[date.getUTCDay()] ?? ''}, ${MONTHS[date.getUTCMonth()] ?? ''} ${date.getUTCDate()}`;
 }
 
-export { agoText, clockText, dayText };
+export { agoText, clockText, dayText, dueText };

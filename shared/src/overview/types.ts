@@ -5,6 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { SignalKind } from '../activity-types';
+import type { NextStepKey } from '../session-next-step';
 import type { Vcs } from '../vcs-id';
 import type { SourceName } from './sources';
 import type { ChangedFile } from './sources-git';
@@ -57,6 +58,8 @@ type Action =
   /** The list of the worktrees of a repository whose branch is merged, to remove some; `mainPath` is its main worktree. */
   | { op: 'open-merged'; repoPath: string; mainPath: string }
   | { op: 'open-session'; id: string }
+  /** The list of the project's sessions; with `step`, by what comes next for them and on that group. `withClosed`: those that do not run too. */
+  | { op: 'open-sessions'; step?: NextStepKey; withClosed?: boolean }
   | { op: 'open-file'; path: string }
   | { op: 'open-url'; url: string }
   | { op: 'open-pull-request'; repoPath: string; number: number }
@@ -97,7 +100,7 @@ interface RowButton {
 }
 
 /**
- * A line of a widget. With `detail` and `buttons` it takes two lines, the detail under the text; else it is one line, and
+ * A line of a widget. With `detail` and `buttons`, or `lines`, it takes two lines, the detail under the text; else it is one line, and
  * a narrow card leaves out the detail, and the `meta` of a row that has a `state`: those are in the row's tooltip.
  */
 interface Row {
@@ -109,6 +112,11 @@ interface Row {
   tone?: Tone;
   text: string;
   detail?: string;
+  /**
+   * How many lines the detail may take. With 1 it goes under the text only where no row goes out of sight for it. With more it
+   * is a text to be read, always under: it has as many as leave in sight the rows that would be there with one line each.
+   */
+  lines?: number;
   /** The one word that says how it is, always in sight: “approved”, “checks failed”. */
   state?: string;
   /** What is good to know of it: how long ago, how many. */

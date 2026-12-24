@@ -37,9 +37,12 @@
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { Confirmation, LiveState, ProjectPlan, Session } from '../remote/dto';
+import type { ProjectPlan } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
+import type {
+  ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
+} from './sources-sessions';
 import type { RowButton } from './types';
 
 /**
@@ -50,28 +53,6 @@ type SourceAnswer<T> =
   | { state: 'ready'; value: T; readAt: number; isEarlier?: true }
   | { state: 'off' | 'missing'; text: string; act?: RowButton }
   | { state: 'error'; message: string; last?: { value: T; readAt: number } };
-
-/** The sessions of the project, each with its terminal when it has one. */
-type SessionsSource = { sessions: { session: Session; live: LiveState | null }[] };
-
-/**
- * What a session waits for: `permission` and `plan` when its CLI says that much, `attention` when it says only that it
- * waits, or asks something whose text is not known.
- */
-type WaitingFor =
-  /** A question of Axiboard's own, to answer with yes or no. */
-  | { kind: 'confirmation'; confirmation: Confirmation }
-  /** A question of the agent's. `text` is null where it cannot be shown; `more` is how many come with it. */
-  | { kind: 'question'; callId: string; text: string | null; more: number }
-  /** A change to a file the agent wants reviewed; `file` is null when it did not say which. */
-  | { kind: 'diff'; diffId: string; file: string | null }
-  | { kind: 'permission' | 'plan' | 'attention' };
-
-/** `session` is the title of the session, empty when it has none; `askedAt` is left out while it is not known. */
-type WaitingItem = { sessionId: string; session: string; askedAt?: number } & WaitingFor;
-
-/** What the sessions of the project wait for the user to answer. */
-type WaitingSource = { items: WaitingItem[] };
 
 /** A pull request of GitHub or a merge request of GitLab; a number that could not be read is null. */
 type PullItem = {
@@ -119,6 +100,12 @@ interface SourceData {
   plan: ProjectPlan;
   waiting: WaitingSource;
   sessions: SessionsSource;
+  tree: TreeSource;
+  sessionPulls: SessionPullsSource;
+  later: LaterSource;
+  changes: ChangesSource;
+  marks: MarksSource;
+  signs: SignsSource;
   git: GitSource;
   graph: GraphSource;
   worktrees: WorktreesSource;
@@ -135,6 +122,12 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   plan: 'the plan',
   waiting: 'what waits for you',
   sessions: 'the sessions',
+  tree: 'the list of the sessions',
+  sessionPulls: 'the pull requests of the sessions',
+  later: 'the sessions set aside',
+  changes: 'what the sessions changed',
+  marks: 'what is new to read',
+  signs: 'what the sessions are doing',
   git: 'the repositories',
   graph: 'the commits',
   worktrees: 'the worktrees',
@@ -151,6 +144,12 @@ const SOURCE_KINDS = {
   plan: 'now',
   waiting: 'now',
   sessions: 'now',
+  tree: 'now',
+  sessionPulls: 'now',
+  later: 'now',
+  changes: 'now',
+  marks: 'now',
+  signs: 'heavy',
   git: 'heavy',
   graph: 'heavy',
   worktrees: 'heavy',

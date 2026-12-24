@@ -128,9 +128,9 @@ test('a part that was already whole when the app closed is only checked', async 
   assert.ok(fs.readFileSync(target).equals(FILE));
 });
 
-test('without room for the file nothing is asked of the network, and the answer has the two numbers', async (t) => {
-  const { start, server } = await setUp(t, { free: 100_000 });
-  await assert.rejects(start(), (err) => err.code === 'disk-full' && err.needed > FILE.length && err.free === 100_000);
+test('without room for the file nothing is asked of the network, and the answer has the two numbers, and says them in words', async (t) => {
+  const { start, server } = await setUp(t, { free: 1_240_000 });
+  await assert.rejects(start(), (err) => err.code === 'disk-full' && err.needed > FILE.length && err.free === 1_240_000 && /the download needs \d+ MB, and 1 MB are free$/.test(err.message));
   assert.deepEqual(server.asked, []);
 });
 

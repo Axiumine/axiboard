@@ -5,16 +5,12 @@
 // is there can be used or deleted.
 import * as React from 'react';
 import type { ShownSpeechEngine, SpeechEngines } from '../../../common/ipc/listening-api';
+import { sizeText } from '../../../common/size-text';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { confirmOnTarget } from '../../ui/overlay-target';
 
 const BUTTON = 'settings-check-updates-btn';
-const unitText = (unit: string, digits: number): Intl.NumberFormat => new Intl.NumberFormat('en', { style: 'unit', unit, maximumFractionDigits: digits });
-const IN_MB = unitText('megabyte', 0);
-const IN_GB = unitText('gigabyte', 1);
-/** '740 MB', '2.2 GB'. */
-export const sizeText = (bytes: number): string => (bytes < 1e9 ? IN_MB.format(bytes / 1e6) : IN_GB.format(bytes / 1e9));
 
 /** The engines as they are now; null until they are read, and for a page that may not read them. */
 export function useEngines(): SpeechEngines | null {

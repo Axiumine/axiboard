@@ -8,6 +8,7 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import { sizeText } from '../../common/size-text';
 import { codeOf, fieldsIn, messageOf } from '../../common/unknown-values';
 
 /** offline: the network failed on the way; refused: the server answered no; damaged: not the file of the catalog. */
@@ -66,7 +67,7 @@ const cancelled = (): DownloadError => new DownloadError('cancelled', 'The downl
 function checkRoom(request: DownloadRequest, have: number, freeBytes: DownloadDeps['freeBytes']): void {
   const needed = request.bytes - have + SPARE_BYTES;
   const free = freeBytes(path.dirname(request.target));
-  if (free < needed) throw new DownloadError('disk-full', `There is not enough room on the disk: the download needs ${needed} bytes, and ${free} are free`, { needed, free });
+  if (free < needed) throw new DownloadError('disk-full', `There is not enough room on the disk: the download needs ${sizeText(needed)}, and ${sizeText(free)} are free`, { needed, free });
 }
 
 /** Whether an answer goes on from `from`, as asked. */

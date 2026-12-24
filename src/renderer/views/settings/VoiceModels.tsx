@@ -5,9 +5,9 @@
 // Without Ollama the page says what still works.
 import * as React from 'react';
 import type { LocalModelState, ModelTry, ShownModel } from '../../../common/ipc/local-model-api';
+import { sizeText } from '../../../common/size-text';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
-import { sizeText } from './VoiceEngines';
 
 const BUTTON = 'settings-check-updates-btn';
 const OLLAMA = 'https://ollama.com/download';

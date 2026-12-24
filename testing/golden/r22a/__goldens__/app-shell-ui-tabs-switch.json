@@ -1134,6 +1134,16 @@
           "args": []
         },
         {
+          "method": "onLocalModelChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getLocalModel",
+          "args": []
+        },
+        {
           "method": "onGlobalSettingsChanged",
           "args": [
             "[fn]"

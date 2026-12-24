@@ -105,5 +105,6 @@ export async function runAction(project: ShellProject, action: Action, { anchor,
 /** Does what the Overview in another window asked for: this window is the one with the tab it is about. The question before it was asked there. */
 export async function runForOverview(action: Action, sources: readonly SourceName[]): Promise<void> {
   const project = call.findTreeProject(projectWindow()?.projectId);
-  if (project) await runAction(project, action, { anchor: document.body, confirm: undefined, sources });
+  if (!project) alertOnTarget('This project is not in Axiboard any more.');
+  else await runAction(project, action, { anchor: document.body, confirm: undefined, sources });
 }

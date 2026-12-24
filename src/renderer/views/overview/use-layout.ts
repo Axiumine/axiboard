@@ -28,6 +28,14 @@ async function readLayout(projectId: string): Promise<LayoutRead> {
   }
 }
 
+const showing = new Set<(projectId: string) => void>();
+
+/** From now on the project shows this one, which was just saved: at once, before it is read again. */
+export function showLayout(projectId: string, answer: OverviewLayoutDto): void {
+  known.set(projectId, answer);
+  for (const show of [...showing]) show(projectId);
+}
+
 /** The project stays the same while the component is mounted: the page makes a new one for another. */
 export function useLayout(projectId: string): LayoutRead & { readAgain: () => void } {
   const [read, setRead] = useState(() => startOf(projectId));
@@ -40,9 +48,14 @@ export function useLayout(projectId: string): LayoutRead & { readAgain: () => vo
     });
   }, [projectId]);
   useEffect(() => {
+    const show = (changed: string): void => { if (changed === projectId) setRead(startOf(projectId)); };
+    showing.add(show);
     readAgain();
-    return () => { asked.current += 1; };
-  }, [readAgain]);
+    return () => {
+      showing.delete(show);
+      asked.current += 1;
+    };
+  }, [projectId, readAgain]);
   useIpcEvent(optionalApi()?.onOverviewLayoutChanged, (changed) => { if (changed === null || changed === projectId) readAgain(); });
   return { ...read, readAgain };
 }

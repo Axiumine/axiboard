@@ -2141,6 +2141,10 @@
    "kind": "plain",
    "text": "#a4a4ba"
   },
+  "--axc-border-9090a8": {
+   "kind": "border",
+   "text": "#9090a8"
+  },
   "--axc-plain-00000059": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.35)"

@@ -16,6 +16,7 @@ import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, webContents as el
 import type { createWindowPin } from '../app/window-pin';
 import type { createSessionWindows } from '../session-windows';
 import { isList } from '../../common/unknown-values';
+import { TabRequests } from './tab-requests';
 
 export interface WindowsDeps {
   bringForward(win: BrowserWindow): void;
@@ -74,14 +75,13 @@ function switchTab(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: string): { 
   return { switched: true };
 }
 
-/** What a project window asks of a tab that has a window of its own: that one comes forward and does it. False when there is none. */
-function askTabWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: unknown, request: readonly unknown[]): boolean {
+/** What a project window asks of a tab that has a window of its own: that one, which comes forward to do it. Null when there is none. */
+function tabWindowFor(ctx: WindowsDeps, event: IpcMainInvokeEvent, tab: unknown): BrowserWindow | null {
   const asking = projectWindowOf(ctx, event);
   const other = asking && ctx.projectWindows.get(`${asking.projectId}\n${String(tab)}`);
-  if (!other || other === asking.win || other.isDestroyed()) return false;
+  if (!other || other === asking.win || other.isDestroyed()) return null;
   ctx.bringForward(other);
-  other.webContents.send('tab-window-action', ...request);
-  return true;
+  return other;
 }
 
 /** The contents of a project window or a session window, by the id it has: where a start the main window ran for it is told. */
@@ -134,7 +134,13 @@ export function register(ipcMain: IpcMainLike, ctx: WindowsDeps): void {
 
   ipcMain.handle('switch-project-window-tab', (event: IpcMainInvokeEvent, tab: string) => switchTab(ctx, event, tab));
 
-  ipcMain.handle('ask-tab-window', (event: IpcMainInvokeEvent, tab: unknown, ...request: unknown[]) => askTabWindow(ctx, event, tab, request));
+  const tabRequests = new TabRequests();
+  ipcMain.handle('ask-tab-window', (event: IpcMainInvokeEvent, tab: unknown, ...request: unknown[]) => {
+    const other = tabWindowFor(ctx, event, tab);
+    if (other) tabRequests.ask(other.webContents, request);
+    return other !== null;
+  });
+  ipcMain.on('tab-window-ready', (event: IpcMainEvent) => { tabRequests.ready(event.sender); });
 
   ipcMain.handle('project-window-run', (event: IpcMainInvokeEvent, name: unknown, args: unknown) => runInMainWindow(ctx, event, name, args));
 

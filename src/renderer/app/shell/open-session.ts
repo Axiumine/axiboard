@@ -23,6 +23,7 @@ import type { LaunchSpec } from '../../views/split/session-split';
 import { createTerminalEntry, destroySession, fitAndScroll, safeFit } from '../../terminal/terminal-manager';
 import { setSessionMcpActive } from '../../views/files/file-panel';
 import { openRawTerminalSession, resolveDefaultSessionOptions } from '../../views/dialogs/session-launch';
+import { isOverviewUnsaved, leaveOverview } from '../../views/overview/edit/leave';
 import { projectHelpers } from '../../views/projects/helpers-island';
 import { endTerminalReplay } from '../../views/session-window/session-window';
 import { refreshSidebar } from './sidebar-controls';
@@ -144,7 +145,13 @@ async function launchNewSessionNow(
 // brings the main window forward (views/sidebar/reveal.ts), and a session
 // window or a project window replaces it (wrapLaunchNewSession; in a test's
 // world, an assignment to the page global, which is this chain: replaceable.ts).
-const launchNewSessionChain = replaceable<LaunchNewSessionFn>((...args) => withReveal('launchNewSession', launchNewSessionNow)(...args));
+const launchNewSessionChain = replaceable<LaunchNewSessionFn>((...args) => withReveal('launchNewSession', launchOnceLeft)(...args));
+
+/** One that comes on screen takes the place of the Overview, which may have something to save before. */
+function launchOnceLeft(...args: Parameters<LaunchNewSessionFn>): Promise<string | undefined> {
+  if (args[2]?.focus === false || !isOverviewUnsaved()) return launchNewSessionNow(...args);
+  return leaveOverview().then(left => (left ? launchNewSessionNow(...args) : undefined));
+}
 
 /** Start a new session (through its wrappers: wrapLaunchNewSession). */
 export function launchNewSession(project: LaunchProject, sessionOptions?: Rec | null, options?: LaunchNewSessionOptions): Promise<string | undefined> {

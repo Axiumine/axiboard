@@ -1,6 +1,7 @@
 /* A project's Overview: its widgets in a grid (views/overview/OverviewGrid.tsx and WidgetCard.tsx). The names start with
-   ov-w-, as those of ov- alone are the Session Overview's. The heights of the rows, of the lines and of the head, and the
-   widths of the figures, are in views/overview/fit.ts too, which counts how much a card has room for: change them in both. */
+   ov-w-, and those of its editor with ov-e-, as those of ov- alone are the Session Overview's. The heights of the rows, of
+   the lines and of the head, and the widths of the figures, are in views/overview/fit.ts too, which counts how much a card
+   has room for: change them in both. */
 
 .ov-w-grid { display: grid; gap: 12px; }
 .ov-w-grid.is-grid { grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-rows: 28px; }
@@ -282,7 +283,92 @@
 /* Said to a screen reader only. */
 .ov-w-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
+/* --- Composing it (edit/EditView.tsx, names in ov-e-): the bar, the catalogue and the grid, which scrolls by itself --- */
+.ov-e-open { display: flex; justify-content: flex-end; margin: -8px 0 10px; }
+.ws-body:has(> .ov-e-area) { overflow: hidden; padding: 0; }
+.ov-e-area { height: 100%; }
+.ov-e-editor { position: relative; display: flex; flex-direction: column; height: 100%; color: var(--axc-plain-c8c8dc); font-size: 13px; line-height: 20px; }
+.ov-e-bar { flex: none; padding: 10px 28px; border-bottom: 1px solid var(--axc-border-ffffff14); }
+.ov-e-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.ov-e-tools > strong { margin-inline-end: 4px; color: var(--axc-plain-e0e0f0); font-weight: 700; }
+.ov-e-tools [aria-disabled='true'] { opacity: 0.45; cursor: default; }
+.ov-e-end { display: flex; gap: 8px; margin-inline-start: auto; }
+.ov-e-error { margin: 8px 0 0; color: var(--axc-plain-e36a78); overflow-wrap: anywhere; }
+.ov-e-main { position: relative; display: flex; flex: 1 1 0; min-height: 0; }
+.ov-e-main[hidden] { display: none; }
+.ov-e-stage { flex: 1 1 0; min-width: 0; padding: 14px 28px 28px; overflow-y: auto; }
+.ov-e-start { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 14px; color: var(--axc-plain-9090a8); font-size: 12px; }
+.ov-e-hint { color: var(--axc-plain-9090a8); font-size: 12px; line-height: 18px; }
+.ov-e-editor button:focus-visible, .ov-e-slot:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.8); outline-offset: 2px; }
+
+/* The catalogue. */
+.ov-e-catalogue { display: flex; flex-direction: column; flex: none; box-sizing: border-box; width: 300px; min-height: 0; border-inline-end: 1px solid var(--axc-border-ffffff14); }
+.is-over .ov-e-catalogue { position: absolute; inset: 0 auto 0 0; z-index: 12; background: var(--axc-plain-14141c); box-shadow: 0 0 40px var(--axc-plain-00000080); transition: opacity 0.12s; }
+.is-over .ov-e-catalogue.is-away { opacity: 0; pointer-events: none; }
+.ov-e-search { display: flex; flex-direction: column; gap: 8px; flex: none; padding: 14px 14px 10px; }
+.ov-e-search .ws-input { box-sizing: border-box; width: 100%; }
+.ov-e-filter { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--axc-plain-9090a8); font-size: 12px; font-variant-numeric: tabular-nums; }
+.ov-e-list { flex: 1 1 0; min-height: 0; padding: 0 8px 20px; overflow-y: auto; }
+.ov-e-list ul { margin: 0; padding: 0; list-style: none; }
+.ov-e-group { display: flex; justify-content: space-between; margin: 0; padding: 12px 8px 4px; color: var(--axc-plain-9090a8); font-size: 12px; font-weight: 600; }
+.ov-e-pick { display: flex; align-items: flex-start; gap: 10px; box-sizing: border-box; width: 100%; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: start; cursor: grab; touch-action: pan-y; }
+.ov-e-pick:hover { background: var(--axc-plain-ffffff0a); }
+.ov-e-list .ov-e-pick:focus-visible { outline-offset: -2px; }
+.ov-e-pick.is-placed { cursor: pointer; }
+.ov-e-pick.is-placed :is(.ov-e-kind, .ov-e-name) { color: var(--axc-plain-9090a8); }
+.ov-e-kind, .ov-e-mark { display: inline-flex; flex: none; width: 14px; height: 20px; align-items: center; justify-content: center; color: var(--axc-plain-9a9ab0); }
+.is-placed .ov-e-mark { color: var(--axc-plain-59d46d); }
+.ov-e-words { display: flex; flex-direction: column; flex: 1 1 0; min-width: 0; }
+.ov-e-name { color: var(--axc-plain-e0e0f0); font-weight: 600; }
+.ov-e-about { color: var(--axc-plain-9090a8); font-size: 12px; line-height: 17px; }
+.ov-e-none { margin: 0; padding: 20px 8px; color: var(--axc-plain-9090a8); text-align: center; }
+
+/* The grid: a place in columns and rows is a part of the widget's own width and so many pixels, so nothing is measured. Its
+   rows of 40 px and spaces of 12 are in edit/use-drag.ts too. */
+.ov-e-board { position: relative; min-height: 160px; reading-flow: source-order; user-select: none; }
+.ov-e-slot, .ov-e-landing {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc((100% + 12px) * var(--w) / 12 - 12px);
+  height: calc(var(--h) * 40px - 12px);
+  border-radius: 10px;
+  transform: translate(calc((100% + 12px) * var(--x) / var(--w)), calc(var(--y) * 40px));
+}
+.ov-e-slot { reading-order: var(--order); cursor: grab; touch-action: pan-y; transition: transform 0.16s, translate 0.16s; }
+.ov-e-slot.is-held { z-index: 9; opacity: 0.95; box-shadow: 0 14px 34px var(--axc-plain-00000080); cursor: grabbing; transition: none; }
+.ov-e-slot.is-new { animation: ov-e-pop 0.9s; }
+@keyframes ov-e-pop { 0%, 60% { box-shadow: 0 0 0 3px rgb(from var(--accent) r g b / 0.6); } }
+.ov-e-still, .ov-e-still > .ov-w-card { height: 100%; }
+/* The button that removes it is where the one that opens its tab was. */
+.ov-e-still .ov-w-head { padding-inline-end: 40px; }
+.ov-e-still .ov-w-head > .ov-w-link { display: none; }
+.ov-e-slot:hover .ov-w-card, .ov-e-slot.is-held .ov-w-card { border-color: rgb(from var(--accent) r g b / 0.6); }
+.ov-e-landing { box-sizing: border-box; border: 2px dashed rgb(from var(--accent) r g b / 0.7); background: rgb(from var(--accent) r g b / 0.08); transition: transform 0.16s; }
+/* With a finger the grid scrolls from the card, and the widget is moved by its head. */
+.ov-e-grip { position: absolute; inset: 0 0 auto; height: 40px; touch-action: none; }
+.ov-e-remove { position: absolute; top: 7px; right: 7px; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; padding: 0; border: 1px solid var(--axc-border-ffffff24); border-radius: 6px; background: var(--axc-plain-18181f); color: var(--axc-plain-d0d0e0); cursor: pointer; }
+.ov-e-remove:hover { color: var(--axc-plain-e36a78); }
+.ov-e-corner { position: absolute; right: 0; bottom: 0; width: 24px; height: 24px; cursor: nwse-resize; touch-action: none; }
+.ov-e-corner::after { position: absolute; right: 6px; bottom: 6px; width: 8px; height: 8px; border: solid var(--axc-border-9090a8); border-width: 0 2px 2px 0; border-radius: 0 0 3px; content: ''; }
+.ov-e-slot:is(:hover, :focus-within) .ov-e-corner::after { border-color: var(--accent); }
+.ov-e-empty { display: flex; align-items: center; justify-content: center; height: 160px; padding: 0 20px; border: 2px dashed var(--axc-border-ffffff24); border-radius: 10px; color: var(--axc-plain-9090a8); text-align: center; }
+/* One from the catalogue, beside the pointer. */
+.ov-e-ghost { position: absolute; top: 10px; left: 12px; z-index: 20; padding: 8px 14px; border: 1px solid var(--accent); border-radius: 8px; background: var(--axc-plain-18181f); box-shadow: 0 10px 26px var(--axc-plain-00000080); color: var(--axc-plain-e0e0f0); font-weight: 600; pointer-events: none; }
+.ov-e-ghost[hidden] { display: none; }
+
+/* The question which projects it is for. */
+.ov-e-scopes { display: flex; flex-direction: column; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.ov-e-scopes > legend { margin-bottom: 8px; padding: 0; }
+.ov-e-scope { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; }
+.ov-e-scope > input { flex: none; margin: 3px 0 0; accent-color: var(--accent); }
+.ov-e-warning { margin: 12px 0 0; color: var(--axc-plain-e8b04a); }
+.ov-e-common { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 14px 0 0; }
+
 @media (prefers-reduced-motion: reduce) {
   .ov-w-ring, .ov-w-skeleton { animation: none; }
   .ov-w-time { animation-duration: 0s; }
+  .ov-e-slot, .ov-e-landing, .is-over .ov-e-catalogue { transition: none; }
+  /* What was added stands out all the same, without a movement: it is lit, and then is not. */
+  .ov-e-slot.is-new { animation-timing-function: step-end; }
 }

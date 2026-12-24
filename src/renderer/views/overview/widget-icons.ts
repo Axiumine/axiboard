@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The figure of each icon a widget can name (shared/src/overview/types.ts, IconName): the app's own where it has one
 // (ui/icons.ts), else one of Lucide's, as those are.
-import type { IconName } from '../../../../shared/src/overview/types';
+import type { Body, IconName } from '../../../../shared/src/overview/types';
 import { PICONS } from '../../ui/icons';
 import { PR_ICONS } from '../pull-requests/list-helpers';
 
@@ -43,3 +43,18 @@ export const WIDGET_ICONS: Readonly<Record<Exclude<IconName, 'dot'>, string>> = 
 
 /** What could not be read. */
 export const TROUBLE_ICON = lucide('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>');
+
+/** The shapes of what a widget shows, for the catalogue; one of its own is a pointer. */
+export const KIND_ICONS: Readonly<Record<Body['kind'], string>> = {
+  rows: lucide('<path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/>'),
+  figures: lucide('<path d="M4 9h16"/><path d="M4 15h16"/><path d="M10 3 8 21"/><path d="m16 3-2 18"/>'),
+  bars: lucide('<path d="M3 5h16"/><path d="M3 12h10"/><path d="M3 19h13"/>'),
+  strip: lucide('<rect width="4" height="8" x="2" y="8"/><rect width="4" height="8" x="10" y="8"/><rect width="4" height="8" x="18" y="8"/>'),
+  text: lucide('<path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h9"/>'),
+  own: lucide('<path d="m4 4 7.07 17 2.51-7.39L21 11.07z"/>'),
+};
+
+export const EDIT_ICONS = {
+  undo: lucide('<path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>'),
+  redo: lucide('<path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/>'),
+};

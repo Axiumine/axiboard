@@ -17,6 +17,7 @@ import { mountIsland, unmountIsland } from '../../app/mount';
 import { ProjectHeader } from './ProjectHeader';
 import { ProjectWindowHeader, windowHeaderModel } from './ProjectWindowHeader';
 import type { WindowHeaderModel } from './ProjectWindowHeader';
+import { closeUnchanged } from '../overview/edit/open-edits';
 import { OverviewGrid } from '../overview/OverviewGrid';
 import { followVisit } from './project-visit';
 import { paintFolderChipLabels, loadProjectGit } from './folder-git';
@@ -129,6 +130,7 @@ function leaveOverviewBody(): void {
   if (!overviewBody || overviewBody.isConnected) return;
   unmountIsland(overviewBody);
   overviewBody = null;
+  closeUnchanged();
 }
 
 /** The Overview keeps itself up to date (OverviewGrid): it stays as it is when the page is drawn again around it. */

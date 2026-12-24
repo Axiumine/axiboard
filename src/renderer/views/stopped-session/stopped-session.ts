@@ -26,6 +26,7 @@ import { app, el, openSessions, sessionMap } from '../../app/shell/state';
 import { cliCanFork } from '../../ui/utils';
 import { showResumeSessionDialog } from '../dialogs/dialogs';
 import type { LaunchSession } from '../dialogs/session-launch';
+import { isOverviewUnsaved, leaveOverview } from '../overview/edit/leave';
 import { forkSessionInPlace } from '../projects/menus-items';
 import type { JsonlEntry } from '../transcript/entries';
 import { getJsonlSearch, isJsonlViewCurrent, openJsonlViewer, renderEntries, setBodyMessage } from '../transcript/viewer';
@@ -110,6 +111,7 @@ export async function isSessionLive(sessionId: string): Promise<boolean> {
 
 /** selectSession itself, without the wrappers. */
 async function selectSessionNow(session: StoppedSession): Promise<void> {
+  if (isOverviewUnsaved() && !await leaveOverview()) return;
   const selection = ++sessionSelection;
   const opens = session.type === 'terminal' || (!session.archived && await isSessionLive(session.sessionId));
   // Another one was picked while main answered.

@@ -44,6 +44,8 @@ export interface UnsavedCloseDeps {
   windowOf: (page: WebContents) => BrowserWindow | null;
   drafts: { failed(): string[] };
   untitled: UntitledWindowsLike;
+  /** What the pages say of an Overview that is not saved comes through it (unsaved-overviews.ts). */
+  ipcMain: Pick<IpcMainLike, 'on'>;
   mainWindow: () => BrowserWindow | null;
   /** The app is not quitting after all. */
   stay: () => void;

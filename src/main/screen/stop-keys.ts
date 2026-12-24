@@ -2,11 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The keys that stop all that has to do with the screen, whichever program the
 // user is in: what is drawn goes, and no session may look any more. They are
-// taken from the other programs only while there is something to stop.
+// taken from the other programs only while there is something to stop, so they
+// must do no harm when they are pressed a moment too late: with Ctrl+Alt,
+// Backspace may end the whole session of an X server, and with ⌥⌘ it deletes
+// for good in the Finder. Nor may they write a letter, as AltGr does.
 
 import type { GlobalShortcut } from 'electron';
 
-const KEYS = 'CommandOrControl+Alt+Backspace';
+const KEYS = 'Control+Shift+Backspace';
 
 interface StopKeysDeps {
   platform: string;
@@ -29,7 +32,7 @@ export class StopKeys {
     const wasHeld = this.isHeld;
     if (!this.hold()) return null;
     if (!wasHeld) this.release();
-    return this.deps.platform === 'darwin' ? '⌥⌘⌫' : 'Ctrl+Alt+Backspace';
+    return this.deps.platform === 'darwin' ? '⌃⇧⌫' : 'Ctrl+Shift+Backspace';
   }
 
   /** Holds them this long from now, or longer when they already were to be. */

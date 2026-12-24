@@ -16,7 +16,7 @@ const FIREFOX = { kind: 'app', app: 'Firefox' };
 
 /** Sessions, what is known of them, and the questions they ask. */
 function world(meta = {}) {
-  const state = { now: 0, metas: { s1: meta }, live: true, keys: 'Ctrl+Alt+Backspace' };
+  const state = { now: 0, metas: { s1: meta }, live: true, keys: 'Ctrl+Shift+Backspace' };
   const confirmations = new Confirmations({ changed: () => {} });
   const consents = new Consents({ given: () => {}, now: () => state.now });
   const lookers = new SessionLookers({
@@ -45,7 +45,7 @@ test('a session of the user\'s asks them, on the computer alone and with a click
   assert.match(said['It sees'], /window of this program, each time it asks/);
   assert.match(said['It goes to'], /The model of Codex/);
   assert.match(said['It may draw'], /30 seconds/);
-  assert.match(said['To end it'], /^Press Ctrl\+Alt\+Backspace, or turn it off in Settings › Features\.$/);
+  assert.match(said['To end it'], /^Press Ctrl\+Shift\+Backspace, or turn it off in Settings › Features\.$/);
   assert.deepEqual(confirmations.forPhones(), []);
 });
 

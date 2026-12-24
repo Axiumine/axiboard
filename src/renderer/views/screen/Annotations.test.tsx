@@ -9,7 +9,7 @@ import { Annotations } from './Annotations';
 import { installAnnotations } from './island';
 
 const at = { x: 100, y: 60 };
-const draw = (marks: Mark[], keys: string | null = 'Ctrl+Alt+Backspace') => render(<Annotations drawing={{ by: '"Fix the parser"', keys, marks }} />).container;
+const draw = (marks: Mark[], keys: string | null = 'Ctrl+Shift+Backspace') => render(<Annotations drawing={{ by: '"Fix the parser"', keys, marks }} />).container;
 const attributes = (element: Element | null, ...names: string[]) => names.map(name => element?.getAttribute(name));
 
 beforeEach(() => { Object.assign(window, { innerWidth: 1600, innerHeight: 1000 }); });
@@ -17,7 +17,7 @@ afterEach(cleanup);
 
 describe('a drawing', () => {
   test('always says that Axiboard made it, for whom, and how to take it away', () => {
-    expect(draw([]).querySelector('.annotations-tag')?.textContent).toBe('Drawn by Axiboard for "Fix the parser" · Ctrl+Alt+Backspace takes it away');
+    expect(draw([]).querySelector('.annotations-tag')?.textContent).toBe('Drawn by Axiboard for "Fix the parser" · Ctrl+Shift+Backspace takes it away');
     cleanup();
     expect(draw([], null).querySelector('.annotations-tag')?.textContent).toBe('Drawn by Axiboard for "Fix the parser"');
   });

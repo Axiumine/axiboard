@@ -31,7 +31,7 @@ function world({ platform = 'linux', loads = () => Promise.resolve() } = {}) {
     FakeWindow.prototype[name] = function note(...args) { this.calls.push([name, ...args]); };
   }
   const held = [];
-  const keys = { name: 'Ctrl+Alt+Backspace', holdFor: ms => held.push(ms) };
+  const keys = { name: 'Ctrl+Shift+Backspace', holdFor: ms => held.push(ms) };
   const drawings = new Drawings({ platform, BrowserWindow: FakeWindow, screen: { getAllDisplays: () => DISPLAYS }, page: '/out/annotations.html', keys });
   return { drawings, windows, held, open: () => windows.filter(window => !window.isGone) };
 }
@@ -50,7 +50,7 @@ test('a drawing covers the display it is about, lets clicks through and never ta
   assert.deepEqual(callsOf(window, 'setIgnoreMouseEvents'), [['setIgnoreMouseEvents', true]]);
   assert.equal(callsOf(window, 'showInactive').length, 1);
   assert.equal(window.file, '/out/annotations.html');
-  assert.deepEqual(readDrawing(window.hash), { by: '"Fix the parser"', keys: 'Ctrl+Alt+Backspace', marks: [pointer(120, 60)] });
+  assert.deepEqual(readDrawing(window.hash), { by: '"Fix the parser"', keys: 'Ctrl+Shift+Backspace', marks: [pointer(120, 60)] });
   assert.deepEqual(held, [DRAWN_SECONDS * 1000]);
   drawings.clear();
 });
@@ -138,14 +138,14 @@ test('the keys are held only while there is something to stop', (t) => {
   const { held, shortcuts } = keyboard();
   let stopped = 0;
   const keys = new StopKeys({ platform: 'linux', shortcuts, pressed: () => { stopped += 1; } });
-  assert.equal(keys.name, 'Ctrl+Alt+Backspace');
+  assert.equal(keys.name, 'Ctrl+Shift+Backspace');
   assert.equal(held.size, 0);
   keys.holdFor(1000);
   // A shorter time does not cut a longer one.
   keys.holdFor(10);
-  assert.equal(keys.name, 'Ctrl+Alt+Backspace');
+  assert.equal(keys.name, 'Ctrl+Shift+Backspace');
   t.mock.timers.tick(999);
-  held.get('CommandOrControl+Alt+Backspace')();
+  held.get('Control+Shift+Backspace')();
   assert.equal(stopped, 1);
   t.mock.timers.tick(1);
   assert.equal(held.size, 0);
@@ -165,5 +165,5 @@ test('keys that another program has are not promised to the user', () => {
 });
 
 test('on a Mac the keys have their own signs', () => {
-  assert.equal(new StopKeys({ platform: 'darwin', shortcuts: keyboard().shortcuts, pressed: () => {} }).name, '⌥⌘⌫');
+  assert.equal(new StopKeys({ platform: 'darwin', shortcuts: keyboard().shortcuts, pressed: () => {} }).name, '⌃⇧⌫');
 });

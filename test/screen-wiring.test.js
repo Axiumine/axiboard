@@ -108,7 +108,7 @@ async function hasEnded(app, shot) {
 test('the keys end all of it', async () => {
   const app = world();
   const shot = await app.draw();
-  app.held.get('CommandOrControl+Alt+Backspace')();
+  app.held.get('Control+Shift+Backspace')();
   await hasEnded(app, shot);
 });
 

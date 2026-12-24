@@ -320,6 +320,20 @@ describe('what a file says of itself', () => {
     expect(panel.isDirty()).toBe(false);
   });
 
+  test('a file that is not there yet opens empty to be written: nothing to save until something is typed, and no preview of it', () => {
+    const options = { language: 'markdown', storageKey: 'viewer.preview', previewByDefault: true };
+    const panel = makePanel(options);
+    panel.open('CLAUDE.md', '/repo/CLAUDE.md', '', { missing: true });
+    expect(panel.noticeEl.textContent).toBe('This file is not there yet. Save makes it.');
+    expect([panel.isDirty(), panel.previewMode]).toEqual([false, false]);
+    editorOf(panel).type('# Rules');
+    expect(panel.isDirty()).toBe(true);
+    // One that was there shows what it was, as any other file.
+    const known = makePanel(options);
+    known.open('gone.md', '/repo/gone.md', '# Was', { missing: true });
+    expect(known.previewMode).toBe(true);
+  });
+
   test('goes to the line a search result names', () => {
     const panel = makePanel();
     panel.open('a.txt', '/a.txt', 'one\ntwo\nthree', { line: 2, column: 3 });

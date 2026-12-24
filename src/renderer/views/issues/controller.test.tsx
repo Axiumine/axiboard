@@ -4,11 +4,13 @@
 // against a canned window.api and a page-deps made of stand-ins.
 // Run: npx vitest run src/renderer/views/issues/controller.test.tsx
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { deferred } from '../../../../testing/test-dom';
 import { IssuesController, ISSUES_STALE_MS } from './controller';
 import { issuesTabState, resetIssuesTabState } from './model';
 import type { Issue, IssuesAnswer } from './model';
 import { pageDeps } from './page-deps';
 import type { IssuesRepository } from './page-deps';
+import { wantedIssues } from './wanted-issue';
 
 const untouched = { ...pageDeps };
 const project = { id: 'p1' };
@@ -54,12 +56,6 @@ function shown(extra: Partial<IssuesRepository> = {}): IssuesController {
   return ctl;
 }
 
-function deferred<T>(): { promise: Promise<T>; resolve: (value: T) => void } {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>((done) => { resolve = done; });
-  return { promise, resolve };
-}
-
 const lastQuery = (): Record<string, unknown> => api.getIssues.mock.lastCall?.[2] as Record<string, unknown>;
 
 describe('open', () => {
@@ -69,7 +65,7 @@ describe('open', () => {
     await ctl.open();
     expect(deps.loadRepositories).toHaveBeenCalledWith(project, ctl.state);
     expect(ctl.ready).toBe(true);
-    expect(api.getIssues).toHaveBeenCalledWith('p1', PATH, { query: 'is:open' });
+    expect(api.getIssues).toHaveBeenCalledWith('p1', PATH, { query: 'is:open', maxAge: 60_000 });
     expect(ctl.repoData(PATH).items.map(item => item.number)).toEqual([1]);
   });
 
@@ -331,7 +327,7 @@ describe('pickRepo', () => {
     expect(ctl.state.selectedRepo).toBe('/b');
     expect(heard).toHaveBeenCalled();
     await flush();
-    expect(api.getIssues).toHaveBeenCalledWith('p1', '/b', { query: 'is:open' });
+    expect(api.getIssues).toHaveBeenCalledWith('p1', '/b', { query: 'is:open', maxAge: 60_000 });
   });
 });
 
@@ -450,4 +446,55 @@ describe('refresh, notice and go', () => {
     await flush();
     expect(api.getIssues).toHaveBeenCalledTimes(1);
   });
+});
+
+describe('the issue asked for from elsewhere, before the view was open', () => {
+  const read = (state: 'OPEN' | 'CLOSED') => ({ ok: true, issue: { number: 7, state } });
+  const onGone = vi.fn();
+
+  test.each(['OPEN', 'CLOSED'] as const)('is shown in place of the list, once (%s)', async (state) => {
+    api.getIssue.mockResolvedValue(read(state));
+    wantedIssues.want('p1', PATH, { number: 7, onGone });
+    const ctl = new IssuesController(project);
+    await ctl.open();
+    await flush();
+    expect(ctl.repoData(PATH).page).toEqual({ kind: 'issue', number: 7 });
+    expect(api.getIssue).toHaveBeenCalledTimes(1);
+    expect(api.getIssues).toHaveBeenCalledTimes(1);
+    expect(onGone).toHaveBeenCalledTimes(state === 'OPEN' ? 0 : 1);
+    expect(ctl.repoData(PATH).notice).toEqual(state === 'OPEN' ? null : { kind: 'error', text: '#7 is no longer open.' });
+    ctl.repoData(PATH).page = { kind: 'list' };
+    await ctl.open();
+    expect(ctl.repoData(PATH).page).toEqual({ kind: 'list' });
+  });
+
+  test('is not spoken of on another page, and waits while there is no repository', async () => {
+    wantedIssues.want('p1', PATH, { number: 7, onGone });
+    repositories = [];
+    await new IssuesController(project).open();
+    expect(api.getIssue).not.toHaveBeenCalled();
+    const ctl = shown();
+    for (const view of [{ kind: 'list' }, { kind: 'issue', number: 8 }] as const) {
+      const answer = deferred<ReturnType<typeof read>>();
+      api.getIssue.mockReturnValue(answer.promise);
+      wantedIssues.want('p1', PATH, { number: 7, onGone });
+      await ctl.open();
+      expect(ctl.repoData(PATH).page).toEqual({ kind: 'issue', number: 7 });
+      ctl.repoData(PATH).page = view;
+      answer.resolve(read('CLOSED'));
+      await flush();
+      expect(ctl.repoData(PATH).notice).toBeNull();
+    }
+    expect(onGone).toHaveBeenCalledTimes(2);
+  });
+});
+
+test('the remote main read from is named by what is written after, whatever is chosen meanwhile; one that was chosen stays', async () => {
+  api.getIssues.mockResolvedValue(page([issue(1)], { remote: 'upstream' }));
+  const ctl = shown();
+  await ctl.load(PATH);
+  expect(ctl.repoData(PATH).remote).toBe('upstream');
+  api.getIssues.mockResolvedValue(page([issue(1)], { remote: 'origin' }));
+  await ctl.load(PATH);
+  expect(ctl.repoData(PATH).remote).toBe('upstream');
 });

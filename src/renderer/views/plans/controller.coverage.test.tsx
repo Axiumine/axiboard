@@ -29,7 +29,10 @@ const h = vi.hoisted(() => {
 vi.mock('../../app/shell/state', async (actual) => ({ ...(await actual()), app: h.app }));
 vi.mock('../../app/shell/core', async (actual) => ({ ...(await actual()), planPanel: () => h.panel }));
 vi.mock('../transcript/viewer', async (actual) => ({ ...(await actual()), getJsonlSearch: () => h.jsonl.search }));
-vi.mock('../../ui/icons', async (actual) => ({ ...(await actual()), PICONS: { check: (size: number) => `<i class="check-${size}"></i>` } }));
+vi.mock('../../ui/icons', async (actual) => {
+  const icons = await actual<typeof import('../../ui/icons')>();
+  return { ...icons, PICONS: { ...icons.PICONS, check: (size: number) => `<i class="check-${size}"></i>` } };
+});
 vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), showContextMenu: h.showContextMenu }));
 vi.mock('../project-page/routing', async (actual) => ({ ...(await actual()), hideProjectChrome: h.hideProjectChrome }));
 vi.mock('../projects/drawers-render', async (actual) => ({ ...(await actual()), selectProject: h.selectProject }));

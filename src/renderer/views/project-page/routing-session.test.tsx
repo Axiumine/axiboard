@@ -3,7 +3,7 @@
 // The main area's routing (routing.ts), second half: the patch of a session change, the session hooks, entering the working layout,
 // the header height and the tabs. The page's calls (shell-page.ts, shell-calls.ts) are spies; the DOM and the shell's `app` are real.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { byId, first } from '../../../../testing/must';
+import { callsOf, byId, first } from '../../../../testing/must';
 
 const bags = await vi.hoisted(async () => {
   const { spyBag } = await import('../../../../testing/spy-bag');
@@ -142,7 +142,8 @@ describe('applySessionStatus', () => {
     mocks.redraw.mockImplementation((element: Element) => element === moved);
     applySessionStatus(project);
     expect(own.sessionsOfTrack).toHaveBeenCalledWith(project, 't1');
-    expect(mocks.redraw).toHaveBeenCalledTimes(2);
+    // With the project as it is now: the card may hold an older one.
+    expect(callsOf(mocks.redraw)).toEqual([[moved, { project, track: { id: 't1' } }], [standalone, { project, track: null }]]);
     expect(own.buildTrackCard).toHaveBeenCalledTimes(1);
     expect(own.buildTrackCard).toHaveBeenCalledWith(project, null);
     expect(standalone.isConnected).toBe(false);

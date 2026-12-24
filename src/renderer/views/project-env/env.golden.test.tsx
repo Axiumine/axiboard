@@ -71,8 +71,11 @@ const entries = (): { ok: boolean; entries: Known[] } => ({
 export function scenarios() {
   let created = false;
   let excluded = false;
+  // The sessions to restart are main's to say (StaleSessions.test.tsx has them): none here.
+  const readOverviewSource = () => Promise.resolve({ state: 'ready', readAt: NOW, value: { sessions: [], openCode: 0, unread: [] } });
   return {
     typical: {
+      readOverviewSource,
       projectEnvFiles: () => Promise.resolve({
         ok: true,
         entries: entries().entries.map(e => (e.path === '/home/user/libs' && created ? { ...e, exists: true, filePath: '/home/user/libs/local.sh', gitIgnored: true }
@@ -83,6 +86,7 @@ export function scenarios() {
       excludeProjectEnvFile: () => { excluded = true; return Promise.resolve({ ok: true }); },
     },
     failing: {
+      readOverviewSource,
       projectEnvFiles: () => Promise.reject(new Error('main is busy')),
     },
   };

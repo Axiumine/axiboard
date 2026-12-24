@@ -29,7 +29,8 @@ const h = vi.hoisted(() => {
     },
     ui: { files: new Map<string, unknown>() },
     viewer: { id: 'viewer' },
-    picons: { x: () => '' },
+    // Some modules read an icon as they load.
+    picons: new Proxy({}, { get: () => () => '' }),
     icons: { y: () => '' },
     projectWindow: { projectId: 'p1' },
   };

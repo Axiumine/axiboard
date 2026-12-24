@@ -159,7 +159,7 @@ export class MrsController {
     await loadMr(this, iid);
     const { head, error, loading } = this.detailOf(iid);
     // Still loading: the user asked for it again meanwhile, and its page will tell.
-    if (loading || (head?.state === 'opened' && !error)) return;
+    if (!onGone || loading || (head?.state === 'opened' && !error)) return;
     onGone();
     // One that could not be read says why in its page.
     if (!error && this.data.view === page) this.notice({ kind: 'error', text: `!${iid} is no longer open.` });

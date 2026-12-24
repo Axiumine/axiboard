@@ -106,9 +106,9 @@ function openPage({ page }: { page: 'stats' | 'task-manager' | 'schedules' }, { 
   else processViewerMain()?.open();
 }
 
-export const PROJECT_OPENERS: Handlers = {
+export const PROJECT_OPENERS = {
   'commit': commit,
   'new-pull-request': newPullRequest,
   'open-schedule': openSchedule,
   'open-page': openPage,
-};
+} satisfies Partial<Handlers>;

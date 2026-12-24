@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What GitHub and GitLab have for the user in the project's repositories: the pull requests that wait for their review,
-// their own open ones, and the issues assigned to them. One question to each server for all its repositories
+// their own open ones and the last ones merged, and the issues assigned to them. One question to each server for all its repositories
 // (pull-requests-mine.ts, gitlab/mine.ts): the first repository that is read asks it, and the others find the answer.
 import { oneLine } from '../../../../shared/src/overview/plain-text';
 import type { ForgeService, IssueItem, IssuesSource, MineItem, MineSource } from '../../../../shared/src/overview/sources-forge';
@@ -50,8 +50,10 @@ function plansOf<T>(projectId: string, tools: ReadTools, { channels, made }: Ask
   });
 }
 
-const pullItem = ({ title, author, review, ...pull }: MinePull, service: ForgeService, repoPath: string): MineItem =>
-  ({ ...pull, service, repoPath, title: oneLine(title), author: oneLine(author), review: review as PullItem['review'] });
+function pullItem(pull: MinePull, service: ForgeService, repoPath: string): MineItem {
+  const words = { service, repoPath, title: oneLine(pull.title), author: oneLine(pull.author) };
+  return pull.role === 'merged' ? { ...pull, ...words } : { ...pull, ...words, review: pull.review as PullItem['review'] };
+}
 
 export const mineReader: SourceReader<MineSource, 'network'> = {
   kind: 'network',

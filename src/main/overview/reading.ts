@@ -94,8 +94,8 @@ export interface SourceReader<T, K extends SourceKind = SourceKind> {
   read(project: OverviewProject, tools: ReadTools<T>): Promise<Answered<T>>;
 }
 
-/** The sources that can be read: one without its reader is answered as one this version does not know. */
-export type SourceReaders = { readonly [S in SourceName]?: SourceReader<SourceData[S], (typeof SOURCE_KINDS)[S]> };
+/** Every source has its reader. */
+export type SourceReaders = { readonly [S in SourceName]: SourceReader<SourceData[S], (typeof SOURCE_KINDS)[S]> };
 
 /** Why a source could not be read, with the code the handler gave when it gave one. */
 export class SourceError extends Error {

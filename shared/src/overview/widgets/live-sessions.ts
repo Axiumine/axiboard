@@ -9,9 +9,10 @@ import { NEXT_STEPS, nextStepOf, type NextStepKey } from '../../session-next-ste
 import { spanShort } from '../../session-quiet-text';
 import { CATALOG } from '../catalog';
 import { SOURCE_LABELS, type SourceName } from '../sources';
-import type { Doing, LaterSource, OpenSession, SessionPullsSource, SessionsSource, WorkSign } from '../sources-sessions';
+import type { Doing, LaterSource, OpenSession, SessionPullsSource, SessionsSource, WaitingSource, WorkSign } from '../sources-sessions';
 import type { Bar, Figure, Row, Tone, Trouble, WidgetView } from '../types';
 import { fromSources, softSource } from '../view-state';
+import { askersOf, isOfApp, openAsking } from '../what-waits';
 import { agoText } from '../when';
 import type { WidgetDef, WidgetInput } from '../widget';
 import { countOf, nameOf } from './session-words';
@@ -145,21 +146,22 @@ interface Counted {
   closed: number;
 }
 
+/** The sessions that are counted apart: those that wait for the user, and those set aside until later. */
+interface Apart { asking: ReadonlySet<string>; aside: ReadonlySet<string> }
+
 /**
- * The open sessions, and the closed ones in review, by what comes next for them. The ones set aside until later are left
- * out, as the lists have them in a group of their own.
+ * The open sessions, and the closed ones in review, by what comes next for them. The ones that wait for the user are those
+ * of `waiting`. The ones set aside are left out, as the lists have them in a group of their own, unless they wait.
  */
-function countSteps({ sessions }: SessionsSource, pulls: SessionPullsSource['bySession'], aside: ReadonlySet<string>): Record<NextStepKey, Counted> {
+function countSteps({ sessions }: SessionsSource, pulls: SessionPullsSource['bySession'], { asking, aside }: Apart): Record<NextStepKey, Counted> {
   const counts = Object.fromEntries(NEXT_STEPS.map(([key]) => [key, { all: 0, closed: 0 }])) as Record<NextStepKey, Counted>;
-  const open = sessions.filter(({ live, session }) => !live.exited && !aside.has(session.sessionId));
-  for (const one of open) {
-    const now = one.asks ? 'attention' : 'working';
-    const isBusy = one.asks || isAtWork(one);
-    counts[nextStepOf(isBusy ? now : 'idle', pulls[one.session.sessionId] ?? [])].all += 1;
-  }
+  counts.attention.all = asking.size;
+  const isApart = (id: string): boolean => asking.has(id) || aside.has(id);
+  const open = sessions.filter(({ live, session }) => !live.exited && !isApart(session.sessionId));
+  for (const one of open) counts[nextStepOf(isAtWork(one) ? 'working' : 'idle', pulls[one.session.sessionId] ?? [])].all += 1;
   const running = new Set(open.map(({ session }) => session.sessionId));
   for (const [id, linked] of Object.entries(pulls)) {
-    if (running.has(id) || aside.has(id) || nextStepOf('stopped', linked) !== 'review') continue;
+    if (running.has(id) || isApart(id) || nextStepOf('stopped', linked) !== 'review') continue;
     counts.review.all += 1;
     counts.review.closed += 1;
   }
@@ -167,7 +169,7 @@ function countSteps({ sessions }: SessionsSource, pulls: SessionPullsSource['byS
 }
 
 /** What the figures are made of besides the open sessions; null while it cannot be told. */
-interface Beside { pulls: SessionPullsSource | null; later: LaterSource | null; isOff: boolean }
+interface Beside { waiting: WaitingSource; pulls: SessionPullsSource | null; later: LaterSource | null; isOff: boolean }
 
 /** The steps that only the pull requests of a session tell. */
 const OF_PULLS: ReadonlySet<NextStepKey> = new Set(['review', 'done']);
@@ -177,24 +179,30 @@ function stepFigure(key: NextStepKey, label: string, { all, closed }: Counted): 
   return { key, label, value: String(all), ...(tone && { tone }), open: { op: 'open-sessions', step: key, ...(closed && { withClosed: true }) } };
 }
 
-function stepFigures(sessions: SessionsSource, { pulls, later, isOff }: Beside): Figure[] {
-  const counts = countSteps(sessions, pulls?.bySession ?? {}, new Set(later?.sessions.map(({ sessionId }) => sessionId)));
+function stepFigures(sessions: SessionsSource, { waiting, pulls, later, isOff }: Beside): Figure[] {
+  // An app outside Axiboard is no session.
+  const items = waiting.items.filter(item => !isOfApp(item));
+  const counts = countSteps(sessions, pulls?.bySession ?? {}, {
+    asking: new Set(askersOf(items).map(({ sessionId }) => sessionId)), aside: new Set(later?.sessions.map(({ sessionId }) => sessionId)),
+  });
   // Which sessions are idle is not known either without their pull requests.
   const isKnown = (key: NextStepKey): boolean => isOff || pulls !== null || key === 'attention' || key === 'working';
-  return NEXT_STEPS.filter(([key]) => !isOff || !OF_PULLS.has(key)).map(([key, label]) =>
-    (isKnown(key) ? stepFigure(key, label, counts[key]) : { key, label, value: '–', hint: 'The pull requests of the sessions could not be read' }));
+  return NEXT_STEPS.filter(([key]) => !isOff || !OF_PULLS.has(key)).map(([key, label]) => {
+    if (!isKnown(key)) return { key, label, value: '–', hint: 'The pull requests of the sessions could not be read' };
+    return { ...stepFigure(key, label, counts[key]), ...(key === 'attention' && openAsking(items)) };
+  });
 }
 
 const isSettled = ({ sources }: WidgetInput, name: SourceName): boolean => sources[name] !== undefined;
 
 const nextstep: WidgetDef = {
   ...CATALOG.nextstep,
-  sources: ['sessions', 'sessionPulls', 'later'],
+  sources: ['sessions', 'waiting', 'sessionPulls', 'later'],
   shape: 'figures',
-  view: input => fromSources(input, ['sessions'], ({ sessions }) => {
+  view: input => fromSources(input, ['sessions', 'waiting'], ({ sessions, waiting }) => {
     // A number that changes a moment later would have been a wrong one.
     if (!isSettled(input, 'sessionPulls') || !isSettled(input, 'later')) return { state: 'loading' };
-    const beside = { pulls: softSource(input, 'sessionPulls'), later: softSource(input, 'later'), isOff: input.sources.sessionPulls?.state === 'off' };
+    const beside = { waiting, pulls: softSource(input, 'sessionPulls'), later: softSource(input, 'later'), isOff: input.sources.sessionPulls?.state === 'off' };
     return { state: 'ready', body: { kind: 'figures', figures: stepFigures(sessions, beside) }, ...troubleIn(input, ['sessionPulls', 'later']) };
   }),
 };

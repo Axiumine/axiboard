@@ -11,6 +11,7 @@ import type { WaitingItem, WaitingSource } from '../sources-sessions';
 import type { Action, IconName, Row, RowButton, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
+import { askersOf, byAge, isOfApp } from '../what-waits';
 import type { WidgetDef } from '../widget';
 import { countOf, nameOf } from './session-words';
 
@@ -72,17 +73,15 @@ function waitingRow(item: WaitingItem, now: number): Row {
   return { ...common, open, key: `${item.kind}:${item.sessionId}:${id}`, icon, detail, buttons: [{ label: button, action: open }] };
 }
 
-/** The one that waits for longest comes first; one that does not say since when comes last. */
-const byAge = (a: WaitingItem, b: WaitingItem): number => (a.askedAt ?? Infinity) - (b.askedAt ?? Infinity) || 0;
-
 function waitingView({ items }: WaitingSource, now: number): WidgetView {
   if (!items.length) return { state: 'empty', text: 'No open questions' };
-  const apps = new Set(items.flatMap(item => (item.kind === 'confirmation' && item.confirmation.client ? item.sessionId : [])));
-  const sessions = new Set(items.map(({ sessionId }) => sessionId).filter(id => !apps.has(id)));
+  const asking = askersOf(items);
+  const apps = asking.filter(isOfApp).length;
+  const sessions = asking.length - apps;
   return {
     state: 'ready',
     body: { kind: 'rows', rows: [...items].sort(byAge).map(item => waitingRow(item, now)) },
-    count: [sessions.size ? countOf(sessions.size, 'session') : '', apps.size ? countOf(apps.size, 'app') : ''].filter(Boolean).join(' · '),
+    count: [sessions ? countOf(sessions, 'session') : '', apps ? countOf(apps, 'app') : ''].filter(Boolean).join(' · '),
     total: items.length,
   };
 }
@@ -94,4 +93,4 @@ const waiting: WidgetDef = {
   view: input => fromSources(input, ['waiting'], sources => waitingView(sources.waiting, input.now)),
 };
 
-export { byAge, waiting };
+export { waiting, waitingRow };

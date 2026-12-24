@@ -7,14 +7,15 @@
 import { active } from '../../plan-entries';
 import { CATALOG } from '../catalog';
 import { costFigures } from '../cost';
+import { listed } from '../gaps';
 import { itemsOf, totalOf, troubleOf } from '../repo-parts';
 import { SOURCE_LABELS, type PullsSource, type SourceAnswer, type SourceData, type SourceName } from '../sources';
 import type { Action, Figure, ReadyView, Trouble, WidgetView } from '../types';
+import { askersOf, openAsking } from '../what-waits';
 import { clockText } from '../when';
 import type { WidgetDef, WidgetInput } from '../widget';
 import { checksSign } from './forge';
 import { isAtWork } from './live-sessions';
-import { byAge } from './sessions';
 
 /** What a figure says; which one it is and its word are given where it is asked for. */
 type Said = Pick<Figure, 'value' | 'tone' | 'hint' | 'open'>;
@@ -46,13 +47,9 @@ function sayWorking({ sessions }: SourceData['sessions']): Said {
   return { value: written(ids.length), ...(ids.length > 0 && { tone: 'busy' }), open };
 }
 
-/** An app outside Axiboard that asks counts too, but it has no session to open: its question shows by itself. */
+/** The sessions and the apps outside Axiboard that ask. */
 function sayWaiting({ items }: SourceData['waiting']): Said {
-  if (!items.length) return { value: written(0), open: { op: 'open-sessions', step: 'attention' } };
-  const value = written(new Set(items.map(({ sessionId }) => sessionId)).size);
-  const longest = items.filter(item => item.kind !== 'confirmation' || !item.confirmation.client).sort(byAge).at(0);
-  if (!longest) return { value, tone: 'warn', hint: 'An app outside Axiboard asks, in a question of its own' };
-  return { value, tone: 'warn', hint: items.length > 1 ? 'Opens the session that waits for longest' : 'Opens it', open: { op: 'open-session', id: longest.sessionId } };
+  return { value: written(askersOf(items).length), ...(items.length > 0 && { tone: 'warn' }), ...openAsking(items) };
 }
 
 function sayPhases({ plan: { phases } }: SourceData['plan']): Said {
@@ -111,8 +108,6 @@ function costsOf(input: WidgetInput): Figure[] {
     .map(({ key, label, value, hint }) => ({ key, label, ...sayOf(input, 'cost', () => ({ value, ...(hint && { hint }), open: ACTIVITY })) }));
 }
 
-const joined = (labels: readonly string[]): string => (labels.length > 1 ? `${labels.slice(0, -1).join(', ')} and ${labels.at(-1) ?? ''}` : labels.join(''));
-
 /** What failed, all of it or a repository of it, with the way to read it again; and the oldest time of what is shown in its place. */
 function troubleIn({ sources }: WidgetInput, names: readonly SourceName[]): Pick<ReadyView, 'asOf' | 'trouble'> {
   const failed = names.flatMap((name) => {
@@ -123,7 +118,7 @@ function troubleIn({ sources }: WidgetInput, names: readonly SourceName[]): Pick
   if (!failed.length) return part ? { trouble: part } : {};
   const why = [...new Set([...failed.map(({ message }) => message), part?.why])].filter(Boolean).join('\n');
   const trouble: Trouble = {
-    text: `Could not read ${joined(failed.map(({ name }) => SOURCE_LABELS[name]))}`,
+    text: `Could not read ${listed(failed.map(({ name }) => SOURCE_LABELS[name]))}`,
     ...(why && { why }),
     act: { label: 'Retry', action: { op: 'read-again', sources: [...failed.map(({ name }) => name), ...(part ? ['pulls' as const] : [])] } },
   };

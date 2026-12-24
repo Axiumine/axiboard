@@ -5,6 +5,8 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { WidgetId } from './catalog';
 import { isWidgetId } from './layout';
+import { needs } from './needs';
+import { since } from './since';
 import type { SourceName } from './sources';
 import type { WidgetView } from './types';
 import { withTime } from './view-state';
@@ -31,9 +33,10 @@ import { folders, lsp, setup, space } from './widgets/settings';
 import { quicktodo, todos, todotrend } from './widgets/todos';
 import { cleanup, worktrees } from './widgets/worktrees';
 
-/** Partial until every widget of the catalogue has its definition. */
-const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
+const WIDGETS: Readonly<Record<WidgetId, WidgetDef>> = {
   kpi,
+  needs,
+  since,
   actions,
   note,
   tasks,
@@ -110,7 +113,7 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
 };
 
 /** What a widget reads; nothing for one of a newer version. */
-const sourcesOf = (id: string): readonly SourceName[] => (isWidgetId(id) && WIDGETS[id]?.sources) || [];
+const sourcesOf = (id: string): readonly SourceName[] => (isWidgetId(id) ? WIDGETS[id].sources : []);
 
 /** Where the app that draws logs why a widget failed: nothing here can. */
 type Report = (id: WidgetId, error: unknown) => void;
@@ -126,7 +129,6 @@ function tell(report: Report | undefined, id: WidgetId, error: unknown): void {
 /** The view of a widget. It never throws: a widget that fails shows an error, and the others are not touched. */
 function viewOf(id: WidgetId, input: WidgetInput, report?: Report): WidgetView {
   const widget = WIDGETS[id];
-  if (!widget) return { state: 'error', text: 'This widget is not available.' };
   try {
     return withTime(widget.view(input), input, widget.sources);
   } catch (error) {

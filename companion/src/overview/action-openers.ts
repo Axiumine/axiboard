@@ -156,7 +156,7 @@ function openPage({ page: name }: Of<'open-page'>, { page }: Run): void {
   else router.push(PAGES[name]);
 }
 
-export const OPENERS: Handlers = {
+export const OPENERS = {
   ...GIT_OPENERS,
   'open-tab': openTab,
   'open-session': openSession,
@@ -196,4 +196,4 @@ export const OPENERS: Handlers = {
   'review-activity': async (_, { page }) => { page.openSession(await reviewActivity(page.project.id)); },
   // This app has no login of a service: the view says how to sign in, on the computer.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
-};
+} satisfies Partial<Handlers>;

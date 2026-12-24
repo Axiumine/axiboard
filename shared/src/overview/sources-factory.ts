@@ -19,12 +19,17 @@ type OpenJob = Omit<FactoryJobDto, 'question' | 'error' | 'runs' | 'stages'> & {
   hasUnmeasured: boolean;
 };
 
+/** A job that is over, and since when. */
+type EndedJob = Pick<FactoryJobDto, 'id' | 'title' | 'prNumber' | 'prUrl' | 'folder'> & { stage: 'merged' | 'rejected' | 'stopped'; at: number };
+
 /** A column of the board, how many jobs are in it, those that are over too, and the first of them in the order of the tab. */
 type BoardCount = { key: string; label: string; count: number; first: { id: string; title: string }[] };
 
 type FactorySource = {
   board: BoardCount[];
   jobs: OpenJob[];
+  /** The last ones that ended, the latest first. */
+  ended: EndedJob[];
   /** Null when nothing happened since the user last looked. */
   report: FactoryReportDto | null;
   autonomy: FactoryAutonomy;
@@ -48,4 +53,4 @@ type FactorySource = {
   };
 };
 
-export type { BoardCount, FactorySource, OpenJob };
+export type { BoardCount, EndedJob, FactorySource, OpenJob };

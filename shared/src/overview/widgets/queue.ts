@@ -108,6 +108,12 @@ function rejectedButtons({ id, failure, fix }: QueueItem): RowButton[] {
   return buttons;
 }
 
+const rejectedRow = (item: QueueItem, now: number): Row =>
+  ({ ...commitRow(item, { icon: 'cross', tone: 'bad' }, rejectedText(item), now), lines: 2, buttons: rejectedButtons(item) });
+
+/** It was rejected, and nobody deals with it: neither the session that sent it nor a fixer. */
+const isLeft = ({ state, fix }: QueueItem): boolean => state === 'rejected' && fix?.offered === true;
+
 const rejected: WidgetDef = {
   ...CATALOG.rejected,
   sources: ['queue'],
@@ -115,7 +121,7 @@ const rejected: WidgetDef = {
   view: input => fromSources(input, ['queue'], ({ queue: source }) => queueView(source, () => {
     const items = inState(source, 'rejected');
     if (!items.length) return { state: 'empty', text: 'No rejected commits' };
-    const rows = items.map((item): Row => ({ ...commitRow(item, { icon: 'cross', tone: 'bad' }, rejectedText(item), input.now), lines: 2, buttons: rejectedButtons(item) }));
+    const rows = items.map(item => rejectedRow(item, input.now));
     return { state: 'ready', body: { kind: 'rows', rows }, count: numberText(rows.length) };
   })),
 };
@@ -135,4 +141,4 @@ const landed: WidgetDef = {
   })),
 };
 
-export { landed, queue, rejected };
+export { isLeft, landed, queue, rejected, rejectedRow };

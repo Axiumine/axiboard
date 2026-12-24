@@ -22,7 +22,7 @@ async function restart({ id, busy }: Extract<Action, { op: 'restart-session' }>,
   await readSourcesAgain(project.id, sources);
 }
 
-export const SETTINGS_ACTIONS: Handlers = {
+export const SETTINGS_ACTIONS = {
   'restart-session': restart,
   'open-agent-setup': (_, { project }) => { openAgentSetup(project.id); },
-};
+} satisfies Partial<Handlers>;

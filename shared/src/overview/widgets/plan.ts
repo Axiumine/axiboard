@@ -218,4 +218,4 @@ const plandone: WidgetDef = {
   view: input => fromSources(input, ['plan'], sources => doneView(sources.plan, input.now)),
 };
 
-export { phase, phases, plan, plandone, plansessions };
+export { closedIn, openPhase, phase, phases, plan, plandone, plansessions };

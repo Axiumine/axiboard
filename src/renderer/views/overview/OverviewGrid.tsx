@@ -5,7 +5,7 @@
 // (use-layout.ts) and the sources of the widgets on screen (use-sources.ts) by itself.
 import { memo, useCallback, useMemo, useRef } from 'react';
 import type { ReactElement } from 'react';
-import { CATALOG, type WidgetId } from '../../../../shared/src/overview/catalog';
+import type { WidgetId } from '../../../../shared/src/overview/catalog';
 import { isWidgetId, knownWidgets } from '../../../../shared/src/overview/layout';
 import { sourcesOf, viewOf, WIDGETS } from '../../../../shared/src/overview/registry';
 import type { Placed } from '../../../../shared/src/overview/types';
@@ -39,13 +39,12 @@ function reportOnce(id: WidgetId, error: unknown): void {
 type WidgetProps = Readonly<{ id: WidgetId; cell: Cell; project: PProject; sources: WidgetInput['sources']; now: number }>;
 
 function WidgetView({ id, cell, project, sources, now }: WidgetProps): ReactElement {
-  const def = WIDGETS[id] ?? CATALOG[id];
   const onAction = useCallback<RunAction>((action, from) => gridDeps.runAction(project, action, { ...from, sources: sourcesOf(id) }), [project, id]);
   const Own = OWN[id];
   const own = Own && ((room: number) => <Own project={project} sources={sources} now={now} room={room} onAction={onAction} />);
   return (
     <FieldName value={`${project.id}:${id}`}>
-      <WidgetCard def={def} view={viewOf(id, { sources, now }, reportOnce)} h={cell.h} grows={cell.grows} style={cell.style} now={now} {...(own && { own })} onAction={onAction} />
+      <WidgetCard def={WIDGETS[id]} view={viewOf(id, { sources, now }, reportOnce)} h={cell.h} grows={cell.grows} style={cell.style} now={now} {...(own && { own })} onAction={onAction} />
     </FieldName>
   );
 }

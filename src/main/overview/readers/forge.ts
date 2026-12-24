@@ -21,7 +21,7 @@ export const countIn = (value: unknown, listed: number): number => (typeof value
 
 const ofGitHub = (repoPath: string, pull: PullRequest): PullItem => ({
   service: 'github', repoPath, number: pull.number, title: oneLine(pull.title), author: oneLine(pull.author), draft: pull.isDraft, review: pull.reviewDecision, checks: pull.checks,
-  additions: pull.additions, deletions: pull.deletions, updatedAt: pull.updatedAt ?? null,
+  additions: pull.additions, deletions: pull.deletions, createdAt: pull.createdAt, updatedAt: pull.updatedAt ?? null,
 });
 
 async function pullsOfGitHub(ask: Ask, projectId: string, { path }: OverviewRepo, maxAge: number): Promise<Pulls> {
@@ -46,7 +46,7 @@ function reviewOf({ approval, mergeability }: MergeRequestRow): PullItem['review
 /** GitLab's list does not say how many lines a merge request changes. */
 const ofGitLab = (repoPath: string, row: MergeRequestRow): PullItem => ({
   service: 'gitlab', repoPath, number: row.iid, title: oneLine(row.title), author: oneLine(row.author.username), draft: row.draft, review: reviewOf(row), checks: checksOf(row.pipeline?.status),
-  additions: null, deletions: null, updatedAt: row.updatedAt,
+  additions: null, deletions: null, createdAt: row.createdAt, updatedAt: row.updatedAt,
 });
 
 /** The page the GitLab view opens with, which has the newest, and one of those that changed last. `total` counts all of them. */

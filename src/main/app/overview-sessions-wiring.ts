@@ -13,8 +13,9 @@ import type { ProjectSessions } from '../overview/project-sessions';
 import { changesReader, laterReader, sessionPullsReader, treeReader } from '../overview/readers/session-lists';
 import { createLastAction, marksReader, signsReader } from '../overview/readers/session-signs';
 import { sessionsReader, waitingReader } from '../overview/readers/sessions';
+import { visitsReader } from '../overview/readers/visits';
 import type { SourceReaders } from '../overview/reading';
-import type { SessionMarks } from '../overview/visits';
+import type { SessionMarks, Visits } from '../overview/visits';
 import { createWorkSigns } from '../work-signs';
 
 export interface SessionReadersDeps {
@@ -22,7 +23,7 @@ export interface SessionReadersDeps {
   addSink: (sink: Sink) => unknown;
 }
 
-type SourceNames = 'sessions' | 'tree' | 'waiting' | 'sessionPulls' | 'later' | 'changes' | 'marks' | 'signs';
+type SourceNames = 'sessions' | 'tree' | 'waiting' | 'sessionPulls' | 'later' | 'changes' | 'marks' | 'signs' | 'visits';
 
 /** The sessions marked as unread, as the main window last said them (session-notices.ts); one that needs the user is not one of them. */
 function followUnread(addSink: SessionReadersDeps['addSink']): () => readonly string[] {
@@ -36,10 +37,11 @@ function followUnread(addSink: SessionReadersDeps['addSink']): () => readonly st
   return () => unread;
 }
 
-export function sessionReaders({ db, addSink }: SessionReadersDeps, { sessions, marks }: { sessions: ProjectSessions; marks: SessionMarks }): Pick<SourceReaders, SourceNames> {
+export function sessionReaders({ db, addSink }: SessionReadersDeps, { sessions, marks, visits }: { sessions: ProjectSessions; marks: SessionMarks; visits: Visits }): Pick<SourceReaders, SourceNames> {
   // eslint-disable-next-line @typescript-eslint/no-require-imports -- harnesses/index.ts has no export to import: it answers through module.exports
   const harnesses = require('../harnesses') as HarnessesModule;
   const { titleOf } = sessions;
+  const listed = createListedSessions({ db, sessions });
   const inLists = { ...sessions, isArchived: (sessionId: string): boolean => !!db.getMeta(sessionId)?.archived };
   const isOn = (key: 'agentTextComputer' | 'sessionPullRequests'): boolean => fieldsOf(db.getSetting('global'))[key] !== false;
   const names: Names = {
@@ -50,10 +52,11 @@ export function sessionReaders({ db, addSink }: SessionReadersDeps, { sessions, 
   return {
     sessions: sessionsReader({ pendingDiffs: listPendingDiffs, sessions }),
     waiting: waitingReader({ pendingDiffs: listPendingDiffs, sessions, marks }),
-    tree: treeReader({ listed: createListedSessions({ db, sessions }), tracksOf: projectId => db.listTracks(projectId), titleOf }),
+    tree: treeReader({ listed, tracksOf: projectId => db.listTracks(projectId), titleOf }),
     sessionPulls: sessionPullsReader(inLists, () => isOn('sessionPullRequests')),
     later: laterReader(inLists),
     changes: changesReader({ changesAbout: (projectId, limit) => changesAbout(db.database, projectId, limit), names, titleOf }),
+    visits: visitsReader({ visits, marks, listed, pendingDiffs: listPendingDiffs, sessions }),
     marks: marksReader({ unread: followUnread(addSink), marks, sessions: inLists, mayQuote: () => isOn('agentTextComputer') }),
     signs: signsReader({ sessions, row: db.getCachedSessionInfo, signsOf: createWorkSigns(db.database, id => harnesses.getHarness(id)), lastActionOf: createLastAction(db.database) }),
   };

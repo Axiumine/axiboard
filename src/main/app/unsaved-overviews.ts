@@ -5,8 +5,11 @@
 import type { BrowserWindow, Event, WebContents } from 'electron';
 import type { IpcMainLike } from '../ipc/handler-types';
 
-/** How long a page has to say that it got the question. One that does not is hung: there is nobody to ask, and nothing left to save. */
-const ACK_MS = 3000;
+/**
+ * How long a page has to say that it got the question. One that does not is hung: there is nobody to ask, and nothing left to
+ * save. A computer at work can stop a page that is well for some seconds.
+ */
+const ACK_MS = 10_000;
 
 interface Sent { sender: WebContents }
 

@@ -291,6 +291,8 @@ const SOURCE_PACES: { readonly [S in SourceName]?: number } = {
   cost: MINUTE_MS,
   // The time of a run goes by, and a run that is skipped tells nobody.
   schedules: MINUTE_MS,
+  // What was measured holds for ten minutes, and to ask for it costs nothing; a failure is tried again after a minute.
+  space: MINUTE_MS,
 };
 const NETWORK_PACE_MS = 5 * MINUTE_MS;
 

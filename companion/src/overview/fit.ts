@@ -97,10 +97,19 @@ export function cardScaleFor(textScale: number): CardScale {
 /** The space between two columns of figures. */
 export const FIGURES_GAP = 12;
 
+/** The size of the word of a figure. */
+const WORD = 12;
+/** The value of a figure is bold: its digits and signs are wider than most letters, and its points and strokes narrower. */
+const BOLD = 0.67;
+const BOLD_NARROW = 0.4;
+const NARROW = /[.,:/()| ]/;
+
+const boldLetters = (text: string): number => Array.from(text).reduce((sum, letter) => sum + (NARROW.test(letter) ? BOLD_NARROW : BOLD), 0);
+
 /** How the figures are written: over their words, or beside them in a card of one line. */
-export const figureLookFor = ({ widthOf }: CardScale, isInline: boolean): FigureLook => ({
-  fonts: { value: { short: isInline ? 19 : 23, long: 16, longest: 14 }, word: 12 },
-  widthOf,
+export const figureLookFor = ({ font, widthOf }: CardScale, isInline: boolean): FigureLook => ({
+  fonts: { value: { short: isInline ? 19 : 23, long: 16, longest: 14 }, word: WORD },
+  widthOf: (text, size) => (size === WORD ? widthOf(text, size) : boldLetters(text) * font(size)),
   beside: isInline ? 6 : null,
 });
 

@@ -55,6 +55,7 @@ function stateOf<T extends Record<string, unknown>>(name: string, make: () => T)
 export const graphOf = (id: string): Record<string, unknown> => stateOf(`graph ${id}`, () => ({ selectedRepo: '/work/shown', pendingFocusHash: null }));
 export const gitOf = (id: string): { selectedFiles: Map<string, string>; selectionHint: Map<string, unknown> } =>
   stateOf(`git ${id}`, () => ({ selectedFiles: new Map<string, string>(), selectionHint: new Map<string, unknown>() }));
+export const knowledgeOf = ({ id }: { id: string }): Record<string, unknown> => stateOf(`knowledge ${id}`, () => ({ view: 'search', folder: null }));
 export const pullsOf = (id: string): Record<string, unknown> => stateOf(`pulls ${id}`, () => ({ notice: { text: 'of another one' } }));
 
 vi.mock('../src/renderer/views/project-page/shell-page', () => ({
@@ -96,7 +97,7 @@ vi.mock('../src/renderer/views/project-files/files-tab', () => ({
   openFileInProjectEditor: page.openFileInProjectEditor,
   ensureProjectEditor: () => ({ tabs: { add: (...args: unknown[]) => { page.addTab(...args); return { loaded: at.isTabLoaded }; }, fill: page.fillTab } }),
 }));
-vi.mock('../src/renderer/views/knowledge/state', () => ({ knShowSymbol: page.knShowSymbol }));
+vi.mock('../src/renderer/views/knowledge/state', () => ({ knShowSymbol: page.knShowSymbol, knState: knowledgeOf }));
 vi.mock('../src/renderer/app/shell/open-in-app', () => ({ openInApp: page.openInApp }));
 vi.mock('../src/renderer/app/shell/state', () => ({ sessionMap: () => at.knownIds, openSessions: at.openIds }));
 vi.mock('../src/renderer/app/shell/restart-session', () => ({ restartSession: page.restartSession }));

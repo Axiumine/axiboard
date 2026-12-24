@@ -3,7 +3,7 @@
 // plan.ts — the widgets of the Plan tab.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { active } from '../../plan-entries';
+import { active, archived } from '../../plan-entries';
 import type { Phase, ProjectPlan } from '../../remote/dto';
 import { CATALOG } from '../catalog';
 import type { PlanSession, PlanSessionsSource, PlanSource } from '../sources-plan';
@@ -132,33 +132,54 @@ function closedIn({ plan }: ProjectPlan): Closed[] {
   return all.flatMap(({ done, doneAt, ...entry }) => (done && doneAt ? { ...entry, at: Date.parse(doneAt) } : [])).sort((a, b) => b.at - a.at);
 }
 
-const hasUndated = ({ plan }: ProjectPlan): boolean => plan.phases.some(phase => [phase, ...phase.items].some(({ done, doneAt }) => done && !doneAt));
+/** The phases that are done and nobody knows since when, as the Plan tab has them: those in use, then the archive. */
+const undatedPhases = ({ plan: { phases } }: ProjectPlan): Phase[] => [...active(phases), ...archived(phases)].filter(({ done, doneAt }) => done && !doneAt);
+
+/** An item that is done and nobody knows since when is not told: there may be hundreds, in no order. */
+const hasUndatedItems = ({ plan }: ProjectPlan): boolean => plan.phases.some(({ items }) => items.some(({ done, doneAt }) => done && !doneAt));
 
 /** More than a card has room for. */
 const LISTED = 50;
 /** Fewer than these are told with why there are so few; more of them need the line for themselves. */
 const FEW = 3;
 
+const phaseText = (title: string): string => `Phase: ${title}`;
+
 function closedRow({ key, phase, text, isPhase, at, by }: Closed, { closers }: PlanSource, now: number): Row {
   return {
-    key, icon: isPhase ? 'phase' : 'check', tone: 'good', text: isPhase ? `Phase: ${text}` : text,
+    key, icon: isPhase ? 'phase' : 'check', tone: 'good', text: isPhase ? phaseText(text) : text,
     detail: by === null ? 'you' : closers[by] ?? 'a session', meta: agoText(at, now), open: openPhase(phase),
   };
 }
 
+const undatedRow = (phase: Phase): Row =>
+  ({ key: `phase:${phase.id ?? phase.line}`, icon: 'phase', tone: 'good', text: phaseText(phase.title), state: 'done', open: openPhase(phase) });
+
+/** Why nothing is told, when some items may be done. */
+function noneText(plan: PlanSource): string {
+  if (!hasUndatedItems(plan)) return 'Nothing finished yet';
+  if (isReadOnly(plan)) return undatedText('plan');
+  return plan.since ? `Nothing finished since ${plan.since.day}` : 'Nothing finished yet';
+}
+
+/** Under phases that have no date and nothing else, from when there is a count would be the count of nothing. */
+function doneNote(plan: PlanSource, dated: number): { note?: string } {
+  if (isReadOnly(plan)) return { note: readOnlyNote('plan') };
+  return dated > 0 && dated < FEW && hasUndatedItems(plan) ? countingNote(plan) : {};
+}
+
 function doneView(plan: PlanSource, now: number): WidgetView {
-  if (isReadOnly(plan)) return { state: 'empty', text: undatedText('plan') };
   const closed = closedIn(plan);
-  const leavesOut = hasUndated(plan);
-  if (!closed.length) return { state: 'empty', text: leavesOut && plan.since ? `Nothing finished since ${plan.since.day}` : 'Nothing finished yet' };
+  const undated = undatedPhases(plan);
+  if (!closed.length && !undated.length) return { state: 'empty', text: noneText(plan) };
   const week = plan.weeks[weekAt(plan.weeks, now)]?.at ?? Infinity;
   const lately = closed.filter(({ at }) => at >= week).length;
   return {
     state: 'ready',
-    body: { kind: 'rows', rows: closed.slice(0, LISTED).map(entry => closedRow(entry, plan, now)) },
+    body: { kind: 'rows', rows: [...closed.map(entry => closedRow(entry, plan, now)), ...undated.map(undatedRow)].slice(0, LISTED) },
     ...(lately > 0 && { count: `${lately} this week` }),
-    total: closed.length,
-    ...(leavesOut && closed.length < FEW && countingNote(plan)),
+    total: closed.length + undated.length,
+    ...doneNote(plan, closed.length),
   };
 }
 

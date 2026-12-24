@@ -13,6 +13,7 @@ import type { ReactElement } from 'react';
 import { Icon } from '../../ui/Icon';
 import { PICONS } from '../../ui/icons';
 import { alertOnTarget } from '../../ui/overlay-target';
+import { archived } from '../../../../shared/src/plan-entries';
 import { Checkbox } from './form-bits';
 import { TodoInput } from './InlineEdit';
 import { PhaseRow, TodoRow } from './PlanRows';
@@ -20,7 +21,7 @@ import { PlanBanners } from './PlanBanners';
 import { showPlanMenu } from './plan-actions';
 import { own } from './tabs-calls';
 import { active, changePlan, keepShowsArchived, planReadOnly, showsArchived } from './plan-model';
-import type { PlanData, PlanItem, PlanPhase, PlanSummary, PlanTabState } from './plan-model';
+import type { PlanData, PlanItem, PlanSummary, PlanTabState } from './plan-model';
 import type { ShellProject } from './shell-state';
 
 /** What the tab shows before the first answer from main. */
@@ -43,10 +44,6 @@ function PlanMenuButton({ project, state, redraw, id }: Readonly<TabProps & { id
     </button>
   );
 }
-
-/** The archived phases, the last one first. */
-const lastArchivedFirst = (phases: PlanPhase[]): PlanPhase[] =>
-  phases.filter(phase => phase.archivedAt).reverse().sort((a, b) => String(b.archivedAt).localeCompare(String(a.archivedAt)));
 
 /** The tick that lists the archived phases at the foot of the Plan tab: one choice for every project, kept. */
 function ShowArchived({ project, state, redraw }: Readonly<TabProps>): ReactElement {
@@ -72,7 +69,7 @@ const hasArchive = (state: PlanTabState): boolean => !!state.data?.plan?.phases.
 
 /** The foot of the Plan tab: the archived phases. */
 function ArchivedPhases({ project, state, data, redraw }: Readonly<TabProps & { data: PlanData }>): ReactElement {
-  const phases = lastArchivedFirst(data.plan?.phases || []);
+  const phases = archived(data.plan?.phases);
   return (
     <div className="ws-archive" id="plan-archive">
       <div className="ws-archive-head"><span>Archived</span><span className="ws-phase-meta">{data.archive?.phases}</span></div>

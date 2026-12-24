@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { PrimaryButton } from '@/components/form';
 import { Sheet } from '@/components/Sheet';
@@ -77,8 +77,10 @@ function Scope({ open, edit, onChosen }: ScopeProps) {
   );
 }
 
-/** Which projects the Overview that is composed is for: asked at the start, and again from the bar. */
-export function ScopeSheet({ visible, onClose, ...scope }: ScopeProps & { visible: boolean; onClose: () => void }) {
+type AskedProps = ScopeProps & { onClose: () => void };
+
+/** Which projects the Overview that is composed is for: asked from the bar, and on a computer at the start too. */
+export function ScopeSheet({ visible, onClose, ...scope }: AskedProps & { visible: boolean }) {
   return (
     <Sheet visible={visible} title="Edit overview" onClose={onClose}>
       {visible ? <Scope {...scope} /> : null}
@@ -86,7 +88,25 @@ export function ScopeSheet({ visible, onClose, ...scope }: ScopeProps & { visibl
   );
 }
 
+/**
+ * The same at the start on a phone, in the place of the widgets and not in a sheet: the edit is asked for in the menu of the
+ * project, and an iPhone does not show a sheet that comes while another one goes.
+ */
+export function ScopePage({ onClose, ...scope }: AskedProps) {
+  return (
+    <ScrollView contentContainerStyle={styles.page}>
+      <Text style={styles.title} accessibilityRole="header">Edit overview</Text>
+      <Scope {...scope} />
+      <Pressable onPress={onClose} style={({ pressed }) => [styles.cancel, pressed && styles.pressed]} accessibilityRole="button"><Text style={styles.cancelText}>Cancel</Text></Pressable>
+    </ScrollView>
+  );
+}
+
 const styles = StyleSheet.create({
+  page: { width: '100%', maxWidth: 480, alignSelf: 'center', paddingVertical: spacing.xl },
+  title: { color: colors.text, fontSize: 17, fontWeight: '600', paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
+  cancel: { minHeight: TOUCH, alignItems: 'center', justifyContent: 'center', marginHorizontal: spacing.xl },
+  cancelText: { color: colors.textDim, fontSize: 16 },
   content: { paddingHorizontal: spacing.xl, paddingBottom: spacing.sm },
   scope: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, minHeight: TOUCH, paddingVertical: spacing.sm },
   words: { flex: 1 },

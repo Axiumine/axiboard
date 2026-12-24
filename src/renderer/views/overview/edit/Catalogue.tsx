@@ -110,7 +110,7 @@ export function Catalogue({ placed, search, drag, onAdd, onShow }: CatalogueProp
   const list = useRef<HTMLDivElement>(null);
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<CatalogueGroup['tab'] | null>(null);
-  const [last, setLast] = useState<string | null>(null);
+  const [last, setLast] = useState<string>();
   const groups = useMemo(() => findWidgets(query, tab), [query, tab]);
   const ids = groups.flatMap(({ entries }) => entries.map(({ id }) => id));
   const stopAt = ids.find(id => id === last) ?? ids[0];
@@ -130,7 +130,7 @@ export function Catalogue({ placed, search, drag, onAdd, onShow }: CatalogueProp
   return (
     <section className={drag.held?.how === 'new' ? 'ov-e-catalogue is-away' : 'ov-e-catalogue'} aria-label="Catalogue of widgets">
       <Search search={search} query={query} tab={tab} count={ids.length} onQuery={setQuery} onTab={setTab} onDown={() => { goTo(0); }} />
-      <div className="ov-e-list" ref={list} onKeyDown={onKeyDown} onFocus={(event) => { setLast(event.target.dataset['pick'] ?? null); }}>
+      <div className="ov-e-list" ref={list} onKeyDown={onKeyDown} onFocus={(event) => { setLast(event.target.dataset['pick']); }}>
         {groups.map(({ tab: key, name, entries }) => (
           <section key={key} aria-label={name}>
             <h4 className="ov-e-group">{name}<span>{entries.length}</span></h4>

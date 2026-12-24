@@ -46,7 +46,7 @@ function reasonsOf(failed: readonly FailedPart<unknown>[]): string {
 }
 
 /** What could not be read of a source made of parts, with a button to read it again; none when everything was read. */
-function troubleOf(parts: readonly RepoPart<unknown>[], source: SourceName): Trouble | undefined {
+function troubleOf(parts: readonly RepoPart<unknown>[], source: SourceName): (Trouble & { why: string }) | undefined {
   const failed = failedParts(parts);
   if (!failed.length) return undefined;
   return { text: troubleText(failed, parts, source), why: reasonsOf(failed), act: { label: 'Retry', action: { op: 'read-again', sources: [source] } } };
@@ -57,12 +57,17 @@ function partTime({ failed, readAt }: RepoPart<unknown>, now: number): string {
   return failed && readAt !== null ? `as of ${clockText(readAt, now)}` : '';
 }
 
+/** When the earlier items of the parts that failed were read. */
+function timesOf(parts: readonly RepoPart<unknown>[]): number[] {
+  return failedParts(parts).flatMap(({ items, readAt }) => (items.length > 0 && readAt !== null ? readAt : []));
+}
+
 /** What a view of rows says of all the parts: how many there are, the oldest time of those that failed, and what is missing. */
-function partsSummary(parts: readonly RepoPart<unknown>[], source: SourceName, noun: string): Pick<ReadyView, 'count' | 'total' | 'isLeast' | 'asOf' | 'trouble'> {
+function partsSummary(parts: readonly RepoPart<unknown>[], source: SourceName, noun: string): Pick<ReadyView, 'isLeast' | 'asOf' | 'trouble'> & { count: string; total: number } {
   const total = totalOf(parts);
   const known = total.isWhole ? total.count : total.atLeast;
   const trouble = troubleOf(parts, source);
-  const times = failedParts(parts).filter(({ items }) => items.length).flatMap(({ readAt }) => readAt ?? []);
+  const times = timesOf(parts);
   return {
     count: `${known.toLocaleString('en-US')}${total.isWhole ? '' : '+'} ${noun}`,
     total: known,
@@ -73,4 +78,4 @@ function partsSummary(parts: readonly RepoPart<unknown>[], source: SourceName, n
 }
 
 export type { PartsTotal };
-export { failedParts, itemsOf, partsSummary, partTime, totalOf, troubleOf };
+export { failedParts, itemsOf, partsSummary, partTime, timesOf, totalOf, troubleOf };

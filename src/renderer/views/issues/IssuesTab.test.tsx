@@ -36,7 +36,7 @@ describe('before and without repositories', () => {
     expect(before).toBe('Reading repositories…');
     expect(pick('#iss-summary')).not.toBeNull();
     expect(container.textContent).not.toContain('Reading repositories…');
-    expect(world.api.getIssues).toHaveBeenCalledWith('p1', PATH, { query: 'is:open' });
+    expect(world.api.getIssues).toHaveBeenCalledWith('p1', PATH, { query: 'is:open', maxAge: 60_000 });
   });
 
   test('reads the sessions filed under the issues', async () => {

@@ -11,7 +11,7 @@ import { OPEN_EVENTS, openStates, type OpenSessionsDeps } from './sessions';
 
 export interface PlanSessionsDeps {
   pendingDiffs: OpenSessionsDeps['pendingDiffs'];
-  sessions: Pick<ProjectSessions, 'ownerOf' | 'idNow' | 'titleOf'>;
+  sessions: Pick<ProjectSessions, 'isSession' | 'idNow' | 'titleOf'>;
   isArchived: (sessionId: string) => boolean;
 }
 
@@ -53,7 +53,7 @@ export function planSessionsReader({ pendingDiffs, sessions, isArchived }: PlanS
       const [plan, { states, asking }] = await Promise.all([ask<ProjectPlan & { links?: Link[] }>('get-project-plan', id, { archive: true }), openStates(ask, { pendingDiffs, sessions })]);
       const textOf = itemOf(plan);
       const listed = lastLinks(plan.links ?? [], sessions.idNow)
-        .filter(({ sessionId }) => sessions.ownerOf(sessionId) !== undefined && !isArchived(sessionId))
+        .filter(({ sessionId }) => sessions.isSession(sessionId) && !isArchived(sessionId))
         .map((link): PlanSession => ({
           sessionId: link.sessionId, title: sessions.titleOf(link.sessionId), state: stateOf(states.get(link.sessionId), asking.has(link.sessionId)), item: textOf(link), startedAt: Date.parse(link.at),
         }))

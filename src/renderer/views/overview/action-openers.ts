@@ -16,7 +16,7 @@ import { call } from '../project-page/shell-page';
 import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
-import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { Gone, showTab, whileHere, type Handlers, type Run } from './action-run';
 import { showActivity, showActivitySettings } from './activity-actions';
 import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
 import { openFile, writeFile } from './open-file';
@@ -25,8 +25,9 @@ import { SESSION_OPENERS } from './session-openers';
 
 /** The Plan tab, on a phase. */
 async function showPhase(run: Run, id: string): Promise<boolean> {
-  if (!await wantPhase(run.project, id)) throw new Gone('This phase is no longer in the plan.');
-  return showTab(run, 'plan');
+  const say = await whileHere(run, wantPhase(run.project, id));
+  if (!say) throw new Gone('This phase is no longer in the plan.');
+  return showTab(run, 'plan', say);
 }
 
 /** A tab, and in it the view, the thing or the folder that is named. */
@@ -49,8 +50,9 @@ function openRun({ repoPath, runId, service }: Extract<Action, { op: 'open-run' 
 }
 
 /** The menu of the CLIs that can start on a phase, an item or a todo, as in their own tab. */
-async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-item' }>, { project, anchor }: Run): Promise<void> {
-  const { data, error } = await own.loadProjectPlan(project);
+async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-item' }>, run: Run): Promise<void> {
+  const { project, anchor } = run;
+  const { data, error } = await whileHere(run, own.loadProjectPlan(project));
   if (!data) throw new Error(error ?? 'Could not read the plan');
   if (file === 'todos') {
     const todo = active(data.todos).find(one => one.id === id);
@@ -71,7 +73,7 @@ async function startPlanItem({ file, id }: Extract<Action, { op: 'start-plan-ite
 /** The tab shows nothing of a job that is not there, nor of a question that has its answer, so it is looked for before. */
 async function openJob({ jobId, at }: Extract<Action, { op: 'open-job' }>, run: Run): Promise<boolean> {
   const { id } = run.project;
-  const state = await window.api.getFactoryState(id);
+  const state = await whileHere(run, window.api.getFactoryState(id));
   const gone = 'error' in state ? null : goneText(state.jobs.find(job => job.id === jobId), at);
   if (gone) throw new Gone(gone);
   return showTab(run, 'factory', () => {

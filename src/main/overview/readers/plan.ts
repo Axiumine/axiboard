@@ -10,7 +10,7 @@ import type { ProjectSessions } from '../project-sessions';
 import type { SourceReader } from '../reading';
 
 export interface PlanReaderDeps {
-  sessions: Pick<ProjectSessions, 'ownerOf' | 'titleOf'>;
+  sessions: Pick<ProjectSessions, 'isSession' | 'titleOf'>;
   /** The name of an app outside Axiboard, null for the id of anything else. */
   clientName: (id: string) => string | null;
 }
@@ -21,7 +21,7 @@ const WEEKS_BEFORE = 7;
 function closerOf(id: string, { sessions, clientName }: PlanReaderDeps): string {
   const app = id === 'factory' ? 'Factory' : clientName(id);
   if (app !== null) return app;
-  return sessions.ownerOf(id) === undefined ? 'a session now gone' : nameOf(sessions.titleOf(id));
+  return sessions.isSession(id) ? nameOf(sessions.titleOf(id)) : 'a session now gone';
 }
 
 function closersOf({ plan }: ProjectPlan, deps: PlanReaderDeps): Record<string, string> {

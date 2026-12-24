@@ -40,6 +40,8 @@ function applyAnswer(data: IssuesRepoData, answer: IssuesAnswer, more: boolean):
     data.error = answer.error || 'Could not read the issues.';
     return;
   }
+  // From here on the changes name it too: what is written is for this one, also when another is chosen meanwhile.
+  data.remote ??= answer.remote ?? null;
   const known = new Set(more ? data.items.map(issue => issue.number) : []);
   const added = (answer.items || []).filter(issue => !known.has(issue.number));
   data.items = more ? [...data.items, ...added] : added;

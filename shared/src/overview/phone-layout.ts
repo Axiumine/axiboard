@@ -61,15 +61,18 @@ function moveInOrder(items: readonly Placed[], id: string, toIndex: number): Pla
   const others = order.filter((item) => item !== moved);
   // The column it would best keep: that of the widget that now follows it, its own at the end of the list.
   const wanted = others.at(to)?.x ?? moved.x;
-  let best: { result: Placed[]; miss: Miss } | undefined;
-  for (let x = 0; x + moved.w <= COLUMNS; x++) {
+  const resultAt = (x: number): { result: Placed[]; miss: Miss } => {
     // Not toSpliced: the engine of the phone app has none.
     const result = stack([...others.slice(0, to), { ...moved, x }, ...others.slice(to)]);
     const index = result.findIndex((item) => item.id === id);
-    const miss: Miss = [Math.abs(index - to), Math.abs(x - wanted), swappedPairs(others, result)];
-    if (!best || isBetter(miss, best.miss)) best = { result, miss };
+    return { result, miss: [Math.abs(index - to), Math.abs(x - wanted), swappedPairs(others, result)] };
+  };
+  let best = resultAt(0);
+  for (let x = 1; x + moved.w <= COLUMNS; x++) {
+    const other = resultAt(x);
+    if (isBetter(other.miss, best.miss)) best = other;
   }
-  return best?.result ?? stack(order);
+  return best.result;
 }
 
 export type { OverviewShape };

@@ -84,8 +84,8 @@ export interface GlabQuestion {
   patience?: number;
 }
 
-/** Whether the last word still holds. */
-const isRecent = (isTold: boolean): boolean => Date.now() - heardAt < (isTold && !word.isSilent ? TRUSTED_MS : OPEN_MS);
+/** Whether the last word still holds: not when the clock was set back, or it would hold until that time comes again. */
+const isRecent = (isTold: boolean): boolean => Math.abs(Date.now() - heardAt) < (isTold && !word.isSilent ? TRUSTED_MS : OPEN_MS);
 
 /**
  * glab's word, asked again when it is old. Nobody waits for a slow one longer than needed: where the last word has a login

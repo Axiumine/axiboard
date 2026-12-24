@@ -74,15 +74,26 @@ function Instead({ layout, isEmpty, howToFill, onAgain }: InsteadProps) {
   );
 }
 
+/** Whether the Overview is on screen, for what asks later than it was drawn. */
+function useIsInView(inView: boolean): () => boolean {
+  const now = useRef(inView);
+  useEffect(() => {
+    now.current = inView;
+    return () => { now.current = false; };
+  }, [inView]);
+  return useCallback(() => now.current, []);
+}
+
 /** Runs the actions of the widgets on this page, with the sheet that some of them open. */
-function useActions(project: Project, tabs: readonly ProjectTab[], selectTab: (tab: ProjectTab) => void): { run: RunOf; sheet: ReactElement } {
+function useActions({ project, tabs, onSelectTab: selectTab, inView }: Pick<InViewProps, 'project' | 'tabs' | 'onSelectTab' | 'inView'>): { run: RunOf; sheet: ReactElement } {
   const [start, setStart] = useState<StartRequest | null>(null);
   const [choice, setChoice] = useState<{ title: string; options: SheetOption[] } | null>(null);
   const factory = useFactoryMarks(project.id);
   const openSession = useOpenSession();
   const hasSessions = useContext(ProjectSessionContext) !== null;
+  const isInView = useIsInView(inView);
   const page: OverviewPage = {
-    project, tabs, openSession, selectTab, hasSessions,
+    project, tabs, openSession, selectTab, hasSessions, isInView,
     choose: (title, options) => setChoice({ title, options }),
     start: (request, id) => setStart({ ...request, factoryKey: buildKeyOf(factory, itemKeyOf(request.planItem.file === 'plan' ? 'plan' : 'todo', id)) }),
   };
@@ -128,7 +139,7 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
   const sources = useSources(project.id, names, inView);
   const canEdit = useCapability('save-overview-layout');
 
-  const { run, sheet } = useActions(project, tabs, onSelectTab);
+  const { run, sheet } = useActions({ project, tabs, onSelectTab, inView });
   const scroll = useTabScroll(project.id, 'overview');
   const refresh = () => Promise.all([onRefresh(), layout.readAgain(), refreshSources(project.id, { onScreen: names, all: items.flatMap(({ id }) => sourcesOf(id)) })]);
   const pull = usePullRefresh(refresh);
@@ -150,7 +161,7 @@ function Widgets({ project, inView, layout, now, area, tabs, onSelectTab, onRefr
         {canEdit && shape === 'grid' && layout.state === 'ready' ? <EditButton onPress={() => askEdit(project.id)} /> : null}
         <Instead layout={layout} isEmpty={layout.state === 'ready' && !frames.length} howToFill={canEdit ? HOW_TO_FILL[shape === 'grid' ? 'button' : 'menu'] : null} onAgain={layout.readAgain} />
         <View style={[styles.cards, { height: heightOfAll(frames) }]} onLayout={({ nativeEvent: { layout: { y, height } } }) => { if (height) sight.started(y); }}>
-          {frames.map((frame) => (isWidgetId(frame.id) ? <Widget key={frame.id} id={frame.id} frame={frame} project={project} sources={sources} now={now} sight={sight} run={run} /> : null))}
+          {frames.map((frame) => (isWidgetId(frame.id) ? <Widget key={frame.id} id={frame.id} frame={frame} project={project} sources={sources} now={now} sight={sight} isOnScreen={onScreen.has(frame.id)} run={run} /> : null))}
         </View>
       </ScrollView>
       <ScreenKeyboardSpacer />

@@ -4,7 +4,7 @@
 // of its widgets through the app's own handlers. It also follows the app's events, to keep when each session finished or
 // asked something. A paired phone asks for the same (remote-overview.ts); what it holds of a deleted project goes with
 // the rest (overview/forget.ts).
-import { present } from '../../common/unknown-values';
+import { fieldsOf, present } from '../../common/unknown-values';
 import { connectForgeAnswers } from '../forge-answers';
 import { ensureRepoWatch as watchGit } from '../git-graph-service';
 import { ensureRepoWatch as watchHg } from '../hg-graph-watch';
@@ -12,6 +12,7 @@ import { getHandler } from '../ipc-registry';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import { clientName } from '../external/client-id';
 import type { DbModule } from '../main-types';
+import { holdWrite } from '../maintenance/held-writes';
 import { listPendingDiffs } from '../mcp-bridge';
 import { createGitHubLimit, gitHubHostOf, gitHubResetOf } from '../overview/github-limit';
 import { createSourceHub, type SourceHub } from '../overview/hub';
@@ -39,7 +40,7 @@ import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wir
 
 export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps, ActivityReadersDeps {
   db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'] & ForgeReadersDeps['db'];
-  wrappers: Pick<Wrappers, 'guarded'>;
+  wrappers: Wrappers;
   emit: (channel: string, ...args: unknown[]) => void;
   activeSessions: ReadonlyMap<string, LiveSession & MarkedSession>;
   log: { warn: (...args: unknown[]) => void };
@@ -89,7 +90,6 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, visits, remotes,
       const project = db.getProject(projectId);
       return project && { id: project.id, name: project.name, root: project.root, folders: db.listProjectFolders(projectId).map(({ path }) => path) };
     },
-    gitFolders: projectId => projectGitFolders(projectId).map(({ path }) => path),
     chosenRemotes: projectId => remotes.list(projectId),
     watch: (by, folder, ms) => (by === 'git' ? watchGit : watchHg)(folder, ms),
     ask,
@@ -104,14 +104,26 @@ function followSessions({ db, addSink, activeSessions }: OverviewWiringDeps, { s
     marks, live: activeSessions, now: Date.now, warn,
     isListed: sessionId => db.getCachedSessionInfo(sessionId) !== null,
     changed: (sessionId) => { hub.hear(MARKS_CHANGED, [sessionId]); },
+    hold: holdWrite,
   });
   addSink((channel, args) => { recorder.hear(channel, args); });
   beforeProjectDeleted(({ id }) => {
-    const theirs = recorder.ending().filter(sessionId => sessions.ownerOf(sessionId) === id);
+    const theirs = recorder.unwritten().filter(sessionId => sessions.ownerOf(sessionId) === id);
     return { clean: () => { recorder.drop(theirs); } };
   });
   marks.sweep();
 }
+
+/** The visits, for the windows and the phones: while the database is compacted a look is kept with its time, and written after. */
+const seenLater = (db: Pick<DbModule, 'getProject'>, visits: Visits): Pick<Visits, 'see'> => ({
+  see(projectId, inView, at = Date.now()) {
+    // By then the project may be deleted.
+    const isHeld = holdWrite(() => { if (db.getProject(projectId)) visits.see(projectId, inView, at); });
+    if (!isHeld) return visits.see(projectId, inView, at);
+    const since = visits.of(projectId);
+    return { sinceAt: since === null ? null : new Date(since).toISOString() };
+  },
+});
 
 export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: OverviewWiringDeps): Overview {
   const { db, wrappers, emit, addSink, activeSessions, log } = deps;
@@ -134,11 +146,13 @@ export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Overv
   registerOverview(ipcMain, wrappers, {
     layouts,
     hub,
-    visits,
+    visits: seenLater(db, visits),
     isProject: projectId => db.getProject(projectId) !== null,
     layoutChanged: (projectId) => { emit('overview-layout-changed', projectId); },
     remotes,
+    isGitFolder: (projectId, folder) => projectGitFolders(projectId).some(({ path }) => path === folder),
     remoteChosen: ({ projectId, service, path, remote }) => { emit('chosen-remote-changed', projectId, service, path, remote); },
+    mayQuote: () => fieldsOf(db.getSetting('global'))['agentTextComputer'] !== false,
   });
   return { layouts, hub, visits, marks };
 }

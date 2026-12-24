@@ -26,5 +26,5 @@ export function plainFailure(service: Forge, error: unknown): unknown {
 }
 
 /** What to say of a service there is nothing to ask with: null when its program is there, and only the login is missing. */
-export const missingProgram = (service: Forge, code: string | null): string | null =>
+export const missingProgram = (service: Forge, code: string | null | undefined): string | null =>
   (code === 'gh-missing' || code === 'glab-missing' ? `${PROGRAMS[service].program} is not installed on this computer.` : null);

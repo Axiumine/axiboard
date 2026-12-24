@@ -6,7 +6,8 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { CATALOG } from './catalog';
-import { gapsIn, joinedView } from './gaps';
+import { gapsIn, joinedView, listed } from './gaps';
+import { itemsOf } from './repo-parts';
 import type { PullItem, RepoPart, SourceName } from './sources';
 import type { EndedJob, OpenJob } from './sources-factory';
 import type { VisitsSource } from './sources-sessions';
@@ -120,18 +121,57 @@ function sinceOf(input: WidgetInput, sinceAt: number | null): Row[] {
     .filter(({ at }) => at > from).sort((a, b) => b.at - a.at).map(({ at, row }) => ({ ...row, meta: agoText(at, now) }));
 }
 
+/** What the computer lists of these at most: nothing in the answer says that there are more. */
+const MOST = { finished: 50, ended: 50, merged: 20 } as const;
+
+/** Of a list that was cut, whether something that happened after `from` may be missing: all that it has is later than that. */
+const beginsAfter = (times: readonly number[], from: number): boolean => Math.min(...times) > from;
+
+/** The same of the repositories with more than they list. The lists of all of them are cut together too: one with nothing left had only older ones. */
+function isPartCut<T>(parts: readonly RepoPart<T>[], timeOf: (item: T) => number, from: number): boolean {
+  const all = itemsOf(parts).map(timeOf);
+  return parts.some(({ items, total, isCut, readAt }) => readAt !== null && (isCut || total > items.length) && beginsAfter(items.length ? items.map(timeOf) : all, from));
+}
+
+/** The open ones come with how many there are; of the merged ones only the latest are listed, in each repository. */
+function arePullsCut(input: WidgetInput, from: number): boolean {
+  const merged = (softSource(input, 'mine')?.parts ?? []).map(({ items }) => items.filter(isMerged).map(({ mergedAt }) => timeIn(mergedAt)));
+  return merged.some(times => times.length >= MOST.merged && beginsAfter(times, from))
+    || isPartCut(softSource(input, 'pulls')?.parts ?? [], ({ updatedAt, createdAt }) => timeIn(updatedAt ?? createdAt), from);
+}
+
+/** What was read only in part since `from`: “runs”. */
+function cutSince(input: WidgetInput, { finished: finishedThen }: VisitsSource, from: number): string[] {
+  const ended = softSource(input, 'factory')?.ended ?? [];
+  const lists: [name: string, isCut: boolean][] = [
+    ['sessions', finishedThen.length >= MOST.finished],
+    ['pull requests', arePullsCut(input, from)],
+    ['runs', isPartCut(softSource(input, 'runs')?.parts ?? [], ({ startedAt }) => timeIn(startedAt), from)],
+    ['jobs of the factory', ended.length >= MOST.ended && beginsAfter(ended.map(({ at }) => at), from)],
+  ];
+  return lists.flatMap(([name, isCut]) => (isCut ? name : []));
+}
+
 /** What there is besides the sessions, each of which it does without. */
 const REST = ['pulls', 'mine', 'runs', 'plan', 'factory'] as const satisfies readonly SourceName[];
 /** These are read on the computer, at once. */
 const AT_ONCE = ['plan', 'factory'] as const satisfies readonly SourceName[];
 
-function sinceView({ sinceAt }: VisitsSource, input: WidgetInput): WidgetView {
+function sinceView(visits: VisitsSource, input: WidgetInput): WidgetView {
+  const { sinceAt } = visits;
   if (AT_ONCE.some(name => !input.sources[name])) return { state: 'loading' };
-  const rows = sinceOf(input, sinceAt);
-  const gaps = gapsIn(input, REST);
-  if (sinceAt === null) return joinedView({ rows, none: 'Nothing new in the last 24 hours', note: 'Last 24 hours' }, gaps);
-  const when = clockText(sinceAt, input.now);
-  return joinedView({ rows, none: `Nothing new since ${when}`, count: `last here ${when}` }, gaps);
+  const when = sinceAt === null ? '' : clockText(sinceAt, input.now);
+  const cut = cutSince(input, visits, countsFrom(sinceAt, input.now));
+  const note = joined([!when && 'Last 24 hours', cut.length > 0 && `Only the latest ${listed(cut)} were looked at`]);
+  const none = when ? `Nothing new since ${when}` : 'Nothing new in the last 24 hours';
+  return joinedView({
+    rows: sinceOf(input, sinceAt),
+    // A “nothing” that is not sure would be worse than a short list.
+    none: cut.length ? 'Nothing new in what was read' : none,
+    ...(when && { count: `last here ${when}` }),
+    ...(note && { note }),
+    ...(cut.length > 0 && { isLeast: true as const }),
+  }, gapsIn(input, REST));
 }
 
 const since: WidgetDef = {

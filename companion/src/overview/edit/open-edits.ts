@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useEffect, useSyncExternalStore } from 'react';
+import { Alert } from 'react-native';
 
 import { holdReload } from '@/app-theme/holds';
 import type { Project } from '@/projects/model';
@@ -168,10 +169,17 @@ const COMES_MS = 10_000;
 
 let wanted: { projectId: string; until: number } | null = null;
 
-/** Asks for the edit of a project's Overview, which is on screen or on its way there. */
+/** Asks for the edit of a project's Overview, which is on screen or on its way there. When it does not come in time, the user is told. */
 export function askEdit(projectId: string): void {
-  wanted = { projectId, until: Date.now() + COMES_MS };
+  const wish = { projectId, until: Date.now() + COMES_MS };
+  wanted = wish;
   tellListeners();
+  if (wanted !== wish) return;
+  setTimeout(() => {
+    if (wanted !== wish) return;
+    wanted = null;
+    Alert.alert('Could not open the editor', 'Check the connection and try again.');
+  }, COMES_MS);
 }
 
 /** Starts the edit of the project when it is asked for, or was a moment ago, once `answer` is what the computer has now. */
@@ -179,10 +187,9 @@ export function useAskedEdit(project: Project, answer: OverviewLayoutDto | null)
   useEffect(() => {
     if (!answer) return undefined;
     const check = (): void => {
-      if (wanted?.projectId !== project.id) return;
-      const isInTime = Date.now() < wanted.until;
+      if (wanted?.projectId !== project.id || Date.now() >= wanted.until) return;
       wanted = null;
-      if (isInTime) openEdit(project, answer);
+      openEdit(project, answer);
     };
     check();
     return subscribe(check);

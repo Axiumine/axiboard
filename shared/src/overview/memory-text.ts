@@ -96,9 +96,13 @@ function readable({ title, day, blocks, isOut }: Entry): (MemoryEntry & { day: n
 
 /** Whether what is new goes at the top of the file: most of the days go back from one entry to the next. */
 function growsAtTop(entries: readonly { day: number }[]): boolean {
-  const days = entries.map(({ day }) => day).filter(Boolean);
-  const steps = days.slice(1).map((day, index) => Math.sign(day - (days[index] ?? day)));
-  return steps.reduce((sum, step) => sum + step, 0) < 0;
+  let steps = 0;
+  let before: number | undefined;
+  for (const { day } of entries.filter((entry) => entry.day)) {
+    if (before !== undefined) steps += Math.sign(day - before);
+    before = day;
+  }
+  return steps < 0;
 }
 
 /** The latest `most` entries, latest first; those without a day come after. With no day in it at all, a file grows at its end. */

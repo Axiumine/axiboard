@@ -1261,7 +1261,8 @@
             "workflowId": null,
             "page": 1,
             "perPage": 25,
-            "query": ""
+            "query": "",
+            "maxAge": 60000
           }
         ]
       }
@@ -7746,7 +7747,8 @@
           "p1",
           "/home/user/demo-shop",
           {
-            "environment": null
+            "environment": null,
+            "maxAge": 60000
           }
         ]
       }

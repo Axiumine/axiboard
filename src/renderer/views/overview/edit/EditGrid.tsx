@@ -10,6 +10,7 @@ import { placeText, sizeText, titleOf } from '../../../../../shared/src/overview
 import { isWidgetId } from '../../../../../shared/src/overview/layout';
 import type { Placed } from '../../../../../shared/src/overview/types';
 import type { WidgetInput } from '../../../../../shared/src/overview/widget';
+import { present } from '../../../../common/present';
 import { Icon } from '../../../ui/Icon';
 import { PICONS } from '../../../ui/icons';
 import type { PProject } from '../../projects/types';
@@ -81,29 +82,29 @@ function SlotView({ id, x, y, w, h, order, how, isNew, press, onRemove, project,
 const Slot = memo(SlotView);
 
 /** The element of a widget in the grid. */
-export const slotIn = (board: HTMLElement | null, id: string): HTMLElement | null =>
-  [...board?.querySelectorAll<HTMLElement>('[data-slot]') ?? []].find(slot => slot.dataset['slot'] === id) ?? null;
+export const slotIn = (board: RefObject<HTMLElement | null>, id: string | null | undefined): HTMLElement | undefined =>
+  [...present(board.current, 'board').querySelectorAll<HTMLElement>('[data-slot]')].find(slot => slot.dataset['slot'] === id);
 
 /**
  * The focus of a widget that is gone, removed or undone, goes to the one after it, or before it at the end; to `goOut` when
  * the grid is empty. Returns what hears where the focus is in the grid.
  */
 function useKeptFocus(board: RefObject<HTMLElement | null>, items: Items, goOut: () => void): (event: FocusEvent) => void {
-  const focused = useRef<string | null>(null);
+  const focused = useRef<string | undefined>(undefined);
   const before = useRef(items);
   useLayoutEffect(() => {
     const last = before.current;
     before.current = items;
     const id = focused.current;
-    if (id === null || items.some(item => item.id === id)) return;
-    focused.current = null;
+    if (id === undefined || items.some(item => item.id === id)) return;
+    focused.current = undefined;
     // The user is somewhere else by now.
     if (document.activeElement && document.activeElement !== document.body) return;
-    const next = slotIn(board.current, besides(last, id) ?? '') ?? slotIn(board.current, items[0]?.id ?? '');
+    const next = slotIn(board, besides(last, id)) ?? slotIn(board, items[0]?.id);
     if (next) next.focus({ preventScroll: true });
     else goOut();
   }, [board, items, goOut]);
-  return ({ target }) => { focused.current = target.closest<HTMLElement>('[data-slot]')?.dataset['slot'] ?? null; };
+  return ({ target }) => { focused.current = target.closest<HTMLElement>('[data-slot]')?.dataset['slot']; };
 }
 
 type EditGridProps = Shown & Readonly<{
@@ -126,15 +127,18 @@ export function EditGrid({ board, items, drag, added, onRemove, onEmptied, ...sh
   const preview = useMemo(() => previewOf(items, held), [items, held]);
   // One by its corner has its new size at once; one that is moved follows the pointer from where it was, over the place it would have.
   const landing = held?.to && held.how !== 'size' ? preview.find(({ id }) => id === held.id) : undefined;
-  const order = new Map(preview.map(({ id }, index) => [id, index]));
+  const places = new Map(preview.map((place, order) => [place.id, { ...place, order }]));
   const slots = items
-    .map(item => (held?.how === 'move' && item.id === held.id ? item : preview.find(({ id }) => id === item.id) ?? item))
+    .map((item) => {
+      const place = present(places.get(item.id), 'place of the widget');
+      return held?.how === 'move' && item.id === held.id ? { ...item, order: place.order } : place;
+    })
     .sort((a, b) => (a.id < b.id ? -1 : 1));
   const rows = Math.max(0, ...preview.map(({ y, h }) => y + h), ...(held ? items.map(({ y, h }) => y + h) : []));
   return (
     <div className="ov-e-board" ref={board} role="group" aria-label="Widgets" style={{ height: rows * ROW - (rows ? GAP : 0) + (held ? SPARE : 0) }} onFocus={onFocus}>
       {landing ? <div className="ov-e-landing" aria-hidden="true" style={placeOf(landing)} /> : null}
-      {slots.map(({ id, x, y, w, h }) => (
+      {slots.map(({ id, x, y, w, h, order }) => (
         <Slot
           key={id}
           {...shown}
@@ -143,7 +147,7 @@ export function EditGrid({ board, items, drag, added, onRemove, onEmptied, ...sh
           y={y}
           w={w}
           h={h}
-          order={order.get(id) ?? 0}
+          order={order}
           how={held?.id === id ? held.how : null}
           isNew={added === id}
           press={press}

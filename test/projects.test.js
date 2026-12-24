@@ -1022,8 +1022,8 @@ test('listRecentProjectFiles: newest added first, without the briefs, repos, hid
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Recent' });
-    assert.equal(projects.listRecentProjectFiles('missing').error, 'Project not found');
-    assert.deepEqual(projects.listRecentProjectFiles(project.id).files, [], 'a new project has only its briefs');
+    assert.equal((await projects.listRecentProjectFiles('missing')).error, 'Project not found');
+    assert.deepEqual((await projects.listRecentProjectFiles(project.id)).files, [], 'a new project has only its briefs');
     const root = project.root;
     const write = async (rel) => {
       fs.mkdirSync(path.dirname(path.join(root, rel)), { recursive: true });
@@ -1040,14 +1040,14 @@ test('listRecentProjectFiles: newest added first, without the briefs, repos, hid
     await write('CLAUDE.md');
     await write('six.md');
 
-    const recent = projects.listRecentProjectFiles(project.id);
+    const recent = await projects.listRecentProjectFiles(project.id);
     assert.equal(recent.ok, true);
     assert.deepEqual(recent.files.map(f => f.relativePath),
       ['six.md', path.join('notes', 'five.md'), 'four.md', path.join('added-files', 'three.pdf'), path.join('notes', 'two.md')]);
     assert.equal(recent.files[1].name, 'five.md');
     assert.ok(Date.parse(recent.files[0].added) >= Date.parse(recent.files[1].added));
-    assert.equal(projects.listRecentProjectFiles(project.id, 2).files.length, 2);
-    assert.ok(!projects.listRecentProjectFiles(project.id, 50).files.some(f => /^(linked-notes|repos|node_modules|\.)|too-deep|CLAUDE\.md$/.test(f.relativePath)));
+    assert.equal((await projects.listRecentProjectFiles(project.id, 2)).files.length, 2);
+    assert.ok(!(await projects.listRecentProjectFiles(project.id, 50)).files.some(f => /^(linked-notes|repos|node_modules|\.)|too-deep|CLAUDE\.md$/.test(f.relativePath)));
   } finally { t.cleanup(); }
 });
 

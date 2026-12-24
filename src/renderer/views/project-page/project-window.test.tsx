@@ -18,6 +18,8 @@ const mocks = vi.hoisted(() => ({
   wrapSelectSession: vi.fn<Wrapper>(),
   wrapOpenRawTerminalSession: vi.fn<Wrapper>(),
   startFailedElsewhere: vi.fn(),
+  isOverviewUnsaved: vi.fn<() => boolean>(),
+  leaveOverview: vi.fn<() => Promise<boolean>>(),
   ui: { selectedProjectId: null as string | null },
 }));
 
@@ -27,6 +29,7 @@ vi.mock('../../app/shell/open-session', () => ({ wrapOpenSession: mocks.wrapOpen
 vi.mock('../../terminal/terminal-manager', () => ({ wrapShowSession: mocks.wrapShowSession }));
 vi.mock('../stopped-session/stopped-session', () => ({ wrapSelectSession: mocks.wrapSelectSession }));
 vi.mock('../dialogs/session-launch', () => ({ wrapOpenRawTerminalSession: mocks.wrapOpenRawTerminalSession, startFailedElsewhere: mocks.startFailedElsewhere }));
+vi.mock('../overview/edit/leave', () => ({ isOverviewUnsaved: mocks.isOverviewUnsaved, leaveOverview: mocks.leaveOverview }));
 vi.mock('../projects/helpers-island', () => ({ projectsUi: () => mocks.ui }));
 
 import { app } from '../../app/shell/state';
@@ -41,7 +44,7 @@ import { partly } from '../../../../testing/stand-in';
 
 const { call, maybe, own } = bags;
 const project = partly<ShellProject>({ id: 'p1' });
-const api = { runInMainWindow: vi.fn(), onRelayedStartFailed: vi.fn<(callback: (startId: string | null, error: string) => void) => () => void>(), switchProjectWindowTab: vi.fn(), openProjectWindow: vi.fn() };
+const api = { runInMainWindow: vi.fn(), onRelayedStartFailed: vi.fn<(callback: (startId: string | null, error: string) => void) => () => void>(), switchProjectWindowTab: vi.fn(), openProjectWindow: vi.fn(), tabWindowReady: vi.fn() };
 const json = (value: unknown): string => encodeURIComponent(JSON.stringify(value));
 
 function windowOf(extra: Partial<ProjectWindowInfo> = {}): ProjectWindowInfo {
@@ -131,8 +134,8 @@ describe('installProjectWindow', () => {
       expect(relay(1, 'two')).toBe(`${name} done`);
       expect(api.runInMainWindow).toHaveBeenLastCalledWith(name, [1, 'two']);
     }
-    // The Activity tab sends these there itself (activity/open-session.ts).
-    expect(PROJECT_WINDOW_RUN.slice(-2)).toEqual(['openConversation', 'openStartedSession']);
+    // The Activity tab (activity/open-session.ts) and the Overview's widgets send these there themselves.
+    expect(PROJECT_WINDOW_RUN.slice(-4)).toEqual(['openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction']);
   });
 });
 
@@ -186,6 +189,17 @@ describe('switchProjectWindowTab', () => {
     setUp();
     await switchProjectWindowTab(project, tab);
     expect(api.switchProjectWindowTab).not.toHaveBeenCalled();
+  });
+
+  test.each([[true, 1], [false, 0]])('an Overview with changes that are not saved is asked about first: left (%s), the window moves', async (isLeft, moves) => {
+    windowOf({ tab: 'overview' });
+    mocks.isOverviewUnsaved.mockReturnValue(true);
+    mocks.leaveOverview.mockResolvedValue(isLeft);
+    api.switchProjectWindowTab.mockResolvedValue({ switched: true });
+    await switchProjectWindowTab(project, 'todos');
+    expect(mocks.leaveOverview).toHaveBeenCalledTimes(1);
+    expect(api.switchProjectWindowTab).toHaveBeenCalledTimes(moves);
+    expect(own.renderOverview).toHaveBeenCalledTimes(moves);
   });
 
   test.each([
@@ -270,6 +284,8 @@ describe('showProjectWindow', () => {
     expect(document.title).toBe('Project not found');
     expect(element.style.display).toBe('');
     expect(call.setProjectTab).not.toHaveBeenCalled();
+    // What another window asked of this one waits in main for this, even when there is nothing to show.
+    expect(api.tabWindowReady).toHaveBeenCalledTimes(1);
   });
 
   test('shows the project on its tab, through the Files view of the main page', () => {
@@ -284,6 +300,7 @@ describe('showProjectWindow', () => {
     expect(call.setProjectTab).toHaveBeenCalledWith(project, 'git');
     const [shown, draw] = must(drawn[0]);
     expect(shown).toBe(project);
+    expect(api.tabWindowReady).toHaveBeenCalledTimes(1);
     draw();
     expect(own.showProjectOverview).toHaveBeenCalledTimes(1);
   });

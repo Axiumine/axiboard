@@ -10,8 +10,8 @@ import type { OverviewLayoutDto } from '../remote/dto-overview';
 import * as Steps from './edit';
 import type { Direction, Drop, Edit, EditScope, Items, StartFrom, StepInfo } from './edit';
 import { saveEdit, type LayoutPort } from './edit-save';
-import { addedText, movedText, removedText, resizedText, startedText, stayedText } from './edit-words';
-import { addWidget, moveWidget, removeWidget, resizeWidget } from './layout';
+import { ALREADY, addedText, movedText, removedText, resizedText, startedText, stayedText } from './edit-words';
+import { addWidget, removeWidget, resizeWidget } from './layout';
 import type { Placed } from './types';
 
 /** What there is to say of the last step, and how many there were: the same words twice are said twice. */
@@ -66,10 +66,6 @@ class EditStore {
     this.#step(removeWidget(this.#state.edit.items, id), { text: removedText(id), id });
   }
 
-  move(id: string, x: number, y: number): void {
-    this.#stepOf(id, moveWidget(this.#state.edit.items, id, x, y), movedText);
-  }
-
   resize(id: string, w: number, h: number): void {
     if (!this.#stepOf(id, Steps.stretchWidget(this.#state.edit.items, id, w, h), resizedText)) this.#sayStayed(id, 'size');
   }
@@ -98,7 +94,8 @@ class EditStore {
 
   startFrom(from: StartFrom): void {
     const items = Steps.itemsFrom(from);
-    this.#step(items, { text: startedText(from, items.length), id: null });
+    if (this.#step(items, { text: startedText(from, items.length), id: null }) || this.#state.isSaving) return;
+    this.#keep({ last: this.#next({ text: ALREADY[from], id: null }, false) });
   }
 
   undo(): void {

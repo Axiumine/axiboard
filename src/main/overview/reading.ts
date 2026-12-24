@@ -39,8 +39,8 @@ export interface OverviewRepo {
   path: string;
   name: string;
   key: string;
-  /** For one on a service: its server, and what its remote names there, such as `owner/name`. */
-  on?: { host: string; slug: string };
+  /** For one on a service: its server, and what its remote names there, such as `owner/name`; `remote` is that remote, when asking for it by name gives the same repository. */
+  on?: { host: string; slug: string; remote?: string };
   /**
    * Why it could not be read, or could not be told to be on the service. `isKnown`: the name and the key are those of the
    * last time it was; else they are the folder's. `isGuess`: nothing says that there is a repository on the service at all.
@@ -126,19 +126,25 @@ function failureIn(answer: unknown): SourceError | null {
 }
 
 /** The answer, unless it says it failed. */
-export function checked(answer: unknown): unknown {
+export function checked<T>(answer: T): T {
   const failure = failureIn(answer);
   if (failure) throw failure;
   return answer;
 }
 
+/** What a handler declares that it answers, without its failures: `ask` throws those. */
+export type Good<A> = Extract<A, { ok: true }>;
+
+/** The fields of an answer. None is sure to be there, whatever its handler declares: it may be no object at all. */
+export const partsOf = <T extends object>(answer: T | null): Partial<T> => ({ ...answer });
+
 /** The answer as a list; anything else is an error, never an empty list. */
-export function listIn(answer: unknown, what: string): unknown[] {
+export function listIn<T>(answer: T[] | null | undefined, what: string): T[] {
   if (!isList(answer)) throw new SourceError(`The computer did not list ${what}.`);
   return answer;
 }
 
 /** The list a handler gives, as that handler declares it. */
 export async function listFrom<T>(ask: ReadTools['ask'], [channel, ...args]: [channel: string, ...args: unknown[]], what: string): Promise<T[]> {
-  return listIn(await ask<unknown>(channel, ...args), what) as T[];
+  return listIn(await ask<T[]>(channel, ...args), what);
 }

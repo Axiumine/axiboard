@@ -7,11 +7,11 @@
 import { active } from '../../plan-entries';
 import { CATALOG } from '../catalog';
 import { costFigures } from '../cost';
-import { listed } from '../gaps';
+import { listed, type Gaps } from '../gaps';
+import { NEEDS_SOURCES, readNeeds, type Need } from '../needs';
 import { itemsOf, totalOf, troubleOf } from '../repo-parts';
 import { SOURCE_LABELS, type PullsSource, type SourceAnswer, type SourceData, type SourceName } from '../sources';
 import type { Action, Figure, ReadyView, Trouble, WidgetView } from '../types';
-import { askersOf, openAsking } from '../what-waits';
 import { clockText } from '../when';
 import type { WidgetDef, WidgetInput } from '../widget';
 import { checksSign } from './forge';
@@ -47,9 +47,28 @@ function sayWorking({ sessions }: SourceData['sessions']): Said {
   return { value: written(ids.length), ...(ids.length > 0 && { tone: 'busy' }), open };
 }
 
-/** The sessions and the apps outside Axiboard that ask. */
-function sayWaiting({ items }: SourceData['waiting']): Said {
-  return { value: written(askersOf(items).length), ...(items.length > 0 && { tone: 'warn' }), ...openAsking(items) };
+/** “Sessions: 2, Factory: 1”. Not with Map.groupBy: the engine of the phone app has none. */
+const perTab = (needs: readonly Need[]): string =>
+  [...new Set(needs.map(({ from }) => from))].map(tab => `${tab}: ${needs.filter(({ from }) => from === tab).length}`).join(', ');
+
+/** Why there may be more than what is counted; nothing when it is all. */
+function missingOf({ gaps: { trouble, asOf }, isLeast }: { gaps: Gaps; isLeast: boolean }, now: number): string {
+  if (!isLeast) return '';
+  if (!trouble) return 'There may be more';
+  return asOf === undefined ? trouble.text : `${trouble.text}, as of ${clockText(asOf, now)}`;
+}
+
+/** All that waits for the user, as in “Needs you”: how much of it is in each tab, and what is missing. */
+function sayNeeds(input: WidgetInput): Said {
+  const read = readNeeds(input);
+  if (!read || (!read.needs.length && read.gaps.reading.length)) return READING;
+  const { needs, isLeast } = read;
+  const missing = missingOf(read, input.now);
+  const first = needs.at(0);
+  if (!first) return { value: isLeast ? UNKNOWN : '0', ...(missing && { hint: missing }), open: { op: 'open-sessions', step: 'attention' } };
+  const { open } = first.row;
+  const opens = needs.length > 1 ? 'Opens the first of them' : 'Opens it';
+  return { value: written(needs.length, isLeast), tone: 'warn', hint: [perTab(needs), open && opens, missing].filter(Boolean).join('. '), ...(open && { open }) };
 }
 
 function sayPhases({ plan: { phases } }: SourceData['plan']): Said {
@@ -126,13 +145,13 @@ function troubleIn({ sources }: WidgetInput, names: readonly SourceName[]): Pick
   return { trouble, ...(times.length > 0 && { asOf: Math.min(...times) }) };
 }
 
-const SOURCES: readonly SourceName[] = ['sessions', 'waiting', 'plan', 'pulls', 'cost'];
+const SOURCES: readonly SourceName[] = ['sessions', ...NEEDS_SOURCES, 'plan', 'pulls', 'cost'];
 
 function kpiView(input: WidgetInput): WidgetView {
   if (!SOURCES.some(name => input.sources[name])) return { state: 'loading' };
   const figures: Figure[] = [
     { key: 'working', label: 'working', ...sayOf(input, 'sessions', sayWorking) },
-    { key: 'waiting', label: 'need you', isFirst: true, ...sayOf(input, 'waiting', sayWaiting) },
+    { key: 'waiting', label: 'need you', isFirst: true, ...sayNeeds(input) },
     { key: 'phases', label: 'phases', ...sayOf(input, 'plan', sayPhases) },
     { key: 'todos', label: 'open todos', ...sayOf(input, 'plan', sayTodos) },
     ...pullFigures(input),

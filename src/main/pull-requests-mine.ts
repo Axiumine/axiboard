@@ -82,7 +82,7 @@ function askOnce({ host, slugs }: ManyRepos, { words, node, fields = '' }: Searc
     once: {
       body: names.map(name => `${name}: search(query: $${name}, type: ISSUE, first: ${MOST}) { issueCount nodes { ${node} } }`).join('\n'),
       declares: names.map(name => `$${name}: String!`).join(', '),
-      variables: Object.fromEntries(names.map(name => [name, `${words[name] ?? ''} ${where}`])),
+      variables: Object.fromEntries(Object.entries(words).map(([name, word]) => [name, `${word} ${where}`])),
     },
   });
 }

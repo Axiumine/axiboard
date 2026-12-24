@@ -75,6 +75,8 @@ function startOfDay(now: number, days: number): string {
 
 export const spaceReader: SourceReader<SpaceSource, 'heavy'> = {
   kind: 'heavy',
+  // The indexing worker measures, after what it has to do first: a turn taken meanwhile would be kept from the others.
+  isElsewhere: true,
   maxAge: SPACE_MS,
   events: ['database-changed'],
   async read({ id }, { ask, now }) {

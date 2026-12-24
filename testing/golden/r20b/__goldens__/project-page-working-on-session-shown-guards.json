@@ -336,6 +336,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "log": [

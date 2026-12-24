@@ -107,7 +107,7 @@ function calledRows(folders: readonly FolderCode[]): Row[] {
   const all = folders.flatMap(({ path, name: folder, called }) => called.map(symbol => ({ ...symbol, path, folder })));
   all.sort((a, b) => b.callers - a.callers);
   return all.slice(0, MOST_CALLED).map(({ name, callers, path, folder }) => ({
-    key: `${path}:${name}`, icon: 'graph', text: shortName(name), ...(folders.length > 1 && { detail: folder }), meta: countText(callers, 'caller'),
+    key: `${path}:${name}`, icon: 'graph', text: shortName(name), ...(folders.length > 1 && { detail: folder, lines: 1 }), meta: countText(callers, 'caller'),
     open: { op: 'open-symbol', folder: path, name },
   }));
 }

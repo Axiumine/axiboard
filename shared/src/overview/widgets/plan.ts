@@ -148,7 +148,7 @@ const phaseText = (title: string): string => `Phase: ${title}`;
 function closedRow({ key, phase, text, isPhase, at, by }: Closed, { closers }: PlanSource, now: number): Row {
   return {
     key, icon: isPhase ? 'phase' : 'check', tone: 'good', text: isPhase ? phaseText(text) : text,
-    detail: by === null ? 'you' : closers[by] ?? 'a session', meta: agoText(at, now), open: openPhase(phase),
+    detail: by === null ? 'you' : closers[by] ?? 'a session', lines: 1, meta: agoText(at, now), open: openPhase(phase),
   };
 }
 

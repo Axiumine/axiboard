@@ -90,10 +90,11 @@ const taskOrder = (task: TaskItem): number => (isRunning(task) ? Number.MAX_SAFE
 
 function tasksTrouble({ unread }: TasksSource): Trouble | undefined {
   if (!unread.length) return undefined;
-  const names = unread.map(({ folder }) => baseName(folder));
+  const isOne = unread.length === 1;
+  const which = isOne ? unread.map(({ folder }) => baseName(folder)).join('') : `${unread.length} folders`;
   return {
-    text: names.length === 1 ? `Could not read the tasks of ${names.join('')}` : `Could not read the tasks of ${names.length} folders`,
-    why: unread.map(({ message }, index) => (names.length === 1 ? message : `${names[index] ?? ''}: ${message}`)).join('\n'),
+    text: `Could not read the tasks of ${which}`,
+    why: unread.map(({ folder, message }) => (isOne ? message : `${baseName(folder)}: ${message}`)).join('\n'),
     act: { label: 'Retry', action: { op: 'read-again', sources: ['tasks'] } },
   };
 }
@@ -130,15 +131,23 @@ function lastText({ skipped, lastRunAt }: ScheduleItem, now: number): string {
   return when ? `ran ${when}` : 'never ran';
 }
 
-function scheduleRow(schedule: ScheduleItem, now: number): Row {
-  const { id, name, nextAt, paused, lastSessionId } = schedule;
+/** When it runs next, or why it does not. One that was skipped says it here: a narrow or a low card has no room for the rest. */
+function stateOf({ nextAt, paused, skipped }: ScheduleItem, now: number): string {
   const next = nextAt === null ? 'no next run' : dueText(nextAt, now);
+  const state = paused === 'over' ? 'done' : paused ?? next;
+  if (!skipped) return state;
+  return paused === 'missed' ? 'skipped' : `skipped · ${state}`;
+}
+
+function scheduleRow(schedule: ScheduleItem, now: number): Row {
+  const { id, name, paused, skipped, lastSessionId } = schedule;
   return {
     key: id, icon: paused ? 'pause' : 'clock',
     ...(!paused && { tone: 'info' }),
+    ...(skipped && { tone: 'warn' }),
     text: name,
-    state: paused === 'over' ? 'done' : paused ?? next,
-    detail: lastText(schedule, now),
+    state: stateOf(schedule, now),
+    detail: lastText(schedule, now), lines: 1,
     open: lastSessionId ? { op: 'open-session', id: lastSessionId } : { op: 'open-schedule', id },
   };
 }

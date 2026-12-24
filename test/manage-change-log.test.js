@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
-const { ChangeLog, forgetChanges } = require(paths.file('src/main/manage/change-log'));
+const { ChangeLog, changesAbout, forgetChanges } = require(paths.file('src/main/manage/change-log'));
 
 const DAY = 24 * 60 * 60 * 1000;
 const change = (more = {}) => ({
@@ -96,4 +96,16 @@ test('it lists what a session changed, names the sessions that changed something
   assert.equal(told, 5);
   changes.rekey('nobody', 'other', true);
   assert.equal(told, 5);
+});
+
+test('the last changes about a project are those made to it and by its sessions, the newest first', () => {
+  const database = memoryDatabase();
+  assert.deepEqual(changesAbout(database, 'p1', 5), [], 'before any was kept');
+  const log = new ChangeLog(database, () => 1000);
+  const mine = log.record(change());
+  const toMine = log.record(change({ projectId: 'p2' }));
+  const byMine = log.record(change({ targetProjectId: null }));
+  log.record(change({ projectId: 'p2', targetProjectId: 'p2' }));
+  assert.deepEqual(changesAbout(database, 'p1', 5).map(({ id }) => id), [byMine, toMine, mine]);
+  assert.deepEqual(changesAbout(database, 'p1', 1), [log.get(byMine)]);
 });

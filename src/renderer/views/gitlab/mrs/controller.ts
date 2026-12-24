@@ -188,6 +188,9 @@ export function mrsController(project: GitlabProject, path: string, target: Gitl
   return ctl;
 }
 
+/** What is held of the merge requests of a project's folder; null before they are shown. */
+export const mrsDataOf = (projectId: string, path: string): MrsData | null => controllers.get(`${projectId}\n${path}`)?.data ?? null;
+
 /** Forget every controller (tests). */
 export function resetMrsControllers(): void {
   controllers.clear();

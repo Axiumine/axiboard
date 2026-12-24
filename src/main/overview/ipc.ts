@@ -7,6 +7,7 @@ import type { SourceAnswer } from '../../../shared/src/overview/sources';
 import type { ChooseRemoteAnswer, ChosenRemote, ResetOverviewLayoutAnswer, SaveOverviewLayoutAnswer, SeeProjectAnswer } from '../../../shared/src/remote/dto-overview';
 import { fieldsOf, isWhole } from '../../common/unknown-values';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
+import { withoutWords } from './agent-words';
 import type { SourceHub } from './hub';
 import type { OverviewLayouts } from './layouts';
 import type { ChosenRemotes } from './remotes';
@@ -20,8 +21,12 @@ export interface OverviewIpcDeps {
   hub: Pick<SourceHub, 'read'>;
   visits: Pick<Visits, 'see'>;
   remotes: Pick<ChosenRemotes, 'choose' | 'list'>;
+  /** Whether a folder is one of those the project has in its Git tab, by the path the tab has it with. */
+  isGitFolder: (projectId: string, path: string) => boolean;
   /** Tells every window, every phone and the hub of the sources. */
   remoteChosen: (choice: ChosenRemote) => void;
+  /** Whether the agents' words may be shown on this computer. */
+  mayQuote: () => boolean;
 }
 
 /** A source's name is checked by its length alone: the hub answers one it does not know. */
@@ -42,7 +47,7 @@ function choiceIn(value: unknown): ChosenRemote | null {
   return service === 'github' || service === 'gitlab' ? { projectId, service, path, remote } : null;
 }
 
-export function registerOverview(ipcMain: Pick<IpcMainLike, 'handle'>, { guarded }: Pick<Wrappers, 'guarded'>, { layouts, isProject, layoutChanged, hub, visits, remotes, remoteChosen }: OverviewIpcDeps): void {
+export function registerOverview(ipcMain: Pick<IpcMainLike, 'handle'>, { guarded, guardedEvent }: Wrappers, { layouts, isProject, layoutChanged, hub, visits, remotes, isGitFolder, remoteChosen, mayQuote }: OverviewIpcDeps): void {
   const isKnown = (projectId: unknown): projectId is string => typeof projectId === 'string' && isProject(projectId);
 
   ipcMain.handle('get-overview-layout', guarded((projectId: unknown) => (isKnown(projectId) ? layouts.get(projectId) : NO_PROJECT)));
@@ -59,9 +64,11 @@ export function registerOverview(ipcMain: Pick<IpcMainLike, 'handle'>, { guarded
     layoutChanged(projectId);
     return { ok: true };
   }));
-  ipcMain.handle('read-overview-source', guarded((projectId: unknown, source: unknown, opts: unknown): Promise<SourceAnswer<unknown>> | SourceAnswer<unknown> => {
+  ipcMain.handle('read-overview-source', guardedEvent(async (event: unknown, projectId: unknown, source: unknown, opts: unknown): Promise<unknown> => {
     if (typeof projectId !== 'string' || typeof source !== 'string' || source.length > MAX_SOURCE_NAME) return NO_SOURCE;
-    return hub.read(projectId, source, { force: fieldsOf(opts)['force'] === true });
+    const answer = await hub.read(projectId, source, { force: fieldsOf(opts)['force'] === true });
+    // The phones (no event) have a switch of their own, which remote-overview.ts follows.
+    return event && !mayQuote() ? withoutWords('computer', source, answer) : answer;
   }));
   ipcMain.handle('see-project', guarded((projectId: unknown, inView: unknown): SeeProjectAnswer => {
     if (!isKnown(projectId)) return NO_PROJECT;
@@ -72,6 +79,8 @@ export function registerOverview(ipcMain: Pick<IpcMainLike, 'handle'>, { guarded
     const choice = choiceIn(value);
     if (!choice) return NO_REMOTE;
     if (!isProject(choice.projectId)) return NO_PROJECT;
+    // An old choice may be of a folder that is no longer attached: there is nothing to keep, and its window must not hand it over for ever.
+    if (!isGitFolder(choice.projectId, choice.path)) return isOld === true ? { ok: true } : NO_REMOTE;
     if (remotes.choose(choice, { isOld: isOld === true })) remoteChosen(choice);
     return { ok: true };
   }));

@@ -29,22 +29,37 @@ const tracks: WidgetDef = {
   }),
 };
 
-function recentRow({ sessionId, title, at, track }: ListedItem, now: number): Row {
-  const when = agoText(at, now);
-  return { key: sessionId, icon: 'session', text: nameOf(title), ...(track && { detail: track }), ...(when && { meta: when }), open: { op: 'open-session', id: sessionId } };
+/** The sessions that run, by their id. */
+const openIn = ({ sessions }: SessionsSource): ReadonlyMap<string, OpenSession> => new Map(sessions.map(one => [one.session.sessionId, one]));
+
+/** How a session is now; nothing of one that does not run. */
+function stateNow(open: OpenSession | undefined): { state: string; tone: Tone } | null {
+  if (!open || open.live.exited) return null;
+  if (open.asks) return { state: 'needs you', tone: 'warn' };
+  if (open.live.quiet) return { state: 'quiet', tone: 'warn' };
+  return open.live.busy || open.live.subagents ? { state: 'working', tone: 'busy' } : { state: 'open', tone: 'neutral' };
 }
 
-function recentView({ recent: latest, total }: TreeSource, now: number): WidgetView {
+function recentRow({ sessionId, title, at, track }: ListedItem, open: OpenSession | undefined, now: number): Row {
+  const when = agoText(at, now);
+  return {
+    key: sessionId, icon: 'session', text: nameOf(title), ...(track && { detail: track }), ...stateNow(open), ...(when && { meta: when }),
+    open: { op: 'open-session', id: sessionId },
+  };
+}
+
+function recentView({ recent: latest, total }: TreeSource, sessions: SessionsSource, now: number): WidgetView {
   if (!latest.length) return NO_SESSIONS;
-  return { state: 'ready', body: { kind: 'rows', rows: latest.map(item => recentRow(item, now)) }, count: countOf(total, 'session'), total };
+  const open = openIn(sessions);
+  return { state: 'ready', body: { kind: 'rows', rows: latest.map(item => recentRow(item, open.get(item.sessionId), now)) }, count: countOf(total, 'session'), total };
 }
 
 const recent: WidgetDef = {
   ...CATALOG.recent,
-  sources: ['tree'],
+  sources: ['tree', 'sessions'],
   shape: 'rows',
   opens: LIST,
-  view: input => fromSources(input, ['tree'], ({ tree }) => recentView(tree, input.now)),
+  view: input => fromSources(input, ['tree', 'sessions'], ({ tree, sessions }) => recentView(tree, sessions, input.now)),
 };
 
 /** The lines of a session's last message a card shows at most. */
@@ -92,28 +107,20 @@ const later: WidgetDef = {
 /** Under more than these a name would have no room: those further down stand beside them. */
 const MOST_INDENTS = 4;
 
-/** How it is now; nothing of one that does not run. */
-function squadState(open: OpenSession | undefined): { state: string; tone: Tone } | null {
-  if (!open || open.live.exited) return null;
-  if (open.asks) return { state: 'needs you', tone: 'warn' };
-  if (open.live.quiet) return { state: 'quiet', tone: 'warn' };
-  return open.live.busy || open.live.subagents ? { state: 'working', tone: 'busy' } : { state: 'open', tone: 'neutral' };
-}
-
 function squadRow(member: SquadMember, open: OpenSession | undefined, now: number): Row {
   const { sessionId, title, name, depth, at, startedBy } = member;
   const text = nameOf(title);
   const detail = [name === text ? '' : name, startedBy ? `started by ${startedBy}` : ''].filter(Boolean).join(' · ');
   const when = agoText(at, now);
   return {
-    key: sessionId, icon: depth ? 'session' : 'tree', text, ...(depth && { indent: Math.min(depth, MOST_INDENTS) }), ...(detail && { detail }), ...squadState(open), ...(when && { meta: when }),
+    key: sessionId, icon: depth ? 'session' : 'tree', text, ...(depth && { indent: Math.min(depth, MOST_INDENTS) }), ...(detail && { detail, lines: 1 }), ...stateNow(open), ...(when && { meta: when }),
     open: { op: 'open-session', id: sessionId },
   };
 }
 
-function squadsView({ squads: members, squadsTotal, membersTotal }: TreeSource, { sessions }: SessionsSource, now: number): WidgetView {
+function squadsView({ squads: members, squadsTotal, membersTotal }: TreeSource, sessions: SessionsSource, now: number): WidgetView {
   if (!members.length) return { state: 'empty', text: 'No squads' };
-  const open = new Map(sessions.map(one => [one.session.sessionId, one]));
+  const open = openIn(sessions);
   const rows = members.map(member => squadRow(member, open.get(member.sessionId), now));
   return { state: 'ready', body: { kind: 'rows', rows }, count: countOf(squadsTotal, 'squad'), total: membersTotal };
 }
@@ -128,7 +135,7 @@ const squads: WidgetDef = {
 
 function changeRow({ id, sessionId, title, at, what, canUndo, isUndone }: ChangeItem, now: number): Row {
   return {
-    key: String(id), icon: 'tool', text: what, detail: `by ${title || 'a session'}`, ...(isUndone && { state: 'undone' }), meta: agoText(at, now),
+    key: String(id), icon: 'tool', text: what, detail: `by ${title || 'a session'}`, lines: 1, ...(isUndone && { state: 'undone' }), meta: agoText(at, now),
     // An app outside Axiboard has no session to open.
     ...(!isClientId(sessionId) && { open: { op: 'open-session', id: sessionId } as const }),
     ...(canUndo && { buttons: [{ label: 'Undo', action: { op: 'undo-change', sessionId, changeId: id }, confirm: `Undo this change?\n\n${what}` }] }),

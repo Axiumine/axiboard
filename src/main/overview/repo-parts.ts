@@ -11,7 +11,7 @@
 // Those on this computer (`git`, `hg`) are watched from before they are read (hub.ts), and each has a time of its own: a
 // repository on a disk that does not answer takes nothing from the others.
 import type { RepoPart } from '../../../shared/src/overview/sources';
-import { messageOf } from '../../common/unknown-values';
+import { codeOf, fieldsOf, isList, messageOf, present } from '../../common/unknown-values';
 import { mapLimit } from '../disk-usage';
 import { missingProgram, plainFailure } from './forge-failures';
 import { retryIn, SourceError, type Answered, type OverviewRepo, type ReadTools } from './reading';
@@ -83,9 +83,9 @@ async function placesOf<T>({ repos }: ReadTools<PartsValue<T>>, { services }: Pa
 async function readInTurn<T>(places: readonly Place[], last: PartsValue<T> | undefined, read: (place: Place) => Promise<Outcome<T>>): Promise<Outcome<T>[]> {
   const readAt = new Map(last?.parts.map(part => [part.key, part.readAt ?? 0]));
   const timeOf = ({ repo }: Place): number => readAt.get(repo.key) ?? 0;
-  const outcomes = await mapLimit([...places].sort((a, b) => timeOf(a) - timeOf(b)), AT_ONCE, read);
-  const byKey = new Map(outcomes.map(one => [one.repo.key, one]));
-  return places.flatMap(({ repo }) => byKey.get(repo.key) ?? []);
+  const turns = places.map((place, at) => ({ place, at })).sort((a, b) => timeOf(a.place) - timeOf(b.place));
+  const outcomes = await mapLimit(turns, AT_ONCE, async ({ place, at }) => ({ at, outcome: await read(place) }));
+  return outcomes.toSorted((a, b) => a.at - b.at).map(({ outcome }) => outcome);
 }
 
 /** The first items of all the parts together; each keeps the number of its own. */
@@ -103,7 +103,7 @@ const isLocal = (service: Service | null): service is 'git' | 'hg' => service ==
 const isForge = (service: Service | null): service is 'github' | 'gitlab' => service === 'github' || service === 'gitlab';
 
 const partOf = <T>({ repo, service }: Place, { items, total, isCut }: PartRead<T>, readAt: number): RepoPart<T> =>
-  ({ key: repo.key, name: repo.name, service, repoPath: repo.path, items, total, ...(isCut && { isCut }), readAt });
+  ({ key: repo.key, name: repo.name, service, repoPath: repo.path, ...(repo.on?.remote && { remote: repo.on.remote }), items, total, ...(isCut && { isCut }), readAt });
 
 const inWords = (service: Service | null, error: unknown): unknown => (isForge(service) ? plainFailure(service, error) : error);
 
@@ -112,8 +112,8 @@ async function readPlace<T>(place: Place, { services }: PartsPlan<T>, tools: Rea
   const own = isLocal(service) ? startTimeLimit(LOCAL_MS, lateAfter(LOCAL_MS)) : null;
   const within: TimeLimit['within'] = work => limit.within(() => (own ? own.within(work) : work()));
   try {
-    const how = service && services[service];
-    if (repo.unread || !how) throw new SourceError(repo.unread?.message ?? 'It could not be read.');
+    if (repo.unread) throw new SourceError(repo.unread.message);
+    const how = present(service && services[service], 'way to read a repository');
     if (isLocal(service)) await within(() => tools.watch(service, repo.path));
     const read = await within(() => how.read(repo, (channel, ...args) => within(() => tools.ask(channel, ...args)), within));
     return { ...place, part: partOf(place, read, tools.now()) };
@@ -126,20 +126,23 @@ async function readPlace<T>(place: Place, { services }: PartsPlan<T>, tools: Rea
 
 const isSignedOut = ({ error }: Failed): boolean => error instanceof SourceError && error.code !== null && SIGNED_OUT.has(error.code);
 
+/** What a repository gave before; nothing, when it never did. */
+function keptOf<T>(before: RepoPart<T> | undefined): Pick<RepoPart<T>, 'remote' | 'items' | 'total' | 'isCut' | 'readAt'> {
+  if (!before) return { items: [], total: 0, readAt: null };
+  const { remote, items, total, isCut, readAt } = before;
+  return { ...(remote && { remote }), items, total, ...(isCut && { isCut }), readAt };
+}
+
 /** The part of a repository that failed: what it gave before, when it did, and why it gives nothing now. */
 function failedPart<T>({ repo, service }: Place, before: RepoPart<T> | undefined, { message, until }: { message: string; until?: number | null }): RepoPart<T> {
-  return {
-    key: repo.key, name: repo.name, service, repoPath: repo.path, items: before?.items ?? [], total: before?.total ?? 0, readAt: before?.readAt ?? null,
-    ...(before?.isCut && { isCut: before.isCut }),
-    failed: { message, ...(typeof until === 'number' ? { until } : {}) },
-  };
+  return { key: repo.key, name: repo.name, service, repoPath: repo.path, ...keptOf(before), failed: { message, ...(typeof until === 'number' ? { until } : {}) } };
 }
 
 /** What to say of a service there is nothing to ask with: its program is missing, or the login is. */
 function awayText<T>(service: Service, failed: readonly Failed[], { services }: PartsPlan<T>): { text: string; canSignIn: boolean } {
-  const missing = isForge(service) ? failed.filter(one => one.service === service).map(({ error }) => (error instanceof SourceError ? missingProgram(service, error.code) : null)).find(Boolean) : null;
+  const missing = isForge(service) ? failed.filter(one => one.service === service).map(({ error }) => missingProgram(service, codeOf(error))).find(Boolean) : null;
   // A program that is missing is not a thing to sign in to.
-  return { text: missing ?? services[service]?.signIn ?? '', canSignIn: isForge(service) && !missing };
+  return { text: missing ?? present(services[service], 'service of the plan').signIn, canSignIn: isForge(service) && !missing };
 }
 
 /** The services whose repositories were all asked for in vain, for want of a login or of a program. */
@@ -174,9 +177,19 @@ function noneOf<T>(failed: readonly Failed[], plan: PartsPlan<T>, now: number): 
   const known = failed.filter(({ service }) => service);
   const first = (known.length ? known : failed).filter(one => !isSignedOut(one)).sort((a, b) => retryIn(a.error, now) - retryIn(b.error, now)).at(0);
   if (first) throw first.error;
-  const service = SERVICES.find(name => failed.some(one => one.service === name)) ?? 'github';
+  const service = present(SERVICES.find(name => failed.some(one => one.service === name)), 'service nobody is signed in to');
   const { text: missing, canSignIn } = awayText(service, failed, plan);
   return { missing, ...(canSignIn && { act: { label: 'Sign in', action: { op: 'sign-in' as const, service } } }), isSignedOut: true };
+}
+
+/** What is left of a source's value without one of its repositories; null when that is nothing. */
+export function withoutRepo(value: unknown, service: unknown, path: unknown): unknown {
+  const { parts } = fieldsOf(value);
+  const left = (isList(parts) ? parts : []).filter((part) => {
+    const of = fieldsOf(part);
+    return of['service'] !== service || of['repoPath'] !== path;
+  });
+  return left.length ? { parts: left } : null;
 }
 
 interface Early<T> { add: (outcome: Outcome<T>) => Outcome<T>; end: () => void }

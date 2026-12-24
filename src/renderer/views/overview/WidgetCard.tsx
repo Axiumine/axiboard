@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A widget's card: its title, how many there are, the way to its tab, and what it shows in the state it is in
 // (shared/src/overview/types.ts, WidgetView): being read, ready, empty, off, not connected, or failed.
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { actOf, opensOf, readOf, spaceOf, timeText, underOf, type CardDef } from '../../../../shared/src/overview/card';
 import { rowsThatFit } from '../../../../shared/src/overview/fit';
@@ -16,6 +16,7 @@ import { Rows } from './bodies/Rows';
 import { Strip } from './bodies/Strip';
 import { cardFit } from './fit';
 import { WIDGET_ATTRIBUTE } from './use-area';
+import { useKeptFocus } from './use-kept-focus';
 import { TROUBLE_ICON } from './widget-icons';
 
 type CardProps = Readonly<{
@@ -113,18 +114,21 @@ function Content({ def, view, room, own, onAction }: ContentProps): ReactElement
 
 type InsideProps = Omit<CardProps, 'grows' | 'style' | 'h'> & Readonly<{ titleId: string; room: number; low: boolean; grows: boolean }>;
 
-function CardBody({ def, view, room, low, grows, own, onAction }: Omit<InsideProps, 'now' | 'titleId'>): ReactElement | null {
-  if (view.state === 'loading') return <><Skeleton shape={def.shape} room={room} /><span className="ov-w-hidden">Reading…</span></>;
+function CardBody({ def, view, room, low, grows, own, onAction }: Omit<InsideProps, 'now' | 'titleId'>): ReactElement {
   const { ready } = readOf(view);
-  if (!ready) return view.state === 'ready' ? null : <Message isTrouble={view.state === 'error'} room={room} onAction={onAction} {...view} act={low ? undefined : view.act} />;
-  const { height, note, trouble, saysWhy } = underOf(cardFit, view, { room, grows });
-  return (
-    <>
-      <Content def={def} view={ready} room={room - height} {...(own && { own })} onAction={onAction} />
-      {note ? <p className="ov-w-note" title={note}>{note}</p> : null}
-      {trouble ? <TroubleLine trouble={trouble} saysWhy={saysWhy} onAction={onAction} /> : null}
-    </>
-  );
+  if (ready) {
+    const { height, note, trouble, saysWhy } = underOf(cardFit, view, { room, grows });
+    return (
+      <>
+        <Content def={def} view={ready} room={room - height} {...(own && { own })} onAction={onAction} />
+        {note ? <p className="ov-w-note" title={note}>{note}</p> : null}
+        {trouble ? <TroubleLine trouble={trouble} saysWhy={saysWhy} onAction={onAction} /> : null}
+      </>
+    );
+  }
+  // A ready one has its content above.
+  if (view.state === 'loading' || view.state === 'ready') return <><Skeleton shape={def.shape} room={room} /><span className="ov-w-hidden">Reading…</span></>;
+  return <Message isTrouble={view.state === 'error'} room={room} onAction={onAction} {...view} act={low ? undefined : view.act} />;
 }
 
 /** In the head of a card too low for a line of its own: the sign, which says it all, and reads again. */
@@ -163,10 +167,14 @@ function HeadAndBody({ now, titleId, ...body }: InsideProps): ReactElement {
 /** The section stays the same element whatever is in it: that is how the grid knows that it is in sight (use-area.ts). */
 export function WidgetCard({ h, grows = false, style, ...inside }: CardProps): ReactElement {
   const titleId = useId();
+  const card = useRef<HTMLElement>(null);
+  const keptFocus = useKeptFocus(card);
   const { def, view, now, onAction } = inside;
   const { room, layout, maxHeight } = spaceOf(cardFit, { view, h, grows });
   return (
     <section
+      ref={card}
+      {...keptFocus}
       className={layout === 'full' ? 'ov-w-card' : `ov-w-card is-${layout}`}
       style={maxHeight === undefined ? style : { ...style, maxHeight }}
       aria-labelledby={titleId}

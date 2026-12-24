@@ -53,7 +53,7 @@ export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Ov
 export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'];
 
 /** What the main window does for this one (main.js PROJECT_WINDOW_RUN). */
-export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession', 'restartSession'];
+export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction'];
 
 /** `name` run in the main window with what it is given: it stands for the function of that name, whose answer is the main window's. */
 function relay(name: string): (...args: unknown[]) => never;

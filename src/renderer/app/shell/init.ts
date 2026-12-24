@@ -22,6 +22,7 @@ import { startSessionWindow } from '../../views/session-window/session-window';
 import { rememberedTab, saveExpandedSlugs, setActiveSession } from './core';
 import { activeTaskView, restoreActiveTaskView } from '../../views/task-runner/task-runner';
 import { showGridView } from '../../views/grid/grid-view';
+import { runSessionsAction } from '../../views/overview/actions';
 import { onAppRestored } from '../../views/overview/overview';
 import { revealSessionInProjects } from '../../views/project-page/reveal';
 import { refreshSidebar } from './sidebar-controls';
@@ -145,7 +146,8 @@ function runForProjectWindow(name: unknown, args: unknown, windowId: unknown): v
     openRawTerminalSession,
     openConversation,
     openStartedSession,
-    restartSession: restartForWindow,
+    restartSession: (id: string, how?: { isShown?: boolean }) => restartForWindow(id, how, windowId),
+    runSessionsAction,
   }, String(name));
   if (typeof run !== 'function' || !Array.isArray(args)) return;
   const list: unknown[] = args;

@@ -7,14 +7,15 @@
 // what its remote names: two clones of it have the same pull requests. For Git and Mercurial it is the store the
 // checkouts share; the checkouts of Git can also be asked for, each by itself.
 //
-// The folders under git are those of the Git tab, by the paths its handlers take.
+// The folders under git are those of the Git tab (projects.ts, projectGitFolders), by the paths its handlers take.
 //
-// Each folder is looked at by itself (folder-look.ts). One that is not there, that cannot be opened, that git cannot read
-// or that does not answer is given too, marked, as the repositories it had when it was last read: it must not look like a
-// folder without any. So is one on a server that only glab can tell to be GitLab's, while glab does not say.
+// Each folder is looked at by itself (folder-look.ts), and so is where it really is: one on a disk that hangs must not stop
+// the app. One that is not there, that cannot be opened, that git cannot read or that does not answer is given too, marked,
+// as the repositories it had when it was last read: it must not look like a folder without any. So is one on a server that
+// only glab can tell to be GitLab's, while glab does not say.
 import path from 'node:path';
 import type { ChosenRemote } from '../../../shared/src/remote/dto-overview';
-import { codeOf } from '../../common/unknown-values';
+import { codeOf, present } from '../../common/unknown-values';
 import * as git from '../git';
 import { parseGitLabRemote, resolveProject } from '../gitlab/remote';
 import { hgFolders } from '../hg-folders';
@@ -22,7 +23,8 @@ import { realOf, sharedSource } from '../hg-share-repo';
 import { hgRootOf } from '../hg-status';
 import { checkoutOf, type Checkout } from '../other-checkouts';
 import { isGitHubHost, resolveRepo } from '../pull-requests';
-import { realOrResolved } from '../real-path';
+import { realOrResolvedAsync, realpathAsync } from '../real-path';
+import { hasGitEntry } from '../repo-nested';
 import { glabWord, lastGlabWord, readForges, withTrusted, type GlabWord, type RepoForges } from '../repo-forges';
 import { isHgRoot } from '../vcs-detect';
 import { FOLDER_MS, hasEntry, holderOf, look, whyClosed, type Looked } from './folder-look';
@@ -56,8 +58,11 @@ interface Search { folder: string; found: Found[]; unread?: Unread }
 /** The same with what the folder had before; `isWhole` when nothing of it is missing. */
 interface Settled { folder: string; repos: Found[]; isWhole: boolean }
 
-/** A folder to look at. The project's own counts only with a repository of its own, an attached one also inside another. */
-interface Target { folder: string; isOwn: boolean }
+/**
+ * A folder to look at, and where it really is. The project's own counts only with a repository of its own, an attached one
+ * also inside another. With `unread` it could not be opened: it had its time, and is not looked at again.
+ */
+interface Target { folder: string; isOwn: boolean; real: string; unread?: string }
 
 export type ReposOf = (project: OverviewProject, service: RepoService) => Promise<OverviewRepo[]>;
 
@@ -67,29 +72,29 @@ export const foldersOf = ({ root, folders }: OverviewProject): string => JSON.st
 /** What the look needs of the app. */
 interface ReposDeps {
   now: () => number;
-  /** The folders of the Git tab (projects.ts, projectGitFolders), in its order. */
-  gitFolders: () => string[];
   /** The remotes the user chose for the project's repositories (remotes.ts). */
   chosenRemotes: () => readonly ChosenRemote[];
 }
 
-/**
- * The folders of a list to look into, by their paths there. The project's own is always looked at: without a look, one
- * that cannot be opened is no different from one that is no repository.
- */
-function targetsOf({ root, folders }: OverviewProject, listed: readonly string[]): Target[] {
-  const targets = listed.map(folder => ({ folder, isOwn: !folders.includes(folder) }));
-  const real = realOrResolved(root);
-  return listed.some(folder => realOrResolved(folder) === real) ? targets : [{ folder: root, isOwn: true }, ...targets];
+async function targetAt(folder: string, isOwn: boolean): Promise<Target> {
+  const looked = await look(folder, () => realpathAsync(folder));
+  return 'found' in looked ? { folder, isOwn, real: looked.found } : { folder, isOwn, real: path.resolve(folder), unread: looked.unread };
 }
 
-/** The same list for Mercurial: the project's folder, when it is a repository, before the others. */
-function hgTargets(project: OverviewProject): Target[] {
-  const { root, folders } = project;
-  const real = realOrResolved(root);
-  const twin = isHgRoot(root) ? folders.find(folder => realOrResolved(folder) === real) : undefined;
-  return targetsOf(project, twin === undefined ? folders : [twin, ...folders.filter(folder => folder !== twin)]);
+/**
+ * The folders to look into. The project's own is always one: without a look, one that cannot be opened is no different
+ * from one that is no repository. When it is attached too it is told by that path, and goes before the others where it is
+ * a repository (`isRepo`).
+ */
+async function targetsOf({ root, folders }: OverviewProject, isRepo: (folder: string) => boolean): Promise<Target[]> {
+  const [own, attached] = await Promise.all([targetAt(root, true), Promise.all(folders.map(folder => targetAt(folder, false)))]);
+  const twin = attached.find(({ real }) => real === own.real);
+  if (!twin) return [own, ...attached];
+  return twin.unread === undefined && isRepo(twin.real) ? [twin, ...attached.filter(target => target !== twin)] : attached;
 }
+
+/** What `work` finds in a folder, unless it could not be opened a moment ago. */
+const lookAt = async <T>({ folder, unread }: Target, work: () => Promise<T>): Promise<Looked<T>> => (unread === undefined ? look(folder, work) : { folder, unread });
 
 const unreadable = (folder: string): SourceError => new SourceError(`Git could not read the folder ${path.basename(folder)}.`);
 
@@ -107,8 +112,8 @@ const isRepository = async (folder: string, holder: string | null): Promise<bool
   holder !== null || (await hasEntry(folder, 'HEAD') && await hasEntry(folder, 'objects'));
 
 /** The remotes' services. Git lists no remote both where there is none and where it cannot read, so then it is asked which. */
-async function forgesIn({ folder, isOwn }: Target): Promise<RepoForges> {
-  const holder = await holderOf(realOrResolved(folder), '.git', isOwn);
+async function forgesIn({ folder, isOwn, real }: Target): Promise<RepoForges> {
+  const holder = await holderOf(real, '.git', isOwn);
   if (isOwn && holder === null) return { path: folder, github: false, gitlab: false, otherHosts: [] };
   const forges = await readForges(folder);
   const isEmpty = !forges.github && !forges.gitlab && !forges.otherHosts.length;
@@ -116,18 +121,23 @@ async function forgesIn({ folder, isOwn }: Target): Promise<RepoForges> {
   return forges;
 }
 
-/** A repository on a service, by what its remote names. */
-function onService(folder: string, service: 'github' | 'gitlab', { host, slug }: { host: string; slug: string }): Found {
+/** What a remote names on a service, and the remotes there are. */
+interface OnRemote { host: string; slug: string; remote: string; remotes: readonly { name: string; slug: string }[] }
+
+/** A repository on a service, by what its remote names. A remote can be marked for another repository than its own (`gh repo set-default`): its name would give the other one. */
+async function onService(folder: string, service: 'github' | 'gitlab', { host, slug, remote, remotes }: OnRemote): Promise<Found> {
+  const real = await realOrResolvedAsync(folder);
+  const isItsOwn = remotes.some(one => one.name === remote && one.slug === slug);
   return {
-    path: folder, name: slug.slice(slug.lastIndexOf('/') + 1), fullName: slug, key: `${host}/${slug}`.toLowerCase(), service, on: { host, slug },
-    isExtra: checkoutOf(realOrResolved(folder))?.linked ?? false,
+    path: folder, name: slug.slice(slug.lastIndexOf('/') + 1), fullName: slug, key: `${host}/${slug}`.toLowerCase(), service, on: { host, slug, ...(isItsOwn && { remote }) },
+    isExtra: checkoutOf(real)?.linked ?? false,
   };
 }
 
 async function onGitHub(folder: string, chosen: string | null): Promise<Found> {
   const repo = await resolveRepo(folder, chosen);
   if (!repo) throw unreadable(folder);
-  return onService(folder, 'github', { host: repo.host, slug: `${repo.owner}/${repo.repo}` });
+  return onService(folder, 'github', { ...repo, slug: `${repo.owner}/${repo.repo}` });
 }
 
 /** `otherHosts` are the hosts nobody knows to be GitLab's: the folder's others are, besides GitHub's. */
@@ -136,7 +146,7 @@ async function onGitLab({ path: folder, otherHosts }: RepoForges, chosen: string
   const trusted = new Set(hosts.filter(host => !isGitHubHost(host) && !otherHosts.includes(host)));
   const { target } = await resolveProject(folder, { trusted, remoteName: chosen });
   if (!target) throw unreadable(folder);
-  return onService(folder, 'gitlab', { host: target.host, slug: target.path });
+  return onService(folder, 'gitlab', { ...target, slug: target.path });
 }
 
 async function onServices(forges: RepoForges, choices: readonly ChosenRemote[]): Promise<Found[]> {
@@ -160,7 +170,7 @@ const searchOf = (one: Looked<Found[]>): Search =>
   ('found' in one ? one : { folder: one.folder, found: [], unread: { message: one.unread, service: null } });
 
 async function lookOnServices(targets: readonly Target[], choices: readonly ChosenRemote[]): Promise<Search[]> {
-  const read = await Promise.all(targets.map(target => look(target.folder, () => forgesIn(target))));
+  const read = await Promise.all(targets.map(target => lookAt(target, () => forgesIn(target))));
   const about = [...new Set(read.flatMap(one => ('found' in one ? one.found.otherHosts : [])))];
   const word = about.length ? await glabWord({ about, patience: FOLDER_MS }) : lastGlabWord();
   return Promise.all(read.map(async (one) => {
@@ -175,8 +185,7 @@ async function lookOnServices(targets: readonly Target[], choices: readonly Chos
 /** The folder of the main checkout: the one that holds `.git`, else (a bare repository, a submodule) the checkout's own. */
 const mainFolder = ({ top, common }: Checkout): string => (path.basename(common) === '.git' ? path.dirname(common) : top);
 
-async function inGit({ folder, isOwn }: Target): Promise<Found[]> {
-  const real = realOrResolved(folder);
+async function inGit({ folder, isOwn, real }: Target): Promise<Found[]> {
   const holder = await holderOf(real, '.git', isOwn);
   if (holder === null) return [];
   const checkout = checkoutOf(real);
@@ -195,25 +204,23 @@ async function inMercurial({ folder, isOwn }: Target): Promise<Found[]> {
   await holderOf(path.resolve(folder), '.hg', isOwn);
   if (isOwn && !isHgRoot(folder)) return [];
   const listed = hgFolders({ getProject: id => ({ id }), listProjectFolders: () => [{ path: folder }] }, '');
-  return listed.flatMap(({ path: dir }) => {
-    const top = hgRootOf(dir);
-    if (top === null) return [];
+  return listed.map(({ path: dir }) => {
+    const top = present(hgRootOf(dir), 'repository of a listed folder');
     const source = sharedSource(top);
     const main = source ?? realOf(top);
-    return [{ path: dir, name: path.basename(main), fullName: main, key: main, isExtra: source !== null, service: null }];
+    return { path: dir, name: path.basename(main), fullName: main, key: main, isExtra: source !== null, service: null };
   });
 }
 
 type Family = 'services' | 'git' | 'hg';
 
 const eachIn = (targets: readonly Target[], work: (target: Target) => Promise<Found[]>): Promise<Search[]> =>
-  Promise.all(targets.map(async target => searchOf(await look(target.folder, () => work(target)))));
+  Promise.all(targets.map(async target => searchOf(await lookAt(target, () => work(target)))));
 
 /** `isWanted` says which of the folders to look at. */
-function lookFor(family: Family, project: OverviewProject, { gitFolders, chosenRemotes }: ReposDeps, isWanted: (folder: string) => boolean): Promise<Search[]> {
-  const among = (all: readonly Target[]): Target[] => all.filter(({ folder }) => isWanted(folder));
-  if (family === 'hg') return eachIn(among(hgTargets(project)), inMercurial);
-  const targets = among(targetsOf(project, gitFolders()));
+async function lookFor(family: Family, project: OverviewProject, { chosenRemotes }: ReposDeps, isWanted: (folder: string) => boolean): Promise<Search[]> {
+  const targets = (await targetsOf(project, family === 'hg' ? isHgRoot : hasGitEntry)).filter(({ folder }) => isWanted(folder));
+  if (family === 'hg') return eachIn(targets, inMercurial);
   return family === 'git' ? eachIn(targets, inGit) : lookOnServices(targets, chosenRemotes());
 }
 
@@ -280,7 +287,8 @@ interface Kept { from: string; at: number; triedAt: number; settled: Promise<Set
 
 /**
  * Finds the repositories of one project and remembers them for a minute, while its folders and their remotes stay the same. Only a folder that
- * could not be read is looked at again before that. None found is not remembered.
+ * could not be read is looked at again before that. None found is not remembered, but for Mercurial: its repositories are
+ * searched for in all that the folders hold, and that stops the app for a moment.
  */
 export function createRepos(deps: ReposDeps): ReposOf {
   const { now } = deps;
@@ -311,7 +319,7 @@ export function createRepos(deps: ReposDeps): ReposOf {
     const forget = (): void => { if (kept.get(family) === mine) kept.delete(family); };
     try {
       const found = (await mine.settled).flatMap(({ repos }) => repos);
-      if (!found.length) forget();
+      if (!found.length && family !== 'hg') forget();
       return found;
     } catch (error) {
       forget();

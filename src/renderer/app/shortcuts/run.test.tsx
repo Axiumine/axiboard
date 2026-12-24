@@ -30,6 +30,8 @@ vi.mock('./new-here', () => ({
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: world.selectProject }));
 const switchChat = vi.hoisted(() => vi.fn());
 const closed = vi.hoisted(() => vi.fn());
+const askEdit = vi.hoisted(() => vi.fn());
+vi.mock('../../views/overview/edit/open-edits', async original => ({ ...await original<object>(), askEdit }));
 vi.mock('./close-pane', () => ({ closePane: closed }));
 vi.mock('../../views/chat/chat-mode', () => ({ switchChatAndTerminal: switchChat }));
 vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: world.openPalette }));
@@ -60,6 +62,7 @@ let asked: (id: number) => void;
 const api = {
   platform: 'darwin', getShortcuts: () => Promise.resolve({}), pauseShortcuts: () => Promise.resolve(), onShortcutsChanged: () => () => {}, focusSidebarWindow: vi.fn(),
   onPlaceFolderAsked: (callback: typeof asked) => { asked = callback; return () => {}; }, answerPlaceFolder: vi.fn(),
+  askTabWindow: vi.fn<(...args: unknown[]) => Promise<boolean>>(),
 };
 const run = (id: CommandId) => { calls.length = 0; RUN[id]?.(); return [...calls]; };
 /** The page holds only this. */
@@ -169,6 +172,43 @@ test('a project\'s tab: its button when the page is on screen, else the project 
   page();
   world.selectProject.mockReset();
   run('project-todos');
+  expect(world.selectProject).not.toHaveBeenCalled();
+});
+
+test('Edit overview: the project comes on its Overview, which is asked to open for editing', () => {
+  world.place = { kind: 'project', project: PROJECT, tab: 'git' };
+  run('edit-overview');
+  expect(world.selectProject).toHaveBeenLastCalledWith('p1', { tab: 'overview' });
+  expect(callsOf(askEdit)).toEqual([['p1']]);
+  // The page on screen moves to it with its tab.
+  const clicked = vi.fn();
+  page(made('button', { className: 'ws-tab', onclick: clicked }, { tab: 'overview' }));
+  run('edit-overview');
+  expect(clicked).toHaveBeenCalledTimes(1);
+  expect(askEdit).toHaveBeenCalledTimes(2);
+  world.place = { kind: 'projects' };
+  run('edit-overview');
+  expect(askEdit).toHaveBeenCalledTimes(2);
+});
+
+test('Edit overview in the window of another tab: the window of the Overview does it when there is one, else this one moves to it', async () => {
+  world.place = { kind: 'project', project: PROJECT, tab: 'git' };
+  setProjectWindowInfo({ projectId: 'p1', tab: 'git' });
+  const clicked = vi.fn();
+  page(made('button', { className: 'ws-window-tab-btn', onclick: clicked }, { windowTab: 'overview' }));
+  api.askTabWindow.mockResolvedValue(true);
+  run('edit-overview');
+  await vi.waitFor(() => { expect(callsOf(api.askTabWindow)).toEqual([['overview', { op: 'edit-overview' }, []]]); });
+  await Promise.resolve();
+  expect(clicked).not.toHaveBeenCalled();
+  expect(askEdit).not.toHaveBeenCalled();
+  api.askTabWindow.mockResolvedValue(false);
+  run('edit-overview');
+  await vi.waitFor(() => { expect(callsOf(askEdit)).toEqual([['p1']]); });
+  expect(clicked).toHaveBeenCalledTimes(1);
+  page();
+  run('edit-overview');
+  await vi.waitFor(() => { expect(askEdit).toHaveBeenCalledTimes(2); });
   expect(world.selectProject).not.toHaveBeenCalled();
 });
 

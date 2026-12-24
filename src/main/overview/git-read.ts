@@ -58,14 +58,15 @@ export async function readWorktrees(dir: string): Promise<GitWorktree[]> {
 
 /**
  * Runs `work` with an environment for the commands that write objects to compare two trees (`merge-tree`): they go to a
- * folder of their own, which is deleted after. A repository looked at every few minutes would fill up with them.
+ * folder of their own, which is deleted after. A repository looked at every few minutes would fill up with them. Nothing is
+ * fetched for it: in a partial clone git would get what is missing from the remote each time, and it would go with the folder.
  */
 export async function withScratchObjects<T>(dir: string, work: (env: NodeJS.ProcessEnv) => Promise<T>): Promise<T> {
   const objects = path.resolve(dir, (await readGit(dir, ['rev-parse', '--git-path', 'objects'])).trimEnd());
   const scratch = await fs.promises.mkdtemp(path.join(os.tmpdir(), 'axiboard-merged-'));
   try {
     // In quotes, a path may have the character that parts one from the next.
-    return await work({ GIT_OBJECT_DIRECTORY: scratch, GIT_ALTERNATE_OBJECT_DIRECTORIES: JSON.stringify(objects) });
+    return await work({ GIT_OBJECT_DIRECTORY: scratch, GIT_ALTERNATE_OBJECT_DIRECTORIES: JSON.stringify(objects), GIT_NO_LAZY_FETCH: '1' });
   } finally {
     await fs.promises.rm(scratch, { recursive: true, force: true }).catch(() => {});
   }
@@ -114,16 +115,15 @@ const textOr = (text: string | undefined, none: string): string | null => (text 
 export function parseStatus(text: string): Omit<CheckoutStatus, 'isLeast'> {
   const about = new Map<string, string>();
   const changes: PorcelainChange[] = [];
-  const records = text.split('\0');
-  for (let i = 0; i < records.length; i += 1) {
-    const record = records[i] ?? '';
+  const records = text.split('\0').values();
+  for (const record of records) {
     if (record.startsWith('# branch.')) {
       const [key = '', ...value] = record.slice('# branch.'.length).split(' ');
       about.set(key, value.join(' '));
       continue;
     }
     // The old path of a rename is a record of its own, after it.
-    const change = changeOf(record, record.startsWith('2 ') ? records[++i] ?? null : null);
+    const change = changeOf(record, record.startsWith('2 ') ? records.next().value ?? null : null);
     if (change) changes.push(change);
   }
   const upstream = about.get('upstream');

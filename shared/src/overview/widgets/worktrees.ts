@@ -62,7 +62,7 @@ function worktreesView({ parts }: WorktreesSource, now: number): WidgetView {
     const open = { op: 'open-tab', tab: 'git', view: 'worktrees', repoPath: part.repoPath } as const;
     return [{ key: part.key, isHeading: true, icon: 'folder', text: part.name, meta: numberText(part.total), open }, ...own];
   });
-  return { state: 'ready', body: { kind: 'rows', rows }, ...summary, count: (summary.count ?? '').trim(), ...(trouble && { trouble }) };
+  return { state: 'ready', body: { kind: 'rows', rows }, ...summary, count: summary.count.trim(), ...(trouble && { trouble }) };
 }
 
 const worktrees: WidgetDef = {

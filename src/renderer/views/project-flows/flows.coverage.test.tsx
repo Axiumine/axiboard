@@ -6,12 +6,14 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
 
-const h = vi.hoisted(() => ({ alerts: [] as unknown[] }));
+const h = vi.hoisted(() => ({ alerts: [] as unknown[], dropped: [] as string[] }));
 
 vi.mock('../../ui/overlay-target', () => ({
   alertOnTarget: (message: unknown) => { h.alerts.push(message); },
   confirmOnTarget: () => true,
 }));
+
+vi.mock('../overview/edit/open-edits', () => ({ dropEdit: (projectId: string) => { h.dropped.push(projectId); } }));
 
 import { must } from '../../../../testing/dom-query';
 import { partly } from '../../../../testing/stand-in';
@@ -33,7 +35,7 @@ const session = (id: string, more: Partial<FlowSession> = {}): FlowSession => ({
 const flowsOf = (): ReturnType<typeof createProjectFlows> => createProjectFlows(partly<FlowsEnv>(env), dialogs);
 
 beforeEach(() => {
-  h.alerts = [];
+  Object.assign(h, { alerts: [], dropped: [] });
   api = {
     renameSession: vi.fn().mockResolvedValue({}),
     updateProject: vi.fn().mockResolvedValue({}),
@@ -146,6 +148,52 @@ describe('deleting the worktrees of a finished project', () => {
     expect(api.detachProjectFolder).toHaveBeenCalledWith('p1', '/demo/wt1', { removeWorktree: true, force: false });
     expect(h.alerts).toEqual([]);
     expect(env.loadProjects).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('removing a project', () => {
+  /** Removes p1 with the word typed; `answer` is what main says. */
+  async function remove(answer: object | null, selected: string): Promise<{ places: string[]; placeholder: HTMLElement; asked: Mock }> {
+    const navigationByProject = new Map([['p1', {}], ['p2', {}]]);
+    const placeholder = document.createElement('div');
+    placeholder.style.display = 'none';
+    const deleteProject = vi.fn().mockResolvedValue(answer);
+    Object.assign(api, { deleteProject });
+    Object.assign(env, { projectsUi: { selectedProjectId: selected, navigationByProject }, saveProjectsUi: vi.fn(), leaveProjectViews: vi.fn(), placeholder });
+    const flows = flowsOf();
+    vi.spyOn(flows, 'confirmRemoveProject').mockResolvedValue(true);
+    await flows.removeProjectFlow(project());
+    return { places: [...navigationByProject.keys()], placeholder, asked: deleteProject };
+  }
+
+  test('what was composed of its Overview and its place go with it, and its page when it is on screen', async () => {
+    const { places, placeholder } = await remove(null, 'p1');
+    expect([h.dropped, places]).toEqual([['p1'], ['p2']]);
+    expect(env.projectsUi?.selectedProjectId).toBeNull();
+    expect([env.saveProjectsUi, env.leaveProjectViews, env.loadProjects].map(fn => vi.mocked(must(fn)).mock.calls.length)).toEqual([1, 1, 1]);
+    expect(placeholder.style.display).toBe('');
+  });
+
+  test('another project on screen stays there', async () => {
+    const { places, placeholder } = await remove({ ok: true }, 'p2');
+    expect([h.dropped, places, placeholder.style.display]).toEqual([['p1'], ['p2'], 'none']);
+    expect(env.projectsUi?.selectedProjectId).toBe('p2');
+    expect(env.leaveProjectViews).not.toHaveBeenCalled();
+  });
+
+  test('one that main could not delete keeps everything, and the user is told why', async () => {
+    const { places } = await remove({ error: 'The database is locked.' }, 'p1');
+    expect([h.alerts, h.dropped, places]).toEqual([['The database is locked.'], [], ['p1', 'p2']]);
+    expect(env.loadProjects).not.toHaveBeenCalled();
+  });
+
+  test('without the word nothing is deleted', async () => {
+    const deleteProject = vi.fn();
+    Object.assign(api, { deleteProject });
+    const flows = flowsOf();
+    vi.spyOn(flows, 'confirmRemoveProject').mockResolvedValue(false);
+    await flows.removeProjectFlow(project());
+    expect(deleteProject).not.toHaveBeenCalled();
   });
 });
 

@@ -15,7 +15,7 @@ interface IpcMainLike {
 import type { BrowserWindow, IpcMainEvent, IpcMainInvokeEvent, webContents as electronWebContents } from 'electron';
 import type { createWindowPin } from '../app/window-pin';
 import type { createSessionWindows } from '../session-windows';
-import { isList } from '../../common/unknown-values';
+import { fieldsOf, isList } from '../../common/unknown-values';
 import { TabRequests } from './tab-requests';
 
 export interface WindowsDeps {
@@ -33,13 +33,16 @@ export interface WindowsDeps {
   windowPin: ReturnType<typeof createWindowPin>;
 }
 
+/** A session restarted without being shown leaves the user in the window they asked from. */
+const isBehind = (name: unknown, args: readonly unknown[]): boolean => name === 'restartSession' && fieldsOf(args[1]).isShown !== true;
+
 /** A project window opening a session: the main window does it and comes forward. It is told which window asked (the id of its contents), to answer it. */
 function runInMainWindow(ctx: WindowsDeps, event: IpcMainInvokeEvent, name: unknown, args: unknown): boolean {
   const { PROJECT_WINDOW_RUN, bringForward, projectWindows } = ctx;
   const fromProjectWindow = [...projectWindows.values()].some(win => !win.isDestroyed() && win.webContents === event.sender);
   if (!fromProjectWindow || !PROJECT_WINDOW_RUN.has(name) || !isList(args)) return false;
   if (!ctx.mainWindow || ctx.mainWindow.isDestroyed()) return false;
-  bringForward(ctx.mainWindow);
+  if (!isBehind(name, args)) bringForward(ctx.mainWindow);
   ctx.mainWindow.webContents.send('project-window-run', name, args, event.sender.id);
   return true;
 }

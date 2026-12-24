@@ -201,6 +201,17 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "tabWindowReady",
+          "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "log": [

@@ -56,7 +56,7 @@ describe('drawing the tab', () => {
     expect(all('.pr-item', t.body).map(row => row.getAttribute('data-pr'))).toEqual(['6', '7']);
     expect(one('#pr-filter-label', t.body).textContent).toBe('Open, Draft');
     expect(t.body.querySelector('#pr-remote')).toBeNull();
-    expect(t.api.getPullRequests).toHaveBeenCalledWith(t.project.id, REPO_A, {});
+    expect(t.api.getPullRequests).toHaveBeenCalledWith(t.project.id, REPO_A, { maxAge: 60_000 });
   });
 
   test('the repository first shown is the one History chose, else the one Changes chose, else the first', async () => {
@@ -112,14 +112,15 @@ describe('drawing the tab', () => {
 
   test('the Remote combo is there for a repository with two remotes; choosing one reads the list from it', async () => {
     const remotes = [{ name: 'origin', slug: 'acme/widgets' }, { name: 'fork', slug: 'me/widgets' }];
-    const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(7)], { remotes })) } });
+    const setChosenRemote = vi.fn(() => Promise.resolve({ ok: true }));
+    const t = await open({ answers: { getPullRequests: () => Promise.resolve(listAnswer([pr(7)], { remotes })), setChosenRemote } });
     const select = instance(one('#pr-remote', t.body), HTMLSelectElement);
     expect([...select.options].map(option => option.textContent)).toEqual(['origin · acme/widgets', 'fork · me/widgets']);
     expect(select.value).toBe('origin');
     fireEvent.change(select, { target: { value: 'fork' } });
     await settle();
     expect(t.api.getPullRequests).toHaveBeenLastCalledWith(t.project.id, REPO_A, { remote: 'fork' });
-    expect(localStorage.getItem(`pullRequests.remotes.${t.project.id}`)).toContain('fork');
+    expect(setChosenRemote).toHaveBeenCalledWith({ projectId: t.project.id, service: 'github', path: REPO_A, remote: 'fork' });
   });
 
   test('the repository tabs: a name shows that repository alone, the checkbox adds one, the last one shown stays', async () => {

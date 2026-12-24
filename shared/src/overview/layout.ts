@@ -65,14 +65,15 @@ function settle(items: readonly Placed[], moved?: string, from?: Placed): Placed
 
 /** The highest, then leftmost, free place of that size. */
 function firstFree(items: readonly Placed[], w: number, h: number): { x: number; y: number } {
+  const isFree = (x: number, y: number): boolean => !items.some((item) => sharesColumns(item, { x, w }) && item.y < y + h && y < item.y + item.h);
   // A free place can always be moved up to the top or to the bottom of a widget, so only those rows are tried.
-  const rows = [0, ...items.map((item) => item.y + item.h)].sort((a, b) => a - b);
+  const rows = [0, ...items.map((item) => item.y + item.h)].sort((a, b) => b - a);
+  // Under all the others there is always one: from there up, and from the right to the left, the last found is the one.
+  let place = { x: 0, y: Math.max(...rows) };
   for (const y of rows) {
-    for (let x = 0; x + w <= COLUMNS; x++) {
-      if (!items.some((item) => sharesColumns(item, { x, w }) && item.y < y + h && y < item.y + item.h)) return { x, y };
-    }
+    for (let x = COLUMNS - w; x >= 0; x--) if (isFree(x, y)) place = { x, y };
   }
-  return { x: 0, y: rows.at(-1) ?? 0 };
+  return place;
 }
 
 /** Adds a widget of the catalogue, at its size, in the first free place; nothing if it is there already. */
@@ -119,13 +120,17 @@ function whyOutside({ id, x, y, w, h }: Placed): string | null {
   return y + h > MAX_ROWS ? `${id}: it goes past the ${MAX_ROWS} rows` : null;
 }
 
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+/** Whether it is a whole number, `low` or more. */
+const isWhole = (value: unknown, low: number): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value >= low;
+
 /** One saved widget, or why it cannot be one. */
 function checkItem(value: unknown): { item: Placed } | { error: string } {
-  if (typeof value !== 'object' || value === null) return { error: 'a widget is not an object' };
-  const { id, x, y, w, h } = value as Record<string, unknown>;
+  if (!isObject(value)) return { error: 'a widget is not an object' };
+  const { id, x, y, w, h } = value;
   if (typeof id !== 'string' || id === '') return { error: 'a widget has no id' };
-  const whole = (n: unknown, low: number): n is number => Number.isSafeInteger(n) && (n as number) >= low;
-  if (!whole(x, 0) || !whole(y, 0) || !whole(w, 1) || !whole(h, 1)) return { error: `${id}: its place and size must be whole numbers` };
+  if (!isWhole(x, 0) || !isWhole(y, 0) || !isWhole(w, 1) || !isWhole(h, 1)) return { error: `${id}: its place and size must be whole numbers` };
   const item = { id, x, y, w, h };
   const error = whyOutside(item);
   return error ? { error } : { item };
@@ -134,10 +139,10 @@ function checkItem(value: unknown): { item: Placed } | { error: string } {
 /** A layout read from outside (the database, a phone), checked and settled; unknown ids stay. */
 function checkLayout(value: unknown): LayoutCheck {
   const fail = (error: string): LayoutCheck => ({ ok: false, error });
-  if (typeof value !== 'object' || value === null) return fail('the layout is not an object');
-  const { version, items } = value as Record<string, unknown>;
+  if (!isObject(value)) return fail('the layout is not an object');
+  const { version, items } = value;
   if (version !== 1) return fail('the layout is of an unknown version');
-  if (!Array.isArray(items)) return fail('the layout has no list of widgets');
+  if (!isList(items)) return fail('the layout has no list of widgets');
   if (items.length > MAX_ITEMS) return fail(`the layout has more than ${MAX_ITEMS} widgets`);
   const checked = new Map<string, Placed>();
   for (const entry of items) {

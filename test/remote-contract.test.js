@@ -25,7 +25,7 @@ const { createRemoteApi } = desktop('remote-api');
 const REMOTE_MODULES = [
   'remote-git-graph', 'remote-worktrees', 'remote-knowledge', 'remote-prompt-improver', 'remote-settings',
   'remote-pull-requests', 'remote-actions', 'remote-gitlab', 'remote-issues', 'remote-process-usage', 'remote-tasks', 'remote-notifications', 'remote-sent', 'remote-factory', 'remote-activity', 'remote-maintenance', 'remote-merge-queue',
-  'remote-downloads', 'remote-genui', 'remote-handoff', 'remote-installers', 'remote-merge-queue-dashboard', 'remote-new-project', 'remote-schedules', 'remote-session-extras', 'remote-squad',
+  'remote-downloads', 'remote-genui', 'remote-handoff', 'remote-installers', 'remote-merge-queue-dashboard', 'remote-new-project', 'remote-overview', 'remote-schedules', 'remote-session-extras', 'remote-squad',
 ];
 for (const name of REMOTE_MODULES) desktop(name);
 // Its methods come with what main gives it (app/handoff-wiring.ts).

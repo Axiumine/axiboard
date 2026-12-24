@@ -36,10 +36,12 @@ type WidgetProps = {
   sources: WidgetInput['sources'];
   now: number;
   sight: Sight;
+  /** Whether a part of it is in sight, or close to it. */
+  isOnScreen: boolean;
   run: RunOf;
 };
 
-function WidgetView({ id, frame, project, sources, now, sight, run }: WidgetProps) {
+function WidgetView({ id, frame, project, sources, now, sight, run }: Omit<WidgetProps, 'isOnScreen'>) {
   const { h, grows, left, top, width, height } = frame;
   const scale = useCardScale();
   const onAction: RunAction = (action, from) => run(id, action, from);
@@ -62,6 +64,6 @@ function WidgetView({ id, frame, project, sources, now, sight, run }: WidgetProp
   );
 }
 
-/** Drawn again when it moved, its project changed, time went by, or one of its own sources did. */
-export const Widget = memo(WidgetView, (a, b) =>
-  a.frame === b.frame && a.project === b.project && a.now === b.now && a.sight === b.sight && sourcesOf(a.id).every((name) => a.sources[name] === b.sources[name]));
+/** Drawn again when it moved, its project changed, one of its own sources did, or time went by: out of sight it keeps the time it was drawn at, until it comes back. */
+export const Widget = memo<WidgetProps>(WidgetView, (a, b) =>
+  a.frame === b.frame && a.project === b.project && (a.now === b.now || !b.isOnScreen) && a.sight === b.sight && sourcesOf(a.id).every((name) => a.sources[name] === b.sources[name]));

@@ -176,9 +176,9 @@ contextBridge.exposeInMainWorld('api', {
   listTasksForProjects: (projectPaths) => ipcRenderer.invoke('list-tasks-for-projects', projectPaths),
   getTaskRun: (projectPath, label) => ipcRenderer.invoke('get-task-run', projectPath, label),
   startTask: (projectPath, label) => ipcRenderer.invoke('start-task', projectPath, label),
-  stopTask: (projectPath, label) => ipcRenderer.invoke('stop-task', projectPath, label),
+  stopTask: (projectPath, label, startedAt) => ipcRenderer.invoke('stop-task', projectPath, label, startedAt),
   stopAllTasks: (projectPath) => ipcRenderer.invoke('stop-all-tasks', projectPath),
-  restartTask: (projectPath, label) => ipcRenderer.invoke('restart-task', projectPath, label),
+  restartTask: (projectPath, label, startedAt) => ipcRenderer.invoke('restart-task', projectPath, label, startedAt),
 
   browseFolder: (lastAdded) => ipcRenderer.invoke('browse-folder', lastAdded),
   browseFolders: (lastAdded) => ipcRenderer.invoke('browse-folders', lastAdded),
@@ -758,5 +758,37 @@ contextBridge.exposeInMainWorld('api', {
   },
   onMergeQueueDashboardExit: (callback) => {
     ipcRenderer.on('merge-queue-dashboard-exit', (_event, id) => callback(id));
+  },
+  getOverviewLayout: (projectId) => ipcRenderer.invoke('get-overview-layout', projectId),
+  saveOverviewLayout: (projectId, layout, revision) => ipcRenderer.invoke('save-overview-layout', projectId, layout, revision),
+  resetOverviewLayout: (projectId) => ipcRenderer.invoke('reset-overview-layout', projectId),
+  onOverviewLayoutChanged: (callback) => {
+    ipcRenderer.on('overview-layout-changed', (_event, projectId) => callback(projectId));
+  },
+  readOverviewSource: (projectId, source, opts) => ipcRenderer.invoke('read-overview-source', projectId, source, opts),
+  onOverviewSourceChanged: (callback) => {
+    ipcRenderer.on('overview-source-changed', (_event, projectId, sources) => callback(projectId, sources));
+  },
+  seeProject: (projectId, inView) => ipcRenderer.invoke('see-project', projectId, inView),
+  getChosenRemotes: () => ipcRenderer.invoke('get-chosen-remotes'),
+  setChosenRemote: (choice, isOld) => ipcRenderer.invoke('set-chosen-remote', choice, isOld),
+  onChosenRemoteChanged: (callback) => {
+    ipcRenderer.on('chosen-remote-changed', (_event, projectId, service, path, remote) => callback(projectId, service, path, remote));
+  },
+  askTabWindow: (tab, action, sources) => ipcRenderer.invoke('ask-tab-window', tab, action, sources),
+  onTabWindowAction: (callback) => {
+    ipcRenderer.on('tab-window-action', (_event, action, sources) => callback(action, sources));
+  },
+  tabWindowReady: () => {
+    ipcRenderer.send('tab-window-ready');
+  },
+  setOverviewUnsaved: (unsaved) => {
+    ipcRenderer.send('set-overview-unsaved', unsaved);
+  },
+  onOverviewCloseAsked: (callback) => {
+    ipcRenderer.on('overview-close-asked', () => callback());
+  },
+  answerOverviewClose: (answer) => {
+    ipcRenderer.send('answer-overview-close', answer);
   },
 });

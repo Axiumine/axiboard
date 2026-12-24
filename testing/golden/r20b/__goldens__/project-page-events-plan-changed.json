@@ -221,6 +221,42 @@
           ]
         },
         {
+          "method": "getOverviewLayout",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onOverviewLayoutChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getOverviewLayout",
+          "args": [
+            "p1"
+          ]
+        },
+        {
+          "method": "onOverviewLayoutChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOverviewSourceChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getProjectGitStatus",
           "args": [
             "p1",
@@ -230,9 +266,20 @@
           ]
         },
         {
-          "method": "listRecentProjectFiles",
+          "method": "seeProject",
           "args": [
-            "p1"
+            "p1",
+            true
+          ]
+        },
+        {
+          "method": "readOverviewSource",
+          "args": [
+            "p1",
+            "tree",
+            {
+              "force": false
+            }
           ]
         },
         {
@@ -264,12 +311,8 @@
         "noteScreen()",
         "hideAllViewers()",
         "bindRepoWebLinks(<div.ws-chips>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
         "refreshProjectCounts(\"p1\")",
-        "bindRepoWebLinks(<div.ws-chips>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)",
-        "knRenderSideCard(project:p1, <div#ws-kn-card.ws-card.kn-side-card>)"
+        "bindRepoWebLinks(<div.ws-chips>)"
       ],
       "dialogs": [],
       "storage": {},

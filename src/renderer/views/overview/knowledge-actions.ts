@@ -4,7 +4,7 @@
 import type { Action } from '../../../../shared/src/overview/types';
 import { fieldsOf } from '../../../common/unknown-values';
 import { knShowSymbol } from '../knowledge/state';
-import { done, Gone, showTab, type Handlers, type Run } from './action-run';
+import { done, Gone, showTab, whileHere, type Handlers, type Run } from './action-run';
 import { readSourcesAgain } from './use-sources';
 
 /** What a graph answers for a symbol it has not, and for a folder that has no graph any more. */
@@ -13,7 +13,7 @@ const NOT_THERE: ReadonlySet<unknown> = new Set(['not-indexed', 'cbm-tool-error'
 /** The tab opens on the symbol only when its graph still has it: the panel would say no more than that it is not there. */
 async function openSymbol({ folder, name }: Extract<Action, { op: 'open-symbol' }>, run: Run): Promise<void> {
   const { project } = run;
-  const answer = await window.api.knowledgeQuery(project.id, folder, 'get_code_snippet', { qualified_name: name, source_mode: 'outline', max_lines: 1 });
+  const answer = await whileHere(run, window.api.knowledgeQuery(project.id, folder, 'get_code_snippet', { qualified_name: name, source_mode: 'outline', max_lines: 1 }));
   if (NOT_THERE.has(fieldsOf(answer).code)) throw new Gone('This function is no longer in the code graph.');
   done(answer, 'codebase-memory-mcp did not answer.');
   if (await showTab(run, 'knowledge')) knShowSymbol(project, folder, name);

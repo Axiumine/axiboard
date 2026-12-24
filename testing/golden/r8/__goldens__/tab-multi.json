@@ -1268,7 +1268,8 @@
             "workflowId": null,
             "page": 1,
             "perPage": 25,
-            "query": ""
+            "query": "",
+            "maxAge": 60000
           }
         ]
       }

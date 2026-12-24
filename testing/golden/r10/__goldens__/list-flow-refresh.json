@@ -355,7 +355,9 @@
           "args": [
             "p1",
             "/home/user/demo-shop",
-            {}
+            {
+              "maxAge": 60000
+            }
           ]
         }
       ]
@@ -1693,7 +1695,8 @@
             "p1",
             "/home/user/demo-shop",
             {
-              "remote": "origin"
+              "remote": "origin",
+              "maxAge": 60000
             }
           ]
         }

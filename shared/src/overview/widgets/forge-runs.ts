@@ -9,7 +9,7 @@ import { CATALOG } from '../catalog';
 import { itemsOf, partsSummary, partTime } from '../repo-parts';
 import type { RepoPart } from '../sources';
 import type { BranchHealth, DeployItem, DeploymentsSource, HealthSource, RunItem, RunsSource, RunVerdict } from '../sources-forge';
-import type { Action, Cell, IconName, Row, Tone, WidgetView } from '../types';
+import type { Action, Cell, IconName, ReadyView, Row, Tone, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
@@ -33,15 +33,14 @@ const newestFirst = (a: RunItem, b: RunItem): number => timeIn(b.startedAt) - ti
 
 function runRow(run: RunItem, part: RepoPart<RunItem>, { told, now }: { told: Told; now: number }): Row {
   const { service, id, branch, title, verdict, word, startedAt, took } = run;
-  const ago = startedAt ? agoLong(timeIn(startedAt), now) : '';
-  const meta = took === null ? ago : roughly(took);
+  const when = agoText(startedAt, now);
   return {
     key: `${service}:${part.key}:${id}`, icon: iconOf(service, told, ICONS[verdict]), tone: TONES[verdict],
     // The title is in sight with the name: many runs in a row are of the same workflow.
     text: joined([runName(run), title]),
-    detail: joined([told.repository && part.name, partTime(part, now), branch, meta !== ago && ago]),
+    detail: joined([told.repository && part.name, partTime(part, now), branch, took !== null && `took ${roughly(took)}`]),
     state: word,
-    ...(meta && { meta }),
+    ...(when && { meta: when }),
     open: openRun(run),
   };
 }
@@ -56,6 +55,12 @@ function runsCount(all: readonly RunItem[]): { count?: string } {
   return running ? { count: `${numberText(running)} running` } : {};
 }
 
+/** Only the latest are listed. How many more there ever were says little: only that there are. */
+function runsTotal(listed: number, { total = listed, isLeast }: Pick<ReadyView, 'total' | 'isLeast'>): Pick<ReadyView, 'total' | 'isLeast'> {
+  const hasMore = total > listed;
+  return { total: listed + (hasMore ? 1 : 0), ...((hasMore || isLeast) && { isLeast: true }) };
+}
+
 function runsView({ parts }: RunsSource, now: number): WidgetView {
   const view = rowsView({
     parts, source: 'runs', noun: 'runs', none: 'No runs yet', order: newestFirst,
@@ -63,7 +68,8 @@ function runsView({ parts }: RunsSource, now: number): WidgetView {
   });
   if (view.state !== 'ready') return view;
   delete view.count;
-  return { ...view, ...runsCount(itemsOf(parts)) };
+  const all = itemsOf(parts);
+  return { ...view, ...runsTotal(all.length, view), ...runsCount(all) };
 }
 
 const runs: WidgetDef = {
@@ -108,21 +114,27 @@ function cellsOf({ runs: all }: BranchHealth, now: number): Cell[] {
   return cells.reverse();
 }
 
-type Judged = { part: RepoPart<BranchHealth>; health: BranchHealth };
+/** A branch with runs. `last` is the last one with a verdict, or the last one while none has. */
+type Judged = { part: RepoPart<BranchHealth>; health: BranchHealth; last: RunItem };
 
-/** A repository of several: the colour is that of the last run with a verdict, which it opens. */
-function healthRow({ part, health }: Judged, now: number): Row[] {
-  const last = health.runs.find(({ verdict }) => verdict === 'passed' || verdict === 'failed') ?? health.runs.at(0);
-  if (!last) return [];
+function judgedIn(part: RepoPart<BranchHealth>): Judged[] {
+  return part.items.flatMap((health) => {
+    const last = health.runs.find(({ verdict }) => verdict === 'passed' || verdict === 'failed') ?? health.runs.at(0);
+    return last ? { part, health, last } : [];
+  });
+}
+
+/** A repository of several: the colour is that of its last run, which it opens. */
+function healthRow({ part, health, last }: Judged, now: number): Row {
   const { passed, time } = healthText(health);
-  return [{
+  return {
     key: part.key, icon: ICONS[last.verdict], tone: TONES[last.verdict],
     text: part.name,
     detail: joined([partTime(part, now), lastText(health), last.verdict === 'failed' && 'the last one failed']),
     state: passed,
     ...(time && { meta: time }),
     open: openRun(last),
-  }];
+  };
 }
 
 function noRunsText(parts: HealthSource['parts']): string {
@@ -133,11 +145,11 @@ function noRunsText(parts: HealthSource['parts']): string {
 
 function healthView({ parts }: HealthSource, now: number): WidgetView {
   const { asOf, trouble } = partsSummary(parts, 'health', '');
-  const judged = parts.flatMap(part => part.items.filter(({ runs: all }) => all.length).map((health): Judged => ({ part, health })));
+  const judged = parts.flatMap(judgedIn);
   const first = judged.at(0);
   if (!first) return noneOr(noRunsText(parts), trouble);
   const more = { ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }) };
-  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.flatMap(one => healthRow(one, now)).map(underneath) }, total: judged.length, ...more };
+  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.map(one => underneath(healthRow(one, now))) }, total: judged.length, ...more };
   const { passed, time } = healthText(first.health);
   return {
     state: 'ready',

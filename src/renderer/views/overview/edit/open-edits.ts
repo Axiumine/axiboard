@@ -61,6 +61,9 @@ function subscribe(listener: () => void): () => void {
 /** The edit of a project's Overview, while there is one. */
 export const useOpenEdit = (projectId: string): OpenEdit | null => useSyncExternalStore(subscribe, () => edits.get(projectId)?.open ?? null);
 
+/** Whether a project's Overview is being composed in this window. */
+export const isComposed = (projectId: string): boolean => edits.has(projectId);
+
 /** Starts composing what the project shows; the edit that is there, when there is one. */
 export function openEdit({ id, name }: PProject, answer: OverviewLayoutDto): void {
   if (edits.has(id)) return;
@@ -75,6 +78,12 @@ export function closeEdit({ store, project }: OpenEdit): void {
   kept.stop();
   edits.delete(project.id);
   tellListeners();
+}
+
+/** Gives up what is composed for a project. */
+export function dropEdit(projectId: string): void {
+  const kept = edits.get(projectId);
+  if (kept) closeEdit(kept.open);
 }
 
 /** The page of the Overview went away: an edit with nothing in it goes too, the others wait there for the user. */

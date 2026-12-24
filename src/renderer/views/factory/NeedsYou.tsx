@@ -15,7 +15,7 @@ import { COMPOSERS, OPEN_LABEL, ROW_ACTION_LABELS, SPEC_HELP, SPEC_LABELS, isSpe
 import type { AskPlace, ComposerMode, RowAction } from '../../../../shared/src/factory-job-actions';
 import { FILE_NOTES } from '../../../../shared/src/factory-log-text';
 import { forgetWantedAsk, modeKey, wantedAsk } from './pending-job';
-import { useTabState } from './tab-state';
+import { keepTabState, useTabState } from './tab-state';
 import { useJobFile } from './use-job-file';
 
 export interface NeedsYouProps {
@@ -88,7 +88,12 @@ interface Asked { at: AskPlace | null; row: RefObject<HTMLLIElement | null>; sho
  */
 function useAsked(projectId: string, jobId: string): Asked {
   const row = useRef<HTMLLIElement>(null);
-  const [at] = useState(() => wantedAsk(projectId, jobId));
+  const [at] = useState(() => {
+    const asked = wantedAsk(projectId, jobId);
+    // Only now: the box of an entry that is never drawn must not be found open another day.
+    if (asked === 'answer') keepTabState(projectId, modeKey(jobId), 'answer');
+    return asked;
+  });
   const show = useCallback((): void => { row.current?.scrollIntoView({ block: 'nearest' }); }, []);
   useEffect(() => {
     if (!at) return;
@@ -101,8 +106,9 @@ function useAsked(projectId: string, jobId: string): Asked {
 }
 
 function NeedsYouRow({ projectId, job, onOpen }: Readonly<{ projectId: string; job: FactoryJobView; onOpen: (job: FactoryJobView) => void }>): ReactElement {
-  const [mode, setMode] = useTabState<Mode | null>(projectId, modeKey(job.id), null);
+  // Before the mode: it opens the box that was asked for.
   const { at, row, show } = useAsked(projectId, job.id);
+  const [mode, setMode] = useTabState<Mode | null>(projectId, modeKey(job.id), null);
   const { busy, error, runJob } = useFactoryActions(projectId);
   const send = async (text: string): Promise<void> => {
     if (mode && await runJob(job.id, wordsOf(mode, text))) {

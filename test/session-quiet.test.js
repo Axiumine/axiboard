@@ -197,3 +197,24 @@ test('who wants to be told sooner sees it sooner', (t) => {
   h.pass(1);
   assert.deepEqual([h.events.length, h.alerts], [1, [['a', 'Working, but quiet for 2m', 'Working, but quiet for 2m']]]);
 });
+
+test('since when a session works is known when its turn began in sight, and not of one found at work', (t) => {
+  const h = world(t);
+  const seen = h.open('seen');
+  h.busy('seen', true);
+  assert.equal(seen._workingSince, START);
+  h.pass(1);
+  h.busy('seen', false);
+  assert.equal('_workingSince' in seen, false);
+  t.mock.timers.tick(1000);
+  h.busy('seen', true);
+  assert.equal(seen._workingSince, START, 'between two steps it is the same turn');
+  // Its terminal ran before the app started, and it was at work already.
+  const found = h.open('found', { adopted: true });
+  h.busy('found', true);
+  assert.equal('_workingSince' in found, false);
+  h.busy('found', false);
+  h.pass(5);
+  h.busy('found', true);
+  assert.equal(found._workingSince, Date.now(), 'its next turn begins in sight');
+});

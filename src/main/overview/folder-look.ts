@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { codeOf, messageOf } from '../../common/unknown-values';
+import { isInside, realOrResolvedAsync, realpathAsync } from '../real-path';
 import { SourceError } from './reading';
 import { startTimeLimit, type TimeLimit } from './time-limit';
 
@@ -24,13 +25,24 @@ const limitOf = (folder: string): TimeLimit =>
   startTimeLimit(FOLDER_MS, `The folder ${path.basename(folder)} did not answer within ${FOLDER_MS / 1000} seconds.`);
 
 /** Opens it for real: a permission of the system, such as macOS's on Documents, shows only then. */
-async function openFolder(folder: string): Promise<void> {
+async function tryToOpen(folder: string): Promise<void> {
   try {
     await (await fs.promises.opendir(folder)).close();
     await fs.promises.access(folder, fs.constants.R_OK | fs.constants.X_OK);
   } catch (error) {
     throw notOpened(folder, error);
   }
+}
+
+/** The folders being opened. One that hangs holds a thread of the few that read the disk for the whole app: who looks again waits for the same. */
+const opening = new Map<string, Promise<void>>();
+
+function openFolder(folder: string): Promise<void> {
+  const known = opening.get(folder);
+  if (known) return known;
+  const opened = tryToOpen(folder).finally(() => { opening.delete(folder); });
+  opening.set(folder, opened);
+  return opened;
 }
 
 /** Why a folder that was there cannot be opened now; null when it can, or when it is there no more. */
@@ -54,6 +66,45 @@ export async function hasEntry(folder: string, name: string): Promise<boolean> {
   } catch (error) {
     if (isNotThere(error)) return false;
     throw notOpened(folder, error);
+  }
+}
+
+/**
+ * Where an entry of `folder` really is; null when there is none. One that leads out of the folder is an error: the rest of
+ * the app does not open it (project-files.ts), and what is read here goes to the paired devices too.
+ */
+export async function entryIn(folder: string, name: string): Promise<string | null> {
+  if (!await hasEntry(folder, name)) return null;
+  const places = await Promise.all([realpathAsync(folder), realpathAsync(path.join(folder, name))]).catch(() => null);
+  if (!places) throw new SourceError(`${name} cannot be read.`);
+  const [root, entry] = places;
+  if (!isInside(entry, root)) throw new SourceError(`${name} leads out of the folder ${path.basename(folder)}.`);
+  return entry;
+}
+
+/** The same for a file, with what the disk says of it. Anything else is an error, and is not opened: a pipe would never end. */
+export async function fileIn(folder: string, name: string): Promise<{ file: string; stat: fs.Stats } | null> {
+  const file = await entryIn(folder, name);
+  if (file === null) return null;
+  const stat = await fs.promises.stat(file).catch(() => null);
+  if (!stat) throw new SourceError(`${name} cannot be read.`);
+  if (!stat.isFile()) throw new SourceError(`${name} is not a file.`);
+  return { file, stat };
+}
+
+/** Where a folder really is, or would be if it were there; null when its disk does not say in its time. */
+export async function realPlaceOf(folder: string): Promise<string | null> {
+  const limit = limitOf(folder);
+  try {
+    return await limit.within(async () => {
+      // One that cannot be opened has a place all the same: only one that hangs is not asked for more.
+      await openFolder(folder).catch(() => undefined);
+      return realOrResolvedAsync(folder);
+    });
+  } catch {
+    return null;
+  } finally {
+    limit.end();
   }
 }
 

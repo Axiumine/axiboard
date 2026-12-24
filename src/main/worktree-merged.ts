@@ -36,26 +36,27 @@ const isDirectory = (p: string): boolean => !!fs.statSync(p, { throwIfNoEntry: f
 
 /** Whether merging the commit into the base would change nothing. git older than 2.38 cannot say. */
 async function addsNothing(repo: string, { base, head }: MergedClaim, env?: NodeJS.ProcessEnv): Promise<boolean> {
+  const opts = env ? [{ env }] : [];
   const [merged, tree] = await Promise.all([
-    git.run(['merge-tree', '--write-tree', base, head], repo, ...(env ? [{ env }] : [])),
-    git.run(['rev-parse', '--verify', `${base}^{tree}`], repo),
+    git.run(['merge-tree', '--write-tree', base, head], repo, ...opts),
+    git.run(['rev-parse', '--verify', `${base}^{tree}`], repo, ...opts),
   ]);
   return merged.split('\n')[0] === tree;
 }
 
 /** Whether every commit of its own is in the base under another name, even if the base changed the same lines later. */
-async function everyCommitIsThere(repo: string, base: string, head: string): Promise<boolean> {
-  return await git.run(['rev-list', '--count', '--cherry-pick', '--right-only', `${base}...${head}`, '--'], repo) === '0';
+async function everyCommitIsThere(repo: string, { base, head }: MergedClaim, env?: NodeJS.ProcessEnv): Promise<boolean> {
+  return await git.run(['rev-list', '--count', '--cherry-pick', '--right-only', `${base}...${head}`, '--'], repo, ...(env ? [{ env }] : [])) === '0';
 }
 
 /**
  * Whether all that the commit brings is in the base already, as after a squash or a rebase. What cannot be read proves
- * nothing. `env` can say where git writes the trees it compares.
+ * nothing. `env` can say where git writes the trees it compares, and that it fetches nothing for it.
  */
 export async function isContentIn(repo: string, base: string, head: string, env?: NodeJS.ProcessEnv): Promise<boolean> {
   // A merge with conflicts fails: it proves nothing.
   if (await addsNothing(repo, { base, head }, env).catch(() => false)) return true;
-  return everyCommitIsThere(repo, base, head).catch(() => false);
+  return everyCommitIsThere(repo, { base, head }, env).catch(() => false);
 }
 
 /** "origin/main" is "main" to a pull request, and to the branch that is not to be removed. */

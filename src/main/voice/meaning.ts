@@ -41,7 +41,7 @@ const sure = (...doables: Doable[]): Meant => ({ ...none(), sure: doables });
 const keyOf = (doable: Doable): string => JSON.stringify('opens' in doable ? doable.opens : doable.starts);
 const once = (doables: readonly Doable[]): Doable[] => [...new Map(doables.map(doable => [keyOf(doable), doable])).values()];
 
-const goTo = ({ name, where, at, opens }: Thing): Doable => ({ action: 'Go to', name, where, ...(at && { at }), opens });
+export const goTo = ({ name, where, at, opens }: Thing): Doable => ({ action: 'Go to', name, where, ...(at && { at }), opens });
 
 async function named({ finder }: MeaningDeps, { kind, name }: { kind?: Kind; name: Said }, here: string | null): Promise<Meant> {
   const { same, part, near } = await finder.find({ names: name.names, kinds: kind ? [kind] : ['project', 'session'], projectId: here });

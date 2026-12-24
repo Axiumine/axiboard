@@ -15,7 +15,7 @@ const MAX_CHARS = 4000;
 /** A call, and which page made it. */
 type CallOfPage = PageEvent & { sender: WebContents };
 
-export function registerVoice(ipcMain: Pick<IpcMainLike, 'handle'>, immediate: Pick<Immediate, 'turns' | 'said' | 'pick' | 'listInSight'>, { isPageInFront, openWindow }: { isPageInFront: (page: WebContents) => boolean; openWindow: () => void }): void {
+export function registerVoice(ipcMain: Pick<IpcMainLike, 'handle'>, immediate: Pick<Immediate, 'turns' | 'said' | 'pick' | 'listInSight' | 'stopThinking'>, { isPageInFront, openWindow }: { isPageInFront: (page: WebContents) => boolean; openWindow: () => void }): void {
   ipcMain.handle('get-voice-turns', (event: PageEvent | null) => (isAppPage(event) ? immediate.turns() : []));
   ipcMain.handle('say-to-voice', async (event: PageEvent | null, text: unknown, startedAt: unknown) => {
     const said = typeof text === 'string' ? text.trim().slice(0, MAX_CHARS) : '';
@@ -25,6 +25,7 @@ export function registerVoice(ipcMain: Pick<IpcMainLike, 'handle'>, immediate: P
   ipcMain.handle('pick-for-voice', async (event: PageEvent | null, turn: unknown, place: unknown) => {
     if (isAppPage(event)) await immediate.pick(Number(turn), Number(place));
   });
+  ipcMain.handle('stop-voice-thinking', (event: PageEvent | null) => { if (isAppPage(event)) immediate.stopThinking(); });
   ipcMain.handle('open-voice-window', (event: PageEvent | null) => { if (isAppPage(event)) openWindow(); });
   ipcMain.handle('voice-list-in-sight', (event: CallOfPage | null, turn: unknown, isInSight: unknown) => {
     if (event && isAppPage(event)) immediate.listInSight(Number(turn), event.sender.id, isInSight === true && isPageInFront(event.sender));

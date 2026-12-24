@@ -56,6 +56,7 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
       projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),
       fileNames: async folders => folders.map(folder => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
     }),
+    thinking: { isReady: () => false, ask: async () => {} },
     projectInFront: async () => { await lookedUp(); return world.place?.projectId ?? null; }, showWhatWaits: () => { shown.times++; },
     changed: (turns) => { told.push(turns); },
     log: { error: (...args) => { errors.push(args); } },

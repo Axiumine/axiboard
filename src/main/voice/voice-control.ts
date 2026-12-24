@@ -7,59 +7,30 @@
 // (manage/open-requests.ts). The model hears neither the level nor how to raise
 // or lower it.
 
-import { OpenRequests, type Asking, type KnownRequest, type OpenRequestsDeps } from '../manage/open-requests';
+import { OpenRequests, type KnownRequest, type OpenRequestsDeps } from '../manage/open-requests';
 import { planContent, type PlanContent } from '../manage/plan-content';
 import type { PlanProposals, PlanView } from '../manage/plan-proposals';
-import { runTool, type RunTool } from '../manage/run-tool';
+import { runTool } from '../manage/run-tool';
 import type { CallOutcome } from '../session-control';
-import { choice, MAKES_OTHERS_ACT, schema, text, type Tool } from '../tool-schema';
-import { OwnWords, type VoiceAnswer } from './answers';
+import { readArguments } from '../session-control-tools';
+import type { Tool } from '../tool-schema';
 import { VoiceConversation } from './conversation';
-import type { AskedAction, FreeAction } from './levels';
+import { Several, type OnStep, type Prepared, type VoiceTool } from './tools/kit';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
-import type { Started, VoiceSessions } from './voice-sessions';
+import type { VoiceSessions } from './voice-sessions';
 
 /** How long a question of the voice waits: the user is there. */
 const ANSWER_MS = 60_000;
 /** Whose requests there are none of. */
 const NOBODY = '';
 
-/** An action, ready to be done: one that needs a yes always comes with the question. */
-type Prepared =
-  | { action: FreeAction; act: () => Promise<VoiceAnswer> }
-  /** With `where`, the question is for the computer alone: no phone hears of it. */
-  | { action: AskedAction; asking: Pick<Asking, 'title' | 'details' | 'projectId' | 'where'>; act: () => Promise<VoiceAnswer> };
-type Prepare<Args> = (args: Args, conversation: VoiceConversation) => Prepared;
-
-const WHERE = {
-  project: text('The project it works in: its reference, or its name as the user said it.', { minLength: 1, maxLength: 200 }),
-  cli: choice('Which CLI runs it, only when the user named one.', ['claude', 'codex', 'opencode']),
-  model: text('The model, as its CLI names it, only when the user named one.', { minLength: 1, maxLength: 200 }),
-  effort: text('How hard the model thinks, only when the user said so.', { minLength: 1, maxLength: 64 }),
-};
-const START_SESSION: Tool = {
-  name: 'start_session',
-  description: 'Open a session of a coding agent in a project and give it a task. The user reads all of it and says yes first: the answer is "waiting" until then.',
-  inputSchema: schema({
-    ...WHERE,
-    prompt: text('What the session must do, in full: it hears nothing of this conversation.', { minLength: 1, maxLength: 20000 }),
-  }, ['project', 'prompt']),
-  annotations: MAKES_OTHERS_ACT,
-};
-const START_EMPTY_SESSION: Tool = {
-  name: 'start_empty_session',
-  description: 'Open a session of a coding agent in a project, with no task: the user writes to it.',
-  inputSchema: schema(WHERE, ['project']),
-  annotations: MAKES_OTHERS_ACT,
-};
-
-type StartArgs = Parameters<VoiceSessions['withTask']>[0];
-
 export interface VoiceControlDeps {
   confirmations: OpenRequestsDeps['confirmations'];
   /** What is open now takes a click only. */
   clickOnly: () => void;
-  sessions: Pick<VoiceSessions, 'withTask' | 'empty' | 'resolve'>;
+  /** What the model may call (tools/all.ts). */
+  tools: readonly VoiceTool[];
+  sessions: Pick<VoiceSessions, 'resolve'>;
   plans: Pick<PlanProposals, 'propose' | 'revise'>;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
 }
@@ -75,19 +46,27 @@ export class VoiceControl {
     });
   }
 
-  readonly tools = (): Tool[] => [START_SESSION, START_EMPTY_SESSION];
+  readonly tools = (): Tool[] => this.#deps.tools.map(({ tool }) => tool);
 
   startConversation(): VoiceConversation {
     return new VoiceConversation(this.#deps.clickOnly);
   }
 
-  /** One call of the model's. Never throws. */
-  async call(name: string, args: unknown, conversation: VoiceConversation): Promise<CallOutcome> {
-    const { log } = this.#deps;
-    const tool = this.tools().find(candidate => candidate.name === name);
-    const run = this.#runs(conversation).get(name);
-    if (!tool || !run) return { ok: false, error: `Unknown tool: ${name}.` };
-    const outcome = await runTool({ tool, args, run }, (err) => { log.error('[voice] call failed:', name, err); });
+  /** One call of the model's. Never throws. `onStep` is told how it goes, for the user. */
+  async call(name: string, args: unknown, conversation: VoiceConversation, onStep: OnStep = () => {}): Promise<CallOutcome> {
+    const { log, tools } = this.#deps;
+    const found = tools.find(({ tool }) => tool.name === name);
+    if (!found) return { ok: false, error: `Unknown tool: ${name}.` };
+    if (found.whenWrong && 'error' in readArguments(found.tool, args)) return { ok: false, error: found.whenWrong };
+    const run = async (checked: object): Promise<unknown> => {
+      try {
+        return await this.#do(await found.prepare(checked, conversation), conversation, onStep);
+      } catch (err) {
+        if (err instanceof Several) onStep({ is: 'several', candidates: err.candidates, withChosen: err.withChosen });
+        throw err;
+      }
+    };
+    const outcome = await runTool({ tool: found.tool, args, run }, (err) => { log.error('[voice] call failed:', name, err); });
     // Never what was asked, or answered.
     log.info(`[voice] ${name}: ${outcome.ok ? 'done' : 'refused'}`);
     return outcome;
@@ -112,36 +91,19 @@ export class VoiceControl {
     return planContent(args, asked => this.#deps.sessions.resolve({ ...asked, project: conversation.projectNamed(asked.project) }));
   }
 
-  #runs(conversation: VoiceConversation): Map<string, RunTool> {
-    const run = <Args extends object>(prepare: Prepare<Args>) => (args: Args) => this.#do(prepare(args, conversation), conversation);
-    const runs: Record<string, RunTool> = {
-      start_session: run(this.#startSession),
-      start_empty_session: run(this.#startEmptySession),
+  async #do(prepared: Prepared, conversation: VoiceConversation, onStep: OnStep): Promise<unknown> {
+    const { action, shown, act } = prepared;
+    onStep({ is: 'begun', action, shown });
+    const done = async (): Promise<unknown> => {
+      const acted = await act();
+      const heard = conversation.tell(acted.answer);
+      onStep({ is: 'done', acted });
+      return heard;
     };
-    return new Map(Object.entries(runs));
-  }
-
-  async #do(prepared: Prepared, conversation: VoiceConversation): Promise<unknown> {
-    const done = async (): Promise<unknown> => conversation.tell(await prepared.act());
     if (!('asking' in prepared)) return done();
-    const { action, asking } = prepared;
-    const id = this.#requests.ask({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME }, { tool: action, ...asking, answers: conversation.answersFor(action) }, done);
+    const id = this.#requests.ask({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME }, { tool: prepared.action, ...prepared.asking, answers: conversation.answersFor(prepared.action) }, done);
     conversation.asked(id);
+    onStep({ is: 'asked', requestId: id });
     return this.stateOf(id, conversation, { seconds: 0 });
   }
-
-  readonly #startSession: Prepare<StartArgs> = (args, conversation) => {
-    const { title, projectId, details, start } = this.#deps.sessions.withTask({ ...args, project: conversation.projectNamed(args.project) });
-    return { action: 'start_session', asking: { title, projectId, details }, act: async () => startedIn(conversation, await start()) };
-  };
-
-  readonly #startEmptySession: Prepare<Omit<StartArgs, 'prompt'>> = (args, conversation) => {
-    const { makesWorktree, start, title, projectId, details } = this.#deps.sessions.empty({ ...args, project: conversation.projectNamed(args.project) });
-    const act = async () => startedIn(conversation, await start());
-    if (!makesWorktree && conversation.mayOpenEmpty()) return { action: 'start_empty_session', act };
-    return { action: makesWorktree ? 'start_empty_session_in_worktree' : 'start_more_empty_sessions', asking: { title, projectId, details }, act };
-  };
 }
-
-const startedIn = (conversation: VoiceConversation, { sessionId, projectId }: Started): OwnWords =>
-  OwnWords.of({ session: conversation.refOf({ kind: 'session', id: sessionId }), project: conversation.refOf({ kind: 'project', id: projectId }) });

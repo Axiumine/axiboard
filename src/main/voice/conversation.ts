@@ -8,11 +8,16 @@
 import type { Answers } from '../../common/ipc/confirmations-api';
 import { OthersText, OwnWords, type VoiceAnswer } from './answers';
 import { answersFor, type AskedAction } from './levels';
+import { plain } from './words';
 
 /** How many empty sessions a model opens in a conversation before the user is asked about each. */
 const EMPTY_SESSIONS = 3;
 
-const LETTERS = { session: 's', project: 'p', file: 'f', phase: 'h', todo: 't' } as const;
+/** Shorter than this, a word is found in many others. */
+const WHOLE = 5;
+const joined = (words: string): string => words.replaceAll(' ', '');
+
+const LETTERS = { session: 's', project: 'p', file: 'f', phase: 'h', todo: 't', item: 'i' } as const;
 export type RefKind = keyof typeof LETTERS;
 export type Ref = `${(typeof LETTERS)[RefKind]}${number}`;
 
@@ -24,12 +29,31 @@ export class VoiceConversation {
   readonly #refs = new Map<string, Ref>();
   readonly #found = new Map<string, Found>();
   readonly #requests = new Set<string>();
+  readonly #chosen = new Set<string>();
+  #said = '';
   #hasOthersText = false;
   #emptySessions = 0;
 
   /** `raised`: what was asked before, and is still open, now takes a click only. */
   constructor(raised: () => void) {
     this.#raised = raised;
+  }
+
+  /** What the user said, that the model hears next. */
+  hears(said: string): void {
+    this.#said = ` ${plain(said)} `;
+  }
+
+  /** The user chose it among several. */
+  userChose(ref: string): void {
+    this.#chosen.add(ref);
+  }
+
+  /** Whether what a model gives is the user's: they said it, or chose it. The words may have been heard apart, as "open code". */
+  isFromUser(given: string): boolean {
+    const words = plain(given);
+    if (this.#chosen.has(given)) return true;
+    return words !== '' && (this.#said.includes(` ${words} `) || (words.length >= WHOLE && joined(this.#said).includes(joined(words))));
   }
 
   /** How the yes to an action may be given now. */
@@ -80,7 +104,7 @@ export class VoiceConversation {
     return this.#found.get(ref) ?? null;
   }
 
-  /** The project a model names: by its reference, or by what the user said, which is looked for as it is. */
+  /** The project a model names in a plan: by its reference, or by what the user said, which is looked for as it is. */
   projectNamed(given: string): string {
     const found = this.resolve(given);
     return found?.kind === 'project' ? found.id : given;

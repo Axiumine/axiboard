@@ -12,5 +12,12 @@ export const VOICE_TABLE = {
   sayToVoice: { kind: 'invoke', channel: 'say-to-voice', args: ['text', 'startedAt'] },
   pickForVoice: { kind: 'invoke', channel: 'pick-for-voice', args: ['turn', 'place'] },
   voiceListInSight: { kind: 'invoke', channel: 'voice-list-in-sight', args: ['turn', 'isInSight'] },
+  stopVoiceThinking: { kind: 'invoke', channel: 'stop-voice-thinking', args: [] },
   onVoiceTurnsChanged: { kind: 'on', channel: 'voice-turns-changed', args: ['turns'] },
+  // The local model that understands the commands, in Settings › Voice (src/main/ipc/local-model.ts, local-model-api.d.ts).
+  getLocalModel: { kind: 'invoke', channel: 'get-local-model', args: [] },
+  downloadLocalModel: { kind: 'invoke', channel: 'download-local-model', args: ['name'] },
+  cancelLocalModelDownload: { kind: 'invoke', channel: 'cancel-local-model-download', args: [] },
+  tryLocalModel: { kind: 'invoke', channel: 'try-local-model', args: [] },
+  onLocalModelChanged: { kind: 'on', channel: 'local-model-changed', args: ['state'] },
 } as const;

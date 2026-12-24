@@ -33,7 +33,7 @@ function appWith({ saved = {}, area = AREA, main = new EventEmitter() } = {}) {
   });
   return {
     window, made, state, main, hear: (channel, ...args) => { sink(channel, args); },
-    say: (id, turn) => { state.turns = [{ id, state: turn }]; sink('voice-turns-changed', [state.turns]); },
+    say: (id, turn, more = {}) => { state.turns = [{ id, state: turn, ...more }]; sink('voice-turns-changed', [state.turns]); },
     ask: (...ids) => { state.questions = ids.map(id => ({ id, sessionId: 'user:voice' })); sink('confirmations-changed', [state.questions]); },
   };
 }
@@ -95,6 +95,27 @@ test('one that came by itself goes a moment after there is nothing to answer', (
   assert.equal(app.state.dropped, 2);
   app.say(2, 'failed');
   assert.equal(app.made.length, 2, 'it does not come back for what was read');
+});
+
+test('what the local model is at brings it, and what it said stays for as long as it takes to read', (t) => {
+  clock(t);
+  const app = appWith();
+  app.say(1, 'working');
+  assert.equal(app.made.length, 0);
+  app.say(1, 'working', { isThinking: true, outcome: 'Thinking…' });
+  assert.deepEqual([app.made.length, app.made[0].options.inactive], [1, true]);
+  t.mock.timers.tick(60_000);
+  app.say(1, 'done', { isThinking: true, outcome: 'Read.' });
+  t.mock.timers.tick(60_000);
+  assert.equal(app.state.dropped, 0, 'it is still at work');
+  app.say(1, 'done', { isThinking: false, outcome: 'x'.repeat(100) });
+  t.mock.timers.tick(9999);
+  assert.equal(app.state.dropped, 0);
+  t.mock.timers.tick(1);
+  assert.equal(app.state.dropped, 1);
+  app.say(2, 'done', { isThinking: false, outcome: 'x'.repeat(5000) });
+  t.mock.timers.tick(30_000);
+  assert.deepEqual([app.made.length, app.state.dropped], [2, 2], 'and no longer than this');
 });
 
 test('it stays when the user opened it, went into it, or is typing in it', (t) => {

@@ -27,6 +27,8 @@ export interface VoiceTurn {
   outcome: string;
   /** 'asks': the user is to choose, or to answer. 'unknown': it was not understood, and nothing was done. */
   state: 'working' | 'done' | 'asks' | 'failed' | 'unknown';
+  /** The local model is at work on it, and can be stopped. */
+  isThinking?: boolean;
   card: VoiceCard | null;
 }
 
@@ -46,5 +48,7 @@ export interface VoiceApi {
   pickForVoice(turn: number, place: number): Promise<void>;
   /** All of the list of a turn is in sight, or not any more: a number that is said counts only while it is. */
   voiceListInSight(turn: number, isInSight: boolean): Promise<void>;
+  /** The local model leaves the command it is at. What it has done already stays done. */
+  stopVoiceThinking(): Promise<void>;
   onVoiceTurnsChanged: (callback: (turns: VoiceTurn[]) => void) => () => void;
 }

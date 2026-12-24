@@ -628,6 +628,16 @@ contextBridge.exposeInMainWorld('api', {
   sayToVoice: (text, startedAt) => ipcRenderer.invoke('say-to-voice', text, startedAt),
   pickForVoice: (turn, place) => ipcRenderer.invoke('pick-for-voice', turn, place),
   voiceListInSight: (turn, isInSight) => ipcRenderer.invoke('voice-list-in-sight', turn, isInSight),
+  stopVoiceThinking: () => ipcRenderer.invoke('stop-voice-thinking'),
+  getLocalModel: () => ipcRenderer.invoke('get-local-model'),
+  downloadLocalModel: (name) => ipcRenderer.invoke('download-local-model', name),
+  cancelLocalModelDownload: () => ipcRenderer.invoke('cancel-local-model-download'),
+  tryLocalModel: () => ipcRenderer.invoke('try-local-model'),
+  onLocalModelChanged: (callback) => {
+    const handler = (_event, state) => callback(state);
+    ipcRenderer.on('local-model-changed', handler);
+    return () => ipcRenderer.removeListener('local-model-changed', handler);
+  },
   onVoiceTurnsChanged: (callback) => {
     const handler = (_event, turns) => callback(turns);
     ipcRenderer.on('voice-turns-changed', handler);

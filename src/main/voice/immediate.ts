@@ -14,10 +14,12 @@ import type { Confirmations } from '../manage/confirmations';
 import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
 import { answersFor } from './levels';
-import { meaningOf, type Doable, type MeaningDeps, type Start } from './meaning';
+import { goTo, meaningOf, type Doable, type MeaningDeps, type Start } from './meaning';
 import { LIST_MS } from './offered-list';
 import type { SpokenControl } from './spoken-control';
+import type { Audience, Choice, Thinking } from './thinking';
 import { Turns, type Change } from './turns';
+import { controlIn } from './vocabulary';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
 import { NotStarted, type VoiceSessions } from './voice-sessions';
 
@@ -26,6 +28,8 @@ export interface ImmediateDeps extends MeaningDeps {
   commands: { run(command: AppCommand): Promise<AppCommandAnswer> };
   sessions: Pick<VoiceSessions, 'empty'>;
   confirmations: () => Pick<Confirmations, 'request'>;
+  /** The model that is given what no table knows, when there is one. */
+  thinking: Pick<Thinking, 'isReady' | 'ask'>;
   /** Brings in front of the user what waits for their answer. */
   showWhatWaits: () => void;
   changed: (turns: VoiceTurn[]) => void;
@@ -39,10 +43,13 @@ const NO_YES = { no: 'You said no: nothing was started.', timeout: 'There was no
 
 const NOTHING_CHOSEN = 'Nothing was chosen.';
 
+/** What a list is made of: a command, or what the model asked about. */
+type Offered = Doable | ({ action: string } & Choice);
+
 /** The lines of a list; two that read the same say when each was used last. */
-function rowsOf(from: readonly Doable[]): VoiceCardRow[] {
-  const wordsOfRow = ({ action, name, where }: Doable): string => JSON.stringify([action, name, where]);
-  const isTwin = (doable: Doable): boolean => from.some(other => other !== doable && wordsOfRow(other) === wordsOfRow(doable));
+function rowsOf(from: readonly Offered[]): VoiceCardRow[] {
+  const wordsOfRow = ({ action, name, where }: Offered): string => JSON.stringify([action, name, where]);
+  const isTwin = (doable: Offered): boolean => from.some(other => other !== doable && wordsOfRow(other) === wordsOfRow(doable));
   return from.map(doable => ({
     text: doable.action, ...(doable.name && { name: doable.name }), ...(doable.where && { detail: doable.where }), ...(doable.at && isTwin(doable) && { at: doable.at }),
   }));
@@ -52,9 +59,11 @@ export class Immediate {
   readonly #deps: ImmediateDeps;
   readonly #turns: Turns;
   /** The list on the screen, and the turn it is of. */
-  #list: { turn: number; from: readonly Doable[]; timer: NodeJS.Timeout } | null = null;
+  #list: { turn: number; from: readonly Offered[]; timer: NodeJS.Timeout } | null = null;
   /** The last turn that asked for something, or took it back. */
   #latest = 0;
+  /** Ends the model's work on a turn; null when it has none. */
+  #thinking: AbortController | null = null;
 
   constructor(deps: ImmediateDeps) {
     this.#deps = deps;
@@ -71,7 +80,7 @@ export class Immediate {
     const turn = this.#turns.begin(text);
     await this.#guarded(turn, async () => {
       const heard = await this.#deps.spoken.hear(text, startedAt);
-      if (!heard) return this.#command(turn, text);
+      if (!heard) return this.#isStop(text) ? this.#stopped(turn) : this.#command(turn, text);
       this.#turns.change(turn, wordsOf(heard.did, heard));
       if (heard.did === 'look-first') this.#deps.showWhatWaits();
       if (heard.did === 'withdrawn' || heard.did === 'stopped') this.#follow(turn);
@@ -109,23 +118,61 @@ export class Immediate {
     if (only && isClear) await this.#do(turn, only);
     else if (found.length) this.#offer(turn, only ? 'Is this what you want?' : 'Which one?', found);
     else if (near.length) this.#offer(turn, `Nothing is called just that. Did you mean ${near.length === 1 ? 'this' : 'one of these'}?`, near);
+    else if (this.#deps.thinking.isReady()) await this.#think(turn, audience => this.#deps.thinking.ask(text, audience));
     else this.#notUnderstood(turn, why);
   }
 
   /** What was asked before, and is not done yet, gives way to this turn. */
   #follow(turn: number): void {
     this.#latest = turn;
+    this.stopThinking();
     this.dropList();
   }
 
-  /** Nothing is done: the only place where what no table knows ends up, or what is called as nothing is. */
+  // --- What the model makes of it ---
+
+  /** The model leaves what it is at. What it has done already stays done. */
+  stopThinking(): void {
+    this.#thinking?.abort();
+  }
+
+  /** A "stop" with nothing open is for the model that is at work, and never one for it to understand: it could stop a session. */
+  #isStop(text: string): boolean {
+    const kind = controlIn(text)?.kind;
+    return this.#deps.thinking.isReady() && (kind === 'stop' || kind === 'cancel');
+  }
+
+  #stopped(turn: number): Promise<void> {
+    const wasAtWork = this.#thinking !== null;
+    this.#follow(turn);
+    this.#turns.change(turn, wasAtWork ? { state: 'done', outcome: 'Stopped.' } : { state: 'unknown', outcome: 'There is nothing to stop. Nothing was done.' });
+    return Promise.resolve();
+  }
+
+  /** What the model does for a turn is shown in it, and ends when the user says something else. */
+  async #think(turn: number, act: (audience: Audience) => Promise<void>): Promise<void> {
+    const mine = new AbortController();
+    this.#thinking = mine;
+    this.#turns.change(turn, { isThinking: true });
+    // It never throws: what goes wrong is told in the turn.
+    await act({
+      signal: mine.signal,
+      show: (change) => { this.#turns.change(turn, change); },
+      choose: ({ action }, choices) => { this.#offer(turn, 'Which one?', choices.map(choice => ({ ...choice, action }))); },
+      offer: (things) => { this.#offer(turn, 'This is what there is by that name. Which one do you want to open?', things.map(goTo)); },
+    });
+    this.#turns.change(turn, { isThinking: false });
+    if (this.#thinking === mine) this.#thinking = null;
+  }
+
+  /** Nothing is done: where what no table knows ends up, or what is called as nothing is, when there is no model. */
   #notUnderstood(turn: number, why: string): void {
     this.#turns.change(turn, { state: 'unknown', outcome: `${why} Nothing was done.` });
   }
 
   // --- The list to choose from ---
 
-  #offer(turn: number, title: string, all: readonly Doable[]): void {
+  #offer(turn: number, title: string, all: readonly Offered[]): void {
     const from = all.slice(0, SHOWN);
     const timer = setTimeout(() => { this.#closeList('There was no answer in time: nothing was chosen.'); }, LIST_MS).unref();
     this.#list = { turn, from, timer };
@@ -155,8 +202,12 @@ export class Immediate {
 
   // --- Doing it ---
 
-  async #do(turn: number, doable: Doable): Promise<void> {
+  async #do(turn: number, doable: Offered): Promise<void> {
     this.#turns.change(turn, { action: doable.action, name: doable.name, outcome: '', state: 'working', card: null });
+    if ('goesOn' in doable) {
+      await this.#think(turn, audience => doable.goesOn(audience));
+      return;
+    }
     this.#turns.change(turn, 'opens' in doable ? await this.#open(doable.opens) : await this.#start(turn, doable.starts));
   }
 

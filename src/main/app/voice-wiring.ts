@@ -8,6 +8,7 @@ import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
 import { isInFront, type SeenWindow } from '../ipc/app-page';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoice } from '../ipc/voice';
+import type { LocalModel } from '../local-model/service';
 import { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
@@ -15,7 +16,7 @@ import { Finder } from '../voice/find';
 import { Immediate } from '../voice/immediate';
 import { SpokenControl } from '../voice/spoken-control';
 import { VoiceChanges } from '../voice/voice-changes';
-import { VoiceControl } from '../voice/voice-control';
+import type { VoiceControl } from '../voice/voice-control';
 import { VOICE_ID } from '../voice/voice-id';
 import { VoiceSessions, type VoiceLauncher } from '../voice/voice-sessions';
 import { sayable } from '../voice/words';
@@ -24,11 +25,12 @@ import type { AppCommandsDeps } from './app-commands';
 import { electronWindowOf } from './confirmation-wiring';
 import { createListening, type Listening, type ListeningWiringDeps } from './listening-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
+import { createVoiceModel, placeInFront } from './voice-model-wiring';
 import { createVoiceWindow, type VoiceWindowWiringDeps } from './voice-window-wiring';
 
 export interface VoiceDeps extends AppCommandsDeps {
   ipcMain: AppCommandsDeps['ipcMain'] & Pick<IpcMainLike, 'handle' | 'on'>;
-  sessionTools: Pick<SessionControlWiring, 'control' | 'host' | 'changeView'>;
+  sessionTools: Pick<SessionControlWiring, 'control' | 'host' | 'changeView' | 'delivery'>;
   launcher: VoiceLauncher;
   db: { DATA_DIR: string; listProjects(): { name: string }[] };
   windows: VoiceWindowWiringDeps['windows'];
@@ -48,6 +50,8 @@ export interface Voice {
   commands: AppCommands;
   /** The model's tools, and the questions they ask. */
   control: VoiceControl;
+  /** The local model that the user chose, for whoever asks it something. */
+  model: LocalModel;
   /** The plan the user is asked to approve, and what carries it out. */
   plans: PlanProposals;
   /** What the user says, before the model hears it. */
@@ -64,13 +68,6 @@ export interface Voice {
   listening: Listening;
 }
 
-/** The project whose page the user is on, or the one of the session in front of them. */
-async function projectInFront({ control: { shared }, host }: VoiceDeps['sessionTools']): Promise<string | null> {
-  const place = await host.app.place();
-  if (!place?.sessionId) return place?.projectId ?? null;
-  return shared.placeOf(place.sessionId, host.db.getCachedSessionInfo(place.sessionId)?.projectPath).project?.id ?? null;
-}
-
 /** Dictation and the microphone, as Settings › Voice has them. */
 function createHearing({ db, net, utilityProcess, ipcMain, log, listening: hearing }: VoiceDeps): Pick<Voice, 'speech' | 'listening'> {
   const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
@@ -84,7 +81,8 @@ function createHearing({ db, net, utilityProcess, ipcMain, log, listening: heari
 }
 
 export function createVoice(deps: VoiceDeps): Voice {
-  const { sessionTools: { control: { shared }, host, changeView }, launcher, log, ipcMain, windowOf = electronWindowOf } = deps;
+  const { sessionTools: { control: { shared }, host, changeView, delivery }, launcher, log, ipcMain, windowOf = electronWindowOf } = deps;
+  const sources = { host, core: shared };
   const confirmations = () => host.app.confirmations();
   const plans = new PlanProposals({ changed: () => {} });
   const changes = new VoiceChanges({ log: () => host.app.changes(), view: changeView });
@@ -95,21 +93,26 @@ export function createVoice(deps: VoiceDeps): Voice {
   };
   const commands = new AppCommands(deps);
   const spoken = new SpokenControl({ confirmations, plans, changes });
+  const finder = new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames });
+  const { model, control, thinking } = createVoiceModel({
+    ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, log, env: deps.listening.env,
+    chosenModel: () => voiceChoices(deps.listening.getSettings()).model, putInSession: (id, text) => listening.putInSession(id, text),
+  });
   const immediate = new Immediate({
-    spoken, commands, sessions, confirmations, log,
-    finder: new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames }),
-    projectInFront: () => projectInFront(deps.sessionTools),
+    spoken, commands, sessions, confirmations, log, finder, thinking,
+    projectInFront: async () => (await placeInFront(sources)).projectId,
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
     showWhatWaits: () => { window.show(); },
   });
   const window = createVoiceWindow({ windows: deps.windows, mainWindow: deps.mainWindow, screen: deps.listening.screen, addSink: deps.listening.addSink, confirmations, immediate: () => immediate });
-  registerVoice(ipcMain, immediate, { isPageInFront: page => isInFront(windowOf(page)), openWindow: () => { window.open(); } });
+  registerVoice(ipcMain, immediate, { isPageInFront: page => isInFront(windowOf(page)), openWindow: () => {
+    window.open();
+    void thinking.warm();
+  } });
   const { speech, listening } = createHearing(deps);
   // What is said goes the same way as what is typed.
   listening.onCommand(({ text, startedAt }) => { void immediate.said(text, startedAt); });
-  return {
-    commands, spoken, immediate,
-    control: new VoiceControl({ confirmations, clickOnly, sessions, plans, log }),
-    plans, sessions, changes, speech, listening,
-  };
+  // While they speak, the model is read: never before they ask for something.
+  listening.onChange(({ state: { mode, isCalled } }) => { if (mode === 'command' || isCalled) void thinking.warm(); });
+  return { commands, control, immediate, model, spoken, plans, sessions, changes, speech, listening };
 }

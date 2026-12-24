@@ -14,7 +14,7 @@ export type Level = 'none' | Answers;
 /** All the voice can do. */
 export type VoiceActionName =
   | 'find' | 'read' | 'open' | 'start_empty_session' | 'watch' | 'add_note' | 'put_draft'
-  | 'start_empty_session_in_worktree' | 'start_more_empty_sessions' | 'update_plan' | 'start_session' | 'send_to_session' | 'improve_draft' | 'approve_plan' | 'give_screen_control'
+  | 'start_empty_session_in_worktree' | 'start_more_empty_sessions' | 'update_plan' | 'start_session' | 'send_to_session' | 'approve_plan' | 'give_screen_control'
   | 'stop_session';
 
 const LEVELS = {
@@ -33,7 +33,6 @@ const LEVELS = {
   update_plan: 'voice-or-click',
   start_session: 'voice-or-click',
   send_to_session: 'voice-or-click',
-  improve_draft: 'voice-or-click',
   approve_plan: 'voice-or-click',
   give_screen_control: 'voice-or-click',
   // What is lost does not come back.

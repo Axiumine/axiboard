@@ -30,19 +30,21 @@ const NO_WINDOWS = { createPageWindow: () => { throw new Error('no window here')
 
 /** A computer with a microphone, whose settings are `settings`: its windows, its screen and its keys are made up. */
 function fakeListening(/** @type {Record<string, unknown>} */ settings = {}) {
-  const { deps, windows } = fakeElectron();
+  const { deps, windows, openWindow } = fakeElectron();
   const keys = /** @type {Map<string, () => void>} */ (new Map());
   /** @type {import('../src/main/app/voice-wiring').VoiceDeps['listening']} */
   const listening = {
     ...deps, platform: 'linux', env: {},
     globalShortcut: { register: (accelerator, pressed) => keys.set(accelerator, pressed) === keys, unregister: (accelerator) => { keys.delete(accelerator); } },
-    powerMonitor: { on() {} },
+    powerMonitor: { on() {}, getSystemIdleState: () => 'active' },
     systemPreferences: { getMediaAccessStatus: () => 'granted', askForMediaAccess: async () => true },
     session: { defaultSession: { setPermissionRequestHandler() {}, setPermissionCheckHandler() {} } },
-    getSettings: () => settings, saveSettings: async (patch) => Object.assign(settings, patch), addSink() {},
+    // No test asks the Ollama of the computer it runs on: one that needs a model says which, and where it answers.
+    getSettings: () => ({ voiceModel: '', ...settings }), saveSettings: async (patch) => Object.assign(settings, patch), addSink() {},
     sessionOf: () => undefined, inChat: async () => false, inTerminal: async () => ({ ok: false }),
   };
-  return { listening, keys, windows };
+  /** The app's first window is drawn: the microphone's service waits for it. */
+  return { listening, keys, windows, drawWindow: () => { openWindow().webContents.emit('did-finish-load'); } };
 }
 
 /** @typedef {{ spec: Record<string, unknown>; trusted: { origin: 'voice' } }} Launched */
@@ -71,15 +73,21 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
     names: { session: id => world.rows.get(id)?.name || world.cached.get(id)?.aiTitle || id, project: id => world.projects.find(row => row.id === id)?.name, track: () => null },
     undo: (sessionId, id) => (world.userUndo ? world.userUndo(sessionId, id) : Promise.resolve({ ok: false, error: 'none' })),
   });
+  const sent = /** @type {[string, string][]} */ ([]);
+  /** @type {import('../src/main/app/voice-wiring').VoiceDeps['sessionTools']['delivery']} */
+  const delivery = {
+    enqueue() {}, onStateChange() {}, onUserInput() {}, rekey() {}, hasDraft: () => false, canSendNow: () => null,
+    sendNow: async (id, text) => { sent.push([id, text]); return 'sent'; },
+  };
   const handlers = /** @type {Map<string, (...args: any[]) => unknown>} */ (new Map());
   const voice = createVoice({
     ipcMain: { on() {}, handle: (channel, handler) => { handlers.set(channel, handler); } }, mainWindow: () => null, focusedWindow: () => null, isPlace: () => false, bringForward() {},
-    sessionTools: { control: app.control, host: app.host, changeView }, launcher,
+    sessionTools: { control: app.control, host: app.host, changeView, delivery }, launcher,
     ...dictation, listening, windowOf, windows,
     log: { info: (...args) => { logged.push(args.map(String).join(' ')); }, error: (...args) => { world.errors.push(args); } },
   });
   const confirmations = app.host.app.confirmations();
-  return { ...app, voice, handlers, launches, logged, confirmations, changes: app.host.app.changes() };
+  return { ...app, voice, handlers, sent, launches, logged, confirmations, changes: app.host.app.changes() };
 }
 
 /** The calls that wait for one another are over, whatever the clock says. */

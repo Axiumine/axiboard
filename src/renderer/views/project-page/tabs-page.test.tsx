@@ -19,8 +19,7 @@ vi.mock('../../app/shell/projects', () => spies.table('loadProjects'));
 vi.mock('../../../common/project-icon', () => ({ default: spies.table('pickProjectIconFile', 'makeProjectIcon') }));
 vi.mock('../dialogs/session-launch', () => spies.table('resolveDefaultSessionOptions'));
 vi.mock('../stopped-session/stopped-session', () => spies.table('selectSession'));
-vi.mock('../project-files/files-tab', () => ({ ...spies.table('filesState', 'filesUi'), FILES_LIST_TTL_MS: 4242 }));
-vi.mock('../knowledge/links', () => spies.table('knRenderSideCard'));
+vi.mock('../project-files/files-tab', () => spies.table('filesState', 'filesUi'));
 vi.mock('../project-env/project-lsp-settings', () => spies.table('renderProjectLanguageServers'));
 vi.mock('../projects/menus-items', () => spies.table('sessionMoveItems'));
 vi.mock('../projects/drawers-render', () => spies.table('refreshProjectCounts'));
@@ -30,7 +29,6 @@ vi.mock('../project-flows/island', () => ({
   projectFlows: () => spies.table('toggleProjectDone', 'wakeProject', 'removeProjectFlow', 'toggleTrackDone', 'deleteTrackFlow', 'isProjectSnoozed'),
 }));
 vi.mock('../../ui/utils', () => spies.table('shortProjectPath'));
-vi.mock('../../../../shared/src/plan-parser', () => spies.table('parsePlan', 'parseTodos'));
 vi.mock('../../../../shared/src/snooze', () => spies.table('snoozeWakeDescription'));
 vi.mock('../../app/shell/open-session', () => spies.table('launchNewSession'));
 
@@ -41,7 +39,6 @@ describe('tabs-page: lexical', () => {
   test('reads each value of the shell when it is asked for', () => {
     expect(lexical.cachedProjectTree()).toEqual({ projects: ['tree'] });
     expect(lexical.cachedProjectTreeAll()).toEqual({ projects: ['all'] });
-    expect(lexical.filesListTtlMs()).toBe(4242);
     expect(lexical.activeTab()).toBe('projects');
     expect(lexical.sessionMap()).toBe(spies.sessions);
   });

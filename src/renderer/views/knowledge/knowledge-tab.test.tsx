@@ -10,7 +10,7 @@ import { unmountIsland } from '../../app/mount';
 import { knAskAgentButtonHtml } from './agents';
 import { KN_LENS_CSS, KN_LENS_PARTITION, knLens, knLensCode, knLensHost, knLensPlace, knLensShow } from './lens';
 import { KN_LENS_RECOLOR_SOURCE } from './lens-recolor';
-import { knGitMenuItems, knImpactButtonHtml, knIsAttached, knOpenFileSymbols, knOpenImpact, knOpenSearch, knProjectById, knRenderSideCard, knSideCache } from './links';
+import { knGitMenuItems, knImpactButtonHtml, knIsAttached, knOpenFileSymbols, knOpenImpact, knProjectById } from './links';
 import { clearKnowledgeViews, registerKnowledgeView, registeredKnowledgeViews } from './registry';
 import * as ts from './state';
 import { drawKnowledgeTab } from './KnowledgeTab';
@@ -38,7 +38,6 @@ beforeEach(() => {
   answers = { getKnowledgeStatus: () => structuredClone(STATUS) };
   tab = 'knowledge';
   ts.knowledgeTabs.clear();
-  knSideCache.clear();
   clearKnowledgeViews();
   viewer = document.createElement('div');
   viewer.id = 'project-viewer';
@@ -279,7 +278,7 @@ describe('the links', () => {
     expect(items({ projectId: 'p1', folderPath: '/work/api' }, 'commit', {})).toEqual([]);
   });
 
-  test('knOpenImpact, knOpenFileSymbols and knOpenSearch set the state and show the tab', () => {
+  test('knOpenImpact and knOpenFileSymbols set the state and show the tab', () => {
     ts.knowledgeTabs.clear();
     calls = [];
     tab = 'files';
@@ -290,44 +289,15 @@ describe('the links', () => {
     knOpenFileSymbols(p, '/work/web', 'src/x.ts');
     expect(ts.knState(p)).toMatchObject({ folder: '/work/web', view: 'search' });
     expect(ts.knViewData(ts.knState(p), 'search', '/work/web')).toMatchObject({ kind: 'symbols', query: '', filePattern: 'src/x.ts', autorun: true });
-    knOpenSearch(p, '/work/api', '  foo ');
-    expect(ts.knViewData(ts.knState(p), 'search', '/work/api')).toMatchObject({ kind: 'symbols', query: '  foo ', autorun: true });
     // Not an attached folder: nothing changes.
     knOpenImpact(p, '/not/attached');
-    expect(ts.knState(p).folder).toBe('/work/api');
-    expect(calls.filter(c => c[0] === 'showProjectTab').map(c => c[1])).toEqual([['p1', 'knowledge'], ['p1', 'knowledge']]); // Impact asks for the tab; once shown, a file's symbols draw it again, a search always asks
+    expect(ts.knState(p).folder).toBe('/work/web');
+    expect(calls.filter(c => c[0] === 'showProjectTab').map(c => c[1])).toEqual([['p1', 'knowledge']]); // Impact asks for the tab; once shown, a file's symbols draw it again
     // The tab already shown is drawn again, not asked for.
     calls = [];
-    knOpenImpact(p, '/work/web');
+    knOpenImpact(p, '/work/api');
     expect(calls.filter(c => c[0] === 'showProjectTab')).toEqual([]);
-    expect(ts.knState(p)).toMatchObject({ folder: '/work/web', view: 'impact' });
-  });
-
-  test('the Code graph card on the Overview, for projects with the graph on', async () => {
-    const p = must(selected);
-    answers.getKnowledgeSettings = () => ({ settings: { enabled: true } });
-    answers.getKnowledgeStatus = () => ({ folders: [ready('/work/api', 'api'), { path: '/work/web', indexed: false, job: { state: 'running', kind: 'index' } }] });
-    knSideCache.clear();
-    const mine = document.createElement('div');
-    mine.id = 'ws-kn-card';
-    mine.hidden = true;
-    document.body.appendChild(mine);
-    await act(async () => { await knRenderSideCard(p, mine); });
-    expect(mine.hidden).toBe(false);
-    expect(mine.textContent).toMatch(/Code graph/);
-    expect(mine.textContent).toMatch(/not indexed|nodes/);
-    // A search from the card opens the Search view on the folder shown.
-    const form = pickOf(mine, 'form', HTMLFormElement);
-    pickOf(form, 'input', HTMLInputElement).value = 'handler';
-    act(() => { form.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })); });
-    expect(ts.knState(p).view).toBe('search');
-    expect(ts.knState(p).folder).toBe('/work/api');
-    expect((ts.knViewData(ts.knState(p), 'search', '/work/api') as { query: string }).query).toBe('handler');
-    // The graph off: nothing, hidden.
-    answers.getKnowledgeSettings = () => ({ settings: { enabled: false } });
-    await act(async () => { await knRenderSideCard(p, mine); });
-    expect(mine.hidden).toBe(true);
-    expect(mine.innerHTML).toBe('');
+    expect(ts.knState(p)).toMatchObject({ folder: '/work/api', view: 'impact' });
   });
 });
 

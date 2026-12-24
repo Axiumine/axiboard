@@ -1,158 +1,105 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The running sessions listed after a local.sh is saved (StaleSessions.tsx): which ones, and what Restart session does.
+// The running sessions listed under the rules of the Preload tab when a local.sh changed (StaleSessions.tsx): main says which,
+// and each has a Restart session.
 // Run: npx vitest run src/renderer/views/project-env/StaleSessions.test.tsx
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { deferred } from '../../../../testing/test-dom';
+import { partly } from '../../../../testing/stand-in';
+import { must } from '../../../../testing/must';
 
 const h = vi.hoisted(() => ({
-  sessions: new Map<string, Record<string, unknown>>(),
-  open: new Map<string, { session: Record<string, unknown>; closed?: boolean; shadow?: boolean }>(),
-  active: new Set<string>(),
-  confirm: vi.fn(() => true), alert: vi.fn(), openSession: vi.fn(() => Promise.resolve()), destroy: vi.fn(),
+  restartSession: vi.fn<(id: string, how: object) => Promise<{ ok: true } | { ok: false; error: string }>>(),
+  confirm: vi.fn<(message: string) => boolean>(),
+  alert: vi.fn<(message: string) => void>(),
 }));
-vi.mock('../../app/shell/open-session', () => ({ openSession: h.openSession }));
-vi.mock('../../app/shell/state', () => ({ app: { activePtyIds: h.active }, openSessions: h.open, sessionMap: () => h.sessions }));
-vi.mock('../../terminal/terminal-manager', () => ({ destroySession: h.destroy }));
+vi.mock('../../app/shell/restart-session', () => ({ restartSession: h.restartSession }));
 vi.mock('../../ui/overlay-target', () => ({ confirmOnTarget: h.confirm, alertOnTarget: h.alert }));
-vi.mock('../../ui/utils', () => ({ cleanDisplayName: (name: string) => name }));
-vi.mock('../projects/helpers-island', () => ({ projectHelpers: () => ({ projectForSession: (s: { project: string }) => ({ project: { id: s.project } }) }) }));
 
-import { StaleSessions, markStaleSessions } from './StaleSessions';
-import { forgetStale, isRestarting, resetStaleSessions } from './stale-store';
+import { StaleSessions } from './StaleSessions';
 
-const PROJECT = { id: 'p1', root: '/p' };
-const api = { stopSession: vi.fn(), getActiveSessions: vi.fn() };
-function add(sessionId: string, extra: Record<string, unknown> = {}, entry: { closed?: boolean; shadow?: boolean } = {}, running = true): void {
-  const session = { sessionId, name: `name ${sessionId}`, projectPath: '/p', project: 'p1', ...extra };
-  h.sessions.set(sessionId, session);
-  h.open.set(sessionId, { session, ...entry });
-  if (running) h.active.add(sessionId);
+type Restart = { sessions: { sessionId: string; title: string }[]; openCode: number; unread: { message: string }[] };
+const api = { readOverviewSource: vi.fn(), onOverviewSourceChanged: vi.fn(() => () => {}) };
+const answer = (value: Partial<Restart>) => ({ state: 'ready', readAt: 1, value: { sessions: [], openCode: 0, unread: [], ...value } });
+const TWO = answer({ sessions: [{ sessionId: 'a', title: 'Fix the parser' }, { sessionId: 'b', title: '' }] });
+
+/** A project of its own for each test: the window keeps what it read of one. */
+let projects = 0;
+async function draw(): Promise<string> {
+  const id = `p${++projects}`;
+  render(<StaleSessions projectId={id} />);
+  await act(async () => { await Promise.resolve(); });
+  return id;
 }
 const listed = () => [...document.querySelectorAll('.ws-env-stale-row span')].map(row => row.textContent);
-const press = async () => { fireEvent.click(screen.getByRole('button', { name: 'Restart session' })); await act(async () => { await vi.runAllTimersAsync(); }); };
+const buttons = () => screen.getAllByRole<HTMLButtonElement>('button', { name: 'Restart session' });
+const press = (at = 0) => act(async () => { fireEvent.click(must(buttons()[at])); await Promise.resolve(); });
 
 beforeEach(() => {
-  vi.useFakeTimers();
-  vi.clearAllMocks();
+  vi.resetAllMocks();
   h.confirm.mockReturnValue(true);
-  h.sessions.clear();
-  h.open.clear();
-  h.active.clear();
-  resetStaleSessions();
-  api.stopSession.mockResolvedValue({ ok: true });
-  api.getActiveSessions.mockResolvedValue([]);
-  Object.assign(window, { api });
+  h.restartSession.mockResolvedValue({ ok: true });
+  api.readOverviewSource.mockResolvedValue(TWO);
+  api.onOverviewSourceChanged.mockReturnValue(() => {});
+  window.api = partly<typeof window.api>(api);
 });
-afterEach(() => { cleanup(); vi.useRealTimers(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
 
-describe('the sessions that are listed', () => {
-  test('the running agent sessions of the project: all of them for the project folder\'s file', () => {
-    add('a');
-    add('b', { projectPath: '/other' });
-    add('shell', { type: 'terminal' });
-    add('closed', {}, { closed: true });
-    add('away', {}, { shadow: true });
-    add('stopped', {}, {}, false);
-    add('elsewhere', { project: 'p2' });
-    markStaleSessions(PROJECT, '/p/local.sh');
-    render(<StaleSessions projectId="p1" />);
-    expect(listed()).toEqual(['name a', 'name b']);
+describe('what is listed', () => {
+  test('the sessions main tells, by title', async () => {
+    const id = await draw();
+    expect(api.readOverviewSource).toHaveBeenCalledWith(id, 'restart', { force: false });
+    expect(listed()).toEqual(['Fix the parser', 'New session']);
+    expect(screen.getByRole('status').textContent).toContain('local.sh changed.');
   });
 
-  test('for an attached folder\'s file, only those started in it', () => {
-    add('a');
-    add('in', { projectPath: '/libs' });
-    add('below', { projectPath: '/libs/x' });
-    add('beside', { projectPath: '/libs-2' });
-    markStaleSessions(PROJECT, '/libs/local.sh');
-    render(<StaleSessions projectId="p1" />);
-    expect(listed()).toEqual(['name in', 'name below']);
-  });
-
-  test('none for another file, and nothing is drawn', () => {
-    add('a');
-    markStaleSessions(PROJECT, '/p/notes.md');
-    render(<StaleSessions projectId="p1" />);
+  test('with none to restart, nothing is drawn', async () => {
+    api.readOverviewSource.mockResolvedValue(answer({}));
+    await draw();
     expect(document.querySelector('.ws-env-stale')).toBeNull();
+  });
+
+  test('OpenCode sessions, and what could not be read, are said even with none to restart', async () => {
+    api.readOverviewSource.mockResolvedValue(answer({ openCode: 1, unread: [{ message: 'No access.' }] }));
+    await draw();
+    const text = screen.getByRole('status').textContent;
+    expect(text).toContain('OpenCode sessions are not listed');
+    expect(text).toContain('Could not tell every session to restart: No access.');
+    expect(text).not.toContain('local.sh changed.');
   });
 });
 
 describe('Restart session', () => {
-  beforeEach(() => { add('a'); markStaleSessions(PROJECT, '/p/local.sh'); render(<StaleSessions projectId="p1" />); });
-
-  test('asks, stops the session, waits for it to end and resumes it', async () => {
-    api.getActiveSessions.mockResolvedValueOnce(['a']);
+  test('asks, restarts the session on screen, and reads the list again; until then no other can be pressed', async () => {
+    const id = await draw();
+    const restarted = deferred<{ ok: true }>();
+    h.restartSession.mockReturnValueOnce(restarted.promise);
     await press();
-    expect(api.stopSession).toHaveBeenCalledWith('a');
-    expect(api.getActiveSessions).toHaveBeenCalledTimes(2);
-    expect(h.destroy).toHaveBeenCalledWith('a', { forgetPersisted: false, preserveHistory: true });
-    expect(h.openSession).toHaveBeenCalledWith(h.sessions.get('a'));
-    expect(document.querySelector('.ws-env-stale')).toBeNull();
+    expect(h.confirm).toHaveBeenCalledWith(expect.stringContaining('It stops now'));
+    expect(h.restartSession).toHaveBeenCalledWith('a', { isShown: true });
+    expect(buttons().map(button => button.disabled)).toEqual([true, true]);
+    api.readOverviewSource.mockResolvedValue(answer({ sessions: [{ sessionId: 'b', title: 'Second' }] }));
+    await act(async () => { restarted.resolve({ ok: true }); await restarted.promise; });
+    expect(api.readOverviewSource).toHaveBeenLastCalledWith(id, 'restart', { force: true });
+    await vi.waitFor(() => { expect(buttons().map(button => button.disabled)).toEqual([false]); });
+    expect(listed()).toEqual(['Second']);
+    expect(h.alert).not.toHaveBeenCalled();
   });
 
   test('refused, it does nothing', async () => {
+    await draw();
     h.confirm.mockReturnValue(false);
+    await press(1);
+    expect(h.restartSession).not.toHaveBeenCalled();
+    expect(buttons().map(button => button.disabled)).toEqual([false, false]);
+  });
+
+  test('a session that could not be restarted says why, and can be tried again', async () => {
+    await draw();
+    h.restartSession.mockResolvedValueOnce({ ok: false, error: 'The session did not stop.' });
     await press();
-    expect(api.stopSession).not.toHaveBeenCalled();
-    expect(listed()).toEqual(['name a']);
-  });
-
-  test('a session that does not stop is not resumed, and it says why', async () => {
-    api.stopSession.mockResolvedValueOnce({ ok: false, error: 'still running' });
-    await press();
-    expect(h.alert).toHaveBeenCalledWith('still running');
-    api.getActiveSessions.mockResolvedValue(['a']);
-    await press();
-    expect(h.alert).toHaveBeenLastCalledWith('The session did not stop, so it was not resumed.');
-    expect(h.openSession).not.toHaveBeenCalled();
-  });
-
-  test('a failure is said', async () => {
-    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-    api.stopSession.mockRejectedValueOnce(new Error('gone'));
-    await press();
-    expect(h.alert).toHaveBeenCalledWith('Could not restart the session.');
-    expect(warn).toHaveBeenCalled();
-  });
-});
-
-describe('what a restart leaves alone, and what needs none', () => {
-  test('the session is marked as restarting until it is resumed, so that its end is not for good', async () => {
-    add('a');
-    markStaleSessions(PROJECT, '/p/local.sh');
-    render(<StaleSessions projectId="p1" />);
-    const seen: boolean[] = [];
-    api.stopSession.mockImplementationOnce(() => { seen.push(isRestarting('a')); return Promise.resolve({ ok: true }); });
-    h.openSession.mockImplementationOnce(() => { seen.push(isRestarting('a')); return Promise.resolve(); });
-    await press();
-    expect(seen).toEqual([true, true]);
-    expect(isRestarting('a')).toBe(false);
-  });
-
-  test('a session whose process ended by another way leaves the list, also once resumed by hand', () => {
-    add('a');
-    add('b');
-    markStaleSessions(PROJECT, '/p/local.sh');
-    render(<StaleSessions projectId="p1" />);
-    act(() => { forgetStale('a'); forgetStale('unknown'); });
-    expect(listed()).toEqual(['name b']);
-  });
-
-  test('an OpenCode session has no Restart: it is said why', () => {
-    add('a');
-    add('oc', { runtime: 'opencode' });
-    markStaleSessions(PROJECT, '/p/local.sh');
-    render(<StaleSessions projectId="p1" />);
-    expect(listed()).toEqual(['name a']);
-    expect(document.querySelector('.ws-env-stale')?.textContent).toContain('OpenCode sessions are not listed');
-  });
-
-  test('with only OpenCode sessions, only that is said', () => {
-    add('oc', { runtime: 'opencode' });
-    markStaleSessions(PROJECT, '/p/local.sh');
-    render(<StaleSessions projectId="p1" />);
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(document.querySelector('.ws-env-stale')?.textContent).not.toContain('Saved.');
+    expect(h.alert).toHaveBeenCalledWith('The session did not stop.');
+    await vi.waitFor(() => { expect(buttons().map(button => button.disabled)).toEqual([false, false]); });
   });
 });

@@ -27,6 +27,7 @@ const mocks = vi.hoisted(() => ({
   openPlan: vi.fn(() => Promise.resolve()),
   currentPlan: { filename: null as string | null },
   failNavigation: { value: false },
+  overview: { isUnsaved: false, leave: vi.fn(() => Promise.resolve(true)) },
 }));
 
 vi.mock('../../views/projects/helpers-island', () => ({
@@ -48,6 +49,7 @@ vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.showSessi
 vi.mock('../../views/project-page/routing', () => ({ showProjectHome: mocks.showProjectHome }));
 vi.mock('../../views/projects/drawers-render', () => ({ selectProject: mocks.selectProject }));
 vi.mock('../../views/plans/controller', () => ({ currentPlan: mocks.currentPlan, openPlan: mocks.openPlan }));
+vi.mock('../../views/overview/edit/leave', () => ({ isOverviewUnsaved: () => mocks.overview.isUnsaved, leaveOverview: mocks.overview.leave }));
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: (_name: string, fn: unknown) => fn }));
 
 type Settings = Record<string, unknown> | null | undefined;
@@ -250,6 +252,23 @@ describe('bringing a screen back', () => {
     made.history.record(now);
     return { ...made, answer: await made.handle.goBack() };
   }
+
+  test('an Overview that was composed and not saved is asked about first: it stays when the user does not leave it', async () => {
+    const target: NavEntry = { key: 'process', page: 'process' };
+    mocks.overview.isUnsaved = true;
+    mocks.overview.leave.mockResolvedValueOnce(false);
+    const { answer, handle } = await backTo(target);
+    expect(answer).toBe(false);
+    expect(mocks.viewer.open).not.toHaveBeenCalled();
+    // Left this time: the same screen comes back, as nothing was taken from the history.
+    expect(await handle.goBack()).toBe(true);
+    expect(mocks.viewer.open).toHaveBeenCalledTimes(1);
+    expect(mocks.overview.leave).toHaveBeenCalledTimes(2);
+    mocks.overview.isUnsaved = false;
+    // With nowhere to go back to, nothing is asked.
+    await backTo(target);
+    expect(mocks.overview.leave).toHaveBeenCalledTimes(2);
+  });
 
   test('the Settings page: the one on show is closed, the earlier one opens with its scope and folder', async () => {
     show('settings-viewer');

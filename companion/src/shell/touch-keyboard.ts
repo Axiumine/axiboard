@@ -25,7 +25,10 @@ export function fitAboveKeyboard(page: Window) {
     style.height = room === null ? '' : `${room}px`;
     // Dialogs and menus are fixed to the window: with this, to the body.
     style.contain = room === null ? '' : 'layout';
-    if (room !== null && viewport.offsetTop > 0) page.scrollTo(0, 0);
+    if (room === null) return;
+    if (viewport.offsetTop > 0) page.scrollTo(0, 0);
+    // What scrolls is lower now: the field in use may have been left under its edge.
+    page.document.activeElement?.scrollIntoView({ block: 'nearest' });
   };
   viewport.addEventListener('resize', fit);
   viewport.addEventListener('scroll', fit);

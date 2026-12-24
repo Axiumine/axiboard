@@ -9,11 +9,13 @@ import { forgetComputer, switchComputer } from '../switch-computer';
 const mockRouter = { canDismiss: jest.fn(() => true), dismissAll: jest.fn(), replace: jest.fn() };
 let mockTransfer = false;
 let mockNoteClosed = true;
+let mockOverviewsLeft = true;
 const mockStore: any = { desktop: { deviceId: 'a' }, switchTo: jest.fn(async () => {}), forget: jest.fn(async () => {}) };
 
 jest.mock('expo-router', () => ({ get router() { return mockRouter; } }));
 jest.mock('@/files/download', () => ({ transferRunning: () => mockTransfer }));
 jest.mock('@/notes/panel', () => ({ closeNote: async () => mockNoteClosed }));
+jest.mock('@/overview/edit/leave', () => ({ leaveOverviews: async () => mockOverviewsLeft }));
 jest.mock('@/store/connection', () => ({ useConnection: { getState: () => mockStore } }));
 
 /** Answers the next alert with its button `text`. */
@@ -25,6 +27,7 @@ beforeEach(() => {
   mockRouter.canDismiss.mockReturnValue(true);
   mockTransfer = false;
   mockNoteClosed = true;
+  mockOverviewsLeft = true;
   mockStore.desktop = { deviceId: 'a' };
   useReloadHolds.setState({ count: 0 });
 });
@@ -47,6 +50,17 @@ test('not when the open note could not be saved and the user stays with it', asy
   mockNoteClosed = false;
   expect(await switchComputer('b')).toBe(false);
   expect(mockStore.switchTo).not.toHaveBeenCalled();
+});
+
+test('not when the Overview being composed is kept, and nothing else is asked then', async () => {
+  const alert = answer('Leave');
+  useReloadHolds.setState({ count: 1 });
+  mockOverviewsLeft = false;
+  expect(await switchComputer('b')).toBe(false);
+  expect(await forgetComputer('a')).toBe(false);
+  expect(alert).not.toHaveBeenCalled();
+  expect(mockStore.switchTo).not.toHaveBeenCalled();
+  expect(mockStore.forget).not.toHaveBeenCalled();
 });
 
 test('unsaved edits are lost only when the user says so', async () => {

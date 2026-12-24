@@ -17,9 +17,10 @@ const h = vi.hoisted(() => ({
   selectedProject: vi.fn<() => unknown>(),
   shortPathLabel: vi.fn<(path: string) => string | undefined>(),
   bindFilesDivider: vi.fn<(project: unknown, container: unknown) => void>(),
-  markStale: vi.fn(),
+  readSourcesAgain: vi.fn<(projectId: string, names: readonly string[]) => Promise<void>>(),
 }));
-vi.mock('./StaleSessions', () => ({ StaleSessions: () => null, markStaleSessions: h.markStale, resetStaleSessions: () => {} }));
+vi.mock('./StaleSessions', () => ({ StaleSessions: () => null }));
+vi.mock('../overview/use-sources', () => ({ readSourcesAgain: h.readSourcesAgain }));
 
 vi.mock('../../ui/icons', () => ({ PICONS: new Proxy({}, { get: (_t, name) => (size: number) => `<i class="${String(name)}-${size}"></i>` }) }));
 vi.mock('../viewer/viewer-panel', () => ({
@@ -42,6 +43,7 @@ vi.mock('../projects/helpers-island', () => ({
 
 import { EnvTab, Row, envEntries, resetEnvTabs } from './EnvTab';
 import { installEnvTab, renderEnvTab } from './env-island';
+import { wantEnvFolder } from './wanted-folder';
 
 const PROJECT = { id: 'p1', name: 'Demo', root: '/p', folders: [] };
 const ROOTS = [{ path: '/p', label: 'Project', kind: 'project' }, { path: '/f', label: 'Libs', kind: 'folder' }];
@@ -355,15 +357,52 @@ describe('drawing over and tearing down', () => {
   });
 });
 
-test('a saved file marks the running sessions that load it; a refused save marks none', async () => {
-  await open();
-  api.saveFileForPanel.mockResolvedValueOnce({ ok: false, error: 'changed' });
-  await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
-  expect(h.markStale).not.toHaveBeenCalled();
-  await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
-  expect(h.markStale).toHaveBeenCalledWith(PROJECT, '/p/local.sh');
-  h.findTreeProject.mockReturnValue(null);
-  h.markStale.mockClear();
-  await act(async () => { await editor().onSave('/p/local.sh', 'A=2', {}); });
-  expect(h.markStale).not.toHaveBeenCalled();
+describe('who shows what a local.sh changes, the list above and the Overview, reads it again', () => {
+  test('after a save; a refused one, and one for no project, change nothing', async () => {
+    api.readProjectFile.mockResolvedValue({ ok: false, error: 'No such file' });
+    await open();
+    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    expect(h.readSourcesAgain).not.toHaveBeenCalled();
+    resetEnvTabs();
+    api.readProjectFile.mockResolvedValue({ ok: true, content: 'x', filePath: '/p/local.sh' });
+    await open();
+    api.saveFileForPanel.mockResolvedValueOnce({ ok: false, error: 'changed' });
+    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    expect(h.readSourcesAgain).not.toHaveBeenCalled();
+    await act(async () => { await editor().onSave('/p/local.sh', 'A=1', {}); });
+    expect(h.readSourcesAgain.mock.calls).toEqual([['p1', ['restart', 'env']]]);
+  });
+
+  test('after a file is made, and after one is ignored', async () => {
+    api.projectEnvFiles.mockResolvedValue({ ok: true, entries: [{ path: '/p', exists: true, filePath: '/p/local.sh', gitIgnored: false }, { path: '/f', exists: false }] });
+    const body = await open();
+    for (const button of ['.ws-env-create', '.ws-env-exclude']) {
+      h.readSourcesAgain.mockClear();
+      fireEvent.click(must(body.querySelector(button)));
+      await flush();
+      expect(h.readSourcesAgain.mock.calls).toEqual([['p1', ['restart', 'env']]]);
+    }
+  });
+});
+
+describe('a folder that another part of the page asked for', () => {
+  const picked = (body: HTMLElement): string | null | undefined => body.querySelector('.ws-env-row.selected')?.getAttribute('data-path');
+
+  test('is the one the tab opens on, once', async () => {
+    wantEnvFolder('p1', '/f');
+    const body = await open();
+    expect(picked(body)).toBe('/f');
+    expect(api.readProjectFile.mock.calls.at(-1)?.[0]).toBe('/f');
+    resetEnvTabs();
+    expect(picked(await open())).toBe('/p');
+  });
+
+  test('gives way to the text the user keeps, and to a folder that has a file', async () => {
+    await open();
+    must(h.panels.at(-1)).leave = false;
+    wantEnvFolder('p1', '/f');
+    expect(picked(await open())).toBe('/p');
+    wantEnvFolder('p1', '/gone');
+    expect(picked(await open())).toBe('/p');
+  });
 });

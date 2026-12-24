@@ -8,9 +8,9 @@
 // Was legacy app.js lines 1011-1161 (R22a). app.js's state (the caches,
 // pendingSessions, openSessions, the shared session map, loadingStatus) is
 // state.ts's; the other modules' functions are imported (R23c).
-// injectPendingIntoTree, dedupTree and treeTaskPaths are the project helpers'
-// (projectHelpers()); openRawTerminalSession is the launch dialogs' (its chain,
-// which a session window wraps).
+// injectPendingIntoTree, dedupTree and treeTaskPaths are the project trees'
+// (views/projects/project-trees.ts); openRawTerminalSession is the launch
+// dialogs' (its chain, which a session window wraps).
 import type { AppProject, AppProjectTree, AppSession } from './state';
 import { app, el, inFolder, openSessions, pendingSessions, sessionMap } from './state';
 import { persistTerminalSession, persistedTerminalSessions } from '../../terminal/terminal-manager';
@@ -21,13 +21,13 @@ import { pollActiveSessions } from './running';
 import { refreshSidebar } from './sidebar-controls';
 import { renderDefaultStatus } from './status-bar';
 import { openRawTerminalSession } from '../../views/dialogs/session-launch';
-import { projectHelpers } from '../../views/projects/helpers-island';
+import * as trees from '../../views/projects/project-trees';
 import { stepAsync } from '../step';
 
 
-const injectPendingIntoTree = (session: AppSession): void => projectHelpers().injectPendingIntoTree(session);
-const dedupTree = (tree: AppProjectTree): void => projectHelpers().dedupTree(tree);
-const treeTaskPaths = (tree: AppProjectTree): string[] => projectHelpers().treeTaskPaths(tree);
+const injectPendingIntoTree = (session: AppSession): void => trees.injectPendingIntoTree(session, [app.cachedProjectTree, app.cachedProjectTreeAll]);
+const dedupTree = (tree: AppProjectTree): void => trees.dedupTree(tree, sessionMap());
+const treeTaskPaths = (tree: AppProjectTree): string[] => trees.treeTaskPaths(tree);
 
 export function dedup(projects: AppProject[]): void {
   const map = sessionMap();

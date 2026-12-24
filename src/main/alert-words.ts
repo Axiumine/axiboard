@@ -9,6 +9,8 @@ import { textInTitled, TITLED_NOTICE } from './harnesses/claude-signals';
 
 export const FINISHED_BODY = 'Finished and is waiting for you';
 export const ATTENTION_BODY = 'Needs your input';
+/** What a question of Axiboard's own says before its title. */
+export const CONFIRM_PREFIX = 'Waits for your answer: ';
 
 /** The characters of the agent's text an alert holds. */
 const MAX_CHARS = 200;

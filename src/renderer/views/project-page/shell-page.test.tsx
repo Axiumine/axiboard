@@ -56,7 +56,6 @@ vi.mock('../overview/overview', () => spies.table('closeSessionOverview', 'isSes
 vi.mock('./project-files', () => spies.table('archivedCounts', 'loadProjectFiles', 'fileContent'));
 vi.mock('./plan-tab', () => spies.table('renderPlanTab'));
 vi.mock('./settings', () => spies.table('renderSettings'));
-vi.mock('./side-cards', () => spies.table('renderSideCards'));
 
 import { PLAN_TABS } from '../projects/ui-state';
 import { call, maybe, state } from './shell-page';

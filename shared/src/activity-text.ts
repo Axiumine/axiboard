@@ -45,6 +45,12 @@ function historyUnavailable(id: HistorySection, settings: ActivitySettings | nul
 /** The prompt of a scheduled task that is a review of the harness: what the session is told to do is written when it starts. */
 const REVIEW_PROMPT = '/review-sessions';
 
+/** What is asked before a review starts from a place that does not say what it does. */
+const REVIEW_QUESTION = {
+  title: 'Review the sessions?',
+  message: 'This starts a session in the project that reads what the last sessions did and proposes, as todos, what would make the next ones work better. It changes no file.',
+};
+
 const CLI_LABELS: Partial<Record<string, string>> = { claude: 'Claude Code', codex: 'Codex', opencode: 'OpenCode' };
 const cliLabel = (cli: string): string => CLI_LABELS[cli] ?? cli;
 
@@ -178,5 +184,5 @@ function restoreMemoryText(lines: number | null, copied: number, when: string): 
 }
 
 export {
-  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, SAME_AS_COPIES, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, allSignals, cliLabel, costText, costTotal, formatCost, formatDuration, formatSize, formatTokens, historyUnavailable, percent, restoreMemoryText, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
+  ACTIVITY_USES, HISTORY_SECTIONS, MAIN_AGENT, REVIEW_PROMPT, REVIEW_QUESTION, SAME_AS_COPIES, UNTYPED_AGENT, UNTYPED_NAME, agentChoices, allSignals, cliLabel, costText, costTotal, formatCost, formatDuration, formatSize, formatTokens, historyUnavailable, percent, restoreMemoryText, shortTarget, signalName, signalText, times, tokenTotal, toolLabel, weekCost,
 };

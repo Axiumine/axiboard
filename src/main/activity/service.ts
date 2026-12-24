@@ -11,8 +11,9 @@ import type {
 } from '../../../shared/src/activity-types';
 import { createOwnership, type OwnershipDb } from './ownership';
 import { present } from '../../common/present';
-import { ActivityQueries, type KnownSession, type Range } from './queries';
-import { SIGNAL_KINDS } from './signal-kinds';
+import { countActivity, type ActivityCounts, type CountAsk } from './counts';
+import { ActivityQueries, TOP_COMMANDS, type KnownSession, type Range } from './queries';
+import { TOLD_FIRST } from './signal-kinds';
 import { createSignals, type FindSignals } from './signals';
 import { ActivityStore, type SavedReview } from './store';
 
@@ -29,9 +30,10 @@ export interface ActivityServiceDeps {
   todosOf(projectId: string): { id: string; text: string; done: boolean }[];
   /** How the reading of the past goes, null when it is over. */
   progress(): ActivityProgress | null;
+  /** Counts elsewhere than here, which has windows to answer (app/activity-wiring.ts); here when it is left out. */
+  count?(ask: CountAsk): Promise<ActivityCounts>;
 }
 
-const COMMANDS = 20;
 const LARGEST = 10;
 const SESSIONS = 100;
 
@@ -90,6 +92,21 @@ export class ActivityService {
     return this.store.settings(projectId);
   }
 
+  /** How the reading of the transcripts of before goes, null when it is over. */
+  progress(): ActivityProgress | null {
+    return this.#deps.progress();
+  }
+
+  /** The transcripts of before are still being read: what is counted now may grow. */
+  isReadingPast(): boolean {
+    return this.progress() !== null;
+  }
+
+  /** What some sessions did, what it cost and its signals: with hundreds of thousands of actions it takes a second or two. */
+  async count(ask: CountAsk): Promise<ActivityCounts> {
+    return this.#deps.count?.(ask) ?? countActivity(this.#deps.database, ask);
+  }
+
   /** Turning the index off deletes what it holds of the project. */
   saveSetting(projectId: string, use: ActivityUse, value: 'on' | 'off'): ActivitySettings {
     this.store.saveSetting(projectId, use, value);
@@ -110,7 +127,7 @@ export class ActivityService {
     await nextTurn();
     const tools = this.queries.tools(range);
     await nextTurn();
-    const commands = this.queries.commands(range, COMMANDS);
+    const commands = this.queries.commands(range, TOP_COMMANDS);
     await nextTurn();
     const sessions = this.sessionRows(known, range, { limit: SESSIONS, hasCost: settings.cost });
     await nextTurn();
@@ -119,7 +136,7 @@ export class ActivityService {
     const weeks = settings.cost ? this.queries.weeks(range) : [];
     const outputs = settings.output ? await this.#outputsOf(known, range, settings.review) : {};
     return {
-      settings, progress: this.#deps.progress(), totals, tools, commands, sessions, usage, weeks, signals,
+      settings, progress: this.progress(), totals, tools, commands, sessions, usage, weeks, signals,
       reviews: settings.review ? this.reviews(projectId) : [],
       ...outputs,
     };
@@ -139,7 +156,7 @@ export class ActivityService {
   /** The signals, a kind at a time: they are the longest to count. */
   async #signalsInTurns(range: Range): Promise<ActivitySignal[]> {
     const found: ActivitySignal[] = [];
-    for (const kind of SIGNAL_KINDS.filter(one => one !== 'large-output')) {
+    for (const kind of TOLD_FIRST) {
       found.push(...this.signals(range, [kind]));
       await nextTurn();
     }

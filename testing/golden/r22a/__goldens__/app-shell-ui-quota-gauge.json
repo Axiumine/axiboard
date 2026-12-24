@@ -120,7 +120,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "a CLI switched: the gauge and the list reload; Claude failed, Codex only",
@@ -212,7 +212,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "5 min later, nothing to show: the gauge hides",
@@ -475,7 +475,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "a click opens Stats",
@@ -599,7 +599,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     }
   ]
 }

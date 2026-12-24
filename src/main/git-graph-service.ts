@@ -1168,7 +1168,8 @@ interface WatchState {
   primed: boolean;
   timer: NodeJS.Timeout;
   debounceTimer: NodeJS.Timeout | undefined;
-  lastAccess: number;
+  /** When it ends, unless somebody asks for it before. */
+  until: number;
   statusSignature: string | null;
   statusTimer: NodeJS.Timeout | undefined;
   statusRunning: boolean;
@@ -1260,24 +1261,21 @@ function pollOnce(folderPath: string): void {
 }
 
 function sweepIdleWatches(): void {
-  const now = Date.now();
-  for (const [folderPath, state] of watches) {
-    if (now - state.lastAccess > REPO_WATCH_IDLE_MAX_MS) stopRepoWatch(folderPath);
-  }
+  for (const [folderPath, state] of watches) if (Date.now() > state.until) stopRepoWatch(folderPath);
 }
 
 /** The watches being started, each with its start: a second ask for the same folder waits for it. */
 const starting = new Map<string, Promise<void>>();
 
-export function ensureRepoWatch(dir: string): Promise<void> {
-  const existing = watches.get(dir);
-  if (existing) { existing.lastAccess = Date.now(); return Promise.resolve(); }
-  let start = starting.get(dir);
-  if (!start) {
-    start = startRepoWatch(dir).finally(() => starting.delete(dir));
-    starting.set(dir, start);
+/** Watches a repository, or keeps its watch: for as long as an idle one stays or, with `keepMs`, that long. Who asked for longer keeps it. */
+export async function ensureRepoWatch(dir: string, keepMs?: number): Promise<void> {
+  if (!watches.has(dir)) {
+    if (!starting.has(dir)) starting.set(dir, startRepoWatch(dir).finally(() => starting.delete(dir)));
+    await starting.get(dir);
   }
-  return start;
+  const state = watches.get(dir);
+  if (state) state.until = Math.max(state.until, Date.now() + (keepMs ?? REPO_WATCH_IDLE_MAX_MS));
+  if (keepMs !== undefined) setTimeout(sweepIdleWatches, keepMs + 1).unref();
 }
 
 async function startRepoWatch(dir: string): Promise<void> {
@@ -1293,7 +1291,7 @@ async function startRepoWatch(dir: string): Promise<void> {
   const real = (p: string): string => { try { return fs.realpathSync(p); } catch { return p; } };
   if (!gitDir || real(gitDir) === real(commonDir)) gitDir = commonDir;
   const timer = setInterval(() => pollOnce(dir), REPO_WATCH_POLL_MS);
-  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, lastAccess: Date.now(), statusSignature: null, statusTimer: undefined, statusRunning: false, statusAsked: 0, treeWatcher: null };
+  const state: WatchState = { commonDir, gitDir, fingerprint: null, primed: false, timer, debounceTimer: undefined, until: 0, statusSignature: null, statusTimer: undefined, statusRunning: false, statusAsked: 0, treeWatcher: null };
   if (typeof state.timer.unref === 'function') state.timer.unref();
   watches.set(dir, state);
   pollOnce(dir); // establish the baseline fingerprint without firing a spurious change

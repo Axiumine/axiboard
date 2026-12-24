@@ -516,7 +516,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 12
+      "pendingTimers": 13
     },
     {
       "step": "the poll after it",
@@ -571,7 +571,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 5
+      "pendingTimers": 6
     }
   ]
 }

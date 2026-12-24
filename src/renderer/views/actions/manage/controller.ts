@@ -13,6 +13,8 @@ import type {
 } from './types';
 import { askMain } from '../api-call';
 
+const FIRST_AGE_MS = 60_000;
+
 type Answer = { ok: true; rate?: RateInfo } | Failure;
 
 /** actApi: call a preload method; a missing one or a throw comes back as { error }. */
@@ -148,12 +150,14 @@ export class ManageController {
   }
 
   loadDeployments(opts: { quiet?: boolean } = {}): Promise<Answer | null> {
+    // The first time, a list the app has just read will do: the project's Overview shows it too.
+    const age = this.snap.deployments.entry.data ? {} : { maxAge: FIRST_AGE_MS };
     this.set({ deployments: { ...this.snap.deployments, more: [] } });
     return this.loadInto<DeploymentsAnswer>(
       () => this.snap.deployments.entry,
       entry => this.set({ deployments: { ...this.snap.deployments, entry } }),
       'getActionsDeployments',
-      { environment: this.snap.deployments.environment || null },
+      { environment: this.snap.deployments.environment || null, ...age },
       !!opts.quiet,
     );
   }

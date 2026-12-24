@@ -202,16 +202,17 @@ describe('the cache filters', () => {
 describe('the deployments', () => {
   const page = (cursor: string | null, next: boolean) => ({ ok: true, deployments: [], hasNextPage: next, endCursor: cursor });
 
-  test('an environment is read and asked for; reading again forgets the pages that were added', async () => {
+  test('an environment is read and asked for, the first time as another view may have just read it; reading again forgets the pages that were added', async () => {
     answers.getActionsDeployments = () => page('c1', true);
     const controller = new ManageController(makeHost().host);
     controller.setEnvironment('production');
     await settle();
-    expect(need(calls.at(-1), 'call').args[2]).toEqual({ environment: 'production' });
+    expect(need(calls.at(-1), 'call').args[2]).toEqual({ environment: 'production', maxAge: 60_000 });
     await controller.loadMoreDeployments();
     expect(controller.getSnapshot().deployments.more).toHaveLength(1);
     await controller.loadDeployments();
     expect(controller.getSnapshot().deployments.more).toEqual([]);
+    expect(need(calls.at(-1), 'call').args[2]).toEqual({ environment: 'production' });
     controller.setEnvironment(null);
     await settle();
     expect(need(calls.at(-1), 'call').args[2]).toEqual({ environment: null });

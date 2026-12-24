@@ -5,6 +5,7 @@
 // in a window of its own. Each click reaches the page function that does the work.
 import { fireEvent, render, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { callsOf } from '../../../../testing/must';
 
 const h = vi.hoisted(() => ({
   call: {
@@ -25,10 +26,12 @@ const h = vi.hoisted(() => ({
     projectTab: vi.fn(() => 'git'),
   },
   own: { openProjectTabWindow: vi.fn(), showProjectTab: vi.fn(), renderOverview: vi.fn() },
+  afterOverview: vi.fn<(go: () => void, to?: object) => void>((go) => { go(); }),
 }));
 
 vi.mock('./shell-page', () => ({ call: h.call }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
+vi.mock('../overview/edit/leave', () => ({ afterOverview: h.afterOverview }));
 vi.mock('./project-window', () => ({ PROJECT_WINDOW_TAB_LABELS: { overview: 'Overview', plan: 'Plan', todos: 'Todos', files: 'Files', git: 'Git', factory: 'Factory', activity: 'Activity', knowledge: 'Node Knowledge', env: 'Preload', queue: 'Queue', settings: 'Settings' } }));
 vi.mock('./folder-git', () => ({ FolderChip: ({ folder }: { folder: { path: string } }) => <span className="stub-chip">{folder.path}</span> }));
 
@@ -160,6 +163,18 @@ describe('ProjectHeader', () => {
     expect(tab.querySelector('.dot.working.ws-tab-dot')).not.toBeNull();
     fireEvent.click(tab);
     expect(h.own.showProjectTab).toHaveBeenCalledWith(project, 'session');
+  });
+
+  test('an Overview that is not saved is asked about before another tab shows; its own tab is where it is', () => {
+    const go: (() => void)[] = [];
+    h.afterOverview.mockImplementationOnce((then) => { go.push(then); }).mockImplementationOnce((then) => { go.push(then); });
+    const view = render(<ProjectHeader {...base({ showSessionTab: true })} />);
+    fireEvent.click(pick(view.container, '[data-tab="overview"]'));
+    fireEvent.click(pick(view.container, '[data-tab="session"]'));
+    expect(h.afterOverview.mock.calls.map(([, to]) => to)).toEqual([{ projectId: 'p1', tab: 'overview' }, undefined]);
+    expect(h.own.showProjectTab).not.toHaveBeenCalled();
+    for (const then of go) then();
+    expect(callsOf(h.own.showProjectTab)).toEqual([[project, 'overview'], [project, 'session']]);
   });
 
   test('the Sessions tab without a session in focus, not active', () => {

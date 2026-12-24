@@ -122,7 +122,6 @@ export const call = {
   renderActivityTab: page<(project: PProject, body: HTMLElement, onLeave: () => void) => void>('renderActivityTab'),
   renderKnowledgeTab: page<(project: PProject, body: HTMLElement) => void>('renderKnowledgeTab'),
   renderEnvTab: page<(project: PProject, body: HTMLElement) => void>('renderEnvTab'),
-  renderSideCards: page<(project: PProject, side: HTMLElement) => void>('renderSideCards'),
   loadProjectFiles: page<(project: PProject) => Promise<unknown>>('loadProjectFiles'),
   fileContent: page<(project: PProject, name: string) => string | null>('fileContent'),
   // Never a page global (it came with the plan archive, after the classic scripts): the module's own function.

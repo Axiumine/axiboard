@@ -33,6 +33,8 @@ export function registerMaintenance(ipcMain: IpcMainLike, { guarded }: Pick<Wrap
   ipcMain.handle('get-database-space', guarded(() => maintenance.state()));
   ipcMain.handle('compact-database', guarded(() => maintenance.compactNow()));
   ipcMain.handle('get-project-data', guarded((projectId: unknown, day: unknown) => (isKnown(projectId) ? oldData.state(projectId, dayIn(day)) : NO_PROJECT)));
+  // For the widget of the Overview; `before` is a moment, not a day.
+  ipcMain.handle('measure-project-data', guarded((projectId: unknown, before: unknown) => (isKnown(projectId) ? oldData.measure(projectId, String(before)) : NO_PROJECT)));
   ipcMain.handle('delete-old-project-data', guarded(async (projectId: unknown, day: unknown, asked: unknown) => {
     if (!isKnown(projectId)) return NO_PROJECT;
     const parts = isList(asked) ? asked.filter((part): part is OldDataPart => PARTS.has(part)) : [];

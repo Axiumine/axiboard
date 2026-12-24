@@ -361,6 +361,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "log": [
@@ -389,11 +396,6 @@
       },
       "focus": "body",
       "values": {
-        "kinds": [
-          "todos",
-          "plan",
-          "plan"
-        ],
         "links": [
           "s1",
           "s3",

@@ -395,3 +395,15 @@ test('the open questions are listed with their session and project, and Answer o
   assert.deepEqual(h.ask('open-question-session', 'gone'), { opened: false });
   assert.equal(h.state.main.sent.length, 1);
 });
+
+test('a question that is dismissed goes from the list, and everybody hears that the list changed', async (t) => {
+  const kept = new Map();
+  const db = { getSetting: name => kept.get(name) ?? null, setSetting: (name, value) => { kept.set(name, value); } };
+  const h = harness(t, { settings: { showOpenQuestions: true, warnAgentSetup: false }, db });
+  h.state.live.a = { projectPath: '/shop' };
+  const [{ callId }] = await h.ask('get-open-questions');
+  const count = () => h.heard.filter(([channel]) => channel === 'open-questions-changed').length;
+  const before = count();
+  h.ask('dismiss-open-question', callId);
+  assert.deepEqual([count() - before, await h.ask('get-open-questions')], [1, []]);
+});

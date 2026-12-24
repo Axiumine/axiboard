@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useInfiniteQuery, useQuery } from '@tanstack/react-query';
 
+import { firstAge } from '@/git/chosen-remotes';
 import type { IssueState } from '@/issues/model';
 import { projectNotices } from '@/issues/notices';
 import { queryClient } from '@/remote/query';
@@ -56,8 +57,8 @@ export function useMergeRequests(ref: GitlabRef | null, state: MrState, enabled 
   return useInfiniteQuery({
     queryKey: ref ? key('mrs', ref, state) : ['gitlab', 'mrs', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(
-      await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { state, page: pageParam })], READ_TIMEOUT_MS),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(
+      await ask<MergeRequestsAnswer>('get-gitlab-merge-requests', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { state, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS),
       'The merge requests could not be read.',
     ),
     getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),
@@ -83,8 +84,8 @@ export function useIssues(ref: GitlabRef | null, state: IssueState, enabled = tr
   return useInfiniteQuery({
     queryKey: ref ? key('issues', ref, state) : ['gitlab', 'issues', 'none'],
     initialPageParam: 1,
-    queryFn: async ({ pageParam }) => okOrThrow(
-      await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam })], READ_TIMEOUT_MS),
+    queryFn: async ({ pageParam, queryKey }) => okOrThrow(
+      await ask<IssuesAnswer>('get-gitlab-issues', [ref?.projectId, ref?.folder, opts(ref as GitlabRef, { filter: { state }, page: pageParam, ...firstAge(queryKey) })], READ_TIMEOUT_MS),
       'The issues could not be read.',
     ),
     getNextPageParam: (last) => ('nextPage' in last ? last.nextPage ?? undefined : undefined),

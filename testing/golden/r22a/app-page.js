@@ -47,6 +47,7 @@ process.env.TZ = 'UTC';
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic, withVendorTags } = require('../../classic/pages');
+const { overviewResults, showOverview } = require('../overview-answers');
 const { pageFile } = require('../paths');
 const COMMON_DIR = path.join(DESKTOP, 'src/common');
 
@@ -147,7 +148,7 @@ function makeResults(/** @type {AppConfig} */ cfg, /** @type {() => PageWindow} 
     getProcessUsage: () => (cfg.processUsage instanceof Error ? Promise.reject(cfg.processUsage) : Promise.resolve(copy(cfg.processUsage))),
     getUsage: () => (cfg.usage instanceof Error ? Promise.reject(cfg.usage) : Promise.resolve(copy(cfg.usage))),
     getCodexUsage: () => (cfg.codexUsage instanceof Error ? Promise.reject(cfg.codexUsage) : Promise.resolve(copy(cfg.codexUsage))),
-    listSchedules: () => Promise.resolve([]),
+    ...overviewResults(NOW, id => cfg.tree.projects?.find(row => row.id === id)), listSchedules: () => Promise.resolve([]),
     getHarnesses: () => Promise.resolve([]), getConfirmations: () => Promise.resolve([]),
     getPromptImproverSettings: () => Promise.resolve({}),
     getCommandCatalogClis: () => Promise.resolve(copy(cfg.catalogClis || [])),
@@ -410,8 +411,7 @@ async function loadAppPage(golden, opts = {}) {
       const w = page.window;
       winRef = w;
       const define = (/** @type {object} */ target, /** @type {string} */ name, /** @type {unknown} */ value) => Object.defineProperty(target, name, { value, configurable: true, writable: true, enumerable: true });
-      // React's scheduler takes setImmediate when the page has one: Node's keeps its tasks out of the fake clock.
-      define(w, 'setImmediate', (/** @type {(...given: unknown[]) => void} */ fn, /** @type {unknown[]} */ ...args) => setImmediate(fn, ...args));
+      showOverview(w);
       let uuids = 0;
       try {
         define(w.crypto, 'randomUUID', () => `00000000-0000-4000-8000-${String(++uuids).padStart(12, '0')}`);

@@ -318,3 +318,28 @@ test('two attached folders of one name are told apart by the folder above', (t) 
   assert.deepEqual(h.told, [['a', 'Shop', ['one/api/local.sh', 'two/api/local.sh']]]);
   assert.deepEqual(h.setup.changes('p1').files.map(file => file.path), ['one/api/local.sh', 'two/api/local.sh']);
 });
+
+test('who only counts the files to review gets them by folder, and local.sh is not opened for that', (t) => {
+  const h = harness(t);
+  assert.deepEqual(h.setup.waiting('p1'), [], 'never looked at');
+  h.write('api/.mcp.json', '{"mcpServers":{}}');
+  h.write('shop/local.sh', 'export A=1\n');
+  h.turn();
+  assert.deepEqual(h.setup.waiting('p1'), []);
+  h.write('shop/.claude/hooks/run.sh', 'echo hi\n');
+  h.write('shop/local.sh', 'export A=2\n');
+  const opened = [];
+  for (const name of ['readFileSync', 'openSync']) {
+    const real = fs[name];
+    t.mock.method(fs, name, (file, ...rest) => { opened.push(path.basename(String(file))); return real(file, ...rest); });
+  }
+  assert.deepEqual(h.setup.waiting('p1'), [{ folder: h.root, files: 1 }], 'what nobody checked yet is not known');
+  assert.equal(opened.includes('local.sh'), false);
+  h.turn();
+  assert.deepEqual(h.setup.waiting('p1'), [{ folder: h.root, files: 2 }], 'and what the last check found holds');
+  assert.deepEqual(h.setup.accept('p1', h.setup.changes('p1').hash), { ok: true });
+  assert.deepEqual([h.setup.waiting('p1'), h.setup.waiting('p2')], [[], []]);
+  h.write('shop/.claude/hooks/run.sh', 'echo again\n');
+  h.state.on = false;
+  assert.deepEqual(h.setup.waiting('p1'), [], 'switched off');
+});

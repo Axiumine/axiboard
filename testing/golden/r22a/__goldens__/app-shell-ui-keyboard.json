@@ -237,7 +237,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 18
+      "pendingTimers": 19
     },
     {
       "step": "again: back",
@@ -422,7 +422,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "Cmd+Shift+]: the next session",
@@ -440,7 +440,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "Cmd+Shift+[: the previous one",
@@ -458,7 +458,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "Cmd+Down in the search box moves its cursor, not the session",
@@ -476,7 +476,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "a key a terminal already handled is left alone",
@@ -539,7 +539,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 19
+      "pendingTimers": 20
     }
   ]
 }

@@ -48,6 +48,7 @@ import { activeElementInPage, queryInPage } from '../sidebar/owner-document';
 import { present } from '../../../common/present';
 import { fieldsIn, messageIn } from '../../../common/unknown-values';
 import { elementOf, isInput } from '../../ui/event-target';
+import { bindFileList, type PasteSource } from './file-list-events';
 import type { DirListingAnswer, FileAtCommitAnswer, FileDiffAnswer, OpenWithAnswer, FileSaveAnswer } from '../../../common/ipc/types';
 import type { AppSession } from '../../app/shell/state';
 import type { GgState } from '../git-graph/types';
@@ -71,6 +72,7 @@ import { projectViewerEl, ui as projectsUiOf } from '../project-page/shell-state
 import { projectWindow as projectWindowInfo } from '../project-page/project-window';
 import { setProjectGitView } from '../git-workspace/workspace';
 import { gitGraphSaveUiPrefs, gitGraphState } from '../git-graph/state';
+import { gitGraphAsk } from '../git-graph/asked';
 import { gitGraphFocusPending } from '../git-graph/data';
 import { knIsAttached, knOpenFileSymbols } from '../knowledge/links';
 import { launchTerminalSession, resolveDefaultSessionOptions } from '../dialogs/session-launch';
@@ -1110,13 +1112,13 @@ export function explorerClip(project: Project, root: string, entry: DirEntry, mo
   void rerenderFilesTree();
 }
 
-export async function explorerPaste(project: Project, root: string, entry: DirEntry | null): Promise<void> {
-  const clip = filesClipboard;
+export async function explorerPaste(project: Project, root: string, entry: DirEntry | null, dropped?: PasteSource): Promise<void> {
+  const clip = dropped ?? filesClipboard;
   if (!clip) return;
   const folderRel = !entry ? '' : entry.type === 'directory' ? entry.relativePath : parentRelative(entry.relativePath);
   let result: ActionResult | null | undefined;
   try { result = await window.api.pasteProjectEntry(clip.root, clip.rel, root, folderRel, clip.mode === 'cut' ? 'move' : 'copy'); } catch (err) { result = callFailed(err); }
-  if (clip.mode === 'cut' && result?.ok) filesClipboard = null;
+  if (!dropped && clip.mode === 'cut' && result?.ok) filesClipboard = null;
   if (!await explorerResult(project, result, 'Could not paste.')) return;
   if (folderRel) filesState(project, root).expanded.add(folderRel);
   await rerenderFilesTree();
@@ -1445,9 +1447,7 @@ export function showCommitInGitGraph(project: Project, repoRoot: string | null |
       env.gitGraphSaveUiPrefs(project.id, state);
     }
   }
-  state.pendingFocusHash = hash;
-  state.pendingFocusRepo = folder.path;
-  state.focusTries = 0;
+  gitGraphAsk(state, { pendingFocusHash: hash, pendingFocusRepo: folder.path, focusTries: 0 });
   env.showProjectTab(project, 'git');
   // Already loaded: the commit can be picked right away.
   const body = env.projectViewer?.querySelector<HTMLElement>('#git-workspace-view');
@@ -1672,13 +1672,12 @@ export async function renderFilesTab(project: Project, body: HTMLElement): Promi
     env.renderFilesSearch(project, root, body.querySelector<HTMLElement>('#ws-search'));
   } else {
     const list = present(body.querySelector<HTMLElement>('#ws-files-list'), 'file list');
-    // The empty part of the tree acts on the folder itself.
-    list.addEventListener('contextmenu', (event) => {
-      if (present(elementOf(event.target), 'target').closest('.ws-file-row')) return;
-      event.preventDefault();
-      showMenu(explorerMenuItems(project, root, null), { x: event.clientX, y: event.clientY });
+    // The empty part of the tree acts on the folder itself; files dropped from outside move in.
+    bindFileList(list, {
+      menu: at => showMenu(explorerMenuItems(project, root, null), at),
+      key: event => onExplorerKey(event, project, root, null, null),
+      paste: (folder, source) => explorerPaste(project, root, folder, source),
     });
-    list.addEventListener('keydown', (event) => { if (event.target === list) onExplorerKey(event, project, root, null, null); });
     renderTimeline(project, state);
     await renderFileTree(project, list, state);
   }

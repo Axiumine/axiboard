@@ -336,8 +336,11 @@ export function deleteSchedule(id: string) {
   return { ok: true };
 }
 
+/** What says where a task is and whether it is on: of its row, or of what the pages get. */
+type PlacedSchedule = Pick<ScheduleRow, 'id' | 'projectId' | 'trackId'> & { enabled: number | boolean };
+
 /** Why the project or the track of a task holds it back, or null. */
-function placePausedReason(row: ScheduleRow, projectId: string) {
+function placePausedReason(row: PlacedSchedule, projectId: string) {
   const project = db.getProject(projectId);
   if (!project) return 'project missing';
   if (project.status === 'done') return 'project done';
@@ -351,7 +354,7 @@ function placePausedReason(row: ScheduleRow, projectId: string) {
  * reopening resumes them, with nothing stored. So does turning conditions off,
  * for those that have one.
  */
-export function schedulePausedReason(row: ScheduleRow) {
+export function schedulePausedReason(row: PlacedSchedule) {
   if (!row.enabled) return 'off';
   const place = row.projectId ? placePausedReason(row, row.projectId) : null;
   if (place) return place;

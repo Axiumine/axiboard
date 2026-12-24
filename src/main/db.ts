@@ -7,6 +7,7 @@ import os from 'node:os';
 import * as starTints from '../../shared/src/star-tints';
 import { migrate, openDatabase } from './db-open';
 import { messageWindowDb } from './message-window-db';
+import { keepPlanMarks, rekeyPlanMarks } from './plan-marks';
 import type { SessionCacheFolderRow, SessionCacheInfoRow, SessionCacheListRow, SessionCacheRow } from './db-session-rows';
 import type { PlanDocRevisionRow, PlanDocRow, PlanEntryPatch, PlanEntryRow, PlanImportInput, PlanImportRow } from './plan-types';
 
@@ -79,7 +80,7 @@ interface ProjectRow {
   lspServers: string | null;
   icon: string | null;
   /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
-  planStore: string | null;
+  planStore: string | null; planDatesSince: string | null; // plan-marks.ts
 }
 
 interface ProjectFolderRow {
@@ -644,6 +645,7 @@ db.exec('CREATE INDEX IF NOT EXISTS idx_plan_entries_project ON plan_entries(pro
     })();
   }
 }
+keepPlanMarks(db); // when each entry was closed, and by whom
 // Every plan file read into the database, with its whole text: a second
 // backup besides the copy in the project folder.
 db.exec(`
@@ -900,7 +902,7 @@ const stmts = {
     VALUES (@projectId, @file, @kind, @importedAt, @sha256, @content, @backupPath, @revision)
   `),
   planImportsList: db.prepare<[string], PlanImportRow>('SELECT * FROM plan_imports WHERE projectId = ? ORDER BY id'),
-  projectPlanStoreSet: db.prepare<[string, string]>('UPDATE projects SET planStore = ? WHERE id = ?'),
+  projectPlanStoreSet: db.prepare<[string, string]>("UPDATE projects SET planStore = ?, planDatesSince = COALESCE(planDatesSince, strftime('%Y-%m-%dT%H:%M:%fZ', 'now')) WHERE id = ?"),
   planDocsDeleteByProject: db.prepare<[string]>('DELETE FROM plan_docs WHERE projectId = ?'),
   planRevisionsDeleteByProject: db.prepare<[string]>('DELETE FROM plan_doc_revisions WHERE projectId = ?'),
   planEntriesDeleteByProject: db.prepare<[string]>('DELETE FROM plan_entries WHERE projectId = ?'),
@@ -1188,9 +1190,9 @@ function listPlanLinks(projectId: string): PlanLinkRow[] {
   return stmts.planLinksByProject.all(projectId);
 }
 
-/** A session that started under a temporary id keeps its links once the real id is known. */
+/** A session that started under a temporary id keeps its links, and what it closed, once the real id is known. */
 function rekeyPlanLinks(fromId: string, toId: string): number {
-  return stmts.planLinksRekey.run(toId, fromId).changes;
+  return stmts.planLinksRekey.run(toId, fromId).changes + rekeyPlanMarks(db, fromId, toId);
 }
 
 function deleteProject(id: string, clean?: () => void): void {
@@ -1226,13 +1228,12 @@ function insertPlanEntry(row: PlanEntryRow): void {
   stmts.planEntryInsert.run(row);
 }
 
-const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'updatedAt', 'updatedBy'];
+const PLAN_ENTRY_PATCH_KEYS = ['text', 'done', 'position', 'phaseId', 'deletedAt', 'archivedAt', 'doneAt', 'doneBy', 'updatedAt', 'updatedBy'] as const;
 
 function updatePlanEntry(id: string, patch: PlanEntryPatch): number {
   const keys = PLAN_ENTRY_PATCH_KEYS.filter(key => key in patch);
   if (!keys.length) return 0;
-  const fields: Record<string, unknown> = { ...patch };
-  const values = keys.map(key => (fields[key] === undefined ? null : fields[key]));
+  const values = keys.map(key => patch[key] ?? null);
   return db.prepare(`UPDATE plan_entries SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
 }
 
@@ -1245,10 +1246,9 @@ function listPlanImports(projectId: string): PlanImportRow[] {
 }
 
 function updatePlanImport(id: number, patch: { kind?: string; backupPath?: string | null; revision?: number | null }): number {
-  const keys = ['kind', 'backupPath', 'revision'].filter(key => key in patch);
+  const keys = (['kind', 'backupPath', 'revision'] as const).filter(key => key in patch);
   if (!keys.length) return 0;
-  const fields: Record<string, unknown> = patch;
-  const values = keys.map(key => fields[key] ?? null);
+  const values = keys.map(key => patch[key] ?? null);
   return db.prepare(`UPDATE plan_imports SET ${keys.map(key => `${key} = ?`).join(', ')} WHERE id = ?`).run(...values, id).changes;
 }
 

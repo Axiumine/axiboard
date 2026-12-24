@@ -6,7 +6,7 @@
 // declared, as page globals, which the tests still drive a page by, are testing/page-names/views/project-page).
 // - shell-install.ts: the main area (which project view to show, the session hook, the Overview
 //   page, folder git state, the project's tab in its own window, track cards) and project-window.js.
-// - tabs-install.ts: Plan and Todos tabs, the side cards, the Settings tab, the Move popover.
+// - tabs-install.ts: Plan and Todos tabs, the Settings tab, the Move popover.
 // - ../activity/install.ts: the Activity tab's way to open a session (it imports the viewer, which imports this page).
 import { installActivity } from '../activity/install';
 import { installProjectShell } from './shell-install';

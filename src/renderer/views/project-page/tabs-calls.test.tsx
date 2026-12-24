@@ -6,13 +6,11 @@ import { describe, expect, test, vi } from 'vitest';
 
 const modules = vi.hoisted(() => {
   const lists = {
-    files: ['fileKey', 'fileContent', 'loadProjectFiles', 'toggleFileLine', 'appendTodo', 'planKindFor', 'openProjectFileInEditor'],
+    files: ['fileKey', 'loadProjectFiles', 'appendTodo'],
     planModel: ['planState', 'loadProjectPlan', 'linksFor', 'linkedSessions', 'phasePrompt', 'todoPrompt', 'planSignature'],
     planTab: ['renderPlanBody', 'renderTodosBody', 'reloadPlanAndRender'],
     inline: ['editItemInline'],
     startMenu: ['startItemRows', 'showStartItemMenu'],
-    recent: ['loadRecentFiles', 'recentFilesHtml'],
-    sideCards: ['renderSideCards'],
     settings: ['saveProjectIcon', 'chooseProjectIcon', 'flashSaved', 'showSavedFlash', 'shortPathLabel'],
     movePopover: ['closeProjectPopover'],
   };
@@ -23,8 +21,6 @@ const modules = vi.hoisted(() => {
     planTab: table(lists.planTab),
     inline: table(lists.inline),
     startMenu: table(lists.startMenu),
-    recent: table(lists.recent),
-    sideCards: table(lists.sideCards),
     settings: table(lists.settings),
     movePopover: table(lists.movePopover),
   };
@@ -36,8 +32,6 @@ vi.mock('./plan-model', () => modules.tables.planModel);
 vi.mock('./plan-tab', () => modules.tables.planTab);
 vi.mock('./InlineEdit', () => modules.tables.inline);
 vi.mock('./start-menu', () => modules.tables.startMenu);
-vi.mock('./recent-files', () => modules.tables.recent);
-vi.mock('./side-cards', () => modules.tables.sideCards);
 vi.mock('./settings', () => modules.tables.settings);
 vi.mock('./move-popover', () => modules.tables.movePopover);
 

@@ -50,7 +50,7 @@ ESLint on the whole tree and the tests with coverage load a computer for minutes
 
 ## The order of a release
 
-`release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
+`nightly-release.yml` starts `release.yml` on the latest tag at 03:00 Europe/Rome; pushing a tag starts nothing. `release.yml` is a chain: each job needs the one before it, so a failure skips everything that follows. The times are those of v1.16.1.
 
 | Step | Job | Time |
 |---|---|---|

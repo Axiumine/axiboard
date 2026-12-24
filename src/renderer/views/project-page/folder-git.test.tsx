@@ -18,7 +18,7 @@ vi.mock('./shell-state', () => ({ ui: () => ({ git: mocks.git }), projectViewerE
 vi.mock('../projects/helpers', () => ({ pathBasename: (path: string) => path.split('/').pop() ?? '' }));
 
 import {
-  FolderChip, FolderChipLabel, GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit, folderModeText,
+  FolderChip, FolderChipLabel, GIT_STATUS_TTL_MS, applyGitStatus, bindDetachButtons, folderBranch, folderChipLabel, folderGit,
   folderSettingsText, loadProjectGit, paintFolderChipLabels,
 } from './folder-git';
 import type { ShellFolder, ShellProject } from './shell-state';
@@ -38,7 +38,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   mocks.git.clear();
   mocks.viewer.current = null;
-  Object.assign(mocks.own, { folderModeText, folderSettingsText });
+  Object.assign(mocks.own, { folderSettingsText });
   window.api = partly<typeof window.api>(api);
 });
 
@@ -75,28 +75,22 @@ describe('what is known of a folder', () => {
   });
 });
 
-describe('folderModeText and folderSettingsText', () => {
+describe('folderSettingsText', () => {
   test('a worktree says its branch, whether it is modified, and where it comes from', () => {
-    expect(folderModeText(project, tree)).toBe('worktree · feat');
-    expect(folderModeText(project, bare)).toBe('worktree · ');
     expect(folderSettingsText(project, tree)).toBe('on feat · from /demo/alpha');
     expect(folderSettingsText(project, bare)).toBe('on  · from ');
     setGit({ '/demo/wt': { git: true, dirty: true } });
-    expect(folderModeText(project, tree)).toBe('worktree · feat · modified');
     expect(folderSettingsText(project, tree)).toBe('on feat · modified · from /demo/alpha');
   });
 
-  test('a folder in place says its branch and whether it is modified, or only that it is in place', () => {
-    expect(folderModeText(project, place)).toBe('in place');
+  test('a folder in place says its branch, whether it is modified and where it is, or only where it is', () => {
     expect(folderSettingsText(project, place)).toBe('/demo/alpha');
     setGit({ '/demo/alpha': { git: true, branch: 'main' } });
-    expect(folderModeText(project, place)).toBe('in place · main');
     expect(folderSettingsText(project, place)).toBe('on main · /demo/alpha');
     setGit({ '/demo/alpha': { git: true, branch: 'main', dirty: true } });
-    expect(folderModeText(project, place)).toBe('in place · main · modified');
     expect(folderSettingsText(project, place)).toBe('on main · modified · /demo/alpha');
     setGit({ '/demo/alpha': { git: false, dirty: true } });
-    expect(folderModeText(project, place)).toBe('in place');
+    expect(folderSettingsText(project, place)).toBe('/demo/alpha');
   });
 });
 
@@ -231,18 +225,16 @@ describe('loadProjectGit', () => {
 });
 
 describe('applyGitStatus', () => {
-  test('patches the chips, and the mode and settings rows, of the folders in place', () => {
+  test('patches the chips and the settings rows of the folders in place', () => {
     const viewer = document.createElement('div');
     viewer.id = 'viewer';
     viewer.innerHTML = `<span class="ws-chip" data-path="/demo/wt"><span class="ws-chip-label"></span></span>
-      <div class="ws-frow" data-path="/demo/alpha" data-detail="mode"><span class="ws-card-meta">old</span></div>
       <div class="ws-frow" data-path="/demo/alpha" data-detail="settings"><span class="ws-frow-detail">old</span></div>`;
     document.body.replaceChildren(viewer);
     mocks.viewer.current = byId('viewer');
     setGit({ '/demo/alpha': { git: true, branch: 'main' } });
     applyGitStatus(project);
     expect(first(viewer, '.ws-chip-label').textContent).toBe('wt · feat');
-    expect(first(viewer, '.ws-card-meta').textContent).toBe('in place · main');
     expect(first(viewer, '.ws-frow-detail').textContent).toBe('on main · /demo/alpha');
     expect(() => { applyGitStatus(partly<ShellProject>({ id: 'p1' })); }).not.toThrow();
   });

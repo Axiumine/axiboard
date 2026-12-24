@@ -38,7 +38,6 @@ export type LegacyEnv<W> = {
   observers: Array<{ type: string; observer: StandInObserver }>;
   close(): void;
   settle(rounds?: number): Promise<void>;
-  eval(code: 'recentFilesByProject'): Map<string, unknown>;
   eval(code: string): unknown;
   html(selector?: string): string;
   click(selector: string | Element): Promise<Element>;

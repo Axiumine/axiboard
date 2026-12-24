@@ -365,7 +365,9 @@
           "args": [
             "p2",
             "/home/user/demo-shop",
-            {}
+            {
+              "maxAge": 60000
+            }
           ]
         }
       ]
@@ -828,7 +830,9 @@
           "args": [
             "p2",
             "/home/user/demo-api",
-            {}
+            {
+              "maxAge": 60000
+            }
           ]
         }
       ]

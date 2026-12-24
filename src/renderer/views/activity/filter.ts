@@ -25,4 +25,4 @@ export function searchOf({ text, tool, onlyErrors, agent, signal }: ActionFilter
 export const isFiltering = ({ text, tool, onlyErrors, agent, signal }: ActionFilter): boolean => text.trim() !== '' || tool !== '' || onlyErrors || agent !== '' || !!signal;
 
 /** The actions a signal was counted from, and no other that has its words. */
-export const filterOfSignal = ({ kind, subject }: ActivitySignal): ActionFilter => ({ ...NO_FILTER, signal: { kind, subject } });
+export const filterOfSignal = ({ kind, subject }: Pick<ActivitySignal, 'kind' | 'subject'>): ActionFilter => ({ ...NO_FILTER, signal: { kind, subject } });

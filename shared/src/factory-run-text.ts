@@ -49,6 +49,13 @@ function runChips(facts: RunFacts): RunChip[] {
   return chips;
 }
 
+/** How the factory is in a few words: what holds it back first, else how many jobs run. */
+function runHeadline(chips: readonly RunChip[], running: number, concurrency: number): string {
+  const held = chips.at(0);
+  if (held) return held.label;
+  return running > 0 ? `Running ${running} of ${concurrency}` : 'Idle';
+}
+
 /** The slots of the factory: the jobs that run, of the jobs that may. */
 const slotsText = (running: number, concurrency: number): string => `Slots ${running}/${concurrency}`;
 
@@ -72,5 +79,5 @@ const RUN_TEXT = {
 /** The chip of a provider that takes no new stage (its quota is used up, or it needs a login), with the engine's reason. */
 const providerPauseText = (provider: StageProvider, reason: string): string => `${PROVIDER_LABELS[provider]} paused: ${reason}`;
 
-export { OPEN_APP_NOTE, PAUSED_BY, RUN_TEXT, machineText, providerPauseText, quotaText, runChips, slotsText, todayText };
+export { OPEN_APP_NOTE, PAUSED_BY, RUN_TEXT, machineText, providerPauseText, quotaText, runChips, runHeadline, slotsText, todayText };
 export type { RunChip, RunFacts };

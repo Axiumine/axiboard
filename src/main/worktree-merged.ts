@@ -35,27 +35,32 @@ interface Repository {
 const isDirectory = (p: string): boolean => !!fs.statSync(p, { throwIfNoEntry: false })?.isDirectory();
 
 /** Whether merging the commit into the base would change nothing. git older than 2.38 cannot say. */
-async function addsNothing(repo: string, base: string, head: string): Promise<boolean> {
+async function addsNothing(repo: string, { base, head }: MergedClaim, env?: NodeJS.ProcessEnv): Promise<boolean> {
+  const opts = env ? [{ env }] : [];
   const [merged, tree] = await Promise.all([
-    git.run(['merge-tree', '--write-tree', base, head], repo),
-    git.run(['rev-parse', '--verify', `${base}^{tree}`], repo),
+    git.run(['merge-tree', '--write-tree', base, head], repo, ...opts),
+    git.run(['rev-parse', '--verify', `${base}^{tree}`], repo, ...opts),
   ]);
   return merged.split('\n')[0] === tree;
 }
 
 /** Whether every commit of its own is in the base under another name, even if the base changed the same lines later. */
-async function everyCommitIsThere(repo: string, base: string, head: string): Promise<boolean> {
-  return await git.run(['rev-list', '--count', '--cherry-pick', '--right-only', `${base}...${head}`, '--'], repo) === '0';
+async function everyCommitIsThere(repo: string, { base, head }: MergedClaim, env?: NodeJS.ProcessEnv): Promise<boolean> {
+  return await git.run(['rev-list', '--count', '--cherry-pick', '--right-only', `${base}...${head}`, '--'], repo, ...(env ? [{ env }] : [])) === '0';
 }
 
-async function isContentIn(repo: string, base: string, head: string): Promise<boolean> {
+/**
+ * Whether all that the commit brings is in the base already, as after a squash or a rebase. What cannot be read proves
+ * nothing. `env` can say where git writes the trees it compares, and that it fetches nothing for it.
+ */
+export async function isContentIn(repo: string, base: string, head: string, env?: NodeJS.ProcessEnv): Promise<boolean> {
   // A merge with conflicts fails: it proves nothing.
-  if (await addsNothing(repo, base, head).catch(() => false)) return true;
-  return everyCommitIsThere(repo, base, head).catch(() => false);
+  if (await addsNothing(repo, { base, head }, env).catch(() => false)) return true;
+  return everyCommitIsThere(repo, { base, head }, env).catch(() => false);
 }
 
 /** "origin/main" is "main" to a pull request, and to the branch that is not to be removed. */
-async function localNameOf(repo: string, base: string): Promise<string> {
+export async function localNameOf(repo: string, base: string): Promise<string> {
   const remote = (await git.listBranches(repo)).remote.find(item => item.name === base);
   return remote ? base.slice(remote.remote.length + 1) : base;
 }
@@ -75,7 +80,7 @@ async function proofsOf(repo: string, base: string, branches: BranchAt[]): Promi
  * Whether a branch has no commits of its own (its reflog holds only its creation): most likely a worktree just made, not
  * finished work, so the renderer does not tick it. Without a reflog, a branch still at the base's tip counts.
  */
-async function isFresh(repo: string, item: GitWorktree, baseTip: string): Promise<boolean> {
+export async function isFresh(repo: string, item: GitWorktree, baseTip: string): Promise<boolean> {
   const log = await git.run(['log', '-g', '--format=%H', `refs/heads/${item.branch}`, '--'], repo).catch(() => null);
   if (log) return log.split('\n').filter(Boolean).length <= 1;
   return !!baseTip && item.head === baseTip;

@@ -5,17 +5,26 @@
 // sessions are indexed, and the windows go on meanwhile.
 import type Database from 'better-sqlite3';
 import { setTimeout as pause } from 'node:timers/promises';
+import { countActivity, type ActivityCounts, type CountAsk } from '../activity/counts';
 import { forgetBefore, forgetGone } from '../activity/forget';
 import type { CompactResult } from '../../../shared/src/maintenance-types';
 import { messageOf } from '../../common/unknown-values';
 import { compact, mergeSearch } from './compact';
 import { findPullRequests } from './find-pull-requests';
+import { measureProject, type MeasuredProject } from './project-bytes';
 
 /** What the worker is asked for. */
-export type MaintenanceJob = { kind: 'compact' } | { kind: 'merge-search' } | { kind: 'forget-gone' } | { kind: 'forget-before'; sessionIds: string[]; before: string } | { kind: 'find-pull-requests' };
+export type MaintenanceJob =
+  | { kind: 'compact' }
+  | { kind: 'merge-search' }
+  | { kind: 'forget-gone' }
+  | { kind: 'forget-before'; sessionIds: string[]; before: string }
+  | { kind: 'find-pull-requests' }
+  | { kind: 'measure-project'; projectId: string; sessionIds: string[]; before: string }
+  | ({ kind: 'count-activity' } & CountAsk);
 
 /** What came of it: `error` says why it was not done, in words for the user. */
-export type MaintenanceResult = { error: string } | { compacted: CompactResult & { ms: number } } | { done: true };
+export type MaintenanceResult = { error: string } | { compacted: CompactResult & { ms: number } } | { measured: MeasuredProject } | { counted: ActivityCounts } | { done: true };
 
 /** The pause between two steps of a long job, for the other writes. */
 const REST_MS = 20;
@@ -27,6 +36,8 @@ async function run(db: Database.Database, job: MaintenanceJob): Promise<Maintena
     const sizes = compact(db);
     return { compacted: { ...sizes, ms: Date.now() - started } };
   }
+  if (job.kind === 'measure-project') return { measured: measureProject(db, job) };
+  if (job.kind === 'count-activity') return { counted: countActivity(db, job) };
   if (job.kind === 'merge-search') await mergeSearch(db, rest);
   else if (job.kind === 'forget-gone') await forgetGone(db, rest);
   else if (job.kind === 'find-pull-requests') await findPullRequests(db, rest);

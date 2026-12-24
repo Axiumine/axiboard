@@ -23,6 +23,7 @@ import type { LaunchSpec } from '../../views/split/session-split';
 import { createTerminalEntry, destroySession, fitAndScroll, safeFit } from '../../terminal/terminal-manager';
 import { setSessionMcpActive } from '../../views/files/file-panel';
 import { openRawTerminalSession, resolveDefaultSessionOptions } from '../../views/dialogs/session-launch';
+import { isOverviewUnsaved, leaveOverview } from '../../views/overview/edit/leave';
 import { projectHelpers } from '../../views/projects/helpers-island';
 import { endTerminalReplay } from '../../views/session-window/session-window';
 import { refreshSidebar } from './sidebar-controls';
@@ -144,7 +145,13 @@ async function launchNewSessionNow(
 // brings the main window forward (views/sidebar/reveal.ts), and a session
 // window or a project window replaces it (wrapLaunchNewSession; in a test's
 // world, an assignment to the page global, which is this chain: replaceable.ts).
-const launchNewSessionChain = replaceable<LaunchNewSessionFn>((...args) => withReveal('launchNewSession', launchNewSessionNow)(...args));
+const launchNewSessionChain = replaceable<LaunchNewSessionFn>((...args) => withReveal('launchNewSession', launchOnceLeft)(...args));
+
+/** One that comes on screen takes the place of the Overview, which may have something to save before. */
+function launchOnceLeft(...args: Parameters<LaunchNewSessionFn>): Promise<string | undefined> {
+  if (args[2]?.focus === false || !isOverviewUnsaved()) return launchNewSessionNow(...args);
+  return leaveOverview().then(left => (left ? launchNewSessionNow(...args) : undefined));
+}
 
 /** Start a new session (through its wrappers: wrapLaunchNewSession). */
 export function launchNewSession(project: LaunchProject, sessionOptions?: Rec | null, options?: LaunchNewSessionOptions): Promise<string | undefined> {
@@ -288,9 +295,15 @@ function startedAgain(pending: PendingSession | undefined, picked?: Rec | null):
   if (pending.launch) pending.launch = startedLaunch(relaunchOptions(pending.launch.options, picked));
 }
 
-/** How a session is opened: `showFailure` false when the one who asks says itself why it could not start. */
+/** How a session is opened: `showFailure` false when the one who asks says itself why it could not start, `isShown` false for one that starts where it does not take the place of what is on screen. */
 export interface OpenHow {
   showFailure?: boolean;
+  isShown?: boolean;
+}
+
+/** What was started comes in front of what is on screen, unless who asked says not to. */
+function bringForward(sessionId: string, how: OpenHow | undefined): void {
+  if (how?.isShown !== false) showSession(sessionId);
 }
 
 /**
@@ -345,7 +358,7 @@ async function openSessionNow(session: AppSession, customOptions?: Rec | null, h
 
   startedAgain(pending, customOptions);
 
-  showSession(sessionId);
+  bringForward(sessionId, how);
   void pollActiveSessions();
 }
 

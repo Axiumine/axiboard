@@ -1,25 +1,35 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View, type ViewInstance } from 'react-native';
 
 import { boardOf, inboxOf, jobById, reportButtons, reportOf } from '@/factory/jobs-model';
-import { useOpenJob } from '@/factory/job-store';
+import { LIST, useJobStore, useOpenJob, type Asked } from '@/factory/job-store';
 import { emptyJobsText, jobBesideList } from '@/factory/run-model';
 import { useAreaWidth } from '@/layout/size';
 import type { Project } from '@/projects/model';
 import { colors, spacing } from '@/theme';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import { Section } from '../project/Section';
+import { Sought } from '../project/Sought';
 import { takesMessages } from '@/factory/job-model';
 import { FactoryJobDetail } from './FactoryJobDetail';
 import { FactoryBoardRow, FactoryInboxRow } from './FactoryJobRow';
 import { useJobWords } from './FactoryJobWords';
 import { FactoryReport } from './FactoryReport';
 
+type ListProps = {
+  project: Project;
+  state: FactoryStateDto;
+  now: number;
+  full: boolean;
+  /** Scrolls to what a widget of the Overview asked for. */
+  onReveal: (row: ViewInstance) => void;
+};
+
 /** The report, what waits for the user and the board by stage: the desktop's inbox and board as lists. Tapping a job opens it. */
-function JobsList({ project, state, now, full, onOpen }: { project: Project; state: FactoryStateDto; now: number; full: boolean; onOpen: (jobId: string) => void }) {
-  const { ask, busy, send, element } = useJobWords(project.id, 'list');
+function JobsList({ project, state, now, full, asked, onOpen, onReveal }: ListProps & { asked: Asked | null; onOpen: (jobId: string) => void }) {
+  const { ask, busy, send, element } = useJobWords(project.id, LIST);
   const [showAll, setShowAll] = useState(false);
   const report = reportOf(state);
   const parts = inboxOf(state.jobs);
@@ -32,7 +42,12 @@ function JobsList({ project, state, now, full, onOpen }: { project: Project; sta
         <Section key={part.key} title={`${part.label} · ${part.rows.length}`}>
           {part.rows.map((row) => {
             const job = jobById(state, row.id);
-            return job ? <FactoryInboxRow key={row.id} projectId={project.id} row={row} job={job} busy={busy} onWords={ask} onSend={(action) => { void send(action); }} onOpen={onOpen} /> : null;
+            const isAsked = !!asked?.at && asked.jobId === row.id;
+            return job ? (
+              <Sought key={row.id} isWanted={isAsked} onReveal={onReveal}>
+                <FactoryInboxRow projectId={project.id} row={row} job={job} busy={busy} isSpecAsked={isAsked && asked?.at === 'spec'} onWords={ask} onSend={(action) => { void send(action); }} onOpen={onOpen} />
+              </Sought>
+            ) : null;
           })}
         </Section>
       ))}
@@ -59,14 +74,21 @@ function JobsList({ project, state, now, full, onOpen }: { project: Project; sta
  * while the tab is behind another: its job's live log is not read then. `full` is whether the computer has the whole tab: when it has
  * not, the report is read only (an older computer refuses its buttons).
  */
-export function FactoryJobsSection({ project, state, now, full, active = true }: { project: Project; state: FactoryStateDto; now: number; full: boolean; active?: boolean }) {
+export function FactoryJobsSection({ project, state, now, full, active = true, onReveal }: ListProps & { active?: boolean }) {
   const [openId, open] = useOpenJob(project.id);
   const width = useAreaWidth();
   const wide = jobBesideList(width);
   const job = jobById(state, openId);
-  const list = <JobsList project={project} state={state} now={now} full={full} onOpen={open} />;
+  const asked = useJobStore((store) => store.asked[project.id] ?? null);
+  const seek = useJobStore((store) => store.seek);
+  const reveal = (row: ViewInstance) => { onReveal(row); seek(project.id, null); };
+  const list = <JobsList project={project} state={state} now={now} full={full} asked={asked} onOpen={open} onReveal={reveal} />;
   if (!job) return list;
-  const detail = <FactoryJobDetail projectId={project.id} job={job} messages={takesMessages(state)} watching={active} onBack={() => open(null)} />;
+  const detail = (
+    <Sought isWanted={!asked?.at && asked?.jobId === job.id} onReveal={reveal}>
+      <FactoryJobDetail projectId={project.id} job={job} messages={takesMessages(state)} watching={active} onBack={() => open(null)} />
+    </Sought>
+  );
   return wide ? <View style={styles.beside}><View style={styles.pane}>{list}</View><View style={styles.pane}>{detail}</View></View> : detail;
 }
 

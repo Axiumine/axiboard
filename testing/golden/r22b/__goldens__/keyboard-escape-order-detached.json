@@ -78,6 +78,13 @@
           ]
         },
         {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
+        },
+        {
           "method": "setFrontSession",
           "args": [
             "b1"
@@ -211,7 +218,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the child window)",
@@ -235,6 +242,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "listDrafts",
@@ -442,7 +456,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 1 in the sidebar's window",
@@ -473,7 +487,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 2 in the sidebar's window",
@@ -504,7 +518,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 3 in the sidebar's window",
@@ -535,7 +549,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 4 in the sidebar's window",
@@ -566,7 +580,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 5 in the sidebar's window",
@@ -597,7 +611,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "the overview with a1 maximized, a menu and a prompt dialog over it (last key in the main window)",
@@ -685,7 +699,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 1 in the main window",
@@ -716,7 +730,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 2 in the main window",
@@ -772,7 +786,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 3 in the main window",
@@ -803,7 +817,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 4 in the main window",
@@ -834,7 +848,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "Escape 5 in the main window",
@@ -865,7 +879,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "a menu in the sidebar window, the overview and a maximized card behind",
@@ -917,7 +931,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 1 in the main window",
@@ -948,7 +962,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 2 in the main window",
@@ -1004,7 +1018,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "a menu in the sidebar window (opened by a press there), a React dialog in the main window, a1 maximized",
@@ -1064,7 +1078,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 1 in the sidebar's window",
@@ -1095,7 +1109,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 2 in the sidebar's window",
@@ -1124,7 +1138,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 3 in the sidebar's window",
@@ -1153,7 +1167,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "Escape 4 in the sidebar's window",
@@ -1182,7 +1196,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

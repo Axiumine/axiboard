@@ -28,6 +28,7 @@ import { openFilesSearch } from './search';
 import type { PaletteCommand } from '../palette/palette-commands';
 import { currentPlace } from '../../app/nav/current-place';
 import { projectOf } from '../../app/shortcuts/new-here';
+import { isOverviewUnsaved, leaveOverview } from '../overview/edit/leave';
 import { showPageTab } from '../project-page/routing';
 import type { QuickOpenFile } from './quick-open-match';
 
@@ -211,6 +212,7 @@ function QuickOpen({ files: source, commands, jumps, sessions, symbols, initial,
 /** Show a file in the Files tab, with its folder to the front; the tab is brought on screen when it is not. */
 async function showFile(project: TabProject, body: HTMLElement | null, { folder, rel }: QuickOpenFile): Promise<void> {
   if (!body?.offsetParent) {
+    if (isOverviewUnsaved() && !await leaveOverview()) return;
     filesUi(project).root = folder;
     showPageTab(project, 'files');
   } else if (folder !== currentFilesRoot(project)) {

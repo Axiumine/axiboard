@@ -19,7 +19,7 @@
 // phone may send is exactly what the desktop takes.
 
 import { allow } from './remote-api';
-import { fields, isBool, isPath, isPlainObject, isString, oneOf, optional, type Check } from './remote-checks';
+import { fields, isBool, isMaxAge, isPath, isPlainObject, isString, oneOf, optional, type Check } from './remote-checks';
 import { checkParams } from './pull-request-edits';
 import { fieldsOf, isList } from '../common/unknown-values';
 
@@ -35,7 +35,7 @@ const isJobId: Check = v => typeof v === 'number' && Number.isSafeInteger(v) && 
 const isQuery: Check = v => typeof v === 'string' && v.length <= 200;
 const isText: Check = v => typeof v === 'string' && v.length <= 65536;
 
-const LIST_OPTS = optional(fields({ remote: optional(isRemote) }));
+const LIST_OPTS = optional(fields({ remote: optional(isRemote), maxAge: optional(isMaxAge) }));
 const PAGE_OPTS = fields({
   remote: optional(isRemote),
   states: arrayOf(oneOf('CLOSED', 'MERGED'), 2),

@@ -6,6 +6,7 @@
 import type { CommandId } from '../../../common/shortcuts/commands';
 import type { MenuItem } from '../../ui/menu-model';
 import { switchChatAndTerminal } from '../../views/chat/chat-mode';
+import { askEdit } from '../../views/overview/edit/open-edits';
 import { selectProject } from '../../views/projects/drawers-render';
 import { E } from '../../views/projects/list-env';
 import { sessionMenuItems } from '../../views/projects/menus-items';
@@ -51,6 +52,15 @@ const projectTab = (tab: string): Run => inProject((project) => {
   button()?.click();
 });
 
+/** The Overview of the project where the user is, open for editing. A tab's own window moves to it, unless the Overview has a window too, which then does it. */
+const editOverview = inProject(async (project) => {
+  if (projectWindow()) {
+    if (await window.api.askTabWindow('overview', { op: 'edit-overview' }, [])) return;
+    queryInPage<HTMLElement>('.ws-window-tab-btn[data-window-tab="overview"]')?.click();
+  } else projectTab('overview')();
+  askEdit(project.id);
+});
+
 const inMainWindow = (run: Run): Run => () => { if (!projectWindow() && !sessionWindow()) run(); };
 const press = (selector: string): Run => inMainWindow(() => { queryInPage<HTMLElement>(selector)?.click(); });
 
@@ -93,6 +103,7 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'new-schedule': inProject(project => E.showScheduleDialog({ projectId: project.id, trackId: null, project })),
   'new-squad': inProject(project => E.showSquadDialog(project)),
   'project-note': inProject(project => E.openProjectNote(project)),
+  'edit-overview': editOverview,
 
   'project-overview': projectTab('overview'),
   'project-sessions': projectTab('session'),

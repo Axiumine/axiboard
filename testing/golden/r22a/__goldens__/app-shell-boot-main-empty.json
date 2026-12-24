@@ -620,6 +620,12 @@
           "args": []
         },
         {
+          "method": "onChosenRemoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionDetected",
           "args": [
             "[fn]"
@@ -723,6 +729,18 @@
         },
         {
           "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOverviewCloseAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
           "args": [
             "[fn]"
           ]
@@ -1173,6 +1191,10 @@
           "args": []
         },
         {
+          "method": "getChosenRemotes",
+          "args": []
+        },
+        {
           "method": "getNotifications",
           "args": [
             "unread"
@@ -1249,7 +1271,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     }
   ]
 }

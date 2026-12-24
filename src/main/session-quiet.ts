@@ -31,8 +31,12 @@ export interface QuietSession {
   _titleAttention?: boolean;
   _needsAttention?: boolean;
   _confirming?: boolean;
+  /** Its terminal was running before the app started (app/hc-adopt.ts). */
+  adopted?: boolean;
   /** What get-session-states says of it (session-states.ts); none while it is not quiet. */
   _quiet?: SessionQuiet;
+  /** Since when it works, for the Overview; none while it does not, or when the app was not there when it began. */
+  _workingSince?: number;
 }
 
 export interface SessionQuietDeps {
@@ -54,6 +58,8 @@ interface Turn {
   /** When it went idle, while it is not known whether the turn is over. */
   idleAt?: number;
   told: boolean;
+  /** `since` is when it began, not only when the app came to know of it. */
+  isWhole: boolean;
 }
 
 const asksUser = (session: QuietSession): boolean => !!(session._titleAttention || session._needsAttention || session._confirming);
@@ -64,6 +70,8 @@ class QuietWatch {
   readonly #deps: SessionQuietDeps;
   readonly #now: () => number;
   readonly #turns = new WeakMap<QuietSession, Turn>();
+  /** Those seen while they did not work: a turn of theirs that begins is heard of. */
+  readonly #rested = new WeakSet<QuietSession>();
   #lookedAt: number;
   /** When the computer last woke: what slept with it is not late. */
   #awakeSince = 0;
@@ -113,21 +121,28 @@ class QuietWatch {
         delete turn.idleAt;
         return turn;
       }
-      const began: Turn = { since: now, told: false };
+      const began: Turn = { since: now, told: false, isWhole: !session.adopted || this.#rested.has(session) };
       this.#turns.set(session, began);
       return began;
     }
+    this.#rested.add(session);
     if (turn) turn.idleAt ??= now;
     return turn;
   }
 
   #lookAt(sessionId: string, session: QuietSession): void {
     const turn = session.exited ? undefined : this.#turnOf(session);
+    this.#noteWork(session, turn);
     const quiet = turn && !asksUser(session) && this.#deps.settings().isOn ? this.#quietOf(sessionId, turn) : null;
     this.#publish(sessionId, session, quiet);
     if (turn && quiet) this.#tell(sessionId, turn, quiet);
     // Over, and nothing hangs: it is not looked into again.
     else if (turn?.idleAt !== undefined && this.#now() - turn.idleAt >= BETWEEN_STEPS_MS) this.#turns.delete(session);
+  }
+
+  #noteWork(session: QuietSession, turn: Turn | undefined): void {
+    if (turn?.isWhole && turn.idleAt === undefined) session._workingSince = turn.since;
+    else delete session._workingSince;
   }
 
   #tell(sessionId: string, turn: Turn, quiet: SessionQuiet): void {

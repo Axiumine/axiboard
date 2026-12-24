@@ -48,9 +48,13 @@ export interface PlanEntryRow {
   deletedAt: string | null;
   /** When a phase or a todo went into the archive, null while it is active. An item has none: it goes with its phase. */
   archivedAt: string | null;
+  /** When it was closed (plan-marks.ts), null while it is open and for what was closed before this was kept. */
+  doneAt: string | null;
+  /** The session that closed it, an app outside Axiboard ('client:<id>') or the factory; null for the user, and with no date. */
+  doneBy: string | null;
 }
 
-export type PlanEntryPatch = Partial<Pick<PlanEntryRow, 'text' | 'done' | 'position' | 'phaseId' | 'deletedAt' | 'archivedAt' | 'updatedAt' | 'updatedBy'>>;
+export type PlanEntryPatch = Partial<Pick<PlanEntryRow, 'text' | 'done' | 'position' | 'phaseId' | 'deletedAt' | 'archivedAt' | 'doneAt' | 'doneBy' | 'updatedAt' | 'updatedBy'>>;
 
 /**
  * A file read into the database: at the move ('migration'), or written by a

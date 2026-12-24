@@ -63,5 +63,5 @@ function parseShortStat(output: string | null | undefined): ShortStat {
   return { insertions: countOf(text, ' insertion'), deletions: countOf(text, ' deletion') };
 }
 
-export { parsePorcelain, parseShortStat };
-export type { PorcelainChange, ShortStat };
+export { parsePorcelain, parseShortStat, statusOf };
+export type { ChangeStatus, PorcelainChange, ShortStat };

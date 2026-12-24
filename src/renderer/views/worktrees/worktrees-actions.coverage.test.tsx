@@ -7,6 +7,8 @@ import { act, fireEvent } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { pageDeps, pageHas } from './page-deps';
 import { pickOf } from '../../../../testing/cov24-helpers';
+import { gitGraphAsk } from '../git-graph/asked';
+import { gitGraphState } from '../git-graph/state';
 import { createWorktreeActions, defaultEnv, wtActiveBody, wtApi, wtHomeDir, wtJustRead, wtTabState } from './worktrees-actions';
 import type { WtActionProject, WtApiResult } from './worktrees-actions';
 
@@ -113,6 +115,18 @@ describe('opening a folder in the Git views', () => {
     expect(tab).toHaveBeenCalledWith(project.id);
     expect(graph).not.toHaveBeenCalled();
     expect(view).not.toHaveBeenCalled();
+  });
+
+  test('its Uncommitted Changes are asked of the History, in place of a commit asked for before', () => {
+    vi.spyOn(pageDeps, 'gitTabState').mockReturnValue({ selectedRepo: null });
+    vi.spyOn(pageDeps, 'setProjectGitView').mockReturnValue(undefined);
+    vi.spyOn(pageDeps, 'showProjectTab').mockReturnValue(undefined);
+    const state = gitGraphState('asked-changes');
+    gitGraphAsk(state, { pendingFocusHash: 'a1' });
+    vi.spyOn(pageDeps, 'gitGraphState').mockReturnValue(state);
+    createWorktreeActions().openInGitTab(project, { path: '/code/app' });
+    expect(state.pendingUncommittedRepo).toBe('/code/app');
+    expect(state.pendingFocusHash).toBeUndefined();
   });
 });
 

@@ -67,7 +67,6 @@
           "chipHtml": [
             "<span class=\"ws-chip-name\">alpha-app</span><span class=\"ws-chip-sep\"> · </span><b class=\"ws-chip-branch\">main</b>"
           ],
-          "mode": "in place · main · modified",
           "settings": "on main · modified · /demo/alpha-app"
         },
         "alpha-wt": {
@@ -81,7 +80,6 @@
           "chipHtml": [
             "<span class=\"ws-chip-name\">alpha-wt</span><span class=\"ws-chip-sep\"> · </span><b class=\"ws-chip-branch\">feature-x</b>"
           ],
-          "mode": "worktree · feature-x",
           "settings": "on feature-x · from /demo/alpha-app"
         },
         "plain": {
@@ -93,7 +91,6 @@
           "chipHtml": [
             "<span class=\"ws-chip-name\">plain</span>"
           ],
-          "mode": "in place",
           "settings": "/demo/plain"
         },
         "unread": {
@@ -103,7 +100,6 @@
           "chipHtml": [
             "<span class=\"ws-chip-name\">unread</span>"
           ],
-          "mode": "in place",
           "settings": "/demo/unread"
         },
         "unread-wt": {
@@ -113,7 +109,6 @@
           "chipHtml": [
             "<span class=\"ws-chip-name\">unread-wt</span>"
           ],
-          "mode": "worktree · ",
           "settings": "on  · from "
         }
       },

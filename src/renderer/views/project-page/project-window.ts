@@ -16,7 +16,9 @@ import { projectWindow as stateProjectWindow, setProjectWindowInfo } from '../..
 import { wrapShowSession } from '../../terminal/terminal-manager';
 import { wrapSelectSession } from '../stopped-session/stopped-session';
 import { startFailedElsewhere, wrapOpenRawTerminalSession } from '../dialogs/session-launch';
+import { isOverviewUnsaved, leaveOverview } from '../overview/edit/leave';
 import { projectsUi } from '../projects/helpers-island';
+import { optionalApi } from '../../state/optional-api';
 import type { ShellProject } from './shell-state';
 import { present } from '../../../common/present';
 import { fieldsOf, isRecord } from '../../../common/unknown-values';
@@ -51,7 +53,7 @@ export const PROJECT_WINDOW_TAB_LABELS: Record<string, string> = { overview: 'Ov
 export const PROJECT_WINDOW_TAB_ORDER: readonly string[] = ['overview', 'plan', 'todos', 'files', 'git', 'hg', 'queue', 'factory', 'activity', 'knowledge', 'env', 'settings'];
 
 /** What the main window does for this one (main.js PROJECT_WINDOW_RUN). */
-export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession'];
+export const PROJECT_WINDOW_RUN: readonly string[] = ['openSession', 'selectSession', 'showSession', 'launchNewSession', 'openRawTerminalSession', 'openConversation', 'openStartedSession', 'restartSession', 'runSessionsAction'];
 
 /** `name` run in the main window with what it is given: it stands for the function of that name, whose answer is the main window's. */
 function relay(name: string): (...args: unknown[]) => never;
@@ -121,6 +123,7 @@ export function installProjectWindow(): ProjectWindowInfo | null {
 export async function switchProjectWindowTab(project: ShellProject, tab: string): Promise<void> {
   const win = projectWindow();
   if (!win || win.tab === tab || !PROJECT_WINDOW_TAB_LABELS[tab]) return;
+  if (isOverviewUnsaved() && !await leaveOverview()) return;
   let result: unknown;
   try { result = await window.api.switchProjectWindowTab(tab); } catch { return; }
   if (!fieldsOf(result).switched) return;
@@ -161,6 +164,9 @@ export function renderGitFileWindow(project: ShellProject, body: HTMLElement): v
   void call.gitGraphRenderFileWindow(body, project.id, present(present(projectWindow(), 'project window').file, 'file'));
 }
 
+/** What the Overview in another window asked for while this one was loading comes now (views/overview/grid-island.ts). */
+const tellReady = (): void => { optionalApi()?.tabWindowReady?.(); };
+
 /** A project window's page, once the projects are loaded: its project on its tab. */
 export function showProjectWindow(): void {
   app.activeTab = 'projects';
@@ -172,9 +178,11 @@ export function showProjectWindow(): void {
   if (!project) {
     document.title = 'Project not found';
     placeholder.style.display = '';
+    tellReady();
     return;
   }
   projectsUi().selectedProjectId = project.id;
   call.setProjectTab(project, PROJECT_WINDOW_TAB_LABELS[win.tab] ? win.tab : 'overview');
   call.drawWithFilesViewFromMain(project, () => own.showProjectOverview());
+  tellReady();
 }

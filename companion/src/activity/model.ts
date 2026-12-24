@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { ACTIVITY_USES, UNTYPED_NAME, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel, weekCost } from '@axiboard/shared/activity-text';
+import { ACTIVITY_USES, REVIEW_QUESTION, UNTYPED_NAME, cliLabel, costText, formatCost, formatDuration, formatTokens, shortTarget, times, tokenTotal, toolLabel, weekCost } from '@axiboard/shared/activity-text';
 import type {
   ActionState, ActivityAction, ActivityOverview, ActivityProgress, ActivitySearch, ActivitySession, ActivitySettings, ActivityUsage, ActivityUse, ActivityWeek,
 } from '@axiboard/shared/activity-types';
@@ -218,11 +218,7 @@ export const INDEX_OFF_CONFIRM = {
   confirm: 'Turn off and delete',
 };
 
-export const REVIEW_CONFIRM = {
-  title: 'Review the sessions?',
-  message: 'This starts a session in the project that reads what the last sessions did and proposes, as todos, what would make the next ones work better. It changes no file.',
-  confirm: 'Start the review',
-};
+export const REVIEW_CONFIRM = { ...REVIEW_QUESTION, confirm: 'Start the review' };
 
 /** One more line for a review: when it was done and what it proposed. */
 export function reviewRow(review: { at: string; sessions: number; todos: { done: boolean }[] }): { title: string; detail: string } {

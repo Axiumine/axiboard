@@ -25,7 +25,7 @@ import { wtTabState } from '../worktrees/worktrees-actions';
 import { publishRepoRow, readForges, resetGitBars } from './bar-state';
 import * as Parts from './GitWorkspaceParts';
 import {
-  gitChangesConfirm, gitDiffLines, gitTabState, installGitWorkspace, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView,
+  gitChangesConfirm, gitDiffLines, gitTabState, installGitWorkspace, pageDeps, projectGitView, renderProjectGitWorkspace, setProjectGitView, shownGitRepo,
 } from './workspace';
 import { functionsOf, must } from '../../../../testing/must';
 
@@ -141,6 +141,15 @@ describe('setProjectGitView carries the repositories shown to the next view', ()
     expect(projectGitView(id)).toBe('history');
     expect(projectGitView(null)).toBe('history');
     expect(projectGitView({ id })).toBe('history');
+  });
+
+  test('the repository shown is the one of the view the tab is on', () => {
+    expect(shownGitRepo(id)).toBeNull();
+    states.history.selectedRepo = '/w/a';
+    states.pulls.selectedRepo = '/w/b';
+    expect(shownGitRepo(id)).toBe('/w/a');
+    gitTabState(id).workspaceView = 'pulls';
+    expect(shownGitRepo(id)).toBe('/w/b');
   });
 
   test('the primary repository goes to a view that shows one repository only', () => {

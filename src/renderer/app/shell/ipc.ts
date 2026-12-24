@@ -24,9 +24,9 @@ import { refreshSidebar } from './sidebar-controls';
 import { destroySession, rekeyTerminalHistory, wasIntentionalExit } from '../../terminal/terminal-manager';
 import { moveTerminalOutput, receiveTerminalOutput } from '../../terminal/terminal-output';
 import { dropChatDraft, rekeyChatDraft } from '../../views/chat/chat-drafts';
-import { forgetStale, isRestarting } from '../../views/project-env/stale-store';
 import { rekeyFilePanelState } from '../../views/files/file-panel';
 import { loadProjects } from './projects';
+import { isRestarting } from './restarting';
 import { gridCards } from '../../views/grid/grid-view';
 import { projectHelpers } from '../../views/projects/helpers-island';
 
@@ -79,12 +79,11 @@ function endLiveFigures(sessionId: string): void {
 }
 
 /**
- * What every ended process takes with it. True when it was stopped to be resumed at once (StaleSessions.tsx):
+ * What every ended process takes with it. True when it was stopped to be resumed at once (restart-session.ts):
  * its terminal, its row and what is typed in its Chat then stay.
  */
 function endedToBeResumed(sessionId: string): boolean {
   endLiveFigures(sessionId);
-  forgetStale(sessionId);
   if (!isRestarting(sessionId)) return false;
   void pollActiveSessions();
   return true;

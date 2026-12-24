@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import * as SettingsModel from '../../../../shared/src/settings-model';
+import type { LocalModelState } from '../../../common/ipc/local-model-api';
 import type { CodexModelAnswer } from '../../../common/ipc/types';
 import type { PatchSettingAnswer } from '../../../common/ipc/settings-answers';
 import { FieldState } from './field-state';
@@ -22,6 +23,8 @@ const tell = (change: Change): void => { listeners.at(-1)?.(change); };
 const api = {
   getCodexModels: vi.fn<() => Promise<CodexModelAnswer[]>>(),
   patchSetting: vi.fn<(key: string, patch: Settings) => Promise<PatchSettingAnswer | null>>(),
+  getLocalModel: vi.fn<() => Promise<LocalModelState | null>>(),
+  onLocalModelChanged: vi.fn<(listener: (state: LocalModelState) => void) => () => void>(() => () => undefined),
   onGlobalSettingsChanged: vi.fn((listener: (change: Change) => void) => { listeners.push(listener); return () => undefined; }),
 };
 const settle = (): Promise<void> => act(async () => { for (let turn = 0; turn < 8; turn++) await Promise.resolve(); });
@@ -49,6 +52,7 @@ const CODEX = { workSessionsProvider: 'codex', workSessionsModel: 'gpt-b', workS
 beforeEach(() => {
   vi.clearAllMocks();
   api.getCodexModels.mockResolvedValue(MODELS);
+  api.getLocalModel.mockResolvedValue(null);
   api.patchSetting.mockImplementation((_key, patch) => { saved = { ...saved, ...patch }; return Promise.resolve({ ok: true, settings: saved }); });
   Reflect.set(window, 'api', api);
 });
@@ -210,4 +214,20 @@ test('without the list of Codex nothing is said to be missing', async () => {
     expect([notices(), suggested(nameOf(SESSIONS, 'Model'))]).toEqual([[], []]);
     cleanup();
   }
+});
+
+test('the local model is picked among those that Ollama has on this computer, or written', async () => {
+  const model = (name: string, isInstalled: boolean) => ({ name, bytes: 1, isInstalled, about: '' });
+  const state: LocalModelState = { isRunning: true, chosen: '', models: [model('mine', true), model('not-here', false)], download: null, problem: null };
+  api.getLocalModel.mockResolvedValue(state);
+  await show();
+  expect(suggested(nameOf(REASONING, 'Model'))).toEqual(['mine']);
+  act(() => { api.onLocalModelChanged.mock.calls.at(-1)?.[0]({ ...state, models: [model('mine', true), model('not-here', true)] }); });
+  expect(suggested(nameOf(REASONING, 'Model'))).toEqual(['mine', 'not-here']);
+  await write(nameOf(REASONING, 'Model'), 'not-here');
+  expect(api.patchSetting).toHaveBeenCalledWith('global', { workReasoningModel: 'not-here' });
+  cleanup();
+  api.getLocalModel.mockRejectedValue(new Error('gone'));
+  await show();
+  expect(suggested(nameOf(REASONING, 'Model'))).toEqual([]);
 });

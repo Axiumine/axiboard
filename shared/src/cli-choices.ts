@@ -34,6 +34,9 @@ function cliChoices(clis: readonly ListedCli[], codexModels: readonly ListedCode
   return clis.map(({ id, enabled }) => ({ cli: id, on: enabled, ...(enabled ? choices[id] : {}) }));
 }
 
+/** The choices with the models Ollama has on this computer among them, as those of the provider "local". */
+const withLocalModels = (clis: readonly CliChoices[], models: readonly string[]): CliChoices[] => [...clis, { cli: 'local', on: true, models: [...models] }];
+
 /** What the settings offer for a provider: names of models, and the efforts, null when they can only be written. */
 interface WorkOptions { models: string[]; efforts: string[] | null }
 
@@ -48,10 +51,10 @@ function workOptions(clis: readonly CliChoices[], provider: string, model: strin
       return { models, efforts: own.length ? own : codexEfforts };
     }
     case 'opencode': return { models, efforts: null };
-    // The local model: the names that Ollama has on this computer go here, once the app asks it.
-    default: return { models: [], efforts: [] };
+    // The local model, which takes no effort, and no provider at all.
+    default: return { models, efforts: [] };
   }
 }
 
 export type { CliChoices, WorkOptions };
-export { cliChoices, workOptions };
+export { cliChoices, withLocalModels, workOptions };

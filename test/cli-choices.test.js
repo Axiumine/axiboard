@@ -6,7 +6,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { cliChoices, workOptions } = require(srcPaths.file('shared/src/cli-choices'));
+const { cliChoices, withLocalModels, workOptions } = require(srcPaths.file('shared/src/cli-choices'));
 
 const HARNESSES = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: true }];
 const CODEX = [
@@ -37,8 +37,10 @@ test('for a model that is not listed, or says none, every effort of the CLI', ()
   assert.deepEqual(workOptions([], 'claude', '').models, []);
 });
 
-test('OpenCode has no list here, the local model has none yet, and nobody has nothing', () => {
+test('OpenCode has no list here, the local model has the one of Ollama once it is read, and nobody has nothing', () => {
   assert.deepEqual(workOptions(CLIS, 'opencode', 'a/b'), { models: [], efforts: null });
   assert.deepEqual(workOptions(CLIS, 'local', ''), { models: [], efforts: [] });
-  assert.deepEqual(workOptions(CLIS, '', ''), { models: [], efforts: [] });
+  const all = withLocalModels(CLIS, ['qwen3.5:4b', 'mine']);
+  assert.deepEqual(workOptions(all, 'local', 'mine'), { models: ['qwen3.5:4b', 'mine'], efforts: [] });
+  assert.deepEqual([all.slice(0, -1), workOptions(all, '', '')], [CLIS, { models: [], efforts: [] }]);
 });

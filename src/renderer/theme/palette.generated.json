@@ -821,6 +821,14 @@
    "kind": "plain",
    "text": "#ff5050"
   },
+  "--axc-plain-3fb950": {
+   "kind": "plain",
+   "text": "#3fb950"
+  },
+  "--axc-plain-f0b060": {
+   "kind": "plain",
+   "text": "#f0b060"
+  },
   "--axc-plain-00000099": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.6)"
@@ -1549,10 +1557,6 @@
    "kind": "plain",
    "text": "#ff79c6"
   },
-  "--axc-plain-3fb950": {
-   "kind": "plain",
-   "text": "#3fb950"
-  },
   "--axc-plain-f5c518": {
    "kind": "plain",
    "text": "#f5c518"
@@ -1588,10 +1592,6 @@
   "--axc-plain-f0b0600d": {
    "kind": "plain",
    "text": "rgba(240,176,96,0.05)"
-  },
-  "--axc-plain-f0b060": {
-   "kind": "plain",
-   "text": "#f0b060"
   },
   "--axc-plain-c8c8d8": {
    "kind": "plain",

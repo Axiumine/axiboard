@@ -9,9 +9,11 @@
 // Agents choose the CLI, the model and the effort of a session they start, and
 // whether it runs in a new worktree, never its permissions: every other option
 // comes from its folder's settings, and its prompt is always sent as text (see
-// startingPrompt, in session-control-worktree.ts).
+// startingPrompt, in session-control-worktree.ts). For what they leave out of
+// the three, the user may have made a choice (start-choice.ts).
 
-import { CLAUDE_EFFORTS, CODEX_EFFORTS, resolveOptions, type Choice } from '../../shared/src/session-config';
+import { resolveOptions } from '../../shared/src/session-config';
+import { MODEL_NAME, PROVIDER_MODEL, VARIANT_NAME } from '../../shared/src/settings-work';
 import type { LaunchLimits, LimitSettings } from './launch-limits';
 import type { Destination, PlaceArgs } from './manage/destination';
 import type { ResumeArgs, ResumeCall } from './manage/resume-session';
@@ -20,6 +22,7 @@ import type { FollowedSession } from './session-control-live';
 import { CANCELLED, NOT_OPEN, TURNED_OFF, refuse } from './session-control-messages';
 import type { Cli, ControlLiveState, SessionMeta } from './session-control-types';
 import { carryAnswers, newWorktree, startingPrompt, type CreateWorktree, type NewWorktree } from './session-control-worktree';
+import { MODEL_OPTIONS, withStartChoice } from './start-choice';
 import type { WorktreeSetup } from './worktree-setup';
 
 /** The settings that apply in a folder (effectiveSettings), as far as they are read here. */
@@ -73,6 +76,8 @@ interface Asking {
 interface StartPlan extends Destination {
   cli: Cli;
   options: Record<string, unknown>;
+  /** The options without the model and the effort of the user's choice, which the CLI may not have (start-choice.ts). */
+  fallback?: Record<string, unknown>;
 }
 
 /** What of the call goes on to the launch. */
@@ -85,21 +90,6 @@ interface Asked {
 
 const DEFAULT_CLI: Cli = 'claude';
 export const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
-
-const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:/@[\]-]{0,199}$/;
-// OpenCode's model is "provider/model", and its effort one of that model's
-// variants, which only its service lists (opencode-tools.js checks them there).
-const PROVIDER_MODEL = /^[^/]+\/.+$/;
-const VARIANT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-
-// Where each CLI's options keep the model and the effort, and its efforts.
-// The empty effort is the form's "Default": an agent leaves the effort out.
-const effortNames = (efforts: Choice[]): string[] => efforts.flatMap(({ value }) => (value ? [value] : []));
-const MODEL_OPTIONS: Record<Cli, { model: string; effort: string; efforts: string[] | null }> = {
-  claude: { model: 'model', effort: 'effort', efforts: effortNames(CLAUDE_EFFORTS) },
-  codex: { model: 'codexModel', effort: 'codexEffort', efforts: effortNames(CODEX_EFFORTS) },
-  opencode: { model: 'opencodeModel', effort: 'opencodeEffort', efforts: null },
-};
 
 const refuseIf = (why: string | null | undefined): void => { if (why) refuse(why); };
 const refuseIfCancelled = (signal?: AbortSignal): void => { if (signal?.aborted) refuse(CANCELLED); };
@@ -188,9 +178,9 @@ export class SessionStarts {
     const place = destination(callerId, session.projectPath, args);
     const settings = settingsFor(place.folder);
     if (!settings.agentSessions) refuse(TURNED_OFF);
-    const cli = args.cli ?? session.runtime ?? DEFAULT_CLI;
+    const { cli, settings: chosen, fallback } = withStartChoice(args, session.runtime ?? DEFAULT_CLI, settings, isCliEnabled);
     if (!isCliEnabled(cli)) refuse(`${CLI_NAMES[cli]} is turned off in Axiboard's settings.`);
-    return { ...place, cli, options: launchOptions(cli, settings, args) };
+    return { ...place, cli, options: launchOptions(cli, chosen, args), ...(fallback && { fallback: launchOptions(cli, fallback, args) }) };
   }
 
   /** Its name in the caller's squad, or in a new one when the caller has none yet. */
@@ -210,6 +200,16 @@ export class SessionStarts {
     return { place, options: cli === 'claude' ? { ...options, worktree: false } : options };
   }
 
+  /** Opens the session, a second time with `fallback` when its CLI refuses the model or the effort of the user's choice: `note` says so. */
+  private async open(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup }, fallback: StartPlan['fallback']): Promise<{ sessionId: string; note?: string }> {
+    const { launcher } = this.deps;
+    const { error, sessionId } = await launcher.launch(request, extra);
+    if (!error) return { sessionId };
+    const again = fallback ? await launcher.launch({ ...request, options: fallback }, extra) : refuse(error);
+    if (again.error) refuse(again.error);
+    return { sessionId: again.sessionId, note: `Started without the model and the effort chosen in Axiboard's settings: ${error}` };
+  }
+
   private async launch(caller: FollowedSession, plan: StartPlan, { prompt, name, worktree, callerFolder }: Asked) {
     const { deps } = this;
     const { cli, project, trackId } = plan;
@@ -219,10 +219,9 @@ export class SessionStarts {
     // (claude-trust.js): the new session gets its caller's, and does not ask again.
     if (cli === 'claude') await carryAnswers(deps.carryClaudeAnswers, callerFolder, place.path, deps.log);
     const projectId = project?.id ?? null;
-    const launched = await deps.launcher.launch({
+    const launched = await this.open({
       mode: 'new', projectPath: place.path, projectId, trackId, runtime: cli, initialPrompt: startingPrompt(prompt, place.setup), options,
-    }, { launch: link, ...(place.setup && { setup: place.setup }) });
-    if (launched.error) refuse(launched.error);
+    }, { launch: link, ...(place.setup && { setup: place.setup }) }, plan.fallback);
 
     // Either id may have changed during the launch.
     const sessionId = deps.live.noteStarted(launched.sessionId);
@@ -230,6 +229,7 @@ export class SessionStarts {
     return {
       sessionId, name: link.squadName, projectId, projectName: project?.name ?? null, folder: place.path, cli,
       ...(worktree !== undefined && { worktreePath: place.path }), ...(place.note && { postCreate: place.note }),
+      ...(launched.note !== undefined && { note: launched.note }),
     };
   }
 }

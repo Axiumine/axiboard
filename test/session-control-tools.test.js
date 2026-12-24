@@ -308,17 +308,18 @@ test('any wrong name gets the exact sentence of the design', () => {
 test('start_session says where the session runs, where its permissions come from and when it returns', () => {
   assert.equal(tool('start_session').description, [
     'Start a new coding-agent session and give it a prompt.',
-    'It runs in your project, track and folder and with your CLI, unless you choose others.',
+    'It runs in your project, track and folder, unless you choose others.',
     'Or go on from another session with "resume" or "forkFrom".',
     'Its permissions always come from the settings of its folder.',
     'This returns once the session has started, not when its work is done: use wait_for_sessions for that.',
   ].join(' '));
 });
 
-test("model and effort say how each CLI names them, OpenCode's too", () => {
-  const { model, effort } = properties('start_session');
-  assert.equal(model.description, 'The model, as the CLI names it; for OpenCode, "provider/model". If left out, the one in the folder\'s settings, or the CLI\'s own.');
-  assert.equal(effort.description, 'The reasoning effort: low, medium, high, xhigh or max; Codex also takes ultra. For OpenCode, one of the model\'s variants. If left out, the one in the folder\'s settings, or the CLI\'s own.');
+test("cli, model and effort say what is used when they are left out, and how each CLI names them, OpenCode's too", () => {
+  const { cli, model, effort } = properties('start_session');
+  assert.equal(cli.description, 'The CLI to run. If left out, the one the user chose for started sessions in Axiboard\'s settings, or yours. With "model" and no "cli", yours.');
+  assert.equal(model.description, 'The model, as the CLI names it; for OpenCode, "provider/model". If left out, the one the user chose for started sessions, the one in the folder\'s settings, or the CLI\'s own.');
+  assert.equal(effort.description, 'The reasoning effort: low, medium, high, xhigh or max; Codex also takes ultra. For OpenCode, one of the model\'s variants. If left out, the one the user chose for started sessions, the one in the folder\'s settings, or the CLI\'s own.');
 });
 
 test("update_plan's changes are objects with only their own fields", () => {

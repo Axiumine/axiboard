@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Axiboard Mobile, on Android: the keyboard no longer covers the field for a new todo in a card low on a project's Overview.
+
 ## [1.29.0] - 2026-12-24
 
 ### Added

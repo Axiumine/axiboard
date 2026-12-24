@@ -136,6 +136,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "08444f35-b0b5-4b8a-be35-44492c17c21d"
+      }
+    },
+    "owner": "phoenix-crown-capital"
   }
 }

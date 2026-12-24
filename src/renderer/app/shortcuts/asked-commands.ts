@@ -31,6 +31,7 @@ import { isVoicePanelOpen } from '../../views/voice/open-state';
 import { currentPlace } from '../nav/current-place';
 import { planPanel } from '../shell/core';
 import { openInApp } from '../shell/open-in-app';
+import { loadProjects } from '../shell/projects';
 import { app, openSessions, sessionMap } from '../shell/state';
 import { sessionWindow } from '../shell/window-mode';
 import { DIALOGS } from './bindings';
@@ -82,9 +83,16 @@ async function hasTab(project: PProject, tab: ProjectTab | undefined): Promise<b
   }
 }
 
+/** One that has just been started, from here or from elsewhere, is in the lists of this window only once they are read again. */
+async function sessionNamed(sessionId: string) {
+  const known = () => sessionMap().get(sessionId) ?? openSessions.get(sessionId)?.session;
+  if (!known() && await isSessionLive(sessionId)) await loadProjects({ reason: 'sessions' });
+  return known();
+}
+
 /** A stopped session of an agent shows its messages. A terminal has none: opened again, it would start again. */
 async function canShow(sessionId: string): Promise<boolean> {
-  const session = sessionMap().get(sessionId) ?? openSessions.get(sessionId)?.session;
+  const session = await sessionNamed(sessionId);
   if (session?.type !== 'terminal') return !!session;
   return !session.archived && isSessionLive(sessionId);
 }

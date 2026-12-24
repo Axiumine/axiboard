@@ -62,6 +62,9 @@ test('a session started by voice is there without its prompt, and stays the user
   assert.doesNotMatch(JSON.stringify(change), /secret/);
   assert.equal(app.voice.changes.list()[0].what, 'Started the session “Title of new-1”');
   assert.deepEqual(await undoLast(app), { did: 'cannot-undo', what: 'Started the session “Title of new-1”' });
+  // Before its first message it has no title, and its id would say nothing.
+  app.voice.changes.sessionStarted('never-seen', 'app');
+  assert.equal(app.voice.changes.list()[0].what, 'Started a session in App');
 });
 
 test('"undo the last thing" is the voice\'s last one alone, and one after the other', async () => {

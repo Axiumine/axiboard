@@ -51,10 +51,16 @@ const DONE_ON_SCREEN = {
 export type ScreenAction = keyof typeof DONE_ON_SCREEN;
 const isScreenAction = (op: string): op is ScreenAction => Object.hasOwn(DONE_ON_SCREEN, op);
 
+/** A session has no title before its first message: its id says nothing to the user. */
+function started(names: Names, id: string, project: string): string {
+  const name = names.session(id);
+  return name === id ? `Started a session in ${projectName(names, project)}` : `Started the session “${name}”`;
+}
+
 function described(names: Names, { op, targetType, targetId, targetProjectId, after }: Change): string {
   const project = String(targetProjectId);
   if (targetType === 'screen') return `${isScreenAction(op) ? DONE_ON_SCREEN[op] : 'Did something in'} ${targetId}`;
-  if (op === 'start_session') return `Started the session “${names.session(targetId)}”`;
+  if (op === 'start_session') return started(names, targetId, project);
   if (Object.hasOwn(DONE_WITH_A_NAME, op)) return `${DONE_WITH_A_NAME[op]} “${[after.name].join('')}”`;
   if (Object.hasOwn(DONE_TO_A_PROJECT, op)) return `${DONE_TO_A_PROJECT[op]} ${projectName(names, project)}`;
   if (op === 'set') return names.project(targetId) ? `Changed the project ${names.project(targetId)}` : 'Changed a deleted project';

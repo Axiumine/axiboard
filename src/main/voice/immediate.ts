@@ -190,8 +190,15 @@ export class Immediate {
       if (refused) return { state: 'failed', outcome: refused };
     }
     const { sessionId } = await start();
-    const shown = await this.#open({ kind: 'session', sessionId });
-    return { state: 'done', outcome: shown.state === 'done' ? 'The session is open.' : 'The session was started. It is in the list of sessions.' };
+    const isShown = await this.#show(sessionId);
+    return { state: 'done', outcome: isShown ? 'The session is open.' : 'The session was started. It is in the list of sessions.' };
+  }
+
+  /** A window with many projects may need longer than one wait to read its lists again: the second time it has them. */
+  async #show(sessionId: string): Promise<boolean> {
+    const command: AppCommand = { kind: 'session', sessionId };
+    const first = await this.#open(command);
+    return (first.state === 'done' ? first : await this.#open(command)).state === 'done';
   }
 
   /** Why it is not to be done, or null after a yes. */

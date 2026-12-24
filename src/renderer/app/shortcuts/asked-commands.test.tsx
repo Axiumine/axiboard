@@ -59,6 +59,7 @@ vi.mock('../../views/sidebar/page-lookups', () => ({ byIdInPage: (id: string) =>
 vi.mock('../../views/sidebar/reveal', () => ({ withReveal: h.say }));
 vi.mock('../shell/core', () => ({ planPanel: () => h.plan }));
 vi.mock('../shell/open-in-app', () => ({ openInApp: h.say('open') }));
+vi.mock('../shell/projects', () => ({ loadProjects: (how: object) => { h.ran.push(`lists ${JSON.stringify(how)}`); h.looking(); return Promise.resolve(); } }));
 vi.mock('../shell/state', () => ({ app: { get activeTab() { return h.sidebarTab; }, cachedProjectTree: { get projects() { return h.projects; } } }, openSessions: h.open, sessionMap: () => h.sessions }));
 vi.mock('../shell/window-mode', () => ({ sessionWindow: () => h.ownWindow }));
 vi.mock('./bindings', () => ({ DIALOGS: '.dialog' }));
@@ -172,6 +173,13 @@ test('a session of the lists, or one that is only open', async () => {
   h.open.set('s2', { session: { sessionId: 's2' }, closed: false });
   expect(await asked({ kind: 'session', sessionId: 's1' })).toEqual([true, ['open {"kind":"session","sessionId":"s1"}']]);
   expect((await asked({ kind: 'session', sessionId: 's2' }))[0]).toBe(true);
+});
+
+test('a session that has just started is in the lists once they are read again', async () => {
+  h.live.add('new').add('lost');
+  h.looking = () => { if (h.ran.length) session('new'); };
+  expect(await asked({ kind: 'session', sessionId: 'new' })).toEqual([true, ['lists {"reason":"sessions"}', 'open {"kind":"session","sessionId":"new"}']]);
+  expect(await asked({ kind: 'session', sessionId: 'lost' })).toEqual([false, ['lists {"reason":"sessions"}']]);
 });
 
 test('a terminal that ended is not started again, and one put away is not brought back', async () => {

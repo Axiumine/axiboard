@@ -77,6 +77,11 @@ test('why it could not be done is told, and never logged with what was said', as
   const hidden = talkingTo({ answer: () => ({ outcome: 'no-place' }) });
   await hidden.say('nuova sessione');
   assert.deepEqual([hidden.turn().state, hidden.turn().outcome], ['done', 'The session was started. It is in the list of sessions.']);
+  // A window that was still reading its lists has it the second time.
+  let asked = 0;
+  const slow = talkingTo({ answer: () => { asked += 1; return { outcome: asked === 1 ? 'no-place' : 'done' }; } });
+  await slow.say('Apri una nuova sessione');
+  assert.deepEqual([slow.ran.length, slow.turn().outcome], [2, 'The session is open.']);
   const off = talkingTo();
   off.host.isCliEnabled = () => false;
   await off.say('nuova sessione codex');

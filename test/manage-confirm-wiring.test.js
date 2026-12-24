@@ -17,12 +17,15 @@ const { createAgentPrompts } = require(srcPaths.file('src/main/schedules/agent-p
 
 const question = (sessionId = 's1') => ({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] });
 
-function wired(app = { on: (name, run) => { wired.quit = run; } }, activeSessions = new Map()) {
+/** A window the user can see, or one that is minimized or hidden. */
+const shownWindow = ({ visible = true, minimized = false } = {}) => ({ isVisible: () => visible, isMinimized: () => minimized });
+
+function wired(app = { on: (name, run) => { wired.quit = run; } }, activeSessions = new Map(), ...windowOf) {
   const handlers = {};
   const sinks = [];
   const emitted = [];
   const confirmations = createConfirmations({
-    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app, activeSessions,
+    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app, activeSessions, windowOf: windowOf.length ? windowOf[0] : () => shownWindow(),
   });
   return { confirmations, handlers, emitted, send: (channel, ...args) => sinks[0](channel, args) };
 }
@@ -113,20 +116,47 @@ test('a question of the voice raises no alert: the user is there, talking to it'
   assert.deepEqual(emitted.map(([channel]) => channel), ['confirmations-changed', 'confirmations-changed']);
 });
 
-test('only a page of the app says that a question was in sight', (t) => {
+/** A question of the voice's; `show`: what a yes that is said gets, once a page has called it in sight for more than a second. */
+function askedByVoice(t, ...windowOf) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
-  const { confirmations, handlers } = wired({});
+  const { confirmations, handlers } = wired({}, new Map(), ...windowOf);
   const { id } = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click' });
-  const show = (event, isInSight = true) => {
+  return (event, isInSight = true) => {
     for (let time = 0; time < 5; time++) {
       t.mock.timers.tick(250);
       assert.equal(handlers['confirmation-in-sight'](event, id, isInSight), undefined);
     }
     return confirmations.answerByVoice(id, true, Date.now());
   };
+}
+
+test('only a page of the app says that a question was in sight', (t) => {
+  const show = askedByVoice(t);
   for (const event of [null, appPageEvent({ type: 'webview' })]) assert.equal(show(event), 'too-soon');
   assert.equal(show(appPageEvent(), 'yes'), 'too-soon', 'only true is in sight');
   assert.equal(show(appPageEvent()), 'taken');
+});
+
+test('in a window that is minimized, hidden or gone a question is not in sight, whatever its page says', (t) => {
+  let win = null;
+  const show = askedByVoice(t, () => win);
+  for (const not of [null, shownWindow({ minimized: true }), shownWindow({ visible: false })]) {
+    win = not;
+    assert.equal(show(appPageEvent()), 'too-soon');
+  }
+  win = shownWindow();
+  assert.equal(show(appPageEvent()), 'taken');
+});
+
+test('the window of a page is the one Electron says', (t) => {
+  const at = require.resolve('electron');
+  const saved = require.cache[at];
+  t.after(() => { if (saved) require.cache[at] = saved; else delete require.cache[at]; });
+  const asked = [];
+  require.cache[at] = { id: at, filename: at, loaded: true, exports: { BrowserWindow: { fromWebContents: (page) => { asked.push(page.id); return shownWindow(); } } } };
+  const show = askedByVoice(t, undefined);
+  assert.equal(show(appPageEvent()), 'taken');
+  assert.deepEqual([...new Set(asked)], [1]);
 });
 
 test('the mark stays while the CLI itself asks, and a session not running here is only said', () => {

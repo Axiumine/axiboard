@@ -4,10 +4,12 @@
 // and phones that hear of them and answer, what makes one a no, and the
 // session that waits for one.
 
+import type { WebContents } from 'electron';
 import type { Confirmation } from '../../common/ipc/confirmations-api';
 import { originOf } from '../../../shared/src/session-origin';
 import { ATTENTION_BODY, CONFIRM_PREFIX } from '../alert-words';
 import type { Sink } from '../broadcast';
+import { isOnScreen, type SeenWindow } from '../ipc/app-page';
 import { registerConfirmations } from '../ipc/confirmations';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { Confirmations, isForPhones } from '../manage/confirmations';
@@ -27,7 +29,13 @@ export interface ConfirmationWiringDeps {
   addSink: (sink: Sink) => unknown;
   ipcMain: Pick<IpcMainLike, 'handle'>;
   app: { on?: (event: 'will-quit', listener: () => void) => unknown };
+  /** The window a page is in. */
+  windowOf?: (page: WebContents) => SeenWindow | null;
 }
+
+/** Electron's own, read at the first question: tests load this module without it. */
+// eslint-disable-next-line @typescript-eslint/no-require-imports -- lazy: Electron is not there when a test loads this module
+const electronWindowOf = (page: WebContents): SeenWindow | null => (require('electron') as typeof import('electron')).BrowserWindow.fromWebContents(page);
 
 const liveSession = (sessions: ConfirmationWiringDeps['activeSessions'], id: string): AskingSession | undefined =>
   [...sessions].find(([key, session]) => (session.realSessionId || key) === id)?.[1];
@@ -97,7 +105,7 @@ function followWaiting(deps: ConfirmationWiringDeps): (open: Confirmation[]) => 
 }
 
 export function createConfirmations(deps: ConfirmationWiringDeps): Confirmations {
-  const { emit, addSink, ipcMain, app } = deps;
+  const { emit, addSink, ipcMain, app, windowOf = electronWindowOf } = deps;
   const waiting = followWaiting(deps);
   const confirmations = new Confirmations({
     changed: (open) => {
@@ -105,7 +113,7 @@ export function createConfirmations(deps: ConfirmationWiringDeps): Confirmations
       waiting(open);
     },
   });
-  registerConfirmations(ipcMain, confirmations);
+  registerConfirmations(ipcMain, confirmations, page => isOnScreen(windowOf(page)));
   addSink((channel, [id, newId]) => {
     if (channel === 'process-exited') confirmations.sessionClosed(String(id));
     if (channel === 'session-detected' || channel === 'session-forked') confirmations.rekey(String(id), String(newId));

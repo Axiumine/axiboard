@@ -6,6 +6,7 @@
 // (a preview), a <webview>, or a window that shows anything else.
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { BrowserWindow } from 'electron';
 import { page } from '../app-paths';
 
 /** The event of a call, as far as this reads it (Electron's IpcMainInvokeEvent and IpcMainEvent). */
@@ -35,3 +36,13 @@ export function isAppPage(event: PageEvent | null): boolean {
   const frame = event?.senderFrame;
   return !!frame && frame.parent === null && event.sender.getType() === 'window' && isPageFile(frame.url);
 }
+
+/** A window, as far as whether it can be seen. */
+export type SeenWindow = Pick<BrowserWindow, 'isVisible' | 'isMinimized'>;
+
+/**
+ * Whether the user can have a window before them. Its page cannot say it: in a
+ * window that is minimized, or of an app that is hidden, it still takes itself
+ * for visible. That another app's window covers it, nothing here can tell.
+ */
+export const isOnScreen = (win: SeenWindow | null): boolean => !!win && win.isVisible() && !win.isMinimized();

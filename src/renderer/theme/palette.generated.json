@@ -20,7 +20,8 @@
   "chat.css",
   "genui.css",
   "genui-dialog.css",
-  "annotations.css"
+  "annotations.css",
+  "listening.css"
  ],
  "variables": {
   "--axc-accent": {
@@ -2246,6 +2247,10 @@
   "--axc-plain-00000073-2": {
    "kind": "plain",
    "text": "rgb(0 0 0 / 0.45)"
+  },
+  "--axc-plain-00000059-3": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.35)"
   }
  }
 }

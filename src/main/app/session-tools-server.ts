@@ -6,6 +6,7 @@
 // ends, a token and, for Claude, a config file (session-mcp-config.ts).
 
 import type { DbModule, MainSession, McpGraphArg, SessionTools } from '../main-types';
+import { isClientSession } from '../external/client-id';
 import type { createMcpHttpServer } from '../session-control-mcp';
 import type { ControlTokens } from '../session-control-tokens';
 import { newLaunchId, removeLaunchFiles, removeSessionMcpFiles, sessionMcpOptions, withoutToken } from '../session-mcp-config';
@@ -131,12 +132,14 @@ export class SessionToolsServer {
    *                 and the token is known by its hash, so that neither depends
    *                 on the session's id, which may change. Codex has no file
    *
+   * One that an app outside Axiboard asked for never has them (external/).
+   *
    * Nothing here may keep a session from starting. After an error, what was made
    * is undone, and it starts without the tools.
    */
-  readonly giveTools = (sessionId: string, { harnessId, projectPath, graph }: { harnessId: string; projectPath: string; graph: NonNullable<McpGraphArg> }) => {
+  readonly giveTools = (sessionId: string, { harnessId, projectPath, graph, launch }: { harnessId: string; projectPath: string; graph: NonNullable<McpGraphArg>; launch?: unknown }) => {
     const { db, log, server, settingsFor, tokens } = this.deps;
-    if (!CLIS_WITH_TOOLS.has(harnessId)) return null;
+    if (!CLIS_WITH_TOOLS.has(harnessId) || isClientSession(launch, db.getMeta(sessionId))) return null;
     const made = { issuing: false }; // also when the new token fails: it may have replaced the old one
     let token: string | null = null;
     try {

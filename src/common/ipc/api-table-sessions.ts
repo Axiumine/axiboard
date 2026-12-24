@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The members of window.api about what sessions do besides their terminals: what they changed, what they continue, their pull
-// requests and until when they are set aside. Part of API_TABLE (api-table.ts), in a file of its own.
+// requests, until when they are set aside, and the apps outside Axiboard with tools like theirs. Part of API_TABLE (api-table.ts), in a file of its own.
 
 export const SESSIONS_TABLE = {
   // What sessions change and show with their tools (src/main/ipc/session-changes.ts, src/common/ipc/session-changes-api.d.ts).
@@ -28,4 +28,12 @@ export const SESSIONS_TABLE = {
   getSessionsLater: { kind: 'invoke', channel: 'get-sessions-later', args: [] },
   setSessionLater: { kind: 'invoke', channel: 'set-session-later', args: ['sessionId', 'later'] },
   onSessionsLaterChanged: { kind: 'on', channel: 'sessions-later-changed', args: [] },
+  // The apps outside Axiboard that may use its tools (src/main/ipc/external-apps.ts, src/common/ipc/external-apps-api.d.ts).
+  getExternalApps: { kind: 'invoke', channel: 'external-apps-state', args: [] },
+  setExternalAppsOn: { kind: 'invoke', channel: 'external-apps-set-on', args: ['isOn'] },
+  addExternalApp: { kind: 'invoke', channel: 'external-apps-add', args: ['spec'] },
+  updateExternalApp: { kind: 'invoke', channel: 'external-apps-update', args: ['id', 'spec'] },
+  renewExternalApp: { kind: 'invoke', channel: 'external-apps-renew', args: ['id'] },
+  removeExternalApp: { kind: 'invoke', channel: 'external-apps-remove', args: ['id'] },
+  onExternalAppsChanged: { kind: 'on', channel: 'external-apps-changed', args: [] },
 } as const;

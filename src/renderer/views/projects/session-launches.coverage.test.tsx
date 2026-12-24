@@ -8,7 +8,7 @@ vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: vi.fn() }));
 
 import { alertOnTarget } from '../../ui/overlay-target';
 import { handoffs } from '../../state/handoffs';
-import { buildLaunchIndex, createSessionLaunches, launchChip } from './session-launches';
+import { buildLaunchIndex, createSessionLaunches, launchChip, launchGroupOf } from './session-launches';
 import type { PSession } from './types';
 import { partly } from '../../../../testing/stand-in';
 
@@ -61,6 +61,18 @@ describe('the launch menu rows', () => {
     expect(launches.currentLaunchIndex()).toBe(first);
     await Promise.resolve();
     expect(launches.currentLaunchIndex()).not.toBe(first);
+  });
+});
+
+describe('a session that an app outside Axiboard started', () => {
+  const session: PSession = { sessionId: 'out', summary: 'Fix it', launchedBy: 'client:c1', launchedFrom: 'Claude web', squadName: 'fixer' };
+
+  test('its chip and its group have the app\'s name, and it has no messages', () => {
+    const { launches } = make();
+    const index = buildLaunchIndex([session]);
+    expect(launchChip(session, index)).toEqual({ text: '↳ Claude web · fixer', title: 'Started from Claude web, an app outside Axiboard' });
+    expect(launchGroupOf(session, index)).toEqual({ key: 'client:c1', label: 'Started from Claude web' });
+    expect(launches.launchMenuItems(session, index, vi.fn())).toEqual([]);
   });
 });
 

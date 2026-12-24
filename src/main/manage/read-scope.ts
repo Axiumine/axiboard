@@ -90,6 +90,9 @@ export class ReadScope {
   }
 }
 
+/** What the tools that read ask of a scope: a session's (above), or that of an app outside Axiboard (external/client-view.ts). */
+export type ScopeRules = Pick<ReadScope, 'level' | 'mayRead' | 'idToRead' | 'mayReadProject' | 'mayName' | 'mayLookInto' | 'refusal'>;
+
 /** What says which sessions a session was given to read (activity/store.ts). */
 interface GivenSource { activity: () => { service: { store: { reviewed(sessionId: string): string[]; continuedFrom(sessionId: string): string[] } } } }
 

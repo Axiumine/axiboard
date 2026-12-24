@@ -3449,9 +3449,6 @@
     "sonarjs/no-clear-text-protocols": {
       "count": 1
     },
-    "sonarjs/no-hardcoded-ip": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -3678,9 +3675,6 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
-      "count": 1
-    },
-    "@typescript-eslint/return-await": {
       "count": 1
     },
     "complexity": {

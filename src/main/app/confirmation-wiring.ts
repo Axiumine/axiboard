@@ -33,17 +33,30 @@ const liveSession = (sessions: ConfirmationWiringDeps['activeSessions'], id: str
 interface Marked {
   sessionId: string;
   session: AskingSession | undefined;
+  isClient: boolean;
 }
 
-/** The session of a new question is marked for who asks later, and said to who listens now. */
-function startWaiting({ activeSessions, emit }: ConfirmationWiringDeps, { sessionId, title }: Confirmation): Marked {
+/**
+ * The session of a new question is marked for who asks later, and said to who
+ * listens now. An app outside Axiboard is no session: only the alerts hear of
+ * its question (session-alerts.ts), and the windows mark no row for it.
+ */
+function startWaiting({ activeSessions, emit }: ConfirmationWiringDeps, { sessionId, title, client }: Confirmation): Marked {
+  if (client !== undefined) {
+    emit('client-question', sessionId, `Waits for your answer: ${title}`);
+    return { sessionId, session: undefined, isClient: true };
+  }
   const session = liveSession(activeSessions, sessionId);
   if (session) session._confirming = true;
   emit('terminal-notification', sessionId, `Waits for your answer: ${title}`, 'attention');
-  return { sessionId, session };
+  return { sessionId, session, isClient: false };
 }
 
-function stopWaiting({ emit }: ConfirmationWiringDeps, { sessionId, session }: Marked): void {
+function stopWaiting({ emit }: ConfirmationWiringDeps, { sessionId, session, isClient }: Marked): void {
+  if (isClient) {
+    emit('client-question-over', sessionId);
+    return;
+  }
   if (session) session._confirming = false;
   // A question of the CLI's own that still waits keeps the mark.
   if (!(session?._titleAttention || session?._needsAttention)) emit('terminal-notification', sessionId, '', 'answered');

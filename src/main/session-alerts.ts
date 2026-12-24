@@ -147,6 +147,9 @@ function createRouter(on: AlertEvents) {
     ['mcp-diff-resolved', (id, args) => { on.diffGone(id, textOf(args[1])); }],
     ['mcp-close-all-diffs', (id) => { on.diffGone(id); }],
     ['process-exited', (id) => { on.exited(id); }],
+    // Of an app outside Axiboard (app/confirmation-wiring.ts).
+    ['client-question', (id, args) => { on.attention(id, String(args[1])); }],
+    ['client-question-over', (id) => { on.answered(id); }],
     ['session-detected', (id, args) => { on.rekey(id, args[1]); }],
     ['session-forked', (id, args) => { on.rekey(id, args[1]); }],
   ]);

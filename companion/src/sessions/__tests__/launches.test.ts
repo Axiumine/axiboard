@@ -52,6 +52,15 @@ test('the Sessions list\'s chip: who started it, or how many it started', () => 
   expect(launchChip(session('orphan'), byId)).toBeNull();
 });
 
+test('a session of an app outside Axiboard has the app\'s name on its chips and its group', () => {
+  const out = { sessionId: 'out', projectPath: APP, summary: 'Fix it', launchedBy: 'client:c1', launchedFrom: 'Claude web', squadName: 'fixer' };
+  const long = { ...out, launchedFrom: 'x'.repeat(50), squadName: null };
+  expect(launchLabel(out, byId)).toBe('↳ Claude web · fixer');
+  expect(launchChip(out, byId)).toBe('↳ Claude web · fixer');
+  expect(launchChip(long, byId)).toBe(`↳ ${'x'.repeat(39)}…`);
+  expect(launchGroupOf(out, byId)).toEqual({ key: 'client:c1', label: 'Started from Claude web' });
+});
+
 test('the group under "Launched by"', () => {
   expect(launchGroupOf(session('p'), byId)).toEqual({ key: 'p', label: 'Fix parser and the sessions it started' });
   expect(launchGroupOf(session('c2'), byId)).toEqual({ key: 'p', label: 'Fix parser and the sessions it started' });

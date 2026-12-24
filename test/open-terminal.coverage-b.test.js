@@ -139,3 +139,12 @@ test('a schedule\'s run is remembered, a failure is logged, and a resumed projec
   await noTrack.launch('s1', false, {});
   assert.equal(noTrack.sessions.get('s1').trackId, null);
 });
+
+test('what a session must have goes after the arguments of its folder, which could take it away', async () => {
+  const seen = [];
+  const f = fixture({ deps: { launchedSessionSettings: () => 'the guard', guardAgain: (...given) => { seen.push(given); return ' --settings guard'; } } });
+  const options = { customArgs: "--settings '{}'" };
+  await f.launch('s1', true, options);
+  assert.match(f.calls.spawn.args.join(' '), / --settings '\{}' --settings guard/);
+  assert.deepEqual(seen.map(([, , id, settings]) => [id, settings]), [['s1', 'the guard']]);
+});

@@ -222,3 +222,16 @@ test('a port that cannot be listened on for another reason than being busy says 
   const status = await server.start(80);
   assert.deepEqual([status.running, status.port, status.error], [false, 80, 'listen EACCES: permission denied']);
 });
+
+test('what else the port serves is asked before it answers that there is nothing', async (t) => {
+  const web = (req, res) => {
+    if (req.url !== '/mcp') return false;
+    res.end('served');
+    return true;
+  };
+  const { server } = build({ server: { web } });
+  t.after(() => server.stop());
+  const { port } = await server.start(0);
+  const answers = await Promise.all(['/mcp', '/other'].map(url => fetch(`http://127.0.0.1:${port}${url}`)));
+  assert.deepEqual([await answers[0].text(), answers[0].status, answers[1].status], ['served', 200, 404]);
+});

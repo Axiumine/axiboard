@@ -21,6 +21,9 @@ const SETUP = `
   const { SessionLater } = require(${file('src/main/session-later')});
   const setups = createSetupStore(database);
   const { ChangeLog } = require(${file('src/main/manage/change-log')});
+  const { ExternalClients } = require(${file('src/main/external/client-store')});
+  const apps = new ExternalClients(database);
+  apps.add({ name: 'Claude web', level: 'read', readsContent: false, everyProject: false, projectIds: ['p1', 'p2'] });
   const changes = new ChangeLog(database);
   const store = new ActivityStore(database);
   const factory = new FactoryStore(database);
@@ -96,7 +99,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
   await Promise.all([
     t.test('nothing of it is left, and the others keep all they have', () => underElectron(`
       wire();
-      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs', 'agent_setup', 'session_changes'].every(name => tables.includes(name)), tables.join());
+      assert.ok(['factory_jobs', 'activity_reviews', 'plan_entries', 'session_handoffs', 'agent_setup', 'session_changes', 'external_client_projects'].every(name => tables.includes(name)), tables.join());
       assert.equal(remove('p1'), null);
       for (const table of tables) assert.equal(count(table, "projectId = 'p1'"), 0, table);
       assert.deepEqual(database.prepare('SELECT sessionId FROM activity_gone ORDER BY 1').all().map(row => row.sessionId), ['filed', 'in-folder', 'quiet']);
@@ -112,6 +115,7 @@ test('a project that is deleted', { concurrency: 3 }, async (t) => {
       assert.equal(hasGone(database), false);
       for (const table of ['activity_off', 'activity_reviews', 'factory_jobs', 'factory_events', 'factory_settings', 'factory_marks', 'tracks', 'session_changes']) assert.equal(count(table, "projectId = 'p2'"), 1, table);
       assert.equal(count('session_cache'), 1, 'its sessions stay in the lists');
+      assert.deepEqual(apps.list().map(app => app.projectIds), [['p2']]);
       assert.deepEqual(store.handoffs().map(link => link.sessionId), ['next-2']);
       assert.deepEqual(Object.keys(pullRequests.all()), ['other']);
       assert.deepEqual(Object.keys(later.all(at(0))), ['other']);

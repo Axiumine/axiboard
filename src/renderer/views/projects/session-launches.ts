@@ -52,16 +52,20 @@ export function launchTitle(session: PSession): string {
 const cutTitle = (title: string): string =>
   (title.length > LAUNCH_TITLE_MAX ? title.slice(0, LAUNCH_TITLE_MAX - 1) + '…' : title);
 
+/** The chip of a session with its starter's name in it, and its own name in the squad. */
+const startedChip = (starter: string, session: PSession): string => `↳ ${starter}` + (session.squadName ? ` · ${session.squadName}` : '');
+
 /**
- * What a session's chip says, { text, title }: who launched it and its name in
- * the squad; else the session it continues; else how many it launched; null otherwise.
+ * What a session's chip says, { text, title }: who launched it (a session, or an
+ * app outside Axiboard) and its name in the squad; else the session it continues; else how many it launched; null otherwise.
  */
 export function launchChip(session: PSession, index: LaunchIndex): LaunchChip | null {
   const parent = index.parentOf(session.sessionId);
   if (parent) {
     const title = launchTitle(parent);
-    return { text: `↳ ${title}` + (session.squadName ? ` · ${session.squadName}` : ''), title: `Launched by ${title}` };
+    return { text: startedChip(title, session), title: `Launched by ${title}` };
   }
+  if (session.launchedFrom) return { text: startedChip(cutTitle(session.launchedFrom), session), title: `Started from ${session.launchedFrom}, an app outside Axiboard` };
   const previous = linkOf(session.sessionId);
   if (previous) return { text: 'Continued', title: `Continued from ${previous.title}` };
   const count = index.childrenOf(session.sessionId).length;
@@ -78,10 +82,11 @@ export function launchChipHtml(session: PSession, index: LaunchIndex): string {
 /**
  * The group of a session in "Launched by", { key, label }: a launcher that
  * nobody launched is in the group of the sessions it launched; the sessions of
- * a launcher that is in another group have one of their own; the others are
- * together, `last`.
+ * a launcher that is in another group have one of their own, and so have those
+ * of an app outside Axiboard; the others are together, `last`.
  */
 export function launchGroupOf(session: PSession, index: LaunchIndex): LaunchGroup {
+  if (session.launchedFrom) return { key: String(session.launchedBy), label: `Started from ${session.launchedFrom}` };
   const head = index.parentOf(session.sessionId) || (index.childrenOf(session.sessionId).length ? session : null);
   if (!head) return { key: 'none', label: 'Not started by a session', last: true };
   const title = launchTitle(head);
@@ -136,8 +141,8 @@ export function createSessionLaunches(env: LaunchesEnv): SessionLaunches {
         submenu: children.map((child) => ({ label: launchTitle(child), hint: child.squadName || '', onClick: () => openSession(child) })),
       });
     }
-    // Only a session of a squad has a name in it.
-    if (session.squadName) items.push({ label: 'Squad messages', onClick: () => openSquadMessages(session) });
+    // Only a session of a squad has a name in it. Those of an app outside Axiboard have no messages.
+    if (session.squadName && !session.launchedFrom) items.push({ label: 'Squad messages', onClick: () => openSquadMessages(session) });
     return items;
   }
 

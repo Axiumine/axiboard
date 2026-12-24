@@ -7,6 +7,7 @@
 // page; settings-panel.js's behaviour (behaviour.ts) works on what it draws.
 import { ClaudeSection } from './ClaudeSection';
 import { DatabaseSection } from './DatabaseSection';
+import { ExternalAppsSection } from './ExternalAppsSection';
 import * as React from 'react';
 import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
@@ -421,7 +422,7 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: Fo
             <div className="settings-pane" data-tab="claude" id="sv-pane-claude" role="tabpanel" aria-labelledby="sv-tab-claude" hidden><ClaudeSection /></div>
             <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><CatalogSections tab="notifications" /></div>
             <div className="settings-pane" data-tab="features" id="sv-pane-features" role="tabpanel" aria-labelledby="sv-tab-features" hidden><CatalogSections tab="features" /></div>
-            <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /></div>
+            <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /><ExternalAppsSection /></div>
             <div className="settings-pane" data-tab="editor" id="sv-pane-editor" role="tabpanel" aria-labelledby="sv-tab-editor" hidden>
               <EditorSection />
             </div>

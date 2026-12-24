@@ -11,7 +11,9 @@ import type { VoiceTurn } from '../../../common/ipc/voice-api';
 import { must } from '../../../../testing/must';
 
 const files = vi.hoisted(() => ({ openFileInWindow: vi.fn(() => Promise.resolve()) }));
+const sidebar = vi.hoisted(() => ({ revealFromSidebar: vi.fn() }));
 vi.mock('../files/files-view', () => files);
+vi.mock('../sidebar/reveal', () => sidebar);
 vi.mock('../../app/shell/open-in-app', () => ({ openInApp: vi.fn() }));
 vi.mock('../../app/shell/window-mode', () => ({ projectWindow: () => false, sessionWindow: () => false }));
 vi.mock('../../app/shell/state', async () => {
@@ -83,6 +85,7 @@ afterEach(async () => {
   vi.restoreAllMocks();
   for (const each of Object.values(api)) if (vi.isMockFunction(each)) each.mockClear();
   files.openFileInWindow.mockClear();
+  sidebar.revealFromSidebar.mockClear();
 });
 
 test('its command opens it on its field, comes back to it, and closes it from inside', async () => {
@@ -96,6 +99,14 @@ test('its command opens it on its field, comes back to it, and closes it from in
   await settle(toggleVoicePanel);
   expect(document.querySelector('.voice-dock')).toBeNull();
   expect(document.activeElement?.id).toBe('before');
+});
+
+test('its keys pressed in the sidebar\'s own window bring this one forward, and do not close it', async () => {
+  await open();
+  expect(sidebar.revealFromSidebar).toHaveBeenCalledExactlyOnceWith(true);
+  vi.spyOn(document, 'hasFocus').mockReturnValue(false);
+  await settle(toggleVoicePanel);
+  expect([sidebar.revealFromSidebar.mock.calls.length, document.activeElement === field()]).toEqual([2, true]);
 });
 
 test('Escape and the cross close it, and the page behind does not hear that Escape; another key does nothing', async () => {

@@ -9,6 +9,7 @@ import type { KeyboardEvent, ReactElement } from 'react';
 import { mountIsland } from '../../app/mount';
 import { useValue } from '../../state/useStore';
 import { appendToPageBody } from '../../ui/overlay-target';
+import { revealFromSidebar } from '../sidebar/reveal';
 import { isVoicePanelOpen } from './open-state';
 import { VoicePanel } from './VoicePanel';
 
@@ -47,11 +48,16 @@ function VoiceDock(): ReactElement | null {
 
 const fieldOnScreen = (): HTMLInputElement | null => document.querySelector('.voice-dock .voice-say input');
 
-/** The command: open, or to its field; from inside, closed. */
+/** The command: open, or to its field; from inside, closed. Its keys pressed in the sidebar's own window bring this one forward. */
 export function toggleVoicePanel(): void {
   const field = fieldOnScreen();
-  if (field && !field.closest('.voice-dock')?.contains(document.activeElement)) field.focus();
-  else isVoicePanelOpen.set(!field);
+  if (field && document.hasFocus() && field.closest('.voice-dock')?.contains(document.activeElement)) {
+    isVoicePanelOpen.set(false);
+    return;
+  }
+  revealFromSidebar(true);
+  isVoicePanelOpen.set(true);
+  field?.focus();
 }
 
 /** Called by islands/index.tsx. */

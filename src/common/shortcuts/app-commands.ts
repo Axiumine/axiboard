@@ -40,6 +40,7 @@ const LEFT_OUT: Record<Exclude<CommandId, (typeof HARMLESS)[number]>, string> = 
   star: 'It changes a session: pinned, or not.',
   archive: 'It puts a session away, or brings it back.',
   unread: 'It changes what counts as read.',
+  dictate: 'It opens the microphone, and writes what it hears.',
 };
 
 /** The commands that only the main window has, whichever window the user is in. */
@@ -49,7 +50,7 @@ const OF_MAIN_WINDOW = new Set<CommandId>([
 
 /** The pages of Settings by the ids of their tabs, with their names. */
 export const SETTINGS_PAGES = {
-  application: 'Application', claude: 'Claude Code', notifications: 'Notifications', features: 'Features', agents: 'Agents', editor: 'Editor',
+  application: 'Application', claude: 'Claude Code', notifications: 'Notifications', features: 'Features', agents: 'Agents', voice: 'Voice', editor: 'Editor',
   knowledge: 'Node Knowledge', improver: 'Prompt improver', installers: 'Installers', shortcuts: 'Shortcuts',
 } as const;
 export type SettingsPage = keyof typeof SETTINGS_PAGES;

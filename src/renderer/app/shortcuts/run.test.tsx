@@ -36,6 +36,8 @@ const askEdit = vi.hoisted(() => vi.fn());
 vi.mock('../../views/overview/edit/open-edits', async original => ({ ...await original<object>(), askEdit }));
 vi.mock('./close-pane', () => ({ closePane: closed }));
 vi.mock('./asked-commands', () => ({ runAsked: world.runAsked }));
+const hold = vi.hoisted(() => vi.fn());
+vi.mock('../../views/listening/dictate', () => ({ holdToDictate: hold }));
 vi.mock('../../views/chat/chat-mode', () => ({ switchChatAndTerminal: switchChat }));
 vi.mock('../../views/project-files/quick-open', () => ({ openCommandPalette: world.openPalette }));
 vi.mock('../nav/nav-back', async original => ({ ...await original<object>(), currentNavBack: () => (world.nav ? { goBack: world.goBack } : null) }));
@@ -352,6 +354,15 @@ test('Cmd+Shift+P opens the command palette, and does nothing over one that is o
   page(made('div', { className: 'quick-open-overlay' }));
   press({ key: 'P', code: 'KeyP', metaKey: true, shiftKey: true });
   expect(world.openPalette).toHaveBeenCalledOnce();
+});
+
+test('Cmd+Shift+D dictates for as long as it is held, in a dialog too', () => {
+  start();
+  page(made('div', { className: 'new-session-overlay' }));
+  expect(press({ key: 'D', code: 'KeyD', metaKey: true, shiftKey: true })).toBe(true);
+  expect(press({ key: 'D', code: 'KeyD', metaKey: true, shiftKey: true, repeat: true })).toBe(true);
+  expect(hold).toHaveBeenCalledOnce();
+  expect(hold).toHaveBeenCalledWith(expect.objectContaining({ code: 'KeyD' }));
 });
 
 test('the main process is told the folder the user is in', () => {

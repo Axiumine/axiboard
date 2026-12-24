@@ -54,7 +54,7 @@ test('every command of the app is allowed, or left out with a reason', () => {
   for (const [id, why] of leftOut) assert.match(why, /^It [a-z].+\.$/, id);
   // What starts, resumes, makes, stops or changes something.
   assert.deepEqual(leftOut.map(([id]) => id).sort(), [
-    'archive', 'close-pane', 'fork', 'new', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal',
+    'archive', 'close-pane', 'dictate', 'fork', 'new', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal',
     'project-note', 'split-down', 'split-right', 'star', 'stop', 'unread',
   ]);
 });

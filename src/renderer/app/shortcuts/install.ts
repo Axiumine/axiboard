@@ -11,10 +11,14 @@ import { runAsked } from './asked-commands';
 import { commandOf, DIALOGS, startShortcuts } from './bindings';
 import { RUN } from './run';
 import type { CommandId } from '../../../common/shortcuts/commands';
+import { holdToDictate } from '../../views/listening/dictate';
 import { openCommandPalette } from '../../views/project-files/quick-open';
 
-/** What the keys of a command run here, besides run.ts's: the command palette. */
-const HERE: Partial<Record<CommandId, () => unknown>> = { 'command-palette': openCommandPalette };
+/** What the keys of a command run here, besides run.ts's: the command palette, and dictation, which goes on while they are held. */
+const HERE: Partial<Record<CommandId, (event: KeyboardEvent) => unknown>> = { 'command-palette': () => openCommandPalette(), dictate: holdToDictate };
+
+/** A dialog's own fields can be dictated in; nothing else is done under one. */
+const isDoneNow = (command: CommandId): boolean => command === 'dictate' || !document.querySelector(DIALOGS);
 
 /**
  * Once the page is parsed, after the shell's start (app/shell/install.ts): the keys'
@@ -31,7 +35,7 @@ function startKeys(): void {
     const run = command && (RUN[command] ?? HERE[command]);
     if (!run) return false;
     event.preventDefault();
-    if (!event.repeat && !document.querySelector(DIALOGS)) run();
+    if (!event.repeat && isDoneNow(command)) run(event);
     return true;
   } });
   window.api.onPlaceFolderAsked((id) => { window.api.answerPlaceFolder(id, currentFolder(), placeInFront()); });

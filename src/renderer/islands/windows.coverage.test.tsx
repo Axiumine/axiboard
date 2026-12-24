@@ -33,7 +33,7 @@ describe('the tool windows\' entries', () => {
     ['task-manager', () => import('./task-manager'), ['installBridge', 'installTaskManagerWindow', 'windowPinAtLoad']],
     ['web-window', () => import('./web-window'), ['installBridge', 'installWebWindow', 'windowPinAtLoad']],
     ['annotations', () => import('./annotations'), ['installAnnotations']],
-    ['listening', () => import('./listening'), ['installListening']],
+    ['listening', () => import('./listening'), ['installBridge', 'installListening']],
   ])('%s installs its window in order', async (_name, load, expected) => {
     await load();
     expect(calls).toEqual(expected);

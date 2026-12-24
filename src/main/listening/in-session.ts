@@ -5,6 +5,7 @@
 // prompt, and it is never put in a session that waits for the user, where it
 // would be an answer: that is asked at the moment of writing, not when the
 // microphone was opened.
+import { asOneLine } from '../../common/one-line';
 import { asksUser } from '../session-quiet';
 import type { QuietSession } from '../session-quiet';
 
@@ -22,10 +23,6 @@ export interface InSessionDeps {
 }
 
 export type PutDone = { ok: true } | { ok: false; error: string };
-
-/** The spaces of a text, and all that a terminal would take for a key. */
-const NOT_WRITING = /[\s\p{Cc}\p{Zl}\p{Zp}]+/gu;
-export const asOneLine = (text: string): string => text.replace(NOT_WRITING, ' ').trim();
 
 const refused = (error: string): PutDone => ({ ok: false, error });
 

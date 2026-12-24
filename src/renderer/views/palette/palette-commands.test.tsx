@@ -29,6 +29,7 @@ vi.mock('../../app/shortcuts/run', () => ({
 }));
 vi.mock('../grid/grid-view', () => ({ toggleGridView: h.runner('overview'), navigateSession: (step: number) => { h.ran.push(`step ${step}`); } }));
 vi.mock('../commands/page-calls', () => ({ sessionCanImprove: () => h.improver && h.canImprove, sessionHasCommandCatalog: () => h.commands && h.hasCatalog }));
+vi.mock('../listening/dictate', () => ({ dictateHere: h.runner('dictate') }));
 vi.mock('../commands/CommandPalette', () => ({
   commandsMain: () => (h.commands ? { toggleCommandPalette: h.runner('commands') } : null),
 }));
@@ -181,8 +182,8 @@ describe('what each one runs', () => {
 
   test('the commands of Settings › Shortcuts run what their keys run; the ones other modules hear, the same call', () => {
     const run = (id: string, place: Place | null = SESSION) => paletteCommands(place).find(command => command.id === id)?.run();
-    for (const id of ['fork', 'session-overview', 'previous-session', 'next-session', 'commands', 'improve-prompt']) run(id);
-    expect(h.ran).toEqual(['fork', 'overview', 'step -1', 'step 1', 'commands', 'improve']);
+    for (const id of ['fork', 'session-overview', 'previous-session', 'next-session', 'commands', 'improve-prompt', 'dictate']) run(id);
+    expect(h.ran).toEqual(['fork', 'overview', 'step -1', 'step 1', 'commands', 'improve', 'dictate']);
     run('new-untitled-file');
     expect(openUntitledFile).toHaveBeenCalledOnce();
   });

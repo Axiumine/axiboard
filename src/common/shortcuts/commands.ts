@@ -72,6 +72,7 @@ export const COMMANDS = list([
 
   { id: 'command-palette', group: 'App', label: 'Command palette', help: 'Every command for where you are, and without the > in front the files of the project.', ...both('KeyP') },
   { id: 'voice', group: 'App', label: 'Voice', help: 'A box to type or say what to do, in Italian or in English: open a session, go to a project, a file or the plan.', ...both('KeyY') },
+  { id: 'dictate', group: 'App', label: 'Dictate', help: 'Hold the keys while you speak: the words are written where the cursor is, in a terminal and in a Chat too. They are never sent, and never a command. It needs an engine, from Settings › Voice.', ...both('KeyD') },
   { id: 'toggle-sidebar', group: 'App', label: 'Show or hide the sidebar', ...none },
   { id: 'detach-sidebar', group: 'App', label: 'Detach or attach the sidebar', ...none },
   { id: 'tab-sessions', group: 'App', label: 'Go to Sessions', ...none },

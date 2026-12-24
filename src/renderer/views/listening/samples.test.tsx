@@ -10,10 +10,12 @@ afterEach(() => { vi.unstubAllGlobals(); });
 const settled = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
 /** The audio of the browser: `give` is a frame that comes in. */
-function setUp() {
+function setUp(tracks = ['track']) {
   const made = { rate: 0, sink: null as unknown, isClosed: false, isCancelled: false, closedFrames: 0, isConnected: false };
   let take: ((result: { value?: unknown; done: boolean }) => void) | null = null;
   const queue: { value?: unknown; done: boolean }[] = [];
+  /** The microphone is taken away. */
+  let fail: (why: Error) => void = () => {};
   const give = (result: { value?: unknown; done: boolean }) => {
     if (take) { take(result); take = null; } else queue.push(result);
   };
@@ -22,10 +24,10 @@ function setUp() {
     createMediaStreamSource() { return { connect: () => { made.isConnected = true; } }; }
     close() { made.isClosed = true; return Promise.resolve(); }
   });
-  vi.stubGlobal('MediaStreamAudioDestinationNode', class { stream = { getAudioTracks: () => ['track'] }; });
+  vi.stubGlobal('MediaStreamAudioDestinationNode', class { stream = { getAudioTracks: () => tracks }; });
   vi.stubGlobal('MediaStreamTrackProcessor', class {
     readable = { getReader: () => ({
-      read: () => new Promise((resolve) => { const next = queue.shift(); if (next) resolve(next); else take = resolve; }),
+      read: () => new Promise((resolve, reject) => { fail = reject; const next = queue.shift(); if (next) resolve(next); else take = resolve; }),
       cancel: () => { made.isCancelled = true; give({ done: true }); return Promise.resolve(); },
     }) };
   });
@@ -34,7 +36,7 @@ function setUp() {
     copyTo: (into: Float32Array, options: unknown) => { expect(options).toEqual({ planeIndex: 0, format: 'f32-planar' }); into.fill(value); },
     close: () => { made.closedFrames += 1; },
   } });
-  return { made, give, frame };
+  return { made, give, frame, fail: () => { fail(new Error('gone')); } };
 }
 
 test('small frames become pieces of a twentieth of a second, each an array of its own', async () => {
@@ -60,4 +62,20 @@ test('nothing comes after the stop, even a frame that was on its way', async () 
   stop();
   await settled();
   expect(pieces).toEqual([]);
+});
+
+test('a stream without audio is said to have none', () => {
+  setUp([]);
+  expect(() => readSamples(partly<MediaStream>({}), () => {})).toThrow('The stream has no audio.');
+});
+
+test('a microphone that is taken away ends the reading, and the browser\'s audio is still let go of', async () => {
+  const { made, fail } = setUp();
+  const stop = readSamples(partly<MediaStream>({}), () => {});
+  await settled();
+  fail();
+  await settled();
+  stop();
+  await settled();
+  expect([made.isCancelled, made.isClosed]).toEqual([true, true]);
 });

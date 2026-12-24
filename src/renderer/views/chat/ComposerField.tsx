@@ -6,6 +6,7 @@ import { useLayoutEffect, useRef } from 'react';
 import type { ClipboardEvent, KeyboardEvent, RefObject } from 'react';
 import { setChatDraft } from './chat-drafts';
 import { takeChatFocus } from './chat-focus';
+import { chatFieldOf } from '../listening/dictate';
 import { CommandSuggestions, SUGGESTIONS_ID, suggestionId } from './CommandSuggestions';
 import { useCommandSuggestions } from './useCommandSuggestions';
 
@@ -37,6 +38,7 @@ export function ComposerField({ sessionId, cli, running, text, onSubmit, onPaste
   useGrowingField(field, text);
   // An Insert that brought this chat on screen wants the focus here (chat-insert.ts).
   useLayoutEffect(() => {
+    if (field.current) chatFieldOf(sessionId, field.current);
     if (takeChatFocus(sessionId)) field.current?.focus();
   }, [sessionId]);
   const commands = useCommandSuggestions(sessionId, text, running);

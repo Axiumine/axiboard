@@ -1762,6 +1762,48 @@ body { display: flex; flex-direction: column; }
   flex-shrink: 0;
 }
 
+/* The microphone of a session (views/listening/DictateButton.tsx): lit while it is open for it. */
+.dictate-btn { display: inline-flex; align-items: center; justify-content: center; }
+.dictate-in-bar {
+  padding: 4px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--axc-plain-7a7a90);
+  line-height: 1;
+  cursor: pointer;
+}
+.dictate-in-bar:hover {
+  color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
+  background: rgb(from var(--accent) r g b / 0.1);
+}
+.dictate-btn[aria-pressed="true"] { color: var(--axc-onfill-ffffff-on-accent); background: var(--accent); }
+/* A Chat has its own, beside its field. */
+#terminal-area.sessions-chat .dictate-in-bar { display: none; }
+
+/* What was dictated and could not be written where it was meant to go. */
+.dictation-notice {
+  position: fixed;
+  right: 12px;
+  /* Above the field of a Chat. */
+  bottom: 112px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid rgb(from var(--accent) r g b / 0.3);
+  border-radius: 6px;
+  background: var(--axc-plain-1a1a2e);
+  color: var(--axc-plain-c0c0d0);
+  box-shadow: 0 4px 16px var(--axc-plain-00000066);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dictation-words { max-height: 160px; overflow-y: auto; overflow-wrap: anywhere; color: var(--axc-plain-e0e0e0); user-select: text; }
+.dictation-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
 #terminal-header-status {
   font-size: 11px;
   display: flex;

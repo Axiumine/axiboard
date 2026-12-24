@@ -97,8 +97,8 @@ function search(): boolean {
   return true;
 }
 
-/** Run where they always were: the main process (a new untitled file), the shell's keys, the chat's, the palette's and the improver's. */
-export const RUN_ELSEWHERE: readonly CommandId[] = ['new-untitled-file', 'session-overview', 'previous-session', 'next-session', 'previous-prompt', 'next-prompt', 'commands', 'improve-prompt', 'command-palette'];
+/** Run where they always were: the main process (a new untitled file), the shell's keys, the chat's, the palette's and the improver's; and the one that lasts for as long as its keys are held (install.ts). */
+export const RUN_ELSEWHERE: readonly CommandId[] = ['new-untitled-file', 'session-overview', 'previous-session', 'next-session', 'previous-prompt', 'next-prompt', 'commands', 'improve-prompt', 'command-palette', 'dictate'];
 
 export const RUN: Partial<Record<CommandId, Run>> = {
   new: newHere,

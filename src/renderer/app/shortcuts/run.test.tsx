@@ -14,6 +14,7 @@ import { resetKeymapForTests } from '../keymap/keymap';
 import { setProjectWindowInfo, setSessionWindowInfo } from '../shell/window-mode';
 import { setListEnv } from '../../views/projects/list-env';
 import type { ListEnv } from '../../views/projects/list-env';
+import { isVoicePanelOpen } from '../../views/voice/open-state';
 import { shortcutChanges } from './bindings';
 import { installShortcuts } from './install';
 import { RUN, RUN_ELSEWHERE } from './run';
@@ -121,10 +122,18 @@ test('the session in front: what its menu does', () => {
 /** The commands that say there is nothing here to do them on. */
 const nothingFor = (ids: readonly CommandId[]) => ids.filter(id => RUN[id]?.() === false);
 
+test('the voice\'s panel opens in the main window, and in no other', () => {
+  isVoicePanelOpen.set(false);
+  expect([RUN.voice?.(), isVoicePanelOpen.get()]).toEqual([true, true]);
+  isVoicePanelOpen.set(false);
+  setSessionWindowInfo({ sessionId: 's1' });
+  expect([RUN.voice?.(), isVoicePanelOpen.get()]).toEqual([false, false]);
+});
+
 test('a command with nothing here to do it on says so', () => {
   const ids = Object.keys(RUN).filter(isCommandId);
   // The list of projects is a click away from everywhere; what new-here.ts answers is in new-here.test.tsx.
-  const elsewhere = ['new-project', 'new', 'new-menu', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal'];
+  const elsewhere = ['new-project', 'voice', 'new', 'new-menu', 'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal'];
   world.nav = false;
   expect(nothingFor(ids)).toEqual(ids.filter(id => !elsewhere.includes(id)));
   world.place = { kind: 'session', session: SESSION, project: PROJECT };

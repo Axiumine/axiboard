@@ -18,7 +18,7 @@ const HARMLESS = [
   'session-window', 'rename', 'messages',
   'new-track', 'new-schedule', 'new-squad', 'edit-overview',
   'project-overview', 'project-sessions', 'project-plan', 'project-todos', 'project-files', 'project-git',
-  'command-palette', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats',
+  'command-palette', 'voice', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats',
   'search', 'notifications', 'task-manager', 'settings', 'back',
 ] as const satisfies readonly CommandId[];
 
@@ -44,7 +44,7 @@ const LEFT_OUT: Record<Exclude<CommandId, (typeof HARMLESS)[number]>, string> = 
 
 /** The commands that only the main window has, whichever window the user is in. */
 const OF_MAIN_WINDOW = new Set<CommandId>([
-  'new-project', 'session-overview', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings',
+  'new-project', 'session-overview', 'voice', 'toggle-sidebar', 'detach-sidebar', 'tab-sessions', 'tab-projects', 'tab-plans', 'tab-files', 'tab-stats', 'search', 'notifications', 'task-manager', 'settings',
 ]);
 
 /** The pages of Settings by the ids of their tabs, with their names. */

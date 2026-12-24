@@ -13,6 +13,7 @@ import { sessionMenuItems } from '../../views/projects/menus-items';
 import type { PProject } from '../../views/projects/types';
 import { byIdInPage, queryInPage } from '../../views/sidebar/page-lookups';
 import { withReveal } from '../../views/sidebar/reveal';
+import { toggleVoicePanel } from '../../views/voice/VoiceDock';
 import { currentNavBack } from '../nav/nav-back';
 import { currentPlace } from '../nav/current-place';
 import { projectWindow, sessionWindow } from '../shell/window-mode';
@@ -137,6 +138,10 @@ export const RUN: Partial<Record<CommandId, Run>> = {
   'project-files': projectTab('files'),
   'project-git': projectTab('git'),
 
+  voice: inMainWindow(() => {
+    toggleVoicePanel();
+    return true;
+  }),
   // In a window of its own it is all there is to see.
   'toggle-sidebar': inMainWindow(() => !sidebarIsAway() && click(byIdInPage(sidebarHidden() ? 'sidebar-expand-btn' : 'sidebar-collapse-btn'))),
   'detach-sidebar': press('#sidebar-detach-btn'),

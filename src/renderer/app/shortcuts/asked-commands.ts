@@ -27,6 +27,7 @@ import { projectHasOpenSessions } from '../../views/sessions-tab/sessions-tab';
 import { byIdInPage, queryInPage } from '../../views/sidebar/page-lookups';
 import { withReveal } from '../../views/sidebar/reveal';
 import { isSessionLive } from '../../views/stopped-session/stopped-session';
+import { isVoicePanelOpen } from '../../views/voice/open-state';
 import { currentPlace } from '../nav/current-place';
 import { planPanel } from '../shell/core';
 import { openInApp } from '../shell/open-in-app';
@@ -127,6 +128,7 @@ const IS_OPEN: Partial<Record<CommandId, () => boolean>> = {
   'session-overview': isSessionOverviewOpen,
   commands: isExpanded('command-catalog-btn'),
   notifications: isExpanded('notifications-btn'),
+  voice: () => isVoicePanelOpen.get(),
 };
 
 /** The commands that are done in the sidebar, whichever window it is in. */

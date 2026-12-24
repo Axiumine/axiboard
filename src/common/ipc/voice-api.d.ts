@@ -35,5 +35,5 @@ export interface VoiceApi {
   sayToVoice(text: string, startedAt: number): Promise<void>;
   /** The line that was clicked in the list of a turn, from 1. */
   pickForVoice(turn: number, place: number): Promise<void>;
-  onVoiceTurnsChanged(callback: (turns: VoiceTurn[]) => void): () => void;
+  onVoiceTurnsChanged: (callback: (turns: VoiceTurn[]) => void) => () => void;
 }

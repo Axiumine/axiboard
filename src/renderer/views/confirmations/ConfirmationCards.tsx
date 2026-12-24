@@ -3,7 +3,8 @@
 // The questions of sessions that wait for the user's yes or no, in a corner of
 // the window, over whatever is in sight. The one of the session in front says
 // all it is about, and so does one of an app outside Axiboard or of the voice;
-// another one says who asks, and Show leads there. Nothing here takes the focus,
+// another one says who asks, and Show leads there. While the voice's panel is on
+// screen its questions are in it, and not here. Nothing here takes the focus,
 // so that no key pressed for something else is a yes, and Allow waits a moment
 // after the cards move, and for the end of a long one. The words are the main
 // process's, and so is whether a spoken yes counts.
@@ -17,6 +18,7 @@ import { projectWindow, sessionWindow } from '../../app/shell/window-mode';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { useValue } from '../../state/useStore';
+import { isVoicePanelOpen } from '../voice/open-state';
 import { useInSight, useSettled, useTimeLeft, useUnread } from './answer-guards';
 
 /** The open questions, as main says them; its first answer is old once a change was heard. */
@@ -66,7 +68,7 @@ function Note({ question }: Readonly<{ question: Confirmation }>): ReactElement 
   );
 }
 
-type CardProps = Readonly<{ question: Confirmation; full: boolean; settled: boolean; onShow: () => void }>;
+type CardProps = Readonly<{ question: Confirmation; full: boolean; settled: boolean; onShow?: () => void }>;
 
 function Card({ question, full, settled, onShow }: CardProps): ReactElement {
   const card = useRef<HTMLElement>(null);
@@ -102,15 +104,31 @@ function Card({ question, full, settled, onShow }: CardProps): ReactElement {
   );
 }
 
+/** The questions of the voice alone, each with all it is about: for its panel. */
+export function VoiceQuestions(): ReactElement | null {
+  const own = useConfirmations().filter(isOfVoice);
+  const settled = useSettled(own.map(({ id }) => id).join());
+  if (!own.length) return null;
+  return (
+    <div className="voice-questions" aria-live="polite">
+      {own.map(question => <Card key={question.id} question={question} full settled={settled} />)}
+    </div>
+  );
+}
+
 /** The voice's first: under a full stack it would not be in sight, and it waits the shortest. */
 const voiceFirst = (open: Confirmation[]): Confirmation[] => [...open.filter(isOfVoice), ...open.filter(question => !isOfVoice(question))];
+
+const hasOwnSessions = (): boolean => !!projectWindow() || !!sessionWindow();
 
 /** A project's or a session's window shows the questions of the sessions it has, and those of the voice, which is in every window. */
 export function ConfirmationCards(): ReactElement | null {
   const open = useConfirmations();
   const front = useValue(appValue('activeSessionId'));
   const [shown, setShown] = useState<ReadonlySet<string>>(new Set());
-  const own = voiceFirst(projectWindow() || sessionWindow() ? open.filter(question => isOfVoice(question) || openSessions.has(question.sessionId)) : open);
+  const isInPanel = useValue(isVoicePanelOpen);
+  const here = open.filter(question => (isOfVoice(question) ? !isInPanel : !hasOwnSessions() || openSessions.has(question.sessionId)));
+  const own = voiceFirst(here);
   // An app outside Axiboard has no session to show: its question says it all at once.
   const isFull = ({ id, sessionId, client }: Confirmation): boolean => client !== undefined || sessionId === front || shown.has(id);
   const settled = useSettled(own.map(question => `${question.id}:${String(isFull(question))}`).join());

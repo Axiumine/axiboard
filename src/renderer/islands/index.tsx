@@ -66,6 +66,7 @@ import { installNotifications } from '../views/notifications/install';
 import { installAgentSetup } from '../views/agent-setup/install';
 import { installSessionChanges } from '../views/session-changes/install';
 import { installConfirmations } from '../views/confirmations/install';
+import { installVoice } from '../views/voice/VoiceDock';
 import { installSidebarWindow } from '../views/sidebar/install';
 import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
 import { installProjectPage } from '../views/project-page/install';
@@ -237,6 +238,8 @@ step('installAgentSetup', () => { installAgentSetup(); });
 step('installSessionChanges', () => { installSessionChanges(); });
 // The questions of sessions that wait for the user's yes or no.
 step('installConfirmations', () => { installConfirmations(); });
+// The voice's panel, which its command opens.
+step('installVoice', () => { installVoice(); });
 // The numbers on the icons of the sidebar's strip, once the shell has drawn the icons.
 step('installTabFigures', () => { installTabFigures(); });
 // R21: the sidebar in two windows (sidebar-bridge.js, files-drop.js, sidebar-tips.js, sidebar-undock.js): the page's

@@ -160,6 +160,7 @@ function start() {
     created.on('session-end', end);
     created.on('focus', () => send(view, CHANNEL.focus, true));
     created.on('blur', () => send(view, CHANNEL.focus, false));
+    created.on('minimize', () => send(view, CHANNEL.focus, false));
     contents.on('did-start-navigation', (details) => {
       // Loaded again (a new theme): what the last page held goes with it.
       if (!details.isMainFrame || details.isSameDocument) return;
@@ -216,10 +217,11 @@ function start() {
       }
       event.preventDefault();
       sayItStays();
+      const putAway = () => { created.hide(); send(view, CHANNEL.focus, false); };
       if (created.isFullScreen()) {
-        created.once('leave-full-screen', () => created.hide());
+        created.once('leave-full-screen', putAway);
         created.setFullScreen(false);
-      } else created.hide();
+      } else putAway();
     });
     created.on('closed', () => { if (main === view) main = null; });
   }
@@ -582,6 +584,10 @@ function start() {
     web.setPermissionCheckHandler((_contents, permission) => webPagePermission(permission));
     web.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !webPageMayLoad(details.url) }));
     powerMonitor.on('resume', () => command({ type: 'resumed' }));
+    // Behind a locked screen no window is in front, and no microphone stays open.
+    const tellFocus = (isLocked: boolean) => { for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused()); };
+    powerMonitor.on('lock-screen', () => tellFocus(true));
+    powerMonitor.on('unlock-screen', () => tellFocus(false));
     buildMenu();
     createMain();
   });

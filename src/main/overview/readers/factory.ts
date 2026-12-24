@@ -9,6 +9,7 @@ import type { FactoryJobDto, FactoryReportDto, FactoryStateDto } from '../../../
 import { autonomyOfSettings } from '../../../common/factory/settings';
 import { RUNNING_STAGES } from '../../../common/factory/transitions';
 import type { FactorySettings, FactoryState } from '../../../common/factory/types';
+import { present } from '../../../common/present';
 import { dayAfter, startOfDay } from '../../../common/schedule-calendar';
 import { toStateDto } from '../../remote-factory-dto';
 import { firstLines } from '../first-lines';
@@ -70,7 +71,7 @@ function factoryOf(state: FactoryState, now: number): FactorySource {
   const { settings } = state;
   const plain = toStateDto(state);
   const { jobs, report, paused, quota, waitingFor, resources, running, concurrency } = plain;
-  const { pausedWhy } = plain.settings ?? {};
+  const { pausedWhy } = present(plain.settings, 'settings of the factory');
   return {
     board: columnsOf(jobs).map(({ key, label, jobs: all }) => ({ key, label, count: all.length, first: all.slice(0, FIRST_JOBS).map(({ id, title }) => ({ id, title })) })),
     jobs: jobs.filter(({ stage }) => !FINAL_STAGES.includes(stage)).map(openJob),

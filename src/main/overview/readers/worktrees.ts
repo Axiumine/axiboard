@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { MergedItem, MergedSource, WorktreeItem, WorktreesSource } from '../../../../shared/src/overview/sources-git';
+import { present } from '../../../common/present';
 import { mapLimit } from '../../disk-usage';
 import { defaultBranch, mergedBranches, run } from '../../git';
 import { isInside } from '../../real-path';
@@ -111,7 +112,7 @@ export const worktreesReader = ({ running }: { running: () => RunningSession[] }
  */
 async function mergedOf(dir: string, within: Within): Promise<PartRead<MergedItem>> {
   const list = await within(() => readWorktrees(dir));
-  const mainPath = list[0]?.path ?? dir;
+  const { path: mainPath } = present(list[0], 'main worktree');
   const base = await within(() => defaultBranch(mainPath));
   const others = list.filter(({ isMain, branch, locked, prunable }) => !isMain && branch && !locked && !prunable);
   if (!base || !others.length) return { items: [], total: 0 };

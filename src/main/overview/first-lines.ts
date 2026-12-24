@@ -5,7 +5,7 @@
 import { stripVTControlCharacters } from 'node:util';
 import { redactProse } from '../activity/redact';
 
-export const MAX_LINES = 5;
+const MAX_LINES = 5;
 const MAX_CHARS = 600;
 /** What is read of a long message: enough for the cut, and short for the rules below. */
 const READ_CHARS = 4000;

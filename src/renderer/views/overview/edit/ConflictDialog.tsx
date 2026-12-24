@@ -11,8 +11,13 @@ type ConflictDialogProps = Readonly<{ onLoad: () => void; onKeep: () => void; on
 
 export function ConflictDialog({ onLoad, onKeep, onClose }: ConflictDialogProps): ReactElement {
   const target = useOverlayTarget('dialog');
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => { first.current?.focus(); }, []);
+  const dialog = useRef<HTMLDivElement>(null);
+  // On the dialog itself, which is read out: on a button, a second Enter meant for Done would choose. Then back to where it was.
+  useEffect(() => {
+    const before = target.document.activeElement;
+    dialog.current?.focus();
+    return () => { if (before instanceof HTMLElement && before.isConnected) before.focus(); };
+  }, [target.document]);
   useEffect(() => {
     const doc = target.document;
     const onKey = (event: KeyboardEvent): void => {
@@ -25,11 +30,11 @@ export function ConflictDialog({ onLoad, onKeep, onClose }: ConflictDialogProps)
   }, [target.document, onClose]);
   return createPortal(
     <div className="add-project-overlay gg-dialog-overlay" data-react-owned="">
-      <div className="add-project-dialog gg-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ov-e-conflict" aria-describedby="ov-e-conflict-text">
+      <div ref={dialog} tabIndex={-1} className="add-project-dialog gg-dialog" role="alertdialog" aria-modal="true" aria-labelledby="ov-e-conflict" aria-describedby="ov-e-conflict-text">
         <h3 id="ov-e-conflict">{CHANGED_ELSEWHERE}</h3>
         <div className="gg-dialog-body" id="ov-e-conflict-text">{CHANGED_HINT}</div>
         <div className="add-project-actions">
-          <button type="button" className="add-project-cancel-btn" ref={first} onClick={onLoad}>Load the new one</button>
+          <button type="button" className="add-project-cancel-btn" onClick={onLoad}>Load the new one</button>
           <button type="button" className="add-project-add-btn gg-dialog-primary" onClick={onKeep}>Keep mine</button>
         </div>
       </div>

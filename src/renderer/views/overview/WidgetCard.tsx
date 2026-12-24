@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A widget's card: its title, how many there are, the way to its tab, and what it shows in the state it is in
 // (shared/src/overview/types.ts, WidgetView): being read, ready, empty, off, not connected, or failed.
-import { useId } from 'react';
+import { useId, useRef } from 'react';
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
 import { actOf, opensOf, readOf, spaceOf, timeText, underOf, type CardDef } from '../../../../shared/src/overview/card';
 import { rowsThatFit } from '../../../../shared/src/overview/fit';
@@ -16,6 +16,7 @@ import { Rows } from './bodies/Rows';
 import { Strip } from './bodies/Strip';
 import { cardFit } from './fit';
 import { WIDGET_ATTRIBUTE } from './use-area';
+import { useKeptFocus } from './use-kept-focus';
 import { TROUBLE_ICON } from './widget-icons';
 
 type CardProps = Readonly<{
@@ -163,10 +164,14 @@ function HeadAndBody({ now, titleId, ...body }: InsideProps): ReactElement {
 /** The section stays the same element whatever is in it: that is how the grid knows that it is in sight (use-area.ts). */
 export function WidgetCard({ h, grows = false, style, ...inside }: CardProps): ReactElement {
   const titleId = useId();
+  const card = useRef<HTMLElement>(null);
+  const keptFocus = useKeptFocus(card);
   const { def, view, now, onAction } = inside;
   const { room, layout, maxHeight } = spaceOf(cardFit, { view, h, grows });
   return (
     <section
+      ref={card}
+      {...keptFocus}
       className={layout === 'full' ? 'ov-w-card' : `ov-w-card is-${layout}`}
       style={maxHeight === undefined ? style : { ...style, maxHeight }}
       aria-labelledby={titleId}

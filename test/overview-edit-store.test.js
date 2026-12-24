@@ -49,7 +49,7 @@ const said = (store) => store.state().last.text;
 test('every step is a step to undo, said with where its widget is', () => {
   const store = computer().store();
   assert.deepEqual(store.state().last, { text: '', id: null, turn: 0, isNew: false });
-  store.move('needs', 8, 0);
+  store.drop('needs', { x: 8, y: 0 });
   assert.equal(said(store), 'Needs you, column 9, row 1');
   store.undo();
   assert.equal(said(store), 'Undone: Needs you, column 9, row 1');
@@ -89,7 +89,7 @@ test('a widget is added once, removed, and comes back with an undo as a new one'
   store.undo();
   assert.deepEqual([said(store), store.state().last.isNew], ['Undone: Latest commits removed', true]);
   store.add('of-a-newer-version');
-  store.move('of-a-newer-version', 0, 0);
+  store.drop('of-a-newer-version', { x: 0, y: 0 });
   store.nudge('of-a-newer-version', 'up');
   assert.equal(said(store), 'Undone: Latest commits removed');
 });
@@ -154,7 +154,7 @@ test('a composition to start from takes the place of all, or is said to be there
 test('nothing is written until it is saved: to give up is to forget the store', () => {
   const { store: open, calls } = computer();
   const store = open();
-  store.move('needs', 8, 0);
+  store.drop('needs', { x: 8, y: 0 });
   store.setScope('project');
   store.undo();
   assert.deepEqual(calls, []);

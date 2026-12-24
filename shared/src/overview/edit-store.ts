@@ -11,7 +11,7 @@ import * as Steps from './edit';
 import type { Direction, Drop, Edit, EditScope, Items, StartFrom, StepInfo } from './edit';
 import { saveEdit, type LayoutPort } from './edit-save';
 import { ALREADY, addedText, movedText, removedText, resizedText, startedText, stayedText } from './edit-words';
-import { addWidget, moveWidget, removeWidget, resizeWidget } from './layout';
+import { addWidget, removeWidget, resizeWidget } from './layout';
 import type { Placed } from './types';
 
 /** What there is to say of the last step, and how many there were: the same words twice are said twice. */
@@ -64,10 +64,6 @@ class EditStore {
 
   remove(id: string): void {
     this.#step(removeWidget(this.#state.edit.items, id), { text: removedText(id), id });
-  }
-
-  move(id: string, x: number, y: number): void {
-    this.#stepOf(id, moveWidget(this.#state.edit.items, id, x, y), movedText);
   }
 
   resize(id: string, w: number, h: number): void {

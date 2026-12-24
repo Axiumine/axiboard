@@ -5,7 +5,7 @@
 // offers, and what a saved value can no longer do.
 import * as React from 'react';
 import { effortProblem, modelProblem, providerLabel, workPatch, type WorkChoice, type WorkRole } from '../../../../shared/src/settings-work';
-import { cliChoices, workOptions, type CliChoices, type WorkOptions } from '../../../common/cli-choices';
+import { cliChoices, workOptions, type CliChoices, type WorkOptions } from '../../../../shared/src/cli-choices';
 import type { CodexModelAnswer } from '../../../common/ipc/types';
 import { isList } from '../../../common/unknown-values';
 import { optionalApi } from '../../state/optional-api';

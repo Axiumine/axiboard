@@ -9,7 +9,7 @@ import type { Caller, SessionReads } from '../session-control-read';
 import type { Project, Track } from '../session-control-types';
 import type { ManageSources, PlanUsage, ProcessUsage, ScheduleInfo } from './manage-types';
 import type { ScopeRules } from './read-scope';
-import { cliChoices } from '../../common/cli-choices';
+import { cliChoices } from '../../../shared/src/cli-choices';
 import { isList, isObject } from '../../common/unknown-values';
 import { narrowed } from '../../common/narrow';
 

@@ -6,7 +6,7 @@
 import * as React from 'react';
 import { CODEX_EFFORTS } from '../../../../shared/src/session-config';
 import { WORK_FIELDS, workChoice, type WorkChoice, type WorkRole } from '../../../../shared/src/settings-work';
-import { workOptions, type CliChoices } from '../../../common/cli-choices';
+import { workOptions, type CliChoices } from '../../../../shared/src/cli-choices';
 import { present } from '../../../common/present';
 import { FieldNote } from './FieldNote';
 import type { FieldState } from './field-state';

@@ -6,7 +6,7 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
-const { cliChoices, workOptions } = require(srcPaths.file('src/common/cli-choices'));
+const { cliChoices, workOptions } = require(srcPaths.file('shared/src/cli-choices'));
 
 const HARNESSES = [{ id: 'claude', enabled: true }, { id: 'codex', enabled: true }, { id: 'opencode', enabled: true }];
 const CODEX = [

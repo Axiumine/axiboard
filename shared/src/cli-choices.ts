@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The models and the efforts of each CLI, for a session that is started: the
-// one list that read_axiboard gives the agents (manage/app-parts.ts) and that
-// Settings › Agents offers the user (views/settings/WhoWorksSection.tsx).
+// one list that read_axiboard gives the agents (src/main/manage/app-parts.ts)
+// and that Settings › Agents offers the user, on the computer and on the phone.
+// Shared with the phone app: no DOM, no Node.
 
-import { fieldsFor } from '../../shared/src/session-config';
-import { CLI_EFFORTS } from '../../shared/src/settings-work';
+import { fieldsFor } from './session-config';
+import { CLI_EFFORTS } from './settings-work';
 
 /** A CLI, as get-harnesses lists it. */
 interface ListedCli { id: string; enabled: boolean }
@@ -14,7 +15,7 @@ interface ListedCodexModel { slug: string; efforts?: readonly string[]; visible?
 interface CodexChoice { model: string; efforts: string[] }
 
 /** A CLI, and when it is on what can be chosen for it. OpenCode's models are known to its service alone. */
-export interface CliChoices {
+interface CliChoices {
   cli: string;
   on: boolean;
   models?: string[] | CodexChoice[];
@@ -25,7 +26,7 @@ const claudeEfforts = [...CLI_EFFORTS.claude];
 const codexEfforts = [...CLI_EFFORTS.codex];
 
 /** Every CLI with its choices. A model of Codex may list an effort that no session can be started with: it is left out. */
-export function cliChoices(clis: readonly ListedCli[], codexModels: readonly ListedCodexModel[]): CliChoices[] {
+function cliChoices(clis: readonly ListedCli[], codexModels: readonly ListedCodexModel[]): CliChoices[] {
   const choices: Record<string, Pick<CliChoices, 'models' | 'efforts'>> = {
     claude: { models: fieldsFor('claude').flatMap(({ key, suggestions = [] }) => (key === 'model' ? suggestions : [])), efforts: claudeEfforts },
     codex: { models: codexModels.filter(({ visible }) => visible).map(({ slug, efforts = [] }) => ({ model: slug, efforts: efforts.filter(effort => codexEfforts.includes(effort)) })) },
@@ -34,10 +35,10 @@ export function cliChoices(clis: readonly ListedCli[], codexModels: readonly Lis
 }
 
 /** What the settings offer for a provider: names of models, and the efforts, null when they can only be written. */
-export interface WorkOptions { models: string[]; efforts: string[] | null }
+interface WorkOptions { models: string[]; efforts: string[] | null }
 
 /** The models of a provider, and the efforts of `model`: all of the CLI's for a model that is not listed. */
-export function workOptions(clis: readonly CliChoices[], provider: string, model: string): WorkOptions {
+function workOptions(clis: readonly CliChoices[], provider: string, model: string): WorkOptions {
   const listed = (clis.find(({ cli }) => cli === provider)?.models ?? []).map(one => (typeof one === 'string' ? { model: one, efforts: [] } : one));
   const models = listed.map(one => one.model);
   switch (provider) {
@@ -51,3 +52,6 @@ export function workOptions(clis: readonly CliChoices[], provider: string, model
     default: return { models: [], efforts: [] };
   }
 }
+
+export type { CliChoices, WorkOptions };
+export { cliChoices, workOptions };

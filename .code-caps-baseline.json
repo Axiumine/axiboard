@@ -302,7 +302,7 @@
     "src/renderer/views/files/file-panel.tsx::function::renderProjectBrowser": 64,
     "src/renderer/views/files/files-view.tsx::file::-": 667,
     "src/renderer/views/files/files-view.tsx::function::renderFiles": 54,
-    "src/renderer/views/files/note-panel.tsx::function::ensureNotePanel": 67,
+    "src/renderer/views/files/note-panel.tsx::function::ensureNotePanel": 62,
     "src/renderer/views/git-changes/GitChangesView.tsx::file::-": 789,
     "src/renderer/views/git-changes/GitChangesView.tsx::function::DiffPane": 102,
     "src/renderer/views/git-changes/GitChangesView.tsx::function::FileRow": 59,

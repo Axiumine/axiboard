@@ -1217,7 +1217,7 @@ The entry of the installed app has the account `default`. The development app, a
 
 ### Releasing
 
-Releases are driven by git tags. The GitHub Actions workflow builds for all platforms and publishes to GitHub Releases:
+Releases are driven by git tags. The GitHub Actions workflow builds for all platforms into a draft GitHub release. Pushing a tag starts nothing: the latest one is released at 03:00 Europe/Rome (`nightly-release.yml`), or at once with `gh workflow run release.yml --ref v0.1.0`.
 
 ```bash
 git tag v0.1.0

@@ -1,0 +1,48 @@
+name: Nightly release
+
+# Pushing a version tag starts nothing: at 03:00 in Italy this run takes the latest vX.Y.Z tag and starts release.yml
+# on it. The tags pushed before it that day get no release of their own. A tag with a release, or a run of release.yml
+# that passed or is still going, is left alone; one whose runs failed or were cancelled is built again.
+
+on:
+  schedule:
+    - cron: "0 3 * * *"
+      timezone: "Europe/Rome"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly-release
+  cancel-in-progress: false
+
+jobs:
+  start:
+    name: release the latest tag
+    # GitHub-hosted on purpose: our runners can be busy for hours, and the release is to start at 03:00.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      # To start release.yml: of what GITHUB_TOKEN does, a workflow_dispatch is one of the few that starts a run.
+      actions: write
+    steps:
+      - name: Start release.yml on the latest tag, when it is not built yet
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # The highest version, not the newest ref: versions only go up.
+          tag=$(gh api --paginate "repos/$GH_REPO/git/matching-refs/tags/v" --jq '.[].ref' |
+            sed 's|^refs/tags/||' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1)
+          # The runs that passed or are still going: a failed or cancelled one made no release.
+          built=$(gh run list --workflow release.yml --branch "$tag" --limit 100 --json status,conclusion \
+            --jq '[.[] | select(.status != "completed" or .conclusion == "success")] | length')
+          # The release too: GitHub forgets old runs.
+          if [ "$built" != 0 ] || gh release view "$tag" > /dev/null 2>&1; then
+            echo "$tag is built or being built: nothing to do." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          gh workflow run release.yml --ref "$tag"
+          echo "Started the release of $tag." | tee -a "$GITHUB_STEP_SUMMARY"

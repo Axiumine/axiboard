@@ -11,6 +11,7 @@ What the desktop app does and how to work on it. Start from the [README](../READ
 - [Sessions that start sessions](#sessions-that-start-sessions)
 - [Apps outside Axiboard](#apps-outside-axiboard)
 - [Project Tasks and Server Logs](#project-tasks-and-server-logs)
+- [Voice](#voice)
 - [Keyboard shortcuts](#keyboard-shortcuts)
 - [Development](#development)
 
@@ -52,6 +53,8 @@ Turn any CLI off under **CLI Agents** in Settings. A switched-off CLI is not sca
 - **Numbers on the sidebar's icons** — The icons on top of the sidebar are in two rows, the pages above and the lists below, each with a number, beside the icon above and in its lower part below: Projects the active projects, Sessions the ones running, Plans the plans, Files the open files (as its "Opened files" lists them), Stats the Claude accounts, the Task Manager the share of the computer's memory Axiboard and its sessions use, the bell the unread notifications, and the gear Axiboard's version. They follow what the app reads anyway, every 15 seconds at most.
 - **Detachable sidebar** — The button beside Hide sidebar moves the sidebar into a floating window of its own, say on a second screen; the same button there, the rail left in the main window, or closing that window puts it back. What you pick in it opens in the main window, its pin keeps it above the others (on at first), and a sidebar left detached opens detached again, where it was.
 - **Prompt improver** — A button next to Commands in a session's terminal (Cmd/Ctrl+Shift+P) reads the prompt you are typing to the CLI, has it rewritten with the commands, skills and MCP servers the session has, and puts the result back in its place (or inserts or copies it); nothing is sent. It runs the CLI you are signed in to (`claude -p`, `codex exec --ephemeral`, `opencode run`) once and out of sight, on your subscription, with no API key, and leaves no session behind. The window says which session the prompt goes into and stays tied to it: Expand it, or open it in a window of its own, and Insert or Replace still go there even after you switch to another session. The rewriting instructions are yours to edit in Settings › Prompt improver; the phone has the same button beside "/".
+- **Voice** — Speak where you would type, or tell Axiboard what to do. A speech model you download writes what you say on this computer: no sound and no text leaves it. See [Voice](#voice).
+- **Dictation from a phone** — In a session's chat, Axiboard Mobile and Axiboard Remote have a microphone at the end of the message's field: tap it, speak for up to two minutes, tap again. The computer writes what you said with its own engine, and the text goes where the cursor was, beside what was already there. It stays there until you send it, and it is only ever text: no sentence of a dictation is taken for a command. **Cancel** throws it away, and leaving the chat or the app closes the microphone and writes what you had said. The sound goes to your computer over the same encrypted connection as everything else, and neither it nor the text is kept on the disk or in a log. The microphone is there when the computer has an engine for dictation; the system asks for the permission the first time you tap it.
 - **Skill usage** — In a session's Commands (Cmd/Ctrl+Shift+K), each of your own skills and commands says how often it was used, “Used 12 times · last 3 days ago” or “Not used”, and **Open file** opens its file in a file window. **Not used**, in the Skills & custom tab, lists only those. The count is the one Claude Code keeps in its `.claude.json` (of the session's account), read when Commands opens and never written; where it cannot be read, and for Codex and OpenCode, which keep none, the line says “Not tracked”. **Settings › Features › Show skill usage** (on) turns it off, and then nothing is read. Computer only.
 - **Installers** — The last tab of a session's Commands lists tools an agent can install (skills, plugins, frameworks), each with a link, a description and a category. Insert an install prompt in the session and change it, run it there, or run it in the background with no session. Add your own, and see [Installers](#installers).
 - **Per-CLI launch options** — Permission mode, worktree, sandbox, approval policy, model, and effort, set per session, per project, or globally.
@@ -1052,6 +1055,54 @@ Example:
 
 **Out of scope:** debug adapters, breakpoints, VS Code command and input variables, and problem-matcher diagnostics. The feature is deliberately focused on running commands and seeing their logs.
 
+## Voice
+
+Axiboard writes what you say with a speech model that runs on this computer. It has none until you download one in **Settings › Voice**; until then no key opens the microphone.
+
+**How the microphone is opened decides what your words are, never what you say:**
+
+| You open it with | Your words are |
+|---|---|
+| The microphone's button of a session, or `Cmd+Shift+D` / `Ctrl+Shift+D` held | Text, written where you are |
+| `Ctrl+Alt+V`, from any app | A command: the microphone closes when you stop speaking |
+| "Axiboard" and what to do, with **Always listening** on | A command |
+
+So a text you dictate starts nothing, even when it begins with "Axiboard".
+
+While the microphone is open, a small sign at the bottom of the screen says so, above the other apps, with what it is open for and how loud it hears you. A click on it closes the microphone.
+
+### Engines
+
+| Engine | Download | Made for |
+|---|---|---|
+| Qwen3-ASR 1.7B | 2.2 GB | A computer with a graphics processor it can use, such as a Mac with Apple silicon |
+| Parakeet Ultra | 742 MB | The other computers |
+| Nemotron 3.5 ASR 0.6B | 752 MB | |
+
+Settings › Voice marks the best one for this computer, and shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
+
+### Dictation
+
+- **In a session**, the microphone in the bar of its terminal, or beside the field of its Chat, opens with a click and closes with another. The words go at the prompt, or in the Chat's field after what is there, also when you go somewhere else meanwhile.
+- **With the keys held**, the words are written where the cursor is: a session, or any field of Axiboard, a dialog's too. Let them go and the last words are written. Settings › Shortcuts changes the keys.
+
+They are always on one line and never sent: `Enter` is yours to press. A password field takes none. Nor does a session that waits for your answer, where the words would be the answer: Axiboard looks as it writes them, not only as the microphone opens. Words that found no place stay on the page, with the reason and **Copy**.
+
+### Always listening
+
+Off until you turn it on in Settings › Voice. The microphone then stays open while Axiboard runs, and each sentence is checked for the name. One that does not begin with "Axiboard" is thrown away at once. Say the name alone, and what you say in the next eight seconds is the command. It stops while the screen is locked or the computer sleeps, and starts again after. When the microphone is unplugged or the engine changes, it opens again by itself, or its sign says why it cannot. A click on the sign turns it off for good.
+
+### What is kept
+
+Nothing: the sound and the words of a dictation are in memory only, never in a file or in the log. The command you say is shown in the voice's panel with its outcome, until Axiboard quits. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
+
+### Where it differs
+
+- **macOS** asks for the microphone the first time it opens. If you said no, allow Axiboard in System Settings › Privacy & Security › Microphone.
+- **Windows** may need the Microsoft Visual C++ Redistributable: Axiboard says so, with its address, when the engine does not start. Windows on Arm has no engine.
+- **Linux with Wayland**: the desktop decides on the keys that work from any app, and may ask you or say nothing. If they do nothing, look for Axiboard in its settings for global shortcuts. It also decides where the sign goes, and whether it stays above the other windows.
+- **Linux**: Axiboard is not told that the screen is locked. Always listening stops when the computer sleeps, not when you lock it.
+
 ## Keyboard shortcuts
 
 ### The app's shortcuts
@@ -1069,6 +1120,7 @@ They work in every window of Axiboard, also while you type in a terminal, and Se
 | `Cmd+Shift+K` / `Ctrl+Shift+K` | Commands |
 | `Cmd+Shift+P` / `Ctrl+Shift+P` | The command palette |
 | `Cmd+Shift+B` / `Ctrl+Shift+B` | Improve prompt |
+| `Cmd+Shift+D` / `Ctrl+Shift+D`, held | [Dictate](#dictation) where the cursor is |
 
 **The command palette** runs any of these commands by its name, without its keys: it lists the ones that can run where you are, with the keys each has now, the five you used last first (a session, a project or a tab you went to counts too). In a project it also has the Files tab's searches (in the files, in the ignored files too, Replace, Go to file), a new file or folder, and, with a file open on screen, Format document, Go to line, Go to symbol and the preview; the Git tab's views and Commit, Pull, Push, Fetch, Create branch, Switch branch, Stash and New worktree, which go through the same dialogs (a project with several repositories asks which one first); and Start a session…, which asks the CLI, among the ones that are on, then the model. Everywhere it has the pages of Settings (in the main window), Change theme…, the zoom of the window, Compact the database and Check for updates. Once you type, it also goes to places by name: a tab of the project on screen, a project, an open session. Choose with the arrows and `Enter`. `>!` lists the open sessions alone, by their names, `@` the symbols of the file open in the Files tab, and `?` the prefixes. Delete the `>` in front and the same field is **Go to File**: it finds a file of the project you are in by its name, as `Cmd+P` / `Ctrl+P` does in the Files tab. Axiboard Mobile and Axiboard Remote have a command palette too (Ctrl/Cmd+Shift+P with a keyboard, or a button on the Sessions tab): it goes to sessions, tabs, projects and settings and starts sessions, without the editor, Git and symbol commands.
 
@@ -1197,7 +1249,7 @@ sudo pacman -S libxcrypt-compat
 
 - A download opens without a question: Gatekeeper accepts the dmg and the app as notarized, even offline (the ticket is stapled to both). There is no right-click › Open and no `xattr` any more.
 - The identity of the app is its team: the designated requirement of a Developer ID app names the team (`codesign -d -r- /Applications/Axiboard.app` ends with `certificate leaf[subject.OU] = "8WSJPMPR2V"`), so macOS takes each release as the same app, even when the certificate is renewed. The updater can put a release in place of the one before, and the app's permissions and Keychain access stay.
-- Every program in the app (`gh`, `glab`, `herdr-core`, the helper of `node-pty`, `better-sqlite3`, Electron's helpers) is signed with the hardened runtime, a secure timestamp and `build/entitlements.mac.plist`, which notarization asks for. `herdr-core` and the others run from a copy in the data folder, and the copy keeps its signature and works.
+- Every program in the app (`gh`, `glab`, `herdr-core`, the helper of `node-pty`, `better-sqlite3`, Electron's helpers) is signed with the hardened runtime, a secure timestamp and `build/entitlements.mac.plist`, which notarization asks for. Only the app and Electron's helpers have `build/entitlements.mac.app.plist` in its place, which adds the microphone. `herdr-core` and the others run from a copy in the data folder, and the copy keeps its signature and works.
 - The Keychain asks once for the secrets the app keeps there, not at each version (see below).
 
 `scripts/sign-mac.mjs` signs and notarizes. It picks the certificate by its team (the `OU` of the certificate), not by one certificate: a renewed one of the team signs as well, and a build whose `CSC_LINK` holds another team's, another kind of certificate or a certificate without its key stops with a message. It also signs each dmg as electron-builder makes it, sends it to Apple, waits, and staples the ticket (electron-builder notarizes the app and does not notarize the dmg; it deletes the build's keychain before its last hook runs, so the dmg is handled in `artifactBuildCompleted`). The zips of the updates hold the stapled apps, and `latest-mac.yml` lists the zips only (`dmg.writeUpdateInfo` is off: stapling changes the dmg after electron-builder would have written its checksum, and the updater never reads it). Without `CSC_LINK` the app is signed ad hoc, as any build made from the source: it runs, and says when there is a new version, but macOS would not let it replace itself: it opens the download page.
@@ -1242,7 +1294,7 @@ Without `AXIBOARD_RELEASE_BUILD=1` the app is signed and notarized all the same,
 
 **Windows and Linux** packages are not signed.
 
-The macOS build uses custom entitlements in `build/entitlements.mac.plist` to allow JIT and unsigned memory execution, which the native modules require.
+The macOS build uses custom entitlements in `build/entitlements.mac.plist` to allow JIT and unsigned memory execution, which the native modules require. `build/entitlements.mac.app.plist` is the same with the microphone, for the app and Electron's helpers alone.
 
 ### Where the app keeps its secrets
 

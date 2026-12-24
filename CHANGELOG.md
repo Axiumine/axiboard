@@ -27,6 +27,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - GitLab tab, in Axiboard, Axiboard Mobile and Axiboard Remote: the list no longer marks as **Approved** a merge request that nobody approved, in a project that requires no approval.
 - Axiboard Remote: on a touch screen, the field in use is scrolled back into sight when the on-screen keyboard covers it.
 - Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
+- Axiboard Mobile and Axiboard Remote: the page of a GitLab merge request no longer says **Approved** when nobody approved it, in a project that requires no approval.
 
 ## [1.28.1] - 2026-12-24
 

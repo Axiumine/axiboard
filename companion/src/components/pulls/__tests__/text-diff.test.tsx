@@ -21,7 +21,10 @@ jest.mock('@/components/git/DiffLines', () => {
 jest.mock('@/store/connection', () => ({
   request: (method: string, params: unknown[]) => mockRequest(method, params),
   useCapability: () => mockSupported,
-  useConnection: (select: (state: unknown) => unknown) => select({ status: { state: 'online' } }),
+  // git/chosen-remotes.ts follows the connection for as long as the app runs.
+  onDesktopEvent: () => () => {},
+  useConnection: Object.assign((select: (state: unknown) => unknown) => select({ status: { state: 'online' } }), { getState: () => ({ status: { state: 'online' } }), subscribe: () => () => {} }),
+  hasCapability: () => false,
 }));
 
 const file = (path: string, more: Partial<PullRequestFile> = {}): PullRequestFile => ({ path, oldPath: null, status: 'modified', insertions: 0, deletions: 0, patch: null, ...more });

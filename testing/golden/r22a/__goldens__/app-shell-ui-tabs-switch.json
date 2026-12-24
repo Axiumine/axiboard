@@ -1124,6 +1124,32 @@
           ]
         },
         {
+          "method": "onSpeechChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getSpeech",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
+        },
+        {
           "method": "onInstallersChanged",
           "args": [
             "[fn]"

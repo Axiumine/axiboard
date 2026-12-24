@@ -23,7 +23,7 @@ jobs:
     # Our private runners. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["app1","codeql"]') }}
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
     timeout-minutes: 30
     permissions:
       contents: read

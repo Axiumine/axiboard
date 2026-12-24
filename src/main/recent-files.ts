@@ -66,5 +66,6 @@ export async function recentFilesIn(root: string, most: number): Promise<RecentF
     level = looked.filter(entry => entry.isDirectory() && isWalked(entry)).map(({ at }) => at);
   }
   found.sort((a, b) => b.addedMs - a.addedMs || a.relativePath.localeCompare(b.relativePath));
-  return { files: found.slice(0, most), isPart: left < 0 };
+  // The folders of the next level, when what was looked at ends just before them, were not.
+  return { files: found.slice(0, most), isPart: left < 0 || (left === 0 && level.length > 0) };
 }

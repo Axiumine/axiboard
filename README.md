@@ -44,7 +44,7 @@ docs/       the guide
 
 ## Build and run
 
-All the apps carry one version, tagged `vX.Y.Z` when it is released. A version tag builds Axiboard, the Android app and Axiboard Remote on GitHub Actions, into one draft release. The desktop app, locally (for the others, see [companion/README.md](companion/README.md)):
+All the apps carry one version, tagged `vX.Y.Z` when it is released. Every night at 03:00 Europe/Rome, GitHub Actions builds the latest version tag, if not yet built: Axiboard, the Android app and Axiboard Remote, into one draft release. The desktop app, locally (for the others, see [companion/README.md](companion/README.md)):
 
 ```bash
 npm ci

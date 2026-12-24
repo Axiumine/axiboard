@@ -360,7 +360,9 @@
           "args": [
             "p1",
             "/home/user/demo-shop",
-            {}
+            {
+              "maxAge": 60000
+            }
           ]
         }
       ]
@@ -536,6 +538,17 @@
       "menuHtml": null,
       "contextMenu": null,
       "calls": [
+        {
+          "method": "setChosenRemote",
+          "args": [
+            {
+              "projectId": "p1",
+              "service": "github",
+              "path": "/home/user/demo-shop",
+              "remote": "upstream"
+            }
+          ]
+        },
         {
           "method": "getPullRequests",
           "args": [

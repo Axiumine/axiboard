@@ -19,7 +19,7 @@ vi.mock('./shell-state', () => ({ ui: () => ({ files: mocks.files }) }));
 vi.mock('../../ui/overlay-target', () => ({ alertOnTarget: mocks.alert }));
 vi.mock('./plan-model', async (original) => ({ ...(await original<object>()), changePlan: mocks.changePlan }));
 
-import { appendTodo, archivedCounts, fileContent, fileKey, loadProjectFiles, rememberPlanFiles, selectProjectFile } from './project-files';
+import { appendTodo, archivedCounts, fileContent, fileKey, loadProjectFiles, rememberPlanFiles, selectFilesFolder, selectProjectFile } from './project-files';
 import type { PlanData, PlanPhase } from './plan-model';
 import type { ShellProject } from './shell-state';
 import { partly } from '../../../../testing/stand-in';
@@ -171,6 +171,17 @@ describe('selectProjectFile', () => {
 
   test('the Files tab shows a file of the project\'s folder', () => {
     expect(select('CLAUDE.md')).toEqual({ root: '/demo/alpha', selected: 'CLAUDE.md', expanded: new Set() });
+  });
+
+  test('a file of an attached folder, and a folder alone, turn the tab to that folder', () => {
+    const ui = { root: null as string | null };
+    mocks.more.filesUi.mockReturnValue(ui);
+    mocks.more.filesState.mockReturnValue({ selected: null, expanded: new Set<string>() });
+    selectProjectFile(project, 'README.md', '/demo/attached');
+    expect(ui.root).toBe('/demo/attached');
+    expect(mocks.more.filesState).toHaveBeenCalledWith(project, '/demo/attached');
+    selectFilesFolder(project, '/demo/alpha');
+    expect(ui.root).toBe('/demo/alpha');
   });
 
   test('opens the folders of a nested file, with either separator', () => {

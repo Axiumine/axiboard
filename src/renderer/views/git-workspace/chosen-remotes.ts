@@ -27,12 +27,11 @@ export function chooseRemote(choice: ChosenRemote): void {
   void optionalApi()?.setChosenRemote?.(choice).catch(() => {});
 }
 
-function choicesAt(key: string): ChosenRemote[] {
-  const [prefix, service] = OLD_KEYS.find(([start]) => key.startsWith(start)) ?? [];
-  if (prefix === undefined || service === undefined) return [];
+/** The choices of a project that a window kept in one of its old keys; none when they cannot be read. */
+function choicesIn(saved: string, of: Pick<ChosenRemote, 'projectId' | 'service'>): ChosenRemote[] {
   try {
-    const saved = Object.entries(JSON.parse(localStorage.getItem(key) ?? '{}') as Record<string, unknown>);
-    return saved.flatMap(([path, remote]) => (typeof remote === 'string' && remote ? [{ projectId: key.slice(prefix.length), service, path, remote }] : []));
+    const entries = Object.entries(JSON.parse(saved) as Record<string, unknown>);
+    return entries.flatMap(([path, remote]) => (typeof remote === 'string' && remote ? [{ ...of, path, remote }] : []));
   } catch {
     return [];
   }
@@ -42,9 +41,11 @@ function choicesAt(key: string): ChosenRemote[] {
 async function handOver(): Promise<void> {
   const set = optionalApi()?.setChosenRemote;
   if (!set) return;
-  const keys = Object.keys(localStorage).filter(key => OLD_KEYS.some(([prefix]) => key.startsWith(prefix)));
-  for (const key of keys) {
-    const answers = await Promise.all(choicesAt(key).map(choice => set(choice, true)));
+  for (const [key, saved] of Object.entries<string>(localStorage)) {
+    const old = OLD_KEYS.find(([prefix]) => key.startsWith(prefix));
+    if (!old) continue;
+    const [prefix, service] = old;
+    const answers = await Promise.all(choicesIn(saved, { projectId: key.slice(prefix.length), service }).map(choice => set(choice, true)));
     if (answers.every(answer => 'ok' in answer)) localStorage.removeItem(key);
   }
 }

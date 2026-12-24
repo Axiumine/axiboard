@@ -10,8 +10,11 @@ type Asked = Pick<GgState, 'pendingFocusHash' | 'pendingFocusRepo' | 'focusTries
 
 const askedAt = new WeakMap<GgState, number>();
 
-/** Ask the History of a project, by its state, to open it when it shows. */
+/** Ask the History of a project, by its state, to open it when it shows, in place of what was asked for before. */
 export function gitGraphAsk(state: GgState, asked: Asked): void {
+  delete state.pendingFocusHash;
+  delete state.pendingUncommittedRepo;
+  delete state.onFocusMissed;
   Object.assign(state, asked);
   askedAt.set(state, Date.now());
 }

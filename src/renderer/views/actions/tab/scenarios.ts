@@ -105,7 +105,8 @@ const base = (results: Results): Results => ({
 
 const many = Array.from({ length: 55 }, (_, i) => wf(100 + i, `Workflow ${String(i).padStart(2, '0')}`, `w${i}.yml`));
 
-export interface Scenario { project: Project; results: Results; localStorage?: Record<string, string> }
+/** `savedRemotes`: the remote chosen before for a repository, by its folder (git-workspace/chosen-remotes.ts). */
+export interface Scenario { project: Project; results: Results; savedRemotes?: Record<string, string> }
 
 export const SCENARIOS: Record<string, Scenario> = {
   'gh-missing': {
@@ -150,7 +151,7 @@ export const SCENARIOS: Record<string, Scenario> = {
   typical: {
     project: PROJECT,
     results: base({ getActionsWorkflows: workflowsOk(WORKFLOWS), getActionsRuns: runsAnswer(60), getActionsDispatchForm: dispatchForm }),
-    localStorage: { 'pullRequests.remotes.p1': JSON.stringify({ '/home/user/demo-shop': 'upstream' }) },
+    savedRemotes: { '/home/user/demo-shop': 'upstream' },
   },
   dialogs: {
     project: PROJECT,

@@ -3,7 +3,7 @@
 // The boot of the shell (init.ts): the saved settings put back and the ones changed elsewhere followed, the projects read, and
 // what the user was working on restored (the tab, the task view, the raw terminals, the grid, the active session), a project
 // window or a session window that starts instead, the sessions other windows ask this one to open, and the sidebar that is
-// read again when the projects change. window.api and every view it starts are stand-ins; the state is the shell's own.
+// read again when the projects change. window.api and every view are stand-ins; the state is the shell's own.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { terminalEntry } from '../../../../testing/apptest-entry';
 import { setApiProxy } from '../../../../testing/apptest-window';
@@ -18,7 +18,7 @@ const mocks = vi.hoisted(() => ({
     restoreActiveTaskView: vi.fn(() => Promise.resolve()), showGridView: vi.fn(), onAppRestored: vi.fn(), revealSessionInProjects: vi.fn(),
     refreshSidebar: vi.fn(), loadProjects: vi.fn(() => Promise.resolve()), restorePersistedTerminalProcesses: vi.fn(() => Promise.resolve()),
     showSession: vi.fn(), selectSession: vi.fn(() => Promise.resolve()), openRawTerminalSession: vi.fn(), tellTerminalFailed: vi.fn(), loadFiles: vi.fn(() => Promise.resolve()),
-    launchNewSession: vi.fn(), openSession: vi.fn(), openConversation: vi.fn(), openStartedSession: vi.fn(), rememberedTab: vi.fn(() => 'sessions'),
+    launchNewSession: vi.fn(), openSession: vi.fn(), openConversation: vi.fn(), openStartedSession: vi.fn(), restartForWindow: vi.fn(), runSessionsAction: vi.fn(), rememberedTab: vi.fn(() => 'sessions'),
     attachRunningSessions: vi.fn(() => Promise.resolve()), afterActiveSessionsPoll: vi.fn<(listener: (ids: string[]) => void) => void>(),
   },
 }));
@@ -26,8 +26,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock('../../views/project-page/project-window', () => ({ showProjectWindow: mocks.fns.showProjectWindow }));
 vi.mock('../../views/session-window/session-window', () => ({ startSessionWindow: mocks.fns.startSessionWindow }));
 vi.mock('./core', () => ({ rememberedTab: mocks.fns.rememberedTab, saveExpandedSlugs: mocks.fns.saveExpandedSlugs, setActiveSession: mocks.fns.setActiveSession }));
-vi.mock('../../views/task-runner/task-runner', () => ({ activeTaskView: () => mocks.taskView.value, restoreActiveTaskView: mocks.fns.restoreActiveTaskView }));
-vi.mock('../../views/grid/grid-view', () => ({ showGridView: mocks.fns.showGridView }));
+vi.mock('../../views/task-runner/task-runner', () => ({ activeTaskView: () => mocks.taskView.value, restoreActiveTaskView: mocks.fns.restoreActiveTaskView })); vi.mock('../../views/grid/grid-view', () => ({ showGridView: mocks.fns.showGridView }));
 vi.mock('../../views/overview/overview', () => ({ onAppRestored: mocks.fns.onAppRestored }));
 vi.mock('../../views/project-page/reveal', () => ({ revealSessionInProjects: mocks.fns.revealSessionInProjects }));
 vi.mock('./sidebar-controls', () => ({ refreshSidebar: mocks.fns.refreshSidebar }));
@@ -35,7 +34,7 @@ vi.mock('./projects', () => ({ loadProjects: mocks.fns.loadProjects, restorePers
 vi.mock('../../terminal/terminal-manager', () => ({ showSession: mocks.fns.showSession, persistedTerminalSessions: () => [] })); vi.mock('../../views/session-window/host', () => ({ shadowSessionsInWindows: () => Promise.resolve([]) }));
 vi.mock('../../views/stopped-session/stopped-session', () => ({ selectSession: mocks.fns.selectSession }));
 vi.mock('../../views/dialogs/session-launch', () => ({ openRawTerminalSession: mocks.fns.openRawTerminalSession, tellTerminalFailed: mocks.fns.tellTerminalFailed }));
-vi.mock('../../views/files/files-view', () => ({ loadFiles: mocks.fns.loadFiles }));
+vi.mock('../../views/files/files-view', () => ({ loadFiles: mocks.fns.loadFiles })); vi.mock('../../views/overview/actions', () => ({ runSessionsAction: mocks.fns.runSessionsAction })); vi.mock('./restart-session', () => ({ restartForWindow: mocks.fns.restartForWindow }));
 vi.mock('./attach-running', () => ({ attachRunningSessions: mocks.fns.attachRunningSessions }));
 vi.mock('./running', () => ({ afterActiveSessionsPoll: mocks.fns.afterActiveSessionsPoll }));
 vi.mock('./open-session', () => ({ launchNewSession: mocks.fns.launchNewSession, openSession: mocks.fns.openSession }));
@@ -343,7 +342,8 @@ describe('the sessions other windows and the system ask this one to open', () =>
     fire('onProjectWindowRun', 'showSession', ['s1']);
     fire('onProjectWindowRun', 'launchNewSession', ['p', {}]);
     fire('onProjectWindowRun', 'openRawTerminalSession', ['/tmp']);
-    for (const name of ['openConversation', 'openStartedSession'] as const) { fire('onProjectWindowRun', name, ['s2']); expect(mocks.fns[name]).toHaveBeenCalledWith('s2'); }
+    for (const name of ['openConversation', 'openStartedSession', 'runSessionsAction'] as const) { fire('onProjectWindowRun', name, ['s2']); expect(mocks.fns[name]).toHaveBeenCalledWith('s2'); }
+    fire('onProjectWindowRun', 'restartSession', ['s1', { isShown: true }], 42); expect(mocks.fns.restartForWindow).toHaveBeenCalledWith('s1', { isShown: true }, 42);
     expect(mocks.fns.openSession).toHaveBeenCalledWith('s1', 'x');
     expect(mocks.fns.selectSession).toHaveBeenCalledWith({ sessionId: 's1' });
     expect(mocks.fns.showSession).toHaveBeenCalledWith('s1');

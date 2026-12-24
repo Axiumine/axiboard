@@ -29,6 +29,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Axiboard Remote: scrolling the Factory tab no longer takes the focus from a field.
 - Axiboard Mobile and Axiboard Remote: the page of a GitLab merge request no longer says **Approved** when nobody approved it, in a project that requires no approval.
 
+## [1.28.2] - 2026-12-24
+
+### Changed
+
+- Releases: pushing a version tag no longer starts the build. The latest tag is released at 03:00 Europe/Rome.
+
+### Fixed
+
+- The status bar no longer says "Indexed 1 sessions" every few seconds while a session runs. It speaks of the first reading of the sessions, of one that takes more than two seconds and of a failure, which now stays in sight for at least half a minute. The lists and the search are kept up to date as before.
+- A project's note panel shows only while that project is in front, and each project has its own: it no longer stays over the other projects.
+
 ## [1.28.1] - 2026-12-24
 
 ### Fixed

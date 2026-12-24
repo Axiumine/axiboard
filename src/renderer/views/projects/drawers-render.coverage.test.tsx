@@ -22,6 +22,8 @@ vi.mock('./drawers-model', () => ({
 }));
 vi.mock('./list-rows', () => ({ applyProjectSubline: vi.fn() }));
 const reset = vi.hoisted(() => vi.fn());
+const after = vi.hoisted(() => vi.fn<(go: () => void, to: object) => void>());
+vi.mock('../overview/edit/leave', () => ({ afterOverview: after }));
 vi.mock('./order-row', () => ({ resetOrderRowMarks: reset }));
 vi.mock('./ProjectList', () => ({ OtherSessionsList: () => null, SessionPaneList: () => null }));
 
@@ -188,6 +190,7 @@ describe('toggleOtherSessions', () => {
 
 describe('selectProject', () => {
   beforeEach(() => {
+    after.mockReset().mockImplementation((go) => { go(); });
     env.findTreeProject.mockReturnValue(null);
     Object.assign(env, { sessionMap: new Map([['s1', { sessionId: 's1' }]]) });
   });
@@ -223,6 +226,18 @@ describe('selectProject', () => {
     expect(woke).toMatchObject({ snoozedUntil: null, snoozedAt: null });
     expect(api.api.updateProject).toHaveBeenCalledWith('p1', { snoozedUntil: null });
     expect(env.updateProjectStatusDots).toHaveBeenCalledTimes(1);
+  });
+
+  test('an Overview that is not saved is asked about first, told where the user goes: nothing is selected until then', () => {
+    let go = (): void => undefined;
+    after.mockImplementation((then) => { go = then; });
+    const picked = (): string => unchecked<{ selectedProjectId: string }>(env.projectsUi).selectedProjectId;
+    const before = picked();
+    selectProject('p9', { tab: 'plan' });
+    expect(after).toHaveBeenCalledWith(expect.any(Function), { projectId: 'p9', tab: 'plan' });
+    expect(picked()).toBe(before);
+    go();
+    expect(picked()).toBe('p9');
   });
 
   test('keeps the session of the project it selects', () => {

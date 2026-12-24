@@ -30,8 +30,10 @@ vi.mock('../../app/shell/state', async (actual) => {
 vi.mock('../../app/shell/core', async (actual) => ({ ...(await actual()), planPanel: (): unknown => Reflect.get(globalThis, 'planPanel') }));
 vi.mock('../transcript/viewer', async (actual) => ({ ...(await actual()), getJsonlSearch: (): unknown => Reflect.get(globalThis, 'jsonlSearch') }));
 vi.mock('../../ui/icons', async (actual) => {
-  const out = { ...(await actual<object>()) };
-  Object.defineProperty(out, 'PICONS', { get: (): unknown => Reflect.get(globalThis, 'PICONS'), enumerable: true });
+  const icons = await actual<typeof import('../../ui/icons')>();
+  const out = { ...icons };
+  // Its own until the world is there, for a module that reads them as it loads.
+  Object.defineProperty(out, 'PICONS', { get: (): unknown => Reflect.get(globalThis, 'PICONS') ?? icons.PICONS, enumerable: true });
   return out;
 });
 vi.mock('../../ui/context-menu', async (actual) => ({ ...(await actual()), ...(await import('../../../../testing/window-forward')).callsToWindow(['showContextMenu']) }));

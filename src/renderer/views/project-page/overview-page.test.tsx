@@ -5,6 +5,7 @@
 // renderers and the header are stand-ins.
 import { act } from '@testing-library/react';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { callsOf, instance } from '../../../../testing/must';
 
 const h = await vi.hoisted(async () => {
   const { spies: fns } = await import('../../../../testing/project-page-spies');
@@ -19,6 +20,10 @@ const h = await vi.hoisted(async () => {
     own: fns('showProjectTab', 'renderGitCompareWindow', 'renderGitFileWindow', 'renderGitChangesWindow', 'renderOverviewBody', 'renderPlanMeta', 'applyGitStatus'),
     paint: vi.fn<(...args: unknown[]) => unknown>(),
     loadGit: vi.fn<(...args: unknown[]) => unknown>(),
+    closeUnchanged: vi.fn(),
+    followVisit: vi.fn(),
+    /** The projects whose widgets were taken away. */
+    left: [] as string[],
     headers: [] as Array<Record<string, unknown>>,
     state: { ui: { working: true }, win: null as null | Record<string, unknown>, viewer: null as null | HTMLElement, planTabs: new Set(['plan', 'todos']) },
   };
@@ -34,17 +39,27 @@ vi.mock('./ProjectWindowHeader', () => ({
   ProjectWindowHeader: () => <div className="stub-window-header"></div>,
   windowHeaderModel: (_project: unknown, tabName: string) => ({ tabName }),
 }));
-vi.mock('../overview/OverviewGrid', () => ({ OverviewGrid: () => <i className="stub-widgets"></i> }));
+vi.mock('../overview/OverviewGrid', async () => {
+  const { useEffect } = await import('react');
+  return {
+    OverviewGrid: ({ project: shown }: { project: { id: string } }) => {
+      useEffect(() => () => { h.left.push(shown.id); }, [shown.id]);
+      return <i className="stub-widgets">{shown.id}</i>;
+    },
+  };
+});
+vi.mock('../overview/edit/open-edits', () => ({ closeUnchanged: h.closeUnchanged }));
+vi.mock('./project-visit', () => ({ followVisit: h.followVisit }));
 vi.mock('./folder-git', () => ({ paintFolderChipLabels: h.paint, loadProjectGit: h.loadGit }));
 vi.mock('./project-window', () => ({ projectWindow: () => h.state.win }));
 vi.mock('./shell-page', () => ({ call: h.call, maybe: h.maybe, state: { planTabs: () => h.state.planTabs } }));
 vi.mock('./shell-calls', () => ({ own: h.own }));
 vi.mock('./shell-state', () => ({ projectViewerEl: () => h.state.viewer, ui: () => h.state.ui }));
 
-import { renderOverview, renderPlanMeta } from './overview-page';
+import { renderOverview, renderOverviewBody, renderPlanMeta } from './overview-page';
 import type { ShellProject } from './shell-state';
 import { must } from '../../../../testing/dom-query';
-import { partly } from '../../../../testing/stand-in';
+import { partly, unchecked } from '../../../../testing/stand-in';
 
 const project = partly<ShellProject>({ id: 'p1', name: 'Alpha', root: '/demo/alpha', tracks: [], sessions: [] });
 const flush = () => act(async () => { await Promise.resolve(); await Promise.resolve(); });
@@ -205,6 +220,48 @@ describe('renderOverview', () => {
     renderOverview();
     await flush();
     expect(h.own.applyGitStatus).not.toHaveBeenCalled();
+  });
+});
+
+describe('the Overview tab', () => {
+  beforeEach(() => {
+    all(h.closeUnchanged, h.followVisit);
+    h.own.renderOverviewBody.mockImplementation((shown, body) => { renderOverviewBody(unchecked<ShellProject>(shown), instance(body, HTMLElement)); });
+  });
+  const leave = (tab: string): void => {
+    h.call.projectTab.mockReturnValue(tab);
+    act(renderOverview);
+  };
+
+  test('its widgets stay when the page is drawn again around them, and end when another tab takes their place', () => {
+    act(renderOverview);
+    const widgets = must(viewer.querySelector('.stub-widgets'));
+    h.left.length = 0;
+    act(renderOverview);
+    expect(viewer.querySelector('.stub-widgets')).toBe(widgets);
+    expect([h.left, callsOf(h.closeUnchanged).length]).toEqual([[], 0]);
+    leave('files');
+    expect(viewer.querySelector('.stub-widgets')).toBeNull();
+    // What was being composed with nothing in it goes with them, once.
+    expect([h.left, callsOf(h.closeUnchanged).length]).toEqual([['p1'], 1]);
+    leave('git');
+    expect([h.left, callsOf(h.closeUnchanged).length]).toEqual([['p1'], 1]);
+  });
+
+  test('another project has widgets of its own', () => {
+    act(renderOverview);
+    h.left.length = 0;
+    h.call.selectedProject.mockReturnValue({ ...project, id: 'p2' });
+    act(renderOverview);
+    expect(must(viewer.querySelector('.stub-widgets')).textContent).toBe('p2');
+    expect(h.left.filter(id => id === 'p1')).toHaveLength(1);
+    leave('files');
+  });
+
+  test('each draw of the page may begin or end a visit', () => {
+    act(renderOverview);
+    leave('files');
+    expect(h.followVisit).toHaveBeenCalledTimes(2);
   });
 });
 

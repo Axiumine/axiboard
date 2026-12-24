@@ -42,6 +42,12 @@
         "args": [
           "p1"
         ]
+      },
+      {
+        "method": "onOverviewSourceChanged",
+        "args": [
+          "[fn]"
+        ]
       }
     ]
   }

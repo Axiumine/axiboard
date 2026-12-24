@@ -31,9 +31,12 @@ export function strictCallsToWindow(names: readonly string[]): Rec {
   }]));
 }
 
-/** Values read off window when used (getters on the module object). */
+/** Values read off window when used (getters on the module object); the module's own until the world puts one there, for a module that reads it as it loads. */
 export function valuesFromWindow(target: Rec, names: readonly string[]): Rec {
-  for (const name of names) Object.defineProperty(target, name, { get: () => win()[name], enumerable: true, configurable: true });
+  for (const name of names) {
+    const own = target[name];
+    Object.defineProperty(target, name, { get: () => win()[name] ?? own, enumerable: true, configurable: true });
+  }
   return target;
 }
 

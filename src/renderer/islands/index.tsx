@@ -71,6 +71,7 @@ import { installChosenRemotes } from '../views/git-workspace/follow-remotes';
 import { installProjectPage } from '../views/project-page/install';
 import { installNav } from '../app/nav/install';
 import { installShortcuts } from '../app/shortcuts/install';
+import { installNoteProject } from '../app/nav/note-project';
 import { installAppContainers, installAppShell } from '../app/shell/install';
 import { installDevBridge } from '../app/dev-bridge';
 import { step } from '../app/step';
@@ -224,6 +225,8 @@ step('installSidebarSessions', () => { installSidebarSessions(); });
 // R22a: the mouse's back button (noteScreen, the NavBack history; legacy nav-history.js and nav-back.js). It reads
 // the window's mode (app/shell/window-mode.ts, the old PROJECT_WINDOW and SESSION_WINDOW) when it installs, as the script did when it loaded; before installSidebarWindow, which stays last.
 step('installNav', () => { installNav(); });
+// Each project's note shows only while that project is in front.
+step('installNoteProject', () => { installNoteProject(); });
 // The keyboard shortcuts of Settings › Shortcuts (app/shortcuts): those no other part of the page listens to.
 step('installShortcuts', () => { installShortcuts(); });
 // The notification center: its bell in the sidebar's strip and the bubble it opens.

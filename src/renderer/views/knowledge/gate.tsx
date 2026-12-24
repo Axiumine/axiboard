@@ -26,15 +26,14 @@ const openReleases = (project: KnProject) => () => {
   void window.api.openExternal(knState(project).status?.binary?.releasePage || RELEASES);
 };
 
-function KnSetup({ project, bin }: { project: KnProject; bin: KnBinary }) {
+function KnSetup({ project, bin, trouble }: { project: KnProject; bin: KnBinary; trouble: { title: string; text: string } }) {
   const found = bin.found;
   const dl = bin.download;
   const step = dl && !dl.error ? ({ download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' } as Record<string, string>)[String(dl.step)] || 'Working…' : null;
-  const trouble = programTrouble(bin);
   return (
     <div className="kn-notice">
-      <div className="kn-notice-title">{trouble?.title}</div>
-      <div className="kn-notice-text">{trouble?.text}</div>
+      <div className="kn-notice-title">{trouble.title}</div>
+      <div className="kn-notice-text">{trouble.text}</div>
       {bin.canDownload && !found
         ? <div className="kn-notice-text muted">{'The download is checked against the release\'s checksums and installed into '}<span className="mono">{bin.installDir}</span>{', where CBM\'s own installer puts it, without changing any agent\'s configuration.'}</div>
         : null}
@@ -85,7 +84,8 @@ export function knGate(project: KnProject, s: KnTabState, folder: string | null,
   const status = s.status;
   if (!status) return <div className="kn-loading">Looking for codebase-memory-mcp…</div>;
   const bin = status.binary || {};
-  if (!bin.found || !bin.found.ok) return <KnSetup project={project} bin={bin} />;
+  const trouble = programTrouble(bin);
+  if (trouble) return <KnSetup project={project} bin={bin} trouble={trouble} />;
   if (status.client?.halted) {
     return (
       <KnNotice

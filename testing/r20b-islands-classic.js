@@ -21,8 +21,8 @@ const REMOVED = ['projects-view.js', 'project-window.js'];
 /** @type {string | null} */
 let built = null;
 
-/** The entry of the project page's island (the two scripts' names). */
-const ENTRY = "import { installProjectPage } from './project-page/install';\ninstallProjectPage();\n";
+/** The entry of the project page's island (the two scripts' names), with what the Overview's grid takes from the page. */
+const ENTRY = "import { installProjectPage } from './project-page/install';\nimport { installOverviewGrid } from './overview/grid-island';\ninstallProjectPage();\ninstallOverviewGrid();\n";
 /** The entry of project-window.js's part alone. */
 const WINDOW_ENTRY = "import { installProjectWindow } from './project-page/project-window';\ninstallProjectWindow();\n";
 

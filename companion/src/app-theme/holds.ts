@@ -7,11 +7,13 @@ import { create } from 'zustand';
 
 export const useReloadHolds = create<{ count: number }>(() => ({ count: 0 }));
 
+/** The app does not restart by itself until the function it returns is called, once. */
+export function holdReload(): () => void {
+  useReloadHolds.setState((state) => ({ count: state.count + 1 }));
+  return () => useReloadHolds.setState((state) => ({ count: state.count - 1 }));
+}
+
 /** While `held` (unsaved text, a window of its own), the app does not restart by itself. */
 export function useReloadHold(held: boolean) {
-  useEffect(() => {
-    if (!held) return;
-    useReloadHolds.setState((state) => ({ count: state.count + 1 }));
-    return () => useReloadHolds.setState((state) => ({ count: state.count - 1 }));
-  }, [held]);
+  useEffect(() => (held ? holdReload() : undefined), [held]);
 }

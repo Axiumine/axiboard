@@ -34,11 +34,11 @@ const DragContext = createContext<Drag | null>(null);
 
 /**
  * Where rows can be dragged into a new order. `onOrder` gets a group's ids in
- * their new order; `onDragChange` says when a drag starts and ends, so the
- * list can stop scrolling meanwhile.
+ * their new order, and which one was moved; `onDragChange` says when a drag
+ * starts and ends, so the list can stop scrolling meanwhile.
  */
 export function ReorderProvider({ onOrder, onDragChange, children }: {
-  onOrder: (group: string, ids: string[]) => void;
+  onOrder: (group: string, ids: string[], moved: string) => void;
   onDragChange?: (dragging: boolean) => void;
   children: ReactNode;
 }) {
@@ -90,11 +90,11 @@ export function ReorderProvider({ onOrder, onDragChange, children }: {
       const d = current.current;
       update(null);
       latest.current.onDragChange?.(false);
-      if (commit && d && d.to !== d.ids.indexOf(d.id)) latest.current.onOrder(d.group, moveId(d.ids, d.id, d.to));
+      if (commit && d && d.to !== d.ids.indexOf(d.id)) latest.current.onOrder(d.group, moveId(d.ids, d.id, d.to), d.id);
     },
     step: (group, id, ids, by) => {
       const next = moveId(ids, id, ids.indexOf(id) + by);
-      if (next !== ids) latest.current.onOrder(group, next);
+      if (next !== ids) latest.current.onOrder(group, next, id);
     },
   }), [dy, update]);
 
@@ -170,14 +170,14 @@ export function ReorderItem({ group, id, ids, rowKey, style, children }: {
   );
 }
 
-/** The handle that drags the row it is in (a ReorderItem); nothing outside one. */
-export function ReorderHandle({ label }: { label: string }) {
+/** The handle that drags the row it is in (a ReorderItem); nothing outside one. `style` is for a bigger one. */
+export function ReorderHandle({ label, style }: { label: string; style?: StyleProp<ViewStyle> }) {
   const handle = useContext(ItemContext);
   if (!handle) return null;
   return (
     <View
       {...handle.handlers}
-      style={styles.handle}
+      style={[styles.handle, style]}
       hitSlop={{ top: 8, bottom: 8, left: 6, right: 6 }}
       accessible
       accessibilityRole="adjustable"

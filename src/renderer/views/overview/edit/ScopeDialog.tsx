@@ -6,18 +6,12 @@ import { useRef, useState } from 'react';
 import type { ReactElement } from 'react';
 import { replacesUnreadable, type EditScope } from '../../../../../shared/src/overview/edit';
 import { followCommon } from '../../../../../shared/src/overview/edit-save';
-import { SCOPES, UNREADABLE } from '../../../../../shared/src/overview/edit-words';
+import { followText, SCOPES, scopeHint, UNREADABLE } from '../../../../../shared/src/overview/edit-words';
 import { ConfirmDestructive, FormDialog } from '../../../ui/FormDialog';
 import { closeWith, layoutPort, type OpenEdit } from './open-edits';
 import type { EditNow } from './use-edit';
 
 const ORDER: readonly EditScope[] = ['all', 'project'];
-
-/** What each choice does, for a project with an Overview of its own or without. */
-const hintOf = (scope: EditScope, isOwn: boolean, project: string): string => {
-  if (scope === 'project') return isOwn ? `${project} keeps its own Overview.` : `${project} gets its own Overview, and no longer follows the common one.`;
-  return isOwn ? `The common Overview becomes this one, and ${project} follows it again.` : 'Every project without an Overview of its own shows it.';
-};
 
 type CommonProps = Readonly<{ open: OpenEdit; edit: EditNow; onStay: () => void }>;
 
@@ -36,7 +30,7 @@ function UseCommon({ open, edit, onStay }: CommonProps): ReactElement {
     });
   };
   if (error !== null) return <FormDialog title="The project keeps its own Overview" singleButton primaryLabel="OK" onSubmit={onStay} onCancel={onStay}><p>{error}</p></FormDialog>;
-  return <ConfirmDestructive message={`${name} will show the common Overview. Its own is removed, with what you changed in it now. This cannot be undone.`} onResult={onResult} />;
+  return <ConfirmDestructive message={followText(name)} onResult={onResult} />;
 }
 
 type ScopeDialogProps = Readonly<{
@@ -73,7 +67,7 @@ export function ScopeDialog({ open, edit, onChosen, onCancel }: ScopeDialogProps
             <input type="radio" name="overview-scope" value={one} checked={scope === one} onChange={() => { setScope(one); }} />
             <span className="ov-e-words">
               <span className="ov-e-name">{SCOPES[one]}</span>
-              <span className="ov-e-hint">{hintOf(one, base.own, open.project.name)}</span>
+              <span className="ov-e-hint">{scopeHint(one, base.own, open.project.name)}</span>
             </span>
           </label>
         ))}

@@ -7,6 +7,7 @@ import { Alert } from 'react-native';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { useProjectVcs } from '@/git/vcs';
 import { openNote } from '@/notes/panel';
+import { askEdit } from '@/overview/edit/open-edits';
 import { exportPlan } from '@/projects/export-plan';
 import { stopAllInProject, toggleProjectDone } from '@/projects/flows';
 import { projectMenu, type ProjectMenuAction } from '@/projects/menu';
@@ -35,13 +36,15 @@ const run: Run = async (method, params, after) => {
  * the ⋯ of the project page opens, and a long press on the project in the
  * Projects list.
  */
-export function ProjectActions({ project, now, onClose, onSettings, onRemoved }: {
+export function ProjectActions({ project, now, onClose, onSettings, onOverview, onRemoved }: {
   /** The project whose actions show; null hides them. */
   project: Project | null;
   now: number;
   onClose: () => void;
   /** Settings. Without it the project page opens on its Settings tab. */
   onSettings?: () => void;
+  /** Shows the Overview, which is about to be edited. Without it the project page opens on it. */
+  onOverview?: () => void;
   /** Runs once Remove project… has removed it. */
   onRemoved?: () => void;
 }) {
@@ -54,6 +57,7 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
   const canRunTasks = useCapability('start-task');
   const canStartSquad = useCapability('start-squad');
   const canRemoveIcon = useCapability('remove-project-icon');
+  const canEditOverview = useCapability('save-overview-layout');
   const [exporting, setExporting] = useState(false);
   const canInit = useCapability('init-project-folder-git');
   const vcs = useProjectVcs(target?.id);
@@ -78,10 +82,15 @@ export function ProjectActions({ project, now, onClose, onSettings, onRemoved }:
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: () => { run('remove-project-icon', [target.id]); } },
     ]),
+    'edit-overview': () => {
+      askEdit(target.id);
+      if (onOverview) onOverview();
+      else router.push({ pathname: '/project/[id]', params: { id: target.id, tab: 'overview' } });
+    },
     settings: onSettings ?? (() => router.push({ pathname: '/project/[id]', params: { id: target.id, tab: 'settings' } })),
     remove: () => setRemoving(true),
   };
-  const options: SheetOption[] = projectMenu(target, now)
+  const options: SheetOption[] = projectMenu(target, now, canEditOverview)
     .filter(({ action }) => (action !== 'tasks' || canRunTasks) && (action !== 'new-squad' || canStartSquad))
     .filter(({ action }) => action !== 'remove-icon' || (canRemoveIcon && !!target.icon))
     .map(({ action, label, destructive }) => ({ label, destructive, onPress: handlers[action] }));

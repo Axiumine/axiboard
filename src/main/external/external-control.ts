@@ -6,9 +6,9 @@
 
 import type { ExternalClient } from '../../common/external-apps';
 import type { CallOutcome } from '../session-control';
-import { FAILED, Refusal, refuse } from '../session-control-messages';
+import { refuse } from '../session-control-messages';
+import { runTool, type RunTool } from '../manage/run-tool';
 import type { Asker } from '../merge-queue/session-bridge';
-import { readArguments } from '../session-control-tools';
 import type { Tool } from '../tool-schema';
 import { ClientRequests } from './client-requests';
 import { createClientReads, QuotaReads } from './client-reads';
@@ -21,8 +21,6 @@ export interface ExternalControlDeps extends ExternalSources {
   clients: Pick<ExternalClients, 'get'>;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
 }
-
-type Run = { run(args: object, signal?: AbortSignal): unknown }['run'];
 
 const GONE = 'This app may not use Axiboard any more.';
 
@@ -60,19 +58,11 @@ export class ExternalControl {
     return outcome;
   };
 
-  private async outcomeOf(client: ExternalClient, { name, args }: { name: string; args: unknown }, signal: AbortSignal | undefined): Promise<CallOutcome> {
+  private outcomeOf(client: ExternalClient, { name, args }: { name: string; args: unknown }, signal: AbortSignal | undefined): Promise<CallOutcome> {
     const tool = toolsFor(client).find(candidate => candidate.name === name);
     const run = tool && this.runs(viewFor(this.deps, client)).get(name);
-    if (!run) return { ok: false, error: `Unknown tool: ${name}.` };
-    const checked = readArguments(tool, args);
-    if ('error' in checked) return { ok: false, error: checked.error };
-    try {
-      return { ok: true, value: await run(checked.values, signal) };
-    } catch (err) {
-      if (err instanceof Refusal) return { ok: false, error: err.message };
-      this.deps.log.error('[external] call failed:', name, err);
-      return { ok: false, error: FAILED };
-    }
+    if (!run) return Promise.resolve({ ok: false, error: `Unknown tool: ${name}.` });
+    return runTool({ tool, args, run }, (err) => { this.deps.log.error('[external] call failed:', name, err); }, signal);
   }
 
   private clientOf(id: string | null): ExternalClient | null {
@@ -86,9 +76,9 @@ export class ExternalControl {
   }
 
   // Each tool's arguments are what readArguments checked against its schema.
-  private runs(view: ClientView): Map<string, Run> {
+  private runs(view: ClientView): Map<string, RunTool> {
     const { client, caller } = view;
-    const runs: Record<string, Run> = {
+    const runs: Record<string, RunTool> = {
       ...createClientReads(this.deps, view, this.quotas),
       start_session: (args: StartArgs, signal) => this.sessions.start(view, args, () => this.viewToStart(client.id), signal),
       check_request: ({ requestId, waitSeconds }: { requestId: string; waitSeconds: number }, signal) => this.requests.stateOf(client.id, requestId, { seconds: waitSeconds, signal }),

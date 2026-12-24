@@ -703,7 +703,9 @@ For `start_session`, what the agent names always wins, then this choice, then th
 - The chosen model and effort go together: when the agent names another model, the chosen effort is not used either. A chosen model with no effort runs with its own default.
 - A chosen CLI that is turned off in CLI Agents is not used, and the page says so. A model or an effort that cannot be used any more is left out. OpenCode checks its model when it starts: if it refuses the chosen one, the session starts without it, and the answer of `start_session` has a `note` that says why.
 
-The sessions you start, the scheduled ones, those an app outside Axiboard starts and those that go on from another (`resume`, `forkFrom`) do not look at it.
+The sessions you ask for [by voice](#what-the-voice-may-do) follow the same choice, but there a model OpenCode refuses is an error: what you said yes to is what starts, and nothing else.
+
+The sessions you start yourself, the scheduled ones, those an app outside Axiboard starts and those that go on from another (`resume`, `forkFrom`) do not look at it.
 
 ### Settings
 
@@ -765,6 +767,28 @@ Some calls start commands, widen what agents may do or cannot be taken back: `ad
 **Where you answer.** A card in the corner of the window shows who asks. For the session in front it also says what would happen, with each command and path in full, and until when you can answer, with **Don't allow** and **Allow**. For another session it shows **Show**, which leads to that session and opens the card. Nothing takes the focus, so a key pressed in a terminal answers nothing. **Allow** waits a second after a question appears or the cards move, and, when what would happen does not fit in the card, until you have scrolled to its end; on a phone it waits a second after the list changes. A long run of empty lines or of spaces is written as its count. A project's window and a session's window show the questions of their own sessions. The card goes when the question is answered anywhere, or closed.
 
 While it waits, the session counts as one that needs you: its row is marked, `wait_for_sessions` returns, and when nobody looks at it you get its [notification](#status-notifications), which leads to the session and cannot answer. On Axiboard Mobile and Axiboard Remote a bar under every screen leads to the open questions, each with the same words and the same two answers. An older phone app gets the alert only, and a newer phone app shows nothing of them with an older computer.
+
+### What the voice may do
+
+The voice has tools of its own, over no port and with no token (`src/main/voice`): it is you who speaks, so what it starts is yours, as from the phone, and the limits on sessions that start sessions do not hold it. What keeps it in check is in the main process, never in the model or in the page.
+
+**What needs your yes.** One table says it for every action (`levels.ts`), and an action that is not in it does not compile:
+
+| Level | Actions |
+|---|---|
+| No question | reading, finding, opening and going to something, an empty session, watching a session, a note, a draft put in a session without sending it |
+| A yes that is said or clicked | a session with a task, an empty session that would make a worktree, a message to a session, a change of the plan, a better draft, a plan to approve, the control of the screen |
+| A click only | stopping a session, and all of the row above once a text of another session, of a file or of the screen came into the conversation |
+
+A level only goes up, also for a question that is already open, and the model is never told it. What a search finds reaches the model as references, without the titles: those are texts of others too.
+
+**The question** is a card as those of the sessions, in every window, for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. A question that is only for the computer never reaches a phone, and an answer to it from one is refused.
+
+**What you can say** is a closed list in Italian and in English, read without a model: yes, no, do it, guide me, pause, resume, stop, cancel, take a step out, explain better, undo the last thing, and which one of a list. It counts only when it is all you said: "stop" is a stop, "stop yesterday's test" is a request. "Ok" alone is not a yes. With nothing open, a yes does nothing.
+
+**A plan** is approved as one exact text: the goal, the steps with the apps they use and the sessions they start, the risks, what it touches, the other ways and the questions. Any change makes a new revision that nobody approved, and stops the step that was running. The steps are done in order, out of the copy you approved, and a step uses only the apps written in it. A plan that waits for half an hour is over. Plans are kept in memory only, and phones do not see them.
+
+**The log** of [what sessions change](#what-a-session-can-change) has what the voice did, as **Voice**: the sessions it started, and on the screen the kind of action, the app, the step, how it ended and when. Never what was said, written or seen. "Undo the last thing" is about the voice's own changes only.
 
 ### What a session can read
 

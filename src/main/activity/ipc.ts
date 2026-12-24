@@ -11,7 +11,7 @@ import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import { isRecord } from './events';
 import { historyText, type HistoryDeps, type HistoryProject } from './history';
 import { registerMemory } from './memory-ipc';
-import { startReview, type ReviewDeps } from './review';
+import { createReviewer, type ReviewerDeps } from './review';
 import type { ActivityService } from './service';
 import { isSignalKind } from './signal-kinds';
 import { dayOf, isActivityUse } from './store';
@@ -26,7 +26,7 @@ export interface ActivityIpcDeps {
   readAgain: () => void;
   /** Tells every page that something of the project changed. */
   changed: (projectId: string) => void;
-  review: Omit<ReviewDeps, 'service'>;
+  review: Omit<ReviewerDeps, 'service'>;
   history: Omit<HistoryDeps, 'service'>;
   /** Asks where to save a file, in the window that asked; null when the user changes their mind. */
   askWhere: (event: IpcMainInvokeEvent, name: string) => Promise<string | null>;
@@ -118,8 +118,9 @@ export function registerActivity(ipcMain: IpcMainLike, { guarded, guardedEvent }
     deps.changed(id);
     return settings;
   })));
+  const review = createReviewer({ ...deps.review, service });
   ipcMain.handle('review-activity', guarded((projectId: unknown) => forProject(projectId, async ({ id }) => {
-    const started = await startReview({ ...deps.review, service }, id);
+    const started = await review(id);
     if (!('error' in started)) deps.changed(id);
     return started;
   })));

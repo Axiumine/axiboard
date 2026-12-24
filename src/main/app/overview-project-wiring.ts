@@ -4,32 +4,24 @@
 // what main.ts has. overview-wiring.ts gives them to the hub with the others.
 import { weekCost } from '../activity/summary';
 import type { ActivityService } from '../activity/service';
-import type { ClaudeAccounts } from '../claude-accounts';
-import { getAuthMode } from '../codex-auth';
-import type { DbModule } from '../main-types';
-import { createBilling, type BillingDeps } from '../overview/billing';
 import type { ProjectSessions } from '../overview/project-sessions';
 import { noteReader, processesReader, schedulesReader, tasksReader } from '../overview/readers/project';
 import { costReader, quotaReader } from '../overview/readers/spending';
-import type { OverviewProject, SourceReaders } from '../overview/reading';
+import type { SourceReaders } from '../overview/reading';
 import { schedulePausedReason } from '../project-schedules';
 import { recentClaudeUsage, recentCodexUsage } from '../usage-cache';
+import { projectBilling, type ProjectBillingDeps } from './overview-billing';
 
-export interface ProjectReadersDeps {
-  db: Pick<DbModule, 'getProject'>;
+export interface ProjectReadersDeps extends ProjectBillingDeps {
   activity: ActivityService;
-  claudeAccounts: ClaudeAccounts;
-  /** The environment sessions start with (pty-env.ts). */
-  env: BillingDeps['env'];
   harnessEnabled: (cli: string) => boolean;
 }
 
 type Names = 'note' | 'tasks' | 'schedules' | 'processes' | 'cost' | 'quota';
 
 export function projectReaders(deps: ProjectReadersDeps, { titleOf, isKnown }: ProjectSessions): Pick<SourceReaders, Names> {
-  const { db, activity, claudeAccounts: accounts, env, harnessEnabled } = deps;
-  const accountOf = ({ id, root }: Pick<OverviewProject, 'id' | 'root'>): string => db.getProject(id)?.claudeConfigDir || accounts.lastUsedIn(root);
-  const billingOf = createBilling({ env, accountOf, accounts, codexAuthMode: getAuthMode });
+  const { activity, claudeAccounts: accounts, harnessEnabled } = deps;
+  const { accountOf, billingOf } = projectBilling(deps);
   return {
     note: noteReader,
     tasks: tasksReader,

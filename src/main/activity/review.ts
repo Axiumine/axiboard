@@ -84,3 +84,29 @@ export async function startReview(deps: ReviewDeps, projectId: string): Promise<
   deps.service.store.addReview({ ...prepared.review, sessionId: launched.sessionId });
   return { sessionId: launched.sessionId };
 }
+
+type Started = Awaited<ReturnType<typeof startReview>>;
+
+export interface ReviewerDeps extends ReviewDeps {
+  isRunning: (sessionId: string) => Promise<boolean>;
+}
+
+/** So soon after a review started, another press is for that one: where it was pressed, the button may still be there. */
+const SAME_MS = 2 * 60_000;
+
+async function justStarted(deps: ReviewerDeps, projectId: string): Promise<Started | null> {
+  const last = deps.service.store.reviews(projectId).at(0);
+  if (!last || Math.abs(deps.now().getTime() - Date.parse(last.at)) > SAME_MS || !await deps.isRunning(last.sessionId)) return null;
+  return { sessionId: last.sessionId };
+}
+
+/** Starts a review when the user asks, once: asked for twice, from two windows or a phone too, it gives the same one. */
+export function createReviewer(deps: ReviewerDeps): (projectId: string) => Promise<Started> {
+  const starting = new Map<string, Promise<Started>>();
+  const start = async (projectId: string): Promise<Started> => await justStarted(deps, projectId) ?? startReview(deps, projectId);
+  return (projectId) => {
+    const started = starting.get(projectId) ?? start(projectId).finally(() => { starting.delete(projectId); });
+    starting.set(projectId, started);
+    return started;
+  };
+}

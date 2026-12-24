@@ -14,6 +14,7 @@ import type { ActionFilter } from './filter';
 import { openConversation } from './openers';
 import { sessionLink } from './session-link';
 import { useActionPages } from './use-action-pages';
+import { useWantedSearch } from './wanted-signal';
 
 /** How long typing must rest before the search is asked. */
 export const SEARCH_DEBOUNCE_MS = 300;
@@ -61,6 +62,7 @@ function SearchBar({ tools, filter, onFilter }: Readonly<Pick<SearchSectionProps
 
 export function SearchSection({ projectId, tools, sessions, filter, onFilter, since, onOpenSession, round }: Readonly<SearchSectionProps>): ReactElement {
   const pages = useActionPages(projectId, searchOf(filter, since === undefined ? {} : { since }), round);
+  useWantedSearch(projectId, !pages.loading);
   const titleOf = (sessionId: string): string => sessions.find(one => one.sessionId === sessionId)?.title ?? pages.titles[sessionId] ?? `Session ${sessionId.slice(0, 8)}`;
   const sessionOf = ({ sessionId }: ActivityAction) => sessionLink({ sessionId, title: titleOf(sessionId) }, sessions, onOpenSession);
   return (

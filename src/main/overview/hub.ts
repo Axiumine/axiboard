@@ -6,12 +6,12 @@
 // - who asks for a source while it is being read waits for that read;
 // - an answer of `heavy` and `network` holds a minute, or what its reader says; one of `now` is never kept. An error, or
 //   a value with parts that failed, holds a minute at most, or to the end of GitHub's limit when that alone is why;
-// - `force` reads again, but not within 5 seconds of the last read, whatever that one gave; the other windows and the phones
-//   that show the source are told, as they have the old answer;
+// - `force` reads again, but not within 5 seconds of the last read, whatever that one gave, unless an event made it old since;
+//   the other windows and the phones that show the source are told, as they have the old answer;
 // - an event of the reader marks its answers as old and tells the windows, which ask again for what they show. An event
 //   heard during a read may be about what was read before it: the answer is given, and the next who asks reads again;
-// - a reader with a `rest` is left alone that long after each read: its events are told when that time is over;
-// - two `heavy` reads at most run at a time for a project;
+// - a reader with a `rest` is left alone that long after each read, but for `force`: its events are told when that time is over;
+// - two `heavy` reads at most run at a time for a project, but those that wait for work done elsewhere;
 // - a read that takes too long is an error, and gives its turn to the next: what it answers later is dropped;
 // - a source that fails keeps the last value it gave, and says why it failed;
 // - the repositories a source reads are watched for 2 minutes after somebody asks for it. What changes in them then makes it
@@ -130,8 +130,8 @@ const failureOf = ({ last }: Entry, error: unknown): Answer =>
 const holdsFor = ({ maxAge = KEPT_MS }: SourceReader<unknown>, failures: readonly unknown[], now: number): number =>
   Math.min(maxAge, ...failures.map(failure => retryIn(failure, now)));
 
-/** An event made it old; one that rests is old once it has rested. */
-const isOld = ({ heard, seen, reader }: Entry, age: number): boolean => heard !== seen && age >= (reader.rest ?? 0);
+/** An event made it old; one that rests is old once it has rested, or when somebody wants it read again. */
+const isOld = ({ heard, seen, reader }: Entry, age: number, force: boolean): boolean => heard !== seen && (force || age >= (reader.rest ?? 0));
 
 const wait = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms).unref(); });
 
@@ -279,7 +279,7 @@ class Hub implements SourceHub {
   #keptAnswer(entry: Entry, foldersNow: string, force: boolean): Answer | null {
     const { reader, answer, readAt, holds, folders } = entry;
     const age = this.#deps.now() - readAt;
-    if (reader.kind === 'now' || isOld(entry, age) || folders !== foldersNow) return null;
+    if (reader.kind === 'now' || isOld(entry, age, force) || folders !== foldersNow) return null;
     // Nobody watched its repositories for a while: they may have changed without a word.
     if (reader.watches && !this.#isAskedFor(entry)) return null;
     const most = force ? Math.min(FORCE_MS, holds) : holds;
@@ -309,11 +309,12 @@ class Hub implements SourceHub {
   async #perform(held: Held, entry: Entry): Promise<Answer> {
     const { now } = this.#deps;
     entry.rest = REST_MS;
+    const { kind, isElsewhere = false } = entry.reader;
     const begin = (): Promise<Answered<unknown> | null> => this.#begin(held, entry);
     let answer: Answer;
     let failures: readonly unknown[];
     try {
-      const found = await (entry.reader.kind === 'heavy' ? held.inTurn(begin) : begin());
+      const found = await (kind === 'heavy' && !isElsewhere ? held.inTurn(begin) : begin());
       if (!found) return NO_PROJECT;
       answer = answerOf(entry, found, now());
       failures = 'value' in found ? found.failures ?? [] : [];

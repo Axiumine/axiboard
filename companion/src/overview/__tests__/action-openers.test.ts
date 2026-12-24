@@ -325,6 +325,39 @@ describe('what the computer is asked before it opens', () => {
     expect(alerts.texts().at(-1)).toBe('That did not work: No repository of this project is on GitHub or on GitLab.');
   });
 
+  it('opens a view of a service on a repository that is on it, where the one shown is not', async () => {
+    const LOCAL = { path: '/work/notes', github: false, gitlab: false };
+    const ON_GITLAB = { path: '/work/app', github: false, gitlab: true };
+    const ON_GITHUB = { path: '/work/shop', github: true, gitlab: false };
+    const all = [LOCAL, ON_GITLAB, ON_GITHUB];
+    const opened = async (view: string, answer: unknown, gitRepo?: string) => {
+      useProjectUiStore.setState({ byProject: {} });
+      if (gitRepo) useProjectUiStore.getState().patch('p', { gitRepo, gitRepos: [gitRepo] });
+      computer.answers({ 'get-project-forges': () => answer });
+      expect(await run({ op: 'open-tab', tab: 'git', view })).toBe(true);
+      expect(uiOf().gitView).toBe(view);
+      return uiOf().gitRepo;
+    };
+    expect(await opened('pulls', { repositories: all }, LOCAL.path)).toBe(ON_GITHUB.path);
+    expect(await opened('gitlab-mrs', { repositories: all })).toBe(ON_GITLAB.path);
+    // The other service's own, where nothing is on this one.
+    expect(await opened('actions', { repositories: [LOCAL, ON_GITLAB] })).toBe(ON_GITLAB.path);
+    // The one the user left the tab on stays, and so does the tab when no repository has the view or nobody can say.
+    expect(await opened('pulls', { repositories: [ON_GITHUB, { ...ON_GITHUB, path: '/work/api' }] }, '/work/api')).toBe('/work/api');
+    expect(await opened('pulls', { repositories: [LOCAL] }, LOCAL.path)).toBe(LOCAL.path);
+    expect(await opened('pulls', { error: 'It failed.' }, LOCAL.path)).toBe(LOCAL.path);
+    // The views of git itself ask nobody.
+    computer.asked = [];
+    expect(await opened('worktrees', { repositories: all }, LOCAL.path)).toBe(LOCAL.path);
+    expect(computer.callsOf('get-project-forges')).toEqual([]);
+    // Nothing opens once the user went elsewhere.
+    const page = pageOf();
+    page.isInView.mockReturnValue(false);
+    await run({ op: 'open-tab', tab: 'git', view: 'pulls' }, { page });
+    expect(page.selectTab).not.toHaveBeenCalled();
+    expect(alerts.texts()).toEqual([]);
+  });
+
   it('opens what changed in a file, and says when it has no changes any more', async () => {
     const action = { op: 'open-changes', vcs: 'git', repoPath: '/work/api', file } satisfies Action;
     await run(action);

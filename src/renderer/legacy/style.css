@@ -4224,6 +4224,10 @@ button.cm-status-item:disabled { cursor: default; }
   width: 100%;
 }
 
+/* Settings > Agents > Who does the work (WhoWorksSection.tsx): who, which model and which effort, side by side while they fit. */
+.sv-work { display: flex; flex-wrap: wrap; gap: 10px; }
+.sv-work-part { display: flex; flex: 1 1 150px; flex-direction: column; gap: 3px; min-width: 0; font-size: 11px; color: var(--axc-plain-8a8aa0); }
+
 /* The command guard's rules: one regular expression per line. */
 .settings-input.sv-rules { resize: vertical; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; line-height: 1.5; }
 

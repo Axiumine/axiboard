@@ -16,6 +16,8 @@ import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
 import { InstallersSection } from './InstallersSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
+import { WhoWorksSection } from './WhoWorksSection';
+import { FieldNote as SavedNote } from './FieldNote';
 import { FieldState } from './field-state';
 import type { SectionStores } from './sections';
 import { present } from '../../../common/present';
@@ -78,11 +80,8 @@ function UseGlobal({ field }: { field: string }) {
   return <label className="settings-use-global"><input type="checkbox" data-field={field} className="use-global-cb" defaultChecked={usesGlobal(field)} />{' Use global default'}</label>;
 }
 
-/** The note after a field's label: "Saved" for a moment, or why the change was refused (the element stays, empty, once it has timed out). */
-function FieldNote({ slot }: { slot: string }) {
-  const { fields } = useCtx();
-  const note = React.useSyncExternalStore(fields.subscribe, () => fields.noteOf(slot));
-  return note ? <span className={`settings-field-note${note.error ? ' error' : ''}`} role="status">{note.text}</span> : null;
+function FieldNote({ slot }: Readonly<{ slot: string }>) {
+  return <SavedNote fields={useCtx().fields} slot={slot} />;
 }
 
 /** The notice under a field's description. */
@@ -175,13 +174,9 @@ function AgentSessionsSection() {
   );
 }
 
-function AgentsSections() {
-  const { d, fieldValue, usesGlobal } = useCtx();
-  const off = (name: string) => usesGlobal(name);
-  const str = (name: string) => String(fieldValue(name) ?? '');
-  const modes: readonly { value: string | null; label: string }[] = SessionConfig.PERMISSION_MODES;
-  const sandbox = SessionConfig.CODEX_SANDBOX_MODES.map(m => ({ value: String(m.value), label: m.label }));
-  const approval = SessionConfig.CODEX_APPROVAL_POLICIES.map(m => ({ value: String(m.value), label: m.label }));
+/** Which CLIs there are, and which of them does what: the second for the global settings only. */
+function CliSections() {
+  const { d, fields } = useCtx();
   return (
     <>
       {d.harnesses.length ? (
@@ -190,6 +185,21 @@ function AgentsSections() {
           {d.harnesses.map(h => <HarnessRow key={h.id} harness={h} />)}
         </div>
       ) : null}
+      {d.isProject ? null : <WhoWorksSection settings={d.current} harnesses={d.harnesses} fields={fields} />}
+    </>
+  );
+}
+
+function AgentsSections() {
+  const { fieldValue, usesGlobal } = useCtx();
+  const off = (name: string) => usesGlobal(name);
+  const str = (name: string) => String(fieldValue(name) ?? '');
+  const modes: readonly { value: string | null; label: string }[] = SessionConfig.PERMISSION_MODES;
+  const sandbox = SessionConfig.CODEX_SANDBOX_MODES.map(m => ({ value: String(m.value), label: m.label }));
+  const approval = SessionConfig.CODEX_APPROVAL_POLICIES.map(m => ({ value: String(m.value), label: m.label }));
+  return (
+    <>
+      <CliSections />
 
       <div className="settings-section">
         <div className="settings-section-title">Claude CLI Options</div>

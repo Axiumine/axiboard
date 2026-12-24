@@ -40,7 +40,6 @@ import { closeSessionOverview, isSessionOverviewOpen, overviewProjectScope } fro
 import { archivedCounts, loadProjectFiles, fileContent } from './project-files';
 import { renderPlanTab } from './plan-tab';
 import { renderSettings } from './settings';
-import { renderSideCards } from './side-cards';
 import { lazy } from './lazy';
 import type { SplitGroup } from '../projects/split-groups';
 import type { PFolder, PProject, PSession, PTrack, ProjectNavigation } from '../projects/types';
@@ -125,7 +124,6 @@ export const call = {
   renderFactoryTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderFactoryTab),
   renderMergeQueueTab: lazy<(project: PProject, body: HTMLElement) => void>(() => renderMergeQueueTab),
   renderActivityTab: lazy<(project: PProject, body: HTMLElement, onLeave: () => void) => void>(() => renderActivityTab),
-  renderSideCards: lazy<(project: PProject, side: HTMLElement) => void>(() => renderSideCards),
   loadProjectFiles: lazy<(project: PProject) => Promise<unknown>>(() => loadProjectFiles),
   fileContent: lazy<(project: PProject, name: string) => string | null>(() => fileContent),
   archivedCounts: lazy<typeof archivedCounts>(() => archivedCounts),

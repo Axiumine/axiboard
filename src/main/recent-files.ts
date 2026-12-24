@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The files that came last in a project's folder, for the project page and the widget of its Overview. The folder is
+// The files that came last in a project's folder, for the widget of its Overview and list-recent-project-files. The folder is
 // walked off the main thread, a level at a time, so that the files near the top are found however many there are below.
 // Left out: what starts with a dot, the repositories in the project's own folder and the dependencies, and at the top the
 // brief and local.sh, which every project has.

@@ -269,7 +269,6 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   createProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<{ ok?: boolean; error?: string } | null>;
   excludeProjectEnvFile(id?: unknown, folderPath?: unknown): Promise<{ ok?: boolean; error?: string } | null>;
   addProjectFiles(id?: unknown, sourcePaths?: unknown): Promise<{ ok?: boolean; error?: string; files?: { name: string; relativePath: string }[]; dirPath?: string; errors?: string[] } | undefined>;
-  listRecentProjectFiles(id?: unknown): Promise<{ ok?: boolean; files: { relativePath: string; name: string; added: number | string }[]; error?: string } | undefined>;
   getProjectPlan(id?: unknown, opts?: unknown): Promise<PlanData | { ok?: false; error?: string; links?: undefined } | null | undefined>;
   setPlanItem(id?: unknown, kind?: unknown, line?: unknown, done?: unknown, expected?: unknown): Promise<{ error?: string } | undefined>;
   appendPlanItem(id?: unknown, kind?: unknown, text?: unknown): Promise<unknown>;
@@ -281,7 +280,6 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   retryPlanMigration(id?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   listTemplates(): Promise<{ dir?: string } | null>;
   getKnowledgeStatus(id?: unknown): Promise<KnStatus>;
-  getKnowledgeSettings(id?: unknown): Promise<KnResult>;
   setKnowledgeSettings(id?: unknown, patch?: unknown): Promise<KnResult>;
   knowledgeQuery(id?: unknown, folder?: unknown, tool?: unknown, args?: unknown): Promise<KnResult>;
   knowledgeCompare(id?: unknown, base?: unknown, target?: unknown, opts?: unknown): Promise<KnResult>;

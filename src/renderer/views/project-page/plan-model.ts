@@ -100,7 +100,7 @@ export async function loadProjectPlan(project: ShellProject): Promise<PlanTabSta
   try { result = await window.api.getProjectPlan(project.id, { archive }); } catch (err) { result = { error: textIn(err) }; }
   state.data = result?.ok ? result : null;
   state.error = result?.ok ? null : planFailure(result);
-  // The side cards, the tab metas and the project rows count from the same answer.
+  // The tab metas and the project rows count from the same answer.
   rememberPlanFiles(project, state.data);
   return state;
 }

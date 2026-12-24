@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// A draw of a project page view (renderOverview, renderSettings, renderPlanTab, renderSideCards):
+// A draw of a project page view (renderOverview, renderSettings, renderPlanTab):
 // the same live tree drawn again, so its elements stay (focus, scroll, an open inline edit), while
 // what a new tree would start afresh does so at each draw. A render function gives its draw's
 // number through <DrawContext>; a component keeps per-draw state with useDrawState / useDrawRef

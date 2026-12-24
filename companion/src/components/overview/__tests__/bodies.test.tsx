@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { StyleSheet, type TextStyle } from 'react-native';
 
+import { CardScaleContext, cardScaleFor } from '@/overview/fit';
 import { hearAlerts } from '@/overview/testing/page';
 import { newScreen, type Screen } from '@/overview/testing/screen';
 import type { WidgetId } from '@axiboard/shared/overview/catalog';
@@ -22,10 +24,13 @@ let screen: Screen;
 let alerts: ReturnType<typeof hearAlerts>;
 let onAction: jest.Mock<RunAction>;
 
-type Shown = { id?: WidgetId; h?: number; width?: number; grows?: boolean; field?: string } & Partial<Omit<ReadyView, 'state' | 'body'>>;
-const show = (body: Body, { id = 'needs', h = 5, width = 420, grows = false, field = 'p:needs', ...view }: Shown = {}) => screen.draw(
-  <FieldName value={field}><WidgetCard def={WIDGETS[id]} view={{ state: 'ready', body, ...view }} h={h} grows={grows} width={width} now={now} onAction={onAction} /></FieldName>,
+type Shown = { id?: WidgetId; h?: number; width?: number; grows?: boolean; field?: string; size?: number } & Partial<Omit<ReadyView, 'state' | 'body'>>;
+const show = (body: Body, { id = 'needs', h = 5, width = 420, grows = false, field = 'p:needs', size = 1, ...view }: Shown = {}) => screen.draw(
+  <CardScaleContext.Provider value={cardScaleFor(size)}>
+    <FieldName value={field}><WidgetCard def={WIDGETS[id]} view={{ state: 'ready', body, ...view }} h={h} grows={grows} width={width} now={now} onAction={onAction} /></FieldName>
+  </CardScaleContext.Provider>,
 );
+const styleOf = (node: ReturnType<Screen['find']> | null) => StyleSheet.flatten(node?.props.style as TextStyle) ?? {};
 const does = () => onAction.mock.calls.map(([action]) => action);
 const inCard = () => screen.texts().slice(1);
 
@@ -87,6 +92,11 @@ describe('rows', () => {
       await screen.tap('Fixer: api: main');
       expect(onAction).toHaveBeenLastCalledWith({ op: 'queue', do: 'start-fixer', entryId: 'q' }, { label: 'Fixer', confirm: 'Start a fixer?' });
     }
+  });
+
+  it('leave room for their name beside a long meta, with a large text', async () => {
+    await show(rowsBody([row('Search index rebuild', { detail: 'asks for a permission', meta: 'Sessions · 9m' })], { lines: 2 }), { size: 2 });
+    expect(styleOf(screen.find('Sessions · 9m')).maxWidth).toBe('55%');
   });
 
   it('do once what is pressed twice', async () => {

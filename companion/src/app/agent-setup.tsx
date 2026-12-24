@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { ActivityIndicator, Alert, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { readKnownSources } from '@/overview/queries';
 import { act } from '@/projects/queries';
 import { useConnection } from '@/store/connection';
 import { colors, spacing } from '@/theme';
@@ -65,7 +66,9 @@ export default function AgentSetupScreen() {
     setMarking(true);
     try {
       const done = await act<{ ok: boolean; error?: string }>('accept-agent-setup', [id, hash]);
-      if (done.ok) router.back();
+      if (!done.ok) return;
+      void readKnownSources(id, ['setup']);
+      router.back();
     } catch (err: any) {
       if (err.message === 'CHANGED') {
         await refetch();

@@ -24,9 +24,11 @@ import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
 import { createPlanStore, type PlanOp, type PlanStore } from './plan-store';
+import { entryNamed } from './plan-marks';
 import { shareAware } from './hg-share-detach';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
+import type { PlanLinkInsert } from './plan-types';
 import { planLineText } from './remote-plan';
 import { writeFileThrough } from './atomic-write';
 import { isInside, realOrResolved } from './real-path';
@@ -34,9 +36,11 @@ import { withoutOtherCheckouts } from './other-checkouts';
 import { BRIEF_FILES, savedBrief, writeBrief } from './brief-save';
 import type { BriefRead } from './brief-save';
 import { briefRules } from './brief-rules';
-import { ENV_SKIP_DIRS, listEnvFiles } from './env-files';
+import { listEnvFiles } from './env-files';
 import { makeFolder } from './made-folder';
 import { askBeforeDelete, sessionFiled } from './project-hooks';
+import { ADDED_FILES_DIR, REPOS_DIR } from './project-layout';
+import { recentFilesIn } from './recent-files';
 import { readRepositories } from './git-overview';
 import * as localFiles from './local-ignore';
 import { present } from '../common/present';
@@ -130,8 +134,6 @@ const planParser = require('../../shared/src/plan-parser') as PlanParserApi;
 
 // ~/Axiboard, and ~/Axiboard-test in a test package (test-package.ts).
 const DEFAULT_ROOT_NAME = (require('./test-package') as typeof import('./test-package')).defaultProjectsRootName(process.execPath);
-const REPOS_DIR = 'repos';
-const ADDED_FILES_DIR = 'added-files';
 // The block Axiboard keeps in the .gitignore of a project folder that is a Git
 // repository: the project's own local files and the repositories inside it.
 const GITIGNORE_FILE = '.gitignore';
@@ -166,6 +168,8 @@ interface ProjectRow {
   icon: string | null;
   /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
   planStore?: string | null;
+  /** From when what is closed in its plan has its date (plan-marks.ts). */
+  planDatesSince?: string | null;
 }
 
 interface ProjectFolderRow {
@@ -230,15 +234,6 @@ interface TrackInput {
   created: string;
 }
 
-interface PlanLinkInput {
-  projectId: string;
-  file: string;
-  itemText: string;
-  sessionId: string;
-  kind: string;
-  at?: string | null;
-}
-
 type Patch = Record<string, unknown>;
 
 /** The db.js methods this module calls. */
@@ -250,7 +245,7 @@ interface ProjectsDb extends SchedulesDb {
   insertProject(row: ProjectInput): void;
   updateProject(id: string, patch: Patch): number;
   deleteProject(id: string, clean?: () => void): void;
-  insertPlanLink(row: PlanLinkInput): void;
+  insertPlanLink(row: PlanLinkInsert): void;
   listPlanLinks(projectId: string): PlanLinkRow[];
   listProjectFolders(projectId: string): ProjectFolderRow[];
   listAllProjectFolders(): ProjectFolderRow[];
@@ -711,46 +706,12 @@ function addedFilesAtRoot(root: string) {
   return { dirPath, files };
 }
 
-// Bounds for the Overview's Recent Files walk, so a project folder that
-// collects something huge cannot stall the page.
-const RECENT_FILES_MAX_DEPTH = 6;
-const RECENT_FILES_MAX_ENTRIES = 5000;
-
-/**
- * The newest files in the project folder, by when each was created, so a plan
- * edited every hour does not crowd out a file added today. Skips the briefs
- * and the local.sh every project starts with, attached repositories under repos/, hidden
- * entries and dependency folders. Symlinks are not followed.
- */
-function listRecentProjectFiles(projectId: string, limit: unknown = 5) {
+/** The newest files in the project folder, by when each came (recent-files.ts), so a plan edited every hour does not crowd out a file added today. */
+async function listRecentProjectFiles(projectId: string, limit: unknown = 5) {
   const project = db.getProject(projectId);
   if (!project) return { error: 'Project not found' };
-  const count = Math.max(1, Math.min(50, Number(limit) || 5));
-  const root = project.root;
-  const found: Array<{ name: string; relativePath: string; added: string; size: number; addedMs: number }> = [];
-  let visited = 0;
-  const walk = (rel: string, depth: number): void => {
-    let entries: fs.Dirent[];
-    try { entries = fs.readdirSync(path.join(root, rel), { withFileTypes: true }); } catch { return; }
-    for (const entry of entries) {
-      if (++visited > RECENT_FILES_MAX_ENTRIES) return;
-      if (entry.name.startsWith('.')) continue;
-      const childRel = rel ? path.join(rel, entry.name) : entry.name;
-      if (entry.isDirectory()) {
-        if ((!rel && entry.name === REPOS_DIR) || ENV_SKIP_DIRS.has(entry.name) || depth >= RECENT_FILES_MAX_DEPTH) continue;
-        walk(childRel, depth + 1);
-      } else if (entry.isFile() && !(!rel && (BRIEF_FILES.includes(entry.name) || entry.name === ENV_FILE_NAME))) {
-        let stat: fs.Stats;
-        try { stat = fs.lstatSync(path.join(root, childRel)); } catch { continue; }
-        // Filesystems that do not record creation time report 0; use mtime there.
-        const addedMs = stat.birthtimeMs > 0 ? stat.birthtimeMs : stat.mtimeMs;
-        found.push({ name: entry.name, relativePath: childRel, added: new Date(addedMs).toISOString(), size: stat.size, addedMs });
-      }
-    }
-  };
-  walk('', 0);
-  found.sort((a, b) => b.addedMs - a.addedMs || a.relativePath.localeCompare(b.relativePath));
-  return { ok: true, files: found.slice(0, count).map(({ addedMs, ...file }) => file) };
+  const { files } = await recentFilesIn(project.root, Math.max(1, Math.min(50, Number(limit) || 5)));
+  return { ok: true, files: files.map(({ addedMs, ...file }) => ({ ...file, added: new Date(addedMs).toISOString() })) };
 }
 
 function listAddedFiles(projectId: string) {
@@ -2111,6 +2072,7 @@ function readProjectPlan(projectId: string, { archive = true }: { archive?: bool
     hasTracker: shot.plan.phases.length > 0,
     hasTodos: shot.todos.length > 0,
     store: 'db',
+    datesSince: project.planDatesSince ?? null,
     migrationError: null,
     backupDir: migration.backupDir(project.id),
   };
@@ -2294,7 +2256,11 @@ function planTools() {
 /** Remember which session started or finished an item (of the plan, the todos, the issues, or GitLab's merge requests and issues). */
 function recordPlanLink(projectId: string, kind: string, itemText: unknown, sessionId: string | null | undefined, linkKind: string) {
   if (!db.getProject(projectId) || !itemText || !sessionId) return false;
-  db.insertPlanLink({ projectId, file: ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan', itemText: String(itemText), sessionId, kind: linkKind, at: new Date().toISOString() });
+  const file = ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan';
+  // The entry too: a new text does not lose the session.
+  const text = String(itemText);
+  const entryId = planStore && entryNamed(planStore.snapshot(projectId), file, text);
+  db.insertPlanLink({ projectId, file, itemText: text, sessionId, kind: linkKind, at: new Date().toISOString(), entryId });
   return true;
 }
 

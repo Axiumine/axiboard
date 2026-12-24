@@ -104,8 +104,10 @@
 }
 .ov-w-tick { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .ov-w-row.is-done .ov-w-text { color: var(--axc-plain-9090a8); text-decoration: line-through; }
+.ov-w-none { flex: none; color: var(--axc-plain-9a9ab0); }
 .ov-w-row.is-heading .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; }
 .ov-w-field { flex: none; margin-top: auto; padding-top: 6px; }
+.ov-w-field:first-child { margin-top: 0; }
 .ov-w-field .ws-input { box-sizing: border-box; width: 100%; }
 .ov-w-field .ws-input:focus { border-color: rgb(from var(--accent) r g b / 0.8); }
 
@@ -143,11 +145,24 @@
 .ov-w-columns > li { display: flex; flex: 1 1 0; min-width: 0; }
 .ov-w-column { display: flex; flex-direction: column; flex: 1 1 0; gap: 4px; min-width: 0; align-items: center; }
 .ov-w-column .ov-w-unit { max-width: 100%; }
+.ov-w-sides { display: flex; justify-content: center; flex: 1 1 0; width: 100%; min-height: 0; }
 .ov-w-fill { display: flex; flex-direction: column; flex: 1 1 0; justify-content: flex-end; align-items: center; width: 100%; min-height: 0; padding-top: 18px; }
 .ov-w-top { flex: none; height: 18px; margin-top: -18px; color: var(--axc-plain-d0d0e0); font-size: 12px; line-height: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .ov-w-body { width: 60%; max-width: 28px; min-height: 2px; border-radius: 4px 4px 0 0; background: rgb(from var(--accent) r g b / 0.55); }
 .ov-w-columns > li:last-child .ov-w-body { background: var(--accent); }
 .ov-w-fill[class*=' is-'] .ov-w-body { background: currentColor; }
+/* Two for each label, in two colours whatever the week, with a line of their names over them. */
+.ov-w-legend { display: flex; flex: none; gap: 12px; height: 24px; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 20px; }
+.ov-w-serie { display: inline-flex; align-items: center; gap: 6px; }
+.ov-w-serie::before { width: 8px; height: 8px; border-radius: 2px; background: var(--axc-plain-707088); content: ''; }
+.ov-w-serie:last-child::before { background: var(--accent); }
+.is-double .ov-w-sides { gap: 2px; }
+/* The month some of the names have is wider than the two columns, and not than the space around them. */
+.ov-w-columns.is-double .ov-w-unit { max-width: none; overflow: visible; }
+.is-double .ov-w-fill { flex: 0 1 14px; }
+.is-double .ov-w-body { width: 100%; }
+.ov-w-columns.is-double > li .ov-w-fill:first-child .ov-w-body { background: var(--axc-plain-707088); }
+.ov-w-columns.is-double > li .ov-w-fill:last-child .ov-w-body { background: var(--accent); }
 
 /* --- Strip --- */
 .ov-w-strip { display: grid; grid-auto-flow: column; gap: 3px; flex: 0 1 auto; max-height: 112px; min-height: 0; aspect-ratio: 26 / 7; }
@@ -225,6 +240,15 @@
 .is-low .ov-w-said:not(:last-child) { -webkit-line-clamp: 1; }
 .is-low .ov-w-why { line-height: 15px; }
 .is-low .ov-w-skeleton.is-figures > span { height: 14px; margin: 7px 0; }
+
+/* --- The files added, and the place to drop more: its heights are in own/Added.tsx too --- */
+.ov-w-added { display: flex; flex-direction: column; flex: 1 1 auto; gap: 6px; min-height: 0; }
+.ov-w-drop { display: flex; align-items: center; gap: 8px; flex: none; box-sizing: border-box; height: 48px; padding: 0 10px; border: 1px dashed rgb(from var(--accent) r g b / 0.4); border-radius: 8px; background: rgb(from var(--accent) r g b / 0.05); }
+.ov-w-drop.is-low { height: 28px; }
+.ov-w-drop.is-over { border-color: rgb(from var(--accent) r g b / 0.85); background: rgb(from var(--accent) r g b / 0.14); }
+.ov-w-drop.is-running { opacity: 0.65; }
+.ov-w-drop .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 19px; }
+.ov-w-drop .ov-w-under { font-size: 12px; line-height: 16px; }
 
 /* --- While it is read: it comes after a moment, as most of it is there before --- */
 .ov-w-skeleton { display: flex; flex-direction: column; animation: ov-w-come 0.2s 0.25s both; }

@@ -134,7 +134,7 @@ function Content({ def, view, room, width, own, onAction }: ContentProps) {
   switch (body.kind) {
     case 'rows': return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} width={width} {...common} />;
     case 'figures': return <Figures figures={body.figures} width={width} {...common} />;
-    case 'bars': return <Bars bars={body.bars} as={body.as} width={width} {...common} />;
+    case 'bars': return <Bars bars={body.bars} as={body.as} series={body.series} width={width} {...common} />;
     case 'strip': return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} title={def.title} height={room} width={width} onAction={onAction} />;
     case 'text': return <Lines lines={body.lines} title={def.title} height={room} width={width} />;
     case 'own': return own?.(room, width);

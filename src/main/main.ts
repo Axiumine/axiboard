@@ -860,9 +860,8 @@ function scanMdFiles(dir: string) {
 }
 
 // --- IPC: the Files tab's opened and pinned files (opened-files.js) ---
-// Opened: files dropped on the sidebar (files-drop.js). Pinned: any file of
-// the tab, kept at its top in the order the user gives. Its project groups
-// can be pinned the same way.
+// Opened: files dropped on the sidebar (files-drop.js). Pinned: any file of the tab,
+// kept at its top in the order the user gives; its project groups can be too.
 const readOpenedFilesState = () => openedFiles.normalizeOpenedFiles(getSetting(openedFiles.OPENED_FILES_SETTING));
 
 /** Every listed file looked up off the main thread (file-lookup.ts); the lists as they are once it is done. */
@@ -876,6 +875,7 @@ const indexOpenedFiles = createOpenedIndex({ deleteSearchType, upsertSearchEntri
 function saveOpenedFilesState(state: OpenedFilesState, { reindex = false }: { reindex?: boolean } = {}) {
   setSetting(openedFiles.OPENED_FILES_SETTING, state);
   if (reindex) void indexOpenedFiles(state);
+  emit('pinned-files-changed');
   return describeOpenedFilesState();
 }
 

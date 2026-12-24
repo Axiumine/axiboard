@@ -75,6 +75,11 @@ export async function readSourcesAgain(projectId: string, names: readonly Source
   await stores.of(projectId).readAgain(names);
 }
 
+/** The same for a change made elsewhere in the app, when the project's Overview or a part of it was already on screen: else nobody asked for them. */
+export async function readKnownSources(projectId: string, names: readonly SourceName[]): Promise<void> {
+  await stores.known(projectId)?.readAgain(names);
+}
+
 /** Pull to refresh: what is on screen is read again now, and the rest of the Overview when it comes there. */
 export async function refreshSources(projectId: string, { onScreen, all }: { onScreen: readonly SourceName[]; all: readonly SourceName[] }): Promise<void> {
   const store = stores.of(projectId);

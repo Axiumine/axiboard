@@ -7,9 +7,11 @@ import { REVIEW_CONFIRM } from '@/activity/model';
 import { factoryAction } from '@/factory/queries';
 import type { ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
+import { isWorking, restartSession, SessionOver } from '@/sessions/restart';
 import { request } from '@/store/connection';
 import type { Action } from '@axiboard/shared/overview/types';
 import { hasActive } from '@axiboard/shared/plan-entries';
+import { RESTART_QUESTION } from '@axiboard/shared/overview/widgets/preload';
 import type { PlanChange } from '@axiboard/shared/remote/dto';
 import { OPENERS } from './action-openers';
 import { Gone, type ActionOrigin, type Handlers, type OverviewPage, type Run } from './action-run';
@@ -19,7 +21,7 @@ import { readSourcesAgain } from './queries';
 // Runs what a widget asks for: one table from the name of an action (shared/src/overview/types.ts) to what the app does.
 // The ones that open something are in action-openers.ts; here are the ones that change something.
 //
-// The table has no handler yet for restart-session, index-folder, turn-on and open-symbol: they come with their widgets.
+// The table has no handler yet for index-folder, turn-on and open-symbol: they come with their widgets.
 
 /** A task may take its time to stop. */
 const TASK_TIMEOUT_MS = 60_000;
@@ -59,7 +61,19 @@ async function runTask(action: Extract<Action, { op: 'task' }>): Promise<void> {
   if (!answer || (answer.error && !answer.running)) throw new Error(answer?.error || (action.do === 'stop' ? 'The task did not stop.' : 'The task did not start.'));
 }
 
+/** The question for one that works was asked at the press; here is for one that began to work since its row was drawn. */
+async function restart({ id, busy }: Extract<Action, { op: 'restart-session' }>, { page, sources }: Run): Promise<void> {
+  if (!busy && isWorking(id) && !(await isWanted({ title: RESTART_QUESTION, message: '', yes: 'Restart' }))) return;
+  try {
+    await restartSession(page.project, id);
+  } catch (error) {
+    throw error instanceof SessionOver ? new Gone(error.message) : error;
+  }
+  await readSourcesAgain(page.project.id, sources);
+}
+
 const CHANGES: Handlers = {
+  'restart-session': restart,
   'set-plan-item': tick,
   'add-todo': ({ text }, run) => changePlan(run, { op: 'add_todo', text }),
   'task': runTask,

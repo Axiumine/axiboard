@@ -104,7 +104,7 @@ function Content({ def, view, room, own, onAction }: ContentProps): ReactElement
   switch (body.kind) {
     case 'rows': return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} {...common} />;
     case 'figures': return <Figures figures={body.figures} {...common} />;
-    case 'bars': return <Bars bars={body.bars} as={body.as} {...common} />;
+    case 'bars': return <Bars bars={body.bars} as={body.as} series={body.series} {...common} />;
     case 'strip': return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} onAction={onAction} />;
     case 'text': return <Lines lines={body.lines} height={room} />;
     case 'own': return <>{own?.(room)}</>;

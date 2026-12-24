@@ -23,6 +23,7 @@ import { refreshSources, useSources } from '@/overview/queries';
 import type { Project } from '@/projects/model';
 import { ProjectSessionContext, useOpenSession } from '@/projects/open-session';
 import type { ProjectTab } from '@/projects/tabs';
+import { ON_COMPUTER } from '@/shell/words';
 import { useAppActive } from '@/terminal/app-active';
 import { colors, spacing } from '@/theme';
 import { CATALOG, type WidgetId } from '@axiboard/shared/overview/catalog';
@@ -33,6 +34,7 @@ import { sourcesOf, viewOf, WIDGETS } from '@axiboard/shared/overview/registry';
 import type { Placed } from '@axiboard/shared/overview/types';
 import type { WidgetInput } from '@axiboard/shared/overview/widget';
 import { ActionButton, type RunAction } from './bodies/parts';
+import { FieldName } from './bodies/TodoField';
 import { Later } from './Later';
 import { OWN } from './own';
 import { WidgetCard } from './WidgetCard';
@@ -70,18 +72,20 @@ function WidgetView({ id, frame, project, sources, now, sight, run }: WidgetProp
   const onAction: RunAction = (action, from) => run(id, action, from);
   const Own = OWN[id];
   return (
-    <WidgetCard
-      def={WIDGETS[id] ?? CATALOG[id]}
-      view={viewOf(id, { sources, now }, reportOnce)}
-      h={h}
-      grows={grows}
-      width={width}
-      style={top === undefined ? null : { position: 'absolute', left, top, height }}
-      now={now}
-      own={Own && ((room, inside) => <Own project={project} sources={sources} now={now} room={room} width={inside} scale={scale} onAction={onAction} />)}
-      onHeight={(measured) => sight.measured(id, measured)}
-      onAction={onAction}
-    />
+    <FieldName value={`${project.id}:${id}`}>
+      <WidgetCard
+        def={WIDGETS[id] ?? CATALOG[id]}
+        view={viewOf(id, { sources, now }, reportOnce)}
+        h={h}
+        grows={grows}
+        width={width}
+        style={top === undefined ? null : { position: 'absolute', left, top, height }}
+        now={now}
+        own={Own && ((room, inside) => <Own project={project} sources={sources} now={now} room={room} width={inside} scale={scale} onAction={onAction} />)}
+        onHeight={(measured) => sight.measured(id, measured)}
+        onAction={onAction}
+      />
+    </FieldName>
   );
 }
 
@@ -171,7 +175,8 @@ export function Overview({ project, active, tabs, onSelectTab, onRefresh }: Over
         onScroll={(event) => sight.scrolled(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={100}
         contentContainerStyle={styles.content}
-        keyboardDismissMode="on-drag"
+        // On a computer every scroll counts as a drag, the page's own to show what is being written too: the field would lose the focus.
+        keyboardDismissMode={ON_COMPUTER ? 'none' : 'on-drag'}
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
       >
         <Instead message={layout.state === 'error' ? layout.message : null} isEmpty={layout.state === 'ready' && !frames.length} onAgain={layout.readAgain} />

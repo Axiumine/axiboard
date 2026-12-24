@@ -115,6 +115,11 @@ export function selectProjectFile(project: ShellProject, name: string, root = pr
   for (let i = 1; i < parts.length; i++) state.expanded.add(parts.slice(0, i).join(sep));
 }
 
+/** The Files tab shows this folder of the project from now on. */
+export function selectFilesFolder(project: ShellProject, root: string): void {
+  more.filesUi(project).root = root;
+}
+
 /** Open it on the Files tab, in the page's editor. */
 export function openProjectFileInEditor(project: ShellProject, name: string, root = project.root): void {
   selectProjectFile(project, name, root);

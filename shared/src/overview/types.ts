@@ -50,7 +50,7 @@ type Tone = 'neutral' | 'good' | 'warn' | 'bad' | 'busy' | 'info';
 
 /** What a row, a button, a figure or a bar asks the app to do. */
 type Action =
-  /** `view` and `repoPath` are for the tabs that have views of repositories, Git's and Mercurial's. */
+  /** `view` and `repoPath` are for the tabs that have views of repositories, Git's and Mercurial's; on Files, `repoPath` is the folder of the project to show. */
   | { op: 'open-tab'; tab: ProjectTabKey; view?: string; repoPath?: string }
   | { op: 'open-commit'; vcs: Vcs; repoPath: string; hash: string }
   /** What is not committed in a repository, or in the one the tab has open; with `file`, on what changed in it. */
@@ -77,7 +77,8 @@ type Action =
   | { op: 'commit'; repoPath?: string }
   | { op: 'new-pull-request'; repoPath?: string }
   | { op: 'pick-task' }
-  | { op: 'write-file'; name: 'note.md' | 'CLAUDE.md' }
+  /** It opens to be written, and is made only when it is saved. */
+  | { op: 'write-file'; name: 'note.md' | 'memory.md' | 'CLAUDE.md' }
   | { op: 'set-plan-item'; id: string; done: boolean }
   | { op: 'add-todo'; text: string }
   | { op: 'start-plan-item'; file: 'plan' | 'todos'; id: string }
@@ -150,6 +151,10 @@ interface Bar {
   text: string;
   /** The colour of the bar, and nothing else shows it: `label` or `text` has to say the same (“4 failed”). */
   tone?: Tone;
+  /** The column beside it, of the second of the body's `series`. */
+  second?: { share: number; text: string };
+  /** All that it stands for, when that is more than its label and its text: “Week of 22 Dec: 3 opened, 5 closed”. */
+  title?: string;
   open?: Action;
 }
 
@@ -165,10 +170,14 @@ interface Cell {
 
 /** The content of a widget, in one of the shapes every app draws; `own` is a component of the app. */
 type Body =
-  /** `heading` is what the rows are of, in one strong line over them; `addTodo` puts the field for a new todo under them. */
-  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; addTodo?: true }
+  /**
+   * `heading` is what the rows are of, in one strong line over them; `addTodo` puts the field for a new todo under them, and
+   * `none` says that there are no rows, where the field is there without them.
+   */
+  | { kind: 'rows'; rows: Row[]; heading?: string; figures?: Figure[]; addTodo?: true; none?: string }
   | { kind: 'figures'; figures: Figure[] }
-  | { kind: 'bars'; bars: Bar[]; as: 'list' | 'columns' }
+  /** `series` names the two columns that stand side by side, in the order of a bar and its `second`. */
+  | { kind: 'bars'; bars: Bar[]; as: 'list' | 'columns'; series?: readonly [string, string] }
   | { kind: 'strip'; cells: Cell[]; rowsPerColumn: number; caption: string }
   | { kind: 'text'; lines: { text: string; strong?: boolean }[] }
   | { kind: 'own' };

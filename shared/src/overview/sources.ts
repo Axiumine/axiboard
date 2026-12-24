@@ -28,18 +28,21 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: folders, cost, hg.
+// Not in the design's list: added, folders, cost, planSessions, hg.
 //
 // Read again, by kind:
-//   now:     plan, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
-//            visits, recent, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
+//   now:     plan, planSessions, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes,
+//            marks, visits, recent, added, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
 //   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, hg, activity, graphs, architecture
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { ProjectPlan } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
+import type {
+  AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
+} from './sources-files';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
+import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
 import type {
   ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
@@ -98,7 +101,8 @@ type RepoPart<T> = {
 type PullsSource = { parts: RepoPart<PullItem>[] };
 
 interface SourceData {
-  plan: ProjectPlan;
+  plan: PlanSource;
+  planSessions: PlanSessionsSource;
   waiting: WaitingSource;
   sessions: SessionsSource;
   tree: TreeSource;
@@ -106,7 +110,18 @@ interface SourceData {
   later: LaterSource;
   changes: ChangesSource;
   marks: MarksSource;
+  recent: RecentSource;
+  added: AddedSource;
+  pinned: PinnedSource;
+  memoryFile: MemoryFileSource;
+  brief: BriefSource;
+  env: EnvSource;
+  restart: RestartSource;
+  lsp: LspSource;
+  setup: SetupSource;
+  folders: FoldersSource;
   signs: SignsSource;
+  space: SpaceSource;
   git: GitSource;
   graph: GraphSource;
   worktrees: WorktreesSource;
@@ -127,6 +142,7 @@ type SourceName = keyof SourceData;
 /** How a text on screen names each source: "Could not read the pull requests". */
 const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   plan: 'the plan',
+  planSessions: 'the sessions of the plan',
   waiting: 'what waits for you',
   sessions: 'the sessions',
   tree: 'the list of the sessions',
@@ -134,7 +150,18 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   later: 'the sessions set aside',
   changes: 'what the sessions changed',
   marks: 'what is new to read',
+  recent: 'the latest files',
+  added: 'the added files',
+  pinned: 'the pinned files',
+  memoryFile: 'the memory of the project',
+  brief: 'the brief',
+  env: 'the local.sh of the folders',
+  restart: 'the sessions to restart',
+  lsp: 'the language servers',
+  setup: "the changes to the agents' setup",
+  folders: 'the attached folders',
   signs: 'what the sessions are doing',
+  space: 'the room in the database',
   git: 'the repositories',
   graph: 'the commits',
   worktrees: 'the worktrees',
@@ -155,6 +182,7 @@ type SourceKind = 'now' | 'heavy' | 'network';
 
 const SOURCE_KINDS = {
   plan: 'now',
+  planSessions: 'now',
   waiting: 'now',
   sessions: 'now',
   note: 'now',
@@ -167,7 +195,18 @@ const SOURCE_KINDS = {
   later: 'now',
   changes: 'now',
   marks: 'now',
+  recent: 'now',
+  added: 'now',
+  pinned: 'now',
+  memoryFile: 'now',
+  brief: 'now',
+  env: 'now',
+  restart: 'now',
+  lsp: 'now',
+  setup: 'now',
+  folders: 'now',
   signs: 'heavy',
+  space: 'heavy',
   git: 'heavy',
   graph: 'heavy',
   worktrees: 'heavy',
@@ -183,22 +222,29 @@ const SOURCE_KINDS = {
  * time. So an app with their widgets on screen asks for them every minute, and is given what is known when nothing changed.
  */
 const WATCHED_SOURCES: ReadonlySet<SourceName> = new Set(['git', 'graph', 'worktrees', 'merged', 'days', 'hg']);
-const WATCHED_PACE_MS = 60_000;
+
+const MINUTE_MS = 60_000;
+
+/** The sources of files: no event says that something outside the app wrote one. */
+const FILE_PACES = {
+  recent: MINUTE_MS, added: MINUTE_MS, pinned: MINUTE_MS, memoryFile: MINUTE_MS, brief: MINUTE_MS, env: MINUTE_MS, restart: MINUTE_MS, setup: MINUTE_MS, folders: MINUTE_MS,
+};
 
 /** How often these are read again while a widget on screen needs them, in ms: no event says that they changed, or too many do. */
 const SOURCE_PACES: { readonly [S in SourceName]?: number } = {
+  ...FILE_PACES,
   // As often as the status bar, whose reading it is.
   processes: 15_000,
   // While a session works it grows every few seconds, by a few cents.
-  cost: 60_000,
+  cost: MINUTE_MS,
   // The time of a run goes by, and a run that is skipped tells nobody.
-  schedules: 60_000,
+  schedules: MINUTE_MS,
 };
-const NETWORK_PACE_MS = 5 * 60_000;
+const NETWORK_PACE_MS = 5 * MINUTE_MS;
 
 /** How often a source is read again while a widget on screen needs it; Infinity for one that is read when it changes. */
 function paceOf(name: SourceName): number {
-  if (WATCHED_SOURCES.has(name)) return WATCHED_PACE_MS;
+  if (WATCHED_SOURCES.has(name)) return MINUTE_MS;
   return SOURCE_PACES[name] ?? (SOURCE_KINDS[name] === 'network' ? NETWORK_PACE_MS : Infinity);
 }
 

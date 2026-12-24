@@ -7,7 +7,7 @@ import type { ReactElement } from 'react';
 import type { Action, IconName } from '../../../../../shared/src/overview/types';
 import { Icon } from '../../../ui/Icon';
 import { ActionButton } from '../bodies/parts';
-import { TodoField } from '../bodies/Rows';
+import { TodoField } from '../bodies/TodoField';
 import { WIDGET_ICONS } from '../widget-icons';
 import type { OwnProps } from './index';
 

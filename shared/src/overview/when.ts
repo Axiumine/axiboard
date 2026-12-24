@@ -9,6 +9,9 @@ const DAY_MS = 86_400_000;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** “Dec”. */
+const monthOf = (date: Date): string => MONTHS[date.getMonth()] ?? '';
+
 /** How long ago: “just now”, “5m”, “2h”, “3d”; empty for a time nobody can read. */
 function agoText(at: number | string | null | undefined, now: number): string {
   const ms = at === null || at === undefined ? NaN : new Date(at).getTime();
@@ -16,7 +19,7 @@ function agoText(at: number | string | null | undefined, now: number): string {
 }
 
 const timeOf = (date: Date): string => [date.getHours(), date.getMinutes()].map(part => String(part).padStart(2, '0')).join(':');
-const dayOf = (date: Date): string => `${MONTHS[date.getMonth()] ?? ''} ${date.getDate()}`;
+const dayOf = (date: Date): string => `${monthOf(date)} ${date.getDate()}`;
 
 /** The day of the calendar a time is in, as a number: a day of 23 or 25 hours counts as one. */
 function dayNumber(ms: number): number {
@@ -62,4 +65,11 @@ function dayText(day: string): string {
   return `${WEEKDAYS[date.getUTCDay()] ?? ''}, ${MONTHS[date.getUTCMonth()] ?? ''} ${date.getUTCDate()}`;
 }
 
-export { agoText, clockText, dayText, dueText, pastText, resetText };
+/** The day where the app runs, with the year when that is not this one: “23 Dec”, “23 Dec 2025”. */
+function dateText(at: number, now: number): string {
+  const date = new Date(at);
+  const year = date.getFullYear() === new Date(now).getFullYear() ? '' : ` ${date.getFullYear()}`;
+  return `${date.getDate()} ${monthOf(date)}${year}`;
+}
+
+export { agoText, clockText, dateText, dayText, dueText, monthOf, pastText, resetText };

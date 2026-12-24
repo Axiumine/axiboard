@@ -17,6 +17,7 @@ import { applyTaskRun, showTaskLog } from '../task-runner/task-runner';
 import { OPENERS } from './action-openers';
 import { done, Gone, type Handlers, type Run } from './action-run';
 import type { ActionOrigin } from './grid-deps';
+import { SETTINGS_ACTIONS } from './settings-actions';
 import { readSourcesAgain } from './use-sources';
 
 /** The answer is on screen when it ends, so that a box ticked here does not go back for a moment. */
@@ -75,7 +76,7 @@ const CHANGES: Handlers = {
   'read-again': ({ sources }, { project }) => readSourcesAgain(project.id, sources),
 };
 
-const HANDLERS: Handlers = { ...OPENERS, ...CHANGES };
+const HANDLERS: Handlers = { ...OPENERS, ...CHANGES, ...SETTINGS_ACTIONS };
 
 /** The handler of an action, which takes that action: the table says so by name. */
 const handlerOf = (action: Action): ((action: Action, run: Run) => unknown) | undefined =>

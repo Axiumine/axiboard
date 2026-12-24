@@ -10,7 +10,7 @@
 // and the names of the sources to read again.
 //
 // They say when a project is on their screen, as the windows do: the last visit is one for every device.
-import type { WaitingItem } from '../../shared/src/overview/sources';
+import type { UnreadItem, WaitingItem } from '../../shared/src/overview/sources-sessions';
 import { COLUMNS, MAX_ITEMS, MAX_ROWS } from '../../shared/src/overview/layout';
 import { fieldsOf, isList } from '../common/unknown-values';
 import { getHandler } from './ipc-registry';
@@ -33,17 +33,23 @@ allowEvent('overview-layout-changed');
 
 const NOT_RUNNING = { state: 'error', message: 'The Overview is not running on this computer.' };
 
-/** What waits for the user, without the words of the agents' questions. */
-function withoutWords(value: unknown): unknown {
-  const { items } = fieldsOf(value);
-  if (!isList(items)) return value;
-  return { ...fieldsOf(value), items: (items as WaitingItem[]).map(item => (item.kind === 'question' ? { ...item, text: null } : item)) };
-}
+/** By source, what it answers without the words of the agents: those of their questions, and of their last messages. */
+const WITHOUT_WORDS: Readonly<Record<string, (value: unknown) => unknown>> = {
+  waiting: value => {
+    const { items } = fieldsOf(value);
+    return isList(items) ? { ...fieldsOf(value), items: (items as WaitingItem[]).map(item => (item.kind === 'question' ? { ...item, text: null } : item)) } : value;
+  },
+  marks: value => {
+    const { unread } = fieldsOf(value);
+    return isList(unread) ? { ...fieldsOf(value), unread: (unread as UnreadItem[]).map(item => ({ ...item, said: null })) } : value;
+  },
+};
 
-/** The window's answer; the words of a question stay here where the user keeps them off the phones, the last value's too. */
+/** The window's answer; the agents' words stay here where the user keeps them off the phones, the last value's too. */
 async function readSource(_client: unknown, projectId: string, source: string, opts: unknown): Promise<unknown> {
   const answer = await getHandler('read-overview-source')?.fn(null, projectId, source, opts) ?? NOT_RUNNING;
-  if (source !== 'waiting' || !await agentWordsStayHere()) return answer;
+  const withoutWords = Object.hasOwn(WITHOUT_WORDS, source) ? WITHOUT_WORDS[source] : undefined;
+  if (!withoutWords || !await agentWordsStayHere()) return answer;
   const { value, last, ...rest } = fieldsOf(answer);
   return { ...rest, ...(value ? { value: withoutWords(value) } : {}), ...(last ? { last: { ...fieldsOf(last), value: withoutWords(fieldsOf(last)['value']) } } : {}) };
 }

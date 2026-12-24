@@ -10,6 +10,7 @@
 //   that show the source are told, as they have the old answer;
 // - an event of the reader marks its answers as old and tells the windows, which ask again for what they show. An event
 //   heard during a read may be about what was read before it: the answer is given, and the next who asks reads again;
+// - a reader with a `rest` is left alone that long after each read: its events are told when that time is over;
 // - two `heavy` reads at most run at a time for a project;
 // - a read that takes too long is an error, and gives its turn to the next: what it answers later is dropped;
 // - a source that fails keeps the last value it gave, and says why it failed;
@@ -129,6 +130,9 @@ const failureOf = ({ last }: Entry, error: unknown): Answer =>
 const holdsFor = ({ maxAge = KEPT_MS }: SourceReader<unknown>, failures: readonly unknown[], now: number): number =>
   Math.min(maxAge, ...failures.map(failure => retryIn(failure, now)));
 
+/** An event made it old; one that rests is old once it has rested. */
+const isOld = ({ heard, seen, reader }: Entry, age: number): boolean => heard !== seen && age >= (reader.rest ?? 0);
+
 const wait = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms).unref(); });
 
 /** The sources by the event that makes them old. */
@@ -193,11 +197,9 @@ class Hub implements SourceHub {
     const holding = [...this.#held.values()].filter(({ entries }) => sources.some(source => entries.has(source)));
     if (!holding.length) return;
     const ids = projectsTouched(args, { isProject: id => this.#held.has(id) || this.#deps.projectOf(id) !== null, ownerOf: this.#deps.sessions.ownerOf });
-    if (ids === null) {
-      this.#announcer.add(null, holding.flatMap(held => this.#touch(held, sources)));
-      return;
-    }
-    for (const held of holding) if (ids.includes(held.id)) this.#announcer.add(held.id, this.#touch(held, sources));
+    const touched = holding.filter(({ id }) => ids === null || ids.includes(id)).map(held => ({ id: held.id, old: this.#touch(held, sources) }));
+    if (ids === null) this.#announcer.add(null, touched.flatMap(({ old }) => old));
+    else for (const { id, old } of touched) this.#announcer.add(id, old);
   }
 
   forget(projectId: string): void {
@@ -229,7 +231,7 @@ class Hub implements SourceHub {
     const left = entry.readAt + entry.rest - this.#deps.now();
     if (left > 0) await wait(Math.min(left, entry.rest));
     entry.isTelling = false;
-    if (!held.isGone && this.#isAskedFor(entry)) this.#announcer.add(held.id, [entry.source]);
+    if (!held.isGone && (!entry.reader.watches || this.#isAskedFor(entry))) this.#announcer.add(held.id, [entry.source]);
   }
 
   #isAskedFor({ askedAt }: Entry): boolean {
@@ -249,12 +251,14 @@ class Hub implements SourceHub {
     return held;
   }
 
-  /** Marks as old what is held of these sources, and says which there were. */
-  #touch({ entries }: Held, sources: readonly string[]): string[] {
+  /** Marks as old what is held of these sources, and says which are to be told now: one that rests is told later. */
+  #touch(held: Held, sources: readonly string[]): string[] {
     return sources.filter((source) => {
-      const entry = entries.get(source);
-      if (entry) entry.heard += 1;
-      return entry !== undefined;
+      const entry = held.entries.get(source);
+      if (!entry) return false;
+      entry.heard += 1;
+      if (entry.reader.rest) void this.#tellRested(held, entry);
+      return !entry.reader.rest;
     });
   }
 
@@ -273,11 +277,11 @@ class Hub implements SourceHub {
   }
 
   #keptAnswer(entry: Entry, foldersNow: string, force: boolean): Answer | null {
-    const { reader, answer, readAt, holds, heard, seen, folders } = entry;
-    if (reader.kind === 'now' || heard !== seen || folders !== foldersNow) return null;
+    const { reader, answer, readAt, holds, folders } = entry;
+    const age = this.#deps.now() - readAt;
+    if (reader.kind === 'now' || isOld(entry, age) || folders !== foldersNow) return null;
     // Nobody watched its repositories for a while: they may have changed without a word.
     if (reader.watches && !this.#isAskedFor(entry)) return null;
-    const age = this.#deps.now() - readAt;
     const most = force ? Math.min(FORCE_MS, holds) : holds;
     // Before its own time: the computer's clock went back.
     return age >= 0 && age < most ? answer : null;
@@ -287,7 +291,7 @@ class Hub implements SourceHub {
   #readOnce(held: Held, entry: Entry): Promise<Answer> {
     if (entry.next) return entry.next;
     if (!entry.running) return this.#start(held, entry);
-    if (!entry.hasBegun || entry.heard === entry.seen) return entry.running;
+    if (!entry.hasBegun || entry.heard === entry.seen || entry.reader.rest) return entry.running;
     const follow = (): Promise<Answer> => {
       entry.next = null;
       return this.#start(held, entry);
@@ -341,7 +345,7 @@ class Hub implements SourceHub {
       return await limit.within(() => entry.reader.read(project, this.#toolsFor(held, project, entry, limit)));
     } finally {
       limit.end();
-      entry.rest = Math.min(LONG_REST_MS, Math.max(REST_MS, 5 * (this.#deps.now() - from)));
+      entry.rest = Math.max(entry.reader.rest ?? 0, Math.min(LONG_REST_MS, Math.max(REST_MS, 5 * (this.#deps.now() - from))));
     }
   }
 

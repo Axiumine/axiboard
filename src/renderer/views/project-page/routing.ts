@@ -198,7 +198,7 @@ export function applySessionStatus(project: ShellProject): void {
     const next = own.cardSessionKey(own.sessionsOfTrack(project, key));
     if (next === card.dataset.sessionKey) continue;
     // A card of the Overview's tree is drawn again in place; one built on its own is replaced.
-    if (!redrawTrackCard(card)) card.replaceWith(own.buildTrackCard(project, track ?? null));
+    if (!redrawTrackCard(card, { project, track: track ?? null })) card.replaceWith(own.buildTrackCard(project, track ?? null));
   }
 }
 

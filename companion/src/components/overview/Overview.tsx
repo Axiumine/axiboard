@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { memo, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
 import { ActivityIndicator, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer';
@@ -20,7 +20,7 @@ import { useNow } from '@/overview/now';
 import { useOnScreen, type Sight } from '@/overview/on-screen';
 import { refreshSources, useSources } from '@/overview/queries';
 import type { Project } from '@/projects/model';
-import { useOpenSession } from '@/projects/open-session';
+import { ProjectSessionContext, useOpenSession } from '@/projects/open-session';
 import type { ProjectTab } from '@/projects/tabs';
 import { useAppActive } from '@/terminal/app-active';
 import { colors, spacing } from '@/theme';
@@ -106,8 +106,9 @@ function useActions(project: Project, tabs: readonly ProjectTab[], selectTab: (t
   const [start, setStart] = useState<StartRequest | null>(null);
   const factory = useFactoryMarks(project.id);
   const openSession = useOpenSession();
+  const hasSessions = useContext(ProjectSessionContext) !== null;
   const page: OverviewPage = {
-    project, tabs, openSession, selectTab,
+    project, tabs, openSession, selectTab, hasSessions,
     start: (request, id) => setStart({ ...request, factoryKey: buildKeyOf(factory, itemKeyOf(request.planItem.file === 'plan' ? 'plan' : 'todo', id)) }),
   };
   // What is pressed finds the page as it is then: the widgets are not drawn again for it.

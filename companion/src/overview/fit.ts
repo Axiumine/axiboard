@@ -20,7 +20,7 @@ export const FOOT = 6;
 export const LOW_FOOT = 2;
 
 /** The heights of a card's parts with a text of the usual size. The ones of 48 have room for one line twice as big. */
-export const HEIGHTS: PartHeights = { row: 48, tall: 56, bar: 48, figures: 56, line: 28, more: 48, trouble: 48, why: 18, field: 56 };
+export const HEIGHTS: PartHeights = { row: 48, tall: 56, under: 18, bar: 48, figures: 56, line: 28, more: 48, trouble: 48, why: 18, field: 56 };
 
 const MOST_TEXT_SCALE = 2;
 /**
@@ -69,7 +69,7 @@ export function cardScaleFor(textScale: number): CardScale {
     foot: FOOT,
     lowHead: 48,
     lowFoot: LOW_FOOT,
-    heights: { ...HEIGHTS, tall: HEIGHTS.tall + 2 * more, figures: HEIGHTS.figures + 2 * more, line: HEIGHTS.line + more, why: HEIGHTS.why + more },
+    heights: { ...HEIGHTS, tall: HEIGHTS.tall + 2 * more, figures: HEIGHTS.figures + 2 * more, line: HEIGHTS.line + more, why: HEIGHTS.why + more, under: HEIGHTS.under + more },
     figuresGap: 8,
     columnGap: 12,
     wideFigure: wide(96),

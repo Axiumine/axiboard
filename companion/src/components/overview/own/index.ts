@@ -8,6 +8,7 @@ import type { WidgetId } from '@axiboard/shared/overview/catalog';
 import type { WidgetInput } from '@axiboard/shared/overview/widget';
 import type { RunAction } from '../bodies/parts';
 import { Graph } from './Graph';
+import { Tracks } from './Tracks';
 
 // The components of the widgets that no common shape can draw: those whose view is of kind `own`.
 
@@ -26,5 +27,6 @@ export type OwnProps = {
 };
 
 export const OWN: Partial<Record<WidgetId, ComponentType<OwnProps>>> = {
+  tracks: Tracks,
   graph: Graph,
 };

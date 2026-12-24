@@ -4,14 +4,12 @@
 // of its widgets through the app's own handlers. It also follows the app's events, to keep when each session finished or
 // asked something. A paired phone asks for the same (remote-overview.ts); what it holds of a deleted project goes with
 // the rest (overview/forget.ts).
-import type { Sink } from '../broadcast';
 import { present } from '../../common/unknown-values';
 import { ensureRepoWatch as watchGit } from '../git-graph-service';
 import { ensureRepoWatch as watchHg } from '../hg-graph-watch';
 import { getHandler } from '../ipc-registry';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import type { DbModule } from '../main-types';
-import { listPendingDiffs } from '../mcp-bridge';
 import { createGitHubLimit, gitHubHostOf, gitHubResetOf } from '../overview/github-limit';
 import { createSourceHub, type SourceHub } from '../overview/hub';
 import { registerOverview } from '../overview/ipc';
@@ -22,19 +20,18 @@ import { pullsReader } from '../overview/readers/forge';
 import { daysReader, gitReader, graphReader } from '../overview/readers/git';
 import { hgReader } from '../overview/readers/hg';
 import { planReader } from '../overview/readers/plan';
-import { waitingReader } from '../overview/readers/sessions';
 import { mergedReader, worktreesReader } from '../overview/readers/worktrees';
 import type { OverviewProject } from '../overview/reading';
 import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
 import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
+import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
-export interface OverviewWiringDeps {
-  db: Pick<DbModule, 'database' | 'listProjectFolders'> & ProjectSessionsDeps['db'];
+export interface OverviewWiringDeps extends SessionReadersDeps {
+  db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
-  addSink: (sink: Sink) => unknown;
   activeSessions: ReadonlyMap<string, LiveSession & MarkedSession>;
   log: { warn: (...args: unknown[]) => void };
 }
@@ -55,12 +52,12 @@ interface Shared {
   warn: Warn;
 }
 
-function createHub({ db, emit }: OverviewWiringDeps, { sessions, marks, warn }: Shared): SourceHub {
+function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared): SourceHub {
+  const { db, emit } = deps;
   const now = Date.now;
   return createSourceHub({
     readers: {
       plan: planReader,
-      waiting: waitingReader({ pendingDiffs: listPendingDiffs, titleOf: sessions.titleOf, marks }),
       git: gitReader,
       graph: graphReader,
       worktrees: worktreesReader(sessions),
@@ -68,6 +65,7 @@ function createHub({ db, emit }: OverviewWiringDeps, { sessions, marks, warn }: 
       days: daysReader,
       hg: hgReader,
       pulls: pullsReader,
+      ...sessionReaders(deps, { sessions, marks }),
     },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);

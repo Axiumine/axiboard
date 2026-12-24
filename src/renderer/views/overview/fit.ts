@@ -11,7 +11,7 @@ export const cardFit = new CardFit({
   foot: 10,
   lowHead: 30,
   lowFoot: 6,
-  heights: { row: 28, tall: 48, bar: 26, figures: 51, line: 24, more: 24, trouble: 24, why: 18, field: 36 },
+  heights: { row: 28, tall: 48, under: 18, bar: 26, figures: 51, line: 24, more: 24, trouble: 24, why: 18, field: 36 },
   figuresGap: 8,
   columnGap: 12,
   wideFigure: 84,

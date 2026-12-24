@@ -33,8 +33,9 @@
 .ov-w-card ul { margin: 0; padding: 0; list-style: none; }
 
 /* --- What can be pressed --- */
-.ov-w-card button { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
-.ov-w-card button:focus-visible, .ov-w-tick:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.8); outline-offset: -2px; border-radius: 6px; }
+/* The project page's cards of the tracks bring buttons of their own. */
+.ov-w-card button:where(:not(.tcard *)) { margin: 0; border: 0; background: none; color: inherit; font: inherit; text-align: start; cursor: pointer; }
+.ov-w-card button:where(:not(.tcard *)):focus-visible, .ov-w-tick:focus-visible { outline: 2px solid rgb(from var(--accent) r g b / 0.8); outline-offset: -2px; border-radius: 6px; }
 .ov-w-card .ov-w-tick:focus-visible { outline-offset: 2px; border-radius: 2px; }
 .ov-w-card button.is-running { opacity: 0.55; cursor: progress; }
 .ov-w-card .ov-w-link { flex: none; height: 24px; padding: 0 8px; border-radius: 6px; color: var(--axc-plain-9090a8); font-size: 12px; font-weight: 600; }
@@ -85,6 +86,11 @@
 .ov-w-first > .ov-w-text { flex: 0 1 auto; }
 .is-tall .ov-w-text { color: var(--axc-plain-e0e0f0); font-weight: 600; line-height: 19px; }
 .ov-w-under { color: var(--axc-plain-9a9ab0); font-size: 12.5px; line-height: 18px; }
+/* A text of several lines: the row is as high as its text, at most as Rows.tsx counts it. */
+.ov-w-under.is-text { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; white-space: pre-line; overflow-wrap: anywhere; }
+.ov-w-row.has-text { height: auto; min-height: 48px; }
+.ov-w-card .has-text > .ov-w-main { align-items: flex-start; height: auto; padding-top: 2px; padding-bottom: 2px; }
+.has-text .ov-w-mark { margin-top: 3px; }
 .ov-w-detail { flex: 0 1 auto; max-width: 40%; color: var(--axc-plain-9090a8); font-size: 12px; }
 .ov-w-state, .ov-w-meta { flex: none; font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ov-w-state:not([class*=' is-']), .ov-w-meta { color: var(--axc-plain-9090a8); }
@@ -161,6 +167,11 @@
 .ov-w-refs { display: flex; align-items: center; gap: 4px; flex: 0 1 auto; min-width: 0; max-width: 45%; }
 .ov-w-refs > .gg-pill { flex: 0 1 auto; min-width: 24px; margin: 0; overflow: hidden; }
 .ov-w-refs > .gg-pill > span { overflow: hidden; text-overflow: ellipsis; }
+
+/* --- The tracks: the project page's cards, which scroll in the widget --- */
+.ov-w-tracks { display: flex; flex-direction: column; gap: 10px; flex: 1 1 auto; min-height: 0; margin-inline-end: -8px; padding-inline-end: 8px; overflow-y: auto; scrollbar-width: thin; }
+.ov-w-tracks > .tcard { flex: none; }
+.ov-w-card .ov-w-new-track { flex: none; align-self: flex-start; margin-inline-start: -8px; }
 
 /* --- In place of the content: that there is none, or why --- */
 .ov-w-message { display: flex; align-items: flex-start; gap: 8px; padding-top: 4px; color: var(--axc-plain-9a9ab0); }

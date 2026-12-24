@@ -70,6 +70,8 @@ export interface SourceReader<T, K extends SourceKind = SourceKind> {
   maxAge?: number;
   /** The events (broadcast.ts) after which it must be read again. */
   events: readonly string[];
+  /** For a kind that is kept, how long it is left alone after a read, whatever its events say: they come too often for it. */
+  rest?: number;
   /** What makes it old in the folders it has watched: a commit, a branch, what is staged or, with `files`, any changed file too. */
   watches?: 'commits' | 'files';
   read(project: OverviewProject, tools: ReadTools<T>): Promise<Answered<T>>;
@@ -117,4 +119,9 @@ export function checked(answer: unknown): unknown {
 export function listIn(answer: unknown, what: string): unknown[] {
   if (!isList(answer)) throw new SourceError(`The computer did not list ${what}.`);
   return answer;
+}
+
+/** The list a handler gives, as that handler declares it. */
+export async function listFrom<T>(ask: ReadTools['ask'], [channel, ...args]: [channel: string, ...args: unknown[]], what: string): Promise<T[]> {
+  return listIn(await ask<unknown>(channel, ...args), what) as T[];
 }

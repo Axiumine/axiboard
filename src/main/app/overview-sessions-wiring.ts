@@ -43,7 +43,7 @@ export function sessionReaders({ db, addSink }: SessionReadersDeps, { sessions, 
   const { titleOf } = sessions;
   const listed = createListedSessions({ db, sessions });
   const inLists = { ...sessions, isArchived: (sessionId: string): boolean => !!db.getMeta(sessionId)?.archived };
-  const isOn = (key: 'agentTextComputer' | 'sessionPullRequests'): boolean => fieldsOf(db.getSetting('global'))[key] !== false;
+  const isOn = (key: 'agentTextComputer' | 'agentTextPhone' | 'sessionPullRequests'): boolean => fieldsOf(db.getSetting('global'))[key] !== false;
   const names: Names = {
     session: id => titleOf(id) || 'New session',
     project: id => db.getProject(id)?.name,
@@ -57,7 +57,7 @@ export function sessionReaders({ db, addSink }: SessionReadersDeps, { sessions, 
     later: laterReader(inLists),
     changes: changesReader({ changesAbout: (projectId, limit) => changesAbout(db.database, projectId, limit), names, titleOf }),
     visits: visitsReader({ visits, marks, listed, pendingDiffs: listPendingDiffs, sessions }),
-    marks: marksReader({ unread: followUnread(addSink), marks, sessions: inLists, mayQuote: () => isOn('agentTextComputer') }),
+    marks: marksReader({ unread: followUnread(addSink), marks, sessions: inLists, mayQuote: () => isOn('agentTextComputer') || isOn('agentTextPhone') }),
     signs: signsReader({ sessions, row: db.getCachedSessionInfo, signsOf: createWorkSigns(db.database, id => harnesses.getHarness(id)), lastActionOf: createLastAction(db.database) }),
   };
 }

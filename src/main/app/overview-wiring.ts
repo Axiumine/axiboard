@@ -4,7 +4,7 @@
 // of its widgets through the app's own handlers. It also follows the app's events, to keep when each session finished or
 // asked something. A paired phone asks for the same (remote-overview.ts); what it holds of a deleted project goes with
 // the rest (overview/forget.ts).
-import { present } from '../../common/unknown-values';
+import { fieldsOf, present } from '../../common/unknown-values';
 import { connectForgeAnswers } from '../forge-answers';
 import { ensureRepoWatch as watchGit } from '../git-graph-service';
 import { ensureRepoWatch as watchHg } from '../hg-graph-watch';
@@ -39,7 +39,7 @@ import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wir
 
 export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps, ActivityReadersDeps {
   db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'] & ForgeReadersDeps['db'];
-  wrappers: Pick<Wrappers, 'guarded'>;
+  wrappers: Wrappers;
   emit: (channel: string, ...args: unknown[]) => void;
   activeSessions: ReadonlyMap<string, LiveSession & MarkedSession>;
   log: { warn: (...args: unknown[]) => void };
@@ -139,6 +139,7 @@ export function createOverview(ipcMain: Pick<IpcMainLike, 'handle'>, deps: Overv
     layoutChanged: (projectId) => { emit('overview-layout-changed', projectId); },
     remotes,
     remoteChosen: ({ projectId, service, path, remote }) => { emit('chosen-remote-changed', projectId, service, path, remote); },
+    mayQuote: () => fieldsOf(db.getSetting('global'))['agentTextComputer'] !== false,
   });
   return { layouts, hub, visits, marks };
 }

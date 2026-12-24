@@ -87,6 +87,8 @@ export interface AxiboardShell {
   /** The system's message box; the button pressed, or null when dismissed. */
   ask(box: MessageBox): Promise<number | null>;
   openExternal(url: string): Promise<void>;
+  /** Where the system lets the user allow the microphone; nothing on Linux, which has no such place. */
+  openMicrophoneSettings(): Promise<void>;
 
   /** Windows of their own, each showing one thing beside the main one (src/windows/window-spec.ts). */
   windows: {

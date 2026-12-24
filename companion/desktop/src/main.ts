@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
 import { pathToFileURL } from 'node:url';
 import { WebSocket } from 'ws';
 
@@ -14,6 +14,7 @@ import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../..
 import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
 import { createFiles } from './files';
+import { MICROPHONE_SETTINGS, pagePermission } from './permissions';
 import { createSockets, type WsConstructor } from './sockets';
 import { createVault } from './vault';
 import { guardWebview, isBrowserUrl, isWebPageUrl, WEB_PARTITION, webPageMayLoad, webPagePermission } from './web-pages';
@@ -440,6 +441,10 @@ function start() {
     if (!isBrowserUrl(url)) throw new Error('This address cannot be opened');
     await shell.openExternal(url);
   });
+  handle(CHANNEL.microphoneSettings, async () => {
+    const settings = MICROPHONE_SETTINGS[platform];
+    if (settings) await shell.openExternal(settings);
+  });
 
   on(CHANNEL.ready, (view) => {
     view.ready = true;
@@ -563,14 +568,15 @@ function start() {
         return new Response('Not found', { status: 404 });
       }
     });
-    // The app's page: the camera (the pairing code) and the clipboard. GitHub's: less.
-    const isOwnPage = (contents: Electron.WebContents | null) => !!contents && views.has(contents.id);
-    const ownPermissions = new Set(['media', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen']);
+    // The app's page: the camera, the microphone and the clipboard. GitHub's: less.
+    const isOwnPage = (contents: Electron.WebContents | null, isMainFrame: boolean) => !!contents && views.has(contents.id) && isMainFrame && isOurs(contents.getURL());
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
-      const microphone = permission === 'media' && 'mediaTypes' in details && !!details.mediaTypes?.includes('audio');
-      callback(isOwnPage(contents) && ownPermissions.has(permission) && !microphone);
+      const allowed = pagePermission({ permission, isOwnPage: isOwnPage(contents, details.isMainFrame), ...('mediaTypes' in details && details.mediaTypes ? { mediaTypes: details.mediaTypes } : {}) });
+      // A Mac asks its user the first time, and never again.
+      if (allowed === 'ask-for-microphone' && platform === 'darwin') void systemPreferences.askForMediaAccess('microphone').then(callback, () => callback(false));
+      else callback(allowed !== 'no');
     });
-    session.defaultSession.setPermissionCheckHandler((contents, permission) => isOwnPage(contents) && ownPermissions.has(permission));
+    session.defaultSession.setPermissionCheckHandler((contents, permission, _origin, details) => pagePermission({ permission, isOwnPage: isOwnPage(contents, details.isMainFrame) }) !== 'no');
     const web = session.fromPartition(WEB_PARTITION);
     web.setPermissionRequestHandler((_contents, permission, callback) => callback(webPagePermission(permission)));
     web.setPermissionCheckHandler((_contents, permission) => webPagePermission(permission));

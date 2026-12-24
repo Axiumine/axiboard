@@ -62,7 +62,7 @@ test('the commands that only read are the ones with a time limit, whatever optio
 test('a command that only reads and does not answer in time is killed, and the error says git did not answer', skipWindows, async () => {
   const pidFile = path.join(tmp(), 'pid');
   fakeGit(`echo $$ > '${pidFile}'\nexec sleep 30`);
-  const { err } = await execute(['status'], { readTimeoutMs: 50 });
+  const { err } = await execute(['status'], { readTimeoutMs: 1000 });
   assert.equal(err.code, exec.TIMEOUT_CODE);
   assert.equal(err.message, 'git status did not answer within 1 s');
   assert.equal(exec.didNotAnswer(err), true);

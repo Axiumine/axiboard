@@ -179,7 +179,7 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
     indexer: { maintain: async (job) => { jobs.push(job.kind); return job.kind === 'compact' ? { compacted: { before: 2, after: 1, ms: 1 } } : { done: true }; }, close: async () => { closed++; } },
     log: { info: () => undefined, error: () => undefined },
   });
-  assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database', 'get-project-data', 'delete-old-project-data']);
+  assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database', 'get-project-data', 'measure-project-data', 'delete-old-project-data']);
   assert.equal(powerMonitor.listenerCount('shutdown'), 0, 'before the app is ready it is not asked');
   maintenance.start();
   assert.equal((await handlers.get('get-database-space')({})).bytes, 200 * MB);

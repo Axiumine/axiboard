@@ -565,6 +565,10 @@
   "params": 0,
   "kind": "local"
  },
+ "get-overview-layout": {
+  "params": 1,
+  "kind": "channel"
+ },
  "get-plans": {
   "params": 0,
   "kind": "channel"
@@ -985,6 +989,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "read-overview-source": {
+  "params": 3,
+  "kind": "run"
+ },
  "read-project-file": {
   "params": 2,
   "kind": "local"
@@ -1042,6 +1050,10 @@
   "params": 2,
   "kind": "local"
  },
+ "reset-overview-layout": {
+  "params": 1,
+  "kind": "channel"
+ },
  "resize-merge-queue-dashboard": {
   "params": 2,
   "kind": "run"
@@ -1051,7 +1063,7 @@
   "kind": "channel"
  },
  "restart-task": {
-  "params": 2,
+  "params": 3,
   "kind": "local"
  },
  "restore-default-installers": {
@@ -1094,6 +1106,10 @@
   "params": 3,
   "kind": "local"
  },
+ "save-overview-layout": {
+  "params": 3,
+  "kind": "channel"
+ },
  "save-project-brief": {
   "params": 2,
   "kind": "channel"
@@ -1130,9 +1146,17 @@
   "params": 2,
   "kind": "channel"
  },
+ "see-project": {
+  "params": 2,
+  "kind": "channel"
+ },
  "send-notification": {
   "params": 1,
   "kind": "local"
+ },
+ "set-chosen-remote": {
+  "params": 2,
+  "kind": "channel"
  },
  "set-file-pinned": {
   "params": 2,
@@ -1249,7 +1273,7 @@
   "kind": "channel"
  },
  "stop-task": {
-  "params": 2,
+  "params": 3,
   "kind": "local"
  },
  "suggest-worktree-path": {

@@ -66,13 +66,12 @@ const intervalsOf = (ms) => {
 };
 
 test('a folder asked for twice while its first ask is still starting has one watch, with one poll timer', { skip }, async () => {
-  setup();
+  let starts = 0;
+  setup({ git: { ...realGit, gitCommonDir: (dir) => { starts += 1; return realGit.gitCommonDir(dir); } } });
   const polls = intervalsOf(20);
   const repo = makeRepo();
-  const asks = [service.ensureRepoWatch(repo), service.ensureRepoWatch(repo), service.ensureRepoWatch(repo)];
-  assert.equal(asks[0], asks[1], 'the asks that come while it starts are one start');
-  await Promise.all(asks);
-  assert.equal(polls.length, 1);
+  await Promise.all([service.ensureRepoWatch(repo), service.ensureRepoWatch(repo), service.ensureRepoWatch(repo)]);
+  assert.deepEqual([starts, polls.length], [1, 1], 'the asks that come while it starts are one start');
   await service.ensureRepoWatch(repo);
   assert.equal(polls.length, 1, 'an ask for a folder that is watched starts nothing');
   service.stopRepoWatch(repo);
@@ -170,6 +169,8 @@ test('a status of the working tree that cannot be read is told in the log, not l
   fakeWatch();
   const repo = makeRepo();
   await service.ensureRepoWatch(repo);
-  assert.ok(await waitUntil(() => infos.length > 0, { timeout: 5000, interval: 5 }));
-  assert.deepEqual(infos[0], ['[git-graph] working tree status failed', 'git did not answer']);
+  // A git an earlier test started may end only now, in a folder that is gone: that line is not this one's.
+  const own = () => infos.filter(([, why]) => why === 'git did not answer');
+  assert.ok(await waitUntil(() => own().length > 0, { timeout: 5000, interval: 5 }));
+  assert.deepEqual(own()[0], ['[git-graph] working tree status failed', 'git did not answer']);
 });

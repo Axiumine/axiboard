@@ -1,6 +1,5 @@
-# Labels of the organisation's app1 runner (it has no self-hosted label), which actionlint does not know.
+# Labels of the organisation's runners which actionlint does not know.
 self-hosted-runner:
   labels:
-    - app1
     - android-build
     - codeql

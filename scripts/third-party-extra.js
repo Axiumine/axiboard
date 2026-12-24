@@ -78,6 +78,13 @@ module.exports = {
       text: mit('Copyright (c) 2026 Andrea Volpi'),
     },
     {
+      name: 'Freefall',
+      license: 'MIT',
+      url: 'https://github.com/walidboulanouar/freefall',
+      note: 'The mapping from an image to the screen and the limits of a drawing, written again in screen/coordinates.ts and screen/marks.ts.',
+      text: mit('Copyright (c) 2026 Freefall contributors'),
+    },
+    {
       name: 'Colour themes',
       license: 'MIT',
       url: 'https://github.com/Axiumine/axiboard/blob/main/shared/THEME-LICENSES.md',

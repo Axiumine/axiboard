@@ -51,6 +51,12 @@ test('an app is found by its name, the whole of it first', async () => {
   assert.deepEqual(app.looked, ['2', '1', '3']);
 });
 
+test('what is in front without a title, such as a bar of the desktop, is not the window the user is at', async () => {
+  const app = world({ windows: [windowOf({ id: '1', app: 'explorer', title: '' }), windowOf()] });
+  assert.equal((await app.look()).app, 'Firefox');
+  assert.equal((await app.look({ app: 'explorer' })).app, 'explorer');
+});
+
 test('a window of Axiboard is never shown', async () => {
   const app = world({ windows: [OURS] });
   await assert.rejects(app.look({ app: 'Axiboard' }), saying(/No window of "Axiboard"/));

@@ -1,0 +1,75 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// @ts-check
+'use strict';
+// An X server that is made up, behind the few functions of koffi and Xlib that
+// src/main/screen/x11-windows.ts calls. A property is a list of numbers, a text or its bytes.
+
+/** @typedef {{ x: number, y: number, width: number, height: number }} Area */
+/** @typedef {{ properties: Record<string, number[] | string | Buffer>, area?: Area }} FakeWindow */
+
+const ROOT = 1;
+
+/**
+ * @param {{ windows: Record<number, FakeWindow>, root: Record<string, number[] | string | Buffer>, hasDisplay?: boolean }} server
+ */
+function fakeX11(server) {
+  /** @type {string[]} */
+  const atoms = [''];
+  /** @param {string} name */
+  const atomOf = name => (atoms.includes(name) ? atoms.indexOf(name) : atoms.push(name) - 1);
+  const calls = { opened: 0, freed: 0, /** @type {(() => number)[]} */ handlers: [] };
+  /** @param {number} id */
+  const propertiesOf = id => (id === ROOT ? server.root : server.windows[id]?.properties);
+  /** @param {number | bigint} id */
+  const areaOf = id => server.windows[Number(id)]?.area;
+
+  /** @type {Record<string, Function>} */
+  const xlib = {
+    XOpenDisplay: () => { calls.opened += 1; return server.hasDisplay === false ? null : 'display'; },
+    XDefaultRootWindow: () => ROOT,
+    XInternAtom: (/** @type {string} */ _display, /** @type {string} */ name) => atomOf(name),
+    XSetErrorHandler: (/** @type {() => number} */ handler) => { calls.handlers.push(handler); return null; },
+    XFree: () => { calls.freed += 1; return 1; },
+    XGetWindowProperty: (/** @type {any[]} */ ...[, id, atom, , , , , type, format, count, , data]) => {
+      const properties = propertiesOf(Number(id));
+      // As the server does for a window that is gone.
+      if (!properties) return 3;
+      const value = properties[atoms[Number(atom)] ?? ''];
+      if (value === undefined) return 0;
+      type[0] = 4;
+      const bytes = typeof value === 'string' ? Buffer.from(value) : value;
+      format[0] = Buffer.isBuffer(bytes) ? 8 : 32;
+      count[0] = bytes.length;
+      data[0] = { bytes };
+      return 0;
+    },
+    XGetGeometry: (/** @type {any[]} */ ...[, id, , , , width, height]) => {
+      const area = areaOf(id);
+      if (!area) return 0;
+      width[0] = area.width;
+      height[0] = area.height;
+      return 1;
+    },
+    XTranslateCoordinates: (/** @type {any[]} */ ...[, id, , , , x, y]) => {
+      const area = areaOf(id);
+      if (!area) return 0;
+      x[0] = area.x;
+      y[0] = area.y;
+      return 1;
+    },
+  };
+  const koffi = {
+    load: () => ({ func: (/** @type {string} */ name) => xlib[name] }),
+    out: (/** @type {unknown} */ type) => type,
+    pointer: (/** @type {unknown} */ type) => type,
+    proto: () => 'handler',
+    register: (/** @type {unknown} */ handler) => handler,
+    decode: (/** @type {{ bytes: number[] | Buffer }} */ { bytes }) => (Buffer.isBuffer(bytes) ? new Uint8Array(bytes) : BigUint64Array.from(bytes, BigInt)),
+  };
+  /** The numbers of these atoms, for a property that lists them. @param {string[]} names */
+  const atomsOf = (...names) => names.map(atomOf);
+  return { koffi, calls, atomsOf };
+}
+
+module.exports = { fakeX11 };

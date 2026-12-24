@@ -73,7 +73,8 @@ const isSameArea = (a: Area, b: Area): boolean => a.x === b.x && a.y === b.y && 
 /** The window to look at, out of those of other programs: the one in front, or the first of the app that is named. */
 function chosen(windows: readonly SeenWindow[], app: string | undefined): SeenWindow {
   const others = windows.filter(({ isOurs }) => !isOurs);
-  if (app === undefined) return others[0] ?? refuse('There is no window to look at.');
+  // The bars of a desktop are windows too, and have no title.
+  if (app === undefined) return others.find(({ title }) => title) ?? refuse('There is no window to look at.');
   const name = lettersOf(app);
   return others.find(window => name && isNamed(window.app, app))
     ?? others.find(window => name && lettersOf(window.app).includes(name))

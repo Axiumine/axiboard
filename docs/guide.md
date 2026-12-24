@@ -857,7 +857,7 @@ When you ask a session "what is this window telling me?", it can look, and point
 
 | System | What works |
 |---|---|
-| macOS 14 or later | All of it, through a program of its own: see below. On an older macOS, not available. |
+| macOS 14 or later | All of it, through a program of its own: see below. Its limits, its channel and what it refuses are tried; a picture with the permission given, not yet. On an older macOS, not available. |
 | Linux, X11 | All of it. The window manager has to tell which windows are open (`_NET_CLIENT_LIST_STACKING`, as nearly all do). A screen lock that does not tell `logind` is not noticed. |
 | Linux, Wayland | Your desktop asks what to share, each time, and does not tell Axiboard what you chose. So **the checks on programs, password managers and Axiboard's own windows do not hold there**, as the card says, and nothing can be drawn. |
 | Windows, x64 | Written for it, and tried only with a made-up Windows: not yet on a real one. |

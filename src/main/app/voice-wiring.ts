@@ -10,6 +10,7 @@ import { VoiceChanges } from '../voice/voice-changes';
 import { VoiceControl } from '../voice/voice-control';
 import { VOICE_ID } from '../voice/voice-id';
 import { VoiceSessions, type VoiceLauncher } from '../voice/voice-sessions';
+import { sayable } from '../voice/words';
 import { AppCommands } from './app-commands';
 import type { AppCommandsDeps } from './app-commands';
 import type { SessionControlWiring } from './session-control-wiring';
@@ -59,7 +60,7 @@ export function createVoice(deps: VoiceDeps): Voice {
     // The engine that is best on this computer, in any language, until the settings have a choice.
     speech: createSpeech({
       dataDir: db.DATA_DIR, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: (url, init) => net.fetch(url, init),
-      projectNames: () => db.listProjects().map(({ name }) => name), chosenEngine: () => null, language: () => null, onChange: () => {},
+      projectNames: () => db.listProjects().map(({ name }) => sayable(name)), chosenEngine: () => null, language: () => null, onChange: () => {},
     }),
   };
 }

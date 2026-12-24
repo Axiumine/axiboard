@@ -8415,6 +8415,12 @@ body.sidebar-window #sidebar-collapse-btn { display: none; }
   color: var(--axc-plain-d8d8f0);
 }
 
+/* Where files dragged from outside would be moved: a folder, or the whole tree. */
+.ws-files-list.is-drop,
+.ws-file-row.is-drop {
+  box-shadow: inset 0 0 0 1px var(--accent);
+}
+
 .ws-file-row.is-dir {
   color: var(--axc-plain-c0c0d8);
   font-weight: 600;

@@ -125,6 +125,37 @@ test('glab missing stops the tab with that reason; glab unable to list its hosts
   assert.deepEqual(unlisted.hosts, []);
 });
 
+test('a glab that says nothing, or without a network, never looks like a missing login or a folder without a project', async () => {
+  const failing = stderr => fakeGlab(() => answers('', { stderr, code: 1 }));
+  const down = 'dial tcp: lookup gitlab.com: no such host';
+  fakeGit(ORIGIN('git@gitlab.com:acme/widgets.git'));
+  for (const [stderr, code] of [['glab did not answer within 30 seconds', 'glab-failed'], [down, 'network']]) {
+    failing(stderr);
+    const { state, code: said } = await status.projectStatus('/code/w');
+    assert.deepEqual([state, said], ['failed', code], stderr);
+  }
+  // On a host that only glab can tell to be GitLab's, its failure is the reason.
+  fakeGit(ORIGIN('git@code.example.com:team/app.git'));
+  failing('glab: 500 Server Error (HTTP 500)');
+  const unknown = await status.projectStatus('/code/app');
+  assert.deepEqual([unknown.state, unknown.code], ['failed', 'glab-failed']);
+  // That nobody is signed in anywhere is an answer: the user can sign in to that host.
+  failing('To get started with GitLab CLI, please run: glab auth login');
+  const signedOut = await status.projectStatus('/code/app');
+  assert.deepEqual([signedOut.state, signedOut.otherHosts, signedOut.hosts], ['no-project', ['code.example.com'], []]);
+});
+
+test('the hosts are asked once for all who want them together, but after a login a new question is made', async () => {
+  const finish = [];
+  glab.init({ runGlab: () => new Promise((resolve) => { finish.push(() => resolve(answers(statusJson(host(`h${finish.length}.example.com`))))); }) });
+  const both = [hosts.glabHosts(), hosts.glabHosts()];
+  const fresh = hosts.glabHosts({ fresh: true });
+  assert.equal(finish.length, 2);
+  for (const answer of finish) answer();
+  assert.equal(await both[0], await both[1]);
+  assert.notEqual(await fresh, await both[0]);
+});
+
 test('a folder git cannot read is a failure with git\'s reason, and a named remote picks the project', async () => {
   fakeGlab(() => answers(statusJson(host('gitlab.com'))));
   remote.init({ git: { remoteList: async () => { throw new Error('not a git repository'); }, configListIncludes: async () => [] } });

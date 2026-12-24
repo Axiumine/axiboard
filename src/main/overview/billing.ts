@@ -89,9 +89,13 @@ const isBilled = (cli: string): cli is BilledCli => BILLED.has(cli);
 
 /** What some CLIs cost, with how each of them is paid for in a project; not known for a CLI that is not one of these. */
 export async function withBilling<T extends { cli: string }>(costs: readonly T[], billingOf: (cli: BilledCli) => Promise<Billing>): Promise<(T & { billing: Billing })[]> {
-  const clis = [...new Set(costs.map(({ cli }) => cli))];
-  const billings = new Map(await Promise.all(clis.map(async cli => [cli, isBilled(cli) ? await billingOf(cli) : 'unknown'] as const)));
-  return costs.map(cost => ({ ...cost, billing: billings.get(cost.cli) ?? 'unknown' }));
+  const asked = new Map<string, Promise<Billing>>();
+  const billing = (cli: string): Promise<Billing> => {
+    const answer = asked.get(cli) ?? (isBilled(cli) ? billingOf(cli) : Promise.resolve('unknown'));
+    asked.set(cli, answer);
+    return answer;
+  };
+  return Promise.all(costs.map(async cost => ({ ...cost, billing: await billing(cost.cli) })));
 }
 
 export function createBilling(deps: BillingDeps): BillingOf {

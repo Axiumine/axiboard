@@ -14,6 +14,8 @@ import { failureText, isOnline } from './failure-text';
 
 /** What the answer can take to come here, when the computer used all the time it gives a source. */
 const WAY_MS = 10_000;
+/** How long a pull to refresh waits for what is on screen: the slowest source takes minutes. */
+const PULL_MS = 10_000;
 
 async function ask(projectId: string, name: SourceName, force: boolean): Promise<SourceAnswer<unknown> | null> {
   try {
@@ -83,9 +85,11 @@ export async function readKnownSources(projectId: string, names: readonly Source
   await stores.known(projectId)?.readAgain(names);
 }
 
-/** Pull to refresh: what is on screen is read again now, and the rest of the Overview when it comes there. */
+/** Pull to refresh: what is on screen is read again now, and the rest of the Overview when it comes there. A read that takes long goes on after it ends. */
 export async function refreshSources(projectId: string, { onScreen, all }: { onScreen: readonly SourceName[]; all: readonly SourceName[] }): Promise<void> {
   const store = stores.of(projectId);
   store.changed(all.filter((name) => !onScreen.includes(name)));
-  await store.readAgain(onScreen);
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([store.readAgain(onScreen), new Promise<void>((resolve) => { timer = setTimeout(resolve, PULL_MS); })]);
+  clearTimeout(timer);
 }

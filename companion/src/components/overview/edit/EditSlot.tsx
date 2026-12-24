@@ -28,6 +28,7 @@ import { TOUCH } from './controls';
 export type Shown = { project: Project; sources: WidgetInput['sources']; now: number; sight: Sight };
 
 type EditSlotProps = Shown & {
+  isOnScreen: boolean;
   item: Placed;
   frame: CardFrame;
   how: Held['how'] | null;

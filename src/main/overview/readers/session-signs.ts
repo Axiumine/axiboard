@@ -30,7 +30,7 @@ export interface MarksDeps {
   unread: () => readonly string[];
   marks: Pick<SessionMarks, 'of'>;
   sessions: Pick<ProjectSessions, 'among' | 'idNow' | 'titleOf'> & { isArchived: (sessionId: string) => boolean };
-  /** Whether the agents' words may be shown on this computer. */
+  /** Whether the agents' words may be shown somewhere, on this computer or on a phone: each answer leaves without them where they may not (agent-words.ts). */
   mayQuote: () => boolean;
 }
 

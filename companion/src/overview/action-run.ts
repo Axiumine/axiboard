@@ -18,6 +18,8 @@ export type OverviewPage = {
   openSession: (sessionId: string) => void;
   /** Whether the page has the project's sessions: a window of its own leaves them to the main one. */
   hasSessions: boolean;
+  /** Whether the Overview is on screen at that moment. What had to ask the computer first opens nothing over another screen: the user went elsewhere meanwhile. */
+  isInView: () => boolean;
   /** Opens the sheet that starts a session on a part of the plan; `id` is that of the item. */
   start: (request: StartRequest, id: string) => void;
   /** Asks which one, in a sheet. */

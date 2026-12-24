@@ -584,7 +584,8 @@ function start() {
     web.setPermissionCheckHandler((_contents, permission) => webPagePermission(permission));
     web.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !webPageMayLoad(details.url) }));
     powerMonitor.on('resume', () => command({ type: 'resumed' }));
-    // Behind a locked screen no window is in front, and no microphone stays open.
+    // Behind a locked screen no window is in front, and no microphone stays open. Electron says it on macOS and Windows alone:
+    // on Linux it is the window that says it, if its system takes the focus from it (and a dictation ends after two minutes).
     const tellFocus = (isLocked: boolean) => { for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused()); };
     powerMonitor.on('lock-screen', () => tellFocus(true));
     powerMonitor.on('unlock-screen', () => tellFocus(false));

@@ -29,11 +29,12 @@ import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
 import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
+import { activityReaders, type ActivityReadersDeps } from './overview-activity-wiring';
 import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
 import { projectReaders, type ProjectReadersDeps } from './overview-project-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
-export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps {
+export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps, ActivityReadersDeps {
   db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
@@ -60,6 +61,7 @@ interface Shared {
 function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared): SourceHub {
   const { db, emit } = deps;
   const now = Date.now;
+  const ask = (channel: string, ...args: unknown[]): unknown => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args);
   return createSourceHub({
     readers: {
       plan: planReader({ sessions, clientName }),
@@ -74,6 +76,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
       ...sessionReaders(deps, { sessions, marks }),
       ...fileReaders(deps, sessions),
       ...projectReaders(deps, sessions),
+      ...activityReaders(deps, ask),
     },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);
@@ -81,7 +84,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
     },
     gitFolders: projectId => projectGitFolders(projectId).map(({ path }) => path),
     watch: (by, folder, ms) => (by === 'git' ? watchGit : watchHg)(folder, ms),
-    ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args),
+    ask,
     limit: createGitHubLimit({ now, hostOf: gitHubHostOf, resetOf: gitHubResetOf, warn }),
     emit, now, sessions, warn,
   });

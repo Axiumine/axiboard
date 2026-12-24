@@ -100,8 +100,14 @@ function columnsWithText(bars: readonly Bar[]): ReadonlySet<number> {
   return new Set([bars.findIndex(bar => heightOf(bar) === tallest), bars.length - 1]);
 }
 
+/** The letters that fit over one of two columns that stand side by side. */
+const OVER_ONE = 3;
+
+/** Two columns for each label, with texts that do not fit over them, such as amounts: they go out to the sides, and in a narrow card there is no room for them. */
+const hasWideTexts = (bars: readonly Bar[]): boolean => bars.some(({ text, second }) => !!second && Math.max(text.length, second.text.length) > OVER_ONE);
+
 /** All that a bar says. */
 const barText = ({ label, text, title }: Bar): string => title ?? `${label}: ${text}`;
 
 export type { RowsBody };
-export { allOf, barText, columnsWithText, isTall, linesOf, moreText, percentOf, placeRows, roomIn };
+export { allOf, barText, columnsWithText, hasWideTexts, isTall, linesOf, moreText, percentOf, placeRows, roomIn };

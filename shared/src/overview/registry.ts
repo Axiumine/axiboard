@@ -9,11 +9,14 @@ import type { SourceName } from './sources';
 import type { WidgetView } from './types';
 import { withTime } from './view-state';
 import type { WidgetDef, WidgetInput } from './widget';
+import { commands, reviews, signals, tools, totals } from './widgets/activity';
+import { costly, costmodel, costweek } from './widgets/activity-costs';
 import { added, brief, memorymd, pinned, recentfiles } from './widgets/files';
 import { prs } from './widgets/forge';
 import { changes, graph, heat, repos } from './widgets/git';
 import { hg } from './widgets/hg';
 import { kpi } from './widgets/kpi';
+import { coverage, hotspots, kgraph, langs } from './widgets/knowledge';
 import { context, nextstep, quiet, working } from './widgets/live-sessions';
 import { phase, phases, plan, plandone, plansessions } from './widgets/plan';
 import { preload, stale } from './widgets/preload';
@@ -65,6 +68,18 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
   memorymd,
   pinned,
   brief,
+  totals,
+  costweek,
+  costmodel,
+  costly,
+  signals,
+  tools,
+  commands,
+  reviews,
+  kgraph,
+  hotspots,
+  langs,
+  coverage,
   preload,
   stale,
   lsp,

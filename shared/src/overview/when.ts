@@ -9,6 +9,9 @@ const DAY_MS = 86_400_000;
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
+/** The first day of a week: 22, “Dec”. */
+interface FirstDay { day: number; month: string }
+
 /** “Dec”. */
 const monthOf = (date: Date): string => MONTHS[date.getMonth()] ?? '';
 
@@ -72,4 +75,11 @@ function dateText(at: number, now: number): string {
   return `${date.getDate()} ${monthOf(date)}${year}`;
 }
 
-export { agoText, clockText, dateText, dayText, dueText, monthOf, pastText, resetText };
+/** The name of a week under its column, by its first day: “17 Nov”, “24”, “1 Dec”: the month where it changes. Two in a row would not fit: the first week leaves it to the next. */
+function weekLabel({ day, month }: FirstDay, before: FirstDay | undefined, next: FirstDay | undefined): string {
+  const isSaid = before ? before.month === month : next !== undefined && next.month !== month;
+  return isSaid ? String(day) : `${day} ${month}`;
+}
+
+export type { FirstDay };
+export { agoText, clockText, dateText, dayText, dueText, monthOf, pastText, resetText, weekLabel };

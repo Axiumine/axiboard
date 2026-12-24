@@ -5,6 +5,7 @@ import { Alert } from 'react-native';
 
 import { REVIEW_CONFIRM } from '@/activity/model';
 import { factoryAction } from '@/factory/queries';
+import { knowledgeAction } from '@/knowledge/queries';
 import type { ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { isWorking, restartSession, SessionOver } from '@/sessions/restart';
@@ -20,8 +21,6 @@ import { readSourcesAgain } from './queries';
 
 // Runs what a widget asks for: one table from the name of an action (shared/src/overview/types.ts) to what the app does.
 // The ones that open something are in action-openers.ts; here are the ones that change something.
-//
-// The table has no handler yet for index-folder, turn-on and open-symbol: they come with their widgets.
 
 /** A task may take its time to stop. */
 const TASK_TIMEOUT_MS = 60_000;
@@ -87,6 +86,11 @@ const CHANGES: Handlers = {
     if (what !== 'approve-spec') return factoryAction(page.project.id, { op: 'pause', on: what === 'pause' });
     if (!jobId) throw new Error('This job is no longer there.');
     return factoryAction(page.project.id, { op: 'job', jobId, action: { op: 'approve-spec' } });
+  },
+  // A folder that is being indexed is not indexed twice: the computer gives the job that runs.
+  'index-folder': async ({ folder }, { page }) => {
+    await knowledgeAction('knowledge-index', [page.project.id, folder, {}]);
+    await readSourcesAgain(page.project.id, ['graphs']);
   },
   'bring-back': ({ id }) => act('set-session-later', [id, null]),
   'undo-change': ({ sessionId, changeId }) => act('undo-session-change', [sessionId, changeId]),

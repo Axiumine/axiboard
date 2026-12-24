@@ -3,8 +3,10 @@
 import { router } from 'expo-router';
 import { Linking } from 'react-native';
 
+import { DEFAULT_PERIOD } from '@/activity/model';
 import { reviewActivity } from '@/activity/queries';
 import { openMergeRequest } from '@/components/gitlab/parts';
+import { openSymbol } from '@/components/knowledge/views';
 import { useJobStore } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
@@ -63,10 +65,22 @@ function openFile({ path }: { path: string }, { page: { project } }: Run): void 
   router.push({ pathname: '/file', params: { root: file.root ?? project.root, path: file.path } });
 }
 
-function openSession({ id }: Of<'open-session'>, { page }: Run): void {
+function openSession({ id, title }: Of<'open-session'>, { page }: Run): void {
   const isHere = projectSessions(page.project).some(({ sessionId }) => sessionId === id) || id in useConnection.getState().live;
-  if (!isHere) throw new Gone('This session is no longer here.');
-  page.openSession(id);
+  if (isHere) page.openSession(id);
+  else if (title) throw new Error('This session is no longer in the lists of the project: its conversation can be read on the computer.');
+  else throw new Gone('This session is no longer here.');
+}
+
+/** It turns nothing on: it opens the settings where the user does. */
+function turnOn({ what }: Of<'turn-on'>, run: Run): void {
+  if (what !== 'activity') throw new Error('This cannot be turned on from here.');
+  showTab(run, 'settings', () => {
+    const { id } = run.page.project;
+    // Where the tab was left would win over that part of it.
+    rememberScroll(id, 'settings', 0);
+    useProjectUiStore.getState().patch(id, { settingsPart: { part: 'activity' } });
+  });
 }
 
 /** The cards of the project's Session tab, which it has even while no session runs. */
@@ -145,8 +159,11 @@ export const OPENERS: Handlers = {
     jobs.show(run.page.project.id, jobId);
   }),
   'open-signal': (signal, run) => showTab(run, 'activity', () => {
-    useProjectUiStore.getState().patch(run.page.project.id, { activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
+    // Over the period it was counted in.
+    useProjectUiStore.getState().patch(run.page.project.id, { activityPeriod: DEFAULT_PERIOD, activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
   }),
+  'open-symbol': ({ folder, name }, { page }) => { openSymbol(page.project.id, folder, name); },
+  'turn-on': turnOn,
   'open-schedule': ({ id }, { page }) => { router.push({ pathname: '/schedule', params: { projectId: page.project.id, id } }); },
   'open-page': openPage,
   'commit': commit,

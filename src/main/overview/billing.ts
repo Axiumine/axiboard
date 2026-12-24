@@ -77,6 +77,16 @@ function codexBilling({ codexAuthMode }: BillingDeps): Billing {
   return mode ? CODEX[mode] : 'unknown';
 }
 
+const BILLED: ReadonlySet<string> = new Set<BilledCli>(['claude', 'codex', 'opencode']);
+const isBilled = (cli: string): cli is BilledCli => BILLED.has(cli);
+
+/** What some CLIs cost, with how each of them is paid for in a project; not known for a CLI that is not one of these. */
+export async function withBilling<T extends { cli: string }>(costs: readonly T[], billingOf: (cli: BilledCli) => Promise<Billing>): Promise<(T & { billing: Billing })[]> {
+  const clis = [...new Set(costs.map(({ cli }) => cli))];
+  const billings = new Map(await Promise.all(clis.map(async cli => [cli, isBilled(cli) ? await billingOf(cli) : 'unknown'] as const)));
+  return costs.map(cost => ({ ...cost, billing: billings.get(cost.cli) ?? 'unknown' }));
+}
+
 export function createBilling(deps: BillingDeps): BillingOf {
   return async (cli, project) => {
     if (cli === 'opencode') return 'own';

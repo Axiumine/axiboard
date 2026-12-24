@@ -67,6 +67,11 @@ test('when the user stops the dictation the sentence that is open is given at on
   assert.deepEqual(voice, [true, false]);
 });
 
+test('a yes and a no are heard, short as they are', async () => {
+  const { pieces } = await cut(audioOf([0, 1000], [1, 130], [0, 1000], [2, 224], [0, 1000]));
+  assert.deepEqual(pieces.map(({ samples }) => Math.max(...samples)), [1, 2]);
+});
+
 test('a click of the keys is not a voice', async () => {
   const { pieces, voice } = await cut(audioOf([0, 600], [1, 60], [0, 1000], [1, 60], [0, 1000]));
   assert.deepEqual(pieces, []);

@@ -21,8 +21,8 @@ const PAUSE = samplesIn(600);
 const LONG = samplesIn(25_000);
 const SHORT_PAUSE = samplesIn(200);
 const LONGEST = samplesIn(50_000);
-/** A voice shorter than this is a click, or a cough. */
-const LEAST_VOICE = samplesIn(250);
+/** A voice shorter than this is a click or a whistle. "Sì" and "no" last from 220 ms, and answer the app's questions. */
+const LEAST_VOICE = samplesIn(100);
 
 export interface Piece {
   samples: Float32Array;

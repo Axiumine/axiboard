@@ -31,11 +31,11 @@ const forkAsElectron = (file) => fork(file, [], {
 const utilityProcess = { fork: (file) => { const child = forkAsElectron(file); child.postMessage = (message) => child.send(message); return child; } };
 
 /** A sentence, in the voice of this Mac: the samples of the WAV file `say` writes. */
-function spoken(t, text) {
+function spoken(t, text, voice = 'Samantha') {
   const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-real-'));
   t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); });
   const file = path.join(folder, 'said.wav');
-  execFileSync('/usr/bin/say', ['-v', 'Samantha', '-o', file, '--file-format=WAVE', `--data-format=LEI16@${RATE}`, text]);
+  execFileSync('/usr/bin/say', ['-v', voice, '-o', file, '--file-format=WAVE', `--data-format=LEI16@${RATE}`, text]);
   const bytes = fs.readFileSync(file);
   const data = bytes.indexOf('data', 12, 'latin1') + 8;
   return Int16Array.from({ length: (bytes.length - data) >> 1 }, (_, at) => bytes.readInt16LE(data + at * 2));
@@ -64,6 +64,8 @@ for (const engine of engines) {
     assert.equal((await speech.status()).unavailable, null);
     const { text } = await dictated(speech, spoken(t, 'Open the terminal and show me the last commit.'));
     assert.match(text, /^open the terminal and show me the last commit\.?$/i);
+    // A quarter of a second, and an answer to a question of the app.
+    assert.notEqual((await dictated(speech, spoken(t, 'Sì.', 'Alice'))).text, '');
     assert.equal((await dictated(speech, silence(5))).text, '');
     assert.equal((await dictated(speech, hiss(5))).text, '');
     const { events } = await dictated(speech, spoken(t, 'Axiboard, stop the music.'), 'calls');

@@ -101,7 +101,7 @@
         "expo-camera",
         {
           "cameraPermission": "Axiboard Mobile uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
-          "microphonePermission": false,
+          "microphonePermission": "Axiboard Mobile uses the microphone while you dictate a message: your computer writes what you say.",
           "recordAudioAndroid": false
         }
       ],
@@ -110,7 +110,7 @@
         {
           "photosPermission": "Axiboard Mobile lets you attach photos to a session, and send photos and videos to your other devices; they are saved on your computer.",
           "cameraPermission": "Axiboard Mobile uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
-          "microphonePermission": false
+          "microphonePermission": "Axiboard Mobile uses the microphone while you dictate a message: your computer writes what you say."
         }
       ],
       [
@@ -128,6 +128,14 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#8088ff",
           "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Axiboard Mobile uses the microphone while you dictate a message: your computer writes what you say.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       "./plugins/with-display-metrics",

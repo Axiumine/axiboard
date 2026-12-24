@@ -34,7 +34,7 @@ test('the plan: who closed what, by name, the weeks to count it by, and since wh
   assert.deepEqual(asked, [['get-project-plan', 'p1', { archive: true }]]);
   assert.equal(value.plan, plan);
   assert.deepEqual(value.closers, { factory: 'Factory', s1: 'Fix the list', s2: 'New session', gone: 'a session now gone', 'client:7': 'Helper' });
-  assert.deepEqual(value.since, { at: new Date(2026, 11, 3, 9).getTime(), day: '3 Dec' });
+  assert.deepEqual(value.since, { at: new Date(2026, 11, 3, 9).getTime(), day: 'Dec 3' });
   assert.equal(value.weeks.length, 9);
   assert.deepEqual(value.weeks.slice(-3), [[2026, 11, 14, 'Dec'], [2026, 11, 21, 'Dec'], [2026, 11, 28, 'Dec']].map(([year, month, day, name]) => ({ at: new Date(year, month, day).getTime(), day, month: name })));
   assert.deepEqual((await readWith(planReader(deps), { 'get-project-plan': { plan: { phases: [] } } }, { now: new Date(2026, 0, 4, 23, 59).getTime() })).value.weeks.slice(-2).map(({ day, month }) => [day, month]), [[29, 'Dec'], [5, 'Jan']], 'a Sunday is of the week before, and a week may be of two years');

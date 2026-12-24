@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions of the widgets that open something: a tab, a session, a file, a page, a menu.
 import type { Action } from '../../../../shared/src/overview/types';
-import { turnToRun } from '../actions/tab/mount';
+import { turnToPage } from '../actions/tab/mount';
 import { wantedRuns } from '../actions/tab/wanted-run';
 import { scheduleReview } from '../activity/open-session';
 import { wantJob } from '../factory/pending-job';
@@ -43,7 +43,7 @@ function openRun({ repoPath, runId, service }: Extract<Action, { op: 'open-run' 
   const onGone = rowIsOld(run);
   if (service === 'gitlab') return showGit(run, 'gitlab-pipelines', repoPath, () => { wantedPipelines.want(project.id, repoPath, { id: runId, onGone }); });
   return showGit(run, 'actions', repoPath, () => {
-    turnToRun(project, repoPath, { kind: 'run', runId, attempt: null, tab: 'summary' });
+    turnToPage(project, repoPath, { kind: 'run', runId, attempt: null, tab: 'summary' });
     wantedRuns.want(project.id, repoPath, { runId, onGone });
   });
 }
@@ -84,6 +84,7 @@ export const OPENERS: Handlers = {
     (service === 'gitlab' ? wantedGitlabIssues : wantedIssues).want(run.project.id, repoPath, { number, onGone: rowIsOld(run) });
   }),
   'open-run': openRun,
+  'open-deployments': ({ repoPath }, run) => showGit(run, 'actions', repoPath, () => { turnToPage(run.project, repoPath, { kind: 'deployments' }); }),
   'open-job': ({ jobId }, run) => showTab(run, 'factory', () => { wantJob(run.project.id, jobId); }),
   'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
   'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },

@@ -67,6 +67,8 @@ type Action =
   /** Those of GitHub, or with `service` of GitLab, whose runs are its pipelines. */
   | { op: 'open-issue'; repoPath: string; number: number; service?: 'gitlab' }
   | { op: 'open-run'; repoPath: string; runId: number; service?: 'gitlab' }
+  /** The deployments of a repository on GitHub: one that no run made has no page of its own. */
+  | { op: 'open-deployments'; repoPath: string }
   | { op: 'open-job'; jobId: string }
   | { op: 'open-signal'; kind: SignalKind; subject: string }
   | { op: 'open-symbol'; folder: string; name: string }
@@ -193,6 +195,8 @@ type ReadyView = {
   /** All the rows there are, for “+N more”; with `isLeast`, there may be more than that. */
   total?: number;
   isLeast?: true;
+  /** Where “Open” goes, when it depends on what there is. */
+  opens?: Action;
   /** A line under the content. */
   note?: string;
   /** When it was read, or with `trouble` the oldest part of it, when that is not now. */

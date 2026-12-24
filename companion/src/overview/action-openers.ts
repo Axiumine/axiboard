@@ -115,6 +115,7 @@ export const OPENERS: Handlers = {
     if (service === 'gitlab') openPipeline({ ...placeOf(run, repoPath), remote: undefined }, runId);
     else router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } });
   },
+  'open-deployments': ({ repoPath }, run) => { router.push({ pathname: '/actions/deployments', params: placeOf(run, repoPath) }); },
   'open-job': ({ jobId }, run) => showTab(run, 'factory', () => {
     const jobs = useJobStore.getState();
     jobs.view(run.page.project.id, 'jobs');

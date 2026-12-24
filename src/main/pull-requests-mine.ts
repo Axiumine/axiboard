@@ -71,23 +71,21 @@ function askOnce({ host, slugs }: ManyRepos, { words, node }: Searches): ReturnT
   });
 }
 
-/** Keeps the new names; true when one was not known. */
-function learnNames(host: string, repos: ReadonlyMap<string, RepoAnswer>): boolean {
-  let isNew = false;
+function learnNames(host: string, repos: ReadonlyMap<string, RepoAnswer>): void {
   for (const [slug, answer] of repos) {
     const name = answer.ok ? str(answer.node.nameWithOwner) : '';
-    if (!name || isSame(name, nameNow(host, slug))) continue;
-    renamed.set(keyOf(host, slug), name);
-    isNew = true;
+    if (name && !isSame(name, nameNow(host, slug))) renamed.set(keyOf(host, slug), name);
   }
-  return isNew;
 }
 
 async function search<T extends { number: number }>(repos: ManyRepos, searches: Searches, read: (name: string, node: Node) => T): Promise<MineAnswer<T> | ErrorResult> {
   const { host } = repos;
+  const namesNow = (): string => repos.slugs.map(slug => nameNow(host, slug)).join(' ');
+  const asked = namesNow();
   let answer = await askOnce(repos, searches);
-  // Once: with their names of now they are found.
-  if (answer.ok && learnNames(host, answer.repos)) answer = await askOnce(repos, searches);
+  if (answer.ok) learnNames(host, answer.repos);
+  // Once more, by their names of now, learned here or by another question meanwhile.
+  if (answer.ok && namesNow() !== asked) answer = await askOnce(repos, searches);
   if (!answer.ok) return answer;
   const { data } = answer;
   const found = Object.keys(searches.words).map((name) => {

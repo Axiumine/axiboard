@@ -41,6 +41,9 @@ interface ListOf<T> {
   row: (item: T, part: RepoPart<T>, told: Told) => Row;
 }
 
+/** What else there is to say of it goes under it, where every row stays in sight. */
+const underneath = (row: Row): Row => (row.detail ? { ...row, lines: 1 } : row);
+
 /** The items of all the parts, in one order. What could not be read may well have some: “none” would be a guess. */
 function rowsView<T>({ parts, source, noun, none, order, row }: ListOf<T>): WidgetView {
   const { trouble, ...summary } = partsSummary(parts, source, noun);
@@ -48,8 +51,8 @@ function rowsView<T>({ parts, source, noun, none, order, row }: ListOf<T>): Widg
   if (!all.length) return noneOr(none, trouble);
   all.sort((a, b) => order(a.item, b.item));
   const told = toldOf(parts);
-  return { state: 'ready', body: { kind: 'rows', rows: all.map(({ item, part }) => row(item, part, told)) }, ...summary, ...(trouble && { trouble }) };
+  return { state: 'ready', body: { kind: 'rows', rows: all.map(({ item, part }) => underneath(row(item, part, told))) }, ...summary, ...(trouble && { trouble }) };
 }
 
 export type { Told };
-export { iconOf, joined, rowsView, timeIn, toldOf };
+export { iconOf, joined, rowsView, timeIn, underneath };

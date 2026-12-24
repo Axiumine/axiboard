@@ -28,8 +28,8 @@ export function renderProjectActionsTab(project: Project, body: HTMLElement, pro
   mountIsland(body, <WiredActionsTab project={project} body={body} {...props} />, { sync: true });
 }
 
-/** The page where the Actions view opens in a repository: a run or one of its jobs, over the page the user left there. */
-export function turnToRun(project: Project, repoPath: string, page: Extract<Page, { kind: 'run' | 'job' }>): void {
+/** The page where the Actions view opens in a repository, over the one the user left there. */
+export function turnToPage(project: Project, repoPath: string, page: Page): void {
   const data = new ActionsTabController(project).repoData(repoPath);
   data.stack.push(data.page);
   data.page = page;
@@ -42,7 +42,7 @@ export function openActionsRun(project: Project | null, { repoPath = null, runId
   if (repoPath) state.selectedRepo = repoPath;
   const repo = repoPath || state.selectedRepo;
   if (repo) {
-    turnToRun(project, repo, jobId
+    turnToPage(project, repo, jobId
       ? { kind: 'job', runId: Number(runId), jobId: Number(jobId), attempt }
       : { kind: 'run', runId: Number(runId), attempt, tab: 'summary' });
   }

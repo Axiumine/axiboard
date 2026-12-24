@@ -13,7 +13,7 @@ import type { Action, Cell, IconName, Row, Tone, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
-import { iconOf, joined, rowsView, timeIn, type Told } from './forge-words';
+import { iconOf, joined, rowsView, timeIn, underneath, type Told } from './forge-words';
 import { agoLong, countText, isOfSeveral, noneOr, numberText } from './git-words';
 
 const TONES: Readonly<Record<RunVerdict, Tone>> = { passed: 'good', failed: 'bad', none: 'neutral', running: 'busy', waiting: 'warn' };
@@ -24,16 +24,22 @@ const openRun = ({ service, repoPath, id }: RunItem): Action => ({ op: 'open-run
 /** “CI”, “Pipeline #812” where it has no name. */
 const nameOf = ({ workflow, number, id }: RunItem): string => workflow || `Pipeline #${number ?? id}`;
 
+const MINUTE = 60_000;
+
+/** “45s”, “4m”, “1h 10m”: to the minute, from one on. */
+const roughly = (ms: number): string => (ms < MINUTE ? formatDuration(ms) : formatDuration(Math.round(ms / MINUTE) * MINUTE).replace(/ 0[ms]$/, ''));
+
 const newestFirst = (a: RunItem, b: RunItem): number => timeIn(b.startedAt) - timeIn(a.startedAt) || b.id - a.id;
 
 function runRow(run: RunItem, part: RepoPart<RunItem>, { told, now }: { told: Told; now: number }): Row {
   const { service, id, branch, title, verdict, word, startedAt, took } = run;
   const ago = startedAt ? agoLong(timeIn(startedAt), now) : '';
-  const meta = took === null ? ago : formatDuration(took);
+  const meta = took === null ? ago : roughly(took);
   return {
     key: `${service}:${part.key}:${id}`, icon: iconOf(service, told, ICONS[verdict]), tone: TONES[verdict],
-    text: nameOf(run),
-    detail: joined([told.repository && part.name, partTime(part, now), branch, meta !== ago && ago, title]),
+    // The title is in sight with the name: many runs in a row are of the same workflow.
+    text: joined([nameOf(run), title]),
+    detail: joined([told.repository && part.name, partTime(part, now), branch, meta !== ago && ago]),
     state: word,
     ...(meta && { meta }),
     open: openRun(run),
@@ -74,11 +80,6 @@ function medianOf(values: readonly number[]): number | null {
   const middle = inOrder.slice(Math.ceil(inOrder.length / 2) - 1, Math.floor(inOrder.length / 2) + 1);
   return middle.length ? middle.reduce((sum, value) => sum + value, 0) / middle.length : null;
 }
-
-const MINUTE = 60_000;
-
-/** “45s”, “4m”, “1h 10m”: to the minute, from one on. */
-const roughly = (ms: number): string => (ms < MINUTE ? formatDuration(ms) : formatDuration(Math.round(ms / MINUTE) * MINUTE).replace(/ 0[ms]$/, ''));
 
 /** What the runs of a branch say: only those that passed or failed do, and the time is that of the ones that passed. */
 function healthText({ runs: all }: BranchHealth): { passed: string; time: string } {
@@ -136,7 +137,7 @@ function healthView({ parts }: HealthSource, now: number): WidgetView {
   const first = judged.at(0);
   if (!first) return noneOr(noRunsText(parts), trouble);
   const more = { ...(asOf !== undefined && { asOf }), ...(trouble && { trouble }) };
-  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.flatMap(one => healthRow(one, now)) }, total: judged.length, ...more };
+  if (judged.length > 1) return { state: 'ready', body: { kind: 'rows', rows: judged.flatMap(one => healthRow(one, now)).map(underneath) }, total: judged.length, ...more };
   const { passed, time } = healthText(first.health);
   return {
     state: 'ready',
@@ -172,7 +173,7 @@ function deployRow({ repoPath, id, environment, version, state, createdAt, runId
     ...(word && { state: word }),
     ...(meta && { meta }),
     // Nothing is approved from here: its run says what is asked, and of whom.
-    open: runId === null ? { op: 'open-tab', tab: 'git', view: 'actions', repoPath } : { op: 'open-run', repoPath, runId },
+    open: runId === null ? { op: 'open-deployments', repoPath } : { op: 'open-run', repoPath, runId },
   };
 }
 
@@ -184,9 +185,10 @@ function deploysView({ parts }: DeploymentsSource, now: number): WidgetView {
   });
   if (view.state !== 'ready') return view;
   const all = itemsOf(parts);
-  const waiting = all.filter(({ state }) => state === 'waiting').length;
+  const waiting = all.filter(({ state }) => state === 'waiting');
   const live = all.filter(({ state }) => state === 'live').length;
-  return { ...view, count: waiting ? `${numberText(waiting)} to approve` : countText(live, 'environment', view.isLeast) };
+  const repoPath = [...waiting, ...all].at(0)?.repoPath;
+  return { ...view, ...(repoPath && { opens: { op: 'open-deployments', repoPath } }), count: waiting.length ? `${numberText(waiting.length)} to approve` : countText(live, 'environment', view.isLeast) };
 }
 
 const deploys: WidgetDef = {

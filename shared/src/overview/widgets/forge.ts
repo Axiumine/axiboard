@@ -94,10 +94,11 @@ function myReviewsView({ parts }: MineSource, now: number): WidgetView {
   });
   return rowsView({
     parts: waiting, source: 'mine', noun: 'waiting', none: 'No reviews waiting for you', order: byChange,
-    row: (pull, part, told) => ({
-      ...pullRow(pull, part, { told, now, icon: 'pull', signs: reviewSigns(pull) }),
-      buttons: [{ label: 'Review', action: openOf(pull) }],
-    }),
+    row: (pull, part, told) => {
+      const { meta = '', detail = '', ...row } = pullRow(pull, part, { told, now, icon: 'pull', signs: reviewSigns(pull) });
+      // Beside a button there is little room for the title: the size goes under it.
+      return { ...row, detail: joined([detail, meta]), buttons: [{ label: 'Review', action: openOf(pull) }] };
+    },
   });
 }
 
@@ -109,10 +110,15 @@ const myreviews: WidgetDef = {
   view: input => fromSources(input, ['mine'], ({ mine }) => myReviewsView(mine, input.now)),
 };
 
-const gitLabView = ({ parts }: GitLabSource, now: number): WidgetView => rowsView({
-  parts, source: 'gitlab', noun: 'open', none: 'No open merge requests', order: byChange,
-  row: (pull, part, told) => pullRow(pull, part, { told, now, icon: 'merge' }),
-});
+function gitLabView({ parts }: GitLabSource, now: number): WidgetView {
+  const view = rowsView({
+    parts, source: 'gitlab', noun: 'open', none: 'No open merge requests', order: byChange,
+    row: (pull, part, told) => pullRow(pull, part, { told, now, icon: 'merge' }),
+  });
+  // The Git tab may be left on a repository of GitHub, which has other views.
+  const repoPath = parts.find(({ items }) => items.length)?.repoPath;
+  return view.state === 'ready' && repoPath ? { ...view, opens: { op: 'open-tab', tab: 'git', view: 'gitlab-mrs', repoPath } } : view;
+}
 
 const gitlab: WidgetDef = {
   ...CATALOG.gitlab,

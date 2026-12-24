@@ -1,0 +1,144 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The one module that speaks to transcribe-cpp, with a made-up library in its place (speech-real.test.js has the real one).
+const srcPaths = require('../testing/paths');
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { pathToFileURL } = require('node:url');
+
+const { openNative, speechLibrary } = require(srcPaths.file('src/main/speech/library'));
+
+class OutputTruncated extends Error {
+  constructor(partialResult) { super('it began to repeat itself'); this.partialResult = partialResult; }
+}
+
+/** transcribe-cpp as far as the app uses it: `devices` of the computer, and what a run answers. */
+function madeUp({ devices = ['cpu'], run = async () => ({ text: ' Ciao. ' }), vocabulary = true, folder = path.join('/apps', 'app.asar', 'node_modules', 'native') } = {}) {
+  const seen = { opened: 0, started: 0, loads: [], runs: [], sessions: [] };
+  const library = {
+    OutputTruncated,
+    artifactDir: () => folder,
+    initialize: async () => { seen.started += 1; },
+    getAvailableBackendsAsync: async () => devices.map((deviceType) => ({ deviceType })),
+    TranscribeModel: {
+      load: async (file, options) => {
+        seen.loads.push([file, options]);
+        return {
+          supports: (feature) => feature === 'vocabulary' && vocabulary,
+          createSession: (given) => { seen.sessions.push(given); return { run: async (samples, asked) => { seen.runs.push([samples, asked]); return run(samples, asked); } }; },
+          createVadSession: (given) => { seen.sessions.push(given); return { streamFeed: async (samples) => ({ probs: [samples.length] }) }; },
+        };
+      },
+    },
+  };
+  const env = {};
+  const open = async () => { seen.opened += 1; return library; };
+  return { seen, env, make: (over = {}) => speechLibrary({ open, env, platform: 'darwin', cores: 10, ...over }) };
+}
+
+const FILES = { engine: '/models/engine.gguf', detector: '/models/detector.gguf' };
+
+test('the library npm installed is the one the app is made for, and nothing else passes for it', async () => {
+  assert.equal(typeof (await openNative()).initialize, 'function');
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-library-'));
+  const other = path.join(folder, 'other.mjs');
+  fs.writeFileSync(other, 'export default { __esModule: true, initialize() {} };\n');
+  try {
+    await assert.rejects(openNative(pathToFileURL(other).href), /Not the speech library this app is made for/);
+    await assert.rejects(openNative(pathToFileURL(path.join(folder, 'gone.mjs')).href), /Cannot find module/);
+  } finally {
+    fs.rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test('nothing of the library is opened before it is needed, and it is started once', async () => {
+  const { make, seen } = madeUp();
+  const speech = make();
+  assert.equal(seen.opened, 0);
+  await Promise.all([speech.hasGpu(), speech.hasGpu(), speech.load(FILES)]);
+  assert.deepEqual([seen.opened, seen.started], [1, 1]);
+});
+
+test('in a packed app the native library is the one outside the archive, which the system can open', async () => {
+  for (const [platform, name] of [['darwin', 'libtranscribe.dylib'], ['linux', 'libtranscribe.so'], ['win32', 'transcribe.dll']]) {
+    const { make, env } = madeUp();
+    await make({ platform }).hasGpu();
+    assert.equal(env.TRANSCRIBE_LIBRARY, path.join('/apps', 'app.asar.unpacked', 'node_modules', 'native', name));
+  }
+});
+
+test('from the sources it is where npm put it, and a path given on purpose stays', async () => {
+  const sources = madeUp({ folder: path.join('/code', 'node_modules', 'native') });
+  await sources.make().hasGpu();
+  assert.equal(sources.env.TRANSCRIBE_LIBRARY, path.join('/code', 'node_modules', 'native', 'libtranscribe.dylib'));
+  const given = madeUp();
+  given.env.TRANSCRIBE_LIBRARY = '/mine/libtranscribe.dylib';
+  await given.make().hasGpu();
+  assert.equal(given.env.TRANSCRIBE_LIBRARY, '/mine/libtranscribe.dylib');
+});
+
+test('only a graphics card of its own counts as one: the one inside a processor is as slow as it', async () => {
+  assert.equal(await madeUp({ devices: ['cpu', 'gpu'] }).make().hasGpu(), true);
+  assert.equal(await madeUp({ devices: ['cpu', 'igpu', 'accel'] }).make().hasGpu(), false);
+});
+
+test('the models are loaded on the graphics card when there is one, else on the processor', async () => {
+  const withCard = madeUp({ devices: ['gpu'] });
+  await withCard.make().load(FILES);
+  assert.deepEqual(withCard.seen.loads, [['/models/detector.gguf', { backend: 'cpu' }], ['/models/engine.gguf', { backend: 'auto' }]]);
+  const without = madeUp({ devices: ['igpu'] });
+  await without.make().load(FILES);
+  assert.deepEqual(without.seen.loads[1], ['/models/engine.gguf', { backend: 'cpu' }]);
+});
+
+test('the engine never takes more than four cores, nor more than there are', async () => {
+  const many = madeUp();
+  await many.make().load(FILES);
+  assert.deepEqual(many.seen.sessions, [{ nThreads: 4 }]);
+  const few = madeUp();
+  await few.make({ cores: 2 }).load(FILES);
+  assert.deepEqual(few.seen.sessions, [{ nThreads: 2 }]);
+});
+
+test('a piece becomes its text, with the language and the words the engine is told', async () => {
+  const { make, seen } = madeUp();
+  const models = await make().load(FILES);
+  const samples = new Float32Array(10);
+  const { signal } = new AbortController();
+  assert.equal(await models.transcribe(samples, { language: 'it', vocabulary: ['Codex'], signal }), 'Ciao.');
+  assert.equal(seen.runs[0][0], samples);
+  assert.deepEqual(seen.runs[0][1], { timestamps: 'none', language: 'it', vocabulary: ['Codex'], signal });
+});
+
+test('an engine that takes no language or no words is not told any', async () => {
+  const { make, seen } = madeUp({ vocabulary: false });
+  const models = await make().load(FILES);
+  const { signal } = new AbortController();
+  await models.transcribe(new Float32Array(10), { vocabulary: ['Codex'], signal });
+  assert.deepEqual(seen.runs[0][1], { timestamps: 'none', signal });
+});
+
+test('an engine that began to repeat itself gives what it had written before', async () => {
+  const answering = async (partial) => {
+    const models = await madeUp({ run: async () => { throw new OutputTruncated(partial); } }).make().load(FILES);
+    return models.transcribe(new Float32Array(10), { vocabulary: [], signal: new AbortController().signal });
+  };
+  assert.equal(await answering({ text: 'fin qui ' }), 'fin qui');
+  assert.equal(await answering(undefined), '');
+});
+
+test('any other error is told as it is', async () => {
+  const models = await madeUp({ run: async () => { throw new Error('out of memory'); } }).make().load(FILES);
+  await assert.rejects(models.transcribe(new Float32Array(10), { vocabulary: [], signal: new AbortController().signal }), /out of memory/);
+});
+
+test('each microphone has a voice detector of its own', async () => {
+  const { make, seen } = madeUp();
+  const models = await make().load(FILES);
+  assert.deepEqual(await models.detector().probabilities(new Float32Array(512)), [512]);
+  models.detector();
+  assert.deepEqual(seen.sessions.slice(1), [{ nThreads: 1 }, { nThreads: 1 }]);
+});

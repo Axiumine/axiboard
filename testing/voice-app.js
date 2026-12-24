@@ -14,13 +14,22 @@ const { createVoice } = require(srcPaths.file('src/main/app/voice-wiring'));
 /** @type {typeof import('../src/main/manage/change-view')} */
 const { createChangeView } = require(srcPaths.file('src/main/manage/change-view'));
 
+/** @typedef {Pick<import('../src/main/app/voice-wiring').VoiceDeps, 'db' | 'net' | 'utilityProcess'>} Dictation */
+/** The tests of the voice's tools dictate nothing: an engine that starts, or a download, is an error.
+ * @type {Dictation} */
+const NO_DICTATION = {
+  db: { DATA_DIR: '/nowhere', listProjects: () => [] },
+  net: { fetch: () => { throw new Error('no download here'); } },
+  utilityProcess: { fork: () => { throw new Error('no engine here'); } },
+};
+
 /** @typedef {{ spec: Record<string, unknown>; trusted: { origin: 'voice' } }} Launched */
 
 /**
  * `answer`: what the launcher answers for the nth session, when it does not start it.
- * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null }} [options]
+ * @param {{ world?: ReturnType<typeof createWorld>; answer?: (nth: number) => { error?: string } | null; dictation?: Dictation }} [options]
  */
-function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null } = {}) {
+function createVoiceApp({ world = createWorld({ permissionMode: null }), answer = () => null, dictation = NO_DICTATION } = {}) {
   const app = createManageApp(world);
   const launches = /** @type {Launched[]} */ ([]);
   const logged = /** @type {string[]} */ ([]);
@@ -43,6 +52,7 @@ function createVoiceApp({ world = createWorld({ permissionMode: null }), answer 
   const voice = createVoice({
     ipcMain: { on() {} }, mainWindow: () => null, focusedWindow: () => null, isPlace: () => false, bringForward() {},
     sessionTools: { control: app.control, host: app.host, changeView }, launcher,
+    ...dictation,
     log: { info: (...args) => { logged.push(args.map(String).join(' ')); }, error: (...args) => { world.errors.push(args); } },
   });
   const confirmations = app.host.app.confirmations();

@@ -4,6 +4,7 @@
 // that main.ts has one call for all of them. What a service needs of main.ts is
 // a field of VoiceDeps.
 import { PlanProposals } from '../manage/plan-proposals';
+import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
 import { SpokenControl } from '../voice/spoken-control';
 import { VoiceChanges } from '../voice/voice-changes';
 import { VoiceControl } from '../voice/voice-control';
@@ -16,6 +17,10 @@ import type { SessionControlWiring } from './session-control-wiring';
 export interface VoiceDeps extends AppCommandsDeps {
   sessionTools: Pick<SessionControlWiring, 'control' | 'host' | 'changeView'>;
   launcher: VoiceLauncher;
+  db: { DATA_DIR: string; listProjects(): { name: string }[] };
+  /** Electron's. */
+  net: { fetch: SpeechDeps['fetchImpl'] };
+  utilityProcess: SpeechDeps['utilityProcess'];
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
 }
 
@@ -32,10 +37,12 @@ export interface Voice {
   sessions: VoiceSessions;
   /** What the voice did, and the undo of the last thing. */
   changes: VoiceChanges;
+  /** Dictation: the engines to download, and a microphone to open. */
+  speech: Speech;
 }
 
 export function createVoice(deps: VoiceDeps): Voice {
-  const { sessionTools: { control: { shared }, host, changeView }, launcher, log } = deps;
+  const { sessionTools: { control: { shared }, host, changeView }, launcher, log, db, net, utilityProcess } = deps;
   const confirmations = () => host.app.confirmations();
   const plans = new PlanProposals({ changed: () => {} });
   const changes = new VoiceChanges({ log: () => host.app.changes(), view: changeView });
@@ -49,5 +56,10 @@ export function createVoice(deps: VoiceDeps): Voice {
     control: new VoiceControl({ confirmations, clickOnly, sessions, plans, log }),
     plans, sessions, changes,
     spoken: new SpokenControl({ confirmations, plans, changes }),
+    // The engine that is best on this computer, in any language, until the settings have a choice.
+    speech: createSpeech({
+      dataDir: db.DATA_DIR, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: (url, init) => net.fetch(url, init),
+      projectNames: () => db.listProjects().map(({ name }) => name), chosenEngine: () => null, language: () => null, onChange: () => {},
+    }),
   };
 }

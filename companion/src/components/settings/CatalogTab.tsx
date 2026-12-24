@@ -9,6 +9,7 @@ import { DatabaseSection } from '@/components/database/DatabaseSection';
 import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
 import { ClaudeAccountsSection } from '@/components/settings/ClaudeAccountsSection';
+import { ModelState } from '@/components/settings/ModelState';
 import { Section } from '@/components/project/Section';
 import { SettingRow, SettingsScroll } from '@/components/settings/found';
 import { SpeechEngines } from '@/components/settings/SpeechEngines';
@@ -37,6 +38,7 @@ import {
   type SaveNote,
   type SettingsField,
 } from '@/settings/model';
+import { modelNames, useLocalModels } from '@/settings/local-model';
 import { currentGlobalSettings, saveGlobalSettings, useGlobalSettings } from '@/settings/queries';
 import { TEMPLATES, VOICE_TRY, harnessHelp } from '@/settings/rows';
 import type { GlobalSettingsInfo } from '@/settings/types';
@@ -213,6 +215,7 @@ function useSaves() {
 function Control(props: ControlProps) {
   if (isReadOnly(props.field)) return <ReadOnlyControl {...props} />;
   if (props.field.key === 'voiceEngine') return <EngineControl {...props} />;
+  if (props.field.key === 'voiceModel') return <ModelControl {...props} />;
   switch (props.field.kind) {
     case 'bool': return <BoolControl {...props} />;
     case 'choice': return <ChoiceControl {...props} />;
@@ -239,6 +242,16 @@ function EngineControl({ field, info }: ControlProps) {
     <>
       <Hint>{field.help}</Hint>
       <SpeechEngines isListening={savedValue(ALWAYS_LISTENING, info) === true} />
+    </>
+  );
+}
+
+function ModelControl(props: ControlProps) {
+  const models = useLocalModels();
+  return (
+    <>
+      <TextControl {...props} names={modelNames(models.data)} />
+      <ModelState models={models} />
     </>
   );
 }

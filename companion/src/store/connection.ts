@@ -121,11 +121,11 @@ export function knowledgeChangedKeys(payload: unknown): string[][] {
 /** The computer's speech engines, and whether one is there to dictate with. */
 const SPEECH_KEYS = [['speech'], ['dictation']];
 
-/** What to read again when the computer's settings changed: which engine is in use is one of them. */
+/** What to read again when the computer's settings changed: which engine and which model are in use are two of them. */
 export function settingsChangedKeys(change: unknown): string[][] {
   const changed = (change as { changed?: unknown } | undefined)?.changed;
   const isOfVoice = Array.isArray(changed) && changed.some((key) => String(key).startsWith('voice'));
-  return [['global-settings'], ...(isOfVoice ? SPEECH_KEYS : [])];
+  return [['global-settings'], ...(isOfVoice ? [...SPEECH_KEYS, ['local-model']] : [])];
 }
 
 /** The query a factory-changed event reads again (remote-factory.ts): the project's, or every project's without an id. */

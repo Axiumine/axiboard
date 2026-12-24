@@ -8,6 +8,7 @@ import { QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { createRoot } from 'test-renderer';
 
+import type { LocalModelsDto } from '@axiboard/shared/remote/dto-local-model';
 import type { SpeechEngineDto } from '@axiboard/shared/remote/dto-speech';
 import { FIELDS } from '@axiboard/shared/settings-model';
 import { pressText, textsOf } from '@/activity/testing/press';
@@ -19,6 +20,8 @@ import { CatalogTab } from '../CatalogTab';
 
 const mockRequest = jest.fn<(method: string, params?: unknown[]) => Promise<unknown>>();
 let mockIsShown = true;
+/** A method that the computer, an older one, does not have. */
+let mockMissing = '';
 let mockMicrophone: MicrophoneListener | null = null;
 
 jest.mock('@expo/vector-icons/Ionicons', () => ({ __esModule: true, default: () => null }));
@@ -39,7 +42,7 @@ jest.mock('@/components/settings/found', () => {
 });
 jest.mock('@/store/connection', () => ({
   request: (method: string, params?: unknown[]) => mockRequest(method, params),
-  useCapability: () => true,
+  useCapability: (method: string) => method !== mockMissing,
   useConnection: (select: (state: unknown) => unknown) => select({ status: { state: 'online' } }),
 }));
 
@@ -52,12 +55,15 @@ const engine = (change: Partial<SpeechEngineDto> = {}): SpeechEngineDto => ({
 let values: Record<string, unknown>;
 let engines: SpeechEngineDto[];
 let isReady: boolean;
+let local: LocalModelsDto;
 let refusal: string | null;
 const asked = (method: string) => mockRequest.mock.calls.filter(([name]) => name === method).map(([, params]) => params);
 const ANSWERS: Record<string, () => unknown> = {
   'get-global-settings': () => ({ values, options: { harnesses: [], shellProfiles: [], terminalEngine: { engine: 'pty' }, templatesDir: '' } }),
   'get-speech': () => ({ unavailable: null, engines }),
   'get-dictation': () => ({ isReady }),
+  'get-local-model': () => local,
+  'save-global-settings': () => ({ ok: true }),
   'finish-dictation': () => ({ text: 'Good morning.', isPartial: false }),
 };
 
@@ -68,6 +74,8 @@ beforeEach(() => {
   values = { ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'voice').map((field) => [field.key, field.default])), disabledHarnesses: [] };
   engines = [engine()];
   isReady = true;
+  local = { isRunning: true, problem: null, models: [] };
+  mockMissing = '';
   refusal = null;
   mockIsShown = true;
   mockRequest.mockReset();
@@ -172,6 +180,36 @@ describe('what opens the microphone of the computer', () => {
     const tab = await show();
     expect(tab.texts()).toEqual(expect.arrayContaining(['Not set', 'The system’s', 'Off']));
     expect(tab.all()).not.toMatch(/waits for an engine/);
+  });
+});
+
+describe('the model for commands', () => {
+  it('is picked among those the computer has, or is none', async () => {
+    local.models = [{ name: 'small:4b', bytes: 4 * GB }, { name: 'other', bytes: GB }];
+    const tab = await show();
+    expect(tab.texts()).toEqual(expect.arrayContaining(['None', 'small:4b', 'other']));
+    await tab.press('other');
+    expect(JSON.stringify(mockRequest.mock.calls)).toContain('"voiceModel":"other"');
+  });
+
+  it('says that Ollama does not answer, or what is wrong with the model, and looks again', async () => {
+    local.isRunning = false;
+    const tab = await show();
+    expect(tab.all()).toContain('Ollama does not answer on the computer.');
+    local = { isRunning: true, problem: 'This model cannot use tools.', models: [] };
+    await tab.press('Look again');
+    expect(tab.all()).toContain('The computer says: This model cannot use tools.');
+    local.problem = null;
+    await tab.press('Look again');
+    expect(tab.all()).not.toMatch(/Look again|cannot use tools/);
+  });
+
+  it('is only written on a computer that does not tell which it has', async () => {
+    mockMissing = 'get-local-model';
+    const tab = await show();
+    expect(tab.texts()).toContain('Model for commands');
+    expect(asked('get-local-model')).toEqual([]);
+    expect(tab.all()).not.toMatch(/None|Look again/);
   });
 });
 

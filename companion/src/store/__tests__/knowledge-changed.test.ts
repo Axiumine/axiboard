@@ -19,8 +19,8 @@ describe('knowledgeChangedKeys', () => {
 });
 
 describe('settingsChangedKeys', () => {
-  it('a setting of the voice, such as the engine in use, also reads the engines and whether one can dictate again', () => {
-    expect(settingsChangedKeys({ settings: {}, changed: ['voiceEngine'] })).toEqual([['global-settings'], ['speech'], ['dictation']]);
+  it('a setting of the voice, such as the engine in use, also reads the engines, the models and whether one can dictate again', () => {
+    expect(settingsChangedKeys({ settings: {}, changed: ['voiceEngine'] })).toEqual([['global-settings'], ['speech'], ['dictation'], ['local-model']]);
     for (const change of [{ changed: ['appTheme'] }, { changed: 'voiceEngine' }, undefined]) expect(settingsChangedKeys(change)).toEqual([['global-settings']]);
   });
 });

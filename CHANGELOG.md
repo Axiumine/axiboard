@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Releases: pushing a version tag no longer starts the build. The latest tag is released at 03:00 Europe/Rome.
+
 ## [1.28.1] - 2026-12-24
 
 ### Fixed

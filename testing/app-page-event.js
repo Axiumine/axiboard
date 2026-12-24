@@ -4,8 +4,12 @@
 const { pathToFileURL } = require('node:url');
 const paths = require('./paths');
 
-const pageUrl = (name = 'index.html') => pathToFileURL(require(paths.file('src/main/app-paths')).page(name)).href;
+/** @type {typeof import('../src/main/app-paths')} */
+const appPaths = require(paths.file('src/main/app-paths'));
 
+const pageUrl = (name = 'index.html') => pathToFileURL(appPaths.page(name)).href;
+
+/** @param {{ type?: string, url?: string, parent?: object | null, frame?: object | null }} [event] */
 function appPageEvent({ type = 'window', url = pageUrl(), parent = null, frame = { url, parent } } = {}) {
   return { sender: { getType: () => type }, senderFrame: frame };
 }

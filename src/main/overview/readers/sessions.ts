@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What the sessions of the project wait for the user to answer: Axiboard's own questions, the agents' questions, the
-// changes they want reviewed, and the sessions that wait for a permission or for the approval of a plan. Which of the
-// two, and since when, is in their marks (visits.ts); one that did not say what it waits for is told as it is.
-import type { WaitingItem, WaitingSource } from '../../../../shared/src/overview/sources';
-import type { Confirmation } from '../../../../shared/src/remote/dto';
+// The sessions of the project, each with its terminal when it has one; and what they wait for the user to answer: Axiboard's
+// own questions, the agents' questions, the changes they want reviewed, and the sessions that wait for a permission or for
+// the approval of a plan. Which of the two, and since when, is in their marks (visits.ts); one that did not say what it
+// waits for is told as it is.
+import type { SessionsSource, WaitingItem, WaitingSource } from '../../../../shared/src/overview/sources';
+import type { Confirmation, LiveState, Session } from '../../../../shared/src/remote/dto';
 import type { OpenQuestionDto } from '../../../../shared/src/remote/dto-session-extras';
 import { ATTENTION_BODY } from '../../alert-words';
 import type { SessionState } from '../../session-states';
@@ -31,6 +32,23 @@ type Untitled = WaitingItem extends infer Item ? Item extends WaitingItem ? Omit
 /** A list a handler gives, as that handler declares it. */
 async function listFrom<T>(ask: ReadTools['ask'], channel: string, what: string): Promise<T[]> {
   return listIn(await ask<unknown>(channel), what) as T[];
+}
+
+/** Without how full its context is and how long it has been quiet: their events are not among those of this source. */
+const liveOf = ({ busy, attention, exited, starting, subagents }: SessionState): LiveState => ({ busy, attention, exited, starting, subagents });
+
+/** `listed`: the sessions of the lists, those of every project (session-cache.ts); an archived one is in none. */
+export function sessionsReader({ listed }: { listed: () => readonly Session[] }): SourceReader<SessionsSource, 'now'> {
+  return {
+    kind: 'now',
+    events: ['cli-busy-state', 'terminal-notification', 'process-exited', 'session-detected', 'session-forked', 'confirmations-changed', 'projects-changed'],
+    async read(_project, { ask, sessionIds }) {
+      const states = await listFrom<SessionState>(ask, 'get-session-states', 'the live sessions');
+      const live = new Map(states.map(state => [state.sessionId, liveOf(state)]));
+      const own = sessionIds();
+      return { value: { sessions: listed().filter(({ sessionId }) => own.has(sessionId)).map(session => ({ session, live: live.get(session.sessionId) ?? null })) } };
+    },
+  };
 }
 
 const ofConfirmation = (confirmation: Confirmation): Untitled =>

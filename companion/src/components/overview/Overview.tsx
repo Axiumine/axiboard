@@ -7,6 +7,7 @@ import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer
 import { StartSheet, type StartRequest } from '@/components/project/StartSheet';
 import { useTabScroll } from '@/components/project/useTabScroll';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { Sheet, type SheetOption } from '@/components/Sheet';
 import { buildKeyOf, itemKeyOf } from '@/factory/mark-model';
 import { useFactoryMarks } from '@/factory/mark-queries';
 import { useScreenShown } from '@/layout/shown';
@@ -104,17 +105,25 @@ function Instead({ message, isEmpty, onAgain }: { message: string | null; isEmpt
 /** Runs the actions of the widgets on this page, with the sheet that some of them open. */
 function useActions(project: Project, tabs: readonly ProjectTab[], selectTab: (tab: ProjectTab) => void): { run: WidgetProps['run']; sheet: ReactElement } {
   const [start, setStart] = useState<StartRequest | null>(null);
+  const [choice, setChoice] = useState<{ title: string; options: SheetOption[] } | null>(null);
   const factory = useFactoryMarks(project.id);
   const openSession = useOpenSession();
   const page: OverviewPage = {
     project, tabs, openSession, selectTab,
+    choose: (title, options) => setChoice({ title, options }),
     start: (request, id) => setStart({ ...request, factoryKey: buildKeyOf(factory, itemKeyOf(request.planItem.file === 'plan' ? 'plan' : 'todo', id)) }),
   };
   // What is pressed finds the page as it is then: the widgets are not drawn again for it.
   const latest = useRef(page);
   useEffect(() => { latest.current = page; });
   const run = useCallback<WidgetProps['run']>((id, action, from) => runAction(latest.current, action, { ...from, sources: sourcesOf(id) }), []);
-  return { run, sheet: <StartSheet project={project} start={start} onClose={() => setStart(null)} /> };
+  const sheets = (
+    <>
+      <StartSheet project={project} start={start} onClose={() => setStart(null)} />
+      <Sheet visible={choice !== null} title={choice?.title ?? ''} options={choice?.options ?? []} onClose={() => setChoice(null)} />
+    </>
+  );
+  return { run, sheet: sheets };
 }
 
 type OverviewProps = {

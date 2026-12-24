@@ -39,6 +39,7 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { Confirmation, LiveState, ProjectPlan, Session } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
+import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
 import type { RowButton } from './types';
 
 /**
@@ -116,6 +117,12 @@ interface SourceData {
   waiting: WaitingSource;
   sessions: SessionsSource;
   pulls: PullsSource;
+  note: NoteSource;
+  tasks: TasksSource;
+  schedules: SchedulesSource;
+  processes: ProcessesSource;
+  cost: CostSource;
+  quota: QuotaSource;
 }
 
 type SourceName = keyof SourceData;
@@ -126,6 +133,12 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   waiting: 'what waits for you',
   sessions: 'the sessions',
   pulls: 'the pull requests',
+  note: 'the note',
+  tasks: 'the tasks',
+  schedules: 'the schedules',
+  processes: 'the memory and the CPU',
+  cost: 'the costs',
+  quota: 'the plan usage',
 };
 
 /** What reading it takes, which says when it is read again: a moment, a while on this computer, or an answer from the network. */
@@ -135,8 +148,28 @@ const SOURCE_KINDS = {
   plan: 'now',
   waiting: 'now',
   sessions: 'now',
+  note: 'now',
+  tasks: 'now',
+  schedules: 'now',
+  processes: 'now',
+  cost: 'heavy',
   pulls: 'network',
+  quota: 'network',
 } as const satisfies Readonly<Record<SourceName, SourceKind>>;
+
+/** How often these are read again while a widget on screen needs them, in ms: no event says that they changed, or too many do. */
+const SOURCE_PACES: { readonly [S in SourceName]?: number } = {
+  // As often as the status bar, whose reading it is.
+  processes: 15_000,
+  // While a session works it grows every few seconds, by a few cents.
+  cost: 60_000,
+  // The time of a run goes by, and a run that is skipped tells nobody.
+  schedules: 60_000,
+};
+const NETWORK_PACE_MS = 5 * 60_000;
+
+/** How often a source is read again while a widget on screen needs it; Infinity for one that is read when it changes. */
+const paceOf = (name: SourceName): number => SOURCE_PACES[name] ?? (SOURCE_KINDS[name] === 'network' ? NETWORK_PACE_MS : Infinity);
 
 /** How long the computer gives a source to be read, from its turn on, and how many heavy ones it reads at a time for a project. */
 const READ_LIMIT_MS: Readonly<Record<SourceKind, number>> = { now: 15_000, heavy: 60_000, network: 60_000 };
@@ -154,4 +187,4 @@ function longestAnswerMs(kind: SourceKind): number {
 }
 
 export type { PullItem, PullsSource, RepoPart, SessionsSource, SourceAnswer, SourceData, SourceKind, SourceName, WaitingItem, WaitingSource };
-export { HEAVY_AT_ONCE, longestAnswerMs, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS };
+export { HEAVY_AT_ONCE, longestAnswerMs, paceOf, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS };

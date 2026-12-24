@@ -7,13 +7,13 @@
 import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Action } from '../../../../shared/src/overview/types';
 import { hasActive } from '../../../../shared/src/plan-entries';
-import { textIn } from '../../../common/unknown-values';
+import { fieldsOf, textIn } from '../../../common/unknown-values';
 import { alertOnTarget, confirmOnTarget } from '../../ui/overlay-target';
 import { changePlan, loadProjectPlan, type PlanOp } from '../project-page/plan-model';
 import { projectWindow } from '../project-page/project-window';
 import { call } from '../project-page/shell-page';
 import type { ShellProject } from '../project-page/shell-state';
-import { applyTaskRun, restartProjectTask, showTaskLog } from '../task-runner/task-runner';
+import { applyTaskRun, showTaskLog } from '../task-runner/task-runner';
 import { OPENERS } from './action-openers';
 import { done, Gone, type Handlers, type Run } from './action-run';
 import type { ActionOrigin } from './grid-deps';
@@ -36,14 +36,21 @@ async function tick({ id, done: isDone }: Extract<Action, { op: 'set-plan-item' 
   }
 }
 
-async function runTask({ do: what, folder, name }: Extract<Action, { op: 'task' }>): Promise<void> {
-  if (what === 'log') return showTaskLog(folder, name);
-  if (what === 'stop') {
-    done(await window.api.stopTask(folder, name), 'The task did not stop.');
+/** The answer about the run on screen; it throws when that is over, and another one may have taken its place. */
+function ofShownRun<T>(answer: T): T {
+  if (fieldsOf(answer).code === 'other-run') throw new Gone('This run has already ended.');
+  return answer;
+}
+
+async function runTask(action: Extract<Action, { op: 'task' }>): Promise<void> {
+  const { folder, name } = action;
+  if (action.do === 'log') return showTaskLog(folder, name);
+  if (action.do === 'stop') {
+    done(ofShownRun(await window.api.stopTask(folder, name, action.startedAt)), 'The task did not stop.');
     applyTaskRun(await window.api.getTaskRun(folder, name));
     return;
   }
-  const run = await (what === 'restart' ? restartProjectTask(folder, name, { showLog: false }) : window.api.startTask(folder, name));
+  const run = action.do === 'restart' ? ofShownRun(await window.api.restartTask(folder, name, action.startedAt)) : await window.api.startTask(folder, name);
   applyTaskRun(run);
   if (!run || (run.error && !run.running)) throw new Error(run?.error || 'The task did not start.');
 }

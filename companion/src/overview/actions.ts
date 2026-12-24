@@ -19,8 +19,7 @@ import { readSourcesAgain } from './queries';
 // Runs what a widget asks for: one table from the name of an action (shared/src/overview/types.ts) to what the app does.
 // The ones that open something are in action-openers.ts; here are the ones that change something.
 //
-// The table has no handler yet for restart-session, index-folder, turn-on, open-symbol, commit and new-pull-request: they
-// come with their widgets.
+// The table has no handler yet for restart-session, index-folder, turn-on and open-symbol: they come with their widgets.
 
 /** A task may take its time to stop. */
 const TASK_TIMEOUT_MS = 60_000;
@@ -43,17 +42,21 @@ async function tick({ id, done }: Extract<Action, { op: 'set-plan-item' }>, run:
   }
 }
 
-async function runTask({ do: what, folder, name }: Extract<Action, { op: 'task' }>): Promise<void> {
-  if (what === 'log') {
+type TaskAnswer = { ok?: boolean; running?: boolean; error?: string; code?: string } | null;
+
+/** Stop and Restart are about the run on screen: when it is over, another one may have taken its place. */
+async function runTask(action: Extract<Action, { op: 'task' }>): Promise<void> {
+  const { folder, name } = action;
+  if (action.do === 'log') {
     router.push({ pathname: '/task-log', params: { projectPath: folder, label: name } });
     return;
   }
-  if (what === 'stop') {
-    await act('stop-task', [folder, name], { timeoutMs: TASK_TIMEOUT_MS });
-    return;
-  }
-  const run = await request<{ running?: boolean; error?: string } | null>(what === 'restart' ? 'restart-task' : 'start-task', [folder, name], { timeoutMs: TASK_TIMEOUT_MS });
-  if (!run || (run.error && !run.running)) throw new Error(run?.error || 'The task did not start.');
+  const options = { timeoutMs: TASK_TIMEOUT_MS };
+  const answer = action.do === 'stop' || action.do === 'restart'
+    ? await request<TaskAnswer>(`${action.do}-task`, [folder, name, action.startedAt], options)
+    : await request<TaskAnswer>('start-task', [folder, name], options);
+  if (answer?.code === 'other-run') throw new Gone('This run has already ended.');
+  if (!answer || (answer.error && !answer.running)) throw new Error(answer?.error || (action.do === 'stop' ? 'The task did not stop.' : 'The task did not start.'));
 }
 
 const CHANGES: Handlers = {

@@ -7,14 +7,24 @@ import { HEIGHTS, useCardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
 import { useRunning, type RunAction } from './parts';
 
+type TodoFieldProps = {
+  onAction: RunAction;
+  /** For a field that comes in place of something else, and opens the keyboard: the todo was added, or given up. */
+  onLeave?: () => void;
+};
+
 /** The field for a new todo: Enter adds it, and the text stays when it could not be added. */
-export function TodoField({ onAction }: { onAction: RunAction }) {
+export function TodoField({ onAction, onLeave }: TodoFieldProps) {
   const { font } = useCardScale();
   const [text, setText] = useState('');
   const [isRunning, run] = useRunning();
+  const added = () => {
+    setText('');
+    onLeave?.();
+  };
   const add = () => {
     const wanted = text.trim();
-    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, {})) setText(''); });
+    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, {})) added(); });
   };
   return (
     <View style={styles.box}>
@@ -31,6 +41,8 @@ export function TodoField({ onAction }: { onAction: RunAction }) {
         placeholderTextColor={colors.textFaint}
         accessibilityLabel="Add a todo"
         aria-busy={isRunning}
+        autoFocus={!!onLeave}
+        onBlur={() => { if (!text.trim()) onLeave?.(); }}
       />
     </View>
   );

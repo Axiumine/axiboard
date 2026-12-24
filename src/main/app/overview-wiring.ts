@@ -22,8 +22,9 @@ import { waitingReader } from '../overview/readers/sessions';
 import type { OverviewProject } from '../overview/reading';
 import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
 import '../remote-overview';
+import { projectReaders, type ProjectReadersDeps } from './overview-project-wiring';
 
-export interface OverviewWiringDeps {
+export interface OverviewWiringDeps extends ProjectReadersDeps {
   db: Pick<DbModule, 'database' | 'listProjectFolders'> & ProjectSessionsDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
@@ -41,11 +42,17 @@ export interface Overview {
 
 type Warn = (message: string) => void;
 
-function createHub({ db, emit, activeSessions }: OverviewWiringDeps, marks: SessionMarks, warn: Warn): SourceHub {
+function createHub(deps: OverviewWiringDeps, marks: SessionMarks, warn: Warn): SourceHub {
+  const { db, emit, activeSessions } = deps;
   const sessions = createProjectSessions({ db, live: activeSessions });
   const now = Date.now;
   return createSourceHub({
-    readers: { plan: planReader, waiting: waitingReader({ pendingDiffs: listPendingDiffs, titleOf: sessions.titleOf, marks }), pulls: pullsReader },
+    readers: {
+      plan: planReader,
+      waiting: waitingReader({ pendingDiffs: listPendingDiffs, titleOf: sessions.titleOf, marks }),
+      pulls: pullsReader,
+      ...projectReaders(deps, sessions),
+    },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);
       return project && { id: project.id, name: project.name, root: project.root, folders: db.listProjectFolders(projectId).map(({ path }) => path) };

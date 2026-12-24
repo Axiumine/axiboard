@@ -9,10 +9,10 @@
 // - What comes back in sight and is asked for is marked as earlier until its new answer: the widgets tell its time.
 // - A source changed: it is asked for again when it is on screen, else when it comes there.
 // - The app is out of sight: nothing is asked. It can be seen again: what is older than a minute, or changed since.
-// - Every five minutes in sight: the sources of the network, which have no event that says that they changed.
+// - While it is in sight, each at its own pace (sources.ts, paceOf): the sources of the network, and the others that no event tells of.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { SOURCE_KINDS, type SourceAnswer, type SourceName } from './sources';
+import { paceOf, type SourceAnswer, type SourceName } from './sources';
 import type { WidgetInput } from './widget';
 
 type Answers = WidgetInput['sources'];
@@ -31,7 +31,9 @@ interface SourceReader {
 
 /** What comes back in sight, a widget or the whole app, is asked for again when it is older than this. */
 const FRESH_MS = 60_000;
-const NETWORK_MS = 5 * 60_000;
+const MINUTE_MS = 60_000;
+/** A timer may be early: what is due within this is due. */
+const EARLY_MS = 1000;
 
 interface Held {
   askedAt: number;
@@ -41,6 +43,11 @@ interface Held {
   /** The forced read that follows the one in progress. */
   next: Promise<void> | null;
 }
+
+const isDue = ({ askedAt }: Held, name: SourceName): boolean => Date.now() - askedAt >= paceOf(name) - EARLY_MS;
+
+/** How often to call `tick` while these are on screen: every minute, or more often for a source that is read more often. */
+const tickOf = (names: readonly SourceName[]): number => Math.min(MINUTE_MS, ...names.map(paceOf));
 
 const isStale = ({ askedAt }: Held): boolean => Date.now() - askedAt > FRESH_MS;
 
@@ -117,7 +124,7 @@ class SourceStore {
 
   /** Time went by with the Overview in sight. */
   tick(): void {
-    this.#askFor(({ askedAt }, name) => SOURCE_KINDS[name] === 'network' && Date.now() - askedAt >= NETWORK_MS);
+    this.#askFor(isDue);
   }
 
   /** Reads these now, whatever is known of them. */
@@ -135,12 +142,12 @@ class SourceStore {
     return new Set([...this.#shown.values()].flat());
   }
 
-  /** Asks for what is on screen and was never read, changed, or `isDue`. */
-  #askFor(isDue: (held: Held, name: SourceName) => boolean, { isBack = false } = {}): void {
+  /** Asks for what is on screen and was never read, changed, or `isWanted`. */
+  #askFor(isWanted: (held: Held, name: SourceName) => boolean, { isBack = false } = {}): void {
     if (!this.#reader.isInSight()) return;
     const due = [...this.#onScreen()].filter((name) => {
       const held = this.#of(name);
-      return !held.reading && (held.isOld || isDue(held, name));
+      return !held.reading && (held.isOld || isWanted(held, name));
     });
     if (isBack) this.#markEarlier(due);
     for (const name of due) void this.#read(name, this.#of(name), false);
@@ -235,4 +242,4 @@ class SourceStores {
 }
 
 export type { SourceReader };
-export { SourceStore, SourceStores };
+export { SourceStore, SourceStores, tickOf };

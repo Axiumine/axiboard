@@ -5,6 +5,7 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { Confirmation } from '../../remote/dto';
 import { CATALOG } from '../catalog';
+import { nameOf } from '../paths';
 import type { WaitingItem, WaitingSource } from '../sources';
 import type { Action, IconName, Row, RowButton, WidgetView } from '../types';
 import { fromSources } from '../view-state';
@@ -13,9 +14,6 @@ import type { WidgetDef } from '../widget';
 
 /** What a session wants, in words, and the button that answers it. */
 interface Asked { id: string; icon: IconName; detail: string; button: string }
-
-/** The last part of a path, of this computer or of Windows. */
-const nameOf = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
 
 function questionText(text: string | null, more: number): string {
   const question = text?.replace(/\s+/g, ' ').trim() || 'asks you something';

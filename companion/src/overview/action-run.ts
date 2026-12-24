@@ -3,6 +3,7 @@
 import { PROJECT_TABS, type ProjectTab } from '@/projects/tabs';
 import type { Project } from '@/projects/model';
 import type { StartRequest } from '@/components/project/StartSheet';
+import type { SheetOption } from '@/components/Sheet';
 import type { SourceName } from '@axiboard/shared/overview/sources';
 import type { Action } from '@axiboard/shared/overview/types';
 
@@ -17,6 +18,8 @@ export type OverviewPage = {
   openSession: (sessionId: string) => void;
   /** Opens the sheet that starts a session on a part of the plan; `id` is that of the item. */
   start: (request: StartRequest, id: string) => void;
+  /** Asks which one, in a sheet. */
+  choose: (title: string, options: SheetOption[]) => void;
 };
 
 /** Where an action comes from: the button it is on, the question to ask before it, and what its widget reads. */

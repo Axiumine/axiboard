@@ -24,6 +24,8 @@ export interface ProjectSessions {
   idsOf: (projectId: string) => Set<string>;
   /** Null for a session in no project, undefined for an id no session has. */
   ownerOf: (sessionId: string) => string | null | undefined;
+  /** Whether it is still there: listed, or running. */
+  isKnown: (sessionId: string) => boolean;
   /** Its title on one line, '' when it has none. */
   titleOf: (sessionId: string) => string;
 }
@@ -64,8 +66,10 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
     return ids;
   }
 
+  const isKnown = (sessionId: string): boolean => liveOne(sessionId) !== undefined || db.getCachedSessionInfo(sessionId) !== null;
+
   const titleOf = (sessionId: string): string =>
     sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: liveOne(sessionId) });
 
-  return { idsOf, ownerOf, titleOf };
+  return { idsOf, ownerOf, isKnown, titleOf };
 }

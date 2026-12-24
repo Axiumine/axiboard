@@ -4,6 +4,7 @@
 import type { SourceName } from '../../../../shared/src/overview/sources';
 import type { Action, ProjectTabKey } from '../../../../shared/src/overview/types';
 import { fieldsOf } from '../../../common/unknown-values';
+import { setProjectGitView } from '../git-workspace/workspace';
 import { own as page } from '../project-page/shell-calls';
 import { projectWindow } from '../project-page/project-window';
 import { call, maybe } from '../project-page/shell-page';
@@ -53,3 +54,9 @@ export async function showTab({ project, action, sources }: Run, tab: ProjectTab
   prepare?.();
   page.showProjectTab(project, tab);
 }
+
+/** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
+export const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<void> => showTab(run, 'git', () => {
+  setProjectGitView(run.project, view, repoPath);
+  want?.();
+});

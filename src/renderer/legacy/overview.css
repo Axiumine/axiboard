@@ -92,35 +92,46 @@
 @container (max-width: 559px) {
   .ov-w-detail, .ov-w-extra { display: none; }
 }
+/* In the narrowest cards the name of a row with two buttons comes before its state, which its tooltip and the tone of its mark say. */
+@container (max-width: 259px) {
+  .ov-w-row:has(> .ov-w-link ~ .ov-w-link) .ov-w-state { display: none; }
+}
 .ov-w-tick { flex: none; width: 14px; height: 14px; margin: 0; accent-color: var(--accent); cursor: pointer; }
 .ov-w-row.is-done .ov-w-text { color: var(--axc-plain-9090a8); text-decoration: line-through; }
 .ov-w-field { flex: none; margin-top: auto; padding-top: 6px; }
 .ov-w-field .ws-input { box-sizing: border-box; width: 100%; }
 .ov-w-field .ws-input:focus { border-color: rgb(from var(--accent) r g b / 0.8); }
 
-/* --- Figures: as many in a line as fit (bodies/Figures.tsx makes the columns), and only whole lines --- */
-.ov-w-figures { display: grid; grid-auto-rows: 43px; gap: 8px 12px; flex: none; }
+/* --- Figures: as many in a line as fit (bodies/Figures.tsx makes the columns, each as wide as it needs), and only whole lines --- */
+.ov-w-figures { display: grid; grid-auto-rows: 43px; gap: 8px 10px; flex: none; }
 .ov-w-figures + :is(.ov-w-heading, .ov-w-rows, .ov-w-more, .ov-w-field) { margin-top: 8px; }
 .ov-w-figure { display: flex; flex-direction: column; min-width: 0; }
-.ov-w-card .ov-w-figure.ov-w-open { margin-inline-start: -6px; padding: 0 2px 0 6px; border-radius: 6px; }
+.ov-w-card .ov-w-figure.ov-w-open { margin-inline-start: -6px; padding: 0 0 0 6px; border-radius: 6px; }
 .ov-w-figure.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
 .ov-w-value { overflow: hidden; color: var(--axc-plain-e0e0f0); font-size: 24px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; line-height: 28px; text-overflow: ellipsis; white-space: nowrap; }
 .ov-w-value.is-long { font-size: 18px; letter-spacing: -0.01em; }
+.ov-w-value.is-longest { font-size: 15px; letter-spacing: 0; }
 .ov-w-value.is-more { color: var(--axc-plain-9090a8); }
 .ov-w-unit { overflow: hidden; color: var(--axc-plain-9090a8); font-size: 12px; line-height: 15px; text-overflow: ellipsis; white-space: nowrap; }
 @container (max-width: 459px) {
   .ov-w-value { font-size: 20px; }
   .ov-w-value.is-long { font-size: 15px; }
+  .ov-w-value.is-longest { font-size: 13px; }
 }
 
 /* --- Bars --- */
 .ov-w-bars { display: grid; grid-template-columns: minmax(72px, 32%) minmax(40px, 1fr) auto; column-gap: 10px; }
-.ov-w-bars > li, .ov-w-card .ov-w-bar { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; height: 26px; }
-.ov-w-bars .ov-w-meta { text-align: end; }
+.ov-w-bars > li, .ov-w-card .ov-w-bar { display: grid; grid-template-columns: subgrid; grid-column: 1 / -1; align-items: center; height: 24px; }
+.ov-w-bars .ov-w-meta { overflow: hidden; text-align: end; text-overflow: ellipsis; }
 .ov-w-bar.ov-w-open:hover { background: var(--axc-plain-ffffff0a); }
 .ov-w-track { height: 6px; overflow: hidden; border-radius: 3px; background: var(--axc-plain-ffffff14); }
 .ov-w-track > span { display: block; height: 100%; border-radius: 3px; background: var(--accent); }
 .ov-w-track[class*=' is-'] > span { background: currentColor; }
+/* There, a number read whole comes before its bar. */
+@container (max-width: 259px) {
+  .ov-w-bars { grid-template-columns: minmax(0, 1fr) auto; }
+  .ov-w-track { display: none; }
+}
 .ov-w-card .ov-w-columns { display: flex; gap: 8px; min-height: 0; }
 .ov-w-columns > li { display: flex; flex: 1 1 0; min-width: 0; }
 .ov-w-column { display: flex; flex-direction: column; flex: 1 1 0; gap: 4px; min-width: 0; align-items: center; }
@@ -142,6 +153,18 @@
 .ov-w-card .ov-w-cell:is(.is-good, .is-warn, .is-bad, .is-busy, .is-info) { background: rgb(from currentColor r g b / 0.75); }
 /* One that went wrong is shorter too: its colour is not the only sign. */
 .ov-w-strip.is-single > .ov-w-cell.is-bad { height: 60%; align-self: end; }
+
+/* --- Quick actions: two lines in the lowest card, and only icons where the words would take more --- */
+.ov-w-quick { display: flex; flex-wrap: wrap; gap: 4px 8px; }
+.ov-w-quick-icon { display: none; }
+@container (max-width: 359px) {
+  .ov-w-quick { column-gap: 6px; }
+  .ov-w-quick .ov-w-button { padding: 0 7px; }
+}
+@container (max-width: 279px) {
+  .ov-w-quick-icon { display: inline-flex; vertical-align: middle; }
+  .ov-w-quick-text { display: none; }
+}
 
 /* --- Text --- */
 .ov-w-lines { display: -webkit-box; flex: none; overflow: hidden; -webkit-box-orient: vertical; overflow-wrap: anywhere; }
@@ -170,6 +193,7 @@
 .is-inline > .ov-w-figure { flex-direction: row; align-items: baseline; gap: 6px; }
 .is-inline .ov-w-value { flex: none; font-size: 18px; }
 .is-inline .ov-w-value.is-long { font-size: 15px; }
+.is-inline .ov-w-value.is-longest { font-size: 13px; }
 .is-inline .ov-w-unit { line-height: 28px; }
 .is-low .ov-w-message { gap: 6px; padding-top: 0; font-size: 12px; line-height: 15px; }
 .is-low .ov-w-message > .ov-w-mark { margin-top: 0; }

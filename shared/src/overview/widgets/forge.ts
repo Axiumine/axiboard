@@ -91,4 +91,4 @@ const prs: WidgetDef = {
   view: input => fromSources(input, ['pulls'], ({ pulls }) => prsView(pulls, input.now)),
 };
 
-export { prs };
+export { checksSign, prs };

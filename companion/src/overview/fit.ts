@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { createContext, useContext } from 'react';
 
+import type { FigureLook } from '@axiboard/shared/overview/figures';
 import { CardFit, type PartHeights } from '@axiboard/shared/overview/fit';
 
 // How much of a widget its card has room for (shared/src/overview/fit.ts), with the sizes of this app's cards, in dp. What
@@ -54,6 +55,8 @@ export type CardScale = {
   button: number;
   /** From this width of its content on, that of a card of 560 as on the desktop, a row has room for its detail beside its text and its state. */
   detailFrom: number;
+  /** Up to this width, that of a card of a quarter of a small screen, the name of a row with two buttons comes before its state, and the text of a bar before the bar. */
+  tightTo: number;
 };
 
 /** `textScale` is what the phone asks for: 1 for a text of the usual size. */
@@ -75,10 +78,6 @@ export function cardScaleFor(textScale: number): CardScale {
     lowFoot: LOW_FOOT,
     heights: { ...HEIGHTS, tall: HEIGHTS.tall + 2 * more, figures: HEIGHTS.figures + 2 * more, line: HEIGHTS.line + more, why: HEIGHTS.why + more },
     figuresGap: 8,
-    columnGap: 12,
-    wideFigure: wide(96),
-    narrowFigure: wide(84),
-    inlineFigure: wide(116),
     narrow: wide(430),
   });
   return {
@@ -91,8 +90,19 @@ export function cardScaleFor(textScale: number): CardScale {
     quietBar: 32 + more,
     button: Math.min(46, 34 + more),
     detailFrom: wide(534),
+    tightTo: wide(240),
   };
 }
+
+/** The space between two columns of figures. */
+export const FIGURES_GAP = 12;
+
+/** How the figures are written: over their words, or beside them in a card of one line. */
+export const figureLookFor = ({ widthOf }: CardScale, isInline: boolean): FigureLook => ({
+  fonts: { value: { short: isInline ? 19 : 23, long: 16, longest: 14 }, word: 12 },
+  widthOf,
+  beside: isInline ? 6 : null,
+});
 
 /** The sizes the cards of an Overview are drawn with: the Overview gives them, from the size of the text in the phone's settings. */
 export const CardScaleContext = createContext(cardScaleFor(1));

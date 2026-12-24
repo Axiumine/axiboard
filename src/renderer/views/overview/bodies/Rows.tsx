@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Rows: a figure, a text, what is good to know of it, and what can be done. The ones that fit, each of them whole.
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent, MouseEvent, SubmitEvent, ReactElement } from 'react';
 import { allOf, isTall, partsOf, placeRows, type RowsBody } from '../../../../../shared/src/overview/content';
 import type { Action, Row } from '../../../../../shared/src/overview/types';
@@ -75,19 +75,44 @@ function RowLine({ row, tall, onAction }: Readonly<{ row: Row; tall: boolean; on
   );
 }
 
+type TodoFieldProps = Readonly<{
+  onAction: RunAction;
+  /** For a field that comes in place of something else, and takes the focus: it is over, and still has the focus or not. */
+  onLeave?: (hadFocus: boolean) => void;
+}>;
+
 /** Enter adds the todo; the text stays when it could not be added. */
-function TodoField({ onAction }: Readonly<{ onAction: RunAction }>): ReactElement {
+export function TodoField({ onAction, onLeave }: TodoFieldProps): ReactElement {
   const [text, setText] = useState('');
   const [isRunning, run] = useRunning();
+  const input = useRef<HTMLInputElement>(null);
+  const isOwn = onLeave !== undefined;
+  useEffect(() => { if (isOwn) input.current?.focus(); }, [isOwn]);
+  const added = (): void => {
+    setText('');
+    onLeave?.(true);
+  };
   const add = (event: SubmitEvent<HTMLFormElement>): void => {
     event.preventDefault();
     const anchor = event.currentTarget;
     const wanted = text.trim();
-    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, { anchor, confirm: undefined })) setText(''); });
+    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, { anchor, confirm: undefined })) added(); });
   };
   return (
     <form className="ov-w-field" onSubmit={add}>
-      <input type="text" className="ws-input" placeholder="Add a todo" aria-label="Add a todo" value={text} readOnly={isRunning} aria-busy={isRunning || undefined} onChange={event => setText(event.currentTarget.value)} />
+      <input
+        ref={input}
+        type="text"
+        className="ws-input"
+        placeholder="Add a todo"
+        aria-label="Add a todo"
+        value={text}
+        readOnly={isRunning}
+        aria-busy={isRunning || undefined}
+        onChange={event => setText(event.currentTarget.value)}
+        onKeyDown={onLeave && ((event) => { if (event.key === 'Escape') onLeave(true); })}
+        onBlur={onLeave && (() => { if (!text.trim()) onLeave(false); })}
+      />
     </form>
   );
 }

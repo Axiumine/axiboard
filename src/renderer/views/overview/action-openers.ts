@@ -7,7 +7,6 @@ import { openInApp } from '../../app/shell/open-in-app';
 import { openSessions, sessionMap } from '../../app/shell/state';
 import { scheduleReview } from '../activity/open-session';
 import { wantJob } from '../factory/pending-job';
-import { setProjectGitView } from '../git-workspace/workspace';
 import { wantMr } from '../gitlab/mrs/wanted-mr';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectProjectFile } from '../project-page/project-files';
@@ -15,14 +14,9 @@ import { call } from '../project-page/shell-page';
 import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
-import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { Gone, showGit, showTab, type Handlers, type Run } from './action-run';
+import { PROJECT_OPENERS } from './project-openers';
 import { readSourcesAgain } from './use-sources';
-
-/** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
-const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<void> => showTab(run, 'git', () => {
-  setProjectGitView(run.project, view, repoPath);
-  want?.();
-});
 
 /** What was pressed is not open any more, as the view it opened found out: the widget's row is old. */
 const rowIsOld = ({ project, sources }: Run) => (): void => { void readSourcesAgain(project.id, sources); };
@@ -79,4 +73,5 @@ export const OPENERS: Handlers = {
   'review-activity': (_, { project }) => { scheduleReview(project); },
   // The app has no login of its own: the view says how to sign in, with the command of the service.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
+  ...PROJECT_OPENERS,
 };

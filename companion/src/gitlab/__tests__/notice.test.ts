@@ -6,7 +6,8 @@ import { setGitlabNotice, useGitlabNotices } from '@/gitlab/queries';
 import { NOTICE_MS } from '@/issues/notices';
 
 jest.mock('@/remote/query', () => ({ queryClient: { invalidateQueries: jest.fn() } }));
-jest.mock('@/store/connection', () => ({ useConnection: jest.fn() }));
+// git/chosen-remotes.ts follows the connection for as long as the app runs.
+jest.mock('@/store/connection', () => ({ useConnection: Object.assign(jest.fn(), { subscribe: jest.fn() }), onDesktopEvent: jest.fn() }));
 jest.mock('@/worktrees/queries', () => ({ ask: jest.fn() }));
 
 const noticeOf = (projectId: string) => useGitlabNotices.getState().byProject[projectId] ?? null;

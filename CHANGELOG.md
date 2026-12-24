@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The app for Android and iOS is called Axiboard on the phone and in the stores, no longer Axiboard Mobile.
+
 ## [1.29.1] - 2026-12-24
 
 ### Added

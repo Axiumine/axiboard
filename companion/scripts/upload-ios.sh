@@ -42,7 +42,9 @@ CI=1 npx expo prebuild --platform ios --no-install
 (cd ios && pod install)
 
 rm -rf dist/ios.xcarchive
-xcodebuild archive -workspace ios/AxiboardMobile.xcworkspace -scheme AxiboardMobile -configuration Release \
+# Prebuild names the project after the app.
+workspace=$(echo ios/*.xcworkspace)
+xcodebuild archive -workspace "$workspace" -scheme "$(basename "$workspace" .xcworkspace)" -configuration Release \
   -destination 'generic/platform=iOS' -archivePath dist/ios.xcarchive CODE_SIGNING_ALLOWED=NO
 echo "Built dist/ios.xcarchive: $version ($build)"
 if ((!upload)); then exit 0; fi

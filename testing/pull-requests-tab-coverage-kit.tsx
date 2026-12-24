@@ -45,7 +45,7 @@ export function pageAnswer(items: Pr[], extra: Record<string, unknown> = {}): Re
 const API_NAMES = [
   'getPullRequests', 'getPullRequestsPage', 'getPullRequestFiles', 'getPullRequestTexts', 'editPullRequest', 'runPullRequestAction',
   'writeClipboard', 'openWebWindow', 'openExternal', 'getPullRequestConversation', 'getPullRequestCommits', 'getPullRequestChecks',
-  'getPullRequestViewed', 'getPullRequestBranches', 'getPullRequestFileDiff',
+  'getPullRequestViewed', 'getPullRequestBranches', 'getPullRequestFileDiff', 'setChosenRemote',
 ] as const;
 
 export type Api = Record<(typeof API_NAMES)[number], ReturnType<typeof vi.fn>>;

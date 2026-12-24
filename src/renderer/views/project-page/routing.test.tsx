@@ -12,6 +12,7 @@ const bags = await vi.hoisted(async () => {
 const mocks = vi.hoisted(() => ({
   commit: vi.fn(),
   redraw: vi.fn(),
+  followVisit: vi.fn(),
   ui: { working: false, selectedProjectId: null as string | null, trackByProject: {} },
   sessions: new Map<string, unknown>(),
 }));
@@ -20,6 +21,7 @@ vi.mock('./shell-page', () => ({ call: bags.call, maybe: bags.maybe, state: bags
 vi.mock('./shell-calls', () => ({ own: bags.own }));
 vi.mock('../projects/list-render', () => ({ commitListModel: mocks.commit }));
 vi.mock('./TrackCard', () => ({ redrawTrackCard: mocks.redraw }));
+vi.mock('./project-visit', () => ({ followVisit: mocks.followVisit }));
 vi.mock('./shell-state', async (original) => ({ ...(await original<object>()), ui: () => mocks.ui }));
 vi.mock('../../app/shell/state', async (original) => ({ ...(await original<object>()), sessionMap: () => mocks.sessions }));
 
@@ -84,6 +86,8 @@ describe('hideProjectChrome, showProjectHome and leaveProjectViews', () => {
     leaveProjectViews();
     hideProjectChrome();
     expect(own.leaveWorking).toHaveBeenCalledTimes(2);
+    // Each may be the end of a visit to a project (project-visit.ts).
+    expect(mocks.followVisit).toHaveBeenCalledTimes(2);
   });
 
   test('leaveProjectViews closes the Cards only while an Overview has a project scope', () => {
@@ -191,6 +195,7 @@ describe('refreshProjectViews', () => {
     refreshProjectViews();
     expect(viewer.style.display).toBe('none');
     expect(byId('placeholder').style.display).toBe('');
+    expect(mocks.followVisit).toHaveBeenCalledTimes(1);
   });
 
   test('a page with the user typing in it, or a sessions-only change, is patched in place', () => {

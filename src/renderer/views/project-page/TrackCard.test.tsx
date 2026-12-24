@@ -246,6 +246,21 @@ describe('TrackCards and redrawTrackCard', () => {
     unmount();
     expect(redrawTrackCard(card)).toBe(false);
   });
+
+  test('a card drawn again with the project as it is now shows it until the page gives it another', () => {
+    const { container, rerender } = render(<TrackCard project={project} track={null} />);
+    const card = first(container, '.tcard');
+    const given = (id: string): ShellProject => ({ ...project, sessions: [session(id)] });
+    act(() => { redrawTrackCard(card, { project: given('now'), track: null }); });
+    expect(card.dataset.sessionKey).toBe('now:state-now');
+    // The page drawn again around it, still with the project it had.
+    rerender(<TrackCard project={project} track={null} />);
+    expect(card.dataset.sessionKey).toBe('now:state-now');
+    act(() => { redrawTrackCard(card); });
+    expect(card.dataset.sessionKey).toBe('now:state-now');
+    rerender(<TrackCard project={given('read')} track={null} />);
+    expect(card.dataset.sessionKey).toBe('read:state-read');
+  });
 });
 
 describe('buildTrackCard', () => {

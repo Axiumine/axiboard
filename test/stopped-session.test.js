@@ -413,7 +413,7 @@ test('a project window asks the main window to do it, which allows it', () => {
   const listed = source => [.../PROJECT_WINDOW_RUN(?::[^=]+)? = [^;]+;/.exec(source)[0].matchAll(/'(\w+)'/g)].map(match => match[1]);
   assert.ok(listed(main).includes('selectSession'));
   assert.deepEqual(listed(fs.readFileSync(srcPaths.file('src/renderer/views/project-page/project-window.ts'), 'utf8')), listed(main));
-  assert.match(fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8'), /const run: unknown = Reflect\.get\(\{[^}]*\bselectSession\b[^}]*}, String\(name\)\)/);
+  assert.match(fs.readFileSync(srcPaths.file('src/renderer/app/shell/init.ts'), 'utf8'), /const run: unknown = Reflect\.get\(\{[^;]*\bselectSession,[^;]*}, String\(name\)\)/);
 });
 
 test('the page loads what the panel needs before it', () => {

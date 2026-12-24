@@ -41,6 +41,7 @@ process.env.TZ = 'UTC';
 const DESKTOP = path.resolve(__dirname, '../../..');
 const LEGACY_DIR = path.join(DESKTOP, 'src/renderer/legacy');
 const { legacyOrClassic } = require('../../classic/pages');
+const { overviewResults, showOverview } = require('../overview-answers');
 const { recorder } = require('./recorder.ts');
 const { must } = require('../../must.ts');
 const GOLDENS = path.join(__dirname, '__goldens__');
@@ -229,7 +230,7 @@ async function loadProjectPage(golden, opts = {}) {
 
   const files = opts.files || {};
   const results = {
-    getHarnesses: () => Promise.resolve(HARNESSES),
+    getHarnesses: () => Promise.resolve(HARNESSES), switchProjectWindowTab: () => Promise.resolve({ switched: true }),
     readMemory: (/** @type {string} */ file) => {
       const project = projects.find(p => file.startsWith(`${p.root}/`));
       const content = project ? files[project.id]?.[file.slice(project.root.length + 1)] : undefined;
@@ -244,9 +245,8 @@ async function loadProjectPage(golden, opts = {}) {
       const given = opts.plan && opts.plan[id];
       return Promise.resolve(typeof given === 'function' ? given(id) : (given ?? planResult(project ? project.root : '/demo/none')));
     },
-    switchProjectWindowTab: () => Promise.resolve({ switched: true }),
     setProjectIcon: (/** @type {string} */ id, /** @type {string | null} */ png) => Promise.resolve({ ok: true, project: { id, icon: png ? 'icon.png' : null, iconUrl: png ? `file:///demo/icons/${id}.png` : null } }),
-    ...(opts.results || {}),
+    ...overviewResults(NOW, id => projects.find(project => project.id === id)), ...(opts.results || {}),
   };
 
   /** What the scenarios change in the page's geometry. */
@@ -264,8 +264,7 @@ async function loadProjectPage(golden, opts = {}) {
   let launched = 0;
 
   /** @type {import('./env').LegacyEnv<import('./types').ProjectWindow>} */ const env = await golden.loadLegacy({
-    html,
-    url,
+    html, url,
     primitives: true,
     localStorage: opts.localStorage || {},
     results,
@@ -275,6 +274,7 @@ async function loadProjectPage(golden, opts = {}) {
       const doc = w.document;
       const proto = w.HTMLElement.prototype;
       const context = page.dom.getInternalVMContext();
+      showOverview(w);
 
       /** projects-view.js and project-window.js: the legacy file as it is, or (mixed) without what the island published. */
       w.__loadPageScript = (/** @type {string} */ name) => {

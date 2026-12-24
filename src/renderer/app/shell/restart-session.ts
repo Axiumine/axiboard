@@ -77,19 +77,20 @@ async function stopAndResume(session: AppSession, isShown: boolean): Promise<Res
 }
 
 async function restartNow(id: string, isShown: boolean): Promise<RestartAnswer> {
-  const session = openSessions.get(id)?.session ?? await sessionToOpen(id);
-  if (!session) return { ok: false, isOver: true, error: 'This session is no longer here.' };
-  // Asked before it stops: an archived one would not open again without a yes.
-  if (!await unarchiveSessionBeforeOpen(session)) return { ok: true };
-  // Its end is not for good: the terminal's history and what is typed in its Chat stay (ipc.ts).
-  const restarted = markRestarting(id);
+  let restarted: (() => void) | null = null;
   try {
+    const session = openSessions.get(id)?.session ?? await sessionToOpen(id);
+    if (!session) return { ok: false, isOver: true, error: 'This session is no longer here.' };
+    // Asked before it stops: an archived one would not open again without a yes.
+    if (!await unarchiveSessionBeforeOpen(session)) return { ok: true };
+    // Its end is not for good: the terminal's history and what is typed in its Chat stay (ipc.ts).
+    restarted = markRestarting(id);
     return await stopAndResume(session, isShown);
   } catch (err) {
     console.warn('[restart] Could not restart the session', id, err);
     return { ok: false, error: `Could not restart the session: ${messageIn(err)}` };
   } finally {
-    restarted();
+    restarted?.();
   }
 }
 

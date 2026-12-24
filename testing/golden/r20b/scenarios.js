@@ -262,9 +262,9 @@ SCENARIOS['shell-refresh-sessions'] = golden => run(golden, many(), async (page,
 });
 
 SCENARIOS['shell-refresh-editing'] = golden => run(golden, many(), async (page, add) => {
-  await page.open('p1');
-  await page.env.click('#ws-todo-add');
-  add('the todo field is open in the side card and focused');
+  await page.open('p1', 'todos');
+  await page.env.click('#plan-todo-add');
+  add('the todo field is open in the Todos tab and focused');
   await page.env.input('.ws-todo-input', 'half a todo');
   page.w.__setState('s1', 'attention');
   await page.env.run(w => w.refreshProjectViews());
@@ -517,8 +517,8 @@ SCENARIOS['header-session-tab'] = golden => run(golden, { projects: [alpha(), be
   await page.env.run(w => w.renderOverview());
   add('with a session in focus its title is the tab\'s tooltip');
   page.w.__setState('s6', 'attention');
-  await page.env.run(w => w.renderOverview());
-  add('the tab\'s dot follows the state');
+  await page.env.run(w => { w.refreshProjectViews({ reason: 'sessions' }); w.renderOverview(); });
+  add('the tab\'s dot follows the state, and so does the card');
 });
 
 /** A project with nothing, p3. */

@@ -4,10 +4,11 @@
 // page that is open, and the sessions filed under its issues.
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { defaultFilter } from '../../../../common/gitlab-issue-filter';
-import { PATH, PROJECT, TARGET, flush, issue, makeCtl, setUpWorld, tearDownWorld } from '../../../../../testing/gitlab-issues-kit';
+import { PATH, PROJECT, TARGET, flush, head, issue, makeCtl, setUpWorld, tearDownWorld, timeline } from '../../../../../testing/gitlab-issues-kit';
 import type { World } from '../../../../../testing/gitlab-issues-kit';
 import { ISSUES_STALE_MS, IssuesController, issuesController, resetIssuesControllers } from './controller';
 import { callsOf } from '../../../../../testing/must';
+import { wantedGitlabIssues } from '../../issues/wanted-issue';
 
 let world: World;
 beforeEach(() => { world = setUpWorld(); });
@@ -22,7 +23,7 @@ describe('opening the view', () => {
     const ctl = new IssuesController(PROJECT, PATH);
     await ctl.open(TARGET);
     await flush();
-    expect(world.api.getGitlabIssues).toHaveBeenCalledExactlyOnceWith('p1', PATH, { remote: 'origin', filter: defaultFilter(), page: 1 });
+    expect(world.api.getGitlabIssues).toHaveBeenCalledExactlyOnceWith('p1', PATH, { remote: 'origin', filter: defaultFilter(), page: 1, maxAge: ISSUES_STALE_MS });
     expect(ctl.data).toMatchObject({ target: TARGET, openCount: 3, closedCount: 5, nextPage: 2, page: 1, loading: false, error: null });
     expect(ctl.data.items.map(item => item.number)).toEqual([1, 2]);
     expect(ctl.data.links.map(link => link.itemText)).toEqual(['acme/widgets#1']);
@@ -62,7 +63,7 @@ describe('opening the view', () => {
     world.api.getGitlabIssues.mockResolvedValue(page([issue(9)]));
     await ctl.open({ ...TARGET, remote: 'fork', path: 'ann/widgets' });
     await flush();
-    expect(world.api.getGitlabIssues).toHaveBeenLastCalledWith('p1', PATH, { remote: 'fork', filter: defaultFilter(), page: 1 });
+    expect(world.api.getGitlabIssues).toHaveBeenLastCalledWith('p1', PATH, { remote: 'fork', filter: defaultFilter(), page: 1, maxAge: ISSUES_STALE_MS });
     expect(ctl.data.items.map(item => item.number)).toEqual([9]);
     expect(ctl.data.view).toEqual({ kind: 'list' });
     expect(ctl.data.links).toEqual([]);
@@ -202,4 +203,31 @@ describe('the filter and the pages', () => {
     expect(ctl.detailOf(7)).toBe(detail);
     expect(ctl.detailOf(8)).not.toBe(detail);
   });
+});
+
+test('the issue asked for from elsewhere, before the view was open, is shown in place of the list, once, and said to be closed when it is', async () => {
+  const onGone = vi.fn();
+  world.api.getGitlabIssue.mockResolvedValue({ ok: true, issue: head({ state: 'CLOSED' }), timeline: timeline() });
+  wantedGitlabIssues.want('p1', PATH, { number: 7, onGone });
+  const ctl = new IssuesController(PROJECT, PATH);
+  await ctl.open(TARGET);
+  await flush();
+  expect(ctl.data.view).toEqual({ kind: 'issue', number: 7 });
+  expect(world.api.getGitlabIssue).toHaveBeenCalledExactlyOnceWith('p1', PATH, { remote: 'origin', number: 7, page: 1 });
+  expect(world.api.getGitlabIssues).toHaveBeenCalledTimes(1);
+  expect(onGone).toHaveBeenCalledTimes(1);
+  expect(ctl.data.notice).toEqual({ kind: 'error', text: '#7 is no longer open.' });
+  ctl.data.view = { kind: 'list' };
+  await ctl.open(TARGET);
+  expect(ctl.data.view).toEqual({ kind: 'list' });
+  // Left before it was read: its page is not on screen any more to say it.
+  for (const view of [{ kind: 'list' }, { kind: 'issue', number: 8 }] as const) {
+    ctl.data.notice = null;
+    wantedGitlabIssues.want('p1', PATH, { number: 7, onGone });
+    const opening = ctl.open(TARGET);
+    ctl.data.view = view;
+    await opening;
+    await flush();
+    expect(ctl.data.notice).toBeNull();
+  }
 });

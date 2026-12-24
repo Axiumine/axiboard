@@ -15,13 +15,13 @@ interface VisitedPage {
   viewer: () => HTMLElement | null | undefined;
 }
 
-let page: VisitedPage = { project: () => null, viewer: () => null };
+let page: VisitedPage | null = null;
 
 /** The project whose page is on screen, in a window that can be seen. */
 function inView(): string | null {
-  const viewer = page.viewer();
+  const viewer = page?.viewer();
   if (!viewer || viewer.style.display === 'none' || document.visibilityState === 'hidden') return null;
-  return page.project()?.id ?? null;
+  return page?.project()?.id ?? null;
 }
 
 function tell(projectId: string, isInView: boolean): void {

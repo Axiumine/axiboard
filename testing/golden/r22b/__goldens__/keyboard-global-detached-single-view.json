@@ -78,6 +78,13 @@
           ]
         },
         {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
+        },
+        {
           "method": "setFrontSession",
           "args": [
             "b1"
@@ -211,7 +218,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 19
+      "pendingTimers": 20
     },
     {
       "step": "single view: the navigation keys in the main window's body",
@@ -486,7 +493,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 43
+      "pendingTimers": 44
     },
     {
       "step": "single view: keys that are not shortcuts in the main window's body",
@@ -523,7 +530,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 43
+      "pendingTimers": 44
     },
     {
       "step": "single view: Cmd+Shift+G twice in the main window's body",
@@ -546,6 +553,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "setFrontSession",
@@ -585,6 +599,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "terminal": [
@@ -598,7 +619,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 50
+      "pendingTimers": 51
     },
     {
       "step": "single view: _handled keys in the main window's body",
@@ -627,7 +648,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 50
+      "pendingTimers": 51
     },
     {
       "step": "single view: the navigation keys in the sidebar window's body",
@@ -902,7 +923,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 74
+      "pendingTimers": 75
     },
     {
       "step": "single view: keys that are not shortcuts in the sidebar window's body",
@@ -939,7 +960,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 74
+      "pendingTimers": 75
     },
     {
       "step": "single view: Cmd+Shift+G twice in the sidebar window's body",
@@ -962,6 +983,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "setFrontSession",
@@ -1001,6 +1029,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "terminal": [
@@ -1014,7 +1049,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 81
+      "pendingTimers": 82
     },
     {
       "step": "single view: _handled keys in the sidebar window's body",
@@ -1043,7 +1078,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 81
+      "pendingTimers": 82
     },
     {
       "step": "single view: the navigation keys in the sidebar window's search box",
@@ -1158,7 +1193,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 89
+      "pendingTimers": 90
     },
     {
       "step": "single view: keys that are not shortcuts in the sidebar window's search box",
@@ -1195,7 +1230,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 89
+      "pendingTimers": 90
     },
     {
       "step": "single view: Cmd+Shift+G twice in the sidebar window's search box",
@@ -1218,6 +1253,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "setFrontSession",
@@ -1257,6 +1299,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "terminal": [
@@ -1270,7 +1319,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 96
+      "pendingTimers": 97
     },
     {
       "step": "single view: _handled keys in the sidebar window's search box",
@@ -1299,7 +1348,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 96
+      "pendingTimers": 97
     },
     {
       "step": "single view: the navigation keys in a textarea in the sidebar window",
@@ -1414,7 +1463,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 104
+      "pendingTimers": 105
     },
     {
       "step": "single view: keys that are not shortcuts in a textarea in the sidebar window",
@@ -1451,7 +1500,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 104
+      "pendingTimers": 105
     },
     {
       "step": "single view: Cmd+Shift+G twice in a textarea in the sidebar window",
@@ -1474,6 +1523,13 @@
         {
           "method": "getHarnesses",
           "args": []
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            false
+          ]
         },
         {
           "method": "setFrontSession",
@@ -1513,6 +1569,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p1",
+            true
+          ]
         }
       ],
       "terminal": [
@@ -1526,7 +1589,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 111
+      "pendingTimers": 112
     },
     {
       "step": "single view: _handled keys in a textarea in the sidebar window",
@@ -1555,7 +1618,7 @@
       "state": "= the step before",
       "title": "Axiboard",
       "bodyClass": "sidebar-detached",
-      "pendingTimers": 111
+      "pendingTimers": 112
     }
   ]
 }

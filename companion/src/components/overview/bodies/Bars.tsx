@@ -5,9 +5,10 @@ import { StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { useCardScale } from '@/overview/fit';
 import { colors, spacing } from '@/theme';
-import { barText, columnsWithText, percentOf } from '@axiboard/shared/overview/content';
+import { barText, columnsWithText, hasWideTexts, percentOf } from '@axiboard/shared/overview/content';
 import type { Action, Bar } from '@axiboard/shared/overview/types';
 import { CardText } from '../CardText';
+import { wholeText } from '../explain';
 import { ActionArea, More, TONES, type RunAction } from './parts';
 
 // Bars: each with its text, one under the other as a list or side by side as columns, one or two for each label.
@@ -25,10 +26,11 @@ type BarsProps = {
 
 const colorOf = ({ tone }: Bar): string => (tone && tone !== 'neutral' ? TONES[tone] : colors.accent);
 
-function BarBox({ bar, style, onAction, children }: { bar: Bar; style: StyleProp<ViewStyle>; onAction: RunAction; children: ReactNode }) {
+/** A long press reads it whole: there is no room for the text of each column, nor for a long name. */
+function BarBox({ bar, title, style, onAction, children }: { bar: Bar; title: string; style: StyleProp<ViewStyle>; onAction: RunAction; children: ReactNode }) {
   const all = barText(bar);
   return bar.open
-    ? <ActionArea action={bar.open} label={all} style={style} onAction={onAction}>{children}</ActionArea>
+    ? <ActionArea action={bar.open} label={all} longPress={wholeText(title, all)} style={style} onAction={onAction}>{children}</ActionArea>
     : <View style={style} accessible accessibilityLabel={all}>{children}</View>;
 }
 
@@ -41,7 +43,7 @@ function BarList({ bars, height, width, title, opens, onAction }: Omit<BarsProps
   return (
     <>
       {bars.slice(0, count).map((bar) => (
-        <BarBox key={bar.key} bar={bar} style={[styles.bar, { height: row }]} onAction={onAction}>
+        <BarBox key={bar.key} bar={bar} title={title} style={[styles.bar, { height: row }]} onAction={onAction}>
           <CardText style={isTight ? styles.tightLabel : styles.label} numberOfLines={1}>{bar.label}</CardText>
           {isTight ? null : <View style={styles.track}><View style={[styles.part, { width: percentOf(bar.share), backgroundColor: colorOf(bar) }]} /></View>}
           <CardText style={[styles.text, isTight && styles.tightText]} numberOfLines={1}>{bar.text}</CardText>
@@ -52,15 +54,16 @@ function BarList({ bars, height, width, title, opens, onAction }: Omit<BarsProps
   );
 }
 
-type ColumnProps = { share: number; text: string | null; color: string; isHalf?: boolean; style?: StyleProp<ViewStyle> };
+/** `wide` is the side its text goes out to, when it is wider than the column. */
+type ColumnProps = { share: number; text: string | null; color: string; isHalf?: boolean; wide?: 'left' | 'right' | undefined; style?: StyleProp<ViewStyle> };
 
-function Column({ share, text, color, isHalf = false, style }: ColumnProps) {
+function Column({ share, text, color, isHalf = false, wide, style }: ColumnProps) {
   const { line } = useCardScale();
   const top = line(TOP);
   return (
-    <View style={[styles.fill, isHalf && styles.half, { paddingTop: top }]}>
-      {text === null ? null : <CardText style={[styles.top, { height: top, marginTop: -top }]} numberOfLines={1} adjustsFontSizeToFit>{text}</CardText>}
-      <View style={[styles.body, isHalf && styles.whole, { height: percentOf(share), backgroundColor: color }, style]} />
+    <View style={[styles.fill, isHalf && !wide && styles.half, wide && (wide === 'left' ? styles.toLeft : styles.toRight), { paddingTop: top }]}>
+      {text === null ? null : <CardText style={[styles.top, { height: top, marginTop: -top }, wide && [styles.wide, { textAlign: wide === 'left' ? 'right' : 'left' }]]} numberOfLines={1} adjustsFontSizeToFit={!wide}>{text}</CardText>}
+      <View style={[styles.body, isHalf && (wide ? styles.thin : styles.whole), { height: percentOf(share), backgroundColor: color }, style]} />
     </View>
   );
 }
@@ -69,12 +72,12 @@ function Column({ share, text, color, isHalf = false, style }: ColumnProps) {
 const SERIES = [colors.textFaint, colors.accent] as const;
 
 /** The columns of a label: one, in its tone or fainter when it is not the last; or two, each in the colour of its series. */
-function Sides({ bar: { share, text, tone, second }, color, isLast, hasText }: { bar: Bar; color: string; isLast: boolean; hasText: boolean }) {
+function Sides({ bar: { share, text, tone, second }, color, isLast, hasText, isWide }: { bar: Bar; color: string; isLast: boolean; hasText: boolean; isWide: boolean }) {
   if (!second) return <Column share={share} text={hasText ? text : null} color={color} style={!isLast && !tone && styles.earlier} />;
   return (
     <>
-      <Column share={share} text={hasText ? text : null} color={SERIES[0]} isHalf />
-      <Column share={second.share} text={hasText ? second.text : null} color={SERIES[1]} isHalf />
+      <Column share={share} text={hasText ? text : null} color={SERIES[0]} isHalf wide={isWide ? 'left' : undefined} />
+      <Column share={second.share} text={hasText ? second.text : null} color={SERIES[1]} isHalf wide={isWide ? 'right' : undefined} />
     </>
   );
 }
@@ -92,18 +95,19 @@ const Legend = ({ series, height }: { series: readonly [string, string]; height:
 );
 
 /** The texts of the tallest column and of the last one are in sight, the others are only read out: there is no room for all. */
-function Columns({ bars, series, height, onAction }: Pick<BarsProps, 'bars' | 'series' | 'height' | 'onAction'>) {
+function Columns({ bars, series, height, width, title, onAction }: Omit<BarsProps, 'as' | 'opens'>) {
   const { fit, line } = useCardScale();
-  const withText = columnsWithText(bars);
+  const isWide = hasWideTexts(bars);
+  const withText = isWide && fit.isNarrow(width) ? null : columnsWithText(bars);
   // The columns come first: in a low card their names are only read out.
   const legend = series && height - fit.heights.line >= fit.least ? fit.heights.line : 0;
   return (
     <>
       {series && legend ? <Legend series={series} height={legend} /> : null}
-      <View style={[styles.columns, { height: height - legend }]}>
+      <View style={[styles.columns, isWide && styles.room, { height: height - legend }]}>
         {bars.map((bar, index) => (
-          <BarBox key={bar.key} bar={bar} style={styles.column} onAction={onAction}>
-            <View style={styles.sides}><Sides bar={bar} color={colorOf(bar)} isLast={index === bars.length - 1} hasText={withText.has(index)} /></View>
+          <BarBox key={bar.key} bar={bar} title={title} style={styles.column} onAction={onAction}>
+            <View style={styles.sides}><Sides bar={bar} color={colorOf(bar)} isLast={index === bars.length - 1} hasText={!!withText?.has(index)} isWide={isWide} /></View>
             <CardText style={[styles.unit, !!series && styles.wider, { height: line(UNIT) }]} numberOfLines={1} adjustsFontSizeToFit>{bar.label}</CardText>
           </BarBox>
         ))}
@@ -137,6 +141,12 @@ const styles = StyleSheet.create({
   // One of two: as close as they can be, however wide the room of their label.
   half: { maxWidth: 32 },
   whole: { width: '100%' },
+  // Its text goes out to its side, over the room of the label beside it, and the column is thin to leave that room.
+  wide: { width: 80, maxWidth: 80 },
+  thin: { width: 14, maxWidth: '100%' },
+  toLeft: { alignItems: 'flex-end' },
+  toRight: { alignItems: 'flex-start' },
+  room: { paddingRight: spacing.md },
   earlier: { opacity: 0.55 },
   legend: { flexDirection: 'row', gap: spacing.md },
   serie: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 20 },

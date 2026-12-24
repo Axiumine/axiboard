@@ -58,7 +58,8 @@ type Action =
   | { op: 'open-changes'; vcs: Vcs; repoPath?: string; file?: Pick<ChangedFile, 'path' | 'oldPath' | 'code' | 'kind' | 'side'> }
   /** The list of the worktrees of a repository whose branch is merged, to remove some; `mainPath` is its main worktree. */
   | { op: 'open-merged'; repoPath: string; mainPath: string }
-  | { op: 'open-session'; id: string }
+  /** With `title`, one the app may have no more in its lists, such as one put in the archive: then its conversation opens, under that name. */
+  | { op: 'open-session'; id: string; title?: string }
   /** The list of the project's sessions; with `step`, by what comes next for them and on that group. `withClosed`: those that do not run too. */
   | { op: 'open-sessions'; step?: NextStepKey; withClosed?: boolean }
   | { op: 'open-file'; path: string }
@@ -98,8 +99,8 @@ type Action =
   | { op: 'undo-change'; sessionId: string; changeId: number }
   | { op: 'review-activity' }
   | { op: 'index-folder'; folder: string }
-  /** It opens the tab where the user turns it on. */
-  | { op: 'turn-on'; what: 'queue' | 'factory' }
+  /** It opens the place where the user turns it on: its tab, or the project's settings for the activity. */
+  | { op: 'turn-on'; what: 'queue' | 'factory' | 'activity' }
   | { op: 'sign-in'; service: string }
   | { op: 'read-again'; sources: SourceName[] };
 

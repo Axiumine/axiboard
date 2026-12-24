@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Bars: each with its text, one under the other as a list or side by side as columns, one or two for each label.
 import type { CSSProperties, ReactElement, ReactNode } from 'react';
-import { barText, columnsWithText, percentOf } from '../../../../../shared/src/overview/content';
+import { barText, columnsWithText, hasWideTexts, percentOf } from '../../../../../shared/src/overview/content';
 import type { Action, Bar } from '../../../../../shared/src/overview/types';
 import { cardFit } from '../fit';
 import { ActionButton, More, toneClass, type RunAction } from './parts';
@@ -54,10 +54,11 @@ function Columns({ bars, series, height, onAction }: Pick<BarsProps, 'bars' | 's
   // The columns come first: in a low card their names are only in the tooltips.
   const legend = series && height - cardFit.heights.line >= cardFit.least ? series : null;
   const style: CSSProperties = { height: legend ? height - cardFit.heights.line : height };
+  const className = ['ov-w-columns', series && 'is-double', hasWideTexts(bars) && 'has-wide'].filter(Boolean).join(' ');
   return (
     <>
       {legend ? <Legend series={legend} /> : null}
-      <ul className={series ? 'ov-w-columns is-double' : 'ov-w-columns'} style={style}>
+      <ul className={className} style={style}>
         {bars.map((bar, index) => (
           <li key={bar.key}>
             <BarBox bar={bar} className="ov-w-column" onAction={onAction}>

@@ -16,7 +16,9 @@ import type { ShellProject } from '../project-page/shell-state';
 import { applyTaskRun, showTaskLog } from '../task-runner/task-runner';
 import { OPENERS } from './action-openers';
 import { done, Gone, type Handlers, type Run } from './action-run';
+import { ACTIVITY_ACTIONS } from './activity-actions';
 import type { ActionOrigin } from './grid-deps';
+import { KNOWLEDGE_ACTIONS } from './knowledge-actions';
 import { SETTINGS_ACTIONS } from './settings-actions';
 import { readSourcesAgain } from './use-sources';
 
@@ -84,7 +86,7 @@ const CHANGES: Handlers = {
   'read-again': ({ sources }, { project }) => readSourcesAgain(project.id, sources),
 };
 
-const HANDLERS: Handlers = { ...OPENERS, ...CHANGES, ...SETTINGS_ACTIONS };
+const HANDLERS: Handlers = { ...OPENERS, ...CHANGES, ...SETTINGS_ACTIONS, ...ACTIVITY_ACTIONS, ...KNOWLEDGE_ACTIONS };
 
 /** The handler of an action, which takes that action: the table says so by name. */
 const handlerOf = (action: Action): ((action: Action, run: Run) => unknown) | undefined =>

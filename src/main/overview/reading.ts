@@ -84,6 +84,11 @@ export interface SourceReader<T, K extends SourceKind = SourceKind> {
   events: readonly string[];
   /** For a kind that is kept, how long it is left alone after a read, whatever its events say: they come too often for it. */
   rest?: number;
+  /**
+   * It only waits for a thread or a program that does one thing at a time by itself, and may be slow to begin: it takes no
+   * turn from the heavy reads that work here.
+   */
+  isElsewhere?: true;
   /** What makes it old in the folders it has watched: a commit, a branch, what is staged or, with `files`, any changed file too. */
   watches?: 'commits' | 'files';
   read(project: OverviewProject, tools: ReadTools<T>): Promise<Answered<T>>;

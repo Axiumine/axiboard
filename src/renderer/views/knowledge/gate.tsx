@@ -6,6 +6,7 @@
 import { useRef } from 'react';
 import type { ReactElement } from 'react';
 import * as KnowledgeModel from '../../../../shared/src/knowledge-model';
+import { programTrouble } from '../../../../shared/src/knowledge-program';
 import { present } from '../../../common/present';
 import { pageDeps } from './page-deps';
 import { pathBasename } from '../worktrees/worktrees-list';
@@ -29,14 +30,11 @@ function KnSetup({ project, bin }: { project: KnProject; bin: KnBinary }) {
   const found = bin.found;
   const dl = bin.download;
   const step = dl && !dl.error ? ({ download: 'Downloading…', verify: 'Checking the download…', install: 'Installing…' } as Record<string, string>)[String(dl.step)] || 'Working…' : null;
-  const title = found ? `codebase-memory-mcp ${found.version} is too old` : 'Node Knowledge needs codebase-memory-mcp';
-  const text = found
-    ? `This tab needs ${bin.minimum} or later. The one found is at ${found.path}.`
-    : 'codebase-memory-mcp indexes a repository into a code graph on this computer (MIT, by DeusData). Axiboard uses the one your coding agents use; none was found.';
+  const trouble = programTrouble(bin);
   return (
     <div className="kn-notice">
-      <div className="kn-notice-title">{title}</div>
-      <div className="kn-notice-text">{text}</div>
+      <div className="kn-notice-title">{trouble?.title}</div>
+      <div className="kn-notice-text">{trouble?.text}</div>
       {bin.canDownload && !found
         ? <div className="kn-notice-text muted">{'The download is checked against the release\'s checksums and installed into '}<span className="mono">{bin.installDir}</span>{', where CBM\'s own installer puts it, without changing any agent\'s configuration.'}</div>
         : null}

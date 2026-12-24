@@ -46,6 +46,9 @@ export const KINDS: Record<SignalKind, { subject: string; where: string; having:
 /** The order they are told in: what is worth the most first. */
 export const SIGNAL_KINDS: readonly SignalKind[] = ['repeated-command', 'throwaway-script', 'large-output', 'retried', 'failing-tool', 'reread-file'];
 
+/** The signals of large answers come last, and by themselves: a project may not keep the sizes. */
+export const TOLD_FIRST: readonly SignalKind[] = SIGNAL_KINDS.filter(kind => kind !== 'large-output');
+
 export const isSignalKind = (value: unknown): value is SignalKind => SIGNAL_KINDS.some(kind => kind === value);
 
 /** The actions of a signal, whose subject is `@subject`. Of a tool that fails, only the calls that did. */

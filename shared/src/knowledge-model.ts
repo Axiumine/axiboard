@@ -887,14 +887,14 @@ function compareModel(result: unknown): Comparison {
 
 const JOB_TEXT: Record<string, string> = { queued: 'Waiting to index', running: 'Indexing…', cancelling: 'Stopping…', succeeded: 'Indexed', failed: 'Indexing failed', cancelled: 'Indexing stopped' };
 
-function jobText(job: IndexJob | null | undefined): string {
+function jobText(job: Pick<IndexJob, 'state' | 'kind' | 'error'> | null | undefined): string {
   if (!job) return '';
   const base = JOB_TEXT[job.state] || String(job.state || '');
   if (job.kind === 'refresh' && job.state === 'running') return 'Refreshing…';
   return job.state === 'failed' && job.error ? `${base}: ${job.error}` : base;
 }
 
-function jobActive(job: IndexJob | null | undefined): boolean {
+function jobActive(job: Pick<IndexJob, 'state'> | null | undefined): boolean {
   return !!job && (job.state === 'queued' || job.state === 'running' || job.state === 'cancelling');
 }
 

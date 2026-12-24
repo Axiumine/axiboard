@@ -2,11 +2,11 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the project spends: what its sessions cost this week, with how each CLI is paid for, and how much is used of the
 // plans that pay for them.
-import type { CostPart } from '../../../../shared/src/overview/cost';
+import { ACTIVITY_OFF, TURN_ON } from '../../../../shared/src/overview/activity-off';
 import type { CostSource, QuotaPart, QuotaSource, QuotaWindow } from '../../../../shared/src/overview/sources-project';
 import { messageOf } from '../../../common/unknown-values';
 import type { WeekCostAnswer } from '../../activity/summary';
-import type { BilledCli, BillingOf } from '../billing';
+import { withBilling, type BillingOf } from '../billing';
 import { claudeWindows, codexWindows, planAnswer } from '../plan-quota';
 import { SourceError, type Answered, type OverviewProject, type SourceReader } from '../reading';
 
@@ -15,11 +15,6 @@ export interface CostDeps {
   billingOf: BillingOf;
 }
 
-const BILLED: ReadonlySet<string> = new Set<BilledCli>(['claude', 'codex', 'opencode']);
-const isBilled = (cli: string): cli is BilledCli => BILLED.has(cli);
-
-const OFF = { index: 'Activity is off for this project', cost: 'Tokens and cost are off for this project' };
-
 /** No event says when it grows: while a session works it would be one every few seconds. The apps ask again at their pace. */
 export function costReader({ weekCost, billingOf }: CostDeps): SourceReader<CostSource, 'heavy'> {
   return {
@@ -27,8 +22,9 @@ export function costReader({ weekCost, billingOf }: CostDeps): SourceReader<Cost
     events: ['claude-accounts-changed'],
     async read(project, { now }) {
       const week = weekCost(project.id, new Date(now()));
-      if ('off' in week) return { off: OFF[week.off], act: { label: 'Open Activity', action: { op: 'open-tab', tab: 'activity' } } };
-      const parts = await Promise.all(week.costs.map(async (cost): Promise<CostPart> => ({ ...cost, billing: isBilled(cost.cli) ? await billingOf(cost.cli, project) : 'unknown' })));
+      // Both are turned on in the project's settings; without the index there is no Activity tab.
+      if ('off' in week) return { off: ACTIVITY_OFF[week.off], act: TURN_ON };
+      const parts = await withBilling(week.costs, cli => billingOf(cli, project));
       return { value: { parts, ...(week.isPartial && { isPartial: true }) } };
     },
   };

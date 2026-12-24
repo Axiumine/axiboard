@@ -8,6 +8,7 @@ import { CATALOG } from '../catalog';
 import type { PlanSource, PlanWeek } from '../sources-plan';
 import type { Bar, WidgetView } from '../types';
 import { fromSources } from '../view-state';
+import { weekLabel } from '../when';
 import type { WidgetDef } from '../widget';
 import { countingNote, entryRow, isReadOnly, readOnlyNote, undatedText, weekAt } from './plan-entry';
 
@@ -57,12 +58,6 @@ function countWeeks({ todos, weeks, since }: PlanSource, now: number): Counted[]
   });
 }
 
-/** “17 Nov”, “24”, “1 Dec”: the month where it changes. Two in a row would not fit: the first week leaves it to the next. */
-function labelOf({ day, month }: PlanWeek, before: PlanWeek | undefined, next: PlanWeek | undefined): string {
-  const isSaid = before ? before.month === month : next !== undefined && next.month !== month;
-  return isSaid ? String(day) : `${day} ${month}`;
-}
-
 /** All that a week's columns say. */
 function titleOf({ week, opened, closed }: Counted, isLast: boolean): string {
   const name = isLast ? 'This week' : `Week of ${week.day} ${week.month}`;
@@ -77,7 +72,7 @@ function trendView(plan: PlanSource, now: number): WidgetView {
   if (!most) return { state: 'empty', text: counting.note ? 'Nothing to count yet' : `Nothing opened or closed for ${SHOWN} weeks` };
   const bars = weeks.map((counted, index): Bar => ({
     key: String(counted.week.at),
-    label: labelOf(counted.week, weeks[index - 1]?.week, weeks[index + 1]?.week),
+    label: weekLabel(counted.week, weeks[index - 1]?.week, weeks[index + 1]?.week),
     share: counted.opened / most, text: String(counted.opened),
     second: { share: counted.closed / most, text: String(counted.closed) },
     title: titleOf(counted, index === weeks.length - 1),

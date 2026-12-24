@@ -38,6 +38,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { PullRequest } from '../remote/dto-review';
+import type { ActivitySource } from './sources-activity';
 import type {
   AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
 } from './sources-files';
@@ -46,6 +47,7 @@ import type {
   DeploymentsSource, GitLabSource, HealthSource, IssuesSource, MineSource, OverlapsSource, RunsSource,
 } from './sources-forge';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
+import type { ArchitectureSource, GraphsSource } from './sources-knowledge';
 import type { PlanSessionsSource, PlanSource } from './sources-plan';
 import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
 import type { QueueSource } from './sources-queue';
@@ -152,6 +154,9 @@ interface SourceData {
   processes: ProcessesSource;
   cost: CostSource;
   quota: QuotaSource;
+  activity: ActivitySource;
+  graphs: GraphsSource;
+  architecture: ArchitectureSource;
 }
 
 type SourceName = keyof SourceData;
@@ -202,6 +207,9 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   processes: 'the memory and the CPU',
   cost: 'the costs',
   quota: 'the plan usage',
+  activity: 'the activity',
+  graphs: 'the code graphs',
+  architecture: 'what is in the code graphs',
 };
 
 /** What reading it takes, which says when it is read again: a moment, a while on this computer, or an answer from the network. */
@@ -242,6 +250,9 @@ const SOURCE_KINDS = {
   merged: 'heavy',
   days: 'heavy',
   hg: 'heavy',
+  activity: 'heavy',
+  graphs: 'heavy',
+  architecture: 'heavy',
   pulls: 'network',
   mine: 'network',
   overlaps: 'network',

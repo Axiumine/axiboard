@@ -5,7 +5,6 @@ import { goneText } from '../../../../shared/src/factory-job-actions';
 import type { Action } from '../../../../shared/src/overview/types';
 import { turnToPage } from '../actions/tab/mount';
 import { wantedRuns } from '../actions/tab/wanted-run';
-import { scheduleReview } from '../activity/open-session';
 import { wantAsk, wantJob } from '../factory/pending-job';
 import { wantedMrs } from '../gitlab/mrs/wanted-mr';
 import { wantedPipelines } from '../gitlab/pipelines/wanted-pipeline';
@@ -18,6 +17,7 @@ import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
+import { showActivity, showActivitySettings } from './activity-actions';
 import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
 import { openFile, writeFile } from './open-file';
 import { PROJECT_OPENERS } from './project-openers';
@@ -33,6 +33,7 @@ async function showPhase(run: Run, id: string): Promise<boolean> {
 function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<boolean> {
   if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
   if (view && tab === 'plan') return showPhase(run, view);
+  if (tab === 'activity') return showActivity(run);
   return showTab(run, tab, () => { if (tab === 'files' && repoPath) selectFilesFolder(run.project, repoPath); });
 }
 
@@ -97,12 +98,11 @@ export const OPENERS: Handlers = {
   'open-run': openRun,
   'open-deployments': ({ repoPath }, run) => showGit(run, 'actions', repoPath, () => { turnToPage(run.project, repoPath, { kind: 'deployments' }); }),
   'open-job': openJob,
-  'turn-on': ({ what }, run) => showTab(run, what),
+  'turn-on': ({ what }, run) => (what === 'activity' ? showActivitySettings(run) : showTab(run, what)),
   'new-session': (_, { project, anchor }) => { call.showNewSessionMenu(project, null, anchor); },
   'pick-task': (_, { project, anchor }) => { call.showTaskPopover(call.taskPseudoProject(project), anchor); },
   'write-file': (action, run) => (action.name === 'note.md' ? call.openProjectNote(run.project) : writeFile(action, run)),
   'start-plan-item': startPlanItem,
-  'review-activity': (_, { project }) => { scheduleReview(project); },
   // The app has no login of its own: the view says how to sign in, with the command of the service.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
   ...PROJECT_OPENERS,

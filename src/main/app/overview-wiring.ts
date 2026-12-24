@@ -30,13 +30,14 @@ import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
 import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
+import { activityReaders, type ActivityReadersDeps } from './overview-activity-wiring';
 import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
 import { forgeAsker, forgeEdited, forgeReaders, type ForgeReadersDeps } from './overview-forge-wiring';
 import { projectReaders, type ProjectReadersDeps } from './overview-project-wiring';
 import { queueReaders } from './overview-queue-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
-export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps {
+export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps, ActivityReadersDeps {
   db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'] & ForgeReadersDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
@@ -65,6 +66,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }:
   const { db, emit } = deps;
   const now = Date.now;
   const askForge = forgeAsker((projectId, service, folder) => remotes.of(projectId, service, folder));
+  const ask = (channel: string, ...args: unknown[]): unknown => askForge(channel, args) ?? present(getHandler(channel), `handler of ${channel}`).fn(null, ...args);
   return createSourceHub({
     readers: {
       plan: planReader({ sessions, clientName }),
@@ -79,6 +81,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }:
       ...sessionReaders(deps, { sessions, marks }),
       ...fileReaders(deps, sessions),
       ...projectReaders(deps, sessions),
+      ...activityReaders(deps, ask),
       ...queueReaders(db, sessions),
     },
     projectOf(projectId): OverviewProject | null {
@@ -88,7 +91,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, remotes, warn }:
     gitFolders: projectId => projectGitFolders(projectId).map(({ path }) => path),
     chosenRemotes: projectId => remotes.list(projectId),
     watch: (by, folder, ms) => (by === 'git' ? watchGit : watchHg)(folder, ms),
-    ask: (channel, ...args) => askForge(channel, args) ?? present(getHandler(channel), `handler of ${channel}`).fn(null, ...args),
+    ask,
     limit: createGitHubLimit({ now, hostOf: (projectId, folder, remote) => gitHubHostOf(folder, remote ?? remotes.of(projectId, 'github', folder)), resetOf: gitHubResetOf, warn }),
     emit, now, sessions, warn,
   });

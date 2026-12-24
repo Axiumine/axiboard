@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals
 import { QueryClientProvider } from '@tanstack/react-query';
 import { router } from 'expo-router';
 
-import { pickAndAdd, useAdding } from '@/overview/added-files';
+import { addFiles, pickAndAdd, useAdding } from '@/overview/added-files';
 import { cardScaleFor } from '@/overview/fit';
 import { computer, useConnection } from '@/overview/testing/fake-connection';
 import { NOW, ready } from '@/overview/testing/overview';
@@ -19,7 +19,15 @@ import type { RunAction } from '../bodies/parts';
 import { FieldName } from '../bodies/TodoField';
 import { OWN, type OwnProps } from '../own';
 
-jest.mock('@/overview/added-files', () => ({ ...jest.requireActual<typeof import('@/overview/added-files')>('@/overview/added-files'), pickAndAdd: jest.fn(async () => {}) }));
+jest.mock('@/overview/added-files', () => ({ ...jest.requireActual<typeof import('@/overview/added-files')>('@/overview/added-files'), addFiles: jest.fn(async () => {}), pickAndAdd: jest.fn(async () => {}) }));
+/** Drops files on the card, on a computer. */
+let mockDrop: (files: { uri: string; name: string }[]) => void;
+jest.mock('@/shell/FileDrop', () => ({
+  FileDrop: ({ onFiles }: { onFiles: typeof mockDrop }) => {
+    mockDrop = onFiles;
+    return null;
+  },
+}));
 
 let now = NOW;
 let screen: Screen;
@@ -146,6 +154,16 @@ describe('the files added to the project', () => {
     await act(async () => { useAdding.setState({ byProject: {} }); });
     await screen.tap('Add files');
     expect(pickAndAdd).toHaveBeenCalledTimes(1);
+  });
+
+  it('takes the files dropped on it, each under a name of that folder', async () => {
+    computer.offers('upload-project-file-chunk');
+    await draw('added');
+    mockDrop([{ uri: 'blob:1', name: 'plan.pdf' }, { uri: 'blob:2', name: '../b.png' }]);
+    const [project, files] = jest.mocked(addFiles).mock.calls[0] ?? [];
+    expect(project?.id).toBe('p');
+    // No name goes out of the folder.
+    expect(files).toEqual([{ uri: 'blob:1', name: 'plan.pdf' }, { uri: 'blob:2', name: '.._b.png' }]);
   });
 
   it('adds none to a computer that takes none', async () => {

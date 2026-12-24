@@ -17,16 +17,21 @@ describe('the touch keyboard of a computer', () => {
     const viewport = { height: 785, scale: 1, offsetTop: 0, addEventListener: (name: string, listener: () => void) => { heard[name] = listener; } };
     const style = { height: '', contain: '' };
     const scrollTo = jest.fn();
-    fitAboveKeyboard({ visualViewport: viewport, innerHeight: 785, document: { body: { style } }, scrollTo } as unknown as Window);
+    const field = { scrollIntoView: jest.fn() };
+    fitAboveKeyboard({ visualViewport: viewport, innerHeight: 785, document: { body: { style }, activeElement: field }, scrollTo } as unknown as Window);
     viewport.height = 449;
     heard.resize();
     expect(style).toEqual({ height: '449px', contain: 'layout' });
     expect(scrollTo).not.toHaveBeenCalled();
+    // The field in use may be under the edge of what scrolls, which is lower now.
+    expect(field.scrollIntoView.mock.calls).toEqual([[{ block: 'nearest' }]]);
     viewport.offsetTop = 72;
     heard.scroll();
     expect(scrollTo).toHaveBeenCalledWith(0, 0);
+    field.scrollIntoView.mockClear();
     Object.assign(viewport, { height: 785, offsetTop: 0 });
     heard.resize();
     expect(style).toEqual({ height: '', contain: '' });
+    expect(field.scrollIntoView).not.toHaveBeenCalled();
   });
 });

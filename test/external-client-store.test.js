@@ -28,6 +28,13 @@ test('a new app is listed with what it may do, and its token opens it', () => {
   assert.equal(world.changes, 2, 'added, and used for the first time');
 });
 
+test('a new app has the time that was stored, with a clock that moves', () => {
+  let time = 1000;
+  const clients = new ExternalClients(memoryDatabase(), { changed: () => {}, now: () => time++ });
+  const { client } = clients.add(SPEC);
+  assert.equal(clients.list()[0].createdAt, client.createdAt);
+});
+
 test('the token is not kept: only its hash is', () => {
   const world = make();
   const { token } = world.clients.add(SPEC);

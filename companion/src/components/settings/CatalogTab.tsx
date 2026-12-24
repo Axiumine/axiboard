@@ -6,6 +6,7 @@ import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-nati
 
 import { Chips, ErrorText, Field, Hint, Label, MONO, SelectRow, SwitchRow } from '@/components/form';
 import { DatabaseSection } from '@/components/database/DatabaseSection';
+import { InstallationSection } from '@/components/installation/InstallationSection';
 import { AppUpdateSection } from '@/components/settings/AppUpdateSection';
 import { ClaudeAccountsSection } from '@/components/settings/ClaudeAccountsSection';
 import { Section } from '@/components/project/Section';
@@ -103,6 +104,7 @@ export function CatalogTab({ tab }: { tab: CatalogTabKey }) {
           ))}
         </Section>
       ))}
+      {tab === 'application' ? <InstallationSection /> : null}
       {tab === 'application' ? <AppUpdateSection /> : null}
       {tab === 'application' ? <DatabaseSection /> : null}
       {tab === 'agents' ? <ClaudeAccountsSection /> : null}

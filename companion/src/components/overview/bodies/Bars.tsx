@@ -62,7 +62,7 @@ function Column({ share, text, color, isHalf = false, wide, style }: ColumnProps
   const top = line(TOP);
   return (
     <View style={[styles.fill, isHalf && !wide && styles.half, wide && (wide === 'left' ? styles.toLeft : styles.toRight), { paddingTop: top }]}>
-      {text === null ? null : <CardText style={[styles.top, { height: top, marginTop: -top }, wide && [styles.wide, { textAlign: wide === 'left' ? 'right' : 'left' }]]} numberOfLines={1} adjustsFontSizeToFit={!wide}>{text}</CardText>}
+      {text === null ? null : <CardText style={[styles.top, !isHalf && styles.wider, { height: top, marginTop: -top }, wide && [styles.wide, { textAlign: wide === 'left' ? 'right' : 'left' }]]} numberOfLines={1} adjustsFontSizeToFit={!wide}>{text}</CardText>}
       <View style={[styles.body, isHalf && (wide ? styles.thin : styles.whole), { height: percentOf(share), backgroundColor: color }, style]} />
     </View>
   );
@@ -153,6 +153,6 @@ const styles = StyleSheet.create({
   square: { width: 8, height: 8, borderRadius: 2 },
   name: { color: colors.textDim, fontSize: 13 },
   unit: { maxWidth: '100%', color: colors.textDim, fontSize: 12, lineHeight: UNIT },
-  // The month some of the names have is wider than the two columns, and not than the space around them.
+  // An amount over a column, and the month some of the names have, are wider than the columns, and not than the space around them.
   wider: { maxWidth: '150%', marginHorizontal: -spacing.sm },
 });

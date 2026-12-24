@@ -7,6 +7,7 @@ import { call } from '../project-page/shell-page';
 import { TrackCards } from '../project-page/TrackCard';
 import { runAction, runForOverview } from './actions';
 import { addFiles } from './added-files';
+import { installOverviewLeaving } from './edit/leave';
 import { graphLines, readGraphStyle } from './graph-lines';
 import { gridDeps } from './grid-deps';
 
@@ -17,5 +18,6 @@ export function installOverviewGrid(): void {
   gridDeps.TrackCards = TrackCards;
   gridDeps.addFiles = addFiles;
   gridDeps.newTrack = (project) => { void call.promptNewTrack(project); };
+  installOverviewLeaving();
   optionalApi()?.onTabWindowAction?.((action, sources) => { void runForOverview(action, sources); });
 }

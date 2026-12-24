@@ -9,6 +9,7 @@ import { gitGraphRefreshAfterCommit } from '../git-graph/data';
 import { gitGraphShowCreateBranchDialog, gitGraphShowPushBranchDialog, gitGraphShowStashPushDialog } from '../git-graph/dialogs/dialogs';
 import { gitGraphRunImmediateAction } from '../git-graph/menus/menus';
 import { setProjectGitView } from '../git-workspace/workspace';
+import { afterOverview } from '../overview/edit/leave';
 import { showPageTab } from '../project-page/routing';
 import { pathBasename } from '../projects/helpers';
 import { defaultCreateHost, wtCreateDialog } from '../worktrees/worktrees-create-dialog';
@@ -88,7 +89,7 @@ export function gitCommands(project: GitProject): PaletteCommand[] {
   const ctx = (repo: Repo) => ({ projectId: project.id, folderPath: repo.path, refresh: () => { gitGraphRefreshAfterCommit(project.id); } });
   const views = VIEWS.map(([view, label]): PaletteCommand => ({
     id: `git-view:${view}`, label: `Git: ${label}`, group: 'Git', keys: '',
-    run: () => { setProjectGitView(project, view); showPageTab(project, 'git'); },
+    run: () => { afterOverview(() => { setProjectGitView(project, view); showPageTab(project, 'git'); }); },
   }));
   return [
     ...views,

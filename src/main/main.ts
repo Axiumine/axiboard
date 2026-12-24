@@ -1298,7 +1298,7 @@ const places = new PlaceAsker(ipcMain);
 /** The window a page is shown in. */
 const windowOfPage = (page: Electron.WebContents) => BrowserWindow.fromWebContents(page);
 const unsavedClose = new UnsavedClose({
-  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); },
+  app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); }, ipcMain,
   untitled: new UntitledWindows(ipcMain, {
     files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
     isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),

@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The layouts of the Overview in the database: a row for each project that has its own, and one for the common layout,
 // which every other project shows. A row that cannot be read (damaged, or of a newer version) stays where it is and
-// counts as not there, so the next layout saved in its place replaces it.
+// counts as not there, so the next layout saved in its place replaces it: who edits it is told before (`unreadable`).
 import type Database from 'better-sqlite3';
 import { DEFAULT_LAYOUT } from '../../../shared/src/overview/catalog';
 import { checkLayout } from '../../../shared/src/overview/layout';
@@ -47,7 +47,7 @@ export class OverviewLayouts {
   get(projectId: string): OverviewLayoutDto {
     const common = this.#common();
     const own = this.#read(projectId);
-    return { layout: common.layout, revision: 0, ...own, own: own !== null, common };
+    return { layout: common.layout, revision: 0, ...own, own: own !== null && 'layout' in own, common };
   }
 
   /** Saves a project's layout, or with null the common one, unless it changed since `revision`. */
@@ -78,16 +78,16 @@ export class OverviewLayouts {
   }
 
   #common(): SavedLayout {
-    return this.#read(COMMON) ?? { layout: DEFAULT_LAYOUT, revision: 0 };
+    return { layout: DEFAULT_LAYOUT, revision: 0, ...this.#read(COMMON) };
   }
 
-  #read(key: string): SavedLayout | null {
+  #read(key: string): SavedLayout | { unreadable: true } | null {
     const row = this.#db.prepare<[string], { layout: string; revision: number }>('SELECT layout, revision FROM overview_layouts WHERE projectId = ?').get(key);
     if (!row) return null;
     const checked = checkLayout(parse(row.layout));
     if (checked.ok) return { layout: checked.layout, revision: row.revision };
     this.#warnOnce(key, checked.error);
-    return null;
+    return { unreadable: true };
   }
 
   #warnOnce(key: string, error: string): void {

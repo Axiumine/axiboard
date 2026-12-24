@@ -9,6 +9,8 @@ import type { OverviewLayout } from '../overview/types';
 interface SavedLayout {
   layout: OverviewLayout;
   revision: number;
+  /** A layout is saved there that cannot be read (damaged, or of a newer version): another is shown for it, and a save replaces it. */
+  unreadable?: true;
 }
 
 /** What a project shows: its own layout, or the common one while it has none (`own` false, `revision` 0). */

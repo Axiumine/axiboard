@@ -77,6 +77,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 | `chat-find` | document, capture | this | `views/chat/ChatView.tsx` | ⌘F in the Chat (from its composer too) |
 | `shortcut-recorder` | window, capture | both | `views/settings/ShortcutRow.tsx`, while it records | every key |
 | `untitled-save` | document, bubble | this | `views/viewer/untitled-window.tsx` | ⌘S outside the editor |
+| `overview-edit` | document, bubble | this | `views/overview/edit/use-edit-keys.ts`, while an Overview is being edited | arrows (move the widget with the focus), ⇧Arrows (resize it), Delete, ⌘Z and ⇧⌘Z (Ctrl+Y too), Escape (Cancel, or puts back what is dragged) |
 | `tile-view` | window, capture | this | `views/tiles/tile-view.ts` | ⌘⌥Arrows (pane focus) |
 
 ⌘ is Ctrl outside macOS. "this" bindings are not heard in the detached sidebar's window.
@@ -143,7 +144,7 @@ Menu items (`ui/menu-model.ts`): `{ label, icon, hint, danger, disabled, muted, 
 | `views/project-page/` | A project's page: routing of the main area, header, Overview tab and track cards, Plan and Todos, side cards, Settings tab, project window mode |
 | `views/project-flows/`, `views/new-project/` | Track and project flows (rename, attach, snooze, remove …) and their dialogs; New project |
 | `views/sidebar/` | The sidebar in two windows, the Sessions tab's list (`sessions/`), the drop zone, tab tooltips |
-| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool |
+| `views/overview/` | The Session Overview: cards, panel, dock, closed cards, groups, hand tool; and a project's Overview (`OverviewGrid.tsx`), its widgets in a grid. `edit/` composes it: the edits are kept in `open-edits.ts`, outside React, so that none is lost with the page, and whatever takes the user away from the Overview goes through `leave.ts`, which asks before something unsaved is left |
 | `views/sessions-tab/` | A project's Sessions tab (Chat, Terminal or Cards, the bar, drag into the split). The mode is per project and only in memory (`sessionsTabMode`, default Terminal): Chat shows `views/chat/` (hosted by `chat-host.tsx` in `#chat-view`) for the session in focus and hides `#terminals` and `#grid-viewer` (the file panel stays beside it) with the `sessions-chat` class on `#terminal-area`; the terminals stay alive and Terminal refits them through `showSession`. A plain terminal session has no chat: with one in focus the terminal shows and the Chat button is disabled |
 | `views/tiles/`, `views/grid/`, `views/split/` | Split panes (a binary layout tree, `tile-layout-model.ts`), the session grid, starting a session beside another |
 | `views/session-window/` | A session in a window of its own, and the main window's side of it |

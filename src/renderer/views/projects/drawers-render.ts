@@ -16,6 +16,7 @@ import { applyProjectSubline } from './list-rows';
 import { resetOrderRowMarks } from './order-row';
 import { OtherSessionsList, SessionPaneList } from './ProjectList';
 import type { PProject } from './types';
+import { afterOverview } from '../overview/edit/leave';
 import { byIdInPage, queryAllInPage } from '../sidebar/owner-document';
 
 
@@ -174,6 +175,10 @@ export function workingSessionNavRows(): Array<Element | { dataset: { sessionId:
 }
 
 export function selectProject(id: string, { tab }: { tab?: string } = {}): void {
+  afterOverview(() => { selectProjectNow(id, tab); }, { projectId: id, tab });
+}
+
+function selectProjectNow(id: string, tab: string | undefined): void {
   // Moving to another project drops the session that was open: it belongs to
   // the project you left, so it must not stay focused in the one you opened.
   const active = E.activeSessionId ? E.sessionMap.get(E.activeSessionId) : null;

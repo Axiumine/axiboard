@@ -31,9 +31,11 @@ export function newScreen() {
   const labelled = (name: string): Node[] => all(({ props }) => props.accessibilityLabel === name || props['aria-label'] === name);
   const written = (text: string): Node[] => all((node) => isText(node) && textOf(node) === text);
 
-  /** By the name a screen reader gives it, else by its words. */
+  /** By the name a screen reader gives it, else by its words; `at` is for the one after others with the same name. */
   function find(name: string, at = 0): Node {
-    const found = [...labelled(name), ...written(name)][at];
+    const named = labelled(name);
+    const isInside = (node: Node | null): boolean => node !== null && (named.includes(node) || isInside(node.parent));
+    const found = [...named, ...written(name).filter((node) => !isInside(node))][at];
     if (!found) throw new Error(`“${name}” is not on screen. There is: ${texts().join(' | ')} — ${labels().join(' | ')}`);
     return found;
   }

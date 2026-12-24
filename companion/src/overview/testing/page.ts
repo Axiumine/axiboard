@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-import { Alert, type AlertButton, type AlertOptions } from 'react-native';
+import { Alert, BackHandler, type AlertButton, type AlertOptions } from 'react-native';
 import { jest } from '@jest/globals';
 
 import type { Project } from '@/projects/model';
@@ -49,5 +49,20 @@ export function hearAlerts() {
     },
     /** Closes the last one with the back button of Android. */
     dismiss: (): void => last()?.options?.onDismiss?.(),
+  };
+}
+
+/** Who hears the back button of Android, from now until the mocks are restored. */
+export function hearBack() {
+  type Handler = Parameters<typeof BackHandler.addEventListener>[1];
+  let handlers: Handler[] = [];
+  jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, handler) => {
+    handlers.push(handler);
+    return { remove: () => { handlers = handlers.filter((one) => one !== handler); } };
+  });
+  return {
+    count: () => handlers.length,
+    /** The last one that came hears it first. */
+    press: () => handlers.at(-1)?.({} as Parameters<Handler>[0]),
   };
 }

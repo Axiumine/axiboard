@@ -14,17 +14,27 @@ import { added, brief, memorymd, pinned, recentfiles } from './widgets/files';
 import { prs } from './widgets/forge';
 import { changes, graph, heat, repos } from './widgets/git';
 import { hg } from './widgets/hg';
+import { kpi } from './widgets/kpi';
 import { context, nextstep, quiet, working } from './widgets/live-sessions';
-import { phase } from './widgets/plan';
+import { phase, phases, plan, plandone, plansessions } from './widgets/plan';
 import { preload, stale } from './widgets/preload';
+import { actions, memory, note, quota, schedules, tasks } from './widgets/project';
 import { landed, queue, rejected } from './widgets/queue';
 import { changed, later, recent, squads, tracks, unread } from './widgets/session-lists';
 import { waiting } from './widgets/sessions';
 import { folders, lsp, setup, space } from './widgets/settings';
+import { quicktodo, todos, todotrend } from './widgets/todos';
 import { cleanup, worktrees } from './widgets/worktrees';
 
 /** Partial until every widget of the catalogue has its definition. */
 const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
+  kpi,
+  actions,
+  note,
+  tasks,
+  schedules,
+  quota,
+  memory,
   tracks,
   working,
   waiting,
@@ -36,7 +46,14 @@ const WIDGETS: Partial<Record<WidgetId, WidgetDef>> = {
   later,
   squads,
   changed,
+  plan,
   phase,
+  phases,
+  plansessions,
+  plandone,
+  todos,
+  quicktodo,
+  todotrend,
   repos,
   changes,
   graph,

@@ -9,7 +9,9 @@ import { ensureRepoWatch as watchGit } from '../git-graph-service';
 import { ensureRepoWatch as watchHg } from '../hg-graph-watch';
 import { getHandler } from '../ipc-registry';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
+import { clientName } from '../external/client-id';
 import type { DbModule } from '../main-types';
+import { listPendingDiffs } from '../mcp-bridge';
 import { createGitHubLimit, gitHubHostOf, gitHubResetOf } from '../overview/github-limit';
 import { createSourceHub, type SourceHub } from '../overview/hub';
 import { registerOverview } from '../overview/ipc';
@@ -20,6 +22,7 @@ import { pullsReader } from '../overview/readers/forge';
 import { daysReader, gitReader, graphReader } from '../overview/readers/git';
 import { hgReader } from '../overview/readers/hg';
 import { planReader } from '../overview/readers/plan';
+import { planSessionsReader } from '../overview/readers/plan-sessions';
 import { mergedReader, worktreesReader } from '../overview/readers/worktrees';
 import type { OverviewProject } from '../overview/reading';
 import { MARKS_CHANGED, SessionMarks, Visits } from '../overview/visits';
@@ -27,10 +30,11 @@ import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
 import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
+import { projectReaders, type ProjectReadersDeps } from './overview-project-wiring';
 import { queueReaders } from './overview-queue-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
-export interface OverviewWiringDeps extends SessionReadersDeps {
+export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps {
   db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
@@ -59,7 +63,8 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
   const now = Date.now;
   return createSourceHub({
     readers: {
-      plan: planReader,
+      plan: planReader({ sessions, clientName }),
+      planSessions: planSessionsReader({ pendingDiffs: listPendingDiffs, sessions, isArchived: sessionId => !!db.getMeta(sessionId)?.archived }),
       git: gitReader,
       graph: graphReader,
       worktrees: worktreesReader(sessions),
@@ -69,6 +74,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
       pulls: pullsReader,
       ...sessionReaders(deps, { sessions, marks }),
       ...fileReaders(deps, sessions),
+      ...projectReaders(deps, sessions),
       ...queueReaders(db, sessions),
     },
     projectOf(projectId): OverviewProject | null {

@@ -6,6 +6,7 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { Confirmation } from '../../remote/dto';
 import { CATALOG } from '../catalog';
+import { baseName } from '../paths';
 import type { WaitingItem, WaitingSource } from '../sources-sessions';
 import type { Action, IconName, Row, RowButton, WidgetView } from '../types';
 import { fromSources } from '../view-state';
@@ -16,9 +17,6 @@ import { countOf, nameOf } from './session-words';
 /** What a session wants, in words, and the button that answers it. */
 interface Asked { id: string; icon: IconName; detail: string; button: string }
 
-/** The last part of a path, of this computer or of Windows. */
-const fileName = (path: string): string => path.split(/[\\/]/).filter(Boolean).at(-1) ?? path;
-
 function questionText(text: string | null, more: number): string {
   const question = text?.replace(/\s+/g, ' ').trim() || 'asks you something';
   return more > 0 ? `${question} (+${more} more)` : question;
@@ -27,7 +25,7 @@ function questionText(text: string | null, more: number): string {
 function askedBy(item: Exclude<WaitingItem, { kind: 'confirmation' }>): Asked {
   switch (item.kind) {
     case 'question': return { id: item.callId, icon: 'question', detail: questionText(item.text, item.more), button: 'Answer' };
-    case 'diff': return { id: item.diffId, icon: 'file', detail: item.file ? `wants you to review ${fileName(item.file)}` : 'wants you to review a change', button: 'Review' };
+    case 'diff': return { id: item.diffId, icon: 'file', detail: item.file ? `wants you to review ${baseName(item.file)}` : 'wants you to review a change', button: 'Review' };
     case 'permission': return { id: '', icon: 'shield', detail: 'asks for a permission', button: 'Answer' };
     case 'plan': return { id: '', icon: 'phase', detail: 'wants you to approve its plan', button: 'Review' };
     case 'attention': return { id: '', icon: 'session', detail: 'waits for you', button: 'Open' };
@@ -96,4 +94,4 @@ const waiting: WidgetDef = {
   view: input => fromSources(input, ['waiting'], sources => waitingView(sources.waiting, input.now)),
 };
 
-export { waiting };
+export { byAge, waiting };

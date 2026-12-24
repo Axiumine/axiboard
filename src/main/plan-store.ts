@@ -22,6 +22,7 @@
 
 import crypto from 'crypto';
 import * as serializer from '../../shared/src/plan-serializer';
+import { isSession, marksOf, phaseDone, settleMarks, stateBefore, type Before, type PlanMarks } from './plan-marks';
 import type { PlanDb, PlanEntryKind, PlanEntryPatch, PlanEntryRow } from './plan-types';
 
 /** The longest text of a phase, an item or a todo. */
@@ -29,15 +30,16 @@ export const MAX_ENTRY_TEXT = 2000;
 /** The most changes in one update_plan call or apply-plan-ops. */
 export const MAX_OPS = 200;
 
-export interface PlanItemView {
+export interface PlanItemView extends PlanMarks {
   id: string;
   line: number;
   text: string;
   done: boolean;
-  /** A todo's: when it went into the archive. An item has none, it goes with its phase. */
+  /** A todo's: when it was added, and when it went into the archive. An item has no archive of its own, it goes with its phase. */
+  createdAt?: string;
   archivedAt?: string | null;
 }
-export interface PhaseView {
+export interface PhaseView extends PlanMarks {
   id: string;
   title: string;
   line: number;
@@ -134,10 +136,6 @@ export function toLf(text: string): string {
   return text.replace(/\r\n?/g, '\n');
 }
 
-/** A phase is done when it is ticked, or, without a tick of its own, when it has items and all are ticked. */
-const phaseDone = (phase: Pick<PlanEntryRow, 'done'>, items: Pick<PlanEntryRow, 'done'>[]) =>
-  phase.done === 1 || (phase.done === null && items.length > 0 && items.every(item => !!item.done));
-
 /** Where each entry is in the Markdown: the line of its id. */
 const linesOf = (ids: (string | null)[]) => new Map(ids.flatMap((id, line): [string, number][] => (id ? [[id, line]] : [])));
 
@@ -151,7 +149,7 @@ interface Run {
   db: PlanDb; projectId: string; by: string | null; stamp: string; newId: () => string;
   /** Whether the text is limited: what a person, an agent or a phone sends, not what is read from the old files. */
   limits: boolean;
-  all: Map<string, PlanEntryRow>; lists: Map<string, PlanEntryRow[]>;
+  all: Map<string, PlanEntryRow>; lists: Map<string, PlanEntryRow[]>; before: Before;
   refs: Record<string, string>; created: string[]; previous: Record<string, string>; changed: boolean;
   /** The archive is settled once, at the end, from what the changes left: the phases the changes reach, each with whether it was done before them. */
   wasDone: Map<string, boolean>;
@@ -165,7 +163,7 @@ function startRun(start: Pick<Run, 'db' | 'projectId' | 'by' | 'stamp' | 'newId'
   const tree = treeOf(start.db.listPlanEntries(start.projectId).map(row => ({ ...row })));
   const lists = new Map<string, PlanEntryRow[]>([['phase', tree.phases.map(phase => phase.row)], ['todo', tree.todos]]);
   for (const { row, items } of tree.phases) lists.set(`item:${row.id}`, items);
-  return { ...start, all: tree.all, lists, refs: {}, created: [], previous: {}, changed: false, wasDone: new Map(), opened: new Set(), byHand: new Set(), made: new Set() };
+  return { ...start, all: tree.all, lists, before: stateBefore(tree.all), refs: {}, created: [], previous: {}, changed: false, wasDone: new Map(), opened: new Set(), byHand: new Set(), made: new Set() };
 }
 
 function listOf(run: Run, row: Pick<PlanEntryRow, 'kind' | 'phaseId'>): PlanEntryRow[] {
@@ -234,15 +232,17 @@ function settlePhase(run: Run, phase: PlanEntryRow, was: boolean) {
   if (is && !was && !phase.archivedAt) update(run, phase, { archivedAt: run.stamp });
   else if (!is && phase.archivedAt && (was || run.opened.has(phase.id))) update(run, phase, { archivedAt: null });
 }
-function settleArchive(run: Run) {
+/** What the changes left: the archive, then the date and the author of what they closed. */
+function settle(run: Run) {
   for (const [phaseId, was] of run.wasDone) {
     const phase = run.all.get(phaseId);
     if (phase && !phase.deletedAt && !run.byHand.has(phaseId)) settlePhase(run, phase, was);
   }
+  settleMarks(run);
 }
 
 function link(run: Run, row: PlanEntryRow) {
-  if (run.by) run.db.insertPlanLink({ projectId: run.projectId, file: row.kind === 'todo' ? 'todos' : 'plan', itemText: row.text, sessionId: run.by, kind: 'ticked', at: run.stamp, entryId: row.id });
+  if (isSession(run.by)) run.db.insertPlanLink({ projectId: run.projectId, file: row.kind === 'todo' ? 'todos' : 'plan', itemText: row.text, sessionId: run.by, kind: 'ticked', at: run.stamp, entryId: row.id });
 }
 
 function newRow(run: Run, kind: PlanEntryKind, phaseId: string | null, fields: NewEntry): PlanEntryRow {
@@ -250,7 +250,7 @@ function newRow(run: Run, kind: PlanEntryKind, phaseId: string | null, fields: N
     id: run.newId(), projectId: run.projectId, kind, phaseId, position: 0, text: entryText(fields.text, run.limits),
     done: kind === 'phase' && (fields.done ?? null) === null ? null : Number(!!fields.done),
     createdAt: run.stamp, createdBy: run.by, updatedAt: run.stamp, updatedBy: run.by, deletedAt: null,
-    archivedAt: kind === 'todo' && fields.done ? run.stamp : null,
+    archivedAt: kind === 'todo' && fields.done ? run.stamp : null, doneAt: null, doneBy: null,
   };
 }
 
@@ -387,18 +387,18 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
       text: phase.text,
       done: phase.done === null ? null : !!phase.done,
       isDone: phaseDone(phase, items),
-      archivedAt: phase.archivedAt,
-      items: items.map(item => ({ id: item.id, text: item.text, done: !!item.done })),
+      kept: { archivedAt: phase.archivedAt, ...marksOf(phase, phaseDone(phase, items)) },
+      items: items.map(item => ({ id: item.id, text: item.text, done: !!item.done, ...marksOf(item, !!item.done) })),
     }));
-    const todos = tree.todos.map(todo => ({ id: todo.id, text: todo.text, done: !!todo.done, archivedAt: todo.archivedAt }));
+    const todos = tree.todos.map(todo => ({ id: todo.id, text: todo.text, done: !!todo.done, createdAt: todo.createdAt, archivedAt: todo.archivedAt, ...marksOf(todo, !!todo.done) }));
     const tracker = serializer.renderTracker(phases);
     const todoText = serializer.renderTodos(todos);
     const trackerLines = linesOf(tracker.ids);
     const todoLines = linesOf(todoText.ids);
     const phaseViews: PhaseView[] = phases.map(phase => {
-      const items = phase.items.map(item => ({ id: item.id, line: Number(trackerLines.get(item.id)), text: item.text, done: item.done }));
+      const items = phase.items.map(item => ({ ...item, line: Number(trackerLines.get(item.id)) }));
       const ticked = items.filter(item => item.done).length;
-      return { id: phase.id, title: phase.text, line: Number(trackerLines.get(phase.id)), headingDone: phase.done, items, ticked, done: phase.isDone, archivedAt: phase.archivedAt };
+      return { id: phase.id, title: phase.text, line: Number(trackerLines.get(phase.id)), headingDone: phase.done, items, ticked, done: phase.isDone, ...phase.kept };
     });
     const archivedPhases = phaseViews.filter(phase => phase.archivedAt);
     const archivedTodos = todos.filter(todo => todo.archivedAt);
@@ -409,7 +409,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
         total: phaseViews.length,
         next: phaseViews.find(phase => !phase.done && !phase.archivedAt) || null,
       },
-      todos: todos.map(todo => ({ id: todo.id, line: Number(todoLines.get(todo.id)), text: todo.text, done: todo.done, archivedAt: todo.archivedAt })),
+      todos: todos.map(todo => ({ ...todo, line: Number(todoLines.get(todo.id)) })),
       archive: {
         phases: archivedPhases.length,
         phasesDone: archivedPhases.filter(phase => phase.done).length,
@@ -478,7 +478,7 @@ export function createPlanStore({ db, now = () => new Date().toISOString(), newI
       result = db.planTransaction((): OpsResult => {
         const run = startRun({ db, projectId, by, limits, stamp: now(), newId });
         for (const op of ops) applyOp(run, op);
-        settleArchive(run);
+        settle(run);
         return { ok: true, changed: run.changed, ids: run.refs, created: run.created, previous: run.previous };
       });
     } catch (err) {

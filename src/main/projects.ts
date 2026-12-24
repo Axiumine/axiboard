@@ -24,9 +24,11 @@ import path from 'path';
 import crypto from 'crypto';
 import { pathToFileURL } from 'url';
 import { createPlanStore, type PlanOp, type PlanStore } from './plan-store';
+import { entryNamed } from './plan-marks';
 import { shareAware } from './hg-share-detach';
 import { BACKUP_DIR, PLAN_FILES, createPlanMigration, readPlanSteps } from './plan-migration';
 import type { PlanFile, PlanMigration } from './plan-migration';
+import type { PlanLinkInsert } from './plan-types';
 import { planLineText } from './remote-plan';
 import { writeFileThrough } from './atomic-write';
 import { isInside, realOrResolved } from './real-path';
@@ -49,6 +51,7 @@ import {
   recordScheduleRun, resolveScheduleLaunch, scheduleNode, updateSchedule,
 } from './project-schedules';
 import type { ScheduleRow, SchedulesDb } from './project-schedules';
+import { GENERATED_NOTE, isWritten, NOTE_FILE } from './project-note';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -165,6 +168,8 @@ interface ProjectRow {
   icon: string | null;
   /** Where its plan is: 'files' until plan-migration.ts moved it, then 'db'. */
   planStore?: string | null;
+  /** From when what is closed in its plan has its date (plan-marks.ts). */
+  planDatesSince?: string | null;
 }
 
 interface ProjectFolderRow {
@@ -229,15 +234,6 @@ interface TrackInput {
   created: string;
 }
 
-interface PlanLinkInput {
-  projectId: string;
-  file: string;
-  itemText: string;
-  sessionId: string;
-  kind: string;
-  at?: string | null;
-}
-
 type Patch = Record<string, unknown>;
 
 /** The db.js methods this module calls. */
@@ -249,7 +245,7 @@ interface ProjectsDb extends SchedulesDb {
   insertProject(row: ProjectInput): void;
   updateProject(id: string, patch: Patch): number;
   deleteProject(id: string, clean?: () => void): void;
-  insertPlanLink(row: PlanLinkInput): void;
+  insertPlanLink(row: PlanLinkInsert): void;
   listPlanLinks(projectId: string): PlanLinkRow[];
   listProjectFolders(projectId: string): ProjectFolderRow[];
   listAllProjectFolders(): ProjectFolderRow[];
@@ -642,15 +638,7 @@ function applyTemplate(template: { dir: string }, root: string, vars: Record<str
   return header;
 }
 
-const NOTE_FILE = 'note.md';
-// What older versions wrote in a new note: its title and nothing else.
-const GENERATED_NOTE = /^# [^\n]* note\s*$/;
-
-/** True when the note holds something of the user's: not empty, and not only the title it was once made with. */
-function hasNote(root: string) {
-  const text = readTextOrEmpty(path.join(root, NOTE_FILE));
-  return !!text.trim() && !GENERATED_NOTE.test(text);
-}
+const hasNote = (root: string) => isWritten(readTextOrEmpty(path.join(root, NOTE_FILE)));
 
 /** A note that still holds only the title it was made with is emptied: the pad is the user's. */
 function emptyUntouchedNote(filePath: string) {
@@ -2084,6 +2072,7 @@ function readProjectPlan(projectId: string, { archive = true }: { archive?: bool
     hasTracker: shot.plan.phases.length > 0,
     hasTodos: shot.todos.length > 0,
     store: 'db',
+    datesSince: project.planDatesSince ?? null,
     migrationError: null,
     backupDir: migration.backupDir(project.id),
   };
@@ -2267,7 +2256,11 @@ function planTools() {
 /** Remember which session started or finished an item (of the plan, the todos, the issues, or GitLab's merge requests and issues). */
 function recordPlanLink(projectId: string, kind: string, itemText: unknown, sessionId: string | null | undefined, linkKind: string) {
   if (!db.getProject(projectId) || !itemText || !sessionId) return false;
-  db.insertPlanLink({ projectId, file: ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan', itemText: String(itemText), sessionId, kind: linkKind, at: new Date().toISOString() });
+  const file = ['todos', 'issues', 'gitlab-mrs', 'gitlab-issues'].includes(kind) ? kind : 'plan';
+  // The entry too: a new text does not lose the session.
+  const text = String(itemText);
+  const entryId = planStore && entryNamed(planStore.snapshot(projectId), file, text);
+  db.insertPlanLink({ projectId, file, itemText: text, sessionId, kind: linkKind, at: new Date().toISOString(), entryId });
   return true;
 }
 

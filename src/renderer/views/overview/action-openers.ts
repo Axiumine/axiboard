@@ -7,20 +7,27 @@ import { wantJob } from '../factory/pending-job';
 import { wantMr } from '../gitlab/mrs/wanted-mr';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectFilesFolder } from '../project-page/project-files';
+import { wantPhase } from '../project-page/wanted-phase';
 import { call } from '../project-page/shell-page';
 import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
-import { GIT_OPENERS, rowIsOld, showRepositories } from './git-openers';
+import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
 import { openFile, writeFile } from './open-file';
+import { PROJECT_OPENERS } from './project-openers';
 import { SESSION_OPENERS } from './session-openers';
 
-/** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
-const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<boolean> => showRepositories(run, { view, repoPath }, want);
+/** The Plan tab, on a phase. */
+async function showPhase(run: Run, id: string): Promise<boolean> {
+  if (!await wantPhase(run.project, id)) throw new Gone('This phase is no longer in the plan.');
+  return showTab(run, 'plan');
+}
 
+/** A tab, and in it the view, the thing or the folder that is named. */
 function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<boolean> {
-  if ((tab === 'git' || tab === 'hg') && view) return showRepositories(run, { vcs: tab, view, repoPath });
+  if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
+  if (view && tab === 'plan') return showPhase(run, view);
   return showTab(run, tab, () => { if (tab === 'files' && repoPath) selectFilesFolder(run.project, repoPath); });
 }
 
@@ -73,4 +80,5 @@ export const OPENERS: Handlers = {
   'review-activity': (_, { project }) => { scheduleReview(project); },
   // The app has no login of its own: the view says how to sign in, with the command of the service.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
+  ...PROJECT_OPENERS,
 };

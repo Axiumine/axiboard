@@ -7,6 +7,7 @@ import { ScreenKeyboardSpacer } from '@/components/composer/ScreenKeyboardSpacer
 import { StartSheet, type StartRequest } from '@/components/project/StartSheet';
 import { useTabScroll } from '@/components/project/useTabScroll';
 import { usePullRefresh } from '@/components/PullRefresh';
+import { Sheet, type SheetOption } from '@/components/Sheet';
 import { buildKeyOf, itemKeyOf } from '@/factory/mark-model';
 import { useFactoryMarks } from '@/factory/mark-queries';
 import { useScreenShown } from '@/layout/shown';
@@ -22,6 +23,7 @@ import { refreshSources, useSources } from '@/overview/queries';
 import type { Project } from '@/projects/model';
 import { ProjectSessionContext, useOpenSession } from '@/projects/open-session';
 import type { ProjectTab } from '@/projects/tabs';
+import { ON_COMPUTER } from '@/shell/words';
 import { useAppActive } from '@/terminal/app-active';
 import { colors, spacing } from '@/theme';
 import { CATALOG, type WidgetId } from '@axiboard/shared/overview/catalog';
@@ -32,6 +34,7 @@ import { sourcesOf, viewOf, WIDGETS } from '@axiboard/shared/overview/registry';
 import type { Placed } from '@axiboard/shared/overview/types';
 import type { WidgetInput } from '@axiboard/shared/overview/widget';
 import { ActionButton, type RunAction } from './bodies/parts';
+import { FieldName } from './bodies/TodoField';
 import { Later } from './Later';
 import { OWN } from './own';
 import { WidgetCard } from './WidgetCard';
@@ -69,18 +72,20 @@ function WidgetView({ id, frame, project, sources, now, sight, run }: WidgetProp
   const onAction: RunAction = (action, from) => run(id, action, from);
   const Own = OWN[id];
   return (
-    <WidgetCard
-      def={WIDGETS[id] ?? CATALOG[id]}
-      view={viewOf(id, { sources, now }, reportOnce)}
-      h={h}
-      grows={grows}
-      width={width}
-      style={top === undefined ? null : { position: 'absolute', left, top, height }}
-      now={now}
-      own={Own && ((room, inside) => <Own project={project} sources={sources} now={now} room={room} width={inside} scale={scale} onAction={onAction} />)}
-      onHeight={(measured) => sight.measured(id, measured)}
-      onAction={onAction}
-    />
+    <FieldName value={`${project.id}:${id}`}>
+      <WidgetCard
+        def={WIDGETS[id] ?? CATALOG[id]}
+        view={viewOf(id, { sources, now }, reportOnce)}
+        h={h}
+        grows={grows}
+        width={width}
+        style={top === undefined ? null : { position: 'absolute', left, top, height }}
+        now={now}
+        own={Own && ((room, inside) => <Own project={project} sources={sources} now={now} room={room} width={inside} scale={scale} onAction={onAction} />)}
+        onHeight={(measured) => sight.measured(id, measured)}
+        onAction={onAction}
+      />
+    </FieldName>
   );
 }
 
@@ -104,18 +109,26 @@ function Instead({ message, isEmpty, onAgain }: { message: string | null; isEmpt
 /** Runs the actions of the widgets on this page, with the sheet that some of them open. */
 function useActions(project: Project, tabs: readonly ProjectTab[], selectTab: (tab: ProjectTab) => void): { run: WidgetProps['run']; sheet: ReactElement } {
   const [start, setStart] = useState<StartRequest | null>(null);
+  const [choice, setChoice] = useState<{ title: string; options: SheetOption[] } | null>(null);
   const factory = useFactoryMarks(project.id);
   const openSession = useOpenSession();
   const hasSessions = useContext(ProjectSessionContext) !== null;
   const page: OverviewPage = {
     project, tabs, openSession, selectTab, hasSessions,
+    choose: (title, options) => setChoice({ title, options }),
     start: (request, id) => setStart({ ...request, factoryKey: buildKeyOf(factory, itemKeyOf(request.planItem.file === 'plan' ? 'plan' : 'todo', id)) }),
   };
   // What is pressed finds the page as it is then: the widgets are not drawn again for it.
   const latest = useRef(page);
   useEffect(() => { latest.current = page; });
   const run = useCallback<WidgetProps['run']>((id, action, from) => runAction(latest.current, action, { ...from, sources: sourcesOf(id) }), []);
-  return { run, sheet: <StartSheet project={project} start={start} onClose={() => setStart(null)} /> };
+  const sheets = (
+    <>
+      <StartSheet project={project} start={start} onClose={() => setStart(null)} />
+      <Sheet visible={choice !== null} title={choice?.title ?? ''} options={choice?.options ?? []} onClose={() => setChoice(null)} />
+    </>
+  );
+  return { run, sheet: sheets };
 }
 
 type OverviewProps = {
@@ -162,7 +175,8 @@ export function Overview({ project, active, tabs, onSelectTab, onRefresh }: Over
         onScroll={(event) => sight.scrolled(event.nativeEvent.contentOffset.y)}
         scrollEventThrottle={100}
         contentContainerStyle={styles.content}
-        keyboardDismissMode="on-drag"
+        // On a computer every scroll counts as a drag, the page's own to show what is being written too: the field would lose the focus.
+        keyboardDismissMode={ON_COMPUTER ? 'none' : 'on-drag'}
         automaticallyAdjustKeyboardInsets={Platform.OS === 'ios'}
       >
         <Instead message={layout.state === 'error' ? layout.message : null} isEmpty={layout.state === 'ready' && !frames.length} onAgain={layout.readAgain} />

@@ -2047,7 +2047,7 @@ const factory = createFactory(ipcMain, {
   dataDir: dbModule.DATA_DIR, db: dbModule.database, listProjects: () => dbModule.listProjects(), log, emit, addSink, wrappers: { guarded }, projects, claudeAccounts, notifications: userNotifications,
   sessionLauncher, shell: { resolveShell, isWslShell, claudeAccountPrefix, effectiveShellProfileId }, cleanPtyEnv, isTokenVar, getSetting, setSetting, cbm: cbmClient, knowledge, queue: mergeQueue.factoryQueue(),
 });
-createOverview(ipcMain, { db: dbModule, wrappers: { guarded }, emit, addSink, activeSessions, log }); // A project's Overview (app/overview-wiring.ts).
+createOverview(ipcMain, { db: dbModule, wrappers: { guarded }, emit, addSink, activeSessions, log, activity: activity.service, claudeAccounts, env: cleanPtyEnv, harnessEnabled }); // A project's Overview (app/overview-wiring.ts).
 app.whenReady().then(() => runStartup(log, [
   ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],
   // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).

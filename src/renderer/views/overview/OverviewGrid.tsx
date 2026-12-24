@@ -14,6 +14,7 @@ import { reportError } from '../../app/report-error';
 import { useNow } from '../factory/use-now';
 import type { PProject } from '../projects/types';
 import type { RunAction } from './bodies/parts';
+import { FieldName } from './bodies/TodoField';
 import { cellsOf, type Cell } from './cells';
 import { gridDeps } from './grid-deps';
 import { OWN } from './own';
@@ -42,7 +43,11 @@ function WidgetView({ id, cell, project, sources, now }: WidgetProps): ReactElem
   const onAction = useCallback<RunAction>((action, from) => gridDeps.runAction(project, action, { ...from, sources: sourcesOf(id) }), [project, id]);
   const Own = OWN[id];
   const own = Own && ((room: number) => <Own project={project} sources={sources} now={now} room={room} onAction={onAction} />);
-  return <WidgetCard def={def} view={viewOf(id, { sources, now }, reportOnce)} h={cell.h} grows={cell.grows} style={cell.style} now={now} {...(own && { own })} onAction={onAction} />;
+  return (
+    <FieldName value={`${project.id}:${id}`}>
+      <WidgetCard def={def} view={viewOf(id, { sources, now }, reportOnce)} h={cell.h} grows={cell.grows} style={cell.style} now={now} {...(own && { own })} onAction={onAction} />
+    </FieldName>
+  );
 }
 
 /** Drawn again when it moved, its project changed, time went by, or one of its own sources did. */

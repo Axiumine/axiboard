@@ -134,8 +134,8 @@ function Content({ def, view, room, width, own, onAction }: ContentProps) {
   switch (body.kind) {
     case 'rows': return <Rows body={body} total={view.total ?? body.rows.length} isLeast={isLeast} width={width} {...common} />;
     case 'figures': return <Figures figures={body.figures} width={width} {...common} />;
-    case 'bars': return <Bars bars={body.bars} as={body.as} {...common} />;
-    case 'strip': return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} height={room} width={width} onAction={onAction} />;
+    case 'bars': return <Bars bars={body.bars} as={body.as} series={body.series} width={width} {...common} />;
+    case 'strip': return <Strip cells={body.cells} rowsPerColumn={body.rowsPerColumn} caption={body.caption} title={def.title} height={room} width={width} onAction={onAction} />;
     case 'text': return <Lines lines={body.lines} title={def.title} height={room} width={width} />;
     case 'own': return own?.(room, width);
   }
@@ -144,7 +144,7 @@ function Content({ def, view, room, width, own, onAction }: ContentProps) {
 type BodyProps = Pick<CardProps, 'def' | 'view' | 'own' | 'onAction'> & { room: number; width: number; low: boolean };
 
 function CardBody({ def, view, room, width, low, own, onAction }: BodyProps) {
-  const { fit } = useCardScale();
+  const { fit, widthOf } = useCardScale();
   if (view.state === 'loading') return <Skeleton shape={def.shape ?? 'rows'} room={room} />;
   const { ready } = readOf(view);
   if (!ready) return view.state === 'ready' ? null : <Message title={def.title} isTrouble={view.state === 'error'} room={room} width={width} low={low} onAction={onAction} {...view} act={view.act} />;
@@ -152,7 +152,11 @@ function CardBody({ def, view, room, width, low, own, onAction }: BodyProps) {
   return (
     <>
       <Content def={def} view={ready} room={room - height} width={width} own={own} onAction={onAction} />
-      {note ? <CardText style={[styles.note, { height: fit.heights.line }]} numberOfLines={1}>{note}</CardText> : null}
+      {note ? (
+        <Whole title={def.title} text={note} isCut={widthOf(note, 13) > width} style={{ height: fit.heights.line }}>
+          <CardText style={[styles.note, { height: fit.heights.line }]} numberOfLines={1}>{note}</CardText>
+        </Whole>
+      ) : null}
       {trouble ? <TroubleLine title={def.title} trouble={trouble} saysWhy={saysWhy} width={width} onAction={onAction} /> : null}
     </>
   );

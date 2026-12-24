@@ -2,12 +2,13 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Rows: a figure, a text, what is good to know of it, and what can be done. The ones that fit, each of them whole.
 import { useState } from 'react';
-import type { KeyboardEvent, MouseEvent, SubmitEvent, ReactElement } from 'react';
-import { allOf, isTall, linesOf, partsOf, placeRows, type RowsBody } from '../../../../../shared/src/overview/content';
+import type { KeyboardEvent, MouseEvent, ReactElement } from 'react';
+import { allOf, isTall, linesOf, placeRows, roomIn, type RowsBody } from '../../../../../shared/src/overview/content';
 import type { Action, Row } from '../../../../../shared/src/overview/types';
 import { cardFit } from '../fit';
 import { Figures } from './Figures';
 import { ActionButton, isSecondPress, Mark, More, toneClass, useRunning, type RunAction } from './parts';
+import { TodoField } from './TodoField';
 
 /** `lines` is how many its detail may take, when it is tall. */
 type RowTextProps = Readonly<{ row: Row; tall: boolean; lines: number }>;
@@ -80,30 +81,13 @@ function RowLine({ row, tall, lines, onAction }: RowTextProps & Readonly<{ onAct
   );
 }
 
-/** Enter adds the todo; the text stays when it could not be added. */
-function TodoField({ onAction }: Readonly<{ onAction: RunAction }>): ReactElement {
-  const [text, setText] = useState('');
-  const [isRunning, run] = useRunning();
-  const add = (event: SubmitEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    const anchor = event.currentTarget;
-    const wanted = text.trim();
-    if (wanted) run(async () => { if (await onAction({ op: 'add-todo', text: wanted }, { anchor, confirm: undefined })) setText(''); });
-  };
-  return (
-    <form className="ov-w-field" onSubmit={add}>
-      <input type="text" className="ws-input" placeholder="Add a todo" aria-label="Add a todo" value={text} readOnly={isRunning} aria-busy={isRunning || undefined} onChange={event => setText(event.currentTarget.value)} />
-    </form>
-  );
-}
-
 type RowsProps = Readonly<{ body: RowsBody; height: number; title: string; total: number; isLeast: boolean; opens: Action | null; onAction: RunAction }>;
 
 const heightOf = (row: Row): number => (isTall(row) ? cardFit.heights.tall : cardFit.heights.row);
 
 export function Rows({ body, height, title, total, isLeast, opens, onAction }: RowsProps): ReactElement {
   const { rows, heading, figures } = body;
-  const { room, parts } = cardFit.roomForRows(height, partsOf(body));
+  const { room, parts, none } = roomIn(cardFit, body, height);
   const { from, count, more, allShort, lines } = placeRows(cardFit, rows, { room, total, heightOf });
   return (
     <>
@@ -112,6 +96,7 @@ export function Rows({ body, height, title, total, isLeast, opens, onAction }: R
       {count > 0
         ? <ul className="ov-w-rows">{rows.slice(from, from + count).map(row => <RowLine key={row.key} row={row} tall={!allShort && isTall(row)} lines={linesOf(row, lines)} onAction={onAction} />)}</ul>
         : null}
+      {none ? <p className="ov-w-none">{none}</p> : null}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />
       {parts.includes('field') ? <TodoField onAction={onAction} /> : null}
     </>

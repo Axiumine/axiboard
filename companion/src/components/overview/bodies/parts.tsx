@@ -70,12 +70,14 @@ type ActionAreaProps = {
   pressedStyle?: StyleProp<ViewStyle>;
   /** Not now: what is there may have just come under the finger. */
   held?: boolean;
+  /** What a long press does (explain.ts, `wholeText`). */
+  longPress?: { onLongPress: () => void; accessibilityHint: string };
   onAction: RunAction;
   children?: ReactNode | ((isRunning: boolean) => ReactNode);
 };
 
 /** A part of a card that runs an action: paler while it runs, when it does nothing else. */
-export function ActionArea({ action, from = {}, label, style, pressedStyle = styles.pressed, held = false, onAction, children }: ActionAreaProps) {
+export function ActionArea({ action, from = {}, label, style, pressedStyle = styles.pressed, held = false, longPress, onAction, children }: ActionAreaProps) {
   const [isRunning, run] = useRunning();
   return (
     <Pressable
@@ -85,6 +87,7 @@ export function ActionArea({ action, from = {}, label, style, pressedStyle = sty
       accessibilityLabel={label}
       aria-disabled={isRunning || held}
       aria-busy={isRunning}
+      {...longPress}
     >
       {typeof children === 'function' ? children(isRunning) : children}
     </Pressable>
@@ -98,19 +101,30 @@ type ActionButtonProps = Omit<ActionAreaProps, 'style' | 'pressedStyle' | 'child
   label?: string;
   /** Drawn as a button, in the content; else as the text of a link. */
   boxed?: boolean;
+  /** In place of the text, where there is no room for it. */
+  icon?: Exclude<IconName, 'dot'> | undefined;
 };
 
+type ButtonFaceProps = Pick<ActionButtonProps, 'text' | 'icon' | 'boxed'> & { isRunning?: boolean };
+
+/** What is seen of a button, in an area as high as a finger needs. */
+export function ButtonFace({ text, icon, boxed = false, isRunning = false }: ButtonFaceProps) {
+  const { button, font } = useCardScale();
+  return (
+    <View style={boxed ? [styles.box, { height: button }] : null}>
+      {icon
+        ? <Ionicons name={WIDGET_ICONS[icon]} size={font(18)} color={colors.text} />
+        : <CardText style={[styles.buttonText, boxed && styles.boxText]} numberOfLines={1}>{text}</CardText>}
+      {isRunning ? <ActivityIndicator size="small" color={colors.accent} style={StyleSheet.absoluteFill} /> : null}
+    </View>
+  );
+}
+
 /** A button with a text, as high as a finger needs; a ring turns over it while it runs. */
-export function ActionButton({ text, confirm, label = text, boxed = false, ...area }: ActionButtonProps) {
-  const { button } = useCardScale();
+export function ActionButton({ text, icon, confirm, label = text, boxed = false, ...area }: ActionButtonProps) {
   return (
     <ActionArea {...area} from={{ label: text, confirm }} label={label} style={boxed ? styles.boxedArea : styles.linkArea} pressedStyle={styles.faded}>
-      {(isRunning) => (
-        <View style={boxed ? [styles.box, { height: button }] : null}>
-          <CardText style={[styles.buttonText, boxed && styles.boxText]} numberOfLines={1}>{text}</CardText>
-          {isRunning ? <ActivityIndicator size="small" color={colors.accent} style={StyleSheet.absoluteFill} /> : null}
-        </View>
-      )}
+      {(isRunning) => <ButtonFace text={text} icon={icon} boxed={boxed} isRunning={isRunning} />}
     </ActionArea>
   );
 }

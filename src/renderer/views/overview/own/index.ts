@@ -6,8 +6,10 @@ import type { WidgetId } from '../../../../../shared/src/overview/catalog';
 import type { WidgetInput } from '../../../../../shared/src/overview/widget';
 import type { PProject } from '../../projects/types';
 import type { RunAction } from '../bodies/parts';
+import { Actions } from './Actions';
 import { Added } from './Added';
 import { Graph } from './Graph';
+import { QuickTodo } from './QuickTodo';
 import { Tracks } from './Tracks';
 
 export type OwnProps = Readonly<{
@@ -21,7 +23,9 @@ export type OwnProps = Readonly<{
 }>;
 
 export const OWN: Partial<Record<WidgetId, ComponentType<OwnProps>>> = {
+  actions: Actions,
   tracks: Tracks,
   graph: Graph,
   added: Added,
+  quicktodo: QuickTodo,
 };

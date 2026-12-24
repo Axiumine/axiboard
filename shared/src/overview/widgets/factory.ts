@@ -4,7 +4,7 @@
 // jobs that run, how it goes on, and what it did since the user last looked at its tab.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import { isLocalReady, jobCostText, needsYou, prReady, queuedNote, reportGroups, stageLabelOf, type ReportGroup } from '../../factory-board-model';
+import { formatCost, isLocalReady, jobCostText, needsYou, prReady, queuedNote, reportGroups, stageLabelOf, type ReportGroup } from '../../factory-board-model';
 import { isSpecReview } from '../../factory-job-actions';
 import { autonomyInfo, REASON_LABELS } from '../../factory-labels';
 import { RUN_TEXT, runChips, runHeadline } from '../../factory-run-text';
@@ -127,8 +127,8 @@ const fjobs: WidgetDef = {
   }),
 };
 
-/** What a provider told that it cost. */
-const paid = (usd: number, unpriced = 0): string => costText({ usd, billing: 'own', unpriced });
+/** What the CLIs told that the runs cost; a run without a cost has no price to name, only that there is more. */
+const spentText = (usd: number, unmeasured: number): string => costText({ cli: 'claude', usd, billing: 'own', unpriced: unmeasured ? ['not measured'] : [] });
 
 /** The spending of today against its cap or, without one, the jobs that started. From midnight on it is another day. */
 function todayRow({ today: { started, most, spending, until } }: FactorySource, now: number): Row {
@@ -136,7 +136,7 @@ function todayRow({ today: { started, most, spending, until } }: FactorySource, 
   if (!spending) return { key: 'today', icon: 'job', text: `${isOver ? 0 : started} of ${countOf(most, 'job')} today`, open: FACTORY };
   const { usd, unmeasured } = isOver ? { usd: 0, unmeasured: 0 } : spending;
   return {
-    key: 'today', icon: 'money', text: `${paid(usd, unmeasured)}${usd && unmeasured ? '+' : ''} of ${paid(spending.cap)} today`,
+    key: 'today', icon: 'money', text: `${spentText(usd, unmeasured)} of ${formatCost(spending.cap)} today`,
     ...(unmeasured > 0 && { detail: `The cost of ${countOf(unmeasured, 'run')} is not measured` }), open: FACTORY,
   };
 }

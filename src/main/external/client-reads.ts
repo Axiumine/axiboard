@@ -89,8 +89,8 @@ export function createClientReads(sources: ExternalSources, view: ClientView, qu
   const { host } = sources;
   const { caller, projects, reads, scope } = view;
   const { readPlan, readEveryPlan, updatePlan } = createPlanControl({
-    // The plan's history names sessions: a change of such an app is nobody's there.
-    plans: host.plans, listProjects: () => projects.listProjects(), projectOf: () => null, writerOf: () => null, refuse,
+    // What such an app closes is under its own id (plan-marks.ts): it has no session to name.
+    plans: host.plans, listProjects: () => projects.listProjects(), projectOf: () => null, refuse,
   });
   const readTasks = createReadTasks({ app: host.app, taskFolders: createTaskFolders({ app: host.app, projects, reads, scope, refuse }), refuse });
 

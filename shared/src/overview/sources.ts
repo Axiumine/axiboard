@@ -28,22 +28,23 @@
 //   deploy           deployments                gitlab           gitlab
 //   quota            quota
 //
-// Not in the design's list: added, folders, cost, hg.
+// Not in the design's list: added, folders, cost, planSessions, hg.
 //
 // Read again, by kind:
-//   now:     plan, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes, marks,
-//            visits, recent, added, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
+//   now:     plan, planSessions, waiting, sessions, note, tasks, schedules, processes, tree, sessionPulls, later, changes,
+//            marks, visits, recent, added, pinned, memoryFile, brief, env, restart, lsp, setup, folders, queue, factory
 //   heavy:   cost, signs, space, git, graph, worktrees, merged (10 minutes), days, hg, activity, graphs, architecture
 //   network: pulls, mine, overlaps (5 minutes), issues, myIssues, runs, deployments, gitlab, quota
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
-import type { ProjectPlan } from '../remote/dto';
 import type { PullRequest } from '../remote/dto-review';
 import type {
   AddedSource, BriefSource, EnvSource, FoldersSource, LspSource, MemoryFileSource, PinnedSource, RecentSource, RestartSource, SetupSource, SpaceSource,
 } from './sources-files';
 import type { FactorySource } from './sources-factory';
 import type { DaysSource, GitSource, GraphSource, HgSource, MergedSource, WorktreesSource } from './sources-git';
+import type { PlanSessionsSource, PlanSource } from './sources-plan';
+import type { CostSource, NoteSource, ProcessesSource, QuotaSource, SchedulesSource, TasksSource } from './sources-project';
 import type { QueueSource } from './sources-queue';
 import type {
   ChangesSource, LaterSource, MarksSource, SessionPullsSource, SessionsSource, SignsSource, TreeSource, WaitingItem, WaitingSource,
@@ -102,7 +103,8 @@ type RepoPart<T> = {
 type PullsSource = { parts: RepoPart<PullItem>[] };
 
 interface SourceData {
-  plan: ProjectPlan;
+  plan: PlanSource;
+  planSessions: PlanSessionsSource;
   waiting: WaitingSource;
   sessions: SessionsSource;
   tree: TreeSource;
@@ -131,6 +133,12 @@ interface SourceData {
   days: DaysSource;
   hg: HgSource;
   pulls: PullsSource;
+  note: NoteSource;
+  tasks: TasksSource;
+  schedules: SchedulesSource;
+  processes: ProcessesSource;
+  cost: CostSource;
+  quota: QuotaSource;
 }
 
 type SourceName = keyof SourceData;
@@ -138,6 +146,7 @@ type SourceName = keyof SourceData;
 /** How a text on screen names each source: "Could not read the pull requests". */
 const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   plan: 'the plan',
+  planSessions: 'the sessions of the plan',
   waiting: 'what waits for you',
   sessions: 'the sessions',
   tree: 'the list of the sessions',
@@ -166,6 +175,12 @@ const SOURCE_LABELS: Readonly<Record<SourceName, string>> = {
   days: 'the days of the commits',
   hg: 'the Mercurial repositories',
   pulls: 'the pull requests',
+  note: 'the note',
+  tasks: 'the tasks',
+  schedules: 'the schedules',
+  processes: 'the memory and the CPU',
+  cost: 'the costs',
+  quota: 'the plan usage',
 };
 
 /** What reading it takes, which says when it is read again: a moment, a while on this computer, or an answer from the network. */
@@ -173,8 +188,14 @@ type SourceKind = 'now' | 'heavy' | 'network';
 
 const SOURCE_KINDS = {
   plan: 'now',
+  planSessions: 'now',
   waiting: 'now',
   sessions: 'now',
+  note: 'now',
+  tasks: 'now',
+  schedules: 'now',
+  processes: 'now',
+  cost: 'heavy',
   tree: 'now',
   sessionPulls: 'now',
   later: 'now',
@@ -201,31 +222,54 @@ const SOURCE_KINDS = {
   days: 'heavy',
   hg: 'heavy',
   pulls: 'network',
+  quota: 'network',
 } as const satisfies Readonly<Record<SourceName, SourceKind>>;
 
 /**
- * The sources that an app with their widgets on screen asks for every minute. Those of repositories, as the computer keeps
- * an eye on them while somebody asks for them: it stops 2 minutes after the last time, and gives what is known when nothing
- * changed. And those of files, as no event says that something outside the app wrote one.
+ * The sources of repositories the computer keeps an eye on, while somebody asks for them: it stops 2 minutes after the last
+ * time. So an app with their widgets on screen asks for them every minute, and is given what is known when nothing changed.
  */
-const WATCHED_SOURCES: ReadonlySet<SourceName> = new Set([
-  'git', 'graph', 'worktrees', 'merged', 'days', 'hg',
-  'recent', 'added', 'pinned', 'memoryFile', 'brief', 'env', 'restart', 'setup', 'folders',
-]);
+const WATCHED_SOURCES: ReadonlySet<SourceName> = new Set(['git', 'graph', 'worktrees', 'merged', 'days', 'hg']);
+
+const MINUTE_MS = 60_000;
+
+/** The sources of files: no event says that something outside the app wrote one. */
+const FILE_PACES = {
+  recent: MINUTE_MS, added: MINUTE_MS, pinned: MINUTE_MS, memoryFile: MINUTE_MS, brief: MINUTE_MS, env: MINUTE_MS, restart: MINUTE_MS, setup: MINUTE_MS, folders: MINUTE_MS,
+};
+
+/** How often these are read again while a widget on screen needs them, in ms: no event says that they changed, or too many do. */
+const SOURCE_PACES: { readonly [S in SourceName]?: number } = {
+  ...FILE_PACES,
+  // As often as the status bar, whose reading it is.
+  processes: 15_000,
+  // While a session works it grows every few seconds, by a few cents.
+  cost: MINUTE_MS,
+  // The time of a run goes by, and a run that is skipped tells nobody.
+  schedules: MINUTE_MS,
+};
+const NETWORK_PACE_MS = 5 * MINUTE_MS;
+
+/** How often a source is read again while a widget on screen needs it; Infinity for one that is read when it changes. */
+function paceOf(name: SourceName): number {
+  if (WATCHED_SOURCES.has(name)) return MINUTE_MS;
+  return SOURCE_PACES[name] ?? (SOURCE_KINDS[name] === 'network' ? NETWORK_PACE_MS : Infinity);
+}
 
 /** How long the computer gives a source to be read, from its turn on, and how many heavy ones it reads at a time for a project. */
 const READ_LIMIT_MS: Readonly<Record<SourceKind, number>> = { now: 15_000, heavy: 60_000, network: 60_000 };
 const HEAVY_AT_ONCE = 2;
+/** More heavy sources than there are: a phone may be older than the computer it asks, which then has some it does not know. */
+const MOST_HEAVY = 16;
 
 /**
  * The longest a source can take to be answered. It may have to wait for the end of a read that began before a change, and
  * then for its turn, after all the other heavy ones. Who asks from another device gives up after this, never before.
  */
 function longestAnswerMs(kind: SourceKind): number {
-  const heavy = Object.values<SourceKind>(SOURCE_KINDS).filter((one) => one === 'heavy').length;
-  const turns = kind === 'heavy' ? Math.ceil(heavy / HEAVY_AT_ONCE) : 1;
+  const turns = kind === 'heavy' ? Math.ceil(MOST_HEAVY / HEAVY_AT_ONCE) : 1;
   return (1 + turns) * READ_LIMIT_MS[kind];
 }
 
 export type { PullItem, PullsSource, RepoPart, SessionsSource, SourceAnswer, SourceData, SourceKind, SourceName, WaitingItem, WaitingSource };
-export { HEAVY_AT_ONCE, longestAnswerMs, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS, WATCHED_SOURCES };
+export { HEAVY_AT_ONCE, longestAnswerMs, paceOf, READ_LIMIT_MS, SOURCE_KINDS, SOURCE_LABELS, WATCHED_SOURCES };

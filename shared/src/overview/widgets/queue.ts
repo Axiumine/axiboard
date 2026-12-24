@@ -7,7 +7,7 @@ import { fixText, headline, rejectionText } from '../../merge-queue-text';
 import type { QueueDrainState, QueueItem, QueueItemState } from '../../remote/dto-merge-queue';
 import { CATALOG } from '../catalog';
 import type { QueueSource } from '../sources-queue';
-import type { Figure, Row, RowButton, Tone, WidgetView } from '../types';
+import type { Figure, Row, RowButton, WidgetView } from '../types';
 import { fromSources } from '../view-state';
 import { agoText } from '../when';
 import type { WidgetDef } from '../widget';
@@ -48,12 +48,12 @@ const titlesOf = (items: readonly QueueItem[]): string => items.map(({ title }) 
 
 function figuresOf(source: QueueSource, now: number): Figure[] {
   const { count, text } = landedCount(source, now);
-  const figure = (state: QueueItemState, label: string, tone?: Tone): Figure => {
+  const figure = (state: QueueItemState, label: string, marks: Pick<Figure, 'tone' | 'isFirst'> = {}): Figure => {
     const items = inState(source, state);
-    return { key: state, value: numberText(items.length), label, ...(items.length > 0 && { hint: titlesOf(items), ...(tone && { tone }) }), open: QUEUE };
+    return { key: state, value: numberText(items.length), label, ...(items.length > 0 && { hint: titlesOf(items), ...marks }), open: QUEUE };
   };
   return [
-    figure('verifying', 'being checked', 'busy'), figure('queued', 'waiting'), figure('rejected', 'rejected', 'bad'),
+    figure('verifying', 'being checked', { tone: 'busy' }), figure('queued', 'waiting'), figure('rejected', 'rejected', { tone: 'bad', isFirst: true }),
     { key: 'landed', value: text, label: 'landed today', ...(count > 0 && { tone: 'good' }), open: QUEUE },
   ];
 }

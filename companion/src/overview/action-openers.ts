@@ -9,34 +9,48 @@ import { useJobStore } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
 import { phaseItemPrompt, phasePrompt, projectSessions, todoPrompt, type ProjectPlan } from '@/projects/model';
 import { act } from '@/projects/queries';
-import { useProjectUiStore } from '@/projects/ui-store';
+import { rememberScroll, useProjectUiStore } from '@/projects/ui-store';
 import { useViewPrefs } from '@/sessions/list-prefs';
 import { useConnection } from '@/store/connection';
 import { listPatch } from '@axiboard/shared/overview/list-view';
-import { placeOfFile } from '@axiboard/shared/overview/paths';
+import { baseName, placeOfFile } from '@axiboard/shared/overview/paths';
 import type { Action } from '@axiboard/shared/overview/types';
 import { active } from '@axiboard/shared/plan-entries';
 import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
+import type { ForgesAnswer } from '@axiboard/shared/remote/dto-issues';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
 import { GIT_OPENERS, showRepositories } from './git-openers';
 
 // The actions of the widgets that open something: a tab, a session, a file, a screen, a sheet.
+
+/** The computer may ask glab, which asks every server it is signed in to (git/forges.ts). */
+const FORGES_TIMEOUT_MS = 75_000;
 
 type Of<O extends Action['op']> = Extract<Action, { op: O }>;
 
 /** A view of the Git tab, on one repository when it is named. */
 const showGit = (run: Run, view: string, repoPath?: string): void => showRepositories(run, { vcs: 'git', view, repoPath });
 
+/** The Plan tab, on a phase. */
+async function showPhase(run: Run, id: string): Promise<void> {
+  const { project } = run.page;
+  const { plan } = await act<ProjectPlan>('get-project-plan', [project.id]);
+  if (!plan.phases.some((phase) => phase.id === id)) throw new Gone('This phase is no longer in the plan.');
+  showTab(run, 'plan', () => {
+    // Where the tab was left would win over the phase.
+    rememberScroll(project.id, 'plan', 0);
+    useProjectUiStore.getState().patch(project.id, { planPhase: { id } });
+  });
+}
+
 /** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
 const placeOf = ({ page }: Run, repoPath: string) => ({ projectId: page.project.id, folder: repoPath });
 
-/** The Files tab goes to a folder of the project when it is named. */
-function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void {
-  if ((tab === 'git' || tab === 'hg') && view) {
-    showRepositories(run, { vcs: tab, view, repoPath });
-    return;
-  }
-  showTab(run, tab, () => {
+/** A tab, and in it the view, the thing or the folder that is named. */
+function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void | Promise<void> {
+  if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
+  if (view && tab === 'plan') return showPhase(run, view);
+  return showTab(run, tab, () => {
     const { get, patch } = useProjectUiStore.getState();
     const { id } = run.page.project;
     if (tab === 'files' && repoPath) patch(id, { files: { ...get(id).files, root: repoPath } });
@@ -101,6 +115,32 @@ async function openJob({ jobId }: Of<'open-job'>, run: Run): Promise<void> {
   });
 }
 
+/** The changes of the project's repositories, or of one, each with its Commit. */
+function commit({ repoPath }: Of<'commit'>, { page: { project } }: Run): void {
+  router.push({ pathname: '/git', params: { projectId: project.id, title: project.name, ...(repoPath && { folder: repoPath }) } });
+}
+
+/** The screen of a new pull request or merge request, after which repository when there is more than one. */
+async function newPullRequest({ repoPath }: Of<'new-pull-request'>, run: Run): Promise<void> {
+  const { repositories = [] } = await act<ForgesAnswer>('get-project-forges', [run.page.project.id], { timeoutMs: FORGES_TIMEOUT_MS });
+  const open = (pathname: '/pulls/new' | '/gitlab/new-mr', folder: string) => () => { router.push({ pathname, params: placeOf(run, folder) }); };
+  const options = repositories.filter(({ path }) => !repoPath || path === repoPath).flatMap(({ path, github, gitlab }) => [
+    ...(github ? [{ label: `${baseName(path)} · GitHub`, onPress: open('/pulls/new', path) }] : []),
+    ...(gitlab ? [{ label: `${baseName(path)} · GitLab`, onPress: open('/gitlab/new-mr', path) }] : []),
+  ]);
+  const only = options.at(0);
+  if (!only) throw new Error('No repository of this project is on GitHub or on GitLab.');
+  if (options.length === 1) only.onPress();
+  else run.page.choose('Open a pull request in', options);
+}
+
+const PAGES = { 'stats': '/(tabs)/stats', 'task-manager': '/(tabs)/processes' } as const;
+
+function openPage({ page: name }: Of<'open-page'>, { page }: Run): void {
+  if (name === 'schedules') router.push({ pathname: '/schedules', params: { projectId: page.project.id } });
+  else router.push(PAGES[name]);
+}
+
 export const OPENERS: Handlers = {
   ...GIT_OPENERS,
   'open-tab': openTab,
@@ -118,6 +158,9 @@ export const OPENERS: Handlers = {
     useProjectUiStore.getState().patch(run.page.project.id, { activityView: 'search', activitySignal: { kind: signal.kind, subject: signal.subject } });
   }),
   'open-schedule': ({ id }, { page }) => { router.push({ pathname: '/schedule', params: { projectId: page.project.id, id } }); },
+  'open-page': openPage,
+  'commit': commit,
+  'new-pull-request': newPullRequest,
   'open-agent-setup': (_, { page }) => { router.push({ pathname: '/agent-setup', params: { id: page.project.id } }); },
   'new-session': (_, { page }) => { router.push({ pathname: '/new', params: { target: `p:${page.project.id}` } }); },
   'pick-task': (_, { page }) => { router.push({ pathname: '/tasks', params: { projectId: page.project.id } }); },

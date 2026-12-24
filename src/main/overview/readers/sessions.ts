@@ -66,6 +66,15 @@ export async function questioners(ask: ReadTools['ask'], { idNow }: Pick<Project
 const DIFF_EVENTS = ['mcp-open-diff', 'mcp-close-tab', 'mcp-diff-resolved', 'mcp-close-all-diffs'];
 /** What a session is and does, whatever it says. */
 const STATE_EVENTS = ['terminal-notification', 'cli-busy-state', 'confirmations-changed', 'process-exited', 'session-detected', 'session-forked'];
+/** When what openStates tells may be another. */
+export const OPEN_EVENTS = [...STATE_EVENTS, ...DIFF_EVENTS, 'open-questions-changed', 'cli-subagent-state'];
+
+/** The live sessions by the id they have now, and those with a question or a change of theirs in sight. */
+export async function openStates(ask: ReadTools['ask'], { pendingDiffs, sessions }: { pendingDiffs: OpenSessionsDeps['pendingDiffs']; sessions: Pick<ProjectSessions, 'idNow'> }): Promise<{ states: Map<string, SessionState>; asked: Set<string> }> {
+  const [live, asked] = await Promise.all([listFrom<SessionState>(ask, ['get-session-states'], 'the live sessions'), questioners(ask, sessions)]);
+  for (const { sessionId } of pendingDiffs()) asked.add(sessions.idNow(sessionId));
+  return { states: new Map(live.map(state => [state.sessionId, state])), asked };
+}
 
 export function waitingReader({ pendingDiffs, sessions, marks }: WaitingDeps): SourceReader<WaitingSource, 'now'> {
   return {
@@ -112,11 +121,9 @@ function openSession({ id, session }: OpenTerminal, state: SessionState, { title
 export function sessionsReader({ pendingDiffs, sessions }: OpenSessionsDeps): SourceReader<SessionsSource, 'now'> {
   return {
     kind: 'now',
-    events: [...STATE_EVENTS, ...DIFF_EVENTS, 'open-questions-changed', 'cli-subagent-state', 'session-context', 'session-quiet', 'projects-changed'],
+    events: [...OPEN_EVENTS, 'session-context', 'session-quiet', 'projects-changed'],
     async read({ id: projectId }, { ask }) {
-      const [live, asked] = await Promise.all([listFrom<SessionState>(ask, ['get-session-states'], 'the live sessions'), questioners(ask, sessions)]);
-      const states = new Map(live.map(state => [state.sessionId, state]));
-      for (const { sessionId } of pendingDiffs()) asked.add(sessions.idNow(sessionId));
+      const { states, asked } = await openStates(ask, { pendingDiffs, sessions });
       const open = sessions.openIn(projectId).flatMap((one) => {
         const state = states.get(one.id);
         return state ? openSession(one, state, { title: sessions.titleOf(one.id), isAsked: asked.has(one.id) }) : [];

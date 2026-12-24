@@ -267,6 +267,11 @@ export const useConnection = create<ConnectionStore>((set, get) => {
           queryClient.invalidateQueries({ queryKey: ['global-settings'] });
           return;
         }
+        if (event === 'speech-changed') {
+          // A speech engine is on its way, came, was chosen or deleted, on the computer or from another device.
+          for (const key of ['speech', 'dictation']) void queryClient.invalidateQueries({ queryKey: [key] });
+          return;
+        }
         if (event === 'notifications-changed') {
           // Read, archived, deleted or come, on the computer or on any phone.
           notificationsChanged(countsFor(args[0], args[1], get().desktop?.deviceId));

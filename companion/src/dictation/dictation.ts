@@ -19,7 +19,8 @@ import { cursorAfter, insertSaid, levelOf, MicrophoneRefused, Pieces } from './m
 // Dictation into a session's draft: the microphone of this device, the engine
 // of the computer (remote-dictation.ts). One at a time, whatever screens are
 // open. The text goes where the cursor is, and stays there: it is never sent,
-// and no words in it do anything. The sound is kept nowhere.
+// and no words in it do anything. The sound is kept nowhere. The settings' try
+// (VoiceTry) is one too, whose text goes into no draft.
 
 /** How many levels are kept, one for each sound of the microphone (about a tenth of a second). */
 export const LEVELS = 28;
@@ -38,7 +39,7 @@ export interface DictationProblem {
 }
 
 interface DictationNow {
-  /** The session it is for, or whose problem is said. */
+  /** The session it is for, or whose problem is said; a try has a name of its own. */
   sessionId: string | null;
   phase: 'idle' | 'opening' | 'listening' | 'writing';
   /** How loud the last sounds were, from 0 to 1. */
@@ -55,6 +56,7 @@ export const useDictation = create<DictationNow>(() => IDLE);
 interface Run {
   id: string;
   sessionId: string;
+  take: (said: string) => void;
   pieces: Pieces;
   sent: number;
   samples: number;
@@ -137,10 +139,10 @@ function watch(mine: Run): () => void {
   return () => clearInterval(watching);
 }
 
-/** Opens the microphone for a session's field; the system asks for it the first time. */
-export async function startDictation(sessionId: string): Promise<void> {
+/** Opens the microphone for a session's field, or for what `take` does with the text; the system asks for it the first time. */
+export async function startDictation(sessionId: string, take = (said: string) => put(sessionId, said)): Promise<void> {
   if (run) return;
-  const mine: Run = { id: Crypto.randomUUID(), sessionId, pieces: new Pieces(), sent: 0, samples: 0, heardAt: 0, isWriting: false, close: () => {} };
+  const mine: Run = { id: Crypto.randomUUID(), sessionId, take, pieces: new Pieces(), sent: 0, samples: 0, heardAt: 0, isWriting: false, close: () => {} };
   run = mine;
   useDictation.setState({ ...IDLE, sessionId, phase: 'opening' });
   try {
@@ -189,7 +191,7 @@ export async function finishDictation(): Promise<void> {
     const { text, isPartial } = await request('finish-dictation', [mine.id, mine.sent], { timeoutMs: TEXT_TIMEOUT_MS });
     if (run !== mine) return;
     const said = text.trim();
-    if (said) put(mine.sessionId, said);
+    if (said) mine.take(said);
     const missing = said ? 'Some of what you said is missing: the computer could not keep up.' : 'No words were heard.';
     leave(mine, isPartial || !said ? { isRefused: false, text: missing } : null);
   } catch (err) {

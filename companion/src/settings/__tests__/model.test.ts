@@ -3,7 +3,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { ACCENT_DEFAULT } from '@axiboard/shared/settings-model';
-import { KEPT_ON, TEMPLATES_AFTER, choicesFor, commitField, computerHas, fieldText, fieldsFor, harnessesOff, noteAfterSave, parseFieldInput, savedValue, terminalEngineNow, textAfterSave, type SettingsField } from '../model';
+import { KEPT_ON, TEMPLATES_AFTER, choicesFor, commitField, computerHas, fieldText, fieldsFor, harnessesOff, isReadOnly, noteAfterSave, parseFieldInput, readOnlyText, savedValue, terminalEngineNow, textAfterSave, type SettingsField } from '../model';
 import type { GlobalSettingsInfo } from '../types';
 
 const info: GlobalSettingsInfo = {
@@ -52,7 +52,7 @@ const info: GlobalSettingsInfo = {
 };
 
 const field = (key: string): SettingsField => {
-  for (const tab of ['application', 'notifications', 'agents', 'editor'] as const) {
+  for (const tab of ['application', 'notifications', 'features', 'agents', 'voice', 'editor'] as const) {
     for (const section of fieldsFor(tab)) {
       const found = section.fields.find((f) => f.key === key);
       if (found) return found;
@@ -80,10 +80,13 @@ describe('fieldsFor', () => {
     ]);
   });
 
-  it('Features: not whether sessions may look at the screen, which only the computer changes', () => {
-    const shown = fieldsFor('features').flatMap((s) => s.fields.map((f) => f.key));
-    expect(shown).toContain('showOpenQuestions');
-    expect(shown).not.toContain('agentsSeeScreen');
+  it('what only the computer changes is there to be seen: the screen for the sessions, and its microphone', () => {
+    const readOnly = (['features', 'voice', 'agents'] as const).flatMap((tab) => fieldsFor(tab).flatMap((s) => s.fields.filter(isReadOnly).map((f) => f.key)));
+    expect(readOnly).toEqual(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening']);
+    const info = { values: { agentsSeeScreen: true, voiceShortcut: 'Ctrl+Shift+Digit5', voiceMicrophone: '' } } as unknown as GlobalSettingsInfo;
+    expect(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening'].map((key) => readOnlyText(field(key), info))).toEqual(['On', 'Ctrl+Shift+5', 'The system’s', 'Off']);
+    const keys = (text: string) => readOnlyText(field('voiceShortcut'), { values: { voiceShortcut: text } } as unknown as GlobalSettingsInfo);
+    expect(['', 'F6', 'KeyV', 'Ctrl+Space'].map(keys)).toEqual(['Not set', 'F6', 'V', 'Ctrl+Space']);
   });
 
   it('a setting an older computer does not have is told from one it has turned off', () => {

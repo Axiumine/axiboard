@@ -3,7 +3,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import type { PromptImproverInfo } from '@/prompt-improver/model';
-import { COMPUTER_ONLY, FIELDS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
+import { FIELDS, searchParts, searchSettings, searchStatus } from '@axiboard/shared/settings-model';
 import type { KnowledgeBinary, KnowledgeConfig } from '../knowledge';
 import { settingsEntries, type ComputerInfo, type SettingsSources } from '../search';
 import { settingsTabs } from '../tabs';
@@ -69,6 +69,7 @@ const global: GlobalSettingsInfo = {
     notificationsDeleteDays: 0,
     // Every switch of the Features tab, as the catalog has it.
     ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'features').map((field) => [field.key, true])),
+    ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'voice').map((field) => [field.key, field.default])),
     // Who does the work, as it is before the user chooses.
     ...Object.fromEntries(FIELDS.filter((field) => field.section === 'Who does the work').map((field) => [field.key, field.default])),
     ...{ ideBasePort: 49746 },
@@ -106,15 +107,16 @@ const ids = (sources: SettingsSources, tab: string) => settingsEntries(tabs, sou
 describe('settingsEntries', () => {
   it('lists the rows tab by tab, in the tabs\' order', () => {
     const order = [...new Set(settingsEntries(tabs, all).map((e) => e.tab))];
-    expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
+    expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
   });
 
-  it('has a row for every field of the shared catalog, but for those only the computer may change', () => {
+  it('has a row for every field of the shared catalog, with those only the computer may change', () => {
     const found = new Set(settingsEntries(tabs, all).map((e) => e.id));
     // The CLIs have a row each, the Editor's preferences one per preference.
-    const shown = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && f.tab !== 'voice');
-    expect(shown.filter((f) => !found.has(f.key)).map((f) => f.key)).toEqual(COMPUTER_ONLY);
-    expect(COMPUTER_ONLY).toContain('agentsSeeScreen');
+    const shown = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs');
+    expect(shown.filter((f) => !found.has(f.key)).map((f) => f.key)).toEqual([]);
+    expect(found).toContain('agentsSeeScreen');
+    expect(ids(all, 'voice').at(-1)).toBe('voice-try');
     expect(found).toContain('harness:claude');
     expect(found).toContain('editorPrefs.minimap');
   });

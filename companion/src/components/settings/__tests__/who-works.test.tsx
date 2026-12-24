@@ -21,6 +21,7 @@ jest.mock('react-native-keyboard-controller', () => jest.requireActual('react-na
 jest.mock('react-native-safe-area-context', () => ({ useSafeAreaInsets: () => ({ top: 0, right: 0, bottom: 0, left: 0 }) }));
 jest.mock('@/components/settings/ClaudeAccountsSection', () => ({ ClaudeAccountsSection: () => null }));
 jest.mock('@/components/settings/AppUpdateSection', () => ({ AppUpdateSection: () => null }));
+jest.mock('@/components/settings/VoiceTry', () => ({ VoiceTry: () => null }));
 jest.mock('@/components/database/DatabaseSection', () => ({ DatabaseSection: () => null }));
 jest.mock('@/components/settings/found', () => {
   const { View } = jest.requireActual<typeof import('react-native')>('react-native');
@@ -35,7 +36,7 @@ jest.mock('@/store/connection', () => ({
 type Values = Record<string, unknown>;
 const agents = FIELDS.filter((field) => field.tab === 'agents');
 const everything = (): Values => ({ ...Object.fromEntries(agents.map((field) => [field.key, field.default ?? null])), disabledHarnesses: [] });
-const options = { harnesses: [], shellProfiles: [], terminalEngine: { engine: 'pty' }, templatesDir: '' };
+const options = { harnesses: ['claude', 'codex', 'opencode'].map((id) => ({ id, label: id, enabled: true })), shellProfiles: [], terminalEngine: { engine: 'pty' }, templatesDir: '' };
 
 // What the computer holds; it saves as settings-patch.ts does.
 let held: Values;
@@ -45,6 +46,7 @@ beforeEach(() => {
   held = everything();
   mockRequest.mockReset();
   mockRequest.mockImplementation((method, params) => {
+    if (method === 'get-codex-models') return Promise.resolve([{ slug: 'gpt-a', efforts: ['low', 'high'], visible: true }, { slug: 'gpt-b', efforts: ['low'], visible: true }]);
     if (method === 'get-global-settings') return Promise.resolve({ values: { ...held }, options });
     const settled = workPatch(held, params?.[0] as Values);
     if (!settled.ok) return Promise.resolve(settled);
@@ -116,6 +118,19 @@ it('saves a name as it is written, and says why the computer refuses one', async
   await tab.write('Reasoning: effort', 'high');
   expect(tab.texts()).toContain('The local model takes no effort.');
   expect([held.workReasoningEffort, tab.text('Reasoning: effort')]).toEqual(['', '']);
+});
+
+it('a model and an effort are picked from the computer\'s lists, and an effort the new model does not take goes', async () => {
+  held = { ...held, workSessionsProvider: 'codex' };
+  const tab = await show();
+  await tab.pick('gpt-a');
+  await tab.pick('High');
+  expect([tab.text('Sessions started for you: model'), tab.text('Sessions started for you: effort')]).toEqual(['gpt-a', 'high']);
+  await tab.pick('gpt-b');
+  expect(sent()).toEqual([{ workSessionsModel: 'gpt-a' }, { workSessionsEffort: 'high' }, { workSessionsModel: 'gpt-b' }, { workSessionsEffort: '' }]);
+  expect(tab.text('Sessions started for you: effort')).toBe('');
+  await tab.write('Sessions started for you: model', 'gpt-of-tomorrow');
+  expect(held.workSessionsModel).toBe('gpt-of-tomorrow');
 });
 
 it('a computer from before has no such section, and the rest of the tab is there', async () => {

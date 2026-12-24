@@ -96,6 +96,15 @@ describe('a dictation', () => {
     expect(getDraft(SESSION).text).toBe('Hi and the docs.');
   });
 
+  it('that is a try gives its text to who asked, and to no field', async () => {
+    const take = jest.fn();
+    await startDictation('a-try', take);
+    speak();
+    await finishDictation();
+    expect(take.mock.calls).toEqual([['and the docs.']]);
+    expect(getDraft('a-try').text).toBe('');
+  });
+
   it('is one at a time', async () => {
     await startDictation(SESSION);
     await startDictation('s2');

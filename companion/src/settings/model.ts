@@ -2,7 +2,6 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import {
   ACCENT_DEFAULT,
-  COMPUTER_ONLY,
   EDITOR_PREFS,
   FIELDS,
   changedPatch,
@@ -12,13 +11,13 @@ import {
 } from '@axiboard/shared/settings-model';
 import type { GlobalSettingsInfo, HarnessOption, SavedGlobalSettings, TerminalEngineStatus } from './types';
 
-// The computer's Application, Notifications, Features, Agents and Editor settings on the phone: which
+// The computer's Application, Notifications, Features, Agents, Voice and Editor settings on the phone: which
 // fields each tab shows (the shared catalog, in the desktop panel's order), and
 // how an edited control becomes the patch the computer saves. The computer
 // checks the patch again; checking it here too lets a refused value say why
 // without a round trip.
 
-export type CatalogTabKey = 'application' | 'notifications' | 'features' | 'agents' | 'editor';
+export type CatalogTabKey = 'application' | 'notifications' | 'features' | 'agents' | 'voice' | 'editor';
 
 /**
  * One control of a tab: a field of the catalog, or one of the Editor's
@@ -51,11 +50,11 @@ const PREF_PREFIX = 'editorPrefs.';
  */
 export const TEMPLATES_AFTER = 'projectsRoot';
 
-/** The sections of a tab, in order, with their controls; without what only the computer may change. */
+/** The sections of a tab, in order, with their controls. */
 export function fieldsFor(tab: CatalogTabKey): { section: string; fields: SettingsField[] }[] {
   const sections: { section: string; fields: SettingsField[] }[] = [];
   for (const field of FIELDS) {
-    if (field.tab !== tab || COMPUTER_ONLY.includes(field.key)) continue;
+    if (field.tab !== tab) continue;
     let group = sections.find((s) => s.section === field.section);
     if (!group) sections.push((group = { section: field.section, fields: [] }));
     group.fields.push(...controlsOf(field));
@@ -83,6 +82,21 @@ export const computerHas = (field: SettingsField, info: GlobalSettingsInfo): boo
 export function savedValue(field: SettingsField, info: GlobalSettingsInfo): unknown {
   if (field.key.startsWith(PREF_PREFIX)) return (info.values.editorPrefs as Record<string, boolean>)[field.key.slice(PREF_PREFIX.length)];
   return (info.values as unknown as Record<string, unknown>)[field.key];
+}
+
+/** What only the computer may change (it refuses a phone's patch): shown here as it is. */
+export const isReadOnly = (field: SettingsField): boolean => field.where === 'computer';
+
+/** What an empty text of theirs means. */
+const EMPTY_TEXT: Readonly<Record<string, string>> = { voiceShortcut: 'Not set', voiceMicrophone: 'The system’s' };
+
+/** The value of a setting that is only shown. */
+export function readOnlyText(field: SettingsField, info: GlobalSettingsInfo): string {
+  if (field.kind === 'bool') return savedValue(field, info) ? 'On' : 'Off';
+  const text = fieldText(field, info);
+  if (!text) return EMPTY_TEXT[field.key] ?? 'Not set';
+  // The keys are saved by their place on the keyboard: Ctrl+Alt+KeyV.
+  return field.key === 'voiceShortcut' ? text.replace(/(^|\+)(?:Key|Digit)(?=.$)/, '$1') : text;
 }
 
 /** A choice's key for a value (null is ''). */

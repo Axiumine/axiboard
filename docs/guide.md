@@ -686,6 +686,25 @@ The checkbox **Start a fixer by itself** (off by default) does the same without 
 
 Every Claude Code, Codex and OpenCode session that Axiboard starts gets **Axiboard's tools**: with them, the agent in the session can start other sessions in your projects, list them, read them, wait for them, stop the ones it started, and message them. A session started this way appears in its project's Sessions tab like any other, marked with the session that started it. The ideas come from [crew](https://github.com/mrfoxes/crew) (MIT), built into Axiboard rather than used as a dependency.
 
+### Who does the work
+
+Settings › Agents › **Who does the work** sets a provider, a model and an effort for two roles, for the whole app:
+
+| Role | Default | What it does |
+|---|---|---|
+| Reasoning | the local model | Who thinks a task through and writes the plan you approve: the local model, Claude Code, Codex or OpenCode. |
+| Sessions started for you | the settings of the folder | The CLI, the model and the effort of a session that another one starts with `start_session` without naming them. |
+
+The models and the efforts are the ones each CLI lists; a model that is not listed can be written, and with OpenCode both are. Another provider clears the model and the effort of the one before.
+
+For `start_session`, what the agent names always wins, then this choice, then the settings of the folder and the CLI of the session that starts it:
+
+- A model named without a CLI is a model of the caller's own CLI, and the choice counts only for the CLI it was made for: a model of one CLI never goes with another.
+- The chosen model and effort go together: when the agent names another model, the chosen effort is not used either. A chosen model with no effort runs with its own default.
+- A chosen CLI that is turned off in CLI Agents is not used, and the page says so. A model or an effort that cannot be used any more is left out. OpenCode checks its model when it starts: if it refuses the chosen one, the session starts without it, and the answer of `start_session` has a `note` that says why.
+
+The sessions you start, the scheduled ones, those an app outside Axiboard starts and those that go on from another (`resume`, `forkFrom`) do not look at it.
+
 ### Settings
 
 Settings › Agents › **Sessions started by sessions**:
@@ -709,7 +728,7 @@ Turned off for a folder, its sessions do not get the tools ("Axiboard's tools ar
 |---|---|
 | `list_projects` | The projects, with their folders, tracks, and where a new session starts in each; the archived ones too with `archived`, marked `done`. |
 | `list_sessions` | The sessions of the caller's squad, with their state (`starting`, `working`, `waiting` for you, `idle`, `exited`, `closed`), status and claimed files; or, with `scope: "project"`, the sessions of its project, the running ones first, with their rows only, 50 at a time (`offset`), the archived ones too with `archived`. `project` names another project, which needs **Every project** in the settings. A row says when the session was last active, its track, and whether it is the caller (`you`), unread, starred or archived. |
-| `start_session` | Starts a session with a prompt (up to 100,000 characters). It runs in the caller's project, track, folder and CLI unless the agent names others: a project and a track by name or id, a folder Axiboard knows (a folder of a project, or one that already has sessions), `claude`, `codex` or `opencode`, a model and an effort, a name in the squad, and a new git worktree (`worktree`). With `resume` or `forkFrom` it goes on from another session instead: see [Resume and fork](#resume-and-fork). It returns once the session has started. |
+| `start_session` | Starts a session with a prompt (up to 100,000 characters). It runs in the caller's project, track and folder unless the agent names others, with the CLI, the model and the effort of [Who does the work](#who-does-the-work) unless it names them: a project and a track by name or id, a folder Axiboard knows (a folder of a project, or one that already has sessions), `claude`, `codex` or `opencode`, a model and an effort, a name in the squad, and a new git worktree (`worktree`). With `resume` or `forkFrom` it goes on from another session instead: see [Resume and fork](#resume-and-fork). It returns once the session has started. |
 | `schedule_task` | Schedules one session to start once, later, at a date and time within the next year (`at`, such as `2026-12-24T09:00`, in the computer's time, or with a zone). It takes the project, track and CLI the way `start_session` does, runs in the folder's own settings when its time comes, and is made to catch up if Axiboard is closed then. It shows in the scheduled tasks, where the user can change or delete it, and in `read_axiboard`'s `schedules`. At most 50 one-time tasks wait at once. Nothing starts when it is called. |
 | `read_session` | The last 1 to 50 messages (5 by default) of a session of the squad, or of any other that [the settings let it read](#what-a-session-can-read): text only, without tool calls or reasoning. `skip` leaves out the last ones, to read further back. |
 | `wait_for_sessions` | Waits until one of up to 10 sessions of the squad is done (idle after working, or ended), for at most 570 seconds (300 by default). |
@@ -800,7 +819,7 @@ You see the same log: the menu of a session that changed something has **Changes
 | `notifications` | The unread ones, up to 20, as far as the caller may read; what you sent between your devices is never there. |
 | `resources` | The computer's memory, Axiboard's, and the 15 sessions and tasks that take the most; never a command line. |
 | `quota` | How much of each limit of the caller's Claude account and of Codex is used. Codex is asked once a minute at most. |
-| `clis` | Which CLIs are on, with the models and the efforts `start_session` takes. |
+| `clis` | Which CLIs are on, with the models and the efforts `start_session` takes: the ones Settings › Agents offers in [Who does the work](#who-does-the-work). |
 | `schedules` | The scheduled tasks of the project: when they run, their last run, and the first 300 characters of the prompt. Whether one has options of its own is said, and not which. |
 
 Without `parts`, the agent gets `me` and `overview`. A part that cannot be read says so, and the others are there.

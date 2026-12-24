@@ -27,7 +27,7 @@ export interface NewChange {
   /** Empty for what there was nothing of before, as an added track. */
   before: Values;
   after: Values;
-  /** Whether the user said yes to it: such a change is not undone. */
+  /** Whether the user said yes to it: such a change is not undone (isFinal in undo-change.ts). */
   confirmed?: boolean;
 }
 

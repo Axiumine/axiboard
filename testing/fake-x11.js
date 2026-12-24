@@ -7,6 +7,11 @@
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Area */
 /** `goes`: it closes after its size was read. @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean }} FakeWindow */
+/** @typedef {number | bigint} Id */
+/** What the caller has room for, filled in. @typedef {number[]} Out */
+/** @typedef {[display: string, id: Id, atom: Id, from: number, length: number, remove: number, wanted: Id, type: Out, format: Out, count: Out, left: Out, data: { bytes: number[] | Buffer }[]]} PropertyArgs */
+/** @typedef {[display: string, id: Id, root: Out, x: Out, y: Out, width: Out, height: Out]} GeometryArgs */
+/** @typedef {[display: string, id: Id, to: Id, fromX: number, fromY: number, x: Out, y: Out]} PlaceArgs */
 
 const ROOT = 1;
 
@@ -31,7 +36,7 @@ function fakeX11(server) {
     XInternAtom: (/** @type {string} */ _display, /** @type {string} */ name) => atomOf(name),
     XSetErrorHandler: (/** @type {() => number} */ handler) => { calls.handlers.push(handler); return null; },
     XFree: () => { calls.freed += 1; return 1; },
-    XGetWindowProperty: (/** @type {any[]} */ ...[, id, atom, , , , , type, format, count, , data]) => {
+    XGetWindowProperty: (/** @type {PropertyArgs} */ ...[, id, atom, , , , , type, format, count, , data]) => {
       const properties = propertiesOf(Number(id));
       // As the server does for a window that is gone.
       if (!properties) return 3;
@@ -46,14 +51,14 @@ function fakeX11(server) {
       data[0] = { bytes };
       return 0;
     },
-    XGetGeometry: (/** @type {any[]} */ ...[, id, , , , width, height]) => {
+    XGetGeometry: (/** @type {GeometryArgs} */ ...[, id, , , , width, height]) => {
       const area = areaOf(id);
       if (!area) return 0;
       width[0] = area.width;
       height[0] = area.height;
       return 1;
     },
-    XTranslateCoordinates: (/** @type {any[]} */ ...[, id, , , , x, y]) => {
+    XTranslateCoordinates: (/** @type {PlaceArgs} */ ...[, id, , , , x, y]) => {
       const area = areaOf(id);
       if (!area || server.windows[Number(id)]?.goes) return 0;
       x[0] = area.x;

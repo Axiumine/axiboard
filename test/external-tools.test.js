@@ -121,12 +121,12 @@ test('the plan: one project, all of them, and never one it does not see', async 
   assert.match(await app.refused('read_plan'), /Name one with "project"/);
 });
 
-test('a change of the plan is nobody\'s session in its history', async () => {
+test('a change of the plan is under the app\'s own id, which is no session', async () => {
   const changed = [];
   const plans = { read: () => ({ ok: true, phases: [], todos: [] }), applyOps: (...args) => { changed.push(args); return { ok: true, changed: true, ids: {}, created: [], previous: {} }; } };
   const app = createExternalApp({ level: 'plan' }, { given: { plans } });
   await app.use('update_plan', { project: 'App', changes: [{ op: 'add_todo', text: 'Ship it' }] });
-  assert.deepEqual([changed[0][0], changed[0].at(-1)], ['app', null]);
+  assert.deepEqual([changed[0][0], changed[0].at(-1)], ['app', `client:${app.client.id}`]);
   assert.equal(await createExternalApp({ level: 'read' }).refused('update_plan', { project: 'App', changes: [] }), 'Unknown tool: update_plan.');
 });
 

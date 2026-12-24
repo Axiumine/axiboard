@@ -24,15 +24,17 @@ interface Lines { added: number | null; removed: number | null }
 /** `git diff --numstat -z`: a rename has its two paths in the two records that follow. */
 export function parseNumstat(text: string): Map<string, Lines> {
   const lines = new Map<string, Lines>();
-  const records = text.split('\0');
+  const records = text.split('\0').values();
   const numberOf = (part: string | undefined): number | null => (part && /^\d+$/.test(part) ? Number(part) : null);
-  for (let i = 0; i < records.length; i += 1) {
-    const parts = (records[i] ?? '').split('\t');
-    if (parts.length < 3) continue;
-    const [added, removed, ...name] = parts;
-    const file = name.join('\t');
-    if (!file) i += 2;
-    lines.set(file || (records[i] ?? ''), { added: numberOf(added), removed: numberOf(removed) });
+  for (const record of records) {
+    const [added, removed, ...name] = record.split('\t');
+    if (!name.length) continue;
+    let file = name.join('\t');
+    if (!file) {
+      records.next();
+      file = records.next().value ?? '';
+    }
+    lines.set(file, { added: numberOf(added), removed: numberOf(removed) });
   }
   return lines;
 }

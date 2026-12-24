@@ -115,16 +115,15 @@ const textOr = (text: string | undefined, none: string): string | null => (text 
 export function parseStatus(text: string): Omit<CheckoutStatus, 'isLeast'> {
   const about = new Map<string, string>();
   const changes: PorcelainChange[] = [];
-  const records = text.split('\0');
-  for (let i = 0; i < records.length; i += 1) {
-    const record = records[i] ?? '';
+  const records = text.split('\0').values();
+  for (const record of records) {
     if (record.startsWith('# branch.')) {
       const [key = '', ...value] = record.slice('# branch.'.length).split(' ');
       about.set(key, value.join(' '));
       continue;
     }
     // The old path of a rename is a record of its own, after it.
-    const change = changeOf(record, record.startsWith('2 ') ? records[++i] ?? null : null);
+    const change = changeOf(record, record.startsWith('2 ') ? records.next().value ?? null : null);
     if (change) changes.push(change);
   }
   const upstream = about.get('upstream');

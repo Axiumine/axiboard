@@ -10,6 +10,7 @@ const { file, underElectron: run } = require('../testing/electron-db');
 const SETUP = `
   const { ActivityStore } = require(${file('src/main/activity/store')});
   const { ActivityQueries } = require(${file('src/main/activity/queries')});
+  const { countActivity } = require(${file('src/main/activity/counts')});
   const { FactoryStore } = require(${file('src/main/factory/store')});
   const { createJobFiles } = require(${file('src/main/factory/job-files')});
   const { createMaintenance } = require(${file('src/main/app/maintenance-wiring')});
@@ -137,6 +138,24 @@ test('the past of a project', { concurrency: 4 }, async (t) => {
       assert.deepEqual(rows('SELECT sha256 FROM plan_imports ORDER BY sha256').map(row => row.sha256), ['2', '3']);
       assert.deepEqual(rows('SELECT revision FROM plan_doc_revisions').map(row => row.revision), [2], 'the text it has now');
       assert.equal(db.listPlanEntries('p2').length, 1);
+    `)),
+    t.test('the room of a project and what its sessions did are measured by the worker, up to a moment', () => underElectron(`
+      did('mine', '/work/p1', [OLD, OLD, EDGE, NEW]);
+      did('later', '/work/p1', [NEW]);
+      did('other', '/work/p2', [OLD]);
+      const measure = (...args) => handlers.get('measure-project-data')(...args);
+      const { bytes, actions, sessions } = await measure('p1', EDGE);
+      assert.deepEqual([bytes, actions, sessions], [state('p1').bytes, 2, 1]);
+      assert.ok(bytes > 0);
+      assert.deepEqual([await measure('nope', EDGE), await measure(5, EDGE)], [{ error: 'There is no such project.' }, { error: 'There is no such project.' }]);
+      const ask = { sessionIds: ['mine', 'later'], since: EDGE, firstWeek: OLD, cost: true, review: true, output: true };
+      const { counted } = await indexer.maintain({ kind: 'count-activity', ...ask });
+      assert.deepEqual(counted, countActivity(database, ask), 'and so is what its Overview counts');
+      assert.equal(counted.totals.actions, 3);
+      for (const [answer, error] of [[{ error: 'database is locked' }, 'database is locked'], [{ done: true }, 'The database was not measured.']]) {
+        indexer.maintain = async () => answer;
+        assert.deepEqual(await measure('p1', EDGE), { error });
+      }
     `)),
     t.test('what a page asks is checked, the room is what the project has a share of, and a day is that of the user', () => underElectron(`
       did('mine', '/work/p1', [OLD, OLD, OLD]);

@@ -12,6 +12,7 @@ const paths = require('../testing/paths');
 const { DatabaseMaintenance } = require(paths.file('src/main/maintenance/service'));
 const { createMaintenance } = require(paths.file('src/main/app/maintenance-wiring'));
 const { isWorthCompacting, MB } = require(paths.file('src/main/maintenance/compact'));
+const { holdWrite, takeHeld } = require(paths.file('src/main/maintenance/held-writes'));
 const { maintain } = require(paths.file('src/main/maintenance/jobs'));
 const { createRemoteApi } = require(paths.file('src/main/remote-api'));
 
@@ -32,7 +33,14 @@ function fakeDatabase({ bytes = 200 * MB, freeBytes = 0, fails = null } = {}) {
       all: () => { assert.match(sql, /dbstat/); return [{ name: 'search_fts_data', bytes: 3 * MB }, { name: 'session_cache', bytes: 2 * MB }, { name: 'search_map', bytes: MB }, { name: 'projects', bytes: 1 }]; },
     }),
     exec: (sql) => { told.push(sql); },
-    transaction: fn => fn,
+    transaction: fn => Object.assign(fn, {
+      immediate: () => {
+        told.push('begin');
+        if (fails) throw new Error(fails);
+        fn();
+        told.push('end');
+      },
+    }),
     pragma: (text, options) => {
       if (options?.simple) return timeout;
       const set = /busy_timeout = (\d+)/.exec(text);
@@ -96,6 +104,38 @@ test('compacting is asked of the worker once, while the main process waits longe
   assert.equal(seen.changes, 3);
   assert.deepEqual(settings.databaseMaintenance, { mergedAt: 5, msPerMb: 20 }, 'the time goes with what there was to keep');
   assert.deepEqual(logged, ['[database] compacted in 4000 ms: it took 250 MB, now 200 MB']);
+});
+
+test('what is written while it is compacted is done after, in its order and in one transaction', async () => {
+  const { maintenance, database, logged } = rig({ answer: { compacted: { before: MB, after: MB, ms: 1 } } });
+  const held = work => assert.equal(holdWrite(work), true);
+  const compacting = maintenance.compactNow();
+  held(() => database.told.push('first'));
+  held(() => { throw new Error('it is gone'); });
+  held(() => database.told.push('last'));
+  assert.deepEqual(database.told, []);
+  await compacting;
+  assert.deepEqual(database.told, ['begin', 'first', 'last', 'end'], 'one that fails stops no other');
+  assert.ok(logged.some(line => line === '[database] a write held while it was compacted was not done Error: it is gone'));
+  assert.equal(holdWrite(() => assert.fail('it is not kept')), false);
+  await maintenance.compactNow();
+  assert.equal(database.told.length, 4, 'and with nothing held there is nothing to write');
+});
+
+test('a quit during a compaction writes what was held, and waits ten seconds at most for its turn', async () => {
+  const { maintenance, database, seen } = rig();
+  const compacting = maintenance.compactNow();
+  holdWrite(() => database.told.push('held'));
+  maintenance.beforeClosing();
+  assert.deepEqual([database.told, database.timeout, seen.closed], [['begin', 'held', 'end'], 10_000, 0]);
+  await compacting;
+  const locked = rig({ database: fakeDatabase({ fails: 'database is locked' }) });
+  const other = locked.maintenance.compactNow();
+  holdWrite(() => assert.fail('it has no turn to write'));
+  locked.maintenance.beforeClosing();
+  assert.ok(locked.logged.some(line => line.endsWith('was not done Error: database is locked')));
+  await other;
+  assert.deepEqual(takeHeld(), []);
 });
 
 test('a small file says nothing of how long a large one takes', async () => {
@@ -179,7 +219,7 @@ test('main.ts gives it the settings\' questions, a weekly look, and what makes a
     indexer: { maintain: async (job) => { jobs.push(job.kind); return job.kind === 'compact' ? { compacted: { before: 2, after: 1, ms: 1 } } : { done: true }; }, close: async () => { closed++; } },
     log: { info: () => undefined, error: () => undefined },
   });
-  assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database', 'get-project-data', 'delete-old-project-data']);
+  assert.deepEqual([...handlers.keys()], ['get-database-space', 'compact-database', 'get-project-data', 'measure-project-data', 'delete-old-project-data']);
   assert.equal(powerMonitor.listenerCount('shutdown'), 0, 'before the app is ready it is not asked');
   maintenance.start();
   assert.equal((await handlers.get('get-database-space')({})).bytes, 200 * MB);

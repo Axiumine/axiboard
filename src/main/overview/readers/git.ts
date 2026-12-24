@@ -11,9 +11,10 @@ import type { SourceReader } from '../reading';
 import { readParts, type PartRead } from '../repo-parts';
 
 /** While a repository is watched nothing changes in it without a word: this is for what a watch may miss. */
-export const WATCHED_MS = 5 * 60_000;
+const WATCHED_MS = 5 * 60_000;
 /** The app sees every edit of a file only where the system watches a tree; elsewhere it is read again each minute. */
-export const FILES_MS = ['darwin', 'win32'].includes(process.platform) ? WATCHED_MS : 60_000;
+export const filesMsOn = (platform: NodeJS.Platform): number => (['darwin', 'win32'].includes(platform) ? WATCHED_MS : 60_000);
+export const FILES_MS = filesMsOn(process.platform);
 
 export const NO_REPOSITORIES = 'No repositories';
 

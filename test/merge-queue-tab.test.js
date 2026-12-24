@@ -8,6 +8,7 @@ const path = require('node:path');
 const { ownGitConfig, git, makeRepo, memoryStore } = require('../testing/merge-queue-repo');
 const { fakeHost } = require('../testing/merge-queue-sessions');
 const { queueLog, queueSetup, queueState } = require('../src/main/merge-queue/tab-state');
+const { MAX_OVER } = require('../src/main/merge-queue/native/store');
 const { runGit } = require('../src/main/factory/git-run');
 
 ownGitConfig();
@@ -179,4 +180,16 @@ test('a rejected entry carries what is known of its fixer, and the choice of the
   const state = await queueState(deps, 'p');
   assert.equal(state.autoFixer, true);
   assert.deepEqual(state.items.map(item => item.fix), [{ sessionId: null, offered: true }, undefined]);
+});
+
+test('what landed today is counted, and is at least that many when the engine of the app remembers no more', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 24, 12).getTime() });
+  const landed = count => Array.from({ length: count }, (_, i) => entry(`e${i}`, 'landed', { finishedAt: Date.now() - i }));
+  const countOf = async (engine, count) => {
+    const { landedToday } = await queueState(world({ engine, status: status({ entries: landed(count) }) }).deps, 'p');
+    return [landedToday.count, landedToday.isLeast === true];
+  };
+  assert.deepEqual(await countOf('native', MAX_OVER), [MAX_OVER, true]);
+  assert.deepEqual(await countOf('native', 3), [3, false]);
+  assert.deepEqual(await countOf('git-mq', MAX_OVER), [MAX_OVER, false]);
 });

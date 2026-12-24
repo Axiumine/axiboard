@@ -64,12 +64,13 @@ function headOver(row: ListedRow, { rows }: Kin): ListedRow {
 export function squadsIn(listed: readonly ListedRow[]): Squads {
   const kin = kinOf(listed);
   const seen = new Set<string>();
-  const squads: Squads['members'][] = [];
+  const squads: { members: Squads['members']; latest: number }[] = [];
   for (const row of listed) {
     const isMember = !!row.launchedBy || kin.childrenOf.has(row.id);
-    if (isMember && !seen.has(row.id)) squads.push(squadOf(headOver(row, kin), kin, seen));
+    if (!isMember || seen.has(row.id)) continue;
+    const members = squadOf(headOver(row, kin), kin, seen);
+    squads.push({ members, latest: Math.max(...members.map(one => one.row.at ?? 0)) });
   }
-  const latest = new Map(squads.map(members => [members, Math.max(...members.map(({ row }) => row.at ?? 0))]));
-  squads.sort((a, b) => (latest.get(b) ?? 0) - (latest.get(a) ?? 0));
-  return { members: squads.flat(), count: squads.length };
+  squads.sort((a, b) => b.latest - a.latest);
+  return { members: squads.flatMap(({ members }) => members), count: squads.length };
 }

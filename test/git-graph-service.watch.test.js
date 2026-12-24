@@ -66,13 +66,12 @@ const intervalsOf = (ms) => {
 };
 
 test('a folder asked for twice while its first ask is still starting has one watch, with one poll timer', { skip }, async () => {
-  setup();
+  let starts = 0;
+  setup({ git: { ...realGit, gitCommonDir: (dir) => { starts += 1; return realGit.gitCommonDir(dir); } } });
   const polls = intervalsOf(20);
   const repo = makeRepo();
-  const asks = [service.ensureRepoWatch(repo), service.ensureRepoWatch(repo), service.ensureRepoWatch(repo)];
-  assert.equal(asks[0], asks[1], 'the asks that come while it starts are one start');
-  await Promise.all(asks);
-  assert.equal(polls.length, 1);
+  await Promise.all([service.ensureRepoWatch(repo), service.ensureRepoWatch(repo), service.ensureRepoWatch(repo)]);
+  assert.deepEqual([starts, polls.length], [1, 1], 'the asks that come while it starts are one start');
   await service.ensureRepoWatch(repo);
   assert.equal(polls.length, 1, 'an ask for a folder that is watched starts nothing');
   service.stopRepoWatch(repo);
@@ -170,6 +169,38 @@ test('a status of the working tree that cannot be read is told in the log, not l
   fakeWatch();
   const repo = makeRepo();
   await service.ensureRepoWatch(repo);
-  assert.ok(await waitUntil(() => infos.length > 0, { timeout: 5000, interval: 5 }));
-  assert.deepEqual(infos[0], ['[git-graph] working tree status failed', 'git did not answer']);
+  // A git an earlier test started may end only now, in a folder that is gone: that line is not this one's.
+  const own = () => infos.filter(([, why]) => why === 'git did not answer');
+  assert.ok(await waitUntil(() => own().length > 0, { timeout: 5000, interval: 5 }));
+  assert.deepEqual(own()[0], ['[git-graph] working tree status failed', 'git did not answer']);
+});
+
+test('who asks for a watch for a while has it that long, unless somebody asked for longer', { skip }, async () => {
+  let now = 1_000_000;
+  mock.method(Date, 'now', () => now);
+  setup();
+  const polls = intervalsOf(20);
+  const sweeps = [];
+  const real = global.setTimeout;
+  mock.method(global, 'setTimeout', (fn, delay, ...rest) => {
+    if (delay !== 7001 && delay !== 3001) return real(fn, delay, ...rest);
+    sweeps.push(fn);
+    return real(() => {}, 1);
+  });
+  const repo = makeRepo();
+  /** Whether the repository is still watched after a sweep: an ask for one that is not starts another poll. */
+  const isKeptAt = async (time) => {
+    now = time;
+    sweeps.at(-1)();
+    const before = polls.length;
+    await service.ensureRepoWatch(repo, 3000);
+    return polls.length === before;
+  };
+  await service.ensureRepoWatch(repo, 7000);
+  await service.ensureRepoWatch(repo, 3000);
+  assert.equal(sweeps.length, 2, 'each looks once its time is over');
+  assert.equal(await isKeptAt(1_007_000), true, 'the longer one holds');
+  assert.equal(await isKeptAt(1_010_001), false);
+  await service.ensureRepoWatch(repo);
+  assert.equal(await isKeptAt(1_600_000), true, 'one that is looked at in the Git tab stays as before');
 });

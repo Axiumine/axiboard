@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import type { HgChangeset, HgState } from '../../../shared/src/overview/sources-git';
+import { present } from '../../common/present';
 import { codeOf, messageOf } from '../../common/unknown-values';
 import { readHg } from '../hg-exec';
 import { splitUser } from '../hg-graph-rev';
@@ -31,7 +32,7 @@ export async function toldByHg<T>(work: () => Promise<T>): Promise<T> {
 async function firstLineOf(folder: string, name: string): Promise<string> {
   try {
     const found = await fileIn(folder, name);
-    return found ? (await fs.promises.readFile(found.file, 'utf8')).split('\n')[0]?.trim() ?? '' : '';
+    return found ? present((await fs.promises.readFile(found.file, 'utf8')).split('\n')[0], 'first line').trim() : '';
   } catch {
     return '';
   }

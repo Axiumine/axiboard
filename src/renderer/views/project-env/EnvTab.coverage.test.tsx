@@ -43,6 +43,7 @@ vi.mock('../projects/helpers-island', () => ({
 
 import { EnvTab, Row, envEntries, resetEnvTabs } from './EnvTab';
 import { installEnvTab, renderEnvTab } from './env-island';
+import { wantEnvFolder } from './wanted-folder';
 
 const PROJECT = { id: 'p1', name: 'Demo', root: '/p', folders: [] };
 const ROOTS = [{ path: '/p', label: 'Project', kind: 'project' }, { path: '/f', label: 'Libs', kind: 'folder' }];
@@ -381,5 +382,27 @@ describe('who shows what a local.sh changes, the list above and the Overview, re
       await flush();
       expect(h.readSourcesAgain.mock.calls).toEqual([['p1', ['restart', 'env']]]);
     }
+  });
+});
+
+describe('a folder that another part of the page asked for', () => {
+  const picked = (body: HTMLElement): string | null | undefined => body.querySelector('.ws-env-row.selected')?.getAttribute('data-path');
+
+  test('is the one the tab opens on, once', async () => {
+    wantEnvFolder('p1', '/f');
+    const body = await open();
+    expect(picked(body)).toBe('/f');
+    expect(api.readProjectFile.mock.calls.at(-1)?.[0]).toBe('/f');
+    resetEnvTabs();
+    expect(picked(await open())).toBe('/p');
+  });
+
+  test('gives way to the text the user keeps, and to a folder that has a file', async () => {
+    await open();
+    must(h.panels.at(-1)).leave = false;
+    wantEnvFolder('p1', '/f');
+    expect(picked(await open())).toBe('/p');
+    wantEnvFolder('p1', '/gone');
+    expect(picked(await open())).toBe('/p');
   });
 });

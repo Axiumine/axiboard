@@ -162,6 +162,9 @@ function repoStateOf(projectId: string, view: GitViewId): RepoState | undefined 
   }
 }
 
+/** The repository the tab shows, or would show; null before it was ever open. */
+export const shownGitRepo = (projectId: string): string | null => repoStateOf(projectId, projectGitView(projectId))?.selectedRepo ?? null;
+
 /** Pull Requests is one list of several repositories: of the ones handed over it takes those that are on GitHub. */
 function keepOnGithub(projectId: string, state: RepoState | undefined): void {
   if (!state?.selectedRepos) return;

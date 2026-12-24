@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The actions of the widgets that open something of a repository, in the Git tab or in Mercurial's: a commit, what is not
 // committed, the list of the worktrees to remove.
+import { forgeOfGitView, gitViewFor, isGitView } from '../../../../shared/src/git-views';
 import type { Action } from '../../../../shared/src/overview/types';
 import { hgProjectId, type Vcs } from '../../../../shared/src/vcs-id';
 import { fieldsOf } from '../../../common/unknown-values';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { gitGraphAsk } from '../git-graph/asked';
 import { gitGraphState } from '../git-graph/state';
-import { gitTabState, projectGitView, setProjectGitView } from '../git-workspace/workspace';
+import { gitTabState, projectGitView, setProjectGitView, shownGitRepo } from '../git-workspace/workspace';
 import { tabWithRepo } from '../project-page/vcs-presence';
 import { wtTabState } from '../worktrees/worktrees-actions';
 import { wtActionDialogs, wtActions } from '../worktrees/worktrees-tab';
@@ -22,12 +23,28 @@ interface Place { vcs?: Vcs; view: string; repoPath: string | undefined }
 /** By this id the views know the project: those of the Mercurial tab are the Git tab's, on a project of its own. */
 const idIn = (vcs: Vcs, { project }: Run): string => (vcs === 'hg' ? hgProjectId(project.id) : project.id);
 
+/**
+ * The repository for a view of GitHub or GitLab asked for without naming one: the first that has it, or has the other service's
+ * in its place. None where the one the tab shows has it, nor for the views of git itself, which every repository has.
+ */
+async function repositoryWith(view: string, run: Run): Promise<string | undefined> {
+  if (!isGitView(view) || !forgeOfGitView(view)) return undefined;
+  const { id } = run.project;
+  const answer = await whileHere(run, window.api.getProjectForges(id).catch(() => null));
+  const having = (answer?.repositories ?? []).filter(repo => gitViewFor(view, repo) !== 'history');
+  const shown = shownGitRepo(id);
+  if (having.some(({ path }) => path === shown)) return undefined;
+  return (having.find(repo => gitViewFor(view, repo) === view) ?? having.at(0))?.path;
+}
+
 /** A view of the tab, on one repository when it is named; `want` says what to open in it. False when a window of its own does it. */
 export async function showRepositories(run: Run, { vcs = 'git', view, repoPath }: Place, want?: () => void): Promise<boolean> {
   // The page has no such tab then: it would stay as it is, without a word.
   if (tabWithRepo(run.project.id, vcs) !== vcs) throw new Error(`No ${vcs === 'hg' ? 'Mercurial' : 'Git'} repository can be read in this project.`);
+  // On a repository without it, the tab would go to History.
+  const on = repoPath ?? await repositoryWith(view, run);
   return showTab(run, vcs, () => {
-    setProjectGitView(idIn(vcs, run), view, repoPath);
+    setProjectGitView(idIn(vcs, run), view, on);
     want?.();
   });
 }

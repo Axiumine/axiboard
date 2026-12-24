@@ -94,7 +94,7 @@ test('whether each folder has a local.sh is told, what git would commit first, a
   const view = viewIn('preload', { env: { folders: [
     env(SHOP, { isOwn: true, hasFile: false, isIgnored: null }), env('/work/api'), env('/work/lab', { isIgnored: null }), env('/work/web', { hasFile: false, isIgnored: null, unread: 'No access.' }), env('/work/pay', { isIgnored: false }),
   ] } });
-  const row = (path, ...[text, state, tone, rest]) => ({ key: path, icon: 'folder', text, state, tone, open: { op: 'open-tab', tab: 'env' }, ...rest });
+  const row = (path, ...[text, state, tone, rest]) => ({ key: path, icon: 'folder', text, state, tone, open: { op: 'open-tab', tab: 'env', repoPath: path }, ...rest });
   assert.deepEqual(rowsOf(view), [
     row('/work/pay', 'pay', 'not ignored by Git', 'warn'), row('/work/web', 'web', 'cannot be read', 'warn', { detail: 'No access.' }),
     row('/work/api', 'api', 'present', 'good'), row('/work/lab', 'lab', 'present', 'good'), row(SHOP, 'Project folder', 'not present', 'neutral'),

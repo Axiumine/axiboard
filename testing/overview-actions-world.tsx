@@ -20,7 +20,7 @@ const spies = await vi.hoisted(async () => {
     page: spyBag(
       'showProjectTab', 'switchProjectWindowTab', 'showNewSessionMenu', 'showTaskPopover', 'taskPseudoProject', 'openProjectNote', 'promptNewTrack',
       'showProjectScheduleMenu', 'projectTabSession', 'projectHasOpenSessions', 'loadProjectPlan', 'showStartItemMenu', 'todoPrompt', 'phasePrompt',
-      'selectFilesFolder', 'selectProjectFile', 'turnToPage', 'openConversation', 'openStartedSession', 'wantSignal', 'setProjectGitView', 'projectGitView',
+      'selectFilesFolder', 'selectProjectFile', 'turnToPage', 'openConversation', 'openStartedSession', 'wantSignal', 'setProjectGitView', 'projectGitView', 'shownGitRepo',
       'reload', 'merged', 'openNewPullRequest', 'prApi', 'openCommitDialog', 'gitCommitToast', 'showScheduleDialog', 'loadSchedules', 'openTaskManager',
       'showStatsPage', 'applyTaskRun', 'showTaskLog', 'selectProject', 'openFileInProjectEditor', 'addTab', 'fillTab', 'knShowSymbol', 'openInApp',
       'restartSession', 'openAgentSetup', 'showProjectCards', 'setOverviewPrefs', 'showContextMenu', 'chosenRemote',
@@ -61,6 +61,8 @@ function perProject<T>(make: () => T): (id: string) => T {
 export const graphOf = perProject((): Record<string, unknown> => ({ selectedRepo: '/work/shown', pendingFocusHash: null }));
 export const gitOf = perProject(() => ({ selectedFiles: new Map<string, string>(), selectionHint: new Map<string, unknown>() }));
 export const pullsOf = perProject((): Record<string, unknown> => ({ notice: { text: 'of another one' } }));
+const knowledgeStates = perProject((): Record<string, unknown> => ({ view: 'search', folder: null }));
+export const knowledgeOf = ({ id }: { id: string }): Record<string, unknown> => knowledgeStates(id);
 
 vi.mock('../src/renderer/views/project-page/shell-page', () => ({
   call: Object.assign(page, {
@@ -83,7 +85,7 @@ vi.mock('../src/renderer/views/actions/tab/mount', () => ({ turnToPage: page.tur
 vi.mock('../src/renderer/views/activity/open-session', () => ({ openConversation: page.openConversation, openStartedSession: page.openStartedSession }));
 vi.mock('../src/renderer/views/activity/wanted-signal', () => ({ wantSignal: page.wantSignal }));
 vi.mock('../src/renderer/views/git-graph/state', () => ({ gitGraphState: graphOf }));
-vi.mock('../src/renderer/views/git-workspace/workspace', () => ({ gitTabState: gitOf, projectGitView: page.projectGitView, setProjectGitView: page.setProjectGitView }));
+vi.mock('../src/renderer/views/git-workspace/workspace', () => ({ gitTabState: gitOf, projectGitView: page.projectGitView, setProjectGitView: page.setProjectGitView, shownGitRepo: page.shownGitRepo }));
 vi.mock('../src/renderer/views/git-workspace/chosen-remotes', () => ({ chosenRemote: page.chosenRemote, chooseRemote: vi.fn(), prRemotesKey: vi.fn() }));
 vi.mock('../src/renderer/views/worktrees/worktrees-actions', () => ({ wtTabState: () => ({ repositories: at.worktrees }) }));
 vi.mock('../src/renderer/views/worktrees/worktrees-tab', () => ({ wtActions: () => ({ reload: page.reload }), wtActionDialogs: () => ({ merged: page.merged }) }));
@@ -101,7 +103,7 @@ vi.mock('../src/renderer/views/project-files/files-tab', () => ({
   openFileInProjectEditor: page.openFileInProjectEditor,
   ensureProjectEditor: () => ({ tabs: { add: (...args: unknown[]) => { page.addTab(...args); return { loaded: at.isTabLoaded }; }, fill: page.fillTab } }),
 }));
-vi.mock('../src/renderer/views/knowledge/state', () => ({ knShowSymbol: page.knShowSymbol }));
+vi.mock('../src/renderer/views/knowledge/state', () => ({ knShowSymbol: page.knShowSymbol, knState: knowledgeOf }));
 vi.mock('../src/renderer/app/shell/open-in-app', () => ({ openInApp: page.openInApp }));
 vi.mock('../src/renderer/app/shell/state', () => ({ sessionMap: () => at.knownIds, openSessions: at.openIds }));
 vi.mock('../src/renderer/app/shell/restart-session', () => ({ restartSession: page.restartSession }));
@@ -139,7 +141,7 @@ export function openPage(answers: Record<string, unknown> = {}): void {
   const viewer = document.createElement('div');
   viewer.id = 'project-viewer';
   document.body.replaceChildren(viewer, document.createElement('button'));
-  const all: Record<string, unknown> = { readOverviewSource: { state: 'ready', value: {}, readAt: 0 }, askTabWindow: false, runInMainWindow: true, ...answers };
+  const all: Record<string, unknown> = { readOverviewSource: { state: 'ready', value: {}, readAt: 0 }, askTabWindow: false, runInMainWindow: true, getProjectForges: null, ...answers };
   for (const [name, answer] of Object.entries(all)) api[name] = vi.fn(() => (answer instanceof Error ? Promise.reject(answer) : Promise.resolve(answer)));
   window.api = partly<typeof window.api>(api);
   confirms.mockReturnValue(true);

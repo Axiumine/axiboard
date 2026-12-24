@@ -9,6 +9,7 @@ import { wantAsk, wantJob } from '../factory/pending-job';
 import { wantedMrs } from '../gitlab/mrs/wanted-mr';
 import { wantedPipelines } from '../gitlab/pipelines/wanted-pipeline';
 import { wantedGitlabIssues, wantedIssues } from '../issues/wanted-issue';
+import { wantEnvFolder } from '../project-env/wanted-folder';
 import { active, itemPrompt } from '../project-page/plan-model';
 import { selectFilesFolder } from '../project-page/project-files';
 import { wantPhase } from '../project-page/wanted-phase';
@@ -19,6 +20,7 @@ import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, whileHere, type Handlers, type Run } from './action-run';
 import { showActivity, showActivitySettings } from './activity-actions';
 import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
+import { showKnowledge } from './knowledge-actions';
 import { openFile, writeFile } from './open-file';
 import { PROJECT_OPENERS } from './project-openers';
 import { SESSION_OPENERS } from './session-openers';
@@ -31,11 +33,16 @@ async function showPhase(run: Run, id: string): Promise<boolean> {
 }
 
 /** A tab, and in it the view, the thing or the folder that is named. */
-function openTab({ tab, view, repoPath }: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<boolean> {
+function openTab(action: Extract<Action, { op: 'open-tab' }>, run: Run): Promise<boolean> {
+  const { tab, view, repoPath } = action;
   if (view && (tab === 'git' || tab === 'hg')) return showRepositories(run, { vcs: tab, view, repoPath });
   if (view && tab === 'plan') return showPhase(run, view);
   if (tab === 'activity') return showActivity(run);
-  return showTab(run, tab, () => { if (tab === 'files' && repoPath) selectFilesFolder(run.project, repoPath); });
+  if (tab === 'knowledge') return showKnowledge(action, run);
+  return showTab(run, tab, () => {
+    if (tab === 'files' && repoPath) selectFilesFolder(run.project, repoPath);
+    if (tab === 'env' && repoPath) wantEnvFolder(run.project.id, repoPath);
+  });
 }
 
 /** The page of a run of GitHub Actions, or of a pipeline of GitLab. */

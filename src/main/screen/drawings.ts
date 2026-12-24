@@ -25,6 +25,7 @@ interface DrawingsDeps {
 interface Open { window: BrowserWindow; bounds: Rectangle }
 
 const LONGEST_NAME = 40;
+const cut = (name: string): string => (name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name);
 const DRAWN_MS = DRAWN_SECONDS * 1000;
 
 const touch = (a: Area, b: Area): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
@@ -50,7 +51,7 @@ export class Drawings {
   show({ by, near, marks }: Drawing): void {
     const { keys, screen } = this.deps;
     this.clear();
-    const name = quoted(by.length > LONGEST_NAME ? `${by.slice(0, LONGEST_NAME)}…` : by);
+    const name = by === null ? 'a session' : quoted(cut(by));
     const stop = keys.name;
     this.open = screen.getAllDisplays().filter(({ bounds }) => touch(bounds, near)).map(({ bounds }) => (
       { bounds, window: this.windowOver(bounds, drawingHash({ by: name, keys: stop, marks: marks.map(mark => onDisplay(mark, bounds)) })) }));

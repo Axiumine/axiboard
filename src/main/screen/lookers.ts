@@ -65,7 +65,7 @@ export class SessionLookers {
     if (!this.mayLook(sessionId)) refuse(NOT_THEIRS);
     const { db } = this.deps;
     const known = db.getCachedSessionInfo(sessionId);
-    const name = db.getMeta(sessionId)?.name || known?.aiTitle || known?.summary || 'a session';
+    const name = db.getMeta(sessionId)?.name || known?.aiTitle || known?.summary || null;
     return { id: sessionId, name, allow: (wanted, signal) => this.allow(sessionId, wanted, signal) };
   }
 

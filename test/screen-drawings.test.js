@@ -38,6 +38,13 @@ function world({ platform = 'linux', loads = () => Promise.resolve() } = {}) {
 const callsOf = (window, name) => window.calls.filter(([called]) => called === name);
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
+test('a session with no name yet is not given one', () => {
+  const { drawings, windows } = world();
+  drawings.show({ by: null, near: NEAR, marks: [pointer(120, 60)] });
+  assert.equal(readDrawing(windows[0].hash).by, 'a session');
+  drawings.clear();
+});
+
 test('a drawing covers the display it is about, lets clicks through and never takes the keyboard', async () => {
   const { drawings, windows, held } = world();
   drawings.show({ by: 'Fix the parser', near: NEAR, marks: [pointer(120, 60)] });

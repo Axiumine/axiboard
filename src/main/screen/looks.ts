@@ -28,8 +28,8 @@ export type Wanted = { kind: 'app'; app: string } | { kind: 'screen' | 'picked' 
 export interface Looker {
   /** Whose images they are. */
   id: string;
-  /** What the user sees by a drawing. */
-  name: string;
+  /** What the user sees by a drawing; null for a session that has no name yet. */
+  name: string | null;
   /** Ends the call unless the user lets them look. */
   allow(wanted: Wanted, signal?: AbortSignal): Promise<void>;
 }
@@ -39,7 +39,7 @@ export interface LookArgs extends Partial<Area> { app?: string; wholeScreen?: bo
 export interface AnnotateArgs { shot: string; marks: readonly MarkArgs[] }
 
 export interface Drawing {
-  by: string;
+  by: string | null;
   /** The part of the screen it is about: it says which displays. */
   near: Area;
   marks: readonly Mark[];

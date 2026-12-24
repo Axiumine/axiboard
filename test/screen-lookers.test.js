@@ -16,12 +16,12 @@ const FIREFOX = { kind: 'app', app: 'Firefox' };
 
 /** Sessions, what is known of them, and the questions they ask. */
 function world(meta = {}) {
-  const state = { now: 0, metas: { s1: meta }, live: true, keys: 'Ctrl+Shift+Backspace' };
+  const state = { now: 0, metas: { s1: meta }, live: true, keys: 'Ctrl+Shift+Backspace', info: { aiTitle: 'Fix the parser' } };
   const confirmations = new Confirmations({ changed: () => {} });
   const consents = new Consents({ given: () => {}, now: () => state.now });
   const lookers = new SessionLookers({
     consents, stopKeys: () => state.keys, app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }),
-    db: { getMeta: id => state.metas[id], getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) },
+    db: { getMeta: id => state.metas[id], getCachedSessionInfo: () => state.info },
     liveState: () => (state.live ? { sessionId: 's1', type: 'cli', projectPath: '/work/app', runtime: 'codex' } : null),
   });
   /** Allows it with this answer of the user's; resolves the question they were asked, null for none. */
@@ -34,6 +34,14 @@ function world(meta = {}) {
   };
   return { state, confirmations, consents, lookers, allow };
 }
+
+test('a drawing is signed with the name the user gave, else the title of the conversation, else none', () => {
+  const nameOf = (meta, info) => { const { state, lookers } = world(meta); state.info = info; return lookers.of('s1').name; };
+  assert.equal(nameOf({ name: 'Parser' }, { aiTitle: 'Fix the parser' }), 'Parser');
+  assert.equal(nameOf({}, { aiTitle: 'Fix the parser', summary: 'It fails' }), 'Fix the parser');
+  assert.equal(nameOf({}, { summary: 'It fails' }), 'It fails');
+  assert.equal(nameOf(null, null), null);
+});
 
 test('a session of the user\'s asks them, on the computer alone and with a click', async () => {
   const { allow, confirmations } = world();

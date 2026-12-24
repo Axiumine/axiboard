@@ -20,12 +20,16 @@ interface Measurement {
   promise: Promise<unknown> | null;
 }
 
+const JUST_NOW_MS = 1500;
+
 export function register(ipcMain: IpcMainLike, get: () => ProcessUsageDeps): void {
   // The window, a Task Manager window and a phone may all be refreshing: one
   // measurement serves the requests that arrive while it runs, and for a moment after.
   let processUsage: Measurement | null = null;
-  ipcMain.handle('get-process-usage', () => {
-    if (processUsage && (processUsage.pending || Date.now() - processUsage.at < 1500)) return processUsage.promise;
+  // Who can do with an older one says how old (overview/readers/project.ts), and does not make the computer measure again.
+  ipcMain.handle('get-process-usage', (_event: unknown, maxAge: unknown) => {
+    const most = typeof maxAge === 'number' ? maxAge : JUST_NOW_MS;
+    if (processUsage && (processUsage.pending || Date.now() - processUsage.at < most)) return processUsage.promise;
     const current: Measurement = { pending: true, at: 0, promise: null };
     current.promise = get().measureProcessUsage().finally(() => { current.pending = false; current.at = Date.now(); });
     processUsage = current;

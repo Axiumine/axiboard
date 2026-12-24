@@ -39,13 +39,8 @@ interface CardSizes {
   lowHead: number;
   lowFoot: number;
   heights: PartHeights;
-  /** The space under a line of figures, which the last one does without; between two of them there is that of a column. */
+  /** The space under a line of figures, which the last one does without. */
   figuresGap: number;
-  columnGap: number;
-  /** The least width of a figure: in a wide card, in a narrow one, and with its word beside it. */
-  wideFigure: number;
-  narrowFigure: number;
-  inlineFigure: number;
   /** A content less wide than this is that of a narrow card. */
   narrow: number;
 }
@@ -89,9 +84,6 @@ class CardFit {
 
   readonly isNarrow = (width: number): boolean => width < this.#sizes.narrow;
 
-  /** How many figures a line has room for. */
-  readonly figuresIn = (width: number): number => this.#columnsOf(width, this.isNarrow(width) ? this.#sizes.narrowFigure : this.#sizes.wideFigure);
-  readonly inlineFiguresIn = (width: number): number => this.#columnsOf(width, this.#sizes.inlineFigure);
   /** Where a figure over its word has no room, the word goes beside it. */
   readonly isInline = (height: number): boolean => height < this.heights.figures - this.#sizes.figuresGap;
   /** How many lines of figures fit: one at least. */
@@ -117,12 +109,6 @@ class CardFit {
     const room = height - parts.reduce((sum, part) => sum + this.heights[part], 0);
     return room >= this.least || !parts.length ? { room, parts } : this.roomForRows(height, parts.slice(0, -1));
   };
-
-  /** Two at least, or a figure could not stand beside the count of the others. */
-  #columnsOf(width: number, least: number): number {
-    const { columnGap } = this.#sizes;
-    return Math.max(2, Math.floor((width + columnGap) / (least + columnGap)));
-  }
 }
 
 export type { CardSizes, Fit, PartHeights };

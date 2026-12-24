@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 
 import { onComputerChange, onDesktopEvent, request, useConnection } from '@/store/connection';
-import { SourceStores } from '@axiboard/shared/overview/source-store';
+import { SourceStores, tickOf } from '@axiboard/shared/overview/source-store';
 import { longestAnswerMs, SOURCE_KINDS, type SourceAnswer, type SourceName } from '@axiboard/shared/overview/sources';
 import type { WidgetInput } from '@axiboard/shared/overview/widget';
 import { failureText, isOnline } from './failure-text';
@@ -14,7 +14,6 @@ import { failureText, isOnline } from './failure-text';
 
 /** What the answer can take to come here, when the computer used all the time it gives a source. */
 const WAY_MS = 10_000;
-const MINUTE = 60_000;
 
 async function ask(projectId: string, name: SourceName, force: boolean): Promise<SourceAnswer<unknown> | null> {
   try {
@@ -44,16 +43,20 @@ export function useSources(projectId: string, names: readonly SourceName[], inVi
 
   useEffect(() => {
     if (!inView) return undefined;
-    const timer = setInterval(() => store.tick(), MINUTE);
     const off = onDesktopEvent((event, args) => {
       if (event === 'overview-source-changed' && (args[0] === null || args[0] === projectId)) store.changed(args[1]);
     });
     return () => {
-      clearInterval(timer);
       off();
       store.leave(viewer);
     };
   }, [store, viewer, projectId, inView]);
+  const pace = tickOf(names);
+  useEffect(() => {
+    if (!inView) return undefined;
+    const timer = setInterval(() => store.tick(), pace);
+    return () => clearInterval(timer);
+  }, [store, pace, inView]);
   useEffect(() => { if (inView) store.show(viewer, names); }, [store, viewer, names, inView]);
   // Each time the app comes to the front, back from a system picker too, which for useAppActive never left it.
   useEffect(() => {

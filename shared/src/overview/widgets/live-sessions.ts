@@ -199,4 +199,4 @@ const nextstep: WidgetDef = {
   }),
 };
 
-export { context, nextstep, quiet, working };
+export { context, isAtWork, nextstep, quiet, working };

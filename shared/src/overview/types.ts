@@ -71,6 +71,8 @@ type Action =
   | { op: 'open-symbol'; folder: string; name: string }
   | { op: 'open-schedule'; id: string }
   | { op: 'open-agent-setup' }
+  /** A page of the app itself, of all the projects; `schedules` is that of the project's own. */
+  | { op: 'open-page'; page: 'stats' | 'task-manager' | 'schedules' }
   | { op: 'new-session' }
   | { op: 'commit'; repoPath?: string }
   | { op: 'new-pull-request'; repoPath?: string }
@@ -80,7 +82,9 @@ type Action =
   | { op: 'set-plan-item'; id: string; done: boolean }
   | { op: 'add-todo'; text: string }
   | { op: 'start-plan-item'; file: 'plan' | 'todos'; id: string }
-  | { op: 'task'; do: 'start' | 'stop' | 'restart' | 'log'; folder: string; name: string }
+  /** `startedAt` says which run to stop or to restart: the one that is on screen, and no other that came after it. */
+  | { op: 'task'; do: 'start' | 'log'; folder: string; name: string }
+  | { op: 'task'; do: 'stop' | 'restart'; folder: string; name: string; startedAt: number }
   | { op: 'answer-confirmation'; id: string; yes: boolean }
   | { op: 'queue'; do: 'retry' | 'start-fixer'; entryId: string }
   | { op: 'factory'; do: 'approve-spec' | 'pause' | 'resume'; jobId?: string }
@@ -134,6 +138,8 @@ interface Figure {
   label: string;
   tone?: Tone;
   hint?: string;
+  /** Where there is no room for all of them, it is shown before the others. */
+  isFirst?: true;
   open?: Action;
 }
 

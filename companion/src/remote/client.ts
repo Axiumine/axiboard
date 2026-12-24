@@ -55,6 +55,9 @@ export type ConnectionStatus =
  */
 export class ConnectionError extends Error {}
 
+/** The connection was there, and the answer did not come in the time the call had. The message has only the name of the method. */
+export class TimeoutError extends ConnectionError {}
+
 export class RejectedError extends Error {
   constructor(readonly reason: RejectReason, message: string) {
     super(message);
@@ -327,12 +330,17 @@ export class RemoteClient {
     else waiting.resolve(message.result);
   }
 
+  /** No answer can come any more to what was asked. */
+  private rejectPending() {
+    for (const [, waiting] of this.pending) { clearTimeout(waiting.timer); waiting.reject(new ConnectionError('The connection was lost')); }
+    this.pending.clear();
+  }
+
   private handleClose(code: number, reason: string) {
     // A connection that held worked: the next try waits as little as after any outage.
     if (this.connection && this.now() - this.connectedAt >= HELD_AFTER_MS) this.retry = 0;
     this.connection = null;
-    for (const [, waiting] of this.pending) { clearTimeout(waiting.timer); waiting.reject(new ConnectionError('The connection was lost')); }
-    this.pending.clear();
+    this.rejectPending();
     if (this.stopped) return;
     const rejection = REJECTIONS[code];
     if (rejection && rejection !== 'protocol') {
@@ -353,7 +361,7 @@ export class RemoteClient {
     return new Promise<unknown>((resolve, reject) => {
       const timer = setTimeout(() => {
         this.pending.delete(id);
-        reject(new ConnectionError(`${method} took too long`));
+        reject(new TimeoutError(`${method} took too long`));
       }, timeoutMs ?? this.options.requestTimeoutMs ?? 20000);
       this.pending.set(id, { resolve, reject, timer });
       connection.ws.send(connection.channel.seal({ id, method, params }));
@@ -379,6 +387,7 @@ export class RemoteClient {
     this.connection?.ws.close(1000, 'Closed');
     this.connection = null;
     this.setStatus({ state: 'closed' });
+    this.rejectPending();
   }
 }
 

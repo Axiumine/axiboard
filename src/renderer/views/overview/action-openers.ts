@@ -13,12 +13,10 @@ import { own } from '../project-page/tabs-calls';
 import { prTabState } from '../pull-requests/tab';
 import { wantPr } from '../pull-requests/wanted-pr';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
-import { GIT_OPENERS, rowIsOld, showRepositories } from './git-openers';
+import { GIT_OPENERS, rowIsOld, showGit, showRepositories } from './git-openers';
 import { openFile, writeFile } from './open-file';
+import { PROJECT_OPENERS } from './project-openers';
 import { SESSION_OPENERS } from './session-openers';
-
-/** A view of the Git tab, on one repository when it is named; `want` is what to open in it. */
-const showGit = (run: Run, view: string, repoPath?: string, want?: () => void): Promise<boolean> => showRepositories(run, { view, repoPath }, want);
 
 /** The Plan tab, on a phase. */
 async function showPhase(run: Run, id: string): Promise<boolean> {
@@ -73,4 +71,5 @@ export const OPENERS: Handlers = {
   'review-activity': (_, { project }) => { scheduleReview(project); },
   // The app has no login of its own: the view says how to sign in, with the command of the service.
   'sign-in': ({ service }, run) => showGit(run, service === 'gitlab' ? 'gitlab-mrs' : 'pulls'),
+  ...PROJECT_OPENERS,
 };

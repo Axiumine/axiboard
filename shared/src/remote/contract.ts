@@ -376,10 +376,10 @@ type RemoteMethods = {
   // remote-tasks.js
   'get-task-run': { params: [p1: string, p2: string]; result: TaskRunAnswer };
   'list-project-tasks': { params: [p1: string]; result: ProjectTasksAnswer };
-  'restart-task': { params: [p1: string, p2: string]; result: unknown };
+  'restart-task': { params: [p1: string, p2: string, p3?: number | null | undefined]; result: unknown };
   'start-task': { params: [p1: string, p2: string]; result: unknown };
   'stop-all-tasks': { params: [p1: string]; result: unknown };
-  'stop-task': { params: [p1: string, p2: string]; result: unknown };
+  'stop-task': { params: [p1: string, p2: string, p3?: number | null | undefined]; result: unknown };
   'task-input': { params: [p1: string, p2: string, p3: string]; result: unknown };
   // remote-session-extras.js. A session set aside until later, by its id; null brings it back.
   'get-sessions-later': { params: []; result: SessionsLaterAnswer };

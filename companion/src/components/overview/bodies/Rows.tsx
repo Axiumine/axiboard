@@ -35,14 +35,16 @@ const oneLine = (text: string | undefined): string | undefined => text?.replaceA
 
 /** What does not fit is left out: the detail first, then the meta of a row with a state. A screen reader is told all of it. */
 function ShortText({ row, width }: { row: Row; width: number }) {
-  const { fit, detailFrom } = useCardScale();
-  const { text, detail, state, meta, tone = 'neutral', check, isHeading } = row;
+  const { fit, detailFrom, tightTo } = useCardScale();
+  const { text, detail, meta, tone = 'neutral', check, isHeading, buttons = [] } = row;
+  // The tone of the mark says it too.
+  const state = buttons.length > 1 && width <= tightTo ? undefined : row.state;
   return (
     <>
       <CardText style={[styles.text, check?.done && styles.done, isHeading && styles.strong]} numberOfLines={1}>{text}</CardText>
       {detail && width >= detailFrom ? <CardText style={styles.detail} numberOfLines={1}>{oneLine(detail)}</CardText> : null}
       {state ? <CardText style={[styles.state, { color: TONES[tone] }]} numberOfLines={1}>{state}</CardText> : null}
-      {state && fit.isNarrow(width) ? null : <Meta>{meta}</Meta>}
+      {row.state && fit.isNarrow(width) ? null : <Meta>{meta}</Meta>}
     </>
   );
 }
@@ -159,7 +161,11 @@ export function Rows({ body, height, width, title, total, isLeast, opens, onActi
   return (
     <>
       {figures && parts.includes('figures') ? <View style={{ height: fit.heights.figures }}><Figures figures={figures} height={fit.heights.figures} width={width} title={title} opens={opens} onAction={onAction} /></View> : null}
-      {heading && parts.includes('line') ? <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1} accessibilityRole="header">{heading}</CardText> : null}
+      {heading && parts.includes('line') ? (
+        <Whole title={title} text={heading} isCut={scale.widthOf(heading, 15) > width} isHeading style={{ height: fit.heights.line }}>
+          <CardText style={[styles.heading, { height: fit.heights.line }]} numberOfLines={1}>{heading}</CardText>
+        </Whole>
+      ) : null}
       {shown.map((row) => <RowLine key={row.key} row={row} shape={allShort ? 'short' : shapeOf(row, isNarrow)} lines={linesOf(row, lines)} width={width} title={title} held={!settled} onAction={onAction} />)}
       {none ? <CardText style={styles.none}>{none}</CardText> : null}
       <More more={more} shown={count} isLeast={isLeast} title={title} opens={opens} onAction={onAction} />

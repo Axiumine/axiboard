@@ -6,14 +6,14 @@
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { ENV_FILE_NAME } from '../../env-files-model';
 import { CATALOG } from '../catalog';
-import { nameOf } from '../paths';
+import { baseName } from '../paths';
 import type { EnvFolder, EnvSource, RestartSource, StaleSession, UnreadFolder } from '../sources-files';
 import type { Row, Tone, Trouble, WidgetView } from '../types';
 import { fromSources, softSource } from '../view-state';
 import { clockText } from '../when';
 import type { WidgetDef, WidgetInput } from '../widget';
 import { noneOr } from './git-words';
-import { nameOf as sessionName } from './session-words';
+import { nameOf } from './session-words';
 
 /** The first to see to come first: a file that git would commit, then what nobody knows. */
 const SIGNS = {
@@ -34,7 +34,7 @@ function signOf({ hasFile, isIgnored, unread }: EnvFolder): Sign {
 function envRow(folder: EnvFolder): Row {
   const { path, isOwn, unread } = folder;
   return {
-    key: path, icon: 'folder', text: isOwn ? 'Project folder' : nameOf(path), ...SIGNS[signOf(folder)], ...(unread !== undefined && { detail: unread }),
+    key: path, icon: 'folder', text: isOwn ? 'Project folder' : baseName(path), ...SIGNS[signOf(folder)], ...(unread !== undefined && { detail: unread }),
     open: { op: 'open-tab', tab: 'env' },
   };
 }
@@ -58,7 +58,7 @@ const RESTART_QUESTION = 'This session is working. Restart it anyway?';
 
 function staleRow({ sessionId, title, folder, startedAt, busy }: StaleSession, now: number): Row {
   return {
-    key: sessionId, icon: 'session', text: sessionName(title), detail: `${folder} · started at ${clockText(startedAt, now)}`,
+    key: sessionId, icon: 'session', text: nameOf(title), detail: `${folder} · started at ${clockText(startedAt, now)}`,
     ...(busy ? { state: 'working', tone: 'busy' } : { tone: 'warn' }),
     open: { op: 'open-session', id: sessionId },
     buttons: [{ label: 'Restart', action: { op: 'restart-session', id: sessionId, busy }, ...(busy && { confirm: RESTART_QUESTION }) }],

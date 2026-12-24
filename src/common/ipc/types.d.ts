@@ -244,9 +244,10 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   listTasksForProjects(projectPaths?: unknown): Promise<Record<string, TaskListing | undefined>>;
   getTaskRun(projectPath?: unknown, label?: unknown): Promise<TaskRun | null>;
   startTask(projectPath?: unknown, label?: unknown): Promise<TaskRun>;
-  stopTask(projectPath?: unknown, label?: unknown): Promise<{ ok?: boolean }>;
+  /** `startedAt`: only the run that started then; `code` is 'other-run' when it is no longer the one that runs. */
+  stopTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<{ ok?: boolean; error?: string; code?: string }>;
   stopAllTasks(projectPath?: unknown): Promise<unknown>;
-  restartTask(projectPath?: unknown, label?: unknown): Promise<TaskRun | null>;
+  restartTask(projectPath?: unknown, label?: unknown, startedAt?: number): Promise<TaskRun & { code?: string } | null>;
   browseFolder(lastAdded?: unknown): Promise<string | null | undefined>;
   browseFolders(lastAdded?: unknown): Promise<string[] | null | undefined>;
   addProject(projectPath?: unknown): Promise<{ error?: string; projectPath?: string }>;

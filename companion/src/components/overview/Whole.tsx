@@ -15,13 +15,16 @@ type WholeProps = {
   style?: StyleProp<ViewStyle>;
   /** A screen reader is told of it elsewhere. */
   isHidden?: boolean;
+  /** A screen reader is told that it is over what follows it. */
+  isHeading?: boolean;
   children: ReactNode;
 };
 
 /** A part of a card that is only read. */
-export function Whole({ title, text, isCut, style, isHidden = false, children }: WholeProps) {
+export function Whole({ title, text, isCut, style, isHidden = false, isHeading = false, children }: WholeProps) {
+  const role = isHeading ? { accessibilityRole: 'header' as const } : null;
   if (!text) return <View style={style}>{children}</View>;
-  if (!isCut) return <View style={style} accessible={!isHidden} accessibilityLabel={text} aria-hidden={isHidden}>{children}</View>;
+  if (!isCut) return <View style={style} accessible={!isHidden} accessibilityLabel={text} aria-hidden={isHidden} {...role}>{children}</View>;
   // Out of the way of the Tab key: there is nothing to do here with the keyboard.
-  return <Pressable style={style} tabIndex={-1} accessibilityLabel={text} aria-hidden={isHidden} {...wholeText(title, text)}>{children}</Pressable>;
+  return <Pressable style={style} tabIndex={-1} accessibilityLabel={text} aria-hidden={isHidden} {...role} {...wholeText(title, text)}>{children}</Pressable>;
 }

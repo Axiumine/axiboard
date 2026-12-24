@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// content.ts — which rows, figures and texts of a widget's content are shown, whatever draws them.
+// content.ts — which rows and texts of a widget's content are shown, whatever draws them; its figures are in figures.ts.
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import type { CardFit, Fit } from './fit';
-import type { Bar, Body, Figure, Row } from './types';
+import type { Bar, Body, Row } from './types';
 
 type RowsBody = Extract<Body, { kind: 'rows' }>;
 
@@ -89,18 +89,6 @@ function moreText({ more, shown, isLeast }: { more: number; shown: number; isLea
   return shown ? beside : alone;
 }
 
-const wordsOf = ({ value, label }: Figure): string => `${value} ${label}`;
-
-/** A value longer than this is written smaller: it is cut only where that is not enough. */
-const LONG = 7;
-const isLong = ({ value }: Figure): boolean => value.length > LONG;
-
-/** The figures that have a place; when some have none, the last place is for their count. */
-function placeFigures(figures: readonly Figure[], places: number): { shown: readonly Figure[]; rest: readonly Figure[] } {
-  const shown = figures.length > places ? figures.slice(0, places - 1) : figures;
-  return { shown, rest: figures.slice(shown.length) };
-}
-
 /** How much of its track a bar takes, in whole percents. */
 const percentOf = (share: number): `${number}%` => `${Math.round(Math.min(1, Math.max(0, share || 0)) * 100)}%`;
 
@@ -116,4 +104,4 @@ function columnsWithText(bars: readonly Bar[]): ReadonlySet<number> {
 const barText = ({ label, text, title }: Bar): string => title ?? `${label}: ${text}`;
 
 export type { RowsBody };
-export { allOf, barText, columnsWithText, isLong, isTall, linesOf, moreText, percentOf, placeFigures, placeRows, roomIn, wordsOf };
+export { allOf, barText, columnsWithText, isTall, linesOf, moreText, percentOf, placeRows, roomIn };

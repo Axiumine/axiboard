@@ -5,7 +5,7 @@
 //
 // Shared with the phone app (@axiboard/shared): no DOM, no Node.
 import { CATALOG } from '../catalog';
-import { nameOf } from '../paths';
+import { baseName } from '../paths';
 import type { AddedSource, BriefSource, MemoryFileSource, PinnedFile, PinnedSource, ProjectFile, RecentSource } from '../sources-files';
 import type { Row, WidgetView } from '../types';
 import { fromSources } from '../view-state';
@@ -14,10 +14,10 @@ import type { WidgetDef } from '../widget';
 import { countOf } from './session-words';
 
 /** The folder of a path from the project's folder; empty for a file at its top. */
-const folderOf = (path: string): string => path.slice(0, path.length - nameOf(path).length).replace(/[\\/]$/, '');
+const folderOf = (path: string): string => path.slice(0, path.length - baseName(path).length).replace(/[\\/]$/, '');
 
 function fileRow({ path, at }: ProjectFile, now: number, folder: string = folderOf(path)): Row {
-  return { key: path, icon: 'file', text: nameOf(path), ...(folder && { detail: folder }), meta: agoText(at, now), open: { op: 'open-file', path } };
+  return { key: path, icon: 'file', text: baseName(path), ...(folder && { detail: folder }), meta: agoText(at, now), open: { op: 'open-file', path } };
 }
 
 function recentView({ files, isPart }: RecentSource, now: number): WidgetView {
@@ -50,7 +50,7 @@ const added: WidgetDef = {
 
 function pinnedRow({ path, folder, isAway }: PinnedFile): Row {
   return {
-    key: path, icon: 'file', text: nameOf(path), ...(folder && { detail: folder }),
+    key: path, icon: 'file', text: baseName(path), ...(folder && { detail: folder }),
     ...(isAway && { state: 'out of reach', tone: 'warn' }),
     open: { op: 'open-file', path },
   };

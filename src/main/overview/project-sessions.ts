@@ -46,6 +46,8 @@ export interface ProjectSessions {
   openIn: (projectId: string) => OpenTerminal[];
   /** The id the session has now. */
   idNow: (sessionId: string) => string;
+  /** Whether it is still there: listed, or running. */
+  isKnown: (sessionId: string) => boolean;
   /** Its title on one line, '' when it has none. */
   titleOf: (sessionId: string) => string;
   running: () => RunningSession[];
@@ -101,6 +103,8 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
     return ids;
   }
 
+  const isKnown = (sessionId: string): boolean => liveSessionIn(live, sessionId) !== undefined || db.getCachedSessionInfo(sessionId) !== null;
+
   const titleOf = (sessionId: string): string =>
     sessionTitle({ meta: db.getMeta(sessionId), row: db.getCachedSessionInfo(sessionId), live: liveSessionIn(live, sessionId) });
 
@@ -110,5 +114,5 @@ export function createProjectSessions({ db, live }: ProjectSessionsDeps): Projec
     return [{ id, title: titleOf(id), folder: projectPath }];
   });
 
-  return { idsOf, ownerOf, among, openIn, idNow, titleOf, running };
+  return { idsOf, ownerOf, among, openIn, idNow, isKnown, titleOf, running };
 }

@@ -30,9 +30,10 @@ import { beforeProjectDeleted } from '../project-hooks';
 import { projectGitFolders } from '../projects';
 import '../remote-overview';
 import { fileReaders, type FileReadersDeps } from './overview-files-wiring';
+import { projectReaders, type ProjectReadersDeps } from './overview-project-wiring';
 import { sessionReaders, type SessionReadersDeps } from './overview-sessions-wiring';
 
-export interface OverviewWiringDeps extends SessionReadersDeps {
+export interface OverviewWiringDeps extends ProjectReadersDeps, SessionReadersDeps {
   db: Pick<DbModule, 'listProjectFolders'> & ProjectSessionsDeps['db'] & SessionReadersDeps['db'] & FileReadersDeps['db'];
   wrappers: Pick<Wrappers, 'guarded'>;
   emit: (channel: string, ...args: unknown[]) => void;
@@ -72,6 +73,7 @@ function createHub(deps: OverviewWiringDeps, { sessions, marks, warn }: Shared):
       pulls: pullsReader,
       ...sessionReaders(deps, { sessions, marks }),
       ...fileReaders(deps, sessions),
+      ...projectReaders(deps, sessions),
     },
     projectOf(projectId): OverviewProject | null {
       const project = db.getProject(projectId);

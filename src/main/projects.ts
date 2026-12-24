@@ -51,6 +51,7 @@ import {
   recordScheduleRun, resolveScheduleLaunch, scheduleNode, updateSchedule,
 } from './project-schedules';
 import type { ScheduleRow, SchedulesDb } from './project-schedules';
+import { GENERATED_NOTE, isWritten, NOTE_FILE } from './project-note';
 // The CommonJS modules this one requires, typed by what it calls on them.
 type Result = Record<string, unknown>;
 type AsyncResult = (...args: unknown[]) => Promise<Result>;
@@ -637,15 +638,7 @@ function applyTemplate(template: { dir: string }, root: string, vars: Record<str
   return header;
 }
 
-const NOTE_FILE = 'note.md';
-// What older versions wrote in a new note: its title and nothing else.
-const GENERATED_NOTE = /^# [^\n]* note\s*$/;
-
-/** True when the note holds something of the user's: not empty, and not only the title it was once made with. */
-function hasNote(root: string) {
-  const text = readTextOrEmpty(path.join(root, NOTE_FILE));
-  return !!text.trim() && !GENERATED_NOTE.test(text);
-}
+const hasNote = (root: string) => isWritten(readTextOrEmpty(path.join(root, NOTE_FILE)));
 
 /** A note that still holds only the title it was made with is emptied: the pad is the user's. */
 function emptyUntouchedNote(filePath: string) {

@@ -39,8 +39,8 @@ export interface OverviewRepo {
   path: string;
   name: string;
   key: string;
-  /** For one on a service: its server, and what its remote names there, such as `owner/name`. */
-  on?: { host: string; slug: string };
+  /** For one on a service: its server, and what its remote names there, such as `owner/name`; `remote` is that remote, when asking for it by name gives the same repository. */
+  on?: { host: string; slug: string; remote?: string };
   /**
    * Why it could not be read, or could not be told to be on the service. `isKnown`: the name and the key are those of the
    * last time it was; else they are the folder's. `isGuess`: nothing says that there is a repository on the service at all.

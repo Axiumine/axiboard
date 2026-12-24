@@ -5,7 +5,7 @@ import { Linking } from 'react-native';
 
 import { DEFAULT_PERIOD } from '@/activity/model';
 import { reviewActivity } from '@/activity/queries';
-import { openIssue as openGitlabIssue, openMergeRequest, openPipeline } from '@/components/gitlab/parts';
+import { openIssue as openGitlabIssue, openMergeRequest, openPipeline, refParams } from '@/components/gitlab/parts';
 import { openSymbol } from '@/components/knowledge/views';
 import { seekJob } from '@/factory/job-store';
 import { openNote } from '@/notes/panel';
@@ -23,6 +23,7 @@ import type { FactoryStateDto } from '@axiboard/shared/remote/dto-factory';
 import type { ForgesAnswer } from '@axiboard/shared/remote/dto-issues';
 import { Gone, showTab, type Handlers, type Run } from './action-run';
 import { GIT_OPENERS, showRepositories } from './git-openers';
+import { remoteOf, remoteOfPull } from './pinned-remote';
 
 // The actions of the widgets that open something: a tab, a session, a file, a screen, a sheet.
 
@@ -46,8 +47,8 @@ async function showPhase(run: Run, id: string): Promise<void> {
   });
 }
 
-/** A repository as its screens take it. Without a remote they read the one the computer reads by itself, as the widgets do. */
-const placeOf = ({ page }: Run, repoPath: string) => ({ projectId: page.project.id, folder: repoPath });
+/** A repository as its screens take it, on the remote it was read from. */
+const placeOf = (run: Run, repoPath: string, service: 'github' | 'gitlab' = 'github') => ({ projectId: run.page.project.id, folder: repoPath, remote: remoteOf(run, service, repoPath) });
 
 /** A tab, and in it the view, the thing or the folder that is named. */
 function openTab({ tab, view, repoPath }: Of<'open-tab'>, run: Run): void | Promise<void> {
@@ -138,7 +139,7 @@ function commit({ repoPath }: Of<'commit'>, { page: { project } }: Run): void {
 /** The screen of a new pull request or merge request, after which repository when there is more than one. */
 async function newPullRequest({ repoPath }: Of<'new-pull-request'>, run: Run): Promise<void> {
   const { repositories = [] } = await act<ForgesAnswer>('get-project-forges', [run.page.project.id], { timeoutMs: FORGES_TIMEOUT_MS });
-  const open = (pathname: '/pulls/new' | '/gitlab/new-mr', folder: string) => () => { router.push({ pathname, params: placeOf(run, folder) }); };
+  const open = (pathname: '/pulls/new' | '/gitlab/new-mr', folder: string) => () => { router.push({ pathname, params: { projectId: run.page.project.id, folder } }); };
   const options = repositories.filter(({ path }) => !repoPath || path === repoPath).flatMap(({ path, github, gitlab }) => [
     ...(github ? [{ label: `${baseName(path)} · GitHub`, onPress: open('/pulls/new', path) }] : []),
     ...(gitlab ? [{ label: `${baseName(path)} · GitLab`, onPress: open('/gitlab/new-mr', path) }] : []),
@@ -163,17 +164,19 @@ export const OPENERS = {
   'open-sessions': openSessions,
   'open-file': openFile,
   'open-url': openUrl,
-  'open-pull-request': ({ repoPath, number }, run) => { router.push({ pathname: '/pulls/[number]', params: { ...placeOf(run, repoPath), number: String(number) } }); },
-  'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest({ ...placeOf(run, repoPath), remote: undefined }, iid); },
+  'open-pull-request': ({ repoPath, number }, run) => {
+    router.push({ pathname: '/pulls/[number]', params: { ...refParams({ ...placeOf(run, repoPath), remote: remoteOfPull(run, repoPath, number) }), number: String(number) } });
+  },
+  'open-merge-request': ({ repoPath, iid }, run) => { openMergeRequest(placeOf(run, repoPath, 'gitlab'), iid); },
   'open-issue': ({ repoPath, number, service }, run) => {
-    if (service === 'gitlab') openGitlabIssue({ ...placeOf(run, repoPath), remote: undefined }, number);
-    else router.push({ pathname: '/issues/[number]', params: { ...placeOf(run, repoPath), number: String(number) } });
+    if (service === 'gitlab') openGitlabIssue(placeOf(run, repoPath, service), number);
+    else router.push({ pathname: '/issues/[number]', params: { ...refParams(placeOf(run, repoPath)), number: String(number) } });
   },
   'open-run': ({ repoPath, runId, service }, run) => {
-    if (service === 'gitlab') openPipeline({ ...placeOf(run, repoPath), remote: undefined }, runId);
-    else router.push({ pathname: '/actions/run/[id]', params: { ...placeOf(run, repoPath), id: String(runId) } });
+    if (service === 'gitlab') openPipeline(placeOf(run, repoPath, service), runId);
+    else router.push({ pathname: '/actions/run/[id]', params: { ...refParams(placeOf(run, repoPath)), id: String(runId) } });
   },
-  'open-deployments': ({ repoPath }, run) => { router.push({ pathname: '/actions/deployments', params: placeOf(run, repoPath) }); },
+  'open-deployments': ({ repoPath }, run) => { router.push({ pathname: '/actions/deployments', params: refParams(placeOf(run, repoPath)) }); },
   'open-job': openJob,
   'turn-on': ({ what }, run) => (what === 'activity' ? showActivitySettings(run) : showTab(run, what)),
   'open-signal': (signal, run) => showTab(run, 'activity', () => {

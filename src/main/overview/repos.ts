@@ -116,10 +116,14 @@ async function forgesIn({ folder, isOwn }: Target): Promise<RepoForges> {
   return forges;
 }
 
-/** A repository on a service, by what its remote names. */
-function onService(folder: string, service: 'github' | 'gitlab', { host, slug }: { host: string; slug: string }): Found {
+/** What a remote names on a service, and the remotes there are. */
+interface OnRemote { host: string; slug: string; remote: string; remotes: readonly { name: string; slug: string }[] }
+
+/** A repository on a service, by what its remote names. A remote can be marked for another repository than its own (`gh repo set-default`): its name would give the other one. */
+function onService(folder: string, service: 'github' | 'gitlab', { host, slug, remote, remotes }: OnRemote): Found {
+  const isItsOwn = remotes.some(one => one.name === remote && one.slug === slug);
   return {
-    path: folder, name: slug.slice(slug.lastIndexOf('/') + 1), fullName: slug, key: `${host}/${slug}`.toLowerCase(), service, on: { host, slug },
+    path: folder, name: slug.slice(slug.lastIndexOf('/') + 1), fullName: slug, key: `${host}/${slug}`.toLowerCase(), service, on: { host, slug, ...(isItsOwn && { remote }) },
     isExtra: checkoutOf(realOrResolved(folder))?.linked ?? false,
   };
 }
@@ -127,7 +131,7 @@ function onService(folder: string, service: 'github' | 'gitlab', { host, slug }:
 async function onGitHub(folder: string, chosen: string | null): Promise<Found> {
   const repo = await resolveRepo(folder, chosen);
   if (!repo) throw unreadable(folder);
-  return onService(folder, 'github', { host: repo.host, slug: `${repo.owner}/${repo.repo}` });
+  return onService(folder, 'github', { ...repo, slug: `${repo.owner}/${repo.repo}` });
 }
 
 /** `otherHosts` are the hosts nobody knows to be GitLab's: the folder's others are, besides GitHub's. */
@@ -136,7 +140,7 @@ async function onGitLab({ path: folder, otherHosts }: RepoForges, chosen: string
   const trusted = new Set(hosts.filter(host => !isGitHubHost(host) && !otherHosts.includes(host)));
   const { target } = await resolveProject(folder, { trusted, remoteName: chosen });
   if (!target) throw unreadable(folder);
-  return onService(folder, 'gitlab', { host: target.host, slug: target.path });
+  return onService(folder, 'gitlab', { ...target, slug: target.path });
 }
 
 async function onServices(forges: RepoForges, choices: readonly ChosenRemote[]): Promise<Found[]> {

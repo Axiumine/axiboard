@@ -96,6 +96,8 @@ type RepoPart<T> = {
   service: 'github' | 'gitlab' | 'git' | 'hg' | null;
   /** The folder it is read from; empty for a service nobody is signed in to, or a program that is missing, and that never gave anything: it is one part, with its name. */
   repoPath: string;
+  /** The name of the remote it was read from, for one on a service; none when that cannot be told, and from a computer that does not tell it yet. */
+  remote?: string;
   items: T[];
   /** How many there are, more than the items when they are too many to list. It says nothing while `readAt` is null. */
   total: number;

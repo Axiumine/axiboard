@@ -6,7 +6,7 @@
 // fills in the CBM project of every call; this module only names the folder. What
 // CBM answers is read with KnowledgeModel (shared/src/knowledge-model.ts).
 //
-// The state lives per project in knowledgeTabs, so a redraw of the page (every
+// The state lives per project in knowledgeTabs (tab-data.ts), so a redraw of the page (every
 // projects-changed) draws the tab again from what it had. The exported names are
 // the legacy function names, so the tests and the other files of the tab keep them.
 //
@@ -19,53 +19,19 @@ import { pathBasename } from '../worktrees/worktrees-list';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { pageDeps } from './page-deps';
 import type { KnEditor } from './page-deps';
+import { knFolderData, knowledgeTabs, knPageHooks, knState } from './tab-data';
+import type { KnProject, KnTabState, KnViewData } from './tab-data';
 import { fieldsIn } from '../../../common/unknown-values';
 import type { WindowApi } from '../../../common/ipc/types';
-import type { KnFolderRow, KnFolderStatus, KnLensInfo, KnStatus } from '../../../common/ipc/knowledge-api';
+import type { KnFolderRow, KnFolderStatus, KnStatus } from '../../../common/ipc/knowledge-api';
 
 export type { KnBinary, KnFolderRow, KnFolderStatus, KnInnerGraph, KnResult, KnSettings, KnStatus } from '../../../common/ipc/knowledge-api';
+export { knImpactState, knLensState, knowledgeTabs, knSearchState, knState } from './tab-data';
+export type { KnLensData, KnProject, KnTabState, KnViewData } from './tab-data';
 
 // --- Data ---
 
-/** The project the tab is drawn for (the project row of the projects page). */
-export interface KnProject {
-  id: string;
-  root?: string;
-  name?: string;
-  folders?: KnFolderRow[] | null;
-  [key: string]: unknown;
-}
-
-/** What one view keeps for one folder (the view's own, filled by its renderer). */
-export type KnViewData = Record<string, unknown>;
-
-/** The tab's state of one project (legacy knState). */
-export interface KnTabState {
-  view: string;
-  folder: string | null;
-  status: KnStatus | null;
-  statusSig: string;
-  statusRequest: number;
-  loading: boolean;
-  error: string | null;
-  stale: boolean;
-  /** view id → folder path → the view's data (knViewData). */
-  views: Record<string, Record<string, KnViewData>>;
-  /** knGateSignature as of the last whole draw of the tab. */
-  gateSig?: string;
-}
-
-export const knowledgeTabs = new Map<string, KnTabState>(); // projectId → state
 export const KN_VIEW_IDS: string[] = KnowledgeModel.VIEWS.map(v => v.id);
-
-export function knState(project: KnProject): KnTabState {
-  let s = knowledgeTabs.get(project.id);
-  if (!s) {
-    s = { view: 'overview', folder: null, status: null, statusSig: '', statusRequest: 0, loading: false, error: null, stale: true, views: {} };
-    knowledgeTabs.set(project.id, s);
-  }
-  return s;
-}
 
 /** window.api as this tab sees it: a page (a test's world) may not have every call. */
 export const knApi = (): Partial<WindowApi> => window.api;
@@ -151,71 +117,7 @@ export function knFolderStatus(s: KnTabState, folderPath: string | null): KnFold
  */
 export function knViewData<T extends object = KnViewData>(s: KnTabState, view: string, folderPath: string): T;
 export function knViewData(s: KnTabState, view: string, folderPath: string): object {
-  const byView = s.views[view] || (s.views[view] = {});
-  return byView[folderPath] || (byView[folderPath] = {});
-}
-
-// --- The views the tab offers beyond Overview and Settings, and their data ---
-
-/** The Search view's data of a folder (legacy knSearchState, project-knowledge-explore.js). */
-export interface KnSearchData {
-  init?: boolean;
-  kind: string;
-  query: string;
-  label: string;
-  meaning: boolean;
-  namePattern: string;
-  filePattern: string;
-  regex: boolean;
-  results: unknown;
-  loading: boolean;
-  error: unknown;
-  symbol: unknown;
-  autorun?: boolean;
-  [key: string]: unknown;
-}
-
-/** The Impact view's data of a folder (legacy knImpactState, project-knowledge-analysis.js). */
-export interface KnImpactData {
-  init?: boolean;
-  against: string;
-  ref: string;
-  scope: string;
-  depth: number;
-  fixpoint: boolean;
-  result: unknown;
-  loading: boolean;
-  error: unknown;
-  autorun?: boolean;
-  [key: string]: unknown;
-}
-
-/** The Lens view's data of a folder (legacy knLensState, project-knowledge-lens.js). */
-export interface KnLensData {
-  init?: boolean;
-  workspace: string;
-  info: KnLensInfo | null;
-  loading: boolean;
-  error: unknown;
-  [key: string]: unknown;
-}
-
-export function knSearchState(s: KnTabState, folder: string): KnSearchData {
-  const d = knViewData<KnSearchData>(s, 'search', folder);
-  if (!d.init) Object.assign(d, { init: true, kind: 'symbols', query: '', label: '', meaning: false, namePattern: '', filePattern: '', regex: false, results: null, loading: false, error: null, symbol: null });
-  return d;
-}
-
-export function knImpactState(s: KnTabState, folder: string): KnImpactData {
-  const d = knViewData<KnImpactData>(s, 'impact', folder);
-  if (!d.init) Object.assign(d, { init: true, against: 'uncommitted', ref: '', scope: 'impact', depth: 2, fixpoint: false, result: null, loading: false, error: null });
-  return d;
-}
-
-export function knLensState(s: KnTabState, folder: string): KnLensData {
-  const d = knViewData<KnLensData>(s, 'lens', folder);
-  if (!d.init) Object.assign(d, { init: true, workspace: 'galaxy', info: null, loading: false, error: null });
-  return d;
+  return knFolderData(s, view, folderPath);
 }
 
 // --- Where the tab is drawn ---
@@ -251,6 +153,13 @@ export function knRedraw(project: KnProject): void {
   const body = knBody();
   if (body && knVisible(project, body)) renderKnowledgeTab(project, body);
 }
+
+// The page, for the links to this tab (links.tsx).
+knPageHooks.findProject = (projectId) => pageDeps.findTreeProject(projectId);
+knPageHooks.showTab = (project) => {
+  if (pageDeps.projectTab(project) !== 'knowledge') pageDeps.showProjectTab(project, 'knowledge');
+  else knRedraw(project);
+};
 
 /** A file of a folder as the Files tab names it: relative to the folder. */
 export function knRelPath(folderPath: string | null | undefined, file: unknown): string | null {

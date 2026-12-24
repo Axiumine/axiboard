@@ -4955,7 +4955,7 @@
       "count": 4
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 13
+      "count": 12
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 5
@@ -4982,7 +4982,7 @@
       "count": 2
     },
     "no-empty": {
-      "count": 4
+      "count": 3
     },
     "sonarjs/cognitive-complexity": {
       "count": 2
@@ -7456,7 +7456,7 @@
       "count": 1
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 13
+      "count": 11
     },
     "@typescript-eslint/no-unnecessary-type-conversion": {
       "count": 1
@@ -7466,9 +7466,6 @@
     },
     "complexity": {
       "count": 2
-    },
-    "max-lines": {
-      "count": 1
     },
     "sonarjs/no-nested-template-literals": {
       "count": 1
@@ -8479,7 +8476,7 @@
       "count": 2
     },
     "complexity": {
-      "count": 4
+      "count": 3
     },
     "max-lines": {
       "count": 1

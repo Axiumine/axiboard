@@ -405,8 +405,6 @@
     "src/renderer/views/project-page/PlanRows.tsx::TS2412": 1,
     "src/renderer/views/projects/ProjectList.tsx::TS2769": 1,
     "src/renderer/views/projects/drawers-model.ts::TS2345": 2,
-    "src/renderer/views/projects/helpers.ts::TS18048": 2,
-    "src/renderer/views/projects/helpers.ts::TS2345": 1,
     "src/renderer/views/projects/helpers.ts::TS2532": 3,
     "src/renderer/views/projects/helpers.ts::TS2722": 2,
     "src/renderer/views/projects/menus-ask.tsx::TS2375": 1,

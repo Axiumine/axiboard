@@ -28,7 +28,7 @@
 //   its observer, so it gets or gives back its context as it comes on or goes
 //   off screen.
 import { el, openSessions } from '../app/shell/state';
-import { fitAndScroll } from './terminal-manager';
+import { fitAndScroll } from './terminal-fit';
 import type { TerminalEntry } from './terminal-manager';
 import { pageGpu } from './terminal-gpu';
 import type { GpuBudget } from './terminal-gpu';

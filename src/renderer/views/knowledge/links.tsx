@@ -4,23 +4,22 @@
 // project-knowledge-links.js): the symbols of a file from the Files tab, and the
 // impact of uncommitted work or of the commits since one from the Git tab (Changes,
 // History) and the Worktrees view. Each entry is offered only for an attached folder,
-// the unit of the tab.
+// the unit of the tab. Those views import this module, so it imports none of the page: it reaches it through
+// knPageHooks (tab-data.ts).
 import { KN_ICONS } from './icons';
-import { pageDeps } from './page-deps';
-import { knImpactState, knRedraw, knSearchState, knState } from './state';
-import type { KnProject } from './state';
+import { knImpactState, knPageHooks, knSearchState, knState } from './tab-data';
+import type { KnProject } from './tab-data';
 
 export function knIsAttached(project: KnProject | null | undefined, folderPath: string | null | undefined): boolean {
   return !!folderPath && (project?.folders || []).some(f => f.path === folderPath);
 }
 
 export function knProjectById(projectId: string): KnProject | null {
-  return pageDeps.findTreeProject(projectId) ?? null;
+  return knPageHooks.findProject?.(projectId) ?? null;
 }
 
 function showKnowledgeTab(project: KnProject): void {
-  if (pageDeps.projectTab(project) !== 'knowledge') pageDeps.showProjectTab(project, 'knowledge');
-  else knRedraw(project);
+  knPageHooks.showTab?.(project);
 }
 
 /** The Impact view on a folder, run right away: uncommitted work, a branch against its base, or since a ref. */

@@ -19,6 +19,7 @@ import { mountIsland } from '../../app/mount';
 import { toggleSessionArchive } from './archive-session';
 import { createSessionLaunches } from './session-launches';
 import { batchListUpdates } from './list-render';
+import { dedupTree, injectPendingIntoTree, treeTaskPaths } from './project-trees';
 import { bumpSessionRowStatus, createSessionRowViews, isReactOwned, paneStarColors } from './session-row';
 import { currentPainter } from '../../theme/paint';
 import type { SessionRowViewsOf } from './session-row';
@@ -257,32 +258,12 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     // Both trees must reference the same session objects as the Sessions tab, so
     // a pin, rename or exit changes every view at once.
     dedupTree(tree: ProjectTree | null | undefined): void {
-      for (const project of tree?.projects || []) {
-        const lists = [project.sessions, ...(project.tracks || []).map((t) => t.sessions)];
-        for (const list of lists) {
-          for (let i = 0; i < list.length; i++) {
-            const s = list[i];
-            const known = env.sessionMap.get(s.sessionId);
-            if (known) {
-              list[i] = Object.assign(known, s);
-            } else {
-              env.sessionMap.set(s.sessionId, s);
-            }
-          }
-        }
-      }
+      dedupTree(tree, env.sessionMap);
     },
 
     /** A just-launched session has no transcript yet; show it under its project now. */
     injectPendingIntoTree(session: PSession | null | undefined): void {
-      if (!session?.projectId) return;
-      for (const tree of [env.cachedProjectTree, env.cachedProjectTreeAll]) {
-        const project = (tree?.projects || []).find((p) => p.id === session.projectId);
-        if (!project) continue;
-        const track = session.trackId ? (project.tracks || []).find((t) => t.id === session.trackId) : null;
-        const list = track ? track.sessions : project.sessions;
-        if (!list.some((s) => s.sessionId === session.sessionId)) list.unshift(session);
-      }
+      injectPendingIntoTree(session, [env.cachedProjectTree, env.cachedProjectTreeAll]);
     },
 
     removeSessionFromTrees(sessionId: string): void {
@@ -297,14 +278,7 @@ export function createProjectHelpers(env: HelpersEnv, launches: SessionLaunches 
     },
 
     /** Every path the task runner should know about for the tree's projects. */
-    treeTaskPaths(tree: ProjectTree | null | undefined): string[] {
-      const paths = new Set<string>();
-      for (const project of tree?.projects || []) {
-        paths.add(project.root);
-        for (const folder of project.folders || []) paths.add(folder.path);
-      }
-      return [...paths];
-    },
+    treeTaskPaths,
 
     /** The launch target a project's or track's New session button hands to the popover. */
     launchTargetFor(project: PProject, track: PTrack | null = null): LaunchTarget {

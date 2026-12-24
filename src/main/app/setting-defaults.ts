@@ -38,6 +38,14 @@ export const SETTING_DEFAULTS = {
   // and its rules empty for the built-in list.
   agentSessionsGuard: false,
   agentSessionsForbid: '',
+  // Who does the work (settings-work.ts): the local model for reasoning, and
+  // for the started sessions nobody, which is what their folder's settings say.
+  workReasoningProvider: 'local',
+  workReasoningModel: '',
+  workReasoningEffort: '',
+  workSessionsProvider: '',
+  workSessionsModel: '',
+  workSessionsEffort: '',
   // Codex equivalents of the permission settings above. Kept separate because
   // the vocabularies do not map: codex has no permission modes, and Claude has
   // no sandbox policy. An empty value means "leave it to codex's own config".

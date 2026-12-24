@@ -30,6 +30,7 @@ import * as SessionConfigModule from '../../../shared/src/session-config';
 import * as SessionViewModelModule from '../../../shared/src/session-view-model';
 import * as SettingsChoicesModule from '../../../shared/src/settings-choices';
 import * as SettingsModelModule from '../../../shared/src/settings-model';
+import * as SettingsWorkModule from '../../../shared/src/settings-work';
 import * as SnoozeModule from '../../../shared/src/snooze';
 import * as StarTintsModule from '../../../shared/src/star-tints';
 import * as TextSearchModule from '../../../shared/src/text-search';
@@ -131,6 +132,7 @@ const MODULES = {
   'markdown-links': ['MarkdownLinks', () => api(MarkdownLinksModule)],
   'file-selection': ['FileSelection', () => api(FileSelectionModule)],
   'settings-choices': ['SettingsChoices', () => api(SettingsChoicesModule)],
+  'settings-work': ['SettingsWork', () => api(SettingsWorkModule)],
   'settings-model': ['SettingsModel', () => api(SettingsModelModule)],
   'squad-presets': [null, () => commonApi(SquadPresetsModule)],
   'command-catalog-model': ['CommandCatalogModel', () => api(CommandCatalogModelModule)],

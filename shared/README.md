@@ -25,7 +25,8 @@ Modules the desktop app and the phone app both use, written once here in TypeScr
 - `prompt-improver-model`: the prompt improver (its settings and their checks, the improver prompt and its placeholders, the context block the app adds, reading the rewritten prompt from the reply).
 - `markdown-links`: what a link of a Markdown file points at (a file, a section, the web), and the anchors of its headings.
 - `terminal-links`: the file paths in a terminal's lines (xterm's buffer), which the desktop's terminal turns into links and the phone's terminal opens with a tap.
-- `settings-model`: the catalog of the app's settings and the checks of every save. It needs `session-config` and `app-themes`.
+- `settings-model`: the catalog of the app's settings and the checks of every save. It needs `session-config`, `app-themes`, `settings-choices` and `settings-work`.
+- `settings-choices`, `settings-work`: parts of that catalog: the lists of choices and the Features and Notifications tabs; who does the work (its fields, what is saved for a role, and what a save changes with it).
 - `app-themes`, `app-theme-data`: the app themes (below).
 - `notifications-model`: the notification center's boxes, what can be done in each, and its words.
 - `send-model`: Send, from one device to others (its limits, who can receive, its words). It needs `notifications-model`.

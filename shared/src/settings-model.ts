@@ -15,6 +15,7 @@ import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
 import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, ALERT_FIELDS, FEATURE_FIELDS, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
 import type { AccentPreset, FieldChoice } from './settings-choices';
+import { WORK_FIELDS } from './settings-work';
 
 type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver';
 interface Tab { key: TabKey; label: string }
@@ -123,6 +124,7 @@ const KNOWLEDGE_SOURCE_LABELS: Readonly<Record<string, string>> = { override: 'f
 const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab (settings-choices.ts)
   { key: 'disabledHarnesses', tab: 'agents', section: 'CLI Agents', kind: 'harnesses', label: 'CLI Agents',
     help: 'Scan for the sessions of an agent, show them, and offer it when starting one', default: [], folder: false },
+  ...WORK_FIELDS, // who does the work (settings-work.ts)
   { key: 'permissionMode', tab: 'agents', section: 'Claude CLI Options', kind: 'choice', label: 'Permission Mode',
     help: 'Permission mode passed to the claude command', default: null, folder: true, choices: SessionConfig.PERMISSION_MODES },
   { key: 'worktree', tab: 'agents', section: 'Claude CLI Options', kind: 'bool', label: 'Worktree',

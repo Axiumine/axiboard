@@ -69,6 +69,8 @@ const global: GlobalSettingsInfo = {
     notificationsDeleteDays: 0,
     // Every switch of the Features tab, as the catalog has it.
     ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'features').map((field) => [field.key, true])),
+    // Who does the work, as it is before the user chooses.
+    ...Object.fromEntries(FIELDS.filter((field) => field.section === 'Who does the work').map((field) => [field.key, field.default])),
     ...{ ideBasePort: 49746 },
   },
   options: {

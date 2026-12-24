@@ -9,6 +9,7 @@ import os from 'os';
 import path from 'path';
 import { inTurns } from './file-lookup';
 import { isList } from '../common/unknown-values';
+import { workPatch } from '../../shared/src/settings-work';
 
 type SettingsObject = Record<string, unknown>;
 type CheckedPatch = { ok: true; patch: SettingsObject } | { ok: false; error: string };
@@ -90,12 +91,15 @@ async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchabl
   if (!checked.ok) return checked;
   const folder = checked.patch.projectsRoot;
   if (typeof folder === 'string' && folder && !isFullPathHere(folder)) return { ok: false as const, error: 'Projects Folder must be a full path on this computer, like ~/Code' };
-  const merged = withTransaction(() => {
-    const made = mergeGlobal(stored(), checked.patch, launchableHarnessIds);
+  return withTransaction(() => {
+    const current = stored();
+    // Another provider for a role takes its model and effort away (settings-work.ts).
+    const settled = workPatch(current, checked.patch);
+    if (!settled.ok) return settled;
+    const made = mergeGlobal(current, settled.patch, launchableHarnessIds);
     setSetting('global', made.written);
-    return made;
+    return { ok: true as const, patch: settled.patch, ...made };
   });
-  return { ok: true as const, patch: checked.patch, ...merged };
 }
 
 /**

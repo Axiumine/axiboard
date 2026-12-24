@@ -63,7 +63,7 @@ const field = (key: string): SettingsField => {
 
 describe('fieldsFor', () => {
   it('Agents: the desktop\'s sections, in order', () => {
-    expect(fieldsFor('agents').map((s) => s.section)).toEqual(['CLI Agents', 'Claude CLI Options', 'Codex CLI Options', 'Session Launch', 'Sessions started by sessions']);
+    expect(fieldsFor('agents').map((s) => s.section)).toEqual(['CLI Agents', 'Who does the work', 'Claude CLI Options', 'Codex CLI Options', 'Session Launch', 'Sessions started by sessions']);
   });
 
   it('Application: the desktop\'s fields, in order', () => {
@@ -163,6 +163,25 @@ describe('sessions started by sessions', () => {
   it('the switch is saved as on or off', () => {
     expect(parseFieldInput(field('agentSessions'), false, info)).toEqual({ ok: true, patch: { agentSessions: false } });
     expect(parseFieldInput(field('agentSessions'), true, info)).toEqual({ ok: true, patch: null });
+  });
+});
+
+describe('who does the work', () => {
+  const chosen = { ...info, values: { ...info.values, workReasoningProvider: 'local', workReasoningModel: '', workReasoningEffort: '', workSessionsProvider: 'codex', workSessionsModel: 'gpt-a', workSessionsEffort: 'high' } } as GlobalSettingsInfo;
+  const keys = fieldsFor('agents').find((s) => s.section === 'Who does the work')?.fields.map((f) => f.key) ?? [];
+
+  it('a provider, a model and an effort for each role, which a computer from before does not show', () => {
+    expect(keys).toEqual(['workReasoningProvider', 'workReasoningModel', 'workReasoningEffort', 'workSessionsProvider', 'workSessionsModel', 'workSessionsEffort']);
+    expect(keys.map((key) => computerHas(field(key), chosen))).toEqual(keys.map(() => true));
+    expect(keys.map((key) => computerHas(field(key), info))).toEqual(keys.map(() => false));
+  });
+
+  it('the provider is a choice, and the names are texts saved trimmed', () => {
+    expect(choicesFor(field('workReasoningProvider'), chosen).map((c) => c.label)).toEqual(['Local model', 'Claude Code', 'Codex', 'OpenCode']);
+    expect(choicesFor(field('workSessionsProvider'), chosen).map((c) => [c.key, c.label])).toEqual([['', 'Folder settings'], ['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode']]);
+    expect(parseFieldInput(field('workSessionsProvider'), '', chosen)).toEqual({ ok: true, patch: { workSessionsProvider: '' } });
+    expect(parseFieldInput(field('workReasoningModel'), ' qwen3.5:4b ', chosen)).toEqual({ ok: true, patch: { workReasoningModel: 'qwen3.5:4b' } });
+    expect([fieldText(field('workSessionsModel'), chosen), fieldText(field('workSessionsEffort'), chosen)]).toEqual(['gpt-a', 'high']);
   });
 });
 

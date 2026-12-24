@@ -35,6 +35,18 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onOverviewCloseAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
+          "args": [
+            "[fn]"
+          ]
         }
       ],
       "log": [],
@@ -186,7 +198,9 @@
         "launchNewSession",
         "openRawTerminalSession",
         "openConversation",
-        "openStartedSession"
+        "openStartedSession",
+        "restartSession",
+        "runSessionsAction"
       ],
       "bodyClass": "",
       "labels": {

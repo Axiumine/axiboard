@@ -83,7 +83,7 @@
       },
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 9
+      "pendingTimers": 10
     },
     {
       "step": "done: green, cleared after 3 s",
@@ -112,7 +112,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 10
+      "pendingTimers": 11
     },
     {
       "step": "3 s later",
@@ -150,7 +150,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 6
+      "pendingTimers": 7
     },
     {
       "step": "an empty text clears at once",
@@ -168,7 +168,7 @@
       "storage": "= the step before",
       "title": "Axiboard",
       "bodyClass": "",
-      "pendingTimers": 7
+      "pendingTimers": 8
     }
   ]
 }

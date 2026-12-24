@@ -76,7 +76,12 @@
         "  </div>",
         "</div>"
       ],
-      "calls": [],
+      "calls": [
+        {
+          "method": "tabWindowReady",
+          "args": []
+        }
+      ],
       "log": [],
       "dialogs": [],
       "storage": {},

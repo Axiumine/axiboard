@@ -284,6 +284,13 @@
               "force": false
             }
           ]
+        },
+        {
+          "method": "seeProject",
+          "args": [
+            "p2",
+            true
+          ]
         }
       ],
       "log": [

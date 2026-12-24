@@ -676,6 +676,12 @@
           "args": []
         },
         {
+          "method": "onChosenRemoteChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "onSessionDetected",
           "args": [
             "[fn]"
@@ -761,6 +767,18 @@
         },
         {
           "method": "onProjectPlanStraggler",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onOverviewCloseAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onTabWindowAction",
           "args": [
             "[fn]"
           ]
@@ -1104,6 +1122,10 @@
           "args": []
         },
         {
+          "method": "getChosenRemotes",
+          "args": []
+        },
+        {
           "method": "getActiveTerminals",
           "args": []
         },
@@ -1265,7 +1287,7 @@
       },
       "title": "Fix the login bug",
       "bodyClass": "session-window",
-      "pendingTimers": 8
+      "pendingTimers": 9
     },
     {
       "step": "listeners of this window",
@@ -1288,7 +1310,7 @@
       "storage": "= the step before",
       "title": "Fix the login bug",
       "bodyClass": "session-window",
-      "pendingTimers": 8
+      "pendingTimers": 9
     }
   ]
 }

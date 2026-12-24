@@ -11,6 +11,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Releases: pushing a version tag no longer starts the build. The latest tag is released at 03:00 Europe/Rome.
 
+### Fixed
+
+- A project's note panel shows only while that project is in front, and each project has its own: it no longer stays over the other projects.
+
 ## [1.28.1] - 2026-12-24
 
 ### Fixed

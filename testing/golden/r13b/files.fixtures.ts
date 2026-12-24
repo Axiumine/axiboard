@@ -763,14 +763,6 @@ export const NOTE_SCENARIOS: Record<string, () => Scenario> = {
       d.snap('default place');
     },
   }),
-  'switch-project-saves-the-first': () => ({
-    results: NOTE_API(),
-    run: async d => {
-      await d.call('openProjectNote', project);
-      await d.call('openProjectNote', { id: 'p2', name: 'Blog' });
-      d.snap('the first note is saved, the second shown in its place');
-    },
-  }),
   'preview-mode': () => ({
     results: NOTE_API(),
     run: async d => {

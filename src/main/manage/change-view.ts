@@ -41,7 +41,7 @@ const DONE_WITH_A_NAME: Record<string, string> = {
 };
 
 const DONE_TO_A_PROJECT: Record<string, string> = {
-  create_project: 'Created the project', attach_folder: 'Attached folders to', add_track: 'Added a track to',
+  create_project: 'Created the project', attach_folder: 'Attached folders to', add_track: 'Added a track to', change_plan: 'Changed the plan of',
 };
 
 /** What the voice did on the screen (voice/voice-changes.ts), by the end of its op. */

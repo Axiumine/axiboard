@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.28.1] - 2026-12-24
+
 ### Fixed
 
 - With many sessions open the window could almost stop answering: terminals that were not on screen were still drawn each time a program in them turned mouse tracking on.

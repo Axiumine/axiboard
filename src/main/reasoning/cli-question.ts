@@ -2,15 +2,24 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // One question to a CLI of the user, out of sight, and its answer: with the
 // user's own sign-in, as the prompt improver runs one (prompt-improver-runners.ts),
-// and with less still. It has no tools, starts in an empty folder that goes
-// after, and nothing is left in the lists of sessions. What the user said goes
-// in on stdin, never on the command line.
+// and with less still. It starts in an empty folder that goes after, and nothing
+// is left in the lists of sessions. What the user said goes in on stdin, never
+// on the command line. Nothing the user added to the CLI is loaded: a plugin, a
+// hook or an MCP server is code that would see it.
 //
-//   - Claude Code: no tools, one turn, none of the user's own instructions.
+//   - Claude Code: no tools, one turn. `--safe-mode` leaves out the user's
+//     instructions, plugins, hooks and MCP servers; `--tools` does not reach
+//     what a server brings, so that is kept out in every other way there is too.
 //   - Codex: the closed profile of the software factory's judges (factory/codex-args.ts):
 //     it can read its empty folder and nothing else, with no network and no web.
+//     `--ignore-user-config` leaves out the MCP servers and the hooks; what is on
+//     by itself is turned off, the apps of the account first, which no profile
+//     holds. The user's own AGENTS.md for Codex is still read: no option leaves
+//     it out, and the question to the user says so (consent.ts).
 //   - OpenCode: every action is denied, in the two places its rules are read
-//     from (factory/opencode-args.ts says why); its sign-in is the user's.
+//     from (factory/opencode-args.ts says why), and its configuration is an empty
+//     folder. Without one it would read Claude Code's instructions in its place,
+//     so these are off too. Its sign-in, in the data folder, is the user's.
 
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -18,6 +27,7 @@ import type { WorkCli } from '../../../shared/src/settings-work';
 import type { CliRunContext } from '../app/cli-run-context-types';
 import { failureMessage, LABELS, opencodeCleanupSpec, parseClaude, parseCodex, parseOpencode, type Parsed } from '../prompt-improver-runners';
 import type { ShellResult, ShellRun } from '../shell-run';
+import { opencodeModel } from './opencode-model';
 import { stopHere } from './problem';
 
 export interface CliQuestion {
@@ -42,9 +52,11 @@ export interface CliQuestionDeps {
   hideSession: (id: string) => void;
   tmpDir: string;
   log: { error(...args: unknown[]): void };
+  platform?: NodeJS.Platform;
 }
 
-interface Prepared { args: string[]; stdin: string; env: Record<string, string>; sessionId?: string }
+/** `without`: the variables that must not be there. */
+interface Prepared { args: string[]; stdin: string; env: Record<string, string>; without?: readonly string[]; sessionId?: string }
 
 const ASKED_FOR = 'voice:reasoning';
 const WITHIN_SECONDS = 300;
@@ -55,13 +67,15 @@ const SCHEMA = 'schema.json';
 function claude({ model, effort, system, user }: CliQuestion): Prepared {
   return {
     args: [
-      '-p', '--safe-mode', '--output-format', 'json', '--no-session-persistence', '--tools', '', '--max-turns', '1', '--system-prompt', system,
+      '-p', '--safe-mode', '--output-format', 'json', '--no-session-persistence', '--tools', '', '--strict-mcp-config', '--disallowedTools', 'mcp__*', '--max-turns', '1', '--system-prompt', system,
       ...(effort ? ['--effort', effort] : []), ...(model ? ['--model', model] : []),
     ],
-    stdin: user, env: {},
+    stdin: user, env: { ENABLE_CLAUDEAI_MCP_SERVERS: 'false' },
   };
 }
 
+/** What Codex has by itself, and an answer in words does not need. */
+const OFF = ['apps', 'plugins', 'hooks', 'shell_tool', 'multi_agent', 'view_image', 'image_generation'].map(each => `features.${each}=false`);
 const CLOSED = '{":minimal"="read",":workspace_roots"={"."="read"}}';
 async function codex({ model, effort, system, user, schema }: CliQuestion, folder: string): Promise<Prepared> {
   if (schema) await writeFile(join(folder, SCHEMA), JSON.stringify(schema));
@@ -72,7 +86,7 @@ async function codex({ model, effort, system, user, schema }: CliQuestion, folde
       ...(model ? ['-m', model] : []), ...(effort ? set(`model_reasoning_effort=${JSON.stringify(effort)}`) : []),
       ...set(
         'approval_policy="never"', 'web_search="disabled"', 'skills.include_instructions=false', 'shell_environment_policy.inherit="core"',
-        'default_permissions="reasoning"', `permissions.reasoning.filesystem=${CLOSED}`, 'permissions.reasoning.network.enabled=false',
+        'default_permissions="reasoning"', `permissions.reasoning.filesystem=${CLOSED}`, 'permissions.reasoning.network.enabled=false', ...OFF,
       ),
       '-',
     ],
@@ -81,14 +95,23 @@ async function codex({ model, effort, system, user, schema }: CliQuestion, folde
 }
 
 const NOTHING_ALLOWED = JSON.stringify({ permissions: [{ action: '*', resource: '*', effect: 'deny' }], agent: { build: { permission: { '*': 'deny' } } }, snapshot: false });
-function opencode({ model, effort, system, user }: CliQuestion, sessionId: string): Prepared {
+const OPENCODE_OWN = ['OPENCODE_CONFIG', 'OPENCODE_CONFIG_DIR'];
+function opencode({ model, effort, system, user }: CliQuestion, folder: string, sessionId: string): Prepared {
   const named = model && effort ? `${model}#${effort}` : model;
   return {
     args: ['run', '--standalone', '--format', 'json', '--title', 'axiboard reasoning', '--agent', 'build', '--session', sessionId, ...(named ? ['-m', named] : [])],
-    stdin: `${system}\n\n${user}`, sessionId,
-    env: { OPENCODE_CONFIG_CONTENT: NOTHING_ALLOWED, OPENCODE_DISABLE_PROJECT_CONFIG: '1', OPENCODE_DISABLE_AUTOUPDATE: '1' },
+    stdin: `${system}\n\n${user}`, sessionId, without: OPENCODE_OWN,
+    env: { XDG_CONFIG_HOME: join(folder, 'config'), OPENCODE_CONFIG_CONTENT: NOTHING_ALLOWED, OPENCODE_DISABLE_PROJECT_CONFIG: '1', OPENCODE_DISABLE_CLAUDE_CODE: '1', OPENCODE_DISABLE_AUTOUPDATE: '1' },
   };
 }
+
+/** The program with its variables set by `env`, after every file of the shell: many a .zshrc has an XDG_CONFIG_HOME of its own. Windows has no `env`. */
+function programOf(cli: WorkCli, args: string[], { env, without = [] }: Prepared, platform: NodeJS.Platform): { binary: string; args: string[] } {
+  if (platform === 'win32') return { binary: cli, args };
+  return { binary: 'env', args: [...without.flatMap(name => ['-u', name]), ...Object.entries(env).map(([name, value]) => `${name}=${value}`), cli, ...args] };
+}
+
+const leftOut = (env: NodeJS.ProcessEnv, names: readonly string[] = []): NodeJS.ProcessEnv => Object.fromEntries(Object.entries(env).filter(([name]) => !names.includes(name)));
 
 export class CliQuestions {
   readonly #deps: CliQuestionDeps;
@@ -99,13 +122,13 @@ export class CliQuestions {
 
   /** The answer, or a ReasoningProblem with a sentence for the user; also when `signal` ends it. */
   async ask(question: CliQuestion, signal: AbortSignal): Promise<string> {
-    const { contextOf, tmpDir } = this.#deps;
+    const { contextOf, tmpDir, platform = process.platform } = this.#deps;
     const folder = await mkdtemp(join(tmpDir, 'axiboard-reasoning-'));
     try {
       const { launch, env } = await contextOf(ASKED_FOR, question.cli);
-      const prepared = await this.#prepared(question, folder);
+      const prepared = await this.#prepared(question, folder, env);
       const run = (args: string[], stdin: string, timeoutMs: number, onKill?: (kill: () => void) => void): Promise<ShellResult> => this.#deps.run({
-        cli: question.cli, binary: question.cli, args, stdin, cwd: folder, env: { ...env, ...prepared.env, NO_COLOR: '1' }, launch, timeoutMs, ...(onKill && { onKill }),
+        cli: question.cli, ...programOf(question.cli, args, prepared, platform), stdin, cwd: folder, env: { ...leftOut(env, prepared.without), ...prepared.env, NO_COLOR: '1' }, launch, timeoutMs, ...(onKill && { onKill }),
       });
       const result = await run(prepared.args, prepared.stdin, WITHIN_SECONDS * 1000, (kill) => {
         if (signal.aborted) kill();
@@ -119,12 +142,12 @@ export class CliQuestions {
     }
   }
 
-  #prepared(question: CliQuestion, folder: string): Prepared | Promise<Prepared> {
+  async #prepared(question: CliQuestion, folder: string, env: NodeJS.ProcessEnv): Promise<Prepared> {
     if (question.cli === 'claude') return claude(question);
     if (question.cli === 'codex') return codex(question, folder);
     const id = this.#deps.newOpencodeId();
     this.#deps.hideSession(id);
-    return opencode(question, id);
+    return opencode({ ...question, model: question.model || await opencodeModel(env) }, folder, id);
   }
 
   /** OpenCode keeps the session it was asked in: it is deleted. */

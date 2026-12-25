@@ -273,7 +273,7 @@ struct Limits {
 
     private func mayStart(_ what: Act) async throws {
         try checkUser()
-        guard what.isAllowed(by: deps.limits.keys) else { throw Cut(why: .failed) }
+        guard what.isAllowed else { throw Cut(why: .failed) }
         guard permit?.apps.contains(act.on.app) == true else { throw Cut(why: .other, app: act.on.app) }
         if deps.now() < touchedAt + Self.stillFor { throw Cut(why: .user) }
         guard await isAllUp() else { throw Cut(why: .failed) }
@@ -362,8 +362,8 @@ struct Limits {
 
     /// What is held under a key goes with it, as a mark on it: only the key itself is ever down.
     private func keys(_ held: [Modifier], _ key: String) async throws {
-        try checkKeys()
-        guard let code = deps.touch.code(of: key, with: held) else { throw Cut(why: .failed) }
+        let there = try checkKeys()
+        guard deps.limits.keys.has(key, with: held, in: there.bundle), let code = deps.touch.code(of: key, with: held) else { throw Cut(why: .failed) }
         (down, safe) = ((.key(code), { [touch = deps.touch] _ in touch.key(code, false, with: held) }), [])
         deps.touch.key(code, true, with: held)
         act.did += 1
@@ -419,20 +419,23 @@ struct Limits {
         guard deps.touch.isOnDisplay(at) else { throw Cut(why: .other) }
     }
 
-    private func checkKeys() throws {
-        try check(deps.touch.front())
+    /// The window that they go to.
+    @discardableResult private func checkKeys() throws -> ScreenWindow {
+        let there = try check(deps.touch.front())
         if deps.touch.isSecret { throw Cut(why: .never, app: act.on.app, never: .asks) }
+        return there
     }
 
     private func checkPassword(_ at: Place) async throws {
         if await thing(at: at)?.isPassword == true { throw Cut(why: .never, app: act.on.app, never: .asks) }
     }
 
-    private func check(_ window: ScreenWindow?) throws {
+    @discardableResult private func check(_ window: ScreenWindow?) throws -> ScreenWindow {
         try checkUser()
         guard let window else { throw Cut(why: .other) }
         if let never = why(window) { throw Cut(why: .never, app: window.app, never: never) }
         guard isMeant(window) else { throw Cut(why: .other, app: window.app) }
+        return window
     }
 
     /// The window itself, or a menu, a list that opens and the like, which are windows of their own: of those the program counts.

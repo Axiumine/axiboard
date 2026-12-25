@@ -4,7 +4,8 @@
 // those that stay in the program they are pressed in: anything else is refused,
 // so what opens a program, changes window or belongs to the system needs no list
 // of its own. What the system does with a key that is not here nobody has to
-// know. Text goes as letters, never as keys: a line end in it would press Enter.
+// know. A few are for one program of one system, and are refused in any other,
+// here and in the program of the Mac: elsewhere they do something else. Text goes as letters, never as keys: a line end in it would press Enter.
 
 import { refuse } from '../session-control-messages';
 import allowed from './allowed-keys.json';
@@ -21,8 +22,14 @@ const SAME = new Map(Object.entries({
 }));
 
 /** What each set of modifiers may be held with, by their names in this order. The program of the Mac goes by the same list (mac/screen). */
-const ALLOWED = new Map<string, readonly string[]>(Object.entries(allowed));
+type Lists = Readonly<Record<string, readonly string[]>>;
 const ORDER: readonly Modifier[] = ['main', 'shift', 'alt'];
+const has = (lists: Lists, { with: held, key }: Keys): boolean => new Map(Object.entries(lists)).get(held.join('+'))?.includes(key) === true;
+/** The programs of this system that have these keys for themselves. */
+const programsWith = (keys: Keys): string[] => allowed.only.filter(each => each.system === process.platform && has(each.keys, keys)).map(({ program }) => program);
+
+/** Whether they may be pressed in this program, by the id that its system gives it. */
+export const mayPress = (keys: Keys, program: string | undefined): boolean => has(allowed.anywhere, keys) || programsWith(keys).some(each => each === program);
 
 /** What a program does with "paste" is what the user had copied, unless this was pressed before. */
 const COPIES: readonly string[] = ['c', 'x'];
@@ -41,8 +48,9 @@ export function readKeys(said: string): Keys {
   const using = ORDER.filter(modifier => held.includes(modifier));
   if (using.length !== parts.length) return refuse(`"${said}" may not be pressed.`);
   if (!using.includes('main') && ONE_LETTER.test(key)) refuse('A letter is not a key to press: use "type".');
-  if (!ALLOWED.get(using.join('+'))?.includes(key)) refuse(`"${said}" may not be pressed. One key at a time, and only what stays in the program.`);
-  return { with: using, key };
+  const keys = { with: using, key };
+  if (!has(allowed.anywhere, keys) && !programsWith(keys).length) refuse(`"${said}" may not be pressed. One key at a time, and only what stays in the program.`);
+  return keys;
 }
 
 const NOT_LETTERS = /[\p{Cc}\p{Cs}\u2028\u2029]/u;

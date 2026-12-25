@@ -40,8 +40,10 @@ test('the program is told what it may use, what to do and where, in its own word
 
 test('whose a window is comes without its title, and a menu is told as one', async () => {
   const { hands, answers, mac } = world({ under: { target: { id: '7', app: 'Numbers', bundle: 'com.apple.Numbers', pid: 50, isMenu: false } }, front: { target: { id: '9', app: 'Numbers', pid: 50, isMenu: true } } });
-  assert.deepEqual(await hands.under({ x: 1, y: 2 }), { id: '7', app: 'Numbers', title: '', pid: 50 });
+  assert.deepEqual(await hands.under({ x: 1, y: 2 }), { id: '7', app: 'Numbers', title: '', pid: 50, program: 'com.apple.Numbers' });
   assert.deepEqual(mac.asked.at(-1), { id: 2, do: 'under', at: { x: 1, y: 2 } });
+  answers.under = { target: { id: '7', app: 'Numbers', bundle: 7, pid: 50, isMenu: false } };
+  assert.equal('program' in await hands.under({ x: 1, y: 2 }), false, 'an id that is none is not told');
   assert.deepEqual(await hands.front(), { id: '9', app: 'Numbers', title: '', pid: 50, isMenu: true });
   for (const target of [undefined, null, 'Numbers', { id: 7, app: 'Numbers', pid: 50, isMenu: false }, { id: '7', app: null, pid: 50, isMenu: false }, { id: '7', app: 'Numbers', isMenu: false }]) {
     answers.front = { target };

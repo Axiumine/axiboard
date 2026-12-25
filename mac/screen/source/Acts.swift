@@ -43,16 +43,21 @@ extension Act: Decodable {
     }
 }
 
-/// The keys that may be pressed, by what is held under them: allowed-keys.json, which src/main/hands/keys.ts reads too.
+/// The keys that may be pressed, by what is held under them, in any program and in one alone: allowed-keys.json, which src/main/hands/keys.ts reads too.
 struct AllowedKeys: Decodable {
-    private let lists: [String: [String]]
+    private typealias Lists = [String: [String]]
+    private struct Only: Decodable {
+        let system, program: String
+        let keys: [String: [String]]
+    }
+    private let anywhere: [String: [String]]
+    private let only: [Only]
 
-    init(from decoder: Decoder) throws { lists = try decoder.singleValueContainer().decode([String: [String]].self) }
-    init(_ lists: [String: [String]]) { self.lists = lists }
-
-    func has(_ key: String, with held: [Modifier]) -> Bool {
+    /// `program`: the id of the one that they go to.
+    func has(_ key: String, with held: [Modifier], in program: String?) -> Bool {
         let name = Modifier.allCases.filter(held.contains).map(\.rawValue).joined(separator: "+")
-        return Set(held).count == held.count && lists[name]?.contains(key) == true
+        let lists: [Lists] = [anywhere] + only.filter { $0.system == "darwin" && $0.program == program }.map(\.keys)
+        return Set(held).count == held.count && lists.contains { $0[name]?.contains(key) == true }
     }
 }
 
@@ -60,17 +65,15 @@ extension Act {
     static let mostNotches = 10
     static let mostLetters = 500
 
-    /// Whether it is one that may be done at all, wherever it goes.
-    func isAllowed(by keys: AllowedKeys) -> Bool {
+    /// Whether it is one that may be done at all, wherever it goes. Which keys may be pressed is up to where they go.
+    var isAllowed: Bool {
         switch self {
         case .click(_, _, let times): return (1...2).contains(times)
-        case .drag: return true
+        case .drag, .keys: return true
         case .scroll(_, let by): return by != 0 && (-Self.mostNotches...Self.mostNotches).contains(by)
         case .type(let text): return !text.isEmpty && text.utf16.count <= Self.mostLetters && isAllSeen(text)
-        case .keys(let held, let key): return keys.has(key, with: held)
         }
     }
-
 }
 
 /// Whether a text has no line end, which would press Enter, and nothing that nobody sees, such as what turns it around: the user said yes to

@@ -84,6 +84,10 @@ extension World {
     }
 }
 
+/// A window of the one program that has keys of its own.
+func finder(_ bundle: String? = "com.apple.finder") -> ScreenWindow { part("1", "Finder", bundle: bundle) }
+let moving = pressing("v", #""main","alt""#)
+
 func ended(_ why: Why, _ did: Int = 0, app: String? = nil, never: WhyNever? = nil) -> Outcome { Outcome(done: false, why: why, did: did, app: app, never: never) }
 
 let click = #"{"act":"click","at":{"x":10,"y":20},"button":"left","times":1}"#
@@ -94,6 +98,7 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
 @MainActor func testHands() async {
     await testWhoMayBegin()
     await testActs()
+    await testKeysOfOneProgram()
     await testWhatEndsAnAct()
     await testLettingGo()
     await testWhatIsNeverTouched()
@@ -245,6 +250,51 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         for act in acts { same(await world.act(act), ended(.failed)) }
         for act in [#"{"act":"run"}"#, #"{"act":"click"}"#, pressing("c", #""ctrl""#)] { same(await world.act(act), nil) }
         same(world.touch.log, [])
+    }
+}
+
+@MainActor private func testKeysOfOneProgram() async {
+    await test("what moves the files that were copied is pressed in Finder alone, by the id of its program") {
+        let world = World()
+        world.touch.codes["v"] = 9
+        world.touch.inFront = finder()
+        await world.begin(#"["Finder","Numbers"]"#)
+        same(await world.act(moving, app: "Finder"), Outcome())
+        same(world.touch.log, ["main+alt+9 down", "main+alt+9 up"])
+        world.touch.log = []
+        for (window, app) in [(part("1", "Numbers", bundle: "com.apple.Numbers"), "Numbers"), (numbers, "Numbers"), (finder("com.example.finder"), "Finder"), (finder("Finder"), "Finder"), (finder(nil), "Finder")] {
+            world.touch.inFront = window
+            same(await world.act(moving, app: app), ended(.failed))
+        }
+        same(world.touch.log, [])
+        // Of the others it has no more than any program.
+        world.touch.inFront = finder()
+        world.touch.codes["delete"] = 117
+        for act in [pressing("c", #""main","alt""#), pressing("v", #""alt""#), pressing("v", #""main","shift","alt""#), pressing("delete", #""main""#)] { same(await world.act(act, app: "Finder"), ended(.failed)) }
+        same(world.touch.log, [])
+        same(await world.act(pressing("c", #""main""#), app: "Finder"), Outcome())
+    }
+
+    await test("it is asked of the window that has the keys right before they are pressed") {
+        let world = World()
+        world.touch.codes["v"] = 9
+        world.touch.inFront = finder()
+        await world.begin(#"["Finder"]"#)
+        world.touch.isHeld = true
+        // Another one comes to the front while it waits.
+        world.touch.waits = { _ in
+            world.touch.isHeld = false
+            world.touch.inFront = finder("com.example.finder")
+        }
+        same(await world.act(moving, app: "Finder"), ended(.failed))
+        same(world.touch.log, [])
+    }
+
+    await test("the keys of a program of another system are none of a Mac") {
+        let lists = #"{"anywhere":{"main":["c"]},"only":[{"system":"win32","program":"com.apple.finder","keys":{"main+alt":["v"]}}]}"#
+        let keys = try JSONDecoder().decode(AllowedKeys.self, from: Data(lists.utf8))
+        same(keys.has("v", with: [.main, .alt], in: "com.apple.finder"), false)
+        same(keys.has("c", with: [.main], in: nil), true)
     }
 }
 

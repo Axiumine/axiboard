@@ -13,6 +13,8 @@ export interface Target {
   app: string;
   title: string;
   pid: number | null;
+  /** On a Mac, the id of its program. */
+  program?: string;
   /** On Windows, the class of the window. */
   kind?: string;
   /** A menu, a list that opens and the like: a window of its own, which is not among those that can be seen. */

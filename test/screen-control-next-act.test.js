@@ -73,7 +73,7 @@ test('it is told the step, its apps and the last things done, and that a picture
   assert.ok(!system.includes('Write the total'));
 });
 
-test('in a program for files it is told to cut and paste them, but on a Mac, which cuts none, and nowhere else', () => {
-  const told = app => /press "ctrl\+x", go to the folder/.test(nextMessage({ goal: 'g', step: { text: 't', apps: [app] }, app, before: [], frame: { units: '' } }));
-  assert.deepEqual(['explorer', 'org.gnome.Nautilus', 'dolphin', 'Finder', 'Numbers'].map(told), [true, true, true, false, false]);
+test('in a program for files it is told how to move them with the keys, which in Finder are others, and nowhere else', () => {
+  const told = app => /press "(ctrl\+x|cmd\+c)", go to the folder they belong in and press "(ctrl\+v|cmd\+alt\+v)"/.exec(nextMessage({ goal: 'g', step: { text: 't', apps: [app] }, app, before: [], frame: { units: '' } }))?.slice(1).join() ?? null;
+  assert.deepEqual(['explorer', 'org.gnome.Nautilus', 'dolphin', 'Finder', 'ForkLift', 'Numbers'].map(told), ['ctrl+x,ctrl+v', 'ctrl+x,ctrl+v', 'ctrl+x,ctrl+v', 'cmd+c,cmd+alt+v', null, null]);
 });

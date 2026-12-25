@@ -45,9 +45,9 @@ function doneOf(told: unknown): Done {
 
 /** The program tells no titles: whatever has to be told apart by one, it does itself. */
 function targetOf(told: unknown): Target | null {
-  const { id, app, pid, isMenu } = fieldsOf(told);
+  const { id, app, pid, bundle, isMenu } = fieldsOf(told);
   if (typeof id !== 'string' || typeof app !== 'string' || typeof pid !== 'number') return null;
-  return { id, app, title: '', pid, ...(isMenu === true ? { isMenu } : {}) };
+  return { id, app, title: '', pid, ...(typeof bundle === 'string' ? { program: bundle } : {}), ...(isMenu === true ? { isMenu } : {}) };
 }
 
 const isThing = (told: unknown): told is Thing => isRecord(told) && typeof told.name === 'string' && typeof told.role === 'string' && typeof told.isPassword === 'boolean'

@@ -24,6 +24,7 @@ const used = (act, more = {}) => ({ act, target: 'the row', things: [FILE], inFi
 test('the programs that show files are known by their name, whichever system writes it, or by what they say they are for', () => {
   const at = (app, more = {}) => inFilesOf({ id: '1', app, title: '', pid: 1, ...more });
   for (const app of ['Finder', 'explorer', 'Files', 'org.gnome.Nautilus', 'Thunar', 'Nemo-desktop', 'io.elementary.files', 'TOTALCMD64']) assert.equal(at(app), 'files', app);
+  assert.equal(at('访达', { program: 'com.apple.finder' }), 'files', 'its name may be in the language of the user');
   assert.equal(at('Some Files', { categories: ['System', 'FileManager'] }), 'files');
   for (const app of ['dolphin', 'org.kde.dolphin', 'pcmanfm-qt']) assert.equal(at(app, { categories: ['FileManager'] }), 'one-click', app);
   for (const app of ['Numbers', 'File Converter', 'notepad', '']) assert.equal(at(app, { categories: ['Office'] }), null, app);
@@ -63,8 +64,8 @@ test('a drag may drop a file on a program, unless it surely ends on a folder; on
 });
 
 const inFinder = (answer, more = {}) => {
-  const { thing = FILE, ...options } = more;
-  const world = knowing({ apps: ['Finder'], does: ALL, windows: [windowOf({ app: 'Finder', title: 'Downloads', ...options })], answers: [answer] });
+  const { thing = FILE, does = ALL, ...options } = more;
+  const world = knowing({ apps: ['Finder'], does, windows: [windowOf({ app: 'Finder', title: 'Downloads', ...options })], answers: [answer] });
   world.thing = thing;
   return world;
 };
@@ -93,6 +94,57 @@ test('a step that may move files asks about a drag in a program for files, and n
   const toFolder = inFinder(drag, { thing: to(FOLDER) });
   assert.equal(await toFolder.run(), '');
   assert.equal(toFolder.acts().length, 1);
+});
+
+/** Runs as on a Mac. */
+function onMac(t) {
+  const { platform } = process;
+  Object.defineProperty(process, 'platform', { value: 'darwin' });
+  t.after(() => { Object.defineProperty(process, 'platform', { value: platform }); });
+}
+const pressed = said => next({ act: 'keys', keys: said, target: 'the files' });
+
+/** Copies and pastes in a program, in a step with these marks: whether the paste asks, and what for. */
+async function pastes([copy, paste], { does, app, program }) {
+  const world = knowing({ apps: [app], does, windows: [windowOf({ app, title: 'Downloads' })], answers: [copy, paste].map(pressed) });
+  Object.assign(world, { program, thing: FILE });
+  const { asks, end } = await asksAbout(world);
+  if (asks) world.stop();
+  return { world, end, may: asks?.may ?? null, did: world.acts().length };
+}
+
+test('files that were cut are moved where they are pasted, and in Finder those that were copied, with a key of its own', async (t) => {
+  onMac(t);
+  const finder = { app: 'Finder', program: 'com.apple.finder' };
+  const moving = [[['ctrl+x', 'ctrl+v'], { app: 'explorer' }], [['cmd+c', 'cmd+alt+v'], finder]];
+  for (const [keys, where] of moving) {
+    const { may, did } = await pastes(keys, { ...where, does: ['adds'] });
+    assert.deepEqual([may, did], [['moves'], 1], keys.join());
+    const marked = await pastes(keys, { ...where, does: ['moves'] });
+    assert.deepEqual([marked.may, marked.end, marked.did], [null, '', 2], keys.join());
+  }
+  const copies = await pastes(['cmd+c', 'cmd+v'], { ...finder, does: ['adds'] });
+  assert.deepEqual([copies.may, copies.did], [null, 2], 'a copy leaves them where they are');
+  const text = await pastes(['ctrl+x', 'ctrl+v'], { app: 'Numbers', does: ['adds'] });
+  assert.deepEqual([text.may, text.did], [null, 2], 'and so does a text');
+});
+
+test('that key is not pressed in another program of a Mac, and whoever thinks is told', async (t) => {
+  onMac(t);
+  for (const where of [{ app: 'Numbers', program: 'com.apple.iWork.Numbers' }, { app: 'Finder', program: undefined }]) {
+    const { world, may, did } = await pastes(['cmd+c', 'cmd+alt+v'], { ...where, does: ALL });
+    assert.deepEqual([may, did], [null, 1]);
+    assert.match(world.asked[2].user, /not done: these keys may not be pressed in this app/);
+  }
+});
+
+test('to replace what is there, or to put two folders together, is asked about as what deletes', async () => {
+  for (const name of ['Replace', 'Sostituisci', 'Sostituisci tutto', 'Merge', 'Unisci']) {
+    const world = inFinder(next({ target: 'the button' }), { does: ['moves'], thing: { name, role: 'button', isPassword: false } });
+    const { asks } = await asksAbout(world);
+    assert.ok(asks?.may.includes('overwrites'), name);
+    world.stop();
+  }
 });
 
 test('a folder that surely is one is just opened, and a single click just chooses', async () => {

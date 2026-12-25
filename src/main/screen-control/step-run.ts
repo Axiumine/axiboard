@@ -38,7 +38,7 @@ import { askNext } from './proposal';
 import { Quiet } from './quiet';
 import { needsYes, type ToAllow } from './question';
 import { asShown, isStill, placesOf } from './same-place';
-import { inFront, thingsAt } from './where';
+import { inFront, thingsAt, type InFront } from './where';
 
 /** What a control sees with (screen/looks.ts): the window of an app, by its whole name, after the yes `looker` asks for. */
 export interface Sights { shoot(looker: ControlLooker, app: string, signal: AbortSignal): Promise<Shot> }
@@ -83,7 +83,9 @@ const IN_THE_WAY = 'not done: another window was in the way';
 const CHANGED = 'not done: the window had changed meanwhile';
 const CHANGED_SINCE = 'not done: the person said yes to it, but the window had changed by then';
 const NOT_OURS = 'not done: only what was copied here right before is pasted, where the system can tell: what the person copied is theirs. Type the text instead';
-const ONLY_FILES = 'not done: of a window with files only the files are used, not what is above or beside them';
+const NOT_IN_IT: Readonly<Record<NonNullable<InFront['whyNot']>, string>> = {
+  address: 'not done: of a window with files only the files are used, not what is above or beside them', keys: 'not done: these keys may not be pressed in this app',
+};
 const BEFORE = 'not done: it was stopped before it began';
 const NOT_BEGUN: Readonly<Record<Why, string>> = { user: BEFORE, stopped: BEFORE, never: BEFORE, other: IN_THE_WAY, failed: IN_THE_WAY, caps: 'not done: Caps Lock was on', composing: 'not done: an input method was on' };
 const LOG_AS: Readonly<Record<ActName, OnScreen['action']>> = { click: 'click', 'double-click': 'click', 'right-click': 'click', drag: 'drag', scroll: 'scroll', type: 'type', keys: 'keys' };
@@ -249,7 +251,7 @@ export class StepRun {
     const said = whatOf({ name, target });
     const there = await inFront(hands, act, window, ms => sleep(ms, now));
     this.#check(now);
-    if (!there || there.isAddress) return { ends: this.#missed(said, there ? ONLY_FILES : IN_THE_WAY) };
+    if (!there || there.whyNot) return { ends: this.#missed(said, there?.whyNot ? NOT_IN_IT[there.whyNot] : IN_THE_WAY) };
     const meant = { name, act, target, things: await thingsAt(hands, act), inFiles: there.inFiles };
     if (meant.things.some(thing => thing?.isPassword)) return { ends: PASSWORD };
     if (isPasting(meant) && !await this.#clipboard.isOurs(this.#app)) return { ends: this.#missed(said, NOT_OURS) };
@@ -299,7 +301,7 @@ export class StepRun {
     const isBegun = done?.did !== 0;
     this.#forget();
     if (isBegun) this.#caution.cutShort(meant);
-    const notBegun = done?.never === 'address' ? ONLY_FILES : NOT_BEGUN[done?.why ?? 'failed'];
+    const notBegun = done?.never === 'address' ? NOT_IN_IT.address : NOT_BEGUN[done?.why ?? 'failed'];
     this.#caution.note(whatOf(meant), isBegun ? MAYBE : notBegun);
   }
 

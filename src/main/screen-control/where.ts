@@ -5,6 +5,7 @@
 
 import type { HandAct } from '../hands/acts';
 import type { Hands, Thing } from '../hands/hands';
+import { mayPress } from '../hands/keys';
 import type { Target } from '../hands/native';
 import type { On } from '../hands/performer';
 import type { SeenWindow } from '../screen/eyes';
@@ -21,8 +22,13 @@ export async function thingsAt(hands: Pick<Hands, 'whatIs'>, act: HandAct): Prom
   return Promise.all((places.length ? places : [null]).map(async at => await hands.whatIs?.(at) ?? null));
 }
 
-/** `isAddress`: the act goes to what runs what is written in it, or may be that. `inFiles`: what of a file manager it goes to. */
-export interface InFront { on: On; isAddress: boolean; inFiles: InFiles | null }
+/** `whyNot`: the act goes to what runs what is written in it, or may be that; or its keys are for another program. `inFiles`: what of a file manager it goes to. */
+export interface InFront { on: On; whyNot: 'address' | 'keys' | null; inFiles: InFiles | null }
+
+function whyNotIn({ files, program }: Target, act: HandAct): InFront['whyNot'] {
+  if (files === 'address') return files;
+  return act.act === 'keys' && !mayPress(act.keys, program) ? 'keys' : null;
+}
 
 /** The window of the picture, where the act goes: brought to the front when it is not; null when it does not come. */
 export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, act: HandAct, { id, app }: Pick<SeenWindow, 'id' | 'app'>, sleep: (ms: number) => Promise<void>): Promise<InFront | null> {
@@ -36,5 +42,5 @@ export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, a
     await sleep(RAISE_MS);
     target = await there();
   }
-  return isIts(target) ? { on: { id, app }, isAddress: target.files === 'address', inFiles: inFilesOf(target) } : null;
+  return isIts(target) ? { on: { id, app }, whyNot: whyNotIn(target, act), inFiles: inFilesOf(target) } : null;
 }

@@ -17,10 +17,10 @@ const ON_A_BUTTON: Readonly<Record<Lasting, readonly string[]>> = {
     'non salvare', 'disiscriv*', 'annulla iscrizione', 'annulla l iscrizione', 'disdi*', 'abbandona', 'esci dal gruppo', 'blocca', 'rifiuta', 'smetti di seguire',
   ],
   moves: ['archive', 'snooze', 'posticipa'],
-  overwrites: ['resett*', 'undo all', 'annulla tutto', 'replace all'],
+  overwrites: ['resett*', 'undo all', 'annulla tutto', 'replace all', 'merge', 'unisci'],
   publishes: [
     'reply', 'respond', 'post', 'comment', 'accept', 'confirm', 'approve', 'agree', 'sign', 'subscribe', 'checkout', 'check out', 'call', 'join', 'like', 'follow', 'rsvp', 'vote', 'install',
-    'rispondi', 'commenta', 'accett*', 'conferm*', 'approva', 'firma', 'iscriviti', 'abbonati', 'chiama', 'partecipa', 'mi piace', 'segui', 'vota', 'installa',
+    'rispondi', 'commenta', 'accett*', 'conferm*', 'approva', 'firma', 'iscriviti', 'abbonati', 'chiama', 'partecipa', 'unisciti', 'mi piace', 'segui', 'vota', 'installa',
   ],
 };
 

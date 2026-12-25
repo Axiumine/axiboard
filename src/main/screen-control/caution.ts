@@ -37,6 +37,8 @@ const isEnter = (meant: Meant): boolean => isKey(meant, ({ key }) => key === 'en
 const isNaming = (meant: Meant): boolean => meant.inFiles === 'name' && isEnter(meant);
 const isKnown = ({ things }: Meant): boolean => things.every(thing => Boolean(thing?.name && thing.role));
 
+/** What it takes away is somewhere else once it is pasted. */
+const isCutting = (meant: Meant): boolean => isKey(meant, ({ with: held, key }) => key === 'x' && held.includes('main'));
 export const isCopying = (meant: Meant): boolean => isKey(meant, isCopy);
 /** Marked with every kind: whatever is there, the step has its click for it. */
 export const isForAll = (marks: readonly StepRisk[]): boolean => LASTING.every(kind => marks.includes(kind));
@@ -49,6 +51,8 @@ export class Caution {
   /** The kinds of what was cut short, and may have been done. */
   readonly #cut = new Set<Lasting>();
   #last: ActName | null = null;
+  /** What was copied last was cut. */
+  #hasCut = false;
 
   note(what: string, how: string): void {
     this.before.push({ what, how });
@@ -61,6 +65,7 @@ export class Caution {
 
   done(meant: Meant): void {
     this.#last = meant.name;
+    if (isCopying(meant)) this.#hasCut = isCutting(meant);
     for (const kind of this.#mayDo(meant)) this.#cut.delete(kind);
   }
 
@@ -87,10 +92,15 @@ export class Caution {
   #kindsOf(meant: Meant): Lasting[] {
     if (meant.act.act === 'scroll') return [];
     const found = new Set(namesOf(meant).flatMap(leadsTo));
-    if (meant.act.act === 'drag') found.add('moves');
+    if (meant.act.act === 'drag' || this.#movesFiles(meant)) found.add('moves');
     // In a text it takes a letter away, and in a list what is chosen there: only right after something was typed is it surely the first.
     if (this.#last !== 'type' && isKey(meant, ({ key }) => TAKES_AWAY.has(key))) found.add('deletes');
     return [...found];
+  }
+
+  /** Files that were cut, or that are pasted with ⌥ held in Finder, leave where they were. */
+  #movesFiles(meant: Meant): boolean {
+    return meant.inFiles !== null && meant.inFiles !== 'name' && isPasting(meant) && (this.#hasCut || isKey(meant, ({ with: held }) => held.includes('alt')));
   }
 
   /** Enter as well may send what is in a field; among files there is nobody to send it to. */

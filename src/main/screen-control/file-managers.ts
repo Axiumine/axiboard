@@ -19,7 +19,8 @@ export type InFiles = 'files' | 'one-click' | 'menu' | 'name';
 export interface Used { act: HandAct; target: string; things: readonly (Thing | null)[]; inFiles: InFiles | null }
 
 /** By the names the systems give them; on Linux most say it themselves as well, in the words of the menus of the desktop. */
-const ON_A_MAC = ['Finder', 'Path Finder', 'ForkLift', 'Commander One', 'Marta', 'Nimble Commander', 'QSpace', 'QSpace Pro'];
+const FINDER = 'Finder';
+const ON_A_MAC = [FINDER, 'Path Finder', 'ForkLift', 'Commander One', 'Marta', 'Nimble Commander', 'QSpace', 'QSpace Pro'];
 const ELSEWHERE = [
   'explorer', 'Files', 'TOTALCMD', 'TOTALCMD64', 'Total Commander', 'dopus', 'Directory Opus', 'XYplorer', 'XYplorerFree', 'FreeCommander', 'OneCommander', 'Q-Dir', 'Double Commander', 'doublecmd',
   'nautilus', 'nemo', 'nemo-desktop', 'caja', 'thunar', 'xfdesktop', 'pcmanfm', 'peony', 'spacefm', 'dde-file-manager', 'cosmic-files', 'xfe', 'rox', 'ROX-Filer',
@@ -38,13 +39,20 @@ const OPENING_KEYS = new Set(['enter', 'space']);
 const OPENING_WITH_MAIN = new Set(['o', 'down']);
 
 const isOneOf = (app: string, names: readonly string[]): boolean => names.some(name => isNamed(app, name));
-/** Whether files are moved in it with "cut" and "paste": a Mac cuts none. */
-export const cutsFiles = (app: string): boolean => isOneOf(app, [...ELSEWHERE, ...ONE_CLICK]);
+/** How files are moved in it with the keys: Finder cuts none, and moves what was copied; of the others of a Mac nobody knows. */
+export function filesMoveBy(app: string): 'cut' | 'copy' | null {
+  if (isOneOf(app, [FINDER])) return 'copy';
+  return isOneOf(app, [...ELSEWHERE, ...ONE_CLICK]) ? 'cut' : null;
+}
+
+/** A Mac may write the name of a program in the user's language, and never its id. */
+const isManager = ({ app, program = '', categories = [] }: Target): boolean => [app, program].some(each => isOneOf(each, MANAGERS)) || categories.includes(CATEGORY);
 
 /** Null outside such a program. */
-export function inFilesOf({ app, kind, isMenu, files, categories = [] }: Target): InFiles | null {
-  const isOneClick = isOneOf(app, ONE_CLICK);
-  if (!isOneClick && !isOneOf(app, MANAGERS) && !categories.includes(CATEGORY)) return isMenu && kind === DIALOG ? 'menu' : null;
+export function inFilesOf(target: Target): InFiles | null {
+  const { kind, isMenu, files } = target;
+  const isOneClick = isOneOf(target.app, ONE_CLICK);
+  if (!isOneClick && !isManager(target)) return isMenu && kind === DIALOG ? 'menu' : null;
   if (isMenu) return 'menu';
   if (files === 'name') return files;
   return isOneClick ? 'one-click' : 'files';

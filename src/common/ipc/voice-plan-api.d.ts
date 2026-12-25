@@ -21,7 +21,23 @@ export interface VoicePlanStep {
   isNew: boolean;
   /** Why it is not done, or what the user should know of it. */
   note: string;
+  /** Where the user asked to be guided and does this one now: what they can be shown on the window of its app. */
+  where: VoicePlanWhere | null;
   sessions: readonly VoicePlanSession[];
+}
+
+/** "Show me where": one look at the window of an app, and a mark at the place of the step. */
+export interface VoicePlanWhere {
+  /** The apps of the step whose window may be looked at. */
+  apps: readonly string[];
+  /** Who gets the picture; null when it stays on this computer, with the local model. */
+  goesTo: string | null;
+  /** Why it cannot be done now; '' when it can. */
+  whyNot: string;
+  /** The app that is being looked at. */
+  looking: string | null;
+  /** What came of the last look. */
+  note: string;
 }
 
 export interface VoicePlan {
@@ -76,6 +92,8 @@ export interface VoiceBoard {
 export type VoicePlanAct =
   /** `plan` and `stepId`: what the button was on. In another text, or once that step is behind, nothing is done. */
   | { act: 'remove-step' | 'step-done'; plan: Pick<VoicePlan, 'id' | 'revision' | 'hash'>; stepId: string }
+  /** The yes to one look at the window of this app. `goesTo`: who gets the picture, as the user read it. */
+  | { act: 'show-where'; plan: Pick<VoicePlan, 'id' | 'revision' | 'hash'>; stepId: string; app: string; goesTo: string | null }
   | { act: 'explain'; step: number }
   | { act: 'explain-all' | 'stop' | 'pause' | 'resume' | 'try-again' | 'cancel-thinking' | 'think-again' }
   | { act: 'think-with'; provider: string }

@@ -83,7 +83,9 @@ test('what a CLI can do and gets is what is true of it: Codex is closed, and rea
   const codex = await saidOf('codex');
   assert.match(codex, /\(its AGENTS\.md\) go too, as in every session of it\. No other file and no recording\.\n.*It works closed, without the network and without your files\./);
   assert.doesNotMatch(codex, /no tool/);
-  for (const other of ['claude', 'opencode']) assert.match(await saidOf(other), /the plan too\. No file and no recording\.\n.*It gets no tool: it can only answer\./);
+  assert.match(await saidOf('opencode'), /the plan too\. No file and no recording\.\n.*It gets no tool: it can only answer\./);
+  // It alone is ever given a picture, and never by this yes alone.
+  assert.match(await saidOf('claude'), /No file and no recording\. A picture of a window goes only when you ask to be shown where a step is, or say yes to a step that uses the screen\.\n.*It gets no tool: it can only answer\./);
 });
 
 test('a yes taken back is asked for again, and the others stay', async () => {

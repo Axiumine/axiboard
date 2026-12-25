@@ -63,8 +63,8 @@ export class VoiceChanges {
     });
   }
 
-  /** One thing done on the screen in a step of an approved plan, in an app that step names. */
-  onScreen({ step, place }: ApprovedStep, { action, app, outcome }: OnScreen): void {
+  /** One thing done on the screen in a step of an approved plan, in an app that step names; a look, also in a step the user does. */
+  onScreen({ step, place }: Pick<ApprovedStep, 'step' | 'place'>, { action, app, outcome }: OnScreen): void {
     if (!step.apps.includes(app)) refuse('The step does not name this app.');
     this.#deps.log().record({
       sessionId: VOICE_ID, projectId: null, tool: 'screen', op: action,

@@ -38,6 +38,8 @@ export interface PlanView extends Exact {
   /** Null until it is approved. */
   mode: Mode | null;
   answers: Answers;
+  /** The same without what the plan itself does: how high its conversation puts a yes. */
+  level: Answers;
   content: PlanContent;
   /** The apps it uses the screen of: with any, the user must say who does it. */
   apps: string[];
@@ -338,7 +340,7 @@ export class PlanProposals {
 
   private viewOf({ id, revision, hash, state, mode, level, content, steps, proposedAt, touchedAt }: Kept): PlanView {
     return {
-      id, revision, hash, state, mode, answers: answersOf({ level, content }), content, apps: appsOf(content), proposedAt, expiresAt: touchedAt + PLAN_MS,
+      id, revision, hash, state, mode, answers: answersOf({ level, content }), level, content, apps: appsOf(content), proposedAt, expiresAt: touchedAt + PLAN_MS,
       steps: [...steps].map(([stepId, progress]) => ({ id: stepId, ...progress })),
     };
   }

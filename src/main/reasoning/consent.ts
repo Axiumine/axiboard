@@ -32,6 +32,9 @@ const limitsOf = (provider: string): string => (provider === 'codex' ? 'It works
 /** No option of Codex leaves out what the user wrote for all its sessions. */
 const filesOf = (provider: string): string => (provider === 'codex' ? 'Your own instructions for Codex (its AGENTS.md) go too, as in every session of it. No other file and no recording.' : 'No file and no recording.');
 
+/** Only Claude Code takes a picture (pictures.ts). */
+const picturesOf = (provider: string): string => (provider === 'claude' ? ' A picture of a window goes only when you ask to be shown where a step is, or say yes to a step that uses the screen.' : '');
+
 /** Codex and Claude Code have one company behind them; with OpenCode it is that of the model. */
 const companyOf = (provider: string): string => (provider === 'opencode' ? ' The company that gets it is the one of the model, whichever you choose.' : '');
 
@@ -62,7 +65,7 @@ export class Consent {
     const asked = this.#deps.confirmations().request({
       sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: this.#deps.answers(),
       details: [
-        { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}` },
+        { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}${picturesOf(provider)}` },
         { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
         { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › Agents.' },
       ],

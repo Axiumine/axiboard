@@ -7,9 +7,11 @@
 // done but through a step PlanProposals gives (manage/plan-proposals.ts).
 
 import { setTimeout as delay } from 'node:timers/promises';
+import type { Answers } from '../../common/ipc/confirmations-api';
 import { present } from '../../common/present';
 import { NEVER, whyNever } from '../hands/never';
 import { SPOKEN_WAIT_MS } from '../manage/confirmations';
+import type { PlanStep } from '../manage/plan-content';
 import { isSame, type ApprovedStep, type Exact, type PlanProposals, type PlanView } from '../manage/plan-proposals';
 import { Refusal } from '../session-control-messages';
 import type { SessionControl } from '../session-control';
@@ -57,6 +59,22 @@ export function neverOf(apps: readonly string[]): { app: string; why: string }[]
 /** How a step ended, and why it is not done. */
 interface Ended { outcome: 'done' | 'failed' | 'stopped'; why: string }
 
+/** The step the user does now, of a plan they asked to be guided through. */
+export interface Guided {
+  /** The text they approved. */
+  plan: Exact;
+  goal: string;
+  step: PlanStep;
+  /** The same in every text of the plan that has the step as it was. */
+  key: string;
+  /** Its place in the plan, from 1. */
+  place: number;
+  /** Since when it is the one to do. */
+  since: number;
+  /** How high the conversation of the plan puts a yes. */
+  level: Answers;
+}
+
 /** What became of "done", said. */
 export type SaidDone = 'done' | 'none' | 'failed' | 'too-soon';
 
@@ -101,6 +119,16 @@ export class PlanWork {
   isYours(plan: PlanView, stepId: string): boolean {
     const step = this.#next(plan);
     return step?.id === stepId && step.isYours;
+  }
+
+  /** The step to do now, where the user asked to be guided; null for any other plan, and in a pause. */
+  guided(): Guided | null {
+    const plan = this.#deps.plans.current();
+    const now = plan?.mode === 'guide' ? this.#next(plan) : null;
+    if (!plan || !now) return null;
+    const at = plan.content.steps.findIndex(({ id }) => id === now.id);
+    const { id, revision, hash, level, content } = plan;
+    return { plan: { id, revision, hash }, goal: content.goal, step: present(content.steps[at], 'a step of the plan'), key: now.key, place: at + 1, since: this.#front.since, level };
   }
 
   /** Why the steps that use the screen are the user's; '' when they need not be. */

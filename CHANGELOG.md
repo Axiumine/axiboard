@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.32.0] - 2026-12-25
+
 ### Added
 
 - On a Mac, dictation uses the speech models FluidVoice has already, where they are: nothing is copied or downloaded again. Settings › Voice lists Parakeet v3 and Fluid Parakeet Pro, and Qwen3-ASR when FluidVoice has it; press **Use**. The first time, macOS takes up to a minute to get Parakeet ready.

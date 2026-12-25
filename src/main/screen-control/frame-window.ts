@@ -35,13 +35,13 @@ const TYPES: Readonly<Record<string, string>> = { darwin: 'panel', win32: 'toolb
 const SIZE = { width: 360, height: 190 };
 /** While it asks about an act, it shows the picture where that goes. */
 const ASKING = { width: 360, height: 530 };
-/** With a text this long, all of it is to be read as well. */
+/** With a text this long, or a warning of two lines, all of it is to be in sight as well. */
 const LONG_TEXT = 100;
 const ASKING_LONG = { width: 360, height: 660 };
 
 function sizeFor({ asks }: ControlNow): Size {
   if (!asks) return SIZE;
-  return asks.text.length > LONG_TEXT ? ASKING_LONG : ASKING;
+  return asks.text.length > LONG_TEXT || asks.again || asks.opens ? ASKING_LONG : ASKING;
 }
 const FROM_THE_EDGE = 16;
 /** A place this near is under it as well. */

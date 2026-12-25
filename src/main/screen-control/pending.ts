@@ -45,12 +45,12 @@ function whereOf({ meant: { act }, shot }: Asked): Asks['where'] {
   return { app: inQuotes(app), title: inQuotes(title), whole: places.length ? { ...imageOf(shot, shot.part, SMALL), places } : null };
 }
 
-const shownOf = (asked: Asked, { may, opens }: Doubt): Asks => {
+const shownOf = (asked: Asked, { may, opens, again }: Doubt): Asks => {
   const { meant: { name, act, target, things }, shot } = asked;
   return {
     name, target: inQuotes(target), isCalled: things.map(thing => inQuotes(thing?.name ?? '')).filter(Boolean).join(' → '),
     keys: act.act === 'keys' ? [...act.keys.with, act.keys.key].join('+') : '', text: act.act === 'type' ? visible(act.text) : '',
-    may: [...may], opens, seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
+    may: [...may], opens, again, seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
   };
 };
 

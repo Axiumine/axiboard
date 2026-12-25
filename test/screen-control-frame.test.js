@@ -159,6 +159,11 @@ test('while it asks it is larger, in the corner it is in, and no taller than its
   assert.deepEqual([world.last().bounds.y, world.last().bounds.height], [25 + 16, 530]);
   world.frame.show({ ...asks, asks: { name: 'type', text: 'x'.repeat(101) } });
   assert.equal(world.last().bounds.height, 660);
+  for (const warns of ['again', 'opens']) {
+    world.frame.show(asks);
+    world.frame.show({ ...asks, asks: { name: 'click', text: '', [warns]: true } });
+    assert.equal(world.last().bounds.height, 660, warns);
+  }
   const small = framed({ workArea: { x: 0, y: 0, width: 800, height: 400 } });
   small.frame.show(NOW);
   small.frame.show(asks);

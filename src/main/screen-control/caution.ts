@@ -8,21 +8,24 @@
 // press something where the system does not say what is there: whoever thinks
 // may call it anything, and the user judges the picture. A mark is no yes to
 // another kind of act, so only a step marked with all of them goes without. But
-// what may open a file always waits: it may start a program nobody approved.
+// what may open a file always waits, as it may start a program nobody approved,
+// and so does what was pressed before in the same step (presses.ts).
 
+import { present } from '../../common/present';
 import type { ActName } from '../hands/acts';
 import { isCopy, isPaste, type Keys } from '../hands/keys';
 import type { Lasting } from '../manage/risk-words';
 import { LASTING, type StepRisk } from '../manage/step-risk';
 import { plain } from '../voice/words';
 import { leadsTo } from './button-words';
-import { mayOpen, type Used } from './file-managers';
+import { mayOpen } from './file-managers';
 import type { Before } from './next-act';
+import { Presses, type Press } from './presses';
 
 /** An act that is about to be done. `things`: what the system says is at each of its places, or has the keyboard; null where it does not say. */
-export interface Meant extends Used { name: ActName }
-/** Why it waits for the user's click: what it may lead to as far as its names say, and whether it may open a file. */
-export interface Doubt { may: Lasting[]; opens: boolean }
+export type Meant = Press;
+/** Why it waits for the user's click: what it may lead to as far as its names say, whether it may open a file, and whether it was pressed before. */
+export interface Doubt { may: Lasting[]; opens: boolean; again: boolean }
 
 const TAKES_AWAY = new Set(['delete', 'backspace']);
 /** What presses what has the keyboard. */
@@ -50,6 +53,7 @@ export class Caution {
   readonly before: Before[] = [];
   /** The kinds of what was cut short, and may have been done. */
   readonly #cut = new Set<Lasting>();
+  readonly #presses = new Presses();
   #last: ActName | null = null;
   /** What was copied last was cut. */
   #hasCut = false;
@@ -58,19 +62,33 @@ export class Caution {
     this.before.push({ what, how });
   }
 
+  /** More is known of what was done last. */
+  amend(how: string): void {
+    this.note(present(this.before.pop(), 'what was done last').what, how);
+  }
+
   /** Something came in between: what was true right after the last act may not be any more. */
   forget(): void {
     this.#last = null;
+    this.#presses.forget();
   }
 
   done(meant: Meant): void {
     this.#last = meant.name;
     if (isCopying(meant)) this.#hasCut = isCutting(meant);
     for (const kind of this.#mayDo(meant)) this.#cut.delete(kind);
+    this.#pressed(meant);
+  }
+
+  #pressed(meant: Meant): void {
+    if (meant.act.act === 'type') this.#presses.typed(meant.act.text);
+    else if (isPress(meant) && !isNaming(meant)) this.#presses.done(meant);
+    else this.#presses.forget();
   }
 
   /** It was begun, and nobody knows how far it came. */
   cutShort(meant: Meant): void {
+    this.#pressed(meant);
     this.forget();
     for (const kind of this.#mayDo(meant)) this.#cut.add(kind);
   }
@@ -79,8 +97,9 @@ export class Caution {
   asks(meant: Meant, marks: readonly StepRisk[]): Doubt | null {
     const may = [...new Set(this.#mayDo(meant))];
     const opens = mayOpen(meant);
-    const isAsked = opens || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
-    return isAsked ? { may, opens } : null;
+    const again = isPress(meant) && !isNaming(meant) && this.#presses.isAgain(meant, this.#kindsOf(meant).length > 0);
+    const isAsked = opens || again || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
+    return isAsked ? { may, opens, again } : null;
   }
 
   /** It presses or drops something, or begins to write somewhere, and the system does not say what is there. */

@@ -12,7 +12,7 @@ const MOST_SAME = 3;
 const MOST_MISSED = 3;
 
 const MINUTE_MS = 60_000;
-const NO_USE = 'It did the same thing three times in a row and nothing came of it, so it stopped.';
+export const NO_USE = 'It did the same thing three times in a row and nothing came of it, so it stopped.';
 /** The switch in the settings was turned off in the middle of it. */
 export const TURNED_OFF = 'Using the mouse and the keyboard was turned off in Settings.';
 /** So was the one of the sessions that look, which ends all that is seen of the screen. */
@@ -65,6 +65,11 @@ export class Count {
     this.#last = says;
     if (this.#acts > MOST_ACTS) return TOO_MANY;
     return this.#same > MOST_SAME ? NO_USE : '';
+  }
+
+  /** The last act changed something, and may be done again. */
+  moved(): void {
+    this.#last = '';
   }
 
   done(): void {

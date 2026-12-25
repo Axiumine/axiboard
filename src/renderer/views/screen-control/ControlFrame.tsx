@@ -42,6 +42,11 @@ function Question({ asks: { name, target, isCalled, keys } }: { readonly asks: C
   return <>{about}<Name>{isCalled}</Name>{isCalled === target ? null : <>, which it reads as <Name>{target}</Name></>}.</>;
 }
 
+/** What the model may not have seen that it did already. */
+const Again = ({ asks: { target, isCalled, keys } }: { readonly asks: ControlQuestion }): React.ReactElement => (
+  <p className="screen-control-may">Axiboard already pressed {keys ? `${keys} in ` : ''}<Name>{isCalled || target}</Name> in this step. Press it again?</p>
+);
+
 interface PictureProps { readonly image: string; readonly width: number; readonly alt: string; readonly places: readonly Readonly<{ x: number; y: number }>[] }
 
 /** The picture itself, with a ring around each place: what the user says yes to is there, whatever the words above say. */
@@ -61,11 +66,12 @@ const Where = ({ where: { app, title, whole } }: { readonly where: ControlQuesti
 );
 
 function Asks({ asks }: { readonly asks: ControlQuestion }): React.ReactElement {
-  const { text, may, opens, seen, where } = asks;
+  const { text, may, opens, again, seen, where } = asks;
   return (
     <div className="screen-control-asks" role="alert">
       <div className="screen-control-question">
         <p><Question asks={asks} /></p>
+        {again ? <Again asks={asks} /> : null}
         {may.length ? <p className="screen-control-may">It may {anyOf.format(may.map(kind => MAY[kind]))} something.</p> : null}
         {opens ? <p className="screen-control-may">It may open a file, and that can start a program.</p> : null}
         <div className="screen-control-seen">{seen.map(({ image, width, at }, index) => <Picture key={index} image={image} width={width} alt={at ? 'The window, where it goes' : 'The window it goes to'} places={at ? [at] : []} />)}</div>

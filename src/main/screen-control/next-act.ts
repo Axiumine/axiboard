@@ -29,12 +29,12 @@ export interface NextAsked {
   frame: Frame;
 }
 
-/** `target`: what it is on, or does, in the words of whoever thinks. */
+/** `target`: what it is on, or does, in the words of whoever thinks. `into`: the click that puts the keyboard where a text is to go. */
 export type Next =
   | { is: 'done' | 'wait' }
   | { is: 'not-found' | 'other-app'; target: string }
   | { is: 'go-to'; app: string }
-  | { is: 'act'; name: ActName; act: HandAct; target: string };
+  | { is: 'act'; name: ActName; act: HandAct; target: string; into?: HandAct };
 
 const LONGEST_TARGET = 80;
 /** The last ones are what matters, and the whole of them would crowd out the picture. */
@@ -60,7 +60,7 @@ ${JSON.stringify(schema)}
 
 - see: in one short sentence, what in the picture matters for the step now.
 - done: true once the picture shows that the step is done, and then found is true as well. Nothing is done after that.
-- found: false when what comes next is not in the picture; something similar does not count. Never guess a place: the person is asked instead.
+- found: false when what comes next is not in the window; something similar does not count. Never guess a place: the person is asked instead. A list or a page that goes on beyond the picture may have it further on: then the next act is to scroll it, and found is true.
 - act: the next act, only one.
   - click, double-click, right-click: at x, y.
   - drag: from x, y to toX, toY.
@@ -113,8 +113,11 @@ export function readNext(answer: string, { apps, map }: { apps: readonly string[
   if (said.act === 'go-to') return { is: 'go-to', app: apps.find(app => app === said.app) ?? refuse(`"app" has to be one of these: ${apps.join(', ')}.`) };
   if (said.found !== true) return { is: 'not-found', target };
   if (!isActName(said.act)) return refuse(`"act" has to be one of these: ${MOVES.join(', ')}.`);
-  return { is: 'act', name: said.act, act: readAct(argsIn(said.act, said), map), target: target || refuse('"target" says what the act is on.') };
+  return { is: 'act', name: said.act, act: readAct(argsIn(said.act, said), map), target: target || refuse('"target" says what the act is on.'), ...intoIn(said, map) };
 }
+
+/** Where a text is to go, when it says so. */
+const intoIn = (said: Record<string, unknown>, map: ShotMap): { into?: HandAct } => (said.act === 'type' && (said.x || said.y) ? { into: readAct(argsIn('click', said), map) } : {});
 
 function argsIn(act: ActName, { x, y, toX, toY, by, text: typed, keys }: Record<string, unknown>): UseArgs {
   const places = { x: numberIn(x), y: numberIn(y), toX: numberIn(toX), toY: numberIn(toY), by: numberIn(by) };

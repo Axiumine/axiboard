@@ -80,13 +80,20 @@ export const isStillAt = (before: Shot, now: Shot, places: readonly Point[]): bo
 
 export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isStillAt(before, now, placesOf(act));
 
+/** What the user is shown of an act, and all of the window where that looks like any other place. */
+function telling(shown: Shot, act: HandAct): Part[] {
+  const places = shownParts(shown, act);
+  return places.some(part => saysNothing(shown, part)) ? [...places, { part: shown.part, at: null }] : places;
+}
+
+export const isUnchanged = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, telling(before, act));
+
 /** How often what the user was shown is looked for: a cursor that blinks is there every other time. */
 const LOOKS = 8;
 
 /** The picture in which the place of an act is as the user saw it, or all of the window where that place looks like any other; null when none comes. `again` takes another one, a moment later. */
 export async function asShown<Taken extends Shot>(shown: Shot, act: HandAct, { first, again }: { first: Taken; again: () => Promise<Taken> }): Promise<Taken | null> {
-  const places = shownParts(shown, act);
-  const parts = places.some(part => saysNothing(shown, part)) ? [...places, { part: shown.part, at: null }] : places;
+  const parts = telling(shown, act);
   let taken = first;
   for (let look = 0; look < LOOKS && !isAlike(shown, taken, parts); look += 1) taken = await again();
   return isAlike(shown, taken, parts) ? taken : null;

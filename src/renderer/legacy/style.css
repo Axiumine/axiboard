@@ -4303,7 +4303,7 @@ button.cm-status-item:disabled { cursor: default; }
   /* Every tab in sight: on a second row where one is too short (a wider font, a narrow window). */
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 10px;
+  gap: 0 6px;
   margin-top: 8px;
   border-bottom: 1px solid var(--axc-border-ffffff0f);
 }

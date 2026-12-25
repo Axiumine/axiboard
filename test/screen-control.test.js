@@ -17,7 +17,7 @@ test('a picture, one act, another picture, until whoever thinks says that the st
   // The middle of the window, which is at 100,50 and 800 by 600.
   const [click, type] = world.acts();
   assert.deepEqual([click.act, Math.round(click.at.x), Math.round(click.at.y), type], ['click', 500, 350, { act: 'type', text: '42' }]);
-  assert.deepEqual(world.did.find(([what]) => what === 'act')[2], { app: 'Numbers' });
+  assert.deepEqual(world.did.find(([what]) => what === 'act')[2], { id: '7', app: 'Numbers' });
   assert.deepEqual(world.running, [world.approved.key, 'allowed', null]);
   assert.deepEqual(world.did.at(-1), ['end']);
   assert.equal(world.asked.length, 3);
@@ -199,7 +199,7 @@ test('a pause that comes during an act stops the hands, and the act counts for n
 test('hands that find somebody there, or Caps Lock on, pause it and say why', async () => {
   for (const why of ['user', 'caps']) {
     const world = controlled({ answers: [next()] });
-    world.act = () => ({ done: false, why });
+    world.act = () => ({ done: false, why, did: 0 });
     const ended = world.run();
     await until(() => world.control.now()?.doing === 'paused');
     assert.equal(world.control.now().why, why);
@@ -295,13 +295,13 @@ test('the frame makes room for a click', async () => {
 
 test('an app that is never used, in the way of an act, ends it; another one is told to whoever thinks', async () => {
   const never = controlled({ answers: [next()] });
-  never.act = () => ({ done: false, why: 'never', app: 'Terminal', never: 'commands' });
+  never.act = () => ({ done: false, why: 'never', did: 0, app: 'Terminal', never: 'commands' });
   assert.equal(await never.run(), '"Terminal" came in the way, and Axiboard never uses it. It can run commands.');
   const nameless = controlled({ answers: [next()] });
-  nameless.act = () => ({ done: false, why: 'never' });
+  nameless.act = () => ({ done: false, why: 'never', did: 0 });
   assert.equal(await nameless.run(), '"Numbers" came in the way, and Axiboard never uses it.');
   const other = controlled({ answers: [next()] });
-  other.act = () => ({ done: false, why: 'other' });
+  other.act = () => ({ done: false, why: 'other', did: null });
   assert.equal(await other.run(), '');
   assert.match(other.asked[1].user, /interrupted, and some of it may be done already/);
   assert.equal(other.recorded.at(-1)[1].outcome, 'failed');

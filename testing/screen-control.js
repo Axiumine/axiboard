@@ -10,67 +10,108 @@ const srcPaths = require('./paths');
 const { resolve, settled, step } = require('./reasoning');
 const { pictureOf, windowOf } = require('./screen-fakes');
 
+/** @type {typeof import('../src/main/screen-control/control')} */
 const { StepControl } = require(srcPaths.file('src/main/screen-control/control'));
+/** @type {typeof import('../src/main/manage/plan-proposals')} */
 const { PlanProposals } = require(srcPaths.file('src/main/manage/plan-proposals'));
+/** @type {typeof import('../src/main/manage/plan-content')} */
 const { planContent } = require(srcPaths.file('src/main/manage/plan-content'));
+/** @type {typeof import('../src/main/screen/names')} */
 const { isNamed } = require(srcPaths.file('src/main/screen/names'));
+/** @type {typeof import('../src/main/session-control-messages')} */
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
-const LOCAL = { provider: 'local', model: 'qwen', effort: '' };
-const CLAUDE = { provider: 'claude', model: '', effort: '' };
+/** @typedef {import('../src/main/screen-control/control').StepControlDeps} Deps */
+/** @typedef {import('../src/main/hands/hands').Hands} Hands */
+/** @typedef {import('../src/main/hands/hands').Thing} Thing */
+/** @typedef {import('../src/main/hands/acts').HandAct} HandAct */
+/** @typedef {import('../src/main/hands/native').Target} Target */
+/** @typedef {import('../src/main/hands/performer').Done} Done */
+/** @typedef {import('../src/main/screen/eyes').SeenWindow} SeenWindow */
+/** @typedef {import('../src/main/screen/coordinates').Point} Point */
+/** @typedef {SeenWindow & Pick<Target, 'isMenu' | 'of'>} OnTheScreen a window, or a menu, which only the hands see */
+/** @typedef {Awaited<ReturnType<Deps['thinker']['ask']>>} Answer */
+/** @typedef {Parameters<Deps['thinker']['ask']>} Asked */
 
-/** What whoever thinks answers: a click on "Save" in the middle of the window, unless it is said otherwise. */
-const next = (more = {}) => JSON.stringify({ see: 'A sheet.', done: false, found: true, act: 'click', target: 'Save', x: 500, y: 500, toX: 0, toY: 0, by: 0, text: '', keys: '', app: '', ...more });
+/** @type {ReturnType<Deps['who']>} */
+const LOCAL = { provider: 'local', model: 'qwen', effort: '' };
+/** @type {ReturnType<Deps['who']>} */
+const CLAUDE = { provider: 'claude', model: '', effort: '' };
+/** What whoever thinks answers: a click in the middle of the window, unless it is said otherwise. */
+const next = (/** @type {Record<string, unknown>} */ more = {}) => JSON.stringify({ see: 'A sheet.', done: false, found: true, act: 'click', target: 'Save', x: 500, y: 500, toX: 0, toY: 0, by: 0, text: '', keys: '', app: '', ...more });
 const DONE = next({ done: true });
 const typed = next({ act: 'type', target: 'the cell B2', text: '42' });
 
-/** Goes on until it is so, as when it waits for a pause to end. */
+/** Goes on until it is so, as when it waits for a pause to end. @param {() => boolean} isSo */
 async function until(isSo) {
   for (let turn = 0; turn < 500 && !isSo(); turn++) await settled();
   assert.ok(isSo());
 }
 
-/** What is awaited, or the end of it when the signal says so, as whoever thinks ends then. */
+/** What is awaited, or the end of it when the signal says so, as whoever thinks ends then. @param {unknown} waited @param {AbortSignal | null} signal */
 const orAborted = (waited, signal) => (signal ? Promise.race([waited, new Promise((_, fail) => { signal.addEventListener('abort', () => { fail(new Refusal('This call was cancelled.')); }, { once: true }); })]) : waited);
 
-/** `answers`: one for each time it is asked, or a function that gives one; then the step is done. */
-function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella', does = ['adds'], who = LOCAL, windows = [windowOf({ app: 'Numbers', title: 'Budget' })], answers = [], hands: hasHands = true } = {}) {
-  const world = {
-    now: 1000, wall: 1_700_000_000_000, isOn: true, isSeen: true, who, windows, code: null,
-    asked: [], looked: [], did: [], recorded: [], allowed: [], told: 0, room: [], sleeps: 0, wondered: [], minutes: 15, running: [],
+/** What a test changes as it goes on, and what it reads afterwards. */
+function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScreen[] }} */ { who, windows }) {
+  return {
+    who, windows, isOn: true, isSeen: true, now: 1000, wall: 1_000_000, code: /** @type {string | null} */ (null), minutes: 15,
+    asked: /** @type {(Asked[0] & { asking: Asked[1] })[]} */ ([]), looked: /** @type {string[]} */ ([]), did: /** @type {[string, ...any[]][]} */ ([]),
+    recorded: /** @type {[number, Parameters<Deps['record']>[1]][]} */ ([]), allowed: /** @type {Parameters<Deps['allow']>[0][]} */ ([]),
+    told: 0, room: /** @type {(readonly Point[])[]} */ ([]), sleeps: 0, wondered: /** @type {(Point | null)[]} */ ([]), running: /** @type {(string | null)[]} */ ([]),
     /** What the system says is under a point, or has the keyboard. */
-    thing: null,
-    /** What the user answers; what an act comes to; what happens as somebody sleeps, thinks or acts. */
-    say: () => Promise.resolve(), act: () => ({ done: true }), onSleep: () => {}, onThink: () => {}, onAct: () => {},
+    thing: /** @type {Thing | null | ((at: Point | null) => Thing | null)} */ (null),
+    /** What the user answers. @type {Deps['allow']} */
+    say: () => Promise.resolve(),
+    /** What an act comes to. @type {(act: HandAct) => Done} */
+    act: () => ({ done: true }),
+    /** What happens as somebody sleeps, thinks or acts. @type {(ms: number) => unknown} */
+    onSleep: () => {}, onThink: /** @type {(time: number) => unknown} */ (() => {}), onAct: /** @type {(act: HandAct) => unknown} */ (() => {}),
     /** What the picture shows: another letter is another picture. */
-    shows: 'a',
+    shows: /** @type {string | ((of: Parameters<ReturnType<typeof pictureOf>['encode']>[0]) => string)} */ ('a'),
     /** No picture comes any more. */
     isStuck: false,
     /** Whoever thinks does not hear that it was cancelled. */
     isDeaf: false,
-    front: null,
-    /** The hands are gone when they are told to end, and what they were asked fails, as those of Linux and Windows do. */
-    isEnded: null,
+    /** A window in front of the others, which goes behind when another is brought up unless `raises` is false. */
+    front: /** @type {OnTheScreen | null} */ (null), raises: true,
+    /** The window a picture is of, and what the yes is asked for, when it is not what was wanted. */
+    gives: /** @type {SeenWindow | null | undefined} */ (undefined), wanted: /** @type {Parameters<Parameters<Deps['sights']['shoot']>[0]['allow']>[0] | null} */ (null),
+    /** The act that is being done ends here, with how far it came, as when the hands are told to end. */
+    ends: /** @type {((how: Done) => void) | null} */ (null),
+    /** How far an act came that is ended. */
+    came: /** @type {number | null} */ (null),
   };
-  const pass = (ms) => { world.now += ms; world.wall += ms; };
-  const plans = new PlanProposals({ changed: () => { control.follow(); } });
-  const targetOf = window => window && { id: window.id, app: window.app, title: window.title, pid: 42, ...(window.isMenu && { isMenu: true }) };
-  const hands = {
+}
+/** @typedef {ReturnType<typeof newWorld>} World */
+
+/** Hands that only write down what they are told. @param {World} world @returns {Hands} */
+function handsOf(world) {
+  /** @param {OnTheScreen | undefined} window @returns {Target | null} */
+  const targetOf = window => (window ? { id: window.id, app: window.app, title: window.title, pid: 42, ...(window.isMenu && { isMenu: true }), ...(window.of && { of: window.of }) } : null);
+  const isAt = (/** @type {Point} */ at) => (/** @type {OnTheScreen} */ { area }) => at.x >= area.x && at.y >= area.y && at.x < area.x + area.width && at.y < area.y + area.height;
+  return {
     begin: async (permit) => { world.did.push(['begin', permit]); },
-    end: () => { world.did.push(['end']); world.isEnded?.(new Error('What moves the mouse here has ended')); },
+    end: () => {
+      world.did.push(['end']);
+      world.ends?.({ done: false, why: 'stopped', did: world.came });
+    },
     stop: () => { world.did.push(['stop']); },
-    under: async at => targetOf(world.front ?? world.windows.find(({ area }) => at.x >= area.x && at.y >= area.y && at.x < area.x + area.width && at.y < area.y + area.height)),
+    under: async at => targetOf(world.front ?? world.windows.find(isAt(at))),
     front: async () => targetOf(world.front ?? world.windows[0]),
     whatIs: async (at) => { world.wondered.push(at); return typeof world.thing === 'function' ? world.thing(at) : world.thing; },
-    raise: async (id) => { world.did.push(['raise', id]); if (world.raises !== false) world.front = null; },
+    raise: async (id) => { world.did.push(['raise', id]); if (world.raises) world.front = null; },
     act: async (act, on) => {
       world.did.push(['act', act, on]);
-      const isEnded = new Promise((_, fail) => { world.isEnded = fail; });
-      isEnded.catch(() => {});
-      return Promise.race([isEnded, Promise.resolve(world.onAct(act)).then(() => world.act(act))]).finally(() => { world.isEnded = null; });
+      /** @type {Promise<Done>} */
+      const ended = new Promise((end) => { world.ends = end; });
+      return Promise.race([ended, Promise.resolve(world.onAct(act)).then(() => world.act(act))]).finally(() => { world.ends = null; });
     },
   };
-  const sights = {
+}
+
+/** @param {World} world @returns {Deps['sights']} */
+function sightsOf(world) {
+  return {
     async shoot(looker, app, signal) {
       world.looked.push(app);
       if (world.isStuck) await new Promise(() => {});
@@ -86,36 +127,45 @@ function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella
       };
     },
   };
+}
+
+/**
+ * `answers`: one for each time it is asked; then the step is done.
+ * @param {{ apps?: string[]; text?: string; does?: string[]; who?: ReturnType<Deps['who']>; windows?: OnTheScreen[]; answers?: Answer[]; hands?: boolean }} [options]
+ */
+function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella', does = ['adds'], who = LOCAL, windows = [windowOf({ app: 'Numbers', title: 'Budget' })], answers = [], hands: hasHands = true } = {}) {
+  const world = newWorld({ who, windows });
+  const pass = (/** @type {number} */ ms) => { world.now += ms; world.wall += ms; };
+  const plans = new PlanProposals({ changed: () => { control.follow(); } });
   const control = new StepControl({
-    plans, sights, hands: hasHands ? hands : null, who: () => world.who, isOn: () => world.isOn, changed: () => { world.told++; },
+    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world) : null, who: () => world.who, isOn: () => world.isOn, changed: () => { world.told++; },
     minutes: async () => world.minutes, running: () => { world.running.push(control.key); }, allowed: () => { world.running.push('allowed'); },
     sign: { isSeen: async () => world.isSeen, makeRoom: (places) => { world.room.push(places); } },
-    thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift?.() ?? DONE; } },
+    thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift() ?? DONE; } },
     allow: (what, signal) => { world.allowed.push(what); return world.say(what, signal); },
     record: (approved, done) => { world.recorded.push([approved.place, done]); },
     clock: { steady: () => world.now, wall: () => world.wall },
     sleep: async (ms) => { world.sleeps++; pass(ms); await world.onSleep(ms); },
   });
-  plans.propose(planContent({ goal: 'Il bilancio torna', steps: [step({ text, does, apps }), step()] }, resolve), 'click');
-  const plan = plans.current();
+  const plan = plans.propose(planContent({ goal: 'Il bilancio torna', steps: [step({ text, does, apps }), step()] }, resolve), 'click');
   plans.inSight(plan, 1, true);
   plans.approve(plan, 'do-it');
   const ending = new AbortController();
   const approved = plans.begin(plan, 'step-1');
   /** How it ended: '' when the step is done, or why it is not. */
-  const run = () => control.carryOut(approved, ending.signal).catch((err) => {
+  const run = () => control.carryOut(approved, ending.signal).catch((/** @type {unknown} */ err) => {
     if (err instanceof Refusal) return `refused: ${err.message}`;
     throw err;
   });
   const stop = () => { plans.stop(); ending.abort(); };
-  const acts = () => world.did.filter(([what]) => what === 'act').map(([, act]) => act);
+  const acts = () => world.did.filter(([what]) => what === 'act').map(([, act]) => /** @type {HandAct} */ (act));
   return Object.assign(world, { plans, control, run, stop, pass, acts, approved, ending });
 }
 
-/** Runs until it asks about an act, or to its end. */
+/** Runs until it asks about an act, or to its end. @param {ReturnType<typeof controlled>} world */
 async function asksAbout(world) {
   const ended = world.run();
-  let end = null;
+  let end = /** @type {string | null} */ (null);
   void ended.then((why) => { end = why; });
   await until(() => end !== null || world.control.now()?.why === 'sure');
   return { ended, end, asks: world.control.now()?.asks ?? null };

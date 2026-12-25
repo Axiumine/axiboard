@@ -14,7 +14,7 @@ import type { ControlDoing, ControlNow, ControlPause } from '../../common/ipc/sc
 import type { ActName } from '../hands/acts';
 import type { Hands } from '../hands/hands';
 import { NEVER, whyNever, type Never } from '../hands/never';
-import type { Done, On } from '../hands/performer';
+import type { Done, On, Why } from '../hands/performer';
 import { quoted } from '../manage/confirm-text';
 import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
 import type { Thinker } from '../reasoning/thinker';
@@ -28,7 +28,7 @@ import type { OnScreen } from '../voice/voice-changes';
 import { VOICE_NAME } from '../voice/voice-id';
 import type { Caution, Meant } from './caution';
 import { Going } from './going';
-import { Count, overAfter, Time, type Clock } from './limits';
+import { Count, overAfter, Time, TURNED_OFF, type Clock } from './limits';
 import { cut, type Next } from './next-act';
 import { askNext } from './proposal';
 import { needsYes, type ToAllow } from './question';
@@ -80,6 +80,8 @@ const PASSWORD = 'It came to a field for a password, and Axiboard never touches 
 const GONE = 'What moves the mouse and the keyboard has ended in the middle of something, so it stopped. Look at what was done before you press Try again.';
 const MAYBE = 'interrupted, and some of it may be done already: look for it in the picture before anything else, and do not do it twice';
 const IN_THE_WAY = 'not done: another window was in the way';
+const BEFORE = 'not done: it was stopped before it began';
+const NOT_BEGUN: Readonly<Record<Why, string>> = { user: BEFORE, stopped: BEFORE, never: BEFORE, other: IN_THE_WAY, failed: IN_THE_WAY, caps: 'not done: Caps Lock was on' };
 const LOG_AS: Readonly<Record<ActName, OnScreen['action']>> = { click: 'click', 'double-click': 'click', 'right-click': 'click', drag: 'drag', scroll: 'scroll', type: 'type', keys: 'keys' };
 
 const named = (target: string): string => target && `: ${quoted(cut(target))}`;
@@ -110,6 +112,8 @@ export class StepRun {
   act: { name: ActName; target: string } | null = null;
   /** The pictures that left the computer. */
   pictures = 0;
+  /** The act that was begun last, until the hands say what came of it. */
+  acting: Promise<unknown> = Promise.resolve();
 
   constructor(deps: RunDeps, { step, who, ends, caution, minutes }: RunOf) {
     this.#deps = deps;
@@ -240,8 +244,10 @@ export class StepRun {
   async #perform(meant: Meant, on: On, now: AbortSignal): Promise<string | null> {
     this.act = { name: meant.name, target: cut(meant.target) };
     this.#tell('acting');
-    // A pause ends the hands as well, and then nobody can say how far they came. Without one they are gone.
-    const done = await this.#deps.hands.act(meant.act, on).catch((): Done | null => (now.aborted ? { done: false, why: 'stopped' } : null));
+    // Hands that fail are gone, and nobody can say how far they came.
+    const acting = this.#deps.hands.act(meant.act, on).catch(() => null);
+    this.acting = acting;
+    const done = await acting;
     this.#deps.record(this.#step, { action: LOG_AS[meant.name], app: this.#app, outcome: outcomeOf(done) });
     if (done?.done) {
       this.#count.done();
@@ -254,20 +260,21 @@ export class StepRun {
   }
 
   #cutShort(meant: Meant, done: Exclude<Done, { done: true }> | null): string | null {
-    const said = whatOf(meant);
-    if (done?.why === 'caps') {
-      this.#caution.note(said, 'not done: Caps Lock was on');
-      this.#deps.pause('caps');
-      return null;
-    }
-    this.#caution.cutShort(meant);
-    this.#caution.note(said, MAYBE);
+    this.#noteCut(meant, done);
     if (!done) return GONE;
     if (done.why === 'never') return cameInTheWay(done.app ?? this.#app, done.never);
     if (done.why === 'other' || done.why === 'failed') return this.#missedTooOften();
     // The pause or the stop that ended it otherwise is known already.
-    if (done.why === 'user') this.#deps.pause('user');
+    if (done.why !== 'stopped') this.#deps.pause(done.why);
     return null;
+  }
+
+  /** Of what was begun nobody knows how far it came; of what was not, it is known that nothing was done. */
+  #noteCut(meant: Meant, done: Exclude<Done, { done: true }> | null): void {
+    const isBegun = done?.did !== 0;
+    if (isBegun) this.#caution.cutShort(meant);
+    else this.#caution.forget();
+    this.#caution.note(whatOf(meant), isBegun ? MAYBE : NOT_BEGUN[done.why]);
   }
 
   #missed(what: string, how: string): string | null {
@@ -351,7 +358,7 @@ export class StepRun {
   /** Whether it may still go on, asked again after all that takes time. */
   #check(now: AbortSignal): void {
     if (now.aborted || !this.#deps.plans.mayUseApp(this.#step, this.#app)) refuse(CANCELLED);
-    if (!this.#deps.isOn()) refuse('Using the screen was turned off in Settings.');
+    if (!this.#deps.isOn()) refuse(TURNED_OFF);
     if (this.#time.leftMs() <= 0) refuse(overAfter(this.#minutes));
   }
 

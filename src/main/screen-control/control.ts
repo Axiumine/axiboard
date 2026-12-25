@@ -12,7 +12,7 @@ import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
 import type { ScreenWork } from '../reasoning/plan-work';
 import { CANCELLED, Refusal, refuse } from '../session-control-messages';
 import { Caution } from './caution';
-import { overAfter } from './limits';
+import { overAfter, TURNED_OFF } from './limits';
 import { StepRun, type RunDeps } from './step-run';
 
 export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'pause'> {
@@ -38,15 +38,13 @@ const TAKE_PICTURES = new Set(['local', 'claude']);
 /** How often the time and the frame are looked at. */
 const WATCH_MS = 500;
 
-/** Ends with the time, or with the user's stop, whatever does not answer meanwhile. */
-const endOf = (ends: AbortSignal, over: AbortSignal, minutes: number): Promise<string> => new Promise((end, fail) => {
-  over.addEventListener('abort', () => { end(overAfter(minutes)); }, { once: true });
-  ends.addEventListener('abort', () => { fail(new Refusal(CANCELLED)); }, { once: true });
-});
-
 export class StepControl implements ScreenWork {
   readonly #deps: StepControlDeps;
   #run: StepRun | null = null;
+  /** Ends the step there is, with why, whatever does not answer meanwhile. */
+  #finish: (why: string) => void = () => {};
+  /** An act that a stop cut short, until the hands say how far it came. */
+  #acting: Promise<unknown> = Promise.resolve();
   #why: ControlPause | null = null;
   #isLooking = false;
   /** What the last step has done, for when it is tried again. */
@@ -71,22 +69,28 @@ export class StepControl implements ScreenWork {
   async carryOut(step: ApprovedStep, ends: AbortSignal): Promise<string> {
     const { hands, who, changed, running } = this.#deps;
     const minutes = await this.#deps.minutes();
+    await this.#acting;
     if (ends.aborted) refuse(CANCELLED);
     const why = this.#run ? BUSY : this.whyNot();
     if (why || !hands) return why;
     const over = new AbortController();
     const run = new StepRun({ ...this.#deps, hands, pause: (paused) => { this.pause(paused); } }, { step, who: who(), ends: AbortSignal.any([ends, over.signal]), caution: this.#cautionFor(step.key), minutes });
     this.#run = run;
+    const ended = new Promise<string>((end, fail) => {
+      this.#finish = (why) => { end(why); over.abort(); };
+      ends.addEventListener('abort', () => { fail(new Refusal(CANCELLED)); }, { once: true });
+    });
     // It may have been paused meanwhile.
     this.#why = this.#deps.plans.mayGoOn(step) ? null : 'asked';
     running();
-    const watch = setInterval(() => { void this.#look(run, over); }, WATCH_MS);
+    const watch = setInterval(() => { void this.#look(run, minutes); }, WATCH_MS);
     try {
-      return await Promise.race([endOf(ends, over.signal, minutes), run.carryOut()]);
+      return await Promise.race([ended, run.carryOut()]);
     } finally {
       clearInterval(watch);
       run.letGo();
       this.#run = null;
+      this.#acting = run.acting;
       this.#count(run);
       running();
       changed();
@@ -115,8 +119,9 @@ export class StepControl implements ScreenWork {
     this.#deps.changed();
   }
 
-  /** Nothing is done until the user says to go on. */
+  /** Nothing is done until the user says to go on. Turned off, it is over. */
   pause(why: ControlPause): void {
+    if (this.#run && !this.#deps.isOn()) this.#finish(TURNED_OFF);
     if (!this.#run || this.#why) return;
     this.#why = why;
     this.#deps.plans.pause();
@@ -153,9 +158,10 @@ export class StepControl implements ScreenWork {
     return this.#done.caution;
   }
 
-  /** The time, and whether the user still sees the frame: as long as the hands are at the mouse, and not in the middle of an act, which they end first. */
-  async #look(run: StepRun, over: AbortController): Promise<void> {
-    if (run.leftMs === 0) over.abort();
+  /** The switch, the time, and whether the user still sees the frame: as long as the hands are at the mouse, and not in the middle of an act, which they end first. */
+  async #look(run: StepRun, minutes: number): Promise<void> {
+    if (!this.#deps.isOn()) this.#finish(TURNED_OFF);
+    else if (run.leftMs === 0) this.#finish(overAfter(minutes));
     this.#deps.changed();
     if (this.#isLooking || !run.isHolding || run.doing === 'acting') return;
     this.#isLooking = true;

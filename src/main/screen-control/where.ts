@@ -24,7 +24,7 @@ export async function thingsAt(hands: Pick<Hands, 'whatIs'>, act: HandAct): Prom
 /** The window of the picture, where the act goes: brought to the front when it is not; null when it does not come. */
 export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, act: HandAct, { id, app }: Pick<SeenWindow, 'id' | 'app'>, sleep: (ms: number) => Promise<void>): Promise<On | null> {
   // A menu is a window of its own, over the one it is of.
-  const isIts = (target: Target | null): target is Target => target !== null && (target.id === id || (target.isMenu === true && target.app === app));
+  const isIts = (target: Target | null): target is Target => target !== null && (target.id === id || (target.isMenu === true && (target.of ? target.of === id : target.app === app)));
   const at = placesOf(act).at(0);
   const there = (): Promise<Target | null> => (at ? hands.under(at) : hands.front());
   let target = await there();
@@ -33,5 +33,5 @@ export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, a
     await sleep(RAISE_MS);
     target = await there();
   }
-  return isIts(target) ? { app: target.app } : null;
+  return isIts(target) ? { id, app } : null;
 }

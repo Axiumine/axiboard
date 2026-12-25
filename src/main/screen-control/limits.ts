@@ -13,6 +13,8 @@ export const MOST_MISSED = 3;
 
 const MINUTE_MS = 60_000;
 const NO_USE = 'It did the same thing three times in a row and nothing came of it, so it stopped.';
+/** The switch in the settings was turned off in the middle of it. */
+export const TURNED_OFF = 'Using the mouse and the keyboard was turned off in Settings.';
 const TOO_MANY = `It did ${MOST_ACTS} things and the step was not done, so it stopped.`;
 export const overAfter = (minutes: number): string => `The ${minutes} minutes of this step are over. Try again gives it as many again.`;
 

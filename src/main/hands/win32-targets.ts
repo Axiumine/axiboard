@@ -71,7 +71,7 @@ function callsOf(koffi: NativeCalls): Calls {
 }
 
 interface OfThread { active: number; focus: number; menuOwner: number }
-type Whose = Pick<Target, 'app' | 'kind' | 'pid'>;
+type Whose = Pick<Target, 'app' | 'kind' | 'pid' | 'isAbove'>;
 
 const isSame = (one: Handle, other: Handle): boolean => String(one) === String(other);
 
@@ -143,12 +143,11 @@ export class Win32Targets {
     return { id: String(root), title: this.programs.titleOf(root), ...whose, ...this.menuOf(root) };
   }
 
-  /** One that runs above the others is as one that the system does not name: nothing sent to it would come through, and nobody would say so. */
   private whoseIs(root: Handle): Whose {
     const { programs } = this;
     const pid = programs.ownerOf(root);
     const { app, isAbove } = programs.programOf(pid);
-    return { app: isAbove ? '' : app, kind: programs.classOf(root), pid };
+    return { app, kind: programs.classOf(root), pid, ...(isAbove && { isAbove }) };
   }
 
   /** Of the parts of other programs, from the one that is there up to the window. */

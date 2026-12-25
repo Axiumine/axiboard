@@ -17,8 +17,8 @@ import { lastPartOf, lettersOf } from '../screen/names';
 import { isPasswordManager } from '../screen/private-apps';
 import apps from './never-apps.json';
 
-/** What of a window tells what it is. `program` is the id a Mac gives its program; `kind`, on Windows, the class of the window; `categories`, on Linux, what the program says it is for. */
-export interface Touched { app: string; title: string; program?: string; kind?: string; categories?: readonly string[]; isOurs: boolean }
+/** What of a window tells what it is. `program` is the id a Mac gives its program; `kind`, on Windows, the class of the window, and `isAbove` whether it runs as an administrator; `categories`, on Linux, what the program says it is for. */
+export interface Touched { app: string; title: string; program?: string; kind?: string; isAbove?: true; categories?: readonly string[]; isOurs: boolean }
 
 /** Why it is never touched, for the user. */
 export const NEVER = {
@@ -30,6 +30,7 @@ export const NEVER = {
   opens: 'It opens other programs.',
   elsewhere: 'What is in it is another computer.',
   unknown: 'The system does not say which program it is.',
+  above: 'It runs as an administrator, and Windows lets no other program use it.',
 } as const;
 export type Never = keyof typeof NEVER;
 
@@ -61,9 +62,11 @@ function whyByName({ app, title, program = '' }: Touched): Never | null {
   return LISTS.find(({ names }) => isOne(app, names) || isOne(program, names))?.why ?? (isPasswordManager({ app, title, program }) ? 'passwords' : null);
 }
 
+const whyByCategory = (categories: readonly string[] = []): Never | null => categories.map(category => CATEGORIES.get(category)).find(why => why !== undefined) ?? null;
+
 /** Why no hand may touch this window; null when it may, if the plan says so. */
 export function whyNever(window: Touched): Never | null {
   if (window.isOurs || lettersOf(window.app).startsWith('axiboard')) return 'ours';
   const byKind = window.kind === undefined ? null : whyByKind(window.app, window.kind);
-  return byKind ?? whyByName(window) ?? window.categories?.map(category => CATEGORIES.get(category)).find(why => why !== undefined) ?? null;
+  return byKind ?? whyByName(window) ?? (window.isAbove ? 'above' : whyByCategory(window.categories));
 }

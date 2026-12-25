@@ -61,10 +61,11 @@ test('an app of the Store is told by its own name, not by that of the window aro
 });
 
 test('one that runs as an administrator, or that nobody may ask about, is never touched', () => {
-  for (const program of [{ exe: 'C:\\Editor.exe', level: 0x3000 }, { exe: 'C:\\Editor.exe', level: 0x2010 }, { exe: 'C:\\Editor.exe', level: -1 }, { exe: 'C:\\Editor.exe', level: 0 }, { exe: 'C:\\Editor.exe', isEnding: true }, {}]) {
+  const editor = { exe: 'C:\\Editor.exe' };
+  for (const [program, why] of [[{ ...editor, level: 0x3000 }, 'above'], [{ ...editor, level: 0x2010 }, 'above'], [{ ...editor, level: -1 }, 'above'], [{ ...editor, level: 0 }, 'above'], [{ ...editor, isEnding: true }, 'unknown'], [{}, 'unknown']]) {
     const { targets: all, world } = targets({ windows: { 100: { pid: 50, at: BIG } }, programs: { 50: program }, front: 100 });
-    assert.equal(never(all.under(AT)), 'unknown', JSON.stringify(program));
-    assert.equal(never(all.front()), 'unknown');
+    assert.equal(never(all.under(AT)), why, JSON.stringify(program));
+    assert.equal(never(all.front()), why);
     assert.equal(world.open, 0);
   }
 });

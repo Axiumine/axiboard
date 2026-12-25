@@ -130,3 +130,10 @@ test('on Windows the kind of a window tells more than the name of its program', 
 test('each has its words for the user', () => {
   for (const words of Object.values(NEVER)) assert.match(words, /^[A-Z].*\.$/);
 });
+
+test('nor one that runs as an administrator, which is told by what it is where that is known', () => {
+  assert.equal(why('Editor', { isAbove: true }), 'above');
+  assert.equal(why('Taskmgr', { isAbove: true }), 'settings');
+  assert.equal(why('', { isAbove: true }), 'unknown');
+  assert.match(NEVER.above, /administrator/);
+});

@@ -19,6 +19,8 @@ export interface Target {
   isMenu?: true;
   /** Of a menu, the window it belongs to, where the system says it. */
   of?: string;
+  /** On Windows, one that was started as an administrator, or that nobody may ask about: what is sent to it is lost. */
+  isAbove?: true;
   /** On Linux, what the program says it is for, in the words of the menus of the desktop. */
   categories?: readonly string[];
 }

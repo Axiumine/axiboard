@@ -41,6 +41,7 @@ import type * as SyntaxLint from '../editor/syntax-lint';
 import type * as Find from '../editor/find';
 import type * as Symbols from '../editor/symbols';
 import type * as Format from '../editor/format';
+import type * as Navigation from '../editor/navigation';
 import type * as Indentation from '../editor/indentation';
 import type * as Prefs from '../editor/prefs';
 
@@ -80,6 +81,8 @@ export interface EditorApi {
   cmDocumentSymbols: typeof Symbols.documentSymbols;
   /** Format Document (Shift+Alt+F), for the command palette. */
   cmFormatDocument: typeof Format.formatDocument;
+  /** Go to what is tied to the symbol at the cursor, a problem, a method or the last edit, for the command palette. */
+  cmNavigate: typeof Navigation.navigate;
   cmRunEditorKeys: typeof Find.runEditorKeys;
   cmCreatePreviewFind: typeof Find.createPreviewFind;
   cmGetText: typeof Core.editorText;

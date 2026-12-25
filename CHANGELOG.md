@@ -7,6 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- The editor finds the usages of a symbol (`Shift+F12`) and its implementations (`Ctrl+F12`, `Cmd+F12` on macOS), and goes to its type and to what it implements from the right-click menu: with the language server, else from the project's code graph (Node Knowledge).
+- The editor shows beside each function, class and type how many symbols use and implement it; a click lists them. **Usages** in Settings › Editor turns it off.
+- The editor goes to the last edit (`Ctrl+Shift+Backspace`), to the next and previous problem (`F8`, `Shift+F8`) and to the next and previous method, and the command palette has these commands too.
+- A project's Files tab: `Ctrl+Tab` switches between the open files, the ones used last first.
+
+### Changed
+
+- Go to Definition (now `Ctrl+B` or `Cmd+B` too) on a definition lists its usages, and with `Ctrl` or `Cmd` held the name under the pointer looks like a link.
+
+### Fixed
+
+- Go to Definition through the code graph goes straight to a name written the same way, and no longer asks between names that differ only in upper and lower case.
+
 ## [1.30.0] - 2026-12-25
 
 ### Added

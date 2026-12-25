@@ -1,6 +1,5 @@
-# Labels of the organisation's runners that actionlint does not know.
+# Labels of the organisation's runners which actionlint does not know.
 self-hosted-runner:
   labels:
     - android-build
     - codeql
-    - dependabot-ci

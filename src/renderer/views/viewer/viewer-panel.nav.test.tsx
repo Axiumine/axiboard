@@ -138,7 +138,7 @@ describe('Go Back and Go Forward', () => {
     expect(hooks(panel).back()).toBe(false);
     expect(hooks(panel).forward()).toBe(true);
     expect(history.back).toHaveLength(1);
-    const lone = makePanel({ history: { back: [{ filePath: '/repo/a.txt', line: 1 }], forward: [] } });
+    const lone = makePanel({ history: { back: [{ filePath: '/repo/a.txt', line: 1 }], forward: [], edits: [] } });
     expect(lone._step(lone._history.back, lone._history.forward)).toBe(true);
     expect(lone._history.forward).toEqual([]);
   });

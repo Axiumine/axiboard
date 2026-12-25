@@ -36,7 +36,7 @@ const info: GlobalSettingsInfo = {
     agentSessionsRead: 'squad',
     agentSessionsGuard: false,
     agentSessionsForbid: '',
-    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: false },
+    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false },
     languageServers: true,
   },
   options: {
@@ -99,6 +99,7 @@ describe('fieldsFor', () => {
       ['editorPrefs.minimap', 'bool', 'Minimap'],
       ['editorPrefs.stickyScroll', 'bool', 'Sticky Scroll'],
       ['editorPrefs.whitespace', 'bool', 'Show Whitespace'],
+      ['editorPrefs.usageHints', 'bool', 'Usages'],
       ['editorPrefs.vim', 'bool', 'Vim Mode'],
       ['languageServers', 'bool', 'Language Servers'],
     ]);

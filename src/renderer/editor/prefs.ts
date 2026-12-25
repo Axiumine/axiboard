@@ -40,6 +40,8 @@ interface EditorHooks {
   openLocation?(file: string, at: { line?: number; column?: number }): Promise<EditorView | null>;
   /** Before a jump: the place the cursor is at goes on the Back list. */
   remember?(): void;
+  /** Where the text was last edited, the latest last, in any file of the host (1-based). */
+  edits?: { filePath: string; line: number; column: number }[];
   back?(): boolean;
   forward?(): boolean;
 }
@@ -242,6 +244,14 @@ definePref('languageServers', {
   onSet: (on) => {
     if (typeof window !== 'undefined' && window.api && window.api.setLanguageServers) window.api.setLanguageServers(on);
   },
+});
+
+// From the code graph: usage-hints.ts reads it, and follows it.
+definePref('usageHints', {
+  key: 'editorUsageHints',
+  onSet: saveToGlobalSettings('usageHints'),
+  fallback: true,
+  label: 'Usages',
 });
 
 definePref('vim', {

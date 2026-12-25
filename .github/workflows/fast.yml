@@ -1,6 +1,6 @@
-# The checks and the tests of every pull request into main: ours, a fork's and Dependabot's. The hooks of a computer run
-# the quick static checks alone (docs/quality-gates.md), so the tests and ESLint on the whole tree are held here. By
-# hand, from the Actions tab, they run on any branch.
+# The checks and the tests of a pull request from outside: a fork's, or Dependabot's. A pull request of ours waits for
+# none: they all run when a version is tagged, before its release (release.yml). By hand, from the Actions tab, they run
+# on any branch.
 name: Fast suite
 
 on:
@@ -18,6 +18,7 @@ concurrency:
 jobs:
   fast:
     name: fast
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
     # Our private runners. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
@@ -36,6 +37,7 @@ jobs:
 
   companion:
     name: companion
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
     # Our private runners. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).

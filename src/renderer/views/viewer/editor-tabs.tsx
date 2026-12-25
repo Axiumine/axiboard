@@ -367,7 +367,7 @@ export class EditorTabs<P extends EditorTabPanel = EditorTabPanel> {
     this.id = ++editorTabsCount;
     this.storageKey = opts.storageKey || null;
     // Go Back and Go Forward step through the files of all the tabs.
-    this.history = { back: [], forward: [] };
+    this.history = { back: [], forward: [], edits: [] };
     this.tabs = []; // { path, data, used, pinned, loaded, kept, panel, element, scroll }; the pinned ones first
     this.active = null;
     this._used = 0;

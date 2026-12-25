@@ -5,10 +5,10 @@
  * The checks of companion/ (Axiboard Mobile and Axiboard Remote), an app of its own: its packages, its ESLint, its
  * tests. scripts/hooks.ts runs it.
  *
- *   node scripts/check-companion.ts        its typechecks and its lint, when the pushed commits change it or shared/,
- *                                          the modules both apps use. git gives the pre-push hook one line per ref:
- *                                          <local ref> <local sha> <remote ref> <remote sha>.
- *                                          With --no-lint, the typechecks alone: what the pre-push hook runs (hooks.ts)
+ *   node scripts/check-companion.ts        what the pre-push hook runs: its typechecks and its lint, when the pushed
+ *                                          commits change it or shared/, the modules both apps use. git gives the hook
+ *                                          one line per ref: <local ref> <local sha> <remote ref> <remote sha>.
+ *                                          With --no-lint, the typechecks alone (AXIBOARD_SKIP_SLOW_CHECKS, hooks.ts)
  *   node scripts/check-companion.ts --all  what `npm run check` runs: the same and the tests, whatever changed
  *
  * Without its packages (`npm ci` in companion/) it checks nothing and says so: whoever works on the desktop app alone

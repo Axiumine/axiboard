@@ -44,7 +44,7 @@ interface FieldBase {
 /** A 'choice' field names its choices; for shellProfile these are only 'auto': the rest come from the computer. */
 type SettingField = FieldBase & ({ kind: Exclude<FieldKind, 'choice'>; choices?: undefined } | { kind: 'choice'; choices: FieldChoice[] });
 
-type EditorPrefName = 'minimap' | 'stickyScroll' | 'whitespace' | 'vim';
+type EditorPrefName = 'minimap' | 'stickyScroll' | 'whitespace' | 'usageHints' | 'vim';
 type EditorPrefs = Record<EditorPrefName, boolean>;
 
 interface EditorPrefInfo { name: EditorPrefName | 'languageServers'; label: string; help: string; fallback: boolean }
@@ -91,12 +91,13 @@ const APP_THEME_CHOICES: ThemeChoice[] = [
 // the one of editor-settings.js). The first four are saved together under
 // `editorPrefs`; the language servers are a setting of their own, since the
 // main process keeps that one.
-const PREF_FALLBACKS: Readonly<EditorPrefs> = { minimap: true, stickyScroll: true, whitespace: false, vim: false };
+const PREF_FALLBACKS: Readonly<EditorPrefs> = { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false };
 const LANGUAGE_SERVERS: EditorPrefInfo = { name: 'languageServers', label: 'Language Servers', help: 'Hover, errors, go to definition, rename and suggestions from the language servers installed on this computer, started for the languages found in a project\'s folders (each project\'s Settings) when a file of theirs opens. Off: none starts, in any project, and the running ones stop.', fallback: true };
 const EDITOR_PREFS: readonly EditorPrefInfo[] = [
   { name: 'minimap', label: 'Minimap', help: 'A small view of the whole file at the right of each editor, with the matches of a search and the changes of a diff. Not in narrow editors.', fallback: PREF_FALLBACKS.minimap },
   { name: 'stickyScroll', label: 'Sticky Scroll', help: 'The first lines of the blocks you are scrolling through stay at the top of the editor; a click goes to one.', fallback: PREF_FALLBACKS.stickyScroll },
   { name: 'whitespace', label: 'Show Whitespace', help: 'Draw spaces and tabs, and mark the ones at the end of a line.', fallback: PREF_FALLBACKS.whitespace },
+  { name: 'usageHints', label: 'Usages', help: 'Beside each function, class and type, how many symbols use and implement it, from the project\'s code graph (Node Knowledge); a click lists them.', fallback: PREF_FALLBACKS.usageHints },
   { name: 'vim', label: 'Vim Mode', help: 'Edit with Vim\'s keys and modes. The app\'s keys (find, save, go to line, go to symbol) stay the app\'s.', fallback: PREF_FALLBACKS.vim },
   LANGUAGE_SERVERS,
 ];

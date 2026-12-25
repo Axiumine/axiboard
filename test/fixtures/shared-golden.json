@@ -12999,6 +12999,7 @@
        "minimap": true,
        "stickyScroll": true,
        "whitespace": false,
+       "usageHints": true,
        "vim": false
       },
       "folder": false
@@ -13032,6 +13033,12 @@
       "label": "Show Whitespace",
       "help": "Draw spaces and tabs, and mark the ones at the end of a line.",
       "fallback": false
+     },
+     {
+      "name": "usageHints",
+      "label": "Usages",
+      "help": "Beside each function, class and type, how many symbols use and implement it, from the project's code graph (Node Knowledge); a click lists them.",
+      "fallback": true
      },
      {
       "name": "vim",
@@ -13698,6 +13705,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13765,6 +13773,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13832,6 +13841,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13899,6 +13909,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13966,6 +13977,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14033,6 +14045,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14100,6 +14113,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14167,6 +14181,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14234,6 +14249,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14301,6 +14317,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14368,6 +14385,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14435,6 +14453,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14502,6 +14521,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14569,6 +14589,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14636,6 +14657,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14703,6 +14725,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14866,6 +14889,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14877,6 +14901,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14888,6 +14913,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14899,6 +14925,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14910,6 +14937,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14921,6 +14949,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14932,6 +14961,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14943,6 +14973,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14954,6 +14985,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14965,6 +14997,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14976,6 +15009,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14987,6 +15021,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14998,6 +15033,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -15009,6 +15045,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -15020,6 +15057,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -15031,6 +15069,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}

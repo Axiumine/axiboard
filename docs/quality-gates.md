@@ -1,12 +1,12 @@
 # Quality gates
 
-Where each check runs, and why there. Two people work on `main`: the hooks run what takes **about a minute** on a laptop, every pull request into `main` runs the tests and the whole-tree ESLint (`fast`), and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks of a release run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
+Where each check runs, and why there. Two people work on `main`, and neither waits for a machine to merge: the pre-commit hook takes seconds, the pre-push hook runs the static checks and then both test suites with coverage, side by side (minutes), a pull request of ours waits for nothing, and **every check and test runs when a version is tagged** (`vX.Y.Z`). The checks run one after the other and the first that fails stops the release there: no later check starts, and nothing is built ([The order of a release](#the-order-of-a-release)).
 
 So `main` can hold something a gate will stop. `npm run check` (the static checks and the tests) and the **Integration suite** workflow, started by hand from the Actions tab (the same, with coverage, type coverage and the npm audit, as CI measures them), say it before the tag. When a gate stops a release, the fix goes into `main` and the next version is tagged: a tag never moves.
 
 The release never trusts the hooks: a hook can be skipped (`git push --no-verify` exists, even if AGENTS.md forbids it), so every check a hook runs is run again for the tag.
 
-ESLint on the whole tree and the tests with coverage load a computer for minutes, more so with several pushes at once, so no hook runs them: `fast` runs them for every pull request, the release runs them again, and `npm run check` runs them on the computer. `--no-verify` stays forbidden.
+ESLint on the whole tree and the tests with coverage can load a computer for minutes, more so with several pushes at once. With `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment the pre-push hook leaves them out (the lint of `companion/` and the coverage gate too), says so, and runs its other checks. The staged files were linted at each commit, and the release runs everything whatever the variable says: a test that breaks is then found at the tag, or by `npm run check`. It is the only way to skip a check of a hook: `--no-verify` stays forbidden.
 
 ## The pipeline
 
@@ -22,15 +22,15 @@ ESLint on the whole tree and the tests with coverage load a computer for minutes
 | pre-push | the Node of `engines.node` (Node 24) | `scripts/hooks.ts`, `scripts/check-node.mjs` | stops before any check |
 | pre-push | typecheck | `tsc` over every tsconfig | zero errors |
 | pre-push | `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes` | `scripts/check-strict-types.ts` | ratchet, `.strict-types-baseline.json` |
-| by hand: `npm run check`; every pull request; release tag | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
+| pre-push, unless `AXIBOARD_SKIP_SLOW_CHECKS=1` | lint of the whole tree | ESLint (`npm run lint`: two workers, as each holds about 5 GB of TypeScript programs; never `--concurrency auto`) | zero findings outside `eslint-suppressions.json` |
 | pre-push | unused files, exports, types, dependencies | Knip via `scripts/check-knip.ts` | ratchet, `.knip-baseline.json` |
 | pre-push | unused locals, private members and imports | `noUnusedLocals` in `tsconfig.base.json` (typecheck), and ESLint `no-unused-vars` | none: no new one |
 | pre-push | import rules and cycles | dependency-cruiser (`.dependency-cruiser.cjs`) | zero new, `.dependency-cruiser-known-violations.json` |
 | pre-push | code caps, secrets of the whole tree | as above | as above |
 | pre-commit | lint of the staged files of `companion/` | its own ESLint (`companion/eslint.config.js`), when its packages are installed | zero findings |
-| pre-push | typechecks of `companion/`, when it or `shared/` changed and its packages are installed | `scripts/check-companion.ts --no-lint` | zero errors |
-| by hand: `npm run check` | the static checks of the pre-push hook, ESLint on the whole tree, `companion/`'s checks and tests, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage` (node:test with V8 coverage, reported by c8; vitest), Jest in `companion/` | all pass |
-| release tag; by hand (`integration`); every pull request (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
+| pre-push | typecheck and lint of `companion/`, when it or `shared/` changed and its packages are installed | `scripts/check-companion.ts` | zero errors, zero findings |
+| by hand: `npm run check` | everything the pre-push hook runs: the static checks, `companion/`'s too, the tests with coverage and the coverage gate | `scripts/hooks.ts`, `npm run test:coverage:node` and `npm run test:coverage:vitest`, side by side (node:test with V8 coverage, reported by c8; vitest), Jest in `companion/` | all pass |
+| release tag; by hand (`integration`); a pull request from outside (`fast`) | everything `npm run check` runs, plus the workflows | `.github/actions/checks`, actionlint | as above |
 | the same | `companion/`: typecheck, lint, tests, known vulnerabilities, registry signatures | `.github/actions/companion-checks` | all pass; high and above; every signature valid |
 | the same | one version in the seven files that carry it | `scripts/version.mjs --check` | all the same |
 | the same | coverage per file | c8 and `@vitest/coverage-v8`, `scripts/check-coverage.ts` | every file at 100% lines, branches and functions |
@@ -44,7 +44,7 @@ ESLint on the whole tree and the tests with coverage load a computer for minutes
 | release tag | the five Apple signing secrets of the `macos-signing` environment | `scripts/apple-signing.sh check` (the `signing` job, first after the tag) | all five are there |
 | release tag | the Mac apps, the dmg and the apps in the zips | `scripts/check-mac-release.sh`: `codesign --verify --deep --strict`, `spctl -a -vv`, `xcrun stapler validate`, the team, the hardened runtime, the designated requirement | signed by the team, notarized, stapled |
 
-`fast` runs for every pull request into `main`, and only the suites of the apps the pull request reaches (`.github/actions/scope`). A pull request from outside is a fork's or Dependabot's: it also runs CodeQL and the dependency review.
+A pull request from outside is a fork's or Dependabot's: it runs the suites of the apps it reaches (`.github/actions/scope`).
 
 `companion/` (Axiboard Mobile and Axiboard Remote) joined the repository after these gates. The caps, the strict options, Knip, dependency-cruiser, the coverage, Semgrep and Qodana do not hold it yet; secrets, licence headers, CodeQL and the dependency review do, as for the rest.
 
@@ -92,9 +92,9 @@ When `.strict-types-baseline.json` is empty, its two options move into `tsconfig
 
 ## Coverage and type coverage
 
-Neither has a baseline: every file is at 100% of its lines, branches and functions, and every tsconfig at 100% type coverage, in `npm run check`, in CI and at the release. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
+Neither has a baseline: every file is at 100% of its lines, branches and functions, and every tsconfig at 100% type coverage, in the pre-push hook, in CI and at the release. Two things are not counted against a file, because they are not its code: the line esbuild adds to every module tsx loads (`0&&(module.exports={...})`, blanked by `testing/blank-export-annotation.cjs` before the module is compiled) and esbuild's helpers at the top of such a module (their branches at line 1, taken off a file that ran by `scripts/check-coverage.ts`). A test that runs esbuild's output of a TypeScript file in a `vm` context gives the script a name of its own (`test/shared-golden.test.js` adds `#shared-golden`): under the file's name, V8's coverage of code with no source map is laid over the lines of the TypeScript, which counted lines as covered that no test ran and made the numbers depend on the order of the processes.
 
-The node suite is measured in three steps (`npm run test:coverage`), and each keeps what the runner's memory can hold: the suite is about 2,500 processes, and V8 writes the coverage of each one as a raw file, 3.1 GB together (measured on Linux arm64, Node 24, on 2026-12-19).
+The hooks run the two suites side by side; `npm run test:coverage`, which the release runs, one after the other, as the runner's memory is smaller. The node suite is measured in three steps (`npm run test:coverage:node`), and each keeps what the runner's memory can hold: the suite is about 2,500 processes, and V8 writes the coverage of each one as a raw file, 3.1 GB together (measured on Linux arm64, Node 24, on 2026-12-19).
 
 1. `scripts/run-v8-coverage.mjs` runs the suite with `NODE_V8_COVERAGE` set to `coverage/node/tmp`, as `c8 <command>` would, but makes no report. c8's own report after the run was written over by the next step's and loaded every raw file at once: it ran the v1.18.0 release out of memory (Node's 4 GB heap, exit 134) after all 9,858 tests had passed.
 2. `scripts/dedupe-v8-coverage.mjs` works on one raw file at a time. It takes out the scripts of Node itself (`node:...`) and of `node_modules`, about three quarters of the data and none of it a file of this repository, and then the other forms of a file (see its header). The raw files go from 3.1 GB to 0.9 GB.

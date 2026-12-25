@@ -37,7 +37,7 @@ bootstrap: npm ci --ignore-scripts --no-audit --no-fund
 # scripts/check-code-caps.ts, plus the folders of the build output and of the scan's own results.
 exclude:
   # Qodana's ESLint inspection runs eslint.config.mjs without eslint-suppressions.json, so it reports every finding
-  # the ESLint gate tolerates (12,806 on the first scan). ESLint is a gate of its own, in pre-commit and CI.
+  # the ESLint gate tolerates (12,806 on the first scan). ESLint is a gate of its own, in pre-push and CI.
   - name: Eslint
   # Three inspections whose findings are not defects of this code, each left out for its own reason:
   # - TypeScriptUMDGlobal: in the JavaScript files of scripts/ and test/ (219 of 222 findings) Qodana resolves `Promise` to
@@ -114,7 +114,7 @@ exclude:
       - src/renderer/views/worktrees/worktrees-create.golden.test.tsx
       - src/renderer/views/worktrees/worktrees-list.golden.test.tsx
   # Unused symbols are checked by tsc (`noUnusedLocals`, tsconfig.base.json: it covers the private members of a class too)
-  # and by ESLint (`no-unused-vars`), on every commit and in CI. Qodana's own inspection is left out: it reports private
+  # and by ESLint (`no-unused-vars`), on every pre-push and in CI. Qodana's own inspection is left out: it reports private
   # fields and methods as unused although the class reads them through `this`, and not the same ones on every run (the
   # members it flagged changed from one scan to the next, each scan taking hours), and it cannot see the globals that the
   # page stubs of the golden harness (template strings of JavaScript) declare for the scripts loaded after them.

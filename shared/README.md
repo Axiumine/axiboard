@@ -45,7 +45,7 @@ once had (`SessionConfig`, `AppThemes`…, or the functions themselves for `plan
 `file-icons` and `earlier-messages`) and a CommonJS module when required. `test/shared-golden.test.js` checks that
 the sources and those copies give the answers the JavaScript modules gave (`test/fixtures/shared-golden.json`).
 
-A change here reaches both apps: the pre-push hook runs the typechecks of `companion/` against it, and `npm run check` its lint and tests too.
+A change here reaches both apps: the pre-push hook runs the typecheck and the lint of `companion/` against it, and `npm run check` its tests.
 
 ## App themes
 

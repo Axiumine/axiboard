@@ -12,6 +12,7 @@ const { DEFAULT_MODEL, isOffered, OFFERED } = require(srcPaths.file('src/main/lo
 const { bodyOf } = require(srcPaths.file('src/main/local-model/chat'));
 const { isCloudName, isModelName, isRemote, isSameModel } = require(srcPaths.file('src/main/local-model/names'));
 const { Ollama } = require(srcPaths.file('src/main/local-model/ollama'));
+const { VOICE_FIELDS } = require(srcPaths.file('shared/src/settings-voice'));
 
 const HERE = [{ address: '127.0.0.1', family: 4 }];
 const never = () => new AbortController().signal;
@@ -78,6 +79,10 @@ test('a name is a name, and "latest" may be left out', () => {
   assert.equal(isOffered(DEFAULT_MODEL), true);
   assert.equal(isOffered('mine'), false);
   assert.ok(OFFERED.every(({ name }) => isModelName(name) && !isCloudName(name)));
+});
+
+test('the model of the settings, before the user chooses one, is the default of the ones that are offered', () => {
+  assert.equal(VOICE_FIELDS.find(({ key }) => key === 'voiceModel')?.default, DEFAULT_MODEL);
 });
 
 // --- What there is ---

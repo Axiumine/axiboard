@@ -15,7 +15,7 @@ const { APP, addSession, createWorld } = require('../testing/manage-app');
 const { appPageEvent } = require('../testing/app-page-event');
 const { createVoiceApp, fakeListening } = require('../testing/voice-app');
 
-const { ENGINES, filesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/speech/catalog'));
 const tick = () => new Promise((resolve) => { setImmediate(resolve); });
 const waitFor = async (isSo) => { for (let turn = 0; turn < 500 && !isSo(); turn += 1) await tick(); };
 
@@ -40,7 +40,7 @@ function dictating(t, settings = {}) {
   const models = path.join(dataDir, 'speech-models');
   const put = (engine) => {
     fs.mkdirSync(models, { recursive: true });
-    for (const file of filesOf(engine)) {
+    for (const file of [VOICE_DETECTOR, engine.file]) {
       const at = path.join(models, storedName(file));
       fs.writeFileSync(at, '');
       fs.truncateSync(at, file.bytes);

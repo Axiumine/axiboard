@@ -8,27 +8,30 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 
+const { otherAppIn } = require('../testing/other-app-fakes');
 const { FakeChild } = require('../testing/speech-fakes');
-const { ENGINES, filesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/speech/catalog'));
 const { createSpeech } = require(srcPaths.file('src/main/speech/service'));
 
 const [QWEN, PARAKEET] = ENGINES;
 const tick = () => new Promise((resolve) => { setImmediate(resolve); });
 
-function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], platform = 'darwin', arch = 'arm64', language = 'it', projects = ['Girasole'] } = {}) {
+function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], platform = 'darwin', arch = 'arm64', language = 'it', projects = ['Girasole'], other = () => {}, coreMlProgram = '/app/axiboard-speech' } = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-service-'));
   t.after(() => { fs.rmSync(dataDir, { recursive: true, force: true }); });
   const models = path.join(dataDir, 'speech-models');
   fs.mkdirSync(models);
   // Files of the right size and nothing in them: they take no room on the disk.
   const put = (file) => { const at = path.join(models, storedName(file)); fs.writeFileSync(at, ''); fs.truncateSync(at, file.bytes); };
-  for (const engine of installed) for (const file of filesOf(engine)) put(file);
+  for (const engine of installed) for (const file of [VOICE_DETECTOR, engine.file]) put(file);
+  const beside = otherAppIn(path.join(dataDir, 'other'));
+  other(beside);
   const children = [];
   const forks = [];
   const settings = { chosen, language };
   let changes = 0;
   const speech = createSpeech({
-    dataDir, platform, arch,
+    dataDir, platform, arch, otherApps: [beside.app], coreMlProgram, preparedModels: path.join(dataDir, 'prepared'),
     utilityProcess: {
       fork: (...args) => {
         const child = new FakeChild();
@@ -51,7 +54,7 @@ function setUp(t, { gpu = true, chosen = null, installed = [QWEN, PARAKEET], pla
     const events = [];
     return { events, microphone: speech.open({ mode, onEvent: (event) => { events.push(event); } }) };
   };
-  return { speech, children, forks, settings, models, open, changes: () => changes, sent: (type) => children.flatMap((child) => child.sent).filter((message) => message.type === type) };
+  return { speech, children, forks, settings, models, open, beside, changes: () => changes, sent: (type) => children.flatMap((child) => child.sent).filter((message) => message.type === type) };
 }
 
 test('dictation is opened, fed and closed, and its close brings the text', async (t) => {
@@ -180,7 +183,7 @@ test('the list has what to show of each engine, and which one is in use', async 
 
 test('on Windows for Arm there is no dictation, and nothing is started to find it out', async (t) => {
   const { speech, open, children } = setUp(t, { platform: 'win32' });
-  assert.deepEqual(await speech.status(), { unavailable: 'There is no dictation engine for Windows on Arm', engines: [] });
+  assert.deepEqual(await speech.status(), { unavailable: 'There is no dictation engine for Windows on Arm', engines: [], detector: null, prepared: null });
   const { microphone } = open();
   await assert.rejects(microphone.close(), { code: 'unavailable' });
   await speech.warmUp();
@@ -189,7 +192,7 @@ test('on Windows for Arm there is no dictation, and nothing is started to find i
 
 test('where the library does not open the list says why, and on Windows what to install', async (t) => {
   const mac = await setUp(t, { gpu: null }).speech.status();
-  assert.deepEqual(mac, { unavailable: 'The dictation engine does not start on this computer: no library', engines: [] });
+  assert.deepEqual(mac, { unavailable: 'The dictation engine does not start on this computer: no library', engines: [], detector: null, prepared: null });
   const windows = await setUp(t, { gpu: null, platform: 'win32', arch: 'x64' }).speech.status();
   assert.match(windows.unavailable, /Microsoft Visual C\+\+ Redistributable.*https:\/\/aka\.ms\/vs\/17\/release\/vc_redist\.x64\.exe/);
 });
@@ -267,4 +270,59 @@ test('who only looks is told what is on the disk and which engine is used, and n
   elsewhere.settings.chosen = QWEN.id;
   assert.equal(elsewhere.speech.atRest().used, QWEN.id);
   assert.deepEqual([forks.length, elsewhere.forks.length], [0, 0]);
+});
+
+const V3 = 'fluidvoice-parakeet-v3';
+const withV3 = ({ putModel }) => { putModel('parakeet-tdt-0.6b-v3-coreml'); };
+
+test('a Core ML model that another app has is run where it is, by the program made for it', async (t) => {
+  const { open, sent, beside, speech } = setUp(t, { chosen: V3, other: withV3 });
+  open();
+  await tick();
+  const [{ engine, program, detector }] = sent('load');
+  assert.deepEqual([engine, program], [path.join(beside.app.coreMl, 'parakeet-tdt-0.6b-v3-coreml'), '/app/axiboard-speech']);
+  assert.match(detector, /silero/);
+  assert.equal('language' in sent('open')[0], false);
+  const { engines, detector: shown } = await speech.status();
+  const last = engines.at(-1);
+  assert.deepEqual([last.id, last.name, last.isUsed, last.isBest, last.sharedBy], [V3, 'Parakeet v3', true, false, { app: 'Another app', toDownload: 0 }]);
+  assert.match(last.note, /up to a minute/);
+  assert.equal('note' in engines[0], false);
+  assert.match(shown.path, /silero/);
+  assert.equal(speech.atRest().used, V3);
+});
+
+test('what macOS made ready for that program is in the list once it is there', async (t) => {
+  const { speech, beside } = setUp(t);
+  assert.equal((await speech.status()).prepared, null);
+  const at = path.join(path.dirname(beside.app.files), '..', 'prepared');
+  fs.mkdirSync(path.join(at, 'bundles'), { recursive: true });
+  fs.writeFileSync(path.join(at, 'bundles', 'one'), 'ready');
+  assert.deepEqual((await speech.status()).prepared, { path: at, bytes: 5 });
+});
+
+test('where nothing runs them, Core ML models are not offered, and the files of the catalog are', async (t) => {
+  const { speech, open, sent, beside } = setUp(t, { installed: [PARAKEET], coreMlProgram: null, other: (app) => { withV3(app); app.putFile(QWEN.file.name, QWEN.file.bytes); } });
+  const { engines } = await speech.status();
+  assert.deepEqual(engines.map(({ id }) => id), ENGINES.map(({ id }) => id));
+  open();
+  await tick();
+  const [load] = sent('load');
+  assert.deepEqual([load.engine, 'program' in load], [path.join(beside.app.files, QWEN.file.name), false]);
+});
+
+test('without another app there is nothing of one', async (t) => {
+  const { speech } = setUp(t);
+  const alone = createSpeech({ ...speech.deps, otherApps: undefined, preparedModels: undefined });
+  t.after(() => { alone.dispose(); });
+  assert.equal((await alone.status()).prepared, null);
+  assert.equal(alone.atRest().engines.length, ENGINES.length);
+});
+
+test('a model of another app is not deleted, and what runs it goes on', async (t) => {
+  const { speech, open, children, beside } = setUp(t, { chosen: V3, other: withV3 });
+  open();
+  await tick();
+  await assert.rejects(speech.remove(V3), /Another app keeps this model/);
+  assert.deepEqual([children[0].killed, fs.readdirSync(beside.app.coreMl)], [false, ['parakeet-tdt-0.6b-v3-coreml']]);
 });

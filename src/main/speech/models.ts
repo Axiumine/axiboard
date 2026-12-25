@@ -5,13 +5,19 @@
 // cancelling, deleting. The files say what is there, so an app closed halfway
 // finds its part again; only what is under way and the last failure are kept in
 // memory. The voice detector comes with the first engine and goes with the last.
+//
+// A model that another app of the computer has is used where it is (other-apps.ts):
+// of that one, only the voice detector is ever downloaded, and nothing is deleted.
 import fs from 'node:fs';
 import path from 'node:path';
+import type { StoredFile } from '../../common/stored-file';
 import { messageOf } from '../../common/unknown-values';
-import { addressOf, ENGINES, filesOf, storedName } from './catalog';
+import { addressOf, ENGINES, storedName, VOICE_DETECTOR } from './catalog';
 import type { ModelFile, SpeechEngine } from './catalog';
 import { download, DownloadError, partOf, sha256Of, sizeOf } from './download';
 import type { DownloadDeps, DownloadStep } from './download';
+import { foundEngines, sharedFile } from './other-apps';
+import type { OtherApp, Shared } from './other-apps';
 
 /** missing: nothing of it; partial: some of it, to go on with; waiting: another one is being downloaded. */
 type EngineState = 'missing' | 'partial' | 'waiting' | DownloadStep['phase'] | 'ready';
@@ -25,19 +31,28 @@ export interface EngineStatus {
   bytes: number;
   totalBytes: number;
   error: EngineFailure | null;
+  /** What there is of it on the disk, without the voice detector, which every engine shares. */
+  files: StoredFile[];
+  /** It is another app's, and is used where that app keeps it. `toDownload`: what is missing to use it, in bytes. */
+  sharedBy?: { app: string; toDownload: number };
 }
 
 /** What this needs of an engine of the catalog. */
 type StoredEngine = Pick<SpeechEngine, 'id' | 'file'>;
 
+/** An engine, and where another app has it, when it is not here. One without a file of the catalog is only ever another app's. */
+type Engine = (StoredEngine & { shared: null }) | { id: string; file: ModelFile | null; shared: Shared };
+
 interface StoredCatalog {
   engines: readonly StoredEngine[];
-  filesOf: (engine: StoredEngine) => ModelFile[];
+  detector: ModelFile;
   addressOf: (file: ModelFile) => string;
 }
 
 export interface SpeechModelsDeps extends DownloadDeps {
   dir: string;
+  /** The other apps of this computer that keep the same models. */
+  otherApps?: readonly OtherApp[];
   /** Something of the list changed: at each step, and at each hundredth of a download. */
   onChange: () => void;
   catalog?: StoredCatalog;
@@ -67,22 +82,25 @@ export class SpeechModels {
   private readonly catalog: StoredCatalog;
   private readonly jobs = new Map<string, Job>();
   private readonly failures = new Map<string, EngineFailure>();
+  /** Those of another app that did not load. */
+  private readonly refused = new Set<string>();
   private last: Promise<unknown> = Promise.resolve();
 
   constructor(deps: SpeechModelsDeps) {
     this.deps = deps;
-    this.catalog = deps.catalog ?? { engines: ENGINES, filesOf, addressOf };
+    this.catalog = deps.catalog ?? { engines: ENGINES, detector: VOICE_DETECTOR, addressOf };
   }
 
   list(): EngineStatus[] {
-    return this.catalog.engines.map((engine) => this.statusOf(engine.id));
+    return [...this.catalog.engines, ...this.found()].map(({ id }) => this.statusOf(id));
   }
 
   statusOf(id: string): EngineStatus {
     const engine = this.engineOf(id);
-    const files = this.catalog.filesOf(engine);
+    if (engine.shared) return this.statusOfShared(engine, engine.shared);
+    const files = [this.catalog.detector, engine.file];
     const totalBytes = totalOf(files);
-    const status = { id, totalBytes, error: this.failures.get(id) ?? null };
+    const status = { id, totalBytes, error: this.failures.get(id) ?? null, files: this.storedAs(engine.file) };
     const job = this.jobs.get(id);
     if (job) return { ...status, state: job.state, bytes: job.bytes };
     if (files.every((file) => this.has(file))) return { ...status, state: 'ready', bytes: totalBytes };
@@ -93,14 +111,17 @@ export class SpeechModels {
 
   /** Where the files of an engine are, or null while they are not all there. */
   pathsOf(id: string): { engine: string; detector: string } | null {
-    const engine = this.engineOf(id);
-    const files = this.catalog.filesOf(engine);
-    const detector = files.find((file) => file !== engine.file);
-    if (!detector || !files.every((file) => this.has(file))) return null;
-    return { detector: this.placeOf(detector), engine: this.placeOf(engine.file) };
+    const { file, shared } = this.engineOf(id);
+    if (!this.has(this.catalog.detector) || (shared ? this.refused.has(id) : !this.has(file))) return null;
+    return { detector: this.placeOf(this.catalog.detector), engine: shared ? shared.at : this.placeOf(file) };
   }
 
-  /** Download an engine, or join its download when there is one. It rejects with what stopped it. */
+  /** The voice detector that every engine needs, or null while it is not here. */
+  detector(): StoredFile | null {
+    return this.storedAs(this.catalog.detector)[0] ?? null;
+  }
+
+  /** Download an engine, or what is missing to use another app's; or join its download when there is one. It rejects with what stopped it. */
   async download(id: string): Promise<void> {
     const engine = this.engineOf(id);
     const running = this.jobs.get(id);
@@ -110,6 +131,8 @@ export class SpeechModels {
     this.last = job.done.catch(() => { /* the one who asked is told */ });
     this.jobs.set(id, job);
     this.failures.delete(id);
+    // One with no file to download in its place is given another try.
+    if (!engine.file) this.refused.delete(id);
     this.deps.onChange();
     return job.done;
   }
@@ -126,24 +149,26 @@ export class SpeechModels {
       job.controller.abort();
     }
     // One that runs is still writing its part, and throws it away as it ends.
-    if (!job || job.state === 'waiting') this.throwAwayPart(engine);
+    if (engine.file && (!job || job.state === 'waiting')) this.throwAwayPart(engine.file);
     this.deps.onChange();
   }
 
-  /** Delete an engine. Nothing may be reading it: Windows does not delete a file that is open. */
+  /** Delete an engine that is here. Nothing may be reading it: Windows does not delete a file that is open. */
   remove(id: string): void {
+    const { file, shared } = this.engineOf(id);
+    if (shared) throw new Error(`${shared.app} keeps this model: delete it there`);
     this.cancel(id);
-    fs.rmSync(this.placeOf(this.engineOf(id).file), { force: true });
+    fs.rmSync(this.placeOf(file), { force: true });
     this.tidy();
     this.deps.onChange();
   }
 
-  /** Whether the files of an engine are still the catalog's; one that is not is deleted. It reads them whole: for an engine that did not start. */
+  /** Whether the files of an engine are still the catalog's; one that is not is deleted, and another app's is left alone and not used again. It reads them whole: for an engine that did not start. */
   async isIntact(id: string): Promise<boolean> {
     const engine = this.engineOf(id);
     if (!this.pathsOf(id)) return false;
     let intact = true;
-    for (const file of this.catalog.filesOf(engine)) {
+    for (const file of this.neededBy(engine)) {
       if (await sha256Of(this.placeOf(file)) === file.sha256) continue;
       fs.rmSync(this.placeOf(file), { force: true });
       intact = false;
@@ -152,6 +177,7 @@ export class SpeechModels {
       this.failures.set(id, { code: 'damaged', message: 'The model was damaged on the disk: download it again', needed: null, free: null });
       this.deps.onChange();
     }
+    if (intact && engine.shared) this.refuse(engine, engine.shared.app);
     return intact;
   }
 
@@ -160,10 +186,38 @@ export class SpeechModels {
     for (const job of this.jobs.values()) job.controller.abort();
   }
 
-  private engineOf(id: string): StoredEngine {
-    const engine = this.catalog.engines.find((one) => one.id === id);
-    if (!engine) throw new Error(`There is no dictation engine called ${id}`);
-    return engine;
+  private readonly found = (): { id: string; file: null; shared: Shared }[] => foundEngines(this.deps.otherApps ?? []).map(({ id, shared }) => ({ id, file: null, shared }));
+
+  private engineOf(id: string): Engine {
+    const stored = this.catalog.engines.find((one) => one.id === id);
+    if (stored) {
+      const isLooked = !this.has(stored.file) && !this.refused.has(id);
+      const shared = isLooked ? sharedFile(this.deps.otherApps ?? [], stored.file) : null;
+      return shared ? { ...stored, shared } : { ...stored, shared: null };
+    }
+    const found = this.found().find((one) => one.id === id);
+    if (!found) throw new Error(`There is no dictation engine called ${id}`);
+    return found;
+  }
+
+  private statusOfShared({ id, file }: Engine, { app, at, bytes }: Shared): EngineStatus {
+    const { detector } = this.catalog;
+    const toDownload = this.has(detector) ? 0 : detector.bytes;
+    const state = this.jobs.get(id)?.state ?? (this.pathsOf(id) ? 'ready' : 'missing');
+    return { id, state, bytes, totalBytes: bytes, error: this.failures.get(id) ?? null, files: [{ path: at, bytes }, ...(file ? this.storedAs(file) : [])], sharedBy: { app, toDownload } };
+  }
+
+  private refuse({ id, file }: Engine, app: string): void {
+    this.refused.add(id);
+    const next = file ? 'Download it here, or download it again there.' : `Try again, or download it again in ${app}.`;
+    this.failures.set(id, { code: 'failed', message: `The model of ${app} did not load. ${next}`, needed: null, free: null });
+    this.deps.onChange();
+  }
+
+  /** What there is of a file: all of it, or the part that came. */
+  private storedAs(file: ModelFile): StoredFile[] {
+    const at = this.placeOf(file);
+    return [at, partOf(at)].map((place) => ({ path: place, bytes: sizeOf(place) })).filter(({ bytes }) => bytes > 0);
   }
 
   private readonly placeOf = (file: ModelFile): string => path.join(this.deps.dir, storedName(file));
@@ -176,20 +230,28 @@ export class SpeechModels {
     return this.has(engine.file) || sizeOf(partOf(this.placeOf(engine.file))) > 0;
   }
 
-  private async perform(engine: StoredEngine, job: Job): Promise<void> {
+  /** What this folder is to have for an engine: of another app's, the voice detector alone. */
+  private neededBy(engine: Engine): ModelFile[] {
+    return [this.catalog.detector, ...(engine.shared ? [] : [engine.file])];
+  }
+
+  private async perform(engine: Engine, job: Job): Promise<void> {
+    const { id, file: own, shared } = engine;
     try {
       let before = 0;
-      for (const file of this.catalog.filesOf(engine)) {
+      for (const file of this.neededBy(engine)) {
         if (!this.has(file)) await this.fetchFile(file, job, before);
         before += file.bytes;
       }
+      // Of a download that was begun before the other app had all of it.
+      if (shared && own) this.throwAwayPart(own);
       this.removeOldVersions();
     } catch (err) {
-      if (job.discard) this.throwAwayPart(engine);
-      else if (!job.controller.signal.aborted) this.failures.set(engine.id, failureOf(err));
+      if (job.discard && own) this.throwAwayPart(own);
+      else if (!job.controller.signal.aborted) this.failures.set(id, failureOf(err));
       throw err;
     } finally {
-      if (this.jobs.get(engine.id) === job) this.jobs.delete(engine.id);
+      if (this.jobs.get(id) === job) this.jobs.delete(id);
       this.deps.onChange();
     }
   }
@@ -208,26 +270,24 @@ export class SpeechModels {
     return download(request, this.deps);
   }
 
-  private throwAwayPart(engine: StoredEngine): void {
-    fs.rmSync(partOf(this.placeOf(engine.file)), { force: true });
+  private throwAwayPart(file: ModelFile): void {
+    fs.rmSync(partOf(this.placeOf(file)), { force: true });
     this.tidy();
   }
 
   /** What the engines share (the voice detector) goes when none of them is there, or on its way. */
   private tidy(): void {
-    const { engines } = this.catalog;
-    if (this.jobs.size > 0 || engines.some((engine) => this.holdsSomeOf(engine))) return;
-    for (const engine of engines) {
-      for (const file of this.catalog.filesOf(engine)) {
-        fs.rmSync(this.placeOf(file), { force: true });
-        fs.rmSync(partOf(this.placeOf(file)), { force: true });
-      }
+    const { engines, detector } = this.catalog;
+    if (this.jobs.size > 0 || engines.some((engine) => this.holdsSomeOf(engine)) || this.list().some(({ sharedBy }) => sharedBy)) return;
+    for (const file of [detector, ...engines.map((engine) => engine.file)]) {
+      fs.rmSync(this.placeOf(file), { force: true });
+      fs.rmSync(partOf(this.placeOf(file)), { force: true });
     }
   }
 
   /** Files of a catalog before this one, whose engines have their new version now or are gone. */
   private removeOldVersions(): void {
-    const known = new Set(this.catalog.engines.flatMap((engine) => this.catalog.filesOf(engine)).flatMap((file) => [storedName(file), partOf(storedName(file))]));
+    const known = new Set([this.catalog.detector, ...this.catalog.engines.map((engine) => engine.file)].flatMap((file) => [storedName(file), partOf(storedName(file))]));
     for (const name of fs.readdirSync(this.deps.dir)) {
       if (OWN_FILE.test(name) && !known.has(name)) fs.rmSync(path.join(this.deps.dir, name), { force: true });
     }

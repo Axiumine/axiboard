@@ -9,9 +9,10 @@
 //
 // An error of the disk or of the library may hold a path, and the user's name
 // in it: a phone gets words of the app's own, and the rest stays in the log.
+// Where each model is on the disk is for this computer alone, for the same reason.
 import { messageOf } from '../common/unknown-values';
-import type { SpeechEngines } from '../common/ipc/listening-api';
-import type { SpeechEnginesDto } from '../../shared/src/remote/dto-speech';
+import type { ShownSpeechEngine, SpeechEngines } from '../common/ipc/listening-api';
+import type { SpeechEngineDto, SpeechEnginesDto } from '../../shared/src/remote/dto-speech';
 import type { EngineChoices } from './ipc/listening';
 import { allow, allowEvent } from './remote-api';
 import { isString } from './remote-checks';
@@ -41,6 +42,11 @@ const STOPPED: Readonly<Record<string, string>> = {
   cancelled: 'The download was cancelled.',
 };
 
+/** What a phone is told of an engine: each thing by name, so that nothing new goes to it unseen. */
+function forPhone({ id, name, state, bytes, totalBytes, license, isBest, isUsed, sharedBy, note }: ShownSpeechEngine): Omit<SpeechEngineDto, 'error'> {
+  return { id, name, state, bytes, totalBytes, license, isBest, isUsed, ...(sharedBy && { sharedBy }), ...(note && { note }) };
+}
+
 /** The list for a phone. It is read again and again: what is wrong is in the log once. */
 function statusForPhone(engines: Pick<EngineChoices, 'status'>, log: EngineRules['log']): () => Promise<SpeechEnginesDto> {
   const logged = new Set<string>();
@@ -55,7 +61,7 @@ function statusForPhone(engines: Pick<EngineChoices, 'status'>, log: EngineRules
   return async () => {
     const { unavailable, engines: all } = await engines.status();
     if (unavailable !== null) note(unavailable);
-    return { unavailable: unavailable === null ? null : UNAVAILABLE, engines: all.map((engine) => ({ ...engine, error: engine.error && failureOf(engine.error) })) };
+    return { unavailable: unavailable === null ? null : UNAVAILABLE, engines: all.map((engine) => ({ ...forPhone(engine), error: engine.error && failureOf(engine.error) })) };
   };
 }
 
@@ -78,20 +84,26 @@ export function offerEngines(engines: EngineChoices, { keepClosed, saveSettings,
     });
   };
 
+  /** It goes on without the phone that asked for it. What stops it is in the list, for every device. */
+  const bring = (id: string): Done => {
+    engines.download(id).catch((err: unknown) => { log.error('[speech]', messageOf(err)); });
+    return DONE;
+  };
+
   allow('get-speech', [], { local: true, run: status });
   allowForEngine('download-speech-engine', async ({ id }) => {
     await keepClosed();
-    // It goes on without the phone that asked for it. What stops it is in the list, for every device.
-    engines.download(id).catch((err: unknown) => { log.error('[speech]', messageOf(err)); });
-    return DONE;
+    return bring(id);
   });
   allowForEngine('cancel-speech-download', ({ id }) => {
     engines.cancel(id);
     return DONE;
   });
-  allowForEngine('use-speech-engine', async ({ id, state }) => {
-    if (state !== 'ready') return { error: 'Download it first.' };
+  allowForEngine('use-speech-engine', async ({ id, state, sharedBy }) => {
+    if (state !== 'ready' && !sharedBy) return { error: 'Download it first.' };
     await keepClosed();
+    // What is missing to use another app's model is small, and it is chosen once that has come.
+    if (sharedBy) return bring(id);
     await saveSettings({ voiceEngine: id });
     return DONE;
   });

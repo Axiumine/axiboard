@@ -145,6 +145,28 @@ describe('the engines of the computer', () => {
     expect(asked('delete-speech-engine')).toEqual([['parakeet']]);
   });
 
+  it('one that another app of the computer has is used from there, with what is missing', async () => {
+    const shared = (change: Partial<SpeechEngineDto>, toDownload: number) => engine({ isBest: false, totalBytes: 0.461 * GB, note: 'It takes a minute.', sharedBy: { app: 'FluidVoice', toDownload }, ...change });
+    engines = [shared({}, 1.2e6)];
+    const tab = await show();
+    expect(tab.texts()).toContain('461 MB on the computer, in the folder of FluidVoice. It is used from there, and nothing is copied. Only the voice detector is missing (1 MB): it comes when you press Use. It takes a minute.');
+    expect(tab.texts()).not.toEqual(expect.arrayContaining(['Download']));
+    await tab.press('Use');
+    expect(asked('use-speech-engine')).toEqual([['parakeet']]);
+    const next = async (change: Partial<SpeechEngineDto>) => {
+      engines = [shared(change, 0)];
+      await act(async () => { await queryClient.invalidateQueries({ queryKey: ['speech'] }); });
+      await settle();
+    };
+    await next({ state: 'downloading' });
+    expect(tab.texts()).toEqual(expect.arrayContaining(['Getting the voice detector, which every engine needs…', 'Cancel']));
+    expect(tab.progress()).toEqual([]);
+    await next({ state: 'ready', isUsed: true, note: undefined });
+    expect(tab.texts()).toEqual(expect.arrayContaining(['In use', '461 MB on the computer, in the folder of FluidVoice. It is used from there, and nothing is copied.']));
+    expect(tab.texts()).not.toContain('Use');
+    expect(tab.texts()).not.toContain('Delete');
+  });
+
   it('the last one is deleted by who knows that Always listening goes with it', async () => {
     const off = /^It can be downloaded again\.\s+Always listening turns off, and is turned on again only at the computer\.$/;
     const said = async () => { const no = answer('Cancel'); await tab.press('Delete'); return no.mock.lastCall?.[1]; };

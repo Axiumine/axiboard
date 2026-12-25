@@ -4498,6 +4498,12 @@ button.cm-status-item:disabled { cursor: default; }
 .voice-engine-mark { font-size: 12px; font-weight: 400; color: var(--axc-plain-7a7a90); }
 .voice-engine-mark.used { color: var(--axc-plain-3fb950); }
 .voice-engine-actions { display: flex; gap: 8px; }
+.voice-files { list-style: none; margin: 6px 0 0; padding: 0; font-size: 12px; line-height: 1.45; color: var(--axc-plain-7a7a90); }
+.voice-files li { display: flex; align-items: flex-start; gap: 8px; padding: 2px 0; }
+.voice-file-show { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 24px; height: 24px; margin: -3px 0; padding: 0; border: none; border-radius: 4px; background: none; color: inherit; cursor: pointer; }
+.voice-file-show:hover, .voice-file-show:focus-visible { background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); }
+.voice-file-size { flex: none; min-width: 52px; font-variant-numeric: tabular-nums; color: var(--axc-plain-e0e0f0); }
+.voice-file-path { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; user-select: text; }
 .voice-link { padding: 0; border: none; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
 .voice-try { flex-wrap: wrap; }
 .voice-try meter { width: 140px; height: 12px; }

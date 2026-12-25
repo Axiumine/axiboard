@@ -5,7 +5,7 @@ const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { ENGINES, VOICE_DETECTOR, addressOf, engineFor, engineWithId, filesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, VOICE_DETECTOR, addressOf, engineFor, storedName } = require(srcPaths.file('src/main/speech/catalog'));
 
 const engine = (id, bestOn) => ({ id, bestOn });
 
@@ -34,10 +34,6 @@ test('a file is kept under a name of its own version: another commit never passe
   assert.notEqual(storedName({ ...file, commit: 'f'.repeat(40) }), storedName(file));
 });
 
-test('an engine needs the voice detector with it', () => {
-  assert.deepEqual(filesOf(ENGINES[0]), [VOICE_DETECTOR, ENGINES[0].file]);
-});
-
 test('without a choice, the engine is the one that is best with a graphics card, or without', () => {
   assert.equal(engineFor({ chosen: null, gpu: true }).id, 'qwen3-asr-1.7b');
   assert.equal(engineFor({ chosen: null, gpu: false }).id, 'parakeet-ultra');
@@ -50,8 +46,6 @@ test('the engine the user chose is used wherever it runs', () => {
 
 test('a chosen engine that is no longer in the catalog gives way to the usual one', () => {
   assert.equal(engineFor({ chosen: 'gone', gpu: false }).id, 'parakeet-ultra');
-  assert.equal(engineWithId('gone'), null);
-  assert.equal(engineWithId(ENGINES[1].id), ENGINES[1]);
 });
 
 test('an entry can leave the catalog, or join it, with nothing else to change', () => {
@@ -62,7 +56,7 @@ test('an entry can leave the catalog, or join it, with nothing else to change', 
 });
 
 test('each engine is told the language the way it wants it', () => {
-  const said = (id, language) => engineWithId(id).languageCode(language);
+  const said = (id, language) => ENGINES.find((entry) => entry.id === id).languageCode(language);
   assert.equal(said('qwen3-asr-1.7b', 'it'), 'it');
   assert.equal(said('qwen3-asr-1.7b', null), undefined);
   assert.equal(said('parakeet-ultra', 'it'), undefined);

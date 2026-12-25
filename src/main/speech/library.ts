@@ -2,12 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The only module that speaks to transcribe-cpp, the native library that runs
 // the speech models. The rest of dictation knows the interfaces below, and its
-// tests put made-up ones in their place. It runs in the engine's own process
+// tests put made-up ones in their place. A Core ML model is run by a program of
+// the app instead (core-ml.ts), and the voice is found by the library all the
+// same. It runs in the engine's own process
 // (src/workers/speech-engine.ts): a native library that fails takes its whole
 // process with it.
 import type * as Transcribe from 'transcribe-cpp';
 import { narrowed } from '../../common/narrow';
 import { isRecord } from '../../common/unknown-values';
+import { CoreMlModel, MOST_SAMPLES, startProgram } from './core-ml';
+import type { ProgramChild } from './core-ml';
+import type { EngineFiles } from './engine-process';
 import { nativeIn } from './library-file';
 
 export interface VoiceDetector {
@@ -28,11 +33,15 @@ export interface SpeechModelsInUse {
   transcribe: (samples: Float32Array, request: TranscribeRequest) => Promise<string>;
   /** A voice detector for one microphone. */
   detector: () => VoiceDetector;
+  /** The longest piece it takes, in samples, when it does not take any. */
+  most?: number;
 }
+
+type Writer = Omit<SpeechModelsInUse, 'detector'>;
 
 export interface SpeechLibrary {
   hasGpu: () => Promise<boolean>;
-  load: (files: { engine: string; detector: string }) => Promise<SpeechModelsInUse>;
+  load: (files: EngineFiles) => Promise<SpeechModelsInUse>;
 }
 
 type Native = Pick<typeof Transcribe, 'artifactDir' | 'initialize' | 'getAvailableBackendsAsync' | 'OutputTruncated'>
@@ -43,6 +52,8 @@ interface SpeechLibraryDeps {
   env: NodeJS.ProcessEnv;
   platform: string;
   cores: number;
+  /** Starts the program that runs a Core ML model; replaced in tests. */
+  startCoreMl?: (program: string, folder: string) => ProgramChild;
 }
 
 const USED = ['artifactDir', 'initialize', 'getAvailableBackendsAsync', 'OutputTruncated', 'TranscribeModel'];
@@ -55,8 +66,14 @@ export async function openNative(name = 'transcribe-cpp'): Promise<Native> {
   return narrowed(found, isNative, 'the speech library this app is made for');
 }
 
+async function loadCoreMl(start: () => ProgramChild): Promise<Writer> {
+  const model = new CoreMlModel(start);
+  await model.load();
+  return { transcribe: (samples) => model.transcribe(samples), most: MOST_SAMPLES };
+}
+
 const MOST_THREADS = 4;
-export function speechLibrary({ open, env, platform, cores }: SpeechLibraryDeps): SpeechLibrary {
+export function speechLibrary({ open, env, platform, cores, startCoreMl = startProgram }: SpeechLibraryDeps): SpeechLibrary {
   let started: Promise<Native> | null = null;
 
   const start = async (): Promise<Native> => {
@@ -69,25 +86,31 @@ export function speechLibrary({ open, env, platform, cores }: SpeechLibraryDeps)
   // Only a card of its own (or Apple's chip): the graphics inside a processor were not tried, and drivers fail there.
   const hasGpu = async (): Promise<boolean> => (await (await library()).getAvailableBackendsAsync()).some((device) => device.deviceType === 'gpu');
 
+  const loadOwn = async (native: Native, file: string): Promise<Writer> => {
+    const engine = await native.TranscribeModel.load(file, { backend: await hasGpu() ? 'auto' : 'cpu' });
+    const session = engine.createSession({ nThreads: Math.min(MOST_THREADS, cores) });
+    const takesWords = engine.supports('vocabulary');
+    return {
+      transcribe: async (samples, { language, vocabulary, signal }) => {
+        try {
+          const { text } = await session.run(samples, { timestamps: 'none', signal, ...(language ? { language } : {}), ...(takesWords ? { vocabulary } : {}) });
+          return text.trim();
+        } catch (err) {
+          // Too long, or it began to repeat itself: the library gives what came before, without the repeats.
+          if (err instanceof native.OutputTruncated) return err.partialResult?.text.trim() ?? '';
+          throw err;
+        }
+      },
+    };
+  };
+
   return {
     hasGpu,
-    load: async (files) => {
+    load: async ({ engine, detector, program }) => {
       const native = await library();
-      const detecting = await native.TranscribeModel.load(files.detector, { backend: 'cpu' });
-      const engine = await native.TranscribeModel.load(files.engine, { backend: await hasGpu() ? 'auto' : 'cpu' });
-      const session = engine.createSession({ nThreads: Math.min(MOST_THREADS, cores) });
-      const takesWords = engine.supports('vocabulary');
+      const detecting = await native.TranscribeModel.load(detector, { backend: 'cpu' });
       return {
-        transcribe: async (samples, { language, vocabulary, signal }) => {
-          try {
-            const { text } = await session.run(samples, { timestamps: 'none', signal, ...(language ? { language } : {}), ...(takesWords ? { vocabulary } : {}) });
-            return text.trim();
-          } catch (err) {
-            // Too long, or it began to repeat itself: the library gives what came before, without the repeats.
-            if (err instanceof native.OutputTruncated) return err.partialResult?.text.trim() ?? '';
-            throw err;
-          }
-        },
+        ...await (program === undefined ? loadOwn(native, engine) : loadCoreMl(() => startCoreMl(program, engine))),
         detector: () => {
           const listening = detecting.createVadSession({ nThreads: 1 });
           return { probabilities: async (samples) => (await listening.streamFeed(samples)).probs, dispose: () => { listening.dispose(); } };

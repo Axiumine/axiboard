@@ -9,7 +9,7 @@ import type { DictationEvent, DictationRequest, ListeningNow, ListeningState, Sh
 export const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null };
 
 export const engine = (id: string, more: Partial<ShownSpeechEngine> = {}): ShownSpeechEngine => ({
-  id, name: `Engine ${id}`, state: 'missing', bytes: 0, totalBytes: 2_000_000_000, error: null, isBest: false, isUsed: false,
+  id, name: `Engine ${id}`, state: 'missing', bytes: 0, totalBytes: 2_000_000_000, error: null, files: [], isBest: false, isUsed: false,
   license: { name: 'Apache-2.0', url: 'https://example.com/license', credit: `Engine ${id} by its makers`, page: `https://example.com/${id}` }, ...more,
 });
 
@@ -26,7 +26,7 @@ function news<T>(): { on: (listener: (value: T) => void) => () => void; tell: (v
 export function fakeVoiceApi() {
   const [listening, speech, heard, settings, model] = [news<ListeningNow>(), news<undefined>(), news<DictationEvent>(), news<{ settings: Record<string, unknown> }>(), news<LocalModelState>()];
   const now: ListeningNow = { state: { ...OFF }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true };
-  const engines: SpeechEngines = { unavailable: null, engines: [] };
+  const engines: SpeechEngines = { unavailable: null, engines: [], detector: null, prepared: null };
   const models: LocalModelState = { isRunning: true, chosen: '', models: [], download: null, problem: null };
   let last = 0;
   return {
@@ -52,6 +52,7 @@ export function fakeVoiceApi() {
       onGlobalSettingsChanged: settings.on,
       patchSetting: vi.fn((_key: string, patch: Record<string, unknown>): Promise<{ ok: boolean; error?: string; settings: Record<string, unknown> }> => Promise.resolve({ ok: true, settings: patch })),
       pauseShortcuts: vi.fn(),
+      revealFile: vi.fn<(path?: unknown) => Promise<{ ok?: boolean; error?: string }>>(() => Promise.resolve({ ok: true })),
       openExternal: vi.fn<(url: string) => Promise<void>>(() => Promise.resolve()),
     },
   };

@@ -1123,7 +1123,7 @@ Example:
 
 ## Voice
 
-Axiboard writes what you say with a speech model that runs on this computer. It has none until you download one in **Settings › Voice**; until then no key opens the microphone.
+Axiboard writes what you say with a speech model that runs on this computer. It has none until you download one in **Settings › Voice**, or use there [one that another app has](#models-that-another-app-has); until then no key opens the microphone.
 
 **How the microphone is opened decides what your words are, never what you say:**
 
@@ -1272,7 +1272,19 @@ What it did stays in the log of the voice's changes: the action and the app, nev
 | Parakeet Ultra | 742 MB | The other computers |
 | Nemotron 3.5 ASR 0.6B | 752 MB | No computer by itself: it is there to choose. In Italian it got more words wrong than the other two |
 
-Settings › Voice marks the best one for this computer, and shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
+Settings › Voice marks the best one for this computer, and shows each one's licence before the download. A download that is interrupted goes on from where it was, and **Cancel** throws away what came of it. The models are kept in the data folder, and **Delete** gives the space back. Below each engine is every file of it on the disk, with its size, its path and a button that shows it in the Finder, or in the file manager of the system; the voice detector, a small file that all the engines need, has a line of its own, and so do the files of the models of Ollama. **Language** is the one you speak most: Automatic suits those who mix two. **Try it** shows how loud the microphone hears you and what the engine writes, and puts it nowhere.
+
+#### Models that another app has
+
+On a Mac, Axiboard uses the speech models that [FluidVoice](https://github.com/altic-dev/FluidVoice) has downloaded, where they are. Nothing is copied and nothing is downloaded again but the voice detector (1 MB), when it is not here yet. Settings › Voice shows them in the list with the name of the app: **Use** is all there is to do. Axiboard only reads them. To delete one, use FluidVoice; when it goes, Axiboard says that its engine is missing.
+
+| Model of FluidVoice | In Axiboard |
+|---|---|
+| A file with the name and the size of an engine above, such as Qwen3-ASR 1.7B | That engine, with no download |
+| Parakeet v3, Fluid Parakeet Pro | An engine of its own, on macOS 14 or later (Fluid Parakeet Pro may need macOS 15). They run on the Neural Engine of the Mac, take little memory and answer at once |
+| Nemotron, Parakeet for Japanese, Whisper | Not used |
+
+macOS gets Parakeet v3 and Fluid Parakeet Pro ready the first time each is used, and again after an update of macOS: that takes up to a minute, and later they are there at once. What it makes, about 40 MB a model, is in `~/Library/Caches/axiboard-speech`: Settings › Voice shows it as **Made ready by macOS**. They find the language by themselves and are told no names of your projects: in Italian with English words in it they got about twice as many of those words wrong as Qwen3-ASR.
 
 ### Dictation
 
@@ -1468,6 +1480,8 @@ For the Linux arch that is not the computer's, cargo needs a linker for it as we
 **The program that sees the screen.** A build for a Mac compiles Axiboard Screen (`mac/screen`) with `swiftc`, in a few seconds, so it needs Xcode or its command line tools (`xcode-select --install`), and stops without them. `AXIBOARD_SKIP_SCREEN=1` builds without it; no session can look at the screen then. A run from the sources (`npm run electron-dev`) has none. `AXIBOARD_TEST_SCREEN=1 node testing/run-node-tests.mjs test/screen-mac-program.test.js` builds it and tries it, without a permission and without asking you anything; `AXIBOARD_TEST_SCREEN=limits` with `test/screen-mac-limits.test.js` tries its limits on a screen that is made up, as the release does before it builds the app.
 
 **The dictation library.** Every build but the one for Windows on Arm carries transcribe-cpp, which npm brings for the computer it runs on: about 12 MB on a Mac, 60 to 70 MB on Linux and Windows, and a third of that in the installer. For the Linux arch that is not the computer's, `scripts/after-pack-speech.js` stops the build and names the `npm install --no-save --force …` that adds its part; `AXIBOARD_SKIP_SPEECH=1` builds without it, and that app has no dictation. The speech models are never in a build: the app downloads one when asked, from the addresses in `src/main/speech/catalog.ts`. A build asks whether they are still there, and says so as a warning when one is not.
+
+**The program for Core ML models.** A build for a Mac also compiles `mac/speech` with `swiftc`, as `Contents/Resources/bin/axiboard-speech`: it runs the [models of another app](#models-that-another-app-has) that transcribe-cpp cannot. It needs what Axiboard Screen needs, and `AXIBOARD_SKIP_SPEECH=1` leaves it out too. A run from the sources has none, and offers only the files transcribe-cpp can read.
 
 **Arch / Manjaro:** the `deb` and `pacman` targets use the `fpm` binary bundled with electron-builder, which links against `libcrypt.so.1`. Arch ships `libxcrypt` without that legacy ABI, so install the compat shim once. `AppImage` builds without it.
 

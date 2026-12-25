@@ -4,6 +4,9 @@
 // far it is, and a try that does nothing. Ollama is the made up one of the tests.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const srcPaths = require('../testing/paths');
 const { MODEL, refused, startOllama, writeLines } = require('../testing/ollama-fake');
 
@@ -94,4 +97,14 @@ test('the try gives a command to the model as the voice does, and does nothing o
   }
   const slow = await settingUp(t, { understand: async () => { throw new ModelProblem('too-slow', 'slow'); } });
   assert.deepEqual(await slow.setup.tryIt(), { ok: false, said: 'Open the settings', error: 'The model took too long, and was stopped.' });
+});
+
+test('each model on the computer says where it is, but the files that Axiboard may not see', async (t) => {
+  const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'local-model-setup-'));
+  t.after(() => { fs.rmSync(folder, { recursive: true, force: true }); });
+  const at = path.join(folder, 'sha256-a');
+  fs.writeFileSync(at, 'seven b');
+  const { setup } = await settingUp(t, { models: [{ name: MODEL, shown: { modelfile: `FROM ${at}\nFROM ${path.join(folder, 'gone')}\n` } }, { name: 'own:7b' }, { name: 'hidden:1b', shown: { remote_model: 'gpt-oss:120b' } }] });
+  const { models } = await setup.state();
+  assert.deepEqual(models.map(({ name, files }) => [name, files]), [[MODEL, [{ path: at, bytes: 7 }]], ['qwen3.5:9b-q4_K_M', []], ['own:7b', []], ['hidden:1b', []]]);
 });

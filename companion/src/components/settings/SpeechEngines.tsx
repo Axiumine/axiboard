@@ -33,21 +33,24 @@ interface EngineProps { engine: SpeechEngineDto; isLast: boolean }
 
 /** What can be done with an engine now. */
 function Actions({ engine, isLast, ask }: EngineProps & { ask: (method: EngineMethod) => void }) {
-  const { name, state, isUsed } = engine;
+  const { name, state, isUsed, sharedBy } = engine;
   const download = () => askToDownload(engine, () => ask('download-speech-engine'));
   const remove = () => askToDelete(engine, isLast, () => ask('delete-speech-engine'));
   if (isComing(engine)) return <View style={styles.actions}><FactoryButton label="Cancel" accessibilityLabel={`Cancel the download of ${name}`} onPress={() => ask('cancel-speech-download')} /></View>;
+  const use = <FactoryButton label="Use" accessibilityLabel={`Use ${name}`} onPress={() => ask('use-speech-engine')} />;
+  // Whatever is missing comes first, and that app is the one to delete it.
+  if (sharedBy) return isUsed && state === 'ready' ? null : <View style={styles.actions}>{use}</View>;
   return (
     <View style={styles.actions}>
       {state === 'ready' ? null : <FactoryButton label={state === 'partial' ? 'Resume' : 'Download'} accessibilityLabel={`${state === 'partial' ? 'Resume the download of' : 'Download'} ${name}`} onPress={download} />}
-      {state === 'ready' && !isUsed ? <FactoryButton label="Use" accessibilityLabel={`Use ${name}`} onPress={() => ask('use-speech-engine')} /> : null}
+      {state === 'ready' && !isUsed ? use : null}
       {state === 'missing' ? null : <FactoryButton danger label="Delete" accessibilityLabel={`Delete ${name}`} onPress={remove} />}
     </View>
   );
 }
 
 function Engine({ engine, isLast }: EngineProps) {
-  const { name, state, bytes, totalBytes, license, isBest, isUsed } = engine;
+  const { name, state, bytes, totalBytes, license, isBest, isUsed, sharedBy } = engine;
   const [refused, setRefused] = useState<string | null>(null);
   const ask = (method: EngineMethod) => {
     setRefused(null);
@@ -61,7 +64,7 @@ function Engine({ engine, isLast }: EngineProps) {
         {isBest ? <Text style={styles.mark}>Best for this computer</Text> : null}
       </View>
       <Hint>{stateText(engine)}</Hint>
-      {state === 'downloading' ? (
+      {state === 'downloading' && !sharedBy ? (
         <View style={styles.track} accessibilityRole="progressbar" accessibilityLabel={`Download of ${name}`} accessibilityValue={{ min: 0, max: 100, now: Math.floor(bytes / totalBytes * 100) }}>
           <View style={[styles.done, { width: `${bytes / totalBytes * 100}%` }]} />
         </View>

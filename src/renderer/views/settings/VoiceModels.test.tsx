@@ -11,7 +11,7 @@ import { FieldState } from './field-state';
 import { VoiceSection } from './VoiceSection';
 
 let voice: ReturnType<typeof fakeVoiceApi>;
-const model = (name: string, more: Partial<ShownModel> = {}): ShownModel => ({ name, bytes: 4e9, isInstalled: true, about: '', ...more });
+const model = (name: string, more: Partial<ShownModel> = {}): ShownModel => ({ name, bytes: 4e9, isInstalled: true, about: '', files: [], ...more });
 
 beforeEach(() => {
   voice = fakeVoiceApi();
@@ -34,7 +34,9 @@ const press = (name: string, within = screen as Pick<typeof screen, 'getByRole'>
 const saved = () => voice.api.patchSetting.mock.calls.map(([, patch]) => patch);
 
 test('the models say how large they are, which one is in use, and one of them can be used in its place, or none', async () => {
-  await open({ models: [model('quick:4b', { about: 'Quick.' }), model('large:9b', { bytes: 8e9, isInstalled: false }), model('own:7b', { bytes: 740e6 })] });
+  await open({ models: [model('quick:4b', { about: 'Quick.' }), model('large:9b', { bytes: 8e9, isInstalled: false }), model('own:7b', { bytes: 740e6, files: [{ path: '/models/blobs/sha256-a', bytes: 739e6 }, { path: '/models/blobs/sha256-b', bytes: 1e6 }] })] });
+  expect(row('own:7b').getAllByRole('listitem').map((file) => file.textContent)).toEqual(['739 MB/models/blobs/sha256-a', '1 MB/models/blobs/sha256-b']);
+  expect(row('quick:4b').queryByRole('listitem')).toBeNull();
   expect(row('quick:4b').getByText('In use')).toBeInTheDocument();
   expect(row('quick:4b').getByText('Quick.')).toBeInTheDocument();
   expect(row('quick:4b').getByText('4 GB on this disk')).toBeInTheDocument();

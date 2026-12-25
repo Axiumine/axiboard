@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import type { StoredFile } from '../stored-file';
+
 /** 'off': the microphone is closed. How it was opened: with the global shortcut, to wait for the app's name, to dictate in a field, or to try it. */
 export type ListeningMode = 'off' | 'command' | 'always' | 'dictation' | 'test';
 
@@ -67,13 +69,20 @@ export interface ShownSpeechEngine {
   bytes: number;
   totalBytes: number;
   error: { code: string; message: string; needed: number | null; free: number | null } | null;
+  /** What there is of it on the disk, without the voice detector. */
+  files: StoredFile[];
+  /** It is another app's, and is used where that app keeps it. `toDownload`: what is missing to use it, in bytes. */
+  sharedBy?: { app: string; toDownload: number };
+  /** What else to know before it is used. */
+  note?: string;
   license: { name: string; url: string; credit: string; page: string };
   /** Made for a computer like this one. */
   isBest: boolean;
   /** The one a dictation takes now. */
   isUsed: boolean;
 }
-export interface SpeechEngines { unavailable: string | null; engines: ShownSpeechEngine[] }
+/** `detector`: the voice detector every engine needs, once it is here. `prepared`: what macOS made ready of the Core ML models that were used. */
+export interface SpeechEngines { unavailable: string | null; engines: ShownSpeechEngine[]; detector: StoredFile | null; prepared: StoredFile | null }
 
 /** Why the page could not open the microphone, or lost it. */
 export type MicrophoneLoss = 'denied' | 'missing' | 'unplugged' | 'failed';

@@ -8,7 +8,8 @@
 import { isFromEngine } from './engine-protocol';
 import type { FromEngine, StreamEvent, StreamMode, ToEngine } from './engine-protocol';
 
-export interface EngineFiles { engine: string; detector: string }
+/** `program`: what runs a Core ML model, whose folder is then `engine`. */
+export interface EngineFiles { engine: string; detector: string; program?: string }
 
 export interface StreamOptions { mode: StreamMode; language?: string; vocabulary: string[] }
 

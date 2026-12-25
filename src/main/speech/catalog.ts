@@ -128,16 +128,14 @@ export const addressOf = (file: ModelFile): string => `${HOST}/${file.repository
 /** The name a file is kept under: each version has its own, so an older one never passes for it. */
 export const storedName = (file: ModelFile): string => `${file.commit.slice(0, 8)}-${file.name}`;
 
-/** Every file an engine needs on the disk. */
-export const filesOf = (engine: Pick<SpeechEngine, 'file'>): ModelFile[] => [VOICE_DETECTOR, engine.file];
-
-export const engineWithId = (id: string): SpeechEngine | null => ENGINES.find((engine) => engine.id === id) ?? null;
+/** What there is to know of an engine, wherever its model is. */
+export type KnownEngine = Omit<SpeechEngine, 'file'>;
 
 /**
  * The engine to use, and the only place that decides it: the one the user chose, else the one that is best on this
  * computer, else the first there is.
  */
-export function engineFor({ chosen, gpu }: { chosen: string | null; gpu: boolean }, engines: readonly SpeechEngine[] = ENGINES): SpeechEngine {
+export function engineFor({ chosen, gpu }: { chosen: string | null; gpu: boolean }, engines: readonly KnownEngine[] = ENGINES): KnownEngine {
   const best: BestOn = gpu ? 'gpu' : 'cpu';
   const found = engines.find((engine) => engine.id === chosen) ?? engines.find((engine) => engine.bestOn === best) ?? engines.at(0);
   if (!found) throw new Error('There is no dictation engine in the catalog');

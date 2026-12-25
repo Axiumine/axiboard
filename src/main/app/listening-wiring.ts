@@ -43,7 +43,7 @@ export interface ListeningWiringDeps extends FromElectron {
   appPaths: ListeningServiceDeps['appPaths'];
   platform: string;
   env: Readonly<Record<string, string | undefined>>;
-  speech: Pick<Speech, 'open' | 'engineState' | 'isReady' | 'warmUp' | 'status' | 'download' | 'cancelDownload' | 'remove'>;
+  speech: Pick<Speech, 'open' | 'engineState' | 'isReady' | 'warmUp' | 'status' | 'atRest' | 'download' | 'cancelDownload' | 'remove'>;
   /** The settings of the whole app, and a change to them that everybody is told of. */
   getSettings: () => unknown;
   saveSettings: (patch: Record<string, unknown>) => Promise<unknown>;
@@ -71,8 +71,9 @@ export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChang
   dispose(): void;
 }
 
-/** The engines for the settings: one that is downloaded is chosen when none was in use, and a deleted one leaves its place to another. */
+/** The engines for the settings: one that is downloaded is chosen when none was in use, as is another app's, which is asked for only to be used; and a deleted one leaves its place to another. */
 function engineChoices({ speech, saveSettings }: Pick<ListeningWiringDeps, 'speech' | 'saveSettings'>, choices: () => VoiceChoices): EngineChoices {
+  const isShared = (id: string): boolean => speech.atRest().engines.some((engine) => engine.id === id && engine.sharedBy !== undefined);
   return {
     status: () => speech.status(),
     cancel: (id) => { speech.cancelDownload(id); },
@@ -82,11 +83,11 @@ function engineChoices({ speech, saveSettings }: Pick<ListeningWiringDeps, 'spee
       } catch (err) {
         return fieldsOf(err).code === 'cancelled' ? null : messageOf(err);
       }
-      if (choices().engine === '' || !(await speech.isReady())) await saveSettings({ voiceEngine: id });
+      if (choices().engine === '' || isShared(id) || !(await speech.isReady())) await saveSettings({ voiceEngine: id });
       return null;
     },
     remove: async (id) => {
-      const isInUse = choices().engine === id;
+      const isInUse = choices().engine === id && !isShared(id);
       const other = isInUse ? (await speech.status()).engines.find((one) => one.id !== id && one.state === 'ready') : undefined;
       // First, so that always listening goes on with it.
       if (other) await saveSettings({ voiceEngine: other.id });

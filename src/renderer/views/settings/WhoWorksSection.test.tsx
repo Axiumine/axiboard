@@ -219,7 +219,7 @@ test('without the list of Codex nothing is said to be missing', async () => {
 });
 
 test('the local model is picked among those that Ollama has on this computer, or written', async () => {
-  const model = (name: string, isInstalled: boolean) => ({ name, bytes: 1, isInstalled, about: '' });
+  const model = (name: string, isInstalled: boolean) => ({ name, bytes: 1, isInstalled, about: '', files: [] });
   const state: LocalModelState = { isRunning: true, chosen: '', models: [model('mine', true), model('not-here', false)], download: null, problem: null };
   api.getLocalModel.mockResolvedValue(state);
   await show();

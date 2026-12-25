@@ -14,7 +14,8 @@ export type StreamMode = 'dictation' | 'calls' | 'all';
 /** `stream` is one microphone, from its opening to its end. */
 export type ToEngine =
   | { type: 'probe' }
-  | { type: 'load'; engine: string; detector: string }
+  /** `program`: what runs a Core ML model, whose folder is then `engine`. */
+  | { type: 'load'; engine: string; detector: string; program?: string }
   | { type: 'open'; stream: number; mode: StreamMode; language?: string; vocabulary: string[] }
   | { type: 'audio'; stream: number; samples: Float32Array }
   | { type: 'close'; stream: number }
@@ -47,7 +48,7 @@ const truth: Check = (value) => typeof value === 'boolean';
 
 const TO_ENGINE: Shapes = {
   probe: {},
-  load: { engine: text, detector: text },
+  load: { engine: text, detector: text, program: (value) => value === undefined || text(value) },
   open: {
     stream: number,
     mode: (value) => value === 'dictation' || value === 'calls' || value === 'all',

@@ -3,9 +3,10 @@
 // Dictation with the real library and the real models, only when asked, on a Mac (its voices speak the sentences):
 //   AXIBOARD_TEST_SPEECH=<data folder> node testing/run-node-tests.mjs test/speech-real.test.js
 // The folder is one whose speech-models has the engines to try (~/.axiboard-dev, once they were downloaded from the
-// app). The engine runs in a process of its own, as in the app, with Node in Electron's place.
+// app). The Core ML models that FluidVoice has on this Mac are tried too, with the program compiled here: the first time
+// macOS takes up to a minute for each. The engine runs in a process of its own, as in the app, with Node in Electron's place.
 const srcPaths = require('../testing/paths');
-const test = require('node:test');
+const { after, test } = require('node:test');
 const assert = require('node:assert/strict');
 const { execFileSync, fork } = require('node:child_process');
 const fs = require('node:fs');
@@ -14,12 +15,16 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const { RATE } = require('../testing/speech-fakes');
-const { ENGINES, filesOf, storedName } = require(srcPaths.file('src/main/speech/catalog'));
+const { ENGINES, storedName, VOICE_DETECTOR } = require(srcPaths.file('src/main/speech/catalog'));
+const { foundEngines, otherAppsOf } = require(srcPaths.file('src/main/speech/other-apps'));
 const { createSpeech } = require(srcPaths.file('src/main/speech/service'));
+const { buildCoreMlProgram } = require('../scripts/after-pack-core-ml');
 
 const dataDir = process.env.AXIBOARD_TEST_SPEECH;
-const isHere = (engine) => filesOf(engine).every((file) => fs.existsSync(path.join(dataDir, 'speech-models', storedName(file))));
-const engines = dataDir ? ENGINES.filter(isHere) : [];
+const isHere = (engine) => [VOICE_DETECTOR, engine.file].every((file) => fs.existsSync(path.join(dataDir, 'speech-models', storedName(file))));
+const otherApps = otherAppsOf(process.platform, os.homedir());
+const found = dataDir ? foundEngines(otherApps) : [];
+const engines = dataDir ? [...ENGINES.filter(isHere), ...found] : [];
 const onMac = process.platform === 'darwin' ? false : 'the sentences are spoken by the voices of a Mac';
 const whyNot = dataDir ? onMac : 'set AXIBOARD_TEST_SPEECH to a data folder with speech models to run against the real ones';
 
@@ -53,12 +58,18 @@ const silence = (seconds) => new Int16Array(seconds * RATE);
 // nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a noise to listen to, not a secret
 const hiss = (seconds) => Int16Array.from({ length: seconds * RATE }, () => Math.round((Math.random() - 0.5) * 2000));
 
+/** The program for the Core ML models, compiled once. */
+const programs = fs.mkdtempSync(path.join(os.tmpdir(), 'speech-real-program-'));
+after(() => { fs.rmSync(programs, { recursive: true, force: true }); });
+const coreMlProgram = found.length > 0 && !onMac ? path.join(programs, 'axiboard-speech') : null;
+if (coreMlProgram) buildCoreMlProgram(coreMlProgram);
+
 test('there is at least one engine to try', { skip: whyNot }, () => { assert.notEqual(engines.length, 0); });
 
 for (const engine of engines) {
-  test(`${engine.name} writes what is said, nothing for a noise, and hears its name`, { skip: whyNot, timeout: 120_000 }, async (t) => {
+  test(`${engine.name} writes what is said, nothing for a noise, and hears its name`, { skip: whyNot, timeout: 240_000 }, async (t) => {
     const speech = createSpeech({
-      dataDir, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: fetch,
+      dataDir, otherApps, coreMlProgram, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: fetch,
       chosenEngine: () => engine.id, language: () => 'en', projectNames: () => ['Sunflower'], onChange: () => {},
     });
     t.after(() => { speech.dispose(); });

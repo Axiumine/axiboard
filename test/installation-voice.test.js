@@ -173,3 +173,8 @@ test('it is looked for where the app starts it from', { skip: process.platform =
   assert.equal(app, '/Applications/Axiboard-Test.app/Contents/Helpers/Axiboard-Test Screen.app');
   assert.ok(foundProgram({ execPath, release: '25.0.0', exists: file => file.startsWith(app + path.sep) }));
 });
+
+test('a model that another app has is offered before a download', async () => {
+  const shared = (id, name) => ({ ...engine(id), name, sharedBy: { app: 'FluidVoice', toDownload: 5 } });
+  await says('dictation', { engines: [...NONE, shared('v3', 'Parakeet v3'), shared('pro', 'Fluid Parakeet Pro')] }, 'optional', /^No engine is chosen yet\. FluidVoice has Parakeet v3, Fluid Parakeet Pro on this computer/);
+});

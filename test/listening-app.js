@@ -31,7 +31,10 @@ function fakeSpeech(ready, settings) {
     },
     isReady: async () => (await speech.engineState()) === 'ready',
     warmUp: async () => {},
-    status: async () => ({ unavailable: null, engines: engines.map((id) => ({ id, state: ready.has(id) ? 'ready' : 'missing' })) }),
+    /** Those that another app of the computer has. */
+    shared: new Set(),
+    status: async () => ({ unavailable: null, detector: null, prepared: null, engines: speech.atRest().engines }),
+    atRest: () => ({ used: null, engines: engines.map((id) => ({ id, state: ready.has(id) ? 'ready' : 'missing', ...(speech.shared.has(id) && { sharedBy: { app: 'Another app', toDownload: 0 } }) })) }),
     download: (id) => new Promise((resolve, reject) => { waiting.set(id, { finish: () => { ready.add(id); speech.onChange(); resolve(); }, fail: reject }); }),
     cancelDownload: (id) => { waiting.get(id).fail(Object.assign(new Error('Cancelled'), { code: 'cancelled' })); },
     remove: async (id) => {

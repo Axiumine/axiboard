@@ -4,6 +4,7 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
@@ -166,4 +167,24 @@ test('where the library is, for each computer it is made for, without opening it
     const target = speechTarget(platform, arch);
     assert.equal(speechLibraryPackage(platform, arch), target && `@transcribe-cpp/${target.library}`, 'the one the build looks for');
   }
+});
+
+test('a Core ML model is run by its program, in pieces it can take, and the voice is found by the library', async () => {
+  const { make, seen } = madeUp();
+  const started = [];
+  const program = Object.assign(new EventEmitter(), {
+    stdin: Object.assign(new EventEmitter(), { write: () => { program.stdout.emit('data', '{"text":"Ciao."}\n'); } }),
+    stdout: Object.assign(new EventEmitter(), { setEncoding: () => program.stdout }),
+  });
+  const startCoreMl = (...args) => {
+    started.push(args);
+    queueMicrotask(() => { program.stdout.emit('data', '{"ready":"yes"}\n'); });
+    return program;
+  };
+  const models = await make({ startCoreMl }).load({ ...FILES, engine: '/models/parakeet', program: '/app/axiboard-speech' });
+  assert.deepEqual([started, seen.loads], [[['/app/axiboard-speech', '/models/parakeet']], [['/models/detector.gguf', { backend: 'cpu' }]]]);
+  assert.equal(await models.transcribe(new Float32Array(10), { vocabulary: [], signal: new AbortController().signal }), 'Ciao.');
+  assert.equal(models.most, 240_000);
+  assert.deepEqual(await models.detector().probabilities(new Float32Array(3)), [3]);
+  assert.equal((await make().load(FILES)).most, undefined);
 });

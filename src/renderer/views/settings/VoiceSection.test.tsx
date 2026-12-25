@@ -115,7 +115,7 @@ describe('the engines', () => {
     voice.engines.engines = [engine('new')];
     await open();
     await afterwards(() => { voice.speech.tell(undefined); });
-    await afterwards(() => { late.forEach((answer) => { answer({ unavailable: null, engines: [engine('old')] }); }); });
+    await afterwards(() => { late.forEach((answer) => { answer({ unavailable: null, engines: [engine('old')], detector: null, prepared: null }); }); });
     expect(screen.getByRole('group', { name: 'Engine new' })).toBeInTheDocument();
     expect(screen.queryByRole('group', { name: 'Engine old' })).toBeNull();
   });

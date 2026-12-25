@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import type { StoredFile } from '../stored-file';
+
 /** A model in Settings › Voice: one that Ollama has on this computer, or one that is offered to download. */
 export interface ShownModel {
   name: string;
@@ -8,6 +10,8 @@ export interface ShownModel {
   isInstalled: boolean;
   /** Of one that is offered: what to expect of it. '' for the user's own. */
   about: string;
+  /** Where Ollama keeps it. None for one that is not there, or whose files Axiboard may not see. */
+  files: StoredFile[];
 }
 
 export interface ModelDownload {

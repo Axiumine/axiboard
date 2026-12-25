@@ -10,6 +10,8 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 
 const { openNative, speechLibrary } = require(srcPaths.file('src/main/speech/library'));
+const { speechLibraryFile, speechLibraryPackage } = require(srcPaths.file('src/main/speech/library-file'));
+const { speechTarget } = require('../scripts/after-pack-speech');
 
 class OutputTruncated extends Error {
   constructor(partialResult) { super('it began to repeat itself'); this.partialResult = partialResult; }
@@ -152,4 +154,16 @@ test('each microphone has a voice detector of its own', async () => {
   first.dispose();
   assert.equal(seen.freed, 1);
   assert.deepEqual(seen.sessions.slice(1), [{ nThreads: 1 }, { nThreads: 1 }]);
+});
+
+test('where the library is, for each computer it is made for, without opening it', () => {
+  const inApp = (name) => path.join('/apps', 'app.asar', 'node_modules', name);
+  assert.equal(speechLibraryFile({ platform: 'darwin', arch: 'arm64' }, inApp), path.join('/apps', 'app.asar.unpacked', 'node_modules', '@transcribe-cpp', 'darwin-arm64-metal', 'libtranscribe.dylib'));
+  assert.equal(speechLibraryFile({ platform: 'win32', arch: 'x64' }, inApp), path.join('/apps', 'app.asar.unpacked', 'node_modules', '@transcribe-cpp', 'win32-x64-cpu-vulkan', 'transcribe.dll'));
+  assert.equal(speechLibraryFile({ platform: 'win32', arch: 'arm64' }, inApp), null);
+  assert.equal(speechLibraryFile({ platform: 'linux', arch: 'x64' }, () => { throw new Error('Cannot find module'); }), null, 'npm did not bring it');
+  for (const [platform, arch] of [['darwin', 'arm64'], ['linux', 'arm64'], ['linux', 'x64'], ['win32', 'x64'], ['win32', 'arm64'], ['darwin', 'x64']]) {
+    const target = speechTarget(platform, arch);
+    assert.equal(speechLibraryPackage(platform, arch), target && `@transcribe-cpp/${target.library}`, 'the one the build looks for');
+  }
 });

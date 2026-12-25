@@ -6,8 +6,12 @@ import { agentParts, type AgentDeps } from './agents';
 import { hostingParts, type HostingDeps } from './hosting';
 import { placeParts, type PlaceDeps } from './places';
 import { programParts, type ProgramDeps } from './programs';
+import { screenParts, type ScreenDeps } from './screen';
 import type { PartCheck } from './service';
+import { voiceParts, type VoiceDeps } from './voice';
 
-export type PartsDeps = AgentDeps & HostingDeps & ProgramDeps & PlaceDeps;
+export type PartsDeps = AgentDeps & HostingDeps & ProgramDeps & VoiceDeps & ScreenDeps & PlaceDeps;
 
-export const installationParts = (deps: PartsDeps): PartCheck[] => [...agentParts(deps), ...hostingParts(deps), ...programParts(deps), ...placeParts(deps)];
+export const installationParts = (deps: PartsDeps): PartCheck[] => [
+  ...agentParts(deps), ...hostingParts(deps), ...programParts(deps), ...voiceParts(deps), ...screenParts(deps), ...placeParts(deps),
+];

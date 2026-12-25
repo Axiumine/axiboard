@@ -45,6 +45,9 @@ export interface SpeechStatus { unavailable: string | null; engines: ShownEngine
 /** Whether the engine of the next dictation is on this computer. 'unknown': which one it is could not be told, so far. */
 export type EngineState = 'ready' | 'missing' | 'unknown';
 
+/** What can be told with nothing started. `used` is the engine of the next dictation, null when the graphics card decides and was not looked for. */
+export interface SpeechAtRest { engines: (EngineStatus & { name: string })[]; used: string | null }
+
 export interface Speech {
   status: () => Promise<SpeechStatus>;
   /** Download an engine. It rejects with what stopped it, which `status` has too. */
@@ -53,6 +56,8 @@ export interface Speech {
   remove: (id: string) => Promise<void>;
   /** Nothing is started to say 'missing' when none is downloaded. */
   engineState: () => Promise<EngineState>;
+  /** For who only looks: no process is started for it. */
+  atRest: () => SpeechAtRest;
   /** Whether a dictation opened now would have its engine. */
   isReady: () => Promise<boolean>;
   /** Load the engine before the first word: to be called when the user turns the voice on. */
@@ -115,6 +120,16 @@ class SpeechService implements Speech {
     } catch {
       return 'unknown'; // The list of the engines says why.
     }
+  }
+
+  atRest(): SpeechAtRest {
+    const chosen = this.deps.chosenEngine();
+    // The chip of a Mac always has a graphics processor the engines can use.
+    const isKnown = this.deps.platform === 'darwin' || (chosen !== null && engineWithId(chosen) !== null);
+    return {
+      engines: ENGINES.map(({ id, name }) => ({ ...this.models.statusOf(id), name })),
+      used: isKnown ? engineFor({ chosen, gpu: true }).id : null,
+    };
   }
 
   async isReady(): Promise<boolean> {

@@ -252,3 +252,19 @@ test('an engine that is not there is told apart from one that nobody can tell ye
   assert.equal(await setUp(t, { chosen: PARAKEET.id, installed: [QWEN] }).speech.engineState(), 'missing');
   assert.equal(await setUp(t, { gpu: null }).speech.engineState(), 'unknown', 'the library does not say which one is for this computer');
 });
+
+test('who only looks is told what is on the disk and which engine is used, and no process is started for it', (t) => {
+  const { speech, forks, settings } = setUp(t, { installed: [PARAKEET] });
+  const states = ({ engines }) => Object.fromEntries(engines.map(({ id, state }) => [id, state]));
+  const mac = speech.atRest();
+  assert.deepEqual([mac.used, states(mac)[QWEN.id], states(mac)[PARAKEET.id], mac.engines[0].name], [QWEN.id, 'missing', 'ready', QWEN.name]);
+  settings.chosen = PARAKEET.id;
+  assert.equal(speech.atRest().used, PARAKEET.id);
+  const elsewhere = setUp(t, { platform: 'linux', arch: 'x64' });
+  assert.equal(elsewhere.speech.atRest().used, null, 'the graphics card decides');
+  elsewhere.settings.chosen = 'an engine of another version';
+  assert.equal(elsewhere.speech.atRest().used, null);
+  elsewhere.settings.chosen = QWEN.id;
+  assert.equal(elsewhere.speech.atRest().used, QWEN.id);
+  assert.deepEqual([forks.length, elsewhere.forks.length], [0, 0]);
+});

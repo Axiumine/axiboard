@@ -5,10 +5,10 @@
 // tests put made-up ones in their place. It runs in the engine's own process
 // (src/workers/speech-engine.ts): a native library that fails takes its whole
 // process with it.
-import path from 'node:path';
 import type * as Transcribe from 'transcribe-cpp';
 import { narrowed } from '../../common/narrow';
 import { isRecord } from '../../common/unknown-values';
+import { nativeIn } from './library-file';
 
 export interface VoiceDetector {
   /** How likely a voice is in each frame (512 samples) these samples complete; it goes on from the ones before. */
@@ -56,17 +56,6 @@ export async function openNative(name = 'transcribe-cpp'): Promise<Native> {
 }
 
 const MOST_THREADS = 4;
-const NATIVE_NAMES: Readonly<Record<string, string>> = { darwin: 'libtranscribe.dylib', win32: 'transcribe.dll' };
-
-const PACKED = /app\.asar(?=[\\/])/;
-
-/**
- * The native library of a folder. The system cannot open one inside app.asar: the build keeps it beside the archive.
- * From the sources the environment may name another; a packed app opens no library but its own.
- */
-const nativeIn = (folder: string, platform: string, named: string | undefined): string =>
-  (named && !PACKED.test(folder) ? named : path.join(folder.replace(PACKED, 'app.asar.unpacked'), NATIVE_NAMES[platform] ?? 'libtranscribe.so'));
-
 export function speechLibrary({ open, env, platform, cores }: SpeechLibraryDeps): SpeechLibrary {
   let started: Promise<Native> | null = null;
 

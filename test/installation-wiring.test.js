@@ -25,11 +25,14 @@ const PROGRAMS = {
   AXIBOARD_HC: 'echo "herdr-core 99.0.0"',
   AXIBOARD_GIT_MQ: 'echo "git-mq 0.4.0"',
 };
+/** An address of this computer where nothing listens: the tests ask no Ollama of who runs them. */
+const NO_OLLAMA = '127.0.0.1:9';
 
 /** A folder for the test, with its programs, and what main.ts hands to the wiring. */
 function setUp(t) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-installation-'));
-  const before = Object.fromEntries(Object.keys(PROGRAMS).map(name => [name, process.env[name]]));
+  const before = Object.fromEntries([...Object.keys(PROGRAMS), 'OLLAMA_HOST'].map(name => [name, process.env[name]]));
+  process.env.OLLAMA_HOST = NO_OLLAMA;
   t.after(() => {
     fs.rmSync(dir, { recursive: true, force: true });
     for (const [name, value] of Object.entries(before)) {
@@ -50,6 +53,8 @@ function setUp(t) {
     getSetting: () => null, isCliEnabled: () => false, effectiveShellProfileId: () => 'auto', cleanPtyEnv: {},
     dataDir: dir, userDataDir: dir, terminalEngine: () => ({ engine: 'hc' }),
     phoneAccess: () => ({ enabled: true, running: true, port: 47210, paired: 1, error: null }), configuredCbm: () => null,
+    speech: { atRest: () => ({ engines: [{ id: 'one', name: 'One', state: 'missing', totalBytes: 1e9, error: null }], used: 'one' }) },
+    systemPreferences: { getMediaAccessStatus: kind => (kind === 'microphone' ? 'granted' : 'denied') },
   };
   return { deps, handlers, shown, ipcMain: { handle: (channel, fn) => { handlers[channel] = fn; } } };
 }
@@ -59,7 +64,9 @@ test('a page and a phone get the same answers, made with the programs the app us
   createInstallation(ipcMain, deps);
   const parts = await handlers['get-installation-parts'](PAGE);
   const rows = await Promise.all(parts.map(({ id }) => handlers['check-installation-part'](PAGE, id)));
-  assert.deepEqual(Object.fromEntries(rows.map(({ id, state, version }) => [id, [state, version].join(' ').trim()])), {
+  const ofVoice = rows.filter(({ id }) => ['dictation', 'microphone', 'ollama', 'screen'].includes(id));
+  assert.deepEqual(ofVoice.map(({ state }) => state === 'fix'), [false, false, false, false], 'nobody uses the voice here');
+  assert.deepEqual(Object.fromEntries(rows.filter(row => !ofVoice.includes(row)).map(({ id, state, version }) => [id, [state, version].join(' ').trim()])), {
     claude: 'optional', codex: 'optional', opencode: 'optional', gh: 'ok 2.94.0', glab: 'ok 1.80.1', cbm: 'ok 99.0.0',
     'herdr-core': 'ok 99.0.0', 'git-mq': 'ok 0.4.0', 'phone-access': 'ok', 'data-folder': 'ok',
   });
@@ -84,6 +91,23 @@ test('no page but the app\'s own may ask, and only a page has the log shown', { 
   }
   assert.deepEqual(await handlers['show-log'](null), refused);
   assert.deepEqual(shown, []);
+});
+
+test('of the voice and the screen it takes the settings, the engines, the library and the program as the app has them', async (t) => {
+  const { deps } = setUp(t);
+  const made = (global = null, changes = {}) => partsDeps({ ...deps, getSetting: () => global, ...changes });
+  assert.deepEqual(made().choices(), { engine: '', isAlwaysListening: false, model: 'qwen3.5:4b', isModelChosen: false });
+  assert.deepEqual(made({ voiceEngine: 'one', voiceAlwaysListening: true, voiceModel: 'mine' }).choices(), { engine: 'one', isAlwaysListening: true, model: 'mine', isModelChosen: true });
+  assert.equal(made().speechAtRest().used, 'one');
+  assert.equal(made().microphoneAccess(), 'granted');
+  assert.ok(made().freeSpeechBytes() > 0);
+  assert.equal(typeof made().hasSpeechLibrary(), 'boolean');
+  assert.deepEqual([made().screen.isOn(), made({ agentsSeeScreen: true }).screen.isOn(), made().screen.isThere(), made().screen.isForThisMac()], [false, true, false, false], 'no program is beside Node');
+  const asked = [];
+  const run = answer => async (...args) => { asked.push(args); return answer(); };
+  assert.equal(await made(null, { runProgram: run(() => ({})) }).screen.isWhole(), true);
+  assert.equal(await made(null, { runProgram: run(() => { throw new Error('a sealed resource is missing or invalid'); }) }).screen.isWhole(), false);
+  assert.deepEqual(asked[0].slice(0, 2).flat().slice(0, 3), ['/usr/bin/codesign', '--verify', '--strict']);
 });
 
 test('what it takes from the settings and from the app', (t) => {

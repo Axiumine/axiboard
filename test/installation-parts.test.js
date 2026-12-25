@@ -46,6 +46,13 @@ function computerWith(changes = {}) {
     engine: () => ({ isWanted: true, isRunning: true, hasFailed: false }),
     locateGitMq: () => 'mq', bundledGitMq: () => 'mq',
     gitMqInstall: 'cargo install git-mq',
+    hasSpeechLibrary: () => true,
+    speechAtRest: () => ({ engines: [{ id: 'one', name: 'One', state: 'ready', totalBytes: 1e9, error: null }], used: 'one' }),
+    freeSpeechBytes: () => 50 * GB,
+    choices: () => ({ engine: 'one', isAlwaysListening: false, model: 'qwen3.5:4b', isModelChosen: false }),
+    microphoneAccess: () => 'granted',
+    ollama: { running: async () => ({ version: '0.31.2', models: [] }), abilitiesOf: async () => ({ callsTools: true }) },
+    screen: { isOn: () => true, isThere: () => true, isForThisMac: () => true, isWhole: async () => true },
     phoneAccess: () => ({ enabled: true, running: true, port: 47200, paired: 2 }),
     dataDir: os.tmpdir(),
     freeBytesOf: () => 50 * GB,
@@ -64,11 +71,12 @@ const on = (platform, arch = 'x64') => ({ computer: { platform, arch, home: plat
 
 test('a computer where all is in order says so of every part, with nothing to copy', async () => {
   const ids = installationParts(computerWith()).map(part => part.id);
-  assert.deepEqual(ids, ['claude', 'codex', 'opencode', 'gh', 'glab', 'cbm', 'herdr-core', 'git-mq', 'phone-access', 'data-folder']);
+  assert.deepEqual(ids, ['claude', 'codex', 'opencode', 'gh', 'glab', 'cbm', 'herdr-core', 'git-mq', 'dictation', 'microphone', 'ollama', 'screen', 'phone-access', 'data-folder']);
   const answers = await Promise.all(ids.map(id => check(id)));
-  assert.deepEqual(answers.map(({ state, command }) => [state, command]), ids.map(() => ['ok', undefined]));
-  assert.deepEqual(answers.map(({ version }) => version), ['2.1.4', '0.177.4', '2.6.7', '2.94.0', '1.80.1', '0.13.0', '0.1.23', '0.4.0', undefined, undefined]);
-  assert.deepEqual(answers.map(({ source }) => source), [undefined, undefined, undefined, 'installed', 'app', 'installed', 'app', 'app', undefined, undefined]);
+  // Only the program that sees the screen can tell what macOS lets it do, and nothing is started to ask it.
+  assert.deepEqual(answers.map(({ state, command }) => [state, command]), ids.map(id => [id === 'screen' ? 'unknown' : 'ok', undefined]));
+  assert.deepEqual(answers.map(({ version }) => version), ['2.1.4', '0.177.4', '2.6.7', '2.94.0', '1.80.1', '0.13.0', '0.1.23', '0.4.0', undefined, undefined, '0.31.2', undefined, undefined, undefined]);
+  assert.deepEqual(answers.map(({ source }) => source), [undefined, undefined, undefined, 'installed', 'app', 'installed', 'app', 'app', undefined, undefined, 'installed', 'app', undefined, undefined]);
 });
 
 test('an agent\'s program is only asked its version, as a session names it to the shell it starts in', async () => {

@@ -3,10 +3,13 @@
 // The check of the installation (installation/), put together from what main.ts has: the locators and the runners the app
 // already uses for each program, the shell sessions start in, the access from the phone and the data folder. Making it
 // runs nothing: a part is checked when the settings or a paired phone (remote-installation.ts) ask for it.
+import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
+import { promisify } from 'node:util';
 import type { Shell } from 'electron';
-import { isObject } from '../../common/unknown-values';
+import { fieldsOf, isObject } from '../../common/unknown-values';
+import { voiceChoices } from '../../common/voice-choices';
 import { getAuthMode } from '../codex-auth';
 import { freeBytesOf } from '../disk-free';
 import { findBinary } from '../find-binary';
@@ -16,14 +19,20 @@ import type { Agent } from '../installation/agents';
 import type { Computer } from '../installation/commands';
 import { registerInstallation } from '../installation/ipc';
 import { installationParts, type PartsDeps } from '../installation/parts';
+import { screenAppBeside } from '../installation/screen';
 import { Installation } from '../installation/service';
 import { readVersion } from '../installation/versions';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
+import type { AccessDeps } from '../listening/access';
+import { Ollama } from '../local-model/ollama';
 import { bundledGitMq } from '../merge-queue/git-mq-bundled';
 import { INSTALL_COMMAND, locateGitMq } from '../merge-queue/git-mq-program';
 import * as github from '../pull-requests';
+import { foundProgram } from '../screen/mac-program';
 import { runThroughShell } from '../shell-run';
 import { isWslShell, resolveShell } from '../shell-profiles';
+import { speechLibraryFile } from '../speech/library-file';
+import type { Speech } from '../speech/service';
 import { createClaudeFinder, createCodexFinder } from './factory-launch';
 import { findOpenCode } from './factory-opencode';
 import { locateHc } from './hc-adopt';
@@ -52,6 +61,10 @@ export interface InstallationWiringDeps {
   phoneAccess: PartsDeps['phoneAccess'];
   /** The codebase-memory-mcp chosen in the settings, or null for the one that is found. */
   configuredCbm: () => string | null | undefined;
+  speech: Pick<Speech, 'atRest'>;
+  systemPreferences: Pick<AccessDeps['systemPreferences'], 'getMediaAccessStatus'>;
+  /** Runs a program of the system; Node does when it is left out. */
+  runProgram?: (file: string, args: string[], options: { timeout: number }) => Promise<unknown>;
 }
 
 /** Where the folders programs are usually installed in have an agent's program. */
@@ -76,9 +89,35 @@ function engineOf({ getSetting, terminalEngine }: InstallationWiringDeps): Retur
   };
 }
 
+const SIGNATURE_LIMIT_MS = 15_000;
+
+/** The voice and the screen: nothing of them is started. */
+function voiceAndScreen({ getSetting, dataDir, speech, systemPreferences, runProgram = promisify(execFile) }: InstallationWiringDeps): Pick<PartsDeps, 'hasSpeechLibrary' | 'speechAtRest' | 'freeSpeechBytes' | 'choices' | 'microphoneAccess' | 'ollama' | 'screen'> {
+  const saved = () => fieldsOf(getSetting('global'));
+  const library = speechLibraryFile(process, name => require.resolve(name));
+  const screenApp = screenAppBeside(process.execPath);
+  return {
+    hasSpeechLibrary: () => library !== null && fs.existsSync(library),
+    speechAtRest: () => speech.atRest(), freeSpeechBytes: () => freeBytesOf(dataDir),
+    choices: () => {
+      const { engine, isAlwaysListening, model } = voiceChoices(saved());
+      return { engine, isAlwaysListening, model, isModelChosen: saved().voiceModel !== undefined };
+    },
+    microphoneAccess: () => systemPreferences.getMediaAccessStatus('microphone'),
+    ollama: new Ollama({ address: () => process.env.OLLAMA_HOST }),
+    screen: {
+      isOn: () => saved().agentsSeeScreen === true,
+      isThere: () => fs.existsSync(screenApp),
+      isForThisMac: () => foundProgram() !== null,
+      isWhole: () => runProgram('/usr/bin/codesign', ['--verify', '--strict', screenApp], { timeout: SIGNATURE_LIMIT_MS }).then(() => true, () => false),
+    },
+  };
+}
+
 export function partsDeps(deps: InstallationWiringDeps): PartsDeps {
   const computer: Computer = { platform: process.platform, arch: process.arch, home: os.homedir() };
   return {
+    ...voiceAndScreen(deps),
     computer, exists: file => fs.existsSync(file), dataDir: deps.dataDir, freeBytesOf, phoneAccess: deps.phoneAccess,
     shell: () => sessionShell(deps), run: runThroughShell, env: deps.cleanPtyEnv, isCliEnabled: deps.isCliEnabled,
     find: agentFinder(process.env, computer.home), codexAuthMode: getAuthMode,

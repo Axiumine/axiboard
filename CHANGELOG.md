@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.31.0] - 2026-12-25
+
 ### Added
 
 - **Voice**: speak where you would type. Hold Cmd/Ctrl+Shift+D, or click the microphone of a session, and your words are written there, never sent. A speech model you download in Settings › Voice does it on this computer, and the sound never leaves it. Until you have one, the shortcut only says where to get it.

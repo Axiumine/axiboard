@@ -17,7 +17,7 @@ import type { Acted, Candidate, Shown, Step } from './tools/kit';
 import type { VoiceConversation } from './conversation';
 import type { Thing } from './find';
 import type { Message } from './message-words';
-import { SYSTEM } from './model-words';
+import { SYSTEM, withoutExamples } from './model-words';
 import type { Change } from './turns';
 import type { VoiceControl } from './voice-control';
 
@@ -167,7 +167,7 @@ export class Thinking {
         this.#last = { ...talk, at: this.#deps.now() };
         return;
       }
-      before = await this.#callAll(calls, talk, audience);
+      before = await this.#callAll(calls.map(({ name, args }) => ({ name, args: withoutExamples(args, talk.messages) })), talk, audience);
       if (before.isOver) return;
     }
     audience.show({ state: 'failed', outcome: TOO_MANY_STEPS });

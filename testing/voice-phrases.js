@@ -161,6 +161,9 @@ const PHRASES = [
   ['prepara una bozza per le traduzioni: non cambiare i testi legali', { put_draft: { session: 'traduzioni', text: 'non legali' } }],
   ['note for faro, not for girasole: call the printer', { add_note: { project: 'faro', text: 'printer' } }],
   ['avvisami quando finisce la pagina prezzi di girasole', { watch: { session: 'prezzi' } }],
+  ['aggiungi al piano il todo comprare il dominio', { update_plan: { changes: 'add_todo dominio' } }],
+  ['add a todo to renew the certificate', { update_plan: { changes: 'add_todo certificate' } }],
+  ['avvia una nuova sessione claude in girasole per controllare il menu', { start_session: { cli: 'claude', project: 'girasole', prompt: 'menu' } }],
 ];
 
 module.exports = { PHRASES };

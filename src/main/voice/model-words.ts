@@ -6,6 +6,9 @@
 // theirs would be in every command. The model gives the words it heard, and the
 // code looks for what they name (tools/named.ts). Changed only with its measures.
 
+import type { ChatMessage } from '../local-model/chat';
+import { plain } from './words';
+
 export const SYSTEM = `You are the voice of Axiboard, an app that runs coding-agent sessions (Claude Code, Codex, OpenCode) in the user's projects. The user speaks, in Italian or in English: you get what was heard, which may have small mistakes in names.
 - When a tool does what they ask, call it at once: one request, one call. Fill in only what the user said, and leave out every other argument.
 - Give the name of a project, a session, a file, a phase or a todo as they said it: Axiboard finds it, and asks them when it is not clear. Never look for it first: "tell me when X is done", "tell X to…" are one call, with X in it. When they name none, leave it out: the one in front of them is meant.
@@ -30,3 +33,15 @@ Examples (projects Vela and Bosco, session "Menu"):
 "put it in the other one" → no tool: "What should I put, and where?"
 "scusa, parlavo con mio fratello" → no tool: "Va bene."
 "how far is the moon" → no tool: a short answer.`;
+
+/** The names in the examples: a small model gives one of them now and then, when none was said. */
+const EXAMPLES = new Set(['vela', 'bosco', 'menu']);
+
+/** What the model gives a tool, without a name it can only have from the examples: what is in front of the user is meant then. */
+export function withoutExamples(args: Readonly<Record<string, unknown>>, messages: readonly ChatMessage[]): Record<string, unknown> {
+  const isCopied = (given: unknown): boolean => {
+    if (typeof given !== 'string' || !EXAMPLES.has(plain(given))) return false;
+    return !messages.some(({ role, content }) => (role === 'user' || role === 'tool') && plain(content).split(' ').includes(plain(given)));
+  };
+  return Object.fromEntries(Object.entries(args).filter(([key, given]) => !((key === 'project' || key === 'session') && isCopied(given))));
+}

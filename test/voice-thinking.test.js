@@ -202,6 +202,21 @@ test('an answer that is a text already is given as it is', async (t) => {
   assert.equal(app.asked[1].messages.at(-1).content, 'as "it" is');
 });
 
+test('a name of the examples that nobody said is left out: what is in front is meant', async (t) => {
+  const todo = [['update_plan', { project: 'Bosco', changes: [{ op: 'add_todo', text: 'Buy the domain' }] }]];
+  const app = setUp(t, calls(...todo), calls(...todo), calls(['list_projects']), calls(...todo));
+  const asked = async (said) => {
+    await app.say(said);
+    const { details } = app.question();
+    app.host.app.confirmations().closeAll();
+    await settled();
+    return details[0].value;
+  };
+  assert.equal(await asked('aggiungi al piano il todo comprare il dominio'), '"Vela"');
+  assert.equal(await asked('aggiungi al piano di bosco il todo comprare il dominio'), '"Bosco"');
+  assert.equal(await asked('aggiungilo dove manca'), '"Bosco"', 'it was read in what a tool answered');
+});
+
 test('a message said word by word goes to no model, whatever comes of it', async (t) => {
   const app = setUp(t);
   const send = async (session, stops = false) => {
@@ -223,6 +238,10 @@ test('a message said word by word goes to no model, whatever comes of it', async
   await chosen[0].goesOn(after);
   assert.equal(after.turn.state, 'failed', 'nor after the user said which');
   assert.deepEqual(told(await send('Menu', true)), ['done', undefined, undefined, 'Stopped: nothing more was done.']);
+  const stopped = app.audience();
+  t.mock.method(app.control, 'call', async () => { stopped.stop.abort(); return { ok: false, error: 'The user stopped it: nothing was done.' }; });
+  await app.thinking.send({ session: 'Menu', text: 'Go on' }, 'tell Menu to go on', stopped);
+  assert.deepEqual([stopped.turn.state, stopped.turn.outcome], ['done', 'Stopped: nothing more was done.'], 'stopped while it was looked at');
   assert.deepEqual([app.asked, app.errors], [[], []]);
 });
 

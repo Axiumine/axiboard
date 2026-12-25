@@ -77,7 +77,7 @@ function soundOf(base64: string): Int16Array {
   return new Int16Array(bytes.buffer);
 }
 
-export class PhoneDictations {
+class PhoneDictations {
   private readonly speech: Pick<Speech, 'open'>;
   /** One for each device, by its id. */
   private readonly dictations = new Map<string, Dictation>();

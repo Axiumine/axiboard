@@ -68,6 +68,7 @@ test('a command as typed reaches each shell without quotes round the program, wh
   assert.deepEqual(await argsIn('cmd.exe', typed), ['cmd.exe', '/C', 'claude --version']);
   assert.deepEqual(await argsIn('nu', typed), ['nu', '-l', '-c', 'claude --version']);
   assert.deepEqual(await argsIn('/bin/zsh', {}), ['/bin/zsh', '-l', '-i', '-c', "exec 'claude' '--version'"], 'any other run is as before');
+  assert.deepEqual(await argsIn('cmd.exe', {}), ['cmd.exe', '/C', '"claude" "--version"'], 'and has no exec where a shell knows none');
   assert.deepEqual(await argsIn('/bin/bash', { ...typed, launch: { shell: '/bin/bash', envFiles: ['/p/a.sh'], accountPrefix: 'export A=1; ' } }), ['/bin/bash', '-l', '-i', '-c', "set -a; . '/p/a.sh'; set +a; export A=1; claude --version"]);
 });
 

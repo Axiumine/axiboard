@@ -61,7 +61,7 @@ function appsOf(platform: string): { shared: RegExp; own?: RegExp } {
 }
 
 /** `file` as a terminal runs it, or null when that would tell a folder that is not one of the system's for apps. */
-export function programInShell(file: string, { platform, home }: Computer): string | null {
+function programInShell(file: string, { platform, home }: Computer): string | null {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character or the last one, with nothing repeated
   if (NOT_PLAIN.test(file)) return null;
   const rules = platform === 'win32' ? path.win32 : path.posix;

@@ -7,6 +7,9 @@
 
 import Foundation
 
+// Each line goes out at once: of a run that hangs or falls, the last one says where.
+setvbuf(stdout, nil, _IOLBF, 0)
+
 var failed = 0
 
 @MainActor func test(_ name: String, _ body: @MainActor () async throws -> Void) async {
@@ -20,6 +23,9 @@ func same<T: Equatable>(_ found: T, _ wanted: T, line: Int = #line) {
     failed += 1
     print("  line \(line): \(found) is not \(wanted)")
 }
+
+/// What this Mac cannot try, and nothing else: whoever runs the tests is told (test/screen-mac-limits.test.js).
+func skip(_ what: String) { print("SKIPPED \(what)") }
 
 func command(_ json: String) throws -> Command { try JSONDecoder().decode(Command.self, from: Data(json.utf8)) }
 

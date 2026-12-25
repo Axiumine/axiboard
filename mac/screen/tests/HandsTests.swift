@@ -698,6 +698,13 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
     }
 }
 
+/// Whether the system can say which folders are packages, asked of one of its own: it knows a program by itself, and the other kinds from a service, which
+/// may not answer where nobody is logged in.
+private func knowsPackages() -> Bool {
+    let own = URL(fileURLWithPath: "/System/Library/CoreServices/SystemVersion.bundle")
+    return (try? own.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
+}
+
 @MainActor private func testWhatIsTold() async {
     await test("a folder is surely one only when it is there, and opens nothing but itself") {
         let files = FileManager.default
@@ -708,7 +715,8 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         try files.createSymbolicLink(at: base.appendingPathComponent("link"), withDestinationURL: base.appendingPathComponent("plain"))
         let alias = try base.appendingPathComponent("plain").bookmarkData(options: .suitableForBookmarkFile, includingResourceValuesForKeys: nil, relativeTo: nil)
         try URL.writeBookmarkData(alias, to: base.appendingPathComponent("alias"))
-        for (name, isFolder) in [("plain", true), ("with.dot", true), ("Program.app", false), ("Some.bundle", false), ("file", false), ("link", false), ("alias", false), ("gone", false)] {
+        if knowsPackages() { same(isSurelyFolder(base.appendingPathComponent("Some.bundle")), false) } else { skip("a package that is no program is not told as a folder: this Mac does not say which folders are packages") }
+        for (name, isFolder) in [("plain", true), ("with.dot", true), ("Program.app", false), ("file", false), ("link", false), ("alias", false), ("gone", false)] {
             same(isSurelyFolder(base.appendingPathComponent(name)), isFolder)
         }
         same(isSurelyFolder(URL(string: "https://example.com/plain/")!), false)

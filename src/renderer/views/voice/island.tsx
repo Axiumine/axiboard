@@ -5,6 +5,7 @@
 // open the window, close it.
 import { mountIsland } from '../../app/mount';
 import { isShortcut, startShortcuts } from '../../app/shortcuts/bindings';
+import { listenOnThisWindow } from '../sidebar/page-lookups';
 import { VoicePanel } from './VoicePanel';
 
 const toField = (): void => { document.querySelector<HTMLElement>('.voice-say input')?.focus(); };
@@ -16,8 +17,8 @@ export function installVoiceWindow(): void {
   mountIsland(root, <VoicePanel />, { sync: true });
   toField();
   // It is opened again with its page as it was left.
-  window.addEventListener('focus', () => { if (document.activeElement === document.body) toField(); });
-  document.addEventListener('keydown', (event) => {
+  listenOnThisWindow('window', 'focus', () => { if (document.activeElement === document.body) toField(); });
+  listenOnThisWindow('document', 'keydown', (event: KeyboardEvent) => {
     if (event.key === 'Escape' || isShortcut('voice', event)) window.close();
   });
 }

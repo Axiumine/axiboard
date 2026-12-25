@@ -8,6 +8,7 @@ import type { LocalModelState, ModelTry, ShownModel } from '../../../common/ipc/
 import { sizeText } from '../../../common/size-text';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
+import { listenOnThisWindow } from '../sidebar/owner-document';
 
 const BUTTON = 'settings-check-updates-btn';
 const OLLAMA = 'https://ollama.com/download';
@@ -29,9 +30,7 @@ function useLocalModel(chosen: string, isSeen: boolean): { state: LocalModelStat
   React.useEffect(() => { if (isSeen) void read(); }, [read, chosen, isSeen]);
   React.useEffect(() => {
     if (!isSeen) return undefined;
-    const again = (): void => { void read(); };
-    window.addEventListener('focus', again);
-    return () => { window.removeEventListener('focus', again); };
+    return listenOnThisWindow('window', 'focus', () => { void read(); });
   }, [read, isSeen]);
   return { state, read };
 }

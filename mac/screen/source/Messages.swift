@@ -10,6 +10,7 @@ import Foundation
 enum Protocol {
     static let version = 1
     static let can = ["see", "act"]
+    static let canWithoutHands = ["see"]
 }
 
 /// What the user said yes to.

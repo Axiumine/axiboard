@@ -20,10 +20,13 @@ const srcPaths = require('../testing/paths');
 const { buildScreenProgram } = require('../scripts/after-pack-screen');
 
 const skip = process.platform === 'darwin' && process.env.AXIBOARD_TEST_SCREEN === '1' ? false : 'only on a Mac, with AXIBOARD_TEST_SCREEN=1';
-const ID = 'com.axiumine.axiboard.check';
+/** Of a test package, which has the mouse and the keyboard, and of a version for everyone, which has none on a Mac yet. */
+const [ID, FOR_EVERYONE] = ['com.axiumine.axiboard.check.test', 'com.axiumine.axiboard.check'];
 let folder = '';
 let program = '';
 let app = '';
+/** @type {{ program: string; app: string }} */
+let everyone;
 
 const sign = (what, id, ...options) => execFileSync('/usr/bin/codesign', ['--force', '--sign', '-', '--identifier', id, ...options, what], { stdio: 'ignore' });
 
@@ -31,19 +34,26 @@ before(() => {
   if (skip) return;
   folder = fs.mkdtempSync(path.join(os.tmpdir(), 'screen-program-'));
   const built = buildScreenProgram(folder, { name: 'Axiboard-Check', id: ID, version: '0.0.1' });
-  sign(built, `${ID}.screen`, '--options', 'runtime', '--entitlements', path.join(__dirname, '..', 'build', 'entitlements.mac.screen.plist'));
-  program = path.join(built, 'Contents', 'MacOS', 'axiboard-screen');
-  // What plays the app: Node, with the name of the app in its signature.
-  app = path.join(folder, 'app');
-  fs.copyFileSync(process.execPath, app);
-  sign(app, ID);
+  const other = path.join(folder, 'everyone', path.basename(built));
+  fs.cpSync(built, other, { recursive: true });
+  execFileSync('/usr/bin/plutil', ['-replace', 'CFBundleIdentifier', '-string', `${FOR_EVERYONE}.screen`, path.join(other, 'Contents', 'Info.plist')]);
+  ({ program, app } = signed(built, ID));
+  everyone = signed(other, FOR_EVERYONE);
 });
+/** The program and what plays the app: Node, with the name of the app in its signature. */
+function signed(built, id) {
+  sign(built, `${id}.screen`, '--options', 'runtime', '--entitlements', path.join(__dirname, '..', 'build', 'entitlements.mac.screen.plist'));
+  const player = path.join(path.dirname(built), 'app');
+  fs.copyFileSync(process.execPath, player);
+  sign(player, id);
+  return { program: path.join(built, 'Contents', 'MacOS', 'axiboard-screen'), app: player };
+}
 after(() => { if (folder) fs.rmSync(folder, { recursive: true, force: true }); });
 
 /** Has `by` start the program, send it these bytes and wait; answers what it said and how it ended. The channel is closed once each was answered: a Mac at work may take its time. */
-function talk(by, sent, { close = true } = {}) {
+function talk(by, sent, { close = true, to = program } = {}) {
   const script = `
-    const child = require('node:child_process').spawn(${JSON.stringify(program)}, [], { stdio: ['pipe', 'pipe', 'inherit'], env: {} });
+    const child = require('node:child_process').spawn(${JSON.stringify(to)}, [], { stdio: ['pipe', 'pipe', 'inherit'], env: {} });
     const said = [];
     child.stdout.on('data', (chunk) => said.push(chunk));
     child.stdin.on('error', () => {});
@@ -114,6 +124,17 @@ test('it moves and types nothing without the permission of macOS and the yes of 
   const { target } = by.get(8);
   assert.match(target.id, /^\d+$/);
   assert.equal(target.title, undefined);
+});
+
+test('that of a version for everyone has no mouse and no keyboard yet, asks nobody for them, and sees as the other does', { skip }, () => {
+  const { answers } = talk(everyone.app, frames(
+    { id: 1, do: 'hello', version: 1 }, { id: 2, do: 'unlock-hands', code: '417' }, { id: 3, do: 'begin', apps: ['Numbers'], seconds: 60 }, { id: 4, do: 'let-go' },
+    { id: 5, do: 'under', at: { x: 300, y: 300 } }, { id: 6, do: 'unlock', code: '417' }, { id: 7, do: 'windows' }), { to: everyone.program });
+  const by = new Map(answers.map(({ id, ...answer }) => [id, answer]));
+  assert.deepEqual(by.get(1), { ok: true, version: 1, can: ['see'] });
+  for (const id of [2, 3, 4, 5]) assert.deepEqual(by.get(id), { ok: false, why: 'unknown' }, String(id));
+  assert.deepEqual(by.get(6), { ok: false, why: 'no-permission' });
+  assert.ok(by.get(7).windows.length > 0);
 });
 
 test('the permission of whoever starts it is not its own', { skip }, () => {

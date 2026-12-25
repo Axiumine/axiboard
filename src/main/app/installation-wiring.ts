@@ -34,6 +34,7 @@ import { isWslShell, resolveShell } from '../shell-profiles';
 import { speechLibraryFile } from '../speech/library-file';
 import type { Speech } from '../speech/service';
 import { createClaudeFinder, createCodexFinder } from './factory-launch';
+import { isActingOn, type Here } from '../hands/tried';
 import { findOpenCode } from './factory-opencode';
 import { locateHc } from './hc-adopt';
 import '../remote-installation';
@@ -65,6 +66,8 @@ export interface InstallationWiringDeps {
   systemPreferences: Pick<AccessDeps['systemPreferences'], 'getMediaAccessStatus'>;
   /** Runs a program of the system; Node does when it is left out. */
   runProgram?: (file: string, args: string[], options: { timeout: number }) => Promise<unknown>;
+  /** The computer and the program that runs; those of this process when it is left out. */
+  here?: Here;
 }
 
 /** Where the folders programs are usually installed in have an agent's program. */
@@ -92,7 +95,7 @@ function engineOf({ getSetting, terminalEngine }: InstallationWiringDeps): Retur
 const SIGNATURE_LIMIT_MS = 15_000;
 
 /** The voice and the screen: nothing of them is started. */
-function voiceAndScreen({ getSetting, dataDir, speech, systemPreferences, runProgram = promisify(execFile) }: InstallationWiringDeps): Pick<PartsDeps, 'hasSpeechLibrary' | 'speechAtRest' | 'freeSpeechBytes' | 'choices' | 'microphoneAccess' | 'ollama' | 'screen'> {
+function voiceAndScreen({ getSetting, dataDir, speech, systemPreferences, runProgram = promisify(execFile), here }: InstallationWiringDeps): Pick<PartsDeps, 'hasSpeechLibrary' | 'speechAtRest' | 'freeSpeechBytes' | 'choices' | 'microphoneAccess' | 'ollama' | 'screen'> {
   const saved = () => fieldsOf(getSetting('global'));
   const library = speechLibraryFile(process, name => require.resolve(name));
   const screenApp = screenAppBeside(process.execPath);
@@ -106,7 +109,7 @@ function voiceAndScreen({ getSetting, dataDir, speech, systemPreferences, runPro
     microphoneAccess: () => systemPreferences.getMediaAccessStatus('microphone'),
     ollama: new Ollama({ address: () => process.env.OLLAMA_HOST }),
     screen: {
-      turnedOn: () => ({ looks: saved().agentsSeeScreen === true, acts: saved().axiboardUsesScreen === true }),
+      turnedOn: () => ({ looks: saved().agentsSeeScreen === true, acts: isActingOn(saved(), here) }),
       isThere: () => fs.existsSync(screenApp),
       isForThisMac: () => foundProgram() !== null,
       isWhole: () => runProgram('/usr/bin/codesign', ['--verify', '--strict', screenApp], { timeout: SIGNATURE_LIMIT_MS }).then(() => true, () => false),

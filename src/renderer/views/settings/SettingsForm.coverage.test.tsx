@@ -79,6 +79,20 @@ test('a form drawn without the panel\'s state keeps one of its own; with it, the
   expect(container.textContent).toContain('Kept on');
 });
 
+test('a switch that is not for this computer yet is off, whatever is saved, cannot be turned on, and says why', async () => {
+  const toggle = (container: HTMLElement) => must(container.querySelector<HTMLInputElement>('#sv-axiboard-uses-screen'));
+  const disabled = (container: HTMLElement) => container.querySelectorAll('.settings-toggle input:disabled').length;
+  const saved = { current: { axiboardUsesScreen: true } };
+  const here = await draw(data({ ...saved, appDefaults: { notHere: {} } }));
+  expect([toggle(here).checked, toggle(here).disabled]).toEqual([true, false]);
+  const others = disabled(here);
+  cleanup();
+  const container = await draw(data({ ...saved, appDefaults: { notHere: { axiboardUsesScreen: 'Not on this computer yet.' } } }));
+  expect([toggle(container).checked, toggle(container).disabled]).toEqual([false, true]);
+  expect(must(toggle(container).closest('.settings-field')).querySelector('.settings-notice')?.textContent).toBe('Not on this computer yet.');
+  expect(disabled(container)).toBe(others + 1);
+});
+
 test('a folder\'s form has the Agents sections alone, each field with its "Use global default"', async () => {
   const container = await draw(data({ isProject: true, current: { chrome: true } }));
   expect(container.querySelector('.settings-tabs')).toBeNull();

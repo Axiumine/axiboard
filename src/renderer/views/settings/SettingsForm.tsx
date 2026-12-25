@@ -23,6 +23,7 @@ import { FieldNote as SavedNote } from './FieldNote';
 import { FieldState } from './field-state';
 import type { SectionStores } from './sections';
 import { present } from '../../../common/present';
+import { fieldsOf } from '../../../common/unknown-values';
 
 export const FIRST_TAB = 'application';
 
@@ -93,8 +94,8 @@ function FieldNotice({ slot }: { slot: string }) {
   return text === undefined ? null : <div className="settings-notice">{text}</div>;
 }
 
-/** A field with the "Use global default" box of a folder's page. `slot` names where its note and notice go (the setting's key). */
-function Field({ name, slot, label, wide, description, children }: { name?: string; slot?: string; label: string; wide?: boolean; description: React.ReactNode; children: React.ReactNode }) {
+/** A field with the "Use global default" box of a folder's page. `slot` names where its note and notice go (the setting's key); `whyOff`: it is not for this computer yet. */
+function Field({ name, slot, label, wide, description, whyOff, children }: { name?: string; slot?: string; label: string; wide?: boolean; description: React.ReactNode; whyOff?: unknown; children: React.ReactNode }) {
   const where = slot ?? name ?? label;
   return (
     <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
@@ -103,6 +104,7 @@ function Field({ name, slot, label, wide, description, children }: { name?: stri
           ? <div className="settings-field-header"><span className="settings-label">{label}</span><FieldNote slot={where} /><UseGlobal field={name} /></div>
           : <><span className="settings-label">{label}</span><FieldNote slot={where} /></>}
         <div className="settings-description">{description}</div>
+        {typeof whyOff === 'string' && <div className="settings-notice">{whyOff}</div>}
         <FieldNotice slot={where} />
       </div>
       <div className="settings-field-control">{children}</div>
@@ -381,7 +383,8 @@ const controlId = (key: string): string => 'sv-' + key.replace(/[A-Z]/g, letter 
 
 /** A tab of switches and numbers (Notifications, Features), as the shared catalog lists them. */
 function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }>) {
-  const { fieldValue } = useCtx();
+  const { fieldValue, d: { appDefaults } } = useCtx();
+  const notHere = fieldsOf(appDefaults.notHere);
   const fields = SettingsModel.FIELDS.filter(field => field.tab === tab);
   return (
     <>
@@ -389,9 +392,9 @@ function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }
         <div key={section} className="settings-section">
           <div className="settings-section-title">{section}</div>
           {fields.filter(field => field.section === section).map(({ key, kind, label, help, min, max, default: usual }) => (
-            <Field key={key} slot={key} label={label} description={help}>
+            <Field key={key} slot={key} label={label} description={help} whyOff={notHere[key]}>
               {kind === 'bool'
-                ? <Toggle id={controlId(key)} on={!!(fieldValue(key) ?? usual)} />
+                ? <Toggle id={controlId(key)} on={!notHere[key] && !!(fieldValue(key) ?? usual)} disabled={!!notHere[key]} />
                 : <input type="number" className="settings-input settings-input-compact" id={controlId(key)} min={min} max={max} defaultValue={String(fieldValue(key) ?? usual)} />}
             </Field>
           ))}

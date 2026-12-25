@@ -21,9 +21,12 @@ const FIREFOX = { id: '7', app: 'Firefox', title: 'News', pid: 1, area: { x: 0, 
 /** @returns {Promise<void>} */
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
-/** A desktop with Firefox on it, of X11 unless it is said otherwise. @param {Partial<Pick<ScreenDeps, 'platform' | 'arch' | 'env' | 'macProgram' | 'spawn'>>} [options] */
-function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, macProgram, spawn } = {}) {
-  const state = { settings: /** @type {Record<string, boolean>} */ ({ agentsSeeScreen: true }), idle: 'active', hint: 'no', isBoardAsking: false, front: /** @type {unknown} */ (null), asks: 0,
+/**
+ * A desktop with Firefox on it, of X11 unless it is said otherwise, and a test package, which has all there is on every system.
+ * @param {Partial<Pick<ScreenDeps, 'platform' | 'arch' | 'env' | 'execPath' | 'macProgram' | 'spawn'>> & { settings?: Record<string, boolean> }} [options]
+ */
+function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, execPath = 'axiboard-test', macProgram, spawn, settings = { agentsSeeScreen: true } } = {}) {
+  const state = { settings, idle: 'active', hint: 'no', isBoardAsking: false, front: /** @type {unknown} */ (null), asks: 0,
     /** What the system tells is on the screen, and the windows of Axiboard's that Electron knows. */
     onScreen: [FIREFOX], own: /** @type {{ isFocusable(): boolean; getMediaSourceId(): string }[]} */ ([]) };
   /** @type {FakeWindow[]} */
@@ -53,11 +56,11 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
   const { electron } = fakeScreenElectron({ sources: [{ id: 'window:7:0', thumbnail: fakeImage({ width: 800, height: 600 }) }] });
   const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => state.idle });
   const confirmations = new Confirmations({ changed: (open) => { for (const sink of sinks) sink('confirmations-changed', [open]); } });
-  const db = { getSetting: () => state.settings, getMeta: () => null, getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) };
+  const db = { getSetting: () => state.settings, setSetting: (/** @type {string} */ _key, /** @type {Record<string, boolean>} */ value) => { state.settings = value; }, withImmediateTransaction: (/** @type {() => void} */ write) => { write(); }, getMeta: () => null, getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) };
   /** @type {ScreenTools} */
   let tools;
   const screen = createScreen({
-    isBoardAsking: () => state.isBoardAsking, platform, arch, env, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
+    isBoardAsking: () => state.isBoardAsking, platform, arch, env, execPath, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
     run: () => { state.asks += 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}), ...(spawn ? { spawn } : {}),
     electron: {
       ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => state.own, getFocusedWindow: () => state.front }),

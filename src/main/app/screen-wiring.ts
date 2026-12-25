@@ -14,6 +14,7 @@ import type { Hands } from '../hands/hands';
 import { asAccelerator, type Keys } from '../hands/keys';
 import { MacHands } from '../hands/mac-hands';
 import { processHands, type SpawnHands } from '../hands/system-hands';
+import { isActingOn, whyNotTried, type Here } from '../hands/tried';
 import { LockWatch } from '../listening/lock-watch';
 import type { DbModule } from '../main-types';
 import { CONSENT_MINUTES, Consents, SHORT_MINUTES } from '../screen/consents';
@@ -38,7 +39,7 @@ export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> 
     utilityProcess: { fork: (file: string, args: string[], options: { serviceName: string; stdio: 'ignore' }) => ListerChild };
   };
   sessionTools: Pick<SessionControlWiring, 'host' | 'serveScreen'>;
-  db: Pick<DbModule, 'getMeta' | 'getCachedSessionInfo'> & { getSetting(key: 'global'): unknown };
+  db: Pick<DbModule, 'getMeta' | 'getCachedSessionInfo' | 'setSetting' | 'withImmediateTransaction'> & { getSetting(key: 'global'): unknown };
   addSink: (sink: Sink) => unknown;
   run: ScreenLockDeps['run'];
   log: { error: (...args: unknown[]) => void };
@@ -48,10 +49,24 @@ export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> 
   macProgram?: MacProgramFound | null;
   /** Starts the process of the hands. */
   spawn?: SpawnHands;
+  /** The program that runs: the app's own when it is left out. */
+  execPath?: string;
 }
 
 /** The switches it is under: of the sessions that look, and of Axiboard's own mouse and keyboard. */
 const SWITCHES = ['agentsSeeScreen', 'axiboardUsesScreen'] as const;
+
+const hereOf = ({ platform, execPath = process.execPath }: ScreenDeps): Here => ({ platform, execPath });
+
+/** Turned on where there are no mouse and keyboard yet, as in a test package before: it would come on by itself with the version that has them. */
+function turnOffWhatIsNotHere(deps: ScreenDeps): void {
+  const { db } = deps;
+  if (!whyNotTried(hereOf(deps))) return;
+  db.withImmediateTransaction(() => {
+    const settings = fieldsOf(db.getSetting('global'));
+    if (settings.axiboardUsesScreen === true) db.setSetting('global', { ...settings, axiboardUsesScreen: false });
+  });
+}
 
 class ScreenAccess {
   readonly tools: ScreenTools;
@@ -188,7 +203,8 @@ class ScreenAccess {
 
   /** Off until the user turns it on. */
   private isOn(name: typeof SWITCHES[number]): boolean {
-    return fieldsOf(this.deps.db.getSetting('global'))[name] === true;
+    const settings = this.deps.db.getSetting('global');
+    return name === 'axiboardUsesScreen' ? isActingOn(settings, hereOf(this.deps)) : fieldsOf(settings)[name] === true;
   }
 
   private ofThisMac(): ScreenAccess['mac'] {
@@ -209,6 +225,7 @@ class ScreenAccess {
 
   private hands({ touched }: { touched: () => void }): Hands | null {
     const { platform, env, electron: { screen }, spawn = spawnProcess } = this.deps;
+    if (whyNotTried(hereOf(this.deps))) return null;
     if (this.mac) {
       this.touched = touched;
       return this.mac.hands;
@@ -255,6 +272,7 @@ export interface ScreenOfApp {
 }
 
 export function createScreen(deps: ScreenDeps): ScreenOfApp {
+  turnOffWhatIsNotHere(deps);
   const access = new ScreenAccess(deps);
   const { electron: { powerMonitor }, sessionTools, addSink } = deps;
   powerMonitor.on('lock-screen', access.stop);

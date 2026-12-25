@@ -97,6 +97,7 @@ func typing(_ text: String) -> String { #"{"act":"type","text":"\#(text)"}"# }
 func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","keys":{"with":[\#(held)],"key":"\#(key)"}}"# }
 
 @MainActor func testHands() async {
+    await testWhoHasHands()
     await testWhoMayBegin()
     await testActs()
     await testKeysOfOneProgram()
@@ -105,6 +106,31 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
     await testLettingGo()
     await testWhatIsNeverTouched()
     await testWhatIsTold()
+}
+
+/// Once they were tried on a real Mac, every one of these has them.
+@MainActor private func testWhoHasHands() async {
+    await test("only a test package has hands, until they were tried on a real Mac") {
+        same(["com.axiumine.axiboard.test.screen", "com.axiumine.axiboard.screen", "com.axiumine.axiboard.contest.screen", "test.screen", "", nil].map(hasHands), [true, false, false, false, false, false])
+    }
+
+    await test("without hands nothing asks for the permission, opens the question or begins, and the screen is seen as before") {
+        let world = World()
+        world.hasHands = false
+        world.touch.mayAct = false
+        same(await world.ask(#"{"id":1,"do":"hello","version":1}"#).can, ["see"])
+        let begin = #"{"id":3,"do":"begin","apps":["Numbers"],"seconds":60}"#
+        for ask in [#"{"id":2,"do":"ask-to-act"}"#, #"{"id":2,"do":"unlock-hands","code":"417"}"#, begin, #"{"id":2,"do":"let-go"}"#] { same(await world.why(ask), .unknown) }
+        same([world.touch.asked, world.key.asked], [0, 0])
+        // Not even where macOS lets it, and the user unlocked the rest.
+        world.touch.mayAct = true
+        await world.open()
+        for ask in [#"{"id":2,"do":"unlock-hands","code":"417"}"#, begin] { same(await world.why(ask), .unknown) }
+        same(await world.act(click), nil)
+        same(world.touch.log, [])
+        same(world.key.forHands, [false])
+        same(await world.why(look), nil)
+    }
 }
 
 @MainActor private func testWhoMayBegin() async {

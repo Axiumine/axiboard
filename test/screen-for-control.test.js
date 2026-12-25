@@ -7,7 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const { fakeMacProgram } = require('../testing/fake-mac-program');
-const { screenApp, settled } = require('../testing/screen-app');
+const { FIREFOX, screenApp, settled } = require('../testing/screen-app');
 const { lookingWorld, saying } = require('../testing/screen-looks');
 const { windowOf } = require('../testing/screen-fakes');
 const srcPaths = require('../testing/paths');
@@ -233,6 +233,30 @@ test('on a Mac macOS asks for its permission as the user turns it on, and not at
   assert.deepEqual(await set({ agentsSeeScreen: true }), []);
   assert.deepEqual(await set({ agentsSeeScreen: true, axiboardUsesScreen: true }), ['hello', 'ask-to-act']);
   assert.deepEqual(await set({ agentsSeeScreen: true, axiboardUsesScreen: true, theme: 'dark' }), ['hello', 'ask-to-act']);
+});
+
+test('on a Mac a version for everyone has none yet: whoever writes that it is on gets nothing, and nobody is asked for anything', async () => {
+  const mac = fakeMacProgram(({ do: asked }) => ({ windows: { windows: [{ ...FIREFOX, isPlain: true, isOurs: false }] }, look: { width: 800, height: 600, body: Buffer.alloc(800 * 600 * 4) } })[asked] ?? {});
+  const app = screenApp({ platform: 'darwin', execPath: 'Axiboard', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
+  assert.equal(app.screen.hands({ touched: () => {} }), null);
+  app.state.settings = { agentsSeeScreen: true, axiboardUsesScreen: true };
+  app.tell('global-settings-changed', {});
+  await settled();
+  assert.deepEqual(mac.asked, []);
+  // To look is another thing, and it goes on.
+  assert.equal(app.screen.sees, 'windows');
+  const { ok, error } = await app.call('look_at_screen', {});
+  assert.deepEqual([ok, error], [true, undefined]);
+  assert.deepEqual(mac.asked.filter(({ do: asked }) => ['ask-to-act', 'unlock-hands'].includes(asked)), []);
+});
+
+test('who had it on where a version for everyone has none finds it off, and it does not come back by itself', () => {
+  const settings = { agentsSeeScreen: true, axiboardUsesScreen: true };
+  const saved = of => screenApp({ settings, ...of }).state.settings;
+  assert.deepEqual(saved({ platform: 'darwin', execPath: 'Axiboard' }), { agentsSeeScreen: true, axiboardUsesScreen: false });
+  assert.deepEqual(saved({ platform: 'win32', execPath: 'Axiboard.exe' }), { agentsSeeScreen: true, axiboardUsesScreen: false });
+  assert.equal(saved({ platform: 'darwin' }), settings, 'a test package keeps it');
+  assert.equal(saved({ execPath: 'axiboard' }), settings, 'and so does Linux');
 });
 
 test('there are none on Wayland, on a Mac app without that program, and not yet on Windows', () => {

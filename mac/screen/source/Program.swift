@@ -40,7 +40,7 @@ import AppKit
         let hands = Hands(Hands.Deps(
             touch: Mouse(windows: { screen.windows() }, forget: { screen.forgetPrograms() }), limits: limits, commander: commander, isAway: { screen.isScreenLocked }, now: now,
             pause: { try? await Task.sleep(for: .seconds($0)) }, changed: { [sign] in sign.used = $0 }, touched: { channel.tell("touched") }))
-        desk = Desk(sight: screen, key: Password(), hands: hands, privateApps: limits.privateApps, commander: commander, now: now, changed: { [sign] in sign.seen = $0 })
+        desk = Desk(sight: screen, key: Password(), hands: hands, hasHands: hasHands(Bundle.main.bundleIdentifier), privateApps: limits.privateApps, commander: commander, now: now, changed: { [sign] in sign.seen = $0 })
         (self.channel, self.hands) = (channel, hands)
         super.init()
         ending.letGo = {

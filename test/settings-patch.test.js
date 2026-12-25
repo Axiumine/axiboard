@@ -258,3 +258,14 @@ test('a model or an effort that its provider cannot have is refused, against wha
   assert.deepEqual(state.outside, [], 'read in the transaction');
   assert.equal((await patcher.patch('global', { workSessionsModel: 'a/sonnet' })).ok, true);
 });
+
+test('nobody turns on what is not on this computer yet, and the answer says why; off is always taken', async () => {
+  const { patcher, store, events } = setup({ global: {} }, { here: { platform: 'darwin', execPath: 'Axiboard' } });
+  const refused = await patcher.patch('global', { axiboardUsesScreen: true, visibleSessionCount: 8 });
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /only on Linux with X11/);
+  assert.deepEqual([store.global, events], [{}, []]);
+  assert.equal((await patcher.patch('global', { axiboardUsesScreen: false })).ok, true);
+  const tried = setup({ global: {} }, { here: { platform: 'linux', execPath: 'axiboard' } });
+  assert.equal((await tried.patcher.patch('global', { axiboardUsesScreen: true })).settings.axiboardUsesScreen, true);
+});

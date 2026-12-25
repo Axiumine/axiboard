@@ -34,6 +34,10 @@ import Foundation
 /// A window of Axiboard's: of the app that asks, or of another of its programs.
 func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commander || letters(of: app).hasPrefix("axiboard") }
 
+/// Whether this program may have the mouse and the keyboard, by its own id. A version for everyone has them only once a person tried them on
+/// a real Mac; until then only a test package does. The app keeps the same rule (src/main/hands/tried.ts): once they were tried, this is true.
+func hasHands(_ id: String?) -> Bool { id?.hasSuffix(".test.screen") ?? false }
+
 @MainActor final class Desk {
     static let allowedFor: TimeInterval = 10 * 60
     static let mostPictures = 30
@@ -46,6 +50,8 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     private let sight: Sight
     private let key: Key
     private let hands: Hands
+    /// Without them nothing of theirs is done, asked of macOS or of the user.
+    private let hasHands: Bool
     private let privateApps: PrivateApps
     private let commander: Int32
     /// In seconds, by a clock that nobody can set back, and that goes on while the Mac sleeps.
@@ -61,10 +67,11 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     /// Raised by each stop: what was going on then no longer counts.
     private var stops = 0
 
-    init(sight: Sight, key: Key, hands: Hands, privateApps: PrivateApps, commander: Int32, now: @escaping () -> TimeInterval, changed: @escaping ([String]) -> Void) {
+    init(sight: Sight, key: Key, hands: Hands, hasHands: Bool, privateApps: PrivateApps, commander: Int32, now: @escaping () -> TimeInterval, changed: @escaping ([String]) -> Void) {
         self.sight = sight
         self.key = key
         self.hands = hands
+        self.hasHands = hasHands
         self.privateApps = privateApps
         self.commander = commander
         self.now = now
@@ -81,6 +88,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     /// What the hands are asked does not wait for a picture, nor for the question of the password. It begins here, and what it answers comes later.
     func use(_ id: Int, _ ask: HandsAsk) -> Task<Answer, Never> {
         guard isGreeted else { return Task { Answer(id: id, why: .version) } }
+        guard hasHands else { return Task { Answer(id: id, why: .unknown) } }
         return hands.answer(id, ask, among: sight.windows)
     }
 
@@ -121,7 +129,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
         if case .hello(let version) = command.ask {
             greet(version)
             guard version == Protocol.version else { throw Refusal.version }
-            (answer.version, answer.can) = (Protocol.version, Protocol.can)
+            (answer.version, answer.can) = (Protocol.version, hasHands ? Protocol.can : Protocol.canWithoutHands)
             return answer
         }
         guard isGreeted else { throw Refusal.version }
@@ -149,6 +157,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     }
 
     private func unlock(_ code: String, forHands: Bool) async throws {
+        guard hasHands || !forHands else { throw Refusal.unknown }
         if isUnlocked, hands.isUnlocked || !forHands { return }
         guard sight.mayRecord else { throw Refusal.noPermission }
         guard hands.mayAct || !forHands else { throw Refusal.noAccessibility }

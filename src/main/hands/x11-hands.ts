@@ -13,6 +13,7 @@ import { written, X11Screen, type Id, type Pointer } from '../screen/x11-windows
 import type { Button, Lent, NativeHands, Target } from './native';
 import { tryAll } from './try-all';
 import { X11Clipboard } from './x11-clipboard';
+import { X11Grab } from './x11-grab';
 import { X11Keyboard } from './x11-keyboard';
 
 const POINTER = 'void *';
@@ -46,7 +47,6 @@ const KEYSYMS: Readonly<Record<string, string>> = {
   up: 'Up', down: 'Down', left: 'Left', right: 'Right', home: 'Home', end: 'End', pageup: 'Prior', pagedown: 'Next',
 };
 const MODIFIERS = ['shift', 'main', 'alt'];
-const NOT_TAKEN = 0;
 
 const READY_MS = 120;
 
@@ -55,6 +55,8 @@ interface X11HandsOptions {
   lends?: (lent: readonly Lent[]) => void;
   /** What a program says it is for (desktop-entries.ts). */
   categoriesOf?: (app: string) => readonly string[];
+  /** The processes of Axiboard: what lies over all else and is of theirs is no menu. */
+  ours?: readonly number[];
 }
 
 type Out = number[];
@@ -68,8 +70,6 @@ interface Calls {
   queryExtension: KoffiFunc<(...args: [display: Pointer, name: string, opcode: Out, event: Out, error: Out]) => number>;
   toKeysym: KoffiFunc<(name: string) => Id>;
   buttons: KoffiFunc<(display: Pointer, buttons: Uint8Array, count: number) => number>;
-  grabKeyboard: KoffiFunc<(...args: [display: Pointer, window: Id, ownerEvents: number, pointerMode: number, keyboardMode: number, time: number]) => number>;
-  ungrabKeyboard: KoffiFunc<(display: Pointer, time: number) => number>;
   fakeMotion: KoffiFunc<(...args: [display: Pointer, screen: number, x: number, y: number, delay: number]) => number>;
   fakeButton: KoffiFunc<(...args: [display: Pointer, button: number, down: number, delay: number]) => number>;
   fakeKey: KoffiFunc<(...args: [display: Pointer, keycode: number, down: number, delay: number]) => number>;
@@ -92,8 +92,6 @@ function callsOf(koffi: NativeCalls): Calls {
     queryExtension: x11.func('XQueryExtension', 'int', [POINTER, 'str', out('int'), out('int'), out('int')]),
     toKeysym: x11.func('XStringToKeysym', 'ulong', ['str']),
     buttons: x11.func('XGetPointerMapping', 'int', [POINTER, out('uint8'), 'int']),
-    grabKeyboard: x11.func('XGrabKeyboard', 'int', [POINTER, 'ulong', 'int', 'int', 'int', 'ulong']),
-    ungrabKeyboard: x11.func('XUngrabKeyboard', 'int', [POINTER, 'ulong']),
     fakeMotion: test.func('XTestFakeMotionEvent', 'int', [POINTER, 'int', 'int', 'int', 'ulong']),
     fakeButton: test.func('XTestFakeButtonEvent', 'int', [POINTER, 'uint', 'int', 'ulong']),
     fakeKey: test.func('XTestFakeKeyEvent', 'int', [POINTER, 'uint', 'int', 'ulong']),
@@ -111,6 +109,8 @@ export class X11Hands implements NativeHands {
   private readonly inputOpcode: number;
   private readonly categoriesOf: (app: string) => readonly string[];
   private readonly clipboard: X11Clipboard;
+  private readonly grab: X11Grab;
+  private readonly ours: readonly number[];
   /** How much somebody else did that nobody asked about yet. */
   private theirs = 0;
   /** What was made here and has not come back yet, with until when it may. */
@@ -118,13 +118,15 @@ export class X11Hands implements NativeHands {
   /** The keys that are down, by the code they went down with: the user may change keyboard meanwhile. */
   private readonly down = new Map<string, number>();
 
-  constructor(koffi: NativeCalls, { lends = () => {}, categoriesOf = () => [] }: X11HandsOptions = {}) {
+  constructor(koffi: NativeCalls, { lends = () => {}, categoriesOf = () => [], ours = [] }: X11HandsOptions = {}) {
     this.categoriesOf = categoriesOf;
+    this.ours = ours;
     this.screen = new X11Screen(koffi);
     this.calls = callsOf(koffi);
     this.inputOpcode = this.listen();
     const { display, root } = this.screen;
     this.clipboard = new X11Clipboard(koffi, { display, root, clipboard: this.calls.atom(display, 'CLIPBOARD', 0) });
+    this.grab = new X11Grab(koffi, { display, root });
     this.keyboard = new X11Keyboard(koffi, display, lends);
     this.lettersAtOnce = this.keyboard.size;
   }
@@ -133,8 +135,10 @@ export class X11Hands implements NativeHands {
     return this.told(this.screen.under(at));
   }
 
+  /** While a menu is open it has every key, whichever window has the focus. */
   front(): Target | null {
-    return this.isKeyboardTaken() ? null : this.told(this.screen.front());
+    const { grab, ours, screen } = this;
+    return this.told(grab.isTaken(screen.focused(), () => { this.read(); }) ? screen.menu(ours) : screen.front());
   }
 
   pointer(): Point {
@@ -235,7 +239,9 @@ export class X11Hands implements NativeHands {
       calls.next(display, event);
       const type = this.inputOf(event);
       if (type !== null && !this.isOurs(type)) this.theirs += 1;
-      this.clipboard.happened(new DataView(event.buffer).getInt32(0, true));
+      const kind = new DataView(event.buffer).getInt32(0, true);
+      this.clipboard.happened(kind);
+      this.grab.happened(kind);
     }
   }
 
@@ -244,15 +250,6 @@ export class X11Hands implements NativeHands {
     const [x, y, mask]: [Out, Out, Out] = [[0], [0], [0]];
     this.calls.queryPointer(this.screen.display, this.screen.root, [0], [0], x, y, [0], [0], mask);
     return { at: { x: written(x), y: written(y) }, mask: written(mask) };
-  }
-
-  /** What opens programs, a menu and the lock of the screen may take every key, whichever window has the focus: nobody else can then. X11 does not tell who did. */
-  private isKeyboardTaken(): boolean {
-    const { calls, screen: { display, root } } = this;
-    if (calls.grabKeyboard(display, root, 1, 1, 1, 0) !== NOT_TAKEN) return true;
-    calls.ungrabKeyboard(display, 0);
-    calls.sync(display, 0);
-    return false;
   }
 
   private makes(type: number): void {
@@ -266,7 +263,7 @@ export class X11Hands implements NativeHands {
     return at >= 0;
   }
 
-  /** The way there and what is pressed leave together: X11 does what one program asked in one go before it hears another. */
+  /** The way there and what is pressed leave together, with nothing waited for in between: whoever moves the mouse has next to no time to come between them. */
   private button(meant: number, downs: readonly boolean[], at?: Point): void {
     const { calls, screen: { display } } = this;
     const buttons = new Uint8Array(MOST_BUTTONS);

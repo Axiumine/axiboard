@@ -58,7 +58,8 @@ test('the letter of a shortcut is looked for in the layout in use, and none is p
   hands.key('a', false);
   hands.key('main', false);
   assert.deepEqual(world.log.splice(0), ['Control_L down', 'a down', 'q up', 'Control_L up']);
-  choose({ 9: 'aAфФ', 10: 'bBиИ', 15: 'qQйЙ' });
+  // A layout with other Latin letters, but not this one.
+  choose({ 9: 'aAyY', 10: 'bBxX', 15: 'qQèÈ' });
   world.mask = 1 << 13;
   assert.throws(() => { hands.key('a', true); }, /no key for a/);
   hands.ready(new Set('a'));
@@ -69,6 +70,23 @@ test('the letter of a shortcut is looked for in the layout in use, and none is p
   world.log.length = 0;
   hands.key('enter', true);
   assert.deepEqual(world.log, ['Return down']);
+});
+
+test('in a layout without Latin letters a shortcut is that of the first that has them, where every program agrees which key that is', () => {
+  // By their numbers: 38 is A and 24 Q on a keyboard of the United States, by which some programs go here.
+  const { koffi, world, choose } = fakeX11Hands({ keyboard: { 24: 'qQйЙ', 38: 'aAфФ', 54: 'cCсС' } });
+  const hands = new X11Hands(koffi);
+  world.mask = 1 << 13;
+  hands.key('c', true);
+  hands.key('a', true);
+  hands.key('enter', true);
+  assert.deepEqual(world.log.splice(0), ['Return down']);
+  assert.equal(world.typed, 'сф');
+  choose({ 24: 'aAйЙ', 38: 'qQфФ' });
+  assert.throws(() => { hands.key('a', true); }, /no key for a/);
+  for (const none of ['z', 'è']) assert.throws(() => { hands.key(none, true); }, { message: `This keyboard has no key for ${none}` });
+  choose({ 24: 'йЙйЙ', 38: 'фФфФ', 54: 'сСсС' });
+  assert.throws(() => { hands.key('c', true); }, /no key for c/);
 });
 
 test('a button and the wheel go with their place, with nothing asked of X11 in between', () => {
@@ -269,9 +287,26 @@ test('the window under a point is the one a click goes to, however deep, and the
   const hands = new X11Hands(koffi);
   assert.deepEqual(hands.under({ x: 120.4, y: 120 }), { id: '21', app: 'Mail', title: '', pid: 41 });
   assert.equal(hands.under({ x: 900, y: 900 }), null);
+  windows[21].goes = true;
+  assert.equal(hands.under({ x: 120, y: 120 }).id, '21', 'one that closes meanwhile is still what was there');
   delete windows[20];
   delete windows[21];
   assert.equal(hands.under({ x: 120, y: 120 }).app, 'Numbers');
+});
+
+test('what is dragged goes along under the mouse as a window of its own: the one under it is told, which it would fall on', () => {
+  const windows = {
+    7: program('Numbers', 40, BIG), 8: program('Mail', 41, { x: 100, y: 0, width: 300, height: 300 }), 9: program('Notes', 42, BIG, { isHidden: true }), 10: program('Other', 43, { x: 700, y: 0, width: 9, height: 9 }),
+    30: program('Numbers', 40, { x: 190, y: 90, width: 20, height: 20 }), 31: program('Numbers', 40, { x: 190, y: 90, width: 20, height: 20 }),
+  };
+  const { koffi, atomsOf } = fakeX11Hands({ root: { _NET_CLIENT_LIST_STACKING: [7, 8, 9, 10] }, windows });
+  for (const id of [30, 31]) windows[id].properties._NET_WM_WINDOW_TYPE = atomsOf('_NET_WM_WINDOW_TYPE_DND');
+  const hands = new X11Hands(koffi);
+  assert.equal(hands.under({ x: 200, y: 100 }).id, '8');
+  windows[8].area = undefined;
+  assert.equal(hands.under({ x: 200, y: 100 }).id, '7');
+  delete windows[7];
+  assert.equal(hands.under({ x: 200, y: 100 }), null);
 });
 
 test('a menu is of its program: by its own name, or by its process', () => {
@@ -342,13 +377,74 @@ test('who has the keys is asked of X11 itself: what a window manager says is in 
 
 test('when something has every key for itself nobody is in front', () => {
   const windows = { 7: program('Numbers', 40, BIG) };
-  const { koffi, world } = fakeX11Hands({ root: { _NET_CLIENT_LIST_STACKING: [7], _NET_ACTIVE_WINDOW: [7] }, windows });
+  const { koffi, world, take } = fakeX11Hands({ root: { _NET_CLIENT_LIST_STACKING: [7], _NET_ACTIVE_WINDOW: [7] }, windows });
   const hands = new X11Hands(koffi);
-  world.isTaken = true;
+  take(true);
   assert.equal(hands.front(), null);
-  world.isTaken = false;
+  take(false);
   assert.equal(hands.front().app, 'Numbers');
   assert.equal(world.grabs, 0, 'and it takes them for no longer than it asks');
+});
+
+test('whether something has every key is tried once, as a program loses its keys for that moment, and again only when they went somewhere', () => {
+  const windows = { 7: program('Numbers', 40, BIG), 8: program('Mail', 41, BIG) };
+  const root = { _NET_CLIENT_LIST_STACKING: [7, 8], _NET_ACTIVE_WINDOW: [7] };
+  const { koffi, world, take } = fakeX11Hands({ root, windows });
+  const hands = new X11Hands(koffi);
+  for (let time = 0; time < 5; time += 1) assert.equal(hands.front().app, 'Numbers');
+  assert.deepEqual([world.tries, world.watched], [1, [7]]);
+  take(true);
+  assert.equal(hands.front(), null);
+  assert.equal(hands.front(), null);
+  take(false);
+  assert.equal(hands.front().app, 'Numbers');
+  assert.equal(world.tries, 4);
+  root._NET_ACTIVE_WINDOW = [8];
+  assert.equal(hands.front().app, 'Mail');
+  assert.deepEqual([world.tries, world.watched], [5, [8]]);
+  // Something else took them right after the try.
+  root._NET_ACTIVE_WINDOW = [7];
+  world.afterTry = () => { take(true); };
+  assert.equal(hands.front(), null);
+});
+
+test('a window that comes after one that is gone may have its number, and is another', () => {
+  const windows = { 7: program('Numbers', 40, BIG) };
+  const { koffi, world, close } = fakeX11Hands({ root: { _NET_CLIENT_LIST_STACKING: [7], _NET_ACTIVE_WINDOW: [7] }, windows });
+  const hands = new X11Hands(koffi);
+  hands.front();
+  close();
+  assert.equal(hands.front().app, 'Numbers');
+  assert.deepEqual([world.tries, world.watched], [2, [7]]);
+});
+
+test('without a window that has the keys it is tried each time, as nothing tells when they go', () => {
+  const { koffi, world } = fakeX11Hands({ focus: 1 });
+  const hands = new X11Hands(koffi);
+  assert.deepEqual([hands.front(), hands.front(), world.tries, world.watched], [null, null, 2, []]);
+});
+
+test('a menu that is open has every key: it is in front, whichever program it is of, and neither a hint nor what is Axiboard\'s own is one', () => {
+  const small = { x: 0, y: 0, width: 100, height: 100 };
+  const windows = { 20: { properties: {}, area: BIG }, 21: program('Numbers', 40, BIG, { inside: 20 }), 30: program('Numbers', 40, small), 31: program('Numbers', 40, small), 32: program('Frame', 1, small), 33: program('Gone', 40, undefined), 35: program('Openbox', 9, { x: -100, y: -100, width: 1, height: 1 }) };
+  const { koffi, take, atomsOf } = fakeX11Hands({ root: { _NET_CLIENT_LIST_STACKING: [21], _NET_ACTIVE_WINDOW: [21] }, windows });
+  const hands = new X11Hands(koffi, { ours: [1] });
+  windows[31].properties._NET_WM_WINDOW_TYPE = atomsOf('_NET_WM_WINDOW_TYPE_TOOLTIP');
+  take(true);
+  // Each lies over the one before: a menu that is covered is not the one that is open.
+  assert.equal(hands.front(), null);
+  windows[31].area = { x: 200, y: 0, width: 100, height: 100 };
+  windows[32].area = { x: 400, y: 0, width: 100, height: 100 };
+  assert.deepEqual(hands.front(), { id: '30', app: 'Numbers', title: '', pid: 40, isMenu: true });
+  windows[34] = program('Dmenu', 60, { x: 0, y: 0, width: 1600, height: 200 });
+  assert.equal(hands.front().app, 'Dmenu');
+  // What is dragged by a program that took the keys for it.
+  windows[34] = program('Numbers', 40, { x: 0, y: 0, width: 10, height: 10 });
+  windows[34].properties._NET_WM_WINDOW_TYPE = atomsOf('_NET_WM_WINDOW_TYPE_DND');
+  assert.equal(hands.front().id, '34');
+  delete windows[34];
+  delete windows[30];
+  assert.equal(hands.front(), null, 'a window of the window manager is no menu');
 });
 
 test('a window is brought to the front by the window manager, asked as a pager asks', () => {

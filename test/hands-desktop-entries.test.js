@@ -35,13 +35,17 @@ test('a program is known by the name of its entry, by the class it says its wind
   assert.deepEqual(of(''), []);
 });
 
-test('two entries of one program are both true, and one that says nothing is none', (t) => {
+test('two entries of one program are both true, but its settings alone do not make it the settings, and one that says nothing is none', (t) => {
   const home = entries(t, {
     'applications/one.desktop': entry('Exec=thing', 'Categories=Utility;'), 'applications/two.desktop': entry('Exec=thing --settings', 'Categories=Settings;'),
+    'applications/panel.desktop': entry('Exec=panel', 'Categories=Settings;Qt;'), 'applications/panel-network.desktop': entry('Exec=panel network', 'Categories=Settings;'),
+    'applications/shell.desktop': entry('Exec=shell', 'Categories=Utility;'), 'applications/shell-window.desktop': entry('Exec=shell -w', 'Categories=TerminalEmulator;'),
     'applications/three.desktop': entry('Exec='), 'applications/notes.txt': entry('Exec=thing', 'Categories=IDE;'), 'applications/odd.desktop/x': '',
   });
   const of = categoriesOfPrograms({ XDG_DATA_HOME: home, XDG_DATA_DIRS: path.join(home, 'none') });
-  assert.deepEqual(of('thing').toSorted(), ['Settings', 'Utility']);
+  assert.deepEqual(of('thing'), ['Utility']);
+  assert.deepEqual(of('panel').toSorted(), ['Qt', 'Settings', 'Settings']);
+  assert.deepEqual(of('shell').toSorted(), ['TerminalEmulator', 'Utility']);
   assert.deepEqual(of('three'), []);
 });
 
@@ -50,4 +54,15 @@ test('without the variables of the desktop the usual folders are read', (t) => {
   const of = categoriesOfPrograms({ HOME: home });
   assert.deepEqual([of('zeta-numbers'), of('ZetaMail')], [['Office'], ['Email']]);
   assert.deepEqual(categoriesOfPrograms({})('zeta-numbers'), []);
+});
+
+test('the entries are read when they are first asked for, not before: what comes after hands that died has to let go at once', (t) => {
+  const home = entries(t, { 'applications/one.desktop': entry('Categories=Office;') });
+  const read = t.mock.method(fs, 'readdirSync');
+  const of = categoriesOfPrograms({ XDG_DATA_HOME: home, XDG_DATA_DIRS: path.join(home, 'none') });
+  assert.equal(read.mock.callCount(), 0);
+  assert.deepEqual([of('one'), of('one')], [['Office'], ['Office']]);
+  const times = read.mock.callCount();
+  of('two');
+  assert.equal(read.mock.callCount(), times);
 });

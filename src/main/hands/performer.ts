@@ -60,8 +60,8 @@ class Cut extends Error {
 const isMeant = (target: Target, on: On): boolean =>
   target.app === on.app && (target.id === on.id || (target.isMenu === true && (target.of === undefined || target.of === on.id)));
 
-/** The places the mouse can be at are pixels. */
-const isAt = (pointer: Point, { x, y }: Point): boolean => Math.abs(pointer.x - x) <= 1 && Math.abs(pointer.y - y) <= 1;
+/** The places the mouse can be at are pixels, and it is sent to the nearest. */
+const isAt = (pointer: Point, { x, y }: Point): boolean => pointer.x === Math.round(x) && pointer.y === Math.round(y);
 const between = (from: Point, to: Point, part: number): Point => ({ x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part });
 
 /** A text in parts, each with no more different letters than that. */
@@ -186,7 +186,7 @@ export class Performer {
 
   /**
    * Where the mouse is now nothing may be dropped, whoever took it there: it is let go of where it was taken, or else at the last place
-   * that is still that window's. Not with Escape, which goes to whatever has the keyboard. The mouse then is again where they have it.
+   * that is still that window's. With none, what is dragged is given up first. The mouse then is again where they have it.
    */
   private dropBack(places: readonly Point[], on: On): void {
     const { native } = this.deps;
@@ -195,8 +195,18 @@ export class Performer {
       const there = native.under(place);
       return there !== null && isMeant(there, on);
     });
+    const [first, last = first] = places;
+    if (!back && last !== first) this.giveUp(on);
     this.letGo(back);
     if (back && !isAt(theirs, back)) native.moveTo(theirs);
+  }
+
+  /** With Escape, as the user would, and only when that window would hear it: in a question of the system it would be an answer. */
+  private giveUp(on: On): void {
+    const { native } = this.deps;
+    const front = native.front();
+    if (!front || !isMeant(front, on)) return;
+    tryAll([true, false].map(down => () => { native.key('escape', down); }));
   }
 
   private async scroll(at: Point, by: number, on: On): Promise<void> {

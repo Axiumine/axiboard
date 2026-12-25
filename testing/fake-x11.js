@@ -7,15 +7,16 @@
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Area */
 /** `goes`: it closes after its size was read. `inside`: the window it is in, when that is not the whole screen; one with a higher number is over the others. */
-/** @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean, inside?: number }} FakeWindow */
+/** @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean, inside?: number, isHidden?: boolean }} FakeWindow */
 /** @typedef {number | bigint} Id */
 /** What the caller has room for, filled in. @typedef {number[]} Out */
 /** @typedef {[display: string, id: Id, atom: Id, from: number, length: number, remove: number, wanted: Id, type: Out, format: Out, count: Out, left: Out, data: { bytes: number[] | Buffer }[]]} PropertyArgs */
 /** @typedef {[display: string, id: Id, root: Out, x: Out, y: Out, width: Out, height: Out]} GeometryArgs */
-/** @typedef {[display: string, id: Id, root: Out, parent: Out, children: unknown[]]} TreeArgs */
+/** @typedef {[display: string, id: Id, root: Out, parent: Out, children: unknown[], count: Out]} TreeArgs */
 /** @typedef {[display: string, id: Id, to: Id, fromX: number, fromY: number, x: Out, y: Out, child: Out]} PlaceArgs */
 
 const ROOT = 1;
+const SCREEN = { x: 0, y: 0, width: 1600, height: 1000 };
 
 /** @param {Area} area @param {number} x @param {number} y */
 const holds = (area, x, y) => x >= area.x && y >= area.y && x < area.x + area.width && y < area.y + area.height;
@@ -33,7 +34,7 @@ function fakeX11(server, more = {}) {
   /** @param {number} id */
   const propertiesOf = id => (id === ROOT ? server.root : server.windows[id]?.properties);
   /** @param {number | bigint} id */
-  const areaOf = id => server.windows[Number(id)]?.area;
+  const areaOf = id => (Number(id) === ROOT ? SCREEN : server.windows[Number(id)]?.area);
 
   /** @type {Record<string, Function>} */
   const xlib = {
@@ -58,10 +59,21 @@ function fakeX11(server, more = {}) {
       return 0;
     },
     XGetInputFocus: (/** @type {string} */ _display, /** @type {Out} */ focused) => { focused[0] = server.focus ?? Number(server.root._NET_ACTIVE_WINDOW?.[0] ?? 0); return 1; },
-    XQueryTree: (/** @type {TreeArgs} */ ...[, id, , parent, children]) => {
+    XQueryTree: (/** @type {TreeArgs} */ ...[, id, , parent, children, count]) => {
       const window = server.windows[Number(id)];
       parent[0] = window?.inside ?? ROOT;
+      if (Number(id) === ROOT) {
+        const inside = Object.entries(server.windows).flatMap(([each, { inside: within = ROOT }]) => (within === ROOT ? [Number(each)] : []));
+        count[0] = inside.length;
+        children[0] = inside.length ? { bytes: inside } : null;
+        return 1;
+      }
       children[0] = window?.inside ? { bytes: [] } : null;
+      return window ? 1 : 0;
+    },
+    XGetWindowAttributes: (/** @type {string} */ _display, /** @type {Id} */ id, /** @type {Uint8Array} */ told) => {
+      const window = server.windows[Number(id)];
+      if (window) new DataView(told.buffer).setInt32(92, window.isHidden ? 0 : 2, true);
       return window ? 1 : 0;
     },
     XGetGeometry: (/** @type {GeometryArgs} */ ...[, id, , , , width, height]) => {
@@ -73,6 +85,7 @@ function fakeX11(server, more = {}) {
     },
     XTranslateCoordinates: (/** @type {PlaceArgs} */ ...[, id, to, fromX, fromY, x, y, child]) => {
       if (id === ROOT) {
+        if (server.windows[Number(to)]?.goes) return 0;
         const over = Object.entries(server.windows).filter(([, { inside = ROOT, area }]) => inside === Number(to) && area && holds(area, fromX, fromY));
         child[0] = Number(over.at(-1)?.[0] ?? 0);
         return 1;

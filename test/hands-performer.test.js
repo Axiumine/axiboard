@@ -129,6 +129,22 @@ test('a drag that would end on another program goes back to where it began', asy
   assert.deepEqual(world.log.slice(-4), ['to 50,0', 'to 0,0', 'left up', 'to 50,0']);
 });
 
+test('a drag with no place left to let go of it at is given up with Escape, when that is who would hear it', async (t) => {
+  const { world, act } = performing(t);
+  for (const [front, isGivenUp] of [[NUMBERS, true], [{ ...NUMBERS, id: '12', isMenu: true }, true], [null, false], [{ ...NUMBERS, id: '12' }, false], [MAIL, false]]) {
+    world.log.length = 0;
+    world.at = () => NUMBERS;
+    world.onDo = (what) => { if (what === 'to 40,0') { world.at = () => MAIL; world.front = front; } };
+    assert.deepEqual(await act(DRAG), { done: false, why: 'other', did: 1, app: 'Mail' });
+    assert.deepEqual(world.log.slice(world.log.indexOf('to 40,0') + 1), [...(isGivenUp ? ['escape down', 'escape up'] : []), 'left up'], String(front?.app));
+  }
+  world.at = () => NUMBERS;
+  world.log.length = 0;
+  world.onDo = (what) => { if (what === 'left down') world.at = () => MAIL; };
+  await act(CLICK);
+  assert.deepEqual(world.log.slice(-2), ['left down', 'left up'], 'a click drags nothing');
+});
+
 test('somebody at the mouse ends it at once: what it drags is dropped where it was taken, and the mouse is theirs again', async (t) => {
   const { world, act, told } = performing(t);
   const take = () => { world.onDo = (what) => { if (what === 'to 50,0') { world.touches = 1; world.pointer = { x: 900, y: 900 }; } }; };
@@ -137,7 +153,7 @@ test('somebody at the mouse ends it at once: what it drags is dropped where it w
   assert.deepEqual(world.log.splice(0).slice(-4), ['to 50,0', 'to 0,0', 'left up', 'to 900,900']);
   assert.equal(told.touched, 0, 'the answer says it');
   // Where it was taken another window is now; then nowhere is it that window's any more.
-  for (const [isOurs, end] of [[({ x }) => x === 50, ['to 50,0', 'left up', 'to 900,900']], [() => false, ['to 40,0', 'to 50,0', 'left up']]]) {
+  for (const [isOurs, end] of [[({ x }) => x === 50, ['to 50,0', 'left up', 'to 900,900']], [() => false, ['escape down', 'escape up', 'left up']]]) {
     t.mock.method(world, 'at', at => (world.log.at(-1) === 'to 50,0' && !isOurs(at) ? null : NUMBERS));
     take();
     world.touches = 0;
@@ -177,7 +193,8 @@ test('nothing is pressed where the mouse did not come: past the edge of the disp
     assert.deepEqual(await act(doing), { done: false, why: 'other', did }, doing.act);
   }
   assert.deepEqual(world.log.filter(what => /wheel/.test(what)), []);
-  assert.deepEqual(await act({ ...CLICK, at: { x: 100.6, y: 20 } }), { done: true });
+  assert.deepEqual(await act({ ...CLICK, at: { x: 100.4, y: 20 } }), { done: true });
+  assert.equal((await act({ ...CLICK, at: { x: 101, y: 20 } })).why, 'other', 'nor one pixel beside it');
 });
 
 test('what cannot be let go of keeps nothing else down', async (t) => {

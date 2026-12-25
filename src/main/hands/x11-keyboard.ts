@@ -29,6 +29,10 @@ export interface LetterKey { code: number; shift: boolean }
 const MOST_SPARE = 24;
 const LAYOUTS = 2;
 
+/** Where the letters are on a keyboard of the United States, by the number of the first key of each row. */
+const ROWS: readonly (readonly [first: number, letters: string])[] = [[24, 'qwertyuiop'], [38, 'asdfghjkl'], [52, 'zxcvbnm']];
+const AMERICAN = new Map(ROWS.flatMap(([first, letters]) => Array.from(letters, (letter, at) => [letter, first + at] as const)));
+
 const POINTER = 'void *';
 const areNumbers = (value: unknown): value is BigUint64Array => value instanceof BigUint64Array;
 
@@ -89,9 +93,21 @@ export class X11Keyboard {
     return missing.length > 0;
   }
 
-  /** The key of the user's own that writes this letter by itself; null when there is none. One that is lent to it is no key of a shortcut: some programs know those by their place. */
+  /**
+   * The key of the user's own that writes this letter by itself; null when there is none. One that is lent to it is no key of a shortcut: some
+   * programs know those by their place. While a layout without Latin letters is in use, such as the Russian one, some programs take the letter
+   * of the first that has them, and others that of a keyboard of the United States: it is only a key that is the same in both.
+   */
   codeOfLetter(letter: string, layout: number): number | null {
-    return layout < LAYOUTS ? this.codeOf(keysymOf(letter), layout) : null;
+    if (layout >= LAYOUTS) return null;
+    if (this.hasLatin(layout)) return this.codeOf(keysymOf(letter), layout);
+    const other = Array.from({ length: LAYOUTS }, (_none, at) => at).find(each => this.hasLatin(each));
+    const code = AMERICAN.get(letter) ?? null;
+    return other !== undefined && this.codeOf(keysymOf(letter), other) === code ? code : null;
+  }
+
+  private hasLatin(layout: number): boolean {
+    return [...AMERICAN.keys()].some(letter => this.codeOf(keysymOf(letter), layout) !== null);
   }
 
   /** The key that means this by itself in the layout that is in use now. One that all layouts share may be written in the first alone. */

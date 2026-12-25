@@ -33,16 +33,30 @@ function fieldsOf(text: string): Map<string, string> {
 /** The file a program is started from: the first word, which may be in quotes. */
 const programOf = (exec: string): string => path.basename(exec.startsWith('"') ? exec.slice(1, exec.indexOf('"', 1)) : exec.split(' ', 1).join(''));
 
-/** By the letters of its name, what a program says it is for; nothing for one that says none. */
-export function categoriesOfPrograms(env: NodeJS.ProcessEnv): (app: string) => readonly string[] {
-  const found = new Map<string, string[]>();
+/** What each entry of a program says it is for, by the letters of the names it may be known by. */
+function entriesOf(env: NodeJS.ProcessEnv): Map<string, string[][]> {
+  const found = new Map<string, string[][]>();
   const files = foldersOf(env).flatMap(folder => orNothing(() => fs.readdirSync(folder, { recursive: true, encoding: 'utf8' })).filter(file => file.endsWith(END)).map(file => path.join(folder, file)));
   for (const file of files) {
     const fields = fieldsOf(orNothing(() => [fs.readFileSync(file, 'utf8')]).join(''));
     const categories = (fields.get('Categories') ?? '').split(';').filter(Boolean);
     const id = path.basename(file, END);
     const names = new Set([lettersOf(id), lastPartOf(id), lettersOf(fields.get('StartupWMClass') ?? ''), lettersOf(programOf(fields.get('Exec') ?? ''))]);
-    for (const name of names) if (name) found.set(name, [...found.get(name) ?? [], ...categories]);
+    for (const name of names) if (name) found.set(name, [...found.get(name) ?? [], categories]);
   }
-  return app => found.get(lettersOf(app)) ?? [];
+  return found;
+}
+
+/** Many programs have an entry more, for their own settings: only one that is nothing else is the settings of the system. */
+const SETTINGS = 'Settings';
+
+/** By the letters of its name, what a program says it is for; nothing for one that says none. They are read the first time it is asked. */
+export function categoriesOfPrograms(env: NodeJS.ProcessEnv): (app: string) => readonly string[] {
+  let read: Map<string, string[][]> | null = null;
+  return (app) => {
+    read ??= entriesOf(env);
+    const entries = read.get(lettersOf(app)) ?? [];
+    const isSettings = entries.every(categories => categories.includes(SETTINGS));
+    return entries.flat().filter(category => isSettings || category !== SETTINGS);
+  };
 }

@@ -21,6 +21,13 @@ const EVERY_DESKTOP = 0xffffffff;
 /** How many windows may be in one another; a program has a few. */
 const MOST_DEEP = 20;
 const NOT_WINDOWS = ['_NET_WM_WINDOW_TYPE_DOCK', '_NET_WM_WINDOW_TYPE_DESKTOP'];
+/** What is dragged from one program to another, which goes along under the mouse. */
+const DRAGGED = ['_NET_WM_WINDOW_TYPE_DND'];
+/** What lies over the windows and never has the keys. */
+const NOT_MENUS = ['_NET_WM_WINDOW_TYPE_TOOLTIP', '_NET_WM_WINDOW_TYPE_NOTIFICATION'];
+/** What Xlib tells of a window, on 64 bits, and where in it is whether it is shown. */
+const ATTRIBUTES = { bytes: 136, shown: 92 };
+const IS_SHOWN = 2;
 
 type GetProperty = (...args: [display: Pointer, window: Id, name: Id, from: number, most: number, remove: number, wanted: number,
   type: Id[], format: number[], count: Id[], left: Id[], data: (Pointer | null)[]]) => number;
@@ -36,6 +43,7 @@ interface Xlib {
   getGeometry: KoffiFunc<GetGeometry>;
   translate: KoffiFunc<Translate>;
   getTree: KoffiFunc<GetTree>;
+  getAttributes: KoffiFunc<(display: Pointer, window: Id, told: Uint8Array) => number>;
   getFocus: KoffiFunc<(display: Pointer, window: Id[], revert: number[]) => number>;
   free: KoffiFunc<(data: Pointer) => number>;
 }
@@ -61,10 +69,15 @@ function xlibOf(koffi: NativeCalls): Xlib {
     getGeometry: lib.func('XGetGeometry', 'int', [POINTER, 'ulong', out('ulong'), out('int'), out('int'), out('uint'), out('uint'), out('uint'), out('uint')]),
     translate: lib.func('XTranslateCoordinates', 'int', [POINTER, 'ulong', 'ulong', 'int', 'int', out('int'), out('int'), out('ulong')]),
     getTree: lib.func('XQueryTree', 'int', [POINTER, 'ulong', out('ulong'), out('ulong'), out(POINTER), out('uint')]),
+    getAttributes: lib.func('XGetWindowAttributes', 'int', [POINTER, 'ulong', out('uint8')]),
     getFocus: lib.func('XGetInputFocus', 'int', [POINTER, out('ulong'), out('int')]),
     free: lib.func('XFree', 'int', [POINTER]),
   };
 }
+
+const middleOf = ({ x, y, width, height }: Area): Point => ({ x: x + Math.floor(width / 2), y: y + Math.floor(height / 2) });
+
+const holds = ({ x, y, width, height }: Area, at: Point): boolean => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
 
 /** A window, and whose it is. */
 type Owned = Omit<RawWindow, 'area'> & { isMenu?: true; of?: string };
@@ -115,8 +128,25 @@ export class X11Screen {
     const active = this.numbers(this.root, '_NET_ACTIVE_WINDOW')?.at(0);
     if (active !== undefined && active !== client) return null;
     const area = this.areaOf(client);
-    const over = area ? this.pathTo({ x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) }) : [];
+    const over = area ? this.pathTo(middleOf(area)) : [];
     return over.some(id => clients.includes(id)) ? this.owned(client) : this.outside(over, clients) ?? this.owned(client);
+  }
+
+  /** The menu that lies over all others, of whichever program but those of these processes, or what is dragged, for which some programs take the keys; null when there is none. */
+  menu(but: readonly number[]): Owned | null {
+    const clients = this.clients();
+    const screen = this.areaOf(Number(this.root));
+    for (const id of this.childrenOf(this.root).toReversed()) {
+      const area = this.areaOf(id);
+      // One that is not shown, is under another or is kept off the screen, as some programs do, is not what is there.
+      if (!area || !screen || !holds(screen, middleOf(area)) || this.childAt(this.root, middleOf(area)) !== id) continue;
+      const path = this.inside(id, middleOf(area));
+      // The window of a program is in one of the window manager's.
+      if (path.some(each => clients.includes(each)) || this.lists(id, '_NET_WM_WINDOW_TYPE', NOT_MENUS)) continue;
+      const menu = this.ownedMenu(id, path, clients);
+      if (menu.pid === null || !but.includes(menu.pid)) return menu;
+    }
+    return null;
   }
 
   /** What is there and is no window of the window manager's; null for the desktop itself. */
@@ -126,7 +156,7 @@ export class X11Screen {
   }
 
   /** Zero for no window, and one for whichever the mouse is over: neither says who gets the keys. */
-  private focused(): number {
+  focused(): number {
     const focused: Id[] = [0];
     this.xlib.getFocus(this.display, focused, [0]);
     return written(focused);
@@ -144,30 +174,64 @@ export class X11Screen {
   }
 
   private parentOf(id: number): number {
-    const { display, xlib } = this;
-    const parent: Id[] = [0];
-    const children: (Pointer | null)[] = [null];
-    if (!xlib.getTree(display, id, [0], parent, children, [0])) return 0;
-    const [found = null] = children;
+    return this.treeOf(id).parent;
+  }
+
+  /** From the back to the front. */
+  private childrenOf(id: Id): number[] {
+    return this.treeOf(id).children;
+  }
+
+  private treeOf(id: Id): { parent: number; children: number[] } {
+    const { display, koffi, xlib } = this;
+    const [parent, count]: [Id[], number[]] = [[0], [0]];
+    const data: (Pointer | null)[] = [null];
+    if (!xlib.getTree(display, id, [0], parent, data, count)) return { parent: 0, children: [] };
+    const [found = null] = data;
+    const children = found && written(count) ? Array.from(narrowed(koffi.decode(found, 'ulong', written(count)), areNumbers, 'windows of X11'), Number) : [];
     if (found) xlib.free(found);
-    return written(parent);
+    return { parent: written(parent), children };
   }
 
   private clients(): number[] {
     return this.numbers(this.root, '_NET_CLIENT_LIST_STACKING') ?? [];
   }
 
-  /** The windows at a point, each in the one before. */
-  private pathTo({ x, y }: Point): number[] {
+  /** The windows at a point, each in the one before. Of what is dragged, those under it. */
+  private pathTo(point: Point): number[] {
+    const top = this.childAt(this.root, point);
+    return this.inside(top && this.lists(top, '_NET_WM_WINDOW_TYPE', DRAGGED) ? this.below(top, point) : top, point);
+  }
+
+  /** A window, unless it is zero, and those at a point in it. */
+  private inside(outer: number, point: Point): number[] {
     const path: number[] = [];
-    let within: Id = this.root;
-    while (path.length < MOST_DEEP) {
-      const child: Id[] = [0];
-      if (!this.xlib.translate(this.display, this.root, within, Math.round(x), Math.round(y), [0], [0], child) || !written(child)) break;
-      within = written(child);
-      path.push(within);
+    let next = outer;
+    while (next && path.length < MOST_DEEP) {
+      path.push(next);
+      next = this.childAt(next, point);
     }
     return path;
+  }
+
+  /** Zero for none. */
+  private childAt(within: Id, { x, y }: Point): number {
+    const child: Id[] = [0];
+    return this.xlib.translate(this.display, this.root, within, Math.round(x), Math.round(y), [0], [0], child) ? written(child) : 0;
+  }
+
+  private below(top: number, point: Point): number {
+    const all = this.childrenOf(this.root);
+    const isThere = (id: number): boolean => {
+      const area = this.areaOf(id);
+      return area !== null && holds(area, point) && this.isMapped(id) && !this.lists(id, '_NET_WM_WINDOW_TYPE', DRAGGED);
+    };
+    return all.slice(0, all.indexOf(top)).toReversed().find(isThere) ?? 0;
+  }
+
+  private isMapped(id: number): boolean {
+    const told = new Uint8Array(ATTRIBUTES.bytes);
+    return this.xlib.getAttributes(this.display, id, told) !== 0 && new DataView(told.buffer).getInt32(ATTRIBUTES.shown, true) === IS_SHOWN;
   }
 
   private owned(id: number): Owned {

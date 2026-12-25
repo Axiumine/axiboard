@@ -25,7 +25,7 @@ const holdsOne = (name: string, of: readonly string[]): boolean => of.some(brand
 const isOne = (name: string): boolean => holdsOne(lettersOf(name), brands) || words.includes(lettersOf(name)) || words.includes(lastPartOf(name));
 
 /** What a page is called: what follows is the name of the browser. */
-const pageOf = (title: string): string => lettersOf(title.split(/ [-–—|] /u)[0] ?? '');
+const pageOf = (title: string): string => lettersOf(title.replace(/ [-–—|] .*$/su, ''));
 const isPage = (title: string): boolean => holdsOne(lettersOf(title), [...brands, ...inBrowser]) || pages.includes(pageOf(title));
 
 export function isPasswordManager({ app, title, program = '' }: Named): boolean {

@@ -36,6 +36,10 @@ test('words are beside their mark, as wide as their letters may be, and in what 
   assert.ok(short.width < 100);
   assert.ok(label(at, 'x'.repeat(60)).width <= 472);
   for (const place of [{ x: 890, y: 640 }, { x: -50, y: -9 }]) assert.ok(holds(ABOUT, label(place, 'Far away')), JSON.stringify(place));
+  // Below the shape, not on it.
+  assert.deepEqual([
+    { kind: 'circle', at, radius: { width: 30, height: 20 } }, { kind: 'box', area: { ...at, width: 50, height: 40 } }, { kind: 'arrow', from: at, to: { x: 250, y: 100 } }, { kind: 'pointer', at }, { kind: 'step', at, number: 3 },
+  ].map((mark) => { const { x, y } = wordsArea({ ...mark, text: 'Here' }, ABOUT); return [x - at.x, y - at.y]; }), [[0, 28], [0, 48], [0, 8], [16, 8], [20, -12]]);
   assert.equal(extentsOf(drawing([{ kind: 'label', at, text: 'Here' }])).length, 2);
   assert.equal(extentsOf(drawing([{ kind: 'pointer', at, text: 'Here' }])).length, 3);
 });

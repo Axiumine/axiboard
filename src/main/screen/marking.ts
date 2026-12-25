@@ -71,7 +71,7 @@ const holds = (outer: Area, inner: Area): boolean => {
  * user sees. Only the window the drawing is about hides one, where it is in
  * front of it: of any other window nobody knows what it lets through.
  */
-export function isOverOurs(drawn: readonly Area[], windows: readonly SeenWindow[], about: string | null): boolean {
+function isOverOurs(drawn: readonly Area[], windows: readonly SeenWindow[], about: string | null): boolean {
   const front = windows.findIndex(({ id }) => id === about);
   const isHidden = (over: Area, place: number): boolean => windows.slice(front, front + 1).some(({ area }) => front < place && holds(area, over));
   return windows.some(({ isOurs, area }, place) => isOurs && drawn.some((part) => {

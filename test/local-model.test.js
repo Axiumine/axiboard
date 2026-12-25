@@ -56,6 +56,11 @@ test('the connection goes to the number that was checked, and a name is resolved
   const port = ollama.address.split(':')[1];
   assert.equal((await new Ollama({ address: () => `localhost:${port}` }).running())?.version, '0.40.25');
   await assert.rejects(new Ollama({ address: () => `localhost:${port}`, lookup: async () => [{ address: '10.0.0.1', family: 4 }] }).running(), hasCode('elsewhere'));
+  // The first is this computer, so a question sent before the check would reach this Ollama.
+  const before = ollama.seen.length;
+  const mixed = new Ollama({ address: () => `localhost:${port}`, lookup: async () => [...HERE, { address: '10.0.0.1', family: 4 }] });
+  await assert.rejects(mixed.running(), hasCode('elsewhere'));
+  assert.equal(ollama.seen.length, before, 'not even the list of its models is asked');
 });
 
 // --- The names ---

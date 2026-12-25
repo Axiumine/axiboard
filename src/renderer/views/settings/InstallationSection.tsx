@@ -7,6 +7,7 @@ import * as React from 'react';
 import { INSTALLATION_HELP, copyText, installationSummary, stateLabel } from '../../../../shared/src/installation';
 import type { InstallationPart, InstallationRow } from '../../../../shared/src/installation';
 import type { InstallationApi } from '../../../common/ipc/installation-api';
+import { useFirstView } from './first-view';
 
 /** The part of window.api that is there: the page of an old test has none of it. */
 const installationApi = (): Partial<InstallationApi> | undefined => window.api;
@@ -44,20 +45,6 @@ function useInstallation(): { checked: Checked; check: () => Promise<void> } {
     }));
   }, []);
   return { checked, check };
-}
-
-/** Calls `seen` once, when the element first comes into view. */
-function useFirstView(element: React.RefObject<HTMLElement | null>, seen: () => void): void {
-  React.useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined' || !element.current) return undefined;
-    const observer = new IntersectionObserver((entries) => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      seen();
-    });
-    observer.observe(element.current);
-    return () => { observer.disconnect(); };
-  }, [element, seen]);
 }
 
 const MARKS: Readonly<Record<string, string>> = { ok: 'M5 12.5l4.5 4.5L19 7.5', fix: 'M12 5v8.5M12 18.5v.5', unknown: 'M8.5 8.5a3.5 3.5 0 1 1 5 3.2c-1 .5-1.5 1.2-1.5 2.3M12 18.5v.5' };

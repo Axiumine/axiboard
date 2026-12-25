@@ -11,6 +11,7 @@ import { present } from '../../../common/present';
 import { AllowedThinkers } from './AllowedThinkers';
 import { FieldNote } from './FieldNote';
 import type { FieldState } from './field-state';
+import { useTabSeen } from './first-view';
 import { isOff, problemsOf, useCliChoices, useWorkSettings, type ListedHarness, type SaveWork, type WorkSettings } from './who-works';
 
 /** What an empty name shows: an example where there is no list to pick from. */
@@ -104,9 +105,10 @@ function RoleField({ fields, ...props }: Readonly<RoleProps & { fields: FieldSta
 /** `settings` are the global ones as the page opened; `harnesses` the CLIs of the computer. */
 export function WhoWorksSection({ settings, harnesses, fields }: Readonly<{ settings: WorkSettings; harnesses: readonly ListedHarness[]; fields: FieldState }>): React.ReactElement {
   const { values, save } = useWorkSettings(settings, fields);
-  const clis = useCliChoices(harnesses, values);
+  const section = React.useRef<HTMLDivElement>(null);
+  const clis = useCliChoices(harnesses, values, useTabSeen(section));
   return (
-    <div className="settings-section" id="sv-who-works">
+    <div className="settings-section" id="sv-who-works" ref={section}>
       <div className="settings-section-title">Who does the work</div>
       {(['workReasoning', 'workSessions'] as const).map(role => <RoleField key={role} role={role} choice={workChoice(role, values)} clis={clis} save={save} fields={fields} />)}
       <AllowedThinkers />

@@ -2,8 +2,9 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings › Voice › Commands: the models, a download, the try, and what is said when Ollama is not there.
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
-import { beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import type { LocalModelState, ShownModel } from '../../../common/ipc/local-model-api';
+import { stubView } from '../../../../testing/in-view';
 import { partly } from '../../../../testing/stand-in';
 import { fakeVoiceApi } from '../../../../testing/voice-api';
 import { FieldState } from './field-state';
@@ -14,8 +15,10 @@ const model = (name: string, more: Partial<ShownModel> = {}): ShownModel => ({ n
 
 beforeEach(() => {
   voice = fakeVoiceApi();
+  stubView();
   window.api = partly<typeof window.api>(voice.api);
 });
+afterEach(() => { vi.unstubAllGlobals(); });
 
 const afterwards = (run: () => void = () => {}) => act(async () => {
   run();

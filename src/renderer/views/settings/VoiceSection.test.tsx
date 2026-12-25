@@ -3,8 +3,10 @@
 // Settings › Voice: the engines and their downloads, the language, the keys, the microphone, always listening and the try.
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { stubView } from '../../../../testing/in-view';
 import { engine, fakeVoiceApi, OFF } from '../../../../testing/voice-api';
 import { partly } from '../../../../testing/stand-in';
+import type { SpeechEngines } from '../../../common/ipc/listening-api';
 import { present } from '../../../common/present';
 import { FieldState } from './field-state';
 import { VoiceSection } from './VoiceSection';
@@ -23,6 +25,7 @@ beforeEach(() => {
     partly<MediaDeviceInfo>({ kind: 'audiooutput', label: 'Speakers', deviceId: 'c' }),
   ])) });
   vi.stubGlobal('navigator', { platform: 'Linux x86_64', userAgent: 'Linux', mediaDevices: media });
+  stubView();
   window.api = partly<typeof window.api>(voice.api);
   confirm.mockClear().mockReturnValue(true);
   vi.spyOn(window, 'confirm').mockImplementation(confirm);
@@ -106,6 +109,17 @@ describe('the engines', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Install the redistributable');
   });
 
+  test('an answer that comes after a newer one is not shown', async () => {
+    const late: ((engines: SpeechEngines) => void)[] = [];
+    voice.api.getSpeech.mockImplementationOnce(() => new Promise((resolve) => { late.push(resolve); }));
+    voice.engines.engines = [engine('new')];
+    await open();
+    await afterwards(() => { voice.speech.tell(undefined); });
+    await afterwards(() => { late.forEach((answer) => { answer({ unavailable: null, engines: [engine('old')] }); }); });
+    expect(screen.getByRole('group', { name: 'Engine new' })).toBeInTheDocument();
+    expect(screen.queryByRole('group', { name: 'Engine old' })).toBeNull();
+  });
+
   test('a page that is no longer allowed to ask shows none', async () => {
     voice.api.getSpeech.mockResolvedValueOnce(null);
     await open();
@@ -160,6 +174,16 @@ describe('the global shortcut', () => {
     expect(saved()).toEqual([{ voiceShortcut: 'Cmd+Alt+KeyV' }]);
   });
 
+  test('is not the one of a command of the app, and its own first keys are always good', async () => {
+    await open({ voiceShortcut: 'F6' });
+    fireEvent.click(button('Change'));
+    await afterwards(() => { fireEvent.keyDown(window, { key: 'Y', code: 'KeyY', ctrlKey: true, shiftKey: true }); });
+    expect(screen.getByText(/^Ctrl\+Shift\+Y is the shortcut of “.+”: change that one first\.$/)).toBeInTheDocument();
+    expect(saved()).toEqual([]);
+    await afterwards(() => { fireEvent.keyDown(window, { key: 'v', code: 'KeyV', ctrlKey: true, altKey: true }); });
+    expect(saved()).toEqual([{ voiceShortcut: 'Ctrl+Alt+KeyV' }]);
+  });
+
   test('that another app has says so', async () => {
     voice.now.shortcut = { keys: 'Ctrl+Alt+KeyV', isOn: false, problem: 'Another app uses these keys.' };
     await open();
@@ -192,6 +216,16 @@ describe('the microphone', () => {
     media.enumerateDevices = () => Promise.resolve([partly<MediaDeviceInfo>({ kind: 'audioinput', label: 'USB', deviceId: 'd' })]);
     await afterwards(() => { media.dispatchEvent(new Event('devicechange')); });
     expect([...microphone.options].map(({ text }) => text)).toContain('USB');
+  });
+
+  test('that is found after the page was closed is of no use', async () => {
+    const found: ((devices: MediaDeviceInfo[]) => void)[] = [];
+    media.enumerateDevices = () => new Promise((resolve) => { found.push(resolve); });
+    await open();
+    const { options } = screen.getByRole<HTMLSelectElement>('combobox', { name: 'Microphone' });
+    cleanup();
+    await afterwards(() => { found.forEach((tell) => { tell([partly<MediaDeviceInfo>({ kind: 'audioinput', label: 'USB', deviceId: 'd' })]); }); });
+    expect([...options].map(({ text }) => text)).toEqual(['The system’s']);
   });
 
   test('without an engine always listening cannot be turned on, and with one it is a setting', async () => {

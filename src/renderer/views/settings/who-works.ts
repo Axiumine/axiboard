@@ -29,21 +29,22 @@ export function useWorkSettings(initial: WorkSettings, fields: FieldState): { va
   return { values, save };
 }
 
-/** The models Ollama has on this computer: read once, and again when one was downloaded. Without the list, one can still be written. */
-function useLocalModels(): string[] {
+/** The models Ollama has on this computer: read once, when the tab is looked at, and again when one was downloaded. Without the list, one can still be written. */
+function useLocalModels(isSeen: boolean): string[] {
   const [names, setNames] = React.useState<string[]>([]);
   const note = (state: LocalModelState): void => { setNames(state.models.filter(({ isInstalled }) => isInstalled).map(({ name }) => name)); };
   React.useEffect(() => {
+    if (!isSeen) return undefined;
     let isShown = true;
     void Promise.resolve(optionalApi()?.getLocalModel?.()).then((state) => { if (isShown && state) note(state); }).catch(() => undefined);
     return () => { isShown = false; };
-  }, []);
+  }, [isSeen]);
   useIpcEvent(optionalApi()?.onLocalModelChanged, note);
   return names;
 }
 
 /** The CLIs with what can be chosen for each: Codex's models are read once, and a CLI is off as soon as the settings say so. */
-export function useCliChoices(harnesses: readonly ListedHarness[], values: WorkSettings): CliChoices[] {
+export function useCliChoices(harnesses: readonly ListedHarness[], values: WorkSettings, isSeen: boolean): CliChoices[] {
   const [models, setModels] = React.useState<CodexModelAnswer[]>([]);
   React.useEffect(() => {
     let isShown = true;
@@ -51,7 +52,7 @@ export function useCliChoices(harnesses: readonly ListedHarness[], values: WorkS
     void Promise.resolve(optionalApi()?.getCodexModels?.()).then((list) => { if (isShown && isList(list)) setModels(list); }).catch(() => undefined);
     return () => { isShown = false; };
   }, []);
-  const local = useLocalModels();
+  const local = useLocalModels(isSeen);
   const { disabledHarnesses: off } = values;
   const clis = cliChoices(harnesses.map(({ id, enabled }) => ({ id, enabled: isList(off) ? !off.includes(id) : enabled })), models);
   return withLocalModels(clis, local);

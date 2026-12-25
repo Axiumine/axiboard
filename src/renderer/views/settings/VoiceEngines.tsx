@@ -12,8 +12,8 @@ import { confirmOnTarget } from '../../ui/overlay-target';
 
 const BUTTON = 'settings-check-updates-btn';
 
-/** The engines as they are now; null until they are read, and for a page that may not read them. */
-export function useEngines(): SpeechEngines | null {
+/** The engines as they are now; null until they are read, and for a page that may not read them. To read them starts the process of the dictation, so nobody does before the tab was looked at. */
+export function useEngines(isSeen: boolean): SpeechEngines | null {
   const [engines, setEngines] = React.useState<SpeechEngines | null>(null);
   const last = React.useRef(0);
   const read = React.useCallback(async () => {
@@ -21,8 +21,8 @@ export function useEngines(): SpeechEngines | null {
     const now = await optionalApi()?.getSpeech?.();
     if (turn === last.current) setEngines(now ?? null);
   }, []);
-  useIpcEvent(optionalApi()?.onSpeechChanged, () => { void read(); });
-  React.useEffect(() => { void read(); }, [read]);
+  useIpcEvent(optionalApi()?.onSpeechChanged, () => { if (isSeen) void read(); });
+  React.useEffect(() => { if (isSeen) void read(); }, [read, isSeen]);
   return engines;
 }
 
@@ -91,8 +91,8 @@ function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement 
   );
 }
 
-export function VoiceEngines({ use, isAlwaysListening }: Readonly<Pick<EngineProps, 'use' | 'isAlwaysListening'>>): React.ReactElement {
-  const list = useEngines();
+export function VoiceEngines({ use, isAlwaysListening, isSeen }: Readonly<Pick<EngineProps, 'use' | 'isAlwaysListening'> & { isSeen: boolean }>): React.ReactElement {
+  const list = useEngines(isSeen);
   const isAlone = list?.engines.filter(({ state }) => state === 'ready').length === 1;
   return (
     <>

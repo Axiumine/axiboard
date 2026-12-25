@@ -24,7 +24,7 @@ test.each([
   ['one that leaves its place to another', 'ready', true, AGAIN],
 ] as const)('%s', async (_which, other, isAlwaysListening, question) => {
   voice.engines.engines = [engine('a', { state: 'ready', isUsed: true }), engine('b', { state: other })];
-  await act(async () => { render(<VoiceEngines use={() => {}} isAlwaysListening={isAlwaysListening} />); await Promise.resolve(); });
+  await act(async () => { render(<VoiceEngines isSeen use={() => {}} isAlwaysListening={isAlwaysListening} />); await Promise.resolve(); });
   fireEvent.click(within(screen.getByRole('group', { name: 'Engine a' })).getByRole('button', { name: 'Delete' }));
   expect(confirm).toHaveBeenLastCalledWith(question);
   expect(voice.api.deleteSpeechEngine).not.toHaveBeenCalled();

@@ -5,6 +5,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import * as SettingsModel from '../../../../shared/src/settings-model';
+import { stubView } from '../../../../testing/in-view';
 import type { LocalModelState } from '../../../common/ipc/local-model-api';
 import type { CodexModelAnswer } from '../../../common/ipc/types';
 import type { PatchSettingAnswer } from '../../../common/ipc/settings-answers';
@@ -55,8 +56,9 @@ beforeEach(() => {
   api.getLocalModel.mockResolvedValue(null);
   api.patchSetting.mockImplementation((_key, patch) => { saved = { ...saved, ...patch }; return Promise.resolve({ ok: true, settings: saved }); });
   Reflect.set(window, 'api', api);
+  stubView();
 });
-afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); });
+afterEach(() => { cleanup(); Reflect.deleteProperty(window, 'api'); vi.unstubAllGlobals(); });
 
 test('nothing chosen: reasoning on the local model, with an example of its name, and the sessions on their folder\'s settings', async () => {
   await show();

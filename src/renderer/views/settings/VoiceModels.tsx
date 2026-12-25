@@ -13,8 +13,8 @@ const BUTTON = 'settings-check-updates-btn';
 const OLLAMA = 'https://ollama.com/download';
 const inSeconds = new Intl.NumberFormat('en', { style: 'unit', unit: 'second', unitDisplay: 'long', maximumFractionDigits: 1 });
 
-/** What there is now, read again when another model is chosen and when the user comes back to the window, as `ollama` may have changed it meanwhile; null until it is read, and for a page that may not read it. */
-function useLocalModel(chosen: string): { state: LocalModelState | null; read: () => Promise<void> } {
+/** What there is now, read again when another model is chosen and when the user comes back to the window, as `ollama` may have changed it meanwhile; null until it is read, which nobody does before the tab was looked at, and for a page that may not read it. */
+function useLocalModel(chosen: string, isSeen: boolean): { state: LocalModelState | null; read: () => Promise<void> } {
   const [state, setState] = React.useState<LocalModelState | null>(null);
   const last = React.useRef(0);
   const read = React.useCallback(async () => {
@@ -26,12 +26,13 @@ function useLocalModel(chosen: string): { state: LocalModelState | null; read: (
     last.current++;
     setState(now);
   });
-  React.useEffect(() => { void read(); }, [read, chosen]);
+  React.useEffect(() => { if (isSeen) void read(); }, [read, chosen, isSeen]);
   React.useEffect(() => {
+    if (!isSeen) return undefined;
     const again = (): void => { void read(); };
     window.addEventListener('focus', again);
     return () => { window.removeEventListener('focus', again); };
-  }, [read]);
+  }, [read, isSeen]);
   return { state, read };
 }
 
@@ -105,8 +106,8 @@ function TryModel(): React.ReactElement {
   );
 }
 
-export function VoiceModels({ chosen, use }: Readonly<{ chosen: string; use: (name: string) => void }>): React.ReactElement | null {
-  const { state, read } = useLocalModel(chosen);
+export function VoiceModels({ chosen, use, isSeen }: Readonly<{ chosen: string; use: (name: string) => void; isSeen: boolean }>): React.ReactElement | null {
+  const { state, read } = useLocalModel(chosen, isSeen);
   if (!state) return null;
   const canTry = state.isRunning && chosen !== '' && state.problem === null && state.download === null;
   return (

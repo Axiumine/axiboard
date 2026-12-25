@@ -16,6 +16,7 @@ import { platformIsMac } from '../../terminal/platform';
 import { useListening } from '../listening/use-listening';
 import type { FieldState } from './field-state';
 import { FieldNote } from './FieldNote';
+import { useTabSeen } from './first-view';
 import { useSavedSettings, type SavedSettings } from './saved-settings';
 import { Recorder } from './ShortcutRow';
 import { VoiceEngines } from './VoiceEngines';
@@ -31,6 +32,8 @@ interface PartProps {
   listening: ListeningNow | null;
   save: (key: string, value: unknown) => void;
   fields: FieldState;
+  /** The tab was looked at: what costs something to know may be asked for. */
+  isSeen: boolean;
 }
 
 interface VoiceFieldProps { name: string; fields: FieldState; note?: string | null; problem?: string | null; wide?: boolean; children: React.ReactNode }
@@ -107,13 +110,13 @@ function Shortcut({ choices: { shortcut }, listening, save, fields }: Readonly<P
 }
 
 /** The names of the microphones that are connected, but the one that only stands for the system's. */
-function useMicrophones(): string[] {
+function useMicrophones(isSeen: boolean): string[] {
   const [names, setNames] = React.useState<string[]>([]);
   React.useEffect(() => {
     // A page of a test has none.
     const media: Partial<Pick<Navigator, 'mediaDevices'>> = navigator;
     const devices = media.mediaDevices;
-    if (!devices) return undefined;
+    if (!devices || !isSeen) return undefined;
     let isShown = true;
     const read = (): void => {
       void devices.enumerateDevices().then((all) => {
@@ -127,15 +130,15 @@ function useMicrophones(): string[] {
       isShown = false;
       devices.removeEventListener('devicechange', read);
     };
-  }, []);
+  }, [isSeen]);
   return names;
 }
 
 /** macOS gives the permission to the app, and any program of the user can start the app to run a script of its own. */
 const ON_A_MAC = 'Once macOS lets Axiboard use the microphone, a program that a session starts can use it too, through Axiboard. macOS shows an orange dot in the menu bar while any program does.';
 
-function Microphone({ choices: { microphone }, save, fields }: Readonly<PartProps>): React.ReactElement {
-  const names = useMicrophones();
+function Microphone({ choices: { microphone }, save, fields, isSeen }: Readonly<PartProps>): React.ReactElement {
+  const names = useMicrophones(isSeen);
   return (
     <VoiceField name="voiceMicrophone" fields={fields} note={platformIsMac() ? ON_A_MAC : null}>
       <select className="settings-select" aria-label={fieldOf('voiceMicrophone').label} value={microphone} onChange={(event) => { save('voiceMicrophone', event.target.value); }}>
@@ -164,12 +167,14 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
   const { values, save: saveAll } = useSavedSettings(settings, fields);
   const save = (key: string, value: unknown): void => { saveAll(key, { [key]: value }); };
   const listening = useListening();
-  const part = { choices: voiceChoices(values), listening, save, fields };
+  const top = React.useRef<HTMLDivElement>(null);
+  const isSeen = useTabSeen(top);
+  const part = { choices: voiceChoices(values), listening, save, fields, isSeen };
   return (
     <>
-      <div className="settings-section" id="sv-voice-engine">
+      <div className="settings-section" id="sv-voice-engine" ref={top}>
         <div className="settings-section-title">Engine</div>
-        <VoiceField name="voiceEngine" fields={fields} wide><div className="voice-engines"><VoiceEngines isAlwaysListening={part.choices.isAlwaysListening} use={(id) => { save('voiceEngine', id); }} /></div></VoiceField>
+        <VoiceField name="voiceEngine" fields={fields} wide><div className="voice-engines"><VoiceEngines isSeen={isSeen} isAlwaysListening={part.choices.isAlwaysListening} use={(id) => { save('voiceEngine', id); }} /></div></VoiceField>
         <Language {...part} />
       </div>
       <div className="settings-section" id="sv-voice-microphone">
@@ -181,7 +186,7 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
       </div>
       <div className="settings-section" id="sv-voice-commands">
         <div className="settings-section-title">Commands</div>
-        <VoiceField name="voiceModel" fields={fields} wide><div className="voice-engines"><VoiceModels chosen={part.choices.model} use={(name) => { save('voiceModel', name); }} /></div></VoiceField>
+        <VoiceField name="voiceModel" fields={fields} wide><div className="voice-engines"><VoiceModels isSeen={isSeen} chosen={part.choices.model} use={(name) => { save('voiceModel', name); }} /></div></VoiceField>
       </div>
     </>
   );

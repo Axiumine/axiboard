@@ -80,6 +80,11 @@ Open Settings => Open Settings
 Can you show me the notifications? => Open Notifications
 Open the notification settings => Open Settings, Notifications
 Go to the previous session => Open Previous session
+Apri un nuovo progetto => Open New project
+Crea un nuovo progetto => Open New project
+Puoi creare un nuovo file? => Open New untitled file
+Create a new project, please => Open New project
+Make a new file => Open New untitled file
 
 ## Asked
 
@@ -93,6 +98,9 @@ Vai ad Acme => ? Go to Acme API
 Una nuova sessione sarebbe utile domani
 Ieri ho aperto una nuova sessione e non andava
 Non aprire una nuova sessione
+Dividi il lavoro in due sessioni
+Split the page in two
+Crea un nuovo progetto e aggiungi un todo
 Apri una nuova sessione e digli di correggere il parser
 Apri una nuova sessione poi vai al piano
 Mi ha detto di aprire le impostazioni

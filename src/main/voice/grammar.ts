@@ -13,7 +13,7 @@
 import { keysOf } from '../../common/unknown-values';
 import type { Cli } from '../session-control-types';
 import { afterName } from '../speech/wake';
-import { PLACES, TABS, type Place, type SaidTab } from './places';
+import { ACTIONS, MADE, PLACES, TABS, type Place, type SaidTab } from './places';
 import { AROUND, BEFORE, past, phrases, plain, skip, upTo, type Words } from './words';
 
 /** What is found by its name. */
@@ -62,7 +62,8 @@ const LAST = phrases(...AROUND, 'adesso', 'ora', 'subito', 'now', 'right now');
 const CAN_YOU = ['puoi', 'mi puoi', 'potresti', 'mi potresti', 'can you', 'could you', 'would you'];
 const POLITE = phrases(...CAN_YOU, 'vorrei', 'voglio', 'mi', 'I want to', 'I\'d like to', 'I would like to', 'let\'s');
 const OPEN = ['apri', 'aprimi', 'apri pure', 'aprire', 'aprirmi', 'open', 'open up'];
-const START = phrases(...OPEN, 'crea', 'creami', 'creare', 'avvia', 'avviami', 'avviare', 'inizia', 'iniziare', 'fai', 'fammi', 'lancia', 'start', 'begin', 'create', 'make', 'launch');
+const MAKE = ['crea', 'creami', 'creare', 'avvia', 'avviami', 'avviare', 'inizia', 'iniziare', 'fai', 'fammi', 'lancia', 'start', 'begin', 'create', 'make', 'launch'];
+const START = phrases(...OPEN, ...MAKE);
 const GO = phrases(
   ...OPEN, 'vai', 'vai pure', 'andiamo', 'andare', 'portami', 'porti', 'portarmi', 'passa', 'passare', 'torna', 'tornare', 'spostati', 'go', 'go back', 'take me', 'bring me', 'switch', 'jump',
   'mostra', 'mostrami', 'mostri', 'mostrare', 'mostrarmi', 'fammi vedere', 'fai vedere', 'vedere', 'visualizza', 'show', 'show me', 'let me see', 'see', 'display',
@@ -89,7 +90,10 @@ const NEW = phrases('nuova', 'altra', 'vuota', 'new', 'another', 'empty', 'fresh
 const HERE = phrases('qui', 'here', ...each(['in', 'nel', 'per', 'for'], ['questo progetto', 'this project']));
 const WHERE = phrases('in', 'nel', 'nello', 'nella', 'per', 'per il', 'su', 'sul', 'dentro', 'in the', 'on', 'on the', 'for', 'for the', 'inside');
 
-const PLACE_SAID = new Map(PLACES.flatMap(place => place.said.map(said => [plain(said), place] as const)));
+const bySaid = (places: readonly Place[]): ReadonlyMap<string, Place> => new Map(places.flatMap(place => place.said.map(said => [plain(said), place] as const)));
+const PLACE_SAID = bySaid(PLACES);
+/** Whole, with the verb. */
+const ACTION_SAID = bySaid([...ACTIONS, ...MADE.map(place => ({ ...place, said: each(MAKE, place.said) }))]);
 
 /** Without what may be said before a request. */
 function begun(words: Words): Words {
@@ -224,7 +228,8 @@ function readingsOfWords(words: Words): Reading[] {
   const start = past(words, START);
   const go = past(words, GO);
   const session = newSession(start ?? words, start !== null);
-  return [...(session ? startsIn(session) : []), ...(go ? goesTo(go) : [])];
+  const action = ACTION_SAID.get(words.join(' '));
+  return [...(action ? [{ do: 'place', place: action } as const] : []), ...(session ? startsIn(session) : []), ...(go ? goesTo(go) : [])];
 }
 
 /** Every way to read a whole sentence as a command; none when it is not one. */

@@ -65,7 +65,7 @@ async function inProject({ finder }: MeaningDeps, project: Said | undefined, her
 
 async function meantBy(deps: MeaningDeps, reading: Reading, here: string | null): Promise<Meant> {
   switch (reading.do) {
-    case 'place': return sure({ action: `Open ${reading.place.label}`, name: '', where: '', opens: reading.place.command });
+    case 'place': return sure({ action: reading.place.isAction ? reading.place.label : `Open ${reading.place.label}`, name: '', where: '', opens: reading.place.command });
     case 'start': return inProject(deps, reading.project, here, ({ id, name }) => ({
       action: ['New', ...(reading.cli ? [CLI_NAMES[reading.cli]] : []), 'session in'].join(' '), name, where: '', starts: { project: id, ...(reading.cli && { cli: reading.cli }) },
     }));

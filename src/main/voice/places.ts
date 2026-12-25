@@ -12,6 +12,8 @@ export interface Place {
   label: string;
   command: AppCommand;
   said: readonly string[];
+  /** The label says what is done, and nothing is opened by that name. */
+  isAction?: true;
 }
 
 const place = (label: string, id: Extract<AppCommand, { kind: 'command' }>['id'], ...said: string[]): Place => ({ label, command: { kind: 'command', id }, said });
@@ -22,6 +24,24 @@ const settings = (label: string, page: SettingsPage, ...about: string[]): Place 
   label: `Settings, ${label}`, command: { kind: 'settings', page },
   said: about.flatMap(name => [`impostazioni ${name}`, ...OF_ITALIAN.map(of => `impostazioni ${of} ${name}`), `${name} settings`, `settings of ${name}`, `settings for ${name}`]),
 });
+
+const NEW_PROJECT = place('New project', 'new-project', 'nuovo progetto', 'un nuovo progetto', 'un progetto nuovo', 'new project', 'a new project');
+const NEW_FILE = place('New untitled file', 'new-untitled-file', 'nuovo file', 'un nuovo file', 'un file nuovo', 'new file', 'a new file');
+// The app does these and the voice does not, as they start something (app-commands.ts says so, and why). They are
+// known all the same: the user is told, and no model takes them for something else.
+const NEW_TERMINAL: Place = {
+  ...place('New terminal', 'new-terminal', 'nuovo terminale', 'un nuovo terminale', 'terminale nuovo', 'un terminale nuovo', 'un terminale', 'un altro terminale', 'new terminal', 'a new terminal', 'a terminal', 'another terminal'), isAction: true,
+};
+const SPLIT = ['dividi', 'dividi lo schermo', 'dividi la vista', 'dividi la finestra', 'dividi il riquadro', 'split', 'split the screen', 'split the view', 'split the window', 'split the pane'];
+const split = (label: string, id: 'split-right' | 'split-down', ...where: string[]): Place => ({ ...place(label, id, ...SPLIT.flatMap(verb => where.map(one => `${verb} ${one}`))), isAction: true });
+
+/** What is said with a verb of its own, and not with one that opens something. */
+export const ACTIONS: readonly Place[] = [
+  split('Split right', 'split-right', 'a destra', 'verso destra', 'in verticale', 'right', 'to the right', 'vertically'),
+  split('Split down', 'split-down', 'in basso', 'verso il basso', 'sotto', 'in orizzontale', 'down', 'downwards', 'below', 'horizontally'),
+];
+/** What is made as well as opened: "crea un nuovo progetto". A project is a form that the user fills in, a file an empty page. */
+export const MADE: readonly Place[] = [NEW_PROJECT, NEW_FILE, NEW_TERMINAL];
 
 export const PLACES: readonly Place[] = [
   { label: 'Settings', command: { kind: 'settings' }, said: ['impostazioni', 'preferenze', 'impostazioni di Axiboard', 'impostazioni dell\'app', 'settings', 'preferences', 'app settings', 'Axiboard settings'] },
@@ -43,8 +63,7 @@ export const PLACES: readonly Place[] = [
   place('Search', 'search', 'ricerca', 'search'),
   place('Command palette', 'command-palette', 'palette', 'palette dei comandi', 'command palette'),
   place('Task manager', 'task-manager', 'task manager', 'gestione dei task', 'gestore dei task'),
-  place('New project', 'new-project', 'nuovo progetto', 'un nuovo progetto', 'new project', 'a new project'),
-  place('New untitled file', 'new-untitled-file', 'nuovo file', 'un nuovo file', 'un file nuovo', 'new file', 'a new file'),
+  ...MADE,
 ];
 
 /** The tabs there is a name for: Mercurial's and the environment files' are reached from the others. */

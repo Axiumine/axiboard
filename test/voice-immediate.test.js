@@ -9,6 +9,7 @@ const { addSession } = require('../testing/manage-app');
 const { settled } = require('../testing/voice-app');
 const { GIRASOLE, talkingTo } = require('../testing/voice-immediate');
 
+const { whyRefused } = require(srcPaths.file('src/common/shortcuts/app-commands'));
 const { OthersText } = require(srcPaths.file('src/main/voice/answers'));
 const { wordsOf } = require(srcPaths.file('src/main/voice/heard-words'));
 const { TABS } = require(srcPaths.file('src/main/voice/places'));
@@ -88,12 +89,28 @@ test('with a no, no answer or the question taken away, no session starts', async
   assert.deepEqual(app.launches, []);
 });
 
+test('what the app does and the voice does not is told as it is, and no model takes it for something else', async () => {
+  const asked = [];
+  const answer = (command) => { const why = whyRefused(command); return why === null ? { outcome: 'done' } : { outcome: 'refused', why }; };
+  const app = talkingTo({ answer, ask: async (said) => { asked.push(said); } });
+  const came = async (said) => { await app.say(said); const { state, action, outcome } = app.turn(); return [state, action, outcome]; };
+  for (const said of ['Apri un terminale nuovo.', 'apri un nuovo terminale', 'avvia un terminale', 'Open a new terminal', 'can you start a terminal?']) {
+    assert.deepEqual(await came(said), ['failed', 'New terminal', 'The voice does not do this. It starts a terminal.'], said);
+  }
+  for (const said of ['dividi lo schermo a destra', 'Split the screen to the right, please']) assert.deepEqual(await came(said), ['failed', 'Split right', 'The voice does not do this. It starts a session beside the one in front.'], said);
+  for (const said of ['split the view downwards', 'dividi la vista in basso']) assert.deepEqual(await came(said), ['failed', 'Split down', 'The voice does not do this. It starts a session below the one in front.'], said);
+  assert.deepEqual([app.launches, asked], [[], []]);
+  assert.deepEqual(await came('crea un nuovo progetto'), ['done', 'Open New project', 'Done.']);
+  await app.say('dividi il lavoro in due');
+  assert.deepEqual(asked, ['dividi il lavoro in due'], 'the rest is for the model');
+});
+
 test('why it could not be done is told, and never logged with what was said', async () => {
   const app = talkingTo({ voice: { answer: () => ({ error: 'The folder is gone.' }) }, answer: ({ kind }) => (kind === 'settings' ? { outcome: 'refused', why: 'Not now.' } : { outcome: 'no-place' }) });
   await app.say('nuova sessione');
   assert.deepEqual([app.turn().state, app.turn().outcome], ['failed', 'The session did not start. The folder is gone.']);
   await app.say('apri le impostazioni');
-  assert.deepEqual([app.turn().state, app.turn().outcome], ['failed', 'Not now.']);
+  assert.deepEqual([app.turn().state, app.turn().outcome], ['failed', 'The voice does not do this. Not now.']);
   await app.say('vai al piano');
   assert.match(app.turn().outcome, /^It could not be shown now/);
   assert.deepEqual(app.errors, []);

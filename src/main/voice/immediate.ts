@@ -272,7 +272,7 @@ export class Immediate {
   async #open(command: AppCommand): Promise<Change> {
     const answer = await this.#deps.commands.run(command);
     if (answer.outcome === 'done') return { state: 'done', outcome: 'Done.' };
-    return { state: 'failed', outcome: answer.outcome === 'refused' ? answer.why : 'It could not be shown now: there is nothing here to do it on, or something is open that waits for you.' };
+    return { state: 'failed', outcome: answer.outcome === 'refused' ? `The voice does not do this. ${answer.why}` : 'It could not be shown now: there is nothing here to do it on, or something is open that waits for you.' };
   }
 
   /** As many as the user asks for: only a model has a limit. One that makes a worktree is asked about, as it changes the repository. */

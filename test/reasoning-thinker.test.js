@@ -104,3 +104,9 @@ test('what goes wrong is told in words for the user; what nobody foresaw is not 
 test('the language of a text, by its small words', () => {
   assert.deepEqual([TASK, 'Write the tests of the page', 'npm test', 'Usa the file in the src folder con la build', ''].map(languageOf), ['it', 'en', null, null, null]);
 });
+
+test('a session in a project that was not listed is asked for as it was named: there is none by that name', async () => {
+  const world = thinkerWith(planSaid({ steps: [step({ sessions: [session('p9', 'Scrivi i test')] })] }));
+  const { content } = await world.plan();
+  assert.equal(content.steps[0].sessions[0].project, 'p9');
+});

@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { planSaid, resolve, step } = require('../testing/reasoning');
 
-const { boardPlan } = require(srcPaths.file('src/main/reasoning/board-view'));
+const { boardPlan, waitsOn } = require(srcPaths.file('src/main/reasoning/board-view'));
 const { explainMessage, explainSystem, explanationIn } = require(srcPaths.file('src/main/reasoning/explain'));
 const { PlanProposals } = require(srcPaths.file('src/main/manage/plan-proposals'));
 const { planContent } = require(srcPaths.file('src/main/manage/plan-content'));
@@ -71,4 +71,13 @@ test('an app that Axiboard never uses is said before the yes, with why, and afte
   plans.approve(plans.current(), 'do-it');
   assert.equal(view().note, 'Axiboard never uses this app. Do this one yourself, then press Done.');
   plans.stop();
+});
+
+test('what there is for the user on the board has a name, that changes with it', () => {
+  const on = (plan, more = {}) => waitsOn({ thinking: null, problem: null, plan, ...more });
+  const plan = (state, ...steps) => ({ id: 'p', revision: 2, state, steps });
+  assert.deepEqual([waitsOn(null), on(null), on(null, { thinking: { since: 5 } }), on(null, { problem: 'No.' })], [null, null, 'thinking since 5', 'problem: No.']);
+  assert.deepEqual(['proposed', 'expired', 'done', 'stopped', 'paused'].map(state => on(plan(state))), ['p 2 proposed', 'p 2 expired', 'p 2 done', null, null]);
+  const at = (state, isYours) => ({ id: 's1', state, isYours });
+  assert.deepEqual([at('running', false), at('waiting', true), at('failed', false)].map(each => on(plan('approved', each))), [null, 'p s1 waiting', 'p s1 failed']);
 });

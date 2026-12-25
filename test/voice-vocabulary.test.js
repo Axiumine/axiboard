@@ -91,6 +91,11 @@ test('a step taken out of the plan, by its number', () => {
   ]) assert.equal(controlIn(phrase), null, phrase);
 });
 
+test('a step explained, by its number', () => {
+  for (const [phrase, step] of [['spiega meglio il passo 2', 2], ['spiegami il passo due', 2], ['Explain step 3.', 3], ['explain step 3 better', 3], ['ok, spiega il passo 2 per favore', 2]]) assert.deepEqual(controlIn(phrase), { kind: 'explain-step', step }, phrase);
+  for (const phrase of ['spiega il passo', 'spiega il passo 2 e fallo', 'non spiegare il passo 2', 'explain the steps']) assert.equal(controlIn(phrase), null, phrase);
+});
+
 test('one of a list, by its place or its number', () => {
   for (const [phrase, place] of [
     ['la prima', 1], ['La seconda.', 2], ['il terzo', 3], ['ok, la seconda', 2], ['la seconda, grazie', 2], ['la numero tre', 3], ['quella numero 2', 2], ['numero due', 2], ['la 2', 2],

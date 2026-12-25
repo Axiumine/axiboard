@@ -293,3 +293,9 @@ test('a task that is thought through takes the room of what was said before and 
   await heard.board.tell(null);
   expect(all('.voice-changes')).toHaveLength(1);
 });
+
+test('what is shown elsewhere needs no words under its name', async () => {
+  turns = [turn(1, { action: 'Think it through', outcome: '' })];
+  await open();
+  expect([texts('.voice-action'), texts('.voice-outcome')]).toEqual([['Think it through'], ['']]);
+});

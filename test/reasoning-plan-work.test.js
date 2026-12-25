@@ -19,11 +19,12 @@ const withSessions = (...prompts) => step({ sessions: prompts.map(prompt => ({ p
 
 /** A plan in the hands of PlanWork. `end(id, state)` ends the work of a session; `refuses` is thrown by the next start. */
 function working(...steps) {
-  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], isScreenReady: false, onScreen: [], screen: '' };
+  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], isScreenReady: false, hasScreen: true, onScreen: [], screen: '' };
   const ofStep = new Map();
   const plans = new PlanProposals({ changed: plan => work.follow(plan) });
+  const screen = { isReady: () => world.isScreenReady, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); return world.screen; } };
   const work = new PlanWork({
-    plans, screen: { isReady: () => world.isScreenReady, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); return world.screen; } }, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
+    plans, get screen() { return world.hasScreen ? screen : undefined; }, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
     sessions: {
       startThoseOf: async (approved) => {
         plans.check(approved);
@@ -170,4 +171,13 @@ test('an app that is never used leaves its step to the user, also where the app 
   assert.deepEqual([world.onScreen, world.states()], [[], ['waiting']]);
   assert.equal(world.work.stepDone(), true);
   assert.equal(world.plans.current().state, 'done');
+});
+
+test('where the app can no longer use the screen when the sessions of a step are done, the step fails with why', async () => {
+  const world = working(step({ text: 'disegna', apps: ['Figma'], sessions: [{ project: 'App', prompt: 'a' }] }));
+  world.isScreenReady = true;
+  await world.approve();
+  world.hasScreen = false;
+  await world.end('a', 'idle');
+  assert.deepEqual([world.states(), world.note()], [['failed'], 'Axiboard cannot use the screen now.']);
 });

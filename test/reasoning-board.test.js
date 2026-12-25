@@ -226,3 +226,15 @@ test('what is over goes with the window; what is not over stays', async () => {
   world.board.windowClosed();
   assert.equal(world.board.view(), null);
 });
+
+test('closed with nothing on it, or with what is over, it is cleared; what goes on stays', async () => {
+  const world = boardWith();
+  world.board.windowClosed();
+  assert.equal(world.board.view(), null);
+  await world.planned();
+  world.board.windowClosed();
+  assert.equal(world.board.view().plan.state, 'proposed');
+  world.plans.stop();
+  world.board.windowClosed();
+  assert.equal(world.board.view(), null);
+});

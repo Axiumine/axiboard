@@ -45,7 +45,7 @@ const TEXTS = /"(?:[^"\\]|\\.)*"/g;
 /** Whether it is made of the components above alone: no action (@) and nothing that is typed or toggled ($). */
 function onlyShows(source: string): boolean {
   const code = source.replace(TEXTS, '""');
-  const named = code.split('(').slice(0, -1).map(before => before.trimEnd().split(/\W/).at(-1) ?? '');
+  const named = code.split('(').slice(0, -1).map(before => before.trimEnd().replace(/^[\s\S]*\W/, ''));
   return !/[@$]/.test(code) && named.every(name => SHOWS.includes(name));
 }
 const FENCE = '```';

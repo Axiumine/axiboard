@@ -16,7 +16,7 @@ function Session({ session: { details, sessionId, state }, act }: Readonly<{ ses
     <li className="voice-session">
       {sessionId ? (
         <div className="voice-session-now">
-          <span className={`voice-state voice-state--${state}`}>{SESSION_STATES[state ?? ''] ?? state}</span>
+          <span className={`voice-state voice-state--${state}`}>{SESSION_STATES[String(state)] ?? state}</span>
           <button type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'open-session', sessionId }); }}>Open</button>
         </div>
       ) : null}

@@ -95,8 +95,8 @@ export class PlanWork {
   /** The first step that is not done, while the plan is being carried out. */
   #next(plan: PlanView): (PlanView['steps'][number] & { isYours: boolean }) | null {
     if (plan.state !== 'approved') return null;
+    // With all of them done it is no longer approved, but done.
     const at = plan.steps.findIndex(({ state }) => state !== 'done');
-    if (at < 0) return null;
     const step = present(plan.content.steps[at], 'a step of the plan');
     return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || (step.apps.length ? !this.canUseScreen() || neverOf(step.apps).length > 0 : !step.sessions.length) };
   }

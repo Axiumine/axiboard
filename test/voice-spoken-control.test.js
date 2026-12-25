@@ -332,3 +332,26 @@ test('a yes to a plan that waited too long is told so; once the board is cleared
   app.voice.board.board.windowClosed();
   assert.equal(await app.say('fallo tu'), null);
 });
+
+test('a step is explained by its number, when the plan has it', async (t) => {
+  const app = speaking(t);
+  assert.equal(await app.say('spiega meglio il passo 2'), null, 'no plan');
+  app.propose(PLAN);
+  assert.deepEqual([await app.say('spiega meglio il passo 2'), await app.say('explain step 9')], [{ did: 'thinking', at: 'explanation' }, { did: 'no-step-to-explain', step: 9 }]);
+  assert.deepEqual(await app.say('annulla'), { did: 'left-thinking' });
+  assert.equal(app.voice.plans.current().state, 'proposed');
+});
+
+test('the effort of a session in a plan is part of what is approved, and a start that failed without a word is told all the same', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
+  const app = createVoiceApp({ answer: () => ({}) });
+  const { control, plans, board: { board } } = app.voice;
+  control.propose({ goal: 'x', steps: [{ text: 'Code', does: ['adds'], sessions: [{ ...WORK, cli: 'claude', model: 'opus', effort: 'high' }] }] }, control.startConversation());
+  plans.inSight(plans.current(), 1, true);
+  plans.approve(plans.current(), 'do-it');
+  await settled();
+  const [{ note, sessions: [{ details }] }] = board.view().plan.steps;
+  assert.match(details.map(({ value }) => value).join(' '), /high/i);
+  assert.equal(note, 'The session did not start.');
+  plans.stop();
+});

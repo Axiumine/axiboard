@@ -40,7 +40,7 @@ const pass = (ms: number) => settle(() => { vi.advanceTimersByTime(ms); });
 const all = (selector: string) => [...document.querySelectorAll<HTMLElement>(selector)];
 const texts = (selector: string) => all(selector).map(node => node.textContent);
 const words = () => document.body.textContent;
-const button = (name: string) => must(all('button').find(each => (each.getAttribute('aria-label') ?? each.textContent) === name)) as HTMLButtonElement;
+const button = (name: string): HTMLButtonElement => must([...document.querySelectorAll('button')].find(each => (each.getAttribute('aria-label') ?? each.textContent) === name));
 const press = (name: string) => settle(() => { button(name).click(); });
 const acts = () => api.actOnVoicePlan.mock.calls.map(([did]) => did);
 
@@ -236,7 +236,7 @@ test('an explanation has a place of its own, where no link opens and nothing is 
   expect([texts('.voice-explained h4'), texts('.voice-explained-words p')]).toEqual([['Step 2 explained · the model\'s words, nothing here can be pressed'], ['Because.']]);
   await tell(board({ explanation: { step: null, source: 'root = x', isUi: true } }));
   const link = must(all('.drawn')[0]);
-  const heard = vi.fn();
+  const heard = vi.fn<(event: MouseEvent) => void>();
   document.body.addEventListener('click', heard);
   const press2 = new MouseEvent('click', { bubbles: true, cancelable: true });
   await settle(() => { link.dispatchEvent(press2); });

@@ -47,7 +47,7 @@ export interface CliQuestionDeps {
 interface Prepared { args: string[]; stdin: string; env: Record<string, string>; sessionId?: string }
 
 const ASKED_FOR = 'voice:reasoning';
-export const WITHIN_SECONDS = 300;
+const WITHIN_SECONDS = 300;
 const CLEANUP_MS = 20_000;
 const ANSWER = 'answer.txt';
 const SCHEMA = 'schema.json';

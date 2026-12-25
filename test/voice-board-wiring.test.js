@@ -95,3 +95,23 @@ test('a yes while the plan is thought of again is for the question that is open:
   assert.deepEqual([(await app.say('sì')).outcome, app.saved.get('voiceThinkersAllowed')], ['The question has your yes.', ['claude', 'opencode']]);
   assert.equal(app.view().plan.state, 'proposed');
 });
+
+test('a session of the plan that is at something else has the board said again, once for all that comes together', (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
+  const sinks = [];
+  const { listening } = fakeListening();
+  const app = createVoiceApp({ listening: { ...listening, addSink: (sink) => { sinks.push(sink); } } });
+  const { control, plans, sessions } = app.voice;
+  const shown = () => app.world.shown.filter(([channel]) => channel === 'voice-board-changed').length;
+  const tell = (channel) => { for (const sink of sinks) sink(channel, ['new-1', false]); };
+  control.propose({ goal: 'x', steps: [{ text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'a' }] }] }, control.startConversation());
+  const before = shown();
+  tell('cli-busy-state');
+  t.mock.timers.tick(1000);
+  assert.equal(shown(), before, 'none of its sessions has started');
+  t.mock.method(sessions, 'startedFor', () => [{ sessionId: 'new-1' }]);
+  for (const channel of ['cli-busy-state', 'process-exited', 'terminal-data']) tell(channel);
+  t.mock.timers.tick(1000);
+  assert.equal(shown(), before + 1);
+  plans.stop();
+});

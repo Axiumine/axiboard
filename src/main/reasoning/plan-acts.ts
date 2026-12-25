@@ -27,7 +27,7 @@ const APPROVED = {
   approved: '', 'not-open': 'This plan is no longer open.', changed: 'The plan changed meanwhile: read it again.', 'click-only': NOT_NOW, 'too-soon': NOT_NOW,
   'not-in-sight': 'All of the plan has to be in sight first: scroll to its end, or make the window larger.',
 } as const;
-export const REWRITING = 'It is being thought through again: wait for the new text, or cancel.';
+const REWRITING = 'It is being thought through again: wait for the new text, or cancel.';
 
 const said = (isDone: boolean): string => (isDone ? '' : NOT_NOW);
 

@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const srcPaths = require('../testing/paths');
 
+const { VoiceWindow } = require(srcPaths.file('src/main/voice/window'));
 const { createVoiceWindow } = require(srcPaths.file('src/main/app/voice-window-wiring'));
 
 const AREA = { x: 0, y: 25, width: 1440, height: 875 };
@@ -187,6 +188,14 @@ test('a plan that waits for the user brings it and keeps it, one that is over do
   assert.equal(app.state.closed, 0);
   app.made[0].close();
   assert.equal(app.state.closed, 1);
+});
+
+test('one that is not there has no keyboard, sends nothing and takes no room', () => {
+  const window = new VoiceWindow({});
+  window.send('voice-turns-changed', []);
+  window.roomForPlan();
+  window.close();
+  assert.deepEqual([window.isOpen(), window.isFocused()], [false, false]);
 });
 
 test('with a plan it is taller, where there is room, but not when the user made it their own size', () => {

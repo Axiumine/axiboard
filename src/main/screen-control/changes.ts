@@ -21,7 +21,7 @@ export class Changes {
   #last: { act: HandAct | null; before: Shot } | null = null;
   /** The scrolls in a row that moved nothing. */
   #scrolls = 0;
-  /** What was done last changed nothing. */
+  /** What was done last changed nothing, nor did what was waited for since. */
   isStill = false;
 
   constructor(count: Pick<Count, 'moved'>, caution: Pick<Caution, 'amend'>) {
@@ -42,10 +42,14 @@ export class Changes {
     if (!this.#last) return;
     const { act, before } = this.#last;
     this.#last = null;
-    this.isStill = act?.act === 'scroll' ? isUnchanged(before, now, act) : isUnchangedBeside(before, now, act);
-    if (!this.isStill) this.#count.moved();
-    if (act?.act !== 'scroll') return;
-    this.#scrolls = this.isStill ? this.#scrolls + 1 : 0;
-    if (this.isStill) this.#caution.amend(NOT_MOVED);
+    const isSame = act?.act === 'scroll' ? isUnchanged(before, now, act) : isUnchangedBeside(before, now, act);
+    this.isStill = isSame && (act !== null || this.isStill);
+    if (!isSame) this.#count.moved();
+    if (act?.act === 'scroll') this.#scrolled(isSame);
+  }
+
+  #scrolled(isStill: boolean): void {
+    this.#scrolls = isStill ? this.#scrolls + 1 : 0;
+    if (isStill) this.#caution.amend(NOT_MOVED);
   }
 }

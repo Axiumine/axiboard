@@ -89,10 +89,10 @@ export class Pending {
     return asked && mayGoOn && !asked.isYes ? asked : null;
   }
 
-  /** What has the user's yes, once. */
+  /** What has the user's yes, once, with what they were told before it. */
   take(): Asked | null {
     const asked = this.#asked;
     this.#asked = null;
-    return asked?.isYes ? asked : null;
+    return asked?.isYes ? { ...asked, meant: { ...asked.meant, yes: asked.shown.warns } } : null;
   }
 }

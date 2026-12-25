@@ -44,17 +44,19 @@ function Question({ asks: { name, target, isCalled, keys } }: { readonly asks: C
 }
 
 /** What the user is to know before they say yes. Nothing is said to have changed nothing unless it was looked at. */
+const WARNS: Readonly<Record<Exclude<ControlWarning, 'again'>, string>> = {
+  opens: 'This may open a file, and a file can start a program.',
+  twice: 'One click is enough here: a double-click may do it twice.',
+  'no-field': 'This does not look like a place to write in. Typing here may do something else, such as press a button.',
+  unnamed: '“Do it” lets Axiboard type in the fields without a name of this window, until this step ends or you pause it.',
+  still: 'Axiboard scrolled three times and nothing moved. Scroll again?',
+  same: 'Axiboard did this three times in a row and nothing else in the window changed. Do it again?',
+};
+
 function Warning({ warning, asks: { target, isCalled, keys, text } }: { readonly warning: ControlWarning; readonly asks: ControlQuestion }): React.ReactElement {
-  switch (warning) {
-    case 'opens': return <>This may open a file, and a file can start a program.</>;
-    case 'twice': return <>One click is enough here: a double-click may do it twice.</>;
-    case 'no-field': return <>This does not look like a place to write in. Typing here may do something else, such as press a button.</>;
-    case 'still': return <>Axiboard scrolled three times and nothing moved. Scroll again?</>;
-    case 'same': return <>Axiboard did this three times in a row and nothing changed. Do it again?</>;
-    case 'again': return text
-      ? <>Axiboard already typed this text there in this step. Type it again?</>
-      : <>Axiboard already pressed {keys ? `${keys} in ` : ''}<Name>{isCalled || target}</Name> in this step. Press it again?</>;
-  }
+  if (warning !== 'again') return <>{WARNS[warning]}</>;
+  if (text) return <>Axiboard already typed this text there in this step. Type it again?</>;
+  return <>Axiboard already pressed {keys ? `${keys} in ` : ''}<Name>{isCalled || target}</Name> in this step. Press it again?</>;
 }
 
 interface PictureProps { readonly image: string; readonly width: number; readonly alt: string; readonly places: readonly Readonly<{ x: number; y: number }>[] }

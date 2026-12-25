@@ -22,44 +22,69 @@ function isStaying(act: HandAct): boolean {
   return act.act === 'type';
 }
 
+const isChoosingAll = (act: HandAct): boolean => act.act === 'keys' && act.keys.key === 'a' && act.keys.with.includes('main');
+
 function isThere(click: HandAct, into: HandAct): boolean {
   const [at, to] = [click, into].map(act => placesOf(act).at(0));
   return at !== undefined && to !== undefined && isSamePlace(at, to);
 }
 
+/** All that a field holds was chosen. `click`: what had put the keyboard there, where that is known; `isNow`: nothing came in between. */
+interface Chosen { it: Proposed; click: HandAct | null; window: string; isNow: boolean }
+
 export class Writing {
-  /** The text that waits for its click to be done. */
-  #waits: { click: HandAct; text: Proposed } | null = null;
-  #next: Proposed | null = null;
+  /** A text, after what has to come before it: each once the one before it is done. */
+  #steps: Proposed[] = [];
+  /** The first of them can be done now. */
+  #isDue = false;
   /** The click that put the keyboard where it is. */
   #click: HandAct | null = null;
+  #chosen: Chosen | null = null;
 
-  /** What comes first of a proposal: all of it, or the click before its text. */
-  first(proposed: Proposed): Proposed {
+  /**
+   * What comes first of a proposal for this window: all of it, or the click before its text. Where all that the field holds
+   * was just chosen a click would undo that, and the text would go on after what is there; if that may be undone already,
+   * the click and the choice are both done again.
+   */
+  first(proposed: Proposed, window: string): Proposed {
     const { act, into, target } = proposed;
     if (act.act !== 'type') return proposed;
     if (!into) return this.#click ? { ...proposed, after: this.#click } : proposed;
-    if (this.#click && isThere(this.#click, into)) return proposed;
-    this.#waits = { click: into, text: proposed };
-    return { is: 'act', name: 'click', act: into, target };
+    if (this.#click ? isThere(this.#click, into) : this.#chosen?.isNow) return proposed;
+    const click: Proposed = { is: 'act', name: 'click', act: into, target };
+    this.#steps = [click, ...this.#chosenIn(into, window), proposed];
+    return click;
   }
 
-  /** The text whose click was just done, once. */
+  /** What was chosen in that place, and may not be any more. */
+  #chosenIn(into: HandAct, window: string): Proposed[] {
+    const was = this.#chosen;
+    return was && !was.isNow && was.window === window && (!was.click || isThere(was.click, into)) ? [was.it] : [];
+  }
+
+  /** What comes after what was just done, once. */
   take(): Proposed | null {
-    const text = this.#next;
-    this.#next = null;
-    return text;
+    const next = this.#isDue ? this.#steps.at(0) : undefined;
+    this.#isDue = false;
+    return next ?? null;
   }
 
-  done({ name, act }: Pick<Meant, 'name' | 'act'>): void {
-    if (this.#waits?.click === act) this.#next = this.#waits.text;
+  done({ name, act, target, window }: Pick<Meant, 'name' | 'act' | 'target' | 'window'>): void {
+    if (this.#steps.at(0)?.act === act) {
+      this.#steps.shift();
+      this.#isDue = this.#steps.length > 0;
+    }
     if (name === 'click' || name === 'double-click') this.#click = act;
     else if (!isStaying(act)) this.#click = null;
+    if (isChoosingAll(act)) this.#chosen = { it: { is: 'act', name, act, target }, click: this.#click, window: window.id, isNow: true };
+    // After its own click it is chosen again.
+    else if (!this.#isDue || this.#steps.length === 1) this.#chosen = null;
   }
 
   /** Something came in between, and the keyboard may be anywhere. */
   forget(): void {
-    this.#next = null;
+    this.#isDue = false;
     this.#click = null;
+    if (this.#chosen) this.#chosen.isNow = false;
   }
 }

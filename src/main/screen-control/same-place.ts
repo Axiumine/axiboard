@@ -22,7 +22,9 @@ export const placesOf = (act: HandAct): Point[] => {
 
 /** Whoever thinks never says a place twice to the point; but no two rows are nearer to each other than this, in points of the screen. */
 const NEAR: Size = { width: 48, height: 12 };
-export const isSamePlace = (one: Point, other: Point): boolean => Math.abs(one.x - other.x) <= NEAR.width && Math.abs(one.y - other.y) <= NEAR.height;
+/** Nor are two buttons, that are beside each other as well. */
+export const NEAR_BUTTON: Size = { width: 12, height: 12 };
+export const isSamePlace = (one: Point, other: Point, { width, height }: Size = NEAR): boolean => Math.abs(one.x - other.x) <= width && Math.abs(one.y - other.y) <= height;
 
 /** The place of an act in its window, which may be moved before the next one; null for one that goes where the keyboard is. */
 export function placeIn({ x, y }: Point, act: HandAct | undefined): Point | null {

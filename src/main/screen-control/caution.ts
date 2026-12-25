@@ -12,6 +12,8 @@
 // and so does what was pressed or typed before in the same step (presses.ts,
 // typings.ts), what one click too many presses twice, and a text where the system
 // says that nothing is written: a space there presses what has the keyboard.
+// Where the system says that it is a field, and has no name for it, one yes is for
+// all of those of that window: a sheet has nothing else.
 
 import type { ControlWarning } from '../../common/ipc/screen-control-api';
 import { present } from '../../common/present';
@@ -30,8 +32,11 @@ import { Typings } from './typings';
 export type Meant = Press;
 /** Why it waits for the user's click: what it may lead to as far as its names say, and what else there is to know of it. */
 export interface Doubt { may: Lasting[]; warns: ControlWarning[] }
-/** `isStill`: what was done last changed nothing in the window. `warns`: what is known of it besides, from what was done so far. */
-export interface Seen { isStill: boolean; warns: ControlWarning[] }
+/**
+ * `isStill`: what was done last changed nothing in the window. `warns`: what is known of it besides, from what was done so
+ * far. `mayWrite`: the user said yes to the fields without a name of this window.
+ */
+export interface Seen { isStill: boolean; warns: ControlWarning[]; mayWrite: boolean }
 
 const TAKES_AWAY = new Set(['delete', 'backspace']);
 /** What does what it says at the first click, as a Mac calls it. */
@@ -47,6 +52,9 @@ const isEnter = (meant: Meant): boolean => isKey(meant, ({ key }) => key === 'en
 /** The system is sure that it gives a file its new name, and nothing else. */
 const isNaming = (meant: Meant): boolean => meant.inFiles === 'name' && isEnter(meant);
 const isKnown = ({ things }: Meant): boolean => things.every(thing => Boolean(thing?.name && thing.role));
+const isField = ({ things }: Meant): boolean => things.every(thing => thing !== null && WRITTEN_IN.has(thing.role));
+/** The system says that it is a field, and not which one. */
+const isUnnamedText = (meant: Meant): boolean => meant.act.act === 'type' && isField(meant) && !isKnown(meant);
 
 /** What it takes away is somewhere else once it is pasted. */
 const isCutting = (meant: Meant): boolean => isKey(meant, ({ with: held, key }) => key === 'x' && held.includes('main'));
@@ -79,8 +87,13 @@ export class Caution {
   /** Something came in between: what was true right after the last act may not be any more. */
   forget(): void {
     this.#last = null;
-    this.#presses.forget();
     this.#typings.forget();
+  }
+
+  /** Whatever is pressed next is not the same thing going on: the user was at it, or it was in another app. */
+  startAnew(): void {
+    this.forget();
+    this.#presses.forget();
   }
 
   done(meant: Meant): void {
@@ -100,15 +113,16 @@ export class Caution {
   /** It was begun, and nobody knows how far it came. */
   cutShort(meant: Meant): void {
     this.#pressed(meant);
-    this.forget();
+    this.startAnew();
     for (const kind of this.#mayDo(meant)) this.#cut.add(kind);
   }
 
   /** Null when it does not wait. */
   asks(meant: Meant, marks: readonly StepRisk[], seen: Seen): Doubt | null {
     const may = [...new Set(this.#mayDo(meant))];
-    const warns = this.#warnsOf(meant, seen);
-    const isAsked = warns.length > 0 || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
+    const isBlind = !isForAll(marks) && !(seen.mayWrite && isUnnamedText(meant)) && this.#isBlind(meant);
+    const warns = [...this.#warnsOf(meant, seen), ...(isBlind && isUnnamedText(meant) ? ['unnamed' as const] : [])];
+    const isAsked = isBlind || warns.length > 0 || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind));
     return isAsked ? { may, warns } : null;
   }
 
@@ -124,9 +138,10 @@ export class Caution {
     ];
   }
 
-  /** It presses or drops something, or begins to write somewhere, and the system does not say what is there. */
+  /** It presses or drops something, or begins to write somewhere, and the system does not say what is there. A click in a field only puts the keyboard there. */
   #isBlind(meant: Meant): boolean {
-    return !isKnown(meant) && !isNaming(meant) && (isPress(meant) || meant.act.act === 'drag' || (meant.act.act === 'type' && this.#last !== 'type'));
+    if (isKnown(meant) || isNaming(meant) || (meant.name === 'click' && isField(meant))) return false;
+    return isPress(meant) || meant.act.act === 'drag' || (meant.act.act === 'type' && this.#last !== 'type');
   }
 
   /** What only scrolls does nothing to what it is over. */

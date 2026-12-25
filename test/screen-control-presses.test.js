@@ -52,9 +52,27 @@ test('one after the other it goes on while the window changes, up to the fourth,
   assert.equal(await askedIn({ answers: [NEXT, NEXT, NEXT] }), null);
   assert.deepEqual(await askedIn({ answers: Array(8).fill(NEXT) }), again('Next', 3));
   assert.deepEqual(await askedIn({ answers: [NEXT, NEXT, next({ act: 'scroll', by: 2 }), NEXT] }), again('Next', 3));
-  assert.deepEqual(await askedIn({ answers: [NEXT, WAIT, NEXT] }), again('Next', 1), 'a wait comes in between');
+  assert.deepEqual(await askedIn({ answers: Array(8).fill([NEXT, WAIT]).flat() }), again('Next', 3), 'a wait is nothing else');
+  assert.deepEqual(await askedOf(Object.assign(knowing({ answers: [NEXT, WAIT, NEXT] }), { thing: thing('group') })), again('Next', 1), 'nothing came of it, nor of the wait');
+  const windows = [windowOf({ app: 'Numbers' }), windowOf({ app: 'Notes', id: '8' })];
+  const away = [next({ act: 'go-to', app: 'Notes' }), next({ act: 'go-to', app: 'Numbers' })];
+  assert.deepEqual(await askedIn({ apps: ['Numbers', 'Notes'], windows, answers: [NEXT, ...away, NEXT] }), again('Next', 1), 'it was in another app');
   const send = next({ target: 'Send' });
   assert.deepEqual(await askedIn({ does: MARKED, answers: [send, send] }), again('Send', 1, ['publishes']));
+});
+
+test('a pause of the user ends what was going on, and one to ask them does not', async () => {
+  const world = turning(Object.assign(knowing({ answers: Array(6).fill(NEXT) }), { thing: thing('button', 'Next') }));
+  const done = world.onAct;
+  world.onAct = (act) => { done(act); if (world.acts().length === 2) world.plans.pause(); };
+  const ended = world.run();
+  await until(() => world.control.now()?.doing === 'paused');
+  world.plans.resume();
+  await until(() => world.control.now()?.why === 'sure');
+  assert.deepEqual([world.acts().length, world.control.now().asks.warns], [2, ['again']]);
+  sayDoIt(world);
+  assert.equal(await ended, '', 'with that yes it goes on for three more');
+  assert.equal(world.acts().length, 6);
 });
 
 test('the second time waits already when the first one changed nothing but the button itself, wherever on it the click goes', async () => {
@@ -94,16 +112,19 @@ test('where the system gives it no name it is known by its place, whatever whoev
   const answers = [next({ target: 'Export' }), next({ target: 'the total', x: 800 }), next({ target: 'the blue button', x: 510 })];
   assert.deepEqual(await askedOf(turning(blind({ does: ALL, answers }))), again('the blue button', 2));
   assert.equal(await askedOf(turning(blind({ does: ALL, answers: [answers[0], answers[1], next({ target: 'the red button', y: 540 })] }))), null, 'another row');
+  assert.equal(await askedOf(turning(blind({ does: ALL, answers: [answers[0], answers[1], next({ target: 'the icon beside it', x: 532 })] }))), null, 'the button beside it');
   assert.equal(await askedIn({ answers }, at => thing('button', at.x < 600 ? `Button ${Math.round(at.x)}` : 'Total')), null, 'the system says that it is another one');
 });
 
 test('a shortcut is pressed as a button is, but for those that only change a text', async () => {
   const make = press('ctrl+n', 'a new note');
-  assert.deepEqual(await askedIn({ answers: [make, WAIT, press('ctrl+n', 'one more')] }), again('one more', 1), 'whatever it is called');
+  const other = next({ target: 'the total', x: 800 });
+  assert.deepEqual(await askedIn({ answers: [make, other, press('ctrl+n', 'one more')] }), again('one more', 2), 'whatever it is called');
   assert.deepEqual(await askedIn({ answers: Array(5).fill(make) }), again('a new note', 3));
   assert.deepEqual(await askedOf(knowing({ answers: [make, make] })), again('a new note', 1));
-  assert.equal(await askedIn({ answers: [make, WAIT, press('ctrl+s', 'a new note')] }), null, 'another one');
-  for (const keys of ['ctrl+a', 'ctrl+c', 'ctrl+z', 'ctrl+shift+z']) assert.equal(await askedIn({ answers: [press(keys), WAIT, press(keys)] }), null, keys);
+  assert.equal(await askedIn({ answers: [make, other, press('ctrl+t', 'a new note')] }), null, 'another one');
+  for (const keys of ['ctrl+a', 'ctrl+c', 'ctrl+z', 'ctrl+shift+z', 'ctrl+b', 'ctrl+i', 'ctrl+u', 'ctrl+s', 'ctrl+right', 'ctrl+shift+down', 'ctrl+home', 'ctrl+end']) assert.equal(await askedIn({ answers: Array(6).fill([press(keys), press('tab')]).flat() }), null, keys);
+  assert.equal(await askedIn({ does: ['deletes'], answers: [press('ctrl+backspace'), other, press('ctrl+backspace')] }), null);
   // Each new document has a window of its own.
   const world = knowing({ answers: Array(6).fill(make) });
   world.onAct = () => { world.windows = [windowOf({ app: 'Numbers', id: `${world.acts().length + 50}` })]; };

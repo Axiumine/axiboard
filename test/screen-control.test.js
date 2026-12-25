@@ -12,6 +12,7 @@ const { windowOf } = require('../testing/screen-fakes');
 const srcPaths = require('../testing/paths');
 
 const { Refusal } = require(srcPaths.file('src/main/session-control-messages'));
+const { NotSeen } = require(srcPaths.file('src/main/screen/not-seen'));
 
 test('a picture, one act, another picture, until whoever thinks says that the step is done', async () => {
   const world = controlled({ answers: [next(), typed] });
@@ -382,10 +383,12 @@ test('hands that end on their own end the step: it does not go on with nobody wa
 });
 
 test('hands that end with a word for the user have it read: a key may still be down', async () => {
-  const world = controlled({ answers: [next(), next()] });
-  world.act = () => { throw new Refusal('A key may still be down.'); };
-  assert.equal(await world.run(), 'A key may still be down.');
-  assert.deepEqual([world.acts().length, world.recorded.at(-1)[1].outcome], [1, 'failed']);
+  for (const err of [new Refusal('A key may still be down.'), new NotSeen('Call look_at_screen again.', 'A key may still be down.')]) {
+    const world = controlled({ answers: [next(), next()] });
+    world.act = () => { throw err; };
+    assert.equal(await world.run(), 'A key may still be down.');
+    assert.deepEqual([world.acts().length, world.recorded.at(-1)[1].outcome], [1, 'failed']);
+  }
 });
 
 test('tried again, the step knows what it did the time before', async () => {

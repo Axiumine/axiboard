@@ -19,6 +19,8 @@ export class SoFar {
   readonly writing = new Writing();
   readonly #caution: Caution;
   readonly #changes: Changes;
+  /** Those in whose fields without a name the user said that it may write, by their ids. */
+  readonly #writable = new Set<string>();
 
   /** `caution`: what is known of the step from one try to the next. */
   constructor(caution: Caution) {
@@ -31,7 +33,7 @@ export class SoFar {
 
   /** Null when it does not wait for the user's click. */
   asks(meant: Meant, marks: readonly StepRisk[]): Doubt | null {
-    return this.#caution.asks(meant, marks, { isStill: this.#changes.isStill, warns: this.#warnsOf(meant.act) });
+    return this.#caution.asks(meant, marks, { isStill: this.#changes.isStill, warns: this.#warnsOf(meant.act), mayWrite: this.#writable.has(meant.window.id) });
   }
 
   /** `before`: the window right before it. */
@@ -40,11 +42,13 @@ export class SoFar {
     this.#caution.done(meant);
     this.writing.done(meant);
     this.#changes.done(meant.act, before);
+    if (meant.yes?.includes('unnamed')) this.#writable.add(meant.window.id);
   }
 
   /** It waits, or goes to another app; false when it did so often, and nothing changed. */
   mayWait(next: Next, before: Shot): boolean {
     this.forget();
+    if (next.is === 'go-to') this.#caution.startAnew();
     if (this.count.isSame(next)) {
       this.count.moved();
       return false;
@@ -58,6 +62,13 @@ export class SoFar {
   forget(): void {
     this.#caution.forget();
     this.writing.forget();
+  }
+
+  /** The user was at it, or had it wait. */
+  paused(): void {
+    this.forget();
+    this.#caution.startAnew();
+    this.#writable.clear();
   }
 
   /** Nothing comes of it, as far as the pictures tell. */

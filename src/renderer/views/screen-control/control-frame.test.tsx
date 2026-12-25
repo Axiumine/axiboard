@@ -97,7 +97,8 @@ test('it asks about what may not come back, by the name the system gives it, or 
   expect(asked()).toContain('This does not look like a place to write in. Typing here may do something else, such as press a button.Axiboard already typed this text there in this step. Type it again?');
   for (const [warning, says] of [
     ['twice', 'One click is enough here: a double-click may do it twice.'], ['still', 'Axiboard scrolled three times and nothing moved. Scroll again?'],
-    ['same', 'Axiboard did this three times in a row and nothing changed. Do it again?'],
+    ['same', 'Axiboard did this three times in a row and nothing else in the window changed. Do it again?'],
+    ['unnamed', '“Do it” lets Axiboard type in the fields without a name of this window, until this step ends or you pause it.'],
   ] as const) {
     await asks({ may: [], warns: [warning] });
     expect(asked()).toContain(says);

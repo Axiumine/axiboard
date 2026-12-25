@@ -24,6 +24,7 @@ import type { Point } from '../screen/coordinates';
 import type { SeenWindow, Wanted } from '../screen/eyes';
 import type { Asking, Looker } from '../screen/gate';
 import { isNamed } from '../screen/names';
+import { NotSeen } from '../screen/not-seen';
 import type { Shot } from '../screen/shots';
 import { CANCELLED, Refusal, refuse } from '../session-control-messages';
 import type { OnScreen } from '../voice/voice-changes';
@@ -180,9 +181,10 @@ export class StepRun {
     if (!mayGoOn) this.letGo();
   }
 
-  /** Nothing is down any more, nobody is watched, and what was true a moment ago may not be. */
+  /** Nothing is down any more, nobody is watched, and what was true a moment ago may not be. A question of its own is no pause of the user's. */
   letGo(): void {
     this.#forget();
+    if (!this.asks) this.#soFar.paused();
     this.#held.clear();
     this.#deps.hands.stop();
     this.#deps.hands.end();
@@ -218,7 +220,7 @@ export class StepRun {
     if (asked) return this.#doAsked(asked, shot, now);
     const next = this.#soFar.writing.take() ?? await this.#think(shot, now);
     this.#check(now);
-    if (next.is === 'act') return this.#do(this.#soFar.writing.first(next), shot, now);
+    if (next.is === 'act') return this.#do(this.#soFar.writing.first(next, shot.window.id), shot, now);
     return next.is === 'done' ? '' : this.#otherwise(next, shot, now);
   }
 
@@ -431,7 +433,10 @@ function checkNever(window: Pick<SeenWindow, 'app' | 'title' | 'isOurs' | 'progr
 const cameInTheWay = (app: string, never: Never | undefined): string => `${quoted(app)} came in the way, and Axiboard never uses it. ${never ? NEVER[never] : ''}`.trim();
 
 /** What they have for the user to read comes first: a key may still be down. */
-const whyGone = (err: unknown): string => (err instanceof Refusal ? err.message : GONE);
+function whyGone(err: unknown): string {
+  if (err instanceof NotSeen) return err.forUser;
+  return err instanceof Refusal ? err.message : GONE;
+}
 
 function outcomeOf(done: Done | null): OnScreen['outcome'] {
   if (done?.done) return 'done';

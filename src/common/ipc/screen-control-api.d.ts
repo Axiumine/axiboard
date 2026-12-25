@@ -17,9 +17,10 @@ export type ControlAct = 'click' | 'double-click' | 'right-click' | 'drag' | 'sc
 /**
  * What there is to know before a yes. 'opens': it may open a file, and so start a program; 'again': it was pressed, or
  * typed there, before in this step; 'same': it was done three times in a row, and nothing changed; 'still': it was scrolled
- * three times, and nothing moved; 'twice': one click is enough for it; 'no-field': the system says that nothing is written there.
+ * three times, and nothing moved; 'twice': one click is enough for it; 'no-field': the system says that nothing is written
+ * there; 'unnamed': it is a field without a name, and the yes is for all of those of its window, until the step ends.
  */
-export type ControlWarning = 'opens' | 'again' | 'same' | 'still' | 'twice' | 'no-field';
+export type ControlWarning = 'opens' | 'again' | 'same' | 'still' | 'twice' | 'no-field' | 'unnamed';
 
 /** What it does once the user clicks on it. The names are to be put between quotes: they have none. */
 export interface ControlQuestion {

@@ -5,11 +5,12 @@
 // There is one drawing at a time, and it goes by itself after a while.
 
 import type { BrowserWindow, BrowserWindowConstructorOptions, Rectangle, Screen } from 'electron';
-import { drawingHash, extentsOf, type ShownDrawing } from '../../common/screen-drawing';
+import { drawingHash, extentsOf, hasRoom, type ShownDrawing } from '../../common/screen-drawing';
 import { logLoad } from '../app/page-load';
 import { quoted } from '../manage/confirm-text';
+import { common, without } from './areas';
 import type { Area, Point } from './coordinates';
-import { DRAWN_SECONDS, common, type Drawing, type DrawingWindows } from './marking';
+import { DRAWN_SECONDS, type Drawing, type DrawingWindows } from './marking';
 import type { Mark } from './marks';
 import type { StopKeys } from './stop-keys';
 
@@ -19,22 +20,38 @@ interface DrawingsDeps {
   screen: Pick<Screen, 'getAllDisplays'>;
   /** The page's file. */
   page: string;
-  keys: Pick<StopKeys, 'name' | 'holdFor'>;
+  keys: Pick<StopKeys, 'name' | 'follow'>;
 }
 
 interface Open { window: BrowserWindow; bounds: Rectangle }
+/** The part of a display that a drawing is about, in points of the screen. */
+interface Place { bounds: Rectangle; there: Area }
 
 const LONGEST_NAME = 40;
 const cut = (name: string): string => (name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name);
 const DRAWN_MS = DRAWN_SECONDS * 1000;
 
-/** A mark in points of a display, from its corner. */
+/** Something in points of a display, from its corner. */
+const fromCorner = <P extends Point>(place: P, corner: Point): P => ({ ...place, x: place.x - corner.x, y: place.y - corner.y });
+
 function onDisplay(mark: Mark, corner: Point): Mark {
-  const from = ({ x, y }: Point): Point => ({ x: x - corner.x, y: y - corner.y });
-  if (mark.kind === 'box') return { ...mark, area: { ...mark.area, ...from(mark.area) } };
+  const from = <P extends Point>(place: P): P => fromCorner(place, corner);
+  if (mark.kind === 'box') return { ...mark, area: from(mark.area) };
   if (mark.kind === 'arrow') return { ...mark, from: from(mark.from), to: from(mark.to) };
   return { ...mark, at: from(mark.at) };
 }
+
+/** Where a mark begins. */
+function pointOf(mark: Mark): Point {
+  if (mark.kind === 'box') return mark.area;
+  return mark.kind === 'arrow' ? mark.from : mark.at;
+}
+
+const outside = (value: number, least: number, size: number): number => Math.max(least - value, 0, value - least - size);
+const distance = ({ x, y }: Point, { there }: Place): number => Math.hypot(outside(x, there.x, there.width), outside(y, there.y, there.height));
+
+/** The place that has the words of a mark, which are written once: where it begins, or the nearest. */
+const homeOf = (mark: Mark, places: readonly Place[]): Place | undefined => places.toSorted((a, b) => distance(pointOf(mark), a) - distance(pointOf(mark), b)).at(0);
 
 export class Drawings implements DrawingWindows {
   private readonly deps: DrawingsDeps;
@@ -49,7 +66,7 @@ export class Drawings implements DrawingWindows {
   show(drawing: Drawing): void {
     this.clear();
     this.open = this.onDisplays(drawing).map(({ bounds, shown }) => ({ bounds, window: this.windowOver(bounds, drawingHash(shown)) }));
-    this.deps.keys.holdFor(DRAWN_MS);
+    this.deps.keys.follow();
     this.timer = setTimeout(() => { this.clear(); }, DRAWN_MS);
   }
 
@@ -57,10 +74,15 @@ export class Drawings implements DrawingWindows {
     clearTimeout(this.timer);
     for (const { window } of this.standing()) window.destroy();
     this.open = [];
+    this.deps.keys.follow();
   }
 
-  extentsOf(drawing: Drawing): Area[] {
-    return this.onDisplays(drawing).flatMap(({ bounds, shown }) => extentsOf(shown).map(area => ({ ...area, x: area.x + bounds.x, y: area.y + bounds.y })));
+  get isShown(): boolean {
+    return this.standing().length > 0;
+  }
+
+  extentsOf(drawing: Omit<Drawing, 'clearOf'>): Area[] {
+    return this.onDisplays({ ...drawing, clearOf: [] }).flatMap(({ bounds, shown }) => extentsOf(shown).map(area => ({ ...area, x: area.x + bounds.x, y: area.y + bounds.y })));
   }
 
   owns(id: string): boolean {
@@ -81,14 +103,19 @@ export class Drawings implements DrawingWindows {
     }
   }
 
-  /** What is shown on each display the drawing is about. */
-  private onDisplays({ by, near, marks }: Drawing): { bounds: Rectangle; shown: ShownDrawing }[] {
+  /** What is shown on each display the drawing is about, but not where it has a strip of it alone. */
+  private onDisplays({ by, near, marks, clearOf }: Drawing): { bounds: Rectangle; shown: ShownDrawing }[] {
     const { keys, screen } = this.deps;
     const name = by === null ? 'a session' : quoted(cut(by));
-    return screen.getAllDisplays().flatMap(({ bounds }) => {
+    const places: Place[] = screen.getAllDisplays().flatMap(({ bounds }) => {
       const there = common(bounds, near);
-      const about = there && { ...there, x: there.x - bounds.x, y: there.y - bounds.y };
-      return about ? [{ bounds, shown: { by: name, keys: keys.name, about, marks: marks.map(mark => onDisplay(mark, bounds)) } }] : [];
+      return there && hasRoom(there) ? [{ bounds, there }] : [];
+    });
+    return places.map((place) => {
+      const { bounds, there } = place;
+      const within = without(there, clearOf).map(part => fromCorner(part, bounds));
+      const shown = marks.map(mark => onDisplay(homeOf(mark, places) === place ? mark : { ...mark, text: null }, bounds));
+      return { bounds, shown: { by: name, keys: keys.name, about: fromCorner(there, bounds), within, marks: shown } };
     });
   }
 

@@ -64,7 +64,7 @@ const SCREEN_TOOLS: readonly Tool[] = [LOOK, ANNOTATE];
 
 interface ScreenToolsDeps {
   looks: Looks;
-  lookers: Pick<SessionLookers, 'mayLook' | 'of'>;
+  lookers: Pick<SessionLookers, 'mayLook' | 'during'>;
   isOn: () => boolean;
   sees: Eyes['sees'];
   log: { error: (...args: unknown[]) => void };
@@ -88,8 +88,8 @@ export class ScreenTools {
     const { looks, lookers, log } = this.deps;
     // Each takes the arguments readArguments checked against its schema.
     const run: RunTool = tool === LOOK
-      ? (checked: LookArgs) => looks.look(lookers.of(callerId), checked, signal)
-      : (checked: AnnotateArgs) => looks.annotate(lookers.of(callerId), checked, signal);
+      ? (checked: LookArgs) => lookers.during(callerId, looker => looks.look(looker, checked, signal))
+      : (checked: AnnotateArgs) => lookers.during(callerId, looker => looks.annotate(looker, checked, signal));
     // Never what was asked for: it may say what is on the screen.
     return runTool({ tool, args, run }, (err) => { log.error(`[screen] ${tool.name} failed`, err); }, signal);
   }

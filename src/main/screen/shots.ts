@@ -91,6 +91,6 @@ export class Shots {
   }
 
   private now(): number {
-    return (this.deps.now ?? Date.now)();
+    return this.deps.now ? this.deps.now() : performance.now();
   }
 }

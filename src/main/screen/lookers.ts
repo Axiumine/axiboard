@@ -12,7 +12,7 @@ import { LEAD } from '../manage/squad-link';
 import { CANCELLED, refuse } from '../session-control-messages';
 import { CLI_NAMES } from '../session-starts';
 import type { ControlLiveState, SessionMeta } from '../session-control-types';
-import { WHOLE_SCREEN, type Consents } from './consents';
+import { WHOLE_SCREEN, type Consents, type Follower } from './consents';
 import type { Wanted } from './eyes';
 import type { Asking, Looker } from './gate';
 import { DRAWN_SECONDS } from './marking';
@@ -75,33 +75,39 @@ export class SessionLookers {
     return starterIdOf(meta?.launchedBy) === null && (meta?.squadName ?? LEAD) === LEAD && !meta?.scheduleId;
   }
 
-  of(sessionId: string): Looker {
+  /** Does this for a session that may look. All it does is on the id that the session has at that moment. */
+  async during<T>(sessionId: string, todo: (looker: Looker) => Promise<T>): Promise<T> {
     if (!this.mayLook(sessionId)) refuse(NOT_THEIRS);
-    const { db } = this.deps;
-    const known = db.getCachedSessionInfo(sessionId);
-    const name = db.getMeta(sessionId)?.name || known?.aiTitle || known?.summary || null;
-    const { consents } = this.deps;
+    return this.deps.consents.during(sessionId, who => todo(this.lookerFor(who)));
+  }
+
+  private lookerFor(who: Follower): Looker {
+    const { db, consents } = this.deps;
+    const known = db.getCachedSessionInfo(who.id);
+    const name = db.getMeta(who.id)?.name || known?.aiTitle || known?.summary || null;
     return {
-      id: sessionId, name, allow: (wanted, asking) => this.allow(sessionId, wanted, asking),
-      mayStill: wanted => consents.has(sessionId, nameOf(wanted)), takeBack: (wanted) => { consents.takeBack(sessionId, nameOf(wanted)); },
+      get id() { return who.id; },
+      name, allow: (wanted, asking) => this.allow(who, wanted, asking),
+      mayStill: wanted => consents.has(who.id, nameOf(wanted)), takeBack: (wanted) => { consents.takeBack(who.id, nameOf(wanted)); },
     };
   }
 
-  private async allow(sessionId: string, wanted: Wanted, asking: Asking): Promise<void> {
+  private async allow(who: Follower, wanted: Wanted, asking: Asking): Promise<void> {
     const { consents } = this.deps;
-    if (asking.code === null && consents.has(sessionId, nameOf(wanted))) return;
-    if (consents.rests(sessionId)) refuse(RESTS);
-    await consents.whileAsking(sessionId, idNow => this.ask(sessionId, wanted, { ...asking, idNow }));
+    if (asking.code === null && consents.has(who.id, nameOf(wanted))) return;
+    if (consents.rests(who.id)) refuse(RESTS);
+    await consents.whileAsking(who, () => this.ask(who, wanted, asking));
   }
 
-  private async ask(sessionId: string, wanted: Wanted, { signal, code, idNow }: Asking & { idNow: () => string }): Promise<void> {
+  private async ask(who: Follower, wanted: Wanted, { signal, code }: Asking): Promise<void> {
     const { consents, stopKeys } = this.deps;
     const minutes = await this.deps.minutes();
-    const cli = CLI_NAMES[this.running(sessionId)?.runtime ?? 'claude'];
-    await this.askUser({ id: sessionId }, questionOf(wanted, { cli, stopKeys: stopKeys(), minutes, code }), signal);
+    const cli = CLI_NAMES[this.running(who.id)?.runtime ?? 'claude'];
+    // As who it is, not as who it was: its id is read again once the user has answered.
+    await this.askUser(who, questionOf(wanted, { cli, stopKeys: stopKeys(), minutes, code }), signal);
     // A stop came with the yes: it ended every yes, this one too.
     if (signal.aborted) refuse(CANCELLED);
-    consents.give(idNow(), nameOf(wanted), minutes);
+    consents.give(who.id, nameOf(wanted), minutes);
   }
 
   private running(id: string): ControlLiveState | null {

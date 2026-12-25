@@ -19,11 +19,16 @@ export interface ShownDrawing {
   keys: string | null;
   /** What it is about, in points of the display the window covers: its words stay there. */
   about: Area;
+  /**
+   * The parts of that where it may be seen: those that are not Axiboard's. Nothing is drawn outside them, whatever the
+   * marks are and wherever the sums below put them.
+   */
+  within: Area[];
   /** In the same points. */
   marks: Mark[];
 }
 
-const isDrawing = (value: unknown): value is ShownDrawing => isRecord(value) && typeof value.by === 'string' && isRecord(value.about) && isList(value.marks);
+const isDrawing = (value: unknown): value is ShownDrawing => isRecord(value) && typeof value.by === 'string' && isRecord(value.about) && isList(value.within) && isList(value.marks);
 
 export const drawingHash = (drawing: ShownDrawing): string => encodeURIComponent(JSON.stringify(drawing));
 
@@ -36,6 +41,8 @@ export const readDrawing = (hash: string): ShownDrawing => narrowed(JSON.parse(d
 const WORDS = { height: 30, letter: 15, sides: 20, most: 472 };
 const TAG = { height: 30, letter: 13, sides: 26, above: 12 };
 const MARGIN = 8;
+/** With less than this of a window on a display, nobody could read whose drawing it is. */
+const LEAST = { width: 160, height: 60 };
 /** The edge and the shadow around a line, and the head of an arrow. */
 const EDGE = 6;
 const HEAD = 16;
@@ -57,6 +64,9 @@ function shapeArea(mark: Mark): Area | null {
     case 'label': return null;
   }
 }
+
+/** Whether a drawing about this has room for its words, and for the name of whose it is. */
+export const hasRoom = ({ width, height }: Area): boolean => width >= LEAST.width && height >= LEAST.height;
 
 /** Where the words of a mark begin: beside its shape, never on it. */
 function besideOf(mark: Mark): Point {

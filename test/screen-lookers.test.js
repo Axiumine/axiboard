@@ -21,15 +21,21 @@ const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 function world(meta = {}) {
   const state = { now: 0, metas: { s1: meta }, live: true, minutes: CONSENT_MINUTES, keys: 'Ctrl+Shift+Backspace', info: { aiTitle: 'Fix the parser' } };
   const confirmations = new Confirmations({ changed: () => {} });
-  const consents = new Consents({ given: () => {}, now: () => state.now });
+  const consents = new Consents({ changed: () => {}, now: () => state.now });
   const lookers = new SessionLookers({
     consents, stopKeys: () => state.keys, minutes: () => Promise.resolve(state.minutes), app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }),
     db: { getMeta: id => state.metas[id], getCachedSessionInfo: () => state.info },
     liveState: () => (state.live ? { sessionId: 's1', type: 'cli', projectPath: '/work/app', runtime: 'codex' } : null),
   });
+  /** The looker of a call of this session that goes on. */
+  const lookerOf = (id) => {
+    let made;
+    void lookers.during(id, (looker) => { made = looker; return new Promise(() => {}); });
+    return made;
+  };
   /** Allows it with this answer of the user's; resolves the question they were asked, null for none. */
   const allow = async (wanted, yes = true, { id = 's1', code = null } = {}) => {
-    const allowed = lookers.of(id).allow(wanted, { signal: new AbortController().signal, code });
+    const allowed = lookerOf(id).allow(wanted, { signal: new AbortController().signal, code });
     allowed.catch(() => {});
     await settled();
     const [question = null] = confirmations.list();
@@ -37,11 +43,11 @@ function world(meta = {}) {
     await allowed;
     return question;
   };
-  return { state, confirmations, consents, lookers, allow };
+  return { state, confirmations, consents, lookers, lookerOf, allow };
 }
 
 test('a drawing is signed with the name the user gave, else the title of the conversation, else none', () => {
-  const nameOf = (meta, info) => { const { state, lookers } = world(meta); state.info = info; return lookers.of('s1').name; };
+  const nameOf = (meta, info) => { const { state, lookerOf } = world(meta); state.info = info; return lookerOf('s1').name; };
   assert.equal(nameOf({ name: 'Parser' }, { aiTitle: 'Fix the parser' }), 'Parser');
   assert.equal(nameOf({}, { aiTitle: 'Fix the parser', summary: 'It fails' }), 'Fix the parser');
   assert.equal(nameOf({}, { summary: 'It fails' }), 'It fails');
@@ -82,8 +88,8 @@ test('the question of the whole screen, and of what the user picks, say what is 
 });
 
 test('no phone hears that a session waits for such a question, or answers it', async () => {
-  const { lookers, confirmations } = world();
-  const allowed = lookers.of('s1').allow(FIREFOX, { signal: new AbortController().signal, code: null });
+  const { lookerOf, confirmations } = world();
+  const allowed = lookerOf('s1').allow(FIREFOX, { signal: new AbortController().signal, code: null });
   await settled();
   const [{ id }] = confirmations.list();
   assert.equal(confirmations.answerFromPhone(id, true), false);
@@ -139,10 +145,10 @@ test('after a no the same session does not ask again for some minutes; another m
 });
 
 test('a stop closes the question, and a yes given at that very moment is none', async () => {
-  const { lookers, confirmations, consents } = world();
+  const { lookerOf, confirmations, consents } = world();
   for (const answer of [() => {}, () => { confirmations.answer(confirmations.list()[0].id, true); }]) {
     const ending = new AbortController();
-    const allowed = lookers.of('s1').allow(FIREFOX, { signal: ending.signal, code: null });
+    const allowed = lookerOf('s1').allow(FIREFOX, { signal: ending.signal, code: null });
     await settled();
     answer();
     ending.abort();
@@ -152,9 +158,9 @@ test('a stop closes the question, and a yes given at that very moment is none', 
 });
 
 test('a session that waits for the answer counts as one that may see the screen: until the no, and with no gap before the yes', async () => {
-  const { lookers, confirmations, consents } = world();
+  const { lookerOf, confirmations, consents } = world();
   const ask = async (signal = new AbortController().signal) => {
-    const allowed = lookers.of('s1').allow(FIREFOX, { signal, code: null });
+    const allowed = lookerOf('s1').allow(FIREFOX, { signal, code: null });
     assert.equal(consents.isOpenTo('s1'), true, 'from the moment it asks');
     await settled();
     assert.deepEqual([consents.isOpenTo('s1'), consents.isOpenTo('s2'), consents.hasSome('s1')], [true, false, false]);
@@ -185,8 +191,8 @@ test('a session that waits for the answer counts as one that may see the screen:
 });
 
 test('a yes may be taken back, and says whether it still lasts', async () => {
-  const { allow, lookers, state } = world();
-  const looker = lookers.of('s1');
+  const { allow, lookerOf, state } = world();
+  const looker = lookerOf('s1');
   assert.equal(looker.mayStill(FIREFOX), false);
   await allow(FIREFOX);
   assert.deepEqual([looker.mayStill(FIREFOX), looker.mayStill({ kind: 'screen' })], [true, false]);
@@ -206,11 +212,40 @@ test('where nobody would know that the screen is locked a yes is shorter, and th
   assert.ok(await allow(FIREFOX));
 });
 
-test('only a session the user started may look: from the window, the phone or by voice', () => {
+test('a session that changes its id while it looks is known by the new one: its images, its yes, and its no', async () => {
+  const { lookerOf, confirmations, consents, state } = world();
+  state.metas.s2 = {};
+  const looker = lookerOf('s1');
+  const allowed = looker.allow(FIREFOX, { signal: new AbortController().signal, code: null });
+  await settled();
+  consents.rekey('s1', 's2');
+  confirmations.answer(confirmations.list()[0].id, true);
+  await allowed;
+  assert.deepEqual([looker.id, looker.mayStill(FIREFOX), consents.has('s2', 'Firefox')], ['s2', true, true]);
+  looker.takeBack(FIREFOX);
+  assert.deepEqual([looker.mayStill(FIREFOX), consents.has('s2', 'Firefox')], [false, false]);
+
+  const refused = lookerOf('s2').allow(FIREFOX, { signal: new AbortController().signal, code: null });
+  await settled();
+  consents.rekey('s2', 's3');
+  confirmations.answer(confirmations.list()[0].id, false);
+  await assert.rejects(refused, saying(/said no/));
+  assert.deepEqual([consents.rests('s2'), consents.rests('s3')], [false, true]);
+});
+
+test('once a call is over its session is not followed any more', async () => {
+  const { lookers, consents } = world();
+  let looker;
+  assert.equal(await lookers.during('s1', (made) => { looker = made; return Promise.resolve('seen'); }), 'seen');
+  consents.rekey('s1', 's2');
+  assert.equal(looker.id, 's1');
+});
+
+test('only a session the user started may look: from the window, the phone or by voice', async () => {
   const may = meta => world(meta).lookers.mayLook('s1');
   for (const meta of [undefined, null, {}, { launchedBy: null }, { launchedBy: 'user:phone' }, { launchedBy: 'user:voice' }, { squadId: 'q', squadName: 'lead' }]) assert.equal(may(meta), true, JSON.stringify(meta));
   for (const meta of [{ launchedBy: 's0' }, { launchedBy: 'client:c1' }, { launchedBy: 'someone' }, { squadId: 'q', squadName: 'fixer-1' }, { scheduleId: 'n1' }]) {
     assert.equal(may(meta), false, JSON.stringify(meta));
-    assert.throws(() => world(meta).lookers.of('s1'), saying(/Only a session the user started/));
+    await assert.rejects(world(meta).lookers.during('s1', () => Promise.resolve()), saying(/Only a session the user started/));
   }
 });

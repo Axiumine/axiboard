@@ -225,7 +225,7 @@ test('marks are drawn where the image shows it, in the name of who draws them', 
   const app = world();
   const { shot } = await app.look();
   assert.deepEqual(await app.looks.annotate(app.looker, { shot, marks: [{ kind: 'box', x: 0, y: 0, width: 635, height: 952 }] }), { drawn: 1, seconds: 30 });
-  assert.deepEqual(app.state.drawn, [{ by: 'Fix the parser', near: windowOf().area, marks: [{ kind: 'box', area: { x: 100, y: 50, width: 400, height: 600 }, text: null }] }]);
+  assert.deepEqual(app.state.drawn, [{ by: 'Fix the parser', near: windowOf().area, marks: [{ kind: 'box', area: { x: 100, y: 50, width: 400, height: 600 }, text: null }], clearOf: [] }]);
 });
 
 test('marks on a closer look land in the same place', async () => {

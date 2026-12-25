@@ -47,6 +47,7 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
     unlockCode: () => screen.code,
     open: (wanted, code) => { opened.push(wanted); codes.push(code); return Promise.resolve(); },
     close: () => { opened.length = 0; },
+    lock: () => {},
     windows: () => Promise.resolve(screen.windows),
     windowAt: () => Promise.resolve(screen.windows[0] ?? null),
     lookAt: ({ id }) => { looked.push(id); return Promise.resolve(screen.picture); },

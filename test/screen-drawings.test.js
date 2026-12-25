@@ -33,8 +33,11 @@ function world({ platform = 'linux', loads = () => Promise.resolve() } = {}) {
     FakeWindow.prototype[name] = function note(...args) { this.calls.push([name, ...args]); };
   }
   const held = [];
-  const keys = { name: 'Ctrl+Shift+Backspace', holdFor: ms => held.push(ms) };
+  // Whether something was drawn each time the keys were told to look again.
+  const keys = { name: 'Ctrl+Shift+Backspace', follow: () => held.push(drawings.isShown) };
   const drawings = new Drawings({ platform, BrowserWindow: FakeWindow, screen: { getAllDisplays: () => DISPLAYS }, page: '/out/annotations.html', keys });
+  const show = drawings.show.bind(drawings);
+  drawings.show = drawing => show({ clearOf: [], ...drawing });
   return { drawings, windows, held, open: () => windows.filter(window => !window.isGone) };
 }
 const callsOf = (window, name) => window.calls.filter(([called]) => called === name);
@@ -61,8 +64,8 @@ test('a drawing covers the display it is about, lets clicks through and never ta
   assert.deepEqual(callsOf(window, 'setIgnoreMouseEvents'), [['setIgnoreMouseEvents', true]]);
   assert.equal(callsOf(window, 'showInactive').length, 1);
   assert.equal(window.file, '/out/annotations.html');
-  assert.deepEqual(readDrawing(window.hash), { by: '"Fix the parser"', keys: 'Ctrl+Shift+Backspace', about: NEAR, marks: [pointer(120, 60)] });
-  assert.deepEqual(held, [DRAWN_SECONDS * 1000]);
+  assert.deepEqual(readDrawing(window.hash), { by: '"Fix the parser"', keys: 'Ctrl+Shift+Backspace', about: NEAR, within: [NEAR], marks: [pointer(120, 60)] });
+  assert.equal(held.at(-1), true);
   drawings.clear();
 });
 
@@ -73,19 +76,46 @@ test('on each display a place is from its own corner, whichever kind of mark it 
     { kind: 'circle', at, radius: { width: 5, height: 6 }, text: null }, { kind: 'box', area: { ...at, width: 9, height: 8 }, text: 'Here' }, { kind: 'arrow', from: at, to: { x: 0, y: 0 }, text: null },
     { kind: 'step', at, number: 2, text: null }, { kind: 'label', at, text: 'A' }, pointer(-700, 100),
   ];
-  drawings.show({ by: 's', near: { x: -100, y: 0, width: 200, height: 10 }, marks });
+  drawings.show({ by: 's', near: { x: -800, y: 0, width: 1000, height: 200 }, marks });
   assert.equal(windows.length, 2);
   const there = { x: 100, y: 100 };
   assert.deepEqual(readDrawing(windows[1].hash).marks, [
     { ...marks[0], at: there }, { ...marks[1], area: { ...there, width: 9, height: 8 } }, { ...marks[2], from: there, to: { x: 800, y: 0 } },
     { ...marks[3], at: there }, { ...marks[4], at: there }, { ...marks[5], at: there },
   ]);
+  // The shapes may go from one to the other; the words are on the one their mark begins on.
+  assert.deepEqual(readDrawing(windows[0].hash).marks.map(({ text }) => text), marks.map(() => null));
+  drawings.clear();
+});
+
+test('the words of a mark that is on no display are on the nearest one, once', () => {
+  const { drawings, windows } = world();
+  drawings.show({ by: 's', near: { x: -1200, y: 100, width: 1600, height: 300 }, marks: [{ kind: 'label', at: { x: -1100, y: 200 }, text: 'Far' }, { kind: 'label', at: { x: 300, y: 200 }, text: 'Here' }] });
+  assert.deepEqual(windows.map(({ hash }) => readDrawing(hash).marks.map(({ text }) => text)), [[null, 'Here'], ['Far', null]]);
+  drawings.clear();
+});
+
+test('a display with a strip of the window alone has nothing drawn on it', () => {
+  const { drawings, windows } = world();
+  const strip = { by: 's', marks: [{ kind: 'label', at: { x: 5, y: 300 }, text: 'x'.repeat(60) }] };
+  const near = { x: -590, y: 100, width: 600, height: 400 };
+  drawings.show({ ...strip, near });
+  assert.deepEqual(windows.map(({ options }) => options.x), [-800]);
+  assert.ok(drawings.extentsOf({ ...strip, near }).every(({ x, width }) => width > 0 && x + width <= 0));
+  assert.deepEqual(drawings.extentsOf({ ...strip, near: { x: 1590, y: 100, width: 600, height: 400 } }), []);
+});
+
+test('it may be seen in what it is about alone, and never where Axiboard is', () => {
+  const { drawings, windows } = world();
+  drawings.show({ by: 's', near: { x: -400, y: 0, width: 600, height: 200 }, marks: [], clearOf: [{ x: -100, y: -10, width: 200, height: 300 }] });
+  const within = windows.map(({ hash }) => readDrawing(hash).within);
+  assert.deepEqual(within, [[{ x: 100, y: 0, width: 100, height: 200 }], [{ x: 400, y: 0, width: 300, height: 200 }]]);
   drawings.clear();
 });
 
 test('what it covers is told in points of the screen, on each display it is on', () => {
   const { drawings } = world();
-  const near = { x: -100, y: 0, width: 200, height: 100 };
+  const near = { x: -200, y: 0, width: 400, height: 100 };
   const extents = drawings.extentsOf({ by: 's', near, marks: [pointer(-50, 40)] });
   // Its mark and whose it is, on each of the two: the mark is in one place, whichever display tells of it.
   assert.equal(extents.length, 4);
@@ -152,48 +182,66 @@ test('on a Mac and on Windows it is never in a picture of the screen, and over a
   }
 });
 
+test('whether anything is drawn is known, and told when it changes', () => {
+  const { drawings, held } = world();
+  assert.equal(drawings.isShown, false);
+  drawings.show({ by: 's', near: NEAR, marks: [pointer(1, 1)] });
+  assert.equal(drawings.isShown, true);
+  assert.equal(held.at(-1), true);
+  drawings.clear();
+  assert.deepEqual([drawings.isShown, held.at(-1)], [false, false]);
+});
+
 // --- The keys ---
 
 function keyboard({ isTaken = false } = {}) {
   const held = new Map();
+  const state = { isTaken };
   const register = (keys, pressed) => {
-    if (!isTaken) held.set(keys, pressed);
-    return !isTaken;
+    if (!state.isTaken) held.set(keys, pressed);
+    return !state.isTaken;
   };
-  return { held, shortcuts: { register, unregister: (keys) => { held.delete(keys); } } };
+  return { held, state, shortcuts: { register, unregister: (keys) => { held.delete(keys); } } };
 }
 
-test('the keys are held only while there is something to stop', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+test('the keys are held only while there is something to stop, and are back within a second, or as soon as it is told', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
   const { held, shortcuts } = keyboard();
-  let stopped = 0;
-  const keys = new StopKeys({ platform: 'linux', shortcuts, pressed: () => { stopped += 1; } });
+  const state = { stopped: 0, isNeeded: false };
+  const keys = new StopKeys({ platform: 'linux', shortcuts, pressed: () => { state.stopped += 1; }, isNeeded: () => state.isNeeded });
   assert.equal(keys.name, 'Ctrl+Shift+Backspace');
+  keys.follow();
   assert.equal(held.size, 0);
-  keys.holdFor(1000);
-  // A shorter time does not cut a longer one.
-  keys.holdFor(10);
+  state.isNeeded = true;
+  keys.follow();
+  keys.follow();
   assert.equal(keys.name, 'Ctrl+Shift+Backspace');
-  t.mock.timers.tick(999);
+  t.mock.timers.tick(60 * 60 * 1000);
   held.get('Control+Shift+Backspace')();
-  assert.equal(stopped, 1);
-  t.mock.timers.tick(1);
+  assert.equal(state.stopped, 1);
+  state.isNeeded = false;
+  t.mock.timers.tick(1000);
   assert.equal(held.size, 0);
-  keys.holdFor(1000);
-  keys.release();
+  state.isNeeded = true;
+  keys.follow();
+  assert.equal(held.size, 1);
+  state.isNeeded = false;
+  keys.follow();
   assert.equal(held.size, 0);
-  keys.release();
 });
 
-test('keys that another program has are not promised to the user', () => {
-  const { shortcuts } = keyboard({ isTaken: true });
-  const keys = new StopKeys({ platform: 'linux', shortcuts, pressed: () => {} });
+test('keys that another program has are not promised to the user, and are taken once that one gives them back', (t) => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const { shortcuts, held, state } = keyboard({ isTaken: true });
+  const keys = new StopKeys({ platform: 'linux', shortcuts, pressed: () => {}, isNeeded: () => true });
   assert.equal(keys.name, null);
-  keys.holdFor(1000);
+  keys.follow();
   assert.equal(keys.name, null);
-  keys.release();
+  state.isTaken = false;
+  t.mock.timers.tick(1000);
+  assert.equal(held.size, 1);
 });
 
 test('on a Mac the keys have their own signs', () => {
-  assert.equal(new StopKeys({ platform: 'darwin', shortcuts: keyboard().shortcuts, pressed: () => {} }).name, '⌃⇧⌫');
+  assert.equal(new StopKeys({ platform: 'darwin', shortcuts: keyboard().shortcuts, pressed: () => {}, isNeeded: () => false }).name, '⌃⇧⌫');
 });

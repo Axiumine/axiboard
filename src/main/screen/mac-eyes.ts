@@ -80,6 +80,11 @@ export class MacEyes implements Eyes {
     this.deps.program.stop();
   }
 
+  /** The program knows no other way to forget what was unlocked than to end; the next question starts it again. */
+  lock(): void {
+    this.deps.program.leave();
+  }
+
   async windows(): Promise<SeenWindow[]> {
     const { fields: { windows } } = await this.ask({ do: 'windows' });
     if (!isList(windows) || !windows.every(isTold)) throw new Error(UNREAD);

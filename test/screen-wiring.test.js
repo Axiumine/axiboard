@@ -221,6 +221,65 @@ test('turned off while the user is asked, the question goes and their yes is not
   assert.equal((await app.call('look_at_screen', {})).asked, 1);
 });
 
+/** A look whose question is open, and stays open. */
+async function asked(app) {
+  const looking = app.tools.call('s1', app.tools.toolsFor({ callerId: 's1' })[0], {});
+  for (let turn = 0; turn < 20 && !app.confirmations.list().length; turn += 1) await settled();
+  assert.equal(app.confirmations.list().length, 1);
+  return { looking };
+}
+
+test('the keys end it from the first question on, before there is any yes, and are given back at once', async () => {
+  const app = world();
+  const { looking } = await asked(app);
+  app.held.get('Control+Shift+Backspace')();
+  assert.match((await looking).error, /cancelled/);
+  assert.deepEqual([app.confirmations.list(), app.held.size], [[], 0]);
+});
+
+test('on Linux a lock with that question open ends it too', async (t) => {
+  const app = world();
+  const { looking } = await asked(app);
+  app.state.hint = 'yes';
+  t.mock.timers.tick(5000);
+  await settled();
+  assert.deepEqual(app.confirmations.list(), []);
+  assert.match((await looking).error, /cancelled/);
+});
+
+test('a no gives the keys back at once, and so does a yes that ends by itself', async (t) => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const app = world();
+  const { looking } = await asked(app);
+  assert.equal(app.held.size, 1);
+  app.confirmations.answer(app.confirmations.list()[0].id, false);
+  await looking;
+  assert.equal(app.held.size, 0);
+  now += 5 * 60 * 1000;
+  await app.call('look_at_screen', {});
+  assert.equal(app.held.size, 1);
+  now += 10 * 60 * 1000;
+  t.mock.timers.tick(1000);
+  assert.equal(app.held.size, 0);
+});
+
+test('when the system can no longer tell of a lock, a yes that was given ends sooner', async (t) => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const app = world();
+  await app.call('look_at_screen', {});
+  const wait = async (ms) => { now += ms; t.mock.timers.tick(5000); for (let turn = 0; turn < 5; turn += 1) await settled(); };
+  await wait(60_000);
+  assert.equal(app.screen.isOpenTo('s1'), true);
+  app.state.hint = '';
+  await wait(5000);
+  await wait(3 * 60 * 1000 - 1);
+  assert.equal(app.screen.isOpenTo('s1'), true, 'for three minutes more');
+  now += 1;
+  assert.equal(app.screen.isOpenTo('s1'), false);
+});
+
 test('on Linux a lock that nobody tells of ends it within seconds, also with no session asking', async (t) => {
   const app = world();
   const shot = await app.draw();
@@ -292,6 +351,34 @@ test('on a Mac the user who cancelled the unlocking twice is left alone until th
     app.tell('global-settings-changed', {});
   }
   assert.equal((await app.call('look_at_screen', {})).asked, 1);
+});
+
+test('on a Mac turning it off ends the program that was unlocked: on again, the user unlocks it again', async () => {
+  const mac = fakeMacProgram(({ do: asked }) => ({ 'windows': { windows: [{ ...FIREFOX, isPlain: true, isOurs: false }] }, 'look': { width: 800, height: 600, body: Buffer.alloc(800 * 600 * 4) } })[asked] ?? {});
+  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const unlocks = () => mac.asked.filter(command => command.do === 'unlock').length;
+  await app.call('look_at_screen', {});
+  app.held.get('Control+Shift+Backspace')();
+  await app.call('look_at_screen', {});
+  assert.deepEqual([unlocks(), mac.started[0].isKilled], [1, false], 'a stop alone does not');
+  for (const agentsSeeScreen of [false, true]) {
+    app.state.settings = { agentsSeeScreen };
+    app.tell('global-settings-changed', {});
+  }
+  assert.equal(mac.started[0].isKilled, true);
+  assert.equal((await app.call('look_at_screen', {})).ok, true);
+  assert.equal(unlocks(), 2);
+});
+
+test('a session that changes its id while the Mac asks leaves no yes behind when the user cancels', async () => {
+  let app = null;
+  const mac = fakeMacProgram(({ do: asked }) => {
+    if (asked === 'unlock') app.tell('session-forked', 's1', 's2');
+    return ({ windows: { windows: [{ ...FIREFOX, isPlain: true, isOurs: false }] }, unlock: { why: 'not-unlocked' } })[asked] ?? {};
+  });
+  app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  assert.match((await app.call('look_at_screen', {})).error, /did not unlock it/);
+  assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [false, false]);
 });
 
 test('a Mac app without that program has no such tools', () => {

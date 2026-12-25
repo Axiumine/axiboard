@@ -58,6 +58,8 @@ abstract class SystemEyes implements Eyes {
 
   close(): void { /* It keeps nothing of what was allowed. */ }
 
+  lock(): void { /* Nor is anything unlocked here. */ }
+
   windows(): Promise<SeenWindow[]> {
     return Promise.resolve([]);
   }

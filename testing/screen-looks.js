@@ -30,12 +30,14 @@ function lookingWorld({ on = true, locked = false, ...screen } = {}) {
     taken: /** @type {import('../src/main/screen/eyes').Wanted[]} */ ([]),
     drawn: /** @type {unknown[]} */ ([]),
     front: /** @type {Area | null} */ (null),
+    /** What a drawing would cover; null for the place of each mark. */
+    covers: /** @type {Area[] | null} */ (null),
     yes: /** @type {Looker['allow']} */ (() => Promise.resolve()),
   };
   const fake = fakeEyes(screen);
   const looks = new Looks({
     eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked), isAsking: () => state.isAsking, inFront: () => state.front,
-    drawings: { show: (drawing) => { state.drawn.push(drawing); }, clear: () => { state.drawn.push('cleared'); }, extentsOf: ({ marks }) => marks.map(placeOf), owns: id => id === 'drawn' },
+    drawings: { show: (drawing) => { state.drawn.push(drawing); }, clear: () => { state.drawn.push('cleared'); }, extentsOf: ({ marks }) => state.covers ?? marks.map(placeOf), owns: id => id === 'drawn' },
   });
   /** @type {Looker} */
   const looker = {
@@ -47,7 +49,9 @@ function lookingWorld({ on = true, locked = false, ...screen } = {}) {
     assert.ok(answer instanceof ImageAnswer);
     return { .../** @type {Record<string, unknown>} */ (JSON.parse(answer.text)), bytes: askedOf(answer.bytes) };
   };
-  return { ...fake, state, looks, looker, look };
+  /** What was drawn last. */
+  const lastDrawn = () => /** @type {import('../src/main/screen/marking').Drawing} */ (state.drawn.at(-1));
+  return { ...fake, state, looks, looker, look, lastDrawn };
 }
 
 /** For assert.rejects: a refusal with these words. @param {RegExp} reason */

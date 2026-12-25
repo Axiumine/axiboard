@@ -111,6 +111,26 @@ test('after the user cancelled it the system does not ask again for a while, als
   await eyes.open({ kind: 'screen' }, eyes.unlockCode());
 });
 
+test('one that the user leaves open until its time is over counts as cancelled', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { eyes, mac } = world();
+  mac.answer = ({ do: asked }) => (asked === 'unlock' ? null : {});
+  const opened = assert.rejects(eyes.open({ kind: 'screen' }, '417'), err => err instanceof NotUnlocked);
+  await new Promise((resolve) => { setImmediate(resolve); });
+  t.mock.timers.tick(2 * 60 * 1000);
+  await opened;
+  assert.throws(() => eyes.unlockCode(), refusal(/cancelled the unlocking of the screen a moment ago/));
+});
+
+test('to lock is to end the program: the next look needs a code again', async () => {
+  const { eyes, mac } = world();
+  await eyes.open({ kind: 'screen' }, '417');
+  eyes.lock();
+  assert.equal(mac.started[0].isKilled, true);
+  assert.match(eyes.unlockCode(), /^\d{3}$/);
+  eyes.lock();
+});
+
 test('without the permission of macOS the program is started again, as it counts from there, then has macOS ask', async () => {
   const { eyes, mac, names } = world({ unlock: { why: 'no-permission' } });
   await assert.rejects(eyes.open({ kind: 'screen' }, '417'), refusal(/"Axiboard Screen" in System Settings › Privacy & Security/));

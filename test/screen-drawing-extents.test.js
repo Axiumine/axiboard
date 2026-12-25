@@ -6,7 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { extentsOf, tagArea, tagOf, wordsArea } = require(srcPaths.file('src/common/screen-drawing'));
+const { extentsOf, hasRoom, tagArea, tagOf, wordsArea } = require(srcPaths.file('src/common/screen-drawing'));
 
 const ABOUT = { x: 100, y: 50, width: 800, height: 600 };
 const at = { x: 300, y: 200 };
@@ -42,6 +42,12 @@ test('words are beside their mark, as wide as their letters may be, and in what 
   ].map((mark) => { const { x, y } = wordsArea({ ...mark, text: 'Here' }, ABOUT); return [x - at.x, y - at.y]; }), [[0, 28], [0, 48], [0, 8], [16, 8], [20, -12]]);
   assert.equal(extentsOf(drawing([{ kind: 'label', at, text: 'Here' }])).length, 2);
   assert.equal(extentsOf(drawing([{ kind: 'pointer', at, text: 'Here' }])).length, 3);
+});
+
+test('a strip of a window has no room for a drawing: its words and its name need some', () => {
+  assert.deepEqual([[160, 60], [800, 600], [159, 600], [800, 59], [10, 600]].map(([width, height]) => hasRoom({ x: 0, y: 100, width, height })), [true, true, false, false, false]);
+  const least = { x: 0, y: 100, width: 160, height: 60 };
+  for (const covered of extentsOf({ ...drawing([{ kind: 'label', at: { x: 5, y: 110 }, text: 'x'.repeat(60) }]), about: least })) assert.ok(holds(least, covered), JSON.stringify(covered));
 });
 
 test('whose drawing it is stands at the foot of what it is about, never wider', () => {

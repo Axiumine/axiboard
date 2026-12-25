@@ -56,6 +56,8 @@ export interface Eyes {
   open(wanted: Wanted, code: string | null): Promise<void>;
   /** Every yes has ended. */
   close(): void;
+  /** What the user unlocked is locked again: the next look has them unlock it anew. */
+  lock(): void;
   /** From the front to the back; none where the system does not tell. */
   windows(): Promise<SeenWindow[]>;
   /** What is under a point of the screen; null for the desktop. */

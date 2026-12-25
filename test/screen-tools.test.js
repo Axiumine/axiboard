@@ -21,14 +21,13 @@ function world({ on = true, sees = 'windows', mayLook = true } = {}) {
   const logged = [];
   const drawn = [];
   const { eyes } = fakeEyes({ sees });
-  const looks = new Looks({ eyes, isOn: () => on, isLocked: () => Promise.resolve(false), isAsking: () => false, inFront: () => null, drawings: { show: (drawing) => { drawn.push(drawing); }, clear: () => {}, extentsOf: () => [], owns: () => false } });
+  const looks = new Looks({ eyes, isOn: () => on, isLocked: () => Promise.resolve(false), isAsking: () => false, inFront: () => null, drawings: { show: (drawing) => { drawn.push(drawing); }, clear: () => {}, extentsOf: () => [{ x: 0, y: 0, width: 9, height: 9 }], owns: () => false } });
   const allowed = [];
   const lookers = {
     mayLook: () => mayLook,
-    of: (id) => {
-      if (!mayLook) throw new Refusal('Not theirs.');
-      return { id, name: id, allow: (wanted) => { allowed.push(wanted); return Promise.resolve(); }, mayStill: () => true, takeBack: () => {} };
-    },
+    during: (id, todo) => (mayLook
+      ? todo({ id, name: id, allow: (wanted) => { allowed.push(wanted); return Promise.resolve(); }, mayStill: () => true, takeBack: () => {} })
+      : Promise.reject(new Refusal('Not theirs.'))),
   };
   const core = {
     givesImages: true,

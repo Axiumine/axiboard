@@ -33,15 +33,21 @@ function Words({ mark, about }: Readonly<{ mark: Mark; about: Area }>) {
   return <p className="annotation-text" style={{ left: x, top: y, maxWidth: width }}>{mark.text}</p>;
 }
 
+/** Each part on its own: they do not touch, so nothing is left out and nothing is added where two would meet. */
+const outlineOf = ({ x, y, width, height }: Area): string => `M${x} ${y}h${width}v${height}h${-width}z`;
+const clipOf = (parts: readonly Area[]): string => `path("${parts.map(outlineOf).join('')}")`;
+
+/** Whatever is drawn is seen in its parts of the screen alone (`within`), where no window of Axiboard is. */
 export function Annotations({ drawing }: Readonly<{ drawing: ShownDrawing }>) {
-  const { about, marks } = drawing;
+  const { about, within, marks } = drawing;
+  if (!within.length) return null;
   const tag = tagOf(drawing);
   const { x, y, width } = tagArea(about, tag);
   // A drawing never changes: another one is another page. So a mark is known by its place in the list.
   const placed = marks.map((mark, place) => ({ mark, id: `mark-${place}` }));
   return (
-    <>
-      <svg className="annotations" aria-hidden="true">
+    <div className="annotations" style={{ clipPath: clipOf(within) }}>
+      <svg aria-hidden="true">
         <defs>
           <marker id="annotation-head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" /></marker>
         </defs>
@@ -49,6 +55,6 @@ export function Annotations({ drawing }: Readonly<{ drawing: ShownDrawing }>) {
       </svg>
       {placed.filter(({ mark }) => mark.text).map(({ mark, id }) => <Words key={id} mark={mark} about={about} />)}
       <p className="annotations-tag" style={{ left: x + width / 2, top: y, maxWidth: width }}>{tag}</p>
-    </>
+    </div>
   );
 }

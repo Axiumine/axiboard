@@ -41,6 +41,42 @@ test('on an image of the whole screen every window of Axiboard counts, but not t
   assert.equal((await app.looks.annotate(app.looker, { shot, marks: [{ kind: 'pointer', x: 1200, y: 700 }] })).drawn, 1);
 });
 
+test('a mark whose room is none, or cannot be told, counts as one over Axiboard', async () => {
+  const app = lookingWorld({ windows: [windowOf(), ours(area(950, 700, 200, 200))] });
+  const { shot } = await app.look();
+  const annotate = () => app.looks.annotate(app.looker, { shot, marks: [TOP_LEFT] });
+  for (const broken of [area(8, 300, -6, 30), area(8, 300, 30, 0), area(Number.NaN, 300, 30, 30), area(8, 300, Number.POSITIVE_INFINITY, 30)]) {
+    app.state.covers = [area(200, 200, 10, 10), broken];
+    await assert.rejects(annotate(), saying(OVER), JSON.stringify(broken));
+  }
+  app.state.covers = [area(200, 200, 10, 10)];
+  assert.equal((await annotate()).drawn, 1);
+});
+
+test('where no display has room for it nothing is drawn, and it is told', async () => {
+  const app = lookingWorld();
+  const { shot } = await app.look();
+  app.state.covers = [];
+  await assert.rejects(app.looks.annotate(app.looker, { shot, marks: [TOP_LEFT] }), saying(/Too little of it is on the screen/));
+  assert.deepEqual(app.state.drawn, []);
+});
+
+test('the drawing is told of every window of Axiboard that is over what it is about, to stay clear of them by itself', async () => {
+  const [front, behind, focused] = [area(850, 600, 300, 200), area(0, 0, 1920, 1080), area(700, 610, 40, 40)];
+  const app = lookingWorld({ windows: [ours(front), windowOf(), ours(behind)] });
+  const { shot } = await app.look();
+  app.state.front = focused;
+  await app.looks.annotate(app.looker, { shot, marks: [TOP_LEFT] });
+  assert.deepEqual(app.lastDrawn().clearOf, [front, focused]);
+  // Of the whole screen, each of them.
+  app.state.front = null;
+  app.screen.picture = pictureOf(1920, 1080);
+  app.screen.windows = [ours(front), windowOf(), ours(area(0, 900, 100, 100))];
+  const whole = await app.look({ wholeScreen: true });
+  await app.looks.annotate(app.looker, { shot: whole.shot, marks: [{ kind: 'pointer', x: 300, y: 300 }] });
+  assert.deepEqual(app.lastDrawn().clearOf, [front, area(0, 900, 100, 100)]);
+});
+
 test('while anything waits for the user\'s answer nothing is drawn, but what is there may be taken away', async () => {
   const app = lookingWorld();
   const { shot } = await app.look();

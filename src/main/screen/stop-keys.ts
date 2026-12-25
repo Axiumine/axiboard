@@ -11,17 +11,21 @@ import type { GlobalShortcut } from 'electron';
 
 const KEYS = 'Control+Shift+Backspace';
 
+/** How often it is looked whether there still is: a yes ends by itself, and nobody tells. */
+const LOOK_AGAIN_MS = 1000;
+
 interface StopKeysDeps {
   platform: string;
   shortcuts: Pick<GlobalShortcut, 'register' | 'unregister'>;
   pressed: () => void;
+  /** Whether there is anything to stop: something drawn, a yes that lasts, a question for one. */
+  isNeeded: () => boolean;
 }
 
 export class StopKeys {
   private readonly deps: StopKeysDeps;
-  private until = 0;
   private isHeld = false;
-  private timer: NodeJS.Timeout | undefined;
+  private watch: NodeJS.Timeout | undefined;
 
   constructor(deps: StopKeysDeps) {
     this.deps = deps;
@@ -35,17 +39,16 @@ export class StopKeys {
     return this.deps.platform === 'darwin' ? '⌃⇧⌫' : 'Ctrl+Shift+Backspace';
   }
 
-  /** Holds them this long from now, or longer when they already were to be. */
-  holdFor(ms: number): void {
-    this.until = Math.max(this.until, Date.now() + ms);
-    this.hold();
-    clearTimeout(this.timer);
-    this.timer = setTimeout(() => { this.release(); }, this.until - Date.now());
+  /** There may be something to stop now, or nothing any more: they are held for as long as there is, and no longer. */
+  follow(): void {
+    clearInterval(this.watch);
+    if (this.deps.isNeeded()) {
+      this.hold();
+      this.watch = setInterval(() => { this.follow(); }, LOOK_AGAIN_MS);
+    } else this.release();
   }
 
-  release(): void {
-    clearTimeout(this.timer);
-    this.until = 0;
+  private release(): void {
     if (this.isHeld) this.deps.shortcuts.unregister(KEYS);
     this.isHeld = false;
   }

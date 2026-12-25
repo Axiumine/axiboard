@@ -13,7 +13,7 @@ import { LockWatch } from '../listening/lock-watch';
 import type { DbModule } from '../main-types';
 import { CONSENT_MINUTES, Consents, SHORT_MINUTES } from '../screen/consents';
 import { Drawings } from '../screen/drawings';
-import { canTellLock, screenLock, type ScreenLockDeps } from '../screen/lock';
+import { lockState, type LockState, type ScreenLockDeps } from '../screen/lock';
 import { SessionLookers } from '../screen/lookers';
 import { Looks } from '../screen/looks';
 import { ScreenTools } from '../screen/screen-tools';
@@ -52,22 +52,24 @@ class ScreenAccess {
   private readonly looks: Looks;
   private readonly eyes: Eyes;
   private readonly watch: LockWatch;
+  private readonly lockState: () => Promise<LockState>;
 
   constructor(deps: ScreenDeps) {
     this.deps = deps;
     const { platform, electron, sessionTools: { host }, db, log } = deps;
-    this.keys = new StopKeys({ platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); } });
-    this.consents = new Consents({ given: (ms) => { this.keys.holdFor(ms); this.watch.follow(platform === 'linux'); } });
+    this.keys = new StopKeys({
+      platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); }, isNeeded: () => this.consents.isAny || this.drawings.isShown,
+    });
+    this.consents = new Consents({ changed: () => { this.keys.follow(); this.watch.follow(platform === 'linux' && this.consents.isAny); } });
     this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this.keys });
     this.eyes = this.ofThisSystem();
-    const isLocked = this.lock();
-    this.watch = new LockWatch({ isLocked: () => this.isLockedMeanwhile(isLocked), onChange: () => { /* It ended all of it already. */ } });
+    this.lockState = lockState({ platform, env: deps.env, powerMonitor: electron.powerMonitor, run: deps.run });
+    this.watch = new LockWatch({ isLocked: () => this.isLockedMeanwhile(), onChange: () => { /* It ended all of it already. */ } });
     this.looks = new Looks({
-      eyes: this.eyes, isOn: () => this.isOn(), isLocked, drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
+      eyes: this.eyes, isOn: () => this.isOn(), isLocked: () => this.isLocked(), drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
       isAsking: () => host.app.confirmations().list().length > 0 || deps.isBoardAsking?.() === true,
     });
-    const canTell = canTellLock(deps);
-    const minutes = async (): Promise<number> => (await canTell() ? CONSENT_MINUTES : SHORT_MINUTES);
+    const minutes = async (): Promise<number> => (await this.lockState() === 'unknown' ? SHORT_MINUTES : CONSENT_MINUTES);
     const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, minutes, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
     this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn(), sees: this.eyes.sees, log });
   }
@@ -77,7 +79,7 @@ class ScreenAccess {
     this.looks.stop();
     this.consents.endAll();
     this.eyes.close();
-    this.keys.release();
+    this.keys.follow();
   };
 
   isOpenTo(sessionId: string): boolean {
@@ -93,6 +95,7 @@ class ScreenAccess {
 
   private turnOff(): void {
     this.stop();
+    this.eyes.lock();
     this.looks.reopen();
   }
 
@@ -122,22 +125,19 @@ class ScreenAccess {
     return eyesFor({ platform, arch, env, electron, lister, aside: look => this.drawings.aside(look) });
   }
 
-  /** On Linux nobody tells when the screen is locked, so it is asked for as long as there is a yes, also when no session looks. */
-  private async isLockedMeanwhile(isLocked: () => Promise<boolean>): Promise<boolean> {
-    if (this.consents.isAny) return isLocked();
+  /** On Linux nobody tells when the screen is locked, so it is asked for as long as there is a yes or a question for one, also when no session looks. */
+  private async isLockedMeanwhile(): Promise<boolean> {
+    if (this.consents.isAny) return this.isLocked();
     this.watch.follow(false);
     return false;
   }
 
-  /** Whether it is locked. Whoever finds out that it is ends all of it. */
-  private lock(): () => Promise<boolean> {
-    const { platform, env, electron: { powerMonitor }, run } = this.deps;
-    const isLocked = screenLock({ platform, env, powerMonitor, run });
-    return async () => {
-      const locked = await isLocked();
-      if (locked) this.stop();
-      return locked;
-    };
+  /** Whoever finds out that it is locked ends all of it. Once nobody can tell any more, what the user let lasts no longer than where nobody ever could. */
+  private async isLocked(): Promise<boolean> {
+    const state = await this.lockState();
+    if (state === 'locked') this.stop();
+    if (state === 'unknown') this.consents.shorten(SHORT_MINUTES);
+    return state === 'locked';
   }
 }
 

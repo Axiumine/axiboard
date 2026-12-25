@@ -4,13 +4,14 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, describe, expect, test } from 'vitest';
 import { drawingHash } from '../../../common/screen-drawing';
+import type { Area } from '../../../main/screen/coordinates';
 import type { Mark } from '../../../main/screen/marks';
 import { Annotations } from './Annotations';
 import { installAnnotations } from './island';
 
 const at = { x: 100, y: 60 };
 const about = { x: 0, y: 0, width: 1600, height: 1000 };
-const draw = (marks: Mark[], keys: string | null = 'Ctrl+Shift+Backspace') => render(<Annotations drawing={{ by: '"Fix the parser"', keys, about, marks }} />).container;
+const draw = (marks: Mark[], keys: string | null = 'Ctrl+Shift+Backspace', within: Area[] = [about]) => render(<Annotations drawing={{ by: '"Fix the parser"', keys, about, within, marks }} />).container;
 const attributes = (element: Element | null, ...names: string[]) => names.map(name => element?.getAttribute(name));
 
 afterEach(cleanup);
@@ -56,9 +57,24 @@ describe('a drawing', () => {
   });
 });
 
+describe('where it may be seen', () => {
+  test('is cut out of all that is drawn, its words and its name too', () => {
+    const page = draw([{ kind: 'label', at, text: 'Here' }], null, [{ x: 0, y: 0, width: 1600, height: 100 }, { x: 0, y: 300, width: 20, height: 700 }]);
+    const layer = page.querySelector<HTMLElement>('.annotations');
+    expect(layer?.style.clipPath).toBe('path("M0 0h1600v100h-1600zM0 300h20v700h-20z")');
+    expect(page.children).toHaveLength(1);
+    expect(layer?.contains(page.querySelector('.annotation-text'))).toBe(true);
+    expect(layer?.contains(page.querySelector('.annotations-tag'))).toBe(true);
+  });
+
+  test('is nowhere when Axiboard is over all of it', () => {
+    expect(draw([{ kind: 'label', at, text: 'Here' }], null, []).innerHTML).toBe('');
+  });
+});
+
 test('the page draws what its address says', () => {
   document.body.innerHTML = '<div id="annotations"></div>';
-  window.location.hash = drawingHash({ by: '"è · #1"', keys: null, about, marks: [{ kind: 'label', at, text: 'Qui' }] });
+  window.location.hash = drawingHash({ by: '"è · #1"', keys: null, about, within: [about], marks: [{ kind: 'label', at, text: 'Qui' }] });
   installAnnotations();
   expect(document.querySelector('.annotations-tag')?.textContent).toBe('Drawn by Axiboard for "è · #1"');
   expect(document.querySelector('.annotation-text')?.textContent).toBe('Qui');

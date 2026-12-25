@@ -19,7 +19,6 @@ import { NEVER, whyNever, type Never } from '../hands/never';
 import type { Done, On, Why } from '../hands/performer';
 import { inQuotes, quoted } from '../manage/confirm-text';
 import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
-import type { Lasting } from '../manage/risk-words';
 import type { Thinker } from '../reasoning/thinker';
 import type { Point } from '../screen/coordinates';
 import type { SeenWindow, Wanted } from '../screen/eyes';
@@ -29,7 +28,7 @@ import type { Shot } from '../screen/shots';
 import { CANCELLED, refuse } from '../session-control-messages';
 import type { OnScreen } from '../voice/voice-changes';
 import { VOICE_NAME } from '../voice/voice-id';
-import { isCopying, isPasting, type Caution, type Meant } from './caution';
+import { isCopying, isPasting, type Caution, type Doubt, type Meant } from './caution';
 import { Clipboard } from './clipboard';
 import { Going } from './going';
 import { Count, overAfter, Time, TURNED_OFF, type Clock } from './limits';
@@ -90,6 +89,8 @@ const NOT_BEGUN: Readonly<Record<Why, string>> = { user: BEFORE, stopped: BEFORE
 const LOG_AS: Readonly<Record<ActName, OnScreen['action']>> = { click: 'click', 'double-click': 'click', 'right-click': 'click', drag: 'drag', scroll: 'scroll', type: 'type', keys: 'keys' };
 
 const named = (target: string): string => target && `: ${quoted(cut(target))}`;
+/** What the system says is where it goes. */
+const isSameThere = (one: Meant, other: Meant): boolean => JSON.stringify([one.things, one.inFiles]) === JSON.stringify([other.things, other.inFiles]);
 const whatOf = ({ name, target }: Pick<Meant, 'name' | 'target'>): string => `${name} ${quoted(cut(target))}`;
 
 type Proposed = Extract<Next, { is: 'act' }>;
@@ -224,8 +225,8 @@ export class StepRun {
     if (!isStill(shot, again, act)) return this.#missed(whatOf({ name, target }), CHANGED);
     const aimed = await this.#aim({ name, act, target }, again.window, now);
     if ('ends' in aimed) return aimed.ends;
-    const may = this.#caution.asks(aimed.meant, this.#step.step.marks);
-    if (may) return this.#ask({ meant: aimed.meant, shot: again }, may);
+    const doubt = this.#caution.asks(aimed.meant, this.#step.step.marks);
+    if (doubt) return this.#ask({ meant: aimed.meant, shot: again }, doubt);
     await this.#checkSign(now);
     return this.#perform(aimed, now);
   }
@@ -237,7 +238,7 @@ export class StepRun {
     if (!same) return this.#missed(whatOf(meant), CHANGED_SINCE);
     const aimed = await this.#aim(meant, same.window, now);
     if ('ends' in aimed) return aimed.ends;
-    if (JSON.stringify(aimed.meant.things) !== JSON.stringify(meant.things)) return this.#missed(whatOf(meant), CHANGED_SINCE);
+    if (!isSameThere(aimed.meant, meant)) return this.#missed(whatOf(meant), CHANGED_SINCE);
     await this.#checkSign(now);
     return this.#perform(aimed, now);
   }
@@ -249,15 +250,15 @@ export class StepRun {
     const there = await inFront(hands, act, window, ms => sleep(ms, now));
     this.#check(now);
     if (!there || there.isAddress) return { ends: this.#missed(said, there ? ONLY_FILES : IN_THE_WAY) };
-    const meant = { name, act, target, things: await thingsAt(hands, act) };
+    const meant = { name, act, target, things: await thingsAt(hands, act), inFiles: there.inFiles };
     if (meant.things.some(thing => thing?.isPassword)) return { ends: PASSWORD };
     if (isPasting(meant) && !await this.#clipboard.isOurs(this.#app)) return { ends: this.#missed(said, NOT_OURS) };
     return { on: there.on, meant };
   }
 
   /** It waits for a click on what it is about to do. */
-  #ask(asked: Asked, may: readonly Lasting[]): null {
-    this.#pending.ask(asked, may, this.#deps.clock.steady());
+  #ask(asked: Asked, doubt: Doubt): null {
+    this.#pending.ask(asked, doubt, this.#deps.clock.steady());
     this.#deps.pause('sure');
     return null;
   }

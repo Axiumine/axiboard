@@ -93,7 +93,7 @@ export class Win32Hands implements NativeHands {
     this.input = new Win32Input(koffi, mark);
     this.targets = new Win32Targets(koffi);
     this.others = new Win32Touches(koffi, mark);
-    this.mine = new Win32Held({ input: this.input, targets: this.targets, isDown: number => this.isDown(number), upOf: held => this.upOf(held), holds });
+    this.mine = new Win32Held({ input: this.input, targets: this.targets, pointer: () => this.pointer(), isDown: number => this.isDown(number), upOf: held => this.upOf(held), holds });
   }
 
   under(at: Point): Target | null {
@@ -131,6 +131,10 @@ export class Win32Hands implements NativeHands {
   /** What is sent has come through when the call is over. */
   isLate(): boolean {
     return false;
+  }
+
+  isHolding(): boolean {
+    return this.mine.isHolding;
   }
 
   /** Caps Lock changes nothing of a letter that is sent as such. */

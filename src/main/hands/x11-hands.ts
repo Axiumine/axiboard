@@ -7,6 +7,7 @@
 // server goes, and what is down stays down when the program that pressed it dies.
 
 import type { KoffiFunc } from 'koffi';
+import { keysOf } from '../../common/unknown-values';
 import type { Point } from '../screen/coordinates';
 import type { NativeCalls } from '../screen/window-reader';
 import { written, X11Screen, type Id, type Pointer } from '../screen/x11-windows';
@@ -117,6 +118,7 @@ export class X11Hands implements NativeHands {
   private made: { type: number; until: number }[] = [];
   /** The keys that are down, by the code they went down with: the user may change keyboard meanwhile. */
   private readonly down = new Map<string, number>();
+  private readonly buttons = new Set<Button>();
 
   constructor(koffi: NativeCalls, { lends = () => {}, categoriesOf = () => [], ours = [] }: X11HandsOptions = {}) {
     this.categoriesOf = categoriesOf;
@@ -175,6 +177,10 @@ export class X11Hands implements NativeHands {
     return this.made.length > 0;
   }
 
+  isHolding(): boolean {
+    return this.down.size > 0 || this.buttons.size > 0;
+  }
+
   held(): 'nothing' | 'something' | 'caps' {
     const { mask } = this.look();
     if (mask & HELD) return 'something';
@@ -188,6 +194,7 @@ export class X11Hands implements NativeHands {
 
   press(button: Button, down: boolean, at?: Point): void {
     this.button(BUTTONS[button], [down], at);
+    this.buttons[down ? 'add' : 'delete'](button);
   }
 
   turn(down: boolean, at?: Point): void {
@@ -216,7 +223,7 @@ export class X11Hands implements NativeHands {
 
   letGoOfAll(lent: readonly Lent[] = this.keyboard.lent): boolean {
     tryAll([
-      ...Object.values(BUTTONS).map(button => () => { this.button(button, [false]); }),
+      ...keysOf(BUTTONS).map(button => () => { this.press(button, false); }),
       ...[...this.down.keys(), ...MODIFIERS].map(name => () => { this.key(name, false); }),
       ...lent.map(({ code }) => () => { this.tap(code, false); }),
       () => { this.keyboard.takeBack(lent); },

@@ -10,7 +10,7 @@ import type { NativeCalls } from '../screen/window-reader';
 import { CALL, HANDLE, isYes, textOf, Win32Programs, type Handle } from '../screen/win32-programs';
 import type { Target } from './native';
 import { whyNever } from './never';
-import { filesOf } from './win32-files';
+import { filesOf, SUGGESTIONS } from './win32-files';
 
 const PARENT = 1;
 const ROOT = 2;
@@ -151,8 +151,10 @@ export class Win32Targets {
     const parts = this.partsOf(window, root);
     const menu = this.menuOf(root);
     // What a menu may do depends on what it is the menu of.
-    const kind = programs.classOf(menu.of === undefined ? root : BigInt(menu.of));
-    const files = menu.isMenu ? undefined : filesOf(kind, { kinds: parts.map(part => programs.classOf(part)), hasKeys, has: each => programs.hasPart(root, each) });
+    const whole = menu.of === undefined ? root : BigInt(menu.of);
+    const kind = programs.classOf(whole);
+    const kinds = (menu.isMenu ? [root] : parts).map(part => programs.classOf(part));
+    const files = menu.isMenu && !kinds.includes(SUGGESTIONS) ? undefined : filesOf(kind, { kinds, hasKeys, has: each => programs.hasPart(whole, each) });
     const whose = this.partNeverTouched(parts, root) ?? { ...this.whoseIs(programs.ownerOf(root)), kind };
     return { id: String(root), title: programs.titleOf(root), ...whose, ...(files && { files }), ...menu };
   }

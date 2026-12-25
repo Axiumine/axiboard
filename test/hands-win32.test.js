@@ -217,6 +217,20 @@ test('what Windows does not take is not down, and nothing is let go of for it', 
   assert.deepEqual([told, world.log], [[1, 0, 1, 0], []]);
 });
 
+test('what was down before it was pressed once more, which Windows did not take, is still down', () => {
+  const told = [];
+  const { koffi, world } = atNotes();
+  const hands = new Win32Hands(koffi, { holds: (held) => { told.push(held); } });
+  hands.key('main', true);
+  world.desktop = 'Winlogon';
+  assert.throws(() => { hands.key('main', false); }, /did not take it/);
+  assert.throws(() => { hands.key('main', true); }, /did not take it/);
+  assert.deepEqual([told.at(-1), hands.isHolding()], [[{ key: 'main' }], true]);
+  world.desktop = 'Default';
+  hands.touches();
+  assert.deepEqual([told.at(-1), [...world.down], hands.isHolding()], [[], [], false]);
+});
+
 /** Where nothing comes through, and Windows says that nothing is down: its question for the administrator, the lock of the screen, and a window that runs above the others. */
 const CLOSED = [['a question', { desktop: 'Winlogon' }, { desktop: 'Default' }], ['the lock', { desktop: null }, { desktop: 'Default' }], ['a window above', { front: 200 }, { front: 100 }]];
 const withOneAbove = () => atNotes({ windows: { ...NOTES, 200: { pid: 50 }, 300: { pid: 41, at: { x: 600, y: 400, width: 200, height: 200 } } }, programs: { ...NOTEPAD, 41: { exe: 'C:\\Excel.exe' }, 50: { exe: 'C:\\Taskmgr.exe', level: 0x3000 } } });
@@ -241,19 +255,56 @@ test('what cannot go up goes up as soon as it can, where the mouse is by then, a
   }
 });
 
+/** What was dragged from the notes as the screen was locked, which is open again with this in front. */
+function draggedFromNotes(front) {
+  const { hands, world } = withOneAbove();
+  hands.press('left', true, { x: 1, y: 1 });
+  hands.moveTo({ x: 90, y: 90 });
+  world.desktop = null;
+  assert.throws(() => { hands.press('left', false, { x: 1, y: 1 }); });
+  Object.assign(world, { desktop: 'Default', front });
+  world.log.length = 0;
+  return { hands, world };
+}
+
 test('what was dragged when the screen was locked is given up before the button goes, but Escape is for its own window only', () => {
   for (const [front, log] of [[100, ['escape down', 'escape up', 'button 1 up']], [300, ['button 1 up']]]) {
-    const { hands, world } = withOneAbove();
-    hands.press('left', true, { x: 1, y: 1 });
-    hands.moveTo({ x: 90, y: 90 });
-    world.desktop = null;
-    assert.throws(() => { hands.press('left', false, { x: 1, y: 1 }); });
-    Object.assign(world, { desktop: 'Default', front });
-    world.log.length = 0;
+    const { hands, world } = draggedFromNotes(front);
     hands.touches();
-    assert.deepEqual([world.log, [...world.down]], [log, []]);
+    assert.deepEqual([world.log, [...world.down], hands.isHolding()], [log, [], false], 'the mouse is still over the notes');
     assert.equal(hands.touches(), 0, 'all of it is ours');
   }
+});
+
+test('what is dragged does not fall into another window: it is held until its own is there again, or the user clicks', () => {
+  const overAnother = () => {
+    const dragged = draggedFromNotes(300);
+    dragged.world.windows[300] = { ...dragged.world.windows[300], at: { x: 500, y: 0, width: 90, height: 90 } };
+    dragged.world.pointer = { x: 510, y: 10 };
+    assert.deepEqual([dragged.hands.letGoOfAll(), dragged.hands.touches(), dragged.hands.isHolding(), dragged.world.log], [false, 0, true, []]);
+    return dragged;
+  };
+  const back = overAnother();
+  back.world.pointer = { x: 5, y: 5 };
+  assert.deepEqual([back.hands.letGoOfAll(), back.world.log], [true, ['button 1 up']]);
+  const inFront = overAnother();
+  inFront.world.front = 100;
+  assert.deepEqual([inFront.hands.letGoOfAll(), inFront.world.log], [true, ['escape down', 'escape up', 'button 1 up']]);
+  const clicked = overAnother();
+  clicked.world.down.clear();
+  assert.deepEqual([clicked.hands.letGoOfAll(), clicked.world.log], [true, []]);
+});
+
+test('nor in its time, when nobody knows a place for it', () => {
+  const { hands, world } = withOneAbove();
+  hands.press('left', true, { x: 1, y: 1 });
+  hands.moveTo({ x: 90, y: 90 });
+  world.windows[300] = { ...world.windows[300], at: { x: 500, y: 0, width: 90, height: 90 } };
+  Object.assign(world, { front: 300, pointer: { x: 510, y: 10 } });
+  hands.press('left', false);
+  assert.deepEqual([[...world.down], hands.isHolding()], [[1], true]);
+  hands.press('left', false, { x: 1, y: 1 });
+  assert.deepEqual([[...world.down], hands.isHolding()], [[], false]);
 });
 
 test('a button that the user has let go of since is not let go of again: the right one would open a menu', () => {

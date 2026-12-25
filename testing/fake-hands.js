@@ -33,6 +33,8 @@ function fakeHands({ lettersAtOnce = 24 } = {}) {
     late: 0,
     /** How many times the system does not let all go up. */
     stuck: 0,
+    /** Whether something it pressed is down yet. */
+    isHolding: false,
     held: /** @type {ReturnType<NativeHands['held']>} */ ('nothing'),
     /** Called at each wait, and after each thing that is done. */
     onPause: /** @type {(ms: number) => void} */ (() => {}),
@@ -57,6 +59,7 @@ function fakeHands({ lettersAtOnce = 24 } = {}) {
     touches: () => { const { touches } = world; world.touches = 0; return touches; },
     copies: () => world.copies,
     isLate: () => { world.late -= 1; return world.late >= 0; },
+    isHolding: () => world.isHolding,
     held: () => world.held,
     moveTo: ({ x, y }) => {
       world.pointer = { x: Math.min(Math.round(x), world.edge), y: Math.min(Math.round(y), world.edge) };

@@ -8,6 +8,7 @@ import type { Hands, Thing } from '../hands/hands';
 import type { Target } from '../hands/native';
 import type { On } from '../hands/performer';
 import type { SeenWindow } from '../screen/eyes';
+import { inFilesOf, type InFiles } from './file-managers';
 import { placesOf } from './same-place';
 
 /** What a window needs to come to the front, and how often it is looked for. */
@@ -20,8 +21,8 @@ export async function thingsAt(hands: Pick<Hands, 'whatIs'>, act: HandAct): Prom
   return Promise.all((places.length ? places : [null]).map(async at => await hands.whatIs?.(at) ?? null));
 }
 
-/** `isAddress`: the act goes to what runs what is written in it, or may be that. */
-export interface InFront { on: On; isAddress: boolean }
+/** `isAddress`: the act goes to what runs what is written in it, or may be that. `inFiles`: what of a file manager it goes to. */
+export interface InFront { on: On; isAddress: boolean; inFiles: InFiles | null }
 
 /** The window of the picture, where the act goes: brought to the front when it is not; null when it does not come. */
 export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, act: HandAct, { id, app }: Pick<SeenWindow, 'id' | 'app'>, sleep: (ms: number) => Promise<void>): Promise<InFront | null> {
@@ -35,5 +36,5 @@ export async function inFront(hands: Pick<Hands, 'under' | 'front' | 'raise'>, a
     await sleep(RAISE_MS);
     target = await there();
   }
-  return isIts(target) ? { on: { id, app }, isAddress: target.files === 'address' } : null;
+  return isIts(target) ? { on: { id, app }, isAddress: target.files === 'address', inFiles: inFilesOf(target) } : null;
 }

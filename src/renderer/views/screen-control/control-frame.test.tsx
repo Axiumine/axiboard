@@ -70,7 +70,7 @@ test('the three buttons keep their places, so that reaching for Pause never land
   expect(api.ask.mock.calls).toEqual([['pause'], ['resume'], ['stop']]);
 });
 
-const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '', text: '', may: ['publishes'], seen: [{ image: 'data:image/png;base64,AAAA', width: 320, at: { x: 0.5, y: 0.25 } }], where: { app: 'Mail', title: '', whole: null } };
+const ASKS: ControlQuestion = { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '', text: '', may: ['publishes'], opens: false, seen: [{ image: 'data:image/png;base64,AAAA', width: 320, at: { x: 0.5, y: 0.25 } }], where: { app: 'Mail', title: '', whole: null } };
 
 test('it asks about what may not come back, by the name the system gives it, or says that it only reads one', async () => {
   api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: ASKS });
@@ -89,6 +89,8 @@ test('it asks about what may not come back, by the name the system gives it, or 
   expect(asked()).toBe('About to press enter in what it reads as “the field”. This system does not say what it is: look at the picture.In “Mail”.Do it');
   // Whatever direction a name is written in, the words around it stay in their places.
   expect(document.querySelector('.screen-control-asks bdi')?.textContent).toBe('the field');
+  await asks({ name: 'double-click', target: 'the file', isCalled: '', may: [], opens: true });
+  expect(asked()).toBe('About to double-click what it reads as “the file”. This system does not say what it is: look at the picture.It may open a file, and that can start a program.In “Mail”.Do it');
 });
 
 test('the user sees the picture itself, with the place in it, and all of the text it would type', async () => {

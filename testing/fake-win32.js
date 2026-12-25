@@ -163,7 +163,7 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
     IsIconic: (/** @type {bigint} */ id) => Boolean(of(id).isMinimised),
     GetAncestor: (/** @type {number} */ id, /** @type {number} */ which) => (which === 1 ? of(id).in ?? 1 : rootOf(id)),
     GetWindow: (/** @type {number} */ id, /** @type {number} */ which) => (which === 4 ? of(id).of ?? 0 : -1),
-    FindWindowExW: (/** @type {number} */ parent, /** @type {number} */ _after, /** @type {string} */ kind) => Number(Object.keys(world.windows).find(id => of(Number(id)).in === parent && of(Number(id)).kind === kind) ?? 0),
+    FindWindowExW: (/** @type {number} */ parent, /** @type {number} */ _after, /** @type {string} */ kind) => Number(Object.keys(world.windows).find(id => of(Number(id)).in === Number(parent) && of(Number(id)).kind === kind) ?? 0),
     GetClassNameW: (/** @type {number} */ id, /** @type {Uint16Array} */ text) => put(of(id).kind ?? 'Window', text),
     GetWindowTextW: (/** @type {number} */ id, /** @type {Uint16Array} */ text) => put(of(id).title ?? '', text),
     GetWindowLongW: (/** @type {number} */ id, /** @type {number} */ what) => (what === -16 ? of(id).style : of(id).more) ?? 0,

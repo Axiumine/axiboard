@@ -24,6 +24,8 @@ export interface ControlQuestion {
   text: string;
   /** What it may lead to, as far as its names say. */
   may: ('deletes' | 'moves' | 'overwrites' | 'publishes')[];
+  /** It may open a file, and so start a program. */
+  opens: boolean;
   /** The picture where it goes, or of the whole window: as wide as `width`, with the place as a part of its sides, from 0 to 1. */
   seen: { image: string; width: number; at: { x: number; y: number } | null }[];
   /** Where that is: the program and the title of the window and, when `seen` is only a part of it, all of it in small with the same places. */

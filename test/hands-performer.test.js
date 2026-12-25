@@ -220,6 +220,33 @@ test('a button that looks down a moment longer is waited for, and one that someb
   assert.deepEqual(world.log, []);
 });
 
+test('while something it pressed is down the act is not done, and no other begins', async (t) => {
+  const { world, native, act } = performing(t);
+  // The system says of the button that it is still down, as while a question of its own is open.
+  const { press } = native;
+  native.press = (...args) => { press(...args); world.isHolding = true; };
+  assert.deepEqual(await act(CLICK), { done: false, why: 'failed', did: 1 });
+  assert.ok(world.log.filter(line => line === 'let go').length > 5, 'it was tried again for a while');
+  world.log.length = 0;
+  assert.deepEqual(await act(CLICK), { done: false, why: 'failed', did: 0 });
+  assert.deepEqual([...new Set(world.log)], ['let go'], 'nothing else was done');
+  Object.assign(native, { press });
+  world.log.length = 0;
+  world.onDo = (what) => { if (what === 'let go') world.isHolding = false; };
+  assert.deepEqual(await act(CLICK), { done: true });
+  assert.deepEqual(world.log, ['let go', 'to 10,20', 'left down', 'left up']);
+});
+
+test('one that goes up a moment later is up, and why an act ended before counts more than what is down', async (t) => {
+  const { world, native, act } = performing(t);
+  const { press } = native;
+  native.press = (...args) => { press(...args); world.isHolding = true; };
+  world.onDo = (what) => { if (what === 'let go' && world.now > 100) world.isHolding = false; };
+  assert.deepEqual(await act(CLICK), { done: true });
+  world.onDo = (what) => { if (what === 'left down') world.touches = 1; };
+  assert.deepEqual(await act(CLICK), { done: false, why: 'user', did: 1 });
+});
+
 test('Caps Lock would change a text, and nothing else', async (t) => {
   const { world, act } = performing(t);
   world.held = 'caps';

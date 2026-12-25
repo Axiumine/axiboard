@@ -6,6 +6,7 @@
 // runs above the others. What is let go of meanwhile is lost, and nobody says
 // so: it is done again as soon as it comes through.
 
+import type { Point } from '../screen/coordinates';
 import type { Held } from './native';
 import { tryAll } from './try-all';
 import { key, type Input, type Win32Input } from './win32-input';
@@ -15,7 +16,8 @@ const ESCAPE = { key: 0x1b, scan: 1, isExtended: false };
 
 interface HeldDeps {
   input: Win32Input;
-  targets: Pick<Win32Targets, 'isOpen' | 'front'>;
+  targets: Pick<Win32Targets, 'isOpen' | 'front' | 'under'>;
+  pointer: () => Point;
   /** Asked only while what Windows says is so. */
   isDown: (number: number) => boolean;
   /** How it is let go of. `number`: by which it is asked about. */
@@ -36,23 +38,30 @@ export class Win32Held {
     this.deps = deps;
   }
 
-  /** `events`: what takes it down. When Windows does not take them, nothing is. */
+  /** Whether something did not go up yet. */
+  get isHolding(): boolean {
+    return this.down.size > 0;
+  }
+
+  /** `events`: what takes it down. When Windows does not take them, all is as it was: it may have been down already. */
   press(held: Held, events: readonly Input[]): void {
+    const before = this.down.get(nameOf(held));
     this.down.set(nameOf(held), { held, ...this.deps.upOf(held), isLate: false });
     this.tell();
     try {
       this.deps.input.make(...events);
     } catch (err) {
-      this.forget(held);
+      this.become(held, before);
       throw err;
     }
   }
 
-  /** Only what these hands pressed. `before`: what goes before it, in one go. */
+  /** Only what these hands pressed. `before`: what goes before it, in one go, as the way to where it may be let go of. */
   letGo(held: Held, before: readonly Input[] = []): void {
     const down = this.down.get(nameOf(held));
     if (!down) return;
     down.isLate = true;
+    if (!before.length && !this.mayDrop(down)) return;
     this.deps.input.make(...before, down.up);
     this.forgetIfUp(down);
   }
@@ -70,7 +79,7 @@ export class Win32Held {
     if (!late.length || !this.deps.targets.isOpen()) return;
     tryAll(late.map(down => () => {
       // The user may have clicked since, and then it is up.
-      if (this.deps.isDown(down.number)) this.deps.input.make(...this.givingUp(down), down.up);
+      if (this.deps.isDown(down.number) && this.mayDrop(down)) this.deps.input.make(...this.givingUp(down), down.up);
       this.forgetIfUp(down);
     }));
   }
@@ -81,6 +90,13 @@ export class Win32Held {
     for (const down of this.down.values()) down.isLate = true;
     this.letGoOfLate();
     return this.down.size === 0;
+  }
+
+  /** What is dragged falls into the window that the mouse is over: with neither the mouse nor the keys in its own, it is held until they are there again, or the user clicks. */
+  private mayDrop({ held }: Down): boolean {
+    if ('key' in held || !held.isDrag) return true;
+    const { targets, pointer } = this.deps;
+    return [targets.front(), targets.under(pointer())].some(there => there !== null && there.id === held.window);
   }
 
   /** What is dragged is given up with Escape, once, and only in its own window: in another it would be an answer. */
@@ -94,11 +110,13 @@ export class Win32Held {
   }
 
   private forgetIfUp({ held, number }: Down): void {
-    if (this.deps.targets.isOpen() && !this.deps.isDown(number)) this.forget(held);
+    if (this.deps.targets.isOpen() && !this.deps.isDown(number)) this.become(held);
   }
 
-  private forget(held: Held): void {
-    this.down.delete(nameOf(held));
+  /** What is known of it from now on; nothing for one that is up. */
+  private become(held: Held, down?: Down): void {
+    if (down) this.down.set(nameOf(held), down);
+    else this.down.delete(nameOf(held));
     this.tell();
   }
 

@@ -7,19 +7,22 @@
 // tell, and it is not done a second time on its own. And so does whatever may
 // press something where the system does not say what is there: whoever thinks
 // may call it anything, and the user judges the picture. A mark is no yes to
-// another kind of act, so only a step marked with all of them goes without.
+// another kind of act, so only a step marked with all of them goes without. But
+// what may open a file always waits: it may start a program nobody approved.
 
-import type { ActName, HandAct } from '../hands/acts';
-import type { Thing } from '../hands/hands';
+import type { ActName } from '../hands/acts';
 import { isCopy, isPaste, type Keys } from '../hands/keys';
 import type { Lasting } from '../manage/risk-words';
 import { LASTING, type StepRisk } from '../manage/step-risk';
 import { plain } from '../voice/words';
 import { leadsTo } from './button-words';
+import { mayOpen, type Used } from './file-managers';
 import type { Before } from './next-act';
 
 /** An act that is about to be done. `things`: what the system says is at each of its places, or has the keyboard; null where it does not say. */
-export interface Meant { name: ActName; act: HandAct; target: string; things: readonly (Thing | null)[] }
+export interface Meant extends Used { name: ActName }
+/** Why it waits for the user's click: what it may lead to as far as its names say, and whether it may open a file. */
+export interface Doubt { may: Lasting[]; opens: boolean }
 
 const TAKES_AWAY = new Set(['delete', 'backspace']);
 /** What presses what has the keyboard. */
@@ -29,6 +32,9 @@ const PASTES = /\b(?:paste|incolla)\b/;
 const namesOf = ({ target, things }: Meant): string[] => [target, ...things.map(thing => thing?.name ?? '')];
 const isKey = ({ act }: Meant, isIt: (keys: Keys) => boolean): boolean => act.act === 'keys' && isIt(act.keys);
 const isPress = (meant: Meant): boolean => meant.act.act === 'click' || isKey(meant, ({ key }) => PRESSES.has(key));
+const isEnter = (meant: Meant): boolean => isKey(meant, ({ key }) => key === 'enter');
+/** The system is sure that it gives a file its new name, and nothing else. */
+const isNaming = (meant: Meant): boolean => meant.inFiles === 'name' && isEnter(meant);
 const isKnown = ({ things }: Meant): boolean => things.every(thing => Boolean(thing?.name && thing.role));
 
 export const isCopying = (meant: Meant): boolean => isKey(meant, isCopy);
@@ -64,16 +70,17 @@ export class Caution {
     for (const kind of this.#mayDo(meant)) this.#cut.add(kind);
   }
 
-  /** What it may lead to, when it waits for the user's click; null when it does not. */
-  asks(meant: Meant, marks: readonly StepRisk[]): Lasting[] | null {
+  /** Null when it does not wait. */
+  asks(meant: Meant, marks: readonly StepRisk[]): Doubt | null {
     const may = [...new Set(this.#mayDo(meant))];
-    const isAsked = may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
-    return isAsked ? may : null;
+    const opens = mayOpen(meant);
+    const isAsked = opens || may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
+    return isAsked ? { may, opens } : null;
   }
 
   /** It presses or drops something, or begins to write somewhere, and the system does not say what is there. */
   #isBlind(meant: Meant): boolean {
-    return !isKnown(meant) && (isPress(meant) || meant.act.act === 'drag' || (meant.act.act === 'type' && this.#last !== 'type'));
+    return !isKnown(meant) && !isNaming(meant) && (isPress(meant) || meant.act.act === 'drag' || (meant.act.act === 'type' && this.#last !== 'type'));
   }
 
   /** What only scrolls does nothing to what it is over. */
@@ -86,8 +93,8 @@ export class Caution {
     return [...found];
   }
 
-  /** Enter as well may send what is in a field. */
+  /** Enter as well may send what is in a field; among files there is nobody to send it to. */
   #mayDo(meant: Meant): Lasting[] {
-    return isKey(meant, ({ key }) => key === 'enter') ? [...this.#kindsOf(meant), 'publishes'] : this.#kindsOf(meant);
+    return isEnter(meant) && !mayOpen(meant) && !isNaming(meant) ? [...this.#kindsOf(meant), 'publishes'] : this.#kindsOf(meant);
   }
 }

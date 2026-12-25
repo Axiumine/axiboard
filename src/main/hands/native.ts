@@ -21,8 +21,8 @@ export interface Target {
   of?: string;
   /** On Windows, one that was started as an administrator, or that nobody may ask about: what is sent to it is lost. */
   isAbove?: true;
-  /** On Windows, of a window that shows files: whether it is their list, or may be the address above it, which runs what is written there. */
-  files?: 'list' | 'address';
+  /** On Windows, of a window that shows files: whether it is their list, the field in it to rename one, or may be the address above it, which runs what is written there. */
+  files?: 'list' | 'name' | 'address';
   /** On Linux, what the program says it is for, in the words of the menus of the desktop. */
   categories?: readonly string[];
 }
@@ -49,6 +49,8 @@ export interface NativeHands {
   copies(): number | null;
   /** Whether something it did has not come through yet: a window manager may hold a click back for a moment. */
   isLate(): boolean;
+  /** Whether something that these hands pressed did not go up yet. */
+  isHolding(): boolean;
   /** Whether a key that changes the others, or a button, is down now, or Caps Lock is on. */
   held(): 'nothing' | 'something' | 'caps';
   moveTo(at: Point): void;

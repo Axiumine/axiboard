@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// What may open a file in a program that shows files always waits for a click,
+// whatever the step was marked with: a program nobody approved may start.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const srcPaths = require('../testing/paths');
+const { asksAbout, controlled, knowing, next, sayDoIt } = require('../testing/screen-control');
+const { windowOf } = require('../testing/screen-fakes');
+
+const { inFilesOf, mayOpen } = require(srcPaths.file('src/main/screen-control/file-managers'));
+const { readKeys } = require(srcPaths.file('src/main/hands/keys'));
+
+const ALL = ['deletes', 'moves', 'overwrites', 'publishes'];
+const AT = { x: 1, y: 1 };
+const click = (times = 1, button = 'left') => ({ act: 'click', at: AT, button, times });
+const keys = said => ({ act: 'keys', keys: readKeys(said) });
+const type = text => ({ act: 'type', text });
+const FILE = { name: 'Bilancio.xlsx', role: 'cell', isPassword: false };
+const FOLDER = { ...FILE, name: 'Open invoices', isFolder: true };
+const used = (act, more = {}) => ({ act, target: 'the row', things: [FILE], inFiles: 'files', ...more });
+
+test('the programs that show files are known by their name, whichever system writes it, or by what they say they are for', () => {
+  const at = (app, more = {}) => inFilesOf({ id: '1', app, title: '', pid: 1, ...more });
+  for (const app of ['Finder', 'explorer', 'Files', 'org.gnome.Nautilus', 'Thunar', 'Nemo-desktop', 'io.elementary.files', 'TOTALCMD64']) assert.equal(at(app), 'files', app);
+  assert.equal(at('Some Files', { categories: ['System', 'FileManager'] }), 'files');
+  for (const app of ['dolphin', 'org.kde.dolphin', 'pcmanfm-qt']) assert.equal(at(app, { categories: ['FileManager'] }), 'one-click', app);
+  for (const app of ['Numbers', 'File Converter', 'notepad', '']) assert.equal(at(app, { categories: ['Office'] }), null, app);
+  assert.deepEqual([at('explorer', { files: 'list' }), at('explorer', { files: 'name' }), at('explorer', { isMenu: true }), at('dolphin', { isMenu: true })], ['files', 'name', 'menu', 'menu']);
+  // Where any program of Windows opens a file, the menu of one can start it as well.
+  assert.deepEqual([at('notepad', { kind: '#32770', isMenu: true }), at('notepad', { kind: '#32770', files: 'list' }), at('notepad', { isMenu: true })], ['menu', null, null]);
+});
+
+test('a double click, Enter and the keys that do the same may open a file, and so may a line of a menu that nobody can name', () => {
+  for (const act of [click(2), keys('enter'), keys('shift+enter'), keys('space'), keys('cmd+o'), keys('cmd+down'), type(' ')]) {
+    assert.equal(mayOpen(used(act)), true, JSON.stringify(act));
+    assert.equal(mayOpen(used(act, { things: [null] })), true);
+    assert.equal(mayOpen(used(act, { inFiles: null })), false, 'in any other program that is its own affair');
+  }
+  for (const name of ['Open', 'Apri con', 'Open With Preview', 'Run as administrator', 'Esegui']) {
+    assert.equal(mayOpen(used(click(), { things: [{ ...FILE, name }] })), true, name);
+    assert.equal(mayOpen(used(click(), { target: name })), true, name);
+  }
+  assert.deepEqual([null, { ...FILE, name: '' }, { ...FILE, name: 'Rinomina' }].map(thing => mayOpen(used(click(), { things: [thing], inFiles: 'menu' }))), [true, true, false]);
+  assert.equal(mayOpen(used(type('a'), { inFiles: 'menu' })), true, 'a letter chooses the line that has it');
+  assert.equal(mayOpen(used(click(), { inFiles: 'one-click' })), true);
+});
+
+test('what only chooses, moves or names a file opens nothing, nor does a folder that surely is one', () => {
+  for (const act of [click(), click(1, 'right'), keys('down'), keys('cmd+c'), keys('escape'), type('Bilancio 2026'), { act: 'scroll', at: AT, by: 2 }, { act: 'drag', from: AT, to: AT }]) assert.equal(mayOpen(used(act)), false, JSON.stringify(act));
+  for (const act of [keys('enter'), click(2), type(' ')]) assert.equal(mayOpen(used(act, { inFiles: 'name', things: [null] })), false);
+  for (const act of [click(2), keys('cmd+down'), click()]) assert.equal(mayOpen(used(act, { things: [FOLDER] })), false);
+  assert.equal(mayOpen(used(click(), { inFiles: 'one-click', things: [FOLDER] })), false);
+});
+
+const inFinder = (answer, more = {}) => {
+  const { thing = FILE, ...options } = more;
+  const world = knowing({ apps: ['Finder'], does: ALL, windows: [windowOf({ app: 'Finder', title: 'Downloads', ...options })], answers: [answer] });
+  world.thing = thing;
+  return world;
+};
+
+test('it waits for a click also in a step that is marked with everything, and is done after it', async () => {
+  const world = inFinder(next({ act: 'double-click', target: 'the file' }));
+  const { asks, ended } = await asksAbout(world);
+  assert.deepEqual([asks?.opens, asks?.may, asks?.isCalled, world.acts()], [true, [], 'Bilancio.xlsx', []]);
+  sayDoIt(world);
+  assert.equal(await ended, '');
+  assert.equal(world.acts().length, 1);
+  const enter = await asksAbout(inFinder(next({ act: 'keys', keys: 'enter', target: 'the file' })));
+  assert.deepEqual([enter.asks?.opens, enter.asks?.may], [true, []], 'it sends nothing to anybody');
+});
+
+test('a folder that surely is one is just opened, and a single click just chooses', async () => {
+  for (const [answer, more] of [[next({ act: 'double-click', target: 'the folder' }), { thing: FOLDER }], [next({ target: 'the file' }), {}]]) {
+    const world = inFinder(answer, more);
+    assert.equal(await world.run(), '');
+    assert.equal(world.acts().length, 1);
+  }
+});
+
+test('Enter gives a file its new name with no click where the system is sure of the field, and in no other field', async () => {
+  const enter = next({ act: 'keys', keys: 'enter', target: 'the new name' });
+  const options = { apps: ['explorer'], windows: [windowOf({ app: 'explorer', title: 'Downloads' })], answers: [enter] };
+  const names = controlled(options);
+  names.files = 'name';
+  assert.equal(await names.run(), '');
+  assert.equal(names.acts().length, 1);
+  const lists = controlled({ ...options, answers: [enter] });
+  lists.files = 'list';
+  assert.equal((await asksAbout(lists)).asks?.opens, true);
+  // What is typed there is looked at as in any field.
+  const writes = controlled({ ...options, answers: [next({ act: 'type', text: 'Bilancio', target: 'the new name' })] });
+  writes.files = 'name';
+  assert.deepEqual((await asksAbout(writes)).asks?.opens, false);
+});
+
+test('a yes for the field of a name is none for the list that has the keys by then', async () => {
+  const world = controlled({ apps: ['explorer'], windows: [windowOf({ app: 'explorer', title: 'Downloads' })], answers: [next({ act: 'type', text: 'Bilancio', target: 'the new name' })] });
+  world.files = 'name';
+  const { ended } = await asksAbout(world);
+  world.files = 'list';
+  sayDoIt(world);
+  assert.equal(await ended, '');
+  assert.deepEqual(world.acts(), []);
+  assert.match(world.asked[1].user, /not done: the person said yes to it, but the window had changed by then/);
+});

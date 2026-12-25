@@ -15,10 +15,11 @@
 import { keysOf } from '../../common/unknown-values';
 import { lastPartOf, lettersOf } from '../screen/names';
 import { isPasswordManager } from '../screen/private-apps';
+import type { Target } from './native';
 import apps from './never-apps.json';
 
 /** What of a window tells what it is. `program` is the id a Mac gives its program; `kind`, on Windows, the class of the window, `isAbove` whether it runs as an administrator, and `files` where it is in one that shows files; `categories`, on Linux, what the program says it is for. */
-export interface Touched { app: string; title: string; program?: string; kind?: string; isAbove?: true; files?: 'list' | 'address'; categories?: readonly string[]; isOurs: boolean }
+export interface Touched { app: string; title: string; program?: string; kind?: string; isAbove?: true; files?: NonNullable<Target['files']>; categories?: readonly string[]; isOurs: boolean }
 
 /** Why it is never touched, for the user. */
 export const NEVER = {
@@ -65,7 +66,7 @@ function whyByKind({ app, title, kind }: Touched): Never | null {
 }
 
 const whyByFiles = (files: Touched['files'], keys: readonly string[]): Never | null =>
-  files === 'address' || (files === 'list' && TO_THE_ADDRESS.includes(keys.join('+'))) ? 'address' : null;
+  files === 'address' || (files !== undefined && TO_THE_ADDRESS.includes(keys.join('+'))) ? 'address' : null;
 
 function whyByName({ app, title, program = '' }: Touched): Never | null {
   if (!lettersOf(app) && !lettersOf(program)) return 'unknown';

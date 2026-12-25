@@ -61,12 +61,13 @@ const Where = ({ where: { app, title, whole } }: { readonly where: ControlQuesti
 );
 
 function Asks({ asks }: { readonly asks: ControlQuestion }): React.ReactElement {
-  const { text, may, seen, where } = asks;
+  const { text, may, opens, seen, where } = asks;
   return (
     <div className="screen-control-asks" role="alert">
       <div className="screen-control-question">
         <p><Question asks={asks} /></p>
         {may.length ? <p className="screen-control-may">It may {anyOf.format(may.map(kind => MAY[kind]))} something.</p> : null}
+        {opens ? <p className="screen-control-may">It may open a file, and that can start a program.</p> : null}
         <div className="screen-control-seen">{seen.map(({ image, width, at }, index) => <Picture key={index} image={image} width={width} alt={at ? 'The window, where it goes' : 'The window it goes to'} places={at ? [at] : []} />)}</div>
         <Where where={where} />
         {text ? <p className="screen-control-text" aria-label="The text">{text}</p> : null}

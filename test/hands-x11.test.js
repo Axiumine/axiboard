@@ -109,6 +109,23 @@ test('the left button is the one that the programs are told is the left one', ()
   assert.throws(() => { hands.press('left', true); }, /no such button/);
 });
 
+test('it says that it holds something until that is up, also a button that the mouse has no more', () => {
+  const { koffi, world } = fakeX11Hands();
+  const hands = new X11Hands(koffi);
+  assert.equal(hands.isHolding(), false);
+  hands.key('main', true);
+  assert.equal(hands.isHolding(), true);
+  hands.key('main', false);
+  assert.equal(hands.isHolding(), false);
+  hands.press('right', true);
+  world.buttons = [1];
+  hands.letGoOfAll();
+  assert.equal(hands.isHolding(), true);
+  world.buttons = [1, 2, 3];
+  hands.letGoOfAll();
+  assert.equal(hands.isHolding(), false);
+});
+
 test('it tells where the mouse is', () => {
   const { koffi, world } = fakeX11Hands();
   const hands = new X11Hands(koffi);

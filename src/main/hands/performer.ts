@@ -42,6 +42,8 @@ const LATE_MS = 5;
 /** A window manager that is busy holds a click back, and the button looks down for as long: after many letters were lent keys, on a computer with much to do, up to five seconds. */
 const HELD_MS = 8000;
 const HELD_AGAIN_MS = 20;
+/** A system may say a moment later that a thing is up; after this it is not. */
+const UP_MS = 200;
 /** Longer than this no act takes, whatever holds it up. */
 export const MOST_MS = 30_000;
 
@@ -108,7 +110,8 @@ export class Performer {
     const done = await this.tried(act, on);
     this.letGo();
     await this.settle();
-    return done;
+    // What it dragged or typed is not where it should be while something is down.
+    return done.done && this.deps.native.isHolding() ? { done: false, why: 'failed', did: this.did } : done;
   }
 
   private async tried(act: HandAct, on: On): Promise<Done> {
@@ -124,11 +127,18 @@ export class Performer {
   /** Until all it did has come through, or a stop: the next act would take its own click for somebody else's. */
   private async settle(): Promise<void> {
     let theirs = 0;
-    while (!this.ending.aborted && this.deps.native.isLate()) {
+    for (let waited = 0; !this.ending.aborted && (this.deps.native.isLate() || (waited < UP_MS && this.isHolding())); waited += LATE_MS) {
       await this.deps.pause(LATE_MS);
       theirs += this.deps.native.touches();
     }
     if (theirs) this.deps.touched();
+  }
+
+  /** Whether something that these hands pressed is down, after one more try to let go of it. */
+  private isHolding(): boolean {
+    const { native } = this.deps;
+    if (native.isHolding()) native.letGoOfAll();
+    return native.isHolding();
   }
 
   /** What is down goes up, a button at a place. */
@@ -266,14 +276,14 @@ export class Performer {
     this.did += 1;
   }
 
-  /** What the user holds down would change what this does. */
+  /** What the user holds down would change what this does, and so would what an act before it left down. */
   private async mayStart({ act }: HandAct, { app }: On): Promise<void> {
     this.checkUser();
     if (!this.permit?.apps.includes(app)) throw new Cut({ why: 'other', app });
     const { native } = this.deps;
     const since = performance.now();
-    while (native.held() === 'something') {
-      if (performance.now() >= since + HELD_MS) throw new Cut({ why: 'user' });
+    while (this.isHolding() || native.held() === 'something') {
+      if (performance.now() >= since + HELD_MS) throw new Cut({ why: native.isHolding() ? 'failed' : 'user' });
       await this.pause(HELD_AGAIN_MS);
     }
     if (act === 'type' && native.held() === 'caps') throw new Cut({ why: 'caps' });

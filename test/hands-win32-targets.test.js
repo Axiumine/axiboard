@@ -100,7 +100,8 @@ const filesOf = (...args) => { const all = nested(...args); return [all.under(AT
 test('of the windows of files only the list may be used, and where that is not found, nothing', () => {
   const inList = ['ShellTabWindowClass', 'DUIViewWndClassName', 'DirectUIHWND', 'CtrlNotifySink', 'SHELLDLL_DefView', 'DirectUIHWND'];
   assert.deepEqual(filesOf('CabinetWClass', inList), ['list', 'list']);
-  assert.deepEqual(filesOf('CabinetWClass', [...inList, 'Edit']), ['list', 'list'], 'the field to rename one');
+  assert.deepEqual(filesOf('CabinetWClass', [...inList, 'Edit']), ['name', 'name'], 'the field to rename one');
+  assert.equal(never(nested('CabinetWClass', [...inList, 'Edit']).front()), null);
   for (const parts of [[], ['WorkerW', 'ReBarWindow32', 'Address Band Root'], ['Microsoft.UI.Content.DesktopChildSiteBridge'], ['ShellTabWindowClass', 'DUIViewWndClassName', 'DirectUIHWND']]) {
     assert.deepEqual(filesOf('CabinetWClass', parts), ['address', 'address'], parts.join(' > '));
     assert.equal(never(nested('CabinetWClass', parts).under(AT)), 'address');
@@ -124,6 +125,18 @@ test('the menus of a window of files may be used, and not those of the bar or th
     assert.deepEqual(['CabinetWClass', 'Shell_TrayWnd', 'Progman'].map(of), [null, 'opens', 'opens'], kind);
   }
   assert.equal(never(targets({ windows: { 200: { pid: 45, kind: '#32768', at: BIG } } }).targets.under(AT)), 'opens', 'nor one that belongs to nobody knows what');
+});
+
+test('what was written in an address before, which opens under it, is as the address; under any other field it is a menu', () => {
+  const suggested = (kind, beside = []) => {
+    const windows = { 100: { pid: 45, kind }, 200: { pid: 45, kind: 'Auto-Suggest Dropdown', more: 0x80, of: 100 }, 201: { in: 200, pid: 45, kind: 'SysListView32', at: BIG } };
+    for (const [at, each] of beside.entries()) windows[150 + at] = { in: 100, pid: 45, kind: each };
+    const { files, isMenu, of } = targets({ windows }).targets.under(AT);
+    return [files, isMenu, of];
+  };
+  assert.deepEqual(suggested('CabinetWClass'), ['address', true, '100']);
+  assert.deepEqual(suggested('#32770', ['DUIViewWndClassName', 'WorkerW']), ['address', true, '100'], 'it may be of the name as well: nobody can tell');
+  assert.deepEqual(suggested('#32770'), [undefined, true, '100']);
 });
 
 test('what is sent comes through only at the desktop of the user, and with no program in front that runs above the others', () => {

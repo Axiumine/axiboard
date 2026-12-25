@@ -13,8 +13,8 @@ import type { Done, On } from './performer';
 /** What the user approved, for as long as it lasts, by the names the system gives the programs: no other one is touched. */
 export interface Permit { apps: readonly string[]; seconds: number }
 
-/** What the system says of a place, as a screen reader would: its name, and what it is. */
-export interface Thing { name: string; role: string; isPassword: boolean }
+/** What the system says of a place, as a screen reader would: its name, and what it is. `isFolder`: a file manager shows it, and it is surely a folder, which opens nothing but itself. */
+export interface Thing { name: string; role: string; isPassword: boolean; isFolder?: true }
 
 export interface Hands {
   /** From now on they may act, for this, and say when somebody is at the mouse or the keyboard. Once more for another permit. */

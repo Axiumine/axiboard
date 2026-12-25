@@ -8,11 +8,10 @@
 import { present } from '../../common/present';
 import type { ControlNow } from '../../common/ipc/screen-control-api';
 import { inQuotes, visible } from '../manage/confirm-text';
-import type { Lasting } from '../manage/risk-words';
 import type { Area, Size } from '../screen/coordinates';
 import type { Shot } from '../screen/shots';
 import { mimeTypeOf } from '../tool-image';
-import type { Meant } from './caution';
+import type { Doubt, Meant } from './caution';
 import { placesInWindow, scaleOf, shownParts, type Part } from './same-place';
 
 type Asks = NonNullable<ControlNow['asks']>;
@@ -46,12 +45,12 @@ function whereOf({ meant: { act }, shot }: Asked): Asks['where'] {
   return { app: inQuotes(app), title: inQuotes(title), whole: places.length ? { ...imageOf(shot, shot.part, SMALL), places } : null };
 }
 
-const shownOf = (asked: Asked, may: readonly Lasting[]): Asks => {
+const shownOf = (asked: Asked, { may, opens }: Doubt): Asks => {
   const { meant: { name, act, target, things }, shot } = asked;
   return {
     name, target: inQuotes(target), isCalled: things.map(thing => inQuotes(thing?.name ?? '')).filter(Boolean).join(' → '),
     keys: act.act === 'keys' ? [...act.keys.with, act.keys.key].join('+') : '', text: act.act === 'type' ? visible(act.text) : '',
-    may: [...may], seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
+    may: [...may], opens, seen: shownParts(shot, act).map(part => seenOf(shot, part)), where: whereOf(asked),
   };
 };
 
@@ -62,9 +61,8 @@ export class Pending {
     return this.#asked?.shown ?? null;
   }
 
-  /** `may`: what it may lead to, as far as its names say. */
-  ask(asked: Asked, may: readonly Lasting[], now: number): void {
-    this.#asked = { ...asked, shown: shownOf(asked, may), since: now, isYes: false };
+  ask(asked: Asked, doubt: Doubt, now: number): void {
+    this.#asked = { ...asked, shown: shownOf(asked, doubt), since: now, isYes: false };
   }
 
   /** The user's click: whether it counts. */

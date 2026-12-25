@@ -149,6 +149,7 @@ test('nor what on Windows runs commands, opens programs or shows another compute
 test('of the windows of files on Windows the address is not, nor the keys that go to it, nor the control panel', () => {
   const files = (more, keys) => whyNever({ app: 'explorer', title: 'Documents', kind: 'CabinetWClass', isOurs: false, ...more }, keys);
   assert.equal(files({ files: 'list' }), null);
+  assert.deepEqual([files({ files: 'name' }), files({ files: 'name' }, ['main', 'l'])], [null, 'address']);
   assert.equal(files({ files: 'address' }), 'address');
   for (const keys of [['main', 'l'], ['alt', 'd'], ['f4']]) {
     assert.equal(files({ files: 'list' }, keys), 'address', keys.join('+'));

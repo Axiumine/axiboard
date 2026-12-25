@@ -11,6 +11,10 @@ import { WINDOWS_OF_FILES } from './never';
 
 const LIST = 'SHELLDLL_DefView';
 const ADDRESS = 'Address Band Root';
+/** What opens under a field with what was written there before: under the address, a click on a line of it runs it. */
+export const SUGGESTIONS = 'Auto-Suggest Dropdown';
+/** In the list, the name of a file while it is changed. */
+const NAME = 'Edit';
 const DIALOG = '#32770';
 /** Right in a dialog that has an address: what holds the files, and what holds the address. */
 const [FILES, BAR] = ['DUIViewWndClassName', 'WorkerW'];
@@ -26,11 +30,13 @@ interface Part {
   has: (kind: string) => boolean;
 }
 
+const inList = ([kind]: readonly string[]): Target['files'] => (kind === NAME ? 'name' : 'list');
+
 /** `window`: its class. Undefined for one that shows no files. */
 export function filesOf(window: string, { kinds, hasKeys, has }: Part): Target['files'] {
   const isList = kinds.includes(LIST);
-  if (WINDOWS_OF_FILES.includes(window)) return isList ? 'list' : 'address';
+  if (WINDOWS_OF_FILES.includes(window)) return isList ? inList(kinds) : 'address';
   if (window !== DIALOG || ![FILES, BAR].some(has)) return undefined;
   const isKnown = isList || !hasKeys || BESIDE.includes(kinds.at(-1) ?? '');
-  return isKnown && !kinds.includes(ADDRESS) ? 'list' : 'address';
+  return isKnown && ![ADDRESS, SUGGESTIONS].some(each => kinds.includes(each)) ? 'list' : 'address';
 }

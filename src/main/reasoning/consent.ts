@@ -57,11 +57,11 @@ export class Consent {
     if (this.isLetOut({ provider })) return true;
     const where = model ? `${label} (${model})` : label;
     const asked = this.#deps.confirmations().request({
-      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: 'voice-or-click', where: 'computer',
+      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: 'voice-or-click',
       details: [
         { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}` },
         { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
-        { label: 'After a yes', value: `It is not asked again for ${label}, with any model and any account of it, until you take it back in Settings › Agents. The board always shows what was sent.` },
+        { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › Agents.' },
       ],
     }, { timeoutMs: ANSWER_MS, signal });
     if (!asked) return stopHere('Another question of the voice waits for you: answer that one first.');

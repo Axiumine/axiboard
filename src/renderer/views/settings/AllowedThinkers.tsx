@@ -41,16 +41,18 @@ export function AllowedThinkers(): React.ReactElement | null {
         <span className="settings-label">Allowed to think about your tasks</span>
         <div className="settings-description">The CLIs you said yes to when the voice asked, with any model and any account of theirs. They get your task, the names of your projects and, for a change or an explanation, the plan. Take a yes back, and you are asked again before anything is sent.</div>
       </div>
-      <div className="settings-field-control voice-engines">
-        {allowed.map(thinker => (
-          <div key={thinker.provider} className="voice-engine">
-            <div className="voice-engine-info"><div className="voice-engine-name"><span>{thinker.label}</span></div></div>
-            <div className="voice-engine-actions">
-              <button type="button" className="settings-check-updates-btn" aria-label={`Stop allowing ${thinker.label}`} onClick={() => { void takeBack(thinker); }}>Stop allowing</button>
+      <div className="settings-field-control">
+        <div className="voice-engines">
+          {allowed.map(thinker => (
+            <div key={thinker.provider} className="voice-engine">
+              <div className="voice-engine-info"><div className="voice-engine-name"><span>{thinker.label}</span></div></div>
+              <div className="voice-engine-actions">
+                <button type="button" className="settings-check-updates-btn" aria-label={`Stop allowing ${thinker.label}`} onClick={() => { void takeBack(thinker); }}>Stop allowing</button>
+              </div>
             </div>
-          </div>
-        ))}
-        <div className="settings-description" role="status">{said}</div>
+          ))}
+          <div className="settings-description" role="status">{said}</div>
+        </div>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ const { PlanProposals } = require(srcPaths.file('src/main/manage/plan-proposals'
 const { planContent } = require(srcPaths.file('src/main/manage/plan-content'));
 const { NotStarted } = require(srcPaths.file('src/main/voice/voice-sessions'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
+const { NotSeen } = require(srcPaths.file('src/main/screen/not-seen'));
 
 const contentOf = (...steps) => planContent({ goal: 'x', steps }, resolve);
 const withSessions = (...prompts) => step({ sessions: prompts.map(prompt => ({ project: 'App', prompt })) });
@@ -114,7 +115,7 @@ test('a session that does not start fails the step, with why; tried again, only 
 });
 
 test('why a step failed: a refusal in its words, a bug in none of its own', async () => {
-  for (const [err, note, logged] of [[new Refusal('Too many sessions.'), 'Too many sessions.', 0], [new ReasoningProblem('Ollama is not running.', new Error('what it printed')), 'Ollama is not running.', 0], [new TypeError('secret'), 'Something went wrong, and it was not done.', 1]]) {
+  for (const [err, note, logged] of [[new Refusal('Too many sessions.'), 'Too many sessions.', 0], [new NotSeen('Call look_at_screen again.', 'The window was closed.'), 'The window was closed.', 0], [new ReasoningProblem('Ollama is not running.', new Error('what it printed')), 'Ollama is not running.', 0], [new TypeError('secret'), 'Something went wrong, and it was not done.', 1]]) {
     const world = working(withSessions('a'));
     world.refuses = err;
     await world.approve();

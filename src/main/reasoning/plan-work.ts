@@ -13,6 +13,7 @@ import { NEVER, whyNever } from '../hands/never';
 import { SPOKEN_WAIT_MS } from '../manage/confirmations';
 import type { PlanStep } from '../manage/plan-content';
 import { isSame, type ApprovedStep, type Exact, type PlanProposals, type PlanView } from '../manage/plan-proposals';
+import { NotSeen } from '../screen/not-seen';
 import { Refusal } from '../session-control-messages';
 import type { SessionControl } from '../session-control';
 import { NotStarted, type Started, type VoiceSessions } from '../voice/voice-sessions';
@@ -252,6 +253,7 @@ export class PlanWork {
 
   #wordsOf(err: unknown): string {
     if (err instanceof NotStarted) return `${err.message} ${err.why}`.trim();
+    if (err instanceof NotSeen) return err.forUser;
     if (err instanceof Refusal || err instanceof ReasoningProblem) return err.message;
     this.#deps.log.error('[voice] a step of a plan failed:', err);
     return WENT_WRONG;

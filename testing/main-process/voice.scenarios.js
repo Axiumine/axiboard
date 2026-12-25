@@ -97,7 +97,7 @@ test('a phone types nothing in a session that may see the screen, by the id it h
   const screenControl = ctx.first('createScreenControl').result;
   /** @type {string[]} */
   const asked = [];
-  screenControl.isOpenTo = (id) => { asked.push(id); return id === 'now'; };
+  screenControl.isOpenTo = (/** @type {string} */ id) => { asked.push(id); return id === 'now'; };
   /** @type {unknown[]} */
   const typed = [];
   const pty = { write: (/** @type {string} */ data) => { typed.push(data); } };

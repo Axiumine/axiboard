@@ -126,7 +126,7 @@ test('the app\'s end of the channel and this one understand each other', { skip 
   require('esbuild').buildSync({ entryPoints: [srcPaths.file('src/main/screen/mac-program')], bundle: true, platform: 'node', format: 'cjs', outfile: ours });
   const script = `
     const { MacProgram, startProgram, whyOf } = require(${JSON.stringify(ours)});
-    const program = new MacProgram({ start: () => startProgram(${JSON.stringify(program)}), stopped: () => {} });
+    const program = new MacProgram({ start: () => startProgram(${JSON.stringify(program)}), stopped: () => {}, touched: () => {}, isDebugged: () => false });
     (async () => {
       const { fields } = await program.ask({ do: 'windows' });
       const why = await program.ask({ do: 'unlock', code: '417' }).catch(whyOf);

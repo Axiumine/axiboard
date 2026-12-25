@@ -22,6 +22,13 @@ function setUp({ state = READY, isIdle = true, answer = 'sent' } = {}) {
   return { delivery: withSendNow(createSquadDelivery(options), options), now, wrote, prompts };
 }
 
+test('it is the delivery itself, with two more things it can do', () => {
+  const options = { stateOf: () => READY, write: () => {}, newMessageId: () => 'm1', confirmIdle: async () => true, sendPrompt: async () => 'sent', findPrompt: async () => null };
+  const delivery = createSquadDelivery(options);
+  assert.equal(withSendNow(delivery, options), delivery);
+  assert.equal(typeof delivery.sendNow, 'function');
+});
+
 test('an idle session gets the message in its terminal, then Enter', async () => {
   const { delivery, wrote } = setUp();
   assert.equal(await delivery.sendNow('a', 'Go on'), 'sent');

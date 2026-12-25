@@ -47,5 +47,6 @@ export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft' | 'onUserIn
     return 'sent';
   }
 
-  return { ...delivery, canSendNow, sendNow };
+  // The delivery itself, not a copy: whoever holds it has one and the same.
+  return Object.assign(delivery, { canSendNow, sendNow });
 }

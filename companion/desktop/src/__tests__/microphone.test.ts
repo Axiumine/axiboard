@@ -17,6 +17,8 @@ const mockComputer = fakeElectron();
 // The packages of desktop/ are not always installed where these tests run.
 jest.mock('electron', () => mockComputer.electron(), { virtual: true });
 jest.mock('ws', () => ({ WebSocket: class {} }), { virtual: true });
+let mockIsLocked = false;
+jest.mock('../../../../src/main/screen/lock', () => ({ screenLock: () => async () => mockIsLocked }));
 jest.mock('../../../../src/main/secret-box', () => ({ createSecretBoxFor: () => ({}), isReleaseBuild: () => false }));
 
 const settle = async () => { for (let turn = 0; turn < 5; turn++) await Promise.resolve(); };
@@ -89,4 +91,23 @@ it('elsewhere the system has its own say, and the app asks nothing', async () =>
   const main = await start('linux');
   mockComputer.allowsMicrophone = async () => { throw new Error('there is no such question here'); };
   expect(await asksFor(main, ['audio'])).toBe(true);
+});
+
+it('on Linux the lock is found out while a microphone is open, and no window is in front any more', async () => {
+  jest.useFakeTimers();
+  try {
+    const main = await start('linux');
+    main.hasFocus = true;
+    await jest.advanceTimersByTimeAsync(60_000);
+    await asksFor(main, ['audio']);
+    mockIsLocked = true;
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(isInFront(main)).toEqual([false]);
+    mockIsLocked = false;
+    await jest.advanceTimersByTimeAsync(5_000);
+    expect(isInFront(main)).toEqual([false, true]);
+  } finally {
+    mockIsLocked = false;
+    jest.useRealTimers();
+  }
 });

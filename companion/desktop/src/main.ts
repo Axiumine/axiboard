@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -7,13 +8,16 @@ import path from 'node:path';
 
 import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { WebSocket } from 'ws';
 
+import { screenLock } from '../../../src/main/screen/lock';
 import { createSecretBoxFor, isReleaseBuild } from '../../../src/main/secret-box';
 import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../../src/shell/contract';
 import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
 import { createFiles } from './files';
+import { watchLock } from './lock';
 import { MICROPHONE_SETTINGS, pagePermission } from './permissions';
 import { createSockets, type WsConstructor } from './sockets';
 import { createVault } from './vault';
@@ -570,10 +574,18 @@ function start() {
         return new Response('Not found', { status: 404 });
       }
     });
+    // Behind a locked screen no window is in front, and no microphone stays open.
+    const tellFocus = (isLocked: boolean) => { for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused()); };
+    const microphoneOpened = platform === 'linux'
+      ? watchLock({ isLocked: screenLock({ platform, env: process.env, powerMonitor, run: promisify(execFile) }), onChange: tellFocus })
+      : () => { /* macOS and Windows say it by themselves. */ };
+    powerMonitor.on('lock-screen', () => tellFocus(true));
+    powerMonitor.on('unlock-screen', () => tellFocus(false));
     // The app's page: the camera, the microphone and the clipboard. GitHub's: less.
     const isOwnPage = (contents: Electron.WebContents | null, isMainFrame: boolean) => !!contents && views.has(contents.id) && isMainFrame && isOurs(contents.getURL());
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
       const allowed = pagePermission({ permission, isOwnPage: isOwnPage(contents, details.isMainFrame), ...('mediaTypes' in details && details.mediaTypes ? { mediaTypes: details.mediaTypes } : {}) });
+      if (allowed === 'ask-for-microphone') microphoneOpened();
       // A Mac asks its user the first time, and never again.
       if (allowed === 'ask-for-microphone' && platform === 'darwin') void systemPreferences.askForMediaAccess('microphone').then(callback, () => callback(false));
       else callback(allowed !== 'no');
@@ -584,11 +596,6 @@ function start() {
     web.setPermissionCheckHandler((_contents, permission) => webPagePermission(permission));
     web.webRequest.onBeforeRequest((details, callback) => callback({ cancel: !webPageMayLoad(details.url) }));
     powerMonitor.on('resume', () => command({ type: 'resumed' }));
-    // Behind a locked screen no window is in front, and no microphone stays open. Electron says it on macOS and Windows alone:
-    // on Linux it is the window that says it, if its system takes the focus from it (and a dictation ends after two minutes).
-    const tellFocus = (isLocked: boolean) => { for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused()); };
-    powerMonitor.on('lock-screen', () => tellFocus(true));
-    powerMonitor.on('unlock-screen', () => tellFocus(false));
     buildMenu();
     createMain();
   });

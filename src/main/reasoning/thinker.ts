@@ -42,10 +42,13 @@ function jsonIn(answer: string): unknown {
   }
 }
 
+const isList = (value: unknown): value is unknown[] => Array.isArray(value);
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
+
 /** Without what the schema makes a model say even when it chose nothing. */
 const withoutBlanks = (value: unknown): unknown => {
-  if (Array.isArray(value)) return value.filter(each => each !== '').map(withoutBlanks);
-  if (typeof value !== 'object' || value === null) return value;
+  if (isList(value)) return value.filter(each => each !== '').map(withoutBlanks);
+  if (!isRecord(value)) return value;
   return Object.fromEntries(Object.entries(value).filter(([, each]) => each !== '' && each !== null).map(([key, each]) => [key, withoutBlanks(each)]));
 };
 

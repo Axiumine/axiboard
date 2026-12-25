@@ -18,7 +18,8 @@ export interface PlanActsDeps {
 }
 
 type Act = VoicePlanAct['act'];
-type Doing = { [Name in Act]: (act: VoicePlanAct & { act: Name }) => string | Promise<string> };
+type Named<Name extends Act> = { [Each in Name]: VoicePlanAct & { act: Each } }[Name];
+type Doing = { [Name in Act]: (act: Named<Name>) => string | Promise<string> };
 
 const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
 const BEGAN: Readonly<Record<Began, string>> = { thinking: '', 'no-plan': NOT_NOW, 'at-work': 'The plan is being carried out. Pause or stop it first.' };
@@ -43,10 +44,9 @@ export class PlanActs {
     return this.#deps.board.isRewriting() ? REWRITING : APPROVED[this.#deps.plans.approve(exact, mode)];
   }
 
-  async act(act: VoicePlanAct): Promise<string> {
-    // Each name has its own act: what the type of the table says, and cannot be told of a union.
-    const doing: (act: never) => string | Promise<string> = this.#doing[act.act];
-    return doing(act as never);
+  async act<Name extends Act>(act: Named<Name>): Promise<string> {
+    const name: Name = act.act;
+    return this.#doing[name](act);
   }
 
   readonly #doing: Doing = {

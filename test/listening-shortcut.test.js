@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { acceleratorOf, VoiceShortcut } = require(srcPaths.file('src/main/listening/global-shortcut'));
 
 /** Electron's globalShortcut, with the combinations other apps have. */
-function setUp({ taken = [], isWayland = false } = {}) {
+function setUp({ taken = [], isWayland = false, platform = 'linux' } = {}) {
   const held = new Map();
   let presses = 0;
   const system = {
@@ -19,7 +19,7 @@ function setUp({ taken = [], isWayland = false } = {}) {
     },
     unregister: (keys) => { held.delete(keys); },
   };
-  const shortcut = new VoiceShortcut({ system, isWayland, onPress: () => { presses += 1; } });
+  const shortcut = new VoiceShortcut({ system, isWayland, platform, onPress: () => { presses += 1; } });
   return { shortcut, taken, held: () => [...held.keys()], press: () => { for (const pressed of held.values()) pressed(); }, presses: () => presses };
 }
 
@@ -60,6 +60,19 @@ test('keys no system takes are told too, without asking it', () => {
   shortcut.set('Ctrl+Space');
   assert.match(shortcut.state.problem, /cannot be used/);
   assert.deepEqual(held(), []);
+});
+
+test('on Windows, keys that write a character on many keyboards work, and are told', () => {
+  const { shortcut } = setUp({ platform: 'win32' });
+  for (const [keys, isAltGr] of [['Ctrl+Alt+KeyV', true], ['Ctrl+Alt+Shift+Digit2', true], ['Cmd+Alt+KeyV', false], ['Cmd+Ctrl+Alt+KeyV', false], ['Ctrl+Shift+KeyV', false], ['Ctrl+Alt+F6', false]]) {
+    shortcut.set(keys);
+    assert.deepEqual([shortcut.state.isOn, /AltGr/.test(shortcut.state.problem ?? '')], [true, isAltGr], keys);
+  }
+  for (const platform of ['darwin', 'linux']) {
+    const elsewhere = setUp({ platform }).shortcut;
+    elsewhere.set('Ctrl+Alt+KeyV');
+    assert.equal(elsewhere.state.problem, null, platform);
+  }
 });
 
 test('on Wayland the system decides, and never says no: the page is told to look there', () => {

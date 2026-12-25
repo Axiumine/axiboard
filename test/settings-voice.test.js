@@ -6,6 +6,9 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const M = require(srcPaths.file('shared/src/settings-model'));
+const { usualVoiceKeys } = require(srcPaths.file('src/common/voice-choices'));
+const { refusal } = require(srcPaths.file('src/common/shortcuts/keys'));
+const { SETTING_DEFAULTS } = require(srcPaths.file('src/main/app/setting-defaults'));
 
 const fields = M.FIELDS.filter((field) => field.tab === 'voice');
 const save = (patch) => M.validateGlobalPatch(patch, { harnessIds: [], shellProfileIds: [] });
@@ -15,6 +18,12 @@ test('the voice is off until the user turns it on, and is set for the whole comp
     voiceEngine: '', voiceLanguage: '', voiceShortcut: 'Ctrl+Alt+KeyV', voiceMicrophone: '', voiceAlwaysListening: false, voiceModel: 'qwen3.5:4b',
   });
   assert.ok(fields.every((field) => !field.folder && field.label && field.help));
+});
+
+test('the keys before anyone chooses write no character: on Windows, Ctrl+Alt is AltGr', () => {
+  assert.deepEqual(['darwin', 'linux', 'win32'].map(usualVoiceKeys), ['Ctrl+Alt+KeyV', 'Ctrl+Alt+KeyV', 'Cmd+Alt+KeyV']);
+  assert.equal(refusal(usualVoiceKeys('win32'), false), null);
+  assert.equal(SETTING_DEFAULTS.voiceShortcut, usualVoiceKeys(process.platform));
 });
 
 test('it has a tab on the computer and on the phone, which does not change what opens the microphone of the computer', () => {

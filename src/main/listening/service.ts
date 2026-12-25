@@ -84,7 +84,7 @@ export class ListeningService {
       onState: () => { this.tell(); },
       onLevel: () => { this.tellLevel(); },
     });
-    this.shortcut = new VoiceShortcut({ system: deps.globalShortcut, isWayland: deps.isWayland, onPress: () => { this.openCommand(); } });
+    this.shortcut = new VoiceShortcut({ system: deps.globalShortcut, isWayland: deps.isWayland, platform: deps.platform, onPress: () => { this.openCommand(); } });
     this.dictations = new Dictations({ listener: this.listener, inSession: deps.inSession });
     const away = (why: Away) => (isAway: boolean): void => { this.listener.setAway(why, isAway); };
     const sign = new AwayWatch({ everyMs: SIGN_EVERY_MS, isAway: () => Promise.resolve(this.window.isUnseen()), onChange: away('unseen') });

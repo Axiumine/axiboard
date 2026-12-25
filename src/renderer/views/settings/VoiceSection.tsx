@@ -10,7 +10,7 @@ import type { ListeningNow } from '../../../common/ipc/listening-api';
 import { present } from '../../../common/present';
 import { COMMANDS } from '../../../common/shortcuts/commands';
 import { refusal, showKeys } from '../../../common/shortcuts/keys';
-import { voiceChoices, type VoiceChoices } from '../../../common/voice-choices';
+import { usualVoiceKeys, voiceChoices, type VoiceChoices } from '../../../common/voice-choices';
 import { keysNow } from '../../app/shortcuts/bindings';
 import { platformIsMac } from '../../terminal/platform';
 import { useListening } from '../listening/use-listening';
@@ -66,7 +66,7 @@ function whyNot(keys: string): string | null {
   return refusal(keys, mac) ?? (other ? `${showKeys(keys, mac)} is the shortcut of “${other.label}”: change that one first.` : null);
 }
 
-const USUAL_KEYS = fieldOf('voiceShortcut').default;
+const usualKeys = (): string => usualVoiceKeys(window.api.platform);
 
 /** The keys, and what can be done with them. */
 function Keys({ keys, record, save }: Readonly<{ keys: string; record: () => void; save: (keys: string) => void }>): React.ReactElement {
@@ -75,7 +75,7 @@ function Keys({ keys, record, save }: Readonly<{ keys: string; record: () => voi
       <kbd className={keys ? 'shortcut-keys' : 'shortcut-keys none'}>{keys ? showKeys(keys, platformIsMac()) : 'Not set'}</kbd>
       <button type="button" className={BUTTON} onClick={record}>{keys ? 'Change' : 'Set'}</button>
       {keys ? <button type="button" className={BUTTON} onClick={() => { save(''); }}>Remove</button> : null}
-      {keys === USUAL_KEYS ? null : <button type="button" className={BUTTON} onClick={() => { save(String(USUAL_KEYS)); }}>Reset</button>}
+      {keys === usualKeys() ? null : <button type="button" className={BUTTON} onClick={() => { save(usualKeys()); }}>Reset</button>}
     </>
   );
 }
@@ -89,7 +89,7 @@ function whyOff(keys: string, listening: ListeningNow | null): string | null {
 function Shortcut({ choices: { shortcut }, listening, save, fields }: Readonly<PartProps>): React.ReactElement {
   const [isRecording, setRecording] = React.useState(false);
   const pressed = (keys: string): void => {
-    const why = keys === USUAL_KEYS ? null : whyNot(keys);
+    const why = keys === usualKeys() ? null : whyNot(keys);
     if (why !== null) { fields.noteError('voiceShortcut', why); return; }
     setRecording(false);
     save('voiceShortcut', keys);

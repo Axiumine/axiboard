@@ -19,9 +19,14 @@ export interface VoiceChoices {
   model: string;
 }
 
+const defaultOf = (key: string): unknown => VOICE_FIELDS.find((field) => field.key === key)?.default;
+
+/** The keys that open the microphone before anyone chooses. On Windows Ctrl+Alt is AltGr: Ctrl+Alt+V is how a Czech or a Hungarian keyboard writes "@". */
+export const usualVoiceKeys = (platform: string): string => (platform === 'win32' ? 'Cmd+Alt+KeyV' : String(defaultOf('voiceShortcut')));
+
 export function voiceChoices(saved: unknown): VoiceChoices {
   const values = fieldsOf(saved);
-  const chosen = (key: string): unknown => values[key] ?? VOICE_FIELDS.find((field) => field.key === key)?.default;
+  const chosen = (key: string): unknown => values[key] ?? defaultOf(key);
   const text = (key: string): string => String(chosen(key));
   return {
     engine: text('voiceEngine'), language: text('voiceLanguage'), shortcut: text('voiceShortcut'), microphone: text('voiceMicrophone'),

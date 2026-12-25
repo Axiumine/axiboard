@@ -327,6 +327,13 @@ test('other pages of the app open the microphone through the same guard', async 
   assert.deepEqual(answers, [false]);
 });
 
+test('on Windows the keys before anyone chooses are others, and none is still none', async (t) => {
+  const { keys } = await setUp(t, { platform: 'win32' });
+  assert.deepEqual([...keys.keys()], ['Super+Alt+V']);
+  const none = await setUp(t, { platform: 'win32', global: { voiceShortcut: '' } });
+  assert.deepEqual([...none.keys.keys()], []);
+});
+
 test('on Wayland the keys come with a word on who decides', async (t) => {
   const { now } = await setUp(t, { env: { XDG_SESSION_TYPE: 'wayland' } });
   assert.match(now().shortcut.problem, /Wayland/);

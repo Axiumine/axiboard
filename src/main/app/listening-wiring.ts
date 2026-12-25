@@ -7,7 +7,7 @@ import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import type { Session } from 'electron';
 import { fieldsOf, isList, messageOf } from '../../common/unknown-values';
-import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
+import { usualVoiceKeys, voiceChoices, type VoiceChoices } from '../../common/voice-choices';
 import { emit } from '../broadcast';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerListening } from '../ipc/listening';
@@ -117,7 +117,7 @@ function afterFirstWindow(app: AppWindows, begin: () => void): void {
 
 export function createListening(deps: ListeningWiringDeps): Listening {
   const { ipcMain, BrowserWindow, session, platform, env, powerMonitor, run = promisify(execFile), saveSettings, addSink, inTerminal, log } = deps;
-  const choices = (): VoiceChoices => voiceChoices(deps.getSettings());
+  const choices = (): VoiceChoices => voiceChoices({ voiceShortcut: usualVoiceKeys(platform), ...fieldsOf(deps.getSettings()) });
   const report = (err: unknown): void => { log.error('[listening]', messageOf(err)); };
   const service = new ListeningService({
     ...deps, choices, broadcast: toEveryWindow(BrowserWindow),

@@ -36,9 +36,11 @@ export function acceleratorOf(keys: string): string | null {
 
 const TAKEN = 'The system refused these keys: another app may have them. Choose others.';
 const UNUSABLE = 'These keys cannot be used from other apps. Choose others.';
+const IS_ALT_GR = 'On many keyboards Ctrl+Alt is AltGr, which writes characters such as @: the microphone may open while you write. Keys with Win and Alt do not.';
+const WITH_ALT_GR = /^Ctrl\+Alt\+(?:Shift\+)?(?!F\d)/;
 const ON_WAYLAND = 'On Wayland your desktop decides on these keys. If they do nothing, look for Axiboard in its settings for global shortcuts.';
 
-export interface VoiceShortcutDeps { system: SystemShortcuts; isWayland: boolean; onPress: () => void }
+export interface VoiceShortcutDeps { system: SystemShortcuts; isWayland: boolean; platform: string; onPress: () => void }
 
 export class VoiceShortcut {
   state: VoiceShortcutState = { keys: '', isOn: false, problem: null };
@@ -49,9 +51,16 @@ export class VoiceShortcut {
     this.deps = deps;
   }
 
+  /** Why keys that the system took may still not do. */
+  private doubt(keys: string): string | null {
+    const { isWayland, platform } = this.deps;
+    if (platform === 'win32' && WITH_ALT_GR.test(keys)) return IS_ALT_GR;
+    return isWayland ? ON_WAYLAND : null;
+  }
+
   /** Take these keys and give back the ones there were; '' for none. */
   set(keys: string): void {
-    const { system, isWayland, onPress } = this.deps;
+    const { system, onPress } = this.deps;
     // Asked again, a Wayland desktop may open its window again.
     if (this.state.isOn && this.state.keys === keys) return;
     if (this.held !== null) system.unregister(this.held);
@@ -63,6 +72,6 @@ export class VoiceShortcut {
     }
     const isOn = system.register(wanted, onPress);
     if (isOn) this.held = wanted;
-    this.state = { keys, isOn, problem: isOn ? (isWayland && ON_WAYLAND) || null : TAKEN };
+    this.state = { keys, isOn, problem: isOn ? this.doubt(keys) : TAKEN };
   }
 }

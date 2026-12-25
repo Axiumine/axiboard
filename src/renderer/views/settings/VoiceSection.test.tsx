@@ -149,6 +149,16 @@ describe('the global shortcut', () => {
     expect(saved()).toHaveLength(3);
   });
 
+  test('on Windows go back to others: there Ctrl+Alt writes characters', async () => {
+    window.api = partly<typeof window.api>({ ...voice.api, platform: 'win32' });
+    await open({ voiceShortcut: 'Cmd+Alt+KeyV' });
+    expect(screen.getByText('Win+Alt+V')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Reset' })).toBeNull();
+    await afterwards(() => { voice.settings.tell({ settings: { voiceShortcut: 'F6' } }); });
+    await afterwards(() => { fireEvent.click(button('Reset')); });
+    expect(saved()).toEqual([{ voiceShortcut: 'Cmd+Alt+KeyV' }]);
+  });
+
   test('that another app has says so', async () => {
     voice.now.shortcut = { keys: 'Ctrl+Alt+KeyV', isOn: false, problem: 'Another app uses these keys.' };
     await open();

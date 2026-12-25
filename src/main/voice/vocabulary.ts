@@ -57,7 +57,9 @@ const PHRASES: Readonly<Record<Word, readonly string[]>> = {
   ],
   undo: [
     'annulla l\'ultima cosa', 'annulla l\'ultima cosa che hai fatto', 'annulla l\'ultima modifica', 'annulla l\'ultima azione',
-    'undo', 'undo it', 'undo that', 'undo the last thing', 'undo the last thing you did', 'undo the last change', 'undo the last action',
+    'torna indietro sull\'ultima modifica', 'rimetti com\'era', 'rimetti com\'era prima', 'rimetti tutto com\'era',
+    'undo', 'undo it', 'undo that', 'undo the last thing', 'undo the last thing you did', 'undo the last change', 'undo that last change', 'undo the last action',
+    'take that back', 'take it back', 'put it back', 'put it back as it was',
   ],
   explain: [
     'spiega', 'spiega meglio', 'spiegami', 'spiegami meglio', 'spiegati meglio', 'spiegamelo meglio', 'spiega di nuovo', 'puoi spiegare meglio',

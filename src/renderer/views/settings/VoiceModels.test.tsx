@@ -91,6 +91,14 @@ test('without Ollama it says what still works, where to get it, and looks again 
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
+test('models that change outside Axiboard are read again when the user comes back to the window', async () => {
+  await open({ models: [model('quick:4b')] });
+  voice.models.models = [model('added:2b')];
+  await afterwards(() => { window.dispatchEvent(new Event('focus')); });
+  expect(screen.getByRole('group', { name: 'added:2b' })).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: 'quick:4b' })).toBeNull();
+});
+
 test('an answer that comes after some news is old, and a page that may not read them shows none', async () => {
   let answer: (state: LocalModelState) => void = () => {};
   voice.api.getLocalModel.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve; }));

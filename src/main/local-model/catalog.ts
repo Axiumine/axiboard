@@ -14,7 +14,7 @@ export interface OfferedModel {
 export const DEFAULT_MODEL = 'qwen3.5:4b';
 
 export const OFFERED: readonly OfferedModel[] = [
-  { name: DEFAULT_MODEL, gigabytes: 4, about: 'Quick, and enough for the commands. It takes about 5 GB of memory while it is in use.' },
+  { name: DEFAULT_MODEL, gigabytes: 4, about: 'Quick, and enough for the commands. It takes 4 to 8 GB of memory while it is in use.' },
   { name: 'qwen3.5:9b', gigabytes: 8, about: 'Larger and slower. For a computer with memory to spare: it was not measured.' },
 ];
 

@@ -13,7 +13,7 @@ const BUTTON = 'settings-check-updates-btn';
 const OLLAMA = 'https://ollama.com/download';
 const inSeconds = new Intl.NumberFormat('en', { style: 'unit', unit: 'second', unitDisplay: 'long', maximumFractionDigits: 1 });
 
-/** What there is now, read again when another model is chosen; null until it is read, and for a page that may not read it. */
+/** What there is now, read again when another model is chosen and when the user comes back to the window, as `ollama` may have changed it meanwhile; null until it is read, and for a page that may not read it. */
 function useLocalModel(chosen: string): { state: LocalModelState | null; read: () => Promise<void> } {
   const [state, setState] = React.useState<LocalModelState | null>(null);
   const last = React.useRef(0);
@@ -27,6 +27,11 @@ function useLocalModel(chosen: string): { state: LocalModelState | null; read: (
     setState(now);
   });
   React.useEffect(() => { void read(); }, [read, chosen]);
+  React.useEffect(() => {
+    const again = (): void => { void read(); };
+    window.addEventListener('focus', again);
+    return () => { window.removeEventListener('focus', again); };
+  }, [read]);
   return { state, read };
 }
 

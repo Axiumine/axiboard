@@ -111,8 +111,8 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     sleep: (ms, signal) => delay(ms, undefined, { signal }),
   });
   const followKeys = screen.holdKeysWhile(() => control.key !== null);
-  screen.onStop((isTurnedOff?: boolean) => {
-    if (isTurnedOff === true) control.turnedOff();
+  screen.onStop((isTurnedOff) => {
+    if (isTurnedOff) control.turnedOff();
     else control.pause('screen');
   });
   registerScreenControl(ipcMain, { isFrame: page => frame.isPage(page), now: () => control.now(), ask: decide });

@@ -19,7 +19,7 @@ type Asks = NonNullable<ControlNow['asks']>;
 export interface Asked { meant: Meant; shot: Shot }
 
 /** A click this soon after the question was on its way to something else. */
-export const READ_MS = 600;
+const READ_MS = 600;
 /** A whole window is shown no larger than this, in points of the screen. */
 const WINDOW = { width: 320, height: 120 };
 

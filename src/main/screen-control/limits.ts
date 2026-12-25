@@ -5,11 +5,11 @@
 // is over, in words for the user, or ''.
 
 export const CONTROL_MINUTES = 15;
-export const MOST_ACTS = 40;
+const MOST_ACTS = 40;
 /** The same act this often in a row: nothing comes of it. */
-export const MOST_SAME = 3;
+const MOST_SAME = 3;
 /** Acts in a row that could not be done: the window changes, or another one is in the way. */
-export const MOST_MISSED = 3;
+const MOST_MISSED = 3;
 
 const MINUTE_MS = 60_000;
 const NO_USE = 'It did the same thing three times in a row and nothing came of it, so it stopped.';

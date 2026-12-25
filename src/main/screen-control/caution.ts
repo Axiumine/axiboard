@@ -6,12 +6,13 @@
 // So does one that was cut short and may have been done already: nobody can
 // tell, and it is not done a second time on its own. And so does whatever may
 // press something where the system does not say what is there: whoever thinks
-// may call it anything, and the user judges the picture.
+// may call it anything, and the user judges the picture. A mark is no yes to
+// another kind of act, so only a step marked with all of them goes without.
 
 import type { ActName, HandAct } from '../hands/acts';
 import { isCopy, isPaste, type Keys } from '../hands/keys';
 import type { Lasting } from '../manage/risk-words';
-import type { StepRisk } from '../manage/step-risk';
+import { LASTING, type StepRisk } from '../manage/step-risk';
 import { plain } from '../voice/words';
 import { leadsTo } from './button-words';
 import type { Before } from './next-act';
@@ -33,6 +34,9 @@ const isPress = (meant: Meant): boolean => meant.act.act === 'click' || isKey(me
 const isKnown = ({ things }: Meant): boolean => things.every(thing => Boolean(thing?.name && thing.role));
 
 export const isCopying = (meant: Meant): boolean => isKey(meant, isCopy);
+/** Marked with every kind: whatever is there, the step has its click for it. */
+export const isForAll = (marks: readonly StepRisk[]): boolean => LASTING.every(kind => marks.includes(kind));
+
 /** By the keys, or by what a menu or a button is called. */
 export const isPasting = (meant: Meant): boolean => isKey(meant, isPaste) || (isPress(meant) && namesOf(meant).some(name => PASTES.test(plain(name))));
 
@@ -65,13 +69,13 @@ export class Caution {
   /** What it may lead to, when it waits for the user's click; null when it does not. */
   asks(meant: Meant, marks: readonly StepRisk[]): Lasting[] | null {
     const may = [...new Set(this.#mayDo(meant))];
-    const isAsked = may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (marks.length === 0 && this.#isBlind(meant));
+    const isAsked = may.some(kind => this.#cut.has(kind)) || this.#kindsOf(meant).some(kind => !marks.includes(kind)) || (!isForAll(marks) && this.#isBlind(meant));
     return isAsked ? may : null;
   }
 
-  /** It presses something, or begins to write somewhere, and the system does not say what is there. */
+  /** It presses or drops something, or begins to write somewhere, and the system does not say what is there. */
   #isBlind(meant: Meant): boolean {
-    return !isKnown(meant) && (isPress(meant) || (meant.act.act === 'type' && this.#last !== 'type'));
+    return !isKnown(meant) && (isPress(meant) || meant.act.act === 'drag' || (meant.act.act === 'type' && this.#last !== 'type'));
   }
 
   /** What only scrolls does nothing to what it is over. */

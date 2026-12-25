@@ -38,10 +38,21 @@ test('it is the same for one app that does not answer, or not with both a name a
   assert.equal(known.acts().length, 3);
 });
 
-test('a step that was marked has its click as it begins, and is not asked again', SOON, async () => {
-  const world = controlled({ does: ['publishes'], answers: [click, typed, enter] });
+const ALL = ['deletes', 'moves', 'overwrites', 'publishes'];
+
+test('a mark is no yes to another kind of act: only a step marked with all four is not asked again', SOON, async () => {
+  const drag = next({ act: 'drag', toX: 800, toY: 800, target: 'the file' });
+  for (const does of [['moves'], ALL.slice(1), []]) {
+    for (const answer of [click, enter, typed, drag]) {
+      const world = controlled({ does, answers: [answer] });
+      const { asks, ended } = await asksAbout(world);
+      assert.deepEqual([asks?.isCalled, world.acts()], ['', []], `${does.join()}: ${answer}`);
+      await ends({ world, ended });
+    }
+  }
+  const world = controlled({ does: ALL, answers: [click, typed, enter, drag] });
   assert.equal(await world.run(), '');
-  assert.equal(world.acts().length, 3);
+  assert.equal(world.acts().length, 4);
 });
 
 test('the text goes on in the field that the user said yes to, and asks in the next one', SOON, async () => {

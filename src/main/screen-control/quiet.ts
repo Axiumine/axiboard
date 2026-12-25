@@ -4,7 +4,7 @@
 // "Do it", still has a hand on it, and is waited for before anything is done.
 
 /** Nobody there for so long. */
-export const QUIET_MS = 1500;
+const QUIET_MS = 1500;
 const LOOK_AGAIN_MS = 100;
 /** Longer than this they are working at something. */
 const MOST_UNQUIET_MS = 20_000;

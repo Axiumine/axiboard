@@ -53,7 +53,8 @@ test('once a text that others wrote came into the conversation, only a click say
 test('where the system does not say what is under the mouse, it says that each click is asked about, but in a step that has its own', (t) => {
   assert.equal(asking(t, { who: claude }).said['It asks'], undefined);
   assert.match(asking(t, { who: claude, asksEach: true }).said['It asks'], /^On this system Axiboard asks before each click/);
-  assert.equal(asking(t, { asksEach: true, step: { marks: ['deletes'] } }).said['It asks'], undefined);
+  assert.match(asking(t, { asksEach: true, step: { marks: ['deletes', 'moves', 'publishes'] } }).said['It asks'], /before each click/, 'a mark is no yes to another kind');
+  assert.equal(asking(t, { asksEach: true, step: { marks: ['deletes', 'moves', 'overwrites', 'publishes'] } }).said['It asks'], undefined);
 });
 
 test('on a Mac that is locked for it, the code of the question that follows comes first', (t) => {

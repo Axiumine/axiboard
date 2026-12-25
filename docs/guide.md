@@ -1202,10 +1202,10 @@ A step of an approved plan that names an app can be done for you: Axiboard looks
 - Only the apps the step names, by their whole name, for 15 minutes; a pause does not stop that time. It is 3 minutes on a Linux that cannot tell Axiboard whether the screen is locked. Another app, or another step, goes back to the board.
 - At most 40 acts, and never the same one more than three times in a row.
 - A step marked as one that may not come back asks for a click as it begins, also in a plan you approved.
-- In a step that is not marked, some acts **wait for your click** in the frame. **Do it** is a yes to that act alone, and **Skip it**, or "Axiboard, resume", goes on without it.
+- Some acts **wait for your click** in the frame, also in a marked step when its mark is for something else: a yes to moving a file is none to sending it. **Do it** is a yes to that act alone, and **Skip it**, or "Axiboard, resume", goes on without it.
   - A button or a key that seems to delete, move, overwrite, send or accept something, by the name the system gives it or by what the model reads. The words it knows are in Italian and in English: a button with a name it does not know is not recognised.
-  - Every drag.
-  - Where the system does not say what is there, **every click, Enter and Space, and the first text in each field**: what the model calls a thing proves nothing. Today that is everywhere, as Axiboard does not ask Linux for the names yet.
+  - Every drag, in a step that is not marked as one that moves something.
+  - Where the system does not say what is there, **every click, drag, Enter and Space, and the first text in each field**: what the model calls a thing proves nothing. Only a step marked with all four kinds goes without. Today that is everywhere, as Axiboard does not ask Linux for the names yet.
 - What the frame shows you as it asks is **the picture itself**, with a ring around the place, and all the text it would type. Go by that, not by the name. After your yes Axiboard does that very act, if the window still looks as it did there; otherwise it looks again and asks anew.
 - It pastes only what it copied itself right before, in the same app: never what you had copied. It knows by how often the clipboard changed, never by what is in it, and where the system does not tell that, it does not paste.
 - A field for a password stops the step, where the system says that it is one.

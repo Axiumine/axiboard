@@ -12,6 +12,7 @@ import type { ApprovedStep } from '../manage/plan-proposals';
 import type { StepRisk } from '../manage/step-risk';
 import { CANCELLED, refuse } from '../session-control-messages';
 import { VOICE_ID, VOICE_NAME } from '../voice/voice-id';
+import { isForAll } from './caution';
 
 export interface ToAllow {
   step: ApprovedStep;
@@ -35,7 +36,7 @@ const MAY: Readonly<Record<StepRisk, string>> = {
   deletes: 'delete something', moves: 'move something', overwrites: 'overwrite something', publishes: 'send or publish something', unsure: 'do something nobody could tell in advance',
 };
 
-const ASKS_EACH = 'On this system Axiboard asks before each click, Enter and Space, and before it types in another field: the system does not say what is there. The frame shows you the place, and nothing is done until you click “Do it”.';
+const ASKS_EACH = 'On this system Axiboard asks before each click, drag, Enter and Space, and before it types in another field: the system does not say what is there. The frame shows you the place, and nothing is done until you click “Do it”.';
 const NO = 'You said no, so nothing was done.';
 const ENDED = 'There was no answer, so nothing was done.';
 const BUSY = 'Another question of the voice waits for you: answer that one, then press Try again.';
@@ -56,7 +57,7 @@ function detailsOf({ step: { step, place }, who, code, asksEach, stops }: ToAllo
     { label: `Step ${place}`, value: visible(step.text) },
     ...(isMarked ? [{ label: 'It may', value: `${step.marks.map(mark => MAY[mark]).join(', ')}.` }] : []),
     { label: 'It does', value: `Clicks, scrolls, types and presses keys in this app, on its own.${others}` },
-    ...(asksEach && !isMarked ? [{ label: 'It asks', value: ASKS_EACH }] : []),
+    ...(asksEach && !isForAll(step.marks) ? [{ label: 'It asks', value: ASKS_EACH }] : []),
     { label: 'Who looks', value: looksAt(who) },
     { label: 'To stop it', value: stops },
   ];

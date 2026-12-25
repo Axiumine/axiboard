@@ -10,7 +10,7 @@ const http = require('node:http');
  * @typedef {{ model: string, messages: SentMessage[], tools?: { function: { name: string } }[], keep_alive?: number | string, stream?: boolean, options?: Record<string, number> }} SentBody
  * @typedef {{ path: string, body: SentBody | null }} Seen
  * @typedef {(response: import('node:http').ServerResponse, body: SentBody) => unknown} Answer
- * @typedef {{ texts?: string[], calls?: [name: string, args: object][], readMs?: number, more?: object }} Told
+ * @typedef {{ texts?: string[], calls?: [name: string, args: object][], kept?: number, more?: object }} Told
  */
 
 const MODEL = 'qwen3.5:4b-q4_K_M';
@@ -22,12 +22,12 @@ function writeLines(response, ...lines) {
 }
 
 /** What the model says, as /api/chat sends it: each text a piece, then the calls, then the end. */
-function said(/** @type {Told} */ { texts = [], calls = [], readMs = 50, more = {} } = {}) {
+function said(/** @type {Told} */ { texts = [], calls = [], kept = 4384, more = {} } = {}) {
   /** @type {Answer} */
   return (response, body) => {
     writeLines(response, ...texts.map((content) => ({ model: body.model, message: { role: 'assistant', content }, done: false })));
     if (calls.length) writeLines(response, { model: body.model, message: { role: 'assistant', content: '', tool_calls: calls.map(([name, args]) => ({ function: { name, arguments: args } })) }, done: false });
-    writeLines(response, { model: body.model, message: { role: 'assistant', content: '' }, done: true, done_reason: 'stop', prompt_eval_duration: readMs * 1e6, ...more });
+    writeLines(response, { model: body.model, message: { role: 'assistant', content: '' }, done: true, done_reason: 'stop', prompt_eval_count: 4400, prompt_eval_cached_count: kept, ...more });
     response.end();
   };
 }

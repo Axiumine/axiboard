@@ -11,8 +11,8 @@ const { Thinking } = require(srcPaths.file('src/main/voice/thinking'));
 const { ModelProblem } = require(srcPaths.file('src/main/local-model/problem'));
 
 const settled = async () => { for (let turn = 0; turn < 60; turn += 1) await new Promise(setImmediate); };
-const says = text => ({ text, calls: [], readMs: 1, isCut: false });
-const calls = (...all) => ({ text: '', calls: all.map(([name, args = {}]) => ({ name, args })), readMs: 1, isCut: false });
+const says = text => ({ text, calls: [], isReadAgain: false, isCut: false });
+const calls = (...all) => ({ text: '', calls: all.map(([name, args = {}]) => ({ name, args })), isReadAgain: false, isCut: false });
 
 /** `answers`: what the model gives at each step, in order; an error is thrown, and a function is called first. */
 function setUp(t, ...answers) {

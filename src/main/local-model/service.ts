@@ -7,7 +7,7 @@
 // starts. Where the memory is short the model is let go of sooner, and the user
 // is told.
 import type { Tool } from '../tool-schema';
-import type { ChatAnswer, ChatMessage, ChatRequest } from './chat';
+import { BATCH, type ChatAnswer, type ChatMessage, type ChatRequest } from './chat';
 import type { Ollama } from './ollama';
 import { ModelProblem } from './problem';
 
@@ -43,14 +43,17 @@ const ANSWER_TOKENS = 3000;
 /** The first request may have to load the model and read everything. */
 const STEP_MS = 60_000;
 const ANSWER_MS = 180_000;
-/** Reading what was read already takes a tenth of a second. */
-const READ_AGAIN_MS = 2000;
 /** In use, a model takes what it does on the disk and half as much again. */
 const IN_USE = 1.5;
 const SHORT = 'Little memory is free, so the model leaves it a minute after each command. The first command after that takes longer.';
 
-/** Two requests that part at their first letter, after the same beginning. */
-const PARTING = ['0', 'x'];
+/**
+ * What is said to make the model ready, after the beginning. This kind of model goes back only to the points at which
+ * the engine kept its state, and it keeps one a batch before the end of what it reads. With nearly a batch of words said,
+ * that point is where the words of the user begin, and of each command only what is new is read. With a short word it is
+ * a thousand tokens before, and those are read again each time. The few that are missing are for how a turn ends.
+ */
+const FILLER = `x${' x'.repeat(BATCH - 25)}`;
 
 export class LocalModel {
   readonly #deps: LocalModelDeps;
@@ -95,7 +98,7 @@ export class LocalModel {
       if (err instanceof ModelProblem && err.code === 'bad-call') return this.#ask({ ...request, isSecondTry: true }, signal, STEP_MS);
       throw err;
     });
-    this.#noteReading(answer.readMs);
+    this.#noteReading(answer);
     return answer;
   }
 
@@ -126,9 +129,7 @@ export class LocalModel {
       await this.#lookAtMemory();
       // Loaded only to be let go of again, it would take the memory for nothing.
       if (this.#isShort) return false;
-      for (const content of PARTING) {
-        await this.#ask({ messages: [{ role: 'system', content: system }, { role: 'user', content }], tools, maxTokens: 1 }, new AbortController().signal, STEP_MS);
-      }
+      await this.#ask({ messages: [{ role: 'system', content: system }, { role: 'user', content: FILLER }], tools, maxTokens: 1 }, new AbortController().signal, STEP_MS);
       return true;
     } catch (err) {
       if (!(err instanceof ModelProblem)) this.#deps.log.error('[voice] the model could not be made ready:', err);
@@ -143,9 +144,9 @@ export class LocalModel {
   }
 
   /** Ollama drops what it had read when the memory is short: once may happen, twice in a row says that it is. */
-  #noteReading(readMs: number): void {
+  #noteReading({ isReadAgain }: ChatAnswer): void {
     if (!this.#warmed) return;
-    this.#readAgain = readMs > READ_AGAIN_MS ? this.#readAgain + 1 : 0;
+    this.#readAgain = isReadAgain ? this.#readAgain + 1 : 0;
     if (this.#readAgain > 1) this.#isShort = true;
   }
 

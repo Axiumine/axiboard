@@ -175,15 +175,23 @@ test('an answer that comes from a server is cut at its first piece', async (t) =
 
 // --- An answer ---
 
-test('an answer is put together from its pieces, with the calls and how long the reading took', async (t) => {
+test('an answer is put together from its pieces, with the calls and whether all was read again', async (t) => {
   const ollama = await startOllama(t);
-  ollama.chats = [said({ texts: ['Ec', 'co.'], calls: [['find', { query: 'x' }]], readMs: 1234 })];
+  ollama.chats = [said({ texts: ['Ec', 'co.'], calls: [['find', { query: 'x' }]], kept: 2199 })];
   const heard = [];
   const answer = await at(ollama).chat(ask({ tools: [TOOL] }), { signal: never(), onText: (text) => heard.push(text) });
-  assert.deepEqual(answer, { text: 'Ecco.', calls: [{ name: 'find', args: { query: 'x' } }], readMs: 1234, isCut: false });
+  assert.deepEqual(answer, { text: 'Ecco.', calls: [{ name: 'find', args: { query: 'x' } }], isReadAgain: true, isCut: false });
   assert.deepEqual(heard, ['Ec', 'Ecco.']);
-  ollama.chats = [said({ texts: ['a'], more: { done_reason: 'length', prompt_eval_duration: undefined } })];
-  assert.deepEqual(await at(ollama).chat(ask(), { signal: never() }), { text: 'a', calls: [], readMs: 0, isCut: true });
+  ollama.chats = [said({ texts: ['a'], more: { done_reason: 'length' } })];
+  assert.deepEqual(await at(ollama).chat(ask(), { signal: never() }), { text: 'a', calls: [], isReadAgain: false, isCut: true });
+});
+
+test('a version of Ollama that does not say what it had kept is judged by the time it took', async (t) => {
+  const ollama = await startOllama(t);
+  for (const [ns, isReadAgain] of [[2.7e9, true], [9e7, false], [undefined, false]]) {
+    ollama.chats = [said({ more: { prompt_eval_cached_count: undefined, prompt_eval_duration: ns } })];
+    assert.equal((await at(ollama).chat(ask(), { signal: never() })).isReadAgain, isReadAgain, String(ns));
+  }
 });
 
 test('a call that is written badly has no name and no arguments, and is for who runs it to refuse', async (t) => {
@@ -204,7 +212,7 @@ test('what is asked says every time what Ollama would otherwise choose', () => {
       { role: 'tool', tool_name: 'find', content: '{}' }, { role: 'assistant', content: 'Fine.' },
     ],
     tools: [{ type: 'function', function: { name: 'find', description: 'Finds.', parameters: TOOL.inputSchema } }],
-    format: { type: 'object' }, options: { temperature: 0, seed: 1, num_ctx: 8192, num_predict: 100 },
+    format: { type: 'object' }, options: { temperature: 0, seed: 1, num_ctx: 8192, num_batch: 1024, num_predict: 100 },
   });
   assert.equal(bodyOf(ask({ think: true })).think, true);
 });

@@ -26,18 +26,22 @@ async function setUp(t, { freeMb = 20_000, chosen = MODEL } = {}) {
   return { ollama, model, has, asked: () => ollama.asked('/api/chat') };
 }
 
-test('it is made ready with two requests that part at their first letter, once', async (t) => {
+test('it is made ready with one request, long enough to have the engine keep what every command begins with, once', async (t) => {
   const { model, asked, has } = await setUp(t);
   await Promise.all([model.warm(BEGINNING), model.warm(BEGINNING)]);
   await model.warm(BEGINNING);
-  assert.deepEqual(asked().map(({ messages }) => messages), ['0', 'x'].map((content) => [{ role: 'system', content: 'S' }, { role: 'user', content }]));
+  const [{ messages: [system, { role, content }], options: { num_batch: batch } }] = asked();
+  assert.deepEqual([asked().length, system, role, batch], [1, { role: 'system', content: 'S' }, 'user', 1024]);
+  // Less than a batch, or the point that is kept is after where the words of the user begin; not much less, or it is far before.
+  const words = content.split(' ').length;
+  assert.ok(words > batch - 40 && words < batch - 15, String(words));
   assert.ok(asked().every(({ keep_alive: kept, tools, think, options }) => kept === '10m' && tools.length === 1 && !think && options.num_predict === 1));
   await model.warm({ ...BEGINNING, system: 'T' });
-  assert.equal(asked().length, 4);
+  assert.equal(asked().length, 2);
   // Ollama let go of it meanwhile.
   has.now += 10 * 60_000;
   await model.warm({ ...BEGINNING, system: 'T' });
-  assert.equal(asked().length, 6);
+  assert.equal(asked().length, 3);
 });
 
 test('a command that comes while it is made ready waits for it', async (t) => {
@@ -45,7 +49,7 @@ test('a command that comes while it is made ready waits for it', async (t) => {
   void model.warm(BEGINNING);
   const { text } = await model.step(STEP, never());
   assert.equal(text, 'Hello.');
-  assert.deepEqual(asked().map(({ messages }) => messages[1].content), ['0', 'x', 'ciao']);
+  assert.deepEqual(asked().map(({ messages }) => messages[1].content.slice(0, 4)), ['x x ', 'ciao']);
 });
 
 test('with no model chosen nothing is asked of Ollama', async (t) => {
@@ -67,17 +71,17 @@ test('where the memory is short it is not loaded before it is needed, and is let
   has.freeMb = 20_000;
   await model.warm(BEGINNING);
   assert.equal(model.note(), '');
-  assert.equal(asked().length, 3);
+  assert.equal(asked().length, 2);
 });
 
 test('a beginning that was read again twice in a row says that the memory is short', async (t) => {
   const { model, ollama } = await setUp(t);
-  ollama.chats = [said({ readMs: 9000 })];
+  ollama.chats = [said({ kept: 0 })];
   await model.step(STEP, never());
   await model.step(STEP, never());
   assert.equal(model.note(), '', 'it was never made ready: it had to read all of it');
   await model.warm(BEGINNING);
-  ollama.chats = [said({ readMs: 9000 }), said({ readMs: 90 }), said({ readMs: 9000 })];
+  ollama.chats = [said({ kept: 0 }), said(), said({ kept: 0 })];
   await model.step(STEP, never());
   await model.step(STEP, never());
   await model.step(STEP, never());
@@ -147,6 +151,6 @@ test('another model is chosen: the memory of the one before is given back, once,
   await model.step(STEP, never());
   assert.deepEqual([ollama.asked('/api/generate').map(({ model: name, keep_alive: kept }) => [name, kept]), ollama.loaded], [[[MODEL, 0]], ['other']]);
   await model.warm(BEGINNING);
-  assert.deepEqual(asked().map(({ model: name }) => name), [MODEL, MODEL, 'other', 'other', 'other']);
+  assert.deepEqual(asked().map(({ model: name }) => name), [MODEL, 'other', 'other']);
   assert.equal(ollama.asked('/api/generate').length, 1);
 });

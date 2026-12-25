@@ -116,7 +116,7 @@ test('the model is read when the window of the voice opens, before anything is s
   assert.throws(() => app.handlers.get('open-voice-window')(appPageEvent()), /no window here/);
   assert.deepEqual(app.ollama.seen, []);
   await app.voice.model.warm({ system: 'S', tools: [] });
-  assert.equal(app.asked().length, 2);
+  assert.equal(app.asked().length, 1);
 });
 
 test('the page of the settings reads, downloads and tries a model; nobody else does', async (t) => {

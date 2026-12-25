@@ -12,11 +12,11 @@ import { planContent, type PlanContent } from '../manage/plan-content';
 import type { PlanProposals, PlanView } from '../manage/plan-proposals';
 import { runTool } from '../manage/run-tool';
 import type { CallOutcome } from '../session-control';
-import { refuse } from '../session-control-messages';
+import { Refusal, refuse } from '../session-control-messages';
 import { readArguments } from '../session-control-tools';
 import type { Tool } from '../tool-schema';
 import { VoiceConversation } from './conversation';
-import { Several, type OnStep, type Prepared, type VoiceTool } from './tools/kit';
+import { Several, type Look, type OnStep, type Prepared, type VoiceTool } from './tools/kit';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
 import type { VoiceSessions } from './voice-sessions';
 
@@ -25,6 +25,20 @@ const ANSWER_MS = 60_000;
 /** Whose requests there are none of. */
 const NOBODY = '';
 const STOPPED = 'The user stopped it: nothing was done.';
+
+/** The wait ends when it is stopped, whatever is still looked at. */
+const lookOf = (onStep: OnStep): Look => async (at, look) => {
+  const stop = new AbortController();
+  onStep({ is: 'looks', at, stop });
+  const stopped = new Promise<never>((_, reject) => {
+    stop.signal.addEventListener('abort', () => { reject(new Refusal('Stopped: nothing was done.')); }, { once: true });
+  });
+  try {
+    await Promise.race([look(), stopped]);
+  } finally {
+    onStep({ is: 'looked' });
+  }
+};
 
 export interface VoiceControlDeps {
   confirmations: OpenRequestsDeps['confirmations'];
@@ -99,7 +113,7 @@ export class VoiceControl {
     const { action, shown, act } = prepared;
     onStep({ is: 'begun', action, shown });
     const done = async (): Promise<unknown> => {
-      const acted = await act();
+      const acted = await act(lookOf(onStep));
       const heard = conversation.tell(acted.answer);
       onStep({ is: 'done', acted });
       return heard;

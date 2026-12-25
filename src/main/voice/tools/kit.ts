@@ -29,8 +29,11 @@ export interface Acted {
 
 type Question = Pick<Asking, 'title' | 'details' | 'projectId'>;
 
+/** Waits for something outside the app, once the yes has come: the user sees what for, and a stop ends the act there. */
+export type Look = (at: string, look: () => Promise<void>) => Promise<void>;
+
 /** An action, ready to be done: one that may need a yes always comes with the question. `isAskedFor`: by the user themselves (conversation.ts). */
-export type Prepared = { shown: Shown; act: () => Promise<Acted> } & (
+export type Prepared = { shown: Shown; act: (look: Look) => Promise<Acted> } & (
   | { action: FreeLook }
   | { action: FreeChange; isAskedFor: boolean; asking: Question }
   | { action: AskedAction; asking: Question }
@@ -61,10 +64,15 @@ export class Several extends Refusal {
   }
 }
 
+/** `at`: in the app's words. */
+export interface Looking { at: string; stop: AbortController }
+
 /** What whoever shows a call to the user is told, as it goes on. One that fails says why in its answer. */
 export type Step =
   | { is: 'begun'; action: VoiceActionName; shown: Shown }
   | { is: 'asked'; requestId: string }
+  | ({ is: 'looks' } & Looking)
+  | { is: 'looked' }
   | { is: 'done'; acted: Acted }
   | { is: 'several'; candidates: readonly Candidate[]; withChosen: (ref: Ref) => object };
 export type OnStep = (step: Step) => void;

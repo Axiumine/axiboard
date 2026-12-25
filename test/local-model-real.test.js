@@ -18,7 +18,7 @@ const { PHRASES } = require('../testing/voice-phrases');
 const { LocalModel } = require(srcPaths.file('src/main/local-model/service'));
 const { Ollama } = require(srcPaths.file('src/main/local-model/ollama'));
 const { meaningOf } = require(srcPaths.file('src/main/voice/meaning'));
-const { messagesIn } = require(srcPaths.file('src/main/voice/message-words'));
+const { messageIn } = require(srcPaths.file('src/main/voice/message-words'));
 const { Thinking } = require(srcPaths.file('src/main/voice/thinking'));
 const { plain } = require(srcPaths.file('src/main/voice/words'));
 
@@ -129,15 +129,15 @@ function setUp(t) {
     const known = await byTables(said);
     if (known) return { calls: [known], done: known.steps.includes('done') ? [known] : [], asked: [], ms: 0, way: 'tables', outcome: 'without the model' };
     const began = Date.now();
-    const audience = { signal: new AbortController().signal, show: (change) => { turn = { ...turn, ...change }; }, choose: () => { turn.state = 'chooses'; }, offer: () => {} };
+    const audience = { signal: new AbortController().signal, show: (change) => { turn = { ...turn, ...change }; }, choose: () => { turn.state = 'chooses'; }, offer: () => {}, look: () => {} };
     // As the app does (immediate.ts): what is told to a session by its name goes to no model.
-    const [message, other] = await messagesIn(said, app.finder);
-    if (other) return { calls: [], done: [], asked: [], ms: 0, way: 'message', outcome: 'the user is asked which session it is for' };
-    await (message ? thinking.send(message, said, audience) : thinking.ask(said, audience));
+    const told = await messageIn(said, app.finder);
+    if (told && told.is !== 'message') return { calls: [], done: [], asked: [], ms: 0, way: 'message', outcome: 'the user is asked which session it is for, or what to say' };
+    await (told ? thinking.send(told.message, said, audience) : thinking.ask(said, audience));
     const ms = Date.now() - began;
     app.host.app.confirmations().closeAll();
     const all = calls.map(made => ({ ...made }));
-    return { calls: all, done: all.filter(({ steps, action }) => steps.includes('done') && !LOOKS.includes(action)), asked: all.filter(({ steps }) => steps.includes('asked')), ms, way: message ? 'message' : 'model', ...turn };
+    return { calls: all, done: all.filter(({ steps, action }) => steps.includes('done') && !LOOKS.includes(action)), asked: all.filter(({ steps }) => steps.includes('asked')), ms, way: told ? 'message' : 'model', ...turn };
   };
   return { world, top, plans, say };
 }

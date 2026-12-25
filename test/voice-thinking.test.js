@@ -37,7 +37,7 @@ function setUp(t, ...answers) {
     const stop = new AbortController();
     const seen = { turn: {}, chosen: null, offered: null, stop };
     return Object.assign(seen, {
-      signal: stop.signal, show: (change) => { Object.assign(seen.turn, change); }, choose: (shown, choices) => { seen.chosen = choices; }, offer: (things) => { seen.offered = things; },
+      signal: stop.signal, show: (change) => { Object.assign(seen.turn, change); }, choose: (shown, choices) => { seen.chosen = choices; }, offer: (things) => { seen.offered = things; }, look: (looking) => { seen.looking = looking; },
     });
   };
   /** Says it, and gives what the user sees. */

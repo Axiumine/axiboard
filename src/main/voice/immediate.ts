@@ -15,7 +15,7 @@ import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
 import { answersFor } from './levels';
 import { goTo, meaningOf, type Doable, type Meaning, type MeaningDeps, type Start } from './meaning';
-import { messagesIn, type Message } from './message-words';
+import { messageIn, type Message, type Told } from './message-words';
 import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
 import type { Audience, Choice, Thinking } from './thinking';
@@ -23,6 +23,7 @@ import { Turns, type Change } from './turns';
 import { controlIn } from './vocabulary';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
 import { NotStarted, type VoiceSessions } from './voice-sessions';
+import type { Looking } from './tools/kit';
 
 export interface ImmediateDeps extends MeaningDeps {
   spoken: Pick<SpokenControl, 'hear' | 'list' | 'changeBoard'>;
@@ -69,6 +70,8 @@ export class Immediate {
   #latest = 0;
   /** Ends the model's work on a turn; null when it has none. */
   #thinking: AbortController | null = null;
+  /** What is waited for after a yes: only a stop ends it, not what is said next. */
+  #looking: Looking | null = null;
 
   constructor(deps: ImmediateDeps) {
     this.#deps = deps;
@@ -116,7 +119,7 @@ export class Immediate {
   async #command(turn: number, text: string): Promise<void> {
     this.#follow(turn);
     const { found, isClear, near, why } = this.#leftToTheModel(await meaningOf(text, this.#deps));
-    const messages = await this.#messagesIn(text, [...found, ...near]);
+    const told = await this.#toldIn(text, [...found, ...near]);
     if (this.#latest !== turn) {
       this.#turns.change(turn, { state: 'done', outcome: 'Not done: something else was said after it.' });
       return;
@@ -125,7 +128,8 @@ export class Immediate {
     if (only && isClear) await this.#do(turn, only);
     else if (found.length) this.#offer(turn, only ? 'Is this what you want?' : 'Which one?', found);
     else if (near.length) this.#offer(turn, `Nothing is called just that. Did you mean ${near.length === 1 ? 'this' : 'one of these'}?`, near);
-    else await this.#inNoTable(turn, text, messages, why);
+    else if (told) await this.#tell(turn, text, told);
+    else await this.#inNoTable(turn, text, why);
   }
 
   /** What is only near is for the user to choose, but where more was said: with a model, that is given the whole sentence. */
@@ -134,19 +138,23 @@ export class Immediate {
   }
 
   /** What there is by a name comes before a message. */
-  async #messagesIn(text: string, known: readonly Doable[]): Promise<Message[]> {
-    return known.length > 0 ? [] : messagesIn(text, this.#deps.finder);
+  async #toldIn(text: string, known: readonly Doable[]): Promise<Told | null> {
+    return known.length > 0 ? null : messageIn(text, this.#deps.finder);
   }
 
-  /** What is told to a session needs no model; the rest is for it, when there is one. */
-  async #inNoTable(turn: number, text: string, messages: readonly Message[], why: string): Promise<void> {
+  /** The rest is for the model, when there is one. */
+  async #inNoTable(turn: number, text: string, why: string): Promise<void> {
     const { thinking } = this.#deps;
-    const send = (message: Message): Promise<void> => this.#think(turn, audience => thinking.send(message, text, audience));
-    const message = messages.at(0);
-    if (messages.length > 1) this.#offer(turn, 'Which session is it for?', messages.map(one => ({ action: 'Write to', name: one.name, where: `“${one.text}”`, does: () => send(one) })));
-    else if (message) await send(message);
-    else if (thinking.isReady()) await this.#think(turn, audience => thinking.ask(text, audience));
+    if (thinking.isReady()) await this.#think(turn, audience => thinking.ask(text, audience));
     else this.#notUnderstood(turn, why);
+  }
+
+  /** What is told to a session needs no model. */
+  async #tell(turn: number, text: string, told: Told): Promise<void> {
+    const send = (message: Message): Promise<void> => this.#think(turn, audience => this.#deps.thinking.send(message, text, audience));
+    if (told.is === 'message') await send(told.message);
+    else if (told.is === 'several') this.#offer(turn, 'Which session is it for?', told.choices.map(({ message, ...session }) => ({ action: 'Write to', ...session, does: () => send(message) })));
+    else this.#turns.change(turn, { state: 'asks', outcome: `What do you want to say to “${told.name}”? Say it in the same sentence, after the name. Nothing was sent.` });
   }
 
   /** The plan on the board is written again whole: where the words may be for the project too, the user says which. */
@@ -168,25 +176,27 @@ export class Immediate {
   /** What was asked before, and is not done yet, gives way to this turn. */
   #follow(turn: number): void {
     this.#latest = turn;
-    this.stopThinking();
+    this.#thinking?.abort();
     this.dropList();
   }
 
   // --- What the model makes of it ---
 
-  /** The model leaves what it is at. What it has done already stays done. */
+  /** The model leaves what it is at, and nothing is waited for any more. What was done already stays done. */
   stopThinking(): void {
     this.#thinking?.abort();
+    this.#looking?.stop.abort();
   }
 
   /** A "stop" with nothing open is for the model that is at work, and never one for it to understand: it could stop a session. */
   #isStop(text: string): boolean {
     const kind = controlIn(text)?.kind;
-    return this.#deps.thinking.isReady() && (kind === 'stop' || kind === 'cancel');
+    return (this.#looking !== null || this.#deps.thinking.isReady()) && (kind === 'stop' || kind === 'cancel');
   }
 
   #stopped(turn: number): Promise<void> {
-    const wasAtWork = this.#thinking !== null;
+    const wasAtWork = this.#thinking !== null || this.#looking !== null;
+    this.stopThinking();
     this.#follow(turn);
     this.#turns.change(turn, wasAtWork ? { state: 'done', outcome: 'Stopped.' } : { state: 'unknown', outcome: 'There is nothing to stop. Nothing was done.' });
     return Promise.resolve();
@@ -202,6 +212,10 @@ export class Immediate {
       signal: mine.signal,
       show: (change) => { this.#turns.change(turn, change); },
       choose: ({ action }, choices) => { this.#offer(turn, 'Which one?', choices.map(choice => ({ ...choice, action }))); },
+      look: (looking) => {
+        this.#looking = looking;
+        this.#turns.change(turn, looking ? { state: 'working', outcome: looking.at, isThinking: true } : { isThinking: false });
+      },
       offer: (things) => { this.#offer(turn, 'This is what there is by that name. Which one do you want to open?', things.map(goTo)); },
     });
     this.#turns.change(turn, { isThinking: false });

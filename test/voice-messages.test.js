@@ -5,7 +5,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { addSession } = require('../testing/manage-app');
-const { settled } = require('../testing/voice-app');
+const { fakeListening, settled } = require('../testing/voice-app');
 const { talkingTo } = require('../testing/voice-immediate');
 
 const told = ({ said, action, name, outcome, state }) => [said, `${action} ${name}`, outcome, state];
@@ -42,9 +42,10 @@ test('a message for one of several sessions: the user says which, and is asked a
 });
 
 /** What a sentence comes to, with these sessions open: who the user is asked about and what would be sent, or what they choose from. */
-async function heardWith(t, titles, said) {
+async function heardWith(t, titles, said, inFront = undefined) {
   clock(t);
   const app = talkingTo();
+  if (inFront) app.world.place = inFront;
   app.world.rows.clear();
   titles.forEach((title, at) => { addSession(app.world, `s${at}`, { project: 'girasole', title, live: {} }); });
   await app.say(said);
@@ -85,9 +86,10 @@ test('a whole name that ends there comes before part of a longer one, and loses 
 });
 
 test('where two sessions may be meant, the user is asked which, with what each would get', async (t) => {
+  const where = text => `Session of Girasole, running: “${text}”`;
   assert.deepEqual(await wrongWith(t, ['Menu', LONG, 'Menu to do'], [
-    ['tell Menu the login is broken, check it', ['Menu', '“the login is broken, check it”'], [LONG, '“check it”']],
-    ['tell menu to do the tests', ['Menu to do', '“the tests”'], ['Menu', '“do the tests”']],
+    ['tell Menu the login is broken, check it', ['Menu', where('the login is broken, check it')], [LONG, where('check it')]],
+    ['tell menu to do the tests', ['Menu to do', where('the tests')], ['Menu', where('do the tests')]],
   ]), []);
   assert.deepEqual(await wrongWith(t, ['Menu', 'Menu test', 'Run that test'], [
     ['tell Menu test the build is red', '"Menu test"', 'the build is red'],
@@ -128,13 +130,89 @@ test('a message is what was said, from its first sign to its last', async (t) =>
     ['chiedi a Menu se i test passano', '"Menu"', 'i test passano?'],
   ]), []);
   for (const said of ['tell Menu /clear', 'di\' a Menu !ls', 'tell Menu: # remember this']) assert.match(await heardWith(t, ['Menu'], said), /^Nothing was written: a text that begins with a sign is a command/, said);
-  assert.match(await heardWith(t, ['Menu'], 'manda a Menu un messaggio'), /no command I know/);
 });
 
-test('"this session" is the one in front, which no name is: it is for the model', async (t) => {
-  for (const said of ['tell this session to stop', 'di\' a questa sessione di fermarsi', 'tell this one to stop', 'chiedi alla sessione corrente se ha finito']) {
-    assert.match(await heardWith(t, ['Fix this bug', 'Questa pagina', 'Corrente alternata'], said), /no command I know/, said);
+test('what only announces a message is not sent with it', async (t) => {
+  assert.deepEqual(await wrongWith(t, ['Menu'], [
+    ['send a message to Menu saying hi', '"Menu"', 'hi'],
+    ['manda a Menu il messaggio ciao', '"Menu"', 'ciao'],
+    ['manda a Menu il messaggio seguente: ciao', '"Menu"', 'ciao'],
+    ['scrivi a Menu il messaggio di benvenuto', '"Menu"', 'il messaggio di benvenuto'],
+    ['tell Menu the message queue is stuck', '"Menu"', 'the message queue is stuck'],
+    ['di\' a Menu il messaggio è arrivato', '"Menu"', 'il messaggio è arrivato'],
+  ]), []);
+});
+
+test('with only the name of a session after the verb, the user is asked what to say', async (t) => {
+  const names = ['Menu', 'Menu bar', 'Menu che non si apre', 'Deploy', 'Deploy'];
+  for (const [said, name] of [
+    ['tell Menu bar', 'Menu bar'], ['tell Menu', 'Menu'], ['di\' a Menu che non si apre', 'Menu che non si apre'], ['chiedi alla sessione Menu', 'Menu'], ['tell Deploy', 'Deploy'],
+    ['manda a Menu un messaggio', 'Menu'], ['chiedi a Menu se', 'Menu'], ['tell Menu bar that', 'Menu bar'],
+  ]) assert.equal(await heardWith(t, names, said), `What do you want to say to “${name}”? Say it in the same sentence, after the name. Nothing was sent.`, said);
+  assert.deepEqual(await wrongWith(t, names, [['tell Menu bar is broken', '"Menu bar"', 'is broken'], ['tell Menu that the bar is broken', '"Menu"', 'the bar is broken']]), []);
+  assert.match(await heardWith(t, ['Login page'], 'tell login'), /no command I know/, 'part of a name is no name');
+});
+
+/** After the yes to a message: the window that has the terminal has not said what is there. `answer`: it says so. */
+async function lookingAgain(t, options = {}) {
+  clock(t);
+  let looks = 0;
+  const window = Promise.withResolvers();
+  const inTerminal = () => { looks += 1; return looks === 1 ? Promise.resolve({ ok: true }) : window.promise; };
+  const app = talkingTo({ ...options, voice: { listening: { ...fakeListening().listening, inTerminal } } });
+  await app.say('di\' a Correggi il parser di fermarsi');
+  app.confirmations.answer(app.confirmations.list()[0].id, true);
+  await settled();
+  const seen = () => { const { state, outcome, isThinking } = app.immediate.turns()[0]; return [state, outcome, isThinking]; };
+  assert.deepEqual([seen(), app.sent], [['working', 'Looking at its terminal…', true], []]);
+  return { ...app, seen, answer: async (said) => { window.resolve(said); await settled(); await settled(); } };
+}
+
+test('after the yes the user sees that the terminal is looked at, whatever they say next, and then how it ended', async (t) => {
+  const app = await lookingAgain(t);
+  await app.say('una frase qualunque');
+  await app.answer({ ok: true });
+  assert.deepEqual([app.seen(), app.sent], [['done', 'The message was sent.', false], [['parser', 'fermarsi']]]);
+});
+
+test('a stop while the terminal is looked at ends it there: nothing is sent, even when the window answers later', async (t) => {
+  for (const stop of [app => app.immediate.stopThinking(), app => app.say('stop')]) {
+    const app = await lookingAgain(t);
+    await stop(app);
+    await settled();
+    await settled();
+    assert.deepEqual(app.seen(), ['failed', 'Stopped: nothing was done.', false]);
+    await app.answer({ ok: true });
+    assert.deepEqual([app.seen()[0], app.sent], ['failed', []]);
+    t.mock.timers.reset();
   }
+});
+
+test('the line that is chosen is of that session, whoever has its name by then', async (t) => {
+  clock(t);
+  const app = talkingTo();
+  for (const title of ['Menu', LONG]) addSession(app.world, title, { project: 'girasole', title, live: {} });
+  await app.say('tell Menu the login is broken, check it');
+  // While the user reads, the first is called otherwise, and another takes its name.
+  app.world.rows.clear();
+  for (const [id, title] of [['Menu', 'Header'], ['other', 'Menu'], [LONG, LONG]]) addSession(app.world, id, { project: 'girasole', title, live: {} });
+  await app.immediate.pick(app.turn().id, 1);
+  const [{ id, details }] = app.confirmations.list();
+  assert.equal(details[0].value, '"Header"');
+  app.confirmations.answer(id, true);
+  await settled();
+  await settled();
+  assert.deepEqual(app.sent, [['Menu', 'the login is broken, check it']]);
+});
+
+test('"this session" is the one in front, and no name', async (t) => {
+  const names = ['Header', 'Fix this bug', 'Questa pagina', 'Corrente alternata'];
+  const inFront = { projectId: 'girasole', sessionId: 's0' };
+  for (const [said, text] of [
+    ['tell this session to stop', 'stop'], ['di\' a questa sessione di fermarsi', 'fermarsi'], ['tell this one that it is late', 'it is late'], ['chiedi alla sessione corrente se ha finito', 'ha finito?'],
+  ]) assert.deepEqual(await heardWith(t, names, said, inFront), ['"Header"', text], said);
+  assert.match(await heardWith(t, names, 'tell this session to stop', { projectId: 'girasole', sessionId: null }), /^No session is in front/);
+  assert.match(await heardWith(t, names, 'tell this session', inFront), /^What do you want to say to “this session”\?/);
 });
 
 test('a message for a name no session has is for the model, and with none nothing is done', async () => {

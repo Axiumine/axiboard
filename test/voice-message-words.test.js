@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
 const { likeness } = require(srcPaths.file('src/main/voice/names'));
-const { isForOthers, messagesIn } = require(srcPaths.file('src/main/voice/message-words'));
+const { messageIn } = require(srcPaths.file('src/main/voice/message-words'));
 
 const SESSIONS = ['Menu', 'Login page', 'Login tests', 'Migrazione database', 'Traduzioni app', 'Fix for the cart', 'Read me first'];
 const looks = [];
@@ -19,18 +19,19 @@ const finder = {
     for (const name of SESSIONS) {
       const likes = look.names.map(said => likeness(said, name));
       const best = ['same', 'part', 'near'].find(like => likes.includes(like));
-      if (best) found[best].push({ name });
+      if (best) found[best].push({ name, id: name, where: 'Session' });
     }
     return found;
   },
 };
-const read = said => messagesIn(said, finder);
+const read = said => messageIn(said, finder);
 /** The sentences that are not read as they should. */
 async function others(cases) {
   const wrong = [];
   for (const [said, session, text] of cases) {
-    const [message, ...more] = await read(said);
-    if (more.length > 0 || message?.session !== session || message?.text !== text) wrong.push([said, message, ...more]);
+    const told = await read(said);
+    const { message } = told ?? {};
+    if ((told && told.is !== 'message') || message?.session !== session || message?.text !== text) wrong.push([said, told]);
   }
   return wrong;
 }
@@ -70,22 +71,21 @@ test('part of a name is one only where the words say that it ends there: the use
     ['tell login page to stop', 'login page', 'stop'],
     ['tell login stop there', undefined, undefined],
   ]), []);
+  assert.deepEqual(await read('tell login page to stop'), { is: 'message', message: { session: 'login page', id: 'Login page', text: 'stop' } });
+  assert.deepEqual(await read('tell login to stop'), { is: 'message', message: { session: 'login', text: 'stop' } }, 'which one is asked by the tool');
+  const line = (name, text, session) => ({ name, where: `Session: “${text}”`, message: { session, id: name, text } });
+  assert.deepEqual(await read('tell login, tests are red'), { is: 'several', choices: [line('Login tests', 'are red', 'login tests'), line('Login tests', 'tests are red', 'login'), line('Login page', 'tests are red', 'login')] });
 });
 
-test('what has no session by that name, or nothing to tell it, is for the model', async () => {
+test('what has no session by that name is for the model', async () => {
   const nothing = [
-    'di\' a Giovanni di chiamare', 'tell the build to stop', 'di\' a Menu', 'tell menu to', 'chiedi alla sessione di fermarsi', 'di\' alla migrazione del', 'tell the session to stop', 'di\' a Menu di aggiungere...',
+    'di\' a Giovanni di chiamare', 'tell the build to stop', 'chiedi alla sessione di fermarsi', 'di\' alla migrazione del', 'tell the session to stop', 'di\' a Menu di aggiungere...',
     'non dire a Menu di fermarsi', 'apri Menu', 'che cosa ha detto Menu', 'write tests for the login page', '', 'di',
   ];
   assert.deepEqual(await others(nothing.map(said => [said, undefined, undefined])), []);
   looks.length = 0;
-  for (const said of ['tell me when the menu is done', 'tell it to stop', 'chiedi a lui se ha finito', 'dimmi quando menu ha finito', 'vai al piano']) assert.deepEqual(await read(said), [], said);
+  for (const said of ['tell me when the menu is done', 'tell it to stop', 'chiedi a lui se ha finito', 'dimmi quando menu ha finito', 'vai al piano']) assert.equal(await read(said), null, said);
   assert.deepEqual(looks, [], 'nothing is looked for');
-});
-
-test('what is told to someone else, or was, is known by how it begins', () => {
-  for (const said of ['di\' a Menu che ragioniamo', 'Axiboard, tell everyone let\'s think', 'non dire a lei di pensarci', 'I told Menu to think', 'ok, chiedi a Menu di ragionare']) assert.equal(isForOthers(said), true, said);
-  for (const said of ['tell me: let\'s think', 'di\' a me che cosa conviene', 'non so, ragioniamo', 'devo dire a Menu di fermarsi', 'the message is wrong', 'ask', '']) assert.equal(isForOthers(said), false, said);
 });
 
 test('a name goes on after a small word, and what only announces a message is not sent', async () => {
@@ -96,6 +96,5 @@ test('a name goes on after a small word, and what only announces a message is no
     ['tell the menu session, it is late', 'menu', 'it is late'],
     ['tell menu session is broken', 'menu', 'is broken'],
   ]), []);
-  assert.deepEqual(await read('tell menu a message'), []);
-  assert.deepEqual(await read('tell login, tests are red'), [{ session: 'login tests', name: 'Login tests', text: 'are red' }, { session: 'login', name: 'login', text: 'tests are red' }]);
+  for (const said of ['tell menu a message', 'di\' a Menu', 'tell menu to']) assert.deepEqual(await read(said), { is: 'no-text', name: 'Menu' }, said);
 });

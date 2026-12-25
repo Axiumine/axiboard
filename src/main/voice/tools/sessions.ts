@@ -76,9 +76,9 @@ export function sessionTools({ named, projectOf, core, delivery, inTheWay, recor
     return {
       action: 'send_to_session', shown: { action: 'Write to the session', name: to.name },
       asking: { title: 'Send a message to a session', ...where, details: [...details, { label: 'Message', value: visible(message) }] },
-      act: async () => {
+      act: async (look) => {
         const id = core.live.currentId(to.id);
-        await mustBeReady(id);
+        await look('Looking at its terminal…', () => mustBeReady(id));
         const sent = await delivery.sendNow(id, message);
         if (sent !== 'sent') refuse(NOT_SENT[sent]);
         record({ op: 'send_to_session', session: to.id });

@@ -14,7 +14,7 @@ import { ModelProblem } from '../local-model/problem';
 import type { LocalModel } from '../local-model/service';
 import type { CallOutcome } from '../session-control';
 import { cut } from './tools/for-model';
-import type { Acted, Candidate, Shown, Step } from './tools/kit';
+import type { Acted, Candidate, Looking, Shown, Step } from './tools/kit';
 import type { VoiceConversation } from './conversation';
 import type { Thing } from './find';
 import { answersFor } from './levels';
@@ -39,6 +39,8 @@ export interface Audience {
   show: (change: Change) => void;
   /** The user says which of these is meant, and it goes on from there. */
   choose: (shown: Shown, choices: readonly Choice[]) => void;
+  /** What is waited for after their yes, which they can stop; null once it is over. */
+  look: (looking: Looking | null) => void;
   /** Things the user can go to. */
   offer: (things: readonly Thing[]) => void;
 }
@@ -135,8 +137,10 @@ export class Thinking {
   async send(message: Message, said: string, audience: Audience): Promise<void> {
     const conversation = this.#deps.control.startConversation();
     conversation.hears(said);
+    // By its id, where that is known: another may be called so by now.
+    const session = message.id === undefined ? message.session : conversation.refOf({ kind: 'session', id: message.id });
     const talk: Talk = { conversation, messages: [], at: this.#deps.now(), sources: [], isWithoutModel: true };
-    await this.#guarded(audience, async () => this.#goOn(talk, audience, await this.#callAll([{ name: 'send_to_session', args: { ...message } }], talk, audience)));
+    await this.#guarded(audience, async () => this.#goOn(talk, audience, await this.#callAll([{ name: 'send_to_session', args: { session, text: message.text } }], talk, audience)));
   }
 
   async #goOn(talk: Talk, audience: Audience, came: Outcome): Promise<void> {
@@ -227,6 +231,8 @@ export class Thinking {
       if (step.is === 'begun') {
         came.shown = step.shown;
         audience.show({ ...ofShown(step.shown), state: 'working', outcome: ended.join(' '), card: null });
+      } else if (step.is === 'looks' || step.is === 'looked') {
+        audience.look(step.is === 'looks' ? step : null);
       } else if (step.is === 'done') {
         this.#done(step.acted, came, round);
       } else {

@@ -28,6 +28,23 @@ test('a task to think through, wherever the wish is in the sentence', () => {
   ], 'think'), []);
 });
 
+test('nothing after a verb of saying is a wish to think: it is what is told to someone, or was', () => {
+  assert.deepEqual(others([
+    'No, di\' a Menu che ragioniamo domani', 'e dì a Menu che ragioniamo', 'di\' anche a Menu che ragioniamo', 'di a Menu che ragioniamo domani', 'digli che ragioniamo domani', 'dillo a Menu: ragioniamo domani',
+    'ho già detto a Menu che ragioniamo domani', 'gli ho detto che ragioniamo domani', 'ho appena chiesto a Menu: aiutami a ragionare', 'chiediglielo, ragioniamo domani', 'scrivi a Menu che ragioniamo', 'gli ho scritto che ragioniamo', 'rispondigli che ragioniamo domani',
+    'fai sapere a tutti che ragioniamo domani', 'manda a Menu un messaggio: ragioniamo domani', 'manda un messaggio a Menu: ragioniamo domani', 'comunica a Menu che ragioniamo', 'send a message to Menu: let\'s think', 'dì: ragioniamo',
+    'Menu told me let\'s think about it', 'I already told Menu let\'s think about it', 'she said help me think', 'did you ask Menu to help me plan the tests', 'anzi tell Menu let\'s think about it', 'write to Menu that we should think: let\'s think', 'I replied to Menu: help me think',
+  ], null), []);
+});
+
+test('a task may have words that only look like those, and what is said after the wish is of the task', () => {
+  assert.deepEqual(others([
+    'message broker: aiutami a ragionare', 'message queue: help me think about it', 'prima di agire, aiutami a ragionare sui test', 'il formato di dicembre va cambiato: aiutami a ragionare', 'il venerdì di rilascio, ragioniamo',
+    'devo scrivere i test del parser: aiutami a ragionare', 'I have to write the tests: help me think', 'il server non risponde: aiutami a ragionare', 'la risposta è lenta, ragioniamo', 'the server does not reply, let\'s think', 'come mandare i dati al servizio: aiutami a ragionare', 'sulla scrivania ci sono due finestre, ragioniamo', 'non so di che parametri ho bisogno: aiutami a ragionare', 'the message that appears is wrong, help me think', 'il messaggio che esce è sbagliato, ragioniamo',
+    'ragiona prima di dire a Menu di fermarsi', 'help me think about how to tell Menu to stop',
+  ], 'think'), []);
+});
+
 test('with nothing to think about, it is asked for', () => {
   assert.deepEqual(others(['Aiutami a ragionare', 'Prima di agire, aiutami a ragionare.', 'ok, ragioniamo', 'fai un piano', 'Fammi un piano per favore', 'help me think', 'make a plan', 'think it through, please'], 'no-task'), []);
   assert.deepEqual(others([

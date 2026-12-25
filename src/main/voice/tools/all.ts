@@ -15,6 +15,7 @@ import { Named, type NamedDeps } from './named';
 import { noteTool } from './note';
 import { planTools } from './plan';
 import { readFileTool } from './read-file';
+import { recorder } from './record';
 import { readTools } from './reads';
 import { sessionTools } from './sessions';
 import { startTool } from './start';
@@ -37,15 +38,16 @@ export function createVoiceTools(deps: VoiceToolsDeps): VoiceTool[] {
   const nameOf = ({ kind, id }: Found): string => shortName(kind === 'project' ? projectWith(id).name : titleOf(id));
   const rootOf = (id: string): string => projectWith(id).root;
   const foldersOf = (id: string | null): string[] => (id === null ? projects.listProjects().flatMap(project => foldersOf(project.id)) : [rootOf(id), ...projects.listProjectFolders(id).map(({ path }) => path)]);
+  const record = recorder(() => host.app.changes(), projectOf);
   const named = new Named({ finder, inFront, nameOf });
   return [
-    ...hereTools({ ...deps, named }),
+    ...hereTools({ ...deps, named, record }),
     ...readTools({ sources, named }),
     ...planTools({ named, plans: host.plans, changes: () => host.app.changes() }),
     readFileTool({ named, foldersOf }),
     startTool({ ...deps, named }),
-    ...sessionTools({ ...deps, named, core, projectOf }),
-    watchTool({ named, live: core.live, notify: host.notify, log: host.log }),
-    noteTool({ named, rootOf }),
+    ...sessionTools({ ...deps, named, core, projectOf, record }),
+    watchTool({ named, live: core.live, notify: host.notify, log: host.log, record }),
+    noteTool({ named, rootOf, record }),
   ];
 }

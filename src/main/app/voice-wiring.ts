@@ -91,7 +91,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const sources = { host, core: shared };
   const confirmations = () => host.app.confirmations();
   const { plans, followedBy } = createPlans();
-  const changes = new VoiceChanges({ log: () => host.app.changes(), view: changeView });
+  const changes = new VoiceChanges({ log: () => host.app.changes(), confirmations, view: changeView });
   const sessions = new VoiceSessions({ host, core: shared, launcher, changes, plans });
   const clickOnly = (): void => {
     confirmations().clickOnly(VOICE_ID);

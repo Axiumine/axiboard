@@ -13,12 +13,14 @@ import { OwnWords } from '../answers';
 import type { VoiceTool } from './kit';
 import type { Named } from './named';
 import { sessionArgument } from './reads';
+import type { NoteDone } from './record';
 
 export interface WatchDeps {
   named: Named;
   live: Pick<SessionControl['shared']['live'], 'stateOf' | 'waitFor'>;
   notify: (sessionId: string, sent: SentNotification) => unknown;
   log: { error(...args: unknown[]): void };
+  record: NoteDone;
 }
 
 const TOOL: Tool = {
@@ -38,7 +40,7 @@ const THEN: Partial<Record<SessionStateName, string>> = { waiting: 'It waits for
 /** The words by which a user asks for it. */
 const SAID = ['avvis', 'avvert', 'dimm', 'dirm', 'sapere', 'notific', 'quando', 'tell me', 'let me', 'notif', 'ping', 'when', 'alert', 'warn', 'watch'];
 
-export function watchTool({ named, live, notify, log }: WatchDeps): VoiceTool {
+export function watchTool({ named, live, notify, log, record }: WatchDeps): VoiceTool {
   const watched = new Set<string>();
 
   async function follow(id: string): Promise<void> {
@@ -65,6 +67,7 @@ export function watchTool({ named, live, notify, log }: WatchDeps): VoiceTool {
         if (now) refuse(now);
         if (!watched.has(id)) {
           watched.add(id);
+          record({ op: 'watch', session: id });
           void follow(id);
         }
         return Promise.resolve({ answer: OwnWords.of({ watch: 'on' }), outcome: 'You will be told when it is done, or when it needs you.' });

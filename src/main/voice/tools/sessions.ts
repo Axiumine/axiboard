@@ -15,12 +15,13 @@ import type { VoiceConversation } from '../conversation';
 import type { Prepared, VoiceTool } from './kit';
 import type { Named, NamedThing } from './named';
 import { sessionArgument } from './reads';
+import type { NoteDone, ProjectOf } from './record';
 import { typedText } from './typed-text';
 
 export interface SessionToolsDeps {
   named: Named;
-  /** The name of the project a session is in, and its id. */
-  projectOf: (sessionId: string) => { id: string; name: string } | null;
+  projectOf: ProjectOf;
+  record: NoteDone;
   core: Pick<SessionControl['shared'], 'live' | 'stop'>;
   delivery: WithSendNow;
 }
@@ -47,7 +48,7 @@ const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'>, string>> = {
   failed: 'It could not be sent.',
 };
 
-export function sessionTools({ named, projectOf, core, delivery }: SessionToolsDeps): VoiceTool[] {
+export function sessionTools({ named, projectOf, core, delivery, record }: SessionToolsDeps): VoiceTool[] {
   const session = (args: { session?: string }, conversation: VoiceConversation): Promise<NamedThing> => (
     named.session({ given: args.session, conversation, withChosen: ref => ({ ...args, session: ref }) }));
   /** Which session it is, for the question. */
@@ -68,6 +69,7 @@ export function sessionTools({ named, projectOf, core, delivery }: SessionToolsD
       act: async () => {
         const sent = await delivery.sendNow(core.live.currentId(to.id), message);
         if (sent !== 'sent') refuse(NOT_SENT[sent]);
+        record({ op: 'send_to_session', session: to.id });
         return { answer: OwnWords.of({ message: 'sent' }), outcome: 'The message was sent.' };
       },
     };
@@ -80,6 +82,7 @@ export function sessionTools({ named, projectOf, core, delivery }: SessionToolsD
       action: 'stop_session', shown: { action: 'Stop the session', name: one.name }, asking: { title: 'Stop a session', ...whichOne(one) },
       act: async () => {
         await core.stop(core.live.currentId(one.id));
+        record({ op: 'stop_session', session: one.id });
         return { answer: OwnWords.of({ session: 'stopped' }), outcome: 'The session was stopped.' };
       },
     };

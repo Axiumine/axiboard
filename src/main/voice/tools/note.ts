@@ -17,8 +17,9 @@ import { OwnWords } from '../answers';
 import type { VoiceTool } from './kit';
 import type { Named } from './named';
 import { projectArgument } from './reads';
+import type { NoteDone } from './record';
 
-export interface NoteDeps { named: Named; rootOf: (projectId: string) => string }
+export interface NoteDeps { named: Named; rootOf: (projectId: string) => string; record: NoteDone }
 
 const TOOL: Tool = {
   name: 'add_note',
@@ -55,7 +56,7 @@ export async function appendLine(file: string, line: string): Promise<void> {
 /** The words by which a user asks for it. */
 const SAID = ['nota', 'note', 'annot', 'appunt', 'segna', 'scriv', 'ricord', 'jot', 'writ', 'remember'];
 
-export function noteTool({ named, rootOf }: NoteDeps): VoiceTool {
+export function noteTool({ named, rootOf, record }: NoteDeps): VoiceTool {
   return {
     tool: TOOL,
     prepare: async (args: { text: string; project?: string }, conversation) => {
@@ -66,6 +67,7 @@ export function noteTool({ named, rootOf }: NoteDeps): VoiceTool {
       const asking = { title: 'Add a note', projectId: id, details: [{ label: 'Project', value: quoted(name) }, { label: 'Note', value: visible(note) }] };
       return { action: 'add_note', shown: { action: 'Add a note to', name }, isAskedFor, asking, act: async () => {
         await appendLine(path.join(rootOf(id), NOTE_FILE), `- ${note}`);
+        record({ op: 'add_note', project: id });
         return { answer: OwnWords.of({ note: 'added' }), outcome: `At the end of its notes: "${note}"` };
       } };
     },

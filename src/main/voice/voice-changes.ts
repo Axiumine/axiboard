@@ -8,13 +8,30 @@
 import type { SessionChangeRow, UndoAnswer } from '../../common/ipc/session-changes-api';
 import type { ChangeLog } from '../manage/change-log';
 import type { ScreenAction } from '../manage/change-view';
+import { visible } from '../manage/confirm-text';
+import type { Confirmations } from '../manage/confirmations';
 import type { ApprovedStep } from '../manage/plan-proposals';
 import { refuse } from '../session-control-messages';
 import { OthersText } from './answers';
-import { VOICE_ID } from './voice-id';
+import { VOICE_ID, VOICE_NAME } from './voice-id';
+
+/** A thing done longer ago than this is asked about before it is undone: the user may have another one in mind. */
+const LATELY_MS = 10 * 60_000;
+const ANSWER_MS = 60_000;
+const NO_YES = { no: 'You said no.', timeout: 'There was no answer in time.' } as const;
+
+/** "3 hours ago". */
+function agoText(ms: number): string {
+  const ago = new Intl.RelativeTimeFormat('en');
+  const minutes = Math.round(ms / 60_000);
+  if (minutes < 60) return ago.format(-minutes, 'minute');
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? ago.format(-hours, 'hour') : ago.format(-Math.round(hours / 24), 'day');
+}
 
 export interface VoiceChangesDeps {
   log: () => ChangeLog;
+  confirmations: () => Pick<Confirmations, 'request'>;
   /** The log in words, and the user's own undo (manage/change-view.ts). */
   view: { list(sessionId: string): SessionChangeRow[]; undo(sessionId: string, id: number): Promise<UndoAnswer> };
 }
@@ -67,7 +84,23 @@ export class VoiceChanges {
     if (!last) return { did: 'nothing-to-undo' };
     const what = new OthersText(last.what);
     if (!last.canUndo) return { did: 'cannot-undo', what };
+    const why = await this.#whyNot(last);
+    if (why !== null) return { did: 'not-undone', what, why: new OthersText(why) };
     const answer = await this.#deps.view.undo(VOICE_ID, last.id);
     return answer.ok ? { did: 'undone', what } : { did: 'not-undone', what, why: new OthersText(answer.error) };
+  }
+
+  /** Why something of a while ago is not to be undone; null when it is, or was done just now. */
+  async #whyNot({ at, what }: SessionChangeRow): Promise<string | null> {
+    const ago = Date.now() - at;
+    if (ago <= LATELY_MS) return null;
+    const details = [{ label: 'What', value: visible(what) }, { label: 'When', value: agoText(ago) }];
+    const asked = this.#deps.confirmations().request({
+      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'undo_change', title: 'Undo something of a while ago', details, answers: 'voice-or-click',
+    }, { timeoutMs: ANSWER_MS });
+    if (!asked) return 'Another question of the voice waits for you: answer that one first.';
+    const answer = await asked.answer;
+    if (answer === 'yes') return null;
+    return answer === 'no' || answer === 'timeout' ? NO_YES[answer] : 'The question was taken away.';
   }
 }

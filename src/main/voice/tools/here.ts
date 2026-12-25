@@ -17,6 +17,7 @@ import type { Kind } from '../grammar';
 import type { VoiceTool } from './kit';
 import { MOST, type Named } from './named';
 import { projectArgument, sessionArgument } from './reads';
+import type { NoteDone } from './record';
 import { SCREEN_NAMES, SCREENS, type Screen } from './screens';
 import { typedText } from './typed-text';
 
@@ -25,6 +26,7 @@ export interface HereDeps {
   commands: { run(command: AppCommand): Promise<AppCommandAnswer> };
   /** Where the user writes to a session: its Chat, or its prompt. */
   putInSession: (sessionId: string, text: string) => Promise<PutDone>;
+  record: NoteDone;
 }
 
 /** The words by which a user asks for these. */
@@ -75,7 +77,7 @@ const NO_PLACE = 'It could not be shown now: there is nothing here to do it on, 
 
 const opening = (screen: string) => ({ title: 'Open a screen', details: [{ label: 'Screen', value: screen }] });
 
-export function hereTools({ named, commands, putInSession }: HereDeps): VoiceTool[] {
+export function hereTools({ named, commands, putInSession, record }: HereDeps): VoiceTool[] {
   async function show(id: CommandId): Promise<void> {
     const answer = await commands.run({ kind: 'command', id });
     if (answer.outcome !== 'done') refuse(answer.outcome === 'refused' ? answer.why : NO_PLACE);
@@ -113,6 +115,7 @@ export function hereTools({ named, commands, putInSession }: HereDeps): VoiceToo
       return { action: 'put_draft', shown: { action: 'Write a draft in', name }, isAskedFor, asking, act: async () => {
         const put = await putInSession(id, draft);
         if (!put.ok) refuse(put.error);
+        record({ op: 'put_draft', session: id });
         return { answer: OwnWords.of({ draft: 'written, not sent' }), outcome: 'The draft is there. Nothing was sent.' };
       } };
     } },

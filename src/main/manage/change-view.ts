@@ -41,7 +41,12 @@ const DONE_WITH_A_NAME: Record<string, string> = {
 };
 
 const DONE_TO_A_PROJECT: Record<string, string> = {
-  create_project: 'Created the project', attach_folder: 'Attached folders to', add_track: 'Added a track to', change_plan: 'Changed the plan of',
+  create_project: 'Created the project', attach_folder: 'Attached folders to', add_track: 'Added a track to', change_plan: 'Changed the plan of', add_note: 'Added a note to',
+};
+
+/** What the voice did to a session (voice/tools/record.ts). */
+const DONE_BY_VOICE: Record<string, string> = {
+  put_draft: 'Wrote a draft in', send_to_session: 'Sent a message to', watch: 'Watched', stop_session: 'Stopped',
 };
 
 /** What the voice did on the screen (voice/voice-changes.ts), by the end of its op. */
@@ -65,7 +70,7 @@ function described(names: Names, { op, targetType, targetId, targetProjectId, af
   if (Object.hasOwn(DONE_TO_A_PROJECT, op)) return `${DONE_TO_A_PROJECT[op]} ${projectName(names, project)}`;
   if (op === 'set') return names.project(targetId) ? `Changed the project ${names.project(targetId)}` : 'Changed a deleted project';
   if (op === 'set_track') return `Changed ${theTrack(names, project, targetId)} of ${projectName(names, project)}`;
-  return `${DONE_TO_A_SESSION[op]} the session “${names.session(targetId)}”`;
+  return `${DONE_TO_A_SESSION[op] ?? DONE_BY_VOICE[op]} the session “${names.session(targetId)}”`;
 }
 
 const yesNo = (value: unknown): string => (value ? 'yes' : 'no');

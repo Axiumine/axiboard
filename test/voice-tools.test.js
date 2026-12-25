@@ -331,6 +331,7 @@ test('a watch that fails goes to the log, and the session may be watched again',
   const { prepare } = watchTool({
     named: { session: async () => ({ id: 'a', name: 'A', isSure: true }) }, live: { stateOf: () => 'working', waitFor: async () => { waits += 1; throw new Error('gone'); } },
     notify: () => { assert.fail('nothing to tell'); }, log: { error: (...args) => { errors.push(args); } },
+    record: () => {},
   });
   for (let nth = 1; nth <= 2; nth += 1) {
     await (await prepare({}, new VoiceConversation(() => {}))).act();

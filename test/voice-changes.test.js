@@ -8,8 +8,12 @@ const srcPaths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 const { createVoiceApp } = require('../testing/voice-app');
 const { withChannels } = require('../testing/manage-app');
+const { createToolsApp, worldOnDisk } = require('../testing/voice-tools');
 
 const { ChangeLog } = require(srcPaths.file('src/main/manage/change-log'));
+const { createChangeView } = require(srcPaths.file('src/main/manage/change-view'));
+const { recorder } = require(srcPaths.file('src/main/voice/tools/record'));
+const { VoiceChanges } = require(srcPaths.file('src/main/voice/voice-changes'));
 
 const PLAN = { goal: 'A drawing', steps: [{ text: 'Look', does: ['adds'] }, { text: 'Draw', does: ['adds'], apps: ['Figma'] }] };
 
@@ -122,4 +126,96 @@ test('a database of an earlier version is read as it is, and takes what the voic
   log.record({ sessionId: 'user:voice', projectId: null, tool: 'screen', op: 'click', targetType: 'screen', targetId: 'Figma', targetProjectId: null, before: {}, after: { step: 1, outcome: 'done' }, confirmed: true });
   assert.deepEqual([new ChangeLog(database).of('user:voice').length, log.of('lead').length, log.last('user:voice')], [1, 1, null]);
   assert.deepEqual(log.sessions().sort(), ['lead', 'user:voice']);
+});
+
+/** The plan of App with a phase the voice put in it, and a way to say things to the voice. */
+function noting(t) {
+  const { world, top } = worldOnDisk(t);
+  const app = createToolsApp({ world });
+  t.after(() => { app.host.app.confirmations().closeAll(); });
+  const log = app.changes;
+  const names = { session: id => world.cached.get(id)?.aiTitle ?? id, project: id => world.projects.find(project => project.id === id)?.name, track: () => null };
+  const undone = [];
+  const view = createChangeView({ log: () => log, names, undo: async (_id, change) => {
+    undone.push(change);
+    log.markUndone(change);
+    return { ok: true };
+  } });
+  const changes = new VoiceChanges({ log: () => log, confirmations: () => app.host.app.confirmations(), view });
+  return { ...app, top, log, undone, undo: async () => read(await changes.undoLast()) };
+}
+
+test('all that the voice does is in the log, without a word of it, and none of it is passed over by "undo the last thing"', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const app = noting(t);
+  const wanted = [
+    ['add_note', { project: 'Bosco', text: 'a secret' }, 'note in bosco: a secret', 'Added a note to Bosco'],
+    ['put_draft', { session: 'Trees', text: 'a secret' }, 'write a draft for trees: a secret', 'Wrote a draft in the session “Trees”'],
+    ['watch', { session: 'Menu' }, 'tell me when menu is done', 'Watched the session “Menu”'],
+    ['send_to_session', { session: 'Trees', text: 'a secret' }, 'tell trees a secret', 'Sent a message to the session “Trees”'],
+    ['stop_session', { session: 'Trees' }, 'stop trees', 'Stopped the session “Trees”'],
+  ];
+  for (const [name, args, said, what] of wanted) {
+    app.conversation.hears(said);
+    const { value, error } = await app.call(name, args);
+    assert.equal(error, undefined, name);
+    if (value.status === 'waiting') await app.yes(value.requestId);
+    assert.deepEqual(await app.undo(), { did: 'cannot-undo', what }, name);
+  }
+  // Asked again while it is watched, or refused, it is not one more.
+  app.conversation.hears('tell me when menu is done');
+  await app.call('watch', { session: 'Menu' });
+  app.answers.put = { ok: false, error: 'It is not open.' };
+  app.conversation.hears('write a draft for trees: hello');
+  await app.call('put_draft', { session: 'Trees', text: 'hello' });
+  const rows = app.log.of('user:voice');
+  assert.deepEqual(rows.map(({ op, targetProjectId }) => [op, targetProjectId]), [['stop_session', 'bosco'], ['send_to_session', 'bosco'], ['watch', 'vela'], ['put_draft', 'bosco'], ['add_note', 'bosco']]);
+  assert.doesNotMatch(JSON.stringify(rows), /secret/);
+  // One that is in no project is still in the log.
+  const alone = [];
+  recorder(() => ({ record: (change) => { alone.push([change.targetId, change.targetProjectId]); } }), () => null)({ op: 'watch', session: 'login' });
+  assert.deepEqual(alone, [['login', null]]);
+  assert.deepEqual(app.undone, []);
+});
+
+test('what was done a while ago is undone only after a yes, which says what it is and when it was', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 2) });
+  const app = noting(t);
+  const change = () => app.log.record({ sessionId: 'user:voice', projectId: null, tool: 'update_plan', op: 'change_plan', targetType: 'project', targetId: 'vela', targetProjectId: 'vela', before: {}, after: {}, confirmed: true });
+  const minute = 60_000;
+  const what = 'Changed the plan of Vela';
+  change();
+  t.mock.timers.tick(10 * minute);
+  assert.deepEqual(await app.undo(), { did: 'undone', what }, 'just now');
+  for (const [after, when] of [[11 * minute, '11 minutes ago'], [3 * 60 * minute, '3 hours ago'], [72 * 60 * minute, '3 days ago']]) {
+    change();
+    t.mock.timers.tick(after);
+    const undoing = app.undo();
+    await new Promise(setImmediate);
+    const { id, title, details, answers, where, tool } = app.question();
+    assert.deepEqual([tool, title, answers, where, details], ['undo_change', 'Undo something of a while ago', 'voice-or-click', 'computer', [{ label: 'What', value: what }, { label: 'When', value: when }]]);
+    app.host.app.confirmations().answer(id, true);
+    assert.deepEqual(await undoing, { did: 'undone', what });
+  }
+  assert.equal(app.undone.length, 4);
+});
+
+test('with a no, no answer or another question open, what was done a while ago stays', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: Date.UTC(2026, 0, 2) });
+  const app = noting(t);
+  app.log.record({ sessionId: 'user:voice', projectId: null, tool: 'update_plan', op: 'change_plan', targetType: 'project', targetId: 'vela', targetProjectId: 'vela', before: {}, after: {}, confirmed: true });
+  t.mock.timers.tick(60 * 60_000);
+  const confirmations = app.host.app.confirmations();
+  const ends = [
+    ['You said no.', () => { confirmations.answer(app.question().id, false); }], ['There was no answer in time.', () => { t.mock.timers.tick(60_000); }], ['The question was taken away.', () => { confirmations.closeAll(); }],
+  ];
+  for (const [why, end] of ends) {
+    const undoing = app.undo();
+    await new Promise(setImmediate);
+    end();
+    assert.deepEqual(await undoing, { did: 'not-undone', what: 'Changed the plan of Vela', why });
+  }
+  await app.call('stop_session', { session: 'Menu' });
+  assert.match((await app.undo()).why, /^Another question of the voice waits/);
+  assert.deepEqual(app.undone, []);
 });

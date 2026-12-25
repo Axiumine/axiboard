@@ -1291,7 +1291,7 @@ Off until you turn it on in Settings › Voice. The microphone then stays open w
 - "try again", "show me where" and "undo the last thing";
 - a choice from a list, unless all it does is open something that is there already;
 - "done", when the step after is one that Axiboard does;
-- anything that changes the plan on the board or has it thought through again. A new one can be asked for while the board is empty.
+- anything that changes the plan on the board or has it thought through again. A new one can be asked for when no plan waits for you, is at work or is being thought of.
 
 Said after "Axiboard" they do nothing, and the voice's window tells you which keys to press, or that only a click counts.
 

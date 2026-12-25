@@ -9,7 +9,7 @@ import type { WorkChoice } from '../../../shared/src/settings-work';
 import { AROUND, BEFORE, past, phrases, plain, skip, type Words } from './words';
 
 export type PlanWords =
-  /** `hasTask`: something was said besides the wish to think. */
+  /** `hasTask`: it was said what to think about: "how is it best done?" does not. */
   | { wants: 'think'; hasTask: boolean }
   | { wants: 'think-with'; provider: WorkChoice['provider'] }
   | { wants: 'change' };
@@ -41,6 +41,13 @@ const PROVIDERS: readonly (readonly [provider: WorkChoice['provider'], names: re
   ['local', phrases('il modello locale', 'modello locale', 'the local model', 'local model')],
   ['claude', phrases('Claude Code', 'Claude', 'Cloud Code')], ['codex', phrases('Codex', 'Codecs')], ['opencode', phrases('OpenCode', 'Open Code')],
 ];
+
+/** Words that only ask how, or point at what was said before: with nothing else, nobody knows what the task is. */
+const POINTS = new Set([
+  'come cosa che qual quale e il lo la l un una di a da per mi ci ti te secondo modo maniera strada migliore miglior meglio conviene converrebbe si puo posso possiamo potremmo potrei devo dovrei dobbiamo dovremmo sarebbe',
+  'fare farlo farla farli faccio facciamo faresti faremmo fai tu io noi questo questa questi quello quella cio cosi consigli consiglieresti suggerisci proponi procedere procediamo procederesti affrontarlo affrontarla dove iniziare cominciare partire prima poi ora adesso',
+  'how what which where is s the a best better right good way to do does done doing it this that these those should would could can i we you go going about approach proceed start begin from handle tackle be of suggest recommend first now',
+].join(' ').split(' '));
 
 /** Without any of these before it. */
 function without(words: Words, of: readonly Words[]): Words {
@@ -80,7 +87,7 @@ export function planWordsIn(said: string, hasPlan: boolean): PlanWords | null {
   const provider = providerIn(words);
   if (provider) return { wants: 'think-with', provider };
   const task = taskIn(words);
-  if (task) return { wants: 'think', hasTask: task.length > 0 };
+  if (task) return { wants: 'think', hasTask: task.some(word => !POINTS.has(word)) };
   const isChange = past(words, CHANGE)?.length || (past(words, MAYBE_CHANGE) && words.some(word => OF_A_PLAN.has(word)));
   return hasPlan && isChange ? { wants: 'change' } : null;
 }

@@ -19,14 +19,18 @@ const others = (sentences, wanted, hasPlan) => sentences.filter(said => wants(sa
 
 test('a task to think through, wherever the wish is in the sentence', () => {
   assert.deepEqual(others([
-    'Prima di agire aiutami a ragionare: come conviene farlo?', 'Devo rifare la pagina di login. Aiutami a ragionare', 'aiutami a pensare a come dividere il lavoro', 'Ok, ragioniamo su come spostare il database',
+    'Prima di agire aiutami a ragionare: come conviene fare i test?', 'Devo rifare la pagina di login. Aiutami a ragionare: come conviene farlo?', 'aiutami a pensare a come dividere il lavoro', 'Ok, ragioniamo su come spostare il database',
     'Ragiona prima su come fare i test', 'Fammi un piano per rifare la pagina', 'per favore, prepara un piano per i test', 'Puoi preparami un piano per la migrazione?', 'pensaci bene: conviene riscrivere il parser?',
-    'Before you act, help me think: what is the best way?', 'Help me plan the migration', 'Make a plan to rewrite the parser', 'Can you make me a plan for the tests?', 'think through how to split the page', 'I have to move the database, let\'s think',
+    'Before you act, help me think: what is the best way to test it?', 'Help me plan the migration', 'Make a plan to rewrite the parser', 'Can you make me a plan for the tests?', 'think through how to split the page', 'I have to move the database, let\'s think',
   ], 'think'), []);
 });
 
 test('with nothing to think about, it is asked for', () => {
   assert.deepEqual(others(['Aiutami a ragionare', 'Prima di agire, aiutami a ragionare.', 'ok, ragioniamo', 'fai un piano', 'Fammi un piano per favore', 'help me think', 'make a plan', 'think it through, please'], 'no-task'), []);
+  assert.deepEqual(others([
+    'Prima di agire aiutami a ragionare: come conviene farlo?', 'aiutami a ragionare, qual è il modo migliore?', 'Ragioniamo: da dove partire? Secondo te come faresti?', 'pensaci bene, che cosa conviene fare?',
+    'Before you act, help me think: what is the best way?', 'help me think how we should do this', 'think it through: what\'s the best way to do it?',
+  ], 'no-task'), [], 'it asks how, and does not say of what');
 });
 
 test('the same task by another one, by name', () => {

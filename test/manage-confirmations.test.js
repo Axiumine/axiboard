@@ -6,7 +6,8 @@ const { afterEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
-const { Confirmations, ANSWER_MS, SPOKEN_WAIT_MS } = require(srcPaths.file('src/main/manage/confirmations'));
+const { Confirmations, ANSWER_MS, SPOKEN_WAIT_MS, isForPhones } = require(srcPaths.file('src/main/manage/confirmations'));
+const { registerConfirmations } = require(srcPaths.file('src/main/ipc/confirmations'));
 
 const question = (sessionId = 's1') => ({ sessionId, from: 'Parser', tool: 'run_task', title: 'Start the task "dev"', details: [{ label: 'Command', value: 'npm run dev' }] });
 
@@ -179,6 +180,20 @@ test('a question for the computer alone is not told to the phones, whose answer 
   assert.equal(await there.answer, 'yes');
   confirmations.answer(here.id, true);
   assert.equal(await here.answer, 'yes');
+});
+
+test('a question of the voice stays on the computer, also when whoever asks it does not say so', async () => {
+  const told = [];
+  const confirmations = new Confirmations({ changed: (open) => { told.push(open); } });
+  const handlers = new Map();
+  registerConfirmations({ handle: (channel, handler) => { handlers.set(channel, handler); } }, confirmations, () => true);
+  const asked = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click' });
+  // A phone's call has no event; what it is sent of a change is what is for phones (remote-server.ts).
+  assert.deepEqual([handlers.get('get-confirmations')(null), told[0].filter(isForPhones)], [[], []]);
+  assert.deepEqual(handlers.get('answer-confirmation')(null, asked.id, true), { ok: false });
+  assert.deepEqual(confirmations.list().map(({ id, where }) => [id, where]), [[asked.id, 'computer']]);
+  confirmations.closeAll();
+  assert.equal(await asked.answer, 'closed');
 });
 
 test('an answer after the time is over is none, also when the computer slept and no timer ran', async () => {

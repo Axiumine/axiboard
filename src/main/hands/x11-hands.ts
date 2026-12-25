@@ -50,7 +50,7 @@ const MODIFIERS = ['shift', 'main', 'alt'];
 
 const READY_MS = 120;
 
-interface X11HandsOptions {
+export interface X11HandsOptions {
   /** Told of the keys it lends to letters. */
   lends?: (lent: readonly Lent[]) => void;
   /** What a program says it is for (desktop-entries.ts). */

@@ -7,7 +7,7 @@
 import { setTimeout as pause } from 'node:timers/promises';
 import { categoriesOfPrograms } from '../main/hands/desktop-entries';
 import { HandServer, linesOf } from '../main/hands/hand-server';
-import { X11Hands } from '../main/hands/x11-hands';
+import { handsOf } from '../main/hands/hands-of';
 
 const ours = (process.argv[2] ?? '').split(',').map(Number);
 
@@ -15,7 +15,7 @@ const server = new HandServer({
   open: (lends) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports -- its native part is loaded at the first question, and an error of it is an answer
     const koffi = require('koffi') as typeof import('koffi');
-    return new X11Hands(koffi, { lends, categoriesOf: categoriesOfPrograms(process.env), ours });
+    return handsOf(process.platform, koffi, { lends, categoriesOf: categoriesOfPrograms(process.env), ours });
   },
   ours,
   say: (message) => { process.stdout.write(`${JSON.stringify(message)}\n`); },

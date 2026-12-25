@@ -18,9 +18,9 @@ const SECRET = 'what the user said';
 /** `runs`: what each run answers, given its spec. */
 function asking(...runs) {
   const { platform = 'darwin', env = { PATH: '/bin' } } = typeof runs[0] === 'object' ? runs.shift() : {};
-  const world = { specs: [], hidden: [], errors: [], tmpDir: fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'reasoning-test-'))), stop: new AbortController() };
+  const world = { onContext: () => {}, specs: [], hidden: [], errors: [], tmpDir: fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'reasoning-test-'))), stop: new AbortController() };
   const questions = new CliQuestions({
-    contextOf: async (id, cli) => ({ launch: { shell: `/bin/zsh for ${id} ${cli}` }, env }),
+    contextOf: async (id, cli) => { world.onContext(); return { launch: { shell: `/bin/zsh for ${id} ${cli}` }, env }; },
     run: async (spec) => {
       world.specs.push({ ...spec, files: fs.readdirSync(spec.cwd).map(name => [name, fs.readFileSync(path.join(spec.cwd, name), 'utf8')]) });
       return { ...DONE, ...await runs.shift()?.(spec) };
@@ -54,6 +54,16 @@ test('Claude Code: one turn with no tools and nothing kept, and what was said is
   assert.deepEqual(behindEnv(chosen).args.slice(args.length), ['--effort', 'high', '--model', 'opus']);
   assert.deepEqual([plain.stdin, plain.launch.shell, plain.env, plain.timeoutMs, plain.files], [SECRET, '/bin/zsh for voice:reasoning claude', { PATH: '/bin', ENABLE_CLAUDEAI_MCP_SERVERS: 'false', NO_COLOR: '1' }, 300_000, []]);
   isClean(world);
+});
+
+test('a stop, or a yes taken back, while it gets ready: no CLI is started, and nothing is given to one', async () => {
+  for (const cli of ['claude', 'codex', 'opencode']) {
+    const world = asking({}, claudeSays('too late'));
+    world.onContext = () => { world.stop.abort(); };
+    await assert.rejects(world.ask(cli), { name: 'ReasoningProblem', message: 'Cancelled.' });
+    assert.deepEqual(world.specs, [], cli);
+    isClean(world);
+  }
 });
 
 test('Claude Code gets a picture on stdin, before the words that are about it, and it is never a file', async () => {
@@ -126,16 +136,16 @@ test('what went wrong is said in words for the user, and the folder goes all the
   }
 });
 
-test('cancelled, the run is killed: also when it was before the run began', async () => {
+test('cancelled, the run is killed; before it began, there is none', async () => {
   const killed = [];
   const untilKilled = ({ onKill }) => new Promise((resolve) => { onKill(() => { killed.push(1); resolve({ cancelled: true }); }); });
-  const world = asking(untilKilled, untilKilled);
+  const world = asking(untilKilled);
   const asked = world.ask('claude');
   while (!world.specs.length) await new Promise(resolve => { setImmediate(resolve); });
   world.stop.abort();
   await assert.rejects(asked, /Cancelled/);
   await assert.rejects(world.ask('claude'), /Cancelled/);
-  assert.equal(killed.length, 2);
+  assert.deepEqual([killed.length, world.specs.length], [1, 1]);
   isClean(world);
 });
 

@@ -135,19 +135,19 @@ export class CliQuestions {
   async ask(question: CliQuestion, signal: AbortSignal): Promise<string> {
     const { contextOf, tmpDir, platform = process.platform } = this.#deps;
     if (question.images?.length && question.cli !== 'claude') stopHere(`${LABELS[question.cli]} takes a picture only as a file, and this one is never written to the disk.`);
+    const isStopped = (): boolean => signal.aborted;
     const folder = await mkdtemp(join(tmpDir, 'axiboard-reasoning-'));
     try {
       const { launch, env } = await contextOf(ASKED_FOR, question.cli);
       const prepared = await this.#prepared(question, folder, env);
+      // It took a while: what was stopped meanwhile, or lost its yes, is not even begun.
+      if (isStopped()) return stopHere('Cancelled.');
       const run = (args: string[], stdin: string, timeoutMs: number, onKill?: (kill: () => void) => void): Promise<ShellResult> => this.#deps.run({
         cli: question.cli, ...programOf(question.cli, args, prepared, platform), stdin, cwd: folder, env: { ...leftOut(env, prepared.without), ...prepared.env, NO_COLOR: '1' }, launch, timeoutMs, ...(onKill && { onKill }),
       });
-      const result = await run(prepared.args, prepared.stdin, WITHIN_SECONDS * 1000, (kill) => {
-        if (signal.aborted) kill();
-        else signal.addEventListener('abort', kill, { once: true });
-      });
+      const result = await run(prepared.args, prepared.stdin, WITHIN_SECONDS * 1000, (kill) => { signal.addEventListener('abort', kill, { once: true }); });
       if (prepared.sessionId) await this.#forget(prepared.sessionId, args => run(args, '', CLEANUP_MS));
-      if (signal.aborted || result.cancelled) return stopHere('Cancelled.');
+      if (isStopped() || result.cancelled) return stopHere('Cancelled.');
       return await answerIn(question.cli, result, folder);
     } finally {
       await rm(folder, { recursive: true, force: true });

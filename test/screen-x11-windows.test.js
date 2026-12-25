@@ -48,6 +48,13 @@ test('a window that goes while its place is read is not one, and a property that
   assert.deepEqual(x11Windows(koffi)(), [{ id: '3', app: 'Firefox', title: '', pid: null, area: AREA }]);
 });
 
+test('the window the user works in is told, where the window manager says which it is', () => {
+  const windows = { 7: windowOf('Gimp'), 9: windowOf('Firefox') };
+  const told = root => x11Windows(fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [7, 9], ...root }, windows }).koffi)().map(({ app, isActive }) => [app, isActive]);
+  assert.deepEqual(told({ _NET_ACTIVE_WINDOW: [7] }), [['Firefox', undefined], ['Gimp', true]]);
+  assert.deepEqual(told({}), [['Firefox', undefined], ['Gimp', undefined]]);
+});
+
 test('an old title, which is not in UTF-8, is read as it was written', () => {
   const { koffi } = fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [2] }, windows: { 2: { properties: { WM_NAME: Buffer.from('perché', 'latin1') }, area: AREA } } });
   assert.equal(x11Windows(koffi)()[0].title, 'perché');

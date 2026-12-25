@@ -23,7 +23,9 @@ const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
 /** A desktop with Firefox on it, of X11 unless it is said otherwise. @param {Partial<Pick<ScreenDeps, 'platform' | 'arch' | 'env' | 'macProgram' | 'spawn'>>} [options] */
 function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, macProgram, spawn } = {}) {
-  const state = { settings: /** @type {Record<string, boolean>} */ ({ agentsSeeScreen: true }), idle: 'active', hint: 'no', isBoardAsking: false, front: /** @type {unknown} */ (null), asks: 0 };
+  const state = { settings: /** @type {Record<string, boolean>} */ ({ agentsSeeScreen: true }), idle: 'active', hint: 'no', isBoardAsking: false, front: /** @type {unknown} */ (null), asks: 0,
+    /** What the system tells is on the screen, and the windows of Axiboard's that Electron knows. */
+    onScreen: [FIREFOX], own: /** @type {{ isFocusable(): boolean; getMediaSourceId(): string }[]} */ ([]) };
   /** @type {FakeWindow[]} */
   const windows = [];
   /** @type {Map<string, () => void>} */
@@ -58,11 +60,11 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
     isBoardAsking: () => state.isBoardAsking, platform, arch, env, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
     run: () => { state.asks += 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}), ...(spawn ? { spawn } : {}),
     electron: {
-      ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => [], getFocusedWindow: () => state.front }),
+      ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => state.own, getFocusedWindow: () => state.front }),
       globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); } },
       utilityProcess: { fork: (file, args, options) => {
         const child = Object.assign(new EventEmitter(), { kill: () => true });
-        child.postMessage = (/** @type {{ id: number }} */ { id }) => { queueMicrotask(() => { child.emit('message', { id, windows: [FIREFOX] }); }); };
+        child.postMessage = (/** @type {{ id: number }} */ { id }) => { queueMicrotask(() => { child.emit('message', { id, windows: state.onScreen }); }); };
         forked.push([file, args, options]);
         // The app has it for a while after the last question; a test does not wait for that.
         return child;

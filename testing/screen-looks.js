@@ -30,16 +30,30 @@ function lookingWorld({ on = true, locked = false, ...screen } = {}) {
     taken: /** @type {import('../src/main/screen/eyes').Wanted[]} */ ([]),
     drawn: /** @type {unknown[]} */ ([]),
     front: /** @type {Area | null} */ (null),
+    /** The windows of Axiboard's that never take the keyboard. */
+    signs: /** @type {string[]} */ ([]),
     /** What a drawing would cover; null for the place of each mark. */
     covers: /** @type {Area[] | null} */ (null),
     yes: /** @type {Looker['allow']} */ (() => Promise.resolve()),
+    /** The windows that are drawings. */
+    owned: ['drawn'],
+    /** Whether a place is on no display. */
+    offScreen: /** @type {(at: import('../src/main/screen/coordinates').Point) => boolean} */ (() => false),
+    /** Tells whoever drew what is there that it went. */
+    gone: () => {},
     /** Ends once what is drawn can be seen. */
     showing: /** @type {() => Promise<void>} */ (() => Promise.resolve()),
   };
   const fake = fakeEyes(screen);
+  const goes = () => { const { gone } = state; state.gone = () => {}; gone(); };
+  /** @type {import('../src/main/screen/marking').DrawingWindows} */
+  const drawings = {
+    show: async (drawing, gone = () => {}) => { goes(); state.drawn.push(drawing); await state.showing(); state.gone = gone; },
+    clear: () => { state.drawn.push('cleared'); goes(); },
+    extentsOf: ({ marks }) => state.covers ?? marks.map(placeOf), owns: id => state.owned.includes(id), shows: at => !state.offScreen(at),
+  };
   const looks = new Looks({
-    eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked), isAsking: () => state.isAsking, isActing: () => state.isActing, inFront: () => state.front,
-    drawings: { show: (drawing) => { state.drawn.push(drawing); return state.showing(); }, clear: () => { state.drawn.push('cleared'); }, extentsOf: ({ marks }) => state.covers ?? marks.map(placeOf), owns: id => id === 'drawn' },
+    eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked), isAsking: () => state.isAsking, isActing: () => state.isActing, inFront: () => state.front, isSign: id => state.signs.includes(id), drawings,
   });
   /** @type {Looker} */
   const looker = {

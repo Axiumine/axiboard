@@ -47,10 +47,11 @@ test('the windows are in points, where the screen has a scale', async () => {
   assert.deepEqual(await eyes.windows(), [{ id: '7', app: 'Firefox', title: 'News', area: { x: 50, y: 25, width: 400, height: 300 }, isOurs: false }]);
 });
 
-test('what tells that a window runs commands comes with it: its class on Windows, what its program is for on Linux', async () => {
+test('what tells that a window runs commands comes with it, its class on Windows and what its program is for on Linux, and whether the user works in it', async () => {
   const told = async raw => (await world({ raw: [{ ...FIREFOX, ...raw }] }).eyes.windows())[0];
   assert.equal((await told({ kind: 'ConsoleWindowClass' })).kind, 'ConsoleWindowClass');
   assert.deepEqual((await told({ categories: ['TerminalEmulator'] })).categories, ['TerminalEmulator']);
+  assert.equal((await told({ isActive: true })).isActive, true);
 });
 
 test('a window of Axiboard is known by its process, and one of another Axiboard by its name', async () => {

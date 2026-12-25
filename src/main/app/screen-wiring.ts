@@ -86,6 +86,7 @@ class ScreenAccess {
     this.watch = new LockWatch({ isLocked: () => this.isLockedMeanwhile(), onChange: () => { /* It ended all of it already. */ } });
     this.looks = new Looks({
       eyes: this.eyes, isOn: () => this.isOn('agentsSeeScreen'), isLocked: () => this.isLocked(), drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
+      isSign: id => electron.BrowserWindow.getAllWindows().some(win => !win.isFocusable() && win.getMediaSourceId().split(':')[1] === id),
       isAsking: () => host.app.confirmations().list().length > 0 || deps.isBoardAsking?.() === true,
       isActing: () => this.isActing(),
     });

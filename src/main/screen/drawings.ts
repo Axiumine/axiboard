@@ -9,7 +9,7 @@ import { drawingHash, extentsOf, hasRoom, type ShownDrawing } from '../../common
 import { logLoad } from '../app/page-load';
 import { quoted } from '../manage/confirm-text';
 import { common, without } from './areas';
-import type { Area, Point } from './coordinates';
+import { windowUnder, type Area, type Point } from './coordinates';
 import { DRAWN_SECONDS, type Drawing, type DrawingWindows } from './marking';
 import type { Mark } from './marks';
 import type { StopKeys } from './stop-keys';
@@ -66,19 +66,22 @@ export class Drawings implements DrawingWindows {
   private readonly deps: DrawingsDeps;
   private open: Open[] = [];
   private timer: NodeJS.Timeout | undefined;
+  /** Tells whoever drew what is on the screen that it went. */
+  private gone: (() => void) | undefined;
 
   constructor(deps: DrawingsDeps) {
     this.deps = deps;
   }
 
   /** Draws, in the place of what was drawn before. */
-  async show(drawing: Drawing): Promise<void> {
+  async show(drawing: Drawing, gone?: () => void): Promise<void> {
     this.clear();
     const opening = this.onDisplays(drawing).map(({ bounds, shown }) => this.windowOver(bounds, drawingHash(shown)));
     this.open = opening;
     this.deps.keys.follow();
     this.timer = setTimeout(() => { this.clear(); }, DRAWN_MS);
     await inTime(Promise.all(opening.map(({ seen }) => seen)));
+    this.gone = gone;
   }
 
   clear(): void {
@@ -86,6 +89,9 @@ export class Drawings implements DrawingWindows {
     for (const { window } of this.standing()) window.destroy();
     this.open = [];
     this.deps.keys.follow();
+    const { gone } = this;
+    this.gone = undefined;
+    gone?.();
   }
 
   get isShown(): boolean {
@@ -94,6 +100,10 @@ export class Drawings implements DrawingWindows {
 
   extentsOf(drawing: Omit<Drawing, 'clearOf'>): Area[] {
     return this.onDisplays({ ...drawing, clearOf: [] }).flatMap(({ bounds, shown }) => extentsOf(shown).map(area => ({ ...area, x: area.x + bounds.x, y: area.y + bounds.y })));
+  }
+
+  shows(at: Point): boolean {
+    return this.deps.screen.getAllDisplays().some(({ bounds }) => windowUnder([{ area: bounds }], at) !== null);
   }
 
   owns(id: string): boolean {

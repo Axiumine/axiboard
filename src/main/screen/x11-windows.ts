@@ -102,9 +102,10 @@ export class X11Screen {
     const ids = this.numbers(this.root, '_NET_CLIENT_LIST_STACKING');
     if (!ids) throw new Error('The window manager does not tell which windows there are');
     const desktop = this.numbers(this.root, '_NET_CURRENT_DESKTOP')?.at(0);
+    const active = this.numbers(this.root, '_NET_ACTIVE_WINDOW')?.at(0);
     return ids.toReversed().filter(id => this.isShown(id, desktop)).flatMap((id) => {
       const area = this.areaOf(id);
-      return area ? [{ ...this.owned(id), area }] : [];
+      return area ? [{ ...this.owned(id), ...(id === active ? { isActive: true as const } : {}), area }] : [];
     });
   }
 

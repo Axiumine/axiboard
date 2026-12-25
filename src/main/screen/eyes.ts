@@ -18,6 +18,8 @@ export interface SeenWindow {
   kind?: string;
   /** What its program says it is for, on Linux: a terminal says it is one. */
   categories?: readonly string[];
+  /** The user works in it, where the system says so: on a Mac it is the one in front. */
+  isActive?: true;
   title: string;
   /** In points of the screen. */
   area: Area;

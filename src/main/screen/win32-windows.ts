@@ -16,6 +16,7 @@ const CLOAKED = 14;
 
 interface Win32 {
   enumWindows: KoffiFunc<(each: (window: Handle) => number, context: number) => number>;
+  active: KoffiFunc<() => Handle>;
   isVisible: KoffiFunc<(window: Handle) => number>;
   isMinimised: KoffiFunc<(window: Handle) => number>;
   rectOf: KoffiFunc<(window: Handle, rect: Partial<Rect>[]) => number>;
@@ -35,6 +36,7 @@ function win32Of(koffi: NativeCalls): Win32 {
   const each = koffi.pointer(koffi.proto(CALL, 'int', [HANDLE, HANDLE]));
   return {
     enumWindows: user.func(CALL, 'EnumWindows', 'int', [each, HANDLE]),
+    active: user.func(CALL, 'GetForegroundWindow', HANDLE, []),
     isVisible: user.func(CALL, 'IsWindowVisible', 'int', [HANDLE]),
     isMinimised: user.func(CALL, 'IsIconic', 'int', [HANDLE]),
     rectOf: user.func(CALL, 'GetWindowRect', 'int', [HANDLE, rect]),
@@ -55,11 +57,12 @@ class Win32Screen {
   windows(): RawWindow[] {
     const ids: Handle[] = [];
     this.calls.enumWindows((id) => { ids.push(id); return GO_ON; }, 0);
+    const active = String(this.calls.active());
     return ids.filter(id => this.isShown(id)).flatMap((id) => {
       const area = this.areaOf(id);
       if (!area) return [];
       const pid = this.programs.ownerOf(id);
-      return [{ id: String(id), app: this.programs.programOf(pid).app, title: this.programs.titleOf(id), pid, kind: this.programs.classOf(id), area }];
+      return [{ id: String(id), app: this.programs.programOf(pid).app, title: this.programs.titleOf(id), pid, kind: this.programs.classOf(id), ...(String(id) === active ? { isActive: true as const } : {}), area }];
     });
   }
 

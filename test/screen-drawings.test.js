@@ -37,8 +37,8 @@ function world({ platform = 'linux', loads = () => Promise.resolve() } = {}) {
   const keys = { name: 'Ctrl+Shift+Backspace', follow: () => held.push(drawings.isShown) };
   const drawings = new Drawings({ platform, BrowserWindow: FakeWindow, screen: { getAllDisplays: () => DISPLAYS }, page: '/out/annotations.html', keys });
   const show = drawings.show.bind(drawings);
-  drawings.show = (drawing) => {
-    const showing = show({ clearOf: [], ...drawing });
+  drawings.show = (drawing, gone) => {
+    const showing = show({ clearOf: [], ...drawing }, gone);
     // Most of these tests take it away before it is there.
     showing.catch(() => {});
     return showing;
@@ -136,6 +136,31 @@ test('its windows are known by the number the system gives them, while they are 
   assert.deepEqual([drawings.owns('40'), drawings.owns('41')], [true, false]);
   drawings.clear();
   assert.equal(drawings.owns('40'), false);
+});
+
+test('whoever drew is told once when what was seen is gone, whatever took it away', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const drawing = { by: 's', near: NEAR, marks: [pointer(1, 1)] };
+  const ways = [({ drawings }) => { drawings.clear(); }, ({ drawings }) => { drawings.show(drawing); }, () => { t.mock.timers.tick(DRAWN_SECONDS * 1000); }];
+  for (const takeAway of ways) {
+    const app = world();
+    let told = 0;
+    await app.drawings.show(drawing, () => { told += 1; assert.equal(app.drawings.isShown, false); });
+    assert.equal(told, 0);
+    takeAway(app);
+    assert.equal(told, 1);
+    app.drawings.clear();
+    assert.equal(told, 1);
+  }
+  // One that never was on the screen is an error of the drawing, and nothing that went.
+  const { drawings } = world({ loads: () => Promise.reject(new Error('no page')) });
+  await assert.rejects(drawings.show(drawing, () => assert.fail('it was never there')), /no page/);
+  drawings.clear();
+});
+
+test('a place of a window that hangs over the edge of the screen is on no display', () => {
+  const { drawings } = world();
+  assert.deepEqual([{ x: 0, y: 0 }, { x: -800, y: 599 }, { x: -1, y: 700 }, { x: 1600, y: 5 }].map(at => drawings.shows(at)), [true, true, false, false]);
 });
 
 test('a new drawing takes the place of the one before, and it goes by itself after its time', (t) => {

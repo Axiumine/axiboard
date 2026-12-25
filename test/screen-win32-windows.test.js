@@ -14,13 +14,14 @@ const CLOAKED = 14;
 const NOTEPAD = { title: 'Notes è', pid: 40, exe: 'C:\\Windows\\notepad.exe', frame: { left: -10, top: 5, right: 290, bottom: 205 } };
 
 /** A desktop that is made up, behind koffi. A window without a frame has only its rectangle. */
-function fakeWindows(windows) {
+function fakeWindows(windows, front = 0) {
   const closed = [];
   const put = (text, buffer) => { [...text].forEach((letter, i) => { buffer[i] = letter.charCodeAt(0); }); return text.length; };
   const of = id => windows[Number(id) - 1];
   const calls = {
     EnumWindows: (each) => { windows.every((_window, i) => each(i + 1, 0)); return true; },
     IsWindowVisible: id => !of(id).hidden,
+    GetForegroundWindow: () => front,
     IsIconic: id => Boolean(of(id).minimised),
     GetWindowTextW: (id, buffer) => put(of(id).title ?? '', buffer),
     GetWindowThreadProcessId: (id, out) => { out[0] = of(id).pid ?? 0; return 1; },
@@ -63,6 +64,11 @@ test('a window that is hidden, minimised, on another desktop, or has no place is
 
 test('a window without a title is told all the same: it may be a password manager\'s', () => {
   assert.equal(win32Windows(fakeWindows([{ ...NOTEPAD, title: '' }]).koffi)()[0].title, '');
+});
+
+test('the window that has the keyboard is told, whatever is kept over it', () => {
+  const over = { ...NOTEPAD, title: 'Always on top' };
+  assert.deepEqual(win32Windows(fakeWindows([over, NOTEPAD], 2).koffi)().map(({ isActive }) => isActive), [undefined, true]);
 });
 
 test('an app of the Store has its own name, and none while Windows does not say which it is', () => {

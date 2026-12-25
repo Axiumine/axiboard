@@ -19,6 +19,8 @@ export interface RawWindow {
   kind?: string;
   /** On Linux, what its program says it is for. */
   categories?: readonly string[];
+  /** It is the one the user works in, where the system says so. */
+  isActive?: true;
   area: Area;
 }
 

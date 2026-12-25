@@ -26,8 +26,11 @@ const LOOK_AGAIN_MS = 200;
 const LOOKS_BEFORE_ALL = 5;
 
 export interface AnnotateArgs { shot: string; marks: readonly MarkArgs[] }
-/** `bare`: places where no other window may be in front of the one in the picture, neither now nor while it is drawn. */
-export interface ToDraw { shot: Shot; marks: readonly Mark[]; bare: readonly Point[] }
+/**
+ * `bare`: places that have to be on the screen, with no other window in front of the one in the picture, now and while it is drawn.
+ * `gone`: told once, when what was drawn is no longer there, whatever took it away.
+ */
+export interface ToDraw { shot: Shot; marks: readonly Mark[]; bare: readonly Point[]; gone?: () => void }
 
 export interface Drawing {
   by: string | null;
@@ -41,10 +44,12 @@ export interface Drawing {
 /** The windows drawings are on (drawings.ts). */
 export interface DrawingWindows {
   /** Ends once it can be seen, and fails when it cannot: it did not load, or it was taken away meanwhile. */
-  show(drawing: Drawing): Promise<void>;
+  show(drawing: Drawing, gone?: () => void): Promise<void>;
   clear(): void;
   /** All that a drawing would cover, its words too, in points of the screen; none where no display has room for it. */
   extentsOf(drawing: Omit<Drawing, 'clearOf'>): Area[];
+  /** Whether a place is on a display. */
+  shows(at: Point): boolean;
   /** Whether it is one of those windows, by the system's number of it. */
   owns(id: string): boolean;
 }
@@ -135,8 +140,14 @@ export class Marking {
     this.deps.drawings.clear();
   }
 
+  /** Of these places, each of some points, the first where nothing is over this window; -1 when it is none of them. */
+  async firstBare(window: SeenWindow, places: readonly (readonly Point[])[]): Promise<number> {
+    const windows = await this.others();
+    return places.findIndex(points => points.every(at => this.isBare(at, windows, window)));
+  }
+
   /** Once it is known that whoever draws may. Answers what tells this drawing from another. */
-  private async draw(looker: Looker, { shot, marks, bare }: ToDraw, signal: AbortSignal): Promise<NodeJS.Timeout> {
+  private async draw(looker: Looker, { shot, marks, bare, gone }: ToDraw, signal: AbortSignal): Promise<NodeJS.Timeout> {
     const { gate, drawings } = this.deps;
     const drawing = { by: looker.name, near: shot.window?.area ?? shot.area ?? refuse(NO_PLACE), marks };
     this.checkFree();
@@ -147,7 +158,7 @@ export class Marking {
     await gate.check(looker, signal);
     this.checkFree();
     const front = this.deps.inFront();
-    const showing = drawings.show({ ...drawing, clearOf: front ? [...over, front] : over });
+    const showing = drawings.show({ ...drawing, clearOf: front ? [...over, front] : over }, gone);
     const watch = this.lookAfter(place);
     try {
       await showing;
@@ -167,11 +178,25 @@ export class Marking {
 
   /** Refuses what is over Axiboard; the windows of Axiboard that it has to stay clear of. */
   private async checkPlace({ shot: { window }, drawn, bare }: Place): Promise<Area[]> {
-    const windows = (await this.deps.gate.windows()).filter(({ id }) => !this.deps.drawings.owns(id));
+    const windows = await this.others();
     if (window && !windows.some(now => isSameWindow(now, window))) notSeen(MOVED);
     if (this.isUnderFront(drawn) || isOverOurs(drawn, windows, window?.id ?? null)) notSeen(OVER_OURS);
-    if (bare.some(at => windowUnder(windows, at)?.id !== window?.id)) notSeen(COVERED);
+    this.checkBare(bare, windows, window);
     return oursOver(windows, window?.id ?? null);
+  }
+
+  /** The windows on the screen that are no drawing. */
+  private async others(): Promise<SeenWindow[]> {
+    return (await this.deps.gate.windows()).filter(({ id }) => !this.deps.drawings.owns(id));
+  }
+
+  private checkBare(bare: readonly Point[], windows: readonly SeenWindow[], window: SeenWindow | null): void {
+    if (bare.some(at => !this.deps.drawings.shows(at))) notSeen(NO_ROOM);
+    if (!bare.every(at => this.isBare(at, windows, window))) notSeen(COVERED);
+  }
+
+  private isBare(at: Point, windows: readonly SeenWindow[], window: SeenWindow | null): boolean {
+    return this.deps.drawings.shows(at) && windowUnder(windows, at)?.id === window?.id;
   }
 
   private isUnderFront(drawn: readonly Area[]): boolean {

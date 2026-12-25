@@ -47,7 +47,7 @@ function plansOnDisk(/** @type {Record<string, Record<string, unknown>[]>} */ se
   return {
     read: (/** @type {string} */ id) => {
       const { plan: { phases }, todos } = store.snapshot(id);
-      return { ok: /** @type {const} */ (true), phases, todos };
+      return { ok: /** @type {true} */ (true), phases, todos };
     },
     applyOps: (/** @type {string} */ id, /** @type {Record<string, unknown>[]} */ ops, /** @type {string | null} */ by) => store.applyOps(id, /** @type {import('../src/main/plan-store').PlanOp[]} */ (ops), by),
   };

@@ -49,8 +49,9 @@ export interface Sentence {
 /** Longer than this it is a speech. */
 const MAX_CHARS = 160;
 const MAX_NAME_WORDS = 12;
+const CUT = [/\.{2}/u, /[,\-–—]\s*$/u];
 /** A voice that trails off, or was cut. A "?" is none: "can you open Settings?". */
-export const CUT = /\.{2}|(?:[,\-–—]\s*$)/u;
+export const wasCut = (text: string): boolean => CUT.some(sign => sign.test(text));
 
 // --- The words of the tables ---
 
@@ -235,7 +236,7 @@ function readingsOfWords(words: Words): Reading[] {
 /** Every way to read a whole sentence as a command; none when it is not one. */
 export function read(sentence: string): Sentence {
   const text = (afterName(sentence) ?? sentence).normalize('NFKC');
-  if (text.length > MAX_CHARS || CUT.test(text)) return { tries: [], isQuestion: false };
+  if (text.length > MAX_CHARS || wasCut(text)) return { tries: [], isQuestion: false };
   const said = begun(plain(text).split(' '));
   const tries = shorterAndShorter(begun(skip(said, POLITE))).map(readingsOfWords).filter(readings => readings.length > 0);
   return { tries, isQuestion: text.includes('?') && !past(said, phrases(...CAN_YOU)) };

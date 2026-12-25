@@ -53,7 +53,7 @@ const APPS = {
   linux: { shared: /^\/(?:opt|usr)\// },
 } as const satisfies Record<string, { shared: RegExp; own?: RegExp }>;
 /** What would not stay as it is between double quotes, in either shell. */
-const NOT_PLAIN = /["$`\r\n]|(?:\\$)/;
+const NOT_PLAIN = [/["$`\r\n]/, /\\$/];
 
 function appsOf(platform: string): { shared: RegExp; own?: RegExp } {
   if (platform === 'darwin') return APPS.mac;
@@ -63,7 +63,7 @@ function appsOf(platform: string): { shared: RegExp; own?: RegExp } {
 /** `file` as a terminal runs it, or null when that would tell a folder that is not one of the system's for apps. */
 function programInShell(file: string, { platform, home }: Computer): string | null {
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character or the last one, with nothing repeated
-  if (NOT_PLAIN.test(file)) return null;
+  if (NOT_PLAIN.some(sign => sign.test(file))) return null;
   const rules = platform === 'win32' ? path.win32 : path.posix;
   const { shared, own } = appsOf(platform);
   // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored patterns whose one repetition stops at the next slash

@@ -11,7 +11,10 @@ const assert = require('node:assert/strict');
 /** `goes`: it closes after its size was read. `inside`: the window it is in, when that is not the whole screen; one with a higher number is over the others. */
 /** @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean, inside?: number, isHidden?: boolean }} FakeWindow */
 /** @typedef {number | bigint} Id */
-/** What the caller has room for, filled in. @typedef {number[]} Out */
+/**
+ * What the caller has room for, filled in.
+ * @typedef {number[]} Out
+ */
 /** @typedef {[display: string, id: Id, atom: Id, from: number, length: number, remove: number, wanted: Id, type: Out, format: Out, count: Out, left: Out, data: { bytes: number[] | Buffer }[]]} PropertyArgs */
 /** @typedef {[display: string, id: Id, root: Out, x: Out, y: Out, width: Out, height: Out]} GeometryArgs */
 /** @typedef {[display: string, id: Id, root: Out, parent: Out, children: unknown[], count: Out]} TreeArgs */

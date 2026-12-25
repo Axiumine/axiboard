@@ -28,7 +28,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
   const saved = { axiboardUsesScreen: true, workReasoningProvider: 'claude', ...settings };
   const app = createVoiceApp({
     listening: fakeListening(saved).listening,
-    reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => (world.asked += 1, { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }) },
+    reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => { world.asked += 1; return { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }; } },
   });
   const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some(uses => uses()), isOpen: new Set(), drawn: [], shortcuts: [] };
   const users = [];

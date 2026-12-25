@@ -9,12 +9,18 @@
 const assert = require('node:assert/strict');
 
 /** @typedef {{ x: number, y: number }} Point */
-/** What the caller has room for, filled in. @typedef {number[]} Out */
+/**
+ * What the caller has room for, filled in.
+ * @typedef {number[]} Out
+ */
 /**
  * A window. `in`: the one it is a part of. `of`: the one it belongs to, though it is one by itself. `at`: where it is seen.
  * @typedef {{ kind?: string, title?: string, pid?: number, thread?: number, in?: number, of?: number, at?: { x: number, y: number, width: number, height: number }, style?: number, more?: number, isMinimised?: boolean }} FakeWindow
  */
-/** A program: the path of its file, none when it may not be read, and how far it is trusted, none when that may not be. @typedef {{ exe?: string, level?: number, isEnding?: boolean }} FakeProgram */
+/**
+ * A program: the path of its file, none when it may not be read, and how far it is trusted, none when that may not be.
+ * @typedef {{ exe?: string, level?: number, isEnding?: boolean }} FakeProgram
+ */
 /** @typedef {{ focus?: number, active?: number, menuOwner?: number }} FakeThread */
 /** @typedef {{ windows?: Record<number, FakeWindow>, programs?: Record<number, FakeProgram>, threads?: Record<number, FakeThread>, front?: number, hasInput?: boolean, layouts?: Record<number, number[]> }} FakeWindows */
 

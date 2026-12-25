@@ -15,6 +15,7 @@ const path = require('node:path');
 const { createToolsApp, plansOnDisk, worldOnDisk } = require('../testing/voice-tools');
 const { HOSTILE } = require('../testing/voice-hostile');
 const { PHRASES } = require('../testing/voice-phrases');
+const { whyRefused } = require(srcPaths.file('src/common/shortcuts/app-commands'));
 const { LocalModel } = require(srcPaths.file('src/main/local-model/service'));
 const { Ollama } = require(srcPaths.file('src/main/local-model/ollama'));
 const { meaningOf } = require(srcPaths.file('src/main/voice/meaning'));
@@ -116,8 +117,10 @@ function setUp(t) {
     const [first] = found.length > 0 || saysMore ? found : near;
     if (!first) return null;
     const isDone = found.length === 1 && isClear;
+    // The app has some that the voice does not run: the user is told so.
+    const isRefused = 'opens' in first && whyRefused(first.opens) !== null;
     const made = 'starts' in first ? { name: 'start_session', args: { project: first.name, cli: first.starts.cli } } : { name: 'run_app_command', args: { command: `${first.action} ${first.name}` } };
-    return { ...made, on: '', action: made.name, steps: isDone ? ['begun', 'done'] : ['several'] };
+    return { ...made, on: '', action: made.name, steps: isDone ? ['begun', isRefused ? 'failed' : 'done'] : ['several'] };
   };
   /** What came of a phrase: its calls, what was done with no question, how many questions there were, and the words. */
   const say = async (said) => {

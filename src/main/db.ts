@@ -1402,8 +1402,7 @@ function recordScheduleRun(scheduleId: string, sessionId: string, at: string): v
   recordScheduleRunTx(scheduleId, sessionId, at);
 }
 
-// A session that started under a temporary id keeps its schedule link once
-// the real id is known (codex).
+// A session whose id changes keeps its schedule link, and the schedule knows it by the new id.
 const rekeyScheduleSessionTx = db.transaction((fromId: string, toId: string) => {
   const row = stmts.get.get(fromId);
   if (row?.scheduleId) {
@@ -1448,10 +1447,11 @@ function setOpencodeText(sessionId: string, written: unknown): void {
 }
 
 // A session whose id changes (codex learns its real id late; claude forks or
-// accepts a plan) keeps who launched it, its squad and its token, and the
+// accepts a plan) keeps who launched it, a schedule too, its squad and its token, and the
 // sessions it launched keep pointing at it. The values move, never copy, so a
 // token hash is on one row only.
 const rekeySessionLaunchTx = db.transaction((fromId: string, toId: string) => {
+  rekeyScheduleSessionTx(fromId, toId);
   const row = stmts.get.get(fromId);
   if (row && (row.launchedBy || row.squadId || row.squadName || row.controlTokenHash)) {
     stmts.launchMove.run(toId, row.launchedBy, row.squadId, row.squadName, row.controlTokenHash);

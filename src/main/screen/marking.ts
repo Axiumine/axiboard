@@ -89,7 +89,7 @@ export class Marking {
 
   async annotate(looker: Looker, { shot: id, marks }: AnnotateArgs, signal: AbortSignal): Promise<{ drawn: number; seconds?: number }> {
     const { gate, shots, drawings } = this.deps;
-    await gate.check(signal);
+    await gate.check(looker, signal);
     const shot = shots.find(id, looker.id);
     if (!marks.length) {
       this.clear();
@@ -102,7 +102,7 @@ export class Marking {
     const drawn = drawings.extentsOf(drawing);
     if (!drawn.length) refuse(NO_ROOM);
     const over = await this.checkPlace(shot, drawn);
-    await gate.check(signal);
+    await gate.check(looker, signal);
     this.checkQuestions();
     const front = this.deps.inFront();
     drawings.show({ ...drawing, clearOf: front ? [...over, front] : over });

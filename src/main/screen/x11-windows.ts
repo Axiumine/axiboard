@@ -6,18 +6,20 @@
 
 import type { KoffiFunc } from 'koffi';
 import { narrowed } from '../../common/narrow';
-import type { Area } from './coordinates';
+import type { Area, Point } from './coordinates';
 import type { NativeCalls, RawWindow, WindowReader } from './window-reader';
 
 /** A pointer of the library's: only given back to it. */
-type Pointer = object | string | bigint;
+export type Pointer = object | string | bigint;
 /** The number of a window or of a name: koffi gives a large one as a bigint. */
-type Id = number | bigint;
+export type Id = number | bigint;
 
 // XGetWindowProperty counts in four bytes: 1024 windows, or 4096 letters.
 const MOST_READ = 1024;
 const MOST_LETTERS = 300;
 const EVERY_DESKTOP = 0xffffffff;
+/** How many windows may be in one another; a program has a few. */
+const MOST_DEEP = 20;
 const NOT_WINDOWS = ['_NET_WM_WINDOW_TYPE_DOCK', '_NET_WM_WINDOW_TYPE_DESKTOP'];
 
 type GetProperty = (...args: [display: Pointer, window: Id, name: Id, from: number, most: number, remove: number, wanted: number,
@@ -40,7 +42,7 @@ const POINTER = 'void *';
 const areNumbers = (value: unknown): value is BigUint64Array => value instanceof BigUint64Array;
 const areBytes = (value: unknown): value is Uint8Array => value instanceof Uint8Array;
 /** What a function of the library wrote in the place it was given. */
-const written = ([value = 0]: Id[]): number => Number(value);
+export const written = ([value = 0]: Id[]): number => Number(value);
 
 function xlibOf(koffi: NativeCalls): Xlib {
   const lib = koffi.load('libX11.so.6');
@@ -59,11 +61,14 @@ function xlibOf(koffi: NativeCalls): Xlib {
   };
 }
 
-class X11Screen {
+/** A window, and whose it is. */
+type Owned = Omit<RawWindow, 'area'> & { isMenu?: true };
+
+export class X11Screen {
+  readonly display: Pointer;
+  readonly root: Id;
   private readonly koffi: NativeCalls;
   private readonly xlib: Xlib;
-  private readonly display: Pointer;
-  private readonly root: Id;
 
   constructor(koffi: NativeCalls) {
     this.koffi = koffi;
@@ -80,8 +85,63 @@ class X11Screen {
     const desktop = this.numbers(this.root, '_NET_CURRENT_DESKTOP')?.at(0);
     return ids.toReversed().filter(id => this.isShown(id, desktop)).flatMap((id) => {
       const area = this.areaOf(id);
-      return area ? [{ id: String(id), app: this.appOf(id), title: this.titleOf(id), pid: this.numbers(id, '_NET_WM_PID')?.at(0) ?? null, area }] : [];
+      return area ? [{ ...this.owned(id), area }] : [];
     });
+  }
+
+  /** The window that a click at this point goes to: not one that lets clicks through. A menu, which the window manager does not list, is its program's. */
+  under(point: Point): Owned | null {
+    const path = this.pathTo(point);
+    const clients = this.clients();
+    const client = path.find(id => clients.includes(id));
+    if (client !== undefined) return this.owned(client);
+    const top = path.at(0);
+    return top === undefined ? null : this.ownedMenu(top, path, clients);
+  }
+
+  /** The window that the keys go to. What lies over it and is no window of the window manager's, such as the lock of the screen, takes them first. */
+  front(): Owned | null {
+    const active = this.numbers(this.root, '_NET_ACTIVE_WINDOW')?.at(0);
+    if (!active) return null;
+    const area = this.areaOf(active);
+    const over = area && this.pathTo({ x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) });
+    const clients = this.clients();
+    if (!over?.length || over.some(id => clients.includes(id))) return this.owned(active);
+    const [top = active] = over;
+    return this.ownedMenu(top, over, clients);
+  }
+
+  private clients(): number[] {
+    return this.numbers(this.root, '_NET_CLIENT_LIST_STACKING') ?? [];
+  }
+
+  /** The windows at a point, each in the one before. */
+  private pathTo({ x, y }: Point): number[] {
+    const path: number[] = [];
+    let within: Id = this.root;
+    while (path.length < MOST_DEEP) {
+      const child: Id[] = [0];
+      if (!this.xlib.translate(this.display, this.root, within, Math.round(x), Math.round(y), [0], [0], child) || !written(child)) break;
+      within = written(child);
+      path.push(within);
+    }
+    return path;
+  }
+
+  private owned(id: number): Owned {
+    return { id: String(id), app: this.appOf(id), title: this.titleOf(id), pid: this.pidOf(id) };
+  }
+
+  /** One that tells its process but not its program has that of the windows of the same process. */
+  private ownedMenu(top: number, path: readonly number[], clients: readonly number[]): Owned {
+    const app = path.map(id => this.appOf(id)).find(Boolean);
+    const pid = path.map(id => this.pidOf(id)).find(own => own !== null) ?? null;
+    const relative = pid === null ? undefined : clients.find(id => this.pidOf(id) === pid);
+    return { id: String(top), app: app ?? (relative === undefined ? '' : this.appOf(relative)), title: '', pid, isMenu: true };
+  }
+
+  private pidOf(id: number): number | null {
+    return this.numbers(id, '_NET_WM_PID')?.at(0) ?? null;
   }
 
   private isShown(id: number, desktop: number | undefined): boolean {

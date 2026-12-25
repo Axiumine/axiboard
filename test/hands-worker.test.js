@@ -1,0 +1,37 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The entry of the process of the hands (src/workers/screen-hands.ts), run as the
+// app runs it, with the real library of this computer and no display to touch.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { pathToFileURL } = require('node:url');
+const srcPaths = require('../testing/paths');
+
+const appPaths = require(srcPaths.file('src/main/app-paths'));
+
+function start() {
+  const child = spawn(process.execPath, ['--import', pathToFileURL(require.resolve('tsx')).href, appPaths.worker('screen-hands'), '1,2', '103'], { env: { ...process.env, DISPLAY: ':99' } });
+  child.stdout.setEncoding('utf8');
+  return child;
+}
+
+test('asked something it answers, if only with why it cannot, and it ends with the app', async () => {
+  const child = start();
+  child.stdin.write('{"id":5,"do":"front"}\n');
+  const [said] = await once(child.stdout, 'data');
+  assert.match(said, /^\{"id":5,"(target|error)":|^\{"event":"ready"/);
+  child.stdin.end();
+  assert.deepEqual(await once(child, 'exit'), [0, null]);
+});
+
+test('it ends by itself too when it is told to, also after nobody reads it any more', async () => {
+  const child = start();
+  child.stdin.write('{"id":5,"do":"front"}\n');
+  await once(child.stdout, 'data');
+  child.stdout.destroy();
+  child.stdin.write('{"id":6,"do":"front"}\n');
+  child.kill('SIGTERM');
+  assert.deepEqual(await once(child, 'exit'), [0, null]);
+});

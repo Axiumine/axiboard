@@ -33,6 +33,8 @@ export interface Looker {
   mayStill(wanted: Wanted): boolean;
   /** The yes counts no more: the user did not unlock it. */
   takeBack(wanted: Wanted): void;
+  /** The switch in the settings it is under, where it is not that of the sessions. */
+  isOn?(): boolean;
 }
 
 interface GateDeps {
@@ -83,8 +85,8 @@ export class Gate {
     return signal ? AbortSignal.any([signal, this.ending.signal]) : this.ending.signal;
   }
 
-  async check(signal: AbortSignal): Promise<void> {
-    if (!this.deps.isOn()) refuse(OFF);
+  async check(looker: Looker, signal: AbortSignal): Promise<void> {
+    if (!(looker.isOn ? looker.isOn() : this.deps.isOn())) refuse(OFF);
     if (this.deps.eyes.sees === 'nothing') refuse(NO_EYES);
     if (await this.deps.isLocked()) refuse(LOCKED);
     if (signal.aborted) refuse(CANCELLED);
@@ -94,7 +96,7 @@ export class Gate {
   async open(looker: Looker, wanted: Wanted, signal: AbortSignal): Promise<void> {
     this.opening += 1;
     try {
-      while (this.unlocking) await this.turn(signal);
+      while (this.unlocking) await this.turn(looker, signal);
       if (this.cancelled >= MOST_CANCELLED) refuse(CLOSED);
       const code = this.deps.eyes.unlockCode();
       const opened = this.ask(looker, wanted, { signal, code });
@@ -113,18 +115,18 @@ export class Gate {
   }
 
   /** Waits for the question that is open to end, or for this call to. */
-  private async turn(signal: AbortSignal): Promise<void> {
+  private async turn(looker: Looker, signal: AbortSignal): Promise<void> {
     if (signal.aborted) refuse(CANCELLED);
     const ended = new Promise((resolve) => { signal.addEventListener('abort', resolve, { once: true }); });
     await Promise.race([this.unlocking, ended]);
-    await this.check(signal);
+    await this.check(looker, signal);
   }
 
   private async ask(looker: Looker, wanted: Wanted, asking: Asking): Promise<void> {
     await looker.allow(wanted, asking);
-    await this.check(asking.signal);
+    await this.check(looker, asking.signal);
     await this.unlock(looker, wanted, asking);
-    await this.check(asking.signal);
+    await this.check(looker, asking.signal);
   }
 
   private async unlock(looker: Looker, wanted: Wanted, { signal, code }: Asking): Promise<void> {

@@ -6,19 +6,24 @@
 // src/main/screen/x11-windows.ts calls. A property is a list of numbers, a text or its bytes.
 
 /** @typedef {{ x: number, y: number, width: number, height: number }} Area */
-/** `goes`: it closes after its size was read. @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean }} FakeWindow */
+/** `goes`: it closes after its size was read. `inside`: the window it is in, when that is not the whole screen; one with a higher number is over the others. */
+/** @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean, inside?: number }} FakeWindow */
 /** @typedef {number | bigint} Id */
 /** What the caller has room for, filled in. @typedef {number[]} Out */
 /** @typedef {[display: string, id: Id, atom: Id, from: number, length: number, remove: number, wanted: Id, type: Out, format: Out, count: Out, left: Out, data: { bytes: number[] | Buffer }[]]} PropertyArgs */
 /** @typedef {[display: string, id: Id, root: Out, x: Out, y: Out, width: Out, height: Out]} GeometryArgs */
-/** @typedef {[display: string, id: Id, to: Id, fromX: number, fromY: number, x: Out, y: Out]} PlaceArgs */
+/** @typedef {[display: string, id: Id, to: Id, fromX: number, fromY: number, x: Out, y: Out, child: Out]} PlaceArgs */
 
 const ROOT = 1;
 
+/** @param {Area} area @param {number} x @param {number} y */
+const holds = (area, x, y) => x >= area.x && y >= area.y && x < area.x + area.width && y < area.y + area.height;
+
 /**
  * @param {{ windows: Record<number, FakeWindow>, root: Record<string, number[] | string | Buffer>, hasDisplay?: boolean }} server
+ * @param {Record<string, Function>} [more] Other functions of its libraries.
  */
-function fakeX11(server) {
+function fakeX11(server, more = {}) {
   /** @type {string[]} */
   const atoms = [''];
   /** @param {string} name */
@@ -58,7 +63,12 @@ function fakeX11(server) {
       height[0] = area.height;
       return 1;
     },
-    XTranslateCoordinates: (/** @type {PlaceArgs} */ ...[, id, , , , x, y]) => {
+    XTranslateCoordinates: (/** @type {PlaceArgs} */ ...[, id, to, fromX, fromY, x, y, child]) => {
+      if (id === ROOT) {
+        const over = Object.entries(server.windows).filter(([, { inside = ROOT, area }]) => inside === Number(to) && area && holds(area, fromX, fromY));
+        child[0] = Number(over.at(-1)?.[0] ?? 0);
+        return 1;
+      }
       const area = areaOf(id);
       if (!area || server.windows[Number(id)]?.goes) return 0;
       x[0] = area.x;
@@ -67,8 +77,10 @@ function fakeX11(server) {
     },
   };
   const koffi = {
-    load: () => ({ func: (/** @type {string} */ name) => xlib[name] }),
+    load: () => ({ func: (/** @type {string} */ name) => more[name] ?? xlib[name] }),
     out: (/** @type {unknown} */ type) => type,
+    inout: (/** @type {unknown} */ type) => type,
+    struct: (/** @type {string} */ name) => name,
     pointer: (/** @type {unknown} */ type) => type,
     proto: () => 'handler',
     register: (/** @type {unknown} */ handler) => handler,

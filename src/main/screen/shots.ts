@@ -51,8 +51,13 @@ export class Shots {
     return this.kept.length;
   }
 
+  /** One that is not kept here: whoever took it has it, and nobody else. */
+  make(made: NewShot): Shot {
+    return { ...made, id: `shot-${randomBytes(4).toString('hex')}`, takenAt: this.now() };
+  }
+
   add(made: NewShot): Shot {
-    const shot = { ...made, id: `shot-${randomBytes(4).toString('hex')}`, takenAt: this.now() };
+    const shot = this.make(made);
     this.keep([...this.kept, shot].slice(-MOST_SHOTS));
     return shot;
   }

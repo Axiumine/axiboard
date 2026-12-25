@@ -5,10 +5,13 @@
 // All of it ends together (stop): with the keys, the lock of the screen, the
 // sleep of the computer and the switch in the settings.
 
+import { spawn as spawnProcess } from 'node:child_process';
 import type * as Electron from 'electron';
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { page, worker } from '../app-paths';
 import type { Sink } from '../broadcast';
+import type { Hands } from '../hands/hands';
+import { processHands, type SpawnHands } from '../hands/system-hands';
 import { LockWatch } from '../listening/lock-watch';
 import type { DbModule } from '../main-types';
 import { CONSENT_MINUTES, Consents, SHORT_MINUTES } from '../screen/consents';
@@ -41,7 +44,12 @@ export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> 
   isBoardAsking?: () => boolean;
   /** The program that sees the screen of a Mac; null when the app has none. */
   macProgram?: MacProgramFound | null;
+  /** Starts the process of the hands. */
+  spawn?: SpawnHands;
 }
+
+/** The switches it is under: of the sessions that look, and of Axiboard's own mouse and keyboard. */
+const SWITCHES = ['agentsSeeScreen', 'axiboardUsesScreen'] as const;
 
 class ScreenAccess {
   readonly tools: ScreenTools;
@@ -53,25 +61,30 @@ class ScreenAccess {
   private readonly eyes: Eyes;
   private readonly watch: LockWatch;
   private readonly lockState: () => Promise<LockState>;
+  private readonly stopped = new Set<() => void>();
+  /** Whether something else than a session uses the screen now. */
+  private isUsed: () => boolean = () => false;
+  private wereOn: readonly string[];
 
   constructor(deps: ScreenDeps) {
     this.deps = deps;
     const { platform, electron, sessionTools: { host }, db, log } = deps;
     this.keys = new StopKeys({
-      platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); }, isNeeded: () => this.consents.isAny || this.drawings.isShown,
+      platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); }, isNeeded: () => this.isInUse() || this.drawings.isShown,
     });
-    this.consents = new Consents({ changed: () => { this.keys.follow(); this.watch.follow(platform === 'linux' && this.consents.isAny); } });
+    this.consents = new Consents({ changed: () => { this.follow(); } });
     this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this.keys });
     this.eyes = this.ofThisSystem();
     this.lockState = lockState({ platform, env: deps.env, powerMonitor: electron.powerMonitor, run: deps.run });
     this.watch = new LockWatch({ isLocked: () => this.isLockedMeanwhile(), onChange: () => { /* It ended all of it already. */ } });
     this.looks = new Looks({
-      eyes: this.eyes, isOn: () => this.isOn(), isLocked: () => this.isLocked(), drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
+      eyes: this.eyes, isOn: () => this.isOn('agentsSeeScreen'), isLocked: () => this.isLocked(), drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
       isAsking: () => host.app.confirmations().list().length > 0 || deps.isBoardAsking?.() === true,
     });
     const minutes = async (): Promise<number> => (await this.lockState() === 'unknown' ? SHORT_MINUTES : CONSENT_MINUTES);
     const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, minutes, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
-    this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn(), sees: this.eyes.sees, log });
+    this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn('agentsSeeScreen'), sees: this.eyes.sees, log });
+    this.wereOn = this.areOn();
   }
 
   /** Nothing is drawn, nothing that was seen is kept, what is going on ends, and nobody may look without a new yes. */
@@ -79,24 +92,60 @@ class ScreenAccess {
     this.looks.stop();
     this.consents.endAll();
     this.eyes.close();
-    this.keys.follow();
+    for (const listener of [...this.stopped]) listener();
+    this.follow();
   };
 
-  isOpenTo(sessionId: string): boolean {
-    return this.consents.isOpenTo(sessionId);
+  /** What there is to stop may be another: the keys are held, and on Linux the lock is looked for, while there is anything. */
+  readonly follow = (): void => {
+    this.keys.follow();
+    this.watch.follow(this.deps.platform === 'linux' && this.isInUse());
+  };
+
+  /** What the rest of the app may know of it. */
+  forApp(): ScreenOfApp {
+    return {
+      isOpenTo: id => this.consents.isOpenTo(id),
+      looks: this.looks,
+      hands: deps => this.hands(deps),
+      onStop: (listener) => {
+        this.stopped.add(listener);
+        return () => { this.stopped.delete(listener); };
+      },
+      holdKeysWhile: (isUsed) => {
+        this.isUsed = isUsed;
+        return this.follow;
+      },
+      stopKeys: () => this.keys.name,
+      canTellLock: async () => await this.lockState() !== 'unknown',
+    };
   }
 
   hear(channel: string, [first, second]: unknown[]): void {
     if (channel === 'confirmations-changed' && isList(first) && first.length) this.looks.clearMarks();
-    if (channel === 'global-settings-changed' && !this.isOn()) this.turnOff();
+    if (channel === 'global-settings-changed') this.lookAtSwitches();
     if (channel === 'process-exited') this.forget(String(first));
     if (channel === 'session-detected' || channel === 'session-forked') this.rekey(String(first), String(second));
   }
 
-  private turnOff(): void {
+  /** One that was turned off ends all of it, whatever the other says, and what the user unlocked is locked again. */
+  private lookAtSwitches(): void {
+    const areOn = this.areOn();
+    const isLess = this.wereOn.some(name => !areOn.includes(name));
+    this.wereOn = areOn;
+    if (!isLess) return;
     this.stop();
     this.eyes.lock();
     this.looks.reopen();
+  }
+
+  private areOn(): readonly string[] {
+    return SWITCHES.filter(name => this.isOn(name));
+  }
+
+  /** Whether there is a yes or a question for one, or something else that uses it. */
+  private isInUse(): boolean {
+    return this.consents.isAny || this.isUsed();
   }
 
   private forget(sessionId: string): void {
@@ -110,8 +159,8 @@ class ScreenAccess {
   }
 
   /** Off until the user turns it on. */
-  private isOn(): boolean {
-    return fieldsOf(this.deps.db.getSetting('global')).agentsSeeScreen === true;
+  private isOn(name: typeof SWITCHES[number]): boolean {
+    return fieldsOf(this.deps.db.getSetting('global'))[name] === true;
   }
 
   private ofThisSystem(): Eyes {
@@ -125,9 +174,15 @@ class ScreenAccess {
     return eyesFor({ platform, arch, env, electron, lister, aside: look => this.drawings.aside(look) });
   }
 
-  /** On Linux nobody tells when the screen is locked, so it is asked for as long as there is a yes or a question for one, also when no session looks. */
+  private hands({ touched }: { touched: () => void }): Hands | null {
+    const { platform, env, electron: { screen }, spawn = spawnProcess } = this.deps;
+    // Those of a Mac and of Windows are not there yet, and what tells of no windows cannot say whose is the one under the mouse.
+    return platform !== 'linux' || this.eyes.sees !== 'windows' ? null : processHands({ env, screen, spawn, touched });
+  }
+
+  /** On Linux nobody tells when the screen is locked, so it is asked for as long as the screen is in use, also when nobody looks. */
   private async isLockedMeanwhile(): Promise<boolean> {
-    if (this.consents.isAny) return this.isLocked();
+    if (this.isInUse()) return this.isLocked();
     this.watch.follow(false);
     return false;
   }
@@ -145,6 +200,17 @@ class ScreenAccess {
 export interface ScreenOfApp {
   /** Whether this session, by the id it has now, may see something of the screen, or asks the user to: no phone writes in it meanwhile. */
   isOpenTo: (sessionId: string) => boolean;
+  looks: Pick<Looks, 'shoot'>;
+  /** Null where nothing can move the mouse. `touched`: somebody else is at the mouse or the keyboard. */
+  hands: (deps: { touched: () => void }) => Hands | null;
+  /** The stop keys, the lock of the screen, the sleep, a switch turned off, or the user ending the program that sees. Answers how to hear of it no longer. */
+  onStop: (listener: () => void) => () => void;
+  /** All that keeps a yes safe is there while this says so too. What it answers is called when that may have changed. */
+  holdKeysWhile: (isUsed: () => boolean) => () => void;
+  /** As the user reads them; null when another program has them. */
+  stopKeys: () => string | null;
+  /** Where it cannot be told that the screen was locked, nothing that uses it should last long. */
+  canTellLock: () => Promise<boolean>;
 }
 
 export function createScreen(deps: ScreenDeps): ScreenOfApp {
@@ -154,5 +220,5 @@ export function createScreen(deps: ScreenDeps): ScreenOfApp {
   powerMonitor.on('suspend', access.stop);
   addSink((channel, args) => { access.hear(channel, args); });
   sessionTools.serveScreen(access.tools);
-  return { isOpenTo: id => access.isOpenTo(id) };
+  return access.forApp();
 }

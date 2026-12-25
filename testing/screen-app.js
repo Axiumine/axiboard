@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// Looking at the screen as it is in the app (src/main/app/screen-wiring.ts), with
+// a system, a user and sessions that are made up. Its timers are the test's.
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const srcPaths = require('./paths');
+const { fakeImage, fakeScreenElectron } = require('./fake-screen-electron');
+
+const { createScreen } = require(srcPaths.file('src/main/app/screen-wiring'));
+const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
+
+const FIREFOX = { id: '7', app: 'Firefox', title: 'News', pid: 1, area: { x: 0, y: 0, width: 800, height: 600 } };
+const settled = () => new Promise((resolve) => { setImmediate(resolve); });
+
+/** A desktop with Firefox on it, of X11 unless it is said otherwise. */
+function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, macProgram, spawn } = {}) {
+  const state = { settings: { agentsSeeScreen: true }, idle: 'active', hint: 'no', isBoardAsking: false, front: null };
+  const [windows, held, sinks, forked] = [[], new Map(), [], []];
+  class FakeWindow {
+    constructor() { this.isGone = false; windows.push(this); }
+
+    isDestroyed() { return this.isGone; }
+
+    destroy() { this.isGone = true; }
+
+    getMediaSourceId() { return 'window:99:0'; }
+
+    loadFile() { return Promise.resolve(); }
+  }
+  for (const name of ['setAlwaysOnTop', 'setVisibleOnAllWorkspaces', 'setIgnoreMouseEvents', 'setContentProtection', 'showInactive']) FakeWindow.prototype[name] = () => {};
+  const { electron } = fakeScreenElectron({ sources: [{ id: 'window:7:0', thumbnail: fakeImage({ width: 800, height: 600 }) }] });
+  const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => state.idle });
+  const confirmations = new Confirmations({ changed: (open) => { for (const sink of sinks) sink('confirmations-changed', [open]); } });
+  const db = { getSetting: () => state.settings, getMeta: () => null, getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) };
+  let tools;
+  const screen = createScreen({
+    isBoardAsking: () => state.isBoardAsking, platform, arch, env, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
+    run: () => { state.asks = (state.asks ?? 0) + 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}), ...(spawn ? { spawn } : {}),
+    electron: {
+      ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => [], getFocusedWindow: () => state.front }),
+      globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); } },
+      utilityProcess: { fork: (file, args, options) => {
+        const child = Object.assign(new EventEmitter(), { kill: () => true });
+        child.postMessage = ({ id }) => { queueMicrotask(() => { child.emit('message', { id, windows: [FIREFOX] }); }); };
+        forked.push([file, args, options]);
+        // The app has it for a while after the last question; a test does not wait for that.
+        return child;
+      } },
+    },
+    sessionTools: {
+      host: { app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }), liveState: id => ({ sessionId: id, type: 'cli', projectPath: '/work' }) },
+      serveScreen: (made) => { tools = made; },
+    },
+  });
+  const named = name => tools.toolsFor({ callerId: 's1' }).find(tool => tool.name === name);
+  /** One call of a session; the user says yes to what it asks. `asked` is how many questions there were. */
+  const call = async (name, args, id = 's1') => {
+    let asked = 0;
+    const done = tools.call(id, named(name), args);
+    for (let turn = 0; turn < 5; turn += 1) {
+      await settled();
+      for (const question of confirmations.list()) { asked += 1; confirmations.answer(question.id, true); }
+    }
+    return { ...await done, asked };
+  };
+  const tell = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
+  /** A look and a drawing on it, and what is left of them. */
+  const draw = async () => {
+    const { value } = await call('look_at_screen', {});
+    const { shot } = JSON.parse(value.text);
+    const { ok } = await call('annotate_screen', { shot, marks: [{ kind: 'pointer', x: 5, y: 5 }] });
+    assert.equal(ok, true);
+    return shot;
+  };
+  const drawnNow = () => windows.filter(({ isGone }) => !isGone).length;
+  return { state, held, forked, sinks, powerMonitor, call, tell, draw, drawnNow, tools, confirmations, screen };
+}
+
+/** A look whose question is open, and stays open. */
+async function asked(app) {
+  const looking = app.tools.call('s1', app.tools.toolsFor({ callerId: 's1' })[0], {});
+  for (let turn = 0; turn < 20 && !app.confirmations.list().length; turn += 1) await settled();
+  assert.equal(app.confirmations.list().length, 1);
+  return { looking };
+}
+
+module.exports = { asked, FIREFOX, screenApp, settled };

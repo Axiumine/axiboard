@@ -1,0 +1,145 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The letters on X11, where a program is only told of keys. Most are on the
+// user's keyboard, under a key or with Shift. For the others a key that means
+// nothing on it is lent to each, and given back at the end: at each change
+// every program reads the keyboard again and a window manager binds its keys
+// anew, so there are as few as can be, and one that was lent stays so meanwhile.
+
+import type { KoffiFunc } from 'koffi';
+import { narrowed } from '../../common/narrow';
+import { present } from '../../common/present';
+import type { NativeCalls } from '../screen/window-reader';
+import { written, type Pointer } from '../screen/x11-windows';
+
+type Out = number[];
+interface Calls {
+  keycodes: KoffiFunc<(display: Pointer, first: Out, last: Out) => number>;
+  mapping: KoffiFunc<(...args: [display: Pointer, first: number, count: number, each: Out]) => Pointer | null>;
+  changeMapping: KoffiFunc<(...args: [display: Pointer, first: number, each: number, keysyms: BigUint64Array, count: number]) => number>;
+  free: KoffiFunc<(data: Pointer) => number>;
+}
+
+/** A key of the keyboard as it is now, and what it writes: alone and with Shift, in each of two layouts. */
+interface Key { code: number; keysyms: readonly bigint[] }
+export interface LetterKey { code: number; shift: boolean }
+
+/** Enough for the different letters of most texts that the keyboard has not. */
+const MOST_SPARE = 24;
+const LAYOUTS = 2;
+
+const POINTER = 'void *';
+const areNumbers = (value: unknown): value is BigUint64Array => value instanceof BigUint64Array;
+
+/** What a letter is to X11: Latin-1 as it is, the rest of Unicode with a mark. */
+function keysymOf(letter: string): bigint {
+  const code = present(letter.codePointAt(0), 'a letter');
+  return BigInt(code < 0x100 ? code : 0x01000000 | code);
+}
+
+const isFree = ({ keysyms }: Key): boolean => keysyms.every(keysym => keysym === 0n);
+
+export class X11Keyboard {
+  private readonly koffi: NativeCalls;
+  private readonly display: Pointer;
+  private readonly calls: Calls;
+  /** The keys that can be lent, with the letter each has now; the one lent longest ago is the first. */
+  private readonly spare: Map<number, string | null>;
+  private own = new Map<string, LetterKey>();
+
+  /** `lent`: the keys that hands which are gone had lent. */
+  constructor(koffi: NativeCalls, display: Pointer, lent: readonly number[]) {
+    const x11 = koffi.load('libX11.so.6');
+    const out = koffi.out(koffi.pointer('int'));
+    this.koffi = koffi;
+    this.display = display;
+    this.calls = {
+      keycodes: x11.func('XDisplayKeycodes', 'int', [POINTER, out, out]),
+      mapping: x11.func('XGetKeyboardMapping', POINTER, [POINTER, 'uint8', 'int', out]),
+      changeMapping: x11.func('XChangeKeyboardMapping', 'int', [POINTER, 'int', 'int', koffi.pointer('ulong'), 'int']),
+      free: x11.func('XFree', 'int', [POINTER]),
+    };
+    for (const code of lent) this.write(code, 0n);
+    this.spare = new Map(this.keys().filter(isFree).slice(0, MOST_SPARE).map(({ code }) => [code, null]));
+  }
+
+  /** The keys it may lend. */
+  get lends(): readonly number[] {
+    return [...this.spare.keys()];
+  }
+
+  /** Has a key for each of these, in the layout that is in use now; whether it had to change any. */
+  ready(letters: ReadonlySet<string>, layout: number): boolean {
+    const keys = this.keys();
+    this.lookAtSpare(keys);
+    this.own = this.written(keys, letters, layout);
+    const lent = new Set(this.spare.values());
+    const missing = [...letters].filter(letter => !this.own.has(letter) && !lent.has(letter));
+    const free = [...this.spare].filter(([, letter]) => letter === null || !letters.has(letter)).map(([code]) => code);
+    for (const [at, letter] of missing.entries()) this.lend(free.at(at) ?? this.noKey(), letter);
+    return missing.length > 0;
+  }
+
+  keyOf(letter: string): LetterKey {
+    const own = this.own.get(letter);
+    if (own) return own;
+    const [code] = [...this.spare].find(([, lent]) => lent === letter) ?? this.noKey();
+    return { code, shift: false };
+  }
+
+  giveBack(): void {
+    for (const [code, letter] of this.spare) if (letter !== null) this.lend(code, null);
+  }
+
+  /** Another keyboard may have been chosen meanwhile: what was lent is gone, and a key that was free may be one of it. */
+  private lookAtSpare(keys: readonly Key[]): void {
+    for (const { code, keysyms } of keys) {
+      const letter = this.spare.get(code);
+      if (letter === undefined || (letter !== null && keysyms.at(0) === keysymOf(letter))) continue;
+      if (isFree({ code, keysyms })) this.spare.set(code, null);
+      else this.spare.delete(code);
+    }
+  }
+
+  /** Those of these letters that the user's own keys write, alone where one does. */
+  private written(all: readonly Key[], letters: ReadonlySet<string>, layout: number): Map<string, LetterKey> {
+    const own = new Map<string, LetterKey>();
+    if (layout >= LAYOUTS) return own;
+    const keys = all.filter(({ code }) => !this.spare.has(code));
+    for (const letter of letters) {
+      const keysym = keysymOf(letter);
+      const [alone, shifted] = [0, 1].map(level => keys.find(({ keysyms }) => keysyms.at(layout * 2 + level) === keysym));
+      const key = alone ?? shifted;
+      if (key) own.set(letter, { code: key.code, shift: !alone });
+    }
+    return own;
+  }
+
+  private lend(code: number, letter: string | null): void {
+    this.spare.delete(code);
+    this.spare.set(code, letter);
+    this.write(code, letter === null ? 0n : keysymOf(letter));
+  }
+
+  private write(code: number, keysym: bigint): void {
+    // The same with and without Shift.
+    this.calls.changeMapping(this.display, code, 2, BigUint64Array.of(keysym, keysym), 1);
+  }
+
+  private noKey(): never {
+    throw new Error('This keyboard has no key to lend to a letter');
+  }
+
+  private keys(): Key[] {
+    const { calls, display, koffi } = this;
+    const [first, last, each]: [Out, Out, Out] = [[0], [0], [0]];
+    calls.keycodes(display, first, last);
+    const count = written(last) - written(first) + 1;
+    const found = calls.mapping(display, written(first), count, each);
+    if (!found) throw new Error('X11 does not tell what the keys are');
+    const wide = written(each);
+    const keysyms = Array.from(narrowed(koffi.decode(found, 'ulong', count * wide), areNumbers, 'keys of X11'));
+    calls.free(found);
+    return Array.from({ length: count }, (_none, at) => ({ code: written(first) + at, keysyms: keysyms.slice(at * wide, (at + 1) * wide) }));
+  }
+}

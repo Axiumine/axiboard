@@ -94,7 +94,10 @@ export class MacProgram {
     this.deps = deps;
   }
 
-  /** Throws when it is not done (whyOf), or not within this time: a program that does not answer is ended. */
+  /**
+   * Throws when it is not done (whyOf), or not within this time: a program that does not answer is ended. The question of the
+   * system that the user leaves open is a no of theirs.
+   */
   async ask(command: MacCommand, within = ANSWER_MS): Promise<MacAnswer> {
     const running = this.running ?? this.start();
     await running.greeted;
@@ -154,7 +157,11 @@ export class MacProgram {
         fail(new NotDone('failed'));
         return;
       }
-      running.asked.set(id, { answer, fail, timer: setTimeout(() => { this.leave(); }, within) });
+      const late = (): void => {
+        fail(new NotDone(command.do === 'unlock' ? 'not-unlocked' : 'failed'));
+        this.leave();
+      };
+      running.asked.set(id, { answer, fail, timer: setTimeout(late, within) });
       running.child.stdin.write(frameFor({ id, ...command }));
     });
   }

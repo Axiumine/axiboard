@@ -9,6 +9,9 @@
 // A stop ends what is going on as well: the question that is open, the picture
 // that is being taken, the drawing that is not there yet. What was begun before
 // it never counts after it.
+//
+// The question of the system is one at a time, whoever looks: with two of them the
+// card would show one code and the Mac another.
 
 import { CANCELLED, refuse } from '../session-control-messages';
 import type { Eyes, SeenWindow, Wanted } from './eyes';
@@ -52,6 +55,8 @@ export class Gate {
   private ending = new AbortController();
   private opening = 0;
   private cancelled = 0;
+  /** Ends with the question of the system that is open, or that the user is being told of. */
+  private unlocking: Promise<unknown> | null = null;
 
   constructor(deps: GateDeps) {
     this.deps = deps;
@@ -87,14 +92,14 @@ export class Gate {
 
   /** Has the user say yes, then what sees. */
   async open(looker: Looker, wanted: Wanted, signal: AbortSignal): Promise<void> {
-    if (this.cancelled >= MOST_CANCELLED) refuse(CLOSED);
     this.opening += 1;
     try {
+      while (this.unlocking) await this.turn(signal);
+      if (this.cancelled >= MOST_CANCELLED) refuse(CLOSED);
       const code = this.deps.eyes.unlockCode();
-      await looker.allow(wanted, { signal, code });
-      await this.check(signal);
-      await this.unlock(looker, wanted, { signal, code });
-      await this.check(signal);
+      const opened = this.ask(looker, wanted, { signal, code });
+      if (code !== null) this.unlocking = opened.catch(() => { /* Whoever asked is told. */ }).finally(() => { this.unlocking = null; });
+      await opened;
     } finally {
       this.opening -= 1;
     }
@@ -105,6 +110,21 @@ export class Gate {
     const windows = await this.deps.eyes.windows();
     if (windows.some(window => !window.isOurs && (window.isPrivate === true || isPasswordManager(window)))) refuse(PRIVATE);
     return windows;
+  }
+
+  /** Waits for the question that is open to end, or for this call to. */
+  private async turn(signal: AbortSignal): Promise<void> {
+    if (signal.aborted) refuse(CANCELLED);
+    const ended = new Promise((resolve) => { signal.addEventListener('abort', resolve, { once: true }); });
+    await Promise.race([this.unlocking, ended]);
+    await this.check(signal);
+  }
+
+  private async ask(looker: Looker, wanted: Wanted, asking: Asking): Promise<void> {
+    await looker.allow(wanted, asking);
+    await this.check(asking.signal);
+    await this.unlock(looker, wanted, asking);
+    await this.check(asking.signal);
   }
 
   private async unlock(looker: Looker, wanted: Wanted, { signal, code }: Asking): Promise<void> {

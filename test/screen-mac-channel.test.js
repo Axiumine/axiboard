@@ -109,6 +109,18 @@ test('one that does not answer in time is ended', async (t) => {
   await slow;
 });
 
+test('a question of the system that nobody answers in its time is a no, and ends with the program', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));
+  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const unlocked = assert.rejects(program.ask({ do: 'unlock', code: '417' }, 5 * ANSWER_MS), why('not-unlocked'));
+  await settled();
+  const other = assert.rejects(program.ask({ do: 'windows' }), why('failed'));
+  t.mock.timers.tick(5 * ANSWER_MS);
+  await Promise.all([unlocked, other]);
+  assert.equal(mac.started[0].isKilled, true);
+});
+
 test('while the user unlocks it the others wait their turn, and their time starts after', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));

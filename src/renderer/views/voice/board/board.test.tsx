@@ -168,7 +168,7 @@ test('"Show me where" is a click on an app of the step to do now, with who gets 
   const where = { apps: ['Notes'], goesTo: null, whyNot: '', looking: null, waits: '', note: '' };
   const guided = (more: Partial<NonNullable<VoicePlanStep['where']>>) => board({ plan: plan({ state: 'approved', mode: 'guide', steps: [step(1, { isYours: true, where: { ...where, ...more } }), step(2)] }) });
   await show(guided({}));
-  expect(texts('.voice-step-note')).toEqual(['One picture of its window is looked at by the local model, and stays on this computer. It only marks the place, and presses nothing.', '']);
+  expect(texts('.voice-step-note')).toEqual(['One picture of its window is looked at by the local model, and stays on this computer. It only marks the place, and presses nothing. It can be wrong: read what is there before you press it.', '']);
   await press('Show me where');
   await pressAgain('Show me where');
   expect(acts()).toEqual([{ act: 'show-where', plan: EXACT, stepId: 'step-1', app: 'Notes', goesTo: null }]);

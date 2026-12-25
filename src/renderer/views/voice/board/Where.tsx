@@ -14,9 +14,11 @@ import type { Doing } from './useBoard';
 /** The line is short: there is no end of it to scroll to. */
 const ALL_READ = { current: true };
 
+const ONLY_MARKS = 'It only marks the place, and presses nothing.';
+/** The local model was measured: about one of its marks in nine is in the wrong place (docs/guide.md). */
 const whoGets = (goesTo: string | null): string => (goesTo === null
-  ? 'One picture of its window is looked at by the local model, and stays on this computer.'
-  : `One picture of its window, with all it shows, goes to the model of ${goesTo}.`);
+  ? `One picture of its window is looked at by the local model, and stays on this computer. ${ONLY_MARKS} It can be wrong: read what is there before you press it.`
+  : `One picture of its window, with all it shows, goes to the model of ${goesTo}. ${ONLY_MARKS}`);
 
 interface WhereProps { plan: Pick<VoicePlan, 'id' | 'revision' | 'hash'>; stepId: string; where: VoicePlanWhere; act: Doing['act'] }
 
@@ -26,7 +28,7 @@ function WhoGets({ plan: { id, revision, hash }, stepId, goesTo }: Readonly<Pick
     void window.api.voicePlanInSight({ id, revision, hash, where: { stepId, goesTo } }, isInSight);
   }), [id, revision, hash, stepId, goesTo]);
   useInSight(line, { read: ALL_READ, say });
-  return <p className="voice-step-note" ref={line}>{whoGets(goesTo)} It only marks the place, and presses nothing.</p>;
+  return <p className="voice-step-note" ref={line}>{whoGets(goesTo)}</p>;
 }
 
 function Status({ where: { looking, waits, note } }: Readonly<Pick<WhereProps, 'where'>>): ReactElement {

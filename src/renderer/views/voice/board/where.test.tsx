@@ -75,6 +75,13 @@ test('nothing is said of a picture that stays here, nor where nothing can be sho
   expect(document.body.textContent).toBe('It is turned off.');
 });
 
+test('of the local model the step says that it can be wrong', () => {
+  show({ goesTo: null });
+  expect(line().textContent).toBe('One picture of its window is looked at by the local model, and stays on this computer. It only marks the place, and presses nothing. It can be wrong: read what is there before you press it.');
+  show();
+  expect(line().textContent).toBe('One picture of its window, with all it shows, goes to the model of Claude Code. It only marks the place, and presses nothing.');
+});
+
 test('for another one who gets it, it is said anew', () => {
   show();
   told();

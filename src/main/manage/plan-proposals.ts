@@ -65,6 +65,8 @@ interface Kept extends Exact {
   level: Answers;
   state: PlanState;
   mode: Mode | null;
+  /** The user lets plans begin with no question: this one, and what is left of it without a step. */
+  isPermitted: boolean;
   sight: Sight;
   steps: Map<string, Progress>;
   running: ApprovedStep | null;
@@ -126,6 +128,12 @@ function carriedOver({ content, steps: before }: Kept, next: PlanContent): Map<s
 const withoutProgress = ({ steps }: Kept, id: string): Map<string, Progress> => new Map([...steps]
   .filter(([stepId]) => stepId !== id).map(([stepId, { key, state }]) => [stepId, { key, state: state === 'running' || state === 'failed' ? 'stopped' : state }]));
 
+/** Where a new text of a plan begins. One that is let begin waits only for the end of the user's own pause. */
+const startOf = (isPermitted: boolean, isPaused: boolean): Pick<Kept, 'state' | 'mode'> => {
+  if (!isPermitted) return { state: 'proposed', mode: null };
+  return { state: isPaused ? 'paused' : 'approved', mode: 'do-it' };
+};
+
 export class PlanProposals {
   private readonly deps: PlanProposalsDeps;
   private kept: Kept | null = null;
@@ -148,19 +156,22 @@ export class PlanProposals {
 
   // --- What the model may do: write it, and nothing that says yes ---
 
-  /** Puts a plan in the place of one the user has not approved. `level`: how high this conversation puts a yes (voice/levels.ts). */
-  propose(content: PlanContent, level: Answers): PlanView {
+  /**
+   * Puts a plan in the place of one the user has not approved. `level`: how high this conversation puts a yes (voice/levels.ts).
+   * `isPermitted`: the user allowed all of it in the settings (voice/permissions.ts), so it begins at once.
+   */
+  propose(content: PlanContent, level: Answers, isPermitted = false): PlanView {
     this.endIfOld();
     if (this.kept?.state === 'approved' || this.kept?.state === 'paused') refuse(AT_WORK);
     if (this.kept?.state === 'proposed') this.end(this.kept, 'withdrawn');
-    return this.put({ id: randomUUID(), revision: 0 }, { content, level, steps: new Map(content.steps.map(({ id }) => [id, notBegun()])) });
+    return this.put({ id: randomUUID(), revision: 0 }, { content, level, isPermitted, steps: new Map(content.steps.map(({ id }) => [id, notBegun()])) });
   }
 
   /** Another text for the plan, never under a step that is being done: a yes to the one before is for nothing now. */
-  revise(content: PlanContent, level: Answers): PlanView {
+  revise(content: PlanContent, level: Answers, isPermitted = false): PlanView {
     const plan = this.open() ?? refuse(NONE);
     if (plan.state === 'approved' && plan.running) refuse(IN_A_STEP);
-    return this.put(plan, { content, level: level === 'click' ? level : plan.level, steps: carriedOver(plan, content) });
+    return this.put(plan, { content, level: level === 'click' ? level : plan.level, isPermitted, steps: carriedOver(plan, content) });
   }
 
   // --- What the user may do ---
@@ -204,7 +215,7 @@ export class PlanProposals {
     if (!step) return 'no-step';
     if (plan.steps.get(step.id)?.state === 'done') return 'already-done';
     if (plan.content.steps.length === 1) return 'only-step';
-    this.put(plan, { content: withoutStep(plan.content, step.id), level: plan.level, steps: withoutProgress(plan, step.id) });
+    this.put(plan, { content: withoutStep(plan.content, step.id), level: plan.level, isPermitted: plan.isPermitted, steps: withoutProgress(plan, step.id) });
     return 'removed';
   }
 
@@ -276,12 +287,13 @@ export class PlanProposals {
 
   // --- Inside ---
 
-  /** A text to approve, in the place of the one before. */
-  private put({ id, revision: before }: Pick<Exact, 'id' | 'revision'>, { content, level, steps }: Pick<Kept, 'content' | 'level' | 'steps'>): PlanView {
+  /** A text to approve, or that is let begin, in the place of the one before. */
+  private put({ id, revision: before }: Pick<Exact, 'id' | 'revision'>, { content, level, isPermitted, steps }: Pick<Kept, 'content' | 'level' | 'isPermitted' | 'steps'>): PlanView {
     const revision = before + 1;
     const now = this.now();
+    const isPaused = this.kept?.id === id && this.kept.state === 'paused';
     this.kept = {
-      id, revision, hash: hashOf(id, revision, content), content, level, steps, state: 'proposed', mode: null, sight: new Sight(), running: null, proposedAt: now, touchedAt: now,
+      id, revision, hash: hashOf(id, revision, content), content, level, isPermitted, steps, ...startOf(isPermitted, isPaused), sight: new Sight(), running: null, proposedAt: now, touchedAt: now,
     };
     return this.goOn(this.kept);
   }

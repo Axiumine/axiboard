@@ -20,7 +20,7 @@ const TWO = [step({ text: 'Scrivi le prove', sessions: [{ project: 'p1', prompt:
 
 /** A board whose thinker answers when the test says so: `thinks[n].give(answer)`, or `.fail(err)`. */
 function boardWith({ chosen = LOCAL, enabled = ['claude', 'codex'], mayGoOut = async () => true } = {}) {
-  const world = { thinks: [], shown: [], asked: [], errors: [], chosen, isLetOut: false, answers: 'voice-or-click' };
+  const world = { thinks: [], shown: [], asked: [], errors: [], chosen, isLetOut: false, answers: 'voice-or-click', by: 'hand', carried: [], mayCarryOut: () => false };
   const thinking = (question, { who, signal, sent }) => new Promise((give, fail) => {
     sent('what it was told');
     world.thinks.push({ question, who, signal, give, fail });
@@ -29,7 +29,7 @@ function boardWith({ chosen = LOCAL, enabled = ['claude', 'codex'], mayGoOut = a
   const board = new Board({
     thinker: { plan: thinking, ask: thinking }, plans, chosen: () => world.chosen, localModel: () => 'small', isCliEnabled: cli => enabled.includes(cli),
     steps: { isYours: () => false, noteOf: () => '', whyNoScreen: () => 'It is turned off.', startedFor: () => [], stateOf: () => 'working' },
-    answers: () => world.answers, mayGoOut: async (by, signal) => { world.asked.push([by.label, signal.aborted]); return mayGoOut(signal); }, isLetOut: () => world.isLetOut,
+    answers: () => world.answers, heardBy: () => world.by, mayCarryOut: (content, heard) => { world.carried.push(heard); return world.mayCarryOut(content, heard); }, mayGoOut: async (by, signal) => { world.asked.push([by.label, signal.aborted]); return mayGoOut(signal); }, isLetOut: () => world.isLetOut,
     projects: () => [{ ref: 'p1', name: 'Sito', id: 'site' }], projectInFront: async () => 'site',
     changed: view => world.shown.push(view), now: () => 7, log: { error: (...args) => world.errors.push(args) },
   });
@@ -86,6 +86,36 @@ test('a plan is approved as the conversation says, as it was asked for and as it
   world.answers = 'voice-or-click';
   await world.answer({ content: contentOf({ goal: 'Altro' }), isInOtherLanguage: false });
   assert.equal(how(world), 'click');
+});
+
+test('a plan the user lets begin does so as it comes, also after a change; one they do by themselves stays theirs', async () => {
+  const world = boardWith();
+  world.mayCarryOut = ({ goal }) => goal !== 'Altro';
+  const now = () => { const { state, mode } = world.plans.current(); return [state, mode]; };
+  const changed = async (more) => { world.board.change('Cambia'); await settled(); await world.answer({ content: contentOf(more), isInOtherLanguage: false }); };
+  await world.planned();
+  assert.deepEqual([now(), world.carried], [['approved', 'do-it'], [{ by: 'hand', hasOthersText: false }]]);
+  await changed({ steps: TWO });
+  assert.deepEqual(now(), ['approved', 'do-it']);
+  await changed({ goal: 'Altro' });
+  assert.deepEqual(now(), ['proposed', null], 'this one is not allowed');
+  world.plans.inSight(world.plans.current(), 1, true);
+  world.plans.approve(world.plans.current(), 'guide');
+  await changed({ steps: TWO });
+  assert.deepEqual(now(), ['proposed', null]);
+});
+
+test('whether a plan begins by itself is asked with how its task was heard, and with the texts of others that came since', async () => {
+  const world = boardWith();
+  world.by = 'name';
+  await world.planned();
+  assert.deepEqual(world.carried, [{ by: 'name', hasOthersText: false }]);
+  world.by = 'hand';
+  world.plans.clickOnly();
+  world.board.change('Cambia');
+  await settled();
+  await world.answer({ content: contentOf({ goal: 'Altro' }), isInOtherLanguage: false });
+  assert.deepEqual(world.carried.at(-1), { by: 'name', hasOthersText: true });
 });
 
 test('a CLI: the user is asked first, and what went out is there to read, to the letter', async () => {

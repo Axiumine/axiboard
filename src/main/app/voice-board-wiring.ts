@@ -15,7 +15,7 @@ import { registerVoicePlan, type Thinkers } from '../ipc/voice-plan';
 import type { LocalModel } from '../local-model/service';
 import type { Confirmations } from '../manage/confirmations';
 import { PlanProposals, type PlanView } from '../manage/plan-proposals';
-import { Board } from '../reasoning/board';
+import { Board, type BoardDeps } from '../reasoning/board';
 import { CliQuestions, type CliQuestionDeps } from '../reasoning/cli-question';
 import { Consent, type ConsentDeps } from '../reasoning/consent';
 import { PlanActs } from '../reasoning/plan-acts';
@@ -34,7 +34,7 @@ export interface ReasoningDeps extends Omit<CliQuestionDeps, 'log'>, Pick<Consen
   isCliEnabled: (cli: WorkCli) => boolean;
 }
 
-export interface VoiceBoardDeps {
+export interface VoiceBoardDeps extends Pick<BoardDeps, 'heardBy' | 'mayCarryOut'> {
   reasoning: ReasoningDeps;
   sessions: VoiceSessions;
   model: Pick<LocalModel, 'answer' | 'forgetPictures'>;
@@ -97,7 +97,7 @@ function followTheApp(board: Board, where: ShowWhere, addSink: VoiceBoardDeps['a
 }
 
 export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): VoiceBoardOfApp {
-  const { reasoning, sessions, model, commands, live, confirmations, listProjects, projectInFront, answers, getSettings, record, send, addSink, log } = deps;
+  const { reasoning, sessions, model, commands, live, confirmations, listProjects, projectInFront, answers, heardBy, mayCarryOut, getSettings, record, send, addSink, log } = deps;
   const { getSetting, setSetting, isCliEnabled } = reasoning;
   const work = new PlanWork({ plans, sessions, live, changed: () => { board.tell(); }, log });
   const consent = new Consent({ confirmations, answers, getSetting, setSetting, changed: (allowed) => { send('voice-thinkers-changed', allowed); } });
@@ -113,7 +113,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
     isOn: () => fieldsOf(getSettings()).agentsSeeScreen === true, clock: { now: () => Date.now(), sleep: (ms, signal) => sleep(ms, undefined, { signal }) },
   });
   const board = new Board({
-    thinker, plans, answers, chosen, localModel, isCliEnabled,
+    thinker, plans, answers, heardBy, mayCarryOut, chosen, localModel, isCliEnabled,
     steps: {
       isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key), whyNoScreen: () => work.whyNoScreen(), whereOf: stepId => where.of(stepId),
       startedFor: key => sessions.startedFor(key).map(({ sessionId }) => ({ sessionId: live.currentId(sessionId) })), stateOf: id => live.stateOf(id),

@@ -18,6 +18,10 @@ const { createPlanStore } = require(srcPaths.file('src/main/plan-store'));
 const { AtOnce } = require(srcPaths.file('src/main/voice/at-once'));
 /** @type {typeof import('../src/main/voice/find')} */
 const { Finder } = require(srcPaths.file('src/main/voice/find'));
+/** @type {typeof import('../src/main/voice/permissions')} */
+const { Permissions } = require(srcPaths.file('src/main/voice/permissions'));
+/** @type {typeof import('../src/common/voice-choices')} */
+const { voiceChoices } = require(srcPaths.file('src/common/voice-choices'));
 /** @type {typeof import('../src/main/voice/voice-control')} */
 const { VoiceControl } = require(srcPaths.file('src/main/voice/voice-control'));
 /** @type {typeof import('../src/main/voice/voice-sessions')} */
@@ -80,6 +84,8 @@ function createToolsApp({ world, put = { ok: true }, ran = { outcome: 'done' }, 
   const app = createManageApp(world, { plans, notify: (id, { title, body }) => { did.push(['notify', id, title, body]); return { id: 1 }; } });
   const { host, control: { shared } } = app;
   const answers = { put, ran, sent, cannot, inTheWay };
+  /** What the user lets the voice do with no question, as it is saved. */
+  const allowed = /** @type {Record<string, boolean>} */ ({});
   const log = { info() {}, error: (/** @type {unknown[]} */ ...args) => { world.errors.push(args); } };
   const proposals = new PlanProposals({ changed: () => {} });
   const launcher = { launch: async (/** @type {Record<string, unknown>} */ spec) => {
@@ -101,7 +107,7 @@ function createToolsApp({ world, put = { ok: true }, ran = { outcome: 'done' }, 
     inTheWay: async () => answers.inTheWay,
     delivery: { canSendNow: () => answers.cannot, sendNow: async (id, text) => { did.push(['send', id, text]); return answers.sent; } },
   });
-  const control = new VoiceControl({ confirmations, clickOnly: () => { confirmations().clickOnly('user:voice'); proposals.clickOnly(); }, tools, sessions, plans: proposals, atOnce: new AtOnce(), log });
+  const control = new VoiceControl({ confirmations, clickOnly: () => { confirmations().clickOnly('user:voice'); proposals.clickOnly(); }, tools, sessions, plans: proposals, atOnce: new AtOnce(), permissions: new Permissions(() => voiceChoices(allowed).permissions), log });
   const conversation = control.startConversation();
   const steps = /** @type {Step[]} */ ([]);
   /** A call, as the model makes it, with what the user was shown of it. */
@@ -115,7 +121,7 @@ function createToolsApp({ world, put = { ok: true }, ran = { outcome: 'done' }, 
     confirmations().answer(String(question()?.id), true);
     return control.stateOf(requestId, conversation, { seconds: 5 });
   };
-  return { ...app, core: shared, world, plans, control, conversation, steps, call, question, yes, did, answers, tools, finder, changes: host.app.changes() };
+  return { ...app, core: shared, world, plans, control, conversation, steps, call, question, yes, did, answers, allowed, tools, finder, changes: host.app.changes() };
 }
 
 module.exports = { FILES, createToolsApp, plansOnDisk, worldOnDisk };

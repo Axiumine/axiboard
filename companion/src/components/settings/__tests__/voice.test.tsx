@@ -207,7 +207,7 @@ describe('what opens the microphone of the computer', () => {
     values = { ...values, voiceAlwaysListening: true, voiceMicrophone: 'Desk microphone' };
     const tab = await show();
     expect(tab.texts()).toEqual(expect.arrayContaining(['Speak a command', 'Ctrl+Alt+V', 'Desk microphone', 'Always listening', 'On']));
-    expect(tab.texts().filter((text) => text === 'Changed only on the computer.')).toHaveLength(3);
+    expect(tab.texts().filter((text) => text === 'Changed only on the computer.')).toHaveLength(10);
     expect(await tab.press('On')).toBe(false);
     expect(asked('set-global-settings')).toEqual([]);
   });

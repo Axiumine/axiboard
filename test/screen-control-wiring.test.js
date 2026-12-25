@@ -21,7 +21,7 @@ const HEARS = { mode: 'always', isHearing: true, problem: null };
 const { setTimeout: later } = globalThis;
 const turns = async (count = 40) => { for (let turn = 0; turn < count; turn++) await new Promise((go) => { setImmediate(go); }); };
 
-function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasHands = true, canTellLock = true, keys = '⌃⇧⌫' } = {}) {
+function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasHands = true, canTellLock = true, keys = '⌃⇧⌫', code = null } = {}) {
   t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
   let now = 0;
   t.mock.method(performance, 'now', () => now);
@@ -68,7 +68,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
       hands: ({ touched }) => { world.touched = touched; return hasHands ? hands : null; }, onStop: (listener) => { world.stopped = listener; return () => {}; },
       holdKeysWhile: (isUsed) => { users.push(isUsed); return () => { world.keysFor.push(isUsed()); }; }, sees: 'windows',
       looks: { unlock: async () => {}, findInFront: async () => ({ window, why: null }), firstBare: async () => 0, shoot: async (looker, name, signal) => {
-        await looker.allow({ kind: 'app', app: name }, { signal, code: null });
+        await looker.allow({ kind: 'app', app: name }, { signal, code });
         return { id: 's', sessionId: looker.id, takenAt: 0, place: window.area, area: window.area, part, image: part, window, wanted: { kind: 'app', app: name }, picture };
       }, drawOn: async (_looker, { marks }) => { world.drawn.push(marks); return () => { world.drawn.push('taken away'); }; } },
     },
@@ -299,4 +299,27 @@ test('on Windows it asks the system whether the frame is on another desktop', as
   await world.doIt();
   await world.until(() => world.plans.current().state === 'done');
   assert.equal(world.acts(), 1);
+});
+
+test('the screen is used without a question when the user lets it, and one of the Mac is still told of before', async (t) => {
+  for (const [settings, code, asks] of [[{ voiceMayUseScreen: true }, null, false], [{ voiceMayUseScreen: true }, '1234', true], [{}, null, true]]) {
+    const world = using(t, { settings, code });
+    await world.start();
+    assert.equal(world.question() !== undefined, asks, JSON.stringify([settings, code]));
+    if (!asks) {
+      await world.until(() => world.plans.current().state === 'done' || world.made.control.now()?.why === 'sure');
+      assert.equal(world.made.control.now()?.why, 'sure', 'a click with no name waits for the user');
+    }
+    world.plans.stop();
+    await turns();
+    t.mock.reset();
+    t.mock.timers.reset();
+  }
+});
+
+test('with what cannot be undone allowed as well, nothing is asked at all', async (t) => {
+  const world = using(t, { settings: { voiceMayUseScreen: true, voiceMayDoLasting: true } });
+  await world.start();
+  await world.until(() => world.plans.current().state === 'done');
+  assert.deepEqual([world.question(), world.acts()], [undefined, 1]);
 });

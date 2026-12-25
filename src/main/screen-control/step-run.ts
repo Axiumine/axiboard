@@ -66,6 +66,8 @@ export interface RunDeps {
   /** Asks the user; ends the call without a yes. */
   allow: (asked: ToAllow, signal: AbortSignal) => Promise<void>;
   isOn: () => boolean;
+  /** Whether the user lets it do with no click also what it would wait for. */
+  mayPressAll: () => boolean;
   isShortcut: Front['isShortcut'];
   record: (step: ApprovedStep, done: OnScreen) => void;
   pause: (why: ControlPause) => void;
@@ -246,7 +248,7 @@ export class StepRun {
     if (!isStill(shot, again, act)) return this.#missed(whatOf(proposed), CHANGED);
     const aimed = await this.#aim(proposed, again.window, now);
     if ('ends' in aimed) return aimed.ends;
-    const doubt = this.#soFar.asks(aimed.meant, this.step.step.marks);
+    const doubt = this.#deps.mayPressAll() ? null : this.#soFar.asks(aimed.meant, this.step.step.marks);
     if (doubt) {
       // It waits for a click on what it is about to do.
       this.#pending.ask({ meant: aimed.meant, shot: again }, doubt, this.#deps.clock.steady());

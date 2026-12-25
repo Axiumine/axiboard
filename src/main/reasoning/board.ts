@@ -11,9 +11,11 @@
 import type { Answers } from '../../common/ipc/confirmations-api';
 import type { VoiceBoard, VoiceThinker } from '../../common/ipc/voice-plan-api';
 import { isWorkCli, providerLabel, type WorkChoice, type WorkCli } from '../../../shared/src/settings-work';
+import type { OpenedBy } from '../listening/listener';
 import type { PlanContent } from '../manage/plan-content';
 import type { PlanProposals, PlanView } from '../manage/plan-proposals';
 import { Refusal } from '../session-control-messages';
+import type { Heard } from '../voice/permissions';
 import { boardPlan, type StepsNow } from './board-view';
 import { explainMessage, explainSystem, explanationIn } from './explain';
 import { languageOf } from './language';
@@ -32,6 +34,10 @@ export interface BoardDeps {
   isCliEnabled: (cli: WorkCli) => boolean;
   /** How the conversation there is now lets a plan be approved: a text others wrote raises it (voice/levels.ts). */
   answers: () => Answers;
+  /** How the microphone was opened for what was said last. */
+  heardBy: () => OpenedBy;
+  /** Whether the user lets a plan begin with no question (voice/permissions.ts). */
+  mayCarryOut: (content: PlanContent, heard: Heard) => boolean;
   /** Asks the user before anything of theirs goes to this one the first time. False: not sent. */
   mayGoOut: (by: VoiceThinker, signal: AbortSignal) => Promise<boolean>;
   /** Whether it is let already, and nothing is asked. */
@@ -72,6 +78,8 @@ export class Board {
   #ending = new AbortController();
   /** How the plan of this task may be approved. It only goes up, until another task. */
   #level: Answers = 'voice-or-click';
+  /** How the task was asked for. */
+  #by: OpenedBy = 'hand';
 
   constructor(deps: BoardDeps) {
     this.#deps = deps;
@@ -119,6 +127,7 @@ export class Board {
     this.#deps.plans.stop();
     this.#notes = { ...NOTHING, request };
     this.#level = this.#deps.answers();
+    this.#by = this.#deps.heardBy();
     return this.#plan(this.#deps.chosen());
   }
 
@@ -151,7 +160,11 @@ export class Board {
       const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: this.#notes.request || plan.content.goal, change: { plan: plan.content, wanted }, ...await this.#places() }, asking);
       return () => {
         this.#checkStill(plan);
-        this.#setPlan(this.#deps.plans.revise(content, this.#levelNow()), who, isInOtherLanguage);
+        // One the user does by themselves stays theirs.
+        const now = this.#deps.plans.current();
+        if (now?.level === 'click') this.#level = 'click';
+        const isPermitted = now?.mode !== 'guide' && this.#mayBegin(content);
+        this.#setPlan(this.#deps.plans.revise(content, this.#levelNow(), isPermitted), who, isInOtherLanguage);
       };
     });
     return 'thinking';
@@ -193,13 +206,17 @@ export class Board {
     return this.#level;
   }
 
+  #mayBegin(content: PlanContent): boolean {
+    return this.#deps.mayCarryOut(content, { by: this.#by, hasOthersText: this.#levelNow() === 'click' });
+  }
+
   #plan(who: WorkChoice): Began {
     if (this.#isAtWork()) return 'at-work';
     const { request } = this.#notes;
     this.#asked = () => this.#plan(who);
     void this.#thinking('plan', who, async (asking) => {
       const { content, isInOtherLanguage } = await this.#deps.thinker.plan({ task: request, change: null, ...await this.#places() }, asking);
-      return () => { this.#setPlan(this.#deps.plans.propose(content, this.#levelNow()), who, isInOtherLanguage); };
+      return () => { this.#setPlan(this.#deps.plans.propose(content, this.#levelNow(), this.#mayBegin(content)), who, isInOtherLanguage); };
     });
     return 'thinking';
   }

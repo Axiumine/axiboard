@@ -2,12 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Settings › Voice: the engine that writes what is said, the language, the
 // keys that open the microphone from any app, which microphone, always
-// listening, a try of it all, and the local model. The settings are the shared ones
-// (settings-voice.ts), each saved as it changes.
+// listening, a try of it all, the local model, and what the voice does without
+// asking. The settings are the shared ones (settings-voice.ts), each saved as it changes.
 import * as React from 'react';
-import { VOICE_FIELDS } from '../../../../shared/src/settings-voice';
 import type { ListeningNow } from '../../../common/ipc/listening-api';
-import { present } from '../../../common/present';
 import { COMMANDS } from '../../../common/shortcuts/commands';
 import { refusal, showKeys } from '../../../common/shortcuts/keys';
 import { usualVoiceKeys, voiceChoices, type VoiceChoices } from '../../../common/voice-choices';
@@ -15,17 +13,17 @@ import { keysNow } from '../../app/shortcuts/bindings';
 import { platformIsMac } from '../../terminal/platform';
 import { useListening } from '../listening/use-listening';
 import type { FieldState } from './field-state';
-import { FieldNote } from './FieldNote';
 import { useTabSeen } from './first-view';
 import { useSavedSettings, type SavedSettings } from './saved-settings';
 import { Recorder } from './ShortcutRow';
 import { VoiceEngines } from './VoiceEngines';
+import { fieldOf, VoiceField, VoiceSwitch } from './VoiceField';
 import { VoiceModels } from './VoiceModels';
+import { VoicePermissions } from './VoicePermissions';
 import { VoiceTry } from './VoiceTry';
 
 const BUTTON = 'settings-check-updates-btn';
 const NO_ENGINE = 'Download an engine first.';
-const fieldOf = (key: string) => present(VOICE_FIELDS.find(field => field.key === key), key);
 
 interface PartProps {
   choices: VoiceChoices;
@@ -34,24 +32,6 @@ interface PartProps {
   fields: FieldState;
   /** The tab was looked at: what costs something to know may be asked for. */
   isSeen: boolean;
-}
-
-interface VoiceFieldProps { name: string; fields: FieldState; note?: string | null; problem?: string | null; wide?: boolean; children: React.ReactNode }
-
-/** A setting of the catalog; `note` is what there is to know on this computer, and `problem` what keeps it from working. */
-function VoiceField({ name, fields, note, problem, wide = false, children }: Readonly<VoiceFieldProps>): React.ReactElement {
-  const { label, help } = fieldOf(name);
-  return (
-    <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
-      <div className="settings-field-info">
-        <span className="settings-label">{label}</span><FieldNote fields={fields} slot={name} />
-        <div className="settings-description">{help}</div>
-        {note ? <div className="settings-description">{note}</div> : null}
-        {problem ? <div className="settings-notice">{problem}</div> : null}
-      </div>
-      <div className="settings-field-control">{children}</div>
-    </div>
-  );
 }
 
 function Language({ choices, save, fields }: Readonly<PartProps>): React.ReactElement {
@@ -153,12 +133,7 @@ function Microphone({ choices: { microphone }, save, fields, isSeen }: Readonly<
 function AlwaysListening({ choices: { isAlwaysListening }, listening, save, fields }: Readonly<PartProps>): React.ReactElement {
   const isMissing = listening !== null && !listening.hasEngine;
   return (
-    <VoiceField name="voiceAlwaysListening" fields={fields} problem={isMissing ? NO_ENGINE : null}>
-      <label className="settings-toggle">
-        <input type="checkbox" role="switch" aria-label={fieldOf('voiceAlwaysListening').label} checked={isAlwaysListening} disabled={isMissing && !isAlwaysListening} onChange={(event) => { save('voiceAlwaysListening', event.target.checked); }} />
-        <span className="settings-toggle-slider"></span>
-      </label>
-    </VoiceField>
+    <VoiceSwitch name="voiceAlwaysListening" fields={fields} isOn={isAlwaysListening} isDisabled={isMissing && !isAlwaysListening} problem={isMissing ? NO_ENGINE : null} save={save} />
   );
 }
 
@@ -188,6 +163,7 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
         <div className="settings-section-title">Commands</div>
         <VoiceField name="voiceModel" fields={fields} wide><div className="voice-engines"><VoiceModels isSeen={isSeen} chosen={part.choices.model} use={(name) => { save('voiceModel', name); }} /></div></VoiceField>
       </div>
+      <VoicePermissions values={values} save={saveAll} fields={fields} />
     </>
   );
 }

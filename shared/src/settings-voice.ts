@@ -16,6 +16,9 @@ const LANGUAGES: FieldChoice[] = [
   { value: 'ro', label: 'Romanian' }, { value: 'hu', label: 'Hungarian' }, { value: 'el', label: 'Greek' }, { value: 'ru', label: 'Russian' },
 ];
 
+/** What the voice does with no question: off until the user says otherwise, on the computer alone. */
+const mayDo = (key: string, label: string, help: string): VoiceField => ({ key, tab: 'voice', section: 'Without asking', kind: 'bool', label, help, default: false, folder: false, where: 'computer' });
+
 // The keys are written as the shortcuts' are (common/shortcuts/keys.ts), and a
 // microphone by its name, the one thing of it the user sees.
 const VOICE_FIELDS: readonly VoiceField[] = [
@@ -31,6 +34,13 @@ const VOICE_FIELDS: readonly VoiceField[] = [
     help: 'Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.', default: false, folder: false, where: 'computer' },
   { key: 'voiceModel', tab: 'voice', section: 'Commands', kind: 'text', label: 'Model for commands',
     help: 'The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.', default: 'qwen3.5:4b-q4_K_M', folder: false, maxLength: 200 },
+  mayDo('voiceMayWrite', 'Write', 'Notes, drafts, messages to sessions, and changes of a plan and its todos. It also opens and watches what you did not name yourself.'),
+  mayDo('voiceMayStart', 'Start sessions', 'Empty or with a task, also in a new worktree.'),
+  mayDo('voiceMayStop', 'Stop sessions', 'What the session is doing is cut short.'),
+  mayDo('voiceMayCarryOut', 'Carry out a plan', 'As soon as it is thought through, when it has no question for you and you also allow here what its steps do. You can still pause it and stop it.'),
+  mayDo('voiceMayUseScreen', 'Use the mouse and the keyboard', 'For a step of a plan, in the apps the plan names. A picture of the window goes each time to the model that uses the screen. A Mac may still ask for Touch ID or your password.'),
+  mayDo('voiceMayDoLasting', 'Do what cannot be undone', 'On the screen and in a plan: delete, move, overwrite, send or publish, and press what the system has no name for. Without this, Axiboard waits for your click.'),
+  mayDo('voiceMayWhenUnsure', 'Even when it may not be your wish', 'After it has read a text that others wrote, as that of a session or a file, which may tell it what to do. And when only the name “Axiboard” opened the microphone, as a video can say it too.'),
 ];
 
 export type { VoiceField };

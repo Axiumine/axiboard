@@ -17,7 +17,7 @@ import { SHORT_MINUTES } from '../screen/consents';
 import { StepControl } from '../screen-control/control';
 import { FrameWindow, type FrameWindowDeps } from '../screen-control/frame-window';
 import { CONTROL_MINUTES } from '../screen-control/limits';
-import { allowControl, type Stops } from '../screen-control/question';
+import { allowControl, type Stops, type ToAllow } from '../screen-control/question';
 import { controlIn } from '../voice/vocabulary';
 import type { ScreenOfApp } from './screen-wiring';
 import type { Voice } from './voice-wiring';
@@ -27,7 +27,7 @@ export interface ScreenControlDeps extends Pick<FrameWindowDeps, 'app' | 'Browse
   display: FrameWindowDeps['screen'];
   ipcMain: Pick<IpcMainLike, 'handle'>;
   screen: ScreenOfApp;
-  voice: Pick<Voice, 'plans' | 'changes' | 'sessions'> & { board: Pick<Voice['board'], 'work' | 'where' | 'thinker' | 'chosen' | 'forgetPictures'>; listening: Pick<Voice['listening'], 'during' | 'onChange'> };
+  voice: Pick<Voice, 'plans' | 'changes' | 'sessions' | 'permissions'> & { board: Pick<Voice['board'], 'work' | 'where' | 'thinker' | 'chosen' | 'forgetPictures'>; listening: Pick<Voice['listening'], 'during' | 'onChange'> };
   confirmations: () => Pick<Confirmations, 'request'>;
   /** The id that a session has now. */
   currentId: (sessionId: string) => string;
@@ -90,7 +90,7 @@ function stopsOf(keys: string | null, canHear: boolean): Stops {
 }
 
 export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp {
-  const { voice: { plans, changes, sessions, board, listening }, screen, display, platform, ipcMain, confirmations, currentId, getSettings, log } = deps;
+  const { voice: { plans, changes, sessions, board, listening, permissions }, screen, display, platform, ipcMain, confirmations, currentId, getSettings, log } = deps;
   const hands = screen.hands({ touched: () => { control.touched(); } });
   const frame = new FrameWindow({
     ...deps, screen: display, under: at => present(hands, 'the hands').under(at),
@@ -102,9 +102,13 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     const decision = decisionIn(said);
     if (decision) decide[decision]();
   });
+  const hasOthersText = (): boolean => plans.current()?.level === 'click';
+  // A code is for the question of the Mac, which comes right after: the user must have read it.
+  const isAllowed = ({ step: { step }, code }: ToAllow): boolean => code === null && permissions.mayUseScreen(step, hasOthersText());
   const control = new StepControl({
     plans, sights: screen.looks, hands, sign: frame, thinker: board.thinker, who: board.chosen, whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
-    allow: (asked, signal) => allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear) }, signal),
+    allow: (asked, signal) => (isAllowed(asked) ? Promise.resolve() : allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear) }, signal)),
+    mayPressAll: () => permissions.mayPressAll(hasOthersText()),
     isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true, isShortcut: screen.isShortcut,
     minutes: async () => (await screen.canTellLock() ? CONTROL_MINUTES : SHORT_MINUTES),
     record: (step, done) => { changes.onScreen(step, done); },

@@ -9,6 +9,7 @@ import type { Answers } from '../../common/ipc/confirmations-api';
 import { OthersText, OwnWords, type VoiceAnswer } from './answers';
 import type { OpenedBy } from '../listening/listener';
 import { answersFor, type AskedAction, type FreeChange } from './levels';
+import type { Heard } from './permissions';
 import { Said, type Stems } from './said';
 
 const LETTERS = { session: 's', project: 'p', file: 'f', phase: 'h', todo: 't', item: 'i' } as const;
@@ -77,6 +78,11 @@ export class VoiceConversation {
   /** How the microphone that heard it was opened. */
   get by(): OpenedBy {
     return this.#by;
+  }
+
+  /** How sure it is that what is done now is the user's wish. */
+  get heard(): Heard {
+    return { by: this.#by, hasOthersText: this.#hasOthersText };
   }
 
   /** Whether what a model gives is the user's: they said it, or chose it. */

@@ -141,7 +141,7 @@ function noting(t) {
     log.markUndone(change);
     return { ok: true };
   } });
-  const changes = new VoiceChanges({ log: () => log, confirmations: () => app.host.app.confirmations(), view });
+  const changes = new VoiceChanges({ log: () => log, confirmations: () => app.host.app.confirmations(), mayUndo: () => app.allowed.voiceMayWrite === true, view });
   return { ...app, top, log, undone, undo: async () => read(await changes.undoLast()) };
 }
 
@@ -198,6 +198,15 @@ test('what was done a while ago is undone only after a yes, which says what it i
     assert.deepEqual(await undoing, { did: 'undone', what });
   }
   assert.equal(app.undone.length, 4);
+});
+
+test('what was done a while ago is undone at once when the user lets the voice write without asking', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 2) });
+  const app = noting(t);
+  app.allowed.voiceMayWrite = true;
+  app.log.record({ sessionId: 'user:voice', projectId: null, tool: 'update_plan', op: 'change_plan', targetType: 'project', targetId: 'vela', targetProjectId: 'vela', before: {}, after: {}, confirmed: true });
+  t.mock.timers.tick(3 * 60 * 60_000);
+  assert.deepEqual([await app.undo(), app.question(), app.undone.length], [{ did: 'undone', what: 'Changed the plan of Vela' }, undefined, 1]);
 });
 
 test('with a no, no answer or another question open, what was done a while ago stays', async (t) => {

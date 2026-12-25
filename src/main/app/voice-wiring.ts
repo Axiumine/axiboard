@@ -22,6 +22,7 @@ import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
 import { AtOnce } from '../voice/at-once';
 import { Finder } from '../voice/find';
 import { Immediate } from '../voice/immediate';
+import { Permissions } from '../voice/permissions';
 import { SpokenControl } from '../voice/spoken-control';
 import { VoiceChanges } from '../voice/voice-changes';
 import type { VoiceControl } from '../voice/voice-control';
@@ -76,6 +77,8 @@ export interface Voice {
   sessions: VoiceSessions;
   /** What the voice did, and the undo of the last thing. */
   changes: VoiceChanges;
+  /** What the user lets it do with no question. */
+  permissions: Permissions;
   /** Dictation: the engines to download, and a microphone to open. */
   speech: Speech;
   /** The computer's microphone: its shortcut, always listening and the sign that it is open. */
@@ -109,7 +112,9 @@ export function createVoice(deps: VoiceDeps): Voice {
   const sources = { host, core: shared };
   const confirmations = () => host.app.confirmations();
   const { plans, followedBy } = createPlans();
-  const changes = new VoiceChanges({ log: () => host.app.changes(), confirmations, view: changeView });
+  const permissions = new Permissions(() => voiceChoices(deps.listening.getSettings()).permissions);
+  const mayUndo = (): boolean => permissions.may('undo_change', { by: 'hand', hasOthersText: false });
+  const changes = new VoiceChanges({ log: () => host.app.changes(), confirmations, mayUndo, view: changeView });
   const sessions = new VoiceSessions({ host, core: shared, launcher, changes, plans });
   const clickOnly = (): void => {
     confirmations().clickOnly(VOICE_ID);
@@ -119,7 +124,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const finder = new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames });
   const atOnce = new AtOnce();
   const { model, control, thinking } = createVoiceModel({
-    ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, atOnce, log, env: deps.listening.env,
+    ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, atOnce, permissions, log, env: deps.listening.env,
     chosenModel: () => voiceChoices(deps.listening.getSettings()).model, putInSession: (id, text) => listening.putInSession(id, text),
     inTheWay: id => inTheWay({ session: deps.listening.sessionOf, inTerminal: deps.listening.inTerminal }, id),
   });
@@ -127,7 +132,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const isPageInFront = (page: WebContents): boolean => isInFront(windowOf(page));
   const { getSettings, addSink, screen } = deps.listening;
   const board = createVoiceBoard(plans, {
-    reasoning: deps.reasoning, sessions, model, commands, live: shared.live, confirmations, projectInFront, answers: () => thinking.answersForPlan(), getSettings, addSink, log, record: (step, done) => { changes.onScreen(step, done); },
+    reasoning: deps.reasoning, sessions, model, commands, live: shared.live, confirmations, projectInFront, answers: () => thinking.answersForPlan(), heardBy: () => immediate.by, mayCarryOut: (content, heard) => permissions.mayCarryOut(content, heard), getSettings, addSink, log, record: (step, done) => { changes.onScreen(step, done); },
     listProjects: () => host.projects.listProjects(), send: (channel, ...args) => { host.app.screen.send(channel, ...args); },
   });
   followedBy(board);
@@ -135,7 +140,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const byHand = (what: string): string => sayByHand(what, listening.shortcut(), deps.listening.platform === 'darwin');
   const spoken = new SpokenControl({ confirmations, plans, changes, byHand, projects: () => finder.projects().map(({ name }) => name), ...board });
   const immediate = new Immediate({
-    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront, byHand, atOnce,
+    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront, byHand, atOnce, permissions,
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
     showWhatWaits: () => { window.show(); },
   });
@@ -150,5 +155,5 @@ export function createVoice(deps: VoiceDeps): Voice {
   // While they speak, the model is read: never before they ask for something.
   listening.onChange(({ state: { mode, isCalled } }) => { if (mode === 'command' || isCalled) void thinking.warm(); });
   offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: watcher => listening.onChange(watcher), addSink });
-  return { commands, control, immediate, model, board, spoken, plans, sessions, changes, speech, listening, leaving: letGoAtLast(plans, model) };
+  return { commands, control, immediate, model, board, spoken, plans, sessions, changes, permissions, speech, listening, leaving: letGoAtLast(plans, model) };
 }

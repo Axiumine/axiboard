@@ -355,3 +355,19 @@ test('said, it is taken out of the text that was there as it was said', () => {
   plans.stop();
   assert.equal(plans.removeStepByVoice(1, world.now), 'not-open');
 });
+
+test('a plan the user lets begin is approved as it comes, and stays so without a step; under their pause it waits', () => {
+  const world = proposed();
+  const now = () => { const { state, mode } = world.plans.current(); return [state, mode]; };
+  const plan = world.plans.propose(contentOf(), 'voice-or-click', true);
+  assert.deepEqual(now(), ['approved', 'do-it']);
+  world.plans.finish(world.plans.begin(plan, 'step-1'), 'done');
+  assert.equal(world.plans.removeStep(plan, 'step-2'), 'removed');
+  assert.deepEqual([now(), world.states()], [['approved', 'do-it'], ['done', 'waiting']]);
+  world.plans.pause();
+  world.plans.revise(contentOf({ goal: 'Another page' }), 'voice-or-click', true);
+  assert.deepEqual(now(), ['paused', 'do-it']);
+  assert.equal(world.plans.resume(), true);
+  world.plans.revise(contentOf({ goal: 'A third page' }), 'voice-or-click');
+  assert.deepEqual(now(), ['proposed', null]);
+});

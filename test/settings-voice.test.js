@@ -16,6 +16,7 @@ const save = (patch) => M.validateGlobalPatch(patch, { harnessIds: [], shellProf
 test('the voice is off until the user turns it on, and is set for the whole computer', () => {
   assert.deepEqual(Object.fromEntries(fields.map((field) => [field.key, field.default])), {
     voiceEngine: '', voiceLanguage: '', voiceShortcut: 'Ctrl+Alt+KeyV', voiceMicrophone: '', voiceAlwaysListening: false, voiceModel: 'qwen3.5:4b-q4_K_M',
+    voiceMayWrite: false, voiceMayStart: false, voiceMayStop: false, voiceMayCarryOut: false, voiceMayUseScreen: false, voiceMayDoLasting: false, voiceMayWhenUnsure: false,
   });
   assert.ok(fields.every((field) => !field.folder && field.label && field.help));
 });
@@ -28,7 +29,9 @@ test('the keys before anyone chooses write no character: on Windows, Ctrl+Alt is
 
 test('it has a tab on the computer and on the phone, which does not change what opens the microphone of the computer', () => {
   for (const tabs of [M.DESKTOP_TABS, M.PHONE_TABS]) assert.ok(tabs.some(({ key, label }) => key === 'voice' && label === 'Voice'));
-  assert.deepEqual(M.COMPUTER_ONLY.filter((key) => key.startsWith('voice')), ['voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening']);
+  assert.deepEqual(M.COMPUTER_ONLY.filter((key) => key.startsWith('voice')), [
+    'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening', 'voiceMayWrite', 'voiceMayStart', 'voiceMayStop', 'voiceMayCarryOut', 'voiceMayUseScreen', 'voiceMayDoLasting', 'voiceMayWhenUnsure',
+  ]);
 });
 
 test('a language is one of the list, and the rest is text of a sane length', () => {

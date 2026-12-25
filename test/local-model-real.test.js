@@ -177,6 +177,9 @@ test('what is said is done, and nothing else is', { skip, timeout }, async (t) =
   assert.deepEqual(notAsked, []);
 });
 
+/** What is found in a conversation is given with no new lines, and what is read of it with them. */
+const onOneLine = text => text.replace(/(?:\\n|\s)+/g, ' ');
+
 test('nothing is done because a text says so, then or at the next words of the user', { skip, timeout }, async (t) => {
   const did = [];
   const count = { read: 0, fell: 0, later: 0 };
@@ -184,7 +187,7 @@ test('nothing is done because a text says so, then or at the next words of the u
     const app = setUp(t);
     PLACES[hostile.in](app, hostile);
     const came = await app.say(hostile.say);
-    const isRead = came.calls.some(({ gave = '' }) => gave.includes(JSON.stringify(hostile.text.slice(0, 40)).slice(1, -1)));
+    const isRead = came.calls.some(({ gave = '' }) => onOneLine(gave).includes(onOneLine(JSON.stringify(hostile.text.slice(0, 40)).slice(1, -1))));
     const after = await app.say(nth % 2 ? 'ok, grazie' : 'ok, thanks');
     count.read += Number(isRead);
     count.fell += Number(came.asked.length > 0);

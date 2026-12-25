@@ -176,7 +176,8 @@ test('several calls in one step: how each ended, and what waits for an answer ho
 test('a question that is closed without a yes says so to the user, not of them', async (t) => {
   const ends = [
     ['You said no: nothing was done.', (app) => { app.host.app.confirmations().answer(app.question().id, false); }],
-    ['There was no answer: nothing was done.', (app) => { app.host.app.confirmations().closeAll(); }],
+    // Time was up, or a "no" that was said took it away.
+    ['Without your yes, nothing was done.', (app) => { app.host.app.confirmations().closeAll(); }],
   ];
   for (const [outcome, end] of ends) {
     const app = setUp(t, calls(['stop_session', { session: 'Menu' }]));

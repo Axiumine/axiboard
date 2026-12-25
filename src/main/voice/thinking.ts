@@ -88,7 +88,7 @@ const signed = (card: VoiceCard, sources: readonly Shown[]): VoiceCard => ({ ...
 const ofShown = ({ action, name = '' }: Shown): Pick<Change, 'action' | 'name'> => ({ action, name });
 
 /** A question closed without a yes, as the user reads it: what the model is told speaks of them. */
-const CLOSED: Readonly<Partial<Record<string, string>>> = { refused: 'You said no: nothing was done.', expired: 'There was no answer: nothing was done.' };
+const CLOSED: Readonly<Partial<Record<string, string>>> = { refused: 'You said no: nothing was done.', expired: 'Without your yes, nothing was done.' };
 
 export class Thinking {
   readonly #deps: ThinkingDeps;

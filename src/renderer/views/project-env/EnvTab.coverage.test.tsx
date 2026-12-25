@@ -4,7 +4,7 @@
 // created or ignored, an open that is overtaken, a tab drawn over another, and a tab gone before its files arrive.
 // Run: npx vitest run src/renderer/views/project-env/EnvTab.coverage.test.tsx
 import { deferred, queryOf } from '../../../../testing/test-dom';
-import { must } from '../../../../testing/must';
+import { must, callsOf } from '../../../../testing/must';
 import { act, fireEvent, render } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import type { Mock } from 'vitest';
@@ -392,7 +392,7 @@ describe('a folder that another part of the page asked for', () => {
     wantEnvFolder('p1', '/f');
     const body = await open();
     expect(picked(body)).toBe('/f');
-    expect(api.readProjectFile.mock.calls.at(-1)?.[0]).toBe('/f');
+    expect(callsOf(api.readProjectFile).at(-1)?.[0]).toBe('/f');
     resetEnvTabs();
     expect(picked(await open())).toBe('/p');
   });

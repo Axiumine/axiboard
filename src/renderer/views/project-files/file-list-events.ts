@@ -71,7 +71,8 @@ function bindDrop(list: HTMLElement, actions: FileListActions): void {
   list.addEventListener('dragenter', over);
   list.addEventListener('dragover', over);
   list.addEventListener('dragleave', event => {
-    if (!list.contains(event.relatedTarget as Node | null)) markDrop(list, null);
+    const to = event.relatedTarget;
+    if (!list.contains(to instanceof Node ? to : null)) markDrop(list, null);
   });
   list.addEventListener('drop', event => {
     const data = fileDrag(event);

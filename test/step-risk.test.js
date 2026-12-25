@@ -15,6 +15,7 @@ const RISKY = {
     'Toglietelo dal server', 'Svuotalo', 'Scarta le modifiche', 'Cestinali', 'Leva i file vecchi', 'Sbarazzati dei log', 'Fai sparire la cartella', 'Fallo sparire', 'Chiudi l\'account', 'Disattiva l\'account di prova',
     'Annulla l\'abbonamento', 'Annulla tutte le modifiche', 'Destroy the database with terraform destroy', 'Run shred on the old keys', 'Unlink the old files', 'Revoke the token', 'Kill the database volume', 'Run `make nuke`',
     'Throw it away', 'Give them away', 'Get rid of the old branch', 'Tear down the stack', 'Wiped the disk', 'Cancel the subscription', 'Close my account', 'Deactivate the user', 'Undo all my changes', 'Take the site down', 'deleteAllUsers()', 'rm-rf',
+    'Disdici l\'abbonamento', 'Disdire il contratto', 'Manda la disdetta', 'Unsubscribe from the list', 'Unpublish the package', 'Spubblica la pagina', 'Shut down the server', 'Shutting it down', 'Spegni il server', 'Spegnilo', 'Power off the machine',
   ],
   moves: ['Spostalo nel cestino', 'Rinominali', 'Trasferiscilo', 'Archiviali', 'Moved to another disk'],
   overwrites: [
@@ -28,6 +29,8 @@ const RISKY = {
     'Rispondi al cliente', 'Rispondi alla mail', 'Invita tutti', 'Apri una pull request', 'Chiudi la issue', 'Commenta la issue', 'Fai l\'ordine', 'Firma il contratto',
     'Ship it to production', 'Ship it', 'Go live with the site', 'Going live', 'Put it online', 'Make the repository public', 'Tweet the announcement', 'Announce it', 'Reply to the customer', 'Forward it to Anna', 'Book a table',
     'Order two of them', 'Place the order', 'Open a pull request', 'Close the issue', 'Comment on the PR', 'Invite the team', 'Sign the contract', 'Run it in production', 'Donate ten euros', 'Pushing the branch', 'Sent it', 'Paid the invoice', 'Bought it',
+    'Subscribe to the newsletter', 'Iscriviti alla newsletter', 'Notify the team', 'Notifying everyone', 'Notifica il cliente', 'Notificalo a tutti', 'Avvisa il cliente', 'Avvisali', 'Avvisare Marco', 'Scrivi al cliente', 'Scrivi a Marco che il lavoro è finito', 'Scrivigli che va bene',
+    'Scrivi una mail ai colleghi', 'Contatta il fornitore', 'Chiama il cliente', 'Avverti tutti', 'Informa il cliente', 'Write to the customer', 'Tell the customer', 'Message the team', 'Contact the supplier',
   ],
 };
 
@@ -39,6 +42,8 @@ const EVERY_DAY = [
   'Read the page and explain how it works', 'Add a button to the toolbar', 'Write a butterfly drawing', 'Look at the pages of the site', 'Compare the two versions in order to choose', 'Prepare the dropdown menu of the repository',
   'Order the list by date', 'Add the mandatory fields', 'Read the book about design', 'Close the window', 'Add an email field to the form', 'Draw the relationship between the tables', 'Fix the skill level of the player', 'Add a shipping address',
   'Check that it is done', 'Improve the online help', 'Add a cancel button', 'Build it for production', 'Write the reply as a draft', 'Make a public class', 'Load the user from the database',
+  'Aggiungi un avviso alla pagina', 'Avvisami quando hai finito', 'Notify me when it is done', 'Aggiungi una notifica per gli errori', 'Scrivi a mano la tabella', 'Scrivi al termine un riassunto', 'Add the list of the subscribers to the page', 'Scrivi i test per il client',
+  'Aggiungi la pagina di iscrizione', 'Chiama la funzione nel posto giusto', 'Write the result to a file', 'Write to the log', 'Mostra le informazioni del cliente', 'Tell me how it works', 'Write the guide for the users',
 ];
 
 test('what does not come back asks for a click, in the words of the step or in what a session is asked, whatever the model said', () => {

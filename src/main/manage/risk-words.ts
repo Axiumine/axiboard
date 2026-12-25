@@ -20,6 +20,11 @@ const upTo = (words: number): string => `(?: [a-z0-9]+){0,${words}}`;
 const PUBLIC_THING = '(?:issue|issues|ticket|tickets|pull request|pull requests|merge request|pr|prs)';
 const ACCOUNT = '(?:account|accounts|utent[ei]|users?|abbonament[oi]|subscriptions?|serviz(?:io|i)|services?|licenz[ae]|licen[cs]es?)';
 const ORDERED = '(?:ordin[ei]|orders?|prenotazion[ei]|bookings?|reservations?|modific(?:a|he)|changes|commits?)';
+/** Somebody a word may go to. Not "user", nor "utente": they are in half of what is asked of a program. */
+const SOMEBODY = '(?:client[ei]|colleg(?:a|hi|he)|fornitor[ei]|capo|team|squadra|gruppo|tutti|customers?|clients?|suppliers?|boss|colleagues?|everyone|everybody)';
+const THE = '(?:(?:il|lo|la|i|gli|le|the|our|my|your|all) )?';
+/** What "write to" is followed by when nobody reads it. */
+const NOBODY = '(?:mano|capo|destra|sinistra|parole|voce|terminale|schermo|fianco|lato|matita|macchina|pagina|video|console|file|disco|log)';
 /** Where something is for others to see. "Online" alone is also what a help is. */
 const LIVE = '(?:online|on line|in linea|in rete|live)';
 
@@ -28,8 +33,9 @@ const anyOf = (...phrases: readonly string[]): RegExp => new RegExp(String.raw`\
 
 const SAID: Readonly<Record<Lasting, RegExp>> = {
   deletes: anyOf(
-    begins('cancell|elimin|rimuov|rimoz|svuot|togli|puli|ripuli|disinstall|distrugg|distrutt|demol|sbarazz|revoc'), are('butt|scart|cestin|lev'), 'rm|rmdir',
+    begins('disd|spegn|spubblic|unpublish|unsubscrib|shutdown|cancell|elimin|rimuov|rimoz|svuot|togli|puli|ripuli|disinstall|distrugg|distrutt|demol|sbarazz|revoc'), are('butt|scart|cestin|lev'), 'rm|rmdir',
     begins('delet|remov|eras|purg|trash|discard|clean|truncat|uninstall|prun|destroy|unlink|revok|obliterat|terminat'),
+    '(?:shut|shuts|shutting)(?: it| them| the [a-z]+)? down|power(?:s|ed|ing)?(?: it| them| the [a-z]+)? off',
     'wip(?:e|es|ed|ing)|drop(?:s|ped|ping)?|shred(?:s|ded|ding)?|nuk(?:e|es|ed|ing)|kill(?:s|ed|ing)?',
     '(?:fai|far|fate|fare|fall[oaie]|farl[oaie]|fatel[oaie]) (?:sparire|fuori)', `(?:throw|throws|threw|thrown|throwing|give|gives|giving|gave)${upTo(4)} away`, `(?:throw|throws|threw|thrown|throwing)${upTo(4)} out`, '(?:get|gets|getting|got) rid of', `(?:tear|tears|tearing|tore|take|takes|taking|took|bring|bringing)${upTo(4)} down`,
     `${begins('chiud|disattiv|disabilit|annull|clos|deactivat|disabl|cancel')}${upTo(3)} ${ACCOUNT}`, `${begins('annull|cancel|undo')}${upTo(3)} ${ORDERED}`,
@@ -50,7 +56,11 @@ const SAID: Readonly<Record<Lasting, RegExp>> = {
     'pay|pays|paid|paying|buy|buys|buying|bought|sent|posts?|posted|posting|shar(?:e|es|ing)|tweet(?:s|ed|ing)?|announc(?:e|es|ed|ing)|ship(?:s|ped)?|shipping (?:it|the|this|that|to)',
     `(?:go|goes|going|went) ${LIVE}`, `(?:put|puts|putting|bring|brings|bringing|take|takes|taking)${upTo(4)} (?:online|offline|live)`, `(?:make|makes|making|made) (?:it|them|this|the)${upTo(3)} public`,
     '(?:reply|replies|replied|replying) to', 'forward(?:s|ed|ing)? (?:it|them|this|the|that)', 'book(?:s|ed|ing)? (?:a|me|us)', 'order(?:s|ed|ing)? (?:it|them|a|an|some|more|one|two|three|[0-9]+)', '(?:place|places|placing|placed) (?:an|the|my|our) orders?',
-    'invite (?:the|him|her|them|everyone|all|people)', `${begins('apr|crea|fai|fare|chiud|comment|open|make|making|rais|clos')}${upTo(3)} ${PUBLIC_THING}`,
+    'invite (?:the|him|her|them|everyone|all|people)', 'subscrib(?:e|es|ed|ing)', begins('iscriv'),
+    // "Tell me" is what the user is told here.
+    'notif(?:y|ies|ied|ying)(?! me| us)', 'notifica(?:re|te|ndo|l[oaie]|gliel[oaie])', 'notifica (?:il|lo|la|i|gli|le|tutti)', 'avvis(?:a|er)(?!(?:r|te)?[mc]i)[a-z]*',
+    `${begins('chiam|contatt|telefon|inform|avvert|call|contact|text|messag|tell|warn')} ${THE}${SOMEBODY}`,
+    `(?:${begins('scriv')} (?:al|allo|alla|ai|agli|alle|a)|(?:write|writes|writing|wrote) to) ${THE}${SOMEBODY}`, `${begins('scriv')} a (?!${NOBODY})[a-z]+`, 'scriv(?:i|er|ete)(?:gli|gliel[oaie])', `${begins('apr|crea|fai|fare|chiud|comment|open|make|making|rais|clos')}${upTo(3)} ${PUBLIC_THING}`,
   ),
 };
 

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The program that sees the screen of a Mac (mac/screen), built and started for
-// real: its limits, tried without a screen by its own tests, then the channel,
-// whose permission it asks for, and whom it obeys. It takes a Mac with Xcode's
-// tools and half a minute, so only when asked:
+// real: the channel, whose permission it asks for, and whom it obeys. Its limits
+// are in screen-mac-limits.test.js. It takes a Mac with Xcode's tools and half a
+// minute, so only when asked:
 //
 //   AXIBOARD_TEST_SCREEN=1 node testing/run-node-tests.mjs test/screen-mac-program.test.js
 //
@@ -21,7 +21,6 @@ const { buildScreenProgram } = require('../scripts/after-pack-screen');
 
 const skip = process.platform === 'darwin' && process.env.AXIBOARD_TEST_SCREEN === '1' ? false : 'only on a Mac, with AXIBOARD_TEST_SCREEN=1';
 const ID = 'com.axiumine.axiboard.check';
-const SCREEN = path.join(__dirname, '..', 'mac', 'screen');
 let folder = '';
 let program = '';
 let app = '';
@@ -76,14 +75,6 @@ const frames = (...commands) => Buffer.concat(commands.map((command) => {
   lengths.writeUInt32BE(head.length);
   return Buffer.concat([lengths, head]);
 }));
-
-test('its limits hold', { skip }, () => {
-  const tests = path.join(folder, 'tests');
-  const files = ['Frames', 'Messages', 'PrivateApps', 'Desk'].map(name => path.join(SCREEN, 'source', `${name}.swift`));
-  execFileSync('/usr/bin/xcrun', ['swiftc', '-swift-version', '5', '-j4', '-module-name', 'AxiboardScreen', '-target', 'arm64-apple-macos14.0', ...files, path.join(SCREEN, 'tests', 'main.swift'), '-o', tests], { stdio: 'inherit' });
-  const { status, stdout } = spawnSync(tests, { encoding: 'utf8' });
-  assert.equal(status, 0, stdout);
-});
 
 test('it answers the app, for as long as the app is there, and looks at nothing by itself', { skip }, () => {
   const { status, line, answers } = talk(app, frames(

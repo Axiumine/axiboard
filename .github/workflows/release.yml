@@ -497,6 +497,14 @@ jobs:
 
       - run: npm run bundle
 
+      # What the program that sees the screen lets through (mac/screen/source/Desk.swift), on a screen that is made up:
+      # it needs no permission, opens no window and has a clock of its own. The program is compiled by the build, below.
+      - name: The limits of Axiboard Screen hold
+        if: runner.os == 'macOS'
+        env:
+          AXIBOARD_TEST_SCREEN: limits
+        run: node testing/run-node-tests.mjs test/screen-mac-limits.test.js
+
       # The key that notarizes: after the install and the bundle, so that nothing before it can read it. It is removed
       # by the last step, which runs also when the build fails.
       - name: Put the notarization key in place

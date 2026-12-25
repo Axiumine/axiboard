@@ -3,7 +3,7 @@
 // What the program lets through, tried without a screen: the messages, the
 // limits, and the windows that are private. It is built with the program's own
 // files but the ones that touch the system, and never goes into the app
-// (test/screen-mac-program.test.js runs it).
+// (test/screen-mac-limits.test.js runs it).
 
 import Foundation
 

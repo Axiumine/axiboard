@@ -118,6 +118,20 @@ test('one yes is for the fields without a name of that window, until the user pa
   await isAsked(3);
   sayDoIt(world);
   assert.equal(await ended, '');
+  // So has another page, which gives the window another title; the one before has to be asked for anew.
+  const pages = writing(fields(1, 2, 3, 4), bare());
+  const titles = ['Sign in', 'Pay', 'Pay', 'Sign in'];
+  const turn = () => { pages.windows = pages.windows.map(window => ({ ...window, title: titles[pages.acts().filter(({ act }) => act === 'type').length] ?? '' })); };
+  turn();
+  pages.onAct = turn;
+  const { ended: left } = await asksAbout(pages);
+  const asked = [];
+  while (pages.control.now()?.why === 'sure') {
+    asked.push(pages.control.now().asks.text);
+    sayDoIt(pages);
+    await until(() => pages.control.now() === null || (pages.control.now().why === 'sure' && pages.control.now().asks.text !== asked.at(-1)));
+  }
+  assert.deepEqual([asked, await left], [['value 1', 'value 2', 'value 4'], '']);
   const again = writing([...fields(1), next({ found: false }), ...fields(2)], bare());
   const first = await asksAbout(again);
   sayDoIt(again);

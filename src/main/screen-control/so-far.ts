@@ -19,8 +19,8 @@ export class SoFar {
   readonly writing = new Writing();
   readonly #caution: Caution;
   readonly #changes: Changes;
-  /** Those in whose fields without a name the user said that it may write, by their ids. */
-  readonly #writable = new Set<string>();
+  /** The windows in whose fields without a name the user said that it may write, with the title each had: another page of a browser has another one. */
+  readonly #writable = new Map<string, string>();
 
   /** `caution`: what is known of the step from one try to the next. */
   constructor(caution: Caution) {
@@ -33,7 +33,10 @@ export class SoFar {
 
   /** Null when it does not wait for the user's click. */
   asks(meant: Meant, marks: readonly StepRisk[]): Doubt | null {
-    return this.#caution.asks(meant, marks, { isStill: this.#changes.isStill, warns: this.#warnsOf(meant.act), mayWrite: this.#writable.has(meant.window.id) });
+    const { id, title } = meant.window;
+    // What is there now is not what the user was shown, and that yes does not come back with the title.
+    if (this.#writable.get(id) !== title) this.#writable.delete(id);
+    return this.#caution.asks(meant, marks, { isStill: this.#changes.isStill, warns: this.#warnsOf(meant.act), mayWrite: this.#writable.has(id) });
   }
 
   /** `before`: the window right before it. */
@@ -42,7 +45,7 @@ export class SoFar {
     this.#caution.done(meant);
     this.writing.done(meant);
     this.#changes.done(meant.act, before);
-    if (meant.yes?.includes('unnamed')) this.#writable.add(meant.window.id);
+    if (meant.yes?.includes('unnamed')) this.#writable.set(meant.window.id, meant.window.title);
   }
 
   /** It waits, or goes to another app; false when it did so often, and nothing changed. */

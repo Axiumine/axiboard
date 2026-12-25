@@ -24,7 +24,7 @@ import { isSamePlace, NEAR_BUTTON, placeIn } from './same-place';
  * An act in this window. `into`: a click in the place a text goes to; `after`: the last click before it, where nobody says
  * that place. `yes`: the user said yes to it, and what they were told before.
  */
-export interface Press extends Used { name: ActName; window: Pick<SeenWindow, 'id' | 'app' | 'area'>; into?: HandAct; after?: HandAct; yes?: readonly ControlWarning[] }
+export interface Press extends Used { name: ActName; window: Pick<SeenWindow, 'id' | 'app' | 'title' | 'area'>; into?: HandAct; after?: HandAct; yes?: readonly ControlWarning[] }
 
 /** What text is written in, as a Mac calls it. */
 export const FIELDS: ReadonlySet<string> = new Set(['textfield', 'textarea', 'combobox']);

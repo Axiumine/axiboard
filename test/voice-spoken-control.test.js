@@ -285,6 +285,18 @@ test('a change that may be for the board or for the project is asked about', asy
   assert.deepEqual(await app.say('usa un framework di test leggero'), { did: 'thinking', at: 'change' }, 'it answers the board');
 });
 
+test('while the plan is written again a yes is for nothing, and nobody else can be asked to think', async (t) => {
+  const app = speaking(t);
+  const { board } = app.voice.board;
+  assert.deepEqual(await app.say('ragionaci con Codex'), { did: 'nobody-thinks' }, 'there is no task on the board');
+  app.propose(PLAN);
+  t.mock.method(board, 'isRewriting', () => true);
+  assert.deepEqual(await app.say('sì'), { did: 'rewriting' });
+  assert.equal(app.voice.plans.current().state, 'proposed');
+  t.mock.method(board, 'thinkWith', () => 'at-work');
+  assert.deepEqual(await app.say('ragionaci con Codex'), { did: 'at-work' });
+});
+
 test('the sessions of an approved step start as they were approved, once the step before is done', async (t) => {
   const app = speaking(t);
   const plan = app.propose(PLAN);

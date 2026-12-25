@@ -108,6 +108,20 @@ describe('the keys that are held', () => {
     expect(voice.api.endDictation).toHaveBeenCalledWith(1);
   });
 
+  test('and leaving the detached sidebar, when they were pressed in it', async () => {
+    const frame = document.createElement('iframe');
+    document.body.append(frame);
+    const sidebar = must(frame.contentWindow);
+    place.now = { kind: 'session', session: { sessionId: 's1' } };
+    const event = new KeyboardEvent('keydown', { code: 'KeyD', key: 'd' });
+    Object.defineProperty(event, 'view', { value: sidebar });
+    await afterwards(() => { holdToDictate(event); });
+    await afterwards(() => { fireEvent.blur(window); });
+    expect(voice.api.endDictation).not.toHaveBeenCalled();
+    await afterwards(() => { sidebar.dispatchEvent(new Event('blur')); });
+    expect(voice.api.endDictation).toHaveBeenCalledExactlyOnceWith(1);
+  });
+
   test('with nowhere to write it does not listen, and says so', async () => {
     render(<DictationNotice />);
     field('<input type="password">');
@@ -136,6 +150,22 @@ describe('the words that found no place', () => {
     expect(copy).toHaveBeenCalledWith('uno due');
     expect(screen.queryByRole('status')).toBeNull();
     vi.unstubAllGlobals();
+  });
+
+  test('a dictation that was cut short says why, with nothing to copy until its last words come', async () => {
+    render(<DictationNotice />);
+    field();
+    const why = 'The screen was locked, and the dictation ended.';
+    await afterwards(() => { dictateHere(); });
+    await afterwards(() => { voice.heard.tell({ id: 1, type: 'kept', text: '', why }); });
+    expect(screen.getByRole('status')).toHaveTextContent(why);
+    expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
+    await afterwards(() => { voice.heard.tell({ id: 1, type: 'kept', text: 'le ultime parole', why }); });
+    expect(screen.getByRole('status')).toHaveTextContent('le ultime parole');
+    expect(screen.getByRole('button', { name: 'Copy' })).toBeVisible();
+    await afterwards(() => { voice.heard.tell({ id: 1, type: 'end', problem: why }); });
+    await afterwards(() => { dictateHere(); });
+    expect(voice.api.openDictation).toHaveBeenCalledTimes(2);
   });
 
   test('run from a list, the command ends the dictation that is open', async () => {

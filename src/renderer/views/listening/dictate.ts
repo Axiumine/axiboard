@@ -8,7 +8,6 @@ import { registerKeys } from '../../app/keymap/keymap';
 import { DIALOGS } from '../../app/shortcuts/bindings';
 import { openSessions } from '../../app/shell/state';
 import { ObservableValue } from '../../state/observable';
-import { listenOnThisWindow } from '../sidebar/page-lookups';
 import { NO_ENGINE, openDictation } from './dictation';
 import type { OpenDictation } from './dictation';
 import { isField, takesWords, writeInField } from './write-in-field';
@@ -97,10 +96,12 @@ const MODIFIERS = new Set(['Meta', 'Control', 'Alt', 'Shift']);
 
 /** The keys of the command went down: the microphone is open for as long as they are held. */
 export function holdToDictate({ code, view }: KeyboardEvent): void {
-  if (!startAt((view ?? window).document.activeElement)) return;
+  // The detached sidebar has a window of its own: the keys, and the user, may leave from there.
+  const pressedIn = view ?? window;
+  if (!startAt(pressedIn.document.activeElement)) return;
   const end = (): void => {
     stopKeys();
-    stopBlur();
+    pressedIn.removeEventListener('blur', end);
     stopDictating();
   };
   const stopKeys = registerKeys({ id: 'dictate-release', type: 'keyup', target: 'document', phase: 'capture', windows: 'both', handler: (event) => {
@@ -108,5 +109,5 @@ export function holdToDictate({ code, view }: KeyboardEvent): void {
     if (event.code === code || MODIFIERS.has(event.key)) end();
     return false;
   } });
-  const stopBlur = listenOnThisWindow('window', 'blur', end);
+  pressedIn.addEventListener('blur', end);
 }

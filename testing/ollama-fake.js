@@ -16,7 +16,10 @@ const http = require('node:http');
 const MODEL = 'qwen3.5:4b-q4_K_M';
 const ABLE = ['completion', 'vision', 'tools', 'thinking'];
 
-/** @param {import('node:http').ServerResponse} response @param {...object} lines */
+/**
+ * @param {import('node:http').ServerResponse} response
+ * @param {...object} lines
+ */
 function writeLines(response, ...lines) {
   for (const line of lines) response.write(`${JSON.stringify(line)}\n`);
 }
@@ -32,7 +35,10 @@ function said(/** @type {Told} */ { texts = [], calls = [], kept = 4384, more = 
   };
 }
 
-/** @param {number} status @param {string} error */
+/**
+ * @param {number} status
+ * @param {string} error
+ */
 const refused = (status, error) => /** @type {Answer} */ ((response) => { response.writeHead(status).end(JSON.stringify({ error })); });
 
 class FakeOllama {
@@ -61,7 +67,10 @@ class FakeOllama {
     return this.seen.filter((one) => one.path === path).map(({ body }) => body);
   }
 
-  /** @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response */
+  /**
+   * @param {import('node:http').IncomingMessage} request
+   * @param {import('node:http').ServerResponse} response
+   */
   async #answer(request, response) {
     let text = '';
     /** @type {AsyncIterable<unknown, unknown, unknown>} */
@@ -76,7 +85,11 @@ class FakeOllama {
     else this.#usual(path, body, response);
   }
 
-  /** @param {string} path @param {SentBody} body @param {import('node:http').ServerResponse} response */
+  /**
+   * @param {string} path
+   * @param {SentBody} body
+   * @param {import('node:http').ServerResponse} response
+   */
   #usual(path, body, response) {
     /** @type {Record<string, () => unknown>} */
     const answers = {

@@ -103,7 +103,7 @@ async function justStarted(deps: ReviewerDeps, projectId: string): Promise<Start
 /** Starts a review when the user asks, once: asked for twice, from two windows or a phone too, it gives the same one. */
 export function createReviewer(deps: ReviewerDeps): (projectId: string) => Promise<Started> {
   const starting = new Map<string, Promise<Started>>();
-  const start = async (projectId: string): Promise<Started> => await justStarted(deps, projectId) ?? startReview(deps, projectId);
+  const start = async (projectId: string): Promise<Started> => (await justStarted(deps, projectId)) ?? (await startReview(deps, projectId));
   return (projectId) => {
     const started = starting.get(projectId) ?? start(projectId).finally(() => { starting.delete(projectId); });
     starting.set(projectId, started);

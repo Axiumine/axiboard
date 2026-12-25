@@ -56,7 +56,7 @@ export function createGraphStatus(ask: Ask): GraphStatus {
     async of(projectId) {
       const inProgress = asked.get(projectId);
       if (inProgress) return inProgress;
-      return await isUsed(projectId) ? asked.get(projectId) ?? statusOf(projectId) : null;
+      return await isUsed(projectId) ? asked.get(projectId) ?? (await statusOf(projectId)) : null;
     },
     hear(channel, args) {
       if (channel !== GRAPHS_CHANGED) return;

@@ -164,7 +164,8 @@ test('saved for all the projects: once, from the revision it started from', asyn
   const { store: open, calls, saved, answer } = computer();
   const store = open();
   store.remove('kpi');
-  const [first, second] = [store.save(), store.save()];
+  const first = store.save();
+  const second = store.save();
   assert.equal(first, second, 'asked again while it saves, it is the same save');
   const { isSaving } = store.state();
   assert.equal(isSaving, true);

@@ -72,7 +72,7 @@ function exportedFunctions(source) {
   const names = new Set();
   for (const m of source.matchAll(/^export\s+(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)/gm)) names.add(m[1] ?? '');
   for (const m of source.matchAll(/^export\s+const\s+([A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=\s*(?:async\s*)?(?:\([^)]*\)|[A-Za-z_$][\w$]*)\s*(?::[^=\n]+)?=>/gm)) names.add(m[1] ?? '');
-  for (const m of source.matchAll(/^export \{ ([^}]+) \} from '\.\/terminal-fit';$/gm)) for (const name of (m[1] ?? '').split(', ')) names.add(name);
+  for (const m of source.matchAll(/^export \{ ([^}]+) } from '\.\/terminal-fit';$/gm)) for (const name of (m[1] ?? '').split(', ')) names.add(name);
   return [...names];
 }
 

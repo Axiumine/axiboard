@@ -259,7 +259,7 @@ test('the data folder: whether it can be written in, and the room on its disk', 
   const low = await check('data-folder', { dataDir: dir, freeBytesOf: () => 512 * 1024 ** 2 });
   assert.equal(low.state, 'fix');
   assert.match(low.text, /512 MB left/);
-  assert.match(low.command, /^du -sh "\$\{AXIBOARD_DATA_DIR:\?\}"/);
+  assert.match(low.command, /^du -sh "\$\{AXIBOARD_DATA_DIR:\?}"/);
   assert.equal((await check('data-folder', { ...on('win32'), dataDir: dir, freeBytesOf: () => 0 })).command, undefined);
   const closed = await check('data-folder', { dataDir: path.join(dir, 'gone') });
   assert.equal(closed.state, 'fix');

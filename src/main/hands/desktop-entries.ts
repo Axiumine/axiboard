@@ -23,7 +23,7 @@ function orNothing<T>(read: () => T[]): T[] {
 
 /** The fields of the entry itself, which is the first part of the file: what comes after it is of its actions. */
 function fieldsOf(text: string): Map<string, string> {
-  const [, own = ''] = text.split(/^\[.*\]$/m);
+  const [, own = ''] = text.split(/^\[.*]$/m);
   return new Map(own.split('\n').flatMap((line) => {
     const at = line.indexOf('=');
     return at < 0 ? [] : [[line.slice(0, at).trim(), line.slice(at + 1).trim()] as const];

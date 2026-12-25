@@ -24,7 +24,7 @@ function run(port) {
 
 test('asked which windows there are, the process opens the library and answers', () => {
   const { stdout, stderr } = run('new EventEmitter()');
-  assert.match(stdout, /^\{"id":5,"(windows":\[.*\]|error":".+")\}$/m, stderr);
+  assert.match(stdout, /^\{"id":5,"(windows":\[.*]|error":".+")}$/m, stderr);
 });
 
 test('it runs only as a process of the app', () => {

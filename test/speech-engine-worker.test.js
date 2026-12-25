@@ -25,7 +25,7 @@ function run(port, messages) {
 
 test('asked about the graphics card, the process opens the library and answers', () => {
   const { stdout, stderr } = run('new EventEmitter()', [{ type: 'probe' }]);
-  assert.match(stdout, /^\{"type":"(probed","gpu":(true|false)|unusable","message":".+")\}$/m, stderr);
+  assert.match(stdout, /^\{"type":"(probed","gpu":(true|false)|unusable","message":".+")}$/m, stderr);
 });
 
 test('it runs only as a process of the app', () => {

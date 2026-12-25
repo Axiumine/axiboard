@@ -206,7 +206,8 @@ test('what the user asks to read again is forced, once the read in progress is o
   const { store, there } = await opened(['plan']);
   const first = store.readAgain(['plan', 'git']);
   assert.equal(there.take(), 'plan! git!');
-  const [second, third] = [store.readAgain(['plan']), store.readAgain(['plan'])];
+  const second = store.readAgain(['plan']);
+  const third = store.readAgain(['plan']);
   store.changed(['plan']);
   assert.equal(there.take(), '');
   await there.answer('git', 1);

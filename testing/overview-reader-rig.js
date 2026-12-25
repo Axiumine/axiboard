@@ -22,7 +22,12 @@ const { createSourceHub } = require(paths.file('src/main/overview/hub'));
 const PROJECT = { id: 'p1', name: 'App', root: '/w/app', folders: ['/w/docs'] };
 const NOW = Date.UTC(2026, 11, 16, 12);
 
-/** @param {string} host @param {string} slug @param {string} [path] @returns {OverviewRepo} */
+/**
+ * @param {string} host
+ * @param {string} slug
+ * @param {string} [path]
+ * @returns {OverviewRepo}
+ */
 const repoOn = (host, slug, path = `/w/${slug.split('/').at(-1)}`) => ({ path, name: slug.split('/').at(-1) ?? slug, key: `${host}/${slug}`, on: { host, slug, remote: 'origin' } });
 
 /**
@@ -52,7 +57,10 @@ function readTools({ answers = {}, repos = {}, last = null, maxAge = 60_000, now
   return { tools, asked, early };
 }
 
-/** @param {Partial<SourceReaders>} readers @param {{ ask?: (channel: string, ...args: any[]) => unknown, project?: typeof PROJECT, limit?: GitHubLimit, chosenRemotes?: () => any[], ownerOf?: (id: string) => string | null | undefined }} [given] */
+/**
+ * @param {Partial<SourceReaders>} readers
+ * @param {{ ask?: (channel: string, ...args: any[]) => unknown, project?: typeof PROJECT, limit?: GitHubLimit, chosenRemotes?: () => any[], ownerOf?: (id: string) => string | null | undefined }} [given]
+ */
 function hubOf(readers, { ask = () => null, project = PROJECT, limit, chosenRemotes = () => [], ownerOf = () => undefined } = {}) {
   const clock = { now: NOW };
   /** @type {string[]} */

@@ -6,6 +6,7 @@ import { createRoot } from 'test-renderer';
 
 import type { ChatItem } from '@axiboard/shared/chat/transcript';
 import { pressText, textsOf } from '@/activity/testing/press';
+import { ConnectionError } from '@/remote/client';
 import { ChatView } from '../ChatView';
 
 const mockRequest = jest.fn<(method: string, params: unknown[]) => Promise<unknown>>();
@@ -65,13 +66,16 @@ describe('a question answered in its card', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 
-  it('says when the computer was not reached, and can be sent again', async () => {
-    mockRequest.mockRejectedValueOnce(new Error('closed'));
+  it.each([
+    ['the computer was not reached', new ConnectionError('The connection was lost'), 'the computer cannot be reached.'],
+    ['why the computer did not take it', new Error('This session may use the screen.'), 'This session may use the screen.'],
+  ])('says %s, and can be sent again', async (_what, error, why) => {
+    mockRequest.mockRejectedValueOnce(error);
     const renderer = await show([ask]);
     await pressText(renderer, 'SQLite');
     await pressText(renderer, 'Tests');
     await pressText(renderer, 'Submit');
-    expect(textsOf(renderer).join('\n')).toContain('Not sent');
+    expect(textsOf(renderer).join('')).toContain(`Not sent: ${why}`);
     expect(textsOf(renderer)).toContain('Submit');
   });
 

@@ -70,7 +70,7 @@ export function QuestionForm({ id, questions, onOpenTerminal }: {
           onAnswer={(answer) => setAnswers((all) => all.map((old, at) => (at === index ? answer : old)))}
         />
       ))}
-      {failed ? <NotSent /> : null}
+      {failed ? <NotSent why={failed} /> : null}
       <View style={styles.actions}>
         <Pressable
           onPress={() => send(answerKeys(questions, answers))}

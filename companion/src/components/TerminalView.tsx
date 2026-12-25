@@ -18,6 +18,7 @@ import { useAppActive } from '@/terminal/app-active';
 import { attachTerminal, detachTerminal } from '@/terminal/attachments';
 import { onTerminalCommand } from '@/terminal/commands';
 import { cardFontSize } from '@/sessions/overview-layout';
+import { typeIn } from '@/sessions/type-in';
 import { DEFAULT_FONT_SIZE, FIT_BY_DEFAULT, MAX_FONT_SIZE, MIN_FONT_SIZE, fitNote, sizeLabel } from '@/terminal/defaults';
 import { TERMINAL_HTML } from '@/terminal/terminal-html.generated';
 import { chrome, colorScheme, colors, fixed, spacing } from '@/theme';
@@ -106,9 +107,7 @@ export function TerminalView({ sessionId, onInput, visible = true, cwd, findOpen
     else pending.current.push(js);
   }, []);
 
-  const send = useCallback((data: string) => {
-    request('terminal-input', [idRef.current, data]).catch(() => {});
-  }, []);
+  const send = useCallback((data: string) => { void typeIn(idRef.current, data); }, []);
 
   useEffect(() => { onInput?.(send); }, [onInput, send]);
 

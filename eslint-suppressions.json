@@ -3275,9 +3275,6 @@
     "complexity": {
       "count": 2
     },
-    "no-empty": {
-      "count": 1
-    },
     "sonarjs/no-alphabetical-sort": {
       "count": 1
     },

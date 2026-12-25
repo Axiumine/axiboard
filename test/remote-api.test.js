@@ -450,3 +450,24 @@ test("a phone may list Claude's plans", async () => {
   assert.match((await api.call('get-plans', ['extra'])).error, /Wrong parameters/);
   assert.equal(calls.length, 1);
 });
+
+test('a phone types in no session that may use the screen, and asks everything else of it as before', async () => {
+  const typed = [];
+  const open = new Set(['s1']);
+  const api = createRemoteApi({
+    getHandler: (channel) => ({ kind: 'handle', fn: (_event, ...args) => { typed.push([channel, ...args]); return true; } }),
+    isScreenOpenTo: (id) => open.has(id),
+  });
+  const refused = await api.call('terminal-input', ['s1', 'yes\r']);
+  assert.match(refused.error, /nothing is typed in it from another device/);
+  assert.match((await api.call('terminal-input', ['s1', 7])).error, /Wrong parameter 2/);
+  assert.deepEqual(typed, []);
+  await api.call('terminal-input', ['s2', 'a']);
+  await api.call('stop-session', ['s1']);
+  open.clear();
+  await api.call('terminal-input', ['s1', 'b']);
+  const { api: withoutScreen, calls } = setup({ 'terminal-input': () => true });
+  await withoutScreen.call('terminal-input', ['s1', 'c']);
+  assert.equal(calls.length, 1, 'an app that shows no session its screen');
+  assert.deepEqual(typed.map(([channel, id]) => [channel, id]), [['terminal-input', 's2'], ['stop-session', 's1'], ['terminal-input', 's1']]);
+});

@@ -366,10 +366,23 @@ interface RemoteHandler {
 type Implementation = { local: LocalMethod; fn?: undefined } | { fn: RemoteHandler['fn']; local?: undefined };
 const localImplementation = (local: LocalMethod | undefined): Implementation | null => (local ? { local } : null);
 
-export function createRemoteApi({ getHandler, localMethods = {} }: {
+const NOT_TYPED = 'This session may use the screen of the computer now, so nothing is typed in it from another device. Write to it at the computer.';
+
+/** The first of a phone's parameters that is not what the method takes. */
+function wrongParameter(method: string, { params }: MethodSpec, args: unknown[]): string | null {
+  const wrong = params.findIndex((check, i) => {
+    try { return !check(args[i]); } catch { return true; }
+  });
+  return wrong < 0 ? null : `Wrong parameter ${wrong + 1} for ${method}`;
+}
+
+/** `isScreenOpenTo`: the session may see or use the screen of this computer now. Whoever types in it would use that screen from afar. */
+export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: {
   getHandler: (channel: string) => RemoteHandler | null | undefined;
   localMethods?: Record<string, LocalMethod | undefined>;
+  isScreenOpenTo?: (sessionId: string) => boolean;
 }) {
+  const notTyped = (method: string, [sessionId]: unknown[]): string | null => (method === 'terminal-input' && isScreenOpenTo(String(sessionId)) ? NOT_TYPED : null);
   const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run }
     : spec.local ? localImplementation(localMethods[spec.channel])
     : getHandler(spec.channel));
@@ -387,11 +400,8 @@ export function createRemoteApi({ getHandler, localMethods = {} }: {
     if (!handler) return { error: `Not available on this desktop: ${method}` };
     const args: unknown = params === undefined ? [] : params;
     if (!isList(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
-    for (let i = 0; i < spec.params.length; i++) {
-      let ok = false;
-      try { ok = spec.params[i](args[i]); } catch {}
-      if (!ok) return { error: `Wrong parameter ${i + 1} for ${method}` };
-    }
+    const refused = wrongParameter(method, spec, args) ?? notTyped(method, args);
+    if (refused !== null) return { error: refused };
     try {
       const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args));
       return { result: forPhone(method, result) };

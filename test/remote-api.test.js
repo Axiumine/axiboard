@@ -451,7 +451,7 @@ test("a phone may list Claude's plans", async () => {
   assert.equal(calls.length, 1);
 });
 
-test('a phone types in no session that may use the screen, and asks everything else of it as before', async () => {
+test('a phone only stops a session that may use the screen, and asks everything else of it as before', async () => {
   const typed = [];
   const open = new Set(['s1']);
   const api = createRemoteApi({
@@ -459,9 +459,11 @@ test('a phone types in no session that may use the screen, and asks everything e
     isScreenOpenTo: (id) => open.has(id),
   });
   const refused = await api.call('terminal-input', ['s1', 'yes\r']);
-  assert.match(refused.error, /nothing is typed in it from another device/);
+  assert.match(refused.error, /it can only be stopped, with Escape/);
   assert.match((await api.call('terminal-input', ['s1', 7])).error, /Wrong parameter 2/);
   assert.deepEqual(typed, []);
+  assert.deepEqual(await api.call('terminal-input', ['s1', '\x1b']), { result: true });
+  assert.deepEqual(typed.splice(0), [['terminal-input', 's1', '\x1b']]);
   await api.call('terminal-input', ['s2', 'a']);
   await api.call('stop-session', ['s1']);
   open.clear();

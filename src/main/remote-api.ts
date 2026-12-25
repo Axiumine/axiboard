@@ -11,6 +11,7 @@
 import { fieldsOf, isList } from '../common/unknown-values';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
+import { phoneTyping } from './remote-typing';
 
 // --- Parameter checks ---
 
@@ -366,8 +367,6 @@ interface RemoteHandler {
 type Implementation = { local: LocalMethod; fn?: undefined } | { fn: RemoteHandler['fn']; local?: undefined };
 const localImplementation = (local: LocalMethod | undefined): Implementation | null => (local ? { local } : null);
 
-const NOT_TYPED = 'This session may use the screen of the computer now, so nothing is typed in it from another device. Write to it at the computer.';
-
 /** The first of a phone's parameters that is not what the method takes. */
 function wrongParameter(method: string, { params }: MethodSpec, args: unknown[]): string | null {
   const wrong = params.findIndex((check, i) => {
@@ -376,13 +375,14 @@ function wrongParameter(method: string, { params }: MethodSpec, args: unknown[])
   return wrong < 0 ? null : `Wrong parameter ${wrong + 1} for ${method}`;
 }
 
-/** `isScreenOpenTo`: the session may see or use the screen of this computer now. Whoever types in it would use that screen from afar. */
+/** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
 export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: {
   getHandler: (channel: string) => RemoteHandler | null | undefined;
   localMethods?: Record<string, LocalMethod | undefined>;
   isScreenOpenTo?: (sessionId: string) => boolean;
 }) {
-  const notTyped = (method: string, [sessionId]: unknown[]): string | null => (method === 'terminal-input' && isScreenOpenTo(String(sessionId)) ? NOT_TYPED : null);
+  const typing = phoneTyping(isScreenOpenTo);
+  const notTyped = (method: string, [sessionId, data]: unknown[]): string | null => (method === 'terminal-input' ? typing(String(sessionId), data) : null);
   const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run }
     : spec.local ? localImplementation(localMethods[spec.channel])
     : getHandler(spec.channel));

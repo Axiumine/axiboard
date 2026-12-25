@@ -10,6 +10,7 @@
 // another kind of act, so only a step marked with all of them goes without.
 
 import type { ActName, HandAct } from '../hands/acts';
+import type { Thing } from '../hands/hands';
 import { isCopy, isPaste, type Keys } from '../hands/keys';
 import type { Lasting } from '../manage/risk-words';
 import { LASTING, type StepRisk } from '../manage/step-risk';
@@ -17,11 +18,8 @@ import { plain } from '../voice/words';
 import { leadsTo } from './button-words';
 import type { Before } from './next-act';
 
-/** What the system says is somewhere. `role`: what kind of thing, as a button or a field. */
-export interface Known { name: string; role?: string; isPassword: boolean }
-
 /** An act that is about to be done. `things`: what the system says is at each of its places, or has the keyboard; null where it does not say. */
-export interface Meant { name: ActName; act: HandAct; target: string; things: readonly (Known | null)[] }
+export interface Meant { name: ActName; act: HandAct; target: string; things: readonly (Thing | null)[] }
 
 const TAKES_AWAY = new Set(['delete', 'backspace']);
 /** What presses what has the keyboard. */

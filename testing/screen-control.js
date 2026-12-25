@@ -22,8 +22,8 @@ const { isNamed } = require(srcPaths.file('src/main/screen/names'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
 /** @typedef {import('../src/main/screen-control/control').StepControlDeps} Deps */
-/** @typedef {import('../src/main/screen-control/where').SystemHands} Hands */
-/** @typedef {import('../src/main/screen-control/caution').Known} Thing */
+/** @typedef {import('../src/main/hands/hands').Hands} Hands */
+/** @typedef {import('../src/main/hands/hands').Thing} Thing */
 /** @typedef {import('../src/main/hands/acts').HandAct} HandAct */
 /** @typedef {import('../src/main/hands/native').Target} Target */
 /** @typedef {['begin', import('../src/main/hands/hands').Permit] | ['raise', string] | ['act', HandAct, import('../src/main/hands/performer').On] | ['end' | 'stop']} Did what the hands were told */
@@ -87,11 +87,8 @@ function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScree
 }
 /** @typedef {ReturnType<typeof newWorld>} World */
 
-/** What only some systems can say. @param {World} world @returns {Pick<Hands, 'whatIs' | 'clipboardCount'>} */
-const knowledgeOf = world => ({
-  whatIs: async (at) => { world.wondered.push(at); return typeof world.thing === 'function' ? world.thing(at) : world.thing; },
-  clipboardCount: async () => world.clipboard,
-});
+/** What only some systems can say. @param {World} world @returns {Pick<Hands, 'whatIs'>} */
+const knowledgeOf = world => ({ whatIs: async (at) => { world.wondered.push(at); return typeof world.thing === 'function' ? world.thing(at) : world.thing; } });
 
 /** Hands that only write down what they are told. @param {World} world @param {boolean} knows @returns {Hands} */
 function handsOf(world, knows) {
@@ -107,7 +104,7 @@ function handsOf(world, knows) {
     stop: () => { world.did.push(['stop']); },
     under: async at => targetOf(world.front ?? world.windows.find(isAt(at))),
     front: async () => targetOf(world.front ?? world.windows[0]),
-    ...(knows && knowledgeOf(world)),
+    clipboardCount: async () => (knows ? world.clipboard : null), ...(knows && knowledgeOf(world)),
     raise: async (id) => { world.did.push(['raise', id]); if (world.raises) world.front = null; },
     act: async (act, on) => {
       world.did.push(['act', act, on]);

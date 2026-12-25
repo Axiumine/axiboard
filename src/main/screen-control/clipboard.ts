@@ -5,18 +5,18 @@
 // The system counts how often the clipboard changed; what is in it is never
 // read. Where nobody can tell, nothing is pasted.
 
-import type { SystemHands } from './where';
+import type { Hands } from '../hands/hands';
 
 /** A program puts what it copied there a moment after the keys, and some in several goes. */
 const LOOK_MS = 80;
 const LOOKS = 8;
 
 export class Clipboard {
-  readonly #hands: Pick<SystemHands, 'clipboardCount'>;
+  readonly #hands: Pick<Hands, 'clipboardCount'>;
   readonly #sleep: (ms: number, signal: AbortSignal) => Promise<void>;
   #ours: { app: string; count: number } | null = null;
 
-  constructor(hands: Pick<SystemHands, 'clipboardCount'>, sleep: (ms: number, signal: AbortSignal) => Promise<void>) {
+  constructor(hands: Pick<Hands, 'clipboardCount'>, sleep: (ms: number, signal: AbortSignal) => Promise<void>) {
     this.#hands = hands;
     this.#sleep = sleep;
   }
@@ -25,8 +25,8 @@ export class Clipboard {
     this.#ours = null;
   }
 
-  async count(): Promise<number | null> {
-    return await this.#hands.clipboardCount?.() ?? null;
+  count(): Promise<number | null> {
+    return this.#hands.clipboardCount();
   }
 
   /** The keys that copy were pressed: it is ours once it is not as it was `before`, and stays so. With nothing chosen nothing changes, and what is there is the user's. */

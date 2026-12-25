@@ -4,27 +4,18 @@
 // that would get it, and what is under the point or has the keyboard.
 
 import type { HandAct } from '../hands/acts';
-import type { Hands } from '../hands/hands';
+import type { Hands, Thing } from '../hands/hands';
 import type { Target } from '../hands/native';
 import type { On } from '../hands/performer';
-import type { Point } from '../screen/coordinates';
 import type { SeenWindow } from '../screen/eyes';
-import type { Known } from './caution';
 import { placesOf } from './same-place';
-
-/** The hands, with what only some systems can say: where one of these is left out, or answers null, nobody knows. */
-export type SystemHands = Omit<Hands, 'whatIs' | 'clipboardCount'> & {
-  whatIs?(at: Point | null): Promise<Known | null>;
-  /** How often the clipboard changed: never what is in it. */
-  clipboardCount?(): Promise<number | null>;
-};
 
 /** What a window needs to come to the front, and how often it is looked for. */
 const RAISE_MS = 80;
 const RAISES = 6;
 
 /** What is at each place of an act, or has the keyboard; null where the system does not say. The names are the user's to read: no log has them, nor whoever thinks. */
-export async function thingsAt(hands: Pick<SystemHands, 'whatIs'>, act: HandAct): Promise<(Known | null)[]> {
+export async function thingsAt(hands: Pick<Hands, 'whatIs'>, act: HandAct): Promise<(Thing | null)[]> {
   const places = placesOf(act);
   return Promise.all((places.length ? places : [null]).map(async at => await hands.whatIs?.(at) ?? null));
 }

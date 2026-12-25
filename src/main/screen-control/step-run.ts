@@ -14,6 +14,7 @@ import type { WorkChoice } from '../../../shared/src/settings-work';
 import { present } from '../../common/present';
 import type { ControlDoing, ControlNow, ControlPause } from '../../common/ipc/screen-control-api';
 import type { ActName } from '../hands/acts';
+import type { Hands } from '../hands/hands';
 import { NEVER, whyNever, type Never } from '../hands/never';
 import type { Done, On, Why } from '../hands/performer';
 import { inQuotes, quoted } from '../manage/confirm-text';
@@ -38,7 +39,7 @@ import { askNext } from './proposal';
 import { Quiet } from './quiet';
 import { needsYes, type ToAllow } from './question';
 import { asShown, isStill, placesOf } from './same-place';
-import { inFront, thingsAt, type SystemHands } from './where';
+import { inFront, thingsAt } from './where';
 
 /** What a control sees with (screen/looks.ts): the window of an app, by its whole name, after the yes `looker` asks for. */
 export interface Sights { shoot(looker: ControlLooker, app: string, signal: AbortSignal): Promise<Shot> }
@@ -55,7 +56,7 @@ export interface Sign {
 export interface RunDeps {
   plans: Pick<PlanProposals, 'current' | 'mayGoOn' | 'mayUseApp'>;
   sights: Sights;
-  hands: SystemHands;
+  hands: Hands;
   sign: Sign;
   thinker: Pick<Thinker, 'ask'>;
   /** Asks the user; ends the call without a yes. */

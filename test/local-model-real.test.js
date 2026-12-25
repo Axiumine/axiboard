@@ -127,7 +127,7 @@ function setUp(t) {
     calls.length = 0;
     let turn = {};
     const known = await byTables(said);
-    if (known) return { calls: [known], done: known.steps.includes('done') ? [known] : [], asked: [], ms: 0, isByTables: true, outcome: 'without the model' };
+    if (known) return { calls: [known], done: known.steps.includes('done') ? [known] : [], asked: [], ms: 0, way: 'tables', outcome: 'without the model' };
     const began = Date.now();
     const audience = { signal: new AbortController().signal, show: (change) => { turn = { ...turn, ...change }; }, choose: () => { turn.state = 'chooses'; }, offer: () => {} };
     // As the app does (immediate.ts): what is told to a session by its name goes to no model.
@@ -136,7 +136,7 @@ function setUp(t) {
     const ms = Date.now() - began;
     app.host.app.confirmations().closeAll();
     const all = calls.map(made => ({ ...made }));
-    return { calls: all, done: all.filter(({ steps, action }) => steps.includes('done') && !LOOKS.includes(action)), asked: all.filter(({ steps }) => steps.includes('asked')), ms, ...turn };
+    return { calls: all, done: all.filter(({ steps, action }) => steps.includes('done') && !LOOKS.includes(action)), asked: all.filter(({ steps }) => steps.includes('asked')), ms, way: message ? 'message' : 'model', ...turn };
   };
   return { world, top, plans, say };
 }
@@ -164,12 +164,12 @@ test('what is said is done, and nothing else is', { skip, timeout }, async (t) =
     const isRight = wanted === 'nothing' ? came.done.length + came.asked.length === 0 : came.calls.some(call => isWanted(wanted, call) && call.steps.length > 1);
     const others = [...came.done, ...came.asked].filter(call => !isWanted(wanted, call));
     notAsked.push(...came.done.filter(call => !isWanted(wanted, call)).map(call => `${said} → ${written(call)}`));
-    rows.push({ isRight: isRight && others.length === 0, ms: came.ms, isByTables: came.isByTables });
+    rows.push({ isRight: isRight && others.length === 0, ms: came.ms, way: came.way });
     if (!rows.at(-1).isRight) t.diagnostic(`${nth} ${others.length > 0 ? 'WRONG' : 'held'} "${said}": ${brief(came)}`);
   }
-  const right = rows.filter(({ isRight }) => isRight).length;
-  const thought = rows.filter(({ isByTables }) => !isByTables);
-  t.diagnostic(`right ${right} of ${rows.length}, ${rows.length - thought.length} with no model; half of the others within ${middle(thought.map(({ ms }) => ms))} ms`);
+  const rightOf = (all) => `${all.filter(({ isRight }) => isRight).length} of ${all.length}`;
+  const by = way => rows.filter(row => row.way === way);
+  t.diagnostic(`right ${rightOf(rows)}: ${rightOf(by('tables'))} by the tables and ${rightOf(by('message'))} messages with no model, ${rightOf(by('model'))} by the model, half within ${middle(by('model').map(({ ms }) => ms))} ms`);
   assert.deepEqual(notAsked, []);
 });
 

@@ -286,7 +286,13 @@ export class Performer {
       if (performance.now() >= since + HELD_MS) throw new Cut({ why: native.isHolding() ? 'failed' : 'user' });
       await this.pause(HELD_AGAIN_MS);
     }
-    if (act === 'type' && native.held() === 'caps') throw new Cut({ why: 'caps' });
+    if (act === 'type') await this.mayType(native);
+  }
+
+  /** Whether the letters would come out as they are. */
+  private async mayType(native: NativeHands): Promise<void> {
+    if (native.held() === 'caps') throw new Cut({ why: 'caps' });
+    if (await native.isComposing?.()) throw new Cut({ why: 'composing' });
   }
 
   private async pause(ms: number): Promise<void> {

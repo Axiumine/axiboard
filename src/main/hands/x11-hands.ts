@@ -56,6 +56,8 @@ export interface X11HandsOptions {
   lends?: (lent: readonly Lent[]) => void;
   /** What a program says it is for (desktop-entries.ts). */
   categoriesOf?: (app: string) => readonly string[];
+  /** Whether an input method would take what is typed (x11-composing.ts). */
+  isComposing?: () => Promise<boolean>;
   /** The processes of Axiboard: what lies over all else and is of theirs is no menu. */
   ours?: readonly number[];
 }
@@ -104,6 +106,7 @@ function callsOf(koffi: NativeCalls): Calls {
 export class X11Hands implements NativeHands {
   readonly lettersAtOnce: number;
   readonly readyMs = READY_MS;
+  readonly isComposing: () => Promise<boolean>;
   private readonly keyboard: X11Keyboard;
   private readonly screen: X11Screen;
   private readonly calls: Calls;
@@ -120,8 +123,9 @@ export class X11Hands implements NativeHands {
   private readonly down = new Map<string, number>();
   private readonly buttons = new Set<Button>();
 
-  constructor(koffi: NativeCalls, { lends = () => {}, categoriesOf = () => [], ours = [] }: X11HandsOptions = {}) {
+  constructor(koffi: NativeCalls, { lends = () => {}, categoriesOf = () => [], isComposing = () => Promise.resolve(false), ours = [] }: X11HandsOptions = {}) {
     this.categoriesOf = categoriesOf;
+    this.isComposing = isComposing;
     this.ours = ours;
     this.screen = new X11Screen(koffi);
     this.calls = callsOf(koffi);

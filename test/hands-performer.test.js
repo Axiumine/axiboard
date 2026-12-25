@@ -254,6 +254,22 @@ test('Caps Lock would change a text, and nothing else', async (t) => {
   assert.deepEqual(await act(CLICK), { done: true });
 });
 
+test('an input method would make another text of what is typed: nothing is, and other acts go on', async (t) => {
+  const { world, native, act, stop } = performing(t);
+  let isOn = true;
+  native.isComposing = async () => isOn;
+  assert.deepEqual(await act({ act: 'type', text: 'a' }), { done: false, why: 'composing', did: 0 });
+  assert.deepEqual(world.log.splice(0), []);
+  assert.deepEqual(await act({ act: 'keys', keys: { with: [], key: 'enter' } }), { done: true });
+  isOn = false;
+  assert.deepEqual(await act({ act: 'type', text: 'a' }), { done: true });
+  // Somebody may stop it while the system is asked.
+  native.isComposing = async () => { stop(); return false; };
+  world.log.splice(0);
+  assert.deepEqual(await act({ act: 'type', text: 'a' }), { done: false, why: 'stopped', did: 0 });
+  assert.deepEqual(world.log, []);
+});
+
 test('a stop ends it before the next thing, and one that came before it began leaves nothing done', async (t) => {
   const { world, act, stop } = performing(t);
   world.onDo = (what) => { if (what === '"b"') stop(); };

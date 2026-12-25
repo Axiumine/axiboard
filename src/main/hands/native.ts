@@ -70,6 +70,8 @@ export interface NativeHands {
   ready(letters: ReadonlySet<string>): boolean;
   /** Types one that is ready. */
   letter(letter: string): void;
+  /** Whether an input method would take what is typed, and make another text of it. Left out where what is typed goes past it. */
+  isComposing?(): Promise<boolean>;
   /** Lets go of all that hands like these may have left down, also in a process that is gone, and takes back the keys that they lent to letters. Whether that is done: while the system lets nothing through it is not, and it has to be asked for again. */
   letGoOfAll(lent?: readonly Lent[], held?: readonly Held[]): boolean;
 }

@@ -356,6 +356,11 @@ test('what the entry of a program says it is for comes with its window', () => {
   assert.deepEqual([hands.under({ x: 5, y: 5 }).categories, hands.front().categories, hands.under({ x: 900, y: 900 })], [['Office'], ['Office'], null]);
 });
 
+test('whether an input method would take the letters is asked where it was said how, and otherwise none does', async () => {
+  assert.equal(await new X11Hands(fakeX11Hands({}).koffi, { isComposing: async () => true }).isComposing(), true);
+  assert.equal(await new X11Hands(fakeX11Hands({}).koffi).isComposing(), false);
+});
+
 test('the keys go to the window that has them, unless something that is no window of the desktop lies over it', () => {
   const windows = { 7: program('Numbers', 40, BIG) };
   const server = { root: { _NET_CLIENT_LIST_STACKING: [7], _NET_ACTIVE_WINDOW: [7] }, windows };

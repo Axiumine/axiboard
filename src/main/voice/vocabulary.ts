@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The few things the user can say that decide something: yes, no, do it, guide
 // me, pause, resume, stop, cancel, take a step out, explain better, a step that
-// is done, try again, undo, and which one of a list. In Italian and in English, by a table and never by a
+// is done, show me where, try again, undo, and which one of a list. In Italian and in English, by a table and never by a
 // model. A phrase counts only when all of it is in the table: "stop" does, "stop
 // yesterday's test" does not. In doubt it is no answer, and goes on to the model
 // as anything else that is said: a yes that was not heard is said again, one
@@ -13,7 +13,7 @@ import { AROUND, BEFORE, past, phrases, plain, skip, type Words } from './words'
 
 /** What was said, as one decision. What it does depends on what is open (spoken-control.ts). */
 export type Control =
-  | { kind: 'yes' | 'no' | 'do-it' | 'guide' | 'resume' | 'stop' | 'cancel' | 'explain' | 'step-done' | 'again' }
+  | { kind: 'yes' | 'no' | 'do-it' | 'guide' | 'resume' | 'stop' | 'cancel' | 'explain' | 'step-done' | 'show-where' | 'again' }
   /** `orNo`: "no, wait". Where there is nothing to pause, it is the no. */
   | { kind: 'pause'; orNo?: true }
   | { kind: 'undo' }
@@ -70,6 +70,10 @@ const PHRASES: Readonly<Record<Word, readonly string[]>> = {
   'step-done': [
     'fatto', 'l\'ho fatto', 'ho fatto', 'ho finito', 'passo fatto', 'prossimo passo', 'passo successivo', 'passa al prossimo passo',
     'done', 'I did it', 'it\'s done', 'I\'m done', 'step done', 'next step',
+  ],
+  'show-where': [
+    'fammi vedere dove', 'fammi vedere dov\'è', 'mostrami dove', 'mostrami dov\'è',
+    'show me where', 'show me where it is',
   ],
   again: ['riprova', 'riprova ancora', 'prova di nuovo', 'ritenta', 'try again', 'try it again', 'retry'],
 };

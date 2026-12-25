@@ -6,6 +6,9 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { takeOut } = require('../testing/reasoning');
 const { createVoiceApp, settled } = require('../testing/voice-app');
+const srcPaths = require('../testing/paths');
+
+const { wordsOf } = require(srcPaths.file('src/main/voice/heard-words'));
 
 const WORK = { project: 'App', prompt: 'Fix the parser' };
 const PLAN = { goal: 'A page', steps: [{ text: 'Look', does: ['adds'] }, { text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'Write it' }] }] };
@@ -80,6 +83,22 @@ test('a yes that began before the question could be read counts for nothing', as
   await settled();
   assert.deepEqual([app.launches.length, app.confirmations.list().length], [0, 1]);
   assert.deepEqual(await app.say('sì'), { did: 'answered', yes: true });
+});
+
+test('"show me where" is for the step to do now of a plan with "Guide me", and says why when it cannot be shown', async (t) => {
+  const app = speaking(t);
+  assert.equal(await app.say('fammi vedere dove'), null);
+  app.propose({ ...ON_SCREEN, steps: ON_SCREEN.steps.slice(1) });
+  assert.equal(await app.say('fammi vedere dove'), null, 'nobody approved it yet');
+  await app.say('guidami');
+  assert.deepEqual(await app.say('show me where'), { did: 'step-just-changed' });
+  app.wait(2000);
+  const heard = await app.say('fammi vedere dove');
+  assert.deepEqual([heard.did, heard.why], ['not-shown', 'Axiboard cannot look at the screen on this system.']);
+  assert.deepEqual(wordsOf(heard.did, heard), { action: 'Show me where', outcome: heard.why, state: 'failed' });
+  t.mock.method(app.voice.board.where, 'showByVoice', () => ({ did: 'looking', whyNot: '' }));
+  const looking = await app.say('fammi vedere dove');
+  assert.deepEqual([looking, wordsOf(looking.did, looking).state], [{ did: 'looking' }, 'done']);
 });
 
 test('a yes after the minute is over, or on a question closed meanwhile, starts nothing', async (t) => {

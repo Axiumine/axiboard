@@ -30,7 +30,8 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     listening: fakeListening(saved).listening,
     reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => (world.asked += 1, { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }) },
   });
-  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: null, isOpen: new Set() };
+  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some(uses => uses()), isOpen: new Set(), drawn: [] };
+  const users = [];
   const window = windowOf({ app: 'Numbers' });
   const frameIn = ({ x, y, width, height }, at) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
   const under = (at) => {
@@ -65,11 +66,11 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     screen: {
       isOpenTo: id => world.isOpen.has(id), canTellLock: async () => canTellLock, stopKeys: () => keys,
       hands: ({ touched }) => { world.touched = touched; return hasHands ? hands : null; }, onStop: (listener) => { world.stopped = listener; return () => {}; },
-      holdKeysWhile: (isUsed) => { world.isUsed = isUsed; return () => { world.keysFor.push(isUsed()); }; },
+      holdKeysWhile: (isUsed) => { users.push(isUsed); return () => { world.keysFor.push(isUsed()); }; }, sees: 'windows',
       looks: { shoot: async (looker, name, signal) => {
         await looker.allow({ kind: 'app', app: name }, { signal, code: null });
         return { id: 's', sessionId: looker.id, takenAt: 0, place: window.area, area: window.area, part, image: part, window, wanted: { kind: 'app', app: name }, picture };
-      } },
+      }, drawOn: async (_looker, { marks }) => { world.drawn.push(marks); return () => { world.drawn.push('taken away'); }; } },
     },
   });
   const { plans, control } = app.voice;
@@ -91,13 +92,13 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     await until(() => { steps += 1; return steps > 40; });
     handlers.get('ask-screen-control')(page(), 'do-it');
   };
-  const start = async () => {
+  const start = async (mode = 'do-it') => {
     control.propose({ goal: 'x', steps: [step({ text: 'Write the total', apps: ['Numbers'] })] }, control.startConversation());
     const plan = plans.current();
     plans.inSight(plan, 1, true);
     t.mock.timers.tick(1000);
     plans.inSight(plan, 1, true);
-    plans.approve(plan, 'do-it');
+    plans.approve(plan, mode);
     await turns();
   };
   const question = () => app.confirmations.list()[0];
@@ -207,6 +208,31 @@ test('a CLI that may no longer be asked gets no other picture: the step that ask
   assert.match(world.app.voice.board.work.noteOf(key), /^You took back the yes to Claude Code, so it gets no more pictures\./);
 });
 
+test('"Show me where" in a plan with "Guide me" looks once and marks the place: the hands are never asked for, nor their switch', async (t) => {
+  const world = using(t, { settings: { axiboardUsesScreen: false, agentsSeeScreen: true }, answers: [JSON.stringify({ see: '', target: '', found: true, x: 5, y: 5 })] });
+  const board = () => world.app.handlers.get('get-voice-board')(appPageEvent());
+  const show = () => { const { id, revision, hash } = board().plan; return world.app.handlers.get('act-on-voice-plan')(appPageEvent(), { act: 'show-where', plan: { id, revision, hash }, stepId: 'step-1', app: 'Numbers', goesTo: 'Claude Code' }); };
+  await world.start('guide');
+  assert.deepEqual(board().plan.steps[0].where, { apps: ['Numbers'], goesTo: 'Claude Code', whyNot: '', looking: null, note: '' });
+  assert.equal(await show(), '');
+  assert.deepEqual([world.isUsed(), world.keysFor], [true, [true]], 'the keys that end it are held');
+  await turns();
+  assert.match(world.question().title, /Claude Code/);
+  await world.yes();
+  await world.until(() => board().plan.steps[0].where.looking === null);
+  assert.deepEqual(world.drawn.map(marks => marks.map(({ kind, text }) => [kind, text])), [[['pointer', null], ['step', null]]]);
+  assert.match(board().plan.steps[0].where.note, /^It is marked in the window of "Numbers"\./);
+  assert.deepEqual([world.did, world.windows, world.isUsed(), world.keysFor], [[], [], false, [true, false]]);
+  assert.deepEqual(world.app.changes.of('user:voice').filter(({ tool }) => tool === 'screen').map(({ op, targetId }) => [op, targetId]), [['look', 'Numbers']]);
+  await show();
+  world.stopped(false);
+  assert.match(board().plan.steps[0].where.note, /^It was stopped/);
+  await show();
+  world.app.voice.board.thinkers.disallow('claude');
+  assert.match(board().plan.steps[0].where.note, /^You took back the yes to Claude Code/);
+  assert.equal(world.acts(), 0);
+});
+
 test('the buttons of the frame are its page\'s alone', async (t) => {
   const world = using(t, { answers: [next({ target: 'Elimina tutto' })] });
   await world.allowed();
@@ -225,7 +251,7 @@ test('the buttons of the frame are its page\'s alone', async (t) => {
 
 test('the board says before the yes why such a step is the user\'s', async (t) => {
   for (const [options, why] of [
-    [{ settings: { axiboardUsesScreen: false } }, /turned off/], [{ settings: { workReasoningProvider: 'codex' } }, /^Codex takes a picture only as a file/],
+    [{ settings: { axiboardUsesScreen: false } }, /turned off/], [{ settings: { workReasoningProvider: 'codex' } }, /^Codex can read a picture only from a file/],
     [{ settings: { workReasoningProvider: 'local', voiceModel: '' } }, /no local model/], [{ hasHands: false }, /on this system/],
   ]) {
     t.mock.timers.reset();

@@ -15,6 +15,7 @@ const failed = (action: string, outcome: string): Told => ({ action, outcome, st
 
 const THINKS = { plan: 'Think it through', change: 'Change the plan', explanation: 'Explain' } as const;
 const UNDO = 'Undo the last thing';
+const WHERE = 'Show me where';
 const removal = (step: number): string => `Remove step ${step}`;
 
 const WORDS: WordsOf = {
@@ -48,6 +49,8 @@ const WORDS: WordsOf = {
   'step-just-changed': () => asks('A step of the plan', 'The plan had just changed: look at it, and say it again.'),
   'step-failed': () => asks('Step done', 'That step did not go well. If its work is done all the same, press Done; or say “try again”.'),
   'began-again': () => done('Try again', ''),
+  looking: () => done(WHERE, 'It looks for the place of this step. The board says what comes of it.'),
+  'not-shown': ({ why }) => failed(WHERE, why),
   'nothing-to-undo': () => failed(UNDO, 'The voice did nothing that is left to undo.'),
   undone: ({ what }) => done(UNDO, `Undone: ${what.value}`),
   'cannot-undo': ({ what }) => failed(UNDO, `The last thing cannot be undone: ${what.value}`),

@@ -17,7 +17,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 const LOCAL = { provider: 'local', label: 'Local model', model: 'small', effort: '' };
 const CODEX = { provider: 'codex', label: 'Codex', model: 'm', effort: 'high' };
 const EXACT = { id: 'p', revision: 1, hash: 'h1' };
-const step = (id: number, more: Partial<VoicePlanStep> = {}): VoicePlanStep => ({ id: `step-${id}`, text: `Step ${id}`, marks: [], apps: [], never: [], state: 'waiting', isYours: false, isNew: false, note: '', sessions: [], ...more });
+const step = (id: number, more: Partial<VoicePlanStep> = {}): VoicePlanStep => ({ id: `step-${id}`, text: `Step ${id}`, marks: [], apps: [], never: [], state: 'waiting', isYours: false, isNew: false, note: '', where: null, sessions: [], ...more });
 const plan = (more: Partial<VoicePlan> = {}): VoicePlan => ({
   id: 'p', revision: 1, hash: 'h1', state: 'proposed', mode: null, answers: 'voice-or-click', expiresAt: Date.now() + 30 * 60_000, whyNoScreen: 'It is turned off.', goal: 'The goal', steps: [step(1), step(2)],
   risks: [], touches: [], alternatives: [], questions: [], added: [], gone: [], ...more,
@@ -162,6 +162,24 @@ test('at work: what each session does, with a way to open it, and what is left t
   await press('Stop');
   expect(acts()).toEqual([{ act: 'open-session', sessionId: 'b' }, { act: 'try-again' }, { act: 'step-done', plan: EXACT, stepId: 'step-4' }, { act: 'pause' }, { act: 'stop' }]);
   expect(all('.voice-step--done button, .voice-thought button, .voice-change-plan')).toHaveLength(0);
+});
+
+test('"Show me where" is a click on an app of the step to do now, with who gets the picture before it', async () => {
+  const where = { apps: ['Notes'], goesTo: null, whyNot: '', looking: null, note: '' };
+  const guided = (more: Partial<NonNullable<VoicePlanStep['where']>>) => board({ plan: plan({ state: 'approved', mode: 'guide', steps: [step(1, { isYours: true, where: { ...where, ...more } }), step(2)] }) });
+  await show(guided({}));
+  expect(texts('.voice-step-note')).toEqual(['One picture of its window is looked at by the local model, and stays on this computer. It only marks the place, and presses nothing.', '']);
+  await press('Show me where');
+  await pressAgain('Show me where');
+  expect(acts()).toEqual([{ act: 'show-where', plan: EXACT, stepId: 'step-1', app: 'Notes', goesTo: null }]);
+  await tell(guided({ looking: 'Notes' }));
+  expect([button('Show me where').disabled, texts('[role="status"]').at(-1)]).toEqual([true, 'Looking at the window of Notes…']);
+  await tell(guided({ apps: ['Notes', 'Figma'], goesTo: 'Claude Code', note: 'It is marked.' }));
+  expect(texts('.voice-step-note')).toEqual(['One picture of its window, with all it shows, goes to the model of Claude Code. It only marks the place, and presses nothing.', 'It is marked.']);
+  await press('Show me where in Figma');
+  expect(acts().at(-1)).toEqual({ act: 'show-where', plan: EXACT, stepId: 'step-1', app: 'Figma', goesTo: 'Claude Code' });
+  await tell(guided({ whyNot: 'It is turned off.' }));
+  expect([texts('.voice-step-note'), all('button').some(each => each.textContent.startsWith('Show me'))]).toEqual([['It is turned off.'], false]);
 });
 
 test('the yes waits a moment, says which text it is for, and what the main process answers is told', async () => {

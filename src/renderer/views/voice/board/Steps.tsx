@@ -3,7 +3,7 @@
 // The steps of a plan: what each one does, what it marks, the sessions it
 // starts with all they start with, and how far it is.
 import type { ReactElement } from 'react';
-import type { VoicePlan, VoicePlanSession, VoicePlanStep } from '../../../../common/ipc/voice-plan-api';
+import type { VoicePlan, VoicePlanSession, VoicePlanStep, VoicePlanWhere } from '../../../../common/ipc/voice-plan-api';
 import { once } from './once';
 import type { Doing } from './useBoard';
 
@@ -28,6 +28,30 @@ function Session({ session: { details, sessionId, state }, act }: Readonly<{ ses
   );
 }
 
+/** Who gets the picture, to be read before the click that is the yes to it. */
+const whoGets = ({ goesTo }: VoicePlanWhere): string => (goesTo === null
+  ? 'One picture of its window is looked at by the local model, and stays on this computer.'
+  : `One picture of its window, with all it shows, goes to the model of ${goesTo}.`);
+
+/** What the user can be shown on the window of the step's app: one look for each click. */
+function Where({ plan: { id, revision, hash }, stepId, where, act }: Readonly<{ plan: VoicePlan; stepId: string; where: VoicePlanWhere; act: Doing['act'] }>): ReactElement {
+  const { apps, goesTo, whyNot, looking, note } = where;
+  if (whyNot) return <p className="voice-step-note">{whyNot}</p>;
+  return (
+    <>
+      <p className="voice-step-note">{whoGets(where)} It only marks the place, and presses nothing.</p>
+      <div className="voice-buttons">
+        {apps.map(app => (
+          <button key={app} type="button" className="ws-btn ws-btn--sm" disabled={looking !== null} onClick={once(() => { act({ act: 'show-where', plan: { id, revision, hash }, stepId, app, goesTo }); })}>
+            {apps.length === 1 ? 'Show me where' : <>{'Show me where in '}<span className="voice-name">{app}</span></>}
+          </button>
+        ))}
+      </div>
+      <p className="voice-step-note" role="status">{looking === null ? note : <>{'Looking at the window of '}<span className="voice-name">{looking}</span>…</>}</p>
+    </>
+  );
+}
+
 const OPEN = new Set<VoicePlan['state']>(['proposed', 'approved', 'paused']);
 
 /** What the user can do with a step now. */
@@ -47,7 +71,7 @@ function StepButtons({ plan, step, place, act }: Readonly<{ plan: VoicePlan; ste
 }
 
 function Step({ plan, step, place, act }: Readonly<{ plan: VoicePlan; step: VoicePlanStep; place: number; act: Doing['act'] }>): ReactElement {
-  const { text, marks, apps, never, state, isYours, isNew, note, sessions } = step;
+  const { text, marks, apps, never, state, isYours, isNew, note, where, sessions } = step;
   return (
     <li className={`voice-step voice-step--${state}${isYours ? ' voice-step--yours' : ''}`} aria-current={isYours || state === 'running' ? 'step' : undefined}>
       <p className="voice-step-text">{text}</p>
@@ -59,6 +83,7 @@ function Step({ plan, step, place, act }: Readonly<{ plan: VoicePlan; step: Voic
       </p>
       {never.map(({ app, why }) => <p key={app} className="voice-step-note">Axiboard never uses <span className="voice-name">{app}</span>: this step is yours. {why}</p>)}
       {note ? <p className="voice-step-note">{note}</p> : null}
+      {where ? <Where plan={plan} stepId={step.id} where={where} act={act} /> : null}
       {/* Before the sessions, which are long: what failed is tried again from here. */}
       <StepButtons plan={plan} step={step} place={place} act={act} />
       {sessions.length ? (

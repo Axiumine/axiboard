@@ -28,7 +28,7 @@ export interface ScreenControlDeps extends Pick<FrameWindowDeps, 'app' | 'Browse
   display: FrameWindowDeps['screen'];
   ipcMain: Pick<IpcMainLike, 'handle'>;
   screen: ScreenOfApp;
-  voice: Pick<Voice, 'plans' | 'changes' | 'sessions'> & { board: Pick<Voice['board'], 'work' | 'thinker' | 'chosen' | 'forgetPictures'>; listening: Pick<Voice['listening'], 'during' | 'onChange'> };
+  voice: Pick<Voice, 'plans' | 'changes' | 'sessions'> & { board: Pick<Voice['board'], 'work' | 'where' | 'thinker' | 'chosen' | 'forgetPictures'>; listening: Pick<Voice['listening'], 'during' | 'onChange'> };
   confirmations: () => Pick<Confirmations, 'request'>;
   /** The id that a session has now. */
   currentId: (sessionId: string) => string;
@@ -111,7 +111,9 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     sleep: (ms, signal) => delay(ms, undefined, { signal }),
   });
   const followKeys = screen.holdKeysWhile(() => control.key !== null);
+  board.where.seeWith({ sees: screen.sees, looks: screen.looks, looking: screen.holdKeysWhile(() => board.where.isLooking) });
   screen.onStop((isTurnedOff) => {
+    board.where.stop();
     if (!isTurnedOff) {
       control.pause('screen');
       return;

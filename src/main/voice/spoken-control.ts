@@ -11,6 +11,7 @@ import type { Confirmations, SpokenAnswer } from '../manage/confirmations';
 import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-proposals';
 import type { Board, Began } from '../reasoning/board';
 import type { PlanWork, SaidDone } from '../reasoning/plan-work';
+import type { SaidWhere, ShowWhere } from '../show-where/show-where';
 import { OfferedList } from './offered-list';
 import { planWordsIn, type OnBoard, type PlanWords } from './plan-words';
 import type { Undone, VoiceChanges } from './voice-changes';
@@ -49,6 +50,9 @@ export type Heard =
   /** The plan on the board waited too long for its yes. */
   | { did: 'expired' }
   | { did: 'left-thinking' | 'step-done' | 'began-again' }
+  /** The place of the step in front is looked for, and the board says what comes of it; or it is not. */
+  | { did: 'looking' }
+  | { did: 'not-shown'; why: string }
   | Undone;
 
 export interface SpokenControlDeps {
@@ -57,6 +61,7 @@ export interface SpokenControlDeps {
   changes: Pick<VoiceChanges, 'undoLast'>;
   board: Pick<Board, 'view' | 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
   work: Pick<PlanWork, 'stepDoneByVoice' | 'tryAgain'>;
+  where: Pick<ShowWhere, 'showByVoice'>;
   /** The names of the projects. */
   projects: () => readonly string[];
   now?: () => number;
@@ -76,6 +81,13 @@ const notCounted = (why: Exclude<Approval | SpokenAnswer, 'approved' | 'taken'>)
 
 /** What came of "done", by what it was said of. */
 const STEP_DONE: Readonly<Record<SaidDone, Heard | null>> = { done: { did: 'step-done' }, none: null, failed: { did: 'step-failed' }, 'too-soon': { did: 'step-just-changed' } };
+
+/** The same of "show me where". */
+function heardOf({ did, whyNot }: SaidWhere): Heard | null {
+  if (did === 'none') return null;
+  if (did === 'not-shown') return { did, why: whyNot };
+  return { did: did === 'looking' ? did : 'step-just-changed' };
+}
 
 export class SpokenControl {
   readonly #deps: SpokenControlDeps;
@@ -109,6 +121,7 @@ export class SpokenControl {
     resume: () => (this.#deps.plans.resume() ? { did: 'resumed' } : null),
     explain: () => this.#explain(),
     'step-done': at => STEP_DONE[this.#deps.work.stepDoneByVoice(at)],
+    'show-where': at => heardOf(this.#deps.where.showByVoice(at)),
     again: () => this.#again(),
   };
 

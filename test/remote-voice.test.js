@@ -132,6 +132,7 @@ test('a phone that tries to approve, change, answer or go on with a plan is refu
     ['approve-voice-plan', exact, 'do-it'], ['approve-voice-plan', exact, 'guide'], ['voice-plan-in-sight', exact, true],
     ...['resume', 'pause', 'stop', 'try-again', 'explain-all', 'think-again', 'cancel-thinking'].map(act => ['act-on-voice-plan', { act }]),
     ...['step-done', 'remove-step'].map(act => ['act-on-voice-plan', { act, plan: { id: 'a', revision: 1, hash: 'h' }, stepId: 'step-1' }]), ['act-on-voice-plan', { act: 'change', wanted: 'x' }],
+    ['act-on-voice-plan', { act: 'show-where', plan: exact, stepId: 'step-1', app: 'Notes', goesTo: null }],
     ['resume-voice-plan', 'p1'], ['get-voice-board'], ['get-voice-turns'], ['say-to-voice', 'do it', 0], ['pick-for-voice', 1, 1], ['stop-voice-thinking'],
   ];
   for (const [method, ...params] of tries) assert.deepEqual(await call(method, ...params), { refused: `Not available remotely: ${method}` });

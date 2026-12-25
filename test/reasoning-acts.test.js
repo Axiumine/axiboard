@@ -16,21 +16,22 @@ function acting(answers = {}) {
   const part = (...names) => Object.fromEntries(names.map(name => [name, (...args) => { did.push([name, ...args]); return answers[name]; }]));
   const acts = new PlanActs({
     board: part('think', 'thinkWith', 'again', 'change', 'explain', 'cancel', 'isRewriting'), work: part('stepDone', 'tryAgain'),
-    plans: part('approve', 'removeStep', 'stop', 'pause', 'resume'), openSession: async id => { did.push(['open', id]); return answers.open; },
+    where: part('show'), plans: part('approve', 'removeStep', 'stop', 'pause', 'resume'), openSession: async id => { did.push(['open', id]); return answers.open; },
   });
   return { acts, did };
 }
 const EXACT = { id: 'a', revision: 1, hash: 'h' };
+const WHERE = { act: 'show-where', plan: EXACT, stepId: 'step-1', app: 'Notes', goesTo: 'Claude Code' };
 const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
 
 test('each act does its own thing, and says nothing when it is done', async () => {
-  const { acts, did } = acting({ removeStep: 'removed', explain: 'thinking', change: 'thinking', thinkWith: 'thinking', again: 'thinking', cancel: true, stop: true, pause: true, resume: true, stepDone: true, tryAgain: true, open: true });
+  const { acts, did } = acting({ removeStep: 'removed', explain: 'thinking', change: 'thinking', thinkWith: 'thinking', again: 'thinking', cancel: true, stop: true, pause: true, resume: true, stepDone: true, tryAgain: true, open: true, show: '' });
   const all = [
     { act: 'remove-step', plan: EXACT, stepId: 'step-2' }, { act: 'explain', step: 1 }, { act: 'explain-all' }, { act: 'change', wanted: 'x' }, { act: 'think-with', provider: 'codex' }, { act: 'think-again' },
-    { act: 'cancel-thinking' }, { act: 'stop' }, { act: 'pause' }, { act: 'resume' }, { act: 'step-done', plan: EXACT, stepId: 'step-1' }, { act: 'try-again' }, { act: 'open-session', sessionId: 's' },
+    { act: 'cancel-thinking' }, { act: 'stop' }, { act: 'pause' }, { act: 'resume' }, { act: 'step-done', plan: EXACT, stepId: 'step-1' }, { act: 'try-again' }, { act: 'open-session', sessionId: 's' }, WHERE,
   ];
   for (const act of all) assert.equal(await acts.act(act), '', act.act);
-  assert.deepEqual(did, [['removeStep', EXACT, 'step-2'], ['explain', 1], ['explain', null], ['change', 'x'], ['thinkWith', 'codex'], ['again'], ['cancel'], ['stop'], ['pause'], ['resume'], ['stepDone', EXACT, 'step-1'], ['tryAgain'], ['open', 's']]);
+  assert.deepEqual(did, [['removeStep', EXACT, 'step-2'], ['explain', 1], ['explain', null], ['change', 'x'], ['thinkWith', 'codex'], ['again'], ['cancel'], ['stop'], ['pause'], ['resume'], ['stepDone', EXACT, 'step-1'], ['tryAgain'], ['open', 's'], ['show', WHERE]]);
 });
 
 test('what is not done says why', async () => {
@@ -42,6 +43,7 @@ test('what is not done says why', async () => {
   assert.equal(await why({ act: 'explain-all' }, { explain: 'no-plan' }), NOT_NOW);
   assert.equal(await why({ act: 'pause' }, { pause: false }), NOT_NOW);
   assert.equal(await why({ act: 'open-session', sessionId: 's' }, { open: false }), 'The session could not be shown now.');
+  assert.equal(await why(WHERE, { show: 'It is looking already.' }), 'It is looking already.');
 });
 
 test('a yes is for the text that is there: not while another is written', () => {
@@ -63,6 +65,12 @@ test('an act of the page is taken only with all it needs', () => {
     { act: 'open-session', sessionId: 's' }, { act: 'change', wanted: 'usa Codex' }, null, null, null, null, null,
   ]);
   assert.equal(actIn({ act: 'change', wanted: 'x'.repeat(9000) }).wanted.length, 4000);
+});
+
+test('a look is asked for with the app and with who gets the picture, or it is not asked for', () => {
+  assert.deepEqual(actIn({ ...WHERE, more: 1 }), WHERE);
+  assert.deepEqual(actIn({ ...WHERE, goesTo: null }), { ...WHERE, goesTo: null });
+  for (const wrong of [{ stepId: 1 }, { app: '' }, { app: undefined }, { goesTo: undefined }, { goesTo: 7 }]) assert.equal(actIn({ ...WHERE, ...wrong }), null);
 });
 
 test('only a page of the app is heard, and only one in front of the user shows the plan', async () => {

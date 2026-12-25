@@ -34,6 +34,7 @@ const SAID = {
   undo: ['annulla l\'ultima cosa', 'Annulla l’ultima cosa.', 'annulla l\'ultima modifica, per favore', 'undo', 'Undo that.', 'undo the last thing', 'ok, undo the last change', 'Undo that last change.', 'take it back', 'ok, take that back', 'Rimetti com’era.', 'torna indietro sull\'ultima modifica'],
   explain: ['spiega meglio', 'Spiega meglio.', 'spiegami meglio, per favore', 'puoi spiegare meglio?', 'non ho capito', 'ok, spiega meglio', 'explain better', 'Can you explain it better?', 'I don\'t understand', 'explain again please'],
   'step-done': ['fatto', 'Fatto!', 'l\'ho fatto', 'ok, fatto', 'ho finito', 'prossimo passo', 'done', 'I\'m done', 'next step please'],
+  'show-where': ['fammi vedere dove', 'Fammi vedere dov’è.', 'mostrami dove, per favore', 'ok, mostrami dov\'è', 'show me where', 'Show me where it is.', 'ok, show me where please'],
   again: ['riprova', 'Riprova, per favore.', 'prova di nuovo', 'try again', 'ok, retry'],
 };
 
@@ -43,6 +44,7 @@ const NO_ANSWER = [
   'non so se dire sì', 'stop al test di ieri', 'no, aspetta, sì ma…', 'sì ma prima guarda il log', 'sì, però cambia il modello', 'sì e no', 'forse sì', 'penso di sì', 'credo di no', 'direi di sì',
   'mi ha detto di sì', 'se dico sì che succede', 'non dire sì', 'sì, quello di ieri', 'il pulsante sì non funziona', 'ho detto fallo tu a Marco', 'fallo tu il caffè', 'non fallo', 'non guidami', 'conferma la prenotazione', 'mi conferma', 'certo che no', 'certo che', 'confirm the order',
   'fermati al passo 3', 'non fermarti', 'metti stop nel testo', 'annulla la riunione di domani', 'annulla l\'ordine', 'riprendi il discorso di prima', 'continua a leggere il file', 'pausa pranzo', 'aspetta che finisca il test',
+  'fammi vedere dove hai scritto il test', 'fammi vedere', 'mostrami dove si trova la sessione di ieri', 'dove', 'show me where the log is', 'show me', 'show me where?', 'sì, fammi vedere dove', 'don\'t show me where',
   'spiega meglio il secondo errore', 'spiegami il piano', 'la pausa è finita', 'chiudi la sessione', 'apri le impostazioni', 'approvo solo la prima parte', 'sono d\'accordo con Marco', 'sono d\'accordo a metà',
   'I would say yes', 'yes but not now', 'yes and no', 'maybe yes', 'say yes', 'don\'t say yes', 'yes to the first one', 'yesterday', 'no idea', 'no problem', 'no wait yes', 'yes no', 'no yes', 'stop the server', 'stop yesterday\'s test',
   'do it later', 'do it again', 'don\'t', 'don\'t stop', 'don\'t cancel', 'don\'t wait', 'non stop', 'non annulla', 'do not wait', 'never do it', 'can you do it', 'cancel my subscription', 'pause the video', 'wait for the tests', 'go on about the plan', 'guide me to the station',

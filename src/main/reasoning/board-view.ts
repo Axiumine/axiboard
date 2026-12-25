@@ -4,7 +4,7 @@
 // it, what it marks, its sessions with what they do now, and what is not as it
 // was in the text before.
 
-import type { VoiceBoard, VoicePlan, VoicePlanStep } from '../../common/ipc/voice-plan-api';
+import type { VoiceBoard, VoicePlan, VoicePlanStep, VoicePlanWhere } from '../../common/ipc/voice-plan-api';
 import { present } from '../../common/present';
 import type { PlanContent, PlanStep } from '../manage/plan-content';
 import type { PlanView } from '../manage/plan-proposals';
@@ -16,6 +16,8 @@ export interface StepsNow {
   noteOf: (key: string) => string;
   /** Why the steps that use the screen are the user's; '' when they need not be. */
   whyNoScreen: () => string;
+  /** What the user can be shown of a step on the window of its app; null for nothing. */
+  whereOf: (stepId: string) => VoicePlanWhere | null;
   /** The sessions of a step that started, by the ids they have now. */
   startedFor: (key: string) => readonly { sessionId: string }[];
   stateOf: (sessionId: string) => string;
@@ -41,7 +43,7 @@ export function boardPlan(plan: PlanView, before: PlanContent | null, now: Steps
     const started = now.startedFor(key);
     return {
       id: step.id, text: step.text, marks: step.marks, apps: step.apps, never: neverOf(step.apps), state, isYours, isNew: had !== undefined && !had.includes(saysOf(step)),
-      note: now.noteOf(key) || (isYours ? noteOn(plan, step, whyNoScreen) : ''),
+      note: now.noteOf(key) || (isYours ? noteOn(plan, step, whyNoScreen) : ''), where: isYours ? now.whereOf(step.id) : null,
       sessions: step.sessions.map(({ details }, index) => {
         const sessionId = started[index]?.sessionId ?? null;
         return { details, sessionId, state: sessionId && now.stateOf(sessionId) };

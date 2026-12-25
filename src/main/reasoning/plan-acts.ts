@@ -6,12 +6,14 @@
 
 import type { VoicePlanAct } from '../../common/ipc/voice-plan-api';
 import type { Exact, Mode, PlanProposals } from '../manage/plan-proposals';
+import type { ShowWhere } from '../show-where/show-where';
 import type { Began, Board } from './board';
 import type { PlanWork } from './plan-work';
 
 export interface PlanActsDeps {
   board: Pick<Board, 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
   work: Pick<PlanWork, 'stepDone' | 'tryAgain'>;
+  where: Pick<ShowWhere, 'show'>;
   plans: Pick<PlanProposals, 'approve' | 'removeStep' | 'stop' | 'pause' | 'resume'>;
   /** Shows a session to the user; false when it could not. */
   openSession: (sessionId: string) => Promise<boolean>;
@@ -61,6 +63,7 @@ export class PlanActs {
     pause: () => said(this.#deps.plans.pause()),
     resume: () => said(this.#deps.plans.resume()),
     'step-done': ({ plan, stepId }) => said(this.#deps.work.stepDone(plan, stepId)),
+    'show-where': asked => this.#deps.where.show(asked),
     'try-again': () => said(this.#deps.work.tryAgain()),
     'open-session': async ({ sessionId }) => ((await this.#deps.openSession(sessionId)) ? '' : 'The session could not be shown now.'),
   };

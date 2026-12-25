@@ -36,7 +36,7 @@ const exactIn = (value: unknown): Exact => {
 };
 
 const ALONE = new Set<unknown>(['explain-all', 'stop', 'pause', 'resume', 'try-again', 'cancel-thinking', 'think-again'] satisfies VoicePlanAct['act'][]);
-const isAlone = (act: unknown): act is Exclude<VoicePlanAct['act'], 'remove-step' | 'step-done' | 'explain' | 'think-with' | 'change' | 'open-session'> => ALONE.has(act);
+const isAlone = (act: unknown): act is Exclude<VoicePlanAct['act'], 'remove-step' | 'step-done' | 'show-where' | 'explain' | 'think-with' | 'change' | 'open-session'> => ALONE.has(act);
 
 const textIn = (value: unknown): string => (typeof value === 'string' ? value.trim().slice(0, MAX_CHARS) : '');
 
@@ -46,12 +46,20 @@ function onStepIn(act: 'remove-step' | 'step-done', { plan, stepId }: Record<str
   return id ? { act, plan: exactIn(plan), stepId: id } : null;
 }
 
+/** A look, by whom the page says that the user read. */
+function whereIn(fields: Record<string, unknown>): VoicePlanAct | null {
+  const [id, app] = [textIn(fields.stepId), textIn(fields.app)];
+  const goesTo = fields.goesTo === null ? null : textIn(fields.goesTo);
+  return id && app && goesTo !== '' ? { act: 'show-where', plan: exactIn(fields.plan), stepId: id, app, goesTo } : null;
+}
+
 /** One of the acts with all it takes, or null. */
 export function actIn(value: unknown): VoicePlanAct | null {
   const fields = fieldsOf(value);
   const { act, step, provider, sessionId, wanted } = fields;
   if (isAlone(act)) return { act };
   if (act === 'remove-step' || act === 'step-done') return onStepIn(act, fields);
+  if (act === 'show-where') return whereIn(fields);
   if (act === 'explain') return Number.isInteger(step) ? { act, step: Number(step) } : null;
   const text = textIn({ 'think-with': provider, 'open-session': sessionId, change: wanted }[String(act)]);
   if (!text) return null;

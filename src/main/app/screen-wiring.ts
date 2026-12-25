@@ -80,6 +80,10 @@ class ScreenAccess {
     this.keys.release();
   };
 
+  isOpenTo(sessionId: string): boolean {
+    return this.consents.hasSome(sessionId);
+  }
+
   hear(channel: string, [first, second]: unknown[]): void {
     if (channel === 'confirmations-changed' && isList(first) && first.length) this.looks.clearMarks();
     if (channel === 'global-settings-changed' && !this.isOn()) this.turnOff();
@@ -137,11 +141,18 @@ class ScreenAccess {
   }
 }
 
-export function createScreen(deps: ScreenDeps): void {
+/** What the rest of the app may know of it. */
+export interface ScreenOfApp {
+  /** Whether this session, by the id it has now, may see something of the screen: no phone writes in it meanwhile. */
+  isOpenTo: (sessionId: string) => boolean;
+}
+
+export function createScreen(deps: ScreenDeps): ScreenOfApp {
   const access = new ScreenAccess(deps);
   const { electron: { powerMonitor }, sessionTools, addSink } = deps;
   powerMonitor.on('lock-screen', access.stop);
   powerMonitor.on('suspend', access.stop);
   addSink((channel, args) => { access.hear(channel, args); });
   sessionTools.serveScreen(access.tools);
+  return { isOpenTo: id => access.isOpenTo(id) };
 }

@@ -32,7 +32,12 @@ export class Consents {
 
   /** Whether there is any that still lasts. */
   get isAny(): boolean {
-    return [...this.given.values()].some(own => [...own.values()].some(until => this.now() < until));
+    return [...this.given.keys()].some(id => this.hasSome(id));
+  }
+
+  /** Whether this session may look at anything. */
+  hasSome(sessionId: string): boolean {
+    return [...this.given.get(sessionId)?.values() ?? []].some(until => this.now() < until);
   }
 
   give(sessionId: string, app: string, minutes = CONSENT_MINUTES): void {

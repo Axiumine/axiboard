@@ -35,7 +35,7 @@ function world({ platform = 'linux', macProgram } = {}) {
   const confirmations = new Confirmations({ changed: (open) => { for (const sink of sinks) sink('confirmations-changed', [open]); } });
   const db = { getSetting: () => state.settings, getMeta: () => null, getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) };
   let tools;
-  createScreen({
+  const screen = createScreen({
     isBoardAsking: () => state.isBoardAsking, platform, arch: 'x64', env: { XDG_SESSION_TYPE: 'x11' }, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
     run: () => { state.asks = (state.asks ?? 0) + 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}),
     electron: {
@@ -75,7 +75,7 @@ function world({ platform = 'linux', macProgram } = {}) {
     return shot;
   };
   const drawnNow = () => windows.filter(({ isGone }) => !isGone).length;
-  return { state, held, forked, powerMonitor, call, tell, draw, drawnNow, tools, confirmations };
+  return { state, held, forked, powerMonitor, call, tell, draw, drawnNow, tools, confirmations, screen };
 }
 
 test.beforeEach((t) => { t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); });
@@ -156,6 +156,17 @@ test('a session that ends takes its yes and its images with it, and one that cha
   assert.equal((await app.call('look_at_screen', {}, 's2')).asked, 1);
   app.tell('cli-busy-state', 's2', true);
   assert.equal((await app.call('look_at_screen', {}, 's2')).asked, 0);
+});
+
+test('the app knows which session may look now: by the id it has, until its yes ends', async () => {
+  const app = world();
+  assert.equal(app.screen.isOpenTo('s1'), false);
+  await app.draw();
+  assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [true, false]);
+  app.tell('session-forked', 's1', 's2');
+  assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [false, true]);
+  app.held.get('Control+Shift+Backspace')();
+  assert.equal(app.screen.isOpenTo('s2'), false);
 });
 
 test('a session that is forked keeps them too', async () => {

@@ -575,13 +575,17 @@ jobs:
       # does not load, and the app stops at launch (node-pty only reports
       # that its prebuild is missing). The Linux app runs on glibc 2.34 and
       # later (Ubuntu 22.04, Debian 12, Fedora 35), with the libstdc++ those
-      # came with; a module that needs more stops the build here instead.
+      # came with; a module that needs more stops the build here instead. The
+      # libraries a module opens by itself are held to the same: dictation has
+      # libtranscribe.so, and beside it one for each kind of processor.
       - name: Linux native modules run on glibc 2.34 and GCC 11's libstdc++
         if: runner.os == 'Linux'
         run: |
           shopt -s globstar nullglob
           mods=(dist/linux*-unpacked/resources/app.asar.unpacked/**/*.node)
           [ ${#mods[@]} -gt 0 ] || { echo "::error::No native module found in the Linux app."; exit 1; }
+          libs=(dist/linux*-unpacked/resources/app.asar.unpacked/**/*.so{,.*})
+          case " ${libs[*]} " in */libtranscribe.so\ *) ;; *) echo "::error::No library of the dictation found in the Linux app."; exit 1 ;; esac
           status=0
           # hold <module> <library> <prefix of its versions> <the newest one allowed>
           hold() {
@@ -592,7 +596,7 @@ jobs:
               status=1
             fi
           }
-          for mod in "${mods[@]}"; do
+          for mod in "${mods[@]}" "${libs[@]}"; do
             # node-pty also carries its Mac and Windows prebuilds.
             case "$(file -b "$mod")" in ELF*) ;; *) continue ;; esac
             hold "$mod" glibc GLIBC 2.34

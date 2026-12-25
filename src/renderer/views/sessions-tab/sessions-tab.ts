@@ -144,7 +144,7 @@ const showSessionNow = (sessionId: string): void => { showSession(sessionId); };
 
 export const SESSIONS_TAB_MODES: readonly SessionsTabMode[] = ['chat', 'terminal', 'cards'];
 // The buttons of the session in focus that live in the bar while it shows, in their order.
-export const SESSIONS_BAR_SESSION_BUTTONS = ['command-catalog-btn', 'prompt-improver-btn'];
+export const SESSIONS_BAR_SESSION_BUTTONS = ['dictate-control', 'command-catalog-btn', 'prompt-improver-btn'];
 
 export const sessionsTab: SessionsTabState = {
   modes: new Map(),

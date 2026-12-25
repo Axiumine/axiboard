@@ -54,7 +54,7 @@ npm run typecheck
 npm run build:mac        # or build:win, build:linux; macOS builds are ad-hoc signed unless CSC_LINK holds a Developer ID (docs/guide.md, Code signing)
 ```
 
-A macOS or Linux build also compiles git-mq, the program of the merge queue, so it needs Rust ([rustup](https://rustup.rs)) and, for `build:linux`, the target of each arch it builds, added once: `rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl`. `AXIBOARD_SKIP_GIT_MQ=1` builds without it. More in [docs/guide.md](docs/guide.md#building).
+A macOS or Linux build also compiles git-mq, the program of the merge queue, so it needs Rust ([rustup](https://rustup.rs)) and, for `build:linux`, the target of each arch it builds, added once: `rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl`. `AXIBOARD_SKIP_GIT_MQ=1` builds without it. A macOS build compiles the program that sees the screen too, so it needs Xcode's command line tools (`xcode-select --install`); `AXIBOARD_SKIP_SCREEN=1` builds without it. More in [docs/guide.md](docs/guide.md#building).
 
 The app keeps its data in `~/.axiboard` and its projects in `~/Axiboard`.
 

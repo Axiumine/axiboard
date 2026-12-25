@@ -111,8 +111,10 @@ test('an app has an id of its own where a session\'s goes, and its name where th
   assert.equal(clientIdOf('c1'), 'client:c1');
   assert.deepEqual(['client:c1', 'c1', null, 5].map(isClientId), [true, false, false, false]);
   assert.deepEqual(['client:c1', 'client:gone', 'c1', null].map(clientName), ['Claude web', 'An app outside Axiboard', null, null]);
-  assert.deepEqual(startedFrom('client:c1'), { launchedFrom: 'Claude web' });
-  assert.deepEqual([startedFrom('s1'), startedFrom(null)], [{}, {}]);
+  assert.deepEqual(startedFrom('client:c1'), { launchedBy: 'client:c1', launchedFrom: 'Claude web' });
+  assert.deepEqual([startedFrom('s1'), startedFrom(null), startedFrom('')], [{ launchedBy: 's1' }, { launchedBy: null }, { launchedBy: null }]);
+  assert.deepEqual([startedFrom('user:phone'), startedFrom('user:voice')], [{ launchedBy: null, origin: 'phone' }, { launchedBy: null, origin: 'voice' }], 'the user, from elsewhere than the window');
+  assert.deepEqual(startedFrom('user:watch'), { launchedBy: null }, 'an origin of a newer version is still the user');
 });
 
 test('a session is an app\'s by its launch, or by what was kept of it', () => {

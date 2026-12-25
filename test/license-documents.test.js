@@ -48,7 +48,7 @@ test('every document is found where the packed app of each system has it', (t) =
     const { docs } = documents(t, { platform, files });
     const list = docs.list();
     assert.deepEqual(list.filter(d => !d.available), [], platform);
-    assert.equal(list.length, files.length, `${platform}: a file no document shows, or the other way round`);
+    assert.equal(list.filter(d => d.id !== 'speech-models').length, files.length, `${platform}: a file no document shows, or the other way round`);
     const texts = list.filter(d => d.kind === 'text').map(d => docs.read(d.id).text);
     assert.equal(new Set(texts).size, texts.length, `${platform}: two documents show one file`);
   }
@@ -67,6 +67,14 @@ test('the list starts with the app\'s own licence, and tells the window no path'
   assert.deepEqual(docs.list().slice(0, 2).map(d => d.id), ['product', 'third-party']);
   assert.equal(docs.list()[0].title, 'Axiboard');
   assert.ok(!JSON.stringify(docs.list()).includes(root));
+});
+
+test('the speech models, which the app downloads and does not carry, have their credits in the app itself', (t) => {
+  const { docs } = documents(t, { packaged: false });
+  assert.deepEqual(docs.list().find(d => d.id === 'speech-models'), { id: 'speech-models', title: 'Speech models', kind: 'text', available: true });
+  assert.match(docs.read('speech-models').text, /Parakeet Ultra\nLicense: CC-BY-4\.0/);
+  const arm = documents(t, { platform: 'win32', arch: 'arm64' });
+  assert.ok(arm.docs.list().every(d => d.id !== 'speech-models'), 'Windows on Arm has no dictation');
 });
 
 test('there is no herdr-core in the app for Windows on Arm, so none of its documents', (t) => {

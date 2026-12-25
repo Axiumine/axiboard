@@ -118,6 +118,16 @@ export function knowledgeChangedKeys(payload: unknown): string[][] {
   return [['knowledge'], ['knowledge-data'], ['knowledge-config'], ['knowledge-binary']];
 }
 
+/** The computer's speech engines, and whether one is there to dictate with. */
+const SPEECH_KEYS = [['speech'], ['dictation']];
+
+/** What to read again when the computer's settings changed: which engine and which model are in use are two of them. */
+export function settingsChangedKeys(change: unknown): string[][] {
+  const changed = (change as { changed?: unknown } | undefined)?.changed;
+  const isOfVoice = Array.isArray(changed) && changed.some((key) => String(key).startsWith('voice'));
+  return [['global-settings'], ...(isOfVoice ? [...SPEECH_KEYS, ['local-model']] : [])];
+}
+
 /** The query a factory-changed event reads again (remote-factory.ts): the project's, or every project's without an id. */
 export function factoryChangedKey(payload: unknown): string[] {
   return typeof payload === 'string' && payload ? ['factory', payload] : ['factory'];
@@ -264,7 +274,17 @@ export const useConnection = create<ConnectionStore>((set, get) => {
         if (event === 'global-settings-changed') {
           // Changed on the computer, by another phone or by this one (remote-settings.js).
           // The event carries the stored settings, not the values in force: read those again.
-          queryClient.invalidateQueries({ queryKey: ['global-settings'] });
+          for (const queryKey of settingsChangedKeys(args[0])) void queryClient.invalidateQueries({ queryKey });
+          return;
+        }
+        if (event === 'voice-changed') {
+          // It hears, thinks or does something else, or its plan is at another step.
+          void queryClient.invalidateQueries({ queryKey: ['voice'] });
+          return;
+        }
+        if (event === 'speech-changed') {
+          // A speech engine is on its way, came, was chosen or deleted, on the computer or from another device.
+          for (const queryKey of SPEECH_KEYS) void queryClient.invalidateQueries({ queryKey });
           return;
         }
         if (event === 'notifications-changed') {

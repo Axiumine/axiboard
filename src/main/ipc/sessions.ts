@@ -17,6 +17,7 @@ import type { BrowserWindow, IpcMainEvent } from 'electron';
 import type { MessageSearch } from '../message-search';
 import type { MessageWindowDb, MessageWindowOptions, MessageWindowRow, MessageWindows } from '../message-windows';
 import type { SideQuestionEntry } from '../side-questions';
+import type { TrustedLaunch } from '../remote-launch';
 import type { TranscriptReads } from '../transcript-reads';
 import type Database from 'better-sqlite3';
 import { register as registerSessionLaunches } from './session-launches';
@@ -68,7 +69,8 @@ export interface SessionsDeps {
   searchByType(type: unknown, query: unknown, limit: number, titleOnly: boolean): unknown;
   sideQuestions(sessionId: string): SideQuestionEntry[];
   sessionAlerts: { noticesChanged(notices: unknown): void; refresh(): void };
-  sessionLauncher: { launch(spec: object): unknown };
+  /** For a paired device alone (remote-api.ts): the window opens its sessions with open-terminal. */
+  sessionLauncher: { launch(spec: object, trusted: TrustedLaunch): unknown };
   sessionNotices: { publish(notices: unknown): void };
   sessionsReady: Promise<unknown>;
   sessionStates(activeSessions: Map<string, ActiveSession>): unknown;
@@ -265,7 +267,7 @@ export function register(ipcMain: IpcMainLike, ctx: SessionsDeps): void {
     sessionAlerts.refresh();
   });
 
-  ipcMain.handle('launch-session', (_event: unknown, spec: object | null | undefined) => ctx.sessionLauncher.launch(spec || {}));
+  ipcMain.handle('launch-session', (_event: unknown, spec: object | null | undefined) => ctx.sessionLauncher.launch(spec || {}, { origin: 'phone' }));
 
   // --- IPC: archive-session ---
   ipcMain.handle('archive-session', (_event: unknown, sessionId: string, archived: unknown) => {

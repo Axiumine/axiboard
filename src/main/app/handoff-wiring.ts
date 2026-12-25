@@ -20,7 +20,7 @@ import { conversationOf, headOf, MESSAGES_MAX } from '../handoff/prompt';
 import type { IpcMainLike, Wrappers } from '../ipc/handler-types';
 import { getHandler } from '../ipc-registry';
 import type { DbModule } from '../main-types';
-import { CLI_NAMES } from '../session-control';
+import { CLI_NAMES } from '../session-starts';
 import type { TranscriptReads } from '../transcript-reads';
 import { offerContinuation, type ContinuationDeps } from '../remote-handoff';
 import { messagesOf } from '../turn-text';

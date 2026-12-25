@@ -115,7 +115,7 @@ test('opening the page again stops following for the one it replaces', async () 
   const opened = await open();
   expect(on.off).not.toHaveBeenCalled();
   await act(() => opened.openSettingsViewer('global'));
-  expect(on.off).toHaveBeenCalledTimes(1);
+  expect(on.off).toHaveBeenCalledTimes(3); // the page's, and those of its sections Who does the work and Voice
 });
 
 test('the IDE emulation notice, and a follower event that arrives after the page was left', async () => {

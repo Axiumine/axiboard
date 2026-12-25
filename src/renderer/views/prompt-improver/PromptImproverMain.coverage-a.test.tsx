@@ -137,6 +137,45 @@ describe('typing the prompt into a session', () => {
     expect(focused).toEqual(['s1']);
   });
 
+  test('what is dictated is typed and followed by a space, and moves neither the page nor the focus', () => {
+    open();
+    app.activeSessionId = 's2';
+    expect(applyToSession(request({ how: 'dictate', text: 'Fix the test.' }))).toEqual({ ok: true });
+    expect(sendInput).toHaveBeenCalledWith('s1', 'Fix the test. ');
+    expect([shown, focused]).toEqual([[], []]);
+  });
+
+  test('what is dictated is never the answer to a question or a menu', () => {
+    open();
+    state = 'attention';
+    expect(applyToSession(request({ how: 'dictate', text: '1' })).error).toBe('The CLI is waiting for your answer.');
+    state = 'idle';
+    open(['Do you trust this folder?', '❯ 1. Yes', '  2. No']);
+    expect(applyToSession(request({ how: 'dictate', text: '1' })).error).toContain('not its prompt');
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
+  test('what is at the prompt is told without a key typed, and only one that is there and empty is ok', () => {
+    const look = () => applyToSession(request({ how: 'look', text: '' }));
+    expect(look()).toEqual({ ok: false, error: 'unread' });
+    open(['─'.repeat(40), '❯ ', '─'.repeat(40)]);
+    expect(look()).toEqual({ ok: true });
+    Object.assign(openSessions.get('s1') ?? {}, { closed: true });
+    expect(look()).toEqual({ ok: false, error: 'unread' });
+    open();
+    expect(look()).toEqual({ ok: false, error: 'draft' });
+    open(['Do you trust this folder?', '❯ 1. Yes', '  2. No']);
+    expect(look()).toEqual({ ok: false, error: 'none' });
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
+  test('nothing is dictated where the screen cannot be read', () => {
+    open();
+    Object.assign(openSessions.get('s1') ?? {}, { shadow: true });
+    expect(applyToSession(request({ how: 'dictate', text: '1' })).error).toContain('could not be read');
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
   test('the session already in front is not shown again', () => {
     open();
     applyToSession(request());

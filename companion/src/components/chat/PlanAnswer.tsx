@@ -33,7 +33,7 @@ export function PlanAnswer() {
   if (sent) return <View style={styles.actions}><Button label="Sent" onPress={() => {}} primary disabled /></View>;
   return (
     <>
-      {failed ? <NotSent /> : null}
+      {failed ? <NotSent why={failed} /> : null}
       {changing ? <AnswerField label="What to change in the plan" placeholder="Tell Claude what to change" value={text} onChange={setText} tall /> : null}
       <View style={styles.actions}>
         {changing

@@ -24,6 +24,11 @@ export interface Launch {
 
 /** One run through the shell. */
 export interface ShellRun extends Omit<RunSpec, 'env'> {
+  /**
+   * The command as the user would type it, in place of `binary` and `args`: the shell reads the program's name itself, so
+   * an alias or a function of it counts, as when a session starts (open-terminal.ts). Never with a text from outside.
+   */
+  typed?: string;
   stdin?: string;
   cwd?: string;
   env?: NodeJS.ProcessEnv;
@@ -68,11 +73,12 @@ function launchOf(launch: Launch | null | undefined): Required<Launch> {
 }
 
 /** The shell of a run, and what it is given to run. */
-function commandOf({ binary, args, launch }: ShellRun): { shell: string; argv: string[] } {
+function commandOf({ binary, args, typed, launch }: ShellRun): { shell: string; argv: string[] } {
   const { shell, extraArgs, envFiles, accountPrefix } = launchOf(launch);
-  let cmd = quoteArgvForShell(shell, [binary, ...args]);
-  if (isPosixShell(shell)) cmd = `${envSourcePrefix(shell, envFiles)}${accountPrefix}exec ${cmd}`;
-  return { shell, argv: shellArgs(shell, cmd, extraArgs) };
+  const isPosix = isPosixShell(shell);
+  const before = isPosix ? `${envSourcePrefix(shell, envFiles)}${accountPrefix}` : '';
+  const cmd = typed ?? `${isPosix ? 'exec ' : ''}${quoteArgvForShell(shell, [binary, ...args])}`;
+  return { shell, argv: shellArgs(shell, before + cmd, extraArgs) };
 }
 
 /**

@@ -5,7 +5,7 @@
 // state the IPC domains (ipc/*) and the app's parts (app/*) read through getters, and the
 // helpers that stayed here. Modules are required, so that they load in this order and
 // when they are needed; only types, Node's own modules and helpers that do nothing at load are imported.
-import { execFile, spawn } from 'child_process';
+import { execFile, spawn } from 'child_process'; import { promisify } from 'util';
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -19,9 +19,8 @@ import type { HcEngine } from './hc-engine';
 import type { ClientHandle } from './remote-server';
 import type { Harness } from './harnesses/types';
 import type { MemoriesAnswer } from '../../shared/src/remote/dto-files';
-import { createActivity } from './app/activity-wiring';
-import { createExternalApps } from './app/external-apps-wiring';
-import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
+import { createActivity } from './app/activity-wiring'; import { createVoice } from './app/voice-wiring'; import { createScreen } from './app/screen-wiring'; import { createScreenControl } from './app/screen-control-wiring'; import { offerDictation } from './remote-dictation'; import { createExternalApps } from './app/external-apps-wiring';
+import { createInstallation } from './app/installation-wiring'; import { createMaintenance } from './app/maintenance-wiring'; import { removeSideAnswersHooks } from './claude-hook-settings'; import { isTestPackage } from './test-package'; import { closeDeviceDashboards } from './remote-merge-queue-dashboard'; import { deviceDownloadsGone, purgeDownloads } from './remote-downloads'; import './remote-genui'; import './remote-squad'; import { createMergeQueue } from './app/merge-queue-wiring'; import { createOverview } from './app/overview-wiring'; import { forgeIpc } from './forge-answers'; import { startingFromTarget } from './merge-queue/start-point';
 import { backgroundThrottle, trackPageLoad, WINDOW_OPEN_SCRIPT } from './app/main-page';
 import { logLoad } from './app/page-load';
 import { PlaceAsker } from './app/place-asker';
@@ -31,7 +30,7 @@ import { attempt, runStartup, runSteps } from './app/steps';
 type OpenedFilesState = ReturnType<typeof import('./opened-files').normalizeOpenedFiles>;
 import type { AlertValues, CatalogScanner, CbmClientModule, CbmLocatorModule, LauncherModule, NoticesModule, RegistryModule, ScheduleReaders, StatesModule, TunnelsModule, VersionsFor, WebPagesSetup, DbModule, ElectronMain, HarnessesModule, KnowledgeModule, LaunchErrorOptions, MainSession, ProcessOwner, ScheduleRunnerModule, SpawnPtyArgs, SessionIndexerModule } from './main-types';
 
-const { app, BrowserWindow, clipboard, dialog, ipcMain, Menu, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, screen, session: electronSession, shell, ShareMenu, webContents } = require('electron') as ElectronMain;
+const { app, BrowserWindow, clipboard, desktopCapturer, dialog, globalShortcut, ipcMain, Menu, nativeImage, nativeTheme, net, Notification, powerMonitor, powerSaveBlocker, protocol, screen, session: electronSession, shell, ShareMenu, systemPreferences, utilityProcess, webContents } = require('electron') as ElectronMain;
 // Capture every IPC handler as it is registered, so the remote-access server
 // can call the same functions. Must run before the first registration below.
 const { install: installIpcRegistry, getHandler }: RegistryModule = require('./ipc-registry');
@@ -675,8 +674,9 @@ require('./ipc/worktrees').register(ipcMain, { guarded, trustingNewFolders, crea
 const cbmLocator = require('./cbm-locator') as CbmLocatorModule;
 const { createCbmClient } = require('./cbm-client') as CbmClientModule;
 const knowledge = require('./knowledge') as KnowledgeModule;
+const configuredCbm = () => knowledge.globalSettings().binaryPath;
 const cbmClient = createCbmClient({
-  locate: cbmLocator.createCbmLocate({ configured: () => knowledge.globalSettings().binaryPath }),
+  locate: cbmLocator.createCbmLocate({ configured: configuredCbm }),
   env: () => buildPtyEnv(process.env),
   // CBM indexes the folder an MCP session starts in (auto_index). The app's own
   // session starts in the home folder, which CBM never indexes, so no graph of
@@ -1038,13 +1038,11 @@ const cliRunContext = (require('./app/cli-run-context') as import('./app/cli-run
   getMeta, isTokenVar, isWslShell, log, ownedSession, projects, resolveShell, transcripts,
 }));
 const newOpencodeId = () => getHarness('opencode').newSessionId();
+const hideSession = (id: string) => setArchived(id, 1); // of a question that the app itself asks a CLI
 const promptImprover = createPromptImprover({
   getSettings: () => (getSetting('global') || {}).promptImprover,
   getContext: cliRunContext,
-  newOpencodeId,
-  hideSession: (id) => setArchived(id, 1),
-  tmpDir: app.getPath('temp'),
-  log,
+  newOpencodeId, hideSession, tmpDir: app.getPath('temp'), log,
 });
 
 // Its handlers (ipc/prompt-improver.ts).
@@ -1061,7 +1059,7 @@ const installerStore = new InstallerStore(dbModule.database);
 const installerRunner = new InstallerRunner({
   store: installerStore, settings: () => installerSettings(getSetting), contextOf: cliRunContext, isCliEnabled: harnessEnabled, run: runThroughShell,
   changed: () => tellInstallers(installersDeps()), ended: (sessionId, installer, run) => userNotifications.send(sessionId, installNotice(installer, run)),
-  newOpencodeId, hideSession: (id) => setArchived(id, 1), tmpDir: app.getPath('temp'), log,
+  newOpencodeId, hideSession, tmpDir: app.getPath('temp'), log,
 });
 const installersDeps = (): import('./installers/types').InstallersDeps => ({
   store: installerStore, runner: installerRunner, getSetting, setSetting, emit, dialog, BrowserWindow, mainWindow,
@@ -1297,11 +1295,11 @@ const { UnsavedClose } = require('./app/unsaved-close') as import('./app/untitle
 const places = new PlaceAsker(ipcMain);
 /** The window a page is shown in. */
 const windowOfPage = (page: Electron.WebContents) => BrowserWindow.fromWebContents(page);
+const isPlace = (page: Electron.WebContents) => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page)));
 const unsavedClose = new UnsavedClose({
   app, dialog, drafts, mainWindow: () => mainWindow, windowOf: windowOfPage, stay: () => { appIsQuitting = false; appUpdates.installStopped(); }, ipcMain,
   untitled: new UntitledWindows(ipcMain, {
-    files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(),
-    isPlace: page => /^(session$|project-)/.test(String(windowPin.toolWindowKindOf(page))),
+    files: viewerWindows, dialog, places, mainWindow: () => mainWindow, isFor: shortcuts.isFor, projectsRoot: () => projects.projectsRoot(), isPlace,
   }),
 });
 
@@ -1328,12 +1326,12 @@ const { webWindows } = require('./app/web-window').createWebWindow(ipcMain, () =
 
 // --- The terminal's Commands palette in a window of its own (app/commands-window.ts) ---
 // Its sink and handler are added here; main.js's state is read when a page asks.
-const { commandsWindows } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths, mainWindow }));
+const { commandsWindows, insertInChat } = require('./app/commands-window').createCommandsWindow(ipcMain, addSink, () => ({ bringForward, createPageWindow, appPaths, mainWindow }));
 
 // The Improve prompt window in a window of its own (app/prompt-improver-window.ts),
 // for the session it was opened for (prompt-improver-windows.js). Its handlers
 // are registered here; main.js's state is read when it is used.
-require('./app/prompt-improver-window').createPromptImproverWindow(ipcMain, { createPromptImproverWindows, bringForward }, () => ({
+const { promptImproverWindows } = require('./app/prompt-improver-window').createPromptImproverWindow(ipcMain, { createPromptImproverWindows, bringForward }, () => ({
   createPageWindow, appPaths, sessionWindows, mainWindow,
 }));
 
@@ -1541,7 +1539,7 @@ const remoteLocalMethods = {
 };
 
 function remoteClientClosed(client: ClientHandle) {
-  sessionNotices.clientClosed(client); terminalFanout.detachClient(client); closeDeviceDashboards(client); deviceDownloadsGone(client);
+  sessionNotices.clientClosed(client); terminalFanout.detachClient(client); closeDeviceDashboards(client); deviceDownloadsGone(client); phoneDictations.clientClosed(client);
   for (const session of new Set(activeSessions.values())) releaseRemoteFit(session, client);
 }
 
@@ -1605,10 +1603,12 @@ function stopSessions() {
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 const externalApps = createExternalApps({ ipcMain, database: dbModule.database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
+const savedSettings = () => getSetting('global');
+const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, windows: { createPageWindow, toolWindowSettings }, reasoning: { contextOf: cliRunContext, run: runThroughShell, newOpencodeId, hideSession, tmpDir: app.getPath('temp'), isCliEnabled: harnessEnabled, getSetting, setSetting }, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess, listening: { app, BrowserWindow, screen, globalShortcut, powerMonitor, systemPreferences, session: electronSession, appPaths, platform: process.platform, env: process.env, addSink, getSettings: savedSettings, saveSettings: patch => settingsPatcher.patch('global', patch), sessionOf: id => activeSessions.get(id), inChat: insertInChat, inTerminal: request => promptImproverWindows.apply(request), notifications: userNotifications } }); const phoneDictations = offerDictation(voice.speech); const screenOfApp = createScreen({ platform: process.platform, arch: process.arch, env: process.env, electron: { BrowserWindow, desktopCapturer, globalShortcut, nativeImage, powerMonitor, screen, utilityProcess }, sessionTools, db: dbModule, addSink, run: promisify(execFile), log, isBoardAsking: () => voice.plans.current()?.state === 'proposed' }); const screenControl = createScreenControl({ app, BrowserWindow, display: screen, ipcMain, appPaths, platform: process.platform, screen: screenOfApp, voice, confirmations: sessionTools.host.app.confirmations, currentId: sessionControl.shared.live.currentId, getSettings: savedSettings, log }); // The voice's services (app/voice-wiring.ts), dictation for the phones, what sessions see of the screen (app/screen-wiring.ts), and Axiboard's own mouse and keyboard (app/screen-control-wiring.ts).
 const remoteServer = createRemoteServer({
   protocol: createRemoteProtocol(nacl),
   auth: remoteAuth,
-  api: createRemoteApi({ getHandler, localMethods: remoteLocalMethods }),
+  api: createRemoteApi({ getHandler, localMethods: remoteLocalMethods, isScreenOpenTo: id => screenControl.isOpenTo(activeSessions.get(id)?.realSessionId || id) }),
   log,
   appVersion: app.getVersion(),
   desktopName,
@@ -1650,7 +1650,7 @@ function remoteAccessStatus(status = remoteServer.status()) {
 // The server and the tunnels together, with the retry while the port is held
 // by another program (remote-access-run.ts).
 const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
-const startRemoteAccess = remoteRun.start;
+const startRemoteAccess = remoteRun.start; createInstallation(ipcMain, { wrappers: { guardedEvent }, shell, log, getSetting, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, userDataDir: app.getPath('userData'), terminalEngine: () => terminalEngineStatus, phoneAccess: remoteAccessStatus, configuredCbm, speech: voice.speech, systemPreferences }); // The check of the installation (app/installation-wiring.ts).
 
 async function setRemoteAccessEnabled(enabled: boolean) {
   setSetting('remoteAccess', { ...remoteAccessSettings(), enabled });
@@ -2052,7 +2052,7 @@ app.whenReady().then(() => runStartup(log, [
   ['preview pages', () => protocol.handle(PREVIEW_SCHEME, handlePreviewAssetRequest)],
   // A Terminal Theme chosen before the Theme setting covered the terminals becomes the Theme, once (app/start-theme.ts).
   ['theme', () => { require('./app/start-theme').applyStartTheme({ SettingsModel, getSetting, setSetting, windowTheme }); }],
-  ['web pages', () => webPage.setupWebPages({ app, session: electronSession, shell, clipboard, Menu, log })],
+  ['microphone', () => { voice.listening.start(); }], ['web pages', () => webPage.setupWebPages({ app, session: electronSession, shell, clipboard, Menu, log })],
   ['crashes', () => watchPages({ app, dialog, log, windowOf: windowOfPage, isQuitting: () => appIsQuitting })],
   ['menu', buildMenu],
   ['hidden project times', initializeHiddenProjectTimestamps],
@@ -2099,7 +2099,7 @@ app.on('before-quit', (event) => {
   runSteps(log, 'quit', [
     // The windows still open come back at the next start.
     ['open windows', freezeOpenWindows],
-    ['phone tunnels', () => remoteTunnels.stop()],
+    ['phone tunnels', () => remoteTunnels.stop()], ['microphone', () => { voice.listening.dispose(); }], ['dictation', () => voice.speech.dispose()], ['local model', voice.leaving.begin],
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
@@ -2117,11 +2117,11 @@ app.on('before-quit', (event) => {
 });
 
 // Close SQLite after all windows are closed to avoid "connection is not open" errors
-app.on('will-quit', () => {
+app.on('will-quit', event => voice.leaving.end(event, () => {
   runSteps(log, 'quit', [
     // A language server still there after its shutdown and exit messages goes now.
     ['language servers', () => lspManager.killAll()],
     ['Mercurial watches', vcs.stopWatches],
     ['database', () => { maintenance.beforeClosing(); closeDb(); }],
   ]);
-});
+}, () => app.exit()));

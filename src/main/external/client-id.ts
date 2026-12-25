@@ -4,6 +4,7 @@
 // session's id goes (shared/src/client-id.ts), and by its name where the user reads it.
 
 import { clientIdOf, idOfClient, isClientId } from '../../../shared/src/client-id';
+import { originOf, starterIdOf, type SessionOrigin } from '../../../shared/src/session-origin';
 import { fieldsOf } from '../../common/unknown-values';
 
 export { clientIdOf, isClientId };
@@ -25,10 +26,11 @@ export function clientName(id: unknown): string | null {
   return isClientId(id) ? names.of(idOfClient(id)) ?? REMOVED : null;
 }
 
-/** What a session's row says of the app that started it; nothing of any other session. */
-export function startedFrom(launchedBy: unknown): { launchedFrom?: string } {
+/** What a session's row says of its start: the session or the app that asked for it, with the app's name, or where the user did, when not in the window. */
+export function startedFrom(launchedBy: string | null | undefined): { launchedBy: string | null; launchedFrom?: string; origin?: SessionOrigin } {
   const name = clientName(launchedBy);
-  return name === null ? {} : { launchedFrom: name };
+  const origin = originOf(launchedBy);
+  return { launchedBy: starterIdOf(launchedBy), ...(name !== null && { launchedFrom: name }), ...(origin && { origin }) };
 }
 
 /**

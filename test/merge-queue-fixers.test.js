@@ -167,6 +167,8 @@ test('switch, limit, quota and a turned off CLI stop a fixer, and none of them c
   await refused(/turned off for this folder/);
   w.sessions.settings = { agentSessions: true, agentSessionsMaxRunning: 1 };
   w.sessions.open.set('child', w.repo.base);
+  w.sessions.open.set('from-phone', w.repo.base);
+  w.host.setSessionLaunch('from-phone', { launchedBy: 'user:phone' });
   w.host.setSessionLaunch('child', { launchedBy: 'someone' });
   await refused(/already running \(limit 1\)/);
   w.close('child');

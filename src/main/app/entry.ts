@@ -21,6 +21,8 @@ export interface EntryDeps {
 }
 
 export function runEntry({ app, dialog, log, process: proc, loadMain }: EntryDeps): void {
+  // Left alone, Node answers it by opening its inspector: any program of the user could then act as Axiboard, with the permissions they gave it.
+  if (app.isPackaged) proc.on('SIGUSR1', () => { /* Nothing opens. */ });
   const failStartup = installCrashGuard({ process: proc, app, dialog, log, logFile: () => log.transports.file.getFile().path });
   // A throw of any step ends the app and says why: left to the handlers, it would go on hidden, with no window.
   try {

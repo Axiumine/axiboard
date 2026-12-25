@@ -275,10 +275,9 @@ const ROWS = [
 
 const ALL_META = new Map([
   ['s1', { name: 'Named', starred: 1, starTint: 'red', pinRank: 2, projectId: 'pr', trackId: 'tr', formerTrackName: 'old', scheduleId: 'sc', scheduledAt: 123, launchedBy: 'boss', squadName: 'squad' }],
-  ['s2', { starred: 1, launchedBy: 'client:c1' }],
+  ['s2', { starred: 1, launchedBy: 'client:c1' }], ['s7', { launchedBy: 'user:phone' }],
   ['s3', { archived: 1 }],
-  ['term4', { name: 'Shell', starred: 1, starTint: 'blue', pinRank: 1 }],
-  ['live4', { archived: 1 }],
+  ['term4', { name: 'Shell', starred: 1, starTint: 'blue', pinRank: 1 }], ['live4', { archived: 1 }],
   ['live5', { projectId: 'meta-project', trackId: 'meta-track', launchedBy: 'client:c1' }],
 ]);
 
@@ -328,6 +327,7 @@ test('buildProjectsFromCache lists the sessions of the cache by project, what th
   assert.deepEqual([s2.sessionId, s2.starTint, s2.pinRank, s2.slug, s2.archived], ['s2', null, null, 'slug', 0]);
   const starting = sessionsOf(projects, '/work/zeta').find(({ sessionId }) => sessionId === 'live5');
   assert.deepEqual([s1, s2, starting].map(({ launchedFrom }) => launchedFrom), [undefined, 'An app outside Axiboard', 'An app outside Axiboard'], 'the app that started it, by its name');
+  assert.deepEqual(sessionsOf(projects, '/work/beta').map(({ sessionId, launchedBy, origin }) => [sessionId, launchedBy, origin]), [['s7', null, 'phone']], 'where the user started it from');
   assert.deepEqual([shell.sessionId, shell.type, shell.name, shell.starTint, shell.pinRank], ['term4', 'terminal', 'Shell', 'blue', 1]);
   assert.equal(sessionsOf(projects, '/work/alpha').length, 3, 'the archived session, and the one already listed, are left out');
 });

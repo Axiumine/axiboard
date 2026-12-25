@@ -12,6 +12,11 @@
 // keychain of the build, but picks from it only a certificate it can name: this one is picked here, by its team. Without
 // CSC_LINK the app is signed ad hoc, as any build made from the source: it runs, and does not replace itself.
 //
+// The microphone is an entitlement of the app and of Electron's helpers (build/entitlements.mac.app.plist): gh, glab,
+// herdr-core and the other programs in the app are signed without it (build/entitlements.mac.plist). The program that sees
+// the screen (mac/screen) has none at all (build/entitlements.mac.screen.plist): what the user lets it see is for it alone,
+// so no library may be put in it and no variable may change what it loads.
+//
 // Notarization asks for four things of everything in the app: the hardened runtime, a secure timestamp, the entitlements
 // and the Developer ID. Each nested program (gh, glab, herdr-core, node-pty's helper, better-sqlite3, Electron's
 // helpers) is signed with them one by one, by @electron/osx-sign. electron-builder sends the app to Apple and staples the
@@ -21,10 +26,12 @@ import { X509Certificate } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { createRequire } from 'node:module';
 import { basename } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 /** The Apple team of Axiboard's Developer ID: the identity of the app, whichever certificate of it signs. */
 export const TEAM = '8WSJPMPR2V';
 
+const SCREEN_ENTITLEMENTS = fileURLToPath(new URL('../build/entitlements.mac.screen.plist', import.meta.url));
 const SECURITY = '/usr/bin/security';
 const XCRUN = '/usr/bin/xcrun';
 
@@ -67,12 +74,35 @@ const signBundle = (options) => {
 };
 
 /**
- * @param {import('@electron/osx-sign').SignOptions} options what electron-builder would sign with
+ * What electron-builder would sign with, but for two: it knows only the app and "everything in it". Electron's helpers get
+ * the entitlements of the app, since a helper is what asks the system for the microphone; the program that sees the screen
+ * gets none, and the hardened runtime in any build.
+ * @param {import('@electron/osx-sign').SignOptions} options
+ * @returns {import('@electron/osx-sign').SignOptions}
+ */
+function eachAsItIs({ optionsForFile, ...options }) {
+  if (!optionsForFile) return options;
+  const name = basename(options.app, '.app');
+  const helpers = `${options.app}/Contents/Frameworks/${name} Helper`;
+  const screen = `${options.app}/Contents/Helpers/${name} Screen.app`;
+  return {
+    ...options,
+    optionsForFile: (file, about) => {
+      const given = optionsForFile(file, about);
+      if (file.startsWith(screen)) return { ...given, entitlements: SCREEN_ENTITLEMENTS, hardenedRuntime: true };
+      return file.startsWith(helpers) ? { ...given, entitlements: optionsForFile(options.app, about).entitlements } : given;
+    },
+  };
+}
+
+/**
+ * @param {import('@electron/osx-sign').SignOptions} planned what electron-builder would sign with
  * @param {unknown} [_packager]
  * @param {{ run?: Run, env?: Env, signApp?: (options: import('@electron/osx-sign').SignOptions) => Promise<void> }} [tools]
  * @returns {Promise<void>}
  */
-export async function sign(options, _packager, { run = execFileSync, env = process.env, signApp = signBundle } = {}) {
+export async function sign(planned, _packager, { run = execFileSync, env = process.env, signApp = signBundle } = {}) {
+  const options = eachAsItIs(planned);
   const { keychain, optionsForFile } = options;
   if (!keychain) {
     // Apple would reject an app that is not signed with the Developer ID, after minutes of waiting.

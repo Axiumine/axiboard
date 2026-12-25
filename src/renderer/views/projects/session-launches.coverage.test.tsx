@@ -76,6 +76,29 @@ describe('a session that an app outside Axiboard started', () => {
   });
 });
 
+describe('a session the user started from the phone or by voice', () => {
+  const session: PSession = { sessionId: 'far', summary: 'Fix it', launchedBy: null, origin: 'phone' };
+  const lead: PSession = { ...session, sessionId: 'lead', squadName: 'lead' };
+  const child: PSession = { sessionId: 'child', summary: 'Test it', launchedBy: 'lead', squadName: 'tester' };
+
+  test('its chip and its group say from where', () => {
+    const index = buildLaunchIndex([session]);
+    expect(launchChip(session, index)).toEqual({ text: '↳ phone', title: 'Started from the phone' });
+    expect(launchGroupOf(session, index)).toEqual({ key: 'user:phone', label: 'Started from the phone' });
+    const spoken: PSession = { ...session, origin: 'voice' };
+    expect(launchChip(spoken, index)).toEqual({ text: '↳ voice', title: 'Started by voice' });
+    expect(launchGroupOf(spoken, index)).toEqual({ key: 'user:voice', label: 'Started by voice' });
+  });
+
+  test('one that started others says how many, stays with them, and has its squad\'s messages', () => {
+    const { launches } = make();
+    const index = buildLaunchIndex([lead, child]);
+    expect(launchChip(lead, index)?.text).toBe('⇢ 1');
+    expect(launchGroupOf(lead, index)).toEqual({ key: 'lead', label: 'Fix it and the sessions it started' });
+    expect(launches.launchMenuItems(lead, index, vi.fn()).map(({ label }) => label)).toEqual(['Launched sessions', 'Squad messages']);
+  });
+});
+
 describe('a session that continues another one', () => {
   const next: PSession = { sessionId: 'next', summary: 'Carry on' };
 

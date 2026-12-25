@@ -64,9 +64,13 @@ type RemoteEvents = {
   'session-pull-requests-changed': [];
   /** A session was set aside or came back. Read them again. */
   'sessions-later-changed': [];
+  /** The speech engines of the computer, or a download of one, moved. Read them again. */
+  'speech-changed': [];
   'task-output': unknown[];
   'task-state-changed': unknown[];
   'terminal-notification': unknown[];
+  /** The voice of the computer is at something else, or its board is. Read it again. */
+  'voice-changed': [];
 };
 
 type RemoteEvent = keyof RemoteEvents;
@@ -127,9 +131,11 @@ const REMOTE_EVENTS = [
   'session-pull-requests-changed',
   'session-quiet',
   'sessions-later-changed',
+  'speech-changed',
   'task-output',
   'task-state-changed',
   'terminal-notification',
+  'voice-changed',
 ] as const satisfies readonly RemoteEvent[];
 
 // Every event is listed, and only events.

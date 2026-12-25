@@ -3,15 +3,12 @@
 // What a session changed in Axiboard with its tools: when, what, the values
 // before and after, and Undo for what can still be undone. The main process
 // writes the words and says why an undo is refused.
-import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
 import type { SessionChangeRow } from '../../../common/ipc/session-changes-api';
-import { useIpcEvent } from '../../state/useIpcEvent';
 import { FormDialog } from '../../ui/FormDialog';
 import { mountIsland, unmountIsland } from '../../app/mount';
 import { appendToPageBody } from '../../ui/overlay-target';
-
-interface Refusal { id: number; why: string }
+import { useSessionChanges } from './useSessionChanges';
 
 function Values({ sign, kind, lines }: Readonly<{ sign: string; kind: string; lines: string[] }>): ReactElement {
   return (
@@ -43,21 +40,8 @@ function Change({ row, refusal, busy, onUndo }: Readonly<{ row: SessionChangeRow
 }
 
 function SessionChangesDialog({ sessionId, title, onClose }: Readonly<{ sessionId: string; title: string; onClose: () => void }>): ReactElement | null {
-  const [rows, setRows] = useState<SessionChangeRow[] | null>(null);
-  const [refusal, setRefusal] = useState<Refusal | null>(null);
-  const [busy, setBusy] = useState(false);
-  const load = async (): Promise<void> => { setRows(await window.api.getSessionChanges(sessionId)); };
-  useEffect(() => { void load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps -- read once, when the dialog opens
-  useIpcEvent(window.api.onSessionChangesChanged, () => { void load(); });
-
+  const { rows, busy, refusal, undo } = useSessionChanges(sessionId);
   if (!rows) return null;
-  const undo = async (id: number): Promise<void> => {
-    setBusy(true);
-    const answer = await window.api.undoSessionChange(sessionId, id);
-    setRefusal(answer.ok ? null : { id, why: answer.error });
-    await load();
-    setBusy(false);
-  };
   return (
     <FormDialog title="Changes it made" className="agent-setup-dialog" primaryLabel="Close" singleButton onSubmit={onClose} onCancel={onClose}>
       <div className="agent-setup-project">{title}</div>

@@ -38,7 +38,9 @@
  "session-pull-requests-changed",
  "session-quiet",
  "sessions-later-changed",
+ "speech-changed",
  "task-output",
  "task-state-changed",
- "terminal-notification"
+ "terminal-notification",
+ "voice-changed"
 ]

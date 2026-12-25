@@ -420,7 +420,7 @@ printf '%s\\0' "$@"
       buildMenu: quiet, openLaunchFiles: quiet, initializeHiddenProjectTimestamps: quiet, startHarnessWatchers: quiet, ...require(P.file('src/main/app/steps.ts')),
       watchPages: quiet, scheduleClock: { start: quiet, stop: quiet }, mergeQueue: { start: quiet, stop: quiet }, importLegacySchedules: quiet, sweepCodeGraphsLater: quiet, remoteAccessSettings: () => ({ enabled: false }), searchFtsRecreated: false, appUpdates: { start: quiet }, factory: { start: quiet, stop: quiet }, stopsWithTheApp: session => !session.exited && !session.pty?.detach,
       unsavedClose: { mayQuit: () => true, hold: quiet }, appIsQuitting: false,
-      remoteTunnels: { stop: quiet }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
+      remoteTunnels: { stop: quiet }, voice: { speech: { dispose: quiet }, listening: { start: quiet, dispose: quiet }, leaving: { begin: quiet } }, remoteServer: { stop() { app.hooks.quitting?.(); } }, cbmClient: { stop: quiet }, lspManager: { stopAll: quiet },
       taskManager: { shutdown: quiet }, installerRunner: { stopAll: quiet }, sessionsReady: Promise.resolve(), processMonitor: { stopTree: async (_pid, stop) => { await stop(); return { ok: true }; } },
     });
     vm.runInContext(code, context);
@@ -2323,7 +2323,7 @@ inApp("a session that another one starts gets what the user's own start in the s
     .replace(/(?<![0-9a-f])[0-9a-f]{64}(?![0-9a-f])/g, '<hash>');
   const startOf = (app, id) => {
     const { file, args, cwd, env, labels } = app.started.at(-1);
-    const { launch: _theirs, ...options } = app.inputs.at(-1).options; // which session started it, and nothing else
+    const options = Object.fromEntries(Object.entries(app.inputs.at(-1).options).filter(([key]) => key !== 'launch' && key !== 'origin')); // but for who started it
     const mcpFile = path.join(mcpDir, `${id}.json`);
     return same(JSON.stringify({
       file, args, cwd, env, labels, options, cli: world.runCli(app.started.at(-1)).args,

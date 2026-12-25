@@ -1,19 +1,24 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, net, Notification, powerMonitor, protocol, safeStorage, screen, session, shell, systemPreferences, Tray, type IpcMainEvent, type IpcMainInvokeEvent, type MenuItemConstructorOptions } from 'electron';
 import { pathToFileURL } from 'node:url';
+import { promisify } from 'node:util';
 import { WebSocket } from 'ws';
 
+import { screenLock } from '../../../src/main/screen/lock';
 import { createSecretBoxFor, isReleaseBuild } from '../../../src/main/secret-box';
 import type { FileRef, MessageBox, ShellCommand, ShellNotification } from '../../src/shell/contract';
 import { APP_POLICY, APP_URL, bundleFile, isBundled, linkAmong, PAGE_POLICY, pathOfLink, SCHEME, typeOf, withBridge } from './addresses';
 import { CHANNEL, type ShellInfo, type SyncAnswer } from './channels';
 import { createFiles } from './files';
+import { watchLock } from './lock';
+import { MICROPHONE_SETTINGS, pagePermission } from './permissions';
 import { createSockets, type WsConstructor } from './sockets';
 import { createVault } from './vault';
 import { guardWebview, isBrowserUrl, isWebPageUrl, WEB_PARTITION, webPageMayLoad, webPagePermission } from './web-pages';
@@ -159,6 +164,7 @@ function start() {
     created.on('session-end', end);
     created.on('focus', () => send(view, CHANNEL.focus, true));
     created.on('blur', () => send(view, CHANNEL.focus, false));
+    created.on('minimize', () => send(view, CHANNEL.focus, false));
     contents.on('did-start-navigation', (details) => {
       // Loaded again (a new theme): what the last page held goes with it.
       if (!details.isMainFrame || details.isSameDocument) return;
@@ -215,10 +221,11 @@ function start() {
       }
       event.preventDefault();
       sayItStays();
+      const putAway = () => { created.hide(); send(view, CHANNEL.focus, false); };
       if (created.isFullScreen()) {
-        created.once('leave-full-screen', () => created.hide());
+        created.once('leave-full-screen', putAway);
         created.setFullScreen(false);
-      } else created.hide();
+      } else putAway();
     });
     created.on('closed', () => { if (main === view) main = null; });
   }
@@ -440,6 +447,10 @@ function start() {
     if (!isBrowserUrl(url)) throw new Error('This address cannot be opened');
     await shell.openExternal(url);
   });
+  handle(CHANNEL.microphoneSettings, async () => {
+    const settings = MICROPHONE_SETTINGS[platform];
+    if (settings) await shell.openExternal(settings);
+  });
 
   on(CHANNEL.ready, (view) => {
     view.ready = true;
@@ -563,14 +574,23 @@ function start() {
         return new Response('Not found', { status: 404 });
       }
     });
-    // The app's page: the camera (the pairing code) and the clipboard. GitHub's: less.
-    const isOwnPage = (contents: Electron.WebContents | null) => !!contents && views.has(contents.id);
-    const ownPermissions = new Set(['media', 'clipboard-read', 'clipboard-sanitized-write', 'fullscreen']);
+    // Behind a locked screen no window is in front, and no microphone stays open.
+    const tellFocus = (isLocked: boolean) => { for (const view of views.values()) send(view, CHANNEL.focus, !isLocked && view.window.isFocused()); };
+    const microphoneOpened = platform === 'linux'
+      ? watchLock({ isLocked: screenLock({ platform, env: process.env, powerMonitor, run: promisify(execFile) }), onChange: tellFocus })
+      : () => { /* macOS and Windows say it by themselves. */ };
+    powerMonitor.on('lock-screen', () => tellFocus(true));
+    powerMonitor.on('unlock-screen', () => tellFocus(false));
+    // The app's page: the camera, the microphone and the clipboard. GitHub's: less.
+    const isOwnPage = (contents: Electron.WebContents | null, isMainFrame: boolean) => !!contents && views.has(contents.id) && isMainFrame && isOurs(contents.getURL());
     session.defaultSession.setPermissionRequestHandler((contents, permission, callback, details) => {
-      const microphone = permission === 'media' && 'mediaTypes' in details && !!details.mediaTypes?.includes('audio');
-      callback(isOwnPage(contents) && ownPermissions.has(permission) && !microphone);
+      const allowed = pagePermission({ permission, isOwnPage: isOwnPage(contents, details.isMainFrame), ...('mediaTypes' in details && details.mediaTypes ? { mediaTypes: details.mediaTypes } : {}) });
+      if (allowed === 'ask-for-microphone') microphoneOpened();
+      // A Mac asks its user the first time, and never again.
+      if (allowed === 'ask-for-microphone' && platform === 'darwin') void systemPreferences.askForMediaAccess('microphone').then(callback, () => callback(false));
+      else callback(allowed !== 'no');
     });
-    session.defaultSession.setPermissionCheckHandler((contents, permission) => isOwnPage(contents) && ownPermissions.has(permission));
+    session.defaultSession.setPermissionCheckHandler((contents, permission, _origin, details) => pagePermission({ permission, isOwnPage: isOwnPage(contents, details.isMainFrame) }) !== 'no');
     const web = session.fromPartition(WEB_PARTITION);
     web.setPermissionRequestHandler((_contents, permission, callback) => callback(webPagePermission(permission)));
     web.setPermissionCheckHandler((_contents, permission) => webPagePermission(permission));

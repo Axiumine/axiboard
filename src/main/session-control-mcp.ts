@@ -27,7 +27,8 @@ import { finished } from 'stream';
 import { codeOf, fieldsOf } from '../common/unknown-values';
 import { listeningPort } from './listening-port';
 import type { ControlTokens } from './session-control-tokens';
-import type { SessionControl } from './session-control';
+import type { CallOutcome, SessionControl } from './session-control';
+import { ImageAnswer, imageResult, textResult, type ToolResult } from './tool-image';
 import { INSTRUCTIONS } from './session-control-tools';
 import type { Asker } from './merge-queue/session-bridge';
 
@@ -56,6 +57,8 @@ type RpcControl = Pick<SessionControl, 'call' | 'tools'> & {
   instructionsFor?: (asker: Asker) => Promise<string>;
   /** What is said in place of INSTRUCTIONS, which are for a session. */
   instructions?: (asker: Asker) => string;
+  /** Whether who calls may have an image: only a session does, never an app outside Axiboard. */
+  givesImages?: boolean;
 };
 
 export type RpcAnswer = { jsonrpc: '2.0'; id: unknown; result?: unknown; error?: RpcError };
@@ -104,6 +107,14 @@ function isToolCall(params: unknown): params is { name: string; arguments?: Reco
   return isObject(params) && typeof params.name === 'string' && (params.arguments === undefined || isObject(params.arguments));
 }
 
+/** What MCP gets of a call. */
+function resultOf(outcome: CallOutcome, givesImages: boolean): ToolResult {
+  if (!outcome.ok) return textResult(outcome.error, true);
+  // A tool that answers in words for the agent to read (show_ui, ui_reference) gives them as they are.
+  if ('text' in outcome) return textResult(outcome.text, false);
+  return outcome.value instanceof ImageAnswer ? imageResult(outcome.value, givesImages) : textResult(JSON.stringify(outcome.value), false);
+}
+
 /** What who connects is told of the tools. */
 async function instructionsOf(control: RpcControl, asker: () => Promise<Asker>): Promise<string> {
   if (control.instructions) return control.instructions(await asker());
@@ -123,10 +134,7 @@ async function instructionsOf(control: RpcControl, asker: () => Promise<Asker>):
 export function createRpcHandler({ control, log, appVersion }: { control: RpcControl; log: Logger; appVersion: string }) {
   async function callTool({ name, arguments: args = {} }: { name: string; arguments?: Record<string, unknown> }, { resolveCaller, signal }: RpcContext) {
     const caller = await resolveCaller();
-    const outcome = caller.ok ? await control.call(caller.callerId, name, args, { signal }) : caller;
-    // A tool that answers in words for the agent to read (show_ui, ui_reference) gives them as they are.
-    const text = !outcome.ok ? outcome.error : 'text' in outcome ? outcome.text : JSON.stringify(outcome.value);
-    return { content: [{ type: 'text', text }], isError: !outcome.ok };
+    return resultOf(caller.ok ? await control.call(caller.callerId, name, args, { signal }) : caller, control.givesImages ?? false);
   }
 
   /** Who asks what there is to use. */

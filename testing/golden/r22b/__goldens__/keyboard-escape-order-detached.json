@@ -21,6 +21,16 @@
           ]
         },
         {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
+        },
+        {
           "method": "publishSessionNotices",
           "args": [
             {

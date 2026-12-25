@@ -170,6 +170,23 @@ describe('insertFromElsewhere', () => {
     expect(takeChatFocus('s1')).toBe(true);
   });
 
+  test('what is dictated follows the draft on its line, and moves neither the page nor the focus', () => {
+    screenWith();
+    setChatDraft('s1', 'Fix the test. ');
+    const before = document.activeElement;
+    expect(insertFromElsewhere('s1', 'Then run it.', 'said')).toBe(true);
+    expect(getChatDraft('s1')).toBe('Fix the test. Then run it.');
+    expect(document.activeElement).toBe(before);
+    setChatDraft('s1', '');
+    document.body.innerHTML = '';
+    expect(insertFromElsewhere('s1', 'Fix it.', 'said')).toBe(false);
+    chatModeSource.holds = () => true;
+    chatModeSource.show = vi.fn();
+    expect(insertFromElsewhere('s1', 'Fix it.', 'said')).toBe(true);
+    expect(getChatDraft('s1')).toBe('Fix it.');
+    expect(chatModeSource.show).not.toHaveBeenCalled();
+  });
+
   test('a session not shown as a Chat is a no', () => {
     expect(insertFromElsewhere('s1', 'Install it', 'text')).toBe(false);
     expect(getChatDraft('s1')).toBe('');

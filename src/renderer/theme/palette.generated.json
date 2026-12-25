@@ -16,9 +16,14 @@
   "stopped-session.css",
   "sessions-tab.css",
   "pptx-preview.css",
+  "voice.css",
+  "voice-board.css",
   "chat.css",
   "genui.css",
-  "genui-dialog.css"
+  "genui-dialog.css",
+  "annotations.css",
+  "listening.css",
+  "screen-control.css"
  ],
  "variables": {
   "--axc-accent": {
@@ -821,6 +826,14 @@
    "kind": "plain",
    "text": "#ff5050"
   },
+  "--axc-plain-3fb950": {
+   "kind": "plain",
+   "text": "#3fb950"
+  },
+  "--axc-plain-f0b060": {
+   "kind": "plain",
+   "text": "#f0b060"
+  },
   "--axc-plain-00000099": {
    "kind": "plain",
    "text": "rgba(0,0,0,0.6)"
@@ -1549,10 +1562,6 @@
    "kind": "plain",
    "text": "#ff79c6"
   },
-  "--axc-plain-3fb950": {
-   "kind": "plain",
-   "text": "#3fb950"
-  },
   "--axc-plain-f5c518": {
    "kind": "plain",
    "text": "#f5c518"
@@ -1588,10 +1597,6 @@
   "--axc-plain-f0b0600d": {
    "kind": "plain",
    "text": "rgba(240,176,96,0.05)"
-  },
-  "--axc-plain-f0b060": {
-   "kind": "plain",
-   "text": "#f0b060"
   },
   "--axc-plain-c8c8d8": {
    "kind": "plain",
@@ -2205,6 +2210,10 @@
    "kind": "plain",
    "text": "#f1b1b1"
   },
+  "--axc-border-f08098": {
+   "kind": "border",
+   "text": "#f08098"
+  },
   "--axc-plain-8088ff": {
    "kind": "plain",
    "text": "#8088ff"
@@ -2244,6 +2253,10 @@
   "--axc-plain-00000073-2": {
    "kind": "plain",
    "text": "rgb(0 0 0 / 0.45)"
+  },
+  "--axc-plain-00000059-3": {
+   "kind": "plain",
+   "text": "rgba(0, 0, 0, 0.35)"
   }
  }
 }

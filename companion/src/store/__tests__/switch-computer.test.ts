@@ -16,6 +16,8 @@ jest.mock('expo-router', () => ({ get router() { return mockRouter; } }));
 jest.mock('@/files/download', () => ({ transferRunning: () => mockTransfer }));
 jest.mock('@/notes/panel', () => ({ closeNote: async () => mockNoteClosed }));
 jest.mock('@/overview/edit/leave', () => ({ leaveOverviews: async () => mockOverviewsLeft }));
+const mockCancel = jest.fn();
+jest.mock('@/dictation/dictation', () => ({ cancelDictation: () => mockCancel() }));
 jest.mock('@/store/connection', () => ({ useConnection: { getState: () => mockStore } }));
 
 /** Answers the next alert with its button `text`. */
@@ -36,6 +38,18 @@ test('the screens of the computer left behind close, then the other is used', as
   expect(await switchComputer('b')).toBe(true);
   expect(mockRouter.dismissAll).toHaveBeenCalled();
   expect(mockStore.switchTo).toHaveBeenCalledWith('b');
+});
+
+test('a dictation ends before the other computer is used: it could write in one of its sessions', async () => {
+  mockCancel.mockClear();
+  mockStore.switchTo.mockImplementationOnce(async () => { expect(mockCancel).toHaveBeenCalledTimes(1); });
+  await switchComputer('b');
+  expect(mockStore.switchTo).toHaveBeenCalled();
+  await forgetComputer('a');
+  expect(mockCancel).toHaveBeenCalledTimes(2);
+  mockNoteClosed = false;
+  await switchComputer('b');
+  expect(mockCancel).toHaveBeenCalledTimes(2);
 });
 
 test('not while a file is on its way: its pieces would go to the other computer', async () => {

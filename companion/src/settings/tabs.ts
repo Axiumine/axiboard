@@ -4,7 +4,7 @@ import { PHONE_TABS, isFieldShown } from '@axiboard/shared/settings-model';
 import { computerHas, fieldsFor, type CatalogTabKey } from './model';
 import type { GlobalSettingsInfo } from './types';
 
-export type PhoneSettingsTab = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver';
+export type PhoneSettingsTab = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'voice' | 'editor' | 'knowledge' | 'improver';
 
 /** The catalog's tabs every computer with the global settings has: they show while the settings are being read. */
 const ALWAYS_THERE: ReadonlySet<CatalogTabKey> = new Set(['application', 'notifications', 'agents', 'editor']);
@@ -12,7 +12,7 @@ const ALWAYS_THERE: ReadonlySet<CatalogTabKey> = new Set(['application', 'notifi
 /**
  * The tabs the phone's Settings shows for the paired computer: Computer is the
  * phone's own and always there; the desktop's Application, Notifications, Features,
- * Agents and Editor need a computer that offers the global settings, Node Knowledge
+ * Agents, Voice and Editor need a computer that offers the global settings, Node Knowledge
  * one that offers the knowledge config, and Prompt Improver one that has the improver.
  * A tab of the global settings also needs, in `info` (the settings as read), at least
  * one setting the computer has: a tab added later does not show for an older computer.
@@ -26,6 +26,7 @@ export function settingsTabs(caps: { global: boolean; knowledge: boolean; improv
       case 'notifications':
       case 'features':
       case 'agents':
+      case 'voice':
       case 'editor': return caps.global && (info ? hasRows(key, info) : ALWAYS_THERE.has(key));
       case 'knowledge': return caps.knowledge;
       case 'improver': return caps.improver;

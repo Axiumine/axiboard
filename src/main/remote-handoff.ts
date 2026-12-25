@@ -38,7 +38,7 @@ async function start(deps: ContinuationDeps, sessionId: string, { runtime, optio
     mode: 'new', runtime, options: own, projectPath: plan.projectPath,
     ...(plan.projectId ? { projectId: plan.projectId } : {}), ...(plan.trackId ? { trackId: plan.trackId } : {}),
     initialPrompt: composeContinuationPrompt(plan.head, instructions),
-  }, { continueFrom: sessionId });
+  }, { continueFrom: sessionId, origin: 'phone' });
 }
 
 export function offerContinuation(deps: ContinuationDeps): void {

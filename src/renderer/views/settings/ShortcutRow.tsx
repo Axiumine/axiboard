@@ -27,7 +27,7 @@ function questionFor(keys: string, holder: CommandId | null): string {
 }
 
 /** Reads the next combination. No shortcut runs meanwhile, and leaving the window ends it. */
-function Recorder({ pressed, cancel }: Readonly<{ pressed: (keys: string) => void; cancel: () => void }>): React.ReactElement {
+export function Recorder({ pressed, cancel }: Readonly<{ pressed: (keys: string) => void; cancel: () => void }>): React.ReactElement {
   useKeyBinding({
     id: 'shortcut-recorder', target: 'window', phase: 'capture', windows: 'both', priority: -1,
     handler: (event) => {

@@ -4,10 +4,13 @@
 // the tool that made it, only while what it wrote is still there and, for an
 // agent, only where it may still make changes.
 
+import { originOf } from '../../../shared/src/session-origin';
+import type { PlanTools } from '../session-control-tools';
 import type { Change, ChangeLog, Values } from './change-log';
 import { isSessionOp, type SessionOp } from './change-tools';
 import { refusedBy } from './channel-answer';
 import type { ManageSources } from './manage-types';
+import { undoPlan } from './plan-undo';
 import type { ProjectChanges, Target } from './project-changes';
 import type { ScopeRules } from './read-scope';
 import { holds, NOT_YOURS as NOT_YOUR_PROJECT, type SessionChanges } from './session-changes';
@@ -17,6 +20,7 @@ export interface UndoDeps {
   log: () => ChangeLog;
   sessions: SessionChanges;
   projects: ProjectChanges;
+  plans: PlanTools | undefined;
   refuse: (message: string) => never;
   scope: ScopeRules;
   /** The user's own undo, from the window: no project is out of their reach. */
@@ -31,6 +35,17 @@ const CHANGED = 'It was changed since, so it is left as it is.';
 const NEEDS_YES = 'Turning a scheduled task on needs the user: use update_schedules with "enable".';
 
 const OPPOSITE: Partial<Record<SessionOp, SessionOp>> = { archive: 'unarchive', unarchive: 'archive', star: 'unstar', unstar: 'star' };
+
+/** What is not of a session and has an opposite below; what was done to one has always. */
+const HAS_OPPOSITE = new Set(['set', 'set_track', 'add_track', 'disable_schedule', 'change_plan']);
+
+/**
+ * Whether a change stays as it is: one the user said yes to, unless it is the
+ * voice's and there is a way back. An agent may not undo what the user wanted;
+ * of the voice it is the user who says "undo the last thing".
+ */
+export const isFinal = ({ sessionId, op, confirmed }: Pick<Change, 'sessionId' | 'op' | 'confirmed'>): boolean =>
+  confirmed && !(originOf(sessionId) === 'voice' && (isSessionOp(op) || HAS_OPPOSITE.has(op)));
 
 /** A snooze whose time has passed is not given back: the app takes only one to come. */
 function restored({ snoozedUntil, ...values }: Values): Values {
@@ -79,8 +94,9 @@ export class UndoChange {
     return error ? { error } : null;
   }
 
-  private async ofProject({ targetType, targetId, targetProjectId, op, before, after }: Change): Promise<{ error: string } | null> {
-    const { projects } = this.deps;
+  private async ofProject({ sessionId, targetType, targetId, targetProjectId, op, before, after }: Change): Promise<{ error: string } | null> {
+    const { plans, projects } = this.deps;
+    if (op === 'change_plan') return undoPlan(plans, { projectId: targetId, before, after, by: sessionId });
     const target: Target = targetType === 'track' ? { projectId: String(targetProjectId), trackId: targetId } : { projectId: targetId, trackId: null };
     if (op === 'add_track') return projects.removeTrack(target, after);
     const current = projects.valuesOf(target);
@@ -97,7 +113,7 @@ export class UndoChange {
 
   async undo(callerId: string, id: number | undefined) {
     const change = this.find(callerId, id);
-    if (change.confirmed) this.deps.refuse(CONFIRMED);
+    if (isFinal(change)) this.deps.refuse(CONFIRMED);
     const why = this.outOfReach(callerId, change);
     if (why) this.deps.refuse(why);
     const failed = await this.opposite(callerId, change);

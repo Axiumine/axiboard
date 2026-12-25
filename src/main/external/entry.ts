@@ -36,7 +36,8 @@ const MINUTE_MS = 60_000;
 /** How many refused requests may still be closing: beyond them a connection is cut without an answer. */
 const MAX_REFUSED = 50;
 
-type RpcControl = Parameters<typeof createRpcHandler>[0]['control'];
+/** Never one that gives images: what is on the user's screen stays on this computer. */
+type RpcControl = Parameters<typeof createRpcHandler>[0]['control'] & { givesImages?: never };
 
 export interface ExternalEntryDeps {
   isOn: () => boolean;

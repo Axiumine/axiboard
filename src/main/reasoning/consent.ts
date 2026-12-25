@@ -1,0 +1,88 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The user's yes before anything of theirs goes to a model that is not on this
+// computer. It is asked once for each CLI, and what was answered with a yes is
+// kept until the user takes it back; a no is for that time only. A yes is for
+// the CLI, with any model and account of it, and the question says so.
+
+import { isWorkCli, providerLabel } from '../../../shared/src/settings-work';
+import type { Answers } from '../../common/ipc/confirmations-api';
+import type { AllowedThinker, VoiceThinker } from '../../common/ipc/voice-plan-api';
+import { isList } from '../../common/unknown-values';
+import { ANSWER_MS, type Confirmations } from '../manage/confirmations';
+import { VOICE_ID, VOICE_NAME } from '../voice/voice-id';
+import { stopHere } from './problem';
+
+export interface ConsentDeps {
+  confirmations: () => Pick<Confirmations, 'request'>;
+  /** How the conversation there is now lets the user say yes. */
+  answers: () => Answers;
+  getSetting: (key: string) => unknown;
+  setSetting: (key: string, value: string[]) => unknown;
+  /** Another CLI got the yes, or one no longer has it. */
+  changed: (allowed: AllowedThinker[]) => void;
+}
+
+/** The CLIs that got a yes. A setting of its own: no patch of the settings, a phone's or a session's, gives one. */
+export const CONSENT_KEY = 'voiceThinkersAllowed';
+
+/** What it can do there (cli-question.ts): Codex is closed in an empty folder, and the others have no tool at all. */
+const limitsOf = (provider: string): string => (provider === 'codex' ? 'It works closed, without the network and without your files.' : 'It gets no tool: it can only answer.');
+
+/** No option of Codex leaves out what the user wrote for all its sessions. */
+const filesOf = (provider: string): string => (provider === 'codex' ? 'Your own instructions for Codex (its AGENTS.md) go too, as in every session of it. No other file and no recording.' : 'No file and no recording.');
+
+/** Only Claude Code takes a picture (pictures.ts). */
+const picturesOf = (provider: string): string => (provider === 'claude' ? ' A picture of a window goes only when you ask to be shown where a step is, or say yes to a step that uses the screen.' : '');
+
+/** Codex and Claude Code have one company behind them; with OpenCode it is that of the model. */
+const companyOf = (provider: string): string => (provider === 'opencode' ? ' The company that gets it is the one of the model, whichever you choose.' : '');
+
+export class Consent {
+  readonly #deps: ConsentDeps;
+
+  constructor(deps: ConsentDeps) {
+    this.#deps = deps;
+  }
+
+  /** The CLIs that have the user's yes. */
+  allowed(): AllowedThinker[] {
+    return this.#allowed().filter(isWorkCli).map(provider => ({ provider, label: providerLabel(provider) }));
+  }
+
+  takeBack(provider: string): void {
+    this.#save(this.#allowed().filter(each => each !== provider));
+  }
+
+  isLetOut({ provider }: Pick<VoiceThinker, 'provider'>): boolean {
+    return this.#allowed().includes(provider);
+  }
+
+  /** False for a no, or for no answer. */
+  async mayGoOut({ provider, label, model }: VoiceThinker, signal: AbortSignal): Promise<boolean> {
+    if (this.isLetOut({ provider })) return true;
+    const where = model ? `${label} (${model})` : label;
+    const asked = this.#deps.confirmations().request({
+      sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: this.#deps.answers(),
+      details: [
+        { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}${picturesOf(provider)}` },
+        { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
+        { label: 'After a yes', value: 'Any model and any account of it may, until you take it back in Settings › Agents.' },
+      ],
+    }, { timeoutMs: ANSWER_MS, signal });
+    if (!asked) return stopHere('Another question of the voice waits for you: answer that one first.');
+    if (await asked.answer !== 'yes') return false;
+    this.#save([...new Set([...this.#allowed(), provider])]);
+    return true;
+  }
+
+  #save(providers: string[]): void {
+    this.#deps.setSetting(CONSENT_KEY, providers);
+    this.#deps.changed(this.allowed());
+  }
+
+  #allowed(): string[] {
+    const saved = this.#deps.getSetting(CONSENT_KEY);
+    return isList(saved) ? saved.filter(each => typeof each === 'string') : [];
+  }
+}

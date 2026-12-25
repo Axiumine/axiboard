@@ -41,6 +41,8 @@ const PAGE_TAGS = {
     'file-selection.js',
     'session-config.js',
     'settings-choices.js',
+    'settings-work.js',
+    'settings-voice.js',
     'settings-model.js',
     'utils.js',
     'squad-presets.js',

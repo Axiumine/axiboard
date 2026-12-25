@@ -38,6 +38,11 @@ describe('settingsTabs', () => {
     expect(keys(all, read(older))).toEqual(['computer', 'application', 'notifications', 'agents', 'editor']);
   });
 
+  it('a computer with the voice: its tab after Agents, and none for one from before', () => {
+    expect(keys(all, read({ ...older, voiceLanguage: '' } as Partial<GlobalSettingsValues>))).toEqual(['computer', 'application', 'notifications', 'agents', 'voice', 'editor']);
+    expect(keys(all)).not.toContain('voice');
+  });
+
   it('while the settings are not read: no tab an older computer may not fill', () => {
     expect(keys(all)).not.toContain('features');
   });

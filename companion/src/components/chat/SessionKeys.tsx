@@ -4,6 +4,7 @@ import { createContext, useCallback, useContext, useMemo, useState } from 'react
 import { StyleSheet, Text, TextInput } from 'react-native';
 
 import { typeKeys } from '@axiboard/shared/chat/answer-keys';
+import { ConnectionError } from '@/remote/client';
 import { request } from '@/store/connection';
 import { colors, spacing } from '@/theme';
 
@@ -13,6 +14,7 @@ export type TypeAnswer = (keys: string[]) => Promise<void>;
 /** Null: the prompt is answered in the terminal only. */
 export const SessionKeysContext = createContext<TypeAnswer | null>(null);
 
+const UNREACHED = 'the computer cannot be reached. Look at the terminal before you try again.';
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
 
 /** For a session of Claude Code: the keys are those of its prompts. */
@@ -23,19 +25,24 @@ export function useSessionKeys(sessionId: string | null, cli: string | undefined
   }, [sessionId, cli]);
 }
 
-/** An answer on its way: `sent` once it left, back to false with `failed` when the computer was not reached. */
-export function useSendAnswer(): { sent: boolean; failed: boolean; send: (keys: string[]) => void } {
+/** An answer on its way: `sent` once it left, back to false with why it `failed`. */
+export function useSendAnswer(): { sent: boolean; failed: string | null; send: (keys: string[]) => void } {
   const type = useContext(SessionKeysContext);
-  const [state, setState] = useState<'open' | 'sent' | 'failed'>('open');
+  const [sent, setSent] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const send = useCallback((keys: string[]) => {
-    setState('sent');
-    type?.(keys).catch(() => setState('failed'));
+    setSent(true);
+    setFailed(null);
+    type?.(keys).catch((err: unknown) => {
+      setSent(false);
+      setFailed(err instanceof Error && !(err instanceof ConnectionError) ? err.message : UNREACHED);
+    });
   }, [type]);
-  return { sent: state === 'sent', failed: state === 'failed', send };
+  return { sent, failed, send };
 }
 
-export function NotSent() {
-  return <Text style={styles.failed} accessibilityLiveRegion="polite">Not sent: the computer cannot be reached. Look at the terminal before you try again.</Text>;
+export function NotSent({ why }: { why: string }) {
+  return <Text style={styles.failed} accessibilityLiveRegion="polite">Not sent: {why}</Text>;
 }
 
 /** Where an answer is written by hand. */

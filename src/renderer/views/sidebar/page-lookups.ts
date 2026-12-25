@@ -125,7 +125,7 @@ export function listenOnBothWindows(target: GlobalTarget, type: string, listener
  * `listener` on this window's (or document's) `type` only, never on the
  * sidebar window's; returns the unsubscribe.
  */
-export function listenOnThisWindow(target: GlobalTarget, type: string, listener: (event: Event) => void, options: AddEventListenerOptions = {}): () => void {
+export function listenOnThisWindow(target: GlobalTarget, type: string, listener: AnyEventListener, options: AddEventListenerOptions = {}): () => void {
   const handler = listener as EventListener;
   addHere(window, target, type, handler, options);
   return () => removeHere(window, target, type, handler, !!options.capture);

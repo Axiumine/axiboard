@@ -29,6 +29,7 @@ let listener: ((open: Confirmation[]) => void) | null = null;
 const api = {
   getConfirmations: vi.fn(() => Promise.resolve(first)),
   answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
+  confirmationInSight: vi.fn(() => Promise.resolve()),
   onConfirmationsChanged: (callback: (open: Confirmation[]) => void) => { listener = callback; return () => { listener = null; }; },
 };
 
@@ -45,6 +46,11 @@ const install = async () => {
   const page = await import('./install');
   await settle(() => { page.installConfirmations(); });
 };
+/** The voice's window, as far as its questions go. */
+const installVoiceQuestions = async () => {
+  const [{ mountIsland }, { VoiceQuestions }] = await Promise.all([import('../../app/mount'), import('../voice/VoiceQuestions')]);
+  await settle(() => { mountIsland(document.body.appendChild(document.createElement('main')), <VoiceQuestions />, { sync: true }); });
+};
 
 beforeEach(() => {
   vi.resetModules();
@@ -56,7 +62,7 @@ beforeEach(() => {
   first = [question('one', 's1'), question('two', 's2')];
   listener = null;
   Object.assign(window, { api });
-  vi.useFakeTimers();
+  vi.useFakeTimers({ now: Date.UTC(2026, 0, 5, 9, 50, 30) });
 });
 afterEach(() => {
   vi.useRealTimers();
@@ -77,7 +83,7 @@ test('the question of the session in front says all of it; another one says who 
   expect(texts('.confirm-title')).toEqual(['Start the task "one"', 'Start the task "two"']);
   expect(texts('.confirm-details dt')).toEqual(['Command', 'Folder']);
   expect(texts('.confirm-details dd')).toEqual(['npm run build\n&& npm run deploy', '/work/app']);
-  expect(texts('.confirm-note')).toEqual([`No answer by ${new Date(first[0]?.expiresAt ?? 0).toLocaleTimeString()} counts as a no.`]);
+  expect(texts('.confirm-note')).toEqual([`No answer by ${new Date(first[0]?.expiresAt ?? 0).toLocaleTimeString()} (9 min left) counts as a no.`]);
   expect(texts('.confirm-actions button')).toEqual(["Don't allow", 'Allow', 'Show']);
   expect(document.activeElement).toBe(document.body);
   await settle(() => { button('Show').click(); });
@@ -139,6 +145,111 @@ test('Allow waits for the end of a question that does not fit to have been in si
   expect(texts('.confirm-note')[0]).toMatch(/counts as a no/);
 });
 
+/** What the main process is told, in order, each time it is another thing. */
+const inSight = (): string[] => api.confirmationInSight.mock.calls.map(args => `${String(must<readonly unknown[]>(args)[0])} ${String(must<readonly unknown[]>(args)[1])}`)
+  .filter((told, at, all) => told !== all[at - 1]);
+const byVoice = (id: string, more: Partial<Confirmation> = {}) => question(id, 'user:voice', { from: 'Voice', client: 'Voice', answers: 'voice-or-click', expiresAt: Date.now() + 60_000, ...more });
+/** The page looks at its cards every so often. */
+const looks = () => settle(() => { vi.advanceTimersByTime(250); });
+/** What is under a point of the window: the card of a question, or what `over` says is over it there. */
+function layOut(over: (x: number, y: number) => Element | null = () => null): void {
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 100, 400, 200));
+  Object.assign(document, { elementFromPoint: (x: number, y: number) => over(x, y) ?? document.querySelector('.confirm-title') });
+}
+
+test('a question of the voice is in its own window alone, and says what is left and that it can be answered by speaking', async () => {
+  layOut();
+  first = [question('one', 's1'), byVoice('two'), byVoice('three', { answers: 'click' })];
+  await install();
+  expect(texts('.confirm-from')).toEqual(['Session s1 asks']);
+  await installVoiceQuestions();
+  expect([texts('.voice-questions .confirm-from'), texts('.confirm-stack .confirm-from')]).toEqual([['Voice asks', 'Voice asks'], ['Session s1 asks']]);
+  const notes = () => texts('.voice-questions .confirm-note');
+  expect(notes()).toEqual(['No answer in 60 s counts as a no. Press the microphone and say yes or no, or click.', 'No answer in 60 s counts as a no. Only a click answers this one.']);
+  await settle(() => { vi.advanceTimersByTime(18_000); });
+  expect(notes()[0]).toBe('No answer in 42 s counts as a no. Press the microphone and say yes or no, or click.');
+  await settle(() => { vi.advanceTimersByTime(60_000); });
+  expect(notes()[0]).toMatch(/^No answer in 0 s/);
+  expect(document.querySelector('.voice-questions [role=timer]')?.textContent).toMatch(/^No answer in 0 s counts as a no\.$/);
+});
+
+test('a question of the voice names the keys that open the microphone, once the system gave them to the app', async () => {
+  layOut();
+  first = [byVoice('two')];
+  const shortcut = { keys: 'Ctrl+Alt+KeyV', isOn: true, problem: null };
+  const listening = vi.fn(() => Promise.resolve({ shortcut }));
+  Object.assign(api, { getListening: listening });
+  await installVoiceQuestions();
+  expect(texts('.voice-questions .confirm-note')).toEqual(['No answer in 60 s counts as a no. Press Ctrl+Alt+V and say yes or no, or click.']);
+  Object.assign(api, { getListening: undefined });
+});
+
+test('while a question of the voice is in sight the main process is told so, again and again, and once when it goes', async () => {
+  layOut();
+  first = [byVoice('two')];
+  await installVoiceQuestions();
+  expect(inSight().at(-1)).toBe('two true');
+  api.confirmationInSight.mockClear();
+  await settle(() => { vi.advanceTimersByTime(1000); });
+  expect(api.confirmationInSight.mock.calls).toEqual(Array.from({ length: 4 }, () => ['two', true]));
+  await tell([]);
+  await settle(() => { vi.advanceTimersByTime(1000); });
+  expect(api.confirmationInSight).toHaveBeenCalledTimes(5);
+  expect(inSight()).toEqual(['two true', 'two false']);
+});
+
+test('of a question that nothing said can answer, the main process is told nothing', async () => {
+  layOut();
+  fns.open.set('s1', {});
+  first = [question('one', 's1'), byVoice('two', { answers: 'click' })];
+  await installVoiceQuestions();
+  await looks();
+  expect(inSight()).toEqual([]);
+});
+
+test('a question under a dialog, or in part outside the window, is not in sight', async () => {
+  const dialog = document.createElement('div');
+  document.body.append(dialog);
+  /** From which point on, to the right and down, the dialog is over it. */
+  let from = { x: 0, y: 0 };
+  layOut((x, y) => (x > from.x && y > from.y ? dialog : null));
+  first = [byVoice('one')];
+  await installVoiceQuestions();
+  await looks();
+  expect(inSight()).toEqual([]);
+  from = { x: 500, y: 300 };
+  await looks();
+  expect(inSight()).toEqual(['one true']);
+  from = { x: 400, y: 280 };
+  await looks();
+  expect(inSight()).toEqual(['one true', 'one false']);
+  from = { x: 500, y: 300 };
+  await looks();
+  Object.assign(document, { elementFromPoint: () => null });
+  await looks();
+  expect(inSight()).toEqual(['one true', 'one false', 'one true', 'one false']);
+});
+
+test('a question that does not fit is in sight once its end was, and only in a window the user can see', async () => {
+  layOut();
+  vi.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(900);
+  vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(300);
+  const visibility = vi.spyOn(document, 'visibilityState', 'get').mockReturnValue('visible');
+  first = [byVoice('one')];
+  await installVoiceQuestions();
+  await looks();
+  expect(inSight()).toEqual([]);
+  const box = must(document.querySelector<HTMLElement>('.confirm-details'));
+  await settle(() => { box.scrollTop = 600; box.dispatchEvent(new Event('scroll')); });
+  await looks();
+  expect(inSight()).toEqual(['one true']);
+  visibility.mockReturnValue('hidden');
+  await looks();
+  visibility.mockReturnValue('visible');
+  await looks();
+  expect(inSight()).toEqual(['one true', 'one false', 'one true']);
+});
+
 test('a question answered elsewhere or out of time goes, and a late first read does not bring it back', async () => {
   let read: (open: Confirmation[]) => void = () => {};
   api.getConfirmations.mockImplementationOnce(() => new Promise<Confirmation[]>((resolve) => { read = resolve; }));
@@ -147,7 +258,7 @@ test('a question answered elsewhere or out of time goes, and a late first read d
   await settle(() => { read(first); });
   expect(texts('.confirm-title')).toEqual(['Start the task "three"']);
   await tell([]);
-  expect(document.querySelector('.confirm-stack')).toBeNull();
+  expect(document.querySelector('.confirm-stack')?.childElementCount).toBe(0);
 });
 
 test('a window of one session or project shows the questions of its own sessions only', async () => {
@@ -164,5 +275,5 @@ test('a window of one session or project shows the questions of its own sessions
 test('a window without the questions in its api shows nothing', async () => {
   Object.assign(window, { api: undefined });
   await install();
-  expect(document.querySelector('.confirm-stack')).toBeNull();
+  expect(document.querySelector('.confirm-stack')?.childElementCount).toBe(0);
 });

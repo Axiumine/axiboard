@@ -12,6 +12,8 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const { DESKTOP_TABS, FIELDS } = require(srcPaths.file('public/settings-model'));
+const { WORK_FIELDS } = require(srcPaths.file('shared/src/settings-work'));
+const { VOICE_FIELDS } = require(srcPaths.file('shared/src/settings-voice'));
 
 // The Settings page is React now: its markup (SettingsForm.tsx) and what it does once drawn (behaviour.ts).
 const panel = ['SettingsForm.tsx', 'behaviour.ts']
@@ -66,6 +68,8 @@ const PANEL_IDS = {
   overlappingPulls: 'sv-overlapping-pulls',
   warnAgentSetup: 'sv-warn-agent-setup',
   showOpenQuestions: 'sv-show-open-questions',
+  agentsSeeScreen: 'sv-agents-see-screen',
+  axiboardUsesScreen: 'sv-axiboard-uses-screen',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children',
   agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
@@ -76,8 +80,10 @@ const PANEL_IDS = {
   agentSessionsForbid: 'sv-agent-sessions-forbid',
   disabledHarnesses: 'sv-harness-toggle',
 };
-// editor-settings.js draws these, in the Editor tab.
-const DRAWN_ELSEWHERE = new Set(['editorPrefs', 'languageServers']);
+// editor-settings.js draws these, in the Editor tab, and WhoWorksSection.tsx the
+// ones of settings-work.ts, with the catalog's own words (WhoWorksSection.test.tsx).
+// VoiceSection draws those of settings-voice.ts the same way (VoiceSection.test.tsx).
+const DRAWN_ELSEWHERE = new Set(['editorPrefs', 'languageServers', ...WORK_FIELDS.map(field => field.key), ...VOICE_FIELDS.map(field => field.key)]);
 
 test('every setting of the catalog has its control in the panel, with its label', () => {
   for (const field of FIELDS) {

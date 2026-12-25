@@ -38,6 +38,7 @@ import { fetchUsage as fetchCodexUsage, getAuthMode } from '../codex-auth';
 import { createLaunchQuota } from '../launch-quota';
 import { claudeUsage } from '../usage-cache';
 import { lastMessages, type createSessionControl } from '../session-control';
+import { withScreenTools, type ScreenTools } from '../screen/screen-tools';
 import { withQueueTools, type QueueSessions } from '../merge-queue/session-bridge';
 import type { SessionHost } from '../merge-queue/session-place';
 import type { FixerHost } from '../merge-queue/fixers';
@@ -46,7 +47,8 @@ import type { ControlTokens, createControlTokens } from '../session-control-toke
 import type { ProjectSessionRow } from '../session-control-types';
 import type { SessionAlert } from '../session-alerts';
 import { awaitsPostCreate } from '../worktree-setup';
-import type { createSquadDelivery } from '../squad-delivery';
+import { withSendNow, type WithSendNow } from '../send-now';
+import type { createSquadDelivery, SquadDeliveryOptions } from '../squad-delivery';
 import type { createSquadStore, SquadStore } from '../squad-store';
 import { WorktreeSettings } from '../worktree-settings';
 import type { PlaceAsker } from './place-asker';
@@ -147,12 +149,14 @@ async function carryClaudeAnswers({ claudeConfigFiles, copyIncludesDecision, log
 
 export class SessionControlWiring {
   readonly squads: SquadStore;
-  readonly delivery: ReturnType<typeof createSquadDelivery>;
+  readonly delivery: ReturnType<typeof createSquadDelivery> & WithSendNow;
   readonly control: ReturnType<typeof withQueueTools>;
   /** What the core is made from, for the tools of the apps outside Axiboard too (external-apps-wiring.ts). */
   readonly host: ControlDeps & { app: ManageSources };
   /** The merge queue's tools, once the app has made the queue (merge-queue-wiring.ts). */
   private queueSessions: QueueSessions | null = null;
+  /** The tools that look at the screen, once the app has made them (screen-wiring.ts). */
+  private screenTools: ScreenTools | null = null;
   readonly tokens: ControlTokens;
   readonly opencode: OpencodeTools;
   /** The MCP server, and what each session gets to reach it. */
@@ -161,6 +165,8 @@ export class SessionControlWiring {
   /** The settings that apply in a folder, also in a worktree a session was started in. */
   private readonly folderSettings: WorktreeSettings<ReturnType<ControlDeps['settingsFor']>>;
   private readonly confirmations: Confirmations;
+  /** The log of changes in words, with the user's undo: for the windows, and for the voice (voice-wiring.ts). */
+  readonly changeView: ReturnType<typeof createChangeView>;
   private changeLog: ChangeLog | null = null;
   /** The user's undo of a change, which the core offers when it is made. */
   private userUndo: UserUndo = () => Promise.resolve({ ok: false, error: 'Axiboard cannot undo changes now.' });
@@ -174,8 +180,9 @@ export class SessionControlWiring {
     this.delivery = this.makeDelivery();
     this.confirmations = createConfirmations(deps);
     this.host = this.controlDeps();
-    this.control = withQueueTools(make.createSessionControl(this.host), () => this.queueSessions);
-    this.registerChanges();
+    this.control = withScreenTools(withQueueTools(make.createSessionControl(this.host), () => this.queueSessions), () => this.screenTools);
+    this.changeView = this.makeChangeView();
+    registerSessionChanges(deps.ipcMain, this.changeView);
     // Every event from the start of the app, not from when the server runs.
     addSink((channel, args) => this.control.onLiveEvent(channel, args));
     addSink((channel, args) => { this.wakeOn(channel, args); });
@@ -226,19 +233,24 @@ export class SessionControlWiring {
     this.queueSessions = sessions;
   }
 
+  serveScreen(tools: ScreenTools): void {
+    this.screenTools = tools;
+  }
+
   // --- What the parts ask of the app ---
 
   /** Typed into Claude's and Codex's terminal; sent to OpenCode through its service, never typed there. */
-  private makeDelivery(): ReturnType<typeof createSquadDelivery> {
+  private makeDelivery(): ReturnType<typeof createSquadDelivery> & WithSendNow {
     const { activeSessions, make } = this.deps;
-    return make.createSquadDelivery({
+    const options: SquadDeliveryOptions = {
       stateOf: id => this.deliveryState(id),
       write: createTypeIntoSession(() => ({ activeSessions })).typeIntoSession,
       confirmIdle: async id => (await this.opencode.state(id)) === 'idle',
       sendPrompt: (id, line, messageId) => this.opencode.prompt(id, line, messageId),
       findPrompt: (id, messageId) => this.opencode.findPrompt(id, messageId),
       newMessageId,
-    });
+    };
+    return withSendNow(make.createSquadDelivery(options), options);
   }
 
   private controlDeps(): ControlDeps & { app: ManageSources } {
@@ -330,9 +342,9 @@ export class SessionControlWiring {
   }
 
   /** What the window shows of that log, with the user's undo. */
-  private registerChanges(): void {
-    const { db, ipcMain } = this.deps;
-    registerSessionChanges(ipcMain, createChangeView({
+  private makeChangeView(): ReturnType<typeof createChangeView> {
+    const { db } = this.deps;
+    return createChangeView({
       log: () => this.changes(),
       names: {
         session: (id) => {
@@ -343,7 +355,7 @@ export class SessionControlWiring {
         track: (projectId, id) => db.listTracks(projectId).find(track => track.id === id)?.name,
       },
       undo: (sessionId, id) => this.userUndo(sessionId, id),
-    }));
+    });
   }
 
   /** A session that changes its id keeps its changes in that log; a detected id is the same conversation under its real one. */

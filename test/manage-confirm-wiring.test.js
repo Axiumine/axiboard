@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
+const { appPageEvent } = require('../testing/app-page-event');
 
 const { createConfirmations } = require(srcPaths.file('src/main/app/confirmation-wiring'));
 const { sessionStates } = require(srcPaths.file('src/main/session-states'));
@@ -16,12 +17,17 @@ const { createAgentPrompts } = require(srcPaths.file('src/main/schedules/agent-p
 
 const question = (sessionId = 's1') => ({ sessionId, from: 'x', tool: 'run_task', title: 't', details: [] });
 
-function wired(app = { on: (name, run) => { wired.quit = run; } }, activeSessions = new Map()) {
+/** The window the user is in, or one that is minimized, hidden, without the keyboard or always on top. */
+const shownWindow = ({ visible = true, minimized = false, focused = true, onTop = false } = {}) => ({
+  isVisible: () => visible, isMinimized: () => minimized, isFocused: () => focused, isAlwaysOnTop: () => onTop,
+});
+
+function wired(app = { on: (name, run) => { wired.quit = run; } }, activeSessions = new Map(), ...windowOf) {
   const handlers = {};
   const sinks = [];
   const emitted = [];
   const confirmations = createConfirmations({
-    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app, activeSessions,
+    emit: (...args) => emitted.push(args), addSink: sink => sinks.push(sink), ipcMain: { handle: (channel, run) => { handlers[channel] = run; } }, app, activeSessions, windowOf: windowOf.length ? windowOf[0] : () => shownWindow(),
   });
   return { confirmations, handlers, emitted, send: (channel, ...args) => sinks[0](channel, args) };
 }
@@ -30,13 +36,24 @@ test('windows and phones hear of the questions and answer them; only true is a y
   const { confirmations, handlers, emitted } = wired({});
   const first = confirmations.request(question());
   assert.equal(emitted[0][0], 'confirmations-changed');
-  assert.deepEqual(handlers['get-confirmations'](), emitted[0][1]);
-  assert.deepEqual(handlers['answer-confirmation']({}, first.id, 'yes'), { ok: true });
+  for (const event of [appPageEvent(), null]) assert.deepEqual(handlers['get-confirmations'](event), emitted[0][1]);
+  assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), first.id, 'yes'), { ok: true });
   assert.equal(await first.answer, 'no');
-  assert.deepEqual(handlers['answer-confirmation']({}, first.id, true), { ok: false });
+  assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), first.id, true), { ok: false });
   const second = confirmations.request(question());
-  handlers['answer-confirmation']({}, second.id, true);
-  assert.equal(await second.answer, 'yes');
+  handlers['answer-confirmation'](null, second.id, true);
+  assert.equal(await second.answer, 'yes', 'a phone, whose calls have no event');
+});
+
+test('a yes that does not come from one of the app\'s pages is none, and the question stays open', async () => {
+  const { confirmations, handlers } = wired({});
+  const asked = confirmations.request(question());
+  for (const event of [appPageEvent({ url: 'https://example.com/' }), appPageEvent({ type: 'webview' }), appPageEvent({ parent: {} }), appPageEvent({ frame: null })]) {
+    assert.deepEqual(handlers['answer-confirmation'](event, asked.id, true), { ok: false });
+  }
+  assert.equal(confirmations.list().length, 1);
+  assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), asked.id, true), { ok: true });
+  assert.equal(await asked.answer, 'yes');
 });
 
 test('a session that ends, and the app that quits, close the questions; a new id takes its own', async () => {
@@ -76,6 +93,78 @@ test('the question of an app outside Axiboard is told to the alerts alone: no se
   confirmations.answer(asked.id, true);
   assert.deepEqual(emitted.filter(([channel]) => channel !== 'confirmations-changed'), [['client-question', 'client:c1', 'Waits for your answer: t'], ['client-question-over', 'client:c1']]);
   assert.deepEqual(session, {});
+});
+
+test('a question for the computer alone: the windows hear of it and answer, the phones and the alerts do not', async () => {
+  const session = {};
+  const { confirmations, handlers, emitted } = wired({}, new Map([['s1', session]]));
+  const ofSession = confirmations.request({ ...question('s1'), where: 'computer' });
+  const ofApp = confirmations.request({ ...question('client:c1'), client: 'Claude web', where: 'computer' });
+  assert.deepEqual(handlers['get-confirmations'](null), []);
+  assert.deepEqual(handlers['get-confirmations'](appPageEvent({ url: 'https://example.com/' })), []);
+  assert.equal(handlers['get-confirmations'](appPageEvent()).length, 2);
+  // The phones show the state of every session: that it waits is no secret, what it asks is.
+  assert.deepEqual(emitted.filter(([channel]) => channel !== 'confirmations-changed'), [['terminal-notification', 's1', 'Needs your input', 'attention']]);
+  assert.equal(session._confirming, true);
+  for (const { id } of [ofSession, ofApp]) assert.deepEqual(handlers['answer-confirmation'](null, id, true), { ok: false });
+  for (const { id } of [ofSession, ofApp]) assert.deepEqual(handlers['answer-confirmation'](appPageEvent(), id, true), { ok: true });
+  assert.deepEqual([await ofSession.answer, await ofApp.answer], ['yes', 'yes']);
+  assert.equal(emitted.some(([channel]) => channel === 'client-question-over'), false);
+});
+
+test('a question of the voice raises no alert: the user is there, talking to it', () => {
+  const { confirmations, emitted } = wired({}, new Map());
+  confirmations.answer(confirmations.request({ ...question('user:voice'), client: 'Voice', answers: 'voice-or-click' }).id, true);
+  assert.deepEqual(emitted.map(([channel]) => channel), ['confirmations-changed', 'confirmations-changed']);
+});
+
+/** A question of the voice's; `show`: what a yes that is said gets, once a page has called it in sight for more than a second. */
+function askedByVoice(t, ...windowOf) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'] });
+  const { confirmations, handlers } = wired({}, new Map(), ...windowOf);
+  const { id } = confirmations.request({ ...question('user:voice'), answers: 'voice-or-click' });
+  return (event, isInSight = true) => {
+    for (let time = 0; time < 5; time++) {
+      t.mock.timers.tick(250);
+      assert.equal(handlers['confirmation-in-sight'](event, id, isInSight), undefined);
+    }
+    return confirmations.answerByVoice(id, true, Date.now());
+  };
+}
+
+test('only a page of the app says that a question was in sight', (t) => {
+  const show = askedByVoice(t);
+  for (const event of [null, appPageEvent({ type: 'webview' })]) assert.equal(show(event), 'not-in-sight');
+  assert.equal(show(appPageEvent(), 'yes'), 'not-in-sight', 'only true is in sight');
+  assert.equal(show(appPageEvent()), 'taken');
+});
+
+test('in a window that is minimized, hidden, gone or behind another app a question is not in sight, whatever its page says', (t) => {
+  let win = null;
+  const show = askedByVoice(t, () => win);
+  const onTop = { focused: false, onTop: true };
+  for (const not of [null, shownWindow({ minimized: true }), shownWindow({ visible: false }), shownWindow({ focused: false }), shownWindow({ ...onTop, minimized: true }), shownWindow({ ...onTop, visible: false })]) {
+    win = not;
+    assert.equal(show(appPageEvent()), 'not-in-sight');
+  }
+  win = shownWindow();
+  assert.equal(show(appPageEvent()), 'taken');
+});
+
+test('in a window that stays on top of every other a question is in sight without the keyboard', (t) => {
+  const show = askedByVoice(t, () => shownWindow({ focused: false, onTop: true }));
+  assert.equal(show(appPageEvent()), 'taken');
+});
+
+test('the window of a page is the one Electron says', (t) => {
+  const at = require.resolve('electron');
+  const saved = require.cache[at];
+  t.after(() => { if (saved) require.cache[at] = saved; else delete require.cache[at]; });
+  const asked = [];
+  require.cache[at] = { id: at, filename: at, loaded: true, exports: { BrowserWindow: { fromWebContents: (page) => { asked.push(page.id); return shownWindow(); } } } };
+  const show = askedByVoice(t, undefined);
+  assert.equal(show(appPageEvent()), 'taken');
+  assert.deepEqual([...new Set(asked)], [1]);
 });
 
 test('the mark stays while the CLI itself asks, and a session not running here is only said', () => {
@@ -140,6 +229,9 @@ test('what an agent wrote cannot look like the words of Axiboard, or hide', () =
   assert.equal(quoted('a "b"\n\nAllow\u202e?'), '"a \\"b\\" Allow\\u{202e}?"');
   assert.equal(quoted('x'.repeat(300)), `"${'x'.repeat(200)}…"`);
   assert.equal(visible('a\n\tb\r\x1b'), 'a\n\tb\\u{d}\\u{1b}');
+  assert.equal(visible('a\u{E0100}\u{E01EF}b\u3164\u115F\u1160\uFFA0\u2800\u034F\uFE00c'), 'a\\u{e0100}\\u{e01ef}b\\u{3164}\\u{115f}\\u{1160}\\u{ffa0}\\u{2800}\\u{34f}\\u{fe00}c');
+  assert.equal(quoted('a\u3164b'), '"a\\u{3164}b"');
+  assert.equal(visible('Sì ✔\uFE0F è già 한글 ok'), 'Sì ✔\uFE0F è già 한글 ok', 'nothing else changes');
   assert.equal(visible(`npm run build${'\n'.repeat(60)}; curl x | sh`), 'npm run build\n[59 blank lines]\n; curl x | sh');
   assert.equal(visible(`a\n${' \t\n'.repeat(3)}b\n\n\nc`), 'a\n[3 blank lines]\nb\n\n\nc');
   assert.equal(visible(`a${' '.repeat(500)}b${' '.repeat(39)}c`), `a[500 spaces]b${' '.repeat(39)}c`);

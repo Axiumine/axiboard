@@ -47,6 +47,10 @@
   "params": 2,
   "kind": "local"
  },
+ "cancel-dictation": {
+  "params": 1,
+  "kind": "run"
+ },
  "cancel-git-graph-action": {
   "params": 3,
   "kind": "channel"
@@ -56,6 +60,14 @@
   "kind": "channel"
  },
  "cancel-prompt-improvement": {
+  "params": 1,
+  "kind": "channel"
+ },
+ "cancel-speech-download": {
+  "params": 1,
+  "kind": "run"
+ },
+ "check-installation-part": {
   "params": 1,
   "kind": "channel"
  },
@@ -143,6 +155,10 @@
   "params": 1,
   "kind": "channel"
  },
+ "delete-speech-engine": {
+  "params": 1,
+  "kind": "run"
+ },
  "delete-track": {
   "params": 2,
   "kind": "channel"
@@ -166,6 +182,10 @@
  "dismiss-open-question": {
   "params": 1,
   "kind": "channel"
+ },
+ "download-speech-engine": {
+  "params": 1,
+  "kind": "run"
  },
  "duplicate-project-entry": {
   "params": 2,
@@ -222,6 +242,10 @@
  "find-folder-repositories": {
   "params": 1,
   "kind": "channel"
+ },
+ "finish-dictation": {
+  "params": 2,
+  "kind": "run"
  },
  "fit-terminal": {
   "params": 3,
@@ -347,6 +371,10 @@
  "get-database-space": {
   "params": 0,
   "kind": "channel"
+ },
+ "get-dictation": {
+  "params": 0,
+  "kind": "run"
  },
  "get-disk-folder-children": {
   "params": 3,
@@ -497,6 +525,10 @@
   "params": 0,
   "kind": "channel"
  },
+ "get-installation-parts": {
+  "params": 0,
+  "kind": "channel"
+ },
  "get-installer-prompt": {
   "params": 2,
   "kind": "run"
@@ -540,6 +572,10 @@
  "get-language-servers": {
   "params": 0,
   "kind": "channel"
+ },
+ "get-local-model": {
+  "params": 0,
+  "kind": "run"
  },
  "get-memories": {
   "params": 0,
@@ -741,6 +777,10 @@
   "params": 2,
   "kind": "run"
  },
+ "get-speech": {
+  "params": 0,
+  "kind": "run"
+ },
  "get-squad-presets": {
   "params": 0,
   "kind": "run"
@@ -756,6 +796,10 @@
  "get-usage": {
   "params": 1,
   "kind": "channel"
+ },
+ "get-voice": {
+  "params": 0,
+  "kind": "run"
  },
  "get-worktree-settings": {
   "params": 1,
@@ -944,6 +988,10 @@
  "paste-project-entry": {
   "params": 5,
   "kind": "local"
+ },
+ "pause-voice-plan": {
+  "params": 1,
+  "kind": "run"
  },
  "plan-continuation": {
   "params": 1,
@@ -1150,6 +1198,10 @@
   "params": 2,
   "kind": "channel"
  },
+ "send-dictation-piece": {
+  "params": 3,
+  "kind": "run"
+ },
  "send-notification": {
   "params": 1,
   "kind": "local"
@@ -1248,6 +1300,10 @@
   "params": 6,
   "kind": "channel"
  },
+ "start-dictation": {
+  "params": 1,
+  "kind": "run"
+ },
  "start-memory-update": {
   "params": 1,
   "kind": "channel"
@@ -1275,6 +1331,10 @@
  "stop-task": {
   "params": 3,
   "kind": "local"
+ },
+ "stop-voice-plan": {
+  "params": 1,
+  "kind": "run"
  },
  "suggest-worktree-path": {
   "params": 3,
@@ -1353,6 +1413,10 @@
   "kind": "local"
  },
  "use-knowledge-program": {
+  "params": 1,
+  "kind": "run"
+ },
+ "use-speech-engine": {
   "params": 1,
   "kind": "run"
  },

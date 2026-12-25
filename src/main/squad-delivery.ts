@@ -60,6 +60,8 @@ export interface SquadDelivery {
   onStateChange(sessionId: string): void;
   onUserInput(sessionId: string, data: unknown): void;
   rekey(from: string, to: string): void;
+  /** Whether the user has typed something there that is not sent. */
+  hasDraft(sessionId: string): boolean;
 }
 
 interface Wake {
@@ -255,5 +257,5 @@ export function createSquadDelivery({
     if (drafts.delete(from)) drafts.add(to);
   }
 
-  return { enqueue, onStateChange, onUserInput, rekey };
+  return { enqueue, onStateChange, onUserInput, rekey, hasDraft: id => drafts.has(id) };
 }

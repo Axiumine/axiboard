@@ -1,0 +1,10 @@
+{
+  "anywhere": {
+    "": ["up", "down", "left", "right", "home", "end", "pageup", "pagedown", "enter", "tab", "escape", "backspace", "delete", "space"],
+    "shift": ["up", "down", "left", "right", "home", "end", "pageup", "pagedown", "enter", "tab"],
+    "main": ["a", "b", "c", "f", "i", "l", "n", "o", "r", "s", "t", "u", "v", "x", "y", "z", "up", "down", "left", "right", "home", "end", "backspace"],
+    "main+shift": ["z", "up", "down", "left", "right", "home", "end"],
+    "alt": ["left", "right"]
+  },
+  "only": [{ "system": "darwin", "program": "com.apple.finder", "keys": { "main+alt": ["v"] } }]
+}

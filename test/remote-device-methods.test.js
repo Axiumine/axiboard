@@ -131,7 +131,7 @@ test('a session goes on in another CLI: the computer writes the prompt, the devi
   const spec = { runtime: 'codex', options: { model: 'm', worktree: true, worktreeName: 'w' }, instructions: 'Finish it.' };
   assert.deepEqual(await ask('continue-session', ['s1', spec]), { sessionId: 'new' });
   const [[launch, trusted]] = launched;
-  assert.deepEqual(trusted, { continueFrom: 's1' });
+  assert.deepEqual(trusted, { continueFrom: 's1', origin: 'phone' });
   assert.deepEqual([launch.projectId, launch.trackId, launch.options], ['p1', 't1', { model: 'm' }], 'never in a new worktree');
   assert.ok(launch.initialPrompt.includes('Read the old one.') && launch.initialPrompt.includes('Finish it.'));
 

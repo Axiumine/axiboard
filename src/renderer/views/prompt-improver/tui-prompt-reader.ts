@@ -12,7 +12,9 @@
 // What each TUI shows (Claude Code 2.1.332, Codex 0.172.0, OpenCode 2.4.2):
 //   - placeholders are faint (Claude, Codex: the dim attribute) or grey
 //     (OpenCode: the colour of the "·" in its status row), and so is Claude's
-//     ghost completion: faint text is never part of the prompt;
+//     ghost completion: faint text is never part of the prompt. Where Claude
+//     has the focus it draws its cursor on the first letter of that text,
+//     which is then inverse and not faint (seen in 2.1.358);
 //   - Claude: the box sits between the last two rows of "─"; its first row
 //     starts with "❯", the next ones are indented by two. A long prompt
 //     scrolls inside the box ("─── ↑ 3 more ───"): only part of it is on
@@ -88,9 +90,9 @@ function rowFromText(text: string, style: RowStyle | ((i: number, ch: string | u
 }
 
 // The characters of `row` from `from`, without those `skip(i)` leaves out.
-function textFrom(row: Row, from: number, skip: (i: number) => boolean | null | undefined): string {
+function textFrom(row: Row, from: number, skip: (i: number, row: Row) => boolean | null | undefined): string {
   let out = '';
-  for (let i = from; i < row.chars.length; i++) if (!skip(i)) out += row.chars[i];
+  for (let i = from; i < row.chars.length; i++) if (!skip(i, row)) out += row.chars[i];
   return out.replace(/\u00a0/g, ' ').replace(/\s+$/, '');
 }
 
@@ -129,6 +131,12 @@ function result(lines: string[], width: number, confident: boolean, reason: stri
   return { text, confident: !!confident, reason: reason || null };
 }
 
+/** The letter of a grey text that is under Claude's cursor: what comes after it is faint, as the user's own words never are. */
+function isUnderCursor(row: Row, at: number): boolean {
+  const after = row.dim.filter((_, i) => i > at && row.chars[i] !== ' ');
+  return row.inverse.at(at) === true && after.at(0) === true;
+}
+
 function readClaude(rows: Row[], cols: number): ReadResult | null {
   const rules: number[] = [];
   rows.forEach((row, i) => {
@@ -149,7 +157,7 @@ function readClaude(rows: Row[], cols: number): ReadResult | null {
   for (let y = top + 1; y < bottom; y++) {
     const row = rows[y];
     const lead = y === top + 1 && prompted;
-    let line = textFrom(row, lead ? start + 1 : 0, (i) => row.dim[i]);
+    let line = textFrom(row, lead ? start + 1 : 0, (i, its) => row.dim[i] || isUnderCursor(its, i));
     line = lead ? line.replace(/^ /, '') : line.replace(/^ {2}/, '');
     lines.push(line);
   }

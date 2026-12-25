@@ -13,12 +13,17 @@ import * as SessionConfig from '../../../../shared/src/session-config';
 import * as SettingsModel from '../../../../shared/src/settings-model';
 import * as AppThemes from '../../../../shared/src/app-themes';
 import { EditorSection, ImproverSection, KnowledgeSection } from './sections';
+import { InstallationSection } from './InstallationSection';
 import { InstallersSection } from './InstallersSection';
 import { ShortcutsSection } from './ShortcutsSection';
 import { UpdateField } from './UpdateField';
+import { VoiceSection } from './VoiceSection';
+import { WhoWorksSection } from './WhoWorksSection';
+import { FieldNote as SavedNote } from './FieldNote';
 import { FieldState } from './field-state';
 import type { SectionStores } from './sections';
 import { present } from '../../../common/present';
+import { fieldsOf } from '../../../common/unknown-values';
 
 export const FIRST_TAB = 'application';
 
@@ -78,11 +83,8 @@ function UseGlobal({ field }: { field: string }) {
   return <label className="settings-use-global"><input type="checkbox" data-field={field} className="use-global-cb" defaultChecked={usesGlobal(field)} />{' Use global default'}</label>;
 }
 
-/** The note after a field's label: "Saved" for a moment, or why the change was refused (the element stays, empty, once it has timed out). */
-function FieldNote({ slot }: { slot: string }) {
-  const { fields } = useCtx();
-  const note = React.useSyncExternalStore(fields.subscribe, () => fields.noteOf(slot));
-  return note ? <span className={`settings-field-note${note.error ? ' error' : ''}`} role="status">{note.text}</span> : null;
+function FieldNote({ slot }: Readonly<{ slot: string }>) {
+  return <SavedNote fields={useCtx().fields} slot={slot} />;
 }
 
 /** The notice under a field's description. */
@@ -92,8 +94,8 @@ function FieldNotice({ slot }: { slot: string }) {
   return text === undefined ? null : <div className="settings-notice">{text}</div>;
 }
 
-/** A field with the "Use global default" box of a folder's page. `slot` names where its note and notice go (the setting's key). */
-function Field({ name, slot, label, wide, description, children }: { name?: string; slot?: string; label: string; wide?: boolean; description: React.ReactNode; children: React.ReactNode }) {
+/** A field with the "Use global default" box of a folder's page. `slot` names where its note and notice go (the setting's key); `whyOff`: it is not for this computer yet. */
+function Field({ name, slot, label, wide, description, whyOff, children }: { name?: string; slot?: string; label: string; wide?: boolean; description: React.ReactNode; whyOff?: unknown; children: React.ReactNode }) {
   const where = slot ?? name ?? label;
   return (
     <div className={`settings-field${wide ? ' settings-field-wide' : ''}`}>
@@ -102,6 +104,7 @@ function Field({ name, slot, label, wide, description, children }: { name?: stri
           ? <div className="settings-field-header"><span className="settings-label">{label}</span><FieldNote slot={where} /><UseGlobal field={name} /></div>
           : <><span className="settings-label">{label}</span><FieldNote slot={where} /></>}
         <div className="settings-description">{description}</div>
+        {typeof whyOff === 'string' && <div className="settings-notice">{whyOff}</div>}
         <FieldNotice slot={where} />
       </div>
       <div className="settings-field-control">{children}</div>
@@ -175,13 +178,9 @@ function AgentSessionsSection() {
   );
 }
 
-function AgentsSections() {
-  const { d, fieldValue, usesGlobal } = useCtx();
-  const off = (name: string) => usesGlobal(name);
-  const str = (name: string) => String(fieldValue(name) ?? '');
-  const modes: readonly { value: string | null; label: string }[] = SessionConfig.PERMISSION_MODES;
-  const sandbox = SessionConfig.CODEX_SANDBOX_MODES.map(m => ({ value: String(m.value), label: m.label }));
-  const approval = SessionConfig.CODEX_APPROVAL_POLICIES.map(m => ({ value: String(m.value), label: m.label }));
+/** Which CLIs there are, and which of them does what: the second for the global settings only. */
+function CliSections() {
+  const { d, fields } = useCtx();
   return (
     <>
       {d.harnesses.length ? (
@@ -190,6 +189,21 @@ function AgentsSections() {
           {d.harnesses.map(h => <HarnessRow key={h.id} harness={h} />)}
         </div>
       ) : null}
+      {d.isProject ? null : <WhoWorksSection settings={d.current} harnesses={d.harnesses} fields={fields} />}
+    </>
+  );
+}
+
+function AgentsSections() {
+  const { fieldValue, usesGlobal } = useCtx();
+  const off = (name: string) => usesGlobal(name);
+  const str = (name: string) => String(fieldValue(name) ?? '');
+  const modes: readonly { value: string | null; label: string }[] = SessionConfig.PERMISSION_MODES;
+  const sandbox = SessionConfig.CODEX_SANDBOX_MODES.map(m => ({ value: String(m.value), label: m.label }));
+  const approval = SessionConfig.CODEX_APPROVAL_POLICIES.map(m => ({ value: String(m.value), label: m.label }));
+  return (
+    <>
+      <CliSections />
 
       <div className="settings-section">
         <div className="settings-section-title">Claude CLI Options</div>
@@ -344,6 +358,8 @@ function AboutSections({ repositoryUrl }: Readonly<{ repositoryUrl: string }>) {
         </Field>
       </div>
 
+      <InstallationSection />
+
       <div className="settings-section">
         <div className="settings-section-title">Updates</div>
         <UpdateField />
@@ -367,7 +383,8 @@ const controlId = (key: string): string => 'sv-' + key.replace(/[A-Z]/g, letter 
 
 /** A tab of switches and numbers (Notifications, Features), as the shared catalog lists them. */
 function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }>) {
-  const { fieldValue } = useCtx();
+  const { fieldValue, d: { appDefaults } } = useCtx();
+  const notHere = fieldsOf(appDefaults.notHere);
   const fields = SettingsModel.FIELDS.filter(field => field.tab === tab);
   return (
     <>
@@ -375,9 +392,9 @@ function CatalogSections({ tab }: Readonly<{ tab: 'notifications' | 'features' }
         <div key={section} className="settings-section">
           <div className="settings-section-title">{section}</div>
           {fields.filter(field => field.section === section).map(({ key, kind, label, help, min, max, default: usual }) => (
-            <Field key={key} slot={key} label={label} description={help}>
+            <Field key={key} slot={key} label={label} description={help} whyOff={notHere[key]}>
               {kind === 'bool'
-                ? <Toggle id={controlId(key)} on={!!(fieldValue(key) ?? usual)} />
+                ? <Toggle id={controlId(key)} on={!notHere[key] && !!(fieldValue(key) ?? usual)} disabled={!!notHere[key]} />
                 : <input type="number" className="settings-input settings-input-compact" id={controlId(key)} min={min} max={max} defaultValue={String(fieldValue(key) ?? usual)} />}
             </Field>
           ))}
@@ -423,6 +440,7 @@ export function SettingsForm({ data, repositoryUrl, stores, fields }: { data: Fo
             <div className="settings-pane" data-tab="notifications" id="sv-pane-notifications" role="tabpanel" aria-labelledby="sv-tab-notifications" hidden><CatalogSections tab="notifications" /></div>
             <div className="settings-pane" data-tab="features" id="sv-pane-features" role="tabpanel" aria-labelledby="sv-tab-features" hidden><CatalogSections tab="features" /></div>
             <div className="settings-pane" data-tab="agents" id="sv-pane-agents" role="tabpanel" aria-labelledby="sv-tab-agents" hidden><AgentsSections /><ExternalAppsSection /></div>
+            <div className="settings-pane" data-tab="voice" id="sv-pane-voice" role="tabpanel" aria-labelledby="sv-tab-voice" hidden><VoiceSection settings={data.current} fields={ctx.fields} /></div>
             <div className="settings-pane" data-tab="editor" id="sv-pane-editor" role="tabpanel" aria-labelledby="sv-tab-editor" hidden>
               <EditorSection />
             </div>

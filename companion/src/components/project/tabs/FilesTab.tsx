@@ -14,6 +14,7 @@ import { FileView } from '@/components/files/FileView';
 import { usePullRefresh } from '@/components/PullRefresh';
 import { Sheet, type SheetOption } from '@/components/Sheet';
 import { TextPrompt } from '@/components/TextPrompt';
+import { replaceDraft } from '@/dictation/dictation';
 import { baseName } from '@/files/computer-path';
 import { downloadProjectFile, downloadProjectFiles, downloadSupported, type DownloadItem, type TransferOutcome } from '@/files/download';
 import {
@@ -28,7 +29,7 @@ import { projectSessions, type Project } from '@/projects/model';
 import { act } from '@/projects/queries';
 import { useProjectUi, useProjectUiStore } from '@/projects/ui-store';
 import { useOpenSession } from '@/projects/open-session';
-import { getDraft, setDraftText } from '@/sessions/drafts';
+import { getDraft } from '@/sessions/drafts';
 import { cliLabel, sessionTitle, type Session } from '@/sessions/model';
 import { collectFolders, failuresText, invertSelection, selectAll, topLevelPicks, trashQuestion } from '@axiboard/shared/file-selection';
 import { onComputerChange, request, useCapability, useConnection } from '@/store/connection';
@@ -384,7 +385,7 @@ export function FilesTab({ project }: { project: Project }) {
 
   const addToChat = (session: Session, entry: FileEntry) => {
     const mention = chatMention(session.runtime, session.projectPath, joinPath(root, entry.relativePath));
-    setDraftText(session.sessionId, appendMention(getDraft(session.sessionId).text, mention));
+    replaceDraft(session.sessionId, appendMention(getDraft(session.sessionId).text, mention));
     openInTab(session.sessionId, 'chat');
   };
 

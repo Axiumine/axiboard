@@ -4,12 +4,12 @@
 // sessions and the tasks cost the computer, how much of the plans is used, the
 // CLIs, and the scheduled tasks. Nothing here is changed by reading it.
 
-import { CLAUDE_EFFORTS, fieldsFor } from '../../../shared/src/session-config';
 import * as scheduleTime from '../../common/schedule-timing';
 import type { Caller, SessionReads } from '../session-control-read';
 import type { Project, Track } from '../session-control-types';
 import type { ManageSources, PlanUsage, ProcessUsage, ScheduleInfo } from './manage-types';
 import type { ScopeRules } from './read-scope';
+import { cliChoices } from '../../../shared/src/cli-choices';
 import { isList, isObject } from '../../common/unknown-values';
 import { narrowed } from '../../common/narrow';
 
@@ -109,11 +109,7 @@ export class AppParts {
     const { app } = this.deps;
     const harnesses = narrowed(await app.ask('get-harnesses'), isHarnesses, 'the CLIs');
     const codexModels = narrowed(await app.ask('get-codex-models'), isModels, 'the models of Codex');
-    const choices: Record<string, object> = {
-      claude: { models: fieldsFor('claude').flatMap(({ key, suggestions = [] }) => (key === 'model' ? suggestions : [])), efforts: CLAUDE_EFFORTS.map(({ value }) => value).filter(Boolean) },
-      codex: { models: codexModels.filter(({ visible }) => visible).map(({ slug, efforts }) => ({ model: slug, efforts })) },
-    };
-    return harnesses.map(({ id, enabled }) => ({ cli: id, on: enabled, ...(enabled ? choices[id] : {}) }));
+    return cliChoices(harnesses, codexModels);
   }
 
   schedules(caller: Caller) {

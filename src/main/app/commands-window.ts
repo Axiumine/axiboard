@@ -77,9 +77,9 @@ function createCommandsWindow(
   ipcMain.handle('open-commands-window', (_event: unknown, info: CommandsWindowInfo | null | undefined) => openCommandsWindow(info));
 
   // Its Insert, for a session the main window shows as a chat.
-  registerChatInsert(ipcMain, get);
+  const insertInChat = registerChatInsert(ipcMain, get);
 
-  return { commandsWindows, openCommandsWindow };
+  return { commandsWindows, openCommandsWindow, insertInChat };
 }
 
 Object.assign(module, { exports: { createCommandsWindow } }); // module.exports itself would be untyped (`any`)

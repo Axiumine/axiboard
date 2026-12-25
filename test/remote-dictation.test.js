@@ -119,6 +119,22 @@ test('a dictation that is being written is not lost to the next one, from anothe
   assert.deepEqual(await call(other, 'start-dictation', OTHER), { ok: true });
 });
 
+test('a window that listens is not cut short by another of the same device, and one that fell silent is', async (t) => {
+  const { call, microphones, pass } = setUp(t);
+  const [one, other] = [phone(), phone()];
+  await call(one, 'start-dictation', ID);
+  pass(4_000);
+  await call(one, 'send-dictation-piece', ID, 0, sound(1));
+  pass(4_000);
+  assert.match((await call(other, 'start-dictation', OTHER)).error, /Another window is listening/);
+  assert.deepEqual(await call(one, 'send-dictation-piece', ID, 1, sound(2)), { ok: true });
+  assert.deepEqual(microphones.map(({ state, heard }) => [state, heard]), [['open', [1, 2]]]);
+  assert.deepEqual(await call(phone('phone-2'), 'start-dictation', OTHER), { ok: true }, 'another device is not held back');
+  pass(5_000);
+  assert.deepEqual(await call(other, 'start-dictation', OTHER), { ok: true });
+  assert.deepEqual(microphones.map(({ state }) => state), ['cancelled', 'open', 'open']);
+});
+
 test('cancelled, or its connection gone, it is thrown away', async (t) => {
   const { call, microphones, dictation } = setUp(t);
   const me = phone();

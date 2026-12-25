@@ -26,12 +26,15 @@ const MOST_SAMPLES = (DICTATION_MS / 1000 + 5) * DICTATION_RATE;
 const OPEN_MS = DICTATION_MS + 30_000;
 /** For the text, once all was said: the first dictation loads the engine too. */
 const WRITING_MS = 120_000;
+/** A window that sent sound since then still listens. A connection that fell without a word does not hold the next one back for longer. */
+const STILL_LISTENS_MS = 5_000;
 /** Twenty pieces a second, and the ones that waited for the link all together. */
 const PIECE_MS = 50;
 const TOGETHER = 50;
 
 const OVER = 'This dictation is over.';
 const STILL_WRITING = 'The computer is still writing what you said before. Try again in a moment.';
+const IN_ANOTHER_WINDOW = 'Another window is listening. End the dictation there first.';
 const LOST = 'Part of what you said did not arrive. Try again.';
 const TOO_LONG = 'A dictation lasts two minutes at most.';
 const TOO_FAST = 'The sound came too fast for a voice.';
@@ -54,6 +57,8 @@ interface Dictation {
   microphone: Microphone;
   /** By a clock that nobody sets (performance.now). */
   startedAt: number;
+  /** When its last piece came. */
+  heardAt: number;
   /** The place of the piece that comes next, and the ones that came before their turn. */
   next: number;
   early: Map<number, Int16Array>;
@@ -85,9 +90,11 @@ export class PhoneDictations {
     const last = this.dictations.get(client.device.id);
     // The windows of Axiboard Remote are one device: what was said in one is not lost to another.
     if (last?.isWriting) throw new Error(STILL_WRITING);
+    const now = performance.now();
+    if (last && last.client !== client && now - last.heardAt < STILL_LISTENS_MS) throw new Error(IN_ANOTHER_WINDOW);
     if (last) this.end(last);
     const dictation: Dictation = {
-      id, client, startedAt: performance.now(), next: 0, early: new Map(), came: 0, samples: 0, isWriting: false, isPartial: false, failure: null, limit: undefined,
+      id, client, startedAt: now, heardAt: now, next: 0, early: new Map(), came: 0, samples: 0, isWriting: false, isPartial: false, failure: null, limit: undefined,
       microphone: this.speech.open({
         mode: 'dictation',
         onEvent: (event) => {
@@ -104,6 +111,7 @@ export class PhoneDictations {
   take(client: ClientHandle, id: string, at: number, base64: string): void {
     const dictation = this.find(client, id);
     if (dictation.isWriting) throw new Error(OVER);
+    dictation.heardAt = performance.now();
     const why = this.whyNotMore(dictation, at);
     if (why) {
       this.end(dictation);

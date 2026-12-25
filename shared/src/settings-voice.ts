@@ -20,7 +20,7 @@ const LANGUAGES: FieldChoice[] = [
 // microphone by its name, the one thing of it the user sees.
 const VOICE_FIELDS: readonly VoiceField[] = [
   { key: 'voiceEngine', tab: 'voice', section: 'Engine', kind: 'text', label: 'Engine',
-    help: 'The speech model that writes what you say, on this computer. Nothing you say leaves it.', default: '', folder: false, maxLength: 64 },
+    help: 'The speech model that writes what you say, on this computer. The sound never leaves it.', default: '', folder: false, maxLength: 64 },
   { key: 'voiceLanguage', tab: 'voice', section: 'Engine', kind: 'choice', label: 'Language', choices: LANGUAGES,
     help: 'The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.', default: '', folder: false },
   { key: 'voiceShortcut', tab: 'voice', section: 'Microphone', kind: 'text', label: 'Speak a command',

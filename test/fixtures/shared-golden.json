@@ -12525,7 +12525,7 @@
       "section": "Engine",
       "kind": "text",
       "label": "Engine",
-      "help": "The speech model that writes what you say, on this computer. Nothing you say leaves it.",
+      "help": "The speech model that writes what you say, on this computer. The sound never leaves it.",
       "default": "",
       "folder": false,
       "maxLength": 64
@@ -13060,7 +13060,7 @@
       "section": "Engine",
       "kind": "text",
       "label": "Engine",
-      "help": "The speech model that writes what you say, on this computer. Nothing you say leaves it.",
+      "help": "The speech model that writes what you say, on this computer. The sound never leaves it.",
       "default": "",
       "folder": false,
       "maxLength": 64

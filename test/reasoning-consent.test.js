@@ -71,6 +71,21 @@ test('a yes is for the CLI with any model and account of it, and the question sa
   await other;
 });
 
+test('what a CLI can do and gets is what is true of it: Codex is closed, and reads the instructions the user wrote for it', async () => {
+  const world = asking();
+  const saidOf = async (provider) => {
+    const asked = world.ask({ provider, label: provider, model: '', effort: '' });
+    const [{ id, details }] = world.confirmations.list();
+    world.confirmations.answer(id, false);
+    await asked;
+    return details.map(({ value }) => value).join('\n');
+  };
+  const codex = await saidOf('codex');
+  assert.match(codex, /\(its AGENTS\.md\) go too, as in every session of it\. No other file and no recording\.\n.*It works closed, without the network and without your files\./);
+  assert.doesNotMatch(codex, /no tool/);
+  for (const other of ['claude', 'opencode']) assert.match(await saidOf(other), /the plan too\. No file and no recording\.\n.*It gets no tool: it can only answer\./);
+});
+
 test('a yes taken back is asked for again, and the others stay', async () => {
   const world = asking(['claude', 'codex', 'unknown', 7]);
   assert.deepEqual(world.consent.allowed(), [{ provider: 'claude', label: 'Claude Code' }, { provider: 'codex', label: 'Codex' }]);

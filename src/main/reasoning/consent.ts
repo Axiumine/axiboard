@@ -23,6 +23,12 @@ export interface ConsentDeps {
 /** The CLIs that got a yes. A setting of its own: no patch of the settings, a phone's or a session's, gives one. */
 export const CONSENT_KEY = 'voiceThinkersAllowed';
 
+/** What it can do there (cli-question.ts): Codex is closed in an empty folder, and the others have no tool at all. */
+const limitsOf = (provider: string): string => (provider === 'codex' ? 'It works closed, without the network and without your files.' : 'It gets no tool: it can only answer.');
+
+/** No option of Codex leaves out what the user wrote for all its sessions. */
+const filesOf = (provider: string): string => (provider === 'codex' ? 'Your own instructions for Codex (its AGENTS.md) go too, as in every session of it. No other file and no recording.' : 'No file and no recording.');
+
 /** Codex and Claude Code have one company behind them; with OpenCode it is that of the model. */
 const companyOf = (provider: string): string => (provider === 'opencode' ? ' The company that gets it is the one of the model, whichever you choose.' : '');
 
@@ -53,8 +59,8 @@ export class Consent {
     const asked = this.#deps.confirmations().request({
       sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'think_outside', title: `Let ${label} think about your tasks?`, answers: 'voice-or-click', where: 'computer',
       details: [
-        { label: 'What leaves this computer', value: 'The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. No file and no recording.' },
-        { label: 'Where it goes', value: `To the model of ${where}, with your own login. It gets no tool: it can only answer.${companyOf(provider)}` },
+        { label: 'What leaves this computer', value: `The task in your words and the names of your projects; when you ask for a change or an explanation, the plan too. ${filesOf(provider)}` },
+        { label: 'Where it goes', value: `To the model of ${where}, with your own login. ${limitsOf(provider)}${companyOf(provider)}` },
         { label: 'After a yes', value: `It is not asked again for ${label}, with any model and any account of it, until you take it back in Settings › Agents. The board always shows what was sent.` },
       ],
     }, { timeoutMs: ANSWER_MS, signal });

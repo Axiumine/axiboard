@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// The chosen model, as the voice asks it: made ready with two requests that part after the same beginning, let go of
-// sooner where the memory is short, and asked once more when it wrote a call nobody can read.
+// The chosen model, as the voice asks it: made ready with one request that ends where the words of the user begin, let go
+// of sooner where the memory is short or once it saw the screen, and asked once more when it wrote a call nobody can read.
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -153,4 +153,40 @@ test('another model is chosen: the memory of the one before is given back, once,
   await model.warm(BEGINNING);
   assert.deepEqual(asked().map(({ model: name }) => name), [MODEL, 'other', 'other']);
   assert.equal(ollama.asked('/api/generate').length, 1);
+});
+
+test('what it saw of the screen leaves the memory with the model, once; one that read only words stays', async (t) => {
+  const { model, ollama, has, asked } = await setUp(t);
+  const unloaded = () => ollama.asked('/api/generate').map(({ model: name, keep_alive: kept }) => [name, kept]);
+  const look = () => model.answer({ system: 'S', user: 'U', images: ['AAAA'] }, never());
+  await model.forgetPictures();
+  await model.warm(BEGINNING);
+  await model.answer({ system: 'S', user: 'U' }, never());
+  await model.forgetPictures();
+  assert.deepEqual(unloaded(), []);
+  await look();
+  ollama.loaded = [MODEL];
+  await model.forgetPictures();
+  await model.forgetPictures();
+  assert.deepEqual([unloaded(), ollama.loaded], [[[MODEL, 0]], []]);
+  const before = asked().length;
+  await model.warm(BEGINNING);
+  assert.equal(asked().length, before + 1, 'it has to be made ready anew');
+  // Another one looks: the one before is let go of as ever, and the pictures are of the new one.
+  ollama.models.push({ name: 'other' });
+  has.chosen = 'other';
+  await look();
+  ollama.loaded = ['other'];
+  await model.forgetPictures();
+  assert.deepEqual(unloaded().at(-1), ['other', 0]);
+});
+
+test('one that cannot be let go of is written in the log, and stops nobody', async (t) => {
+  const { has } = await setUp(t);
+  const broken = new LocalModel({
+    ollama: { chat: async () => ({ text: 'a', isCut: false }), unload: async () => { throw new Error('a bug'); } }, chosen: () => MODEL, freeMb: () => 1, now: () => 1, log: { error: (...args) => has.errors.push(args) },
+  });
+  await broken.answer({ system: 'S', user: 'U', images: ['AAAA'] }, never());
+  await broken.forgetPictures();
+  assert.equal(has.errors.length, 1);
 });

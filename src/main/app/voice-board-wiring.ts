@@ -13,7 +13,7 @@ import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoicePlan, type Thinkers } from '../ipc/voice-plan';
 import type { LocalModel } from '../local-model/service';
 import type { Confirmations } from '../manage/confirmations';
-import { PlanProposals } from '../manage/plan-proposals';
+import { PlanProposals, type PlanView } from '../manage/plan-proposals';
 import { Board } from '../reasoning/board';
 import { CliQuestions, type CliQuestionDeps } from '../reasoning/cli-question';
 import { Consent, type ConsentDeps } from '../reasoning/consent';
@@ -34,7 +34,7 @@ export interface ReasoningDeps extends Omit<CliQuestionDeps, 'log'>, Pick<Consen
 export interface VoiceBoardDeps {
   reasoning: ReasoningDeps;
   sessions: VoiceSessions;
-  model: Pick<LocalModel, 'answer'>;
+  model: Pick<LocalModel, 'answer' | 'forgetPictures'>;
   commands: Pick<AppCommands, 'run'>;
   live: Pick<SessionControl['shared']['live'], 'waitFor' | 'stateOf' | 'currentId'>;
   confirmations: () => Pick<Confirmations, 'request'>;
@@ -49,8 +49,8 @@ export interface VoiceBoardDeps {
   log: { error(...args: unknown[]): void };
 }
 
-/** `chosen`: who thinks, as the user chose in the settings. */
-export interface VoiceBoardOfApp { board: Board; work: PlanWork; acts: PlanActs; thinkers: Thinkers; thinker: Thinker; chosen: () => WorkChoice }
+/** `chosen`: who thinks, as the user chose in the settings. `forgetPictures`: what the local model saw of the screen leaves the memory. */
+export interface VoiceBoardOfApp { board: Board; work: PlanWork; acts: PlanActs; thinkers: Thinkers; thinker: Thinker; chosen: () => WorkChoice; forgetPictures: () => void }
 
 /** What a session tells of itself, after which its state may be another. */
 const OF_SESSIONS = new Set(['session-detected', 'session-forked', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
@@ -59,6 +59,9 @@ const SOON_MS = 250;
 /** Whoever thinks is told of these many projects, by a short name each. */
 const MAX_PROJECTS = 60;
 
+/** Whether nothing of it goes on until the user says so anew: it is over, was changed, or one of its steps failed. In a pause it only waits. */
+const isAtRest = ({ state, steps }: PlanView): boolean => (state !== 'approved' && state !== 'paused') || steps.some(step => step.state === 'failed');
+
 /** The plans of the voice: who made them hears of each change, once there is somebody to tell. */
 export function createPlans(): { plans: PlanProposals; followedBy: (board: VoiceBoardOfApp) => void } {
   let follower: VoiceBoardOfApp | null = null;
@@ -66,6 +69,7 @@ export function createPlans(): { plans: PlanProposals; followedBy: (board: Voice
     changed: (plan) => {
       follower?.board.planChanged(plan);
       follower?.work.follow(plan);
+      if (isAtRest(plan)) follower?.forgetPictures();
     },
   });
   return { plans, followedBy: (board) => { follower = board; } };
@@ -110,7 +114,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
     if (board.view()?.thinking?.by.provider === provider) board.cancel();
   };
   const openSession = async (sessionId: string): Promise<boolean> => (await commands.run({ kind: 'session', sessionId })).outcome === 'done';
-  return { board, work, acts: new PlanActs({ board, work, plans, openSession }), thinkers: { allowed: () => consent.allowed(), disallow }, thinker, chosen };
+  return { board, work, acts: new PlanActs({ board, work, plans, openSession }), thinkers: { allowed: () => consent.allowed(), disallow }, thinker, chosen, forgetPictures: () => { void model.forgetPictures(); } };
 }
 
 export function registerVoiceBoard(ipcMain: Pick<IpcMainLike, 'handle'>, plans: PlanProposals, { board, acts, thinkers }: VoiceBoardOfApp, isPageInFront: (page: WebContents) => boolean): void {

@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The model the user chose, as the voice asks it: each request with its limits,
-// its time and how long it stays in memory. Ollama reads a long beginning again
-// each time, about ten seconds of it, until it has seen two requests part after
-// it: warm() sends those two, when the voice is opened and never when the app
-// starts. Where the memory is short the model is let go of sooner, and the user
-// is told.
+// its time and how long it stays in memory. It takes seconds to read the long
+// beginning of a command: warm() has it read when the voice is opened, and never
+// when the app starts. Where the memory is short the model is let go of sooner,
+// and the user is told. The engine keeps every conversation, with its pictures,
+// for as long as the model is loaded: what it saw of the screen goes with it.
 import type { Tool } from '../tool-schema';
 import { BATCH, type ChatAnswer, type ChatMessage, type ChatRequest } from './chat';
 import type { Ollama } from './ollama';
@@ -67,6 +67,8 @@ export class LocalModel {
   /** How many times in a row everything was read again. */
   #readAgain = 0;
   #isShort = false;
+  /** Whether it was shown a picture since it was loaded. */
+  #hasSeen = false;
 
   constructor(deps: LocalModelDeps) {
     this.#deps = deps;
@@ -114,13 +116,28 @@ export class LocalModel {
     return this.#warming;
   }
 
+  /** What it saw of the screen leaves the memory, and the model with it: nothing less does. Without a picture it stays, for the next command. Never throws. */
+  async forgetPictures(): Promise<void> {
+    if (!this.#hasSeen) return;
+    try {
+      await this.#letGo();
+    } catch (err) {
+      this.#deps.log.error('[voice] the model could not be let go of:', err);
+    }
+  }
+
   /** Another was chosen: the memory of the one before is given back, as there may be no room for both. */
   async #letGoOfOther(chosen: string): Promise<void> {
-    const before = this.#inUse;
+    if (this.#inUse !== '' && this.#inUse !== chosen) await this.#letGo();
     this.#inUse = chosen;
-    if (before === '' || before === chosen) return;
+  }
+
+  async #letGo(): Promise<void> {
+    const before = this.#inUse;
+    this.#inUse = '';
     this.#warmed = '';
     this.#readAgain = 0;
+    this.#hasSeen = false;
     await this.#deps.ollama.unload(before);
   }
 
@@ -154,6 +171,7 @@ export class LocalModel {
     const model = this.#deps.chosen();
     if (!model) throw new ModelProblem('missing', 'No model is chosen');
     await this.#letGoOfOther(model);
+    this.#hasSeen ||= request.messages.some(message => 'images' in message);
     this.#askedAt = this.#deps.now();
     const inTime = AbortSignal.timeout(withinMs);
     try {

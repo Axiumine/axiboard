@@ -170,13 +170,20 @@ test('a switch that is turned off ends the step, and turning it on again does no
     t.mock.timers.reset();
     t.mock.restoreAll();
     const world = using(t);
+    const forget = t.mock.method(world.app.voice.model, 'forgetPictures', async () => {});
     await world.allowed();
+    forget.mock.resetCalls();
+    world.stopped(false);
+    world.plans.resume();
+    assert.equal(forget.mock.callCount(), 0, 'a pause keeps what was seen');
     turnOff(world);
     await world.until(() => world.made.control.now() === null);
     const [{ state, key }] = world.plans.current().steps;
     assert.deepEqual([state, world.hear, world.acts()], ['failed', null, 0]);
     assert.match(world.app.voice.board.work.noteOf(key), why);
+    forget.mock.resetCalls();
     world.stopped(true);
+    assert.equal(forget.mock.callCount(), 1, 'also with no step that goes on');
     world.plans.stop();
   }
 });

@@ -143,3 +143,35 @@ test('a CLI is no longer let think: what it thinks of ends, and the next time it
   await app.say('Aiutami a ragionare su come aggiungere i test');
   assert.equal(app.confirmations.list()[0].title, 'Let Claude Code think about your tasks?');
 });
+
+test('what the local model saw of the screen is forgotten once the plan is over, was changed or has a step that failed, and not between two steps or in a pause', (t) => {
+  const app = thinking(t, []);
+  const { control, plans, board, model } = app.voice;
+  const forget = t.mock.method(model, 'forgetPictures', async () => {});
+  const times = () => forget.mock.callCount();
+  const approved = () => {
+    control.propose({ goal: 'x', steps: [step({ text: 'One' }), step({ text: 'Two' })] }, control.startConversation());
+    const plan = plans.current();
+    plans.inSight(plan, 1, true);
+    t.mock.timers.tick(1000);
+    plans.inSight(plan, 1, true);
+    plans.approve(plan, 'guide');
+    forget.mock.resetCalls();
+    return plan;
+  };
+  const plan = approved();
+  const [one, two] = plan.content.steps;
+  plans.pause();
+  plans.resume();
+  assert.equal(board.work.stepDone(plan, one.id), true);
+  assert.equal(times(), 0);
+  const failing = plans.begin(plan, two.id);
+  assert.equal(times(), 0);
+  plans.finish(failing, 'failed');
+  assert.equal(times(), 1);
+  board.work.stepDone(plan, two.id);
+  assert.deepEqual([plans.current().state, times()], ['done', 2]);
+  approved();
+  plans.stop();
+  assert.equal(times(), 1);
+});

@@ -30,7 +30,8 @@ export const scaleOf = ({ picture: { size }, place }: Shot): number => size.widt
 function partAround(shot: Shot, at: Point, by: Size): Part {
   const { picture: { size }, place } = shot;
   const middle = present(new ShotMap(size, present(place, 'the place of a picture')).toImage(at), 'a place in the picture');
-  const [halfX, halfY] = [by.width, by.height].map(side => Math.ceil((side / 2) * scaleOf(shot))) as [number, number];
+  const halfOf = (side: number): number => Math.ceil((side / 2) * scaleOf(shot));
+  const [halfX, halfY] = [halfOf(by.width), halfOf(by.height)];
   const [x, y] = [Math.max(0, middle.x - halfX), Math.max(0, middle.y - halfY)];
   const part = { x, y, width: Math.min(size.width, middle.x + halfX) - x, height: Math.min(size.height, middle.y + halfY) - y };
   return { part, at: { x: middle.x - x, y: middle.y - y } };

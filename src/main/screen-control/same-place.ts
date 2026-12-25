@@ -80,21 +80,25 @@ export const isStillAt = (before: Shot, now: Shot, places: readonly Point[]): bo
 
 export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isStillAt(before, now, placesOf(act));
 
-/** What the user is shown of an act, and all of the window where that looks like any other place. */
-function telling(shown: Shot, act: HandAct): Part[] {
-  const places = shownParts(shown, act);
-  return places.some(part => saysNothing(shown, part)) ? [...places, { part: shown.part, at: null }] : places;
-}
+/** What the user is shown, and all of the window where a part of that looks like any other place. */
+const telling = (shown: Shot, parts: Part[]): Part[] => (parts.some(part => saysNothing(shown, part)) ? [...parts, { part: shown.part, at: null }] : parts);
 
-export const isUnchanged = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, telling(before, act));
+export const isUnchanged = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, telling(before, shownParts(before, act)));
 
 /** How often what the user was shown is looked for: a cursor that blinks is there every other time. */
 const LOOKS = 8;
 
-/** The picture in which the place of an act is as the user saw it, or all of the window where that place looks like any other; null when none comes. `again` takes another one, a moment later. */
-export async function asShown<Taken extends Shot>(shown: Shot, act: HandAct, { first, again }: { first: Taken; again: () => Promise<Taken> }): Promise<Taken | null> {
-  const parts = telling(shown, act);
+/** `again` takes another picture, a moment later. */
+interface Taking<Taken> { first: Taken; again: () => Promise<Taken> }
+
+async function takenAs<Taken extends Shot>(shown: Shot, parts: readonly Part[], { first, again }: Taking<Taken>): Promise<Taken | null> {
   let taken = first;
   for (let look = 0; look < LOOKS && !isAlike(shown, taken, parts); look += 1) taken = await again();
   return isAlike(shown, taken, parts) ? taken : null;
 }
+
+/** The picture in which the place of an act is as the user saw it, or all of the window where that place looks like any other; null when none comes. */
+export const asShown = <Taken extends Shot>(shown: Shot, act: HandAct, taking: Taking<Taken>): Promise<Taken | null> => takenAs(shown, telling(shown, shownParts(shown, act)), taking);
+
+/** The same, for one place that nothing is done to. */
+export const placeAsShown = <Taken extends Shot>(shown: Shot, at: Point, taking: Taking<Taken>): Promise<Taken | null> => takenAs(shown, telling(shown, [partOnScreen(shown, at, SHOWN)]), taking);

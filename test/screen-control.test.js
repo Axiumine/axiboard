@@ -9,7 +9,9 @@ const assert = require('node:assert/strict');
 const { asksAbout, CLAUDE, knowing: controlled, sayDoIt, DONE, next, typed, until } = require('../testing/screen-control');
 const { settled } = require('../testing/reasoning');
 const { windowOf } = require('../testing/screen-fakes');
+const srcPaths = require('../testing/paths');
 
+const { Refusal } = require(srcPaths.file('src/main/session-control-messages'));
 
 test('a picture, one act, another picture, until whoever thinks says that the step is done', async () => {
   const world = controlled({ answers: [next(), typed] });
@@ -356,6 +358,13 @@ test('hands that end on their own end the step: it does not go on with nobody wa
   const world = controlled({ answers: [next(), next()] });
   world.act = () => { throw new Error('What moves the mouse here has ended'); };
   assert.match(await world.run(), /has ended in the middle of something/);
+  assert.deepEqual([world.acts().length, world.recorded.at(-1)[1].outcome], [1, 'failed']);
+});
+
+test('hands that end with a word for the user have it read: a key may still be down', async () => {
+  const world = controlled({ answers: [next(), next()] });
+  world.act = () => { throw new Refusal('A key may still be down.'); };
+  assert.equal(await world.run(), 'A key may still be down.');
   assert.deepEqual([world.acts().length, world.recorded.at(-1)[1].outcome], [1, 'failed']);
 });
 

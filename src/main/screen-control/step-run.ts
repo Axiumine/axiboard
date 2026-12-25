@@ -25,7 +25,7 @@ import type { SeenWindow, Wanted } from '../screen/eyes';
 import type { Asking, Looker } from '../screen/gate';
 import { isNamed } from '../screen/names';
 import type { Shot } from '../screen/shots';
-import { CANCELLED, refuse } from '../session-control-messages';
+import { CANCELLED, Refusal, refuse } from '../session-control-messages';
 import type { OnScreen } from '../voice/voice-changes';
 import { VOICE_NAME } from '../voice/voice-id';
 import { isCopying, isPasting, type Caution, type Doubt, type Meant } from './caution';
@@ -271,7 +271,8 @@ export class StepRun {
     const copied = isCopying(meant) ? await this.#clipboard.count() : null;
     this.#check(now);
     // Hands that fail are gone, and nobody can say how far they came.
-    const acting = this.#deps.hands.act(meant.act, on).catch(() => null);
+    let why = GONE;
+    const acting = this.#deps.hands.act(meant.act, on).catch((err: unknown) => { why = whyGone(err); return null; });
     this.acting = acting;
     const done = await acting;
     this.#deps.record(this.#step, { action: LOG_AS[meant.name], app: this.#app, outcome: outcomeOf(done) });
@@ -283,12 +284,11 @@ export class StepRun {
       else if (isCopying(meant)) await this.#clipboard.copied(this.#app, copied, now);
       return null;
     }
-    return this.#cutShort(meant, done);
+    this.#noteCut(meant, done);
+    return done ? this.#cutShort(done) : why;
   }
 
-  #cutShort(meant: Meant, done: Exclude<Done, { done: true }> | null): string | null {
-    this.#noteCut(meant, done);
-    if (!done) return GONE;
+  #cutShort(done: Exclude<Done, { done: true }>): string | null {
     if (done.why === 'never' && done.never !== 'address') return cameInTheWay(done.app ?? this.#app, done.never);
     if (done.why === 'other' || done.why === 'failed' || done.why === 'never') return this.#missedTooOften();
     // The pause or the stop that ended it otherwise is known already.
@@ -408,6 +408,9 @@ function checkNever(window: Pick<SeenWindow, 'app' | 'title' | 'isOurs' | 'progr
 }
 
 const cameInTheWay = (app: string, never: Never | undefined): string => `${quoted(app)} came in the way, and Axiboard never uses it. ${never ? NEVER[never] : ''}`.trim();
+
+/** What they have for the user to read comes first: a key may still be down. */
+const whyGone = (err: unknown): string => (err instanceof Refusal ? err.message : GONE);
 
 function outcomeOf(done: Done | null): OnScreen['outcome'] {
   if (done?.done) return 'done';

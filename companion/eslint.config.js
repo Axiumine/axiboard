@@ -16,7 +16,7 @@ module.exports = defineConfig([
   },
   {
     files: ['**/__tests__/**/*.js'],
-    languageOptions: { globals: { describe: 'readonly', expect: 'readonly', it: 'readonly', test: 'readonly' } },
+    languageOptions: { globals: { afterAll: 'readonly', afterEach: 'readonly', beforeAll: 'readonly', beforeEach: 'readonly', describe: 'readonly', expect: 'readonly', it: 'readonly', jest: 'readonly', test: 'readonly' } },
   },
   {
     // Takes a package that is installed by hand when the icons are drawn, and that no build needs.

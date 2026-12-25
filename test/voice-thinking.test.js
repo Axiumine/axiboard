@@ -173,6 +173,20 @@ test('several calls in one step: how each ended, and what waits for an answer ho
   assert.match(seen.turn.outcome, /^At the end of its notes: "a" /);
 });
 
+test('a question that is closed without a yes says so to the user, not of them', async (t) => {
+  const ends = [
+    ['You said no: nothing was done.', (app) => { app.host.app.confirmations().answer(app.question().id, false); }],
+    ['There was no answer: nothing was done.', (app) => { app.host.app.confirmations().closeAll(); }],
+  ];
+  for (const [outcome, end] of ends) {
+    const app = setUp(t, calls(['stop_session', { session: 'Menu' }]));
+    const { turn } = await app.say('ferma menu');
+    end(app);
+    await settled();
+    assert.deepEqual([turn.state, turn.outcome], ['done', outcome]);
+  }
+});
+
 test('a call that fails may be tried again; when it is not, the user reads why, and not what the model says', async (t) => {
   const app = setUp(t, calls(['read_session', { session: 'xyzzy' }]), says('Done!'), calls(['teleport']), calls(['put_draft', { text: 'x' }]));
   assert.deepEqual(told(await app.say('leggi xyzzy')), ['failed', '', '', 'Nothing is called "xyzzy".']);

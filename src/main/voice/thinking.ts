@@ -87,6 +87,9 @@ const signed = (card: VoiceCard, sources: readonly Shown[]): VoiceCard => ({ ...
 
 const ofShown = ({ action, name = '' }: Shown): Pick<Change, 'action' | 'name'> => ({ action, name });
 
+/** A question closed without a yes, as the user reads it: what the model is told speaks of them. */
+const CLOSED: Readonly<Partial<Record<string, string>>> = { refused: 'You said no: nothing was done.', expired: 'There was no answer: nothing was done.' };
+
 export class Thinking {
   readonly #deps: ThinkingDeps;
   /** The last command, while the next may be about it. */
@@ -243,7 +246,7 @@ export class Thinking {
     show({ ...ofShown(shown), state: 'asks', outcome: [...ended, 'It waits for your answer: the question is on the screen.', ...more].join(' ') });
     this.#deps.control.stateOf(requestId, conversation, { seconds: ASKED_SECONDS }).then((request) => {
       // One that was done has said so itself.
-      if (request.status !== 'done') show({ state: request.status === 'failed' ? 'failed' : 'done', outcome: [...ended, request.message].join(' ') });
+      if (request.status !== 'done') show({ state: request.status === 'failed' ? 'failed' : 'done', outcome: [...ended, CLOSED[request.status] ?? request.message].join(' ') });
     }).catch((err: unknown) => { this.#deps.log.error('[voice] could not hear how a question ended', messageOf(err)); });
   }
 

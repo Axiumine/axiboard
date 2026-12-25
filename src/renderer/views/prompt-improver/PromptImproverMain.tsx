@@ -12,7 +12,7 @@ import { PromptImproverController, improverModel } from './controller';
 import { ImproverDialog } from './PromptImprover';
 import { mainCommandPalette } from '../commands/CommandPalette';
 import type { ApplyRequest, Dialog, ImproverHost, Read } from './controller';
-import { hidesPrompt } from './hides-prompt';
+import { atPrompt, hidesPrompt } from './hides-prompt';
 import * as TuiPromptReader from './tui-prompt-reader';
 import type { Xterm } from './tui-prompt-reader';
 import { app, openSessions, sessionMap } from '../../app/shell/state';
@@ -98,25 +98,35 @@ export function sessionLabel(session: Session | null): { title: string; folder: 
   return { title, folder };
 }
 
+/** Why nothing may be dictated there now, as it could be an answer; null when it may. A plain terminal has no menu of a CLI. */
+function whyNotDictated(entry: Entry, cli: string, state: string | null | undefined): string | null {
+  if (state === 'attention') return 'The CLI is waiting for your answer.';
+  if (hidesPrompt(entry, cli)) return 'The terminal shows a menu, not its prompt.';
+  return entry.session?.type !== 'terminal' && atPrompt(entry, cli) === 'unread' ? 'The terminal could not be read, so nothing was put there.' : null;
+}
+
 /**
  * Puts `text` into the session's terminal: `insert` types it where the cursor
  * is, `replace` clears the box first, only while the session is idle and its
  * box still holds `readText`. Then the session is shown. `dictate` types it
  * too, but never where it would answer something, and leaves the page as it is.
- * `shows-menu` types nothing: it is only whether the terminal shows a menu.
+ * `look` types nothing: it is ok only when the prompt is there and empty, and else `error` is what is there.
  */
 export function applyToSession({ sessionId, cli, how, readText, readConfident, text }: ApplyRequest): { ok: boolean; error?: string } {
   const globals = g();
   const entry = globals.openSessions.get(sessionId);
-  if (how === 'shows-menu') return { ok: hidesPrompt(entry, cli) };
+  if (how === 'look') {
+    const there = entry?.closed ? 'unread' : atPrompt(entry, cli);
+    return there === 'empty' ? { ok: true } : { ok: false, error: there };
+  }
   if (!entry || entry.closed || (globals.activePtyIds !== undefined && !globals.activePtyIds.has(sessionId))) {
     return { ok: false, error: 'The session\'s terminal is not open in the main window.' };
   }
   const keys = globals.TuiPromptReader.typeKeys(String(text || '').trim());
   if (!keys) return { ok: false, error: 'There is nothing to put in the session.' };
   if (how === 'dictate') {
-    if (globals.commandCatalogState(sessionId) === 'attention') return { ok: false, error: 'The CLI is waiting for your answer.' };
-    if (hidesPrompt(entry, cli)) return { ok: false, error: 'The terminal shows a menu, not its prompt.' };
+    const why = whyNotDictated(entry, cli, globals.commandCatalogState(sessionId));
+    if (why) return { ok: false, error: why };
     // The next sentence goes after it.
     api().sendInput(sessionId, `${keys} `);
     return { ok: true };

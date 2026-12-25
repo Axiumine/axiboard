@@ -63,8 +63,8 @@ interface PendingApply {
 }
 
 const APPLY_TIMEOUT_MS = 10000;
-/** 'shows-menu' puts nothing there: its answer says whether the terminal shows a menu where the prompt goes. */
-const LOOKS = 'shows-menu';
+/** 'look' puts nothing there: it is ok when the prompt is there and empty, and its error else says what is there (hides-prompt.ts). */
+const LOOKS = 'look';
 const HOW = new Set(['insert', 'replace', 'dictate', LOOKS]);
 
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '');

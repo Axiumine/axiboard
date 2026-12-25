@@ -21,7 +21,7 @@ import { sessionTools, type SessionToolsDeps } from './sessions';
 import { startTool } from './start';
 import { watchTool } from './watch';
 
-export interface VoiceToolsDeps extends Pick<HereDeps, 'commands' | 'putInSession'>, Pick<SessionToolsDeps, 'showsMenu'>, Pick<NamedDeps, 'inFront'> {
+export interface VoiceToolsDeps extends Pick<HereDeps, 'commands' | 'putInSession'>, Pick<SessionToolsDeps, 'inTheWay'>, Pick<NamedDeps, 'inFront'> {
   sources: ExternalSources;
   finder: Pick<Finder, 'find' | 'projects'>;
   sessions: Pick<VoiceSessions, 'withTask' | 'empty'>;

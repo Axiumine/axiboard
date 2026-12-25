@@ -82,17 +82,17 @@ test('one of several is chosen in the list, and the model goes on with it', asyn
   assert.deepEqual(app.sent, [['two', 'Go on']]);
 });
 
-test('no message goes to a terminal whose window says that it shows a menu', async (t) => {
+test('no message goes to a terminal whose window does not say that its prompt is empty', async (t) => {
   const looks = [];
   const inTerminal = async ({ how, sessionId, cli }) => {
     looks.push([how, sessionId, cli]);
-    return { ok: true };
+    return { ok: false, error: 'none' };
   };
   const app = await talking(t, [said({ calls: [['send_to_session', { session: 'Parser', text: 'Go on' }]] }), said({ texts: ['Done.'] })], { voiceModel: MODEL }, { inTerminal, sessionOf: () => ({ cliHarness: 'codex' }) });
   addSession(app.world, 'one', { title: 'Parser', live: {} });
   await app.say('fai andare avanti il parser');
   assert.match(app.turn().outcome, /shows a menu/);
-  assert.deepEqual([looks, app.confirmations.list(), app.sent], [[['shows-menu', 'one', 'codex']], [], []]);
+  assert.deepEqual([looks, app.confirmations.list(), app.sent], [[['look', 'one', 'codex']], [], []]);
 });
 
 test('"stop" is for the model that is at work, and what is said next takes its place', async (t) => {

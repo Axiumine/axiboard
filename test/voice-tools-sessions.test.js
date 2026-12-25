@@ -107,17 +107,19 @@ test('no message to a session that cannot take one, before the question or after
   }
 });
 
-test('no message to a terminal that shows a menu, which would take it as an answer: before the question, and after the yes', async (t) => {
+test('no message where a menu, a text or nobody knows what would take it: before the question, and after the yes', async (t) => {
   const app = setUp(t);
-  app.answers.menu = true;
-  assert.match((await app.call('send_to_session', { text: '1' })).error, /shows a menu/);
-  assert.equal(app.question(), undefined);
-  app.answers.menu = false;
-  const { value } = await app.call('send_to_session', { text: '1' });
-  app.answers.menu = true;
-  const { status, message } = await app.yes(value.requestId);
-  assert.equal(status, 'failed');
-  assert.match(message, /shows a menu/);
+  for (const [inTheWay, why] of [['menu', /shows a menu/], ['has-draft', /a draft in its terminal/], ['unread', /could not be read/]]) {
+    app.answers.inTheWay = inTheWay;
+    assert.match((await app.call('send_to_session', { text: '1' })).error, why);
+    assert.equal(app.question(), undefined);
+    app.answers.inTheWay = null;
+    const { value } = await app.call('send_to_session', { text: '1' });
+    app.answers.inTheWay = inTheWay;
+    const { status, message } = await app.yes(value.requestId);
+    assert.equal(status, 'failed');
+    assert.match(message, why);
+  }
   assert.deepEqual(app.did, []);
 });
 

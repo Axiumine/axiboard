@@ -5,6 +5,7 @@
 // stop, which takes the user's click.
 
 import type { ConfirmationDetail } from '../../../common/ipc/confirmations-api';
+import type { InTheWay } from '../../listening/in-session';
 import { quoted, visible } from '../../manage/confirm-text';
 import type { SentNow, WithSendNow } from '../../send-now';
 import type { SessionControl } from '../../session-control';
@@ -24,8 +25,8 @@ export interface SessionToolsDeps {
   record: NoteDone;
   core: Pick<SessionControl['shared'], 'live' | 'stop'>;
   delivery: WithSendNow;
-  /** Whether its terminal shows a menu, which would take a message as its answer. */
-  showsMenu: (sessionId: string) => Promise<boolean>;
+  /** What is on its screen where the message would go; null when there is nothing. */
+  inTheWay: (sessionId: string) => Promise<InTheWay | null>;
 }
 
 const TOOLS = {
@@ -43,15 +44,16 @@ const TOOLS = {
   },
 } satisfies Record<string, Tool>;
 
-const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'> | 'menu', string>> = {
-  menu: 'Not sent: its terminal shows a menu, which would take the message as an answer.',
+const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'> | InTheWay, string>> = {
+  menu: 'Not sent: its terminal shows a menu, or anyway no prompt, and would take the message as an answer.',
+  unread: 'Not sent: its terminal could not be read, so nobody knows where the message would land. Open the session, and say it again.',
   'not-ready': 'Not sent: the session is at work, waits for an answer or is not running.',
   'has-draft': 'Not sent: there is a draft in its terminal, which it would join.',
   'left-there': 'Not sent: the session asked something meanwhile. The message is in its prompt, as a draft.',
   failed: 'It could not be sent.',
 };
 
-export function sessionTools({ named, projectOf, core, delivery, showsMenu, record }: SessionToolsDeps): VoiceTool[] {
+export function sessionTools({ named, projectOf, core, delivery, inTheWay, record }: SessionToolsDeps): VoiceTool[] {
   const session = (args: { session?: string }, conversation: VoiceConversation): Promise<NamedThing> => (
     named.session({ given: args.session, conversation, withChosen: ref => ({ ...args, session: ref }) }));
   /** Which session it is, for the question. */
@@ -62,7 +64,7 @@ export function sessionTools({ named, projectOf, core, delivery, showsMenu, reco
 
   /** Refuses when a message may not go there now. */
   async function mustBeReady(id: string): Promise<void> {
-    const why = delivery.canSendNow(id) ?? (await showsMenu(id) ? 'menu' : null);
+    const why = delivery.canSendNow(id) ?? await inTheWay(id);
     if (why) refuse(NOT_SENT[why]);
   }
 

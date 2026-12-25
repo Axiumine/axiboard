@@ -6,7 +6,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 
 const { asOneLine } = require(srcPaths.file('src/common/one-line'));
-const { putInSession, showsMenu } = require(srcPaths.file('src/main/listening/in-session'));
+const { inTheWay, putInSession } = require(srcPaths.file('src/main/listening/in-session'));
 
 /** A session, and where what is put in it lands. */
 function setUp({ session = { cliHarness: 'codex' }, chat = false, terminal = { ok: true } } = {}) {
@@ -72,13 +72,16 @@ test('a session of the shell, or of a CLI it does not know, is written in as the
   assert.equal(put[0][1].cli, 'claude');
 });
 
-test('whether a terminal shows a menu is asked of the page, with nothing to write, and not for OpenCode', async () => {
+test('what a message would land in is asked of the page, and in doubt it is not sent; not for OpenCode', async () => {
   const { put, deps } = setUp();
-  assert.equal(await showsMenu(deps, 's1'), true);
-  assert.deepEqual(put, [['terminal', { how: 'shows-menu', sessionId: 's1', cli: 'codex', text: '', readText: '', readConfident: false }]]);
-  const none = setUp({ terminal: { ok: false, error: 'The main window is not open.' } });
-  assert.equal(await showsMenu(none.deps, 'unknown'), false);
+  assert.equal(await inTheWay(deps, 's1'), null);
+  assert.deepEqual(put, [['terminal', { how: 'look', sessionId: 's1', cli: 'codex', text: '', readText: '', readConfident: false }]]);
+  const answers = [];
+  for (const error of ['draft', 'none', 'unread', 'The main window is not open.', undefined]) answers.push(await inTheWay(setUp({ terminal: { ok: false, error } }).deps, 's1'));
+  assert.deepEqual(answers, ['has-draft', 'menu', 'unread', 'unread', 'unread']);
+  const none = setUp();
+  await inTheWay(none.deps, 'unknown');
   assert.equal(none.put[0][1].cli, 'claude');
   const service = setUp({ session: { cliHarness: 'opencode' } });
-  assert.deepEqual([await showsMenu(service.deps, 's1'), service.put], [false, []]);
+  assert.deepEqual([await inTheWay(service.deps, 's1'), service.put], [null, []]);
 });

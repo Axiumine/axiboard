@@ -13,7 +13,7 @@ import type { QuietSession } from '../session-quiet';
 export type SessionToWriteIn = Pick<QuietSession, 'exited' | '_titleAttention' | '_needsAttention' | '_confirming'> & { cliHarness?: string };
 
 /** What the terminal's page is asked to do (prompt-improver-windows.ts). */
-interface TerminalRequest { how: 'dictate' | 'shows-menu'; sessionId: string; cli: string; text: string; readText: string; readConfident: boolean }
+interface TerminalRequest { how: 'dictate' | 'look'; sessionId: string; cli: string; text: string; readText: string; readConfident: boolean }
 
 export interface InSessionDeps {
   session: (sessionId: string) => SessionToWriteIn | undefined;
@@ -22,8 +22,8 @@ export interface InSessionDeps {
   inTerminal: (request: TerminalRequest) => Promise<{ ok: boolean; error?: string }>;
 }
 
-/** What tells whether there is a menu. */
-export interface LookDeps extends Pick<InSessionDeps, 'session'> { inTerminal: (request: TerminalRequest) => Promise<{ ok?: boolean }> }
+/** What tells what is at a prompt. */
+export interface LookDeps extends Pick<InSessionDeps, 'session'> { inTerminal: (request: TerminalRequest) => Promise<{ ok?: boolean; error?: string }> }
 
 export type PutDone = { ok: true } | { ok: false; error: string };
 
@@ -48,14 +48,20 @@ export async function putInSession(deps: InSessionDeps, sessionId: string, said:
   return ok ? { ok: true } : refused(error ?? 'The terminal did not take it.');
 }
 
+/** Why a message may not be typed at a prompt and sent. 'unread': nobody can say what is there. */
+export type InTheWay = 'has-draft' | 'menu' | 'unread';
+
 /**
- * Whether the terminal of a session shows a menu where its prompt goes, which would take a message as its answer: the
- * session's state does not tell. No for one that no window shows, as nobody can say.
+ * What the terminal of a session has where a message would go, and the session's state does not tell: a menu, which
+ * would take it as its answer, or a text that is there already, which it would join. Null only when the window that has
+ * the terminal says that its prompt is there and empty.
  */
-export async function showsMenu({ session, inTerminal }: LookDeps, sessionId: string): Promise<boolean> {
+export async function inTheWay({ session, inTerminal }: LookDeps, sessionId: string): Promise<InTheWay | null> {
   const cli = session(sessionId)?.cliHarness ?? 'claude';
   // OpenCode gets a message through its service, not at its prompt.
-  if (cli === 'opencode') return false;
-  const { ok } = await inTerminal({ how: 'shows-menu', sessionId, cli, text: '', readText: '', readConfident: false });
-  return ok === true;
+  if (cli === 'opencode') return null;
+  const { ok, error } = await inTerminal({ how: 'look', sessionId, cli, text: '', readText: '', readConfident: false });
+  if (ok === true) return null;
+  if (error === 'draft') return 'has-draft';
+  return error === 'none' ? 'menu' : 'unread';
 }

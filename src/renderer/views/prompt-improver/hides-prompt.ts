@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// Whether a session's terminal has something else where the CLI's prompt goes: a menu ("Update now", "Trust this
-// folder?") takes the keys of a prompt as its answer, and the session's state does not tell. Not known, so no, for
-// a session whose terminal is in another window. A plain terminal has no such box: it is never missing there.
+// What a session's terminal has where the CLI's prompt goes, which the session's state does not tell. A menu ("Update
+// now", "Trust this folder?") takes the keys of a prompt as its answer, and what is there already goes with what is
+// typed after it. The grey text a CLI suggests is not there: nobody wrote it (tui-prompt-reader.ts).
 import { fieldsIn } from '../../../common/unknown-values';
 import { readTuiPrompt, rowsFromXterm } from './tui-prompt-reader';
 
@@ -12,11 +12,19 @@ const isScreen = (terminal: object | undefined): terminal is Screen => typeof fi
 
 interface Entry { session?: { type?: string }; terminal?: object; shadow?: boolean }
 
-export function hidesPrompt(entry: Entry | null | undefined, cli: string): boolean {
-  if (entry?.session?.type === 'terminal') return false;
+/** 'none': something else is in its place. 'unread': this window has no screen to read, so nobody knows. */
+type AtPrompt = 'empty' | 'draft' | 'none' | 'unread';
+
+export function atPrompt(entry: Entry | null | undefined, cli: string): AtPrompt {
   const terminal = entry?.terminal;
   const rows = !entry?.shadow && isScreen(terminal) ? rowsFromXterm(terminal) : [];
-  if (rows.length === 0) return false;
+  if (rows.length === 0) return 'unread';
   const read = readTuiPrompt(rows, cli);
-  return !read.confident && read.text === '';
+  if (read.text !== '') return 'draft';
+  return read.confident ? 'empty' : 'none';
+}
+
+/** Whether something else is there for sure. Never in a plain terminal, which has no box that could be missing. */
+export function hidesPrompt(entry: Entry | null | undefined, cli: string): boolean {
+  return entry?.session?.type !== 'terminal' && atPrompt(entry, cli) === 'none';
 }

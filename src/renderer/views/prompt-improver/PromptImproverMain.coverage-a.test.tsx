@@ -155,13 +155,24 @@ describe('typing the prompt into a session', () => {
     expect(sendInput).not.toHaveBeenCalled();
   });
 
-  test('whether there is a menu is told without a key typed, and is no for a terminal that is not here', () => {
-    const look = () => applyToSession(request({ how: 'shows-menu', text: '' }));
-    expect(look()).toEqual({ ok: false });
-    open();
-    expect(look()).toEqual({ ok: false });
-    open(['Do you trust this folder?', '❯ 1. Yes', '  2. No']);
+  test('what is at the prompt is told without a key typed, and only one that is there and empty is ok', () => {
+    const look = () => applyToSession(request({ how: 'look', text: '' }));
+    expect(look()).toEqual({ ok: false, error: 'unread' });
+    open(['─'.repeat(40), '❯ ', '─'.repeat(40)]);
     expect(look()).toEqual({ ok: true });
+    Object.assign(openSessions.get('s1') ?? {}, { closed: true });
+    expect(look()).toEqual({ ok: false, error: 'unread' });
+    open();
+    expect(look()).toEqual({ ok: false, error: 'draft' });
+    open(['Do you trust this folder?', '❯ 1. Yes', '  2. No']);
+    expect(look()).toEqual({ ok: false, error: 'none' });
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
+  test('nothing is dictated where the screen cannot be read', () => {
+    open();
+    Object.assign(openSessions.get('s1') ?? {}, { shadow: true });
+    expect(applyToSession(request({ how: 'dictate', text: '1' })).error).toContain('could not be read');
     expect(sendInput).not.toHaveBeenCalled();
   });
 

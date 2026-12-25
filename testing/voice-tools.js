@@ -70,14 +70,14 @@ function worldOnDisk(/** @type {import('node:test').TestContext} */ t, { project
 }
 
 /**
- * `putInSession`, `run`, `sendNow`, `showsMenu`: what the app answers to a draft, a command, a message and whether a terminal shows a menu; `files`: those of a project, by its id.
- * @param {{ world: World; put?: import('../src/main/listening/in-session').PutDone; ran?: import('../src/main/app/app-commands').AppCommandAnswer; sent?: import('../src/main/send-now').SentNow; cannot?: 'not-ready' | 'has-draft' | null; menu?: boolean; plans?: ReturnType<typeof plansOnDisk>; files?: Record<string, string[]> }} given
+ * `putInSession`, `run`, `sendNow`: what the app answers to a draft, a command and a message; `inTheWay`: what a terminal has where a message goes; `files`: those of a project, by its id.
+ * @param {{ world: World; put?: import('../src/main/listening/in-session').PutDone; ran?: import('../src/main/app/app-commands').AppCommandAnswer; sent?: import('../src/main/send-now').SentNow; cannot?: 'not-ready' | 'has-draft' | null; inTheWay?: import('../src/main/listening/in-session').InTheWay | null; plans?: ReturnType<typeof plansOnDisk>; files?: Record<string, string[]> }} given
  */
-function createToolsApp({ world, put = { ok: true }, ran = { outcome: 'done' }, sent = 'sent', cannot = null, menu = false, plans = plansOnDisk(), files = { vela: FILES } }) {
+function createToolsApp({ world, put = { ok: true }, ran = { outcome: 'done' }, sent = 'sent', cannot = null, inTheWay = null, plans = plansOnDisk(), files = { vela: FILES } }) {
   const did = /** @type {[string, ...unknown[]][]} */ ([]);
   const app = createManageApp(world, { plans, notify: (id, { title, body }) => { did.push(['notify', id, title, body]); return { id: 1 }; } });
   const { host, control: { shared } } = app;
-  const answers = { put, ran, sent, cannot, menu };
+  const answers = { put, ran, sent, cannot, inTheWay };
   const log = { info() {}, error: (/** @type {unknown[]} */ ...args) => { world.errors.push(args); } };
   const proposals = new PlanProposals({ changed: () => {} });
   const launcher = { launch: async (/** @type {Record<string, unknown>} */ spec) => {
@@ -96,7 +96,7 @@ function createToolsApp({ world, put = { ok: true }, ran = { outcome: 'done' }, 
     inFront: async () => ({ projectId: world.place?.projectId ?? null, sessionId: world.place?.sessionId ?? null }),
     commands: { run: async (command) => { did.push(['run', command]); return answers.ran; } },
     putInSession: async (id, text) => { did.push(['put', id, text]); return answers.put; },
-    showsMenu: async () => answers.menu,
+    inTheWay: async () => answers.inTheWay,
     delivery: { canSendNow: () => answers.cannot, sendNow: async (id, text) => { did.push(['send', id, text]); return answers.sent; } },
   });
   const control = new VoiceControl({ confirmations, clickOnly: () => { confirmations().clickOnly('user:voice'); proposals.clickOnly(); }, tools, sessions, plans: proposals, log });

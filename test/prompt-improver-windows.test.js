@@ -93,10 +93,10 @@ test('Insert and Replace go to the main window, for the session the window was o
   assert.deepEqual(await dictated, { ok: true });
 
   // A look puts nothing there, so it brings no text.
-  const looked = windows.apply({ how: 'shows-menu', sessionId: 's1', text: '' });
-  assert.equal(sent.at(-1)[1].how, 'shows-menu');
-  windows.applied('id4', { ok: true });
-  assert.deepEqual(await looked, { ok: true });
+  const looked = windows.apply({ how: 'look', sessionId: 's1', text: '' });
+  assert.equal(sent.at(-1)[1].how, 'look');
+  windows.applied('id4', { ok: false, error: 'draft' });
+  assert.deepEqual(await looked, { ok: false, error: 'draft' });
 
   assert.match((await windows.apply({ how: 'send', sessionId: 's1', text: 'x' })).error, /Nothing to put/);
   assert.match((await windows.apply({ how: 'insert', sessionId: 's1', text: '  ' })).error, /Nothing to put/);

@@ -55,7 +55,7 @@ const global: GlobalSettingsInfo = {
     agentSessionsRead: 'squad',
     agentSessionsGuard: false,
     agentSessionsForbid: '',
-    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: false },
+    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false },
     languageServers: true,
     desktopNotifications: true,
     notifyAttention: true,

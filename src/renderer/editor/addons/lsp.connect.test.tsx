@@ -87,6 +87,18 @@ describe('Go to Definition', () => {
     expect(server.sent.find(message => message.method === 'textDocument/definition')?.params).toMatchObject({ position: { line: 0, character: 5 } });
   });
 
+  test('the usages, implementations and type are asked for the same way, the usages without the declaration', async () => {
+    await start({ referencesProvider: true, implementationProvider: true, typeDefinitionProvider: true });
+    const { connection, view } = await joined();
+    for (const relation of ['references', 'implementation', 'typeDefinition'] as const) {
+      server.responders[`textDocument/${relation}`] = () => [{ uri: 'file:///proj/b.ts', range: range(3, 2, 5) }];
+      expect(await connection.placesAt(view, relation)).toEqual([{ file: '/proj/b.ts', line: 3, character: 2 }]);
+    }
+    const params = (method: string) => server.sent.find(message => message.method === method)?.params;
+    expect(params('textDocument/references')).toMatchObject({ context: { includeDeclaration: false } });
+    expect(params('textDocument/implementation')).not.toHaveProperty('context');
+  });
+
   test('is unknown for an editor that has no client, for a server that cannot say, and for one that fails', async () => {
     const { connection, view } = await joined();
     expect(await connection.definitionAt(new EditorView({ doc: '' }))).toBeNull();

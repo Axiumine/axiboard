@@ -16,6 +16,10 @@ const doubles = vi.hoisted(() => ({
   openSymbolPicker: vi.fn(),
   goToDefinition: vi.fn(),
   renameSymbol: vi.fn(),
+  findUsages: vi.fn(),
+  goToImplementation: vi.fn(),
+  goToTypeDeclaration: vi.fn(),
+  goToSuper: vi.fn(),
   linkOf: vi.fn(),
   formatDocument: vi.fn(),
   formatSelection: vi.fn(),
@@ -25,6 +29,7 @@ vi.mock('./menu', () => ({ showEditorMenu: doubles.showEditorMenu }));
 vi.mock('./find', () => ({ openSearch: doubles.openSearch, openGotoLine: doubles.openGotoLine }));
 vi.mock('./symbols', () => ({ openSymbolPicker: doubles.openSymbolPicker }));
 vi.mock('./lsp-hook', () => ({ goToDefinition: doubles.goToDefinition, renameSymbol: doubles.renameSymbol, linkOf: doubles.linkOf }));
+vi.mock('./navigation', () => ({ findUsages: doubles.findUsages, goToImplementation: doubles.goToImplementation, goToTypeDeclaration: doubles.goToTypeDeclaration, goToSuper: doubles.goToSuper }));
 vi.mock('./format', () => ({ formatDocument: doubles.formatDocument, formatSelection: doubles.formatSelection }));
 
 import { editorContextMenu, menuItems } from './context-menu';
@@ -93,7 +98,7 @@ describe('the entries', () => {
       'Format Document', 'Format Selection', 'Toggle Line Comment', 'Toggle Block Comment',
       'Sort Lines Ascending', 'Sort Lines Descending', 'Delete Duplicate Lines', 'Join Lines', 'Trim Trailing Whitespace',
       'Transform to Uppercase', 'Transform to Lowercase', 'Transform to Title Case',
-      'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Vim Mode',
+      'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Usages', 'Vim Mode',
     ]);
   });
 
@@ -111,7 +116,7 @@ describe('the entries', () => {
     for (const options of [{ readOnly: true }, { editable: false }]) {
       const items = menuItems(editorOn(options));
       expect(labels(items)).toEqual([
-        'Go to Symbol…', 'Go to Line…', 'Find', 'Change All Occurrences', 'Copy', 'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Vim Mode',
+        'Go to Symbol…', 'Go to Line…', 'Find', 'Change All Occurrences', 'Copy', 'Fold All', 'Unfold All', 'Minimap', 'Sticky Scroll', 'Show Whitespace', 'Usages', 'Vim Mode',
       ]);
     }
   });
@@ -127,7 +132,8 @@ describe('the entries', () => {
     expect(labels(menuItems(editorOn({ file }))).includes('Rename Symbol')).toBe(false);
     doubles.linkOf.mockReturnValue({ connection: { canRename: () => true } });
     const items = menuItems(editorOn({ file }));
-    expect(labels(items).slice(0, 2)).toEqual(['Go to Definition', 'Rename Symbol']);
+    expect(labels(items).slice(0, 6)).toEqual(['Go to Definition', 'Find Usages', 'Go to Implementation', 'Go to Type Declaration', 'Go to What It Implements', 'Rename Symbol']);
+    expect(labels(menuItems(editorOn()))).not.toContain('Find Usages');
     const readOnly = menuItems(editorOn({ file, readOnly: true }));
     expect(labels(readOnly).includes('Rename Symbol')).toBe(false);
 
@@ -137,6 +143,17 @@ describe('the entries', () => {
     doubles.linkOf.mockReturnValue({ connection: { canRename: () => true } });
     entry(menuItems(view), 'Rename Symbol').run();
     expect(doubles.renameSymbol).toHaveBeenCalledWith(view);
+  });
+
+  test.each([
+    ['Find Usages', 'findUsages'], ['Go to Implementation', 'goToImplementation'],
+    ['Go to Type Declaration', 'goToTypeDeclaration'], ['Go to What It Implements', 'goToSuper'],
+  ] as const)('%s runs its command; the type needs a language server', (label, command) => {
+    const view = editorOn({ file: '/tmp/example.ts' });
+    expect(labels(menuItems(view)).includes(label)).toBe(command !== 'goToTypeDeclaration');
+    doubles.linkOf.mockReturnValue({ connection: { canRename: () => false } });
+    entry(menuItems(view), label).run();
+    expect(doubles[command]).toHaveBeenCalledWith(view);
   });
 
   test('show the keys of the platform: Ctrl on Linux, the command key on a Mac', () => {

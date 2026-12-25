@@ -51,7 +51,7 @@ function open(context: Record<string, unknown> = { file: FILE }, extra: Extensio
 
 /** What a client's connection answers (the parts the editor uses). */
 function connectionAnswering(places: unknown) {
-  return { definitionAt: vi.fn(() => Promise.resolve(places)), setOpener: vi.fn<(opener: (file: string) => unknown) => void>(), rename: vi.fn(() => true), format: vi.fn(), release: vi.fn(), extension: [] };
+  return { definitionAt: vi.fn(() => Promise.resolve(places)), placesAt: vi.fn<(view: EditorView, relation: string) => Promise<unknown>>(() => Promise.resolve(null)), setOpener: vi.fn<(opener: (file: string) => unknown) => void>(), rename: vi.fn(() => true), format: vi.fn(), release: vi.fn(), extension: [] };
 }
 
 /** An editor that has joined a server whose connection is `connection`. */
@@ -211,14 +211,14 @@ describe('Go to Definition by the code graph', () => {
   });
 
   test('asks the graph for the word at the cursor and goes to its one place, a line at a time from 1', async () => {
-    const editorFindDefinition = find({ locations: [{ file: FILE, line: 2 }] });
+    const editorFindDefinition = find({ locations: [{ file: FILE, line: 1 }] });
     setApi({ editorFindDefinition });
     const view = open();
     view.dispatch({ selection: { anchor: DOC.indexOf('alpha;') + 1 } });
     hook.goToDefinition(view);
     await settle();
     expect(editorFindDefinition).toHaveBeenCalledWith(FILE, 'alpha');
-    expect(view.state.selection.main.head).toBe(DOC.indexOf('const beta'));
+    expect(view.state.selection.main.head).toBe(0);
   });
 
   test('several places are a menu, with their names and labels', async () => {

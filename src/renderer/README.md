@@ -75,6 +75,7 @@ The desktop app's windows: their pages, their React views and the imperative hos
 | `prompt-improver` | document, bubble | this | `views/prompt-improver/PromptImproverMain.tsx` | the improver's keys |
 | `files-search` | document, capture | this | `views/project-files/search-island.ts` | the Files tab's search |
 | `files-quick-open` | document, capture | this | `views/project-files/search-island.ts` | ⌘P (Ctrl+P): Go to File, over the Files tab |
+| `files-switcher`, `files-switcher-pick` (keyup) | document, capture | this | `views/project-files/search-island.ts` | Ctrl+Tab: the Switcher over the files open in the Files tab; Ctrl let go opens the one chosen |
 | `transcript-find` | document, capture | this | `views/transcript/install.ts` | ⌘F in the message viewer |
 | `chat-find` | document, capture | this | `views/chat/ChatView.tsx` | ⌘F in the Chat (from its composer too) |
 | `shortcut-recorder` | window, capture | both | `views/settings/ShortcutRow.tsx`, while it records | every key |

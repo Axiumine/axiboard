@@ -119,7 +119,7 @@ test('effective values: stored, then app defaults, then the catalog', () => {
   assert.equal(v.sessionMaxAgeDays, 3);
   assert.equal(v.accentColor, '#8088ff');
   assert.equal(v.terminalEngine, 'hc');
-  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, vim: false });
+  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false });
   assert.equal(v.languageServers, true);
 });
 
@@ -133,7 +133,7 @@ test('effective values: precedence, partial editor prefs, engine and accent', ()
   assert.equal(v.accentColor, '#2fc4b2');
   assert.equal(v.terminalEngine, 'inside');
   assert.equal(v.codexModel, '', 'an empty saved text still wins');
-  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, vim: true });
+  assert.deepEqual(v.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: true });
   // The engine is 'inside' only when it is saved so, whatever the app defaults say.
   assert.equal(M.effectiveGlobalValues({}, { terminalEngine: 'inside' }).terminalEngine, 'hc');
   assert.equal(M.effectiveGlobalValues({ accentColor: 'red' }, {}).accentColor, '#8088ff');
@@ -155,9 +155,9 @@ test('changed patch: nothing when the value is the saved one', () => {
 });
 
 test('editor prefs: migrate once, then follow the saved ones', () => {
-  const current = { minimap: false, stickyScroll: true, whitespace: false, vim: true };
+  const current = { minimap: false, stickyScroll: true, whitespace: false, usageHints: true, vim: true };
   assert.deepEqual(M.editorPrefsSync({}, current), { migrate: current, apply: {} });
-  assert.deepEqual(M.editorPrefsSync({ editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: true } }, current), { migrate: null, apply: { minimap: true } });
+  assert.deepEqual(M.editorPrefsSync({ editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: true } }, current), { migrate: null, apply: { minimap: true } });
   assert.deepEqual(M.editorPrefsSync({ editorPrefs: { vim: false } }, current), { migrate: null, apply: { vim: false } });
 });
 
@@ -182,7 +182,7 @@ test('the catalog matches the accent (src/renderer/theme/accent.ts) and prefs.mj
     assert.equal(pref.label, defined[pref.name].label, pref.name);
     assert.equal(pref.fallback, defined[pref.name].fallback, pref.name);
   }
-  assert.deepEqual(M.EDITOR_PREFS.map(p => p.name), ['minimap', 'stickyScroll', 'whitespace', 'vim', 'languageServers']);
+  assert.deepEqual(M.EDITOR_PREFS.map(p => p.name), ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim', 'languageServers']);
 
   // The help of an editor preference is the one the panel shows today.
   const { EDITOR_SETTINGS } = require('../src/renderer/views/settings/sections.tsx');

@@ -126,6 +126,16 @@ test('a symbol whose snippet has no line, or whose snippet fails, is left as the
   assert.deepEqual(failing.locations.map((l) => l.line), [1, 1]);
 });
 
+test('the graph ignores case: the names written the same way come alone, the others only when there is none', async () => {
+  const deps = {
+    folderOf: () => ({ projectId: 'p', folder: '/repo' }),
+    query: async () => table([['status', 'Variable', 'src/a.c', 2, 'a.status'], ['Status', 'Type', 'src/b.c', 5, 'b.Status']]),
+  };
+  const names = async (word) => (await findDefinitionInGraph(deps, '/repo/src/main.c', word)).locations.map((l) => l.name);
+  assert.deepEqual(await names('Status'), ['Status']);
+  assert.deepEqual(await names('STATUS'), ['Status', 'status']);
+});
+
 test('only the first five symbols without a line are asked for', async () => {
   const asked = [];
   const rows = Array.from({ length: 8 }, (_, i) => [`f${i}`, 'Function', `src/f${i}.c`, null, `q.f${i}`]);

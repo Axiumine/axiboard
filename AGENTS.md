@@ -146,7 +146,7 @@ Run `npm run check` (the typecheck, the gates and the tests) before declaring a 
 
 ## Quality gates
 
-The hooks (`.githooks/pre-commit`, `.githooks/pre-push`, through `scripts/hooks.ts`) and the release run the gates of `docs/quality-gates.md`. The hooks are quick, a minute or so, and run no test: the tests and the rest hold the release of a tag, never a pull request. Where ESLint on the whole tree and the tests with coverage are too heavy for the computer, `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment leaves them out of the pre-push hook, and only there; never `--no-verify`.
+The hooks (`.githooks/pre-commit`, `.githooks/pre-push`, through `scripts/hooks.ts`) and the release run the gates of `docs/quality-gates.md`. The pre-commit hook takes seconds and runs no test. The pre-push hook takes minutes: the static checks, then the two test suites with coverage side by side, then the coverage gate; what fails stops the push. The release of a tag runs them all again, and a pull request of ours waits for none. Where ESLint on the whole tree and the tests with coverage are too heavy for the computer, `AXIBOARD_SKIP_SLOW_CHECKS=1` in the environment leaves them out of the pre-push hook, and only there; never `--no-verify`.
 
 - Every file is at 100% lines, branches and functions, and every tsconfig at 100% type coverage: neither has a baseline.
 - New code meets the target: no ESLint finding, no code-cap violation (file 500 lines, function 50, class 300, 4 params, 4 levels of nesting), no error under `noUncheckedIndexedAccess` and `exactOptionalPropertyTypes`, no Knip finding, no new import cycle.

@@ -11,12 +11,14 @@
 import type { BrowserWindow, MessageBoxOptions, WebContents } from 'electron';
 import type { Dialogs, IpcMainLike, Wrappers } from './handler-types';
 import { messageIn } from '../../common/unknown-values';
+import type { GraphDefinitionDeps } from '../lsp/graph-definition';
+import { registerNavigation } from './editor-navigation';
 
 interface IpcEvent {
   sender: WebContents;
 }
 
-type FolderOf = (filePath: string) => unknown;
+type FolderOf = GraphDefinitionDeps['folderOf'];
 
 export interface LspDeps {
   lspManager: {
@@ -39,6 +41,7 @@ export interface LspDeps {
   findDefinitionInGraph(context: {
     folderOf: FolderOf;
     query(projectId: unknown, folder: unknown, tool: unknown, args: unknown): unknown;
+    readText?(filePath: string): Promise<string | null>;
   }, filePath: unknown, word: unknown): unknown;
   knowledge: { query(projectId: unknown, folder: unknown, tool: unknown, args: unknown): unknown };
   BrowserWindow: Pick<typeof BrowserWindow, 'fromWebContents'>;
@@ -93,9 +96,6 @@ export function register(ipcMain: IpcMainLike, { guarded, guardedEvent }: Wrappe
   }));
   // Format Document and Format Selection (formatter.js): the project's Prettier, else the app's.
   ipcMain.handle('editor-format', guarded((request: unknown) => get().formatter.format(request || {})));
-  // Go to Definition through the code graph where no language server answers.
-  ipcMain.handle('editor-find-definition', guarded((filePath: unknown, word: unknown) => get().findDefinitionInGraph({
-    folderOf: f => get().lspProjects.folderOf(f),
-    query: (projectId, folder, tool, args) => get().knowledge.query(projectId, folder, tool, args),
-  }, filePath, word)));
+  // Definitions, usages and implementations through the code graph (editor-navigation.ts).
+  registerNavigation(ipcMain, guarded, get);
 }

@@ -256,7 +256,7 @@
     "src/renderer/editor/find.ts::TS2532": 2,
     "src/renderer/editor/languages.ts::TS2379": 1,
     "src/renderer/editor/lsp-hook.ts::TS18048": 1,
-    "src/renderer/editor/lsp-hook.ts::TS2345": 3,
+    "src/renderer/editor/lsp-hook.ts::TS2345": 1,
     "src/renderer/editor/menu.ts::TS2532": 2,
     "src/renderer/editor/minimap.ts::TS2322": 5,
     "src/renderer/editor/status-bar.ts::TS2532": 1,

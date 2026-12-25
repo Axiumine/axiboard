@@ -12651,7 +12651,7 @@
       "section": "Commands",
       "kind": "text",
       "label": "Model for commands",
-      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer. Without one, dictation and the commands said word by word still work.",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.",
       "default": "qwen3.5:4b-q4_K_M",
       "folder": false,
       "maxLength": 200
@@ -13186,7 +13186,7 @@
       "section": "Commands",
       "kind": "text",
       "label": "Model for commands",
-      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer. Without one, dictation and the commands said word by word still work.",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.",
       "default": "qwen3.5:4b-q4_K_M",
       "folder": false,
       "maxLength": 200

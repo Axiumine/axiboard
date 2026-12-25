@@ -30,7 +30,7 @@ const VOICE_FIELDS: readonly VoiceField[] = [
   { key: 'voiceAlwaysListening', tab: 'voice', section: 'Microphone', kind: 'bool', label: 'Always listening',
     help: 'Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.', default: false, folder: false, where: 'computer' },
   { key: 'voiceModel', tab: 'voice', section: 'Commands', kind: 'text', label: 'Model for commands',
-    help: 'The local model that understands what you ask in your own words. It runs in Ollama on this computer. Without one, dictation and the commands said word by word still work.', default: 'qwen3.5:4b-q4_K_M', folder: false, maxLength: 200 },
+    help: 'The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.', default: 'qwen3.5:4b-q4_K_M', folder: false, maxLength: 200 },
 ];
 
 export type { VoiceField };

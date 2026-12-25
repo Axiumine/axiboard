@@ -1254,7 +1254,7 @@ Off until you turn it on in Settings › Voice. The microphone then stays open w
 
 ### What is kept
 
-Nothing of what you say: the sound and the words are in memory only, never in a file or in the log. The voice's window shows the last five things you said to it, with their outcome, until Axiboard quits, and a plan is over with it too. What was done of them is in [the log](#what-the-voice-may-do), without your words. What you have written somewhere is there as if you had typed it: a note in the plan, a prompt or a message in a session. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
+Axiboard keeps nothing of what you say: the sound and the words are in memory only, never in a file or in the log. What a model of this computer is asked goes to Ollama, which is another program: Axiboard asks only the models that Ollama runs [without writing that to the disk](#commands-in-your-own-words). The voice's window shows the last five things you said to it, with their outcome, until Axiboard quits, and a plan is over with it too. What was done of them is in [the log](#what-the-voice-may-do), without your words. What you have written somewhere is there as if you had typed it: a note in the plan, a prompt or a message in a session. The microphone is given to Axiboard's own pages alone, never to a web page open in it, and the camera to none.
 
 On a Mac this holds back no other program: once macOS lets Axiboard use the microphone, a program that a session starts can use it too, through Axiboard, and Axiboard does not know of it. macOS shows an orange dot in the menu bar while any program uses the microphone.
 

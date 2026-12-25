@@ -61,7 +61,7 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
     run: () => { state.asks += 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}), ...(spawn ? { spawn } : {}),
     electron: {
       ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => state.own, getFocusedWindow: () => state.front }),
-      globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); } },
+      globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); }, isRegistered: keys => [...held.keys()].some(each => each.toLowerCase() === keys.toLowerCase()) },
       utilityProcess: { fork: (file, args, options) => {
         const child = Object.assign(new EventEmitter(), { kill: () => true });
         child.postMessage = (/** @type {{ id: number }} */ { id }) => { queueMicrotask(() => { child.emit('message', { id, windows: state.onScreen }); }); };

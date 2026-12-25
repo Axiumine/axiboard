@@ -31,6 +31,12 @@ const programsWith = (keys: Keys): string[] => allowed.only.filter(each => each.
 /** Whether they may be pressed in this program, by the id that its system gives it. */
 export const mayPress = (keys: Keys, program: string | undefined): boolean => has(allowed.anywhere, keys) || programsWith(keys).some(each => each === program);
 
+/** As Electron writes them, which looks at no capitals: to ask it whether Axiboard itself answers them, whichever program they are pressed in. */
+export function asAccelerator({ with: held, key }: Keys, platform: string): string {
+  const main = platform === 'darwin' ? 'Super' : 'Control';
+  return [...held.map(modifier => (modifier === 'main' ? main : modifier)), key].join('+');
+}
+
 /** What a program does with "paste" is what the user had copied, unless this was pressed before. */
 const COPIES: readonly string[] = ['c', 'x'];
 export const isPaste = ({ with: held, key }: Keys): boolean => key === 'v' && held.includes('main');

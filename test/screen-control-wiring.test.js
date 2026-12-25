@@ -30,7 +30,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     listening: fakeListening(saved).listening,
     reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => (world.asked += 1, { code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }) },
   });
-  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some(uses => uses()), isOpen: new Set(), drawn: [] };
+  const world = { asked: 0, did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: () => users.some(uses => uses()), isOpen: new Set(), drawn: [], shortcuts: [] };
   const users = [];
   const window = windowOf({ app: 'Numbers' });
   const frameIn = ({ x, y, width, height }, at) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
@@ -64,7 +64,7 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     voice: { ...app.voice, listening: { onChange: (listener) => { world.listens = state => listener({ state }); return () => {}; }, during: (hear) => { world.hear = said => hear({ startedAt: 0, ...said }); return () => { world.hear = null; }; } } },
     confirmations: () => app.confirmations, currentId: id => `${id} now`, getSettings: () => saved, log: { error: (...args) => { world.did.push(args); } },
     screen: {
-      isOpenTo: id => world.isOpen.has(id), canTellLock: async () => canTellLock, stopKeys: () => keys,
+      isOpenTo: id => world.isOpen.has(id), canTellLock: async () => canTellLock, stopKeys: () => keys, isShortcut: ({ key }) => world.shortcuts.includes(key),
       hands: ({ touched }) => { world.touched = touched; return hasHands ? hands : null; }, onStop: (listener) => { world.stopped = listener; return () => {}; },
       holdKeysWhile: (isUsed) => { users.push(isUsed); return () => { world.keysFor.push(isUsed()); }; }, sees: 'windows',
       looks: { unlock: async () => {}, findInFront: async () => ({ window, why: null }), firstBare: async () => 0, shoot: async (looker, name, signal) => {
@@ -123,6 +123,21 @@ test('a step of the plan is done on the screen, after the user\'s yes, with its 
   assert.equal(world.acts(), 1);
   assert.deepEqual([world.keysFor, world.hear, world.windows[0].isGone, world.isUsed()], [[true, false], null, true, false]);
   assert.deepEqual(world.app.changes.of('user:voice').filter(({ tool }) => tool === 'screen').map(({ op, targetId }) => [op, targetId]).sort(), [['click', 'Numbers'], ['look', 'Numbers'], ['look', 'Numbers']], 'it looks anew after its question');
+});
+
+test('a key that is a shortcut of Axiboard is not pressed, and any other is', async (t) => {
+  for (const [shortcuts, times] of [[['down'], 0], [['up'], 1]]) {
+    const world = using(t, { answers: [next({ act: 'keys', keys: 'down', target: 'the table' })] });
+    world.shortcuts = shortcuts;
+    await world.allowed();
+    await world.until(() => world.plans.current().state === 'done' || world.made.control.now()?.why === 'sure');
+    if (world.made.control.now()?.why === 'sure') {
+      await world.doIt();
+      await world.until(() => world.plans.current().state === 'done');
+    }
+    assert.equal(world.acts(), times);
+    t.mock.reset();
+  }
 });
 
 test('the question says "stop" only when somebody listens, and no key that another program has', async (t) => {

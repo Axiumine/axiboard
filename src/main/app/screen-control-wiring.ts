@@ -105,7 +105,7 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
   const control = new StepControl({
     plans, sights: screen.looks, hands, sign: frame, thinker: board.thinker, who: board.chosen, whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
     allow: (asked, signal) => allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear) }, signal),
-    isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
+    isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true, isShortcut: screen.isShortcut,
     minutes: async () => (await screen.canTellLock() ? CONTROL_MINUTES : SHORT_MINUTES),
     record: (step, done) => { changes.onScreen(step, done); },
     changed: () => { frame.show(control.now()); },

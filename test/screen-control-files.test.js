@@ -138,6 +138,29 @@ test('that key is not pressed in another program of a Mac, and whoever thinks is
   }
 });
 
+test('keys that Axiboard itself answers in any program are not pressed, as they are at that moment, and whoever thinks is told', async (t) => {
+  onMac(t);
+  const moves = (shortcuts, does = ALL) => {
+    const world = knowing({ apps: ['Finder'], does, windows: [windowOf({ app: 'Finder', title: 'Downloads' })], answers: ['cmd+c', 'cmd+alt+v'].map(pressed) });
+    return Object.assign(world, { program: 'com.apple.finder', thing: FILE, shortcuts });
+  };
+  const taken = moves(['main+alt+v']);
+  assert.equal(await taken.run(), '');
+  assert.deepEqual(taken.acts().map(({ keys }) => keys.key), ['c'], 'it would open the microphone');
+  assert.match(taken.asked[2].user, /not done: these keys are a shortcut of Axiboard itself on this computer, so it never presses them/);
+  const other = moves(['main+alt+c']);
+  assert.equal(await other.run(), '');
+  assert.equal(other.acts().length, 2);
+  // Chosen while the user was asked about it: their click is no yes to that.
+  const asked = moves([], ['adds']);
+  const { ended, asks } = await asksAbout(asked);
+  assert.deepEqual(asks?.may, ['moves']);
+  asked.shortcuts = ['main+alt+v'];
+  sayDoIt(asked);
+  assert.equal(await ended, '');
+  assert.deepEqual(asked.acts().map(({ keys }) => keys.key), ['c']);
+});
+
 test('to replace what is there, or to put two folders together, is asked about as what deletes', async () => {
   for (const name of ['Replace', 'Sostituisci', 'Sostituisci tutto', 'Merge', 'Unisci']) {
     const world = inFinder(next({ target: 'the button' }), { does: ['moves'], thing: { name, role: 'button', isPassword: false } });

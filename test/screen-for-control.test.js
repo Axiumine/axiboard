@@ -10,6 +10,9 @@ const { fakeMacProgram } = require('../testing/fake-mac-program');
 const { screenApp, settled } = require('../testing/screen-app');
 const { lookingWorld, saying } = require('../testing/screen-looks');
 const { windowOf } = require('../testing/screen-fakes');
+const srcPaths = require('../testing/paths');
+
+const { readKeys } = require(srcPaths.file('src/main/hands/keys'));
 
 const KEYS = 'Control+Shift+Backspace';
 
@@ -134,6 +137,19 @@ test('while the mouse is used nothing is drawn, and what a session drew before g
   follow();
   await looks.drawOn(looker, toDraw);
   assert.equal(app.drawnNow(), 1);
+});
+
+test('it is told which keys Axiboard itself answers in any program, by what the system holds at that moment', () => {
+  for (const [platform, main] of [['darwin', 'Super'], ['win32', 'Control'], ['linux', 'Control']]) {
+    const app = screenApp({ platform });
+    const isShortcut = said => app.screen.isShortcut(readKeys(said));
+    assert.equal(isShortcut('ctrl+shift+z'), false);
+    app.held.set(`${main}+Shift+Z`, () => {});
+    assert.deepEqual(['ctrl+shift+z', 'cmd+shift+z', 'ctrl+z', 'shift+up'].map(isShortcut), [true, true, false, false], platform);
+    app.held.clear();
+    app.held.set('F8', () => {});
+    assert.equal(isShortcut('ctrl+shift+z'), false, 'the user chose others');
+  }
 });
 
 test('two that need the keys hold them until neither does', () => {

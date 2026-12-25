@@ -83,6 +83,8 @@ function newWorld(/** @type {{ who: ReturnType<Deps['who']>; windows: OnTheScree
     files: /** @type {Target['files']} */ (undefined),
     /** The id a Mac gives the program, and what its keys are for goes by. */
     program: /** @type {string | undefined} */ (undefined),
+    /** The keys Axiboard itself answers in any program, as the user has them now. */
+    shortcuts: /** @type {string[]} */ ([]),
     /** The window a picture is of, and what the yes is asked for, when it is not what was wanted. */
     gives: /** @type {SeenWindow | null | undefined} */ (undefined), wanted: /** @type {Parameters<Parameters<Deps['sights']['shoot']>[0]['allow']>[0] | null} */ (null),
     /** The act that is being done ends here, with how far it came, as when the hands are told to end. */
@@ -154,7 +156,7 @@ function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella
   const pass = (/** @type {number} */ ms) => { world.now += ms; world.wall += ms; };
   const plans = new PlanProposals({ changed: () => { control.follow(); } });
   const control = new StepControl({
-    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, whyNotTo: () => '', isOn: () => world.isOn, changed: () => { world.told++; },
+    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, whyNotTo: () => '', isOn: () => world.isOn, isShortcut: keys => world.shortcuts.includes([...keys.with, keys.key].join('+')), changed: () => { world.told++; },
     minutes: async () => world.minutes, running: () => { world.running.push(control.key); }, allowed: () => { world.running.push('allowed'); },
     sign: { isSeen: async () => world.isSeen, makeRoom: (places) => { world.room.push(places); } },
     thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); asking.sent(question.user); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift() ?? DONE; } },

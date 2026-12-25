@@ -39,7 +39,7 @@ import { Quiet } from './quiet';
 import { needsYes, type ToAllow } from './question';
 import { asShown, isStill, placesOf } from './same-place';
 import { SoFar } from './so-far';
-import { inFront, thingsAt, type InFront } from './where';
+import { inFront, thingsAt, type Front, type InFront } from './where';
 import type { Proposed } from './writing';
 
 /** What a control sees with (screen/looks.ts): the window of an app, by its whole name, after the yes `looker` asks for. */
@@ -65,6 +65,7 @@ export interface RunDeps {
   /** Asks the user; ends the call without a yes. */
   allow: (asked: ToAllow, signal: AbortSignal) => Promise<void>;
   isOn: () => boolean;
+  isShortcut: Front['isShortcut'];
   record: (step: ApprovedStep, done: OnScreen) => void;
   pause: (why: ControlPause) => void;
   /** What there is to say of it is another. */
@@ -92,6 +93,7 @@ const CHANGED_SINCE = 'not done: the person said yes to it, but the window had c
 const NOT_OURS = 'not done: only what was copied here right before is pasted, where the system can tell: what the person copied is theirs. Type the text instead';
 const NOT_IN_IT: Readonly<Record<NonNullable<InFront['whyNot']>, string>> = {
   address: 'not done: of a window with files only the files are used, not what is above or beside them', keys: 'not done: these keys may not be pressed in this app',
+  shortcut: 'not done: these keys are a shortcut of Axiboard itself on this computer, so it never presses them. Use a menu or the mouse instead',
 };
 const NO_YES = 'not done: the person was asked about it and did not say yes';
 const TYPED = `${NO_YES}, as this text was typed there before. When the picture shows it, that is done, and a line under its words is no mistake. To write it anew press "ctrl+a" first`;
@@ -269,7 +271,7 @@ export class StepRun {
   async #aim(proposed: Omit<Meant, 'things' | 'inFiles' | 'window'>, window: SeenWindow, now: AbortSignal): Promise<Aimed> {
     const { hands, sleep } = this.#deps;
     const said = whatOf(proposed);
-    const there = await inFront(hands, proposed.act, window, ms => sleep(ms, now));
+    const there = await inFront(this.#deps, proposed.act, window, ms => sleep(ms, now));
     this.#check(now);
     if (!there || there.whyNot) return { ends: this.#missed(said, there?.whyNot ? NOT_IN_IT[there.whyNot] : IN_THE_WAY) };
     const meant = { ...proposed, things: await thingsAt(hands, proposed.act), inFiles: there.inFiles, window };

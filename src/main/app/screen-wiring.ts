@@ -11,6 +11,7 @@ import { fieldsOf, isList } from '../../common/unknown-values';
 import { page, worker } from '../app-paths';
 import type { Sink } from '../broadcast';
 import type { Hands } from '../hands/hands';
+import { asAccelerator, type Keys } from '../hands/keys';
 import { MacHands } from '../hands/mac-hands';
 import { processHands, type SpawnHands } from '../hands/system-hands';
 import { LockWatch } from '../listening/lock-watch';
@@ -32,7 +33,7 @@ import type { SessionControlWiring } from './session-control-wiring';
 export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> {
   electron: Omit<EyesDeps['electron'], 'BrowserWindow'> & {
     BrowserWindow: EyesDeps['electron']['BrowserWindow'] & { getFocusedWindow(): Electron.BrowserWindow | null } & (new (options: Electron.BrowserWindowConstructorOptions) => Electron.BrowserWindow);
-    globalShortcut: Pick<Electron.GlobalShortcut, 'register' | 'unregister'>;
+    globalShortcut: Pick<Electron.GlobalShortcut, 'register' | 'unregister' | 'isRegistered'>;
     powerMonitor: ScreenLockDeps['powerMonitor'] & Pick<Electron.PowerMonitor, 'on'>;
     utilityProcess: { fork: (file: string, args: string[], options: { serviceName: string; stdio: 'ignore' }) => ListerChild };
   };
@@ -137,6 +138,7 @@ class ScreenAccess {
       },
       sees: this.eyes.sees,
       stopKeys: () => this.keys.name,
+      isShortcut: keys => this.deps.electron.globalShortcut.isRegistered(asAccelerator(keys, this.deps.platform)),
       canTellLock: async () => await this.lockState() !== 'unknown',
     };
   }
@@ -246,6 +248,8 @@ export interface ScreenOfApp {
   holdKeysWhile: (isUsed: () => boolean, how?: { acts?: boolean }) => () => void;
   /** As the user reads them; null when another program has them. */
   stopKeys: () => string | null;
+  /** Whether Axiboard holds these keys for itself now, for anything it does: the voice, the stop of the screen, or what comes after them. */
+  isShortcut: (keys: Keys) => boolean;
   /** Where it cannot be told that the screen was locked, nothing that uses it should last long. */
   canTellLock: () => Promise<boolean>;
 }

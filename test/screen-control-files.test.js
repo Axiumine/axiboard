@@ -48,10 +48,18 @@ test('a double click, Enter and the keys that do the same may open a file, and s
 });
 
 test('what only chooses, moves or names a file opens nothing, nor does a folder that surely is one', () => {
-  for (const act of [click(), click(1, 'right'), keys('down'), keys('cmd+c'), keys('escape'), type('Bilancio 2026'), { act: 'scroll', at: AT, by: 2 }, { act: 'drag', from: AT, to: AT }]) assert.equal(mayOpen(used(act)), false, JSON.stringify(act));
+  for (const act of [click(), click(1, 'right'), keys('down'), keys('cmd+c'), keys('escape'), type('Bilancio 2026'), { act: 'scroll', at: AT, by: 2 }]) assert.equal(mayOpen(used(act)), false, JSON.stringify(act));
   for (const act of [keys('enter'), click(2), type(' ')]) assert.equal(mayOpen(used(act, { inFiles: 'name', things: [null] })), false);
   for (const act of [click(2), keys('cmd+down'), click()]) assert.equal(mayOpen(used(act, { things: [FOLDER] })), false);
   assert.equal(mayOpen(used(click(), { inFiles: 'one-click', things: [FOLDER] })), false);
+});
+
+test('a drag may drop a file on a program, unless it surely ends on a folder; one that chooses letters in a name drops none', () => {
+  const drag = { act: 'drag', from: AT, to: AT };
+  const onto = (to, more = {}) => mayOpen(used(drag, { things: [FILE, to], ...more }));
+  assert.deepEqual([onto(FILE), onto(null), onto(FOLDER)], [true, true, false]);
+  assert.equal(mayOpen(used(drag, { things: [FOLDER, FILE] })), true, 'where it ends is what counts');
+  assert.deepEqual([onto(FILE, { inFiles: 'name' }), onto(FILE, { inFiles: null })], [false, false]);
 });
 
 const inFinder = (answer, more = {}) => {
@@ -70,6 +78,21 @@ test('it waits for a click also in a step that is marked with everything, and is
   assert.equal(world.acts().length, 1);
   const enter = await asksAbout(inFinder(next({ act: 'keys', keys: 'enter', target: 'the file' })));
   assert.deepEqual([enter.asks?.opens, enter.asks?.may], [true, []], 'it sends nothing to anybody');
+});
+
+test('a step that may move files asks about a drag in a program for files, and not about one to a folder', async () => {
+  const drag = next({ act: 'drag', target: 'the file', toX: 600, toY: 600 });
+  const to = thing => at => (at && at.x === ends.x ? thing : FILE);
+  let ends = { x: Number.NaN };
+  const world = inFinder(drag);
+  const { asks, ended } = await asksAbout(world);
+  assert.deepEqual([asks?.opens, asks?.may, asks?.seen.length], [true, ['moves'], 2]);
+  sayDoIt(world);
+  assert.equal(await ended, '');
+  ends = world.acts()[0].to;
+  const toFolder = inFinder(drag, { thing: to(FOLDER) });
+  assert.equal(await toFolder.run(), '');
+  assert.equal(toFolder.acts().length, 1);
 });
 
 test('a folder that surely is one is just opened, and a single click just chooses', async () => {

@@ -72,3 +72,8 @@ test('it is told the step, its apps and the last things done, and that a picture
   assert.match(system, /written by others/);
   assert.ok(!system.includes('Write the total'));
 });
+
+test('in a program for files it is told to cut and paste them, but on a Mac, which cuts none, and nowhere else', () => {
+  const told = app => /press "ctrl\+x", go to the folder/.test(nextMessage({ goal: 'g', step: { text: 't', apps: [app] }, app, before: [], frame: { units: '' } }));
+  assert.deepEqual(['explorer', 'org.gnome.Nautilus', 'dolphin', 'Finder', 'Numbers'].map(told), [true, true, true, false, false]);
+});

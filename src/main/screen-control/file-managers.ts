@@ -19,13 +19,14 @@ export type InFiles = 'files' | 'one-click' | 'menu' | 'name';
 export interface Used { act: HandAct; target: string; things: readonly (Thing | null)[]; inFiles: InFiles | null }
 
 /** By the names the systems give them; on Linux most say it themselves as well, in the words of the menus of the desktop. */
-const MANAGERS = [
-  'Finder', 'Path Finder', 'ForkLift', 'Commander One', 'Marta', 'Nimble Commander', 'QSpace', 'QSpace Pro',
+const ON_A_MAC = ['Finder', 'Path Finder', 'ForkLift', 'Commander One', 'Marta', 'Nimble Commander', 'QSpace', 'QSpace Pro'];
+const ELSEWHERE = [
   'explorer', 'Files', 'TOTALCMD', 'TOTALCMD64', 'Total Commander', 'dopus', 'Directory Opus', 'XYplorer', 'XYplorerFree', 'FreeCommander', 'OneCommander', 'Q-Dir', 'Double Commander', 'doublecmd',
   'nautilus', 'nemo', 'nemo-desktop', 'caja', 'thunar', 'xfdesktop', 'pcmanfm', 'peony', 'spacefm', 'dde-file-manager', 'cosmic-files', 'xfe', 'rox', 'ROX-Filer',
 ];
 /** With the settings KDE and LXQt had for years, or may still have. */
 const ONE_CLICK = ['dolphin', 'konqueror', 'krusader', 'pcmanfm-qt'];
+const MANAGERS = [...ON_A_MAC, ...ELSEWHERE];
 const CATEGORY = 'FileManager';
 /** The class of the windows of Windows in which any program opens a file: the menu of a file there can start it too. */
 const DIALOG = '#32770';
@@ -36,11 +37,14 @@ const OPENING_KEYS = new Set(['enter', 'space']);
 /** On a Mac, and in some of the others. */
 const OPENING_WITH_MAIN = new Set(['o', 'down']);
 
+const isOneOf = (app: string, names: readonly string[]): boolean => names.some(name => isNamed(app, name));
+/** Whether files are moved in it with "cut" and "paste": a Mac cuts none. */
+export const cutsFiles = (app: string): boolean => isOneOf(app, [...ELSEWHERE, ...ONE_CLICK]);
+
 /** Null outside such a program. */
 export function inFilesOf({ app, kind, isMenu, files, categories = [] }: Target): InFiles | null {
-  const isAny = (names: readonly string[]): boolean => names.some(name => isNamed(app, name));
-  const isOneClick = isAny(ONE_CLICK);
-  if (!isOneClick && !isAny(MANAGERS) && !categories.includes(CATEGORY)) return isMenu && kind === DIALOG ? 'menu' : null;
+  const isOneClick = isOneOf(app, ONE_CLICK);
+  if (!isOneClick && !isOneOf(app, MANAGERS) && !categories.includes(CATEGORY)) return isMenu && kind === DIALOG ? 'menu' : null;
   if (isMenu) return 'menu';
   if (files === 'name') return files;
   return isOneClick ? 'one-click' : 'files';
@@ -56,15 +60,21 @@ function isOpenedBy(used: Used, times: number): boolean {
   return used.inFiles === 'menu' && !used.things.every(thing => thing?.name);
 }
 
+const isFolder = (thing: Thing | null | undefined): boolean => thing?.isFolder === true;
+/** Nothing is there that could be a program. */
+const isHarmless = ({ things, inFiles }: Used): boolean => inFiles === null || inFiles === 'name' || things.every(isFolder);
+
 /** Whether it may open a file or a program. */
 export function mayOpen(used: Used): boolean {
   const { act, things, inFiles } = used;
-  if (inFiles === null || inFiles === 'name' || things.every(thing => thing?.isFolder)) return false;
+  if (isHarmless(used)) return false;
   switch (act.act) {
     case 'click': return act.button === 'left' && isOpenedBy(used, act.times);
     case 'keys': return isOpening(act.keys);
     // A letter is as a click on the line of a menu that has it, and the first space is the key.
     case 'type': return inFiles === 'menu' || act.text.startsWith(' ');
-    default: return false;
+    // What falls on a program is opened with it.
+    case 'drag': return !isFolder(things.at(-1));
+    case 'scroll': return false;
   }
 }

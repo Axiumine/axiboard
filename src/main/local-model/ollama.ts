@@ -2,13 +2,14 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // Ollama as the app uses it: what it has, whether a model may be asked, an
 // answer, a download. Everything the voice says to a model goes through here,
-// and only to a model that runs on this computer: the checks are made in this
-// order, before anything is sent to it, at every request.
+// and only to a model that runs on this computer and leaves nothing of it on
+// the disk: the checks are made in this order, before anything is sent to it,
+// at every request.
 import dns from 'node:dns/promises';
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { endpointOf, type Endpoint, type Lookup } from './address';
 import { chat, type ChatAnswer, type ChatRequest } from './chat';
-import { isCloudName, isModelName, isRemote, isSameModel } from './names';
+import { isCloudName, isModelName, isRemote, isSameModel, staysInMemory } from './names';
 import { ModelProblem, problem } from './problem';
 import { ask, askOnce } from './wire';
 
@@ -40,20 +41,20 @@ export class Ollama {
     this.#deps = deps;
   }
 
-  /** Its version and the models it has here, without those of its cloud; null when it does not answer. */
+  /** Its version and the models it has here, without those that are never asked; null when it does not answer. */
   async running(): Promise<Running | null> {
     try {
       const endpoint = await this.#endpoint();
       const { version } = await askOnce(endpoint, { path: '/api/version', signal: AbortSignal.timeout(SOON_MS) });
       const models = await this.#listed(endpoint);
-      return { version: text(version), models: models.filter(model => !isCloudName(model.name) && !isRemote(model.said)).map(({ name, bytes }) => ({ name, bytes })) };
+      return { version: text(version), models: models.filter(({ name, said }) => !isCloudName(name) && !isRemote(said) && staysInMemory(said)).map(({ name, bytes }) => ({ name, bytes })) };
     } catch (err) {
       if (err instanceof ModelProblem && (err.code === 'offline' || err.code === 'cancelled')) return null;
       throw err;
     }
   }
 
-  /** What a model of this computer can do. One that is not here, or runs elsewhere, ends in a problem. */
+  /** What a model of this computer can do. One that is not here, or is never asked, ends in a problem. */
   async abilitiesOf(name: string): Promise<Abilities> {
     return (await this.#checked(name)).abilities;
   }
@@ -110,6 +111,7 @@ export class Ollama {
     if (isCloudName(name) || !isModelName(name)) return problem('cloud', 'The model runs on a server');
     const model = (await this.#listed(endpoint)).find(listed => isSameModel(listed.name, name)) ?? problem('missing', 'Ollama does not have the model');
     if (isRemote(model.said)) return problem('cloud', 'The model stands for one on a server');
+    if (!staysInMemory(model.said)) return problem('on-disk', 'Its format is not GGUF');
     const known = this.#abilities.get(model.digest);
     if (known) return { endpoint, abilities: known };
     const shown = await askOnce(endpoint, { path: '/api/show', body: { model: model.name }, signal: AbortSignal.timeout(SOON_MS) });

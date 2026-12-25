@@ -14,7 +14,7 @@ import type { FieldState } from './field-state';
 import { isOff, problemsOf, useCliChoices, useWorkSettings, type ListedHarness, type SaveWork, type WorkSettings } from './who-works';
 
 /** What an empty name shows: an example where there is no list to pick from. */
-const EXAMPLES: Readonly<Record<string, string>> = { local: 'qwen3.5:4b', opencode: 'provider/model' };
+const EXAMPLES: Readonly<Record<string, string>> = { local: 'qwen3.5:4b-q4_K_M', opencode: 'provider/model' };
 
 interface NamePartProps { label: string; value: string; example: string; names: readonly string[]; save: (value: string) => void }
 

@@ -25,7 +25,7 @@ test('it lists what is offered, then what else is on the computer, and never a m
   const { setup } = await settingUp(t, { models: [{ name: 'own:7b', size: 7e9 }, { name: MODEL, size: 4.1e9 }, { name: 'big:cloud' }, { name: 'far:1b', remote_host: 'https://ollama.com' }] });
   const { isRunning, chosen, models, problem, download } = await setup.state();
   assert.deepEqual([isRunning, chosen, problem, download], [true, MODEL, null, null]);
-  assert.deepEqual(models.map(({ name, bytes, isInstalled, about }) => [name, bytes, isInstalled, about !== '']), [[MODEL, 4.1e9, true, true], ['qwen3.5:9b', 8e9, false, true], ['own:7b', 7e9, true, false]]);
+  assert.deepEqual(models.map(({ name, bytes, isInstalled, about }) => [name, bytes, isInstalled, about !== '']), [[MODEL, 4.1e9, true, true], ['qwen3.5:9b-q4_K_M', 6.6e9, false, true], ['own:7b', 7e9, true, false]]);
 });
 
 test('it says why the chosen model cannot be used, and what else goes wrong only in the log', async (t) => {
@@ -57,7 +57,7 @@ test('a download tells how far it is a few times a second, and the model is ther
     response.end();
   };
   const real = setup.download(MODEL);
-  await setup.download('qwen3.5:9b');
+  await setup.download('qwen3.5:9b-q4_K_M');
   await real;
   assert.deepEqual(told.map(({ download }) => download && download.done), [0, null], 'the clock did not move');
   assert.deepEqual([told.at(-1).models[0].isInstalled, told.at(-1).problem, ollama.asked('/api/pull').length], [true, null, 1], 'one at a time');

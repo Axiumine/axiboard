@@ -32,7 +32,7 @@ const WORK_FIELDS: readonly WorkField[] = [
   { key: 'workReasoningProvider', tab: 'agents', section: SECTION, kind: 'choice', label: 'Reasoning', choices: REASONING,
     help: 'Who thinks a task through and writes the plan you approve, with which model and effort. The local model runs on this computer.', default: 'local', folder: false },
   { key: 'workReasoningModel', tab: 'agents', section: SECTION, kind: 'text', label: 'Reasoning: model',
-    help: 'As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b. Blank: the default one.', default: '', folder: false, maxLength: 200 },
+    help: 'As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b-q4_K_M. Blank: the default one.', default: '', folder: false, maxLength: 200 },
   { key: 'workReasoningEffort', tab: 'agents', section: SECTION, kind: 'text', label: 'Reasoning: effort',
     help: 'As its CLI names it, such as high. Blank: the default one. The local model takes none.', default: '', folder: false, maxLength: 64 },
   { key: 'workSessionsProvider', tab: 'agents', section: SECTION, kind: 'choice', label: 'Sessions started for you', choices: SESSIONS,

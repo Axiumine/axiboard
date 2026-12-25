@@ -94,7 +94,7 @@ function checkMicrophone(deps: VoiceDeps): InstallationFinding {
 }
 
 /** What the user can do something about; of anything else nothing is known. */
-const TO_PUT_RIGHT: ReadonlySet<ProblemCode> = new Set<ProblemCode>(['offline', 'elsewhere', 'cloud', 'missing', 'no-tools']);
+const TO_PUT_RIGHT: ReadonlySet<ProblemCode> = new Set<ProblemCode>(['offline', 'elsewhere', 'cloud', 'on-disk', 'missing', 'no-tools']);
 
 type Copy = Pick<InstallationFinding, 'version' | 'source'>;
 

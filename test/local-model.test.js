@@ -10,7 +10,7 @@ const { MODEL, refused, said, startOllama, writeLines } = require('../testing/ol
 const { endpointOf } = require(srcPaths.file('src/main/local-model/address'));
 const { DEFAULT_MODEL, isOffered, OFFERED } = require(srcPaths.file('src/main/local-model/catalog'));
 const { bodyOf } = require(srcPaths.file('src/main/local-model/chat'));
-const { isCloudName, isModelName, isRemote, isSameModel } = require(srcPaths.file('src/main/local-model/names'));
+const { isCloudName, isModelName, isRemote, isSameModel, staysInMemory } = require(srcPaths.file('src/main/local-model/names'));
 const { Ollama } = require(srcPaths.file('src/main/local-model/ollama'));
 const { VOICE_FIELDS } = require(srcPaths.file('shared/src/settings-voice'));
 
@@ -92,7 +92,7 @@ test('it lists what is on this computer, without the models that stand for one o
   assert.deepEqual(await at(ollama).running(), { version: '0.40.25', models: [{ name: MODEL, bytes: 7 }] });
   ollama.instead['/api/tags'] = (response) => response.end('{}');
   assert.deepEqual((await at(ollama).running())?.models, []);
-  ollama.instead['/api/tags'] = (response) => response.end('{"models":[{}]}');
+  ollama.instead['/api/tags'] = (response) => response.end('{"models":[{"details":{"format":"gguf"}}]}');
   assert.deepEqual((await at(ollama).running())?.models, [{ name: '', bytes: 0 }]);
 });
 
@@ -133,6 +133,34 @@ test('a model of the cloud is refused before anything is asked about it', async 
   assert.deepEqual(ollama.seen.map(({ path }) => path), ['/api/tags']);
   await assert.rejects(app.chat(ask({ model: 'hidden' }), { signal: never() }), hasCode('cloud'));
   assert.deepEqual(ollama.asked('/api/chat'), []);
+});
+
+// --- Never the disk ---
+
+test('only a model in GGUF keeps what it is asked in the memory alone', () => {
+  assert.equal(staysInMemory({ details: { format: 'gguf' } }), true);
+  for (const said of [{ details: { format: 'safetensors', runner: 'mlx' } }, { details: { format: 'one of tomorrow' } }, { details: { format: '' } }, { details: {} }, {}, null]) assert.equal(staysInMemory(said), false, JSON.stringify(said));
+});
+
+test('a model that would leave on the disk what it is asked is refused before anything is sent to it, and is not listed', async (t) => {
+  const kept = [{ name: 'apple:4b', format: 'safetensors' }, { name: 'new:4b', format: 'one of tomorrow' }, { name: 'silent:4b', format: null }];
+  const ollama = await startOllama(t, [{ name: MODEL, size: 7 }, ...kept]);
+  const app = at(ollama);
+  for (const { name } of kept) {
+    await assert.rejects(app.chat(ask({ model: name }), { signal: never() }), (err) => hasCode('on-disk')(err) && /could keep what you say on the disk/.test(err.forUser));
+    await assert.rejects(app.abilitiesOf(name), hasCode('on-disk'));
+  }
+  assert.deepEqual([...new Set(ollama.seen.map(({ path }) => path))], ['/api/tags']);
+  assert.deepEqual((await app.running())?.models, [{ name: MODEL, bytes: 7 }]);
+});
+
+test('a model whose files are changed under the same name is looked at again, each time', async (t) => {
+  const ollama = await startOllama(t, [{ name: MODEL, digest: 'one' }]);
+  const app = at(ollama);
+  await app.chat(ask(), { signal: never() });
+  ollama.models = [{ name: MODEL, digest: 'one', format: 'safetensors' }];
+  await assert.rejects(app.chat(ask(), { signal: never() }), hasCode('on-disk'));
+  assert.equal(ollama.asked('/api/chat').length, 1);
 });
 
 test('an answer that comes from a server is cut at its first piece', async (t) => {

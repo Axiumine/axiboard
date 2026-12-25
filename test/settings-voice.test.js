@@ -15,7 +15,7 @@ const save = (patch) => M.validateGlobalPatch(patch, { harnessIds: [], shellProf
 
 test('the voice is off until the user turns it on, and is set for the whole computer', () => {
   assert.deepEqual(Object.fromEntries(fields.map((field) => [field.key, field.default])), {
-    voiceEngine: '', voiceLanguage: '', voiceShortcut: 'Ctrl+Alt+KeyV', voiceMicrophone: '', voiceAlwaysListening: false, voiceModel: 'qwen3.5:4b',
+    voiceEngine: '', voiceLanguage: '', voiceShortcut: 'Ctrl+Alt+KeyV', voiceMicrophone: '', voiceAlwaysListening: false, voiceModel: 'qwen3.5:4b-q4_K_M',
   });
   assert.ok(fields.every((field) => !field.folder && field.label && field.help));
 });

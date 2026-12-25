@@ -96,7 +96,7 @@ test('no page but the app\'s own may ask, and only a page has the log shown', { 
 test('of the voice and the screen it takes the settings, the engines, the library and the program as the app has them', async (t) => {
   const { deps } = setUp(t);
   const made = (global = null, changes = {}) => partsDeps({ ...deps, getSetting: () => global, ...changes });
-  assert.deepEqual(made().choices(), { engine: '', isAlwaysListening: false, model: 'qwen3.5:4b', isModelChosen: false });
+  assert.deepEqual(made().choices(), { engine: '', isAlwaysListening: false, model: 'qwen3.5:4b-q4_K_M', isModelChosen: false });
   assert.deepEqual(made({ voiceEngine: 'one', voiceAlwaysListening: true, voiceModel: 'mine' }).choices(), { engine: 'one', isAlwaysListening: true, model: 'mine', isModelChosen: true });
   assert.equal(made().speechAtRest().used, 'one');
   assert.equal(made().microphoneAccess(), 'granted');

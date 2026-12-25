@@ -29,7 +29,7 @@ function computerWith({ engines = [engine('qwen', 'ready'), engine('parakeet')],
     hasSpeechLibrary: () => true,
     speechAtRest: () => ({ engines, used }),
     freeSpeechBytes: () => 50e9,
-    choices: () => ({ engine: '', isAlwaysListening: false, model: 'qwen3.5:4b', isModelChosen: false, ...choices }),
+    choices: () => ({ engine: '', isAlwaysListening: false, model: 'qwen3.5:4b-q4_K_M', isModelChosen: false, ...choices }),
     microphoneAccess: () => 'granted',
     ollama: {
       running: async () => ({ version: '0.31.2', models: [] }),
@@ -115,13 +115,14 @@ const refusing = code => ({ abilitiesOf: async () => { throw new ModelProblem(co
 test('Ollama without its model, or away: a problem only for who chose a model', async () => {
   const chosen = { choices: { isModelChosen: true } };
   const missing = await says('ollama', { ...chosen, ollama: refusing('missing') }, 'fix', /not on this computer/);
-  assert.deepEqual([missing.command, missing.version], ['ollama pull qwen3.5:4b', '0.31.2']);
-  assert.equal((await says('ollama', { ollama: refusing('missing') }, 'optional', /still work/)).command, 'ollama pull qwen3.5:4b');
+  assert.deepEqual([missing.command, missing.version], ['ollama pull qwen3.5:4b-q4_K_M', '0.31.2']);
+  assert.equal((await says('ollama', { ollama: refusing('missing') }, 'optional', /still work/)).command, 'ollama pull qwen3.5:4b-q4_K_M');
   const own = { choices: { isModelChosen: true, model: 'acme/ottavia:7b' }, ollama: refusing('missing') };
   assert.equal((await says('ollama', own, 'fix', /not on this computer/)).command, undefined, 'a model of the user\'s own is not named');
   await says('ollama', { ...chosen, ollama: { running: async () => null } }, 'fix', /does not answer/);
   await says('ollama', { ...chosen, ollama: { running: async () => { throw new ModelProblem('elsewhere', 'at 192.168.1.9'); } } }, 'fix', /not on this computer, so nothing was sent/);
   await says('ollama', { ...chosen, ollama: refusing('cloud') }, 'fix', /runs on a server/);
+  await says('ollama', { ...chosen, ollama: refusing('on-disk') }, 'fix', /on the disk\. Choose another one/);
   await says('ollama', { ...chosen, ollama: { abilitiesOf: async () => ({ callsTools: false, sees: true, reasons: true }) } }, 'fix', /cannot use tools/);
   await says('ollama', { ...chosen, ollama: refusing('too-slow') }, 'unknown', /took too long/);
   await assert.rejects(check('ollama', { ollama: { running: async () => { throw new Error('a fault of ours'); } } }), /a fault of ours/);

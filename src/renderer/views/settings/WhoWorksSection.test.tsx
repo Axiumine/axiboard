@@ -62,7 +62,7 @@ test('nothing chosen: reasoning on the local model, with an example of its name,
   await show();
   expect(listOf(REASONING, 'Who').value).toBe('local');
   expect(parts(REASONING)).toEqual(['Who', 'Model']);
-  expect(nameOf(REASONING, 'Model').placeholder).toBe('qwen3.5:4b');
+  expect(nameOf(REASONING, 'Model').placeholder).toBe('qwen3.5:4b-q4_K_M');
   expect([...listOf(SESSIONS, 'Who').selectedOptions].map(option => option.textContent)).toEqual(['Folder settings']);
   expect(parts(SESSIONS)).toEqual(['Who']);
   expect(notices()).toEqual([]);

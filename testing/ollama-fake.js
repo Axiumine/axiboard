@@ -5,7 +5,7 @@
 const http = require('node:http');
 
 /**
- * @typedef {{ name: string, size?: number, digest?: string, capabilities?: string[], remote_host?: string, shown?: object }} FakeModel
+ * @typedef {{ name: string, size?: number, digest?: string, capabilities?: string[], remote_host?: string, shown?: object, format?: string | null }} FakeModel
  * @typedef {{ role: string, content: string, tool_calls?: unknown[], tool_name?: string }} SentMessage
  * @typedef {{ model: string, messages: SentMessage[], tools?: { function: { name: string } }[], keep_alive?: number | string, stream?: boolean, options?: Record<string, number> }} SentBody
  * @typedef {{ path: string, body: SentBody | null }} Seen
@@ -13,7 +13,7 @@ const http = require('node:http');
  * @typedef {{ texts?: string[], calls?: [name: string, args: object][], readMs?: number, more?: object }} Told
  */
 
-const MODEL = 'qwen3.5:4b';
+const MODEL = 'qwen3.5:4b-q4_K_M';
 const ABLE = ['completion', 'vision', 'tools', 'thinking'];
 
 /** @param {import('node:http').ServerResponse} response @param {...object} lines */
@@ -81,7 +81,7 @@ class FakeOllama {
     /** @type {Record<string, () => unknown>} */
     const answers = {
       '/api/version': () => response.end(JSON.stringify({ version: '0.40.25' })),
-      '/api/tags': () => response.end(JSON.stringify({ models: this.models.map(({ name, size = 4e9, digest = name, remote_host }) => ({ name, size, digest, remote_host })) })),
+      '/api/tags': () => response.end(JSON.stringify({ models: this.models.map(({ name, size = 4e9, digest = name, remote_host, format = 'gguf' }) => ({ name, size, digest, remote_host, ...(format !== null && { details: { format } }) })) })),
       '/api/ps': () => response.end(JSON.stringify({ models: this.loaded.map((name) => ({ name, size: 4.3e9 })) })),
       '/api/show': () => {
         const model = this.models.find(({ name }) => name === body.model);

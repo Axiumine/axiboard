@@ -392,7 +392,7 @@ describe('a folder that another part of the page asked for', () => {
     wantEnvFolder('p1', '/f');
     const body = await open();
     expect(picked(body)).toBe('/f');
-    expect(api.readProjectFile.mock.calls.at(-1)?.[0]).toBe('/f');
+    expect(api.readProjectFile).toHaveBeenLastCalledWith('/f', 'local.sh');
     resetEnvTabs();
     expect(picked(await open())).toBe('/p');
   });

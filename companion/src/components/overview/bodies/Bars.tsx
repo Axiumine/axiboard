@@ -83,16 +83,19 @@ function Sides({ bar: { share, text, tone, second }, color, isLast, hasText, isW
 }
 
 /** Which column is which: a square of its colour, and its name. The columns are read out with it. */
-const Legend = ({ series, height }: { series: readonly [string, string]; height: number }) => (
-  <View style={[styles.legend, { height }]} aria-hidden>
-    {series.map((name, index) => (
-      <View key={name} style={styles.serie}>
-        <View style={[styles.square, { backgroundColor: SERIES[index] }]} />
-        <CardText style={styles.name}>{name}</CardText>
-      </View>
-    ))}
-  </View>
-);
+function Legend({ series, height }: { series: readonly [string, string]; height: number }) {
+  const { line } = useCardScale();
+  return (
+    <View style={[styles.legend, { height }]} aria-hidden>
+      {series.map((name, index) => (
+        <View key={name} style={[styles.serie, { height: line(SERIE) }]}>
+          <View style={[styles.square, { backgroundColor: SERIES[index] }]} />
+          <CardText style={styles.name}>{name}</CardText>
+        </View>
+      ))}
+    </View>
+  );
+}
 
 /** The texts of the tallest column and of the last one are in sight, the others are only read out: there is no room for all. */
 function Columns({ bars, series, height, width, title, onAction }: Omit<BarsProps, 'as' | 'opens'>) {
@@ -123,6 +126,8 @@ export function Bars({ as, series, ...props }: BarsProps) {
 /** Over a column, for its text, and under it for its name. A large text shrinks to the width of the column. */
 const TOP = 18;
 const UNIT = 16;
+/** The name of a series. */
+const SERIE = 20;
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: 8 },
@@ -149,7 +154,7 @@ const styles = StyleSheet.create({
   room: { paddingRight: spacing.md },
   earlier: { opacity: 0.55 },
   legend: { flexDirection: 'row', gap: spacing.md },
-  serie: { flexDirection: 'row', alignItems: 'center', gap: 6, height: 20 },
+  serie: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   square: { width: 8, height: 8, borderRadius: 2 },
   name: { color: colors.textDim, fontSize: 13 },
   unit: { maxWidth: '100%', color: colors.textDim, fontSize: 12, lineHeight: UNIT },

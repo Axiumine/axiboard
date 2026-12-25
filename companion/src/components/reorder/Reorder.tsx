@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { createContext, useCallback, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, PanResponder, StyleSheet, View, type AccessibilityActionEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Animated, BackHandler, PanResponder, StyleSheet, View, type AccessibilityActionEvent, type StyleProp, type ViewProps, type ViewStyle } from 'react-native';
 
 import { moveId } from '@axiboard/shared/pinned-order';
 import { colors } from '@/theme';
@@ -97,6 +97,17 @@ export function ReorderProvider({ onOrder, onDragChange, children }: {
       if (next !== ids) latest.current.onOrder(group, next, id);
     },
   }), [dy, update]);
+
+  const isDragged = drag !== null;
+  // Android's back button, or Escape, puts the row back where it was, and nothing else.
+  useEffect(() => {
+    if (!isDragged) return undefined;
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      controller.end(false);
+      return true;
+    });
+    return () => subscription.remove();
+  }, [controller, isDragged]);
 
   return (
     <ControllerContext.Provider value={controller}>

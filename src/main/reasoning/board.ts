@@ -153,7 +153,8 @@ export class Board {
   /** More words, on all of it or on one step. */
   explain(step: number | null): Began {
     const plan = this.#deps.plans.current();
-    if (!plan || (step !== null && !plan.content.steps[step - 1])) return 'no-plan';
+    // One that is over goes to nobody any more, and must not end what is being thought of now.
+    if (!plan || !IS_OPEN.has(plan.state) || (step !== null && !plan.content.steps[step - 1])) return 'no-plan';
     const who = this.#who();
     this.#asked = () => this.explain(step);
     void this.#thinking('explanation', who, async (asking) => {

@@ -238,3 +238,15 @@ test('closed with nothing on it, or with what is over, it is cleared; what goes 
   world.board.windowClosed();
   assert.equal(world.board.view(), null);
 });
+
+test('a plan that is over is explained by nobody, and what is thought of meanwhile goes on', async () => {
+  const world = boardWith({ chosen: { provider: 'claude', model: '', effort: '' } });
+  await world.planned();
+  world.plans.stop();
+  assert.equal(world.board.think('Un altro compito'), 'thinking');
+  await settled();
+  const { signal } = world.thinks.at(-1);
+  assert.deepEqual([world.plans.current().state, world.board.explain(null), world.board.explain(1)], ['withdrawn', 'no-plan', 'no-plan']);
+  await settled();
+  assert.deepEqual([world.thinks.length, signal.aborted, world.board.view().thinking.at], [2, false, 'plan']);
+});

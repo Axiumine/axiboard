@@ -19,8 +19,8 @@ export interface Running { version: string; models: InstalledModel[] }
 export interface DownloadStep { done: number; total: number }
 
 export interface OllamaDeps {
-  /** As OLLAMA_HOST is written; '' for where Ollama is by itself. */
-  address: () => string;
+  /** As OLLAMA_HOST is written; none for where Ollama is by itself. */
+  address: () => string | undefined;
   lookup?: Lookup;
 }
 

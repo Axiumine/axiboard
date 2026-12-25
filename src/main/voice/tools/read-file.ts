@@ -34,7 +34,7 @@ const SECRET = 'That file may hold secrets: it is not read.';
 const ENVIRONMENT = new Set(['local.sh', 'local.env.sh']);
 
 const mayHoldSecrets = (file: string): boolean => file.split(path.sep).some(part => isSecretName(part) || ENVIRONMENT.has(part.toLowerCase()));
-const isInside = (file: string, folder: string): boolean => file.startsWith(folder.endsWith(path.sep) ? folder : folder + path.sep);
+const isInside = (file: string, folder: string): boolean => file.startsWith(path.join(folder, path.sep));
 
 /** Where a file really is; the call ends when it may not be read. */
 async function realFile(file: string, folders: readonly string[]): Promise<string> {

@@ -29,7 +29,7 @@ const asked = async (given, found = HERE) => {
 };
 
 test('the address is read as OLLAMA_HOST is written, and is of this computer by itself', async () => {
-  assert.deepEqual(await asked(''), { host: '127.0.0.1', port: 11434, names: ['127.0.0.1'] });
+  for (const none of [undefined, '']) assert.deepEqual(await asked(none), { host: '127.0.0.1', port: 11434, names: ['127.0.0.1'] });
   assert.deepEqual(await asked(' localhost '), { host: '127.0.0.1', port: 11434, names: ['localhost'] });
   assert.deepEqual(await asked(':5000'), { host: '127.0.0.1', port: 5000, names: ['127.0.0.1'] });
   assert.deepEqual(await asked('0.0.0.0:5000'), { host: '127.0.0.1', port: 5000, names: ['127.0.0.1'] });

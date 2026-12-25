@@ -5,6 +5,7 @@
 import type { ExternalSources } from '../../external/client-view';
 import { shortName } from '../../manage/confirm-text';
 import type { WithSendNow } from '../../send-now';
+import { refuse } from '../../session-control-messages';
 import type { Found } from '../conversation';
 import type { Finder } from '../find';
 import type { VoiceSessions } from '../voice-sessions';
@@ -30,11 +31,11 @@ export function createVoiceTools(deps: VoiceToolsDeps): VoiceTool[] {
   const { sources, finder, inFront } = deps;
   const { host, core } = sources;
   const { db, projects } = host;
-  const projectWith = (id: string) => projects.listProjects().find(project => project.id === id);
+  const projectWith = (id: string) => projects.listProjects().find(project => project.id === id) ?? refuse('That project is not there any more.');
   const projectOf = (sessionId: string) => core.placeOf(sessionId, db.getCachedSessionInfo(sessionId)?.projectPath).project ?? null;
   const titleOf = (id: string): string => db.getMeta(id)?.name ?? db.getCachedSessionInfo(id)?.aiTitle ?? 'the session in front';
-  const nameOf = ({ kind, id }: Found): string => shortName(kind === 'project' ? projectWith(id)?.name ?? '' : titleOf(id));
-  const rootOf = (id: string): string => projectWith(id)?.root ?? '';
+  const nameOf = ({ kind, id }: Found): string => shortName(kind === 'project' ? projectWith(id).name : titleOf(id));
+  const rootOf = (id: string): string => projectWith(id).root;
   const named = new Named({ finder, inFront, nameOf });
   return [
     ...hereTools({ ...deps, named }),

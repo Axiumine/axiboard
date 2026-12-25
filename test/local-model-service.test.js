@@ -137,3 +137,16 @@ test('one that takes too long is stopped, and one the user cancels is not called
 test('every problem has a sentence for the user', () => {
   for (const code of ['offline', 'elsewhere', 'cloud', 'missing', 'no-tools', 'bad-call', 'too-long', 'too-slow', 'cancelled', 'failed']) assert.match(new ModelProblem(code, 'x').forUser, /^[A-Z].*\.$/);
 });
+
+test('another model is chosen: the memory of the one before is given back, once, and the new one is made ready', async (t) => {
+  const { model, ollama, has, asked } = await setUp(t);
+  ollama.models.push({ name: 'other' });
+  await model.warm(BEGINNING);
+  ollama.loaded.push(MODEL);
+  has.chosen = 'other';
+  await model.step(STEP, never());
+  assert.deepEqual([ollama.asked('/api/generate').map(({ model: name, keep_alive: kept }) => [name, kept]), ollama.loaded], [[[MODEL, 0]], ['other']]);
+  await model.warm(BEGINNING);
+  assert.deepEqual(asked().map(({ model: name }) => name), [MODEL, MODEL, 'other', 'other', 'other']);
+  assert.equal(ollama.asked('/api/generate').length, 1);
+});

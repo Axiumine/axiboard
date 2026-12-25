@@ -45,6 +45,10 @@ class FakeOllama {
   /** An answer in the place of the usual one, by path. @type {Record<string, Answer>} */
   instead = {};
   address = '';
+  /** @type {FakeModel[]} */
+  models;
+  /** @type {http.Server} */
+  server;
 
   /** @param {FakeModel[]} models */
   constructor(models) {
@@ -60,7 +64,7 @@ class FakeOllama {
   /** @param {import('node:http').IncomingMessage} request @param {import('node:http').ServerResponse} response */
   async #answer(request, response) {
     let text = '';
-    /** @type {AsyncIterable<unknown>} */
+    /** @type {AsyncIterable<unknown, unknown, unknown>} */
     const pieces = request;
     for await (const piece of pieces) text += String(piece);
     const path = request.url ?? '';

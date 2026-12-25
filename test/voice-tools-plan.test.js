@@ -7,7 +7,9 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { createToolsApp, worldOnDisk } = require('../testing/voice-tools');
 
-const { changePlan, undoPlan } = require(srcPaths.file('src/main/manage/plan-undo'));
+const { VoiceConversation } = require(srcPaths.file('src/main/voice/conversation'));
+const { changePlan, entriesOf, undoPlan } = require(srcPaths.file('src/main/manage/plan-undo'));
+const { entryNamed, planOf } = require(srcPaths.file('src/main/voice/tools/plan-entries'));
 
 const json = value => JSON.parse(JSON.stringify(value));
 function setUp(t) {
@@ -166,8 +168,7 @@ test('a plan that cannot be read says so', async (t) => {
   const { world } = worldOnDisk(t);
   const app = createToolsApp({ world, plans: { read: () => ({ error: 'This project is gone.' }), applyOps: () => ({ ok: true }) } });
   assert.equal((await app.call('read_plan')).error, 'This project is gone.');
-  const none = createToolsApp({ world: worldOnDisk(t).world, plans: undefined });
-  assert.ok(none);
+  assert.throws(() => planOf(undefined, 'vela'), /The plans cannot be read now/);
   const gone = { read: () => ({ error: 'gone' }) };
   const change = { projectId: 'vela', ops: [], by: 'user:voice' };
   assert.deepEqual([changePlan(gone, change), undoPlan(gone, { ...change, before: {}, after: {} }), undoPlan(undefined, { ...change, before: {}, after: {} })], [{ error: 'gone' }, { error: 'gone' }, { error: 'The plan cannot be read now.' }]);
@@ -177,4 +178,23 @@ test('a plan that cannot be read says so', async (t) => {
   let reads = 0;
   assert.equal(changePlan({ ...empty, read: () => (reads++ ? { error: 'gone' } : { ok: true, phases: [], todos: [] }) }, change), null);
   assert.deepEqual(json(changePlan(empty, change).before), { ops: [] });
+});
+
+test('a plan of another version, with what it leaves out, is read all the same', () => {
+  const at = { done: false, archivedAt: null };
+  const entries = entriesOf({ phases: [{ id: 'p', ...at }], todos: [{ id: 't', text: 'Logo', ...at }] });
+  assert.deepEqual(entries.map(({ kind, text }) => [kind, text]), [['phase', ''], ['todo', 'Logo']]);
+  const item = id => ({ ...entries[1], kind: 'item', id, text: 'Form', phase: 'gone' });
+  const looking = { entries: [item('a'), item('b')], conversation: new VoiceConversation(() => {}), withChosen: () => ({}) };
+  assert.throws(() => entryNamed('form', ['item'], looking), ({ candidates }) => candidates.every(({ where }) => where === 'Item of ') && candidates.length === 2);
+});
+
+test('a phase that was in the archive goes back there', async (t) => {
+  const app = setUp(t);
+  const { phases: [phase] } = app.plans.read('vela');
+  app.plans.applyOps('vela', [{ op: 'archive', id: phase.id }], null);
+  // As a plan that says it again to one that is there already, and one that takes it out.
+  const change = { projectId: 'vela', ops: [{ op: 'archive', id: phase.id }, { op: 'unarchive', id: phase.id }], by: 'user:voice' };
+  const { before } = changePlan(app.plans, change);
+  assert.deepEqual(json(before).ops.map(({ op }) => op), ['archive']);
 });

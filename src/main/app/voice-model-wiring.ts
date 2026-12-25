@@ -35,7 +35,7 @@ export async function placeInFront({ core, host }: VoiceToolsDeps['sources']): P
 
 export function createVoiceModel(deps: VoiceModelDeps): { model: LocalModel; control: VoiceControl; thinking: Thinking } {
   const { chosenModel, env, log, ipcMain, sources: { host } } = deps;
-  const ollama = new Ollama({ address: () => env.OLLAMA_HOST ?? '' });
+  const ollama = new Ollama({ address: () => env.OLLAMA_HOST });
   const model = new LocalModel({
     ollama, chosen: chosenModel, freeMb: () => systemMachine().freeMb, now: () => Date.now(), log,
   });

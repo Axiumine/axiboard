@@ -150,6 +150,11 @@ test('several things with a name: the user chooses, the call is made with that o
   const next = app.audience();
   await seen.chosen.find(({ name }) => name === 'Login tests').goesOn(next);
   assert.deepEqual([app.did, app.question().title, next.turn.state], [[], 'Write a draft in a session', 'asks'], 'what was asked with it is next, and a text of others was read');
+  const look = setUp(t, calls(['read_session', { session: 'login' }]), says('It draws a form.'));
+  const which = await look.say('che dice login?');
+  const after = look.audience();
+  await which.chosen[0].goesOn(after);
+  assert.equal(after.turn.outcome, 'It draws a form.');
   const alone = setUp(t, calls(['put_draft', { text: 'x', session: 'login' }]));
   const choice = await alone.say('scrivi x a login');
   const end = alone.audience();
@@ -173,6 +178,13 @@ test('a call that fails may be tried again; when it is not, the user reads why, 
   assert.deepEqual(told(await app.say('leggi xyzzy')), ['failed', '', '', 'Nothing is called "xyzzy".']);
   assert.match(app.asked[1].messages.at(-1).content, /^Error: Nothing is called/);
   assert.equal((await app.say('scrivi x')).turn.state, 'done');
+});
+
+test('an answer that is a text already is given as it is', async (t) => {
+  const app = setUp(t, calls(['list_projects']), says('Done.'));
+  t.mock.method(app.control, 'call', async () => ({ ok: true, text: 'as "it" is' }));
+  await app.say('i progetti');
+  assert.equal(app.asked[1].messages.at(-1).content, 'as "it" is');
 });
 
 test('a few steps and no more', async (t) => {

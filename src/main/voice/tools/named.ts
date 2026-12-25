@@ -39,7 +39,7 @@ const NONE_IN_FRONT = {
 export const MOST = 9;
 
 /** The only thing a name can be, or the call ends: with the ones to choose from, or with none. */
-export function theOne({ same, part, near }: Found, { given = '', conversation, withChosen }: Asked): { thing: Thing; isSure: boolean } {
+export function theOne<T extends Thing>({ same, part, near }: Record<keyof Found, T[]>, { given = '', conversation, withChosen }: Asked): { thing: T; isSure: boolean } {
   const likely = same.length > 0 ? same : part;
   const only = likely.length === 1 ? likely.at(0) : undefined;
   if (only) return { thing: only, isSure: same.length > 0 };

@@ -30,7 +30,8 @@ function whereIs({ kind, phase }: PlanEntry, entries: readonly PlanEntry[]): str
 }
 
 /** As the user is shown it. What it opens is of no use here: it is chosen, not gone to. */
-const thingOf = (entry: PlanEntry, entries: readonly PlanEntry[]): Thing => ({
+const thingOf = (entry: PlanEntry, entries: readonly PlanEntry[]): Thing & { entry: PlanEntry } => ({
+  entry,
   kind: entry.kind === 'phase' ? 'phase' : 'todo', id: entry.id, name: cut(entry.text, LINE), where: whereIs(entry, entries), opens: { kind: 'tab', tab: 'plan' },
 });
 
@@ -40,10 +41,9 @@ export function entryNamed(given: string, kinds: Kinds, { entries, conversation,
   const known = conversation.resolve(given)?.id;
   const byRef = those.find(({ id }) => id === known);
   if (byRef) return byRef;
-  const like = (wanted: keyof Found): Thing[] => {
+  const like = (wanted: keyof Found) => {
     const all = those.filter(({ text }) => likeness(plain(given), text) === wanted);
     return (all.some(isOpen) ? all.filter(isOpen) : all).map(entry => thingOf(entry, entries));
   };
-  const { thing } = theOne({ same: like('same'), part: like('part'), near: like('near') }, { given, conversation, withChosen });
-  return those.find(({ id }) => id === thing.id) ?? refuse(`Nothing is called "${given}".`);
+  return theOne({ same: like('same'), part: like('part'), near: like('near') }, { given, conversation, withChosen }).thing.entry;
 }

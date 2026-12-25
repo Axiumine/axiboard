@@ -14,6 +14,7 @@ const { cut, cutMiddle, forModel } = require(srcPaths.file('src/main/voice/tools
 const { VoiceConversation } = require(srcPaths.file('src/main/voice/conversation'));
 const { SCREENS } = require(srcPaths.file('src/main/voice/tools/screens'));
 const { plain } = require(srcPaths.file('src/main/voice/words'));
+const { watchTool } = require(srcPaths.file('src/main/voice/tools/watch'));
 
 const json = value => JSON.parse(JSON.stringify(value));
 /** What is done at once is only what the user asks for (conversation.ts): here all of it. */
@@ -308,4 +309,28 @@ test('what the user did not name is asked, and a yes may be said: a model may ta
 
 test('the words of each screen are written as what is heard is', () => {
   for (const [id, { said }] of Object.entries(SCREENS)) assert.deepEqual(said.map(plain), said, id);
+});
+
+test('a session with no title in front, and a project that went away meanwhile', async (t) => {
+  const app = setUp(t);
+  app.world.cached.set('login', { ...app.world.cached.get('login'), aiTitle: undefined });
+  await app.call('send_to_session', { text: 'Go on' });
+  assert.equal(app.question().details[0].value, '"the session in front"');
+  app.host.app.confirmations().closeAll();
+  app.world.place = { view: 'project', projectId: 'gone', sessionId: null, tab: null };
+  assert.equal(await app.refused('add_note', { text: 'x' }), 'That project is not there any more.');
+});
+
+test('a watch that fails goes to the log, and the session may be watched again', async () => {
+  const errors = [];
+  let waits = 0;
+  const { prepare } = watchTool({
+    named: { session: async () => ({ id: 'a', name: 'A', isSure: true }) }, live: { stateOf: () => 'working', waitFor: async () => { waits += 1; throw new Error('gone'); } },
+    notify: () => { assert.fail('nothing to tell'); }, log: { error: (...args) => { errors.push(args); } },
+  });
+  for (let nth = 1; nth <= 2; nth += 1) {
+    await (await prepare({}, new VoiceConversation(() => {}))).act();
+    await new Promise((resolve) => { setImmediate(resolve); });
+    assert.deepEqual([waits, errors.length], [nth, nth]);
+  }
 });

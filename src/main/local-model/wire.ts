@@ -37,13 +37,13 @@ function connect({ host, port }: Endpoint, { path, body, signal }: Asked): Promi
 
 async function* linesOf(answer: http.IncomingMessage): AsyncGenerator<string> {
   let rest = '';
-  const pieces: AsyncIterable<unknown> = answer.setEncoding('utf8');
+  const pieces: AsyncIterable<unknown, unknown, unknown> = answer.setEncoding('utf8');
   for await (const piece of pieces) {
     rest += String(piece);
-    const lines = rest.split('\n');
-    rest = lines.pop() ?? '';
+    const end = rest.lastIndexOf('\n') + 1;
+    yield* rest.slice(0, end).split('\n');
+    rest = rest.slice(end);
     if (rest.length > MAX_LINE) problem('too-long', 'A line of Ollama has no end');
-    yield* lines;
   }
   yield rest;
 }
@@ -57,7 +57,7 @@ function parsed(line: string): Record<string, unknown> {
 }
 
 /** What Ollama's own words of an error stand for. They may quote what the model wrote: only the status is kept. */
-function refusalOf(status: number, said: string): ModelProblem {
+function refusalOf(status: number | undefined, said: string): ModelProblem {
   if (status === 403) return new ModelProblem('cloud', 'Ollama refused it: 403');
   if (status === 404) return new ModelProblem('missing', 'Ollama does not have it: 404');
   return new ModelProblem(UNREADABLE_CALL.test(said) ? 'bad-call' : 'failed', `Ollama answered ${status}`);
@@ -73,7 +73,7 @@ function whyBroken(err: unknown, signal: AbortSignal): ModelProblem {
 export async function* ask(endpoint: Endpoint, asked: Asked): AsyncGenerator<Record<string, unknown>> {
   try {
     const answer = await connect(endpoint, asked);
-    const status = answer.statusCode ?? 0;
+    const { statusCode: status } = answer;
     for await (const line of linesOf(answer)) {
       if (!line.trim()) continue;
       if (status !== 200) throw refusalOf(status, line);

@@ -38,8 +38,8 @@ function partsOf(given: string): Endpoint | null {
 }
 
 /** The number to connect to, which is this computer's: any other ends in a problem. */
-export async function endpointOf(given: string, lookup: Lookup): Promise<Endpoint> {
-  const parts = partsOf(given.trim()) ?? problem('elsewhere', 'The address of Ollama cannot be read');
+export async function endpointOf(given: string | undefined, lookup: Lookup): Promise<Endpoint> {
+  const parts = partsOf(given?.trim() ?? '') ?? problem('elsewhere', 'The address of Ollama cannot be read');
   const found = await lookup(parts.host).catch((err: unknown) => problem('offline', 'The address of Ollama has no computer', err));
   // Ollama listens on the older of the two by itself, and "localhost" may be both.
   const first = found.find(({ family }) => family === 4) ?? found.at(0);

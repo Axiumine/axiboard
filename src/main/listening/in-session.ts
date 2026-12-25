@@ -13,7 +13,7 @@ import type { QuietSession } from '../session-quiet';
 export type SessionToWriteIn = Pick<QuietSession, 'exited' | '_titleAttention' | '_needsAttention' | '_confirming'> & { cliHarness?: string };
 
 /** What the terminal's page is asked to do (prompt-improver-windows.ts). */
-interface TerminalRequest { how: 'dictate'; sessionId: string; cli: string; text: string; readText: string; readConfident: boolean }
+interface TerminalRequest { how: 'dictate' | 'shows-menu'; sessionId: string; cli: string; text: string; readText: string; readConfident: boolean }
 
 export interface InSessionDeps {
   session: (sessionId: string) => SessionToWriteIn | undefined;
@@ -21,6 +21,9 @@ export interface InSessionDeps {
   inChat: (sessionId: string, text: string) => Promise<boolean>;
   inTerminal: (request: TerminalRequest) => Promise<{ ok: boolean; error?: string }>;
 }
+
+/** What tells whether there is a menu. */
+export interface LookDeps extends Pick<InSessionDeps, 'session'> { inTerminal: (request: TerminalRequest) => Promise<{ ok?: boolean }> }
 
 export type PutDone = { ok: true } | { ok: false; error: string };
 
@@ -43,4 +46,16 @@ export async function putInSession(deps: InSessionDeps, sessionId: string, said:
   if (now !== null) return refused(now);
   const { ok, error } = await deps.inTerminal({ how: 'dictate', sessionId, cli: session?.cliHarness ?? 'claude', text, readText: '', readConfident: false });
   return ok ? { ok: true } : refused(error ?? 'The terminal did not take it.');
+}
+
+/**
+ * Whether the terminal of a session shows a menu where its prompt goes, which would take a message as its answer: the
+ * session's state does not tell. No for one that no window shows, as nobody can say.
+ */
+export async function showsMenu({ session, inTerminal }: LookDeps, sessionId: string): Promise<boolean> {
+  const cli = session(sessionId)?.cliHarness ?? 'claude';
+  // OpenCode gets a message through its service, not at its prompt.
+  if (cli === 'opencode') return false;
+  const { ok } = await inTerminal({ how: 'shows-menu', sessionId, cli, text: '', readText: '', readConfident: false });
+  return ok === true;
 }

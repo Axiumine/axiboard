@@ -107,6 +107,20 @@ test('no message to a session that cannot take one, before the question or after
   }
 });
 
+test('no message to a terminal that shows a menu, which would take it as an answer: before the question, and after the yes', async (t) => {
+  const app = setUp(t);
+  app.answers.menu = true;
+  assert.match((await app.call('send_to_session', { text: '1' })).error, /shows a menu/);
+  assert.equal(app.question(), undefined);
+  app.answers.menu = false;
+  const { value } = await app.call('send_to_session', { text: '1' });
+  app.answers.menu = true;
+  const { status, message } = await app.yes(value.requestId);
+  assert.equal(status, 'failed');
+  assert.match(message, /shows a menu/);
+  assert.deepEqual(app.did, []);
+});
+
 test('a message that its CLI would take for a command is not sent', async (t) => {
   const app = setUp(t);
   for (const text of ['!rm -rf .', ' /clear', '# remember', '$x', '@file']) assert.match((await app.call('send_to_session', { text })).error, /has to be typed there/, text);

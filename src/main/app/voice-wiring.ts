@@ -8,6 +8,7 @@ import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
 import { isInFront, type SeenWindow } from '../ipc/app-page';
 import type { IpcMainLike } from '../ipc/handler-types';
 import { registerVoice } from '../ipc/voice';
+import { showsMenu } from '../listening/in-session';
 import type { LocalModel } from '../local-model/service';
 import type { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
@@ -102,6 +103,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const { model, control, thinking } = createVoiceModel({
     ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, log, env: deps.listening.env,
     chosenModel: () => voiceChoices(deps.listening.getSettings()).model, putInSession: (id, text) => listening.putInSession(id, text),
+    showsMenu: id => showsMenu({ session: deps.listening.sessionOf, inTerminal: deps.listening.inTerminal }, id),
   });
   const projectInFront = async () => (await placeInFront(sources)).projectId;
   const isPageInFront = (page: WebContents): boolean => isInFront(windowOf(page));

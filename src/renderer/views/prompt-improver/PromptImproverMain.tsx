@@ -103,10 +103,12 @@ export function sessionLabel(session: Session | null): { title: string; folder: 
  * is, `replace` clears the box first, only while the session is idle and its
  * box still holds `readText`. Then the session is shown. `dictate` types it
  * too, but never where it would answer something, and leaves the page as it is.
+ * `shows-menu` types nothing: it is only whether the terminal shows a menu.
  */
 export function applyToSession({ sessionId, cli, how, readText, readConfident, text }: ApplyRequest): { ok: boolean; error?: string } {
   const globals = g();
   const entry = globals.openSessions.get(sessionId);
+  if (how === 'shows-menu') return { ok: hidesPrompt(entry, cli) };
   if (!entry || entry.closed || (globals.activePtyIds !== undefined && !globals.activePtyIds.has(sessionId))) {
     return { ok: false, error: 'The session\'s terminal is not open in the main window.' };
   }

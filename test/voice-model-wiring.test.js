@@ -15,14 +15,14 @@ const { createRemoteApi } = require(paths.file('remote-api'));
 
 const waitFor = async (isSo) => { for (let turn = 0; turn < 400 && !isSo(); turn += 1) await new Promise((resolve) => { setTimeout(resolve, 5); }); };
 
-/** The app with a model: `chats` is what it answers, in order. */
-async function talking(t, chats = [], settings = { voiceModel: MODEL }) {
+/** The app with a model: `chats` is what it answers, in order; `terminals`, what the windows say of theirs. */
+async function talking(t, chats = [], settings = { voiceModel: MODEL }, terminals = {}) {
   const ollama = await startOllama(t);
   if (chats.length > 0) ollama.chats = [...chats];
   const world = Object.assign(createWorld({ permissionMode: null }), { place: { view: 'project', projectId: 'app' } });
   const { listening } = fakeListening(settings);
   const windows = { createPageWindow: () => { throw new Error('no window here'); }, toolWindowSettings: () => ({}) };
-  const app = createVoiceApp({ world, listening: { ...listening, env: { OLLAMA_HOST: ollama.address } }, windows });
+  const app = createVoiceApp({ world, listening: { ...listening, ...terminals, env: { OLLAMA_HOST: ollama.address } }, windows });
   const { immediate } = app.voice;
   return { ...app, world, ollama, settings, immediate, say: text => immediate.said(text, Date.now()), turn: () => immediate.turns().at(-1), asked: () => ollama.asked('/api/chat') };
 }
@@ -66,6 +66,19 @@ test('one of several is chosen in the list, and the model goes on with it', asyn
   app.confirmations.answer(question.id, true);
   await waitFor(() => app.sent.length > 0);
   assert.deepEqual(app.sent, [['two', 'Go on']]);
+});
+
+test('no message goes to a terminal whose window says that it shows a menu', async (t) => {
+  const looks = [];
+  const inTerminal = async ({ how, sessionId, cli }) => {
+    looks.push([how, sessionId, cli]);
+    return { ok: true };
+  };
+  const app = await talking(t, [said({ calls: [['send_to_session', { session: 'Parser', text: 'Go on' }]] }), said({ texts: ['Done.'] })], { voiceModel: MODEL }, { inTerminal, sessionOf: () => ({ cliHarness: 'codex' }) });
+  addSession(app.world, 'one', { title: 'Parser', live: {} });
+  await app.say('di al parser di andare avanti');
+  assert.match(app.turn().outcome, /shows a menu/);
+  assert.deepEqual([looks, app.confirmations.list(), app.sent], [[['shows-menu', 'one', 'codex']], [], []]);
 });
 
 test('"stop" is for the model that is at work, and what is said next takes its place', async (t) => {

@@ -63,7 +63,9 @@ interface PendingApply {
 }
 
 const APPLY_TIMEOUT_MS = 10000;
-const HOW = new Set(['insert', 'replace', 'dictate']);
+/** 'shows-menu' puts nothing there: its answer says whether the terminal shows a menu where the prompt goes. */
+const LOOKS = 'shows-menu';
+const HOW = new Set(['insert', 'replace', 'dictate', LOOKS]);
 
 const text = (value: unknown, max: number): string => (typeof value === 'string' ? value.slice(0, max) : '');
 const isCli = (value: unknown): value is Cli => value === 'claude' || value === 'codex' || value === 'opencode';
@@ -140,7 +142,7 @@ export function createPromptImproverWindows(deps: PromptImproverWindowsDeps) {
     const how = typeof r.how === 'string' && HOW.has(r.how) ? r.how : null;
     const sessionId = line(r.sessionId, 200);
     const value = text(r.text, MAX_PROMPT * 2);
-    if (!how || !sessionId || !value.trim()) return Promise.resolve({ ok: false, error: 'Nothing to put in the session.' });
+    if (!how || !sessionId || (how !== LOOKS && !value.trim())) return Promise.resolve({ ok: false, error: 'Nothing to put in the session.' });
     const win = mainWindow(sessionId);
     if (!win || win.isDestroyed()) return Promise.resolve({ ok: false, error: 'The main window is not open.' });
     const id = randomId();

@@ -24,6 +24,8 @@ export interface SessionToolsDeps {
   record: NoteDone;
   core: Pick<SessionControl['shared'], 'live' | 'stop'>;
   delivery: WithSendNow;
+  /** Whether its terminal shows a menu, which would take a message as its answer. */
+  showsMenu: (sessionId: string) => Promise<boolean>;
 }
 
 const TOOLS = {
@@ -41,14 +43,15 @@ const TOOLS = {
   },
 } satisfies Record<string, Tool>;
 
-const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'>, string>> = {
+const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'> | 'menu', string>> = {
+  menu: 'Not sent: its terminal shows a menu, which would take the message as an answer.',
   'not-ready': 'Not sent: the session is at work, waits for an answer or is not running.',
   'has-draft': 'Not sent: there is a draft in its terminal, which it would join.',
   'left-there': 'Not sent: the session asked something meanwhile. The message is in its prompt, as a draft.',
   failed: 'It could not be sent.',
 };
 
-export function sessionTools({ named, projectOf, core, delivery, record }: SessionToolsDeps): VoiceTool[] {
+export function sessionTools({ named, projectOf, core, delivery, showsMenu, record }: SessionToolsDeps): VoiceTool[] {
   const session = (args: { session?: string }, conversation: VoiceConversation): Promise<NamedThing> => (
     named.session({ given: args.session, conversation, withChosen: ref => ({ ...args, session: ref }) }));
   /** Which session it is, for the question. */
@@ -57,17 +60,24 @@ export function sessionTools({ named, projectOf, core, delivery, record }: Sessi
     return { ...(project && { projectId: project.id }), details: [{ label: 'Session', value: quoted(name) }, ...(project ? [{ label: 'Project', value: quoted(project.name) }] : [])] };
   }
 
+  /** Refuses when a message may not go there now. */
+  async function mustBeReady(id: string): Promise<void> {
+    const why = delivery.canSendNow(id) ?? (await showsMenu(id) ? 'menu' : null);
+    if (why) refuse(NOT_SENT[why]);
+  }
+
   async function send(args: { text: string; session?: string }, conversation: VoiceConversation): Promise<Prepared> {
     const message = typedText(args.text);
     const to = await session(args, conversation);
-    const why = delivery.canSendNow(core.live.currentId(to.id));
-    if (why) refuse(NOT_SENT[why]);
+    await mustBeReady(core.live.currentId(to.id));
     const { details, ...where } = whichOne(to);
     return {
       action: 'send_to_session', shown: { action: 'Write to the session', name: to.name },
       asking: { title: 'Send a message to a session', ...where, details: [...details, { label: 'Message', value: visible(message) }] },
       act: async () => {
-        const sent = await delivery.sendNow(core.live.currentId(to.id), message);
+        const id = core.live.currentId(to.id);
+        await mustBeReady(id);
+        const sent = await delivery.sendNow(id, message);
         if (sent !== 'sent') refuse(NOT_SENT[sent]);
         record({ op: 'send_to_session', session: to.id });
         return { answer: OwnWords.of({ message: 'sent' }), outcome: 'The message was sent.' };

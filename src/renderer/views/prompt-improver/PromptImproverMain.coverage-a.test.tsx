@@ -155,6 +155,16 @@ describe('typing the prompt into a session', () => {
     expect(sendInput).not.toHaveBeenCalled();
   });
 
+  test('whether there is a menu is told without a key typed, and is no for a terminal that is not here', () => {
+    const look = () => applyToSession(request({ how: 'shows-menu', text: '' }));
+    expect(look()).toEqual({ ok: false });
+    open();
+    expect(look()).toEqual({ ok: false });
+    open(['Do you trust this folder?', '❯ 1. Yes', '  2. No']);
+    expect(look()).toEqual({ ok: true });
+    expect(sendInput).not.toHaveBeenCalled();
+  });
+
   test('the session already in front is not shown again', () => {
     open();
     applyToSession(request());

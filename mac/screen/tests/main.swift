@@ -63,7 +63,7 @@ func window(_ id: String, _ app: String, title: String? = "A page", bundle: Stri
 @MainActor final class World {
     let sight = FakeSight()
     let key = FakeKey()
-    var now = Date(timeIntervalSince1970: 1000)
+    var now: TimeInterval = 1000
     var shown: [[String]] = []
     lazy var desk = Desk(sight: sight, key: key, privateApps: lists, commander: 7, now: { [unowned self] in now }, changed: { [unowned self] in shown.append($0) })
 
@@ -308,6 +308,12 @@ await test("a password manager is known by its name, by its id, which no languag
     same(isPrivate("", "Notes", nil), false)
     same(isPrivate("Notes", "Google Password Manager", nil), false)
     same(isPrivate("My passwords list", nil, nil), false)
+}
+
+await test("the letters of a name are those the app keeps of it, which the list is written in") {
+    same(letters(of: "Google Adgangs\u{ad}ko\u{ad}de-administrator"), "googleadgangskodeadministrator")
+    same(letters(of: "เครื่องมือจัดการรหัสผ่าน"), "เครองมอจดการรหสผาน")
+    same(letters(of: "Şifre Yöneticisi"), "şifreyöneticisi")
 }
 
 print(failed == 0 ? "all passed" : "\(failed) failed")

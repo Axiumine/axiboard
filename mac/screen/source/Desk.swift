@@ -44,19 +44,20 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     private let key: Key
     private let privateApps: PrivateApps
     private let commander: Int32
-    private let now: () -> Date
+    /// In seconds, by a clock that nobody can set back, and that goes on while the Mac sleeps.
+    private let now: () -> TimeInterval
     /// What may be looked at is another: the names of the programs, for the sign in the menu bar.
     private let changed: ([String]) -> Void
 
     private var isGreeted = false
     private(set) var isUnlocked = false
-    private var refusedAt: Date?
-    private var allowed: [Allowed: Date] = [:]
-    private var pictures: [Date] = []
+    private var refusedAt: TimeInterval?
+    private var allowed: [Allowed: TimeInterval] = [:]
+    private var pictures: [TimeInterval] = []
     /// Raised by each stop: what was going on then no longer counts.
     private var stops = 0
 
-    init(sight: Sight, key: Key, privateApps: PrivateApps, commander: Int32, now: @escaping () -> Date = Date.init, changed: @escaping ([String]) -> Void) {
+    init(sight: Sight, key: Key, privateApps: PrivateApps, commander: Int32, now: @escaping () -> TimeInterval = { TimeInterval(clock_gettime_nsec_np(CLOCK_MONOTONIC_RAW)) / 1e9 }, changed: @escaping ([String]) -> Void) {
         self.sight = sight
         self.key = key
         self.privateApps = privateApps
@@ -134,7 +135,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     private func unlock(_ code: String) async throws {
         if isUnlocked { return }
         guard sight.mayRecord else { throw Refusal.noPermission }
-        if let refusedAt, now().timeIntervalSince(refusedAt) < Self.restAfterNo { throw Refusal.often }
+        if let refusedAt, now() - refusedAt < Self.restAfterNo { throw Refusal.often }
         let before = stops
         let isTheirs = await key.unlock(code: code)
         guard isTheirs, stops == before, !sight.isScreenLocked else {
@@ -178,7 +179,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     /// Checked before the picture, and again after it: it is thrown away when something changed meanwhile.
     private func picture(by take: () async -> Picture?, check: () throws -> Void) async throws -> Picture {
         try check()
-        pictures = pictures.filter { now().timeIntervalSince($0) < Self.picturesIn }
+        pictures = pictures.filter { now() - $0 < Self.picturesIn }
         guard pictures.count < Self.mostPictures else { throw Refusal.often }
         pictures.append(now())
         guard let picture = await take() else { throw Refusal.failed }

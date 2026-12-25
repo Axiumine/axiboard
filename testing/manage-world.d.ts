@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // The world of testing/manage-app.js, what a test fills in: declarations only.
 import type { UserNotification } from '../shared/src/notifications-model';
+import type { SendAnswer, SendTarget } from '../shared/src/send-model';
 import type { Confirmation } from '../src/common/ipc/confirmations-api';
 import type { Confirmations } from '../src/main/manage/confirmations';
 import type { NormalizedTask } from '../src/main/task-config';
@@ -62,6 +63,10 @@ export interface World {
   ownWindows: string[];
   pendingDiffs: string[];
   shown: unknown[][];
+  /** The user's other devices, what agents sent there with who sent it, and what a send answers when it does not go. */
+  devices: SendTarget[];
+  sends: [callerId: string, outgoing: Parameters<ManageSources['devices']['send']>[1]][];
+  sendAnswer?: SendAnswer;
   /** The undo of the window, as the core offers it. */
   userUndo?: Parameters<NonNullable<ManageSources['offerUndo']>>[0];
   changes?: ChangeLog;

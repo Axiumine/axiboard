@@ -10,6 +10,8 @@ import { FAILED, Refusal, refuse } from '../session-control-messages';
 import type { Asker } from '../merge-queue/session-bridge';
 import { readArguments } from '../session-control-tools';
 import type { Tool } from '../tool-schema';
+import { sendToDevices, type SendArgs } from '../manage/device-tools';
+import { filesToSend } from './client-files';
 import { ClientRequests } from './client-requests';
 import { createClientReads, QuotaReads } from './client-reads';
 import { ClientSessions, type StartArgs } from './client-sessions';
@@ -95,8 +97,15 @@ export class ExternalControl {
       wait_for_sessions: (args: Parameters<ClientSessions['wait']>[1], signal) => this.sessions.wait(view, args, signal),
       stop_session: (args: { sessionId: string }) => this.sessions.stop(view, args),
       notify_user: (args: { title: string; message?: string }) => this.notify(caller.id, args),
+      list_devices: () => this.deps.host.app.devices.targets(),
+      send_to_devices: (args: SendArgs) => this.send(view, args),
     };
     return new Map(Object.entries(runs));
+  }
+
+  private async send({ caller, projects }: ClientView, args: SendArgs) {
+    const { app, projects: all } = this.deps.host;
+    return sendToDevices(app.devices, caller.id, args, await filesToSend(all, projects, args.files ?? []));
   }
 
   private notify(callerId: string, { title: given, message = '' }: { title: string; message?: string }): { notified: true } {

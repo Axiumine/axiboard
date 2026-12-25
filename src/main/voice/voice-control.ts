@@ -15,6 +15,7 @@ import type { CallOutcome } from '../session-control';
 import { Refusal, refuse } from '../session-control-messages';
 import { readArguments } from '../session-control-tools';
 import type { Tool } from '../tool-schema';
+import type { AtOnce } from './at-once';
 import { VoiceConversation } from './conversation';
 import { Several, type Look, type OnStep, type Prepared, type VoiceTool } from './tools/kit';
 import { VOICE_ID, VOICE_NAME } from './voice-id';
@@ -48,6 +49,8 @@ export interface VoiceControlDeps {
   tools: readonly VoiceTool[];
   sessions: Pick<VoiceSessions, 'resolve'>;
   plans: Pick<PlanProposals, 'propose' | 'revise'>;
+  /** What needs no question, by how it was heard. */
+  atOnce: Pick<AtOnce, 'may'>;
   log: { info(...args: unknown[]): void; error(...args: unknown[]): void };
 }
 
@@ -118,7 +121,7 @@ export class VoiceControl {
       onStep({ is: 'done', acted });
       return heard;
     };
-    if (!('asking' in prepared) || ('isAskedFor' in prepared && prepared.isAskedFor)) return done();
+    if (!('asking' in prepared) || ('isAskedFor' in prepared && prepared.isAskedFor && this.#deps.atOnce.may(prepared.action, conversation.by))) return done();
     const answers = conversation.answersFor(prepared.action);
     const id = this.#requests.ask({ sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME }, { tool: prepared.action, ...prepared.asking, answers }, done);
     conversation.asked(id);

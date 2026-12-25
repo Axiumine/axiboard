@@ -97,7 +97,7 @@ test('what the user had said yes to is undone too, where there is a way back; wh
   assert.deepEqual([app.voice.changes.list()[0].canUndo, app.host.app.changes().of('lead')[0].confirmed], [true, true]);
   assert.match((await app.world.userUndo('lead', app.changes.of('lead')[0].id)).error, /confirmed by the user/, 'a session\'s stays');
   const conversation = app.voice.control.startConversation();
-  conversation.hears('open a session in app');
+  conversation.hears('open a session in app', 'hand');
   await app.voice.control.call('start_session', { project: 'App' }, conversation);
   for (let time = 0; time < 2; time++) assert.equal((await undoLast(app)).did, 'cannot-undo');
   assert.equal(app.world.rows.get('child').name, 'Second');
@@ -156,17 +156,17 @@ test('all that the voice does is in the log, without a word of it, and none of i
     ['stop_session', { session: 'Trees' }, 'stop trees', 'Stopped the session “Trees”'],
   ];
   for (const [name, args, said, what] of wanted) {
-    app.conversation.hears(said);
+    app.conversation.hears(said, 'hand');
     const { value, error } = await app.call(name, args);
     assert.equal(error, undefined, name);
     if (value.status === 'waiting') await app.yes(value.requestId);
     assert.deepEqual(await app.undo(), { did: 'cannot-undo', what }, name);
   }
   // Asked again while it is watched, or refused, it is not one more.
-  app.conversation.hears('tell me when menu is done');
+  app.conversation.hears('tell me when menu is done', 'hand');
   await app.call('watch', { session: 'Menu' });
   app.answers.put = { ok: false, error: 'It is not open.' };
-  app.conversation.hears('write a draft for trees: hello');
+  app.conversation.hears('write a draft for trees: hello', 'hand');
   await app.call('put_draft', { session: 'Trees', text: 'hello' });
   const rows = app.log.of('user:voice');
   assert.deepEqual(rows.map(({ op, targetProjectId }) => [op, targetProjectId]), [['stop_session', 'bosco'], ['send_to_session', 'bosco'], ['watch', 'vela'], ['put_draft', 'bosco'], ['add_note', 'bosco']]);

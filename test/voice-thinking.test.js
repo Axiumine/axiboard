@@ -43,7 +43,7 @@ function setUp(t, ...answers) {
   /** Says it, and gives what the user sees. */
   const say = async (said) => {
     const seen = audience();
-    await thinking.ask(said, seen);
+    await thinking.ask({ text: said, by: 'hand' }, seen);
     return seen;
   };
   return { ...app, app: app.answers, thinking, model, asked, errors, clock, answers, say, audience };
@@ -116,7 +116,7 @@ test('a plan written now takes a click alone in a conversation where a text of o
   // A message that was said word by word is no conversation, and does not end the one there is.
   app.answers.push(calls(['search_messages', { query: 'oak' }]), says(''));
   await app.say('chi parla di oak?');
-  await app.thinking.send({ session: 'Menu', text: 'Go on' }, 'di a Menu di andare avanti', app.audience());
+  await app.thinking.send({ session: 'Menu', text: 'Go on' }, { text: 'di a Menu di andare avanti', by: 'hand' }, app.audience());
   assert.equal(how(), 'click');
 });
 
@@ -250,7 +250,7 @@ test('a message said word by word goes to no model, whatever comes of it', async
   const send = async (session, stops = false) => {
     const seen = app.audience();
     if (stops) seen.stop.abort();
-    await app.thinking.send({ session, text: 'Go on' }, `tell ${session} to go on`, seen);
+    await app.thinking.send({ session, text: 'Go on' }, { text: `tell ${session} to go on`, by: 'hand' }, seen);
     return seen;
   };
   const asked = await send('Menu');
@@ -268,7 +268,7 @@ test('a message said word by word goes to no model, whatever comes of it', async
   assert.deepEqual(told(await send('Menu', true)), ['done', undefined, undefined, 'Stopped: nothing more was done.']);
   const stopped = app.audience();
   t.mock.method(app.control, 'call', async () => { stopped.stop.abort(); return { ok: false, error: 'The user stopped it: nothing was done.' }; });
-  await app.thinking.send({ session: 'Menu', text: 'Go on' }, 'tell Menu to go on', stopped);
+  await app.thinking.send({ session: 'Menu', text: 'Go on' }, { text: 'tell Menu to go on', by: 'hand' }, stopped);
   assert.deepEqual([stopped.turn.state, stopped.turn.outcome], ['done', 'Stopped: nothing more was done.'], 'stopped while it was looked at');
   assert.deepEqual([app.asked, app.errors], [[], []]);
 });
@@ -296,7 +296,7 @@ test('something else is said meanwhile: what is not begun is not done', async (t
   for (const [answer, [state, outcome]] of cases) {
     const seen = app.audience();
     app.answers.push(answer(seen));
-    await app.thinking.ask('go', seen);
+    await app.thinking.ask({ text: 'go', by: 'hand' }, seen);
     assert.deepEqual([seen.turn.state, seen.turn.outcome, app.did], [state, outcome, []]);
   }
   // Between one call and the next.
@@ -305,7 +305,7 @@ test('something else is said meanwhile: what is not begun is not done', async (t
     const { show } = seen;
     seen.show = (change) => { show(change); if (change.state === 'working' && change.action) seen.stop.abort(); };
     app.answers.push(calls([first, first === 'add_note' ? { text: 'a' } : {}], ['put_draft', { text: 'x' }]));
-    await app.thinking.ask('a note', seen);
+    await app.thinking.ask({ text: 'a note', by: 'hand' }, seen);
     assert.deepEqual([seen.turn.outcome, app.did], [outcome, []]);
   }
 });
@@ -329,6 +329,6 @@ test('what is short of memory is told while it thinks', async (t) => {
   app.model.note = () => 'Little memory.';
   const seen = app.audience();
   const shown = [];
-  await app.thinking.ask('ciao', { ...seen, show: (change) => { shown.push(change.outcome); } });
+  await app.thinking.ask({ text: 'ciao', by: 'hand' }, { ...seen, show: (change) => { shown.push(change.outcome); } });
   assert.equal(shown[0], 'Thinking… Little memory.');
 });

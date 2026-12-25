@@ -17,6 +17,7 @@ import { cut } from './tools/for-model';
 import type { Acted, Candidate, Looking, Shown, Step } from './tools/kit';
 import type { VoiceConversation } from './conversation';
 import type { Thing } from './find';
+import type { VoiceCommand } from '../listening/listener';
 import { answersFor } from './levels';
 import type { Message } from './message-words';
 import { SYSTEM, withoutExamples } from './model-words';
@@ -32,6 +33,9 @@ export interface ThinkingDeps {
 
 /** One of several things that may be meant: what to do once it is the one. */
 export interface Choice extends Omit<Candidate, 'ref'> { goesOn: (audience: Audience) => Promise<void> }
+
+/** What was said, and how the microphone that heard it was opened. */
+export type Spoken = Pick<VoiceCommand, 'text' | 'by'>;
 
 /** Who shows a command to the user. */
 export interface Audience {
@@ -118,7 +122,7 @@ export class Thinking {
   }
 
   /** Over when it is done, or the user is asked. Never throws. */
-  async ask(said: string, audience: Audience): Promise<void> {
+  async ask(said: Spoken, audience: Audience): Promise<void> {
     const talk = this.#talkNow(said);
     const kept = { conversation: talk.conversation, until: Infinity };
     this.#talk = kept;
@@ -134,9 +138,9 @@ export class Thinking {
   }
 
   /** A message that was said word by word (message-words.ts). Nothing others wrote is in it, and the user is asked as for any other. Never throws. */
-  async send(message: Message, said: string, audience: Audience): Promise<void> {
+  async send(message: Message, { text, by }: Spoken, audience: Audience): Promise<void> {
     const conversation = this.#deps.control.startConversation();
-    conversation.hears(said);
+    conversation.hears(text, by);
     // By its id, where that is known: another may be called so by now.
     const session = message.id === undefined ? message.session : conversation.refOf({ kind: 'session', id: message.id });
     const talk: Talk = { conversation, messages: [], at: this.#deps.now(), sources: [], isWithoutModel: true };
@@ -159,13 +163,13 @@ export class Thinking {
   }
 
   /** The one that ended with words of the model's a moment ago, or a new one: a text others wrote is not carried on for long. */
-  #talkNow(said: string): Talk {
+  #talkNow({ text, by }: Spoken): Talk {
     const now = this.#deps.now();
     const last = this.#last && now - this.#last.at < GOES_ON_MS ? this.#last : null;
     this.#last = null;
     const talk = last ?? { conversation: this.#deps.control.startConversation(), messages: [{ role: 'system', content: SYSTEM }], at: now, sources: [] };
-    talk.conversation.hears(said);
-    talk.messages.push({ role: 'user', content: said });
+    talk.conversation.hears(text, by);
+    talk.messages.push({ role: 'user', content: text });
     return talk;
   }
 

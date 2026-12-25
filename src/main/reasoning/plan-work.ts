@@ -75,6 +75,8 @@ export interface Guided {
   level: Answers;
 }
 
+type StepNow = PlanView['steps'][number] & { isYours: boolean };
+
 /** What became of "done", said. */
 export type SaidDone = 'done' | 'none' | 'failed' | 'too-soon';
 
@@ -163,6 +165,14 @@ export class PlanWork {
     return 'done';
   }
 
+  /** Whether "done", said now, would have the app begin the step after: the one in front is the user's, and that one is not. */
+  doneBeginsNext(): boolean {
+    const plan = this.#deps.plans.current();
+    const step = plan && this.#next(plan);
+    if (!step || step.state === 'running' || step.state === 'failed') return false;
+    return this.#firstLeft(plan, step.id)?.isYours === false;
+  }
+
   /** The step that failed is begun again: only what did not start, or was closed, is started. */
   tryAgain(): boolean {
     const plan = this.#deps.plans.current();
@@ -172,11 +182,16 @@ export class PlanWork {
     return true;
   }
 
-  /** The first step that is not done, while the plan is being carried out. */
-  #next(plan: PlanView): (PlanView['steps'][number] & { isYours: boolean }) | null {
-    if (plan.state !== 'approved') return null;
+  /** The step to do now, while the plan is being carried out. */
+  #next(plan: PlanView): StepNow | null {
     // With all of them done it is no longer approved, but done.
-    const at = plan.steps.findIndex(({ state }) => state !== 'done');
+    return plan.state === 'approved' ? this.#firstLeft(plan) : null;
+  }
+
+  /** The first step that is not done, but for this one. */
+  #firstLeft(plan: PlanView, except?: string): StepNow | null {
+    const at = plan.steps.findIndex(({ id, state }) => state !== 'done' && id !== except);
+    if (at < 0) return null;
     const step = present(plan.content.steps[at], 'a step of the plan');
     return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || (step.apps.length ? this.whyNoScreen() !== '' || neverOf(step.apps).length > 0 : !step.sessions.length) };
   }

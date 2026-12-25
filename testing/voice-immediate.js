@@ -8,6 +8,8 @@ const srcPaths = require('./paths');
 const { addSession, createWorld } = require('./manage-app');
 const { createVoiceApp } = require('./voice-app');
 
+/** @type {typeof import('../src/main/voice/at-once')} */
+const { AtOnce } = require(srcPaths.file('src/main/voice/at-once'));
 /** @type {typeof import('../src/main/voice/find')} */
 const { Finder } = require(srcPaths.file('src/main/voice/find'));
 /** @type {typeof import('../src/main/voice/immediate')} */
@@ -42,7 +44,7 @@ function worldOf(/** @type {World['projects']} */ projects) {
 
 /**
  * `answer`: what the window says to a command it is asked for. `lookedUp`: over when it is known where the user is. `ask`: the model, when there is one.
- * @param {{ projects?: World['projects']; world?: World; answer?: (command: AppCommand) => AppCommandAnswer | Promise<AppCommandAnswer>; lookedUp?: () => Promise<void>; ask?: (said: string) => Promise<void>; voice?: Parameters<typeof createVoiceApp>[0] }} [given]
+ * @param {{ projects?: World['projects']; world?: World; answer?: (command: AppCommand) => AppCommandAnswer | Promise<AppCommandAnswer>; lookedUp?: () => Promise<void>; ask?: (said: string, by: string) => Promise<void>; voice?: Parameters<typeof createVoiceApp>[0] }} [given]
  */
 function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = () => ({ outcome: 'done' }), lookedUp = async () => {}, ask, voice: options = {} } = {}) {
   const app = createVoiceApp({ world, ...options });
@@ -54,13 +56,13 @@ function talkingTo({ projects = GIRASOLE, world = worldOf(projects), answer = ()
   const noModel = () => { throw new Error('no model here'); };
   const thinking = new Thinking({ model: { isChosen: () => false, note: () => '', step: noModel, warm: noModel }, control: voice.control, now: () => Date.now(), log: { error: (...args) => { errors.push(args); } } });
   const immediate = new Immediate({
-    spoken: voice.spoken, sessions: voice.sessions, confirmations: () => confirmations,
+    spoken: voice.spoken, sessions: voice.sessions, confirmations: () => confirmations, atOnce: new AtOnce(),
     commands: { run: async (command) => { ran.push(command); return answer(command); } },
     finder: new Finder({
       projects: host.projects, plans: host.plans, isRunning: id => world.live.has(id),
       fileNames: async folders => folders.map(folder => ({ folder, files: folder === '/work/girasole' ? FILES : [] })),
     }),
-    thinking: { isReady: () => ask !== undefined, ask: async (said) => { await ask?.(said); }, send: (...args) => thinking.send(...args) },
+    thinking: { isReady: () => ask !== undefined, ask: async ({ text, by }) => { await ask?.(text, by); }, send: (...args) => thinking.send(...args) },
     projectInFront: async () => { await lookedUp(); return world.place?.projectId ?? null; }, showWhatWaits: () => { shown.times++; },
     changed: (turns) => { told.push(turns); }, byHand: what => `Press the microphone and say ${what}, or click`,
     log: { error: (...args) => { errors.push(args); } },

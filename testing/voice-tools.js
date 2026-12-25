@@ -14,6 +14,8 @@ const { makeMemoryPlanDb } = require('./memory-plan-db');
 /** @type {typeof import('../src/main/plan-store')} */
 const { createPlanStore } = require(srcPaths.file('src/main/plan-store'));
 
+/** @type {typeof import('../src/main/voice/at-once')} */
+const { AtOnce } = require(srcPaths.file('src/main/voice/at-once'));
 /** @type {typeof import('../src/main/voice/find')} */
 const { Finder } = require(srcPaths.file('src/main/voice/find'));
 /** @type {typeof import('../src/main/voice/voice-control')} */
@@ -99,7 +101,7 @@ function createToolsApp({ world, put = { ok: true }, ran = { outcome: 'done' }, 
     inTheWay: async () => answers.inTheWay,
     delivery: { canSendNow: () => answers.cannot, sendNow: async (id, text) => { did.push(['send', id, text]); return answers.sent; } },
   });
-  const control = new VoiceControl({ confirmations, clickOnly: () => { confirmations().clickOnly('user:voice'); proposals.clickOnly(); }, tools, sessions, plans: proposals, log });
+  const control = new VoiceControl({ confirmations, clickOnly: () => { confirmations().clickOnly('user:voice'); proposals.clickOnly(); }, tools, sessions, plans: proposals, atOnce: new AtOnce(), log });
   const conversation = control.startConversation();
   const steps = /** @type {Step[]} */ ([]);
   /** A call, as the model makes it, with what the user was shown of it. */

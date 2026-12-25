@@ -15,6 +15,7 @@ import type { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
 import { offerVoice } from '../remote-voice';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
+import { AtOnce } from '../voice/at-once';
 import { Finder } from '../voice/find';
 import { Immediate } from '../voice/immediate';
 import { SpokenControl } from '../voice/spoken-control';
@@ -110,8 +111,9 @@ export function createVoice(deps: VoiceDeps): Voice {
   };
   const commands = new AppCommands(deps);
   const finder = new Finder({ projects: host.projects, plans: host.plans, isRunning: id => host.liveState(id)?.exited === false, fileNames: listFileNames });
+  const atOnce = new AtOnce();
   const { model, control, thinking } = createVoiceModel({
-    ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, log, env: deps.listening.env,
+    ipcMain, sources, finder, sessions, plans, commands, delivery, confirmations, clickOnly, atOnce, log, env: deps.listening.env,
     chosenModel: () => voiceChoices(deps.listening.getSettings()).model, putInSession: (id, text) => listening.putInSession(id, text),
     inTheWay: id => inTheWay({ session: deps.listening.sessionOf, inTerminal: deps.listening.inTerminal }, id),
   });
@@ -127,7 +129,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   const byHand = (what: string): string => sayByHand(what, listening.shortcut(), deps.listening.platform === 'darwin');
   const spoken = new SpokenControl({ confirmations, plans, changes, byHand, projects: () => finder.projects().map(({ name }) => name), ...board });
   const immediate = new Immediate({
-    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront, byHand,
+    spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront, byHand, atOnce,
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },
     showWhatWaits: () => { window.show(); },
   });

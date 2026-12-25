@@ -14,7 +14,7 @@ const { Said } = require(srcPaths.file('src/main/voice/said'));
 /** What one call of the model's does after the user said something: what was done, or the question. */
 async function after(t, said, name, args) {
   const app = createToolsApp({ world: worldOnDisk(t).world });
-  app.conversation.hears(said);
+  app.conversation.hears(said, 'hand');
   const answer = await app.call(name, args);
   const isAsked = app.question() !== undefined;
   app.host.app.confirmations().closeAll();
@@ -60,7 +60,7 @@ test('no more than three empty sessions in ten minutes with no question, whateve
   t.mock.timers.enable({ apis: ['Date'], now: Date.UTC(2026, 0, 2) });
   const { app } = await after(t, 'apri una sessione', 'start_session', {});
   const open = async (conversation) => {
-    conversation.hears('apri una sessione');
+    conversation.hears('apri una sessione', 'hand');
     await app.control.call('start_session', {}, conversation);
     const isAsked = app.question() !== undefined;
     app.host.app.confirmations().closeAll();
@@ -81,7 +81,7 @@ test('a text goes in a note or in a draft at once only as the user said it, and 
     ['annota che la demo di lunedì è spostata', 'add_note', { text: 'la demo è lunedì' }],
   ]) assert.equal((await after(t, said, name, args)).isAsked, true, said);
   const { app } = await after(t, 'leggi menu', 'read_session', { session: 'menu' });
-  app.conversation.hears('annota: la demo è lunedì');
+  app.conversation.hears('annota: la demo è lunedì', 'hand');
   assert.equal((await app.call('add_note', { text: 'la demo è lunedì' })).value.status, 'waiting');
   assert.equal(app.question().answers, 'click');
   app.host.app.confirmations().closeAll();
@@ -110,7 +110,7 @@ test('with no name in the call, it is for what is in front only if the user name
   // A project may be called as a word that is always said.
   const { world } = worldOnDisk(t, { projects: ['Vela', 'Note'], sessions: [['login', 'vela', 'Login page', {}]] });
   const app = createToolsApp({ world });
-  app.conversation.hears('scrivi in note: ciao');
+  app.conversation.hears('scrivi in note: ciao', 'hand');
   assert.equal((await app.call('add_note', { text: 'ciao' })).value.status, 'waiting');
   app.host.app.confirmations().closeAll();
 });
@@ -130,7 +130,7 @@ test('a file is read by its reference: one of several, or one that was found, of
   const app = createToolsApp({ world, files: { vela: ['src/parser.ts', 'test/parser.test.ts'], bosco: ['oak.md'] } });
   fs.writeFileSync(path.join(top, 'vela/src/parser.ts'), 'parse');
   fs.writeFileSync(path.join(top, 'bosco/oak.md'), 'an oak');
-  app.conversation.hears('leggi pars');
+  app.conversation.hears('leggi pars', 'hand');
   await app.call('read_file', { file: 'pars' });
   const { candidates, withChosen } = app.steps.find(({ is }) => is === 'several');
   const { ref } = candidates.find(({ name }) => name === 'parser.ts');
@@ -143,7 +143,7 @@ test('a file is read by its reference: one of several, or one that was found, of
 test('after a stop, what was being got ready is neither done nor asked', async (t) => {
   for (const [name, args] of [['add_note', { text: 'ciao' }], ['send_to_session', { session: 'menu', text: 'ciao' }], ['read_session', { session: 'login' }]]) {
     const app = createToolsApp({ world: worldOnDisk(t).world });
-    app.conversation.hears('annota: ciao');
+    app.conversation.hears('annota: ciao', 'hand');
     const stop = new AbortController();
     const steps = [];
     app.conversation.worksUntil(stop.signal);

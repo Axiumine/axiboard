@@ -7,6 +7,7 @@
 
 import type { Answers } from '../../common/ipc/confirmations-api';
 import { OthersText, OwnWords, type VoiceAnswer } from './answers';
+import type { OpenedBy } from '../listening/listener';
 import { answersFor, type AskedAction, type FreeChange } from './levels';
 import { Said, type Stems } from './said';
 
@@ -36,6 +37,7 @@ export class VoiceConversation {
   readonly #requests = new Set<string>();
   readonly #chosen = new Set<string>();
   #said = new Said();
+  #by: OpenedBy = 'name';
   #hasOthersText = false;
   /** One came in since the user said something. */
   #hasJustRead = false;
@@ -46,9 +48,10 @@ export class VoiceConversation {
     this.#raised = raised;
   }
 
-  /** What the user said, that the model hears next. */
-  hears(said: string): void {
+  /** What the user said, that the model hears next, with the microphone opened so. */
+  hears(said: string, by: OpenedBy): void {
     this.#said = new Said(said);
+    this.#by = by;
     this.#hasJustRead = false;
   }
 
@@ -69,6 +72,11 @@ export class VoiceConversation {
   /** What the user said last. */
   get said(): Said {
     return this.#said;
+  }
+
+  /** How the microphone that heard it was opened. */
+  get by(): OpenedBy {
+    return this.#by;
   }
 
   /** Whether what a model gives is the user's: they said it, or chose it. */

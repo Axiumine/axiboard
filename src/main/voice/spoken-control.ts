@@ -32,8 +32,8 @@ export type Heard =
   | { did: 'look-first' }
   /** A question and a plan both wait: a yes would be for one of the two. */
   | { did: 'which-one' }
-  /** The plan uses the screen: "do it", or "guide me"? */
-  | { did: 'who-does-it' }
+  /** The plan uses the screen: "do it", or "guide me"? `how`: the way to say which. */
+  | { did: 'who-does-it'; how: string }
   /** The question or the plan was taken away. */
   | { did: 'withdrawn' }
   | { did: 'stopped' | 'paused' | 'resumed' }
@@ -64,7 +64,7 @@ export interface SpokenControlDeps {
   plans: PlanProposals;
   changes: Pick<VoiceChanges, 'undoLast'>;
   board: Pick<Board, 'view' | 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
-  work: Pick<PlanWork, 'stepDoneByVoice' | 'tryAgain'>;
+  work: Pick<PlanWork, 'stepDoneByVoice' | 'doneBeginsNext' | 'tryAgain'>;
   where: Pick<ShowWhere, 'showByVoice'>;
   /** The names of the projects. */
   projects: () => readonly string[];
@@ -111,8 +111,8 @@ export class SpokenControl {
   /** What was said, which began at `startedAt`, with the microphone opened so; null when it decides nothing, and is for the model. */
   async hear(said: string, startedAt: number, by: OpenedBy): Promise<Heard | null> {
     const control = controlIn(said);
-    if (!control) return this.#think(said, planWordsIn(said, this.#onBoard()));
-    if (!mayDecide(control.kind, by) && !(control.kind === 'pick' && this.list.isToOpen)) return this.#byHandOnly(control);
+    if (!control) return this.#think(said, planWordsIn(said, this.#onBoard()), by);
+    if (!mayDecide(control.kind, by) && !this.#beginsNothing(control)) return this.#byHandOnly(control);
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
     if (control.kind === 'pick') return this.#pick(control.place, startedAt);
     if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
@@ -135,14 +135,29 @@ export class SpokenControl {
     again: () => this.#again(),
   };
 
+  /** Two of the words that may begin something do not now: whoever says them, they are heard. */
+  #beginsNothing({ kind }: Control): boolean {
+    if (kind === 'pick') return this.list.isToOpen;
+    return kind === 'step-done' && !this.#deps.work.doneBeginsNext();
+  }
+
   /** A yes that always listening heard counts for nothing. With nothing to say it to, it is no yes. */
   #byHandOnly(control: Control): Heard | null {
-    return this.#isYesToSomething(control) ? { did: 'by-hand', how: this.#deps.byHand('it') } : this.#expired(control);
+    return this.#isYesToSomething(control) ? this.#instead(control) : this.#expired(control);
+  }
+
+  /** What the user does in its place. The keys are not named where a yes said after them would not count either. */
+  #instead({ kind }: Control): Heard {
+    const open = APPROVES.has(kind) ? this.#open() : null;
+    if (open?.what === 'both') return { did: 'which-one' };
+    const isClickOnly = open?.what === 'plan' ? open.plan.level === 'click' : open?.isClickOnly === true;
+    return isClickOnly ? { did: 'click-only' } : { did: 'by-hand', how: this.#deps.byHand('it') };
   }
 
   #isYesToSomething(control: Control): boolean {
     if (control.kind === 'pick') return control.place <= this.list.count();
     if (control.kind === 'resume') return this.#deps.plans.current()?.state === 'paused';
+    if (control.kind === 'remove-step') return this.#deps.plans.isOpen();
     return !APPROVES.has(control.kind) || this.#open() !== null || this.list.count() > 0;
   }
 
@@ -183,7 +198,7 @@ export class SpokenControl {
 
   #approve(plan: PlanView, mode: Mode | null, at: number): Heard {
     if (this.#deps.board.isRewriting()) return { did: 'rewriting' };
-    if (!mode && plan.apps.length) return { did: 'who-does-it' };
+    if (!mode && plan.apps.length) return { did: 'who-does-it', how: this.#deps.byHand('“do it” or “guide me”') };
     const wanted = mode ?? 'do-it';
     const approval = this.#deps.plans.approveByVoice(wanted, at);
     if (approval === 'approved') return { did: 'approved', mode: wanted };
@@ -260,13 +275,15 @@ export class SpokenControl {
     return this.#began(this.#deps.board.change(wanted), 'change');
   }
 
-  #think(said: string, words: PlanWords | null): Heard | null {
+  #think(said: string, words: PlanWords | null, by: OpenedBy): Heard | null {
     if (!words) return null;
     const { board } = this.#deps;
     if (words.wants === 'which-plan') return { did: 'which-plan' };
+    if (words.wants === 'think' && !words.hasTask) return { did: 'no-task' };
+    // The name alone has something thought through where nothing is, and leaves what is on the board as it is.
+    if (by !== 'hand' && (words.wants !== 'think' || board.view() !== null)) return { did: 'by-hand', how: this.#deps.byHand('it') };
     if (words.wants === 'change') return this.changeBoard(said);
-    if (words.wants === 'think-with') return this.#began(board.thinkWith(words.provider), 'plan');
-    return words.hasTask ? this.#began(board.think(said), 'plan') : { did: 'no-task' };
+    return this.#began(words.wants === 'think-with' ? board.thinkWith(words.provider) : board.think(said), 'plan');
   }
 
   #began(began: Began, at: 'plan' | 'change'): Heard {

@@ -183,7 +183,7 @@ test('a plan without apps is approved with a yes; one that uses the screen needs
   assert.deepEqual(await app.say('sì'), { did: 'approved', mode: 'do-it' });
   assert.deepEqual(await app.say('stop'), { did: 'stopped' });
   app.propose(ON_SCREEN);
-  assert.deepEqual(await app.say('ok, sono d\'accordo'), { did: 'who-does-it' });
+  assert.deepEqual(await app.say('ok, sono d\'accordo'), { did: 'who-does-it', how: 'Press the microphone and say “do it” or “guide me”, or click' });
   assert.equal(app.voice.plans.current().state, 'proposed');
   assert.deepEqual(await app.say('ok, sono d\'accordo, fallo tu'), { did: 'approved', mode: 'do-it' });
   assert.deepEqual(await app.say('annulla'), { did: 'stopped' });

@@ -18,11 +18,11 @@ const launched = app => app.did.filter(([what]) => what === 'launch').map(([, sp
 
 test('an empty session opens at once in the project in front, or in the one the user named', async (t) => {
   const app = setUp(t);
-  app.conversation.hears('Open codex on Bosco');
+  app.conversation.hears('Open codex on Bosco', 'hand');
   const { value } = await app.call('start_session', { project: 'Bosco', cli: 'codex' });
   assert.deepEqual([value, app.conversation.resolve(value.project)], [{ session: 's1', project: 'p2' }, { kind: 'project', id: 'bosco' }]);
   assert.deepEqual([app.steps[0].shown, app.steps[1].acted.outcome], [{ action: 'New session in', name: 'Bosco' }, 'The session was started.']);
-  app.conversation.hears('Open claude');
+  app.conversation.hears('Open claude', 'hand');
   await app.call('start_session', {});
   assert.deepEqual([launched(app), app.question()], [[['bosco', 'codex', undefined], ['vela', 'claude', undefined]], undefined]);
 });
@@ -30,16 +30,16 @@ test('an empty session opens at once in the project in front, or in the one the 
 test('what the user did not say is asked about: a project, a CLI or a model the model put in by itself', async (t) => {
   for (const args of [{ project: 'Bosco' }, { cli: 'opencode' }, { model: 'opus' }, { effort: 'high' }]) {
     const app = setUp(t);
-    app.conversation.hears('Open a session');
+    app.conversation.hears('Open a session', 'hand');
     assert.equal((await app.call('start_session', args)).value.status, 'waiting', JSON.stringify(args));
     assert.deepEqual([app.question().tool, launched(app)], ['start_more_empty_sessions', []]);
   }
   // Heard apart, or not quite as it is written.
   const app = setUp(t);
-  app.conversation.hears('apri open code');
+  app.conversation.hears('apri open code', 'hand');
   await app.call('start_session', { cli: 'opencode' });
   assert.equal(launched(app).length, 1);
-  app.conversation.hears('apri open code su bosca');
+  app.conversation.hears('apri open code su bosca', 'hand');
   assert.equal((await app.call('start_session', { cli: 'opencode' })).value.status, 'waiting', 'the project it leaves out was named');
   app.host.app.confirmations().closeAll();
   const { value, error } = await app.call('start_session', { project: 'bosca' });
@@ -49,7 +49,7 @@ test('what the user did not say is asked about: a project, a CLI or a model the 
 test('the one the user chose among several is theirs', async (t) => {
   const app = setUp(t);
   app.world.projects.push({ id: 'vela2', name: 'Vela mobile', root: '/nowhere', status: 'active' });
-  app.conversation.hears('open a session on vel');
+  app.conversation.hears('open a session on vel', 'hand');
   await app.call('start_session', { project: 'vel' });
   const { candidates, withChosen } = app.steps.at(-1);
   const { ref } = candidates.find(({ name }) => name === 'Vela');
@@ -60,7 +60,7 @@ test('the one the user chose among several is theirs', async (t) => {
 
 test('one that makes a worktree is asked about, and so is the fourth', async (t) => {
   const app = setUp(t);
-  app.conversation.hears('start a session please');
+  app.conversation.hears('start a session please', 'hand');
   for (let nth = 0; nth < 3; nth += 1) await app.call('start_session', {});
   assert.equal(launched(app).length, 3);
   const { value } = await app.call('start_session', {});

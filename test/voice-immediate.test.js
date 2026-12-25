@@ -423,7 +423,7 @@ test('every decision has its words', () => {
   const what = new OthersText('Pinned "Login"');
   const all = [
     [{ did: 'answered', yes: true }, 'done'], [{ did: 'answered', yes: false }, 'done'], [{ did: 'approved', mode: 'do-it' }, 'done'], [{ did: 'approved', mode: 'guide' }, 'done'],
-    [{ did: 'click-only' }, 'asks'], [{ did: 'too-soon' }, 'asks'], [{ did: 'look-first' }, 'asks'], [{ did: 'which-one' }, 'asks'], [{ did: 'who-does-it' }, 'asks'], [{ did: 'withdrawn' }, 'done'],
+    [{ did: 'click-only' }, 'asks'], [{ did: 'too-soon' }, 'asks'], [{ did: 'look-first' }, 'asks'], [{ did: 'which-one' }, 'asks'], [{ did: 'who-does-it', how: 'Click' }, 'asks'], [{ did: 'withdrawn' }, 'done'],
     [{ did: 'stopped' }, 'done'], [{ did: 'paused' }, 'done'], [{ did: 'resumed' }, 'done'], [{ did: 'step-removed', step: 2 }, 'done'], [{ did: 'no-step', step: 9 }, 'failed'],
     [{ did: 'already-done', step: 1 }, 'failed'], [{ did: 'only-step', step: 1 }, 'failed'], [{ did: 'explain' }, 'asks'], [{ did: 'rewriting' }, 'asks'], [{ did: 'expired' }, 'asks'], [{ did: 'no-task' }, 'asks'], [{ did: 'at-work' }, 'failed'], [{ did: 'nobody-thinks' }, 'failed'], [{ did: 'left-thinking' }, 'done'],
     [{ did: 'no-step-to-explain', step: 4 }, 'failed'],

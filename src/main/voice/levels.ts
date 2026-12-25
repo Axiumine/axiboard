@@ -68,13 +68,26 @@ export function answersFor(action: AskedAction | FreeChange, hasOthersText: bool
 export const BY_NAME = {
   no: true, stop: true, cancel: true, pause: true,
   explain: true, 'explain-step': true,
-  // The user's own step is behind them, and the rest of the plan has their yes.
-  'step-done': true,
-  // What is left has to be approved again.
-  'remove-step': true,
+  // But where nothing of the app's begins after it (plan-work.ts).
+  'step-done': false,
+  // A plan on the board is as the user left it.
+  'remove-step': false,
   yes: false, 'do-it': false, guide: false, resume: false, again: false, undo: false, 'show-where': false,
   // But for a list that only leads to what there is (offered-list.ts).
   pick: false,
 } as const satisfies Readonly<Record<Control['kind'], boolean>>;
 
 export const mayDecide = (kind: Control['kind'], by: OpenedBy): boolean => by === 'hand' || BY_NAME[kind];
+
+/**
+ * What is free when the user asks for it (above), by the app's name alone. What
+ * writes something asks, as the words may be a video's; an empty session is the
+ * first thing one asks for, and opens, but not one after the other (at-once.ts).
+ */
+export const FREE_BY_NAME = {
+  open: 'free',
+  watch: 'free',
+  start_empty_session: 'now-and-then',
+  add_note: 'asks',
+  put_draft: 'asks',
+} as const satisfies Readonly<Record<FreeChange, 'free' | 'now-and-then' | 'asks'>>;

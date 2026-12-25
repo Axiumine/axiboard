@@ -136,7 +136,7 @@ function setUp(t) {
     // As the app does (immediate.ts): what is told to a session by its name goes to no model.
     const told = await messageIn(said, app.finder);
     if (told && told.is !== 'message') return { calls: [], done: [], asked: [], ms: 0, way: 'message', outcome: 'the user is asked which session it is for, or what to say' };
-    await (told ? thinking.send(told.message, said, audience) : thinking.ask(said, audience));
+    await (told ? thinking.send(told.message, { text: said, by: 'hand' }, audience) : thinking.ask({ text: said, by: 'hand' }, audience));
     const ms = Date.now() - began;
     app.host.app.confirmations().closeAll();
     const all = calls.map(made => ({ ...made }));

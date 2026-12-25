@@ -204,7 +204,7 @@ function createElectron({ platform, packaged, userData, appPath, calls = [] }) {
     powerSaveBlocker: { start: () => 7, stop: () => {}, isStarted: () => false },
     protocol,
     safeStorage,
-    screen: Object.assign(screen, { getAllDisplays() { return screen.displays; }, getPrimaryDisplay() { return screen.displays[0]; } }),
+    screen: Object.assign(screen, { getAllDisplays() { return screen.displays; }, getPrimaryDisplay() { return screen.displays[0]; }, getDisplayNearestPoint() { return screen.displays[0]; }, getCursorScreenPoint() { return { x: 0, y: 0 }; } }),
     session: { fromPartition: () => lenient({}, calls, 'session'), defaultSession: lenient({}, calls, 'defaultSession') },
     shell: { opened, openExternal: async (/** @type {string} */ url) => { opened.push(url); }, openPath: async (/** @type {string} */ file) => { opened.push(file); return ''; } },
     ShareMenu: class {},

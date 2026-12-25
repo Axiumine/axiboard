@@ -674,8 +674,9 @@ require('./ipc/worktrees').register(ipcMain, { guarded, trustingNewFolders, crea
 const cbmLocator = require('./cbm-locator') as CbmLocatorModule;
 const { createCbmClient } = require('./cbm-client') as CbmClientModule;
 const knowledge = require('./knowledge') as KnowledgeModule;
+const configuredCbm = () => knowledge.globalSettings().binaryPath;
 const cbmClient = createCbmClient({
-  locate: cbmLocator.createCbmLocate({ configured: () => knowledge.globalSettings().binaryPath }),
+  locate: cbmLocator.createCbmLocate({ configured: configuredCbm }),
   env: () => buildPtyEnv(process.env),
   // CBM indexes the folder an MCP session starts in (auto_index). The app's own
   // session starts in the home folder, which CBM never indexes, so no graph of
@@ -1037,13 +1038,11 @@ const cliRunContext = (require('./app/cli-run-context') as import('./app/cli-run
   getMeta, isTokenVar, isWslShell, log, ownedSession, projects, resolveShell, transcripts,
 }));
 const newOpencodeId = () => getHarness('opencode').newSessionId();
+const hideSession = (id: string) => setArchived(id, 1); // of a question that the app itself asks a CLI
 const promptImprover = createPromptImprover({
   getSettings: () => (getSetting('global') || {}).promptImprover,
   getContext: cliRunContext,
-  newOpencodeId,
-  hideSession: (id) => setArchived(id, 1),
-  tmpDir: app.getPath('temp'),
-  log,
+  newOpencodeId, hideSession, tmpDir: app.getPath('temp'), log,
 });
 
 // Its handlers (ipc/prompt-improver.ts).
@@ -1060,7 +1059,7 @@ const installerStore = new InstallerStore(dbModule.database);
 const installerRunner = new InstallerRunner({
   store: installerStore, settings: () => installerSettings(getSetting), contextOf: cliRunContext, isCliEnabled: harnessEnabled, run: runThroughShell,
   changed: () => tellInstallers(installersDeps()), ended: (sessionId, installer, run) => userNotifications.send(sessionId, installNotice(installer, run)),
-  newOpencodeId, hideSession: (id) => setArchived(id, 1), tmpDir: app.getPath('temp'), log,
+  newOpencodeId, hideSession, tmpDir: app.getPath('temp'), log,
 });
 const installersDeps = (): import('./installers/types').InstallersDeps => ({
   store: installerStore, runner: installerRunner, getSetting, setSetting, emit, dialog, BrowserWindow, mainWindow,
@@ -1604,7 +1603,8 @@ function stopSessions() {
 
 const remoteAuth = createRemoteAuth({ nacl, getSetting, setSetting });
 const externalApps = createExternalApps({ ipcMain, database: dbModule.database, sessionTools, tunnels: () => remoteTunnels, remoteAccess: () => remoteAccessSettings(), getSetting, setSetting, emit, log, appVersion: app.getVersion() });
-const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, windows: { createPageWindow, toolWindowSettings }, reasoning: { contextOf: cliRunContext, run: runThroughShell, newOpencodeId, hideSession: id => setArchived(id, 1), tmpDir: app.getPath('temp'), isCliEnabled: harnessEnabled, getSetting, setSetting }, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess, listening: { app, BrowserWindow, screen, globalShortcut, powerMonitor, systemPreferences, session: electronSession, appPaths, platform: process.platform, env: process.env, addSink, getSettings: () => getSetting('global'), saveSettings: patch => settingsPatcher.patch('global', patch), sessionOf: id => activeSessions.get(id), inChat: insertInChat, inTerminal: request => promptImproverWindows.apply(request), notifications: userNotifications } }); const phoneDictations = offerDictation(voice.speech); const screenOfApp = createScreen({ platform: process.platform, arch: process.arch, env: process.env, electron: { BrowserWindow, desktopCapturer, globalShortcut, nativeImage, powerMonitor, screen, utilityProcess }, sessionTools, db: dbModule, addSink, run: promisify(execFile), log, isBoardAsking: () => voice.plans.current()?.state === 'proposed' }); const screenControl = createScreenControl({ app, BrowserWindow, display: screen, ipcMain, appPaths, platform: process.platform, screen: screenOfApp, voice, confirmations: () => sessionTools.host.app.confirmations(), currentId: id => sessionControl.shared.live.currentId(id), getSettings: () => getSetting('global'), log }); // The voice's services (app/voice-wiring.ts), dictation for the phones, what sessions see of the screen (app/screen-wiring.ts), and Axiboard's own mouse and keyboard (app/screen-control-wiring.ts).
+const savedSettings = () => getSetting('global');
+const voice = createVoice({ ipcMain, mainWindow: () => mainWindow, focusedWindow: () => BrowserWindow.getFocusedWindow(), isPlace, bringForward, windows: { createPageWindow, toolWindowSettings }, reasoning: { contextOf: cliRunContext, run: runThroughShell, newOpencodeId, hideSession, tmpDir: app.getPath('temp'), isCliEnabled: harnessEnabled, getSetting, setSetting }, sessionTools, launcher: sessionLauncher, log, db: dbModule, net, utilityProcess, listening: { app, BrowserWindow, screen, globalShortcut, powerMonitor, systemPreferences, session: electronSession, appPaths, platform: process.platform, env: process.env, addSink, getSettings: savedSettings, saveSettings: patch => settingsPatcher.patch('global', patch), sessionOf: id => activeSessions.get(id), inChat: insertInChat, inTerminal: request => promptImproverWindows.apply(request), notifications: userNotifications } }); const phoneDictations = offerDictation(voice.speech); const screenOfApp = createScreen({ platform: process.platform, arch: process.arch, env: process.env, electron: { BrowserWindow, desktopCapturer, globalShortcut, nativeImage, powerMonitor, screen, utilityProcess }, sessionTools, db: dbModule, addSink, run: promisify(execFile), log, isBoardAsking: () => voice.plans.current()?.state === 'proposed' }); const screenControl = createScreenControl({ app, BrowserWindow, display: screen, ipcMain, appPaths, platform: process.platform, screen: screenOfApp, voice, confirmations: sessionTools.host.app.confirmations, currentId: sessionControl.shared.live.currentId, getSettings: savedSettings, log }); // The voice's services (app/voice-wiring.ts), dictation for the phones, what sessions see of the screen (app/screen-wiring.ts), and Axiboard's own mouse and keyboard (app/screen-control-wiring.ts).
 const remoteServer = createRemoteServer({
   protocol: createRemoteProtocol(nacl),
   auth: remoteAuth,
@@ -1650,7 +1650,7 @@ function remoteAccessStatus(status = remoteServer.status()) {
 // The server and the tunnels together, with the retry while the port is held
 // by another program (remote-access-run.ts).
 const remoteRun = createRemoteAccessRun({ server: remoteServer, tunnels: remoteTunnels, settings: remoteAccessSettings });
-const startRemoteAccess = remoteRun.start; createInstallation(ipcMain, { wrappers: { guardedEvent }, shell, log, getSetting, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, userDataDir: app.getPath('userData'), terminalEngine: () => terminalEngineStatus, phoneAccess: () => remoteAccessStatus(), configuredCbm: () => knowledge.globalSettings().binaryPath, speech: voice.speech, systemPreferences }); // The check of the installation (app/installation-wiring.ts).
+const startRemoteAccess = remoteRun.start; createInstallation(ipcMain, { wrappers: { guardedEvent }, shell, log, getSetting, isCliEnabled: harnessEnabled, effectiveShellProfileId, cleanPtyEnv, dataDir: dbModule.DATA_DIR, userDataDir: app.getPath('userData'), terminalEngine: () => terminalEngineStatus, phoneAccess: remoteAccessStatus, configuredCbm, speech: voice.speech, systemPreferences }); // The check of the installation (app/installation-wiring.ts).
 
 async function setRemoteAccessEnabled(enabled: boolean) {
   setSetting('remoteAccess', { ...remoteAccessSettings(), enabled });

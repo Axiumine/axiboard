@@ -12,6 +12,7 @@ const paths = require('../testing/paths');
 const { memoryDatabase } = require('../testing/memory-sqlite');
 
 const { createRemoteApi } = require(paths.file('remote-api'));
+const { createDeviceTools } = require(paths.file('src/main/manage/device-tools'));
 const { createNotifications } = require(paths.file('app/notifications-wiring'));
 const { DESKTOP } = require(paths.file('shared/src/send-model'));
 
@@ -26,7 +27,7 @@ function setup(t) {
   const answers = { open: { filePaths: [] }, save: { canceled: true } };
   const handlers = {};
   const windows = { page: 'window of page' };
-  const { createCenter, phoneMethods } = createNotifications({ handle: (channel, fn) => { handlers[channel] = fn; } }, {
+  const { createCenter, phoneMethods, agentSends } = createNotifications({ handle: (channel, fn) => { handlers[channel] = fn; } }, {
     db: memoryDatabase(), sentDir: path.join(home, 'sent'), desktopName: 'Studio',
     remote: () => ({
       auth: { devices: () => devices, changeDevice: (id, change) => Object.assign(devices.find(device => device.id === id), change) },
@@ -39,14 +40,14 @@ function setup(t) {
     BrowserWindow: { fromWebContents: page => windows[page] ?? null }, downloads: () => path.join(home, 'Downloads'),
   });
   const make = () => createCenter({
-    emit() {}, settings: () => ({}), about: () => ({}), isSeen: () => false, show() {}, close() {},
+    emit() {}, settings: () => ({ notifyAgents: true }), about: () => ({}), isSeen: () => false, show() {}, close() {},
     alerts: { standing: () => [], read() {} }, openSession: () => false, openList() {},
   });
   const api = createRemoteApi({ getHandler: () => null, localMethods: phoneMethods });
   /** As one of the two calls it; what it gets back, as it decodes it. */
   const as = id => (method, ...params) => api.call(method, params, { device: devices.find(device => device.id === id) });
   const ask = (channel, ...args) => handlers[channel]({ sender: 'page' }, ...args);
-  return { home, make, devices, told, asked, answers, windows, phone: as('phone'), tablet: as('tablet'), ask };
+  return { home, make, agentSends, devices, told, asked, answers, windows, phone: as('phone'), tablet: as('tablet'), ask };
 }
 
 test('a phone sends a file to another, which downloads it', async (t) => {
@@ -154,4 +155,25 @@ test('the computer sends, and saves what it gets where the user says', async (t)
   assert.deepEqual(await ask('save-sent-file', 'nothing'), { error: 'This file is no longer available' });
   delete windows.page;
   assert.deepEqual(await ask('save-sent-file', file.id), { canceled: true }, 'its window closed meanwhile');
+});
+
+test('an agent sends to the devices, never to this computer', async (t) => {
+  const { home, phone, agentSends, devices, make } = setup(t);
+  make();
+  devices[0].takesSent = true;
+  const source = path.join(home, 'a.txt');
+  fs.writeFileSync(source, 'hello');
+  assert.deepEqual(agentSends.targets().map(({ id, ready }) => [id, ready]), [['phone', true], ['tablet', false]]);
+  assert.deepEqual(await agentSends.send('s1', { to: ['phone'], text: 'Look', paths: [source] }), { sent: 1 });
+  const { result: { items: [item] } } = await phone('get-notifications', 'unread', null, true);
+  assert.deepEqual([item.title, item.body, item.files[0].name], ['From A session on Studio', 'Look', 'a.txt']);
+  // The whole way, from the agent's tool to the bytes on the phone.
+  const tools = createDeviceTools({ app: { devices: agentSends }, reads: { rowOf: () => ({ projectPath: home }) } });
+  assert.deepEqual(await tools.send_to_devices({ id: 's1' }, { to: ['Phone'], files: ['a.txt'] }), { sentTo: ['Phone'] });
+  const { result: { items: [latest] } } = await phone('get-notifications', 'unread', null, true);
+  const { result: piece } = await phone('read-sent-file-chunk', latest.files[0].id, 0);
+  assert.equal(Buffer.from(piece.base64, 'base64').toString(), 'hello');
+  await assert.rejects(tools.send_to_devices({ id: 's1' }, { to: ['Tablet'], text: 'Look' }), /has to be updated/);
+  await assert.rejects(tools.send_to_devices({ id: 's1' }, { to: ['Phone'], files: ['missing.txt'] }), /ENOENT/);
+  assert.match((await agentSends.send('s1', { to: [DESKTOP], text: 'Look', paths: [] })).error, /not paired/);
 });

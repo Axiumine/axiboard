@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 # Builds an Android APK on this computer, to install on a phone by hand.
 #
-#   scripts/build-apk.sh [1.2.3] [--install]
+#   scripts/build-apk.sh [1.2.3] [--install | --bundle]
 #   npm run build:apk -- 1.2.3 --install
 #
 # No EAS and no Expo account: `expo prebuild` makes the native project and
@@ -11,6 +11,8 @@
 #
 #   1.2.3      the app version (expo.version); app.json's when left out
 #   --install  install it on the phone connected with USB (adb)
+#   --bundle   an App Bundle (.aab) for Google Play instead of the APK; the
+#              key only proves who uploads it, Google signs what users get
 #
 # The APK goes to dist/Axiboard-Mobile-<version>.apk. It is for arm64
 # phones, nearly all of them today: set ANDROID_ABIS (e.g.
@@ -30,9 +32,18 @@ source "$(dirname "$0")/release-common.sh"
 
 version=""
 install=0
+task=assembleRelease
+ext=apk
+gradle_options=()
 while (($#)); do
   case "$1" in
     --install) install=1 ;;
+    --bundle)
+      task=bundleRelease
+      ext=aab
+      # A bundle needs more than the 512 MB of metaspace that Expo's template gives Gradle.
+      gradle_options=("-Dorg.gradle.jvmargs=-Xmx4g -XX:MaxMetaspaceSize=1g")
+      ;;
     -h | --help)
       awk '/^# (SPDX-License-Identifier|Copyright)/ { next } NR > 1 && /^#/ { sub(/^# ?/, ""); print; next } NR > 1 { exit }' "$0"
       exit 0
@@ -48,6 +59,7 @@ done
 if [[ -n "$version" && ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
   fail "'$version' is not MAJOR.MINOR.PATCH"
 fi
+if ((install)) && [[ "$ext" == aab ]]; then fail "a bundle cannot be installed: leave out --install or --bundle"; fi
 
 android_toolchain
 
@@ -83,7 +95,7 @@ pin_app_json "$version" "$(git rev-list --count HEAD)"
 keep_file package.json
 CI=1 npx expo prebuild --platform android --no-install
 
-(cd android && ./gradlew assembleRelease \
+(cd android && ./gradlew "$task" ${gradle_options[@]+"${gradle_options[@]}"} \
   -PreactNativeArchitectures="${ANDROID_ABIS:-arm64-v8a}" \
   -Pandroid.injected.signing.store.file="$keystore" \
   -Pandroid.injected.signing.store.password="$password" \
@@ -91,8 +103,9 @@ CI=1 npx expo prebuild --platform android --no-install
   -Pandroid.injected.signing.key.password="$password")
 
 mkdir -p dist
-out="dist/Axiboard-Mobile-$version.apk"
-cp android/app/build/outputs/apk/release/app-release.apk "$out"
+out="dist/Axiboard-Mobile-$version.$ext"
+built=(android/app/build/outputs/*/release/app-release."$ext")
+cp "${built[0]}" "$out"
 echo "Built $out"
 
 if ((install)); then

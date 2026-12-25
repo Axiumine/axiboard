@@ -37,7 +37,12 @@ function world({ platform = 'linux', loads = () => Promise.resolve() } = {}) {
   const keys = { name: 'Ctrl+Shift+Backspace', follow: () => held.push(drawings.isShown) };
   const drawings = new Drawings({ platform, BrowserWindow: FakeWindow, screen: { getAllDisplays: () => DISPLAYS }, page: '/out/annotations.html', keys });
   const show = drawings.show.bind(drawings);
-  drawings.show = drawing => show({ clearOf: [], ...drawing });
+  drawings.show = (drawing) => {
+    const showing = show({ clearOf: [], ...drawing });
+    // Most of these tests take it away before it is there.
+    showing.catch(() => {});
+    return showing;
+  };
   return { drawings, windows, held, open: () => windows.filter(window => !window.isGone) };
 }
 const callsOf = (window, name) => window.calls.filter(([called]) => called === name);
@@ -103,6 +108,7 @@ test('a display with a strip of the window alone has nothing drawn on it', () =>
   assert.deepEqual(windows.map(({ options }) => options.x), [-800]);
   assert.ok(drawings.extentsOf({ ...strip, near }).every(({ x, width }) => width > 0 && x + width <= 0));
   assert.deepEqual(drawings.extentsOf({ ...strip, near: { x: 1590, y: 100, width: 600, height: 400 } }), []);
+  drawings.clear();
 });
 
 test('it may be seen in what it is about alone, and never where Axiboard is', () => {
@@ -146,14 +152,40 @@ test('a new drawing takes the place of the one before, and it goes by itself aft
   assert.equal(open().length, 0);
 });
 
-test('one taken away while its page loads is not shown', async () => {
+test('one taken away while its page loads is not shown, and whoever drew it is told', async () => {
   let loaded;
   const { drawings, windows } = world({ loads: () => new Promise((resolve) => { loaded = resolve; }) });
-  drawings.show({ by: 's', near: NEAR, marks: [pointer(1, 1)] });
+  const showing = drawings.show({ by: 's', near: NEAR, marks: [pointer(1, 1)] });
   drawings.clear();
   loaded();
-  await settled();
+  await assert.rejects(showing, /taken away/);
   assert.deepEqual(callsOf(windows[0], 'showInactive'), []);
+});
+
+test('it is there once each of its windows is', async () => {
+  const loaded = [];
+  const { drawings, windows } = world({ loads: () => new Promise((resolve) => { loaded.push(resolve); }) });
+  let isThere = false;
+  const showing = drawings.show({ by: 's', near: { x: -400, y: 0, width: 800, height: 200 }, marks: [pointer(1, 1)] }).then(() => { isThere = true; });
+  loaded[0]();
+  await settled();
+  assert.deepEqual([isThere, callsOf(windows[0], 'showInactive').length], [false, 1]);
+  loaded[1]();
+  await showing;
+  drawings.clear();
+});
+
+test('a page that does not load, or takes too long, is no drawing', async (t) => {
+  const drawing = { by: 's', near: NEAR, marks: [pointer(1, 1)] };
+  const broken = world({ loads: () => Promise.reject(new Error('no file')) });
+  await assert.rejects(broken.drawings.show(drawing), /no file/);
+  broken.drawings.clear();
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const slow = world({ loads: () => new Promise(() => { /* Never. */ }) });
+  const showing = slow.drawings.show(drawing);
+  t.mock.timers.tick(10_000);
+  await assert.rejects(showing, /too long/);
+  slow.drawings.clear();
 });
 
 test('it is taken away for a picture of the screen, and put back in its place', async () => {

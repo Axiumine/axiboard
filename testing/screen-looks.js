@@ -25,7 +25,7 @@ const placeOf = mark => ('area' in mark ? mark.area : { ...('at' in mark ? mark.
 /** @param {{ on?: boolean, locked?: boolean } & NonNullable<Parameters<typeof fakeEyes>[0]>} [options] */
 function lookingWorld({ on = true, locked = false, ...screen } = {}) {
   const state = {
-    on, locked, isAsking: false, hasEnded: false,
+    on, locked, isAsking: false, isActing: false, hasEnded: false,
     asked: /** @type {import('../src/main/screen/eyes').Wanted[]} */ ([]),
     taken: /** @type {import('../src/main/screen/eyes').Wanted[]} */ ([]),
     drawn: /** @type {unknown[]} */ ([]),
@@ -33,11 +33,13 @@ function lookingWorld({ on = true, locked = false, ...screen } = {}) {
     /** What a drawing would cover; null for the place of each mark. */
     covers: /** @type {Area[] | null} */ (null),
     yes: /** @type {Looker['allow']} */ (() => Promise.resolve()),
+    /** Ends once what is drawn can be seen. */
+    showing: /** @type {() => Promise<void>} */ (() => Promise.resolve()),
   };
   const fake = fakeEyes(screen);
   const looks = new Looks({
-    eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked), isAsking: () => state.isAsking, inFront: () => state.front,
-    drawings: { show: (drawing) => { state.drawn.push(drawing); }, clear: () => { state.drawn.push('cleared'); }, extentsOf: ({ marks }) => state.covers ?? marks.map(placeOf), owns: id => id === 'drawn' },
+    eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked), isAsking: () => state.isAsking, isActing: () => state.isActing, inFront: () => state.front,
+    drawings: { show: (drawing) => { state.drawn.push(drawing); return state.showing(); }, clear: () => { state.drawn.push('cleared'); }, extentsOf: ({ marks }) => state.covers ?? marks.map(placeOf), owns: id => id === 'drawn' },
   });
   /** @type {Looker} */
   const looker = {

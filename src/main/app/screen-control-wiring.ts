@@ -122,7 +122,7 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     clock: { steady: () => performance.now(), wall: () => Date.now() },
     sleep: (ms, signal) => delay(ms, undefined, { signal }),
   });
-  const followKeys = screen.holdKeysWhile(() => control.key !== null);
+  const followKeys = screen.holdKeysWhile(() => control.key !== null, { acts: true });
   board.where.seeWith({ sees: screen.sees, looks: screen.looks, looking: screen.holdKeysWhile(() => board.where.isLooking) });
   screen.onStop((isTurnedOff) => {
     board.where.stop();

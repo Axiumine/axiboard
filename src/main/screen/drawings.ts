@@ -24,12 +24,21 @@ interface DrawingsDeps {
 }
 
 interface Open { window: BrowserWindow; bounds: Rectangle }
+/** `seen`: ends once it is on the screen, and fails when it will not be. */
+interface Opening extends Open { seen: Promise<void> }
 /** The part of a display that a drawing is about, in points of the screen. */
 interface Place { bounds: Rectangle; there: Area }
 
 const LONGEST_NAME = 40;
 const cut = (name: string): string => (name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name);
 const DRAWN_MS = DRAWN_SECONDS * 1000;
+/** Its page is a small one of the app: it takes some tenths of a second, and more on a computer that is very busy. */
+const LOAD_MS = 10_000;
+
+const inTime = (loads: Promise<unknown>): Promise<void> => new Promise((resolve, reject) => {
+  const timer = setTimeout(() => { reject(new Error('the page of a drawing took too long')); }, LOAD_MS);
+  void loads.then(() => { resolve(); }, reject).finally(() => { clearTimeout(timer); });
+});
 
 /** Something in points of a display, from its corner. */
 const fromCorner = <P extends Point>(place: P, corner: Point): P => ({ ...place, x: place.x - corner.x, y: place.y - corner.y });
@@ -63,11 +72,13 @@ export class Drawings implements DrawingWindows {
   }
 
   /** Draws, in the place of what was drawn before. */
-  show(drawing: Drawing): void {
+  async show(drawing: Drawing): Promise<void> {
     this.clear();
-    this.open = this.onDisplays(drawing).map(({ bounds, shown }) => ({ bounds, window: this.windowOver(bounds, drawingHash(shown)) }));
+    const opening = this.onDisplays(drawing).map(({ bounds, shown }) => this.windowOver(bounds, drawingHash(shown)));
+    this.open = opening;
     this.deps.keys.follow();
     this.timer = setTimeout(() => { this.clear(); }, DRAWN_MS);
+    await inTime(Promise.all(opening.map(({ seen }) => seen)));
   }
 
   clear(): void {
@@ -123,7 +134,7 @@ export class Drawings implements DrawingWindows {
     return this.open.filter(({ window }) => !window.isDestroyed());
   }
 
-  private windowOver(bounds: Rectangle, hash: string): BrowserWindow {
+  private windowOver(bounds: Rectangle, hash: string): Opening {
     const { BrowserWindow: Window, page, platform } = this.deps;
     const window = new Window({
       ...bounds, show: false, frame: false, transparent: true, hasShadow: false, roundedCorners: false, enableLargerThanScreen: true,
@@ -135,7 +146,12 @@ export class Drawings implements DrawingWindows {
     window.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true, skipTransformProcessType: true });
     window.setIgnoreMouseEvents(true);
     if (platform !== 'linux') window.setContentProtection(true);
-    logLoad(window.loadFile(page, { hash }).then(() => { if (!window.isDestroyed()) window.showInactive(); }), 'a drawing on the screen');
-    return window;
+    const load = window.loadFile(page, { hash });
+    logLoad(load, 'a drawing on the screen');
+    const seen = load.then(() => {
+      if (window.isDestroyed()) throw new Error('the drawing was taken away');
+      window.showInactive();
+    });
+    return { window, bounds, seen };
   }
 }

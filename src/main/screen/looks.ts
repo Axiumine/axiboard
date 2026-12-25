@@ -25,6 +25,8 @@ interface LooksDeps {
   isLocked: () => Promise<boolean>;
   /** Something waits for the user's answer. */
   isAsking: () => boolean;
+  /** Axiboard is at the mouse and the keyboard, for a step of a plan. */
+  isActing: () => boolean;
   /** The window of Axiboard's that has the keyboard; null when another program has it. */
   inFront: () => Area | null;
   drawings: DrawingWindows;
@@ -77,10 +79,10 @@ export class Looks {
   private readonly gate: Gate;
   private readonly marking: Marking;
 
-  constructor({ eyes, isOn, isLocked, isAsking, inFront, drawings }: LooksDeps) {
+  constructor({ eyes, isOn, isLocked, isAsking, isActing, inFront, drawings }: LooksDeps) {
     this.eyes = eyes;
     this.gate = new Gate({ eyes, isOn, isLocked });
-    this.marking = new Marking({ gate: this.gate, shots: this.shots, drawings, isAsking, inFront });
+    this.marking = new Marking({ gate: this.gate, shots: this.shots, drawings, isAsking, isActing, inFront });
   }
 
   async look(looker: Looker, args: LookArgs, ending?: AbortSignal): Promise<ImageAnswer> {

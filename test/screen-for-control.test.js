@@ -115,6 +115,27 @@ test('a mark that is there with nobody\'s yes has the keys and the lock looked f
   assert.equal(app.held.size, 0);
 });
 
+test('while the mouse is used nothing is drawn, and what a session drew before goes as it begins', async () => {
+  const app = screenApp();
+  const { looks, holdKeysWhile } = app.screen;
+  const control = { is: false };
+  const follow = holdKeysWhile(() => control.is, { acts: true });
+  const looker = { id: 'voice:where', name: 'Voice', isOn: () => true, allow: async () => {}, mayStill: () => true, takeBack: () => {} };
+  const shot = await looks.shoot(looker, 'Firefox');
+  const at = { x: shot.window.area.x + 100, y: shot.window.area.y + 100 };
+  const toDraw = { shot, marks: [{ kind: 'pointer', at, text: null }], bare: [at] };
+  await looks.drawOn(looker, toDraw);
+  assert.equal(app.drawnNow(), 1);
+  control.is = true;
+  follow();
+  assert.equal(app.drawnNow(), 0);
+  await assert.rejects(looks.drawOn(looker, toDraw), /using the mouse/);
+  control.is = false;
+  follow();
+  await looks.drawOn(looker, toDraw);
+  assert.equal(app.drawnNow(), 1);
+});
+
 test('two that need the keys hold them until neither does', () => {
   const app = screenApp();
   const uses = { hands: true, look: true };

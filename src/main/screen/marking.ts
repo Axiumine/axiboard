@@ -10,7 +10,7 @@
 // Those are sums, and a sum may be wrong. So the drawing is also told where
 // Axiboard is, and nothing of it can be seen there (ShownDrawing.within).
 
-import { refuse } from '../session-control-messages';
+import { CANCELLED, refuse } from '../session-control-messages';
 import { common, holds, touches } from './areas';
 import { ShotMap, windowUnder, type Area, type Point } from './coordinates';
 import type { SeenWindow } from './eyes';
@@ -40,7 +40,8 @@ export interface Drawing {
 
 /** The windows drawings are on (drawings.ts). */
 export interface DrawingWindows {
-  show(drawing: Drawing): void;
+  /** Ends once it can be seen, and fails when it cannot: it did not load, or it was taken away meanwhile. */
+  show(drawing: Drawing): Promise<void>;
   clear(): void;
   /** All that a drawing would cover, its words too, in points of the screen; none where no display has room for it. */
   extentsOf(drawing: Omit<Drawing, 'clearOf'>): Area[];
@@ -54,11 +55,18 @@ interface MarkingDeps {
   drawings: DrawingWindows;
   /** Something waits for the user's answer. */
   isAsking: () => boolean;
+  /** Axiboard is at the mouse and the keyboard, for a step of a plan. */
+  isActing: () => boolean;
   /** The window of Axiboard's that has the keyboard; null when another program has it. */
   inFront: () => Area | null;
 }
 
 const ASKING: WhyNotSeen = ['A question of Axiboard waits for the user, so nothing is drawn now.', 'A question of Axiboard waits for you, so nothing was drawn. Answer it first.'];
+const ACTING: WhyNotSeen = [
+  'Axiboard is using the mouse and the keyboard for the user, so nothing is drawn now. Draw once that step is over.',
+  'Axiboard is using the mouse and the keyboard, so nothing was drawn.',
+];
+const NOT_THERE: WhyNotSeen = ['It could not be drawn, or something took it away at once. To try again, call annotate_screen again.', 'The mark could not be drawn, or something took it away at once. Try again.'];
 const OVER_OURS: WhyNotSeen = [
   'A mark would be over a window of Axiboard, where nothing is ever drawn. Draw elsewhere, or have the user move that window.',
   'A window of Axiboard is over that place, or over the foot of the window, and nothing is ever drawn on one. Move it aside first.',
@@ -131,20 +139,30 @@ export class Marking {
   private async draw(looker: Looker, { shot, marks, bare }: ToDraw, signal: AbortSignal): Promise<NodeJS.Timeout> {
     const { gate, drawings } = this.deps;
     const drawing = { by: looker.name, near: shot.window?.area ?? shot.area ?? refuse(NO_PLACE), marks };
-    this.checkQuestions();
+    this.checkFree();
     const drawn = drawings.extentsOf(drawing);
     if (!drawn.length) notSeen(NO_ROOM);
     const place = { shot, drawn, bare };
     const over = await this.checkPlace(place);
     await gate.check(looker, signal);
-    this.checkQuestions();
+    this.checkFree();
     const front = this.deps.inFront();
-    drawings.show({ ...drawing, clearOf: front ? [...over, front] : over });
-    return this.lookAfter(place);
+    const showing = drawings.show({ ...drawing, clearOf: front ? [...over, front] : over });
+    const watch = this.lookAfter(place);
+    try {
+      await showing;
+    } catch {
+      if (this.watch === watch) this.clear();
+      if (signal.aborted) refuse(CANCELLED);
+      notSeen(NOT_THERE);
+    }
+    return watch;
   }
 
-  private checkQuestions(): void {
+  /** Nothing is drawn over what the user is asked, nor over what Axiboard clicks. */
+  private checkFree(): void {
     if (this.deps.isAsking() || this.deps.gate.isOpening) notSeen(ASKING);
+    if (this.deps.isActing()) notSeen(ACTING);
   }
 
   /** Refuses what is over Axiboard; the windows of Axiboard that it has to stay clear of. */

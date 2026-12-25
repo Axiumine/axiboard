@@ -67,6 +67,8 @@ class ScreenAccess {
   private readonly stopped = new Set<(isTurnedOff: boolean) => void>();
   /** What else than a session uses the screen, each with whether it does now. */
   private readonly users = new Set<() => boolean>();
+  /** Of those, what uses the mouse and the keyboard. */
+  private readonly actors = new Set<() => boolean>();
   private touched: () => void = () => { /* Nobody has the hands yet. */ };
   private wereOn: readonly string[];
 
@@ -85,6 +87,7 @@ class ScreenAccess {
     this.looks = new Looks({
       eyes: this.eyes, isOn: () => this.isOn('agentsSeeScreen'), isLocked: () => this.isLocked(), drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
       isAsking: () => host.app.confirmations().list().length > 0 || deps.isBoardAsking?.() === true,
+      isActing: () => this.isActing(),
     });
     const minutes = async (): Promise<number> => (await this.lockState() === 'unknown' ? SHORT_MINUTES : CONSENT_MINUTES);
     const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, minutes, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
@@ -110,6 +113,8 @@ class ScreenAccess {
 
   /** What there is to stop may be another: the keys are held, and on Linux the lock is looked for, while there is anything. */
   readonly follow = (): void => {
+    // What was drawn before would be over what is clicked.
+    if (this.isActing() && this.drawings.isShown) this.looks.clearMarks();
     this.keys.follow();
     this.watch.follow(this.deps.platform === 'linux' && this.isInUse());
   };
@@ -124,8 +129,9 @@ class ScreenAccess {
         this.stopped.add(listener);
         return () => { this.stopped.delete(listener); };
       },
-      holdKeysWhile: (isUsed) => {
+      holdKeysWhile: (isUsed, { acts = false } = {}) => {
         this.users.add(isUsed);
+        if (acts) this.actors.add(isUsed);
         return this.follow;
       },
       sees: this.eyes.sees,
@@ -161,6 +167,10 @@ class ScreenAccess {
   /** Whether there is a yes or a question for one, or something else that uses it. */
   private isInUse(): boolean {
     return this.consents.isAny || this.drawings.isShown || [...this.users].some(isUsed => isUsed());
+  }
+
+  private isActing(): boolean {
+    return [...this.actors].some(acts => acts());
   }
 
   private forget(sessionId: string): void {
@@ -231,8 +241,8 @@ export interface ScreenOfApp {
   hands: (deps: { touched: () => void }) => Hands | null;
   /** The stop keys, the lock of the screen, the sleep, the user ending the program that sees, or a switch turned off: only that last one is `isTurnedOff`. Answers how to hear of it no longer. */
   onStop: (listener: (isTurnedOff: boolean) => void) => () => void;
-  /** All that keeps a yes safe is there while this says so, or any other that was given here. What it answers is called when that may have changed. */
-  holdKeysWhile: (isUsed: () => boolean) => () => void;
+  /** All that keeps a yes safe is there while this says so, or any other that was given here. `acts`: it uses the mouse and the keyboard, so nothing is drawn meanwhile. What it answers is called when that may have changed. */
+  holdKeysWhile: (isUsed: () => boolean, how?: { acts?: boolean }) => () => void;
   /** As the user reads them; null when another program has them. */
   stopKeys: () => string | null;
   /** Where it cannot be told that the screen was locked, nothing that uses it should last long. */

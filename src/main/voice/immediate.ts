@@ -15,7 +15,7 @@ import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
 import { answersFor } from './levels';
 import { goTo, meaningOf, type Doable, type Meaning, type MeaningDeps, type Start } from './meaning';
-import { messageIn, type Message } from './message-words';
+import { messagesIn, type Message } from './message-words';
 import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
 import type { Audience, Choice, Thinking } from './thinking';
@@ -116,7 +116,7 @@ export class Immediate {
   async #command(turn: number, text: string): Promise<void> {
     this.#follow(turn);
     const { found, isClear, near, why } = this.#leftToTheModel(await meaningOf(text, this.#deps));
-    const message = await this.#messageIn(text, [...found, ...near]);
+    const messages = await this.#messagesIn(text, [...found, ...near]);
     if (this.#latest !== turn) {
       this.#turns.change(turn, { state: 'done', outcome: 'Not done: something else was said after it.' });
       return;
@@ -125,7 +125,7 @@ export class Immediate {
     if (only && isClear) await this.#do(turn, only);
     else if (found.length) this.#offer(turn, only ? 'Is this what you want?' : 'Which one?', found);
     else if (near.length) this.#offer(turn, `Nothing is called just that. Did you mean ${near.length === 1 ? 'this' : 'one of these'}?`, near);
-    else await this.#inNoTable(turn, text, message, why);
+    else await this.#inNoTable(turn, text, messages, why);
   }
 
   /** What is only near is for the user to choose, but where more was said: with a model, that is given the whole sentence. */
@@ -134,14 +134,17 @@ export class Immediate {
   }
 
   /** What there is by a name comes before a message. */
-  async #messageIn(text: string, known: readonly Doable[]): Promise<Message | null> {
-    return known.length > 0 ? null : messageIn(text, this.#deps.finder);
+  async #messagesIn(text: string, known: readonly Doable[]): Promise<Message[]> {
+    return known.length > 0 ? [] : messagesIn(text, this.#deps.finder);
   }
 
   /** What is told to a session needs no model; the rest is for it, when there is one. */
-  async #inNoTable(turn: number, text: string, message: Message | null, why: string): Promise<void> {
+  async #inNoTable(turn: number, text: string, messages: readonly Message[], why: string): Promise<void> {
     const { thinking } = this.#deps;
-    if (message) await this.#think(turn, audience => thinking.send(message, text, audience));
+    const send = (message: Message): Promise<void> => this.#think(turn, audience => thinking.send(message, text, audience));
+    const message = messages.at(0);
+    if (messages.length > 1) this.#offer(turn, 'Which session is it for?', messages.map(one => ({ action: 'Write to', name: one.name, where: `“${one.text}”`, does: () => send(one) })));
+    else if (message) await send(message);
     else if (thinking.isReady()) await this.#think(turn, audience => thinking.ask(text, audience));
     else this.#notUnderstood(turn, why);
   }

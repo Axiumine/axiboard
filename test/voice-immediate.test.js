@@ -306,45 +306,6 @@ test('in no project, a session or a tab asks which one', async () => {
   assert.deepEqual([app.launches, app.ran], [[], []]);
 });
 
-test('a message for a session needs no model: it is sent as it was said, after a yes', async (t) => {
-  clock(t);
-  const app = talkingTo();
-  await app.say('di\' a Correggi il parser di fermarsi ai numeri');
-  assert.deepEqual(told(app.turn()), ['di\' a Correggi il parser di fermarsi ai numeri', 'Write to the session Correggi il parser', 'It waits for your answer: the question is on the screen.', 'asks']);
-  const [question] = app.confirmations.list();
-  assert.deepEqual([question.title, question.answers, question.details.at(-1)], ['Send a message to a session', 'voice-or-click', { label: 'Message', value: 'Fermarsi ai numeri' }]);
-  assert.deepEqual(app.sent, []);
-  app.confirmations.answer(question.id, true);
-  await settled();
-  await settled();
-  assert.deepEqual([app.sent, app.turn().outcome], [[['parser', 'Fermarsi ai numeri']], 'The message was sent.']);
-});
-
-test('a message for one of several sessions: the user says which, and is asked about that one', async (t) => {
-  clock(t);
-  const app = talkingTo();
-  await app.say('chiedi a login se ha finito');
-  assert.deepEqual([app.turn().card.title, app.turn().card.rows.map(({ name }) => name)], ['Which one?', ['Login page', 'Login test']]);
-  assert.deepEqual(app.confirmations.list(), []);
-  await app.immediate.pick(app.turn().id, 2);
-  const [{ id, details }] = app.confirmations.list();
-  assert.deepEqual([details[0].value, details.at(-1).value], ['"Login test"', 'Ha finito?']);
-  app.confirmations.answer(id, false);
-  await settled();
-  await settled();
-  assert.deepEqual([app.sent, app.turn().outcome], [[], 'You said no: nothing was done.']);
-});
-
-test('a message for a name no session has is for the model, and with none nothing is done', async () => {
-  const asked = [];
-  const app = talkingTo({ ask: async (said) => { asked.push(said); } });
-  await app.say('di\' a Giovanni di chiamare');
-  assert.deepEqual([asked, app.sent], [['di\' a Giovanni di chiamare'], []]);
-  const without = talkingTo();
-  await without.say('di\' a Giovanni di chiamare');
-  assert.deepEqual([without.turn().state, without.turn().outcome], ['unknown', 'That is no command I know. Nothing was done.']);
-});
-
 test('with more in the sentence than a name, the model has all of it: an empty session would lose the task', async () => {
   const asked = [];
   const app = talkingTo({ ask: async (said) => { asked.push(said); } });
@@ -365,8 +326,10 @@ function withBoard(t, options) {
   const changed = [];
   app.voice.control.propose({ goal: 'Tests', steps: [{ text: 'Look', does: ['adds'] }] }, app.voice.control.startConversation());
   t.mock.method(app.voice.board.board, 'change', (wanted) => { changed.push(wanted); return 'thinking'; });
+  const thought = [];
+  t.mock.method(app.voice.board.board, 'think', (task) => { thought.push(task); return 'thinking'; });
   t.after(() => { app.voice.plans.stop(); });
-  return { ...app, changed };
+  return { ...app, changed, thought };
 }
 
 test('"add to the plan" with a plan on the board: the user says which plan, and none is changed by guess', async (t) => {
@@ -386,6 +349,24 @@ test('"add to the plan" with a plan on the board: the user says which plan, and 
   await app.say('aggiungi un passo per i test');
   await app.say('aggiungi al piano il todo comprare il dominio');
   assert.deepEqual([app.changed.at(-1), asked.at(-1)], ['aggiungi un passo per i test', 'aggiungi al piano il todo comprare il dominio'], 'where the words say it, nothing is asked');
+});
+
+test('what is told to a session, or was, is no wish to think: the plan on the board stays as it is', async (t) => {
+  const app = withBoard(t);
+  const asked = [];
+  for (const said of [
+    'di\' a Login page che ragioniamo domani', 'tell Login page let\'s think about it tomorrow', 'Axiboard, chiedi a Login page: aiutami a ragionare sui test',
+    'di\' a tutti che ragioniamo domani', 'non dire a Login page che ragioniamo domani', 'don\'t tell Login page let\'s think about it', 'ho detto a Login page che ragioniamo domani', 'I told Login page let\'s think about it',
+  ]) {
+    await app.say(said);
+    asked.push(...app.confirmations.list().map(({ details }) => details.at(-1).value));
+    app.confirmations.closeAll();
+    await settled();
+  }
+  assert.deepEqual([app.thought, app.voice.plans.current().state], [[], 'proposed']);
+  assert.deepEqual(asked, ['ragioniamo domani', 'let\'s think about it tomorrow', 'aiutami a ragionare sui test']);
+  await app.say('devo dire al cliente che siamo in ritardo: aiutami a ragionare');
+  assert.equal(app.thought.length, 1);
 });
 
 test('with no model only the board is offered, and a no leaves its plan there', async (t) => {

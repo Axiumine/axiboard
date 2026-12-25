@@ -6,6 +6,7 @@
 // change, and goes to whoever thinks as it was said. None of it is a yes.
 
 import type { WorkChoice } from '../../../shared/src/settings-work';
+import { isForOthers } from './message-words';
 import { AROUND, BEFORE, hasAny, past, phrases, plain, skip, without, type Words } from './words';
 
 export type PlanWords =
@@ -108,6 +109,8 @@ function changeOf(words: Words, { questions, projects }: OnBoard): PlanWords | n
 
 /** `onBoard`: null with no plan there, or one that cannot change any more. */
 export function planWordsIn(said: string, onBoard: OnBoard | null): PlanWords | null {
+  // "Di' a Menu che ragioniamo domani" is for Menu.
+  if (isForOthers(said)) return null;
   const words = without(plain(said).split(' '), ASKED);
   const provider = providerIn(words);
   if (provider) return { wants: 'think-with', provider };

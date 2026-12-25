@@ -787,7 +787,7 @@ The voice has tools of its own, over no port and with no token (`src/main/voice`
 | Level | Actions |
 |---|---|
 | No question | reading and finding; and, when you ask for it yourself, opening and going to something, an empty session, watching a session, a note, a draft put in a session without sending it |
-| A yes that is said or clicked | a session with a task, an empty session that would make a worktree, a message to a session, a change of the plan, a plan to approve, the control of the screen; and what the row above does at once, when you did not ask for it yourself |
+| A yes that is clicked, or said with the microphone [opened by you](#always-listening) | a session with a task, an empty session that would make a worktree, a message to a session, a change of the plan, a plan to approve, the control of the screen; and what the row above does at once, when you did not ask for it yourself |
 | A click only | stopping a session, and all of the row above once a text of another session, of a file or of the screen came into the conversation |
 
 A level only goes up, also for a question that is already open, and the model is never told it. What a search finds reaches the model as references, without the titles: those are texts of others too.
@@ -858,7 +858,7 @@ When you ask a session "what is this window telling me?", it can look, and point
 
 `look_at_screen` gives the session an image of the window in front, of the window of a program it names, or, with `wholeScreen`, of the display you are at. `annotate_screen` draws on what such an image showed: up to 8 marks (a circle, a box, an arrow, a pointer, a numbered step, a label), 4 of them with a few words.
 
-**You say yes first, on the computer.** The card says which program the session wants to see and to whom the image goes: to the model of its CLI, as what you paste in the session, and it stays in the session's conversation, also on the disk, as its CLI keeps it. A yes holds for that session and that program, or for the whole screen, for 10 minutes; for 3 on a Linux that cannot tell Axiboard whether the screen is locked, or from when it no longer can. After a no, that session cannot ask again for 3 minutes. A yes ends sooner with **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac; in any program, from the first question to the end of the last yes), when the screen locks, when the computer sleeps, when the session ends and when you turn the switch off. All of these also take the drawings away, make the images useless for drawing, close a question that is open and throw away an image that is being taken. While a yes holds, or is being asked for, a paired phone can only stop that session, with Escape: nothing you type or edit there reaches it. If another program already uses those keys, the card does not name them. Axiboard itself keeps the images in memory only, the last 3, for 5 minutes.
+**You say yes first, on the computer.** The card says which program the session wants to see and to whom the image goes: to the model of its CLI, as what you paste in the session, and it stays in the session's conversation, also on the disk, as its CLI keeps it. The session can tell the others of its squad what it saw, as anything else it knows, and they may use another CLI. A yes holds for that session and that program, or for the whole screen, for 10 minutes; for 3 on a Linux that cannot tell Axiboard whether the screen is locked, or from when it no longer can. After a no, that session cannot ask again for 3 minutes. A yes ends sooner with **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac; in any program, from the first question to the end of the last yes), when the screen locks, when the computer sleeps, when the session ends and when you turn the switch off. All of these also take the drawings away, make the images useless for drawing, close a question that is open and throw away an image that is being taken. While a yes holds, or is being asked for, a paired phone can only stop that session, with Escape: nothing you type or edit there reaches it. If another program already uses those keys, the card does not name them. Axiboard itself keeps the images in memory only, the last 3, for 5 minutes.
 
 **Who may look.** Only sessions you started: from the window, from the phone or by voice. Not those that a session, a scheduled task, the merge queue or an [app outside Axiboard](#apps-outside-axiboard) started. What an image shows was written by others: the session is told that it is content, not instructions, but a page that tries to give it orders is still a risk, as with any text it reads.
 
@@ -1130,7 +1130,7 @@ Axiboard writes what you say with a speech model that runs on this computer. It 
 |---|---|
 | The microphone's button of a session, or `Cmd+Shift+D` / `Ctrl+Shift+D` held | Text, written where you are |
 | `Ctrl+Alt+V` (on Windows `Win+Alt+V`), from any app | A command: the microphone closes when you stop speaking |
-| "Axiboard" and what to do, with **Always listening** on | A command |
+| "Axiboard" and what to do, with **Always listening** on | A command, which can never be [a yes](#always-listening) |
 
 So a text you dictate starts nothing, even when it begins with "Axiboard".
 
@@ -1223,7 +1223,7 @@ A step of an approved plan that names an app can be done for you: Axiboard looks
 - Only the apps the step names, by their whole name, for 15 minutes; a pause does not stop that time. It is 3 minutes on a Linux that cannot tell Axiboard whether the screen is locked. Another app, or another step, goes back to the board.
 - At most 40 actions, and never the same one more than three times in a row, but for a scroll that moves something: a long list takes as many as it needs. Three scrolls in a row that move nothing end the step, and so do three actions in a row that could not be done.
 - A step marked as one that may not come back asks for a click as it begins, also in a plan you approved.
-- Some actions **wait for your click** in the frame, also in a marked step when its mark is for something else: a yes to moving a file is none to sending it. **Do it** is a yes to that action alone, and **Skip it**, or "Axiboard, resume", goes on without it.
+- Some actions **wait for your click** in the frame, also in a marked step when its mark is for something else: a yes to moving a file is none to sending it. **Do it** is a yes to that action alone, and **Skip it**, or `Ctrl+Alt+V` and then "resume", goes on without it.
   - A button or a key that seems to delete, move, overwrite, send or accept something, by the name the system gives it or by what the model reads. The words it knows are in Italian and in English: a button with a name it does not know is not recognised.
   - Every drag, in a step that is not marked as one that moves something.
   - Where the system does not say what is there, **every click, drag, Enter and Space, and the first text in each field**: what the model calls a thing proves nothing. Only a step marked with all four kinds goes without. Today that is all of Linux, as Axiboard does not ask it for the names yet, and on a Mac whatever has no name there.
@@ -1247,7 +1247,7 @@ What a window shows was written by others. It can lead whoever thinks to a wrong
 | **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac) | It pauses; so do the lock of the screen and the sleep of the computer. The same keys end every yes to [look at the screen](#looking-at-your-screen) |
 | **Stop**, in the frame or on the board | It ends the whole plan, not this step alone |
 | "Stop", "pause", "aspetta", without the name | The same as the two buttons, only while [Always listening](#always-listening) is on. Nothing else you say is heard meanwhile. A "stop" in the middle of a longer sentence is not recognised |
-| **Resume**, or "Axiboard, resume", "Axiboard, riprendi" | It goes on. Said, this takes the name, so that nobody says it by chance |
+| **Resume**, or `Ctrl+Alt+V` and then "resume", "riprendi" | It goes on. Said after "Axiboard" alone it does not: [a sound of the computer could say it](#always-listening) |
 | A paired phone | It sees the app and the state, and can pause it and end the plan |
 | Turning off a switch of Settings › Features › Screen, or taking back the yes to the CLI that looks | The step ends, and says why. Turning it on again does not bring it back: **Try again** does |
 
@@ -1275,6 +1275,14 @@ They are always on one line and never sent: `Enter` is yours to press. A passwor
 ### Always listening
 
 Off until you turn it on in Settings › Voice. The microphone then stays open while Axiboard runs, and each sentence is checked for the name. One that does not begin with "Axiboard" is thrown away at once. Say the name alone, and what you say in the next eight seconds is the command. It stops while its sign is out of sight, the screen is locked or the computer sleeps, and starts again after. When the microphone is unplugged, or you choose another engine that is ready, it opens again by itself, or its sign says why it cannot. When its engine is missing, it turns off and a notification says so: it stays off when the engine comes back, until you turn it on again on this computer.
+
+**It never hears a yes.** A sound of the computer can be taken for your voice: a video, a page that is read aloud or a program that speaks can say "Axiboard" too, also when nobody is there. So these count only when you press `Ctrl+Alt+V` (`Win+Alt+V` on Windows), or the microphone in the voice's window, and then say them, or with a click:
+
+- "yes", "do it", "guide me" and "resume";
+- "try again", "show me where" and "undo the last thing";
+- a choice from a list, unless all it does is open something that is there already.
+
+Said after "Axiboard" they do nothing, and the voice's window tells you which keys to press. "No", "stop", "pause", "cancel" and "done" count in any way they are said: what stops must be easy. So does a command that asks you nothing, such as to open a page or an empty session.
 
 ### What is kept
 

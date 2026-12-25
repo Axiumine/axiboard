@@ -24,6 +24,8 @@ function fakeElectron() {
     /** @type {unknown[][]} */
     sent = [];
     file = '';
+    /** @type {Record<string, unknown>} */
+    options;
     isShown = false;
     /** The app is hidden, and all of its windows with it. */
     isAppHidden = false;

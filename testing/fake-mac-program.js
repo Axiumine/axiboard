@@ -29,11 +29,12 @@ function frameOf(head, body = Buffer.alloc(0)) {
  * @param {(command: Command) => Said | null} [answer]
  */
 function fakeMacProgram(answer = () => ({})) {
-  /** @type {(EventEmitter & { isKilled: boolean, stdin: EventEmitter, stdout: EventEmitter, say: (head: object, body?: Buffer) => void })[]} */
+  /** @type {(EventEmitter & { isKilled: boolean, kills: (string | undefined)[], stdin: EventEmitter, stdout: EventEmitter, say: (head: object, body?: Buffer) => void })[]} */
   const started = [];
   /** @type {Command[]} */
   const asked = [];
-  const mac = { answer, started, asked, start };
+  /** `isStuck`: it does not end when it is told to, but by force. */
+  const mac = { answer, started, asked, start, isStuck: false };
 
   function start() {
     const stdout = new EventEmitter();
@@ -48,9 +49,14 @@ function fakeMacProgram(answer = () => ({})) {
       queueMicrotask(() => { say({ id: command.id, ok: !('why' in head), ...head }, body); });
     };
     const child = Object.assign(new EventEmitter(), {
-      isKilled: false, stdout, say,
+      isKilled: false, kills: /** @type {(string | undefined)[]} */ ([]), stdout, say,
       stdin: Object.assign(new EventEmitter(), { write: hear }),
-      kill: () => { child.isKilled = true; return true; },
+      kill: (/** @type {string | undefined} */ signal) => {
+        child.isKilled = true;
+        child.kills.push(signal);
+        if (!mac.isStuck || signal === 'SIGKILL') queueMicrotask(() => { child.emit('exit', signal === 'SIGKILL' ? null : 0); });
+        return true;
+      },
     });
     started.push(child);
     return child;

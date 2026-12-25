@@ -37,6 +37,8 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
   const screen = { windows, picture: /** @type {Picture | null} */ (pictureOf(1600, 1200)), display: { x: 0, y: 0, width: 1920, height: 1080 }, code: /** @type {string | null} */ (null) };
   /** The codes they were opened with. @type {(string | null)[]} */
   const codes = [];
+  /** Whether they were asked for a code, or opened, for hands that act. @type {(boolean | undefined)[]} */
+  const acts = [];
   /** @type {string[]} */
   const looked = [];
   /** What the eyes were told the user let. @type {import('../src/main/screen/eyes').Wanted[]} */
@@ -44,8 +46,8 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
   /** @type {Eyes} */
   const eyes = {
     sees,
-    unlockCode: () => screen.code,
-    open: (wanted, code) => { opened.push(wanted); codes.push(code); return Promise.resolve(); },
+    unlockCode: (isToAct) => { acts.push(isToAct); return screen.code; },
+    open: (wanted, code, isToAct) => { opened.push(wanted); codes.push(code); acts.push(isToAct); return Promise.resolve(); },
     close: () => { opened.length = 0; },
     lock: () => {},
     windows: () => Promise.resolve(screen.windows),
@@ -54,7 +56,7 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
     lookAtDisplay: () => { looked.push('display'); return Promise.resolve(screen.picture && { picture: screen.picture, area: screen.display }); },
     lookAtPicked: () => { looked.push('picked'); return Promise.resolve(screen.picture); },
   };
-  return { eyes, screen, looked, opened, codes };
+  return { eyes, screen, looked, opened, codes, acts };
 }
 
 module.exports = { askedOf, fakeEyes, pictureOf, windowOf };

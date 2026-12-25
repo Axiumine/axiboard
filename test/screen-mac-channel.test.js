@@ -10,7 +10,7 @@ const srcPaths = require('../testing/paths');
 const { fakeMacProgram, frameOf } = require('../testing/fake-mac-program');
 
 const { FrameReader, frameFor, MOST_BODY, MOST_HEAD } = require(srcPaths.file('src/main/screen/mac-frames'));
-const { ANSWER_MS, HELLO_MS, MacProgram, foundProgram, startProgram, whyOf } = require(srcPaths.file('src/main/screen/mac-program'));
+const { ANSWER_MS, END_MS, HELLO_MS, MacProgram, foundProgram, startProgram, whyOf } = require(srcPaths.file('src/main/screen/mac-program'));
 
 const why = expected => (err) => { assert.equal(whyOf(err), expected); return true; };
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
@@ -39,7 +39,7 @@ test('a command goes as the program reads it, and an answer larger than any pict
 
 test('the program starts at the first question, greets once, and stays', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'look' ? { width: 1, body: Buffer.from('dots') } : {}));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   assert.equal(mac.started.length, 0);
   const { fields, body } = await program.ask({ do: 'look', window: '7' });
   assert.deepEqual([fields.width, body.toString()], [1, 'dots']);
@@ -50,7 +50,7 @@ test('the program starts at the first question, greets once, and stays', async (
 
 test('what it does not do comes with its reason', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'hello' ? {} : { why: 'private' }));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   await assert.rejects(program.ask({ do: 'windows' }), why('private'));
   mac.answer = () => ({ ok: false });
   await assert.rejects(program.ask({ do: 'windows' }), why('failed'));
@@ -59,14 +59,14 @@ test('what it does not do comes with its reason', async () => {
 
 test('one of another version is not used', async () => {
   const mac = fakeMacProgram(() => ({ why: 'version' }));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   await assert.rejects(program.ask({ do: 'windows' }), why('version'));
   assert.equal(mac.started[0].isKilled, true);
 });
 
 test('one that ends, cannot start, or says what is no answer fails what was asked, and the next question starts another', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'hello' ? {} : null));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   const ends = [
     child => child.emit('exit', 4),
     child => child.emit('error', new Error('ENOENT')),
@@ -90,7 +90,7 @@ test('one that ends, cannot start, or says what is no answer fails what was aske
 test('one that does not answer in time is ended', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const mac = fakeMacProgram(() => null);
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   for (const [answer, wait] of [[() => null, HELLO_MS], [({ do: asked }) => (asked === 'hello' ? {} : null), ANSWER_MS]]) {
     mac.answer = answer;
     const failed = assert.rejects(program.ask({ do: 'windows' }), why('failed'));
@@ -112,7 +112,7 @@ test('one that does not answer in time is ended', async (t) => {
 test('a question of the system that nobody answers in its time is a no, and ends with the program', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   const unlocked = assert.rejects(program.ask({ do: 'unlock', code: '417' }, 5 * ANSWER_MS), why('not-unlocked'));
   await settled();
   const other = assert.rejects(program.ask({ do: 'windows' }), why('failed'));
@@ -124,7 +124,7 @@ test('a question of the system that nobody answers in its time is a no, and ends
 test('while the user unlocks it the others wait their turn, and their time starts after', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   const unlocked = program.ask({ do: 'unlock', code: '417' }, 5 * ANSWER_MS);
   await settled();
   const [other, again] = [program.ask({ do: 'windows' }), program.ask({ do: 'unlock', code: '902' }, 5 * ANSWER_MS)];
@@ -145,7 +145,7 @@ test('while the user unlocks it the others wait their turn, and their time start
 
 test('what waited for one that ends meanwhile fails with it', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   const waiting = [program.ask({ do: 'unlock', code: '417' }), program.ask({ do: 'windows' })].map(asked => assert.rejects(asked, why('failed')));
   await settled();
   mac.started[0].emit('exit', 0);
@@ -155,7 +155,7 @@ test('what waited for one that ends meanwhile fails with it', async () => {
 
 test('a no, a lock and an end all leave it locked', async () => {
   const mac = fakeMacProgram();
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   const unlock = () => program.ask({ do: 'unlock', code: '417' });
   assert.equal(program.isUnlocked, false);
   mac.answer = ({ do: asked }) => (asked === 'unlock' ? { why: 'not-unlocked' } : {});
@@ -174,7 +174,7 @@ test('a no, a lock and an end all leave it locked', async () => {
 test('the user ending it, or the lock of the screen, is told to the app', async () => {
   let stopped = 0;
   const mac = fakeMacProgram();
-  const program = new MacProgram({ start: mac.start, stopped: () => { stopped += 1; } });
+  const program = new MacProgram({ start: mac.start, stopped: () => { stopped += 1; }, touched: () => {} });
   await program.ask({ do: 'windows' });
   mac.started[0].say({ id: 0, ok: true, event: 'stopped' });
   mac.started[0].say({ id: 99, ok: true });
@@ -183,7 +183,7 @@ test('the user ending it, or the lock of the screen, is told to the app', async 
 
 test('a stop is for one that runs, and leaving it ends it', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'stop' ? { why: 'failed' } : {}));
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   program.stop();
   program.leave();
   assert.equal(mac.started.length, 0);
@@ -193,6 +193,143 @@ test('a stop is for one that runs, and leaving it ends it', async () => {
   assert.equal(mac.asked.at(-1).do, 'stop');
   program.leave();
   assert.equal(mac.started[0].isKilled, true);
+});
+
+test('to let it act is another yes of the user than to let it see, and is enough for both', async () => {
+  const mac = fakeMacProgram();
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
+  const state = () => [program.isUnlocked, program.isUnlockedToAct];
+  await program.ask({ do: 'unlock', code: '417' });
+  assert.deepEqual(state(), [true, false]);
+  await program.ask({ do: 'unlock-hands', code: '902' });
+  assert.deepEqual(state(), [true, true]);
+  await program.ask({ do: 'unlock', code: '903' });
+  assert.deepEqual(state(), [true, true]);
+  mac.started[0].say({ id: 0, ok: true, event: 'stopped' });
+  assert.deepEqual(state(), [false, false]);
+  await program.ask({ do: 'unlock-hands', code: '904' });
+  assert.deepEqual(state(), [true, true]);
+});
+
+test('a question for the hands that nobody answers in its time is a no too', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock-hands' ? null : {}));
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
+  const unlocked = assert.rejects(program.ask({ do: 'unlock-hands', code: '417' }, 5 * ANSWER_MS), why('not-unlocked'));
+  await settled();
+  t.mock.timers.tick(5 * ANSWER_MS);
+  await unlocked;
+});
+
+test('somebody at the mouse or the keyboard is told to the app', async () => {
+  let touched = 0;
+  const mac = fakeMacProgram();
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => { touched += 1; } });
+  await program.ask({ do: 'windows' });
+  mac.started[0].say({ id: 0, ok: true, event: 'touched' });
+  assert.equal(touched, 1);
+});
+
+test('one that does not end when it is told to is ended by force', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const mac = fakeMacProgram();
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
+  await program.ask({ do: 'windows' });
+  program.leave();
+  await settled();
+  t.mock.timers.tick(END_MS);
+  assert.deepEqual(mac.started[0].kills, [undefined], 'it ended by itself');
+  mac.isStuck = true;
+  await program.ask({ do: 'windows' });
+  program.leave();
+  t.mock.timers.tick(END_MS - 1);
+  assert.deepEqual(mac.started[1].kills, [undefined]);
+  t.mock.timers.tick(1);
+  assert.deepEqual(mac.started[1].kills, [undefined, 'SIGKILL']);
+  assert.equal(mac.started.length, 2);
+});
+
+/** A program that is in the middle of an act, which fails with it. */
+async function inAnAct(mac) {
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
+  const act = { do: 'act', act: { act: 'type', text: 'a' }, on: { id: '7', app: 'Numbers' } };
+  mac.answer = ({ do: asked }) => (asked === 'act' ? null : {});
+  const failed = assert.rejects(program.ask(act), why('failed'));
+  await settled();
+  return { program, failed };
+}
+
+test('what one that is ended by force in the middle of an act had down is let go of by another, which ends then', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  for (const code of [null, 6]) {
+    const mac = fakeMacProgram();
+    const { program, failed } = await inAnAct(mac);
+    let isLetGo = null;
+    mac.answer = ({ do: asked }) => {
+      if (asked === 'let-go') isLetGo = !mac.started[1].isKilled;
+      return {};
+    };
+    mac.started[0].emit('exit', code);
+    await failed;
+    await settled();
+    assert.deepEqual(mac.asked.slice(2), [{ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'let-go' }]);
+    assert.deepEqual([isLetGo, mac.started[1].kills], [true, [undefined]], 'it ends only once it did it');
+    // Nobody asks that one for anything else.
+    await program.ask({ do: 'windows' });
+    assert.equal(mac.started.length, 3);
+  }
+});
+
+test('whatever becomes of the one that lets go, there is no third', async () => {
+  for (const end of [child => child.emit('exit', null), child => child.emit('error', new Error('ENOENT'))]) {
+    const mac = fakeMacProgram();
+    const { failed } = await inAnAct(mac);
+    mac.answer = () => null;
+    mac.started[0].emit('exit', null);
+    await Promise.all([failed, settled()]);
+    end(mac.started[1]);
+    await settled();
+    assert.equal(mac.started.length, 2);
+  }
+});
+
+test('one that ended by itself let go of all, and so there is no other', async () => {
+  const mac = fakeMacProgram();
+  const { failed } = await inAnAct(mac);
+  mac.started[0].emit('exit', 0);
+  await failed;
+  assert.equal(mac.started.length, 1);
+  const told = fakeMacProgram();
+  const { program, failed: ended } = await inAnAct(told);
+  program.leave();
+  await Promise.all([ended, settled()]);
+  assert.deepEqual([told.started.length, told.started[0].kills], [1, [undefined]]);
+});
+
+test('one that was left in the middle of an act, and had to be ended by force, is followed by another too', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const mac = fakeMacProgram();
+  mac.isStuck = true;
+  const { program, failed } = await inAnAct(mac);
+  program.leave();
+  t.mock.timers.tick(END_MS);
+  await Promise.all([failed, settled()]);
+  assert.deepEqual(mac.asked.slice(-2).map(command => command.do), ['hello', 'let-go']);
+});
+
+test('one that was unlocked and ends by itself has stopped all, as when the user ends it, but in an act that says so', async () => {
+  for (const [isUnlocked, isActing, expected] of [[true, false, 1], [false, false, 0], [true, true, 0]]) {
+    let stopped = 0;
+    const mac = fakeMacProgram();
+    const program = new MacProgram({ start: mac.start, stopped: () => { stopped += 1; }, touched: () => {} });
+    await program.ask(isUnlocked ? { do: 'unlock-hands', code: '417' } : { do: 'windows' });
+    mac.answer = ({ do: asked }) => (asked === 'act' ? null : {});
+    const acting = isActing ? assert.rejects(program.ask({ do: 'act', act: { act: 'type', text: 'a' }, on: { id: '7', app: 'Numbers' } })) : null;
+    await settled();
+    mac.started[0].emit('exit', null);
+    await acting;
+    assert.equal(stopped, expected);
+  }
 });
 
 test('it is in the packed app, for a macOS that has what it uses', () => {
@@ -206,7 +343,7 @@ test('it is in the packed app, for a macOS that has what it uses', () => {
 
 test('one that cannot be started fails what is asked of it', async () => {
   const { start } = foundProgram({ execPath: '/none/Contents/MacOS/None', release: '25.0.0', exists: () => true });
-  await assert.rejects(new MacProgram({ start, stopped: () => {} }).ask({ do: 'windows' }), why('failed'));
+  await assert.rejects(new MacProgram({ start, stopped: () => {}, touched: () => {} }).ask({ do: 'windows' }), why('failed'));
 });
 
 test('it is started with a channel, and with nothing of the app\'s own environment but the user\'s', async () => {

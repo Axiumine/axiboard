@@ -19,7 +19,7 @@ const { electron: { nativeImage } } = fakeScreenElectron();
 
 function world(answers = {}) {
   const mac = fakeMacProgram(({ do: asked }) => answers[asked] ?? {});
-  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
   const names = () => mac.asked.map(command => command.do);
   const clock = { now: 0 };
   return { answers, mac, names, clock, eyes: new MacEyes({ program, nativeImage, name: 'Axiboard Screen', now: () => clock.now }) };
@@ -76,74 +76,95 @@ test('a picture that is not whole, or has no place, is none', async () => {
 
 test('after the yes of the user the program is unlocked with the code they read, once, and told what may be looked at', async () => {
   const { eyes, mac } = world();
-  const code = eyes.unlockCode();
+  const code = eyes.unlockCode(false);
   assert.match(code, /^\d{3}$/);
-  await eyes.open({ kind: 'app', app: 'Safari' }, code);
-  assert.equal(eyes.unlockCode(), null);
-  await eyes.open({ kind: 'screen' }, null);
+  await eyes.open({ kind: 'app', app: 'Safari' }, code, false);
+  assert.equal(eyes.unlockCode(false), null);
+  await eyes.open({ kind: 'screen' }, null, false);
   assert.deepEqual(mac.asked.slice(1), [{ id: 2, do: 'unlock', code }, { id: 3, do: 'allow', app: 'Safari' }, { id: 4, do: 'allow', display: true }]);
 });
 
 test('each question of the system has a code of its own', () => {
   const { eyes } = world();
-  assert.ok(new Set(Array.from({ length: 40 }, () => eyes.unlockCode())).size > 20);
+  assert.ok(new Set(Array.from({ length: 40 }, () => eyes.unlockCode(false))).size > 20);
 });
 
 test('one that was locked again, or started again, needs another code, and is never unlocked without one', async () => {
   for (const lock of [child => child.say({ id: 0, ok: true, event: 'stopped' }), child => child.emit('exit', 0)]) {
     const { eyes, mac, names } = world();
-    await eyes.open({ kind: 'screen' }, '417');
+    await eyes.open({ kind: 'screen' }, '417', false);
     lock(mac.started[0]);
-    await assert.rejects(eyes.open({ kind: 'screen' }, null), refusal(/locked again meanwhile/));
+    await assert.rejects(eyes.open({ kind: 'screen' }, null, false), refusal(/locked again meanwhile/));
     assert.equal(names().filter(name => name === 'unlock').length, 1);
-    assert.match(eyes.unlockCode(), /^\d{3}$/);
+    assert.match(eyes.unlockCode(false), /^\d{3}$/);
   }
 });
 
 test('after the user cancelled it the system does not ask again for a while, also when the program started anew', async () => {
   const { eyes, answers, clock, mac } = world({ unlock: { why: 'not-unlocked' } });
-  await assert.rejects(eyes.open({ kind: 'screen' }, '417'), err => err instanceof NotUnlocked && /did not unlock it with Touch ID or the password/.test(err.message));
+  await assert.rejects(eyes.open({ kind: 'screen' }, '417', false), err => err instanceof NotUnlocked && /did not unlock it with Touch ID or the password/.test(err.message));
   mac.started[0].emit('exit', 0);
   clock.now = REST_AFTER_NO_MS - 1;
-  assert.throws(() => eyes.unlockCode(), refusal(/cancelled the unlocking of the screen a moment ago/));
+  assert.throws(() => eyes.unlockCode(false), refusal(/cancelled the unlocking of the screen a moment ago/));
   clock.now += 1;
   answers.unlock = {};
-  await eyes.open({ kind: 'screen' }, eyes.unlockCode());
+  await eyes.open({ kind: 'screen' }, eyes.unlockCode(false), false);
 });
 
 test('one that the user leaves open until its time is over counts as cancelled', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { eyes, mac } = world();
   mac.answer = ({ do: asked }) => (asked === 'unlock' ? null : {});
-  const opened = assert.rejects(eyes.open({ kind: 'screen' }, '417'), err => err instanceof NotUnlocked);
+  const opened = assert.rejects(eyes.open({ kind: 'screen' }, '417', false), err => err instanceof NotUnlocked);
   await new Promise((resolve) => { setImmediate(resolve); });
   t.mock.timers.tick(2 * 60 * 1000);
   await opened;
-  assert.throws(() => eyes.unlockCode(), refusal(/cancelled the unlocking of the screen a moment ago/));
+  assert.throws(() => eyes.unlockCode(false), refusal(/cancelled the unlocking of the screen a moment ago/));
 });
 
 test('to lock is to end the program: the next look needs a code again', async () => {
   const { eyes, mac } = world();
-  await eyes.open({ kind: 'screen' }, '417');
+  await eyes.open({ kind: 'screen' }, '417', false);
   eyes.lock();
   assert.equal(mac.started[0].isKilled, true);
-  assert.match(eyes.unlockCode(), /^\d{3}$/);
+  assert.match(eyes.unlockCode(false), /^\d{3}$/);
   eyes.lock();
 });
 
 test('without the permission of macOS the program is started again, as it counts from there, then has macOS ask', async () => {
   const { eyes, mac, names } = world({ unlock: { why: 'no-permission' } });
-  await assert.rejects(eyes.open({ kind: 'screen' }, '417'), refusal(/"Axiboard Screen" in System Settings › Privacy & Security/));
+  await assert.rejects(eyes.open({ kind: 'screen' }, '417', false), refusal(/"Axiboard Screen" in System Settings › Privacy & Security/));
   assert.deepEqual(names(), ['hello', 'unlock', 'hello', 'unlock', 'ask-permission']);
   assert.deepEqual(mac.started.map(({ isKilled }) => isKilled), [true, false]);
   // Given meanwhile, it is there at the start after the next question.
   mac.answer = ({ do: asked }) => (asked === 'unlock' && mac.started.length === 2 ? { why: 'no-permission' } : {});
-  await eyes.open({ kind: 'screen' }, '902');
+  await eyes.open({ kind: 'screen' }, '902', false);
   assert.deepEqual(names().slice(5), ['unlock', 'hello', 'unlock', 'allow']);
 });
 
+test('to act the program is unlocked for the hands, by another question than to see', async () => {
+  const { eyes, names } = world();
+  await eyes.open({ kind: 'app', app: 'Safari' }, eyes.unlockCode(false), false);
+  assert.equal(eyes.unlockCode(false), null);
+  const code = eyes.unlockCode(true);
+  assert.match(code, /^\d{3}$/);
+  await assert.rejects(eyes.open({ kind: 'app', app: 'Safari' }, null, true), refusal(/locked again meanwhile.*press Try again/));
+  await eyes.open({ kind: 'app', app: 'Safari' }, code, true);
+  assert.equal(eyes.unlockCode(true), null);
+  await eyes.open({ kind: 'app', app: 'Safari' }, null, true);
+  assert.deepEqual(names(), ['hello', 'unlock', 'allow', 'unlock-hands', 'allow', 'allow']);
+});
+
+test('without the permission of macOS for the mouse the user is told where that one is, or the one for the screen', async () => {
+  for (const [why, asked, place] of [['no-accessibility', 'ask-to-act', /use the mouse and the keyboard yet\. Turn on "Axiboard Screen" in .*› Accessibility, then press Try again/], ['no-permission', 'ask-permission', /look at the screen yet\. Turn on .*Recording, then press Try again/]]) {
+    const { eyes, names } = world({ 'unlock-hands': { why } });
+    await assert.rejects(eyes.open({ kind: 'app', app: 'Safari' }, '417', true), refusal(place));
+    assert.deepEqual(names(), ['hello', 'unlock-hands', 'hello', 'unlock-hands', asked]);
+  }
+});
+
 test('what the program refuses is told to the agent in words', async () => {
-  const open = why => world({ unlock: { why } }).eyes.open({ kind: 'screen' }, '417');
+  const open = why => world({ unlock: { why } }).eyes.open({ kind: 'screen' }, '417', false);
   await assert.rejects(open('often'), refusal(/Wait a minute/));
   const look = why => world({ look: { why } }).eyes.lookAt({ id: '7' });
   await assert.rejects(look('private'), refusal(/password manager/));
@@ -157,7 +178,7 @@ test('to close is to stop what runs', async () => {
   const { eyes, names } = world();
   eyes.close();
   assert.deepEqual(names(), []);
-  await eyes.open({ kind: 'screen' }, '417');
+  await eyes.open({ kind: 'screen' }, '417', false);
   eyes.close();
   assert.equal(names().at(-1), 'stop');
 });

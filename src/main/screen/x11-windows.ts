@@ -59,7 +59,8 @@ function xlibOf(koffi: NativeCalls): Xlib {
   const lib = koffi.load('libX11.so.6');
   const out = (type: string) => koffi.out(koffi.pointer(type));
   // Without a handler, Xlib ends the process at the first error: a window that closed while it was read is one.
-  const handler = koffi.pointer(koffi.proto('int XErrorHandler(void *display, void *event)'));
+  // It has no name: koffi takes a name once, and this may be asked for again after a first time that failed.
+  const handler = koffi.pointer(koffi.proto('int', [POINTER, POINTER]));
   lib.func('XSetErrorHandler', POINTER, [handler])(koffi.register(() => 0, handler));
   return {
     openDisplay: lib.func('XOpenDisplay', POINTER, ['str']),

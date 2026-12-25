@@ -40,7 +40,7 @@ before(() => {
 });
 after(() => { if (folder) fs.rmSync(folder, { recursive: true, force: true }); });
 
-/** Has `by` start the program, send it these bytes and wait; answers what it said and how it ended. */
+/** Has `by` start the program, send it these bytes and wait; answers what it said and how it ended. The channel is closed once each was answered: a Mac at work may take its time. */
 function talk(by, sent, { close = true } = {}) {
   const script = `
     const child = require('node:child_process').spawn(${JSON.stringify(program)}, [], { stdio: ['pipe', 'pipe', 'inherit'], env: {} });
@@ -49,10 +49,17 @@ function talk(by, sent, { close = true } = {}) {
     child.stdin.on('error', () => {});
     child.stdin.write(Buffer.from(${JSON.stringify(sent.toString('base64'))}, 'base64'));
     const responsible = () => require('node:child_process').execFileSync('/bin/ps', ['-o', 'command=', '-p', String(child.pid)], { encoding: 'utf8' }).trim();
+    const count = (bytes) => { let [at, count] = [0, 0]; while (at + 8 <= bytes.length) { at += 8 + bytes.readUInt32BE(at) + bytes.readUInt32BE(at + 4); if (at <= bytes.length) count += 1; } return count; };
+    const wanted = count(Buffer.from(${JSON.stringify(sent.toString('base64'))}, 'base64'));
     let line = '';
-    setTimeout(() => { try { line = responsible(); } catch {} if (${String(close)}) child.stdin.end(); }, 1500);
-    const late = setTimeout(() => child.kill('SIGKILL'), 8000);
-    child.on('close', (status, signal) => { clearTimeout(late); console.log(JSON.stringify({ status, signal, line, said: Buffer.concat(said).toString('base64') })); });`;
+    const watch = setInterval(() => {
+      if (count(Buffer.concat(said)) < wanted) return;
+      clearInterval(watch);
+      try { line = responsible(); } catch {}
+      if (${String(close)}) child.stdin.end();
+    }, 100);
+    const late = setTimeout(() => child.kill('SIGKILL'), 20000);
+    child.on('close', (status, signal) => { clearInterval(watch); clearTimeout(late); console.log(JSON.stringify({ status, signal, line, said: Buffer.concat(said).toString('base64') })); });`;
   const { stdout, stderr } = spawnSync(by, ['-e', script], { encoding: 'utf8' });
   assert.equal(stderr, '');
   const { said, ...ended } = JSON.parse(stdout);

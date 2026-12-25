@@ -65,6 +65,14 @@ test('without a display there is nothing to read', () => {
   assert.throws(() => x11Windows(fakeX11({ root: {}, windows: {}, hasDisplay: false }).koffi), /no X11 display/);
 });
 
+test('it can be asked for again, as after a first time that failed', () => {
+  const server = { root: { _NET_CLIENT_LIST_STACKING: [] }, windows: {}, hasDisplay: false };
+  const { koffi } = fakeX11(server);
+  assert.throws(() => x11Windows(koffi), /display/);
+  server.hasDisplay = true;
+  assert.deepEqual(x11Windows(koffi)(), []);
+});
+
 test('an error of the server is not the end of the process', () => {
   const { koffi, calls } = fakeX11({ root: {}, windows: {} });
   x11Windows(koffi);

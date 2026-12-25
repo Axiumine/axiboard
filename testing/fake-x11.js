@@ -5,6 +5,8 @@
 // An X server that is made up, behind the few functions of koffi and Xlib that
 // src/main/screen/x11-windows.ts calls. A property is a list of numbers, a text or its bytes.
 
+const assert = require('node:assert/strict');
+
 /** @typedef {{ x: number, y: number, width: number, height: number }} Area */
 /** `goes`: it closes after its size was read. `inside`: the window it is in, when that is not the whole screen; one with a higher number is over the others. */
 /** @typedef {{ properties: Record<string, number[] | string | Buffer | null>, area?: Area, goes?: boolean, inside?: number, isHidden?: boolean }} FakeWindow */
@@ -97,13 +99,20 @@ function fakeX11(server, more = {}) {
       return 1;
     },
   };
+  /** @type {Set<string>} */
+  const named = new Set();
   const koffi = {
     load: () => ({ func: (/** @type {string} */ name) => more[name] ?? xlib[name] }),
     out: (/** @type {unknown} */ type) => type,
     inout: (/** @type {unknown} */ type) => type,
     struct: (/** @type {string} */ name) => name,
     pointer: (/** @type {unknown} */ type) => type,
-    proto: () => 'handler',
+    // As koffi does: a name is for one type, for as long as the process lasts.
+    proto: (/** @type {string} */ definition, /** @type {string[] | undefined} */ args) => {
+      assert.ok(args !== undefined || !named.has(definition), 'Duplicate type name');
+      if (!args) named.add(definition);
+      return 'handler';
+    },
     register: (/** @type {unknown} */ handler) => handler,
     decode: (/** @type {{ bytes: number[] | Buffer }} */ { bytes }) => (Buffer.isBuffer(bytes) ? new Uint8Array(bytes) : BigUint64Array.from(bytes, BigInt)),
   };

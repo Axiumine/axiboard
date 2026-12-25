@@ -434,6 +434,12 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         _ = await other.ask(#"{"id":1,"do":"hello","version":1}"#)
         same(await other.why(#"{"id":2,"do":"copies"}"#), nil)
         same(await other.why(#"{"id":2,"do":"let-go"}"#), .notAllowed)
+        // Greeted by the one that answers at once, before the other has its turn.
+        let prompt = World()
+        prompt.desk.greet(2)
+        same(await prompt.why(#"{"id":2,"do":"let-go"}"#), .version)
+        prompt.desk.greet(1)
+        same(await prompt.why(#"{"id":2,"do":"let-go"}"#), nil)
         let without = World()
         without.touch.mayAct = false
         _ = await without.ask(#"{"id":1,"do":"hello","version":1}"#)

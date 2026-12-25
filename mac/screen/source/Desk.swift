@@ -75,6 +75,9 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
         do { return try await done(command) } catch { return Answer(id: command.id, why: error as? Refusal ?? .failed) }
     }
 
+    /// The app that speaks as this does may ask for more.
+    func greet(_ version: Int) { if version == Protocol.version { isGreeted = true } }
+
     /// What the hands are asked does not wait for a picture, nor for the question of the password. It begins here, and what it answers comes later.
     func use(_ id: Int, _ ask: HandsAsk) -> Task<Answer, Never> {
         guard isGreeted else { return Task { Answer(id: id, why: .version) } }
@@ -116,8 +119,8 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     private func done(_ command: Command) async throws -> Answer {
         var answer = Answer(id: command.id)
         if case .hello(let version) = command.ask {
+            greet(version)
             guard version == Protocol.version else { throw Refusal.version }
-            isGreeted = true
             (answer.version, answer.can) = (Protocol.version, Protocol.can)
             return answer
         }

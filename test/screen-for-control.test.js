@@ -26,6 +26,13 @@ test('a picture for it is of the app with that whole name, and is not among thos
   await assert.rejects(looks.shoot(looker, 'Mai'), saying(/No window of "Mai" is on the screen/));
 });
 
+test('who acts on what it sees has that unlocked too, and a session does not', async () => {
+  const { looks, looker, look, acts } = lookingWorld();
+  await looks.shoot({ ...looker, acts: true }, 'Firefox');
+  await look();
+  assert.deepEqual(acts, [true, true, false, false]);
+});
+
 test('it holds to the same limits, and to a switch of its own', async () => {
   const { looks, looker, state, screen } = lookingWorld({ on: false });
   const own = { ...looker, isOn: () => state.isOwnOn };
@@ -137,7 +144,31 @@ test('on X11 the hands are a process of the app, started when they are first nee
   assert.deepEqual(child.stdin.written.map(({ do: asked }) => asked), ['begin', 'under']);
 });
 
-test('there are none on Wayland, and not yet on Windows and on a Mac', () => {
+test('on a Mac they are the program that sees, which tells who else is at the mouse', async () => {
+  let touched = 0;
+  const mac = fakeMacProgram();
+  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const hands = app.screen.hands({ touched: () => { touched += 1; } });
+  assert.equal(mac.started.length, 0);
+  await hands.begin({ apps: ['Firefox'], seconds: 900 });
+  mac.started[0].say({ id: 0, ok: true, event: 'touched' });
+  assert.deepEqual([mac.asked.map(({ do: asked }) => asked), touched], [['hello', 'begin'], 1]);
+  const alone = fakeMacProgram();
+  const other = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: alone.start } });
+  await other.call('look_at_screen', {});
+  alone.started[0].say({ id: 0, ok: true, event: 'touched' });
+});
+
+test('on a Mac macOS asks for its permission as the user turns it on, and not at a start or for the sessions', async () => {
+  const mac = fakeMacProgram();
+  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const set = async (settings) => { app.state.settings = settings; app.tell('global-settings-changed', {}); await settled(); return mac.asked.map(({ do: asked }) => asked); };
+  assert.deepEqual(await set({ agentsSeeScreen: true }), []);
+  assert.deepEqual(await set({ agentsSeeScreen: true, axiboardUsesScreen: true }), ['hello', 'ask-to-act']);
+  assert.deepEqual(await set({ agentsSeeScreen: true, axiboardUsesScreen: true, theme: 'dark' }), ['hello', 'ask-to-act']);
+});
+
+test('there are none on Wayland, on a Mac app without that program, and not yet on Windows', () => {
   for (const of of [{ env: { XDG_SESSION_TYPE: 'wayland' } }, { platform: 'win32' }, { platform: 'darwin' }]) {
     assert.equal(screenApp(of).screen.hands({ touched: () => {} }), null);
   }

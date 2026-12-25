@@ -142,6 +142,7 @@ export class Marking {
       else if (this.deps.isAsking() || this.isUnderFront(drawn)) this.clear();
       else if (looks % LOOKS_BEFORE_ALL === 0) this.checkPlace(shot, drawn).catch(() => { if (this.watch === watch) this.clear(); });
     }, LOOK_AGAIN_MS);
+    watch.unref();
     this.watch = watch;
   }
 }

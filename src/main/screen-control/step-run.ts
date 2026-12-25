@@ -349,7 +349,7 @@ export class StepRun {
   }
 
   readonly #looker: ControlLooker = {
-    id: 'voice:control', name: VOICE_NAME,
+    id: 'voice:control', name: VOICE_NAME, acts: true,
     allow: (wanted, asking) => this.#allow(wanted, asking),
     mayStill: () => this.#isAllowed && this.#time.leftMs() > 0,
     takeBack: () => { this.#isAllowed = false; },

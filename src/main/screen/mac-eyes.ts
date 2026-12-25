@@ -13,6 +13,7 @@ import { isList, isRecord } from '../../common/unknown-values';
 import { refuse } from '../session-control-messages';
 import { windowUnder, type Area, type Point, type Size } from './coordinates';
 import type { Eyes, Picture, SeenDisplay, SeenWindow, Wanted } from './eyes';
+import { haveTurnedOn, missingFor, turnOn } from './mac-permissions';
 import { whyOf, type MacAnswer, type MacCommand, type MacProgram } from './mac-program';
 import { ImagePicture } from './picture';
 import { NotUnlocked, newCode } from './unlock';
@@ -32,10 +33,10 @@ const WHY: Partial<Record<string, string>> = {
 };
 const FAILED = 'Axiboard could not look at the screen.';
 const RESTS = 'The user cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.';
-const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was looked at. To look again, call look_at_screen.';
+const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was looked at.';
 
 interface MacEyesDeps {
-  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked'>;
+  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct'>;
   nativeImage: { createFromBitmap(pixels: Buffer, size: Size): NativeImage };
   /** What the program is called in the settings of macOS. */
   name: string;
@@ -65,14 +66,14 @@ export class MacEyes implements Eyes {
     this.deps = deps;
   }
 
-  unlockCode(): string | null {
-    if (this.deps.program.isUnlocked) return null;
+  unlockCode(isToAct: boolean): string | null {
+    if (this.isUnlocked(isToAct)) return null;
     if (this.refusedAt !== null && this.now() < this.refusedAt + REST_AFTER_NO_MS) refuse(RESTS);
     return newCode();
   }
 
-  async open(wanted: Wanted, code: string | null): Promise<void> {
-    await this.unlock(code);
+  async open(wanted: Wanted, code: string | null, isToAct: boolean): Promise<void> {
+    await this.unlock(code, isToAct);
     await this.ask(wanted.kind === 'app' ? { do: 'allow', app: wanted.app } : { do: 'allow', display: true });
   }
 
@@ -114,25 +115,33 @@ export class MacEyes implements Eyes {
     return Promise.resolve(null);
   }
 
-  private async unlock(code: string | null): Promise<void> {
-    if (this.deps.program.isUnlocked) return;
-    // Never asked with a code the user did not read before.
-    if (code === null) return refuse(LOCKED_MEANWHILE);
-    if (await this.isUnlockedWith(code)) return;
-    // A permission that was given while the program runs counts from its next start.
-    this.deps.program.leave();
-    if (await this.isUnlockedWith(code)) return;
-    await this.ask({ do: 'ask-permission' });
-    refuse(`macOS does not let Axiboard look at the screen yet. The user has to turn on "${this.deps.name}" in System Settings › Privacy & Security › Screen & System Audio Recording. To look again after that, call look_at_screen.`);
+  private isUnlocked(isToAct: boolean): boolean {
+    const { program } = this.deps;
+    return isToAct ? program.isUnlockedToAct : program.isUnlocked;
   }
 
-  /** Has the user unlock it, once for as long as it runs; false without the permission of macOS. */
-  private async isUnlockedWith(code: string): Promise<boolean> {
+  private async unlock(code: string | null, isToAct: boolean): Promise<void> {
+    if (this.isUnlocked(isToAct)) return;
+    // Never asked with a code the user did not read before.
+    if (code === null) return refuse(`${LOCKED_MEANWHILE} ${isToAct ? 'To go on, press Try again.' : 'To look again, call look_at_screen.'}`);
+    const command: MacCommand = { do: isToAct ? 'unlock-hands' : 'unlock', code };
+    if (!await this.missingTo(command)) return;
+    // A permission that was given while the program runs counts from its next start.
+    this.deps.program.leave();
+    const missing = await this.missingTo(command);
+    if (!missing) return;
+    await this.ask(missing.ask);
+    refuse((isToAct ? turnOn : haveTurnedOn)(missing, this.deps.name));
+  }
+
+  /** Has the user unlock it, once for as long as it runs. What macOS does not let it do yet; null once it is unlocked. */
+  private async missingTo(command: MacCommand): Promise<ReturnType<typeof missingFor>> {
     try {
-      await this.deps.program.ask({ do: 'unlock', code }, UNLOCK_MS);
-      return true;
+      await this.deps.program.ask(command, UNLOCK_MS);
+      return null;
     } catch (err) {
-      if (whyOf(err) === 'no-permission') return false;
+      const missing = missingFor(whyOf(err));
+      if (missing) return missing;
       if (whyOf(err) !== 'not-unlocked') return this.refuse(err);
       this.refusedAt = this.now();
       throw new NotUnlocked();

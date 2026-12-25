@@ -125,6 +125,8 @@ function sightsOf(world) {
   return {
     async shoot(looker, app, signal) {
       world.looked.push(app);
+      // On a Mac the user unlocks the mouse and the keyboard apart, which only one that says this has done.
+      if (!looker.acts) throw new Error('It uses the mouse and the keyboard, and did not say so.');
       if (world.isStuck) await new Promise(() => {});
       const window = world.windows.find(each => isNamed(each.app, app));
       if (!window) throw new Refusal(`No window of "${app}" is on the screen.`);

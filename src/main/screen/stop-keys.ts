@@ -45,6 +45,7 @@ export class StopKeys {
     if (this.deps.isNeeded()) {
       this.hold();
       this.watch = setInterval(() => { this.follow(); }, LOOK_AGAIN_MS);
+      this.watch.unref();
     } else this.release();
   }
 

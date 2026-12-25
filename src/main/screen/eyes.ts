@@ -46,14 +46,14 @@ export interface Eyes {
   readonly sees: 'windows' | 'user-picks' | 'nothing';
   /**
    * The code that the system's own question will show, when opening has one to ask: on a Mac, until the user unlocked the
-   * program that sees. Null where nothing more is asked.
+   * program that sees. Null where nothing more is asked. `isToAct`: for hands that use what is seen, which take a yes more.
    */
-  unlockCode(): string | null;
+  unlockCode(isToAct: boolean): string | null;
   /**
    * The user said yes to this. On a Mac the program that sees is told, and has them unlock it the first time, with this
    * code: a NotUnlocked ends the call when they do not. Elsewhere the app itself sees, and there is nobody to tell.
    */
-  open(wanted: Wanted, code: string | null): Promise<void>;
+  open(wanted: Wanted, code: string | null, isToAct: boolean): Promise<void>;
   /** Every yes has ended. */
   close(): void;
   /** What the user unlocked is locked again: the next look has them unlock it anew. */

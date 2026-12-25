@@ -70,7 +70,8 @@ import AppKit
             // A stop does not wait: it also ends the question for the password. At its turn it ends what came before it.
             switch command.ask {
             case .hands: if case .dropped = now.yield(command) { isKept = false }
-            case .stop:
+            // The hands have to know of it before what they are asked right after.
+            case .stop, .hello:
                 now.yield(command)
                 fallthrough
             default: if case .dropped = line.yield(command) { isKept = false }
@@ -87,13 +88,15 @@ import AppKit
     }
 
     private func useHands(_ command: Command) {
-        guard case .hands(let ask) = command.ask else {
+        switch command.ask {
+        case .hands(let ask):
+            let answer = desk.use(command.id, ask)
+            Task { [channel] in channel.send(await answer.value) }
+        case .hello(let version): desk.greet(version)
+        default:
             desk.stop()
             hands.end()
-            return feelIfAllowed()
         }
-        let answer = desk.use(command.id, ask)
-        Task { [channel] in channel.send(await answer.value) }
         feelIfAllowed()
     }
 
@@ -133,7 +136,8 @@ import AppKit
                 MainActor.assumeIsolated(letGo)
                 exit(0)
             }
-            DispatchQueue.global().asyncAfter(deadline: .now() + Program.endWithin) { exit(0) }
+            // Not 0: the app then has another one let go of what may still be down.
+            DispatchQueue.global().asyncAfter(deadline: .now() + Program.endWithin) { exit(6) }
         }
     }
 }

@@ -33,6 +33,8 @@ export interface Looker {
   mayStill(wanted: Wanted): boolean;
   /** The yes counts no more: the user did not unlock it. */
   takeBack(wanted: Wanted): void;
+  /** It uses the mouse and the keyboard on what it sees. */
+  acts?: true;
   /** The switch in the settings it is under, where it is not that of the sessions. */
   isOn?(): boolean;
 }
@@ -98,7 +100,7 @@ export class Gate {
     try {
       while (this.unlocking) await this.turn(looker, signal);
       if (this.cancelled >= MOST_CANCELLED) refuse(CLOSED);
-      const code = this.deps.eyes.unlockCode();
+      const code = this.deps.eyes.unlockCode(looker.acts === true);
       const opened = this.ask(looker, wanted, { signal, code });
       if (code !== null) this.unlocking = opened.catch(() => { /* Whoever asked is told. */ }).finally(() => { this.unlocking = null; });
       await opened;
@@ -131,7 +133,7 @@ export class Gate {
 
   private async unlock(looker: Looker, wanted: Wanted, { signal, code }: Asking): Promise<void> {
     try {
-      await this.deps.eyes.open(wanted, code);
+      await this.deps.eyes.open(wanted, code, looker.acts === true);
       this.cancelled = 0;
     } catch (err) {
       looker.takeBack(wanted);

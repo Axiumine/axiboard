@@ -11,6 +11,7 @@ import { fieldsOf, isList } from '../../common/unknown-values';
 import { page, worker } from '../app-paths';
 import type { Sink } from '../broadcast';
 import type { Hands } from '../hands/hands';
+import { MacHands } from '../hands/mac-hands';
 import { processHands, type SpawnHands } from '../hands/system-hands';
 import { LockWatch } from '../listening/lock-watch';
 import type { DbModule } from '../main-types';
@@ -58,12 +59,15 @@ class ScreenAccess {
   private readonly drawings: Drawings;
   private readonly keys: StopKeys;
   private readonly looks: Looks;
+  /** The program that has the eyes and the hands of a Mac; null elsewhere, and where it is not in the app. */
+  private readonly mac: { program: MacProgram; hands: MacHands; name: string } | null;
   private readonly eyes: Eyes;
   private readonly watch: LockWatch;
   private readonly lockState: () => Promise<LockState>;
   private readonly stopped = new Set<(isTurnedOff: boolean) => void>();
   /** Whether something else than a session uses the screen now. */
   private isUsed: () => boolean = () => false;
+  private touched: () => void = () => { /* Nobody has the hands yet. */ };
   private wereOn: readonly string[];
 
   constructor(deps: ScreenDeps) {
@@ -74,6 +78,7 @@ class ScreenAccess {
     });
     this.consents = new Consents({ changed: () => { this.follow(); } });
     this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this.keys });
+    this.mac = this.ofThisMac();
     this.eyes = this.ofThisSystem();
     this.lockState = lockState({ platform, env: deps.env, powerMonitor: electron.powerMonitor, run: deps.run });
     this.watch = new LockWatch({ isLocked: () => this.isLockedMeanwhile(), onChange: () => { /* It ended all of it already. */ } });
@@ -134,6 +139,8 @@ class ScreenAccess {
   private lookAtSwitches(): void {
     const areOn = this.areOn();
     const isLess = this.wereOn.some(name => !areOn.includes(name));
+    // As the user turns it on, and never of itself.
+    if (areOn.includes('axiboardUsesScreen') && !this.wereOn.includes('axiboardUsesScreen')) this.mac?.hands.askToAct();
     this.wereOn = areOn;
     if (!isLess) return;
     this.end(true);
@@ -165,12 +172,17 @@ class ScreenAccess {
     return fieldsOf(this.deps.db.getSetting('global'))[name] === true;
   }
 
+  private ofThisMac(): ScreenAccess['mac'] {
+    const { platform, macProgram = platform === 'darwin' ? foundProgram() : null } = this.deps;
+    if (!macProgram) return null;
+    const { name, start } = macProgram;
+    const program = new MacProgram({ start, stopped: this.stop, touched: () => { this.touched(); } });
+    return { program, name, hands: new MacHands({ program, name }) };
+  }
+
   private ofThisSystem(): Eyes {
-    const { platform, arch, env, electron, macProgram = platform === 'darwin' ? foundProgram() : null } = this.deps;
-    if (macProgram) {
-      const { name, start } = macProgram;
-      return new MacEyes({ program: new MacProgram({ start, stopped: this.stop }), nativeImage: electron.nativeImage, name });
-    }
+    const { platform, arch, env, electron } = this.deps;
+    if (this.mac) return new MacEyes({ program: this.mac.program, nativeImage: electron.nativeImage, name: this.mac.name });
     // What it prints goes nowhere: it knows the titles of the windows.
     const lister = new WindowLister({ fork: () => electron.utilityProcess.fork(worker('window-list'), [], { serviceName: 'Axiboard Windows', stdio: 'ignore' }) });
     return eyesFor({ platform, arch, env, electron, lister, aside: look => this.drawings.aside(look) });
@@ -178,7 +190,11 @@ class ScreenAccess {
 
   private hands({ touched }: { touched: () => void }): Hands | null {
     const { platform, env, electron: { screen }, spawn = spawnProcess } = this.deps;
-    // Those of a Mac and of Windows are not there yet, and what tells of no windows cannot say whose is the one under the mouse.
+    if (this.mac) {
+      this.touched = touched;
+      return this.mac.hands;
+    }
+    // Those of Windows are not there yet, and what tells of no windows cannot say whose is the one under the mouse.
     return platform !== 'linux' || this.eyes.sees !== 'windows' ? null : processHands({ env, screen, spawn, touched });
   }
 

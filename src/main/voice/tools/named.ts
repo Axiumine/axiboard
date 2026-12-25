@@ -38,6 +38,13 @@ const NONE_IN_FRONT = {
   session: 'No session is in front, and none was named: which one?',
 } as const;
 
+/** Words in the place of a name, the user's or the model's: what is in front of them is meant, where nothing is called so. */
+const HERE: ReadonlySet<string> = new Set([
+  'this', 'here', 'current', 'questo', 'questa', 'qui',
+  ...['project', 'session'].flatMap(noun => [noun, `this ${noun}`, `the ${noun}`, `current ${noun}`, `the current ${noun}`]),
+  ...['progetto', 'sessione'].flatMap(noun => [noun, `questo ${noun}`, `questa ${noun}`, `${noun} corrente`, `${noun} attuale`]),
+]);
+
 /** How many the user can choose from: there is a number for each. */
 export const MOST = 9;
 
@@ -96,16 +103,20 @@ export class Named {
 
   async #one(kind: 'project' | 'session', asked: Asked, inFront: (place: InFront) => string | null): Promise<NamedThing> {
     const { given, conversation } = asked;
-    if (given === undefined) {
-      const place = await this.#deps.inFront();
-      const id = inFront(place) ?? refuse(NONE_IN_FRONT[kind]);
-      const isElsewhere = this.#deps.finder.projects().some(project => project.id !== place.projectId && conversation.said.has(project.name));
-      return { id, name: this.#deps.nameOf({ kind, id }), isSure: true, isElsewhere };
-    }
+    if (given === undefined) return this.#here(kind, conversation, inFront);
     const known = idOf(conversation, kind, given);
     if (known !== null) return { id: known, name: this.#deps.nameOf({ kind, id: known }), isSure: true, isElsewhere: false };
-    const { thing: { id, name }, isSure } = theOne(await this.#find(kind, given, null), asked);
+    const found = await this.#find(kind, given, null);
+    if (found.same.length === 0 && HERE.has(plain(given))) return this.#here(kind, conversation, inFront);
+    const { thing: { id, name }, isSure } = theOne(found, asked);
     return { id, name, isSure, isElsewhere: false };
+  }
+
+  async #here(kind: 'project' | 'session', { said }: VoiceConversation, inFront: (place: InFront) => string | null): Promise<NamedThing> {
+    const place = await this.#deps.inFront();
+    const id = inFront(place) ?? refuse(NONE_IN_FRONT[kind]);
+    const isElsewhere = this.#deps.finder.projects().some(project => project.id !== place.projectId && said.has(project.name));
+    return { id, name: this.#deps.nameOf({ kind, id }), isSure: true, isElsewhere };
   }
 
   #find(kind: Kind, given: string, projectId: string | null): Promise<Found> {

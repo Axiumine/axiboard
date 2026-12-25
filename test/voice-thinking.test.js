@@ -203,8 +203,8 @@ test('an answer that is a text already is given as it is', async (t) => {
 });
 
 test('a name of the examples that nobody said is left out: what is in front is meant', async (t) => {
-  const todo = [['update_plan', { project: 'Bosco', changes: [{ op: 'add_todo', text: 'Buy the domain' }] }]];
-  const app = setUp(t, calls(...todo), calls(...todo), calls(['list_projects']), calls(...todo));
+  const todo = project => calls(['update_plan', { project, changes: [{ op: 'add_todo', text: 'Buy the domain' }] }]);
+  const app = setUp(t, todo('Bosco'), todo('Bosco'), calls(['list_projects']), todo('Bosco'));
   const asked = async (said) => {
     await app.say(said);
     const { details } = app.question();
@@ -215,6 +215,13 @@ test('a name of the examples that nobody said is left out: what is in front is m
   assert.equal(await asked('aggiungi al piano il todo comprare il dominio'), '"Vela"');
   assert.equal(await asked('aggiungi al piano di bosco il todo comprare il dominio'), '"Bosco"');
   assert.equal(await asked('aggiungilo dove manca'), '"Bosco"', 'it was read in what a tool answered');
+  for (const heard of ['posco', 'bosc', 'boscho']) {
+    app.answers.push(todo('Bosco'));
+    assert.equal(await asked(`aggiungi al piano di ${heard} il todo comprare il dominio`), '"Bosco"', `${heard} may be that name, heard wrong`);
+  }
+  app.answers.push(calls(['read_plan', { project: 7 }]), says('Quale progetto?'));
+  await app.say('leggimi il piano');
+  assert.match(app.asked.at(-1).messages.at(-1).content, /project/, 'what is no text at all is refused as ever');
 });
 
 test('a message said word by word goes to no model, whatever comes of it', async (t) => {

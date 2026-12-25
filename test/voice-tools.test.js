@@ -158,6 +158,23 @@ test('never a file that may hold secrets, by its name or by what it is a link to
   assert.equal((await app.use('read_file', { file: 'outside.txt' })).text, 'elsewhere');
 });
 
+test('"this project" is the one in front, but where one is called so', async (t) => {
+  const app = setUp(t);
+  const noted = async (project) => {
+    app.conversation.hears(`${HERE}buy bread, in ${project}`);
+    await app.use('add_note', { project, text: 'Buy bread' });
+    assert.ok(done(app), 'at once, with no question');
+    return app.steps.find(({ is }) => is === 'begun').shown.name;
+  };
+  for (const here of ['current project', 'Questo progetto', 'progetto corrente', 'qui']) assert.equal(await noted(here), 'Vela', here);
+  app.world.projects[1].name = 'Current project';
+  assert.equal(await noted('current project'), 'Current project');
+  assert.deepEqual(['vela', 'bosco'].map(name => fs.readFileSync(path.join(app.top, name, 'note.md'), 'utf8')), ['- Buy bread\n'.repeat(4), '- Buy bread\n']);
+  assert.equal((await app.call('read_session', { session: 'this session' })).ok, true);
+  app.world.place = null;
+  assert.match(await app.refused('add_note', { project: 'this project', text: 'x' }), /^No project is in front/);
+});
+
 test('find shows what has that name, of the project in front, and opens nothing', async (t) => {
   const app = setUp(t);
   const found = await app.use('find', { query: 'parser' });

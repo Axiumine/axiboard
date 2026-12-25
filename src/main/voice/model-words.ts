@@ -37,11 +37,20 @@ Examples (projects Vela and Bosco, session "Menu"):
 /** The names in the examples: a small model gives one of them now and then, when none was said. */
 const EXAMPLES = new Set(['vela', 'bosco', 'menu']);
 
-/** What the model gives a tool, without a name it can only have from the examples: what is in front of the user is meant then. */
+/** Whether two words are the same but for one letter, or one letter more: what was said may be a name that was heard wrong. */
+function isNearly(one: string, other: string): boolean {
+  const [short, long] = one.length <= other.length ? [one, other] : [other, one];
+  let at = 0;
+  while (at < short.length && short[at] === long[at]) at += 1;
+  return short.slice(long.length === short.length ? at + 1 : at) === long.slice(at + 1);
+}
+
+/** What the model gives a tool, without a project or a session it can only have from the examples: what is in front of the user is meant then. */
 export function withoutExamples(args: Readonly<Record<string, unknown>>, messages: readonly ChatMessage[]): Record<string, unknown> {
+  const heard = new Set(messages.filter(({ role }) => role === 'user' || role === 'tool').flatMap(({ content }) => plain(content).split(' ')));
   const isCopied = (given: unknown): boolean => {
-    if (typeof given !== 'string' || !EXAMPLES.has(plain(given))) return false;
-    return !messages.some(({ role, content }) => (role === 'user' || role === 'tool') && plain(content).split(' ').includes(plain(given)));
+    const name = typeof given === 'string' ? plain(given) : '';
+    return EXAMPLES.has(name) && ![...heard].some(word => isNearly(word, name));
   };
   return Object.fromEntries(Object.entries(args).filter(([key, given]) => !((key === 'project' || key === 'session') && isCopied(given))));
 }

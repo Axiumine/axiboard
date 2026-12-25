@@ -17,6 +17,8 @@ const { createVoiceApp, fakeListening } = require('../testing/voice-app');
 const { createScreenControl } = require(srcPaths.file('src/main/app/screen-control-wiring'));
 
 const HEARS = { mode: 'always', isHearing: true, problem: null };
+/** The real one: a test has a clock of its own. */
+const { setTimeout: later } = globalThis;
 const turns = async (count = 40) => { for (let turn = 0; turn < count; turn++) await new Promise((go) => { setImmediate(go); }); };
 
 function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasHands = true, canTellLock = true, keys = '⌃⇧⌫' } = {}) {
@@ -71,12 +73,13 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
     },
   });
   const { plans, control } = app.voice;
-  /** Time goes on until it is so. The files of a CLI are real, and take as many turns as they need. */
+  /** Time goes on until it is so. The files of a CLI are real, and a disk that is busy is given real time. */
   const until = async (isSo) => {
     for (let step = 0; step < 2000 && !isSo(); step++) {
       now += 20;
       t.mock.timers.tick(20);
       await turns(5);
+      if (step > 100) await new Promise((go) => { later(go, 2); });
     }
     assert.ok(isSo());
   };

@@ -38,8 +38,8 @@ const { Refusal } = require(srcPaths.file('session-control-messages'));
 const LOCAL = { provider: 'local', model: 'qwen', effort: '' };
 /** @type {ReturnType<Deps['who']>} */
 const CLAUDE = { provider: 'claude', model: '', effort: '' };
-/** What whoever thinks answers: a click in the middle of the window, unless it is said otherwise. */
-const next = (/** @type {Record<string, unknown>} */ more = {}) => JSON.stringify({ see: 'A sheet.', done: false, found: true, act: 'click', target: 'Save', x: 500, y: 500, toX: 0, toY: 0, by: 0, text: '', keys: '', app: '', ...more });
+/** What whoever thinks answers: a click in the middle of the window, unless it is said otherwise. A text goes where the keyboard is. */
+const next = (/** @type {Record<string, unknown>} */ more = {}) => JSON.stringify({ see: 'A sheet.', done: false, found: true, act: 'click', target: 'Save', ...(more.act === 'type' ? { x: 0, y: 0 } : { x: 500, y: 500 }), toX: 0, toY: 0, by: 0, text: '', keys: '', app: '', ...more });
 const DONE = next({ done: true });
 const typed = next({ act: 'type', target: 'the cell B2', text: '42' });
 
@@ -154,7 +154,7 @@ function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella
   const pass = (/** @type {number} */ ms) => { world.now += ms; world.wall += ms; };
   const plans = new PlanProposals({ changed: () => { control.follow(); } });
   const control = new StepControl({
-    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, isOn: () => world.isOn, changed: () => { world.told++; },
+    plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, whyNotTo: () => '', isOn: () => world.isOn, changed: () => { world.told++; },
     minutes: async () => world.minutes, running: () => { world.running.push(control.key); }, allowed: () => { world.running.push('allowed'); },
     sign: { isSeen: async () => world.isSeen, makeRoom: (places) => { world.room.push(places); } },
     thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); asking.sent(question.user); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift() ?? DONE; } },

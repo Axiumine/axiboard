@@ -77,6 +77,12 @@ class Ears {
   }
 }
 
+/**
+ * Measured on windows made for it: the local model said that a step was done when it was not, and exported eight times what was asked for once.
+ * This is the only place that keeps the screen from it.
+ */
+const NOT_TO_THE_LOCAL = 'The local model is not reliable enough to use the screen. Choose Claude Code in Settings › Agents, or choose Guide me and do it yourself.';
+
 export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp {
   const { voice: { plans, changes, sessions, board, listening }, screen, display, platform, ipcMain, confirmations, currentId, getSettings, log } = deps;
   const hands = screen.hands({ touched: () => { control.touched(); } });
@@ -96,7 +102,7 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     return `Touch the mouse or the keyboard${press}${ears.canHear ? ', say “stop” or “pause”' : ''}, or click in the frame that shows what it does.`;
   };
   const control = new StepControl({
-    plans, sights: screen.looks, hands, sign: frame, thinker: board.thinker, who: board.chosen,
+    plans, sights: screen.looks, hands, sign: frame, thinker: board.thinker, who: board.chosen, whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
     allow: (asked, signal) => allowControl(confirmations(), { ...asked, stops: stops() }, signal),
     isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
     minutes: async () => (await screen.canTellLock() ? CONTROL_MINUTES : SHORT_MINUTES),

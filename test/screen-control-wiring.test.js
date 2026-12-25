@@ -252,7 +252,7 @@ test('the buttons of the frame are its page\'s alone', async (t) => {
 test('the board says before the yes why such a step is the user\'s', async (t) => {
   for (const [options, why] of [
     [{ settings: { axiboardUsesScreen: false } }, /turned off/], [{ settings: { workReasoningProvider: 'codex' } }, /^Codex can read a picture only from a file/],
-    [{ settings: { workReasoningProvider: 'local', voiceModel: '' } }, /no local model/], [{ hasHands: false }, /on this system/],
+    [{ settings: { workReasoningProvider: 'local' } }, /^The local model is not reliable enough to use the screen\. Choose Claude Code in Settings › Agents, or choose Guide me and do it yourself\.$/], [{ hasHands: false }, /on this system/],
   ]) {
     t.mock.timers.reset();
     t.mock.restoreAll();

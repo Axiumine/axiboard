@@ -22,13 +22,15 @@ export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'paus
   hands: Hands | null;
   /** Who thinks, as the user chose. */
   who: () => WorkChoice;
+  /** Why the screen is not left to them, for the user; '' when it is. */
+  whyNotTo: (who: WorkChoice) => string;
   /** How long a yes holds here. */
   minutes: () => Promise<number>;
   /** One begins or is over. */
   running: () => void;
 }
 
-const CHOOSE = 'For steps that use the screen choose Claude Code or the local model, in Settings › Agents.';
+const CHOOSE = 'For steps that use the screen choose Claude Code, in Settings › Agents.';
 const OFF = 'Using the mouse and the keyboard is turned off. You can turn it on in Settings › Features › Screen.';
 const NO_HANDS = 'Axiboard cannot use the mouse and the keyboard on this system.';
 const BUSY = 'Another step uses the mouse and the keyboard. Press Try again once it is over.';
@@ -57,9 +59,9 @@ export class StepControl implements ScreenWork {
 
   /** Why a step cannot use the screen now, for the user to know before they say yes; '' when it can. */
   whyNot(): string {
-    const { hands, isOn, who } = this.#deps;
+    const { hands, isOn, who, whyNotTo } = this.#deps;
     if (!hands) return NO_HANDS;
-    return isOn() ? whyNoPictures(who(), CHOOSE) : OFF;
+    return isOn() ? whyNotTo(who()) || whyNoPictures(who(), CHOOSE) : OFF;
   }
 
   async carryOut(step: ApprovedStep, ends: AbortSignal): Promise<string> {

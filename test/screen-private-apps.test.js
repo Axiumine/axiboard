@@ -32,6 +32,24 @@ test('an everyday program is not one, whatever its window says', () => {
   }
 });
 
+test('so is the page where a browser itself keeps them, in the language of the user', () => {
+  for (const [app, title] of [
+    ['firefox', 'Passwords — Mozilla Firefox'], ['firefox', 'Logins & Passwords — Mozilla Firefox'], ['Firefox', 'Password'], ['firefox', 'Passwörter — Mozilla Firefox'], ['firefox', 'Mots de passe — Mozilla Firefox'],
+    ['firefox', 'Contraseñas — Mozilla Firefox'], ['firefox', 'Senhas — Mozilla Firefox'], ['firefox', 'Пароли — Mozilla Firefox'], ['firefox', 'パスワード — Mozilla Firefox'],
+    ['chrome', 'Gestore delle password di Google - Google Chrome'], ['chrome', 'Google Passwortmanager - Google Chrome'], ['chrome', 'Gestionnaire de mots de passe Google - Google Chrome'],
+    ['chrome', 'Gestor de contraseñas de Google - Google Chrome'], ['chrome', 'Google パスワード マネージャー - Google Chrome'], ['chrome', 'Google 비밀번호 관리자 - Chrome'],
+    ['chromium', 'Password Manager - Chromium'], ['msedge', 'Microsoft Password Manager - Microsoft\u200b Edge'],
+  ]) assert.equal(isPrivate(app, title), true, title);
+  for (const title of ['Reset your password — Mozilla Firefox', 'Passwords and other stories — Mozilla Firefox', 'La mia password — Blog']) assert.equal(isPrivate('firefox', title), false, title);
+});
+
+test('a window whose program the system does not name is known by its title', () => {
+  for (const app of ['', 'ApplicationFrameHost']) {
+    for (const title of ['Bitwarden', '1Password - Vault', 'Keeper', 'Passwords', 'Password']) assert.equal(isPrivate(app, title), true, `${app}: ${title}`);
+    for (const title of ['', 'Calculator', 'Goalkeeper']) assert.equal(isPrivate(app, title), false, `${app}: ${title}`);
+  }
+});
+
 test('a password manager open in a browser is one', () => {
   for (const [app, title] of [['firefox', 'Vaults | Bitwarden Web vault — Mozilla Firefox'], ['Google-chrome', '1Password - Google Chrome'], ['Chromium', 'Google Password Manager - Chromium'], ['msedge', 'My vault - LastPass'], ['Brave-browser', 'Proton Pass - Brave']]) {
     assert.equal(isPrivate(app, title), true, title);

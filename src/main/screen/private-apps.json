@@ -5,5 +5,12 @@
   ],
   "words": ["authy", "keeper", "passwords", "secrets", "strongbox"],
   "browsers": ["arc", "brave", "chrome", "chromium", "edge", "firefox", "librewolf", "opera", "safari", "vivaldi", "zen"],
-  "inBrowser": ["googlepasswordmanager", "keepersecurity"]
+  "inBrowser": [
+    "keepersecurity", "passwordmanager", "gerenciadordesenhas", "gestionnairedemotsdepasse", "gestordecontraseñas", "gestoredellepassword", "menedżerhaseł",
+    "passwortmanager", "wachtwoordmanager", "менеджерпаролей", "パスワードマネージャー", "密码管理工具", "비밀번호관리자"
+  ],
+  "pages": [
+    "passwords", "loginspasswords", "contraseñas", "hasła", "lösenord", "motsdepasse", "palavraspasse", "parolalar", "password", "passwörter", "senhas", "wachtwoorden",
+    "пароли", "パスワード", "密码", "密碼", "비밀번호"
+  ]
 }

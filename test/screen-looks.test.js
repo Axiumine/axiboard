@@ -137,6 +137,12 @@ test('with a password manager on the screen nothing is looked at, whatever is as
   }
 });
 
+test('nor with a window that what sees says is one, whatever its title', async () => {
+  const app = world({ windows: [windowOf(), windowOf({ id: '9', app: 'Safari', title: 'Safari', isPrivate: true })] });
+  await assert.rejects(app.look(), saying(/A password manager is on the screen/));
+  assert.deepEqual([app.state.asked, app.looked], [[], []]);
+});
+
 test('a password manager that opened while the picture was taken throws it away', async () => {
   for (const args of [{}, { wholeScreen: true }]) {
     const app = world();

@@ -87,10 +87,10 @@ test('what it covers is told in points of the screen, on each display it is on',
   const { drawings } = world();
   const near = { x: -100, y: 0, width: 200, height: 100 };
   const extents = drawings.extentsOf({ by: 's', near, marks: [pointer(-50, 40)] });
-  const first = extents.find(({ x }) => x < 0);
-  assert.ok(first.x < -61 && first.x + first.width > -39);
-  // Its mark and whose it is, on each of the two.
+  // Its mark and whose it is, on each of the two: the mark is in one place, whichever display tells of it.
   assert.equal(extents.length, 4);
+  assert.deepEqual(extents[2], extents[0]);
+  assert.ok(extents[0].x < -61 && extents[0].x + extents[0].width > -39);
   assert.deepEqual(drawings.extentsOf({ by: 's', near: { x: 5000, y: 0, width: 10, height: 10 }, marks: [] }), []);
 });
 

@@ -5,7 +5,9 @@
 // answer, so it has the user unlock it once with Touch ID or the password of
 // the Mac, and holds each yes to one program and to ten minutes.
 //
-// It cannot tell the app from a program that acts as the app: see Commander.swift.
+// It cannot tell the app from a program that acts as the app (Commander.swift),
+// and whoever has it unlocked says the yes by itself. So the question for the
+// password shows a code: the one the app showed the user first, or another's.
 
 import Foundation
 
@@ -24,7 +26,7 @@ import Foundation
 
 /// What only the user of this Mac can do.
 @MainActor protocol Key: AnyObject {
-    func unlock() async -> Bool
+    func unlock(code: String) async -> Bool
     func cancel()
 }
 
@@ -47,7 +49,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
     private let changed: ([String]) -> Void
 
     private var isGreeted = false
-    private var isUnlocked = false
+    private(set) var isUnlocked = false
     private var refusedAt: Date?
     private var allowed: [Allowed: Date] = [:]
     private var pictures: [Date] = []
@@ -82,6 +84,13 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
         isUnlocked = false
     }
 
+    /// The same when the screen is locked, or another user is at it, and nobody told; answers whether it was so.
+    func lockIfAway() -> Bool {
+        guard isUnlocked, sight.isScreenLocked else { return false }
+        lock()
+        return true
+    }
+
     /// Takes away what has lasted its time, for the sign in the menu bar.
     func forgetOld() {
         let count = allowed.count
@@ -103,7 +112,7 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
         switch command.ask {
         case .windows: answer.windows = sight.windows().map(told)
         case .askPermission: sight.askToRecord()
-        case .unlock: try await unlock()
+        case .unlock(let code): try await unlock(code)
         case .allow(let what): try allow(what)
         case .look(let id): show(try await look(at: id), in: &answer)
         case .lookAtDisplay: show(try await lookAtDisplay(), in: &answer)
@@ -113,17 +122,21 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
         return answer
     }
 
-    /// Any program could start this one: until the user unlocks it, it tells no more than the system tells everyone.
+    /// Whose windows there are, the system tells everyone. What is written on them is part of what is seen: only with a yes to it.
     private func told(_ window: ScreenWindow) -> ToldWindow {
-        ToldWindow(id: window.id, app: window.app, bundle: window.bundle, title: isUnlocked ? window.title : nil, area: window.area, isPlain: window.isPlain, isOurs: isOurs(window))
+        let isPrivate = isUnlocked && privateApps.has(window)
+        let mayRead = !isPrivate && (isAllowed(.app(window.app)) || isAllowed(.display))
+        return ToldWindow(
+            id: window.id, app: window.app, bundle: window.bundle, title: mayRead ? window.title : nil, area: window.area, isPlain: window.isPlain,
+            isOurs: isOurs(window), isPrivate: isPrivate ? true : nil)
     }
 
-    private func unlock() async throws {
+    private func unlock(_ code: String) async throws {
         if isUnlocked { return }
         guard sight.mayRecord else { throw Refusal.noPermission }
         if let refusedAt, now().timeIntervalSince(refusedAt) < Self.restAfterNo { throw Refusal.often }
         let before = stops
-        let isTheirs = await key.unlock()
+        let isTheirs = await key.unlock(code: code)
         guard isTheirs, stops == before, !sight.isScreenLocked else {
             refusedAt = now()
             throw Refusal.notUnlocked
@@ -133,6 +146,8 @@ func isOurs(app: String, pid: Int32, commander: Int32) -> Bool { pid == commande
 
     private func allow(_ what: Allowed) throws {
         guard isUnlocked else { throw Refusal.notUnlocked }
+        // Every program without a name would be that one.
+        if case .app(let name) = what, letters(of: name).isEmpty { throw Refusal.unknown }
         forgetOld()
         guard allowed[what] == nil else { return }
         allowed[what] = now() + Self.allowedFor

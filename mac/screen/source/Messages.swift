@@ -22,7 +22,8 @@ enum Ask: Equatable {
     case windows
     /// Has the system ask for the permission to record the screen.
     case askPermission
-    case unlock
+    /// With what its question must show, so that the user knows it from another program's.
+    case unlock(code: String)
     case allow(Allowed)
     case look(window: String)
     case lookAtDisplay
@@ -34,7 +35,7 @@ struct Command: Decodable {
     let id: Int
     let ask: Ask
 
-    private enum Keys: String, CodingKey { case id, `do`, version, app, display, window }
+    private enum Keys: String, CodingKey { case id, `do`, version, app, display, window, code }
 
     init(from decoder: Decoder) throws {
         let fields = try decoder.container(keyedBy: Keys.self)
@@ -42,13 +43,16 @@ struct Command: Decodable {
         ask = Self.ask(in: fields)
     }
 
+    /// Three digits and nothing else: it is shown to the user, in a question of the system's.
+    private static func isCode(_ text: String) -> Bool { text.utf8.count == 3 && text.utf8.allSatisfy { (48...57).contains($0) } }
+
     private static func ask(in fields: KeyedDecodingContainer<Keys>) -> Ask {
         let text = { (key: Keys) in try? fields.decode(String.self, forKey: key) }
         switch text(.do) {
         case "hello": return (try? fields.decode(Int.self, forKey: .version)).map(Ask.hello) ?? .unknown
         case "windows": return .windows
         case "ask-permission": return .askPermission
-        case "unlock": return .unlock
+        case "unlock": return text(.code).flatMap { isCode($0) ? .unlock(code: $0) : nil } ?? .unknown
         case "allow":
             if let app = text(.app) { return .allow(.app(app)) }
             return (try? fields.decode(Bool.self, forKey: .display)) == true ? .allow(.display) : .unknown
@@ -101,6 +105,8 @@ struct ToldWindow: Encodable {
     let area: Area
     let isPlain: Bool
     let isOurs: Bool
+    /// It keeps passwords. Nil for one that does not, and for all of them until the user unlocked this program.
+    let isPrivate: Bool?
 }
 
 /// Four bytes for each pixel: blue, green, red and alpha.

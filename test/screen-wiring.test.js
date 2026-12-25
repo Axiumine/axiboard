@@ -270,6 +270,27 @@ test('on a Mac the program that sees does it, and the user ending it there ends 
   assert.equal((await app.call('look_at_screen', {})).asked, 1);
 });
 
+test('on a Mac the user who cancelled the unlocking twice is left alone until they turn it off and on', async (t) => {
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const mac = fakeMacProgram(({ do: asked }) => ({ windows: { windows: [{ ...FIREFOX, isPlain: true, isOurs: false }] }, unlock: { why: 'not-unlocked' } })[asked] ?? {});
+  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  for (let turn = 0; turn < 2; turn += 1) {
+    const { error, asked } = await app.call('look_at_screen', {});
+    assert.match(error, /did not unlock it/);
+    assert.equal(asked, 1);
+    now += 60_000;
+  }
+  const left = await app.call('look_at_screen', {});
+  assert.match(left.error, /twice, so nobody looks at it now/);
+  assert.equal(left.asked, 0);
+  for (const agentsSeeScreen of [false, true]) {
+    app.state.settings = { agentsSeeScreen };
+    app.tell('global-settings-changed', {});
+  }
+  assert.equal((await app.call('look_at_screen', {})).asked, 1);
+});
+
 test('a Mac app without that program has no such tools', () => {
   assert.deepEqual(world({ platform: 'darwin' }).tools.toolsFor({ callerId: 's1' }), []);
 });

@@ -102,7 +102,7 @@ test('it answers the app, for as long as the app is there, and looks at nothing 
 });
 
 test('the permission of whoever starts it is not its own', { skip }, () => {
-  const { answers } = talk(app, frames({ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'unlock' }));
+  const { answers } = talk(app, frames({ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'unlock', code: '417' }));
   assert.deepEqual(answers.at(-1), { id: 2, ok: false, why: 'no-permission' });
 });
 
@@ -114,7 +114,7 @@ test('the app\'s end of the channel and this one understand each other', { skip 
     const program = new MacProgram({ start: () => startProgram(${JSON.stringify(program)}), stopped: () => {} });
     (async () => {
       const { fields } = await program.ask({ do: 'windows' });
-      const why = await program.ask({ do: 'unlock' }).catch(whyOf);
+      const why = await program.ask({ do: 'unlock', code: '417' }).catch(whyOf);
       program.stop();
       await program.ask({ do: 'windows' });
       program.leave();

@@ -23,7 +23,7 @@ func same<T: Equatable>(_ found: T, _ wanted: T, line: Int = #line) {
 
 func command(_ json: String) throws -> Command { try JSONDecoder().decode(Command.self, from: Data(json.utf8)) }
 
-let lists = PrivateApps(brands: ["1password", "keychainaccess", "securityagent"], words: ["passwords"], browsers: ["safari"], inBrowser: ["googlepasswordmanager"])
+let lists = PrivateApps(brands: ["1password", "keychainaccess", "securityagent"], words: ["passwords"], browsers: ["safari"], inBrowser: ["passwordmanager"], pages: ["passwords", "contraseñas"])
 let place = Area(x: 10, y: 20, width: 300, height: 200)
 func window(_ id: String, _ app: String, title: String? = "A page", bundle: String? = nil, pid: Int32 = 50) -> ScreenWindow {
     ScreenWindow(id: id, app: app, bundle: bundle, title: title, pid: pid, area: place, isPlain: true)
@@ -55,7 +55,8 @@ func window(_ id: String, _ app: String, title: String? = "A page", bundle: Stri
     var asked = 0
     var cancelled = 0
     var meanwhile: () -> Void = {}
-    func unlock() async -> Bool { asked += 1; meanwhile(); return says }
+    var codes: [String] = []
+    func unlock(code: String) async -> Bool { asked += 1; codes.append(code); meanwhile(); return says }
     func cancel() { cancelled += 1 }
 }
 
@@ -71,7 +72,7 @@ func window(_ id: String, _ app: String, title: String? = "A page", bundle: Stri
     /// Greeted, unlocked, and allowed to look at Firefox.
     func open() async {
         _ = await ask(#"{"id":1,"do":"hello","version":1}"#)
-        _ = await ask(#"{"id":2,"do":"unlock"}"#)
+        _ = await ask(#"{"id":2,"do":"unlock","code":"417"}"#)
         _ = await ask(#"{"id":3,"do":"allow","app":"Firefox"}"#)
     }
 }
@@ -101,7 +102,8 @@ await test("a command says what it asks, and one that is not known is still answ
     same(try command(#"{"id":2,"do":"allow","app":"Firefox"}"#).ask, .allow(.app("Firefox")))
     same(try command(#"{"id":2,"do":"allow","display":true}"#).ask, .allow(.display))
     same(try command(#"{"id":3,"do":"look","window":"12"}"#).ask, .look(window: "12"))
-    for unknown in [#"{"id":4,"do":"press","key":"a"}"#, #"{"id":4,"do":"allow"}"#, #"{"id":4,"do":"look"}"#, #"{"id":4}"#] { same(try command(unknown).ask, .unknown) }
+    same(try command(#"{"id":3,"do":"unlock","code":"041"}"#).ask, .unlock(code: "041"))
+    for unknown in [#"{"id":4,"do":"unlock"}"#, #"{"id":4,"do":"unlock","code":"41"}"#, #"{"id":4,"do":"unlock","code":"4177"}"#, #"{"id":4,"do":"unlock","code":"4 \u2028"}"#, #"{"id":4,"do":"unlock","code":"٤١٧"}"#, #"{"id":4,"do":"press","key":"a"}"#, #"{"id":4,"do":"allow"}"#, #"{"id":4,"do":"look"}"#, #"{"id":4}"#] { same(try command(unknown).ask, .unknown) }
     same(try? command(#"{"do":"windows"}"#).id, nil)
 }
 
@@ -120,14 +122,60 @@ await test("nothing is answered before the two agree on a version") {
     same(await world.why(#"{"id":1,"do":"press"}"#), .unknown)
 }
 
-await test("the titles of the windows are told only once the user unlocked it") {
+await test("a title is told only of what the user let, and never one of a password manager") {
     let world = World()
+    let titles = { () async -> [String?] in await world.ask(#"{"id":2,"do":"windows"}"#).windows?.map(\.title) ?? [] }
+    world.sight.shown.append(window("4", "Safari", title: "Google Password Manager"))
+    _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
+    same(await titles(), [nil, nil, nil, nil])
+    _ = await world.ask(#"{"id":2,"do":"unlock","code":"417"}"#)
+    same(await titles(), [nil, nil, nil, nil])
+    _ = await world.ask(#"{"id":3,"do":"allow","app":"Firefox"}"#)
+    same(await titles(), ["A page", nil, nil, nil])
+    _ = await world.ask(#"{"id":3,"do":"allow","display":true}"#)
+    same(await titles(), ["A page", "A page", "A page", nil])
+    world.now += 601
+    same(await titles(), [nil, nil, nil, nil])
+}
+
+await test("which window keeps passwords is told once the user unlocked it, and whose each is always") {
+    let world = World()
+    world.sight.shown.append(window("4", "Safari", title: "Google Password Manager"))
     _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
     let before = await world.ask(#"{"id":2,"do":"windows"}"#).windows ?? []
-    same(before.map(\.title), [nil, nil, nil])
-    same(before.map(\.isOurs), [false, false, true])
-    _ = await world.ask(#"{"id":2,"do":"unlock"}"#)
-    same(await world.ask(#"{"id":3,"do":"windows"}"#).windows?.first?.title, "A page")
+    same(before.map(\.isOurs), [false, false, true, false])
+    same(before.map(\.isPrivate), [nil, nil, nil, nil])
+    _ = await world.ask(#"{"id":2,"do":"unlock","code":"417"}"#)
+    same(await world.ask(#"{"id":3,"do":"windows"}"#).windows?.map(\.isPrivate), [nil, nil, nil, true])
+}
+
+await test("the question of the system shows the code it was asked with") {
+    let world = World()
+    await world.open()
+    same(world.key.codes, ["417"])
+}
+
+await test("a yes to a program without a name is none: it would be one to every other") {
+    let world = World()
+    await world.open()
+    for name in ["", " ", "…"] { same(await world.why(#"{"id":3,"do":"allow","app":"\#(name)"}"#), .unknown) }
+}
+
+await test("a lock that nobody told of is found out, once") {
+    let world = World()
+    world.sight.isScreenLocked = true
+    same(world.desk.lockIfAway(), false)
+    world.sight.isScreenLocked = false
+    await world.open()
+    same(world.desk.isUnlocked, true)
+    same(world.desk.lockIfAway(), false)
+    world.sight.isScreenLocked = true
+    same(world.desk.lockIfAway(), true)
+    same(world.desk.isUnlocked, false)
+    same(world.desk.lockIfAway(), false)
+    world.sight.isScreenLocked = false
+    same(await world.why(look), .notUnlocked)
+    same(world.shown, [["Firefox"], []])
 }
 
 await test("one look needs the user's password, a permission of the system's and a yes to that app") {
@@ -135,7 +183,7 @@ await test("one look needs the user's password, a permission of the system's and
     _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
     same(await world.why(look), .notUnlocked)
     same(await world.why(#"{"id":3,"do":"allow","app":"Firefox"}"#), .notUnlocked)
-    _ = await world.ask(#"{"id":2,"do":"unlock"}"#)
+    _ = await world.ask(#"{"id":2,"do":"unlock","code":"417"}"#)
     same(await world.why(look), .notAllowed)
     _ = await world.ask(#"{"id":3,"do":"allow","app":"Notes"}"#)
     same(await world.why(look), .notAllowed)
@@ -153,12 +201,12 @@ await test("the password is asked once, and not again and again after a no") {
     let world = World()
     _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
     world.key.says = false
-    same(await world.why(#"{"id":2,"do":"unlock"}"#), .notUnlocked)
-    same(await world.why(#"{"id":2,"do":"unlock"}"#), .often)
+    same(await world.why(#"{"id":2,"do":"unlock","code":"417"}"#), .notUnlocked)
+    same(await world.why(#"{"id":2,"do":"unlock","code":"417"}"#), .often)
     world.now += 31
     world.key.says = true
-    same(await world.why(#"{"id":2,"do":"unlock"}"#), nil)
-    same(await world.why(#"{"id":2,"do":"unlock"}"#), nil)
+    same(await world.why(#"{"id":2,"do":"unlock","code":"417"}"#), nil)
+    same(await world.why(#"{"id":2,"do":"unlock","code":"417"}"#), nil)
     same(world.key.asked, 2)
 }
 
@@ -166,7 +214,7 @@ await test("without the permission the password is not asked: it would be of no 
     let world = World()
     _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
     world.sight.mayRecord = false
-    same(await world.why(#"{"id":2,"do":"unlock"}"#), .noPermission)
+    same(await world.why(#"{"id":2,"do":"unlock","code":"417"}"#), .noPermission)
     same(await world.why(#"{"id":2,"do":"ask-permission"}"#), nil)
     same([world.key.asked, world.sight.asked], [0, 1])
 }
@@ -244,7 +292,7 @@ await test("a password that comes after a stop unlocks nothing") {
     let world = World()
     _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
     world.key.meanwhile = { world.desk.stop() }
-    same(await world.why(#"{"id":2,"do":"unlock"}"#), .notUnlocked)
+    same(await world.why(#"{"id":2,"do":"unlock","code":"417"}"#), .notUnlocked)
     same(await world.why(look), .notUnlocked)
 }
 
@@ -254,6 +302,10 @@ await test("a password manager is known by its name, by its id, which no languag
     same(isPrivate("Password", nil, "com.apple.Passwords"), true)
     same(isPrivate("Safari", "Google Password Manager", nil), true)
     same(isPrivate("Safari", nil, "com.apple.Safari"), false)
+    same(isPrivate("Safari", "Contraseñas — Navegador", nil), true)
+    same(isPrivate("Safari", "Passwords and other stories", nil), false)
+    same(isPrivate("", "Passwords", nil), true)
+    same(isPrivate("", "Notes", nil), false)
     same(isPrivate("Notes", "Google Password Manager", nil), false)
     same(isPrivate("My passwords list", nil, nil), false)
 }

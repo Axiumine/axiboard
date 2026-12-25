@@ -23,12 +23,23 @@ struct PrivateApps: Decodable {
     let browsers: [String]
     /// In the title of a browser's page, beside the brands.
     let inBrowser: [String]
+    /// The whole title of such a page.
+    let pages: [String]
 
     func has(_ window: ScreenWindow) -> Bool {
         let names = [window.app, window.bundle].compactMap { $0 }
         if names.contains(where: isOne) { return true }
-        guard let title = window.title.map(letters(of:)), names.contains(where: { holds(letters(of: $0), browsers) }) else { return false }
-        return holds(title, brands) || holds(title, inBrowser)
+        guard let title = window.title else { return false }
+        // One whose program the system does not name is known by its title alone.
+        let isNameless = letters(of: window.app).isEmpty
+        if isNameless && isOne(title) { return true }
+        return (isNameless || names.contains { holds(letters(of: $0), browsers) }) && isPage(title)
+    }
+
+    private func isPage(_ title: String) -> Bool {
+        // What follows is the name of the browser.
+        let end = [" - ", " – ", " — ", " | "].compactMap { title.range(of: $0)?.lowerBound }.min() ?? title.endIndex
+        return holds(letters(of: title), brands) || holds(letters(of: title), inBrowser) || pages.contains(letters(of: String(title[..<end])))
     }
 
     private func isOne(_ name: String) -> Bool {

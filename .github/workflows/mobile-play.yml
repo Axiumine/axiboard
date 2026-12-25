@@ -1,0 +1,167 @@
+name: Axiboard Mobile on Google Play
+
+# Every night at 04:00 in Italy this puts the latest vX.Y.Z tag on the internal testing track of Google Play, when the
+# version there is older (companion/scripts/play/plan.cjs) and release.yml passed on the tag: its gates are not run
+# again. A night that fails, or finds the release still going, is tried again the next one, because the store is still
+# older. It never publishes to a public track. Skipped until the setup in companion/docs/releasing.md is done.
+#
+# Google is reached without a stored key: the jobs plan and publish exchange their GitHub identity token for access as
+# a service account (companion/scripts/play/play.cjs), and install no package.
+
+on:
+  schedule:
+    - cron: "0 4 * * *"
+      timezone: "Europe/Rome"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-play
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: compare the latest tag with the store
+    if: vars.GCP_SERVICE_ACCOUNT != ''
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 10
+    permissions:
+      # To ask whether release.yml passed on the tag.
+      actions: read
+      contents: read
+      id-token: write
+    outputs:
+      release: ${{ steps.passed.outputs.release }}
+      sha: ${{ steps.plan.outputs.sha }}
+      version: ${{ steps.plan.outputs.version }}
+    steps:
+      # Every tag, and the history that says which of them are on main.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - name: Compare the tag with the store
+        id: plan
+        env:
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: node companion/scripts/play/plan.cjs >> "$GITHUB_OUTPUT"
+
+      - name: The release of the tag passed
+        id: passed
+        if: steps.plan.outputs.release == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.plan.outputs.tag }}
+        run: |
+          set -euo pipefail
+          runs="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/workflows/release.yml/runs"
+          passed=$(curl -fsS --retry 3 -H "Authorization: Bearer $GH_TOKEN" "$runs?branch=$TAG&status=success&per_page=1" |
+            node -p 'JSON.parse(require("node:fs").readFileSync(0, "utf8")).total_count')
+          if [ "$passed" = 0 ]; then
+            echo "release.yml has not passed on $TAG yet: nothing to upload tonight." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          echo "release=true" >> "$GITHUB_OUTPUT"
+
+  bundle:
+    name: build the bundle
+    needs: plan
+    if: needs.plan.outputs.release == 'true'
+    # GitHub-hosted on purpose: the signing key never lands on a machine that other jobs use.
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # The key of the APK is the upload key too: the environment gives it to main and to the v* tags only.
+    environment: android-signing
+    defaults:
+      run:
+        working-directory: companion
+    steps:
+      # All of the history: the version code is the number of commits.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          check-latest: true
+          cache: npm
+          cache-dependency-path: companion/package-lock.json
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - run: npm ci
+
+      # Where scripts/build-apk.sh looks for the key.
+      - name: Put the signing key in place
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          keys="$RUNNER_TEMP/config/axiboard-companion"
+          mkdir -p "$keys"
+          chmod 700 "$keys"
+          printf '%s' "$KEYSTORE" | base64 -d > "$keys/android-apk.keystore"
+          (umask 077 && printf '%s' "$PASSWORD" > "$keys/android-apk.password")
+          echo "XDG_CONFIG_HOME=$RUNNER_TEMP/config" >> "$GITHUB_ENV"
+
+      - name: Build
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+        run: |
+          export JAVA_HOME_17="$JAVA_HOME"
+          bash scripts/build-apk.sh "$VERSION" --bundle
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: play-bundle
+          path: companion/dist/*.aab
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: upload to the internal testing track
+    needs: [plan, bundle]
+    runs-on: [self-hosted, Linux, X64]
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: play-bundle
+          path: ${{ runner.temp }}/play
+
+      - name: Upload
+        env:
+          VERSION: ${{ needs.plan.outputs.version }}
+          GCP_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          GCP_SERVICE_ACCOUNT: ${{ vars.GCP_SERVICE_ACCOUNT }}
+        run: |
+          package="$(node -p 'require("./companion/app.json").expo.android.package')"
+          node companion/scripts/play/play.cjs --package "$package" \
+            --file "$RUNNER_TEMP/play/Axiboard-Mobile-$VERSION.aab" --version "$VERSION"

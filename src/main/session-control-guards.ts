@@ -12,6 +12,7 @@ const ABSENT_APP: ManageSources = {
   ask: absent, unread: absent, alerts: absent, place: absent, runningTasks: absent,
   schedules: absent, tasksIn: absent, killTask: absent, confirmations: absent, markAgentPrompt: absent, notifications: absent, findText: absent, activity: absent, now: absent, changes: absent, restoreStar: absent,
   screen: { isLooking: absent, inOwnWindow: absent, hasPendingDiff: absent, send: absent },
+  devices: { targets: absent, send: absent },
 };
 
 const isText = (value: unknown): value is string => typeof value === 'string';

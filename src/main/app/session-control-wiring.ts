@@ -113,6 +113,7 @@ export interface SessionControlWiringDeps extends Omit<SessionToolsServerDeps, '
   hasPendingDiff: (sessionId: string) => boolean;
   alerts: () => SessionAlert[];
   notify: ControlDeps['notify'];
+  devices: ManageSources['devices'];
   createWorktree: (projectId: string, spec: Record<string, unknown>) => Promise<unknown>;
   buildProjectsFromCache: (showArchived: boolean) => { projectPath: string; sessions: { type?: string }[] }[];
   /** A conversation's last entries, folded into `count` messages (transcript-reads.ts). */
@@ -301,10 +302,10 @@ export class SessionControlWiring {
 
   /** What the tools that look at Axiboard itself read of it (manage/). */
   private sources(): ManageSources {
-    const { activity, alerts, ask, db, mainWindow, notices, places, projects, taskManager } = this.deps;
+    const { activity, alerts, ask, db, devices, mainWindow, notices, places, projects, taskManager } = this.deps;
     let find: ReturnType<typeof createSessionTextIndex> | null = null;
     return {
-      ask, alerts, activity,
+      ask, alerts, activity, devices,
       unread: () => notices().ready,
       place: () => places.inFront(mainWindow()),
       now: () => Date.now(),

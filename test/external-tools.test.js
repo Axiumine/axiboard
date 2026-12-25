@@ -15,7 +15,7 @@ const { instructionsFor, toolsFor } = require(srcPaths.file('src/main/external/t
 
 const READ = ['list_projects', 'list_sessions', 'read_plan', 'read_axiboard'];
 const CONTENT = ['read_session', 'search_sessions', 'search_actions', 'read_activity', 'read_action', 'read_tasks'];
-const START = ['start_session', 'check_request', 'wait_for_sessions', 'stop_session', 'notify_user'];
+const START = ['start_session', 'check_request', 'wait_for_sessions', 'stop_session', 'notify_user', 'list_devices', 'send_to_devices'];
 const names = spec => toolsFor(spec).map(tool => tool.name).sort();
 const ids = sessions => sessions.map(({ sessionId }) => sessionId);
 

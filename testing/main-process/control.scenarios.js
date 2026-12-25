@@ -55,6 +55,7 @@ test('what the tools read of the app is what its window shows, asked of the same
   const ctx = await fresh();
   const app = appOf(ctx);
   assert.deepEqual([app.unread(), app.alerts(), app.runningTasks(), app.notifications(), app.schedules()], [[], [], [], [], []]);
+  assert.deepEqual(app.devices.targets(), [], 'no device is paired');
   /** @type {typeof import('../../src/main/projects')} */
   const { createSchedule, deleteSchedule } = require(h.src('projects.ts'));
   const made = createSchedule({ name: 'Nightly', cwd: __dirname, prompt: 'Check it', every: 'day', enabled: false });

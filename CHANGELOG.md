@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Agents can send you a text and files, up to 500 MB each, on the devices you choose: ask a session to put a file on your phone, on a computer with Axiboard Remote or on all of them. Two new tools do it, `list_devices` and `send_to_devices`; Settings › Notifications turns them off with the other notifications from agents.
+- Apps outside Axiboard with **Read, plan and start**, those already connected too, can do the same with the files of the projects they see.
+
 ## [1.29.1] - 2026-12-24
 
 ### Added

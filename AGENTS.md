@@ -34,6 +34,7 @@ docs/      guide.md: what the app does, and how to work on it
 - A change that a user or a packager would notice gets a line under `## [Unreleased]` in `CHANGELOG.md` (Keep a Changelog: Added, Changed, Deprecated, Removed, Fixed, Security), in the pull request that makes it. A release moves those lines under its version and date.
 - Tags `vX.Y.Z` only on `main` (`release.yml` stops any other). Production installs and README install lines follow `main` or a release tag.
 - Pushing a release tag starts nothing: `nightly-release.yml` runs `release.yml` on the latest tag at 03:00 Europe/Rome, unless it is already built or being built; `gh workflow run release.yml --ref vX.Y.Z` releases at once, by hand.
+- `mobile-play.yml` puts the latest tag on the internal testing track of Google Play at 04:00 Europe/Rome, only when the version on the store is older and `release.yml` passed on the tag (`companion/docs/releasing.md`).
 - Whoever pushes a release tag watches `release.yml` to its end, fixes what fails, tags the next version, and is done only when the release is published with all its files.
 
 ## Rules

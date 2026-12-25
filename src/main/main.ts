@@ -1404,7 +1404,7 @@ addSink(sessionWindows.windowSink); registerSessionOwners(ipcMain, { activeSessi
 // keeps them (session-alerts.ts, notification-center.ts, app/session-alert-wiring.ts),
 // with what one device sends to others (sent-center.ts, app/notifications-wiring.ts).
 let frontSessionId: string | null = null; // the session in front in the main window
-const { createCenter, phoneMethods: phoneNotificationMethods } = createNotifications(ipcMain, {
+const { createCenter, phoneMethods: phoneNotificationMethods, agentSends } = createNotifications(ipcMain, {
   db: dbModule.database, sentDir: path.join(dbModule.DATA_DIR, 'sent'), desktopName, remote: () => ({ auth: remoteAuth, server: remoteServer }),
   dialog, BrowserWindow, downloads: () => app.getPath('downloads'),
 });
@@ -1577,7 +1577,7 @@ const sessionTools = new (require('./app/session-control-wiring') as typeof impo
   settingsFor: effectiveSettings, isCliEnabled: cli => !disabledHarnessIds().has(cli), mcpDir: sessionMcpDir,
   sessionsReady: () => sessionsReady, keptSessionIds: () => keptSessionIds, isQuitting: () => appIsQuitting,
   ask: (channel, ...args) => present(getHandler(channel), `handler of ${channel}`).fn(null, ...args), activity: () => activity, taskManager, places, mainWindow: () => mainWindow, notices: () => sessionNotices.snapshot(), alerts: () => sessionAlerts.snapshot(), ipcMain, isLooking, inOwnWindow: id => !!sessionWindows.windowFor(id), hasPendingDiff: id => listPendingDiffs().some(diff => diff.sessionId === id),
-  notify: (id, sent) => userNotifications.send(id, sent), createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
+  notify: (id, sent) => userNotifications.send(id, sent), devices: agentSends, createWorktree: (projectId, spec) => createProjectWorktree(projectId, spec),
   claudeConfigFiles: () => claudeConfigFiles(), copyIncludesDecision: (...args) => claudeTrust.copyIncludesDecision(...args),
   async readMessages(sessionId, count, fold) {
     const row = getCachedSession(sessionId);

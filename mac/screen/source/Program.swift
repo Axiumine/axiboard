@@ -15,8 +15,11 @@ import AppKit
     /// What waits its turn: only who asks without end has more.
     private static let mostWaiting = 64
     private static let lookEvery: TimeInterval = 1
-    /// While the hands have a permit.
+    /// While the hands have a permit, or something they let go of is still down.
     private static let feelEvery: TimeInterval = 0.02
+    /// As it ends, and in microseconds.
+    private static let looksAtEnd = 20
+    private static let lookAtEndEvery: UInt32 = 10_000
     /// It ends by then, whatever holds it up.
     private nonisolated static let endWithin: TimeInterval = 1
 
@@ -40,7 +43,12 @@ import AppKit
         desk = Desk(sight: screen, key: Password(), hands: hands, privateApps: limits.privateApps, commander: commander, now: now, changed: { [sign] in sign.seen = $0 })
         (self.channel, self.hands) = (channel, hands)
         super.init()
-        ending.letGo = { hands.end() }
+        ending.letGo = {
+            hands.end()
+            // The system may say a moment later that it is up.
+            for _ in 0..<Self.looksAtEnd where hands.isHolding { usleep(Self.lookAtEndEvery) }
+            return !hands.isHolding
+        }
         sign.stop = { [weak self] in self?.end() }
         sign.check = { [desk] in desk.forgetOld() }
         for name in [SIGTERM, SIGINT, SIGHUP] {
@@ -101,7 +109,7 @@ import AppKit
     }
 
     private func lookIfUnlocked() { looking = timer(looking, every: Self.lookEvery, while: desk.isUnlocked) { [weak self] in self?.look() } }
-    private func feelIfAllowed() { feeling = timer(feeling, every: Self.feelEvery, while: hands.hasPermit) { [weak self] in self?.feel() } }
+    private func feelIfAllowed() { feeling = timer(feeling, every: Self.feelEvery, while: hands.hasPermit || hands.isHolding) { [weak self] in self?.feel() } }
 
     private func timer(_ now: Timer?, every seconds: TimeInterval, while isNeeded: Bool, _ look: @escaping @MainActor () -> Void) -> Timer? {
         guard isNeeded else {
@@ -129,15 +137,17 @@ import AppKit
 
     /// The end of the program, wherever it comes from: first what is down is let go of.
     private final class Ending: @unchecked Sendable {
-        var letGo: @MainActor () -> Void = {}
+        /// Something may still be down: the app then has another one let go of it.
+        private static let held: Int32 = 6
+
+        /// Answers whether all is up.
+        var letGo: @MainActor () -> Bool = { true }
 
         func now() {
             DispatchQueue.main.async { [self] in
-                MainActor.assumeIsolated(letGo)
-                exit(0)
+                exit(MainActor.assumeIsolated(letGo) ? 0 : Self.held)
             }
-            // Not 0: the app then has another one let go of what may still be down.
-            DispatchQueue.global().asyncAfter(deadline: .now() + Program.endWithin) { exit(6) }
+            DispatchQueue.global().asyncAfter(deadline: .now() + Program.endWithin) { exit(Self.held) }
         }
     }
 }

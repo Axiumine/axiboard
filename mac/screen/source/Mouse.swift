@@ -62,15 +62,16 @@ import Carbon
 
     /// The bar of the menus is a window of the system's, and each menu in it is of the program that has the bar now.
     private func menu(_ window: ScreenWindow, _ at: Place, among all: [ScreenWindow]) -> ScreenWindow {
-        if window.bundle != nil { return isSystemMenuOpen(window.pid) ? Self.systemMenu(window) : window }
+        if window.bundle != nil { return Element.program(window.pid).maySystemMenuBeOpen ? Self.systemMenu(window) : window }
         guard let item = Element.system.at(at), item.text(kAXRoleAttribute) == kAXMenuBarItemRole, let pid = item.pid, pid == NSWorkspace.shared.menuBarOwningApplication?.processIdentifier,
               let program = all.first(where: { $0.pid == pid }) else { return window }
         let own = ScreenWindow(id: window.id, app: program.app, bundle: program.bundle, title: nil, pid: pid, area: window.area, isPlain: false)
-        return Element.program(pid).systemMenu == item ? Self.systemMenu(own) : own
+        // One that does not say which is its first may have it there.
+        let first = Element.program(pid).systemMenu
+        return first == nil || first == item ? Self.systemMenu(own) : own
     }
 
     /// The first menu of every program is not its own: it restarts the Mac, ends other programs and opens the settings.
-    private func isSystemMenuOpen(_ pid: Int32) -> Bool { Element.program(pid).systemMenu?[kAXSelectedAttribute] as? Bool == true }
     private static func systemMenu(_ of: ScreenWindow) -> ScreenWindow { ScreenWindow(id: of.id, app: "System Settings", bundle: "com.apple.systempreferences", title: nil, pid: of.pid, area: of.area, isPlain: false) }
 
     /// What lies over the middle of it and is no window of a program, such as what opens programs, may take the keys first. An open menu has them too.
@@ -80,7 +81,7 @@ import Carbon
         guard let program = Element.system.other(kAXFocusedApplicationAttribute), let pid = program.pid else { return nil }
         focused = program.other(kAXFocusedUIElementAttribute)
         guard let number = focused?.window ?? program.other(kAXFocusedWindowAttribute)?.window, let window = all.first(where: { $0.id == number && $0.pid == pid }) else { return nil }
-        if all.contains(where: { $0.pid == pid && !$0.isPlain }), isSystemMenuOpen(pid) { return Self.systemMenu(window) }
+        if all.contains(where: { $0.pid == pid && !$0.isPlain }), program.maySystemMenuBeOpen { return Self.systemMenu(window) }
         let over = under(Place(x: window.area.x + window.area.width / 2, y: window.area.y + window.area.height / 2), among: all)
         return over.flatMap { $0.isPlain || $0.pid == pid ? nil : $0 } ?? window
     }
@@ -119,7 +120,7 @@ import Carbon
         let isTyped = place == nil && isSecret
         return await Task.detached {
             guard let element = place.map({ Element.system.at($0) }) ?? Element.system.other(kAXFocusedUIElementAttribute), let thing = Things.thing(of: element) else { return nil }
-            return Found(thing: isTyped ? Thing(name: thing.name, role: thing.role, isPassword: true) : thing, window: element.window, pid: element.pid)
+            return Found(thing: isTyped ? Thing(name: thing.name, role: thing.role, isPassword: true, isFolder: thing.isFolder) : thing, window: element.window, pid: element.pid)
         }.value
     }
 
@@ -184,13 +185,24 @@ import Carbon
         }
     }
 
-    /// What is down for the programs and not on the user's own mouse and keyboard.
-    func letGoOfAll() {
-        for (button, native) in [(Button.left, CGMouseButton.left), (.right, .right)] where isLeft({ CGEventSource.buttonState($0, button: native) }) { press(button, false, at: pointer, time: 1) }
-        for code in UInt16(0)...127 where isLeft({ CGEventSource.keyState($0, key: code) }) { key(code, false, with: []) }
+    func letGoOfAll() -> Bool {
+        let buttons = [Button.left, .right].filter { isDown(.button($0)) }
+        let codes = (UInt16(0)...127).filter { isDown(.key($0)) }
+        for button in buttons { press(button, false, at: pointer, time: 1) }
+        for code in codes { key(code, false, with: []) }
+        return buttons.isEmpty && codes.isEmpty
     }
 
-    private func isLeft(_ isDown: (CGEventSourceStateID) -> Bool) -> Bool { isDown(.combinedSessionState) && !isDown(.hidSystemState) }
+    /// Down for the programs, and not on the user's own mouse and keyboard.
+    func isDown(_ what: Pressed) -> Bool {
+        let isDown = { (state: CGEventSourceStateID) in
+            switch what {
+            case .button(let button): CGEventSource.buttonState(state, button: button == .left ? .left : .right)
+            case .key(let code): CGEventSource.keyState(state, key: code)
+            }
+        }
+        return isDown(.combinedSessionState) && !isDown(.hidSystemState)
+    }
 
     /// Nothing is under it but what it says, whatever the user holds.
     private func post(_ event: CGEvent?, _ flags: CGEventFlags = []) {

@@ -112,4 +112,6 @@ struct Thing: Encodable, Equatable {
     let name: String
     let role: String
     let isPassword: Bool
+    /// Left out unless it is surely one: what is opened otherwise may be a program.
+    var isFolder: Bool?
 }

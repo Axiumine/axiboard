@@ -40,13 +40,30 @@ struct Element: @unchecked Sendable, Equatable {
         return windowNumber(of: element, &number) == .success && number != 0 ? String(number) : nil
     }
 
-    subscript(_ name: String) -> CFTypeRef? {
+    private struct Silent: Error {}
+
+    /// Nil when it has none; throws when it does not say.
+    private func told(_ name: String) throws -> CFTypeRef? {
         var value: CFTypeRef?
-        return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
+        switch AXUIElementCopyAttributeValue(element, name as CFString, &value) {
+        case .success: return value
+        case .noValue, .attributeUnsupported: return nil
+        default: throw Silent()
+        }
     }
+
+    subscript(_ name: String) -> CFTypeRef? { (try? told(name)) ?? nil }
 
     /// The menu with the sign of the Mac, which every program has as its first.
     var systemMenu: Element? { other(kAXMenuBarAttribute)?.others(kAXChildrenAttribute).first }
+
+    /// Of a program: only one that says it has no menus, or that the first is closed, does not have it open.
+    var maySystemMenuBeOpen: Bool {
+        do {
+            guard try told(kAXMenuBarAttribute) != nil else { return false }
+            return try systemMenu?.told(kAXSelectedAttribute) as? Bool ?? true
+        } catch { return true }
+    }
 
     static func == (one: Element, other: Element) -> Bool { CFEqual(one.element, other.element) }
 
@@ -74,6 +91,8 @@ enum Things {
         kAXButtonRole, kAXCheckBoxRole, kAXRadioButtonRole, kAXPopUpButtonRole, kAXMenuButtonRole, kAXMenuItemRole, kAXMenuBarItemRole, kAXTextFieldRole, kAXTextAreaRole, kAXComboBoxRole, kAXSliderRole,
         kAXDisclosureTriangleRole, kAXIncrementorRole, "AXLink", "AXSwitch", "AXCell",
     ]
+    /// What the Finder shows a file with. What holds them all is not among these: its address is that of the folder that is open, whatever is in it.
+    private static let ofOneFile: Set<String> = [kAXImageRole, kAXStaticTextRole, kAXTextFieldRole, kAXCellRole, kAXRowRole]
     private static let mostUp = 6
     private static let mostDown = 12
 
@@ -82,14 +101,25 @@ enum Things {
     static func thing(of found: Element) -> Thing? {
         var (at, up): (Element?, Int) = (found, 0)
         while let element = at, up < mostUp {
-            if let role = element.text(kAXRoleAttribute), whole.contains(role) { return told(element, role) }
+            if let role = element.text(kAXRoleAttribute), whole.contains(role) { return told(element, role, found) }
             (at, up) = (element.other(kAXParentAttribute), up + 1)
         }
-        return found.text(kAXRoleAttribute).flatMap { told(found, $0) }
+        return found.text(kAXRoleAttribute).flatMap { told(found, $0, found) }
     }
 
-    private static func told(_ element: Element, _ role: String) -> Thing {
-        Thing(name: name(of: element, role) ?? "", role: (role.hasPrefix("AX") ? String(role.dropFirst(2)) : role).lowercased(), isPassword: isForPassword(element))
+    /// Where the file is stays here: the app is told only that it is a folder.
+    private static func isFolder(_ found: Element) -> Bool {
+        guard let pid = found.pid, NSRunningApplication(processIdentifier: pid)?.bundleIdentifier == "com.apple.finder" else { return false }
+        var at: Element? = found
+        while let element = at, let role = element.text(kAXRoleAttribute), ofOneFile.contains(role) {
+            if let url = element[kAXURLAttribute] as? URL { return isSurelyFolder(url) }
+            at = element.other(kAXParentAttribute)
+        }
+        return false
+    }
+
+    private static func told(_ element: Element, _ role: String, _ found: Element) -> Thing {
+        Thing(name: name(of: element, role) ?? "", role: (role.hasPrefix("AX") ? String(role.dropFirst(2)) : role).lowercased(), isPassword: isForPassword(element), isFolder: isFolder(found) ? true : nil)
     }
 
     /// Never what is written in a field, which is the user's.

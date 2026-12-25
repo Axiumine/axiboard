@@ -107,9 +107,9 @@ test('it moves and types nothing without the permission of macOS and the yes of 
   const by = new Map(answers.map(({ id, ...answer }) => [id, answer]));
   assert.deepEqual(by.get(2), { ok: false, why: 'no-accessibility' });
   assert.deepEqual(by.get(3), { ok: true, act: { done: false, why: 'stopped', did: 0 } });
-  for (const id of [4, 7, 9, 10]) assert.deepEqual(by.get(id), { ok: true }, String(id));
-  // Only the first thing that is asked may be that.
-  assert.deepEqual(by.get(5), { ok: false, why: 'not-allowed' });
+  for (const id of [4, 7, 9]) assert.deepEqual(by.get(id), { ok: true }, String(id));
+  // Only the first thing that is asked may be that, and it says when it could not.
+  assert.deepEqual([by.get(10), by.get(5)], [{ ok: false, why: 'no-accessibility' }, { ok: false, why: 'not-allowed' }]);
   assert.equal(typeof by.get(6).copies, 'number');
   const { target } = by.get(8);
   assert.match(target.id, /^\d+$/);

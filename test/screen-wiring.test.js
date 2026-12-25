@@ -269,7 +269,7 @@ test('on a Mac no session is told of it: there are no eyes in the app', () => {
 test('on a Mac the program that sees does it, and the user ending it there ends all of it', async () => {
   const told = { ...FIREFOX, isPlain: true, isOurs: false };
   const mac = fakeMacProgram(({ do: asked }) => ({ 'windows': { windows: [told] }, 'look': { width: 800, height: 600, body: Buffer.alloc(800 * 600 * 4) } })[asked] ?? {});
-  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   const shot = await app.draw();
   assert.deepEqual([app.forked, mac.started.length], [[], 1]);
   mac.started[0].say({ id: 0, ok: true, event: 'stopped' });
@@ -283,7 +283,7 @@ test('on a Mac the user who cancelled the unlocking twice is left alone until th
   let now = 0;
   t.mock.method(performance, 'now', () => now);
   const mac = fakeMacProgram(({ do: asked }) => ({ windows: { windows: [{ ...FIREFOX, isPlain: true, isOurs: false }] }, unlock: { why: 'not-unlocked' } })[asked] ?? {});
-  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   for (let turn = 0; turn < 2; turn += 1) {
     const { error, asked } = await app.call('look_at_screen', {});
     assert.match(error, /did not unlock it/);
@@ -302,7 +302,7 @@ test('on a Mac the user who cancelled the unlocking twice is left alone until th
 
 test('on a Mac turning it off ends the program that was unlocked: on again, the user unlocks it again', async () => {
   const mac = fakeMacProgram(({ do: asked }) => ({ 'windows': { windows: [{ ...FIREFOX, isPlain: true, isOurs: false }] }, 'look': { width: 800, height: 600, body: Buffer.alloc(800 * 600 * 4) } })[asked] ?? {});
-  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   const unlocks = () => mac.asked.filter(command => command.do === 'unlock').length;
   await app.call('look_at_screen', {});
   app.held.get('Control+Shift+Backspace')();
@@ -323,7 +323,7 @@ test('a session that changes its id while the Mac asks leaves no yes behind when
     if (asked === 'unlock') app.tell('session-forked', 's1', 's2');
     return ({ windows: { windows: [{ ...FIREFOX, isPlain: true, isOurs: false }] }, unlock: { why: 'not-unlocked' } })[asked] ?? {};
   });
-  app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  app = world({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   assert.match((await app.call('look_at_screen', {})).error, /did not unlock it/);
   assert.deepEqual([app.screen.isOpenTo('s1'), app.screen.isOpenTo('s2')], [false, false]);
 });

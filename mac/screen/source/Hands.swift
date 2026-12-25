@@ -12,6 +12,9 @@
 
 import Foundation
 
+/// What the hands hold down.
+enum Pressed: Equatable { case button(Button), key(UInt16) }
+
 /// The mouse and the keyboard, as the system gives them.
 @MainActor protocol Touch: AnyObject {
     /// The user let this program use them.
@@ -50,8 +53,10 @@ import Foundation
     func thing(at place: Place?) async -> Found?
     /// How often something was copied: never what.
     var copies: Int { get }
-    /// Lets go of what a program like this one left down as it died.
-    func letGoOfAll()
+    /// It is down for the programs, and it is not the user who holds it.
+    func isDown(_ what: Pressed) -> Bool
+    /// Lets go of what a program like this one left down as it died; true once nothing is.
+    func letGoOfAll() -> Bool
 }
 
 /// What was read, and where: nil for a window that the system does not tell, as of a menu.
@@ -75,6 +80,12 @@ struct Limits {
     /// It says that somebody is there once in this time, however much the mouse moves.
     static let tellEvery: TimeInterval = 0.1
     private static let heldFor: TimeInterval = 1
+    /// After somebody was at the mouse or the keyboard, an act that was on its way is not begun for this long.
+    private static let stillFor: TimeInterval = 0.3
+    /// The system may say a moment later that a thing is up; after this it is not.
+    private static let upWithin: TimeInterval = 0.2
+    /// The same for what another program left down.
+    private static let allUpWithin: TimeInterval = 1
     private static let dragSteps = 14
 
     /// What a program needs to see where the mouse is, how long a click lasts, and how long before the second, in seconds.
@@ -114,10 +125,13 @@ struct Limits {
     /// The last act that was asked for, until it is over, and the count of ends as it was.
     private var going: (task: Task<Outcome, Never>, ends: Int)?
     /// Only the first thing that is asked may be to let go of what was left down: it is for a program like this one that died.
-    private var mayLetGo = true
+    private(set) var mayLetGo = true
     private var toldAt = -TimeInterval.infinity
-    /// What lets go of what is down now, at a place when it is a button.
-    private var down: ((Place?) -> Void)?
+    private var touchedAt = -TimeInterval.infinity
+    /// What is down now, and what lets go of it, at a place when it is a button.
+    private var down: (what: Pressed, up: (Place?) -> Void)?
+    /// What was let go of last, and where: it may not have gone up.
+    private var late: (what: Pressed, up: (Place?) -> Void, at: Place?)?
     /// Where a button that is down may be let go of, the best first.
     private var safe: [Place] = []
     /// The act that is being done: how much of it is, until when it may go on, and the count of ends as it was asked for.
@@ -143,6 +157,7 @@ struct Limits {
         guard deps.touch.watch() else { throw Refusal.failed }
         // What came before nobody asked for.
         _ = deps.touch.touches()
+        touchedAt = -.infinity
         permit = Permit(apps: apps, until: deps.now() + min(seconds, Self.mostSeconds))
         deps.changed(apps)
     }
@@ -162,13 +177,20 @@ struct Limits {
         isUnlocked = false
     }
 
-    /// Looked at now and then while there is a permit: its time, and whoever is at the mouse. An act looks for itself.
+    /// Looked at now and then while there is a permit, or something is down: its time, and whoever is at the mouse. An act looks for itself.
     func look() {
+        if going == nil { letGoAgain() }
         guard let permit else { return }
         if deps.now() > permit.until { end() }
-        guard going == nil, deps.touch.touches() > 0, deps.now() >= toldAt + Self.tellEvery else { return }
+        guard going == nil, isTouched(), deps.now() >= toldAt + Self.tellEvery else { return }
         toldAt = deps.now()
         deps.touched()
+    }
+
+    private func isTouched() -> Bool {
+        guard deps.touch.touches() > 0 else { return false }
+        touchedAt = deps.now()
+        return true
     }
 
     // --- What is where ---
@@ -178,10 +200,14 @@ struct Limits {
     func front() -> ScreenWindow? { deps.touch.front() }
     var copies: Int { deps.touch.copies }
 
-    func letGoOfAll() throws {
-        guard mayLetGo else { throw Refusal.notAllowed }
+    func letGoOfAll() async throws {
         // Without the permission it could do nothing but have the system ask for it.
-        if mayAct { deps.touch.letGoOfAll() }
+        guard mayAct else { throw Refusal.noAccessibility }
+        let until = deps.now() + Self.allUpWithin
+        while !deps.touch.letGoOfAll() {
+            guard deps.now() < until else { throw Refusal.failed }
+            await deps.pause(Wait.held)
+        }
     }
 
     /// Something was asked of the hands.
@@ -235,9 +261,11 @@ struct Limits {
             try await mayStart(what)
             try await go(what)
             letGo()
-            return Outcome()
+            // What it dragged or typed is not where it should be while something is down.
+            return await isAllUp() ? Outcome() : Outcome(done: false, why: .failed, did: act.did)
         } catch {
             dropBack()
+            _ = await isAllUp()
             let cut = error as? Cut ?? Cut(why: .failed)
             return Outcome(done: false, why: cut.why, did: act.did, app: cut.app, never: cut.never)
         }
@@ -247,6 +275,8 @@ struct Limits {
         try checkUser()
         guard what.isAllowed(by: deps.limits.keys) else { throw Cut(why: .failed) }
         guard permit?.apps.contains(act.on.app) == true else { throw Cut(why: .other, app: act.on.app) }
+        if deps.now() < touchedAt + Self.stillFor { throw Cut(why: .user) }
+        guard await isAllUp() else { throw Cut(why: .failed) }
         // What the user holds down would change what this does.
         let since = deps.now()
         while deps.touch.isHeld {
@@ -268,6 +298,7 @@ struct Limits {
 
     private func click(_ at: Place, _ button: Button, _ times: Int) async throws {
         try await move(to: at)
+        try await checkPassword(at)
         for time in 1...times {
             if time > 1 { try await pause(Wait.again) }
             try aim(at)
@@ -279,6 +310,7 @@ struct Limits {
 
     private func drag(_ from: Place, _ to: Place) async throws {
         try await move(to: from)
+        for at in [from, to] { try await checkPassword(at) }
         try aim(from)
         hold(.left, at: from, time: 1)
         for step in 1...Self.dragSteps {
@@ -332,7 +364,7 @@ struct Limits {
     private func keys(_ held: [Modifier], _ key: String) async throws {
         try checkKeys()
         guard let code = deps.touch.code(of: key, with: held) else { throw Cut(why: .failed) }
-        (down, safe) = ({ [touch = deps.touch] _ in touch.key(code, false, with: held) }, [])
+        (down, safe) = ((.key(code), { [touch = deps.touch] _ in touch.key(code, false, with: held) }), [])
         deps.touch.key(code, true, with: held)
         act.did += 1
         try await pause(Wait.down)
@@ -345,15 +377,38 @@ struct Limits {
     }
 
     private func hold(_ button: Button, at: Place, time: Int) {
-        (down, safe) = ({ [touch = deps.touch] back in touch.press(button, false, at: back ?? touch.pointer, time: time) }, [at])
+        (down, safe) = ((.button(button), { [touch = deps.touch] back in touch.press(button, false, at: back ?? touch.pointer, time: time) }), [at])
         deps.touch.press(button, true, at: at, time: time)
         act.did += 1
     }
 
     private func letGo(at place: Place? = nil) {
-        let up = down
-        down = nil
-        up?(place)
+        guard let held = down else { return }
+        (down, late) = (nil, (held.what, held.up, place))
+        held.up(place)
+    }
+
+    /// Something that was let go of has not gone up.
+    var isHolding: Bool { late.map { deps.touch.isDown($0.what) } == true }
+
+    /// The system may not have heard of it, as while the screen is locked. A button waits until the window it was for is there again: elsewhere it would drop something.
+    private func letGoAgain() {
+        guard let held = late else { return }
+        guard isHolding else {
+            late = nil
+            return
+        }
+        if case .button = held.what, deps.touch.under(held.at ?? deps.touch.pointer).map(isMeant) != true { return }
+        held.up(held.at)
+    }
+
+    private func isAllUp() async -> Bool {
+        let until = deps.now() + Self.upWithin
+        while isHolding, deps.now() < until {
+            await deps.pause(Wait.held)
+            letGoAgain()
+        }
+        return !isHolding
     }
 
     // --- The checks, before each thing ---
@@ -367,6 +422,10 @@ struct Limits {
     private func checkKeys() throws {
         try check(deps.touch.front())
         if deps.touch.isSecret { throw Cut(why: .never, app: act.on.app, never: .asks) }
+    }
+
+    private func checkPassword(_ at: Place) async throws {
+        if await thing(at: at)?.isPassword == true { throw Cut(why: .never, app: act.on.app, never: .asks) }
     }
 
     private func check(_ window: ScreenWindow?) throws {
@@ -386,7 +445,7 @@ struct Limits {
 
     private func checkUser() throws {
         guard act.ends == ends, let permit, deps.now() <= permit.until, !deps.isAway() else { throw Cut(why: .stopped) }
-        if deps.touch.touches() > 0 { throw Cut(why: .user) }
+        if isTouched() { throw Cut(why: .user) }
         if deps.now() > act.until { throw Cut(why: .failed) }
     }
 }

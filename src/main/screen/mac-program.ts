@@ -21,6 +21,7 @@ import type { HandAct } from '../hands/acts';
 import type { Permit } from '../hands/hands';
 import type { On } from '../hands/performer';
 import type { Point } from './coordinates';
+import { isDebugged } from './debugged';
 import { FrameReader, frameFor, type Frame } from './mac-frames';
 
 const VERSION = 1;
@@ -28,6 +29,8 @@ const VERSION = 1;
 const OLDEST_KERNEL = 23;
 export const HELLO_MS = 20_000;
 export const ANSWER_MS = 10_000;
+/** It ended with something down that would not go up. */
+export const HELD = 6;
 /** It ends by itself within a second, whatever holds it up. */
 export const END_MS = 1500;
 
@@ -75,18 +78,20 @@ export function startProgram(file: string, env: NodeJS.ProcessEnv = process.env)
 }
 
 interface Host { execPath: string; release: string; exists: (file: string) => boolean }
-export interface MacProgramFound { name: string; start: () => ProgramChild }
+export interface MacProgramFound { name: string; start: () => ProgramChild; isDebugged: () => boolean }
 
 /** The program in the packed app that runs: its name in the settings of macOS, and how it starts; null where there is none. */
 export function foundProgram({ execPath, release, exists }: Host = { execPath: process.execPath, release: os.release(), exists: fs.existsSync }): MacProgramFound | null {
   const name = `${path.basename(execPath)} Screen`;
   const file = path.join(path.dirname(path.dirname(execPath)), 'Helpers', `${name}.app`, 'Contents', 'MacOS', 'axiboard-screen');
-  return Number.parseInt(release, 10) >= OLDEST_KERNEL && exists(file) ? { name, start: () => startProgram(file) } : null;
+  return Number.parseInt(release, 10) >= OLDEST_KERNEL && exists(file) ? { name, start: () => startProgram(file), isDebugged } : null;
 }
 
-interface Question { answer: (answer: MacAnswer) => void; fail: (err: NotDone) => void; timer: NodeJS.Timeout; isAct: boolean }
+interface Question { answer: (answer: MacAnswer) => void; fail: (err: NotDone) => void; timer: NodeJS.Timeout; does: string }
 interface Running {
   child: ProgramChild;
+  /** Its exit code; null when it was ended by force, or cannot be spoken to. */
+  ended: Promise<number | null>;
   asked: Map<number, Question>;
   last: number;
   greeted: Promise<unknown>;
@@ -94,6 +99,7 @@ interface Running {
   unlocking: Promise<unknown>;
   isUnlocked: boolean;
   isUnlockedToAct: boolean;
+  hasActed: boolean;
   /** It was in the middle of an act when it was last heard of. */
   mayHold: boolean;
   /** Set once it was told to end. */
@@ -105,13 +111,17 @@ interface MacProgramDeps {
   stopped: () => void;
   /** Somebody is at the mouse or the keyboard while it may use them. */
   touched: () => void;
+  /** Nothing is unlocked, and no hands begin, while this says so (debugged.ts). */
+  isDebugged: () => boolean;
 }
 
-const isUnlock = (command: { do: string }): boolean => command.do === 'unlock' || command.do === 'unlock-hands';
+const isUnlock = (does: string): boolean => does === 'unlock' || does === 'unlock-hands';
 
 export class MacProgram {
   private readonly deps: MacProgramDeps;
   private running: Running | null = null;
+  /** Whether what one that is gone had down is up again. */
+  private rescue = Promise.resolve(true);
 
   constructor(deps: MacProgramDeps) {
     this.deps = deps;
@@ -122,11 +132,16 @@ export class MacProgram {
    * system that the user leaves open is a no of theirs.
    */
   async ask(command: MacCommand, within = ANSWER_MS): Promise<MacAnswer> {
+    if ((isUnlock(command.do) || command.do === 'begin') && this.isDebugged) throw new NotDone('debugged');
     const running = this.running ?? this.start();
     await running.greeted;
-    if (isUnlock(command)) return this.unlock(running, command, within);
+    if (isUnlock(command.do)) return this.unlock(running, command, within);
     await running.unlocking;
     return this.send(running, command, within);
+  }
+
+  get isDebugged(): boolean {
+    return this.deps.isDebugged();
   }
 
   /** Whether the user unlocked the one that runs, and nothing locked it since. */
@@ -137,6 +152,12 @@ export class MacProgram {
   /** The same for the mouse and the keyboard. */
   get isUnlockedToAct(): boolean {
     return this.running?.isUnlockedToAct === true;
+  }
+
+  /** Whether nothing that these programs pressed is down any more, as far as they can tell. After a no it is tried once more. */
+  async isAllUp(): Promise<boolean> {
+    if (!await this.rescue) this.rescue = this.letGo();
+    return this.rescue;
   }
 
   /** Nothing may be looked at any more, even while it waits for the password. */
@@ -159,19 +180,22 @@ export class MacProgram {
   }
 
   private unlock(running: Running, command: MacCommand, within: number): Promise<MacAnswer> {
-    const unlocked = running.unlocking.then(() => this.send(running, command, within)).then((answer) => {
-      running.isUnlocked = true;
-      if (command.do === 'unlock-hands') running.isUnlockedToAct = true;
-      return answer;
-    });
+    const unlocked = running.unlocking.then(() => this.send(running, command, within));
     running.unlocking = unlocked.catch(() => { /* Whoever asked for it is told. */ });
     return unlocked;
   }
 
   private start(): Running {
-    const running: Running = { child: this.deps.start(), asked: new Map(), last: 0, greeted: Promise.resolve(), unlocking: Promise.resolve(), isUnlocked: false, isUnlockedToAct: false, mayHold: false };
+    const child = this.deps.start();
+    const running: Running = {
+      child, asked: new Map(), last: 0, greeted: Promise.resolve(), unlocking: Promise.resolve(),
+      ended: new Promise((resolve) => {
+        child.on('exit', resolve);
+        child.on('error', () => { resolve(null); });
+      }),
+      isUnlocked: false, isUnlockedToAct: false, hasActed: false, mayHold: false,
+    };
     this.running = running;
-    const { child } = running;
     const reader = new FrameReader();
     child.stdout.on('data', (piece) => { if (this.running === running) this.read(running, reader, piece); });
     // It has ended, as "exit" says.
@@ -195,10 +219,11 @@ export class MacProgram {
         return;
       }
       const late = (): void => {
-        fail(new NotDone(isUnlock(command) ? 'not-unlocked' : 'failed'));
+        fail(new NotDone(isUnlock(command.do) ? 'not-unlocked' : 'failed'));
         this.leave();
       };
-      running.asked.set(id, { answer, fail, timer: setTimeout(late, within), isAct: command.do === 'act' });
+      running.asked.set(id, { answer, fail, timer: setTimeout(late, within), does: command.do });
+      if (command.do === 'act') running.hasActed = true;
       running.child.stdin.write(frameFor({ id, ...command }));
     });
   }
@@ -224,28 +249,35 @@ export class MacProgram {
     if (!question) return;
     running.asked.delete(id);
     clearTimeout(question.timer);
-    if (fields.ok === true) question.answer({ fields, body });
-    else question.fail(new NotDone(typeof fields.why === 'string' ? fields.why : 'failed'));
+    if (fields.ok === true) {
+      // At once, and not when whoever asked hears of it: the end of it may come right behind.
+      if (isUnlock(question.does)) running.isUnlocked = true;
+      if (question.does === 'unlock-hands') running.isUnlockedToAct = true;
+      question.answer({ fields, body });
+    } else question.fail(new NotDone(typeof fields.why === 'string' ? fields.why : 'failed'));
   }
 
   private gone(running: Running, code: number | null): void {
     clearTimeout(running.ending);
     const wasLeft = this.running !== running;
     this.forget(running);
-    if (running.mayHold && code !== 0) this.letGo();
+    if (code === HELD && running.hasActed && !running.mayHold) this.rescue = this.letGo();
     // An act that failed with it says so itself.
     if (!wasLeft && running.isUnlocked && !running.mayHold) this.deps.stopped();
   }
 
   /** Of what one that is gone left down, by another that is started for this alone: it does it only as the first thing it is asked. */
-  private letGo(): void {
+  private letGo(): Promise<boolean> {
     const other = new MacProgram(this.deps);
-    other.ask({ do: 'let-go' }).catch(() => { /* There is nothing more to do. */ }).finally(() => { other.leave(); });
+    return other.ask({ do: 'let-go' }).then(() => true, () => false).finally(() => { other.leave(); });
   }
 
   private forget(running: Running): void {
     if (this.running === running) this.running = null;
-    running.mayHold ||= [...running.asked.values()].some(({ isAct }) => isAct);
+    if ([...running.asked.values()].some(({ does }) => does === 'act')) {
+      running.mayHold = true;
+      this.rescue = running.ended.then(code => code === 0 || this.letGo());
+    }
     for (const { fail, timer } of running.asked.values()) {
       clearTimeout(timer);
       fail(new NotDone('failed'));

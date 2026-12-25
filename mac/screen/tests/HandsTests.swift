@@ -34,7 +34,14 @@ let mail = part("2", "Mail")
     var isComposing = false
     var codes: [String: UInt16] = ["c": 8, "enter": 36, "escape": 53]
     var found: Found? = Found(thing: Thing(name: "Send", role: "button", isPassword: false), window: "1", pid: 50)
+    /// What is at each place, when it is not the same everywhere.
+    var foundAt: ((Place?) -> Found?)?
     var copies = 5
+    /// What is down, and how many times the system does not hear that it goes up.
+    var pressed: Pressed?
+    var loses = 0
+    /// How many times something is still down of a program that died.
+    var lefts = 0
     /// What happens after something was done, and as time goes by.
     var onDo: (String) -> Void = { _ in }
     var waits: (TimeInterval) -> Void = { _ in }
@@ -52,13 +59,17 @@ let mail = part("2", "Mail")
     func unwatch() { isWatching = false }
     func touches() -> Int { defer { theirs = 0 }; return theirs }
     func move(to at: Place, holding button: Button?) { pointer = at; did("\(button == nil ? "to" : "drag to") \(text(at))") }
-    func press(_ button: Button, _ isDown: Bool, at: Place, time: Int) { pointer = at; did("\(button.rawValue) \(isDown ? "down" : "up") \(text(at))\(time > 1 ? " again" : "")") }
+    private func goes(_ what: Pressed, _ isDown: Bool) {
+        if isDown { pressed = what } else if loses > 0 { loses -= 1 } else { pressed = nil }
+    }
+    func isDown(_ what: Pressed) -> Bool { pressed == what }
+    func press(_ button: Button, _ isDown: Bool, at: Place, time: Int) { goes(.button(button), isDown); pointer = at; did("\(button.rawValue) \(isDown ? "down" : "up") \(text(at))\(time > 1 ? " again" : "")") }
     func turn(down: Bool, at: Place) { did("wheel \(down ? "down" : "up") \(text(at))") }
     func code(of key: String, with held: [Modifier]) -> UInt16? { codes[key] }
-    func key(_ code: UInt16, _ isDown: Bool, with held: [Modifier]) { did("\((held.map(\.rawValue) + [String(code)]).joined(separator: "+")) \(isDown ? "down" : "up")") }
+    func key(_ code: UInt16, _ isDown: Bool, with held: [Modifier]) { goes(.key(code), isDown); did("\((held.map(\.rawValue) + [String(code)]).joined(separator: "+")) \(isDown ? "down" : "up")") }
     func letter(_ letter: Character) { did("\"\(letter)\"") }
-    func thing(at place: Place?) async -> Found? { did("look"); return found }
-    func letGoOfAll() { did("let go") }
+    func thing(at place: Place?) async -> Found? { onDo("look"); return foundAt.map { $0(place) } ?? found }
+    func letGoOfAll() -> Bool { did("let go"); defer { lefts -= 1 }; return lefts <= 0 }
 }
 
 extension World {
@@ -285,6 +296,48 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         same(await world.act(pressing("enter")), Outcome())
     }
 
+    await test("a place where a password is written is not clicked, nor dragged from or to, but the wheel turns over it") {
+        let password = Found(thing: Thing(name: "Password", role: "textfield", isPassword: true), window: "1", pid: 50)
+        for isThere in [{ $0?.x == 0 }, { $0?.x == 140 }] as [(Place?) -> Bool] {
+            let world = World()
+            await world.begin()
+            world.touch.foundAt = { isThere($0) ? password : nil }
+            same(await world.act(drag), ended(.never, app: "Numbers", never: .asks))
+            same(world.touch.log, ["to 0,0"])
+            same(await world.act(click), Outcome())
+        }
+        let world = World()
+        await world.begin()
+        world.touch.found = password
+        same(await world.act(click), ended(.never, app: "Numbers", never: .asks))
+        same(world.touch.log, ["to 10,20"])
+        same(await world.act(#"{"act":"scroll","at":{"x":5,"y":5},"by":1}"#), Outcome())
+    }
+
+    await test("an act that was on its way when somebody came to the mouse is not begun, and a moment later it is") {
+        let world = World()
+        await world.begin()
+        world.touch.theirs = 1
+        world.hands.look()
+        same(await world.act(click), ended(.user))
+        // Also when that was too soon after the last time to be told.
+        world.now += 0.05
+        world.touch.theirs = 1
+        world.hands.look()
+        same(world.touched, 1)
+        world.now += 0.28
+        same(await world.act(click), ended(.user))
+        same(world.touch.log, [])
+        world.now += 0.03
+        same(await world.act(click), Outcome())
+        // What came before a permit nobody asked for.
+        world.now += 1
+        world.touch.theirs = 1
+        world.hands.look()
+        await world.begin()
+        same(await world.act(click), Outcome())
+    }
+
     await test("somebody at the mouse, a stop, the lock, the time: each ends it, and says how far it came") {
         let ends: [((World) -> Void, Why)] = [
             ({ $0.touch.theirs = 1 }, .user), ({ $0.hands.end() }, .stopped), ({ $0.sight.isScreenLocked = true }, .stopped), ({ $0.now += 61 }, .stopped), ({ $0.now += 31 }, .failed),
@@ -420,6 +473,7 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         await world.begin()
         world.touch.onDo = { if $0 == "left down 10,20" || $0 == "36 down" { world.touch.theirs = 1 } }
         same(await world.act(click), ended(.user, 1))
+        world.now += 1
         same(await world.act(pressing("enter")), ended(.user, 1))
         same(world.touch.log, ["to 10,20", "left down 10,20", "left up 10,20", "36 down", "36 up"])
     }
@@ -440,11 +494,66 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         same(await prompt.why(#"{"id":2,"do":"let-go"}"#), .version)
         prompt.desk.greet(1)
         same(await prompt.why(#"{"id":2,"do":"let-go"}"#), nil)
+        // The app has to know when it could not: something is down that the user has to press themselves.
         let without = World()
         without.touch.mayAct = false
         _ = await without.ask(#"{"id":1,"do":"hello","version":1}"#)
-        same(await without.why(#"{"id":2,"do":"let-go"}"#), nil)
+        same(await without.why(#"{"id":2,"do":"let-go"}"#), .noAccessibility)
         same(other.touch.log + without.touch.log, [])
+        for (lefts, why) in [(3, nil), (1000, .failed)] as [(Int, Refusal?)] {
+            let slow = World()
+            slow.touch.lefts = lefts
+            _ = await slow.ask(#"{"id":1,"do":"hello","version":1}"#)
+            same(await slow.why(#"{"id":2,"do":"let-go"}"#), why)
+        }
+    }
+
+    await test("what the system did not hear go up is let go of again, and an act is done only then") {
+        for act in [click, pressing("enter")] {
+            let world = World()
+            await world.begin()
+            world.touch.loses = 1
+            same(await world.act(act), Outcome())
+            same(world.touch.pressed, nil)
+            world.touch.loses = 1000
+            same(await world.act(act), ended(.failed, 1))
+            // Nothing else is done with it down, and it is let go of as soon as it can be, also without a permit.
+            let before = world.touch.log.filter { !$0.contains("up") }
+            same(await world.act(typing("a")), ended(.failed))
+            same(world.touch.log.filter { !$0.contains("up") }, before)
+            world.hands.end()
+            same(world.hands.isHolding, true)
+            world.touch.loses = 0
+            world.hands.look()
+            same(world.hands.isHolding, false)
+            same(world.touch.pressed, nil)
+            await world.begin()
+            same(await world.act(typing("a")), Outcome())
+        }
+    }
+
+    await test("a button that goes up late drops nothing in another window: it waits for its own") {
+        let world = World()
+        await world.begin()
+        world.touch.loses = 1
+        world.touch.onDo = { if $0 == "left up 140,0" { world.touch.at = { _ in mail } } }
+        same(await world.act(drag), ended(.failed, 1))
+        world.hands.look()
+        same(world.touch.log.last, "left up 140,0")
+        same(world.touch.log.filter { $0.contains("up") }.count, 1)
+        world.touch.at = { _ in numbers }
+        world.hands.look()
+        same(world.touch.log.filter { $0.contains("up") }.count, 2)
+        same(world.touch.pressed, nil)
+    }
+
+    await test("what was cut short is told as it was, also when it goes up late") {
+        let world = World()
+        await world.begin()
+        world.touch.loses = 1
+        world.touch.onDo = { if $0 == "drag to 50,0" { world.touch.theirs = 1 } }
+        same(await world.act(drag), ended(.user, 1))
+        same(world.touch.pressed, nil)
     }
 }
 
@@ -488,6 +597,30 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
 }
 
 @MainActor private func testWhatIsTold() async {
+    await test("a folder is surely one only when it is there, and opens nothing but itself") {
+        let files = FileManager.default
+        let base = files.temporaryDirectory.appendingPathComponent("axiboard-folders-\(getpid())")
+        defer { try? files.removeItem(at: base) }
+        for name in ["plain", "with.dot", "Program.app", "Some.bundle"] { try files.createDirectory(at: base.appendingPathComponent(name), withIntermediateDirectories: true) }
+        try Data().write(to: base.appendingPathComponent("file"))
+        try files.createSymbolicLink(at: base.appendingPathComponent("link"), withDestinationURL: base.appendingPathComponent("plain"))
+        let alias = try base.appendingPathComponent("plain").bookmarkData(options: .suitableForBookmarkFile, includingResourceValuesForKeys: nil, relativeTo: nil)
+        try URL.writeBookmarkData(alias, to: base.appendingPathComponent("alias"))
+        for (name, isFolder) in [("plain", true), ("with.dot", true), ("Program.app", false), ("Some.bundle", false), ("file", false), ("link", false), ("alias", false), ("gone", false)] {
+            same(isSurelyFolder(base.appendingPathComponent(name)), isFolder)
+        }
+        same(isSurelyFolder(URL(string: "https://example.com/plain/")!), false)
+    }
+
+    await test("only what is surely a folder is told as one, and never where it is") {
+        let world = World()
+        await world.begin()
+        for (isFolder, told) in [(true, #"{"id":2,"ok":true,"thing":{"isFolder":true,"isPassword":false,"name":"Bills","role":"image"}}"#), (nil, #"{"id":2,"ok":true,"thing":{"isPassword":false,"name":"Bills","role":"image"}}"#)] as [(Bool?, String)] {
+            world.touch.found = Found(thing: Thing(name: "Bills", role: "image", isPassword: false, isFolder: isFolder), window: "1", pid: 50)
+            same(String(decoding: await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).head, as: UTF8.self), told)
+        }
+    }
+
     await test("whose a window is is told without its title, and what is there only of what may be used") {
         let world = World()
         _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)

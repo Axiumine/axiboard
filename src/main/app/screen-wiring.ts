@@ -175,8 +175,8 @@ class ScreenAccess {
   private ofThisMac(): ScreenAccess['mac'] {
     const { platform, macProgram = platform === 'darwin' ? foundProgram() : null } = this.deps;
     if (!macProgram) return null;
-    const { name, start } = macProgram;
-    const program = new MacProgram({ start, stopped: this.stop, touched: () => { this.touched(); } });
+    const { name, start, isDebugged } = macProgram;
+    const program = new MacProgram({ start, isDebugged, stopped: this.stop, touched: () => { this.touched(); } });
     return { program, name, hands: new MacHands({ program, name }) };
   }
 

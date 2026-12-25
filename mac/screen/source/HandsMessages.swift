@@ -81,7 +81,12 @@ extension Hands {
             case .front: answer.target = front().map(ToldTarget.init)
             case .raise(let window): try raise(window, among: windows())
             case .copies: answer.copies = copies
-            case .letGo: try letGoOfAll()
+            case .letGo:
+                guard mayLetGo else { throw Refusal.notAllowed }
+                return Task { [answer] in
+                    do { try await letGoOfAll() } catch { return Answer(id: id, why: error as? Refusal ?? .failed) }
+                    return answer
+                }
             }
         } catch { answer = Answer(id: id, why: error as? Refusal ?? .failed) }
         return Task { [answer] in answer }

@@ -12,6 +12,7 @@ import type { NativeImage } from 'electron';
 import { isList, isRecord } from '../../common/unknown-values';
 import { refuse } from '../session-control-messages';
 import { windowUnder, type Area, type Point, type Size } from './coordinates';
+import { DEBUGGED } from './debugged';
 import type { Eyes, Picture, SeenDisplay, SeenWindow, Wanted } from './eyes';
 import { haveTurnedOn, missingFor, turnOn } from './mac-permissions';
 import { whyOf, type MacAnswer, type MacCommand, type MacProgram } from './mac-program';
@@ -29,6 +30,7 @@ const WHY: Partial<Record<string, string>> = {
   'screen-locked': 'The screen is locked, so nothing was looked at.',
   'not-allowed': 'The yes of the user has ended, so nothing was looked at. To look again, call look_at_screen.',
   'private': 'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.',
+  'debugged': DEBUGGED,
   'often': 'This was asked too often. Wait a minute.',
 };
 const FAILED = 'Axiboard could not look at the screen.';
@@ -36,7 +38,7 @@ const RESTS = 'The user cancelled the unlocking of the screen a moment ago. Wait
 const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was looked at.';
 
 interface MacEyesDeps {
-  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct'>;
+  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct' | 'isDebugged'>;
   nativeImage: { createFromBitmap(pixels: Buffer, size: Size): NativeImage };
   /** What the program is called in the settings of macOS. */
   name: string;
@@ -67,6 +69,7 @@ export class MacEyes implements Eyes {
   }
 
   unlockCode(isToAct: boolean): string | null {
+    if (this.deps.program.isDebugged) refuse(DEBUGGED);
     if (this.isUnlocked(isToAct)) return null;
     if (this.refusedAt !== null && this.now() < this.refusedAt + REST_AFTER_NO_MS) refuse(RESTS);
     return newCode();

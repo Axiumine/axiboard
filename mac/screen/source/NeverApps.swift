@@ -51,3 +51,9 @@ func canRunCommands(_ info: [String: Any]) -> Bool {
     let types = info["CFBundleDocumentTypes"] as? [[String: Any]] ?? []
     return info["LSApplicationCategoryType"] as? String == "public.app-category.developer-tools" || types.contains { $0["CFBundleTypeRole"] as? String == "Shell" }
 }
+
+/// It is there, and opens nothing but itself: no program or other package, which is a folder too. What leads elsewhere, such as an alias, is none for the system.
+func isSurelyFolder(_ url: URL) -> Bool {
+    let about = try? url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+    return about?.isDirectory == true && about?.isPackage == false
+}

@@ -8,6 +8,7 @@
 
 import { fieldsOf, isRecord } from '../../common/unknown-values';
 import type { Point } from '../screen/coordinates';
+import { DEBUGGED } from '../screen/debugged';
 import { missingFor, turnOn } from '../screen/mac-permissions';
 import { ANSWER_MS, whyOf, type MacAnswer, type MacCommand, type MacProgram } from '../screen/mac-program';
 import { CANCELLED, refuse } from '../session-control-messages';
@@ -21,9 +22,11 @@ import { MOST_MS, type Done, type On, type Why } from './performer';
 const ACT_MS = MOST_MS + 2 * ANSWER_MS;
 
 const FAILED = 'Axiboard could not use the mouse and the keyboard.';
+const STILL_DOWN = 'A key or the mouse button may still be down. Press and release it, then try again.';
 const WHY = new Map<string, string>([
   ['screen-locked', 'The screen is locked, so nothing was done.'],
   ['not-unlocked', 'It was locked again meanwhile, so nothing was done.'],
+  ['debugged', DEBUGGED],
   ['not-allowed', 'It is an app that Axiboard never uses, or that you did not let it use.'],
 ]);
 
@@ -47,10 +50,11 @@ function targetOf(told: unknown): Target | null {
   return { id, app, title: '', pid, ...(isMenu === true ? { isMenu } : {}) };
 }
 
-const isThing = (told: unknown): told is Thing => isRecord(told) && typeof told.name === 'string' && typeof told.role === 'string' && typeof told.isPassword === 'boolean';
+const isThing = (told: unknown): told is Thing => isRecord(told) && typeof told.name === 'string' && typeof told.role === 'string' && typeof told.isPassword === 'boolean'
+  && (told.isFolder === undefined || told.isFolder === true);
 
 interface MacHandsDeps {
-  program: Pick<MacProgram, 'ask' | 'tell'>;
+  program: Pick<MacProgram, 'ask' | 'tell' | 'isAllUp'>;
   /** What the program is called in the settings of macOS. */
   name: string;
 }
@@ -70,6 +74,7 @@ export class MacHands implements Hands {
 
   async begin({ apps, seconds }: Permit): Promise<void> {
     const { ends } = this;
+    await this.checkUp();
     await this.ask({ do: 'begin', apps, seconds });
     if (this.ends === ends) return;
     // The end was heard before what it was to end.
@@ -104,10 +109,15 @@ export class MacHands implements Hands {
     }
   }
 
-  /** Fails when the program is gone, and nobody can say how far it came. */
+  /** Fails when the program is gone, and nobody can say how far it came; with a word for the user when what it had down may still be. */
   async act(act: HandAct, { id, app }: On): Promise<Done> {
-    const { fields } = await this.deps.program.ask({ do: 'act', act, on: { id, app } }, ACT_MS);
-    return doneOf(fields.act);
+    try {
+      const { fields } = await this.deps.program.ask({ do: 'act', act, on: { id, app } }, ACT_MS);
+      return doneOf(fields.act);
+    } catch (err) {
+      await this.checkUp();
+      throw err;
+    }
   }
 
   async whatIs(at: Point | null): Promise<Thing | null> {
@@ -118,6 +128,10 @@ export class MacHands implements Hands {
   async clipboardCount(): Promise<number | null> {
     const { fields: { copies } } = await this.ask({ do: 'copies' });
     return typeof copies === 'number' ? copies : null;
+  }
+
+  private async checkUp(): Promise<void> {
+    if (!await this.deps.program.isAllUp()) refuse(STILL_DOWN);
   }
 
   private async ask(command: MacCommand): Promise<MacAnswer> {

@@ -19,10 +19,11 @@ const { electron: { nativeImage } } = fakeScreenElectron();
 
 function world(answers = {}) {
   const mac = fakeMacProgram(({ do: asked }) => answers[asked] ?? {});
-  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {} });
+  const state = { isDebugged: false };
+  const program = new MacProgram({ start: mac.start, stopped: () => {}, touched: () => {}, isDebugged: () => state.isDebugged });
   const names = () => mac.asked.map(command => command.do);
   const clock = { now: 0 };
-  return { answers, mac, names, clock, eyes: new MacEyes({ program, nativeImage, name: 'Axiboard Screen', now: () => clock.now }) };
+  return { answers, mac, names, clock, state, eyes: new MacEyes({ program, nativeImage, name: 'Axiboard Screen', now: () => clock.now }) };
 }
 const refusal = words => (err) => { assert.ok(err instanceof Refusal); assert.match(err.message, words); return true; };
 
@@ -52,6 +53,17 @@ test('windows that cannot be read are an error, never an empty screen', async ()
   for (const windows of [undefined, 'none', [{ id: 7 }], [{ ...SAFARI, area: null }], [{ ...SAFARI, app: 4 }], [{ ...SAFARI, isPrivate: 'no' }], [{ ...SAFARI, area: { x: 1 } }]]) {
     await assert.rejects(world({ windows: { windows } }).eyes.windows(), /could not be read/);
   }
+});
+
+test('of an app that is being debugged the user is asked for no yes: it says at once what to do', async () => {
+  const { eyes, state, names } = world();
+  await eyes.open({ kind: 'screen' }, eyes.unlockCode(true), true);
+  state.isDebugged = true;
+  const words = refusal(/^Axiboard was started for debugging, so it cannot use the screen, the mouse or the keyboard\. Quit it and open it again\.$/);
+  for (const isToAct of [false, true]) assert.throws(() => eyes.unlockCode(isToAct), words);
+  eyes.lock();
+  await assert.rejects(eyes.open({ kind: 'screen' }, '417', false), words);
+  assert.equal(names().filter(name => name.startsWith('unlock')).length, 1);
 });
 
 test('a picture is the program\'s, dot by dot', async () => {

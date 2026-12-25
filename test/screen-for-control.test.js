@@ -57,7 +57,7 @@ test('a stop ends it while it is taken, and where the system tells of no windows
 
 test('it hears of every stop there is, until it does not listen any more', async () => {
   const mac = fakeMacProgram(({ do: asked }) => (asked === 'windows' ? { windows: [] } : {}));
-  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   let stops = 0;
   const leave = app.screen.onStop(() => { stops += 1; });
   const follow = app.screen.holdKeysWhile(() => true);
@@ -147,21 +147,21 @@ test('on X11 the hands are a process of the app, started when they are first nee
 test('on a Mac they are the program that sees, which tells who else is at the mouse', async () => {
   let touched = 0;
   const mac = fakeMacProgram();
-  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   const hands = app.screen.hands({ touched: () => { touched += 1; } });
   assert.equal(mac.started.length, 0);
   await hands.begin({ apps: ['Firefox'], seconds: 900 });
   mac.started[0].say({ id: 0, ok: true, event: 'touched' });
   assert.deepEqual([mac.asked.map(({ do: asked }) => asked), touched], [['hello', 'begin'], 1]);
   const alone = fakeMacProgram();
-  const other = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: alone.start } });
+  const other = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: alone.start, isDebugged: () => false } });
   await other.call('look_at_screen', {});
   alone.started[0].say({ id: 0, ok: true, event: 'touched' });
 });
 
 test('on a Mac macOS asks for its permission as the user turns it on, and not at a start or for the sessions', async () => {
   const mac = fakeMacProgram();
-  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start } });
+  const app = screenApp({ platform: 'darwin', macProgram: { name: 'Axiboard Screen', start: mac.start, isDebugged: () => false } });
   const set = async (settings) => { app.state.settings = settings; app.tell('global-settings-changed', {}); await settled(); return mac.asked.map(({ do: asked }) => asked); };
   assert.deepEqual(await set({ agentsSeeScreen: true }), []);
   assert.deepEqual(await set({ agentsSeeScreen: true, axiboardUsesScreen: true }), ['hello', 'ask-to-act']);

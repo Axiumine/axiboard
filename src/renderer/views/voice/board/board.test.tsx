@@ -16,6 +16,7 @@ Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true });
 
 const LOCAL = { provider: 'local', label: 'Local model', model: 'small', effort: '' };
 const CODEX = { provider: 'codex', label: 'Codex', model: 'm', effort: 'high' };
+const EXACT = { id: 'p', revision: 1, hash: 'h1' };
 const step = (id: number, more: Partial<VoicePlanStep> = {}): VoicePlanStep => ({ id: `step-${id}`, text: `Step ${id}`, marks: [], apps: [], never: [], state: 'waiting', isYours: false, isNew: false, note: '', sessions: [], ...more });
 const plan = (more: Partial<VoicePlan> = {}): VoicePlan => ({
   id: 'p', revision: 1, hash: 'h1', state: 'proposed', mode: null, answers: 'voice-or-click', expiresAt: Date.now() + 30 * 60_000, canUseScreen: false, goal: 'The goal', steps: [step(1), step(2)],
@@ -42,6 +43,8 @@ const texts = (selector: string) => all(selector).map(node => node.textContent);
 const words = () => document.body.textContent;
 const button = (name: string): HTMLButtonElement => must([...document.querySelectorAll('button')].find(each => (each.getAttribute('aria-label') ?? each.textContent) === name));
 const press = (name: string) => settle(() => { button(name).click(); });
+/** The second press of a double click. */
+const pressAgain = (name: string) => settle(() => { button(name).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 })); });
 const acts = () => api.actOnVoicePlan.mock.calls.map(([did]) => did);
 
 function Shown() {
@@ -136,7 +139,10 @@ test('a step says what it marks, the apps it uses and all its sessions start wit
   expect(texts('del')).toEqual(['The old step']);
   await press('Explain step 2');
   await press('Take out step 2');
-  expect(acts()).toEqual([{ act: 'explain', step: 2 }, { act: 'remove-step', step: 2 }]);
+  expect(acts()).toEqual([{ act: 'explain', step: 2 }, { act: 'remove-step', plan: EXACT, stepId: 'step-2' }]);
+  // The second press of a double click is for nothing: another step may be under it by then.
+  await pressAgain('Take out step 2');
+  expect(acts()).toHaveLength(2);
 });
 
 test('at work: what each session does, with a way to open it, and what is left to the user', async () => {
@@ -152,8 +158,9 @@ test('at work: what each session does, with a way to open it, and what is left t
   await press('Try again');
   await settle(() => { must(all('.voice-step--yours button')[0]).click(); });
   await press('Pause');
+  await pressAgain('Pause');
   await press('Stop');
-  expect(acts()).toEqual([{ act: 'open-session', sessionId: 'b' }, { act: 'try-again' }, { act: 'step-done' }, { act: 'pause' }, { act: 'stop' }]);
+  expect(acts()).toEqual([{ act: 'open-session', sessionId: 'b' }, { act: 'try-again' }, { act: 'step-done', plan: EXACT, stepId: 'step-4' }, { act: 'pause' }, { act: 'stop' }]);
   expect(all('.voice-step--done button, .voice-thought button, .voice-change-plan')).toHaveLength(0);
 });
 

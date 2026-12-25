@@ -6,7 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
-const { planSaid, resolve, settled, step } = require('../testing/reasoning');
+const { planSaid, resolve, settled, step, takeOut } = require('../testing/reasoning');
 
 const { Board } = require(srcPaths.file('src/main/reasoning/board'));
 const { ReasoningProblem } = require(srcPaths.file('src/main/reasoning/problem'));
@@ -158,7 +158,7 @@ test('what was thought of a text that changed meanwhile is not used, nor a plan 
   await world.planned({ steps: TWO });
   world.board.change('altro');
   await settled();
-  assert.equal(world.plans.removeStep(2), 'removed');
+  assert.equal(takeOut(world.plans, 2), 'removed');
   await world.answer({ content: contentOf(), isInOtherLanguage: false });
   assert.match(world.board.view().problem, /^The plan changed while this was being thought through/);
   assert.equal(world.board.view().plan.revision, 2);
@@ -193,7 +193,7 @@ test('more words, on the plan or on a step, are of that text alone', async () =>
   assert.match(question.system, /plain words/);
   await world.answer('Perché serve.');
   assert.deepEqual(world.board.view().explanation, { step: 2, source: 'Perché serve.', isUi: false });
-  world.plans.removeStep(1);
+  takeOut(world.plans, 1);
   assert.equal(world.board.view().explanation, null);
 });
 

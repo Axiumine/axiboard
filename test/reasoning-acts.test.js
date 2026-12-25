@@ -20,21 +20,24 @@ function acting(answers = {}) {
   });
   return { acts, did };
 }
+const EXACT = { id: 'a', revision: 1, hash: 'h' };
 const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
 
 test('each act does its own thing, and says nothing when it is done', async () => {
   const { acts, did } = acting({ removeStep: 'removed', explain: 'thinking', change: 'thinking', thinkWith: 'thinking', again: 'thinking', cancel: true, stop: true, pause: true, resume: true, stepDone: true, tryAgain: true, open: true });
   const all = [
-    { act: 'remove-step', step: 2 }, { act: 'explain', step: 1 }, { act: 'explain-all' }, { act: 'change', wanted: 'x' }, { act: 'think-with', provider: 'codex' }, { act: 'think-again' },
-    { act: 'cancel-thinking' }, { act: 'stop' }, { act: 'pause' }, { act: 'resume' }, { act: 'step-done' }, { act: 'try-again' }, { act: 'open-session', sessionId: 's' },
+    { act: 'remove-step', plan: EXACT, stepId: 'step-2' }, { act: 'explain', step: 1 }, { act: 'explain-all' }, { act: 'change', wanted: 'x' }, { act: 'think-with', provider: 'codex' }, { act: 'think-again' },
+    { act: 'cancel-thinking' }, { act: 'stop' }, { act: 'pause' }, { act: 'resume' }, { act: 'step-done', plan: EXACT, stepId: 'step-1' }, { act: 'try-again' }, { act: 'open-session', sessionId: 's' },
   ];
   for (const act of all) assert.equal(await acts.act(act), '', act.act);
-  assert.deepEqual(did, [['removeStep', 2], ['explain', 1], ['explain', null], ['change', 'x'], ['thinkWith', 'codex'], ['again'], ['cancel'], ['stop'], ['pause'], ['resume'], ['stepDone'], ['tryAgain'], ['open', 's']]);
+  assert.deepEqual(did, [['removeStep', EXACT, 'step-2'], ['explain', 1], ['explain', null], ['change', 'x'], ['thinkWith', 'codex'], ['again'], ['cancel'], ['stop'], ['pause'], ['resume'], ['stepDone', EXACT, 'step-1'], ['tryAgain'], ['open', 's']]);
 });
 
 test('what is not done says why', async () => {
   const why = async (act, answers) => acting(answers).acts.act(act);
-  assert.equal(await why({ act: 'remove-step', step: 1 }, { removeStep: 'only-step' }), 'It is the only step of the plan.');
+  assert.equal(await why({ act: 'remove-step', plan: EXACT, stepId: 'step-1' }, { removeStep: 'only-step' }), 'It is the only step of the plan.');
+  assert.equal(await why({ act: 'remove-step', plan: EXACT, stepId: 'step-1' }, { removeStep: 'changed' }), 'The plan changed meanwhile: look at it again.');
+  assert.equal(await why({ act: 'step-done', plan: EXACT, stepId: 'step-1' }, { stepDone: false }), NOT_NOW);
   assert.equal(await why({ act: 'change', wanted: 'x' }, { change: 'at-work' }), 'The plan is being carried out. Pause or stop it first.');
   assert.equal(await why({ act: 'explain-all' }, { explain: 'no-plan' }), NOT_NOW);
   assert.equal(await why({ act: 'pause' }, { pause: false }), NOT_NOW);
@@ -42,22 +45,21 @@ test('what is not done says why', async () => {
 });
 
 test('a yes is for the text that is there: not while another is written', () => {
-  const exact = { id: 'a', revision: 1, hash: 'h' };
   const yes = acting({ approve: 'approved', isRewriting: false });
-  assert.equal(yes.acts.approve(exact, 'guide'), '');
-  assert.deepEqual(yes.did.at(-1), ['approve', exact, 'guide']);
-  assert.match(acting({ approve: 'not-in-sight' }).acts.approve(exact, 'do-it'), /in sight first/);
+  assert.equal(yes.acts.approve(EXACT, 'guide'), '');
+  assert.deepEqual(yes.did.at(-1), ['approve', EXACT, 'guide']);
+  assert.match(acting({ approve: 'not-in-sight' }).acts.approve(EXACT, 'do-it'), /in sight first/);
   const rewriting = acting({ isRewriting: true });
-  assert.match(rewriting.acts.approve(exact, 'do-it'), /being thought through again/);
+  assert.match(rewriting.acts.approve(EXACT, 'do-it'), /being thought through again/);
   assert.equal(rewriting.did.length, 1);
 });
 
 test('an act of the page is taken only with all it needs', () => {
   assert.deepEqual([
-    { act: 'stop', step: 4 }, { act: 'remove-step', step: 2 }, { act: 'explain', step: 1.5 }, { act: 'remove-step' }, { act: 'think-with', provider: 'codex' }, { act: 'think-with' },
+    { act: 'stop', step: 4 }, { act: 'remove-step', plan: { ...EXACT, x: 1 }, stepId: 'step-2' }, { act: 'step-done', plan: EXACT, stepId: 'step-1' }, { act: 'step-done' }, { act: 'explain', step: 2 }, { act: 'explain', step: 1.5 }, { act: 'remove-step' }, { act: 'think-with', provider: 'codex' }, { act: 'think-with' },
     { act: 'open-session', sessionId: 's' }, { act: 'change', wanted: ' usa Codex ' }, { act: 'change', wanted: '  ' }, { act: 'approve' }, { act: 'constructor' }, null, 'stop',
   ].map(actIn), [
-    { act: 'stop' }, { act: 'remove-step', step: 2 }, null, null, { act: 'think-with', provider: 'codex' }, null,
+    { act: 'stop' }, { act: 'remove-step', plan: EXACT, stepId: 'step-2' }, { act: 'step-done', plan: EXACT, stepId: 'step-1' }, null, { act: 'explain', step: 2 }, null, null, { act: 'think-with', provider: 'codex' }, null,
     { act: 'open-session', sessionId: 's' }, { act: 'change', wanted: 'usa Codex' }, null, null, null, null, null,
   ]);
   assert.equal(actIn({ act: 'change', wanted: 'x'.repeat(9000) }).wanted.length, 4000);
@@ -72,14 +74,13 @@ test('only a page of the app is heard, and only one in front of the user shows t
   });
   const page = (id) => { const event = appPageEvent(); return { ...event, sender: { ...event.sender, id } }; };
   const call = (channel, ...args) => handlers.get(channel)(...args);
-  const exact = { id: 'a', revision: 1, hash: 'h' };
   assert.deepEqual([call('get-voice-board', page(1)), call('get-voice-board', null)], ['the board', null]);
-  call('voice-plan-in-sight', page(1), exact, true);
-  call('voice-plan-in-sight', page(2), exact, true);
+  call('voice-plan-in-sight', page(1), EXACT, true);
+  call('voice-plan-in-sight', page(2), EXACT, true);
   call('voice-plan-in-sight', page(1), null, 'true');
-  call('voice-plan-in-sight', null, exact, true);
-  assert.deepEqual(seen, [[exact, 1, true], [exact, 2, false], [{ id: 'undefined', revision: NaN, hash: 'undefined' }, 1, false]]);
-  assert.deepEqual([call('approve-voice-plan', null, exact, 'do-it'), call('approve-voice-plan', page(1), exact, 'yes'), call('act-on-voice-plan', null, { act: 'stop' }), call('act-on-voice-plan', page(1), { act: 'x' })], Array(4).fill('It was not done.'));
+  call('voice-plan-in-sight', null, EXACT, true);
+  assert.deepEqual(seen, [[EXACT, 1, true], [EXACT, 2, false], [{ id: 'undefined', revision: NaN, hash: 'undefined' }, 1, false]]);
+  assert.deepEqual([call('approve-voice-plan', null, EXACT, 'do-it'), call('approve-voice-plan', page(1), EXACT, 'yes'), call('act-on-voice-plan', null, { act: 'stop' }), call('act-on-voice-plan', page(1), { act: 'x' })], Array(4).fill('It was not done.'));
   assert.deepEqual(did, []);
-  assert.deepEqual([call('approve-voice-plan', page(1), exact, 'do-it'), await call('act-on-voice-plan', page(1), { act: 'stop' })], ['', '']);
+  assert.deepEqual([call('approve-voice-plan', page(1), EXACT, 'do-it'), await call('act-on-voice-plan', page(1), { act: 'stop' })], ['', '']);
 });

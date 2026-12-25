@@ -74,8 +74,10 @@ export interface VoiceBoard {
 }
 
 export type VoicePlanAct =
-  | { act: 'remove-step' | 'explain'; step: number }
-  | { act: 'explain-all' | 'stop' | 'pause' | 'resume' | 'step-done' | 'try-again' | 'cancel-thinking' | 'think-again' }
+  /** `plan` and `stepId`: what the button was on. In another text, or once that step is behind, nothing is done. */
+  | { act: 'remove-step' | 'step-done'; plan: Pick<VoicePlan, 'id' | 'revision' | 'hash'>; stepId: string }
+  | { act: 'explain'; step: number }
+  | { act: 'explain-all' | 'stop' | 'pause' | 'resume' | 'try-again' | 'cancel-thinking' | 'think-again' }
   | { act: 'think-with'; provider: string }
   | { act: 'change'; wanted: string }
   | { act: 'open-session'; sessionId: string };

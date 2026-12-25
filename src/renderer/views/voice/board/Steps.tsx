@@ -4,6 +4,7 @@
 // starts with all they start with, and how far it is.
 import type { ReactElement } from 'react';
 import type { VoicePlan, VoicePlanSession, VoicePlanStep } from '../../../../common/ipc/voice-plan-api';
+import { once } from './once';
 import type { Doing } from './useBoard';
 
 /** The app's own words for what may not come back (src/main/manage/step-risk.ts). */
@@ -34,12 +35,13 @@ function StepButtons({ plan, step, place, act }: Readonly<{ plan: VoicePlan; ste
   if (!OPEN.has(plan.state) || step.state === 'done') return null;
   const hasFailed = step.state === 'failed';
   const canGo = plan.steps.length > 1 && step.state !== 'running';
+  const onThis = (what: 'step-done' | 'remove-step') => once(() => { act({ act: what, plan: { id: plan.id, revision: plan.revision, hash: plan.hash }, stepId: step.id }); });
   return (
     <div className="voice-buttons">
-      {step.isYours || hasFailed ? <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" onClick={() => { act({ act: 'step-done' }); }}>Done</button> : null}
-      {hasFailed && !step.isYours ? <button type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'try-again' }); }}>Try again</button> : null}
+      {step.isYours || hasFailed ? <button type="button" className="ws-btn ws-btn--sm ws-btn--primary" onClick={onThis('step-done')}>Done</button> : null}
+      {hasFailed && !step.isYours ? <button type="button" className="ws-btn ws-btn--sm" onClick={once(() => { act({ act: 'try-again' }); })}>Try again</button> : null}
       <button type="button" className="ws-btn ws-btn--sm" aria-label={`Explain step ${place}`} onClick={() => { act({ act: 'explain', step: place }); }}>Explain</button>
-      {canGo ? <button type="button" className="ws-btn ws-btn--sm" aria-label={`Take out step ${place}`} onClick={() => { act({ act: 'remove-step', step: place }); }}>Take out</button> : null}
+      {canGo ? <button type="button" className="ws-btn ws-btn--sm" aria-label={`Take out step ${place}`} onClick={onThis('remove-step')}>Take out</button> : null}
     </div>
   );
 }

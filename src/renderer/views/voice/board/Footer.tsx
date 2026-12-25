@@ -2,9 +2,10 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the user can do with the whole plan now, always in sight under its text.
 import { useEffect, useRef, useState } from 'react';
-import type { MouseEvent, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import type { VoicePlan, VoicePlanMode } from '../../../../common/ipc/voice-plan-api';
 import { useTimeLeft } from '../../confirmations/answer-guards';
+import { once } from './once';
 import type { Doing } from './useBoard';
 
 interface FooterProps {
@@ -37,10 +38,7 @@ function How({ plan, unread }: Readonly<{ plan: VoicePlan; unread: boolean }>): 
 }
 
 function Approve({ plan, held, unread, isRewriting, doing, children }: Readonly<FooterProps & { children: ReactNode }>): ReactElement {
-  const approve = (mode: VoicePlanMode) => (event: MouseEvent): void => {
-    // The second press of a double click may land on what slid under it.
-    if (event.detail < 2) doing.run(() => window.api.approveVoicePlan({ id: plan.id, revision: plan.revision, hash: plan.hash }, mode));
-  };
+  const approve = (mode: VoicePlanMode) => once(() => { doing.run(() => window.api.approveVoicePlan({ id: plan.id, revision: plan.revision, hash: plan.hash }, mode)); });
   return (
     <>
       <How plan={plan} unread={unread} />
@@ -75,7 +73,7 @@ function ChangeField({ act, onSent }: Readonly<{ act: Doing['act']; onSent: () =
 
 const AT_WORK: Partial<Record<VoicePlan['state'], readonly [name: string, act: 'pause' | 'resume' | 'stop'][]>> = { approved: [['Pause', 'pause'], ['Stop', 'stop']], paused: [['Go on', 'resume'], ['Stop', 'stop']] };
 const NOTES: Readonly<Record<string, string>> = {
-  approved: 'Stop ends the plan. The sessions it started stay at work.', paused: 'It waits. What had begun goes on to its end.', done: 'The plan is done.',
+  approved: 'Stop ends the plan. The sessions it started stay at work.', paused: 'It waits. The sessions that have started go on to their end, and nothing else begins.', done: 'The plan is done.',
   stopped: 'The plan was stopped. The sessions it started are as they were.', expired: 'Nobody answered for half an hour, so this plan can no longer be approved.',
 };
 
@@ -85,7 +83,7 @@ function AfterYes({ plan: { state }, isRewriting, canRedo, by, doing: { act }, c
     <>
       <p className="confirm-note">{NOTES[state]}</p>
       <div className="voice-buttons">
-        {AT_WORK[state]?.map(([name, what]) => <button key={what} type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: what }); }}>{name}</button>)}
+        {AT_WORK[state]?.map(([name, what]) => <button key={what} type="button" className="ws-btn ws-btn--sm" onClick={once(() => { act({ act: what }); })}>{name}</button>)}
         {state === 'paused' ? children : null}
         {state === 'expired' && canRedo && !isRewriting ? <button type="button" className="ws-btn ws-btn--sm" onClick={() => { act({ act: 'think-with', provider: by }); }}>Think it through again</button> : null}
       </div>

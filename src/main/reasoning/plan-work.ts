@@ -9,7 +9,8 @@
 import { setTimeout as delay } from 'node:timers/promises';
 import { present } from '../../common/present';
 import { NEVER, whyNever } from '../hands/never';
-import type { ApprovedStep, PlanProposals, PlanView } from '../manage/plan-proposals';
+import { SPOKEN_WAIT_MS } from '../manage/confirmations';
+import { isSame, type ApprovedStep, type Exact, type PlanProposals, type PlanView } from '../manage/plan-proposals';
 import { Refusal } from '../session-control-messages';
 import type { SessionControl } from '../session-control';
 import { NotStarted, type Started, type VoiceSessions } from '../voice/voice-sessions';
@@ -40,11 +41,19 @@ export function neverOf(apps: readonly string[]): { app: string; why: string }[]
   });
 }
 
+/** How a step ended, and why it is not done. */
+interface Ended { outcome: 'done' | 'failed' | 'stopped'; why: string }
+
+/** What became of "done", said. */
+export type SaidDone = 'done' | 'none' | 'failed' | 'too-soon';
+
 export class PlanWork {
   readonly #deps: PlanWorkDeps;
   /** Why a step failed, by its key. */
   readonly #notes = new Map<string, string>();
   #ending = new AbortController();
+  /** The step to do now, and since when it is that. */
+  #front: { key: string | null; since: number } = { key: null, since: 0 };
 
   constructor(deps: PlanWorkDeps) {
     this.#deps = deps;
@@ -54,8 +63,13 @@ export class PlanWork {
   follow(plan: PlanView): void {
     if (plan.state !== 'approved' && plan.state !== 'paused') this.#stopFollowing();
     const step = this.#next(plan);
+    this.#noteFront(step?.key ?? null);
     // One that failed begins again when the user says so.
     if (step && !step.isYours && (step.state === 'waiting' || step.state === 'stopped')) this.#begin(plan, step);
+  }
+
+  #noteFront(key: string | null): void {
+    if (key !== this.#front.key) this.#front = { key, since: Date.now() };
   }
 
   /** Whether it is the step to do now, and the user's. */
@@ -73,14 +87,26 @@ export class PlanWork {
     return this.#notes.get(key) ?? '';
   }
 
-  /** The user did the step to do now, or says it is done. */
-  stepDone(): boolean {
+  /** The user did this step of the text they see, or says it is done after all. Not one that is behind already, or whose turn has not come. */
+  stepDone(exact: Exact, stepId: string): boolean {
+    const { plans } = this.#deps;
+    const plan = plans.current();
+    if (!plan || !isSame(plan, exact)) return false;
+    const step = this.#next(plan);
+    if (step?.id !== stepId || step.state === 'running') return false;
+    this.#notes.delete(step.key);
+    plans.finish(plans.begin(plan, stepId), 'done');
+    return true;
+  }
+
+  /** The same, said: of the step that was in front as it was said, and never of one that failed. */
+  stepDoneByVoice(spokenAt: number): SaidDone {
     const plan = this.#deps.plans.current();
     const step = plan && this.#next(plan);
-    if (!step || step.state === 'running') return false;
-    this.#notes.delete(step.key);
-    this.#deps.plans.finish(this.#deps.plans.begin(plan, step.id), 'done');
-    return true;
+    if (!step || step.state === 'running') return 'none';
+    if (step.state === 'failed') return 'failed';
+    if (spokenAt < this.#front.since + SPOKEN_WAIT_MS) return 'too-soon';
+    return this.stepDone(plan, step.id) ? 'done' : 'none';
   }
 
   /** The step that failed is begun again: only what did not start, or was closed, is started. */
@@ -114,22 +140,28 @@ export class PlanWork {
   }
 
   async #carryOut(step: ApprovedStep, signal: AbortSignal): Promise<void> {
-    const why = await this.#whyNotDone(step, signal);
+    const { outcome, why } = await this.#endOf(step, signal);
     if (signal.aborted) return;
     if (why) this.#notes.set(step.key, why);
-    this.#deps.plans.finish(step, why ? 'failed' : 'done');
+    this.#deps.plans.finish(step, outcome);
   }
 
-  async #whyNotDone(step: ApprovedStep, signal: AbortSignal): Promise<string> {
+  async #endOf(step: ApprovedStep, signal: AbortSignal): Promise<Ended> {
     try {
       const started = await this.#deps.sessions.startThoseOf(step);
       this.#deps.changed();
       const ended = await Promise.all(started.map(session => this.#untilItEnds(session, signal)));
-      if (!ended.every(state => state === 'idle')) return ENDED;
-      return step.step.apps.length && !signal.aborted ? await this.#onScreen(step, signal) : '';
+      if (!ended.every(state => state === 'idle')) return { outcome: 'failed', why: ENDED };
+      const why = step.step.apps.length && !signal.aborted ? await this.#onScreen(step, signal) : '';
+      return why ? this.#notDone(step, why) : { outcome: 'done', why };
     } catch (err) {
-      return this.#wordsOf(err);
+      return this.#notDone(step, this.#wordsOf(err));
     }
+  }
+
+  /** What a pause cut short waits as it is: going on begins it again, and what had started stays. */
+  #notDone(step: ApprovedStep, why: string): Ended {
+    return this.#deps.plans.mayGoOn(step) ? { outcome: 'failed', why } : { outcome: 'stopped', why: '' };
   }
 
   #onScreen(step: ApprovedStep, signal: AbortSignal): Promise<string> {

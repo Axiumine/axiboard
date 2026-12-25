@@ -52,6 +52,7 @@ test('a task said to the voice: a CLI thinks once the user let it, the plan is c
   assert.equal(app.launches.length, 0, 'nothing is done before the yes');
 
   const before = app.exact();
+  t.mock.timers.tick(1000);
   assert.equal((await app.say('togli il passo 1')).state, 'done');
   assert.deepEqual([app.view().plan.steps.length, app.view().plan.gone], [1, ['Guarda come sono fatti i test di oggi']]);
   assert.match(await app.call('approve-voice-plan', before, 'do-it'), /changed|new/i);

@@ -5,6 +5,7 @@
 const { afterEach, test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
+const { takeOut } = require('../testing/reasoning');
 
 const { PlanProposals, PLAN_MS } = require(srcPaths.file('src/main/manage/plan-proposals'));
 const { planContent, PLAN_TOOL } = require(srcPaths.file('src/main/manage/plan-content'));
@@ -93,7 +94,7 @@ test('a plan with a marked step takes a click, whoever thought of it, until that
   plans.inSight(plan, 1, true);
   world.now += 5000;
   assert.deepEqual([plan.answers, plans.approveByVoice('do-it', world.now), plans.approveByVoice('guide', world.now)], ['click', 'click-only', 'click-only']);
-  assert.equal(plans.removeStep(4), 'removed');
+  assert.equal(takeOut(plans, 4), 'removed');
   assert.equal(plans.current().answers, 'voice-or-click');
   assert.equal(plans.revise(plan.content, 'voice-or-click').answers, 'click');
   assert.equal(click(plans, plans.current()), 'approved');
@@ -161,13 +162,13 @@ test('a step begun is the same one in a text that has it as it was, and another 
     plans.finish(step, 'failed');
     return step;
   };
-  assert.equal(plans.removeStep(3), 'removed');
+  assert.equal(takeOut(plans, 3), 'removed');
   assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'stopped' }, { id: 'step-2', state: 'waiting' }], 'what began does not wait again');
   assert.equal(plans.current().steps[0].key, first.key);
   assert.equal(again(plans.current()).key, first.key);
   assert.equal(again(plans.revise(contentOf({ goal: 'Other', steps: [{ text: 'a' }, { text: 'z' }] }), 'click')).key, first.key);
   assert.deepEqual(plans.current().steps.map(({ state }) => state), ['failed', 'waiting']);
-  assert.equal(plans.removeStep(2), 'removed');
+  assert.equal(takeOut(plans, 2), 'removed');
   assert.deepEqual(stepsOf(plans), [{ id: 'step-1', state: 'stopped' }]);
   assert.notEqual(again(plans.revise(contentOf({ steps: [{ text: 'a, better' }] }), 'click')).key, first.key);
 });
@@ -240,23 +241,23 @@ test('a pause holds the step, and what it was doing may still end', () => {
 test('a step the user takes out: a new text to approve, where what was done stays done', () => {
   const { plans, plan, run } = approved();
   run('step-1');
-  assert.deepEqual([plans.removeStep(1), plans.removeStep(0), plans.removeStep(4)], ['already-done', 'no-step', 'no-step']);
-  assert.equal(plans.removeStep(2), 'removed');
+  assert.deepEqual([takeOut(plans, 1), takeOut(plans, 0), takeOut(plans, 4)], ['already-done', 'no-step', 'no-step']);
+  assert.equal(takeOut(plans, 2), 'removed');
   const next = plans.current();
   assert.deepEqual([next.state, next.revision, next.apps, stepsOf(plans)], ['proposed', 2, [], [{ id: 'step-1', state: 'done' }, { id: 'step-3', state: 'waiting' }]]);
   assert.throws(() => plans.begin(plan, 'step-3'), NOT_APPROVED);
   click(plans, next);
   assert.deepEqual([plans.begin(next, 'step-3').step.id, plans.current().state], ['step-3', 'approved']);
   const alone = proposed({ content: contentOf({ steps: [{ text: 'x' }] }) });
-  assert.equal(alone.plans.removeStep(1), 'only-step');
+  assert.equal(takeOut(alone.plans, 1), 'only-step');
   alone.plans.stop();
-  assert.deepEqual([alone.plans.current().state, alone.plans.removeStep(1)], ['withdrawn', 'not-open']);
+  assert.deepEqual([alone.plans.current().state, takeOut(alone.plans, 1)], ['withdrawn', 'not-open']);
 });
 
 test('with all that was left taken out, the plan is done and makes room for another', () => {
   const { plans, run } = approved('do-it', { content: contentOf({ steps: [{ text: 'a' }, { text: 'b' }] }) });
   run('step-1');
-  assert.equal(plans.removeStep(2), 'removed');
+  assert.equal(takeOut(plans, 2), 'removed');
   assert.deepEqual([plans.current().state, stepsOf(plans), plans.isOpen()], ['done', [{ id: 'step-1', state: 'done' }], false]);
   assert.equal(plans.propose(contentOf(), 'click').state, 'proposed');
 });
@@ -335,4 +336,22 @@ test('how a yes may be given only goes up, for the plan that waits and its next 
   clean.plans.clickOnly();
   clean.plans.inSight(clean.plan, 1, true);
   assert.equal(clean.plans.current().state, 'withdrawn');
+});
+
+test('a step is taken out of the text it was pressed in, and a second press takes out nothing more', () => {
+  const { plans, plan } = proposed();
+  assert.deepEqual([plans.removeStep(plan, 'step-1'), plans.removeStep(plan, 'step-1'), plans.removeStep(plan, 'step-2')], ['removed', 'changed', 'changed']);
+  assert.equal(plans.current().content.steps.length, 2);
+});
+
+test('said, it is taken out of the text that was there as it was said', () => {
+  const world = proposed();
+  const { plans } = world;
+  assert.equal(plans.removeStepByVoice(1, world.now), 'too-soon');
+  world.now += 1000;
+  assert.deepEqual([plans.removeStepByVoice(1, world.now), plans.removeStepByVoice(1, world.now), plans.removeStepByVoice(1, world.now + 5)], ['removed', 'too-soon', 'too-soon']);
+  world.now += 1000;
+  assert.deepEqual([plans.removeStepByVoice(9, world.now), plans.removeStepByVoice(2, world.now), plans.current().content.steps.length], ['no-step', 'removed', 1]);
+  plans.stop();
+  assert.equal(plans.removeStepByVoice(1, world.now), 'not-open');
 });

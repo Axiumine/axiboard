@@ -23,7 +23,7 @@ type Doing = { [Name in Act]: (act: Named<Name>) => string | Promise<string> };
 
 const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
 const BEGAN: Readonly<Record<Began, string>> = { thinking: '', 'no-plan': NOT_NOW, 'at-work': 'The plan is being carried out. Pause or stop it first.' };
-const REMOVED = { removed: '', 'not-open': NOT_NOW, 'no-step': NOT_NOW, 'already-done': 'That step was already done.', 'only-step': 'It is the only step of the plan.' } as const;
+const REMOVED = { removed: '', 'not-open': NOT_NOW, changed: 'The plan changed meanwhile: look at it again.', 'no-step': NOT_NOW, 'already-done': 'That step was already done.', 'only-step': 'It is the only step of the plan.' } as const;
 const APPROVED = {
   approved: '', 'not-open': 'This plan is no longer open.', changed: 'The plan changed meanwhile: read it again.', 'click-only': NOT_NOW, 'too-soon': NOT_NOW,
   'not-in-sight': 'All of the plan has to be in sight first: scroll to its end, or make the window larger.',
@@ -50,7 +50,7 @@ export class PlanActs {
   }
 
   readonly #doing: Doing = {
-    'remove-step': ({ step }) => REMOVED[this.#deps.plans.removeStep(step)],
+    'remove-step': ({ plan, stepId }) => REMOVED[this.#deps.plans.removeStep(plan, stepId)],
     explain: ({ step }) => BEGAN[this.#deps.board.explain(step)],
     'explain-all': () => BEGAN[this.#deps.board.explain(null)],
     change: ({ wanted }) => BEGAN[this.#deps.board.change(wanted)],
@@ -60,7 +60,7 @@ export class PlanActs {
     stop: () => said(this.#deps.plans.stop()),
     pause: () => said(this.#deps.plans.pause()),
     resume: () => said(this.#deps.plans.resume()),
-    'step-done': () => said(this.#deps.work.stepDone()),
+    'step-done': ({ plan, stepId }) => said(this.#deps.work.stepDone(plan, stepId)),
     'try-again': () => said(this.#deps.work.tryAgain()),
     'open-session': async ({ sessionId }) => ((await this.#deps.openSession(sessionId)) ? '' : 'The session could not be shown now.'),
   };

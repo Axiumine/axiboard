@@ -10,7 +10,7 @@
 import type { Confirmations, SpokenAnswer } from '../manage/confirmations';
 import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-proposals';
 import type { Board, Began } from '../reasoning/board';
-import type { PlanWork } from '../reasoning/plan-work';
+import type { PlanWork, SaidDone } from '../reasoning/plan-work';
 import { OfferedList } from './offered-list';
 import { planWordsIn, type PlanWords } from './plan-words';
 import type { Undone, VoiceChanges } from './voice-changes';
@@ -32,6 +32,8 @@ export type Heard =
   /** The question or the plan was taken away. */
   | { did: 'withdrawn' }
   | { did: 'stopped' | 'paused' | 'resumed' }
+  /** Said of a step before the text, or the step in front, that there is now. */
+  | { did: 'step-just-changed' | 'step-failed' }
   | { did: 'step-removed' | 'no-step' | 'already-done' | 'only-step'; step: number }
   | { did: 'picked'; place: number }
   | { did: 'explain' }
@@ -52,7 +54,7 @@ export interface SpokenControlDeps {
   plans: PlanProposals;
   changes: Pick<VoiceChanges, 'undoLast'>;
   board: Pick<Board, 'view' | 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
-  work: Pick<PlanWork, 'stepDone' | 'tryAgain'>;
+  work: Pick<PlanWork, 'stepDoneByVoice' | 'tryAgain'>;
   now?: () => number;
 }
 
@@ -67,6 +69,9 @@ const notCounted = (why: Exclude<Approval | SpokenAnswer, 'approved' | 'taken'>)
   if (why === 'not-in-sight') return { did: 'look-first' };
   return { did: why === 'click-only' ? why : 'too-soon' };
 };
+
+/** What came of "done", by what it was said of. */
+const STEP_DONE: Readonly<Record<SaidDone, Heard | null>> = { done: { did: 'step-done' }, none: null, failed: { did: 'step-failed' }, 'too-soon': { did: 'step-just-changed' } };
 
 export class SpokenControl {
   readonly #deps: SpokenControlDeps;
@@ -85,7 +90,7 @@ export class SpokenControl {
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
     if (control.kind === 'pick') return this.#pick(control.place, startedAt);
     if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
-    if (control.kind === 'remove-step') return this.#removeStep(control.step);
+    if (control.kind === 'remove-step') return this.#removeStep(control.step, startedAt);
     if (control.kind === 'explain-step') return this.#explainStep(control.step);
     return this.#decisions[control.kind](startedAt);
   }
@@ -99,7 +104,7 @@ export class SpokenControl {
     cancel: () => this.#end(),
     resume: () => (this.#deps.plans.resume() ? { did: 'resumed' } : null),
     explain: () => this.#explain(),
-    'step-done': () => (this.#deps.work.stepDone() ? { did: 'step-done' } : null),
+    'step-done': at => STEP_DONE[this.#deps.work.stepDoneByVoice(at)],
     again: () => this.#again(),
   };
 
@@ -220,9 +225,10 @@ export class SpokenControl {
     return picked === 'picked' ? { did: 'picked', place } : notCounted(picked);
   }
 
-  #removeStep(step: number): Heard | null {
-    const answer = this.#deps.plans.removeStep(step);
+  #removeStep(step: number, at: number): Heard | null {
+    const answer = this.#deps.plans.removeStepByVoice(step, at);
     if (answer === 'not-open') return null;
+    if (answer === 'too-soon' || answer === 'changed') return { did: 'step-just-changed' };
     return { did: answer === 'removed' ? 'step-removed' : answer, step };
   }
 }

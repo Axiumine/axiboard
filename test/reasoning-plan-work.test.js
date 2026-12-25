@@ -6,7 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
-const { resolve, settled, step } = require('../testing/reasoning');
+const { resolve, settled, step, takeOut } = require('../testing/reasoning');
 
 const { PlanWork } = require(srcPaths.file('src/main/reasoning/plan-work'));
 const { PlanProposals } = require(srcPaths.file('src/main/manage/plan-proposals'));
@@ -19,10 +19,10 @@ const withSessions = (...prompts) => step({ sessions: prompts.map(prompt => ({ p
 
 /** A plan in the hands of PlanWork. `end(id, state)` ends the work of a session; `refuses` is thrown by the next start. */
 function working(...steps) {
-  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], isScreenReady: false, hasScreen: true, onScreen: [], screen: '' };
+  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], isScreenReady: false, hasScreen: true, onScreen: [], screen: '', beforeScreenEnds: () => {}, holdsAfter: 0, release: () => {} };
   const ofStep = new Map();
   const plans = new PlanProposals({ changed: plan => work.follow(plan) });
-  const screen = { isReady: () => world.isScreenReady, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); return world.screen; } };
+  const screen = { isReady: () => world.isScreenReady, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); world.beforeScreenEnds(); return world.screen; } };
   const work = new PlanWork({
     plans, get screen() { return world.hasScreen ? screen : undefined; }, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
     sessions: {
@@ -32,10 +32,12 @@ function working(...steps) {
         const started = ofStep.get(approved.key) ?? [];
         ofStep.set(approved.key, started);
         for (const { prompt } of approved.step.sessions.slice(started.length)) {
+          plans.check(approved);
           const err = world.refuses;
           world.refuses = null;
           if (err) throw err;
           started.push({ sessionId: prompt });
+          if (started.length === world.holdsAfter) await new Promise((go) => { world.release = go; });
         }
         return started;
       },
@@ -52,16 +54,18 @@ function working(...steps) {
   const approve = (mode = 'do-it') => { const now = plans.current(); plans.inSight(now, 1, true); assert.equal(plans.approve(now, mode), 'approved'); return settled(); };
   const states = () => plans.current().steps.map(({ state }) => state);
   const end = async (id, state) => { world.waits.get(id)({ done: state ? [{ state }] : [] }); await settled(); };
+  /** The click on "Done" of the step at this place, from 0, in the text there is; the one to do now if none is given. */
+  const done = (at = states().findIndex(state => state !== 'done')) => { const now = plans.current(); return work.stepDone(now, now.steps[at]?.id ?? ''); };
   const note = (at = 0) => work.noteOf(plans.current().steps[at].key);
-  return Object.assign(world, { plans, work, plan, approve, states, end, note });
+  return Object.assign(world, { plans, work, plan, approve, states, end, note, done });
 }
 
 test('nothing begins before the yes; then a step\'s sessions work together, and the next waits for all of them', async () => {
   const world = working(withSessions('a', 'b'), withSessions('c'));
   await settled();
-  assert.deepEqual([world.startedFor.length, world.work.stepDone(), world.work.tryAgain()], [0, false, false]);
+  assert.deepEqual([world.startedFor.length, world.done(), world.work.tryAgain()], [0, false, false]);
   await world.approve();
-  assert.deepEqual([[...world.waits.keys()], world.states(), world.work.stepDone()], [['a', 'b'], ['running', 'waiting'], false]);
+  assert.deepEqual([[...world.waits.keys()], world.states(), world.done()], [['a', 'b'], ['running', 'waiting'], false]);
   await world.end('a', 'idle');
   assert.deepEqual([world.states(), world.waits.has('c')], [['running', 'waiting'], false]);
   await world.end('b', 'idle');
@@ -84,17 +88,17 @@ test('a step with no session, and one that uses the screen, are the user\'s; a g
   await world.approve();
   const yours = () => world.plans.current().steps.map(({ id }) => world.work.isYours(world.plans.current(), id));
   assert.deepEqual([yours(), world.work.tryAgain()], [[true, false, false], false]);
-  assert.equal(world.work.stepDone(), true);
+  assert.equal(world.done(), true);
   assert.deepEqual([yours(), world.states()], [[false, true, false], ['done', 'waiting', 'waiting']]);
-  world.work.stepDone();
+  world.done();
   await settled();
   assert.deepEqual([yours(), world.waits.has('a')], [[false, false, false], true]);
   const guided = working(withSessions('a'), withSessions('b'));
   await guided.approve('guide');
   assert.equal(guided.startedFor.length, 0);
-  guided.work.stepDone();
-  guided.work.stepDone();
-  assert.deepEqual([guided.plans.current().state, guided.startedFor.length, guided.work.stepDone()], ['done', 0, false]);
+  guided.done();
+  guided.done();
+  assert.deepEqual([guided.plans.current().state, guided.startedFor.length, guided.done()], ['done', 0, false]);
 });
 
 test('a session that does not start fails the step, with why; tried again, only what did not start is started', async () => {
@@ -121,7 +125,7 @@ test('a session closed before it had finished fails the step, which the user may
   await world.approve();
   await world.end('a', 'exited');
   assert.deepEqual([world.states(), world.note()], [['failed', 'waiting'], 'One of its sessions was closed before it had finished. Try again starts another in its place. If its work is done, press Done.']);
-  assert.equal(world.work.stepDone(), true);
+  assert.equal(world.done(), true);
   assert.deepEqual([world.states(), world.note()], [['done', 'waiting'], '']);
 });
 
@@ -142,7 +146,7 @@ test('while it is paused the step at work ends, and the next does not begin; a s
 test('a step taken out while one is at work: after the new yes it goes on with the sessions it had', async () => {
   const world = working(withSessions('a'), withSessions('b'), step());
   await world.approve();
-  assert.equal(world.plans.removeStep(3), 'removed');
+  assert.equal(takeOut(world.plans, 3), 'removed');
   await settled();
   assert.deepEqual([world.plans.current().state, world.states()], ['proposed', ['stopped', 'waiting']]);
   await world.approve();
@@ -169,7 +173,7 @@ test('an app that is never used leaves its step to the user, also where the app 
   world.isScreenReady = true;
   await world.approve();
   assert.deepEqual([world.onScreen, world.states()], [[], ['waiting']]);
-  assert.equal(world.work.stepDone(), true);
+  assert.equal(world.done(), true);
   assert.equal(world.plans.current().state, 'done');
 });
 
@@ -180,4 +184,66 @@ test('where the app can no longer use the screen when the sessions of a step are
   world.hasScreen = false;
   await world.end('a', 'idle');
   assert.deepEqual([world.states(), world.note()], [['failed'], 'Axiboard cannot use the screen now.']);
+});
+
+test('"Done" is for the step it was pressed on: the second press of a double click does not do the next one too', async () => {
+  const world = working(step({ text: 'copia' }), step({ text: 'controlla la copia' }), withSessions('cancella'));
+  await world.approve();
+  const pressed = world.plans.current();
+  assert.deepEqual([world.work.stepDone(pressed, 'step-1'), world.work.stepDone(pressed, 'step-1'), world.states()], [true, false, ['done', 'waiting', 'waiting']]);
+  assert.deepEqual([world.work.stepDone(pressed, 'step-3'), world.startedFor], [false, []], 'nor one whose turn has not come');
+  takeOut(world.plans, 3);
+  await world.approve();
+  assert.equal(world.work.stepDone(pressed, 'step-2'), false, 'the text is another');
+  assert.equal(world.done(), true);
+});
+
+test('"done", said, is for the step that was in front as it was said, and never for one that failed', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const world = working(step({ text: 'copia' }), step({ text: 'controlla' }), withSessions('a'));
+  assert.equal(world.work.stepDoneByVoice(Date.now()), 'none');
+  await world.approve();
+  const saidAt = Date.now() + 5000;
+  t.mock.timers.tick(5000);
+  assert.equal(world.done(), true);
+  t.mock.timers.tick(900);
+  assert.deepEqual([world.work.stepDoneByVoice(saidAt), world.work.stepDoneByVoice(Date.now()), world.states()], ['too-soon', 'too-soon', ['done', 'waiting', 'waiting']], 'it was of the one before');
+  t.mock.timers.tick(100);
+  assert.equal(world.work.stepDoneByVoice(Date.now()), 'done');
+  await settled();
+  t.mock.timers.tick(5000);
+  assert.equal(world.work.stepDoneByVoice(Date.now()), 'none', 'the app is doing it');
+  await world.end('a', 'closed');
+  t.mock.timers.tick(5000);
+  assert.deepEqual([world.work.stepDoneByVoice(Date.now()), world.states()[2]], ['failed', 'failed']);
+});
+
+test('paused while its sessions start, a step waits as it is; going on starts only what is missing', async () => {
+  const world = working(withSessions('a', 'b'));
+  world.holdsAfter = 1;
+  await world.approve();
+  world.plans.pause();
+  world.release();
+  await settled();
+  assert.deepEqual([world.states(), world.note(), world.startedFor.length], [['stopped'], '', 1]);
+  world.plans.resume();
+  await settled();
+  assert.deepEqual([world.states(), [...world.waits.keys()]], [['running'], ['a', 'b']]);
+  await world.end('a', 'idle');
+  await world.end('b', 'idle');
+  assert.equal(world.plans.current().state, 'done');
+});
+
+test('a step on the screen that a pause cuts short waits too, and is not one that failed', async () => {
+  const world = working(step({ text: 'apri', apps: ['Figma'] }));
+  world.isScreenReady = true;
+  world.screen = 'It was paused.';
+  world.beforeScreenEnds = () => { world.plans.pause(); };
+  await world.approve();
+  assert.deepEqual([world.states(), world.note()], [['stopped'], '']);
+  world.beforeScreenEnds = () => {};
+  world.screen = '';
+  world.plans.resume();
+  await settled();
+  assert.equal(world.plans.current().state, 'done');
 });

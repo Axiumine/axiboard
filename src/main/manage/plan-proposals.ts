@@ -13,7 +13,7 @@ import { randomUUID } from 'node:crypto';
 import type { Answers } from '../../common/ipc/confirmations-api';
 import { present } from '../../common/present';
 import { refuse } from '../session-control-messages';
-import { whyNotHeard } from './confirmations';
+import { SPOKEN_WAIT_MS, whyNotHeard } from './confirmations';
 import { appsOf, hashOf, withoutStep, type PlanContent, type PlanStep } from './plan-content';
 import { Sight } from './sight';
 
@@ -29,6 +29,9 @@ export type PlanState = 'proposed' | 'approved' | 'paused' | 'done' | 'stopped' 
 export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'stopped';
 /** What became of an approval. 'changed': it was for another text than the one there is. 'not-in-sight': no window shows all of it. 'too-soon': it was said before the plan could be read. */
 export type Approval = 'approved' | 'not-open' | 'changed' | 'not-in-sight' | 'click-only' | 'too-soon';
+
+/** What became of a step the user takes out. */
+export type Removal = 'removed' | 'not-open' | 'changed' | 'no-step' | 'already-done' | 'only-step';
 
 export interface PlanView extends Exact {
   state: PlanState;
@@ -96,7 +99,8 @@ const AT_WORK = 'A plan is being carried out. The user has to stop it before ano
 const IN_A_STEP = 'A step of the plan is being done now, so it cannot be changed. The user has to pause or stop it first.';
 const NO_LONGER = 'This step may not go on: the user stopped the plan, paused it, or it was changed.';
 
-const isSame = (a: Exact, b: Exact): boolean => a.id === b.id && a.revision === b.revision && a.hash === b.hash;
+/** Whether both are the same text of the same plan. */
+export const isSame = (a: Exact, b: Exact): boolean => a.id === b.id && a.revision === b.revision && a.hash === b.hash;
 const OPEN: ReadonlySet<PlanState> = new Set(['proposed', 'approved', 'paused']);
 
 const notBegun = (): Progress => ({ key: randomUUID(), state: 'waiting' });
@@ -189,16 +193,25 @@ export class PlanProposals {
     if (plan?.level === 'voice-or-click') this.touch(Object.assign(plan, { level: 'click' }));
   }
 
-  /** The user takes out the step with this place in the list, from 1. What was done stays done, and with nothing else left the plan is done. */
-  removeStep(place: number): 'removed' | 'not-open' | 'no-step' | 'already-done' | 'only-step' {
+  /** The user takes a step out of the text they see. What was done stays done, and with nothing else left the plan is done. */
+  removeStep(exact: Exact, stepId: string): Removal {
     const plan = this.open();
     if (!plan) return 'not-open';
-    const step = plan.content.steps.find((_step, index) => index === place - 1);
+    if (!isSame(plan, exact)) return 'changed';
+    const step = plan.content.steps.find(({ id }) => id === stepId);
     if (!step) return 'no-step';
     if (plan.steps.get(step.id)?.state === 'done') return 'already-done';
     if (plan.content.steps.length === 1) return 'only-step';
     this.put(plan, { content: withoutStep(plan.content, step.id), level: plan.level, steps: withoutProgress(plan, step.id) });
     return 'removed';
+  }
+
+  /** The same, said by its place in the list, from 1: said before this text could be read, it is a place in the one before. */
+  removeStepByVoice(place: number, spokenAt: number): Removal | 'too-soon' {
+    const plan = this.open();
+    if (!plan) return 'not-open';
+    if (spokenAt < plan.proposedAt + SPOKEN_WAIT_MS) return 'too-soon';
+    return this.removeStep(plan, plan.content.steps.find((_step, index) => index === place - 1)?.id ?? '');
   }
 
   /** A plan that waits for the yes is taken away; one that is being carried out stops, with the step it is at. */
@@ -251,8 +264,8 @@ export class PlanProposals {
     return this.mayGoOn(step) && step.mode === 'do-it' && step.step.apps.includes(app);
   }
 
-  /** How a step ended, also while the plan is paused. One that failed may be begun again: it is the same approved step. */
-  finish(step: ApprovedStep, outcome: 'done' | 'failed'): void {
+  /** How a step ended, also while the plan is paused. One that failed, or that a pause stopped, may be begun again: it is the same approved step. */
+  finish(step: ApprovedStep, outcome: 'done' | 'failed' | 'stopped'): void {
     const plan = this.open();
     if (plan?.running !== step) return refuse(NO_LONGER);
     this.leave(plan, outcome);

@@ -4,6 +4,7 @@
 // plan, a list; and what it must not do.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const { takeOut } = require('../testing/reasoning');
 const { createVoiceApp, settled } = require('../testing/voice-app');
 
 const WORK = { project: 'App', prompt: 'Fix the parser' };
@@ -187,7 +188,10 @@ test('a step taken out by its number: the plan has to be approved again', async 
   app.propose(ON_SCREEN);
   assert.deepEqual(await app.say('togli il passo 3'), { did: 'step-removed', step: 3 });
   assert.deepEqual(await app.say('fallo tu'), { did: 'look-first' }, 'nobody saw the new text yet');
+  assert.deepEqual(await app.say('togli il passo 2'), { did: 'step-just-changed' }, 'said of the text before');
+  app.wait(1000);
   assert.deepEqual([await app.say('togli il passo 7'), await app.say('remove step two')], [{ did: 'no-step', step: 7 }, { did: 'step-removed', step: 2 }]);
+  app.wait(1000);
   assert.deepEqual(await app.say('togli il primo passo'), { did: 'only-step', step: 1 });
 });
 
@@ -242,6 +246,7 @@ test('the sessions of an approved step start as they were approved, once the ste
   await app.say('sì');
   await settled();
   assert.deepEqual([app.launches.length, app.voice.board.board.view().plan.steps[0].isYours], [0, true]);
+  app.wait(1000);
   assert.deepEqual(await app.say('fatto'), { did: 'step-done' });
   await settled();
   assert.deepEqual([app.launches[0].spec.initialPrompt, app.launches[0].trusted], ['Task:\nWrite it', { origin: 'voice' }]);
@@ -280,7 +285,7 @@ test('a session of a step that did not start is started again, those that did ar
   };
   await click(control.propose({ goal: 'x', steps: [code, { text: 'Look', does: ['adds'] }] }, control.startConversation()));
   assert.deepEqual([board.view().plan.steps[0].state, board.view().plan.steps[0].note], ['failed', 'The session did not start. No room.']);
-  assert.equal(plans.removeStep(2), 'removed', 'a new text to approve, with the step as it was');
+  assert.equal(takeOut(plans, 2), 'removed', 'a new text to approve, with the step as it was');
   await click(plans.current());
   assert.deepEqual(board.view().plan.steps[0].sessions.map(({ sessionId }) => sessionId), ['new-1', 'new-3']);
   assert.deepEqual(app.launches.map(({ spec }) => spec.initialPrompt), ['Task:\na', 'Task:\nb', 'Task:\nb']);
@@ -353,5 +358,19 @@ test('the effort of a session in a plan is part of what is approved, and a start
   const [{ note, sessions: [{ details }] }] = board.view().plan.steps;
   assert.match(details.map(({ value }) => value).join(' '), /high/i);
   assert.equal(note, 'The session did not start.');
+  plans.stop();
+});
+
+test('"done" said of a step that failed does not go on: its work may not be there', async (t) => {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: 1_000_000 });
+  const app = createVoiceApp({ answer: () => ({ error: 'No room.' }) });
+  const { control, plans, spoken } = app.voice;
+  control.propose({ goal: 'x', steps: [{ text: 'Code', does: ['adds'], sessions: [{ project: 'App', prompt: 'a' }] }, { text: 'Look', does: ['adds'] }] }, control.startConversation());
+  plans.inSight(plans.current(), 1, true);
+  plans.approve(plans.current(), 'do-it');
+  await settled();
+  await settled();
+  t.mock.timers.tick(5000);
+  assert.deepEqual([await spoken.hear('fatto', Date.now()), plans.current().steps.map(({ state }) => state)], [{ did: 'step-failed' }, ['failed', 'waiting']]);
   plans.stop();
 });

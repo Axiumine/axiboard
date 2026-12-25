@@ -58,7 +58,7 @@ test('a model of Ollama\'s cloud is refused, and gets not a word', async (t) => 
 test('one of several is chosen in the list, and the model goes on with it', async (t) => {
   const app = await talking(t, [said({ calls: [['send_to_session', { session: 'Login', text: 'Go on' }]] })]);
   for (const id of ['one', 'two']) addSession(app.world, id, { title: 'Login', live: {} });
-  await app.say('dì a login di andare avanti');
+  await app.say('fai andare avanti il login');
   const { id, card, state } = app.turn();
   assert.deepEqual([state, card.isChoice, card.rows.map(({ text, name }) => [text, name])], ['asks', true, [['', 'Login'], ['', 'Login']]]);
   await app.immediate.pick(id, 2);
@@ -76,7 +76,7 @@ test('no message goes to a terminal whose window says that it shows a menu', asy
   };
   const app = await talking(t, [said({ calls: [['send_to_session', { session: 'Parser', text: 'Go on' }]] }), said({ texts: ['Done.'] })], { voiceModel: MODEL }, { inTerminal, sessionOf: () => ({ cliHarness: 'codex' }) });
   addSession(app.world, 'one', { title: 'Parser', live: {} });
-  await app.say('di al parser di andare avanti');
+  await app.say('fai andare avanti il parser');
   assert.match(app.turn().outcome, /shows a menu/);
   assert.deepEqual([looks, app.confirmations.list(), app.sent], [[['shows-menu', 'one', 'codex']], [], []]);
 });

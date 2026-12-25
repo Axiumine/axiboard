@@ -16,6 +16,7 @@ import { cut } from './tools/for-model';
 import type { Acted, Candidate, Shown, Step } from './tools/kit';
 import type { VoiceConversation } from './conversation';
 import type { Thing } from './find';
+import type { Message } from './message-words';
 import { SYSTEM } from './model-words';
 import type { Change } from './turns';
 import type { VoiceControl } from './voice-control';
@@ -61,6 +62,8 @@ interface Talk {
   at: number;
   /** What the model has read so far, the last at the end: its words may be those of whoever wrote it. */
   sources: readonly Shown[];
+  /** The user said it all: no model has a part in it. */
+  isWithoutModel?: true;
 }
 
 /** What came of the calls of one step. */
@@ -113,6 +116,21 @@ export class Thinking {
     const talk = this.#talkNow(said);
     audience.show({ state: 'working', outcome: `Thinking… ${this.#deps.model.note()}`.trim() });
     await this.#guarded(audience, () => this.#think(talk, audience));
+  }
+
+  /** A message that was said word by word (message-words.ts). Nothing others wrote is in it, and the user is asked as for any other. Never throws. */
+  async send(message: Message, said: string, audience: Audience): Promise<void> {
+    const conversation = this.#deps.control.startConversation();
+    conversation.hears(said);
+    const talk: Talk = { conversation, messages: [], at: this.#deps.now(), sources: [], isWithoutModel: true };
+    await this.#guarded(audience, async () => this.#goOn(talk, audience, await this.#callAll([{ name: 'send_to_session', args: { ...message } }], talk, audience)));
+  }
+
+  async #goOn(talk: Talk, audience: Audience, came: Outcome): Promise<void> {
+    if (came.isOver) return;
+    if (!talk.isWithoutModel) await this.#think(talk, audience, came);
+    else if (audience.signal.aborted) audience.show(STOPPED);
+    else this.#says('', came, talk, audience);
   }
 
   async #guarded({ show, signal }: Audience, act: () => Promise<void>): Promise<void> {
@@ -234,8 +252,7 @@ export class Thinking {
         talk.conversation.userChose(ref);
         const calls = [{ name, args: { ...withChosen(ref) } }, ...rest];
         talk.messages.push({ role: 'assistant', content: '', calls });
-        const came = await this.#callAll(calls, talk, audience);
-        if (!came.isOver) await this.#think(talk, audience, came);
+        await this.#goOn(talk, audience, await this.#callAll(calls, talk, audience));
       }),
     }));
   }

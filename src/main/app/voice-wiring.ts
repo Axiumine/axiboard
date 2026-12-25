@@ -114,7 +114,7 @@ export function createVoice(deps: VoiceDeps): Voice {
   });
   followedBy(board);
   registerVoiceBoard(ipcMain, plans, board, isPageInFront);
-  const spoken = new SpokenControl({ confirmations, plans, changes, ...board });
+  const spoken = new SpokenControl({ confirmations, plans, changes, projects: () => finder.projects().map(({ name }) => name), ...board });
   const immediate = new Immediate({
     spoken, commands, sessions, confirmations, log, finder, thinking, projectInFront,
     changed: (turns) => { host.app.screen.send('voice-turns-changed', turns); },

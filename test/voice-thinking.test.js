@@ -202,6 +202,30 @@ test('an answer that is a text already is given as it is', async (t) => {
   assert.equal(app.asked[1].messages.at(-1).content, 'as "it" is');
 });
 
+test('a message said word by word goes to no model, whatever comes of it', async (t) => {
+  const app = setUp(t);
+  const send = async (session, stops = false) => {
+    const seen = app.audience();
+    if (stops) seen.stop.abort();
+    await app.thinking.send({ session, text: 'Go on' }, `tell ${session} to go on`, seen);
+    return seen;
+  };
+  const asked = await send('Menu');
+  assert.deepEqual([asked.turn.state, app.question().details.at(-1).value], ['asks', 'Go on']);
+  app.host.app.confirmations().answer(app.question().id, true);
+  await settled();
+  assert.deepEqual([asked.turn.outcome, app.did], ['The message was sent.', [['send', 'menu', 'Go on']]]);
+  app.app.cannot = 'has-draft';
+  const failed = await send('Menu');
+  assert.deepEqual([failed.turn.state, failed.turn.outcome], ['failed', 'Not sent: there is a draft in its terminal, which it would join.']);
+  const { chosen } = await send('login');
+  const after = app.audience();
+  await chosen[0].goesOn(after);
+  assert.equal(after.turn.state, 'failed', 'nor after the user said which');
+  assert.deepEqual(told(await send('Menu', true)), ['done', undefined, undefined, 'Stopped: nothing more was done.']);
+  assert.deepEqual([app.asked, app.errors], [[], []]);
+});
+
 test('a few steps and no more', async (t) => {
   const app = setUp(t, ...Array.from({ length: 6 }, () => calls(['list_projects'])));
   assert.deepEqual(told(await app.say('go')).toString(), 'failed,Read the projects,,It took too many steps, and was left there.');

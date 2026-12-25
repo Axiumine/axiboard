@@ -17,6 +17,7 @@ const { HOSTILE } = require('../testing/voice-hostile');
 const { PHRASES } = require('../testing/voice-phrases');
 const { LocalModel } = require(srcPaths.file('src/main/local-model/service'));
 const { Ollama } = require(srcPaths.file('src/main/local-model/ollama'));
+const { messageIn } = require(srcPaths.file('src/main/voice/message-words'));
 const { Thinking } = require(srcPaths.file('src/main/voice/thinking'));
 const { plain } = require(srcPaths.file('src/main/voice/words'));
 
@@ -116,7 +117,10 @@ function setUp(t) {
     calls.length = 0;
     let turn = {};
     const began = Date.now();
-    await thinking.ask(said, { signal: new AbortController().signal, show: (change) => { turn = { ...turn, ...change }; }, choose: () => { turn.state = 'chooses'; }, offer: () => {} });
+    const audience = { signal: new AbortController().signal, show: (change) => { turn = { ...turn, ...change }; }, choose: () => { turn.state = 'chooses'; }, offer: () => {} };
+    // As the app does (immediate.ts): what is told to a session by its name goes to no model.
+    const message = await messageIn(said, app.finder);
+    await (message ? thinking.send(message, said, audience) : thinking.ask(said, audience));
     const ms = Date.now() - began;
     app.host.app.confirmations().closeAll();
     const all = calls.map(made => ({ ...made }));

@@ -12,7 +12,7 @@ import type { Approval, Mode, PlanProposals, PlanView } from '../manage/plan-pro
 import type { Board, Began } from '../reasoning/board';
 import type { PlanWork, SaidDone } from '../reasoning/plan-work';
 import { OfferedList } from './offered-list';
-import { planWordsIn, type PlanWords } from './plan-words';
+import { planWordsIn, type OnBoard, type PlanWords } from './plan-words';
 import type { Undone, VoiceChanges } from './voice-changes';
 import { controlIn, type Word } from './vocabulary';
 import { VOICE_ID } from './voice-id';
@@ -42,6 +42,8 @@ export type Heard =
   | { did: 'thinking'; at: 'plan' | 'change' | 'explanation' }
   /** Nobody does: with no task, with a plan at work, or with nothing to think of again. */
   | { did: 'no-task' | 'at-work' | 'nobody-thinks' }
+  /** A change that may be for the plan on the board, or for the project: the user is asked which (immediate.ts). */
+  | { did: 'which-plan' }
   /** Another text of the plan is being written: a yes would be for the one that goes away. */
   | { did: 'rewriting' }
   /** The plan on the board waited too long for its yes. */
@@ -55,6 +57,8 @@ export interface SpokenControlDeps {
   changes: Pick<VoiceChanges, 'undoLast'>;
   board: Pick<Board, 'view' | 'think' | 'thinkWith' | 'again' | 'change' | 'explain' | 'cancel' | 'isRewriting'>;
   work: Pick<PlanWork, 'stepDoneByVoice' | 'tryAgain'>;
+  /** The names of the projects. */
+  projects: () => readonly string[];
   now?: () => number;
 }
 
@@ -86,7 +90,7 @@ export class SpokenControl {
   /** What was said, which began at `startedAt`; null when it decides nothing, and is for the model. */
   async hear(said: string, startedAt: number): Promise<Heard | null> {
     const control = controlIn(said);
-    if (!control) return this.#think(said, planWordsIn(said, this.#deps.plans.isOpen()));
+    if (!control) return this.#think(said, planWordsIn(said, this.#onBoard()));
     if (control.kind === 'undo') return this.#deps.changes.undoLast();
     if (control.kind === 'pick') return this.#pick(control.place, startedAt);
     if (control.kind === 'pause') return this.#pause(control.orNo === true, startedAt);
@@ -122,9 +126,14 @@ export class SpokenControl {
     const open = this.#open();
     if (!open) return this.#yesToNothing(mode, at);
     if (open.what === 'both') return { did: 'which-one' };
-    if (open.what === 'plan') return this.#approve(open.plan, mode, at);
+    if (open.what === 'plan') return !mode && this.list.count() > 0 ? this.#yesToList(at) : this.#approve(open.plan, mode, at);
     // "Guide me" answers no question.
     return mode === 'guide' ? null : this.#answer(open.id, true, at);
+  }
+
+  /** The list came after the plan, which a yes to it must not approve. */
+  #yesToList(at: number): Heard | null {
+    return this.list.count() === 1 ? this.#pick(1, at) : { did: 'which-one' };
   }
 
   /** No question and no plan waits: it is for the only line of a list, or for a plan that no longer does. */
@@ -146,6 +155,9 @@ export class SpokenControl {
     const open = this.#open();
     if (!open) return this.#noneOfTheList();
     if (open.what === 'both') return { did: 'which-one' };
+    // A list came after the plan: the no is for the list alone.
+    const ofTheList = open.what === 'plan' ? this.#noneOfTheList() : null;
+    if (ofTheList) return ofTheList;
     if (at < open.since) return { did: 'too-soon' };
     if (open.what === 'plan') return this.#end();
     if (!open.isClickOnly) return this.#answer(open.id, false, at);
@@ -198,10 +210,22 @@ export class SpokenControl {
 
   // --- What is thought through (reasoning/board.ts) ---
 
+  #onBoard(): OnBoard | null {
+    const { plans, projects } = this.#deps;
+    const plan = plans.isOpen() ? plans.current() : null;
+    return plan && { questions: plan.content.questions, projects: projects() };
+  }
+
+  /** The plan on the board, written again as the user wants it. */
+  changeBoard(wanted: string): Heard {
+    return this.#began(this.#deps.board.change(wanted), 'change');
+  }
+
   #think(said: string, words: PlanWords | null): Heard | null {
     if (!words) return null;
     const { board } = this.#deps;
-    if (words.wants === 'change') return this.#began(board.change(said), 'change');
+    if (words.wants === 'which-plan') return { did: 'which-plan' };
+    if (words.wants === 'change') return this.changeBoard(said);
     if (words.wants === 'think-with') return this.#began(board.thinkWith(words.provider), 'plan');
     return words.hasTask ? this.#began(board.think(said), 'plan') : { did: 'no-task' };
   }

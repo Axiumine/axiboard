@@ -15,6 +15,7 @@ import { Refusal } from '../session-control-messages';
 import { wordsOf } from './heard-words';
 import { answersFor } from './levels';
 import { goTo, meaningOf, type Doable, type MeaningDeps, type Start } from './meaning';
+import { messageIn, type Message } from './message-words';
 import { LIST_MS } from './offered-list';
 import type { Heard, SpokenControl } from './spoken-control';
 import type { Audience, Choice, Thinking } from './thinking';
@@ -24,12 +25,12 @@ import { VOICE_ID, VOICE_NAME } from './voice-id';
 import { NotStarted, type VoiceSessions } from './voice-sessions';
 
 export interface ImmediateDeps extends MeaningDeps {
-  spoken: Pick<SpokenControl, 'hear' | 'list'>;
+  spoken: Pick<SpokenControl, 'hear' | 'list' | 'changeBoard'>;
   commands: { run(command: AppCommand): Promise<AppCommandAnswer> };
   sessions: Pick<VoiceSessions, 'empty'>;
   confirmations: () => Pick<Confirmations, 'request'>;
   /** The model that is given what no table knows, when there is one. */
-  thinking: Pick<Thinking, 'isReady' | 'ask'>;
+  thinking: Pick<Thinking, 'isReady' | 'ask' | 'send'>;
   /** Brings in front of the user what waits for their answer. */
   showWhatWaits: () => void;
   changed: (turns: VoiceTurn[]) => void;
@@ -45,8 +46,10 @@ const NO_YES = { no: 'You said no: nothing was started.', timeout: 'There was no
 const ENDS = new Set<Heard['did']>(['withdrawn', 'stopped', 'left-thinking', 'thinking']);
 const NOTHING_CHOSEN = 'Nothing was chosen.';
 
-/** What a list is made of: a command, or what the model asked about. */
-type Offered = Doable | ({ action: string } & Choice);
+/** What the same words may be for. */
+interface Way { action: string; name: string; where: string; at?: number; does: () => Promise<void> }
+/** What a list is made of: a command, what the model asked about, or what the words are for. */
+type Offered = Doable | ({ action: string } & Choice) | Way;
 
 /** The lines of a list; two that read the same say when each was used last. */
 function rowsOf(from: readonly Offered[]): VoiceCardRow[] {
@@ -84,6 +87,7 @@ export class Immediate {
       const heard = await this.#deps.spoken.hear(text, startedAt);
       if (!heard) return this.#isStop(text) ? this.#stopped(turn) : this.#command(turn, text);
       this.#turns.change(turn, wordsOf(heard.did, heard));
+      if (heard.did === 'which-plan') return this.#whichPlan(turn, text);
       if (heard.did === 'look-first') this.#deps.showWhatWaits();
       if (ENDS.has(heard.did)) this.#follow(turn);
       return heard.did === 'picked' ? this.#pick(turn, heard.place) : undefined;
@@ -112,6 +116,7 @@ export class Immediate {
   async #command(turn: number, text: string): Promise<void> {
     this.#follow(turn);
     const { found, isClear, near, why } = await meaningOf(text, this.#deps);
+    const message = await this.#messageIn(text, [...found, ...near]);
     if (this.#latest !== turn) {
       this.#turns.change(turn, { state: 'done', outcome: 'Not done: something else was said after it.' });
       return;
@@ -120,8 +125,36 @@ export class Immediate {
     if (only && isClear) await this.#do(turn, only);
     else if (found.length) this.#offer(turn, only ? 'Is this what you want?' : 'Which one?', found);
     else if (near.length) this.#offer(turn, `Nothing is called just that. Did you mean ${near.length === 1 ? 'this' : 'one of these'}?`, near);
-    else if (this.#deps.thinking.isReady()) await this.#think(turn, audience => this.#deps.thinking.ask(text, audience));
+    else await this.#inNoTable(turn, text, message, why);
+  }
+
+  /** What there is by a name comes before a message. */
+  async #messageIn(text: string, known: readonly Doable[]): Promise<Message | null> {
+    return known.length > 0 ? null : messageIn(text, this.#deps.finder);
+  }
+
+  /** What is told to a session needs no model; the rest is for it, when there is one. */
+  async #inNoTable(turn: number, text: string, message: Message | null, why: string): Promise<void> {
+    const { thinking } = this.#deps;
+    if (message) await this.#think(turn, audience => thinking.send(message, text, audience));
+    else if (thinking.isReady()) await this.#think(turn, audience => thinking.ask(text, audience));
     else this.#notUnderstood(turn, why);
+  }
+
+  /** The plan on the board is written again whole: where the words may be for the project too, the user says which. */
+  async #whichPlan(turn: number, text: string): Promise<void> {
+    this.#follow(turn);
+    const { finder, projectInFront, spoken, thinking } = this.#deps;
+    const here = await projectInFront();
+    const { name = '' } = finder.projects().find(({ id }) => id === here) ?? {};
+    const board: Way = { action: 'Change the plan on the board', name: '', where: '', does: () => {
+      const heard = spoken.changeBoard(text);
+      this.#turns.change(turn, wordsOf(heard.did, heard));
+      return Promise.resolve();
+    } };
+    const project: Way = { action: name ? 'Do it in the project' : 'Do it outside the board', name, where: '', does: () => this.#command(turn, text) };
+    // With no model nobody could do the second.
+    this.#offer(turn, 'What is it for?', thinking.isReady() ? [board, project] : [board]);
   }
 
   /** What was asked before, and is not done yet, gives way to this turn. */
@@ -206,6 +239,7 @@ export class Immediate {
 
   async #do(turn: number, doable: Offered): Promise<void> {
     this.#turns.change(turn, { action: doable.action, name: doable.name, outcome: '', state: 'working', card: null });
+    if ('does' in doable) return doable.does();
     if ('goesOn' in doable) {
       await this.#think(turn, audience => doable.goesOn(audience));
       return;

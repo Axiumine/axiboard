@@ -33,6 +33,14 @@ export function upTo(words: Words, of: readonly Words[]): Words | null {
 
 export const skip = (words: Words, of: readonly Words[]): Words => past(words, of) ?? words;
 
+/** Without any of these before it, as many as there are; the last stays where nothing else would. */
+export function without(words: Words, of: readonly Words[]): Words {
+  const next = past(words, of);
+  return next?.length ? without(next, of) : next ?? words;
+}
+/** Whether one of these phrases is anywhere in it. */
+export const hasAny = (words: Words, of: readonly Words[]): boolean => words.some((_, at) => past(words.slice(at), of) !== null);
+
 /** Said around an answer or a request; nothing alone. */
 export const AROUND = [
   'ok', 'okay', 'va bene', 'd\'accordo', 'certo', 'per favore', 'per piacere', 'grazie', 'sure', 'of course', 'all right', 'alright', 'fine', 'please', 'thanks', 'thank you', 'Axiboard',

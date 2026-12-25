@@ -1138,7 +1138,9 @@ While the microphone is open, a small sign at the bottom of the screen says so, 
 
 When you speak from another app it comes by itself, for what you must read: a question, a list to choose from, something that was not done, a plan. It then takes no keyboard: what you are typing goes where it went. It goes by itself 4 seconds after something was done and 10 after something was not, or later for a long answer, unless you went into it or something still waits for you.
 
-**Done at once**, without a model (`grammar.ts`, `find.ts`, `immediate.ts`): a new session, also with the CLI and the project you name ("nuova sessione Codex in Acme"), going to a project, a session, a file, a phase, a todo or a tab ("vai al piano"), Settings, Notifications and the other pages of the app, and undoing the last thing. A command counts only when it is all you said. One thing by that name is opened; when there are more you choose from a list, by its number or with a click; when there is only a name near to it you are asked, and when there is none, nothing is done. A list is over after a minute, or as soon as you say something else. The last five things you said are kept in memory only.
+**Done at once**, without a model (`grammar.ts`, `find.ts`, `immediate.ts`): a new session, also with the CLI and the project you name ("nuova sessione Codex in Acme"), going to a project, a session, a file, a phase, a todo or a tab ("vai al piano"), Settings, Notifications and the other pages of the app, telling or asking a session something, and undoing the last thing. A command counts only when it is all you said. One thing by that name is opened; when there are more you choose from a list, by its number or with a click; when there is only a name near to it you are asked, and when there is none, nothing is done. A list is over after a minute, or as soon as you say something else. The last five things you said are kept in memory only.
+
+**To tell or ask a session something** (`message-words.ts`), say its name and then the message: "di' a Menu di controllare anche il logout", "ask the login page session how long it takes". You read the message, in your own words, and nothing is sent before your yes. With part of a name, say where the message begins ("di", "che", "to", "that", a question word or a comma); when more sessions have it, you choose from a list. A name no session has is left to the model, when you chose one.
 
 ### Commands in your own words
 
@@ -1173,15 +1175,50 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 | "Guide me", "guidami" | Every step is yours, one at a time |
 | "Take out step 2", "togli il passo 2" | The rest of the plan is to be approved again |
 | "Explain step 2", "spiega meglio il passo 2" | More words, in a part of their own where nothing can be pressed |
-| "Change…", "cambia…" and what you want | The whole plan is written again and is to be approved again, with what is new marked and what went listed |
+| "Change step 2…", "aggiungi un passo…", or an answer to what it asks | The whole plan is written again and is to be approved again, with what is new marked and what went listed |
 | "Think again with Codex", "rifallo con Codex" | The same task, by another one |
 | "Pause", "resume", "stop" | A pause lets the sessions that have started go on to their end, and begins nothing else; going on starts only what is missing. Stop ends the plan. The sessions it started stay at work, and you can open each from its step |
 
+**Which plan you mean**, with the board open: a sentence with "step" or "board" ("passo", "lavagna") in it is for the board, and one with a todo, a phase or a project for the plan of that project. When it may be either, as in "add the tests to the plan", you are asked, and nothing is written again before you choose. The board's own **Change…** is always for the board.
+
 **A step that may not come back** is marked by Axiboard, not by the model: one that deletes, moves, overwrites or publishes, from what the model said it does and from its words, and one nobody could tell. A plan with such a step is approved with a click only. The marks go by words, so one may be there for nothing; read the step in any case.
 
-**A step that uses the screen** says which app. Such a step is yours for now: Axiboard cannot do it yet. For some apps it always will be, such as a password manager or a terminal, and the board says why before you approve.
+**A step that uses the screen** says which app. Axiboard does it with the mouse and the keyboard once you turn that on: see [Axiboard at the mouse and the keyboard](#axiboard-at-the-mouse-and-the-keyboard). Otherwise it is yours, and the board says why before you approve. For some apps it always is, such as a password manager or a terminal.
 
 A step fails when one of its sessions does not start, or is closed before it has finished: it says why. **Try again** starts only what did not start or was closed, and **Done**, with a click, goes on when the work is done after all.
+
+### Axiboard at the mouse and the keyboard
+
+A step of an approved plan that names an app can be done for you: Axiboard looks at the window of that app, clicks, scrolls, types and presses keys in it. This is off until you turn it on: Settings › Features › Screen › **Let Axiboard use the mouse and the keyboard**. Only the computer has that switch, and it is apart from the one that lets sessions look.
+
+**One act at a time.** Axiboard takes a picture of the window, whoever thinks says the one thing to do next, Axiboard checks it, does it and takes another picture. Right before the act it takes one more: when the window has moved, or shows something else at that place, nothing is done and it begins again. What is not in the picture is never guessed: the step stops and says what is missing.
+
+**Who looks** is who thinks about your tasks, in Settings › Agents. The local model keeps the pictures on this computer. With Claude Code the step and a picture of the window go to its model before each act, with all that the window shows, so you are asked each time a control begins; the frame counts the pictures that went. They are in memory only, never in a file. Codex and OpenCode take a picture only as a file: with them such a step is yours.
+
+**What it may do**
+
+- Only the apps the step names, by their whole name, for 15 minutes; a pause does not stop that time. It is 3 minutes on a Linux that cannot tell Axiboard whether the screen is locked. Another app, or another step, goes back to the board.
+- At most 40 acts, and never the same one more than three times in a row.
+- A step marked as one that may not come back asks for a click as it begins, also in a plan you approved.
+- In a step that is not marked, a button or a key that seems to delete, move, overwrite, send or accept something **waits for your click**: the frame says "About to click “Send”. Do it?", and that yes is for that act alone. A drag always asks. The words it knows are in Italian and in English, and it goes by the name the system gives the button, where there is one, and by what the model reads: **a button with a name it does not know is not recognised**.
+- It pastes only what it copied itself right before, in the same app: never what you had copied.
+- A field for a password stops the step, where the system says that it is one.
+
+What a window shows was written by others. It can lead whoever thinks to a wrong click; it cannot add an app, time or a kind of act.
+
+**The frame** is always in sight while it works, above the other windows: the app, the step, what it is doing, the time that is left, and **Pause**, **Resume** and **Stop**. When it cannot be seen, Axiboard pauses. It is not in the pictures, moves out of the way of a click, and Axiboard never clicks in it.
+
+| To pause or stop it | How |
+|---|---|
+| Touch the mouse or the keyboard | It pauses at once, and what was held down is let go |
+| **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac) | It pauses; so do the lock of the screen and the sleep of the computer |
+| "Stop", "pause", "aspetta", without the name | Only while [Always listening](#always-listening) is on. Nothing else you say is heard meanwhile. A "stop" in the middle of a longer sentence is not recognised |
+| "Axiboard, resume", "Axiboard, riprendi" | It goes on. This takes the name, so that nobody says it by chance |
+| A paired phone | It sees the app and the state, and can pause and stop |
+
+It always goes on from a new picture. An act that a pause cut short may have been done in part: whoever thinks is told so, and one that seems to send something is not done again on its own. While a step uses the screen, no phone writes in the sessions of that step.
+
+What it did stays in the log of the voice's changes: the act and the app, never a text or a picture. It cannot be undone from there.
 
 ### Engines
 

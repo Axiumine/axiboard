@@ -50,7 +50,7 @@ export interface Sentence {
 const MAX_CHARS = 160;
 const MAX_NAME_WORDS = 12;
 /** A voice that trails off, or was cut. A "?" is none: "can you open Settings?". */
-const CUT = /\.{2}|(?:[,\-–—]\s*$)/u;
+export const CUT = /\.{2}|(?:[,\-–—]\s*$)/u;
 
 // --- The words of the tables ---
 

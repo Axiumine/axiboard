@@ -34,8 +34,15 @@ function speaking(t) {
     wait(1000);
     return plan;
   };
+  /** A list on the screen, for as long as it takes to read it. */
+  const offer = (count) => {
+    const { list } = app.voice.spoken;
+    list.offer(count);
+    show(() => { list.inSight(1, true); });
+    wait(1000);
+  };
   t.after(() => { app.confirmations.closeAll(); app.voice.plans.stop(); });
-  return { ...app, conversation, say, wait, show, question, ask, propose, outcome: async (id) => { await settled(); return (await app.voice.control.stateOf(id, conversation, { seconds: 0 })).status; } };
+  return { ...app, offer, conversation, say, wait, show, question, ask, propose, outcome: async (id) => { await settled(); return (await app.voice.control.stateOf(id, conversation, { seconds: 0 })).status; } };
 }
 
 test('with nothing open, no decision does anything: it is for the model', async (t) => {
@@ -211,11 +218,7 @@ test('a question and a plan both wait: a yes or a no is for neither, a stop is f
 test('one of the list on the screen, once, and only one there is', async (t) => {
   const app = speaking(t);
   const { list } = app.voice.spoken;
-  const offer = (count) => {
-    list.offer(count);
-    app.show(() => { list.inSight(1, true); });
-    app.wait(1000);
-  };
+  const { offer } = app;
   list.offer(2);
   assert.deepEqual(await app.say('la seconda'), { did: 'look-first' });
   offer(2);
@@ -236,6 +239,31 @@ test('one of the list on the screen, once, and only one there is', async (t) => 
   offer(2);
   app.wait(59_000);
   assert.equal(await app.say('la prima'), null, 'its minute is over');
+});
+
+test('a list that came after the plan takes the yes and the no: neither is for the plan', async (t) => {
+  const app = speaking(t);
+  const { list } = app.voice.spoken;
+  app.propose(PLAN);
+  const { offer } = app;
+  const state = () => app.voice.plans.current().state;
+  offer(1);
+  assert.deepEqual([await app.say('sì'), state()], [{ did: 'picked', place: 1 }, 'proposed']);
+  offer(2);
+  assert.deepEqual([await app.say('sì'), state()], [{ did: 'which-one' }, 'proposed']);
+  assert.deepEqual([await app.say('no'), state(), list.count()], [{ did: 'withdrawn' }, 'proposed', 0]);
+  offer(2);
+  assert.deepEqual(await app.say('fallo tu'), { did: 'approved', mode: 'do-it' }, 'this is said of a plan');
+});
+
+test('a change that may be for the board or for the project is asked about', async (t) => {
+  const app = speaking(t);
+  assert.equal(await app.say('aggiungi al piano i test'), null, 'no plan is on the board');
+  app.propose({ ...PLAN, questions: ['Quale framework di test?'] });
+  assert.deepEqual(await app.say('aggiungi al piano i test'), { did: 'which-plan' });
+  assert.equal(await app.say('aggiungi al piano di App i test'), null, 'a project by its name');
+  assert.equal(app.voice.board.board.view().thinking, null);
+  assert.deepEqual(await app.say('usa un framework di test leggero'), { did: 'thinking', at: 'change' }, 'it answers the board');
 });
 
 test('the sessions of an approved step start as they were approved, once the step before is done', async (t) => {

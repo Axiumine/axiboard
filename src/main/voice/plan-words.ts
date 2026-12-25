@@ -6,13 +6,18 @@
 // change, and goes to whoever thinks as it was said. None of it is a yes.
 
 import type { WorkChoice } from '../../../shared/src/settings-work';
-import { AROUND, BEFORE, past, phrases, plain, skip, type Words } from './words';
+import { AROUND, BEFORE, hasAny, past, phrases, plain, skip, without, type Words } from './words';
 
 export type PlanWords =
   /** `hasTask`: it was said what to think about: "how is it best done?" does not. */
   | { wants: 'think'; hasTask: boolean }
   | { wants: 'think-with'; provider: WorkChoice['provider'] }
-  | { wants: 'change' };
+  | { wants: 'change' }
+  /** It may be for the plan on the board or for the one of the project: only the user knows. */
+  | { wants: 'which-plan' };
+
+/** A plan on the screen that can still change: what it asks the user, and the projects there are, by name. */
+export interface OnBoard { questions: readonly string[]; projects: readonly string[] }
 
 /** Wherever they are in the sentence: they are said to who listens, and to nobody else. */
 const ANYWHERE = phrases(
@@ -31,7 +36,16 @@ const LINKS = phrases('per', 'su', 'di', 'come', 'e', 'to', 'for', 'about', 'on'
 const CHANGE = phrases('cambia', 'modifica', 'correggi', 'change', 'modify', 'adjust');
 /** These are said of many things: of the plan, when its words are there too. */
 const MAYBE_CHANGE = phrases('aggiungi', 'usa', 'metti', 'sostituisci', 'sposta', 'unisci', 'dividi', 'fai', 'add', 'use', 'put', 'replace', 'move', 'merge', 'split', 'swap');
-const OF_A_PLAN = new Set('piano passo passi passaggio passaggi plan step steps invece instead'.split(' '));
+const OF_ANY_PLAN = phrases('piano', 'plan', 'invece', 'instead');
+/** Only a plan on the board has these, and only the plan of a project has the others. */
+const OF_THE_BOARD = phrases('passo', 'passi', 'passaggio', 'passaggi', 'step', 'steps', 'lavagna', 'board');
+const OF_A_PROJECT = phrases('todo', 'todos', 'a to do', 'the to do', 'to dos', 'fase', 'fasi', 'phase', 'phases', 'progetto', 'progetti', 'project', 'projects');
+
+/** They answer what the board asks: the first always, the others with a word of the question. */
+const ANSWER = phrases('rispondo', 'la risposta è', 'la mia risposta è', 'alla domanda', 'alla prima domanda', 'alla seconda domanda', 'the answer is', 'my answer is', 'to the question');
+const USE = phrases('usa', 'usiamo', 'use', 'let\'s use');
+/** As short as this a word is in any question. */
+const LEAST = 4;
 
 const AGAIN_WITH = phrases(
   'rifallo con', 'rifai il piano con', 'rifai il ragionamento con', 'ragiona con', 'ragionaci con', 'fallo ragionare a', 'fai ragionare',
@@ -48,12 +62,6 @@ const POINTS = new Set([
   'fare farlo farla farli faccio facciamo faresti faremmo fai tu io noi questo questa questi quello quella cio cosi consigli consiglieresti suggerisci proponi procedere procediamo procederesti affrontarlo affrontarla dove iniziare cominciare partire prima poi ora adesso',
   'how what which where is s the a best better right good way to do does done doing it this that these those should would could can i we you go going about approach proceed start begin from handle tackle be of suggest recommend first now',
 ].join(' ').split(' '));
-
-/** Without any of these before it. */
-function without(words: Words, of: readonly Words[]): Words {
-  const next = past(words, of);
-  return next?.length ? without(next, of) : next ?? words;
-}
 
 /** The words before one of the phrases, wherever it is, and after it. */
 function around(words: Words, of: readonly Words[]): Words | null {
@@ -81,13 +89,29 @@ function taskIn(words: Words): Words | null {
   return taskIn(left) ?? left;
 }
 
-/** `hasPlan`: there is a plan on the screen that can still change. */
-export function planWordsIn(said: string, hasPlan: boolean): PlanWords | null {
+/** Whether it answers one of the questions of the board. */
+function isAnswer(words: Words, questions: readonly string[]): boolean {
+  if (questions.length > 0 && past(words, ANSWER)) return true;
+  const asked = new Set(questions.flatMap(question => plain(question).split(' ')).filter(word => word.length >= LEAST && !POINTS.has(word)));
+  return past(words, USE)?.some(word => asked.has(word)) === true;
+}
+
+/** Which plan is to change; null when it is not the one on the board. That one is written again whole: never by guess. */
+function changeOf(words: Words, { questions, projects }: OnBoard): PlanWords | null {
+  const isForBoard = isAnswer(words, questions) || hasAny(words, OF_THE_BOARD);
+  const isChange = past(words, CHANGE)?.length || (past(words, MAYBE_CHANGE) && hasAny(words, OF_ANY_PLAN));
+  if (!isChange && !(isForBoard && past(words, [...MAYBE_CHANGE, ...ANSWER, ...USE]))) return null;
+  const isForProject = hasAny(words, [...OF_A_PROJECT, ...phrases(...projects)]);
+  if (isForBoard === isForProject) return { wants: 'which-plan' };
+  return isForBoard ? { wants: 'change' } : null;
+}
+
+/** `onBoard`: null with no plan there, or one that cannot change any more. */
+export function planWordsIn(said: string, onBoard: OnBoard | null): PlanWords | null {
   const words = without(plain(said).split(' '), ASKED);
   const provider = providerIn(words);
   if (provider) return { wants: 'think-with', provider };
   const task = taskIn(words);
   if (task) return { wants: 'think', hasTask: task.some(word => !POINTS.has(word)) };
-  const isChange = past(words, CHANGE)?.length || (past(words, MAYBE_CHANGE) && words.some(word => OF_A_PLAN.has(word)));
-  return hasPlan && isChange ? { wants: 'change' } : null;
+  return onBoard && changeOf(words, onBoard);
 }

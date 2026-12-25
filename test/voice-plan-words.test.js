@@ -9,13 +9,16 @@ const srcPaths = require('../testing/paths');
 const { planWordsIn } = require(srcPaths.file('src/main/voice/plan-words'));
 
 /** What a sentence asks for, in one word. */
-function wants(said, hasPlan = false) {
-  const words = planWordsIn(said, hasPlan);
+function wants(said, onBoard = null) {
+  const words = planWordsIn(said, onBoard);
   if (words?.wants === 'think') return words.hasTask ? 'think' : 'no-task';
   return words && (words.provider ?? words.wants);
 }
 /** The sentences that ask for something else than they should. */
-const others = (sentences, wanted, hasPlan) => sentences.filter(said => wants(said, hasPlan) !== wanted);
+const others = (sentences, wanted, onBoard) => sentences.filter(said => wants(said, onBoard) !== wanted);
+/** A plan is on the board, and these are the projects. */
+const BOARD = { questions: [], projects: ['Girasole', 'Acme API'] };
+const ASKS = { ...BOARD, questions: ['Quale framework di test vuoi usare (es. Jest o Pytest)?'] };
 
 test('a task to think through, wherever the wish is in the sentence', () => {
   assert.deepEqual(others([
@@ -41,15 +44,36 @@ test('the same task by another one, by name', () => {
   assert.deepEqual(others(['rifallo con calma'], null), []);
 });
 
-test('a change is one only with a plan there, and in its words', () => {
-  const changes = ['Cambia il secondo passo: usa Codex', 'modifica il piano così che parta dai test', 'Change step 2 to use Codex', 'aggiungi un passo per i test', 'usa Codex per il passo 2', 'use Claude Code instead', 'sposta il passo 3 prima del 2', 'per favore cambia il modello', 'merge the two steps'];
-  assert.deepEqual(others(changes, 'change', true), []);
-  assert.deepEqual(others(changes, null, false), []);
-  assert.deepEqual(others(['cambia', 'usa la build di ieri', 'aggiungi un todo', 'move the file', 'add a note'], null, true), []);
+test('a change is of the plan on the board only with a plan there, and in the words of a board', () => {
+  const changes = ['Cambia il secondo passo: usa Codex', 'Change step 2 to use Codex', 'aggiungi un passo per i test', 'usa Codex per il passo 2', 'sposta il passo 3 prima del 2', 'merge the two steps', 'aggiungi alla lavagna i test', 'modifica la lavagna', 'put the tests on the board'];
+  assert.deepEqual(others(changes, 'change', BOARD), []);
+  assert.deepEqual(others(changes, null, null), []);
+  assert.deepEqual(others(['cambia', 'usa la build di ieri', 'aggiungi un todo', 'move the file', 'add a note'], null, BOARD), []);
+});
+
+test('with a todo, a phase or a project in it, it is for the project and never for the board', () => {
+  assert.deepEqual(others([
+    'aggiungi al piano il todo comprare il dominio', 'aggiungi la fase collaudo al piano', 'aggiungi al piano del progetto i test', 'aggiungi al piano di Girasole i test', 'add a to-do to the plan: buy the domain', 'add a phase to the plan',
+    'cambia la fase dei pagamenti', 'change the project plan', 'modifica il piano di Acme API', 'put the todos of the plan in order',
+  ], null, BOARD), []);
+});
+
+test('when it may be for either, it is asked, and nothing is written again by guess', () => {
+  assert.deepEqual(others([
+    'aggiungi al piano i test', 'modifica il piano così che parta dai test', 'per favore cambia il modello', 'use Claude Code instead', 'change the plan to do the tests first', 'aggiungi il passo collaudo al piano di Girasole', 'cambia il passo 2 e aggiungi un todo',
+  ], 'which-plan', BOARD), []);
+  assert.deepEqual(others(['aggiungi al piano i test', 'cambia il modello'], null, null), []);
+});
+
+test('an answer to what the board asks is for the board', () => {
+  assert.deepEqual(others(['usa Jest', 'usiamo pytest per favore', 'let\'s use Jest', 'la risposta è Jest', 'alla domanda rispondo Pytest', 'the answer is Jest'], 'change', ASKS), []);
+  assert.deepEqual(others(['usa Jest', 'la risposta è Jest'], null, BOARD), [], 'it asks nothing');
+  assert.deepEqual(others(['usa la build di ieri', 'use yesterday\'s build', 'usa', 'Jest'], null, ASKS), [], 'no word of the question');
+  assert.deepEqual(others(['usa Jest nel progetto Girasole'], 'which-plan', ASKS), []);
 });
 
 test('what is said to a session, or about thinking, is none of these', () => {
   assert.deepEqual(others([
     'di\' alla sessione di fare un piano', 'tell the session to make a plan', 'apri il piano', 'vai al piano', 'open the plan', 'che cosa pensi di questo?', 'ho ragionato su questo', 'sì', 'spiega meglio', 'I was thinking about it', 'the session has to think first', '', '?',
-  ], null, true), []);
+  ], null, BOARD), []);
 });

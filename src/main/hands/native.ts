@@ -25,26 +25,32 @@ export interface Target {
 
 export type Button = 'left' | 'right';
 
+/** A key of the user's keyboard that means nothing there, and the letter it has for now. */
+export interface Lent { code: number; letter: string }
+
 export interface NativeHands {
   /** The window that a click at this point goes to; null when the system tells of none. */
   under(at: Point): Target | null;
-  /** The window that the keys go to. */
+  /** The window that the keys go to, by what the system says has them; null when nobody can say. */
   front(): Target | null;
+  /** Where the mouse is, which is not always where it was sent: it stops at the edge of a display. */
+  pointer(): Point;
   raise(id: string): void;
   /** How much somebody else did with a mouse or a keyboard since the last call. */
   touches(): number;
+  /** A number that is another each time somebody copied something, without a look at what; null when the system does not tell. */
+  copies(): number | null;
   /** Whether something it did has not come through yet: a window manager may hold a click back for a moment. */
   isLate(): boolean;
   /** Whether a key that changes the others, or a button, is down now, or Caps Lock is on. */
   held(): 'nothing' | 'something' | 'caps';
   moveTo(at: Point): void;
-  press(button: Button, down: boolean): void;
-  /** One notch of the wheel. */
-  turn(down: boolean): void;
-  /** A key by its name in keys.ts, or a modifier. */
+  /** At a place, in one go with the way there: whoever moves the mouse at that very moment does not take the click with them. */
+  press(button: Button, down: boolean, at?: Point): void;
+  /** One notch of the wheel, at a place as well. */
+  turn(down: boolean, at?: Point): void;
+  /** A key by its name in keys.ts, or a modifier. An error when the keyboard in use has none for it. */
   key(name: string, down: boolean): void;
-  /** The keys it lends to letters, which whoever comes after it takes back; none where a letter needs no key. */
-  readonly lends: readonly number[];
   /** How many different letters can be ready at a time. */
   readonly lettersAtOnce: number;
   /** How long the programs need to hear of what `ready` changed. */
@@ -53,6 +59,6 @@ export interface NativeHands {
   ready(letters: ReadonlySet<string>): boolean;
   /** Types one that is ready. */
   letter(letter: string): void;
-  /** Lets go of all that hands like these may have left down, also in a process that is gone. */
-  letGoOfAll(): void;
+  /** Lets go of all that hands like these may have left down, also in a process that is gone, and takes back the keys that they lent to letters. */
+  letGoOfAll(lent?: readonly Lent[]): void;
 }

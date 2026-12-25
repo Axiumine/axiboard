@@ -10,7 +10,7 @@ import type { Point } from '../screen/coordinates';
 import type { HandAct } from './acts';
 import { linesOf, type Answer, type Asked, type FromHands } from './hand-server';
 import type { Hands, Permit } from './hands';
-import type { Target } from './native';
+import type { Lent, Target } from './native';
 import { MOST_MS, type Done, type On } from './performer';
 import { CANCELLED, Refusal } from '../session-control-messages';
 
@@ -20,12 +20,12 @@ export interface HandChild {
   stdout: { setEncoding: (encoding: 'utf8') => unknown; on: (event: 'data', listener: (chunk: string) => void) => unknown };
   /** 'close' comes after the last of what it said. */
   on: { (event: 'close', listener: (code: number | null) => void): unknown; (event: 'error', listener: () => void): unknown };
-  kill: () => unknown;
+  kill: (signal: 'SIGKILL') => unknown;
 }
 
 interface HandProcessDeps {
-  /** Starts it. It ends with 0 when it let go of all. `lent`: the keys that the one before it had lent to letters. */
-  start: (lent: readonly number[]) => HandChild;
+  /** Starts it. It ends with 0 when it let go of all. */
+  start: () => HandChild;
   /** A point of the screen in its pixels. */
   toPixels: (at: Point) => Point;
   /** Somebody is at the mouse or the keyboard. */
@@ -37,11 +37,12 @@ type IsOne = (question: Question) => boolean;
 interface Running {
   child: HandChild;
   asked: Map<number, Question>;
-  lends: readonly number[];
+  /** The keys it has lent to letters. */
+  lent: readonly Lent[];
   /** The one being pressed. */
   key: string | null;
   isGone: boolean;
-  /** Set once it was told to end: it lets go by itself. */
+  /** Set once it was told to end: it lets go by itself, unless it takes longer than this. */
   ending?: NodeJS.Timeout;
   /** It is there to let go in the place of another: nobody does in its own. */
   isLast: boolean;
@@ -50,8 +51,11 @@ interface Running {
 export const ANSWER_MS = 5000;
 /** What comes after an act waits until all it did has come through. */
 const AFTER_ACT_MS = 2 * ANSWER_MS;
+const ACT_MS = MOST_MS + AFTER_ACT_MS;
 const GONE = 'What moves the mouse here has ended';
 
+/** Nothing else ends one that hangs in a call of the system's. */
+const end = ({ child }: Pick<Running, 'child'>): void => { child.kill('SIGKILL'); };
 const isMessage = (message: unknown): message is FromHands => isRecord(message) && (typeof message.id === 'number' || typeof message.event === 'string');
 
 export class HandProcess implements Hands {
@@ -72,7 +76,7 @@ export class HandProcess implements Hands {
     if (!running) return;
     this.running = null;
     running.child.stdin.end();
-    running.ending = setTimeout(() => { running.child.kill(); }, ANSWER_MS);
+    running.ending = setTimeout(() => { end(running); }, ANSWER_MS);
     // An act ends too, and it still says how far it came.
     this.failAll(running, new Refusal(CANCELLED), ({ isAct }) => !isAct);
   }
@@ -92,9 +96,14 @@ export class HandProcess implements Hands {
   async act(act: HandAct, on: On): Promise<Done> {
     const running = this.start();
     running.key = act.act === 'keys' ? act.keys.key : null;
-    const answer = await this.ask({ do: 'act', act: this.inPixels(act), on }, MOST_MS + AFTER_ACT_MS);
+    const answer = await this.ask({ do: 'act', act: this.inPixels(act), on }, ACT_MS);
     running.key = null;
     return 'done' in answer ? answer.done : { done: false, why: 'failed', did: null };
+  }
+
+  async clipboardCount(): Promise<number | null> {
+    const answer = await this.ask({ do: 'copies' });
+    return 'copies' in answer ? answer.copies : null;
   }
 
   stop(): void {
@@ -111,13 +120,16 @@ export class HandProcess implements Hands {
     return 'at' in act ? { ...act, at: toPixels(act.at) } : act;
   }
 
-  private async ask(asked: Asked, within = ANSWER_MS): Promise<Answer> {
+  private async ask(asked: Asked, most = ANSWER_MS): Promise<Answer> {
     const running = this.start();
+    // What is not only a look waits for the act before it.
+    const isWaiting = (asked.do === 'begin' || asked.do === 'raise') && [...running.asked.values()].some(({ isAct }) => isAct);
+    const within = isWaiting ? ACT_MS : most;
     this.last += 1;
     const id = this.last;
     const answer = await new Promise<Answer>((resolve, fail) => {
       // One that does not answer may hold something down: it ends, and another lets go.
-      const timer = setTimeout(() => { running.child.kill(); }, within);
+      const timer = setTimeout(() => { end(running); }, within);
       running.asked.set(id, { answer: resolve, fail, timer, isAct: asked.do === 'act' });
       running.child.stdin.write(`${JSON.stringify({ id, ...asked })}\n`);
     });
@@ -126,13 +138,13 @@ export class HandProcess implements Hands {
   }
 
   private start(): Running {
-    this.running ??= this.follow([], false);
+    this.running ??= this.follow(false);
     return this.running;
   }
 
-  private follow(lends: readonly number[], isLast: boolean): Running {
-    const child = this.deps.start(lends);
-    const running: Running = { child, asked: new Map(), lends, key: null, isGone: false, isLast };
+  private follow(isLast: boolean): Running {
+    const child = this.deps.start();
+    const running: Running = { child, asked: new Map(), lent: [], key: null, isGone: false, isLast };
     child.stdout.setEncoding('utf8');
     child.stdout.on('data', linesOf((line) => { this.hear(running, JSON.parse(line)); }));
     // Writing to one that is gone is no error of its own: that it is gone is told by its end.
@@ -145,7 +157,7 @@ export class HandProcess implements Hands {
   private hear(running: Running, message: unknown): void {
     if (!isMessage(message)) return;
     if ('event' in message) {
-      if (message.event === 'ready') running.lends = message.lends;
+      if (message.event === 'lends') running.lent = message.lent;
       else if (running === this.running) this.deps.touched();
       return;
     }
@@ -164,9 +176,10 @@ export class HandProcess implements Hands {
     if (running.ending) for (const { answer, isAct } of running.asked.values()) if (isAct) answer({ id: 0, done: { done: false, why: 'stopped', did: null } });
     this.failAll(running, new Error(GONE));
     if (running.isLast || (running.ending && code === 0)) return;
-    const { child: { stdin } } = this.follow(running.lends, true);
-    stdin.write(`${JSON.stringify({ id: 0, do: 'let-go', key: running.key })}\n`);
-    stdin.end();
+    const last = this.follow(true);
+    last.child.stdin.write(`${JSON.stringify({ id: 0, do: 'let-go', key: running.key, lent: running.lent })}\n`);
+    last.child.stdin.end();
+    last.ending = setTimeout(() => { end(last); }, ANSWER_MS);
   }
 
   private failAll(running: Running, why: Error, which: IsOne = () => true): void {

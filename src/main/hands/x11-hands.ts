@@ -10,7 +10,9 @@ import type { KoffiFunc } from 'koffi';
 import type { Point } from '../screen/coordinates';
 import type { NativeCalls } from '../screen/window-reader';
 import { written, X11Screen, type Id, type Pointer } from '../screen/x11-windows';
-import type { Button, NativeHands, Target } from './native';
+import type { Button, Lent, NativeHands, Target } from './native';
+import { tryAll } from './try-all';
+import { X11Clipboard } from './x11-clipboard';
 import { X11Keyboard } from './x11-keyboard';
 
 const POINTER = 'void *';
@@ -29,7 +31,9 @@ const EVERY_RAW: readonly number[] = Object.values(RAW);
 const LATEST_MS = 8000;
 const ALL_MASTERS = 1;
 
+/** As the programs are told of them: which button of the mouse makes which, the user may have changed. */
 const BUTTONS: Record<Button, number> = { left: 1, right: 3 };
+const MOST_BUTTONS = 32;
 const WHEEL = { up: 4, down: 5 };
 /** Shift, Ctrl, Alt, the key with the logo, AltGr, and the buttons of the mouse; not Num Lock (Mod2). */
 const HELD = 0x1 | 0x4 | 0x8 | 0x40 | 0x80 | 0x1f00;
@@ -41,13 +45,14 @@ const KEYSYMS: Readonly<Record<string, string>> = {
   main: 'Control_L', shift: 'Shift_L', alt: 'Alt_L', enter: 'Return', tab: 'Tab', escape: 'Escape', backspace: 'BackSpace', delete: 'Delete', space: 'space',
   up: 'Up', down: 'Down', left: 'Left', right: 'Right', home: 'Home', end: 'End', pageup: 'Prior', pagedown: 'Next',
 };
-const MODIFIERS = ['Shift_L', 'Control_L', 'Alt_L'];
+const MODIFIERS = ['shift', 'main', 'alt'];
+const NOT_TAKEN = 0;
 
 const READY_MS = 120;
 
 interface X11HandsOptions {
-  /** The keys that hands which are gone had lent to letters. */
-  lent?: readonly number[];
+  /** Told of the keys it lends to letters. */
+  lends?: (lent: readonly Lent[]) => void;
   /** What a program says it is for (desktop-entries.ts). */
   categoriesOf?: (app: string) => readonly string[];
 }
@@ -62,7 +67,9 @@ interface Calls {
   queryPointer: KoffiFunc<(...args: [display: Pointer, window: Id, root: Id[], child: Id[], rootX: Out, rootY: Out, x: Out, y: Out, mask: Out]) => number>;
   queryExtension: KoffiFunc<(...args: [display: Pointer, name: string, opcode: Out, event: Out, error: Out]) => number>;
   toKeysym: KoffiFunc<(name: string) => Id>;
-  toKeycode: KoffiFunc<(display: Pointer, keysym: Id) => number>;
+  buttons: KoffiFunc<(display: Pointer, buttons: Uint8Array, count: number) => number>;
+  grabKeyboard: KoffiFunc<(...args: [display: Pointer, window: Id, ownerEvents: number, pointerMode: number, keyboardMode: number, time: number]) => number>;
+  ungrabKeyboard: KoffiFunc<(display: Pointer, time: number) => number>;
   fakeMotion: KoffiFunc<(...args: [display: Pointer, screen: number, x: number, y: number, delay: number]) => number>;
   fakeButton: KoffiFunc<(...args: [display: Pointer, button: number, down: number, delay: number]) => number>;
   fakeKey: KoffiFunc<(...args: [display: Pointer, keycode: number, down: number, delay: number]) => number>;
@@ -84,7 +91,9 @@ function callsOf(koffi: NativeCalls): Calls {
     queryPointer: x11.func('XQueryPointer', 'int', [POINTER, 'ulong', out('ulong'), out('ulong'), out('int'), out('int'), out('int'), out('int'), out('uint')]),
     queryExtension: x11.func('XQueryExtension', 'int', [POINTER, 'str', out('int'), out('int'), out('int')]),
     toKeysym: x11.func('XStringToKeysym', 'ulong', ['str']),
-    toKeycode: x11.func('XKeysymToKeycode', 'uint8', [POINTER, 'ulong']),
+    buttons: x11.func('XGetPointerMapping', 'int', [POINTER, out('uint8'), 'int']),
+    grabKeyboard: x11.func('XGrabKeyboard', 'int', [POINTER, 'ulong', 'int', 'int', 'int', 'ulong']),
+    ungrabKeyboard: x11.func('XUngrabKeyboard', 'int', [POINTER, 'ulong']),
     fakeMotion: test.func('XTestFakeMotionEvent', 'int', [POINTER, 'int', 'int', 'int', 'ulong']),
     fakeButton: test.func('XTestFakeButtonEvent', 'int', [POINTER, 'uint', 'int', 'ulong']),
     fakeKey: test.func('XTestFakeKeyEvent', 'int', [POINTER, 'uint', 'int', 'ulong']),
@@ -101,20 +110,23 @@ export class X11Hands implements NativeHands {
   private readonly calls: Calls;
   private readonly inputOpcode: number;
   private readonly categoriesOf: (app: string) => readonly string[];
+  private readonly clipboard: X11Clipboard;
+  /** How much somebody else did that nobody asked about yet. */
+  private theirs = 0;
   /** What was made here and has not come back yet, with until when it may. */
   private made: { type: number; until: number }[] = [];
+  /** The keys that are down, by the code they went down with: the user may change keyboard meanwhile. */
+  private readonly down = new Map<string, number>();
 
-  constructor(koffi: NativeCalls, { lent = [], categoriesOf = () => [] }: X11HandsOptions = {}) {
+  constructor(koffi: NativeCalls, { lends = () => {}, categoriesOf = () => [] }: X11HandsOptions = {}) {
     this.categoriesOf = categoriesOf;
     this.screen = new X11Screen(koffi);
     this.calls = callsOf(koffi);
     this.inputOpcode = this.listen();
-    this.keyboard = new X11Keyboard(koffi, this.screen.display, lent);
-    this.lettersAtOnce = this.keyboard.lends.length;
-  }
-
-  get lends(): readonly number[] {
-    return this.keyboard.lends;
+    const { display, root } = this.screen;
+    this.clipboard = new X11Clipboard(koffi, { display, root, clipboard: this.calls.atom(display, 'CLIPBOARD', 0) });
+    this.keyboard = new X11Keyboard(koffi, display, lends);
+    this.lettersAtOnce = this.keyboard.size;
   }
 
   under(at: Point): Target | null {
@@ -122,7 +134,11 @@ export class X11Hands implements NativeHands {
   }
 
   front(): Target | null {
-    return this.told(this.screen.front());
+    return this.isKeyboardTaken() ? null : this.told(this.screen.front());
+  }
+
+  pointer(): Point {
+    return this.look().at;
   }
 
   raise(id: string): void {
@@ -139,16 +155,15 @@ export class X11Hands implements NativeHands {
   }
 
   touches(): number {
-    const { calls, screen: { display } } = this;
-    const event = new Uint8Array(EVENT_BYTES);
-    let theirs = 0;
-    calls.sync(display, 0);
-    while (calls.pending(display) > 0) {
-      calls.next(display, event);
-      const type = this.inputOf(event);
-      if (type !== null && !this.isOurs(type)) theirs += 1;
-    }
+    this.read();
+    const { theirs } = this;
+    this.theirs = 0;
     return theirs;
+  }
+
+  copies(): number | null {
+    this.read();
+    return this.clipboard.count;
   }
 
   isLate(): boolean {
@@ -157,7 +172,7 @@ export class X11Hands implements NativeHands {
   }
 
   held(): 'nothing' | 'something' | 'caps' {
-    const mask = this.mask();
+    const { mask } = this.look();
     if (mask & HELD) return 'something';
     return mask & CAPS ? 'caps' : 'nothing';
   }
@@ -167,20 +182,23 @@ export class X11Hands implements NativeHands {
     this.calls.fakeMotion(this.screen.display, -1, Math.round(x), Math.round(y), 0);
   }
 
-  press(button: Button, down: boolean): void {
-    this.button(BUTTONS[button], down);
+  press(button: Button, down: boolean, at?: Point): void {
+    this.button(BUTTONS[button], [down], at);
   }
 
-  turn(down: boolean): void {
-    for (const isDown of [true, false]) this.button(down ? WHEEL.down : WHEEL.up, isDown);
+  turn(down: boolean, at?: Point): void {
+    this.button(down ? WHEEL.down : WHEEL.up, [true, false], at);
   }
 
   key(name: string, down: boolean): void {
-    this.tap(this.keycodeOf(KEYSYMS[name] ?? name), down);
+    const code = (down ? undefined : this.down.get(name)) ?? this.keycodeOf(name);
+    if (down) this.down.set(name, code);
+    else this.down.delete(name);
+    this.tap(code, down);
   }
 
   ready(letters: ReadonlySet<string>): boolean {
-    const isNew = this.keyboard.ready(letters, layoutIn(this.mask()));
+    const isNew = this.keyboard.ready(letters, layoutIn(this.look().mask));
     this.calls.sync(this.screen.display, 0);
     return isNew;
   }
@@ -192,10 +210,13 @@ export class X11Hands implements NativeHands {
     if (shift) this.key('shift', false);
   }
 
-  letGoOfAll(): void {
-    for (const button of Object.values(BUTTONS)) this.button(button, false);
-    for (const name of MODIFIERS) this.tap(this.keycodeOf(name), false);
-    this.keyboard.giveBack();
+  letGoOfAll(lent: readonly Lent[] = this.keyboard.lent): void {
+    tryAll([
+      ...Object.values(BUTTONS).map(button => () => { this.button(button, [false]); }),
+      ...[...this.down.keys(), ...MODIFIERS].map(name => () => { this.key(name, false); }),
+      ...lent.map(({ code }) => () => { this.tap(code, false); }),
+      () => { this.keyboard.takeBack(lent); },
+    ]);
     this.calls.sync(this.screen.display, 0);
   }
 
@@ -205,10 +226,33 @@ export class X11Hands implements NativeHands {
     return categories.length ? { ...target, categories } : target;
   }
 
-  private mask(): number {
-    const mask: Out = [0];
-    this.calls.queryPointer(this.screen.display, this.screen.root, [0], [0], [0], [0], [0], [0], mask);
-    return written(mask);
+  /** All that has happened by now. */
+  private read(): void {
+    const { calls, screen: { display } } = this;
+    const event = new Uint8Array(EVENT_BYTES);
+    calls.sync(display, 0);
+    while (calls.pending(display) > 0) {
+      calls.next(display, event);
+      const type = this.inputOf(event);
+      if (type !== null && !this.isOurs(type)) this.theirs += 1;
+      this.clipboard.happened(new DataView(event.buffer).getInt32(0, true));
+    }
+  }
+
+  /** Where the mouse is, and what is held. */
+  private look(): { at: Point; mask: number } {
+    const [x, y, mask]: [Out, Out, Out] = [[0], [0], [0]];
+    this.calls.queryPointer(this.screen.display, this.screen.root, [0], [0], x, y, [0], [0], mask);
+    return { at: { x: written(x), y: written(y) }, mask: written(mask) };
+  }
+
+  /** What opens programs, a menu and the lock of the screen may take every key, whichever window has the focus: nobody else can then. X11 does not tell who did. */
+  private isKeyboardTaken(): boolean {
+    const { calls, screen: { display, root } } = this;
+    if (calls.grabKeyboard(display, root, 1, 1, 1, 0) !== NOT_TAKEN) return true;
+    calls.ungrabKeyboard(display, 0);
+    calls.sync(display, 0);
+    return false;
   }
 
   private makes(type: number): void {
@@ -222,9 +266,19 @@ export class X11Hands implements NativeHands {
     return at >= 0;
   }
 
-  private button(button: number, down: boolean): void {
-    this.makes(down ? RAW.buttonDown : RAW.buttonUp);
-    this.calls.fakeButton(this.screen.display, button, down ? 1 : 0, 0);
+  /** The way there and what is pressed leave together: X11 does what one program asked in one go before it hears another. */
+  private button(meant: number, downs: readonly boolean[], at?: Point): void {
+    const { calls, screen: { display } } = this;
+    const buttons = new Uint8Array(MOST_BUTTONS);
+    calls.buttons(display, buttons, MOST_BUTTONS);
+    const button = buttons.indexOf(meant) + 1;
+    if (!button) throw new Error('This mouse has no such button');
+    if (at) this.moveTo(at);
+    for (const down of downs) {
+      this.makes(down ? RAW.buttonDown : RAW.buttonUp);
+      calls.fakeButton(display, button, down ? 1 : 0, 0);
+    }
+    calls.sync(display, 0);
   }
 
   private tap(keycode: number, down: boolean): void {
@@ -232,11 +286,13 @@ export class X11Hands implements NativeHands {
     this.calls.fakeKey(this.screen.display, keycode, down ? 1 : 0, 0);
   }
 
+  /** In the layout that is in use: in another one the same letter is another key, and this one might close the window. */
   private keycodeOf(name: string): number {
-    const { calls, screen: { display } } = this;
-    const keycode = calls.toKeycode(display, calls.toKeysym(name));
-    if (!keycode) throw new Error(`This keyboard has no key for ${name}`);
-    return keycode;
+    const layout = layoutIn(this.look().mask);
+    const known = KEYSYMS[name];
+    const code = known ? this.keyboard.codeOf(BigInt(this.calls.toKeysym(known)), layout) : this.keyboard.codeOfLetter(name, layout);
+    if (code === null) throw new Error(`This keyboard has no key for ${name}`);
+    return code;
   }
 
   /** Asks for every raw event there is, also while a program holds the mouse or the keyboard (XInput 2.1 and later). */

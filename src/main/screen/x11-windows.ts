@@ -25,6 +25,7 @@ const NOT_WINDOWS = ['_NET_WM_WINDOW_TYPE_DOCK', '_NET_WM_WINDOW_TYPE_DESKTOP'];
 type GetProperty = (...args: [display: Pointer, window: Id, name: Id, from: number, most: number, remove: number, wanted: number,
   type: Id[], format: number[], count: Id[], left: Id[], data: (Pointer | null)[]]) => number;
 type GetGeometry = (...args: [display: Pointer, window: Id, root: Id[], x: number[], y: number[], width: number[], height: number[], border: number[], depth: number[]]) => number;
+type GetTree = (...args: [display: Pointer, window: Id, root: Id[], parent: Id[], children: (Pointer | null)[], count: number[]]) => number;
 type Translate = (...args: [display: Pointer, window: Id, to: Id, fromX: number, fromY: number, x: number[], y: number[], child: Id[]]) => number;
 
 interface Xlib {
@@ -34,6 +35,8 @@ interface Xlib {
   getProperty: KoffiFunc<GetProperty>;
   getGeometry: KoffiFunc<GetGeometry>;
   translate: KoffiFunc<Translate>;
+  getTree: KoffiFunc<GetTree>;
+  getFocus: KoffiFunc<(display: Pointer, window: Id[], revert: number[]) => number>;
   free: KoffiFunc<(data: Pointer) => number>;
 }
 
@@ -57,6 +60,8 @@ function xlibOf(koffi: NativeCalls): Xlib {
     getProperty: lib.func('XGetWindowProperty', 'int', [POINTER, 'ulong', 'ulong', 'long', 'long', 'int', 'ulong', out('ulong'), out('int'), out('ulong'), out('ulong'), out(POINTER)]),
     getGeometry: lib.func('XGetGeometry', 'int', [POINTER, 'ulong', out('ulong'), out('int'), out('int'), out('uint'), out('uint'), out('uint'), out('uint')]),
     translate: lib.func('XTranslateCoordinates', 'int', [POINTER, 'ulong', 'ulong', 'int', 'int', out('int'), out('int'), out('ulong')]),
+    getTree: lib.func('XQueryTree', 'int', [POINTER, 'ulong', out('ulong'), out('ulong'), out(POINTER), out('uint')]),
+    getFocus: lib.func('XGetInputFocus', 'int', [POINTER, out('ulong'), out('int')]),
     free: lib.func('XFree', 'int', [POINTER]),
   };
 }
@@ -95,20 +100,57 @@ export class X11Screen {
     const clients = this.clients();
     const client = path.find(id => clients.includes(id));
     if (client !== undefined) return this.owned(client);
+    return this.outside(path, clients);
+  }
+
+  /**
+   * The window that the keys go to: the one that has them, which the window manager must also say is the one in front. What lies over it and
+   * is no window of the window manager's, such as the lock of the screen, may take them first.
+   */
+  front(): Owned | null {
+    const path = this.pathFrom(this.focused());
+    const clients = this.clients();
+    const client = path.find(id => clients.includes(id));
+    if (client === undefined) return this.outside(path, clients);
+    const active = this.numbers(this.root, '_NET_ACTIVE_WINDOW')?.at(0);
+    if (active !== undefined && active !== client) return null;
+    const area = this.areaOf(client);
+    const over = area ? this.pathTo({ x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) }) : [];
+    return over.some(id => clients.includes(id)) ? this.owned(client) : this.outside(over, clients) ?? this.owned(client);
+  }
+
+  /** What is there and is no window of the window manager's; null for the desktop itself. */
+  private outside(path: readonly number[], clients: readonly number[]): Owned | null {
     const top = path.at(0);
     return top === undefined ? null : this.ownedMenu(top, path, clients);
   }
 
-  /** The window that the keys go to. What lies over it and is no window of the window manager's, such as the lock of the screen, takes them first. */
-  front(): Owned | null {
-    const active = this.numbers(this.root, '_NET_ACTIVE_WINDOW')?.at(0);
-    if (!active) return null;
-    const area = this.areaOf(active);
-    const over = area && this.pathTo({ x: area.x + Math.floor(area.width / 2), y: area.y + Math.floor(area.height / 2) });
-    const clients = this.clients();
-    if (!over?.length || over.some(id => clients.includes(id))) return this.owned(active);
-    const [top = active] = over;
-    return this.ownedMenu(top, over, clients);
+  /** Zero for no window, and one for whichever the mouse is over: neither says who gets the keys. */
+  private focused(): number {
+    const focused: Id[] = [0];
+    this.xlib.getFocus(this.display, focused, [0]);
+    return written(focused);
+  }
+
+  /** A window and those it is in, the outermost first. */
+  private pathFrom(inner: number): number[] {
+    const path: number[] = [];
+    let at = inner;
+    while (at > 1 && at !== Number(this.root) && path.length < MOST_DEEP) {
+      path.unshift(at);
+      at = this.parentOf(at);
+    }
+    return path;
+  }
+
+  private parentOf(id: number): number {
+    const { display, xlib } = this;
+    const parent: Id[] = [0];
+    const children: (Pointer | null)[] = [null];
+    if (!xlib.getTree(display, id, [0], parent, children, [0])) return 0;
+    const [found = null] = children;
+    if (found) xlib.free(found);
+    return written(parent);
   }
 
   private clients(): number[] {

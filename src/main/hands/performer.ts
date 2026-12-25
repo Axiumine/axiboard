@@ -6,11 +6,13 @@
 // somebody else at the mouse or the keyboard. However it ends, nothing it
 // pressed stays down.
 
+import os from 'node:os';
 import type { Point } from '../screen/coordinates';
 import type { HandAct } from './acts';
 import type { Permit } from './hands';
 import type { Button, NativeHands, Target } from './native';
 import { whyNever, type Never } from './never';
+import { tryAll } from './try-all';
 
 /** The window an act is for, and its program by the name the system had for it when the image was taken. */
 export type On = Pick<Target, 'id' | 'app'>;
@@ -58,6 +60,8 @@ class Cut extends Error {
 const isMeant = (target: Target, on: On): boolean =>
   target.app === on.app && (target.id === on.id || (target.isMenu === true && (target.of === undefined || target.of === on.id)));
 
+/** The places the mouse can be at are pixels. */
+const isAt = (pointer: Point, { x, y }: Point): boolean => Math.abs(pointer.x - x) <= 1 && Math.abs(pointer.y - y) <= 1;
 const between = (from: Point, to: Point, part: number): Point => ({ x: from.x + (to.x - from.x) * part, y: from.y + (to.y - from.y) * part });
 
 /** A text in parts, each with no more different letters than that. */
@@ -76,8 +80,9 @@ export function partsOf(letters: readonly string[], different: number): string[]
 export class Performer {
   private readonly deps: PerformerDeps;
   /** What to do to let go of what is down now, the last first. */
-  private readonly down: (() => void)[] = [];
+  private readonly down: ((at?: Point) => void)[] = [];
   private permit: Permit | null = null;
+  /** By the clock of the computer's start, which goes on while it sleeps. */
   private permitEnds = 0;
   private ending: AbortSignal = AbortSignal.abort();
   private until = 0;
@@ -91,7 +96,7 @@ export class Performer {
   /** From now on, this is what it may do; null for nothing. */
   allow(permit: Permit | null): void {
     this.permit = permit;
-    this.permitEnds = performance.now() + (permit?.seconds ?? 0) * 1000;
+    this.permitEnds = os.uptime() + (permit?.seconds ?? 0);
   }
 
   /** One at a time. What it is doing ends before the next thing it would do once `ending` says so. */
@@ -125,8 +130,9 @@ export class Performer {
     if (theirs) this.deps.touched();
   }
 
-  private letGo(): void {
-    for (const release of this.down.splice(0).reverse()) release();
+  /** What is down goes up, a button at a place. */
+  private letGo(at?: Point): void {
+    tryAll(this.down.splice(0).reverse().map(up => () => { up(at); }));
   }
 
   private go(act: HandAct, on: On): Promise<void> {
@@ -143,37 +149,61 @@ export class Performer {
     await this.moveTo(at, on);
     for (let time = 0; time < times; time += 1) {
       if (time) await this.pause(AGAIN_MS);
-      this.check(this.deps.native.under(at), on);
-      this.hold(button);
-      await this.pause(DOWN_MS);
-      this.letGo();
+      this.aim(at, on);
+      this.hold(button, at);
+      try {
+        await this.pause(DOWN_MS);
+      } catch (err) {
+        this.dropBack([at], on);
+        throw err;
+      }
+      this.letGo(at);
     }
   }
 
   private async drag(from: Point, to: Point, on: On): Promise<void> {
     await this.moveTo(from, on);
-    this.hold('left');
+    this.aim(from, on);
+    this.hold('left', from);
+    let last = from;
     try {
       for (let step = 1; step <= DRAG_STEPS; step += 1) {
         await this.pause(STEP_MS);
+        this.aim(last, on);
         const at = between(from, to, step / DRAG_STEPS);
         this.check(this.deps.native.under(at), on);
         this.deps.native.moveTo(at);
+        last = at;
       }
       await this.pause(SEEN_MS);
-      this.check(this.deps.native.under(to), on);
+      this.aim(to, on);
+      this.letGo(to);
     } catch (err) {
-      // Where it is now nothing may be dropped: it goes back to where it was, unless the mouse is somebody else's now.
-      if (err instanceof Cut && err.reason.why !== 'user') this.deps.native.moveTo(from);
+      this.dropBack([from, last], on);
       throw err;
     }
+  }
+
+  /**
+   * Where the mouse is now nothing may be dropped, whoever took it there: it is let go of where it was taken, or else at the last place
+   * that is still that window's. Not with Escape, which goes to whatever has the keyboard. The mouse then is again where they have it.
+   */
+  private dropBack(places: readonly Point[], on: On): void {
+    const { native } = this.deps;
+    const theirs = native.pointer();
+    const back = places.find((place) => {
+      const there = native.under(place);
+      return there !== null && isMeant(there, on);
+    });
+    this.letGo(back);
+    if (back && !isAt(theirs, back)) native.moveTo(theirs);
   }
 
   private async scroll(at: Point, by: number, on: On): Promise<void> {
     await this.moveTo(at, on);
     for (let notch = 0; notch < Math.abs(by); notch += 1) {
-      this.check(this.deps.native.under(at), on);
-      this.deps.native.turn(by > 0);
+      this.aim(at, on);
+      this.deps.native.turn(by > 0, at);
       this.did += 1;
       await this.pause(DOWN_MS);
     }
@@ -210,13 +240,18 @@ export class Performer {
     this.check(this.deps.native.under(at), on);
     this.deps.native.moveTo(at);
     await this.pause(SEEN_MS);
-    this.check(this.deps.native.under(at), on);
   }
 
-  private hold(button: Button): void {
+  /** What is pressed goes to where the mouse is, so it has to be there. */
+  private aim(at: Point, on: On): void {
+    this.check(this.deps.native.under(at), on);
+    if (!isAt(this.deps.native.pointer(), at)) throw new Cut({ why: 'other' });
+  }
+
+  private hold(button: Button, at: Point): void {
     const { native } = this.deps;
-    this.down.push(() => { native.press(button, false); });
-    native.press(button, true);
+    this.down.push((back) => { native.press(button, false, back); });
+    native.press(button, true, at);
     this.did += 1;
   }
 
@@ -240,7 +275,7 @@ export class Performer {
 
   private checkUser(): void {
     const now = performance.now();
-    if (this.ending.aborted || now > this.permitEnds || !this.permit) throw new Cut({ why: 'stopped' });
+    if (this.ending.aborted || !this.permit || os.uptime() > this.permitEnds) throw new Cut({ why: 'stopped' });
     if (this.deps.native.touches() > 0) throw new Cut({ why: 'user' });
     if (now > this.until) throw new Cut({ why: 'failed' });
   }

@@ -131,7 +131,7 @@ test('on X11 the hands are a process of the app, started when they are first nee
   const [{ file, args, options, child }] = started;
   assert.equal(file, process.execPath);
   assert.match(args[0], /screen-hands\.[jt]s$/);
-  assert.deepEqual(args.slice(1), [String(process.pid), '']);
+  assert.deepEqual(args.slice(1), [String(process.pid)]);
   assert.equal(options.env.ELECTRON_RUN_AS_NODE, '1');
   assert.deepEqual([options.detached, options.windowsHide, options.stdio], [true, true, ['pipe', 'pipe', 'ignore']]);
   assert.deepEqual(child.stdin.written.map(({ do: asked }) => asked), ['begin', 'under']);

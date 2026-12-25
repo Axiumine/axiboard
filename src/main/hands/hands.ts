@@ -13,8 +13,8 @@ import type { Done, On } from './performer';
 /** What the user approved, for as long as it lasts, by the names the system gives the programs: no other one is touched. */
 export interface Permit { apps: readonly string[]; seconds: number }
 
-/** What the system says of a place: its name, as a screen reader would say it. */
-export interface Thing { name: string; isPassword: boolean }
+/** What the system says of a place, as a screen reader would: its name, and what it is. */
+export interface Thing { name: string; role: string; isPassword: boolean }
 
 export interface Hands {
   /** From now on they may act, for this, and say when somebody is at the mouse or the keyboard. Once more for another permit. */
@@ -27,6 +27,8 @@ export interface Hands {
   act(act: HandAct, on: On): Promise<Done>;
   /** What is at a point or, with null, has the keyboard; null when the system does not say. Left out where none can. */
   whatIs?(at: Point | null): Promise<Thing | null>;
-  /** What they are doing ends, and what is down is let go. */
+  /** A number that is another each time something was copied, whoever did it, and never what; null when the system does not tell. */
+  clipboardCount(): Promise<number | null>;
+  /** What they are doing ends, what is down is let go, and nothing is done without another `begin`. */
   stop(): void;
 }

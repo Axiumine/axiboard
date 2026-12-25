@@ -12,7 +12,7 @@ const srcPaths = require('../testing/paths');
 const appPaths = require(srcPaths.file('src/main/app-paths'));
 
 function start() {
-  const child = spawn(process.execPath, ['--import', pathToFileURL(require.resolve('tsx')).href, appPaths.worker('screen-hands'), '1,2', '103'], { env: { ...process.env, DISPLAY: ':99' } });
+  const child = spawn(process.execPath, ['--import', pathToFileURL(require.resolve('tsx')).href, appPaths.worker('screen-hands'), '1,2'], { env: { ...process.env, DISPLAY: ':99' } });
   child.stdout.setEncoding('utf8');
   return child;
 }
@@ -21,7 +21,7 @@ test('asked something it answers, if only with why it cannot, and it ends with t
   const child = start();
   child.stdin.write('{"id":5,"do":"front"}\n');
   const [said] = await once(child.stdout, 'data');
-  assert.match(said, /^\{"id":5,"(target|error)":|^\{"event":"ready"/);
+  assert.match(said, /^\{"id":5,"(target|error)":/);
   child.stdin.end();
   assert.deepEqual(await once(child, 'exit'), [0, null]);
 });

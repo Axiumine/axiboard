@@ -9,33 +9,38 @@ import { isRecord, messageOf } from '../../common/unknown-values';
 import type { Point } from '../screen/coordinates';
 import type { HandAct } from './acts';
 import type { Permit } from './hands';
-import type { NativeHands, Target } from './native';
+import type { Lent, NativeHands, Target } from './native';
 import { Performer, type Done, type On } from './performer';
+import { tryAll } from './try-all';
 
-/** What the app asks. 'let-go': of what hands that are gone may have left down. */
+/** What the app asks. 'stop' takes the permit back too. 'let-go': of what hands that are gone may have left down, with the key they were pressing and those they had lent. */
 export type Asked =
   | { do: 'begin'; permit: Permit }
   | { do: 'under'; at: Point }
   | { do: 'front' }
+  | { do: 'copies' }
   | { do: 'raise'; window: string }
   | { do: 'act'; act: HandAct; on: On }
   | { do: 'stop' }
-  | { do: 'let-go'; key: string | null };
+  | { do: 'let-go'; key: string | null; lent: readonly Lent[] };
 
-export type Answer = { id: number; error: string } | { id: number; target: Target | null } | { id: number; done: Done } | { id: number };
-export type FromHands = Answer | { event: 'touched' } | { event: 'ready'; lends: readonly number[] };
+export type Answer = { id: number; error: string } | { id: number; target: Target | null } | { id: number; done: Done } | { id: number; copies: number | null } | { id: number };
+export type FromHands = Answer | { event: 'touched' } | { event: 'lends'; lent: readonly Lent[] };
 
 export const WATCH_MS = 10;
 /** It says so once in this time, however much the mouse moves. */
 const TELL_MS = 100;
 
 interface ServerDeps {
-  /** Opened at the first question, so that what is wrong with the system's library is an answer. */
-  open: () => NativeHands;
+  /** Opened at the first question, so that what is wrong with the system's library is an answer. `lends` is told of the keys it lends before it does. */
+  open: (lends: (lent: readonly Lent[]) => void) => NativeHands;
   ours: readonly number[];
   say: (message: FromHands) => void;
   pause: (ms: number) => Promise<void>;
 }
+
+/** What changes nothing. */
+const LOOKS: readonly Asked['do'][] = ['under', 'front', 'copies'];
 
 interface Opened { native: NativeHands; performer: Performer }
 
@@ -44,8 +49,8 @@ const isAsked = (message: unknown): message is Asked & { id: number } => isRecor
 export class HandServer {
   private readonly deps: ServerDeps;
   private hands: Opened | null = null;
-  /** The acts that were asked for and are not over: a stop is for all of them, also for one that waits for its turn. */
-  private readonly acts = new Set<AbortController>();
+  /** The acts and the permits that were asked for and are not over: a stop is for all of them, also for one that waits for its turn. */
+  private readonly asked = new Set<AbortController>();
   private watch: NodeJS.Timeout | undefined;
   private toldAt = Number.NEGATIVE_INFINITY;
   private turn: Promise<void> = Promise.resolve();
@@ -60,11 +65,13 @@ export class HandServer {
     // It ends what is being done, so it does not wait for it.
     if (message.do === 'stop') this.stop();
     const ending = new AbortController();
-    if (message.do === 'act') this.acts.add(ending);
-    this.turn = this.turn.then(async () => {
-      this.deps.say(await this.answer(message, ending.signal));
-      this.acts.delete(ending);
-    });
+    const say = async (): Promise<void> => { this.deps.say(await this.answer(message, ending.signal)); };
+    // Only looking changes nothing for an act that goes on, which may take longer than whoever asks this has time.
+    if (LOOKS.includes(message.do)) void say();
+    else {
+      if (message.do === 'act' || message.do === 'begin') this.asked.add(ending);
+      this.turn = this.turn.then(say).then(() => { this.asked.delete(ending); });
+    }
   }
 
   /** The app is gone, or closes: nothing stays down. */
@@ -77,7 +84,8 @@ export class HandServer {
   }
 
   private stop(): void {
-    for (const ending of this.acts) ending.abort();
+    for (const ending of this.asked) ending.abort();
+    this.hands?.performer.allow(null);
   }
 
   private async answer(message: Asked & { id: number }, ending: AbortSignal): Promise<Answer> {
@@ -88,26 +96,25 @@ export class HandServer {
   private async do(asked: Asked, { native, performer }: Opened, ending: AbortSignal): Promise<object> {
     switch (asked.do) {
       case 'begin':
-        performer.allow(asked.permit);
+        performer.allow(ending.aborted ? null : asked.permit);
         this.follow(native);
         return {};
       case 'under': return { target: native.under(asked.at) };
       case 'front': return { target: native.front() };
+      case 'copies': return { copies: native.copies() };
       case 'raise': native.raise(asked.window); return {};
       case 'act': return { done: await performer.perform(asked.act, asked.on, ending) };
       case 'stop': return {};
       case 'let-go':
-        if (asked.key) native.key(asked.key, false);
-        native.letGoOfAll();
+        tryAll([() => { if (asked.key) native.key(asked.key, false); }, () => { native.letGoOfAll(asked.lent); }]);
         return {};
     }
   }
 
   private opened(): Opened {
     if (this.hands) return this.hands;
-    const native = this.deps.open();
+    const native = this.deps.open((lent) => { this.deps.say({ event: 'lends', lent }); });
     this.hands = { native, performer: new Performer({ native, pause: this.deps.pause, ours: this.deps.ours, touched: () => { this.tell(); } }) };
-    this.deps.say({ event: 'ready', lends: native.lends });
     return this.hands;
   }
 
@@ -116,7 +123,7 @@ export class HandServer {
     clearInterval(this.watch);
     // What came before nobody asked for.
     native.touches();
-    this.watch = setInterval(() => { if (!this.acts.size && native.touches() > 0) this.tell(); }, WATCH_MS);
+    this.watch = setInterval(() => { if (!this.asked.size && native.touches() > 0) this.tell(); }, WATCH_MS);
   }
 
   private tell(): void {

@@ -4,6 +4,7 @@
 // not, and that nothing it pressed stays down however it ends.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const os = require('node:os');
 const srcPaths = require('../testing/paths');
 const { fakeHands, NUMBERS } = require('../testing/fake-hands');
 
@@ -18,6 +19,7 @@ const MAIL = { id: '8', app: 'Mail', title: 'Inbox', pid: 41 };
 function performing(t, options) {
   const { world, native, pause } = fakeHands(options);
   t.mock.method(performance, 'now', () => world.now);
+  t.mock.method(os, 'uptime', () => world.now / 1000);
   const ending = new AbortController();
   const told = { touched: 0 };
   const performer = new Performer({ native, pause, ours: [1], touched: () => { told.touched += 1; } });
@@ -122,17 +124,71 @@ test('it says how far it came: letters, notches of the wheel, a key', async (t) 
 
 test('a drag that would end on another program goes back to where it began', async (t) => {
   const { world, act } = performing(t);
-  world.onDo = (what) => { if (what === 'to 50,0') world.under = MAIL; };
+  world.at = ({ x }) => (x > 50 ? MAIL : NUMBERS);
   assert.deepEqual(await act(DRAG), { done: false, why: 'other', did: 1, app: 'Mail' });
-  assert.deepEqual(world.log.slice(-3), ['to 50,0', 'to 0,0', 'left up']);
+  assert.deepEqual(world.log.slice(-4), ['to 50,0', 'to 0,0', 'left up', 'to 50,0']);
 });
 
-test('somebody at the mouse ends it at once: the button is let go of where they have it', async (t) => {
+test('somebody at the mouse ends it at once: what it drags is dropped where it was taken, and the mouse is theirs again', async (t) => {
   const { world, act, told } = performing(t);
-  world.onDo = (what) => { if (what === 'to 50,0') world.touches = 1; };
+  const take = () => { world.onDo = (what) => { if (what === 'to 50,0') { world.touches = 1; world.pointer = { x: 900, y: 900 }; } }; };
+  take();
   assert.deepEqual(await act(DRAG), { done: false, why: 'user', did: 1 });
-  assert.deepEqual(world.log.slice(-2), ['to 50,0', 'left up']);
+  assert.deepEqual(world.log.splice(0).slice(-4), ['to 50,0', 'to 0,0', 'left up', 'to 900,900']);
   assert.equal(told.touched, 0, 'the answer says it');
+  // Where it was taken another window is now; then nowhere is it that window's any more.
+  for (const [isOurs, end] of [[({ x }) => x === 50, ['to 50,0', 'left up', 'to 900,900']], [() => false, ['to 40,0', 'to 50,0', 'left up']]]) {
+    t.mock.method(world, 'at', at => (world.log.at(-1) === 'to 50,0' && !isOurs(at) ? null : NUMBERS));
+    take();
+    world.touches = 0;
+    assert.equal((await act(DRAG)).why, 'user');
+    assert.deepEqual(world.log.splice(0).slice(-3), end);
+  }
+});
+
+test('what is pressed goes to its place, also when somebody takes the mouse away at that very moment', async (t) => {
+  const { native, world, act } = performing(t);
+  const { pointer } = native;
+  // Once it was asked where the mouse is, it is somewhere else.
+  native.pointer = () => {
+    const at = pointer();
+    if (!world.log.some(what => /down/.test(what))) { world.pointer = { x: 900, y: 900 }; world.touches = 1; }
+    return at;
+  };
+  const taken = { done: false, why: 'user', did: 1 };
+  assert.deepEqual(await act({ ...CLICK, at: { x: 10, y: 20 } }), taken);
+  assert.deepEqual(world.log.splice(0), ['to 10,20', 'to 10,20', 'left down', 'left up']);
+  assert.deepEqual(await act({ act: 'scroll', at: { x: 10, y: 20 }, by: 2 }), taken);
+  assert.deepEqual(world.log, ['to 10,20', 'to 10,20', 'wheel down']);
+});
+
+test('a click that is cut short is let go of where it went down, and the mouse then is where they have it', async (t) => {
+  const { world, act } = performing(t);
+  world.onDo = (what) => { if (what === 'left down') { world.touches = 1; world.pointer = { x: 900, y: 900 }; } };
+  assert.deepEqual(await act({ ...CLICK, at: { x: 10, y: 20 } }), { done: false, why: 'user', did: 1 });
+  assert.deepEqual(world.log, ['to 10,20', 'left down', 'to 10,20', 'left up', 'to 900,900']);
+});
+
+test('nothing is pressed where the mouse did not come: past the edge of the display it stops, on something else', async (t) => {
+  const { world, act } = performing(t);
+  world.edge = 100;
+  const far = { x: 140, y: 20 };
+  for (const [doing, did] of [[{ ...CLICK, at: far }, 0], [{ act: 'scroll', at: far, by: 2 }, 0], [{ ...DRAG, from: far, to: { x: 0, y: 0 } }, 0], [DRAG, 1]]) {
+    assert.deepEqual(await act(doing), { done: false, why: 'other', did }, doing.act);
+  }
+  assert.deepEqual(world.log.filter(what => /wheel/.test(what)), []);
+  assert.deepEqual(await act({ ...CLICK, at: { x: 100.6, y: 20 } }), { done: true });
+});
+
+test('what cannot be let go of keeps nothing else down', async (t) => {
+  const { native, world, act } = performing(t);
+  const { key } = native;
+  native.key = (name, down) => {
+    if (name === 'a') throw new Error('no such key');
+    key(name, down);
+  };
+  assert.deepEqual(await act({ act: 'keys', keys: { with: ['main', 'shift'], key: 'a' } }), { done: false, why: 'failed', did: 0 });
+  assert.deepEqual(world.log, ['main down', 'shift down', 'shift up', 'main up']);
 });
 
 test('a button that looks down a moment longer is waited for, and one that somebody holds is theirs', async (t) => {

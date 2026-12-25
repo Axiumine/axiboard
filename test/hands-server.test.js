@@ -4,6 +4,7 @@
 // at a time.
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
+const os = require('node:os');
 const srcPaths = require('../testing/paths');
 const { fakeHands, NUMBERS } = require('../testing/fake-hands');
 
@@ -11,16 +12,19 @@ const { HandServer, linesOf, WATCH_MS } = require(srcPaths.file('src/main/hands/
 
 const PERMIT = { apps: ['Numbers'], seconds: 900 };
 const ON = { id: '7', app: 'Numbers' };
-const settled = async () => { for (let turn = 0; turn < 40; turn += 1) await Promise.resolve(); };
+const settled = async () => { for (let turn = 0; turn < 100; turn += 1) await Promise.resolve(); };
 
 function serving(t, { fails = false } = {}) {
   t.mock.timers.enable({ apis: ['setInterval'] });
   const { world, native, pause } = fakeHands();
   t.mock.method(performance, 'now', () => world.now);
+  t.mock.method(os, 'uptime', () => world.now / 1000);
   const said = [];
   const server = new HandServer({
-    open: () => {
+    open: (lends) => {
       if (fails) throw new Error('There is no X11 display');
+      const { ready } = native;
+      native.ready = (letters) => { lends([...letters].map((letter, at) => ({ code: 103 + at, letter }))); return ready(letters); };
       return native;
     },
     ours: [1], say: (message) => { said.push(message); }, pause,
@@ -32,7 +36,7 @@ function serving(t, { fails = false } = {}) {
   return { world, server, said, ask, watch, touches };
 }
 
-test('it says which keys it lends, then answers each question in its turn', async (t) => {
+test('each question is answered in its turn, and it says which keys it is about to lend', async (t) => {
   const { said, ask, world } = serving(t);
   ask({ do: 'under', at: { x: 1, y: 2 } });
   ask({ do: 'front' });
@@ -40,7 +44,7 @@ test('it says which keys it lends, then answers each question in its turn', asyn
   ask({ do: 'begin', permit: PERMIT });
   ask({ do: 'act', act: { act: 'type', text: 'a' }, on: ON });
   await settled();
-  assert.deepEqual(said, [{ event: 'ready', lends: [103, 104] }, { id: 1, target: NUMBERS }, { id: 2, target: NUMBERS }, { id: 3 }, { id: 4 }, { id: 5, done: { done: true } }]);
+  assert.deepEqual(said, [{ id: 1, target: NUMBERS }, { id: 2, target: NUMBERS }, { id: 3 }, { id: 4 }, { event: 'lends', lent: [{ code: 103, letter: 'a' }] }, { id: 5, done: { done: true } }]);
   assert.deepEqual(world.log, ['raise 7', 'ready a', '"a"']);
 });
 
@@ -52,16 +56,37 @@ test('nothing is done before it is allowed to', async (t) => {
   assert.deepEqual(world.log, []);
 });
 
-test('a stop that comes right after an act, before it began, ends that act, and not the one that is asked for after it', async (t) => {
+test('a stop takes back the permit and all that was asked for before it, even when none of it began: only a new permit starts again', async (t) => {
+  const { said, ask, world } = serving(t);
+  const type = text => ({ do: 'act', act: { act: 'type', text }, on: ON });
+  for (const asked of [{ do: 'begin', permit: PERMIT }, type('abc'), { do: 'stop' }, type('d'), { do: 'begin', permit: PERMIT }, type('e'), { do: 'stop' }]) ask(asked);
+  await settled();
+  const stopped = { done: false, why: 'stopped', did: 0 };
+  assert.deepEqual(said, [{ id: 1 }, { id: 2, done: stopped }, { id: 3 }, { id: 4, done: stopped }, { id: 5 }, { id: 6, done: stopped }, { id: 7 }]);
+  ask(type('f'));
+  ask({ do: 'begin', permit: PERMIT });
+  ask(type('g'));
+  await settled();
+  assert.deepEqual(said.filter(({ done }) => done).slice(-2).map(({ done }) => done), [stopped, { done: true }]);
+  assert.deepEqual(world.log, ['ready g', '"g"']);
+});
+
+test('it tells how often the clipboard changed, and never what is in it', async (t) => {
+  const { said, ask, world } = serving(t);
+  ask({ do: 'copies' });
+  world.copies = null;
+  ask({ do: 'copies' });
+  await settled();
+  assert.deepEqual(said, [{ id: 1, copies: 5 }, { id: 2, copies: null }]);
+});
+
+test('what only looks does not wait for the act that goes on', async (t) => {
   const { said, ask, world } = serving(t);
   ask({ do: 'begin', permit: PERMIT });
-  ask({ do: 'front' });
-  ask({ do: 'act', act: { act: 'type', text: 'abc' }, on: ON });
-  ask({ do: 'stop' });
-  ask({ do: 'act', act: { act: 'type', text: 'd' }, on: ON });
+  world.onDo = (what) => { if (what === '"a"') { ask({ do: 'under', at: { x: 1, y: 2 } }); ask({ do: 'raise', window: '7' }); } };
+  ask({ do: 'act', act: { act: 'type', text: 'ab' }, on: ON });
   await settled();
-  assert.deepEqual(said.slice(-3), [{ id: 3, done: { done: false, why: 'stopped', did: 0 } }, { id: 4 }, { id: 5, done: { done: true } }]);
-  assert.deepEqual(world.log, ['ready d', '"d"']);
+  assert.deepEqual(said.filter(({ id }) => id).map(({ id }) => id), [1, 3, 2, 4]);
 });
 
 test('a stop ends what is being done too', async (t) => {
@@ -136,11 +161,15 @@ test('one that was asked nothing has nothing to let go of', async (t) => {
 
 test('it lets go of what hands that are gone left down, and of the key they were pressing', async (t) => {
   const { said, ask, world } = serving(t);
-  ask({ do: 'let-go', key: 'enter' });
-  ask({ do: 'let-go', key: null });
+  ask({ do: 'let-go', key: 'enter', lent: [{ code: 103, letter: '€' }] });
+  ask({ do: 'let-go', key: null, lent: [] });
   await settled();
-  assert.deepEqual(world.log, ['enter up', 'let go', 'let go']);
-  assert.deepEqual(said.at(-1), { id: 2 });
+  assert.deepEqual(world.log, ['enter up', 'let go 103 €', 'let go']);
+  world.onDo = (what) => { if (what === 'enter up') throw new Error('no such key'); };
+  ask({ do: 'let-go', key: 'enter', lent: [] });
+  await settled();
+  assert.deepEqual(world.log.slice(-2), ['enter up', 'let go'], 'the key is one thing, and all the rest another');
+  assert.deepEqual(said.at(-1), { id: 3 });
 });
 
 test('what is no question is an error, without what it said', (t) => {

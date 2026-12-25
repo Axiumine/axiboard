@@ -12,6 +12,7 @@
 /** What the caller has room for, filled in. @typedef {number[]} Out */
 /** @typedef {[display: string, id: Id, atom: Id, from: number, length: number, remove: number, wanted: Id, type: Out, format: Out, count: Out, left: Out, data: { bytes: number[] | Buffer }[]]} PropertyArgs */
 /** @typedef {[display: string, id: Id, root: Out, x: Out, y: Out, width: Out, height: Out]} GeometryArgs */
+/** @typedef {[display: string, id: Id, root: Out, parent: Out, children: unknown[]]} TreeArgs */
 /** @typedef {[display: string, id: Id, to: Id, fromX: number, fromY: number, x: Out, y: Out, child: Out]} PlaceArgs */
 
 const ROOT = 1;
@@ -20,7 +21,7 @@ const ROOT = 1;
 const holds = (area, x, y) => x >= area.x && y >= area.y && x < area.x + area.width && y < area.y + area.height;
 
 /**
- * @param {{ windows: Record<number, FakeWindow>, root: Record<string, number[] | string | Buffer>, hasDisplay?: boolean }} server
+ * @param {{ windows: Record<number, FakeWindow>, root: Record<string, number[] | string | Buffer>, hasDisplay?: boolean, focus?: number }} server `focus`: the window that has it, when that is not the active one.
  * @param {Record<string, Function>} [more] Other functions of its libraries.
  */
 function fakeX11(server, more = {}) {
@@ -55,6 +56,13 @@ function fakeX11(server, more = {}) {
       count[0] = bytes.length;
       data[0] = { bytes };
       return 0;
+    },
+    XGetInputFocus: (/** @type {string} */ _display, /** @type {Out} */ focused) => { focused[0] = server.focus ?? Number(server.root._NET_ACTIVE_WINDOW?.[0] ?? 0); return 1; },
+    XQueryTree: (/** @type {TreeArgs} */ ...[, id, , parent, children]) => {
+      const window = server.windows[Number(id)];
+      parent[0] = window?.inside ?? ROOT;
+      children[0] = window?.inside ? { bytes: [] } : null;
+      return window ? 1 : 0;
     },
     XGetGeometry: (/** @type {GeometryArgs} */ ...[, id, , , , width, height]) => {
       const area = areaOf(id);

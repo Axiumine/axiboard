@@ -63,7 +63,7 @@ function whyByName({ app, title, program = '' }: Touched): Never | null {
 
 /** Why no hand may touch this window; null when it may, if the plan says so. */
 export function whyNever(window: Touched): Never | null {
-  if (window.isOurs) return 'ours';
+  if (window.isOurs || lettersOf(window.app).startsWith('axiboard')) return 'ours';
   const byKind = window.kind === undefined ? null : whyByKind(window.app, window.kind);
   return byKind ?? whyByName(window) ?? window.categories?.map(category => CATEGORIES.get(category)).find(why => why !== undefined) ?? null;
 }

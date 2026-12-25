@@ -8,18 +8,36 @@ const { EventEmitter } = require('node:events');
 const srcPaths = require('./paths');
 const { fakeImage, fakeScreenElectron } = require('./fake-screen-electron');
 
+/** @typedef {import('../src/main/app/screen-wiring').ScreenDeps} ScreenDeps */
+/** @typedef {import('../src/main/screen/screen-tools').ScreenTools} ScreenTools */
+/** @typedef {import('../src/main/broadcast').Sink} Sink */
+
+/** @type {typeof import('../src/main/app/screen-wiring')} */
 const { createScreen } = require(srcPaths.file('src/main/app/screen-wiring'));
+/** @type {typeof import('../src/main/manage/confirmations')} */
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
 
 const FIREFOX = { id: '7', app: 'Firefox', title: 'News', pid: 1, area: { x: 0, y: 0, width: 800, height: 600 } };
+/** @returns {Promise<void>} */
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
-/** A desktop with Firefox on it, of X11 unless it is said otherwise. */
+/** A desktop with Firefox on it, of X11 unless it is said otherwise. @param {Partial<Pick<ScreenDeps, 'platform' | 'arch' | 'env' | 'macProgram' | 'spawn'>>} [options] */
 function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE: 'x11' }, macProgram, spawn } = {}) {
-  const state = { settings: { agentsSeeScreen: true }, idle: 'active', hint: 'no', isBoardAsking: false, front: null };
-  const [windows, held, sinks, forked] = [[], new Map(), [], []];
+  const state = { settings: /** @type {Record<string, boolean>} */ ({ agentsSeeScreen: true }), idle: 'active', hint: 'no', isBoardAsking: false, front: /** @type {unknown} */ (null), asks: 0 };
+  /** @type {FakeWindow[]} */
+  const windows = [];
+  /** @type {Map<string, () => void>} */
+  const held = new Map();
+  /** @type {Sink[]} */
+  const sinks = [];
+  /** @type {[file: string, args: string[], options: object][]} */
+  const forked = [];
   class FakeWindow {
-    constructor() { this.isGone = false; windows.push(this); }
+    constructor() {
+      /** @type {boolean} */
+      this.isGone = false;
+      windows.push(this);
+    }
 
     isDestroyed() { return this.isGone; }
 
@@ -34,16 +52,17 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
   const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => state.idle });
   const confirmations = new Confirmations({ changed: (open) => { for (const sink of sinks) sink('confirmations-changed', [open]); } });
   const db = { getSetting: () => state.settings, getMeta: () => null, getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) };
+  /** @type {ScreenTools} */
   let tools;
   const screen = createScreen({
     isBoardAsking: () => state.isBoardAsking, platform, arch, env, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
-    run: () => { state.asks = (state.asks ?? 0) + 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}), ...(spawn ? { spawn } : {}),
+    run: () => { state.asks += 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}), ...(spawn ? { spawn } : {}),
     electron: {
       ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => [], getFocusedWindow: () => state.front }),
       globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); } },
       utilityProcess: { fork: (file, args, options) => {
         const child = Object.assign(new EventEmitter(), { kill: () => true });
-        child.postMessage = ({ id }) => { queueMicrotask(() => { child.emit('message', { id, windows: [FIREFOX] }); }); };
+        child.postMessage = (/** @type {{ id: number }} */ { id }) => { queueMicrotask(() => { child.emit('message', { id, windows: [FIREFOX] }); }); };
         forked.push([file, args, options]);
         // The app has it for a while after the last question; a test does not wait for that.
         return child;
@@ -54,8 +73,9 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
       serveScreen: (made) => { tools = made; },
     },
   });
+  /** @param {string} name */
   const named = name => tools.toolsFor({ callerId: 's1' }).find(tool => tool.name === name);
-  /** One call of a session; the user says yes to what it asks. `asked` is how many questions there were. */
+  /** One call of a session; the user says yes to what it asks. `asked` is how many questions there were. @param {string} name @param {Record<string, unknown>} args */
   const call = async (name, args, id = 's1') => {
     let asked = 0;
     const done = tools.call(id, named(name), args);
@@ -65,11 +85,12 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
     }
     return { ...await done, asked };
   };
+  /** @param {string} channel @param {unknown[]} args */
   const tell = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
   /** A look and a drawing on it, and what is left of them. */
   const draw = async () => {
     const { value } = await call('look_at_screen', {});
-    const { shot } = JSON.parse(value.text);
+    const { shot } = /** @type {{ shot: string }} */ (JSON.parse(value.text));
     const { ok } = await call('annotate_screen', { shot, marks: [{ kind: 'pointer', x: 5, y: 5 }] });
     assert.equal(ok, true);
     return shot;
@@ -78,7 +99,7 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
   return { state, held, forked, sinks, powerMonitor, call, tell, draw, drawnNow, tools, confirmations, screen };
 }
 
-/** A look whose question is open, and stays open. */
+/** A look whose question is open, and stays open. @param {Pick<ReturnType<typeof screenApp>, 'tools' | 'confirmations'>} app */
 async function asked(app) {
   const looking = app.tools.call('s1', app.tools.toolsFor({ callerId: 's1' })[0], {});
   for (let turn = 0; turn < 20 && !app.confirmations.list().length; turn += 1) await settled();

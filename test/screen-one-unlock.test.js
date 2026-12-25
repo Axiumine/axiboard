@@ -81,3 +81,25 @@ test('after two in a row that the user cancelled, who waited is not asked either
   await assert.rejects(looks[2].looked, saying(/twice, so nobody looks at it now/));
   assert.equal(state.asked.length, 2);
 });
+
+test('where the system asks nothing, nobody waits for the answer to another', async () => {
+  const { state, looks, looker } = twoLooks();
+  state.isUnlocked = true;
+  const asked = [];
+  for (const id of ['s1', 's2']) looks.look({ ...looker, id, allow: () => { asked.push(id); return new Promise(() => {}); } }, {}).catch(() => {});
+  await settled();
+  assert.deepEqual(asked, ['s1', 's2']);
+});
+
+test('a call that ended just before it would wait does not wait', async () => {
+  const { state, begin, eyes } = twoLooks();
+  const first = begin('s1');
+  await settled();
+  const second = begin('s2');
+  const { windows } = eyes;
+  eyes.windows = () => { second.ending.abort(); return windows(); };
+  await assert.rejects(second.looked, saying(/cancelled/));
+  state.answers[0](true);
+  eyes.windows = windows;
+  await first.looked;
+});

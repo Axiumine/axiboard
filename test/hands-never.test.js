@@ -62,7 +62,7 @@ test('nor one that its own entry in the menus says is of such a kind, whatever i
 });
 
 test('nor Axiboard, nor a program that has no name', () => {
-  assert.equal(why('Axiboard', { isOurs: true }), 'ours');
+  for (const [app, more] of [['Electron', { isOurs: true }], ['Axiboard'], ['axiboard-test'], ['Axiboard Remote']]) assert.equal(why(app, more), 'ours', app);
   assert.equal(why(''), 'unknown');
   // Every app of the Store has its windows in this one, whichever it is.
   assert.equal(why('ApplicationFrameHost'), 'unknown');

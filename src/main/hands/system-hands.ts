@@ -23,7 +23,7 @@ export interface HandsDeps {
 export function processHands({ env, screen, spawn, touched }: HandsDeps): Hands {
   return new HandProcess({
     // On its own, so that what ends the app does not end it before it let go of what is down.
-    start: lent => spawn(process.execPath, [worker('screen-hands'), String(process.pid), lent.join(',')], {
+    start: () => spawn(process.execPath, [worker('screen-hands'), String(process.pid)], {
       env: { ...env, ELECTRON_RUN_AS_NODE: '1' }, detached: true, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'],
     }),
     toPixels: at => screen.dipToScreenPoint(at),

@@ -1,63 +1,123 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// @ts-check
 'use strict';
 // What of an X server the hands use besides its windows (testing/fake-x11.js):
 // a keyboard of a few keys, a mouse, and the events that all who touch either
 // of them make, which come to whoever asked for them.
 const { fakeX11 } = require('./fake-x11');
 
+/** @typedef {{ x: number, y: number }} Point */
+/** What the caller has room for, filled in. @typedef {number[]} Out */
+/** @typedef {{ kind: number, opcode: number, type: number }} XEvent */
+/** @typedef {[display: string, window: number, root: Out, child: Out, x: Out, y: Out, inX: Out, inY: Out, mask: Out]} PointerArgs */
+/** @typedef {[display: string, to: number, propagate: number, mask: number, bytes: Uint8Array]} SendArgs */
+/** @typedef {Partial<Parameters<typeof fakeX11>[0]>} Server */
+/** @typedef {{ keyboard?: Record<number, string>, hasInput?: boolean, hasMapping?: boolean, hasFixes?: boolean, buttons?: number[] }} Has */
+
 const OPCODE = 131;
-const WIDE = 4;
-/** What X11 calls a letter: as in src/main/hands/x11-keyboard.ts. */
-const keysym = letter => (letter.codePointAt(0) < 0x100 ? letter.codePointAt(0) : 0x01000000 | letter.codePointAt(0));
+/** The event of a clipboard that has a new owner. */
+const NEW_CLIPBOARD = 87;
+/** The places of a key: alone and with Shift, in each layout. */
+const PLACES = [0, 1, 2, 3];
+/** @param {string} letter */
+const codeOf = letter => letter.codePointAt(0) ?? 0;
+/** What X11 calls a letter: as in src/main/hands/x11-keyboard.ts. @param {string} letter */
+const keysym = letter => (codeOf(letter) < 0x100 ? codeOf(letter) : 0x01000000 | codeOf(letter));
+/** @param {bigint} sym */
 const letterOf = sym => (sym ? String.fromCodePoint(Number(sym) & 0xffffff) : '');
 /** Keys 8 to 16: what each writes alone and with Shift, in the first layout and in the second. Those without anything are free. */
 const KEYBOARD = { 8: '', 9: 'aAèÈ', 10: 'bB<>', 11: '1!1!', 12: '', 13: '', 14: '  ', 15: 'èéaA', 16: '' };
-const NAMED = { Shift_L: 50, Control_L: 37, Alt_L: 64, Return: 36, s: 39 };
+/** The keys that write nothing, by what X11 calls them, each with its number there. @type {Record<string, bigint>} */
+const NAMED = { Shift_L: 0xffe1n, Control_L: 0xffe3n, Alt_L: 0xffe9n, Return: 0xff0dn, Next: 0xff56n };
+/** Where they are; the last is in the first layout alone. @type {[number, string, string | null][]} */
+const NAMED_KEYS = [[17, 'Shift_L', 'Shift_L'], [18, 'Control_L', 'Control_L'], [19, 'Alt_L', 'Alt_L'], [20, 'Return', null]];
+/** @param {string | null} name */
+const numberOf = name => (name === null ? 0n : NAMED[name] ?? 0n);
+/** What a key has in each of its places. @param {string} letters */
+const placesOf = letters => PLACES.map(at => (letters[at] ? BigInt(keysym(letters[at] ?? '')) : 0n));
 
-function fakeX11Hands({ root = {}, windows = {}, keyboard = KEYBOARD, hasInput = true, hasMapping = true } = {}) {
-  const keys = new Map(Object.entries(keyboard).map(([code, letters]) => [Number(code), Array.from({ length: WIDE }, (_none, at) => (letters[at] ? BigInt(keysym(letters[at])) : 0n))]));
+/** @param {Server & Has} [options] */
+function fakeX11Hands({ root = {}, windows = {}, focus, keyboard = KEYBOARD, hasInput = true, hasMapping = true, hasFixes = true, buttons = [1, 2, 3, 4, 5] } = {}) {
+  /** @type {Map<number, bigint[]>} */
+  const keys = new Map();
+  /** The user chooses another keyboard, which has these keys. @param {Record<number, string>} more */
+  const choose = (more) => { for (const [code, letters] of Object.entries(more)) keys.set(Number(code), placesOf(letters)); };
+  choose(keyboard);
+  for (const [code, first, second] of NAMED_KEYS) keys.set(code, [numberOf(first), 0n, numberOf(second), 0n]);
   const world = {
-    log: [], queue: [], mask: 0,
-    /** Events of ours that the server holds back. */
-    isHolding: false, held: [], typed: '', sent: null, masks: null, isShifted: false,
+    /** @type {string[]} */
+    log: [], mask: 0, pointer: { x: 0, y: 0 }, buttons,
+    /** After how many of the things in the log it was asked which button is which. @type {number[]} */
+    asks: [],
+    /** Something has every key for itself. */
+    isTaken: false, grabs: 0,
+    /** What has happened and was not read yet, and what the server holds back. */
+    queue: /** @type {XEvent[]} */ ([]), held: /** @type {XEvent[]} */ ([]), isHolding: false,
+    typed: '', isShifted: false, isCtrl: false,
+    sent: { to: 0, mask: 0, bytes: /** @type {Uint8Array} */ (new Uint8Array()) }, masks: { mask: /** @type {Uint8Array} */ (new Uint8Array()) },
+    /** Which window asked to be told of which selection. @type {unknown[]} */
+    selection: [],
   };
-  const event = type => ({ kind: 35, opcode: OPCODE, type });
-  /** Somebody touches something, whoever it is. */
-  const happens = (type) => { (world.isHolding ? world.held : world.queue).push(event(type)); };
+  /** Somebody touches something, whoever it is. @param {number} type */
+  const happens = (type) => { (world.isHolding ? world.held : world.queue).push({ kind: 35, opcode: OPCODE, type }); };
   const letGo = () => { world.isHolding = false; world.queue.push(...world.held.splice(0)); };
-  const codes = [...keys.keys()];
-  const { koffi, calls } = fakeX11({ root, windows }, {
+  /** Somebody copies something. */
+  const copy = () => { world.queue.push({ kind: NEW_CLIPBOARD, opcode: 0, type: 0 }); };
+  /** @param {number} code */
+  const pressed = (code) => {
+    const places = keys.get(code) ?? [];
+    const name = Object.keys(NAMED).find(each => NAMED[each] === places[0]);
+    return { name, letter: letterOf(places[(world.mask >> 13 & 1) * 2 + (world.isShifted ? 1 : 0)] ?? 0n) };
+  };
+  const { koffi, calls, atomsOf } = fakeX11({ root, windows, ...(focus === undefined ? {} : { focus }) }, {
     XSync: () => 1,
     XPending: () => world.queue.length,
-    XNextEvent: (_display, bytes) => {
-      const { kind, opcode, type } = world.queue.shift();
+    XNextEvent: (/** @type {string} */ _display, /** @type {Uint8Array} */ bytes) => {
+      const { kind, opcode, type } = world.queue.shift() ?? { kind: 0, opcode: 0, type: 0 };
       const fields = new DataView(bytes.buffer);
-      for (const [at, value] of [[0, kind], [32, opcode], [36, type]]) fields.setInt32(at, value, true);
+      fields.setInt32(0, kind, true);
+      fields.setInt32(32, opcode, true);
+      fields.setInt32(36, type, true);
     },
-    XSendEvent: (...[, to, , mask, bytes]) => { world.sent = { to, mask, bytes }; },
-    XQueryPointer: (...args) => { args.at(-1)[0] = world.mask; return 1; },
-    XQueryExtension: (_display, name, opcode) => { opcode[0] = OPCODE; return hasInput && name === 'XInputExtension' ? 1 : 0; },
-    XStringToKeysym: name => name,
-    XKeysymToKeycode: (_display, name) => NAMED[name] ?? 0,
-    XTestFakeMotionEvent: (_display, _screen, x, y) => { world.log.push(`to ${x},${y}`); happens(17); },
-    XTestFakeButtonEvent: (_display, button, down) => { world.log.push(`button ${button} ${down ? 'down' : 'up'}`); happens(down ? 15 : 16); },
-    XTestFakeKeyEvent: (_display, code, down) => {
-      const name = Object.keys(NAMED).find(each => NAMED[each] === code);
-      if (name) world.log.push(`${name} ${down ? 'down' : 'up'}`);
+    XSendEvent: (/** @type {SendArgs} */ ...[, to, , mask, bytes]) => { world.sent = { to, mask, bytes }; },
+    XQueryPointer: (/** @type {PointerArgs} */ ...[, , , , x, y, , , mask]) => {
+      [x[0], y[0], mask[0]] = [world.pointer.x, world.pointer.y, world.mask];
+      return 1;
+    },
+    XGetPointerMapping: (/** @type {string} */ _display, /** @type {Uint8Array} */ map) => { world.asks.push(world.log.length); map.set(world.buttons); return world.buttons.length; },
+    XGrabKeyboard: () => { world.grabs += world.isTaken ? 0 : 1; return world.isTaken ? 1 : 0; },
+    XUngrabKeyboard: () => { world.grabs -= 1; return 1; },
+    XQueryExtension: (/** @type {string} */ _display, /** @type {string} */ name, /** @type {Out} */ opcode) => { opcode[0] = OPCODE; return hasInput && name === 'XInputExtension' ? 1 : 0; },
+    XStringToKeysym: (/** @type {string} */ name) => NAMED[name],
+    XTestFakeMotionEvent: (/** @type {string} */ _display, /** @type {number} */ _screen, /** @type {number} */ x, /** @type {number} */ y) => {
+      world.pointer = { x, y };
+      world.log.push(`to ${x},${y}`);
+      happens(17);
+    },
+    XTestFakeButtonEvent: (/** @type {string} */ _display, /** @type {number} */ button, /** @type {number} */ down) => { world.log.push(`button ${button} ${down ? 'down' : 'up'}`); happens(down ? 15 : 16); },
+    XTestFakeKeyEvent: (/** @type {string} */ _display, /** @type {number} */ code, /** @type {number} */ down) => {
+      const { name, letter } = pressed(code);
+      if (name || world.isCtrl) world.log.push(`${name ?? letter} ${down ? 'down' : 'up'}`);
+      else if (down) world.typed += letter;
       if (name === 'Shift_L') world.isShifted = Boolean(down);
-      else if (!name && down) world.typed += letterOf(keys.get(code)[(world.mask >> 13 & 1) * 2 + (world.isShifted ? 1 : 0)]);
+      if (name === 'Control_L') world.isCtrl = Boolean(down);
       happens(down ? 13 : 14);
     },
     XIQueryVersion: () => 0,
-    XISelectEvents: (_display, _window, masks) => { world.masks = masks; return 0; },
-    XDisplayKeycodes: (_display, first, last) => { [first[0], last[0]] = [codes.at(0), codes.at(-1)]; return 1; },
-    XGetKeyboardMapping: (_display, _first, _count, each) => { each[0] = WIDE; return hasMapping ? { bytes: [...keys.values()].flat() } : null; },
-    XChangeKeyboardMapping: (_display, code, _each, syms) => { world.log.push(`key ${code} ${letterOf(syms[0]) || 'free'}`); keys.set(code, [syms[0], syms[1], syms[0], syms[1]]); return 1; },
+    XISelectEvents: (/** @type {string} */ _display, /** @type {number} */ _window, /** @type {{ mask: Uint8Array }} */ masks) => { world.masks = masks; return 0; },
+    XFixesQueryExtension: (/** @type {string} */ _display, /** @type {Out} */ event) => { event[0] = NEW_CLIPBOARD; return hasFixes ? 1 : 0; },
+    XFixesSelectSelectionInput: (/** @type {unknown[]} */ ...asked) => { world.selection = asked.slice(1); },
+    XDisplayKeycodes: (/** @type {string} */ _display, /** @type {Out} */ first, /** @type {Out} */ last) => { [first[0], last[0]] = [Math.min(...keys.keys()), Math.max(...keys.keys())]; return 1; },
+    XGetKeyboardMapping: (/** @type {string} */ _display, /** @type {number} */ _first, /** @type {number} */ _count, /** @type {Out} */ each) => { each[0] = PLACES.length; return hasMapping ? { bytes: [...keys.values()].flat() } : null; },
+    XChangeKeyboardMapping: (/** @type {string} */ _display, /** @type {number} */ code, /** @type {number} */ _each, /** @type {BigUint64Array} */ syms) => {
+      const [alone = 0n, shifted = 0n] = syms;
+      world.log.push(`key ${code} ${letterOf(alone) || 'free'}`);
+      keys.set(code, [alone, shifted, alone, shifted]);
+      return 1;
+    },
   });
-  /** The user chooses another keyboard, which has these keys. */
-  const choose = (more) => { for (const [code, letters] of Object.entries(more)) keys.set(Number(code), Array.from({ length: WIDE }, (_none, at) => (letters[at] ? BigInt(keysym(letters[at])) : 0n))); };
-  return { koffi, calls, world, happens, letGo, choose };
+  return { koffi, calls, world, happens, letGo, choose, copy, atomsOf };
 }
 
 module.exports = { fakeX11Hands, OPCODE };

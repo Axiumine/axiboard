@@ -11,6 +11,7 @@ import { narrowed } from '../../common/narrow';
 import { present } from '../../common/present';
 import type { NativeCalls } from '../screen/window-reader';
 import { written, type Pointer } from '../screen/x11-windows';
+import type { Lent } from './native';
 
 type Out = number[];
 interface Calls {
@@ -38,6 +39,8 @@ function keysymOf(letter: string): bigint {
 }
 
 const isFree = ({ keysyms }: Key): boolean => keysyms.every(keysym => keysym === 0n);
+/** Whether a key still has the letter it was lent to, which it has with Shift too: no key of a real keyboard is so. */
+const isLentTo = ({ keysyms }: Key, letter: string): boolean => [0, 1].every(level => keysyms.at(level) === keysymOf(letter));
 
 export class X11Keyboard {
   private readonly koffi: NativeCalls;
@@ -46,26 +49,32 @@ export class X11Keyboard {
   /** The keys that can be lent, with the letter each has now; the one lent longest ago is the first. */
   private readonly spare: Map<number, string | null>;
   private own = new Map<string, LetterKey>();
+  private readonly lends: (lent: readonly Lent[]) => void;
 
-  /** `lent`: the keys that hands which are gone had lent. */
-  constructor(koffi: NativeCalls, display: Pointer, lent: readonly number[]) {
+  /** `lends` is told of the keys it has lent, and of those it is about to: whoever comes after it takes them back. */
+  constructor(koffi: NativeCalls, display: Pointer, lends: (lent: readonly Lent[]) => void) {
     const x11 = koffi.load('libX11.so.6');
     const out = koffi.out(koffi.pointer('int'));
     this.koffi = koffi;
     this.display = display;
+    this.lends = lends;
     this.calls = {
       keycodes: x11.func('XDisplayKeycodes', 'int', [POINTER, out, out]),
       mapping: x11.func('XGetKeyboardMapping', POINTER, [POINTER, 'uint8', 'int', out]),
       changeMapping: x11.func('XChangeKeyboardMapping', 'int', [POINTER, 'int', 'int', koffi.pointer('ulong'), 'int']),
       free: x11.func('XFree', 'int', [POINTER]),
     };
-    for (const code of lent) this.write(code, 0n);
     this.spare = new Map(this.keys().filter(isFree).slice(0, MOST_SPARE).map(({ code }) => [code, null]));
   }
 
-  /** The keys it may lend. */
-  get lends(): readonly number[] {
-    return [...this.spare.keys()];
+  /** How many keys it may lend. */
+  get size(): number {
+    return this.spare.size;
+  }
+
+  /** The keys it has lent. */
+  get lent(): Lent[] {
+    return [...this.spare].flatMap(([code, letter]) => (letter === null ? [] : [{ code, letter }]));
   }
 
   /** Has a key for each of these, in the layout that is in use now; whether it had to change any. */
@@ -76,8 +85,20 @@ export class X11Keyboard {
     const lent = new Set(this.spare.values());
     const missing = [...letters].filter(letter => !this.own.has(letter) && !lent.has(letter));
     const free = [...this.spare].filter(([, letter]) => letter === null || !letters.has(letter)).map(([code]) => code);
-    for (const [at, letter] of missing.entries()) this.lend(free.at(at) ?? this.noKey(), letter);
+    this.lend(missing.map((letter, at) => ({ code: free.at(at) ?? this.noKey(), letter })));
     return missing.length > 0;
+  }
+
+  /** The key of the user's own that writes this letter by itself; null when there is none. One that is lent to it is no key of a shortcut: some programs know those by their place. */
+  codeOfLetter(letter: string, layout: number): number | null {
+    return layout < LAYOUTS ? this.codeOf(keysymOf(letter), layout) : null;
+  }
+
+  /** The key that means this by itself in the layout that is in use now. One that all layouts share may be written in the first alone. */
+  codeOf(keysym: bigint, layout: number): number | null {
+    const column = layout < LAYOUTS ? layout * 2 : 0;
+    const found = this.keys().find(({ code, keysyms }) => !this.spare.has(code) && (keysyms.slice(column, column + 2).some(each => each !== 0n) ? keysyms.at(column) : keysyms.at(0)) === keysym);
+    return found?.code ?? null;
   }
 
   keyOf(letter: string): LetterKey {
@@ -87,15 +108,21 @@ export class X11Keyboard {
     return { code, shift: false };
   }
 
-  giveBack(): void {
-    for (const [code, letter] of this.spare) if (letter !== null) this.lend(code, null);
+  /** Of keys that were lent, here or by hands that are gone. One that means something else by now is of the keyboard that the user chose meanwhile. */
+  takeBack(lent: readonly Lent[]): void {
+    const keys = this.keys();
+    for (const { code, letter } of lent) {
+      if (!keys.some(key => key.code === code && isLentTo(key, letter))) continue;
+      this.write(code, 0n);
+      if (this.spare.has(code)) this.spare.set(code, null);
+    }
   }
 
   /** Another keyboard may have been chosen meanwhile: what was lent is gone, and a key that was free may be one of it. */
   private lookAtSpare(keys: readonly Key[]): void {
     for (const { code, keysyms } of keys) {
       const letter = this.spare.get(code);
-      if (letter === undefined || (letter !== null && keysyms.at(0) === keysymOf(letter))) continue;
+      if (letter === undefined || (letter !== null && isLentTo({ code, keysyms }, letter))) continue;
       if (isFree({ code, keysyms })) this.spare.set(code, null);
       else this.spare.delete(code);
     }
@@ -115,10 +142,14 @@ export class X11Keyboard {
     return own;
   }
 
-  private lend(code: number, letter: string | null): void {
-    this.spare.delete(code);
-    this.spare.set(code, letter);
-    this.write(code, letter === null ? 0n : keysymOf(letter));
+  private lend(lending: readonly Lent[]): void {
+    if (!lending.length) return;
+    this.lends([...this.lent, ...lending]);
+    for (const { code, letter } of lending) {
+      this.spare.delete(code);
+      this.spare.set(code, letter);
+      this.write(code, keysymOf(letter));
+    }
   }
 
   private write(code: number, keysym: bigint): void {

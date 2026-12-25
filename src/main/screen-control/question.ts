@@ -34,40 +34,44 @@ const isLocal = ({ provider }: WorkChoice): boolean => provider === 'local';
 export const needsYes = ({ step, who, code }: ToAllow): boolean => !isLocal(who) || step.step.marks.length > 0 || code !== null;
 
 const MAY: Readonly<Record<StepRisk, string>> = {
-  deletes: 'delete something', moves: 'move something', overwrites: 'overwrite something', publishes: 'send or publish something', unsure: 'do something nobody could tell in advance',
+  deletes: 'delete something', moves: 'move something', overwrites: 'overwrite something', publishes: 'send or publish something', unsure: 'do something Axiboard could not work out in advance',
 };
 
-const ASKS_EACH = 'On this system Axiboard asks before each click, drag, Enter and Space, and before it types in another field: the system does not say what is there. The frame shows you the place, and nothing is done until you click “Do it”.';
+const ASKS_EACH = 'Before each click, drag, Enter or Space, and before it types in a new field, Axiboard shows you the place and waits. Nothing is done until you click “Do it”.';
 const NO = 'You said no, so nothing was done.';
 const ENDED = 'There was no answer, so nothing was done.';
-const BUSY = 'Another question of the voice waits for you: answer that one, then press Try again.';
+const BUSY = 'Axiboard is already asking you something else. Answer that, then press Try again.';
 
 /** What may not come back is a click's, though the plan has its yes. */
 const answersOf = ({ step: { step }, isClickOnly }: ToAllow): 'click' | 'voice-or-click' => (step.marks.length || isClickOnly ? 'click' : 'voice-or-click');
 
 const looksAt = (who: WorkChoice): string => (isLocal(who)
   ? 'The local model. The pictures of the window stay on this computer, in memory.'
-  : `${providerLabel(who.provider)}. What the step says and a picture of the window go to its model before each act, with your own login: all that the window shows.`);
+  : `${providerLabel(who.provider)}, with your own login. Before each action it gets the text of the step and a picture of the window, with all that the window shows. Hide what it should not see before you say yes.`);
 
-/** What the user reads before they answer. `stops`: how they stop it. */
-function detailsOf({ step: { step, place }, who, code, asksEach, stops }: ToAllow & { stops: string }): { label: string; value: string }[] {
-  const others = step.apps.length > 1 ? ` The step names ${step.apps.map(quoted).join(', ')}, and no other app is touched.` : ' No other app is touched.';
+/** How the user stops it: for a while, or with all of the plan. */
+export interface Stops { pause: string; end: string }
+
+/** What the user reads before they answer. */
+function detailsOf({ step: { step, place }, who, code, asksEach, stops }: ToAllow & { stops: Stops }): { label: string; value: string }[] {
+  const others = step.apps.length > 1 ? ` The step names ${step.apps.map(quoted).join(', ')}, and it touches no other app.` : ' It touches no other app.';
   const isMarked = step.marks.length > 0;
   return [
     ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code) }]),
     { label: `Step ${place}`, value: visible(step.text) },
     ...(isMarked ? [{ label: 'It may', value: `${step.marks.map(mark => MAY[mark]).join(', ')}.` }] : []),
-    { label: 'It does', value: `Clicks, scrolls, types and presses keys in this app, on its own.${others}` },
+    { label: 'It does', value: `Axiboard clicks, scrolls, types and presses keys in this app by itself.${others}` },
     ...(asksEach && !isForAll(step.marks) ? [{ label: 'It asks', value: ASKS_EACH }] : []),
     { label: 'Who looks', value: looksAt(who) },
-    { label: 'To stop it', value: stops },
+    { label: 'To pause it', value: stops.pause },
+    { label: 'To end it', value: stops.end },
   ];
 }
 
 /** Ends the call unless the user says yes. */
-export async function allowControl(confirmations: Pick<Confirmations, 'request'>, asked: ToAllow & { stops: string }, signal: AbortSignal): Promise<void> {
+export async function allowControl(confirmations: Pick<Confirmations, 'request'>, asked: ToAllow & { stops: Stops }, signal: AbortSignal): Promise<void> {
   const question = confirmations.request({
-    sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'use_screen', title: `Use ${quoted(asked.app)} for ${asked.minutes} minutes?`,
+    sessionId: VOICE_ID, from: VOICE_NAME, client: VOICE_NAME, tool: 'use_screen', title: `Let Axiboard use ${quoted(asked.app)} for ${asked.minutes} minutes?`,
     answers: answersOf(asked), details: detailsOf(asked),
   }, { timeoutMs: ANSWER_MS, signal });
   if (!question) return refuse(BUSY);

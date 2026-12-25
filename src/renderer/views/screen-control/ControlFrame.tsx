@@ -9,17 +9,17 @@ import type { ControlAct, ControlAsk, ControlNow, ControlPause, ControlQuestion 
 import { useIpcEvent } from '../../state/useIpcEvent';
 
 const DOES: Readonly<Record<ControlAct, string>> = {
-  click: 'Clicks', 'double-click': 'Double-clicks', 'right-click': 'Right-clicks', drag: 'Drags', scroll: 'Scrolls', type: 'Types in', keys: 'Presses keys in',
+  click: 'Clicking', 'double-click': 'Double-clicking', 'right-click': 'Right-clicking', drag: 'Dragging', scroll: 'Scrolling', type: 'Typing in', keys: 'Pressing keys in',
 };
 
 const WAITS: Readonly<Record<ControlPause, string>> = {
-  asked: 'Paused.',
+  asked: 'Paused. Click Resume to go on.',
   sure: 'Paused.',
-  user: 'Paused: the mouse or the keyboard was touched.',
-  caps: 'Paused: Caps Lock is on. Turn it off, then resume.',
-  composing: 'Paused: an input method is on. Switch to a plain keyboard, then resume.',
-  unseen: 'Paused: this frame could not be seen.',
-  screen: 'Paused: the screen was locked, or looking at it was stopped.',
+  user: 'Paused: the mouse or the keyboard was touched. Click Resume to go on.',
+  caps: 'Paused: Caps Lock is on. Turn it off, then click Resume.',
+  composing: 'Paused: the keyboard is set to write a language such as Chinese or Japanese. Switch to a plain keyboard, then click Resume.',
+  unseen: 'Paused: this window was hidden. Click Resume to go on.',
+  screen: 'Paused: the screen was locked, or you pressed the keys that stop everything. Click Resume to go on.',
 };
 
 const PRESSES: Readonly<Record<ControlAct, string>> = {
@@ -34,12 +34,12 @@ const anyOf = new Intl.ListFormat('en', { type: 'disjunction' });
 /** A name that somebody else wrote. In whatever direction it is written, the words around it stay where they are. */
 const Name = ({ children }: { readonly children: string }): React.ReactElement => <>“<bdi>{children}</bdi>”</>;
 
-/** What it asks the user about, by the name the system gives it; where it gives none, by what the model reads, and it says so. */
+/** What it asks the user about, by the name the system gives it; where it gives none, by what it looks like to the model, and the picture is what tells. */
 function Question({ asks: { name, target, isCalled, keys } }: { readonly asks: ControlQuestion }): React.ReactElement {
   const does = keys ? `${PRESSES[name]} ${keys} in` : PRESSES[name];
-  const about = `About to ${does} `;
-  if (!isCalled) return <>{about}what it reads as <Name>{target}</Name>. This system does not say what it is: look at the picture.</>;
-  return <>{about}<Name>{isCalled}</Name>{isCalled === target ? null : <>, which it reads as <Name>{target}</Name></>}.</>;
+  const about = `Axiboard wants to ${does} `;
+  if (!isCalled) return <>{about}what looks like <Name>{target}</Name>. Check the picture: is it the right place?</>;
+  return <>{about}<Name>{isCalled}</Name>{isCalled === target ? '.' : <>, which it took for <Name>{target}</Name>. Check the picture.</>}</>;
 }
 
 /** What the model may not have seen that it did already. */
@@ -61,7 +61,7 @@ const Picture = ({ image, width, alt, places }: PictureProps): React.ReactElemen
 const Where = ({ where: { app, title, whole } }: { readonly where: ControlQuestion['where'] }): React.ReactElement => (
   <div className="screen-control-where">
     {whole ? <Picture {...whole} alt="All of the window" /> : null}
-    <p>In <Name>{app}</Name>{title ? <>, the window <Name>{title}</Name></> : null}.</p>
+    <p>App: <Name>{app}</Name>.{title ? <> Window: <Name>{title}</Name>.</> : null}</p>
   </div>
 );
 
@@ -72,11 +72,11 @@ function Asks({ asks }: { readonly asks: ControlQuestion }): React.ReactElement 
       <div className="screen-control-question">
         <p><Question asks={asks} /></p>
         {again ? <Again asks={asks} /> : null}
-        {may.length ? <p className="screen-control-may">It may {anyOf.format(may.map(kind => MAY[kind]))} something.</p> : null}
-        {opens ? <p className="screen-control-may">It may open a file, and that can start a program.</p> : null}
+        {may.length ? <p className="screen-control-may">This may {anyOf.format(may.map(kind => MAY[kind]))} something.</p> : null}
+        {opens ? <p className="screen-control-may">This may open a file, and a file can start a program.</p> : null}
         <div className="screen-control-seen">{seen.map(({ image, width, at }, index) => <Picture key={index} image={image} width={width} alt={at ? 'The window, where it goes' : 'The window it goes to'} places={at ? [at] : []} />)}</div>
         <Where where={where} />
-        {text ? <p className="screen-control-text" aria-label="The text">{text}</p> : null}
+        {text ? <div><p>Axiboard will type:</p><p className="screen-control-text" aria-label="The text">{text}</p></div> : null}
       </div>
       <button type="button" onClick={ask('do-it')}>Do it</button>
     </div>
@@ -87,11 +87,11 @@ function Asks({ asks }: { readonly asks: ControlQuestion }): React.ReactElement 
 export function saysOf({ doing, why, act }: ControlNow): string {
   switch (doing) {
     case 'paused': return WAITS[why ?? 'asked'];
-    case 'asking': return 'Waits for your answer in Axiboard.';
-    case 'looking': return 'Looks at the window.';
-    case 'thinking': return 'Thinks about what comes next.';
-    case 'waiting': return 'Waits for the mouse and the keyboard to be still.';
-    case 'acting': return act ? `${DOES[act.name]} what it reads as “${act.target}”.` : '';
+    case 'asking': return 'Answer the question in Axiboard.';
+    case 'looking': return 'Looking at the window…';
+    case 'thinking': return 'Deciding what to do next…';
+    case 'waiting': return 'Waiting for you to let go of the mouse and the keyboard…';
+    case 'acting': return act ? `${DOES[act.name]} what looks like “${act.target}”…` : '';
   }
 }
 
@@ -114,7 +114,7 @@ export function ControlFrame(): React.ReactElement | null {
     <section className="screen-control" data-doing={doing} aria-label="Axiboard is using the screen">
       <header>
         <span className="screen-control-app">Axiboard {isPaused ? 'has paused in' : does} {app}</span>
-        {leftMs === null ? null : <span className="screen-control-time" title="Time left">{timeOf(leftMs)}</span>}
+        {leftMs === null ? null : <span className="screen-control-time">{timeOf(leftMs)} left</span>}
       </header>
       <p className="screen-control-step" title={text}>Step {place}: {text}</p>
       {asks

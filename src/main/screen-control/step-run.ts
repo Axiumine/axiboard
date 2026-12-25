@@ -79,10 +79,10 @@ const SHOWS_MS = 300;
 /** Between two looks for what the user was shown. */
 const SAME_MS = 150;
 
-const NOT_THERE = 'Another app of the plan is needed, or none has this name.';
+const NOT_THERE = 'The step needs an app that is not open, or that has another name. Open it, then press Try again.';
 // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- what the user is told, not a password
-const PASSWORD = 'It came to a field for a password, and Axiboard never touches one. Do that part yourself, then press Try again, or Done if nothing is left.';
-const GONE = 'What moves the mouse and the keyboard has ended in the middle of something, so it stopped. Look at what was done before you press Try again.';
+const PASSWORD = 'There is a field for a password here, and Axiboard never touches those. Do this part yourself, then press Try again, or Done if nothing is left.';
+const GONE = 'Something went wrong while Axiboard was using the mouse and the keyboard, so it stopped. Look at what was done before you press Try again.';
 const MAYBE = 'interrupted, and some of it may be done already: look for it in the picture before anything else, and do not do it twice';
 const IN_THE_WAY = 'not done: another window was in the way';
 const CHANGED = 'not done: the window had changed meanwhile';
@@ -105,12 +105,12 @@ const LOG_AS: Readonly<Record<ActName, OnScreen['action']>> = { click: 'click', 
 const named = (target: string): string => target && `: ${quoted(cut(target))}`;
 /** The step cannot go on with what is in this window; '' when it can. */
 function whyNotHere(next: Next, app: string): string {
-  if (next.is === 'not-found') return `It did not find what comes next in ${quoted(app)}${named(next.target)}. It never guesses: do that part yourself, then press Try again, or Done if nothing is left.`;
-  return next.is === 'other-app' ? `The step needs an app that the plan does not name${named(next.target)}. Change the plan to add it, or do it yourself.` : '';
+  if (next.is === 'not-found') return `Axiboard did not find what comes next in ${quoted(app)}${named(next.target)}. It never guesses: do this part yourself, then press Try again, or Done if nothing is left.`;
+  return next.is === 'other-app' ? `The step needs an app that the plan does not name${named(next.target)}. Change the plan to add it, or do this part yourself.` : '';
 }
 /** What the system says is where it goes. */
 const isSameThere = (one: Meant, other: Meant): boolean => JSON.stringify([one.things, one.inFiles]) === JSON.stringify([other.things, other.inFiles]);
-const noField = (target: string): string => `It clicked in ${quoted(cut(target))} to write there, and the keyboard went to no field. Do that part yourself, then press Try again, or Done if nothing is left.`;
+const noField = (target: string): string => `Axiboard clicked in ${quoted(cut(target))} to write there, and it is not a place to write in. Do this part yourself, then press Try again, or Done if nothing is left.`;
 const whatOf = ({ name, target }: Pick<Meant, 'name' | 'target'>): string => `${name} ${quoted(cut(target))}`;
 
 type OfWindow = Shot & { window: SeenWindow };
@@ -334,7 +334,7 @@ export class StepRun {
   }
 
   #missedTooOften(): string | null {
-    return this.#count.missed() ? `It could not go on in ${quoted(this.#app)}: the window changes too often, another one is in the way, or the app does not answer.` : null;
+    return this.#count.missed() ? `Axiboard could not go on in ${quoted(this.#app)}: the window keeps changing, another one is in the way, or the app does not answer. Press Try again once it is still.` : null;
   }
 
   // --- Seeing ---

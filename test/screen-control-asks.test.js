@@ -175,7 +175,7 @@ test('a field for a password ends it, under the mouse or with the keyboard, also
     const world = controlled({ does: ['deletes', 'publishes'], answers: [answer] });
     // Of a drag it is the end that counts here.
     world.thing = at => ({ name: '', isPassword: at === null || Math.round(at.x) !== 500 || !answer.includes('"drag"') });
-    assert.match(await world.run(), /never touches one/, answer);
+    assert.match(await world.run(), /never touches those/, answer);
     assert.deepEqual(world.acts(), []);
   }
 });

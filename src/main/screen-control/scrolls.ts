@@ -10,7 +10,7 @@ import type { Count } from './limits';
 import { isUnchanged } from './same-place';
 
 const MOST_STILL = 3;
-export const STUCK = 'It scrolled three times in a row and nothing moved, so it stopped.';
+export const STUCK = 'Axiboard scrolled three times and nothing moved, so it stopped. Do this part yourself, or press Try again.';
 const NOT_MOVED = 'done, and nothing moved: it goes no further that way, or that is not what scrolls';
 
 export class Scrolls {

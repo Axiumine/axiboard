@@ -132,7 +132,7 @@ test('text goes where the keyboard is, whatever else the window shows now; a cli
 test('a window that keeps changing ends it', async () => {
   const world = controlled({ answers: [next(), next({ target: 'A' }), next({ target: 'B' }), next()] });
   world.onThink = (time) => { world.shows = String(time); };
-  assert.match(await world.run(), /window changes too often/);
+  assert.match(await world.run(), /window keeps changing/);
   assert.deepEqual(world.acts(), []);
 });
 
@@ -151,7 +151,7 @@ test('the same thing over and over, or too many things, end it', async () => {
   assert.match(await same.run(), /same thing three times/);
   assert.equal(same.acts().length, 3);
   const many = controlled({ answers: Array.from({ length: 60 }, (_, at) => next({ target: `Cell ${at}`, x: at })) });
-  assert.match(await many.run(), /did 40 things/);
+  assert.match(await many.run(), /not done after 40 actions/);
   assert.equal(many.acts().length, 40);
   const waits = controlled({ answers: Array.from({ length: 9 }, () => next({ act: 'wait' })) });
   assert.match(await waits.run(), /same thing three times/);
@@ -160,12 +160,12 @@ test('the same thing over and over, or too many things, end it', async () => {
 test('after fifteen minutes nothing more is done, by either clock, also when a pause took them', async () => {
   const world = controlled({ answers: [next(), next({ target: 'A' })] });
   world.onThink = (time) => { if (time === 2) world.pass(15 * 60_000); };
-  assert.match(await world.run(), /15 minutes of this step are over/);
+  assert.match(await world.run(), /15 minutes for this step are over\. Try again gives it 15 more/);
   assert.equal(world.acts().length, 1);
   // The computer slept: one clock stood still.
   const slept = controlled({ answers: [next()] });
   slept.onThink = () => { slept.wall += 16 * 60_000; };
-  assert.match(await slept.run(), /15 minutes of this step are over/);
+  assert.match(await slept.run(), /15 minutes for this step are over\. Try again gives it 15 more/);
   assert.deepEqual(slept.acts(), []);
 });
 
@@ -281,7 +281,7 @@ test('a menu of the app is the app\'s, and one of another program is not', async
 test('a picture of anything but the window that was asked for is not used', async () => {
   for (const more of [{ gives: null }, { gives: windowOf({ app: 'Numbers Pro' }) }, { wanted: { kind: 'screen' } }]) {
     const world = Object.assign(controlled({ answers: [next()] }), more);
-    assert.match(await world.run(), /^refused: Another app of the plan is needed/);
+    assert.match(await world.run(), /^refused: The step needs an app that is not open/);
     assert.deepEqual([world.asked, world.acts()], [[], []]);
   }
   const byProgram = Object.assign(controlled({ answers: [next()] }), { gives: windowOf({ app: 'Budget', program: 'Numbers' }) });
@@ -357,7 +357,7 @@ test('text that a pause cut short is not typed again without being told that it 
 test('hands that end on their own end the step: it does not go on with nobody watching the mouse', async () => {
   const world = controlled({ answers: [next(), next()] });
   world.act = () => { throw new Error('What moves the mouse here has ended'); };
-  assert.match(await world.run(), /has ended in the middle of something/);
+  assert.match(await world.run(), /^Something went wrong while Axiboard was using/);
   assert.deepEqual([world.acts().length, world.recorded.at(-1)[1].outcome], [1, 'failed']);
 });
 
@@ -393,7 +393,7 @@ test('the time ends the step also when whoever thinks, or the picture, never com
     await until(() => ({ thinker: world.asked.length === 1, picture: world.isStuck, pause: world.control.now()?.doing === 'paused' })[what]);
     world.pass(15 * 60_000);
     t.mock.timers.tick(500);
-    assert.match(await ended, /15 minutes of this step are over/, what);
+    assert.match(await ended, /15 minutes for this step are over\. Try again gives it 15 more/, what);
     assert.deepEqual([world.control.now(), world.acts()], [null, []], what);
   }
 });
@@ -436,7 +436,7 @@ test('there is one control at a time, and the end of one leaves the other alone'
   let second = null;
   world.onThink = async () => { second ??= await world.control.carryOut(world.approved, new AbortController().signal); };
   assert.equal(await world.run(), '');
-  assert.match(second, /Another step uses the mouse/);
+  assert.match(second, /Another step is using the mouse/);
   assert.equal(world.acts().length, 1);
 });
 

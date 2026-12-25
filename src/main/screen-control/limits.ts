@@ -12,13 +12,13 @@ const MOST_SAME = 3;
 const MOST_MISSED = 3;
 
 const MINUTE_MS = 60_000;
-export const NO_USE = 'It did the same thing three times in a row and nothing came of it, so it stopped.';
+export const NO_USE = 'Axiboard tried the same thing three times and nothing changed, so it stopped. Do this part yourself, or press Try again.';
 /** The switch in the settings was turned off in the middle of it. */
-export const TURNED_OFF = 'Using the mouse and the keyboard was turned off in Settings.';
+export const TURNED_OFF = 'Using the mouse and the keyboard was turned off in Settings, so this step stopped.';
 /** So was the one of the sessions that look, which ends all that is seen of the screen. */
-export const LOOKING_OFF = 'Looking at the screen was turned off in Settings, which ends all that uses it.';
-const TOO_MANY = `It did ${MOST_ACTS} things and the step was not done, so it stopped.`;
-export const overAfter = (minutes: number): string => `The ${minutes} minutes of this step are over. Try again gives it as many again.`;
+export const LOOKING_OFF = 'Looking at the screen was turned off in Settings, so this step stopped too.';
+const TOO_MANY = `The step was not done after ${MOST_ACTS} actions, so Axiboard stopped. Look at what was done before you press Try again.`;
+export const overAfter = (minutes: number): string => `The ${minutes} minutes for this step are over. Try again gives it ${minutes} more.`;
 
 export interface Clock {
   /** One that nobody can set back, and that may stand still while the computer sleeps. */

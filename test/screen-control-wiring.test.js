@@ -112,9 +112,9 @@ function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasH
 test('a step of the plan is done on the screen, after the user\'s yes, with its frame, its keys and the words that stop it', async (t) => {
   const world = using(t);
   await world.start();
-  assert.deepEqual([world.question().title, world.keysFor, world.hear], ['Use "Numbers" for 15 minutes?', [true], null], 'the microphone still hears a yes');
-  assert.equal(world.question().details.at(-1).value, 'Touch the mouse or the keyboard, press ⌃⇧⌫, or click in the frame that shows what it does.');
-  assert.match(world.question().details.at(-3).value, /asks before each click/);
+  assert.deepEqual([world.question().title, world.keysFor, world.hear], ['Let Axiboard use "Numbers" for 15 minutes?', [true], null], 'the microphone still hears a yes');
+  assert.deepEqual(world.question().details.slice(-2).map(({ value }) => value), ['Touch the mouse or the keyboard or press ⌃⇧⌫.', 'Click Stop in the small window that shows what Axiboard does. It ends the whole plan.']);
+  assert.match(world.question().details.at(-4).value, /^Before each click/);
   await world.yes();
   assert.notEqual(world.hear, null);
   assert.equal(world.windows[0].told[1].app, 'Numbers');
@@ -129,13 +129,13 @@ test('the question says "stop" only when somebody listens, and no key that anoth
   const world = using(t, { keys: null });
   world.listens(HEARS);
   await world.start();
-  assert.equal(world.question().details.at(-1).value, 'Touch the mouse or the keyboard, say “stop” or “pause”, or click in the frame that shows what it does.');
+  assert.deepEqual(world.question().details.slice(-2).map(({ value }) => value), ['Touch the mouse or the keyboard or say “pause”.', 'Say “stop”, or click Stop in the small window that shows what Axiboard does. It ends the whole plan.']);
 });
 
 test('where nobody can tell that the screen was locked, a yes is a short one', async (t) => {
   const world = using(t, { canTellLock: false });
   await world.start();
-  assert.equal(world.question().title, 'Use "Numbers" for 3 minutes?');
+  assert.equal(world.question().title, 'Let Axiboard use "Numbers" for 3 minutes?');
 });
 
 test('while it goes on a word stops it or pauses it, and going on takes the name', async (t) => {
@@ -168,8 +168,8 @@ test('so do the keys, the lock and the user at the mouse, and "never mind" is a 
 
 test('a switch that is turned off ends the step, and turning it on again does not bring it back', async (t) => {
   for (const [turnOff, why] of [
-    [(world) => { world.saved.axiboardUsesScreen = false; world.stopped(true); world.saved.axiboardUsesScreen = true; }, /^Using the mouse and the keyboard was turned off in Settings\.$/],
-    [world => world.stopped(true), /^Looking at the screen was turned off in Settings, which ends all that uses it\.$/],
+    [(world) => { world.saved.axiboardUsesScreen = false; world.stopped(true); world.saved.axiboardUsesScreen = true; }, /^Using the mouse and the keyboard was turned off in Settings, so this step stopped\.$/],
+    [world => world.stopped(true), /^Looking at the screen was turned off in Settings, so this step stopped too\.$/],
   ]) {
     t.mock.timers.reset();
     t.mock.restoreAll();
@@ -205,7 +205,7 @@ test('a CLI that may no longer be asked gets no other picture: the step that ask
   await world.until(() => { steps += 1; return steps > 40; });
   const [{ state, key }] = world.plans.current().steps;
   assert.deepEqual([state, world.acts(), world.asked], ['failed', 0, asked]);
-  assert.match(world.app.voice.board.work.noteOf(key), /^You took back the yes to Claude Code, so it gets no more pictures\./);
+  assert.match(world.app.voice.board.work.noteOf(key), /^You no longer allow Claude Code, so it gets no more pictures\./);
 });
 
 test('"Show me where" in a plan with "Guide me" looks once and marks the place: the hands are never asked for, nor their switch', async (t) => {

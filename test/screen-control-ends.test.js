@@ -26,7 +26,7 @@ async function atWork(t) {
 for (const [what, end, how] of [
   ['the user\'s stop', world => { world.stop(); }, /cancelled/],
   ['the switch in the settings', world => { world.isOn = false; world.control.pause('screen'); }, /turned off/],
-  ['the end of its time', world => { world.pass(15 * 60_000); }, /15 minutes of this step are over/],
+  ['the end of its time', world => { world.pass(15 * 60_000); }, /15 minutes for this step are over\. Try again gives it 15 more/],
 ]) {
   test(`${what} ends it, and takes the permit back`, SOON, async (t) => {
     const { world, ended } = await atWork(t);
@@ -65,7 +65,7 @@ test('a computer that slept past the time finds it over as it wakes, though one 
   world.control.pause('screen');
   world.wall += 16 * 60_000;
   t.mock.timers.tick(500);
-  assert.match(await ended, /15 minutes of this step are over/);
+  assert.match(await ended, /15 minutes for this step are over\. Try again gives it 15 more/);
   assert.equal(permits(world).length, 1);
 });
 

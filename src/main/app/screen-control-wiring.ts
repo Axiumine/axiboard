@@ -17,7 +17,7 @@ import { SHORT_MINUTES } from '../screen/consents';
 import { StepControl } from '../screen-control/control';
 import { FrameWindow, type FrameWindowDeps } from '../screen-control/frame-window';
 import { CONTROL_MINUTES } from '../screen-control/limits';
-import { allowControl } from '../screen-control/question';
+import { allowControl, type Stops } from '../screen-control/question';
 import { controlIn } from '../voice/vocabulary';
 import { plain } from '../voice/words';
 import type { ScreenOfApp } from './screen-wiring';
@@ -83,6 +83,17 @@ class Ears {
  */
 const NOT_TO_THE_LOCAL = 'The local model is not reliable enough to use the screen. Choose Claude Code in Settings › Agents, or choose Guide me and do it yourself.';
 
+const anyOf = new Intl.ListFormat('en', { type: 'disjunction' });
+
+/** `keys`: those that end all that uses the screen, where they could be held. */
+function stopsOf(keys: string | null, canHear: boolean): Stops {
+  const ways = ['Touch the mouse or the keyboard', ...(keys ? [`press ${keys}`] : []), ...(canHear ? ['say “pause”'] : [])];
+  return {
+    pause: `${anyOf.format(ways)}.`,
+    end: `${canHear ? 'Say “stop”, or click' : 'Click'} Stop in the small window that shows what Axiboard does. It ends the whole plan.`,
+  };
+}
+
 export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp {
   const { voice: { plans, changes, sessions, board, listening }, screen, display, platform, ipcMain, confirmations, currentId, getSettings, log } = deps;
   const hands = screen.hands({ touched: () => { control.touched(); } });
@@ -96,14 +107,9 @@ export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp
     const decision = decisionIn(said);
     if (decision) decide[decision]();
   });
-  const stops = (): string => {
-    const keys = screen.stopKeys();
-    const press = keys ? `, press ${keys}` : '';
-    return `Touch the mouse or the keyboard${press}${ears.canHear ? ', say “stop” or “pause”' : ''}, or click in the frame that shows what it does.`;
-  };
   const control = new StepControl({
     plans, sights: screen.looks, hands, sign: frame, thinker: board.thinker, who: board.chosen, whyNotTo: ({ provider }) => (provider === 'local' ? NOT_TO_THE_LOCAL : ''),
-    allow: (asked, signal) => allowControl(confirmations(), { ...asked, stops: stops() }, signal),
+    allow: (asked, signal) => allowControl(confirmations(), { ...asked, stops: stopsOf(screen.stopKeys(), ears.canHear) }, signal),
     isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
     minutes: async () => (await screen.canTellLock() ? CONTROL_MINUTES : SHORT_MINUTES),
     record: (step, done) => { changes.onScreen(step, done); },

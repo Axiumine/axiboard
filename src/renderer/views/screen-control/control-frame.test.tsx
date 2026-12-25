@@ -28,15 +28,15 @@ test('it says the app, the step, what it does and the time that is left', async 
   await afterwards(() => { render(<ControlFrame />); });
   expect(screen.getByText('Axiboard is using Numbers')).toBeTruthy();
   expect(screen.getByText('Step 2: Write the total')).toBeTruthy();
-  expect(screen.getByText('12:35')).toBeTruthy();
-  expect(screen.getByRole('status').textContent).toBe('Looks at the window.');
+  expect(screen.getByText('12:35 left')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('Looking at the window…');
   expect(document.querySelector('.screen-control-sent')).toBeNull();
   await afterwards(() => { api.tell({ ...NOW, doing: 'acting', act: { name: 'click', target: 'Save' }, sent: { to: 'Claude Code', pictures: 3 } }); });
-  expect(screen.getByRole('status').textContent).toBe('Clicks what it reads as “Save”.');
+  expect(screen.getByRole('status').textContent).toBe('Clicking what looks like “Save”…');
   expect(screen.getByText('3 pictures of the window went to Claude Code.')).toBeTruthy();
   await afterwards(() => { api.tell({ ...NOW, leftMs: null, sent: { to: 'Claude Code', pictures: 1 } }); });
   expect(screen.getByText('1 picture of the window went to Claude Code.')).toBeTruthy();
-  expect(screen.queryByTitle('Time left')).toBeNull();
+  expect(document.querySelector('.screen-control-time')).toBeNull();
   await afterwards(() => { api.tell({ ...NOW, sent: { to: 'Claude Code', pictures: 0 } }); });
   expect(document.querySelector('.screen-control-sent')).toBeNull();
   await afterwards(() => { api.tell(null); });
@@ -45,11 +45,11 @@ test('it says the app, the step, what it does and the time that is left', async 
 
 test('each thing it can be at has its words, and a pause says why', () => {
   const words = (more: Partial<ControlNow>) => saysOf({ ...NOW, ...more });
-  expect([words({ doing: 'asking' }), words({ doing: 'thinking' }), words({ doing: 'waiting' })]).toEqual(['Waits for your answer in Axiboard.', 'Thinks about what comes next.', 'Waits for the mouse and the keyboard to be still.']);
-  expect([words({ doing: 'acting' }), words({ doing: 'acting', act: { name: 'type', target: 'the cell B2' } })]).toEqual(['', 'Types in what it reads as “the cell B2”.']);
-  expect(words({ doing: 'paused' })).toBe('Paused.');
-  expect([words({ doing: 'paused', why: 'user' }), words({ doing: 'paused', why: 'caps' })]).toEqual(['Paused: the mouse or the keyboard was touched.', 'Paused: Caps Lock is on. Turn it off, then resume.']);
-  expect(words({ doing: 'paused', why: 'composing' })).toBe('Paused: an input method is on. Switch to a plain keyboard, then resume.');
+  expect([words({ doing: 'asking' }), words({ doing: 'thinking' }), words({ doing: 'waiting' })]).toEqual(['Answer the question in Axiboard.', 'Deciding what to do next…', 'Waiting for you to let go of the mouse and the keyboard…']);
+  expect([words({ doing: 'acting' }), words({ doing: 'acting', act: { name: 'type', target: 'the cell B2' } })]).toEqual(['', 'Typing in what looks like “the cell B2”…']);
+  expect(words({ doing: 'paused' })).toBe('Paused. Click Resume to go on.');
+  expect([words({ doing: 'paused', why: 'user' }), words({ doing: 'paused', why: 'caps' })]).toEqual(['Paused: the mouse or the keyboard was touched. Click Resume to go on.', 'Paused: Caps Lock is on. Turn it off, then click Resume.']);
+  expect(words({ doing: 'paused', why: 'composing' })).toBe('Paused: the keyboard is set to write a language such as Chinese or Japanese. Switch to a plain keyboard, then click Resume.');
   expect([timeOf(900_000), timeOf(59_001), timeOf(1000), timeOf(0)]).toEqual(['15:00', '1:00', '0:01', '0:00']);
 });
 
@@ -77,16 +77,16 @@ test('it asks about what may not come back, by the name the system gives it, or 
   await afterwards(() => { render(<ControlFrame />); });
   const asked = () => screen.getByRole('alert').textContent;
   const asks = (more: Partial<ControlQuestion>) => afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'sure', asks: { ...ASKS, ...more } }); });
-  expect(asked()).toBe('About to click “Invia”.It may send something.In “Mail”.Do it');
+  expect(asked()).toBe('Axiboard wants to click “Invia”.This may send something.App: “Mail”.Do it');
   expect(screen.queryByRole('status')).toBeNull();
   fireEvent.click(button('Do it'));
   // Going on is a no to it, and the button says so.
   fireEvent.click(button('Skip it'));
   expect(api.ask.mock.calls).toEqual([['do-it'], ['resume']]);
   await asks({ target: 'OK', isCalled: 'Elimina tutto', may: ['deletes', 'moves', 'publishes'] });
-  expect(asked()).toBe('About to click “Elimina tutto”, which it reads as “OK”.It may delete, move, or send something.In “Mail”.Do it');
+  expect(asked()).toBe('Axiboard wants to click “Elimina tutto”, which it took for “OK”. Check the picture.This may delete, move, or send something.App: “Mail”.Do it');
   await asks({ name: 'keys', target: 'the field', isCalled: '', keys: 'enter', may: [] });
-  expect(asked()).toBe('About to press enter in what it reads as “the field”. This system does not say what it is: look at the picture.In “Mail”.Do it');
+  expect(asked()).toBe('Axiboard wants to press enter in what looks like “the field”. Check the picture: is it the right place?App: “Mail”.Do it');
   // Whatever direction a name is written in, the words around it stay in their places.
   expect(document.querySelector('.screen-control-asks bdi')?.textContent).toBe('the field');
   await asks({ target: 'Export', isCalled: 'Esporta…', may: [], again: true });
@@ -94,7 +94,7 @@ test('it asks about what may not come back, by the name the system gives it, or 
   await asks({ name: 'keys', target: 'the message', isCalled: '', keys: 'enter', may: [], again: true });
   expect(asked()).toContain('Axiboard already pressed enter in “the message” in this step. Press it again?');
   await asks({ name: 'double-click', target: 'the file', isCalled: '', may: [], opens: true });
-  expect(asked()).toBe('About to double-click what it reads as “the file”. This system does not say what it is: look at the picture.It may open a file, and that can start a program.In “Mail”.Do it');
+  expect(asked()).toBe('Axiboard wants to double-click what looks like “the file”. Check the picture: is it the right place?This may open a file, and a file can start a program.App: “Mail”.Do it');
 });
 
 test('the user sees the picture itself, with the place in it, and all of the text it would type', async () => {
@@ -117,7 +117,7 @@ test('beside it is all of the window, with the same places, and its names', asyn
   expect([image.src, image.parentElement?.style.width]).toEqual(['data:image/png;base64,CCCC', '146px']);
   const places = [...document.querySelectorAll<HTMLElement>('.screen-control-where .screen-control-place')];
   expect(places.map(({ style }) => [style.left, style.top])).toEqual([['10%', '20%'], ['30%', '40%']]);
-  expect(document.querySelector('.screen-control-where p')?.textContent).toBe('In “Mail”, the window “Drafts (3)”.');
+  expect(document.querySelector('.screen-control-where p')?.textContent).toBe('App: “Mail”. Window: “Drafts (3)”.');
   expect([...document.querySelectorAll('.screen-control-where bdi')].map(({ textContent }) => textContent)).toEqual(['Mail', 'Drafts (3)']);
 });
 

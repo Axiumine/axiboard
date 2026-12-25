@@ -28,11 +28,11 @@ export const NEVER = {
   commands: 'It can run commands.',
   settings: 'It changes the system, or what is installed.',
   asks: 'It asks for a password or a permission, and only you answer that.',
-  opens: 'It opens other programs.',
-  elsewhere: 'What is in it is another computer.',
-  unknown: 'The system does not say which program it is.',
-  above: 'It runs as an administrator, and Windows lets no other program use it.',
-  address: 'Of a window with files only the files may be used: what is written in its address can run a command.',
+  opens: 'It opens other apps.',
+  elsewhere: 'It shows another computer.',
+  unknown: 'The system does not say which app it is.',
+  above: 'It runs as an administrator, and Windows lets no other app use it.',
+  address: 'Here Axiboard uses only the list of files: the address can run a command.',
 } as const;
 export type Never = keyof typeof NEVER;
 

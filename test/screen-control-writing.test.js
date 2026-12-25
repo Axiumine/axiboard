@@ -43,7 +43,7 @@ test('where the keyboard was just put, the text is typed at once, though the pla
 
 test('nothing is written when the click put the keyboard in no field, or in one for a password', async () => {
   const list = writing([write()], { name: 'Fatture', role: 'list', isPassword: false });
-  assert.match(await list.run(), /^It clicked in "the field Note" to write there, and the keyboard went to no field\./);
+  assert.match(await list.run(), /^Axiboard clicked in "the field Note" to write there, and it is not a place to write in\./);
   assert.deepEqual(named(list), ['click 500']);
   const secret = writing([write()]);
   secret.thing = at => (at ? FIELD : { name: 'Password', role: 'textfield', isPassword: true });
@@ -119,7 +119,7 @@ test('a long list is scrolled as often as it takes, while it moves', async () =>
 
 test('three scrolls in a row that move nothing end the step, and whoever thinks is told of each', async () => {
   const world = writing([scroll(), scroll({ by: 9 }), scroll({ by: -2 }), scroll()]);
-  assert.match(await world.run(), /^It scrolled three times in a row and nothing moved/);
+  assert.match(await world.run(), /^Axiboard scrolled three times and nothing moved/);
   assert.equal(world.acts().length, 3);
   assert.match(world.asked[1].user, /1\. scroll "the list": done, and nothing moved: it goes no further that way/);
   const between = writing([scroll(), scroll(), next(), scroll(), scroll()]);

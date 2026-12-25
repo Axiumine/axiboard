@@ -33,9 +33,9 @@ export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'paus
 const CHOOSE = 'For steps that use the screen choose Claude Code, in Settings › Agents.';
 const OFF = 'Using the mouse and the keyboard is turned off. You can turn it on in Settings › Features › Screen.';
 const NO_HANDS = 'Axiboard cannot use the mouse and the keyboard on this system.';
-const BUSY = 'Another step uses the mouse and the keyboard. Press Try again once it is over.';
+const BUSY = 'Another step is using the mouse and the keyboard. Press Try again when it is done.';
 const AGAIN = 'the person had it stop there, and may have done something themselves since: look before anything else';
-const takenBack = (provider: string): string => `You took back the yes to ${providerLabel(provider)}, so it gets no more pictures. Try again asks you anew.`;
+const takenBack = (provider: string): string => `You no longer allow ${providerLabel(provider)}, so it gets no more pictures. Try again asks you for a new yes.`;
 /** How often the time and the frame are looked at. */
 const WATCH_MS = 500;
 

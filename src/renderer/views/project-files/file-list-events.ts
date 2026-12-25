@@ -3,7 +3,7 @@
 // What the container of the Files tab's tree hears: a right click and the keys on
 // its empty part, and files or folders dragged from outside the app, which are
 // moved into the folder they are dropped on (a file's folder, or the tree's root).
-import { elementOf } from '../../ui/event-target';
+import { elementOf, nodeOf } from '../../ui/event-target';
 import { parentRelative } from '../files-common/paths';
 import type { Clip, DirEntry } from './files-tab-state';
 
@@ -71,7 +71,7 @@ function bindDrop(list: HTMLElement, actions: FileListActions): void {
   list.addEventListener('dragenter', over);
   list.addEventListener('dragover', over);
   list.addEventListener('dragleave', event => {
-    if (!list.contains(event.relatedTarget as Node | null)) markDrop(list, null);
+    if (!list.contains(nodeOf(event.relatedTarget))) markDrop(list, null);
   });
   list.addEventListener('drop', event => {
     const data = fileDrag(event);

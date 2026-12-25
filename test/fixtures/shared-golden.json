@@ -11962,7 +11962,7 @@
       "section": "Screen",
       "kind": "bool",
       "label": "Let Axiboard use the mouse and the keyboard",
-      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 only: elsewhere such a step stays yours.",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac: elsewhere such a step stays yours.",
       "default": false,
       "folder": false,
       "where": "computer"
@@ -12939,7 +12939,7 @@
       "section": "Screen",
       "kind": "bool",
       "label": "Let Axiboard use the mouse and the keyboard",
-      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 only: elsewhere such a step stays yours.",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac: elsewhere such a step stays yours.",
       "default": false,
       "folder": false,
       "where": "computer"

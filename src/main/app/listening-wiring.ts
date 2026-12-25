@@ -60,7 +60,7 @@ const ALWAYS_IS_OFF: SentNotification = {
   body: 'Its engine was not ready on this computer. Check the engines in Settings › Voice, then turn it on again there.',
 };
 
-export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'openCommand' | 'close' | 'putInSession' | 'bounds'> {
+export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'during' | 'openCommand' | 'close' | 'putInSession' | 'bounds'> {
   /** Once Electron is ready. */
   start(): void;
   /** The engines, or a download, changed. */
@@ -115,8 +115,18 @@ function afterFirstWindow(app: AppWindows, begin: () => void): void {
   });
 }
 
+/** Where a dictation goes when it is for a session. */
+const inSessionOf = ({ sessionOf, inChat, inTerminal }: ListeningWiringDeps): InSessionDeps => ({
+  session: sessionOf,
+  inChat: (id, text) => inChat(id, text, 'said'),
+  inTerminal: async (request) => {
+    const { ok = false, error } = await inTerminal(request);
+    return { ok, ...(error !== undefined && { error }) };
+  },
+});
+
 export function createListening(deps: ListeningWiringDeps): Listening {
-  const { ipcMain, BrowserWindow, session, platform, env, powerMonitor, run = promisify(execFile), saveSettings, addSink, inTerminal, log } = deps;
+  const { ipcMain, BrowserWindow, session, platform, env, powerMonitor, run = promisify(execFile), saveSettings, addSink, log } = deps;
   const choices = (): VoiceChoices => voiceChoices({ voiceShortcut: usualVoiceKeys(platform), ...fieldsOf(deps.getSettings()) });
   const report = (err: unknown): void => { log.error('[listening]', messageOf(err)); };
   const service = new ListeningService({
@@ -128,14 +138,7 @@ export function createListening(deps: ListeningWiringDeps): Listening {
     isLocked: platform === 'linux' ? screenLock({ platform, env, powerMonitor, run }) : null,
     turnOffAlways: () => { saveSettings({ voiceAlwaysListening: false }).catch(report); },
     giveUpAlways: () => giveUpAlways(deps),
-    inSession: {
-      session: deps.sessionOf,
-      inChat: (id, text) => deps.inChat(id, text, 'said'),
-      inTerminal: async (request) => {
-        const { ok = false, error } = await inTerminal(request);
-        return { ok, ...(error !== undefined && { error }) };
-      },
-    },
+    inSession: inSessionOf(deps),
   });
   const engines = engineChoices(deps, choices);
   registerListening(ipcMain, service, engines);
@@ -158,6 +161,7 @@ export function createListening(deps: ListeningWiringDeps): Listening {
     },
     onCommand: (carryOut) => { service.onCommand(carryOut); },
     onChange: (watcher) => service.onChange(watcher),
+    during: (hear) => service.during(hear),
     openCommand: () => { service.openCommand(); },
     close: () => { service.close(); },
     putInSession: (sessionId, text) => service.putInSession(sessionId, text),

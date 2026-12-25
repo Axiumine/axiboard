@@ -6,7 +6,7 @@ import { vi } from 'vitest';
 import type { LocalModelState, ModelTry } from '../src/common/ipc/local-model-api';
 import type { DictationEvent, DictationRequest, ListeningNow, ListeningState, ShownSpeechEngine, SpeechEngines } from '../src/common/ipc/listening-api';
 
-export const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isAlwaysOn: false, level: 0, problem: null };
+export const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null };
 
 export const engine = (id: string, more: Partial<ShownSpeechEngine> = {}): ShownSpeechEngine => ({
   id, name: `Engine ${id}`, state: 'missing', bytes: 0, totalBytes: 2_000_000_000, error: null, isBest: false, isUsed: false,

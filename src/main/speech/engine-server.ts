@@ -190,7 +190,7 @@ class EngineServer {
     }
     const wanted = afterName(text);
     if (wanted !== null) this.port.postMessage({ type: 'called', stream: stream.id, text: wanted, from });
-    else if (from <= stream.waitsUntil) this.port.postMessage({ type: 'text', stream: stream.id, text, from });
+    else if (stream.mode === 'all' || from <= stream.waitsUntil) this.port.postMessage({ type: 'text', stream: stream.id, text, from });
     stream.waitsUntil = wanted === '' ? piece.to + WAIT : -1;
   }
 }

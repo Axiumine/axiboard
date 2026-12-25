@@ -24,6 +24,7 @@ import type { InSessionDeps, PutDone } from './in-session';
 import { Listener } from './listener';
 import type { Away, VoiceCommand } from './listener';
 import { LockWatch } from './lock-watch';
+import type { HeardMeanwhile } from './name-watch';
 import type { EngineState } from '../speech/service';
 import type { OpenEngine } from './take';
 import { ListeningWindow } from './window';
@@ -114,6 +115,11 @@ export class ListeningService {
   /** The one who carries out what is said as a command. */
   onCommand(carryOut: (command: VoiceCommand) => void): void {
     this.carryOut = carryOut;
+  }
+
+  /** While Axiboard does something that a word must be able to stop. Only always listening hears: it opens no microphone by itself. */
+  during(hear: (said: HeardMeanwhile) => void): () => void {
+    return this.listener.during(hear);
   }
 
   onChange(watcher: (now: ListeningNow) => void): () => void {

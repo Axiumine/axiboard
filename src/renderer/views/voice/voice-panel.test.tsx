@@ -63,7 +63,7 @@ const open = () => settle(() => {
   field().focus();
 });
 const listening = (mode: ListeningMode, isOn: boolean): ListeningNow => ({
-  state: { mode, isHearing: false, isReady: true, isSpeaking: false, isWriting: false, isCalled: false, isAlwaysOn: false, level: 0, problem: null }, shortcut: { keys: 'Ctrl+Shift+Space', isOn, problem: null }, hasEngine: true,
+  state: { mode, isHearing: false, isReady: true, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null }, shortcut: { keys: 'Ctrl+Shift+Space', isOn, problem: null }, hasEngine: true,
 });
 
 beforeEach(() => {

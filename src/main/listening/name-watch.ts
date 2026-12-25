@@ -4,14 +4,20 @@
 // begin with it stays in the engine's process, where it is thrown away. An
 // engine or a microphone that falls is opened again, later each time, until it
 // works: always listening is a promise that somebody listens, or says why not.
+//
+// While Axiboard does something that a word must be able to stop, each sentence
+// goes to whoever does it instead, and none is a command.
 import type { Microphone, MicrophoneEvent } from '../speech/microphone';
-import type { OpenEngine } from './take';
+import { TOO_SLOW, type OpenEngine } from './take';
 
 export interface NameWatchDeps {
   open: OpenEngine;
   onCommand: (command: { text: string; startedAt: number }) => void;
   onChange: () => void;
 }
+
+/** `isCalled`: after the app's name, which is not in the text. */
+export interface HeardMeanwhile { text: string; startedAt: number; isCalled: boolean }
 
 const FIRST_WAIT = 1000;
 const LONGEST_WAIT = 60_000;
@@ -21,11 +27,12 @@ const CALLED_FOR = 8000;
 export class NameWatch {
   isReady = false;
   isSpeaking = false;
-  /** The name was said alone, and the rest is waited for. */
-  isCalled = false;
   problem: string | null = null;
   private readonly deps: NameWatchDeps;
+  private isNamed = false;
   private engine: Microphone | null = null;
+  /** Who has every sentence now, instead of the wait for the name. */
+  private meanwhile: { hear: (said: HeardMeanwhile) => void } | null = null;
   private isOn = false;
   private wait = FIRST_WAIT;
   private again: NodeJS.Timeout | undefined;
@@ -38,6 +45,28 @@ export class NameWatch {
   /** It takes the audio now: not while it is off, or waits to open again. */
   get isHearing(): boolean {
     return this.engine !== null;
+  }
+
+  /** The name was said alone, and the command is waited for. */
+  get isCalled(): boolean {
+    return this.isNamed && this.meanwhile === null;
+  }
+
+  /** Each sentence is for somebody, with or without the name. */
+  get isForStop(): boolean {
+    return this.meanwhile !== null;
+  }
+
+  /** Each sentence goes to `hear`, and is no command, until the answer is called. It opens no microphone by itself. */
+  during(hear: (said: HeardMeanwhile) => void): () => void {
+    const own = { hear };
+    this.meanwhile = own;
+    this.restart();
+    return () => {
+      if (this.meanwhile !== own) return;
+      this.meanwhile = null;
+      this.restart();
+    };
   }
 
   start(): void {
@@ -77,7 +106,7 @@ export class NameWatch {
   }
 
   private open(): void {
-    const engine = this.deps.open({ mode: 'calls', onEvent: (event) => { if (this.engine === engine) this.hear(event); } });
+    const engine = this.deps.open({ mode: this.meanwhile ? 'all' : 'calls', onEvent: (event) => { if (this.engine === engine) this.hear(event); } });
     this.engine = engine;
   }
 
@@ -88,7 +117,7 @@ export class NameWatch {
     this.engine = null;
     this.isReady = false;
     this.isSpeaking = false;
-    this.isCalled = false;
+    this.isNamed = false;
     engine?.cancel();
   }
 
@@ -100,22 +129,29 @@ export class NameWatch {
         this.wait = FIRST_WAIT;
         break;
       case 'voice': this.isSpeaking = event.speaking; break;
-      case 'skipped': break; // Said to nobody, most of the time.
+      case 'skipped':
+        // Said to nobody, most of the time; but now it may have been the word that stops.
+        if (this.meanwhile) this.problem = TOO_SLOW;
+        break;
       case 'failed': this.fail(event.message); return;
       default: this.hearWords(event);
     }
     this.deps.onChange();
   }
 
-  private hearWords({ text, startedAt }: { text: string; startedAt: number }): void {
+  private hearWords({ type, text, startedAt }: { type: 'text' | 'called'; text: string; startedAt: number }): void {
     clearTimeout(this.called);
-    this.isCalled = text === '';
+    const isCalled = type === 'called' || this.isNamed;
+    this.isNamed = text === '';
     if (text !== '') {
-      this.deps.onCommand({ text, startedAt });
+      if (this.meanwhile) {
+        this.problem = null;
+        this.meanwhile.hear({ text, startedAt, isCalled });
+      } else this.deps.onCommand({ text, startedAt });
       return;
     }
     this.called = setTimeout(() => {
-      this.isCalled = false;
+      this.isNamed = false;
       this.deps.onChange();
     }, CALLED_FOR);
   }

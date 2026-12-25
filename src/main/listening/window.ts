@@ -87,7 +87,7 @@ export class ListeningWindow {
     if (state.mode !== 'off' || state.isWriting) {
       clearTimeout(this.lastWords);
       this.lastWords = undefined;
-      this.put(state.mode === 'always' && !state.isCalled && state.problem === null ? SMALL : WIDE);
+      this.put(state.mode === 'always' && !state.isCalled && !state.isForStop && state.problem === null ? SMALL : WIDE);
     } else if (state.problem === null) this.hide();
     else this.lastWords ??= setTimeout(() => { this.hide(); }, LAST_WORDS_MS);
   }

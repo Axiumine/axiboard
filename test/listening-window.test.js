@@ -8,7 +8,7 @@ const assert = require('node:assert/strict');
 const { ListeningWindow } = require(srcPaths.file('src/main/listening/window'));
 const { fakeElectron } = require('../testing/listening-fakes');
 
-const OFF = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isAlwaysOn: false, level: 0, problem: null };
+const OFF = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null };
 
 function setUp(t, over = {}) {
   t.mock.timers.enable({ apis: ['setTimeout'] });
@@ -109,6 +109,8 @@ test('while it only waits for the name it is small, and grows to say something',
   page.show({ ...OFF, mode: 'always' });
   const small = page.bounds();
   page.show({ ...OFF, mode: 'always', isCalled: true });
+  assert.ok(page.bounds().width > small.width);
+  page.show({ ...OFF, mode: 'always', isForStop: true });
   assert.ok(page.bounds().width > small.width);
   page.show({ ...OFF, mode: 'always', problem: 'No microphone' });
   assert.ok(page.bounds().width > small.width);

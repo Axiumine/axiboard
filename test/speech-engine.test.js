@@ -182,6 +182,19 @@ test('called by its name alone, the app takes what is said next, once and only i
   assert.deepEqual(late.told('text'), []);
 });
 
+test('while all is wanted every sentence goes on, says whether the app was called by its name, and none is kept', async () => {
+  const { send, say, open, told, settled } = setUp({ sentences: { 1: 'aspetta', 2: 'Axiboard, riprendi', 3: 'stop' } });
+  send({ type: 'load', ...FILES });
+  open(1, { mode: 'all' });
+  say(1, [1, 800], [0, 800], [2, 800], [0, 9000], [3, 800], [0, 800]);
+  await settled();
+  assert.deepEqual(told('text').map(({ text }) => text), ['aspetta', 'stop']);
+  assert.deepEqual(told('called').map(({ text }) => text), ['riprendi']);
+  send({ type: 'close', stream: 1 });
+  await settled();
+  assert.deepEqual(told('closed'), [{ type: 'closed', stream: 1, text: '' }]);
+});
+
 test('two microphones at once are transcribed one piece at a time', async () => {
   let running = 0;
   let most = 0;

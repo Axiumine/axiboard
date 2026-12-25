@@ -4,11 +4,12 @@
 // command, a dictation or a try. It closes by itself when nobody speaks. The
 // models may take seconds to load, and no voice is found before: until then
 // silence means nothing.
+import type { StreamMode } from '../speech/engine-protocol';
 import type { Microphone, MicrophoneEvent } from '../speech/microphone';
 
 export type TakeMode = 'command' | 'dictation' | 'test';
 
-export type OpenEngine = (request: { mode: 'dictation' | 'calls'; onEvent: (event: MicrophoneEvent) => void }) => Microphone;
+export type OpenEngine = (request: { mode: StreamMode; onEvent: (event: MicrophoneEvent) => void }) => Microphone;
 
 export interface TakeHandlers {
   /** A sentence, while the rest is still being said. */
@@ -27,6 +28,8 @@ const TIMES: Readonly<Record<TakeMode, { afterVoice: number; noVoice: number; lo
   dictation: { afterVoice: 15_000, noVoice: 15_000, longest: 10 * 60_000 },
   test: { afterVoice: 15_000, noVoice: 15_000, longest: 60_000 },
 };
+
+export const TOO_SLOW = 'This computer is too slow for the engine: a sentence was lost.';
 
 export class Take {
   readonly mode: TakeMode;
@@ -89,7 +92,7 @@ export class Take {
     switch (event.type) {
       case 'opened': this.isReady = true; this.closeAfter(TIMES[this.mode].noVoice); break;
       case 'voice': this.hearVoice(event.speaking); break;
-      case 'skipped': this.problem = 'This computer is too slow for the engine: a sentence was lost.'; break;
+      case 'skipped': this.problem = TOO_SLOW; break;
       case 'failed': this.fail(event.message); return;
       default:
         this.startedAt ??= event.startedAt;

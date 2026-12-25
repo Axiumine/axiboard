@@ -53,6 +53,20 @@ test('the shortcut opens the microphone, and what is said is a command', async (
   assert.ok(told('listening-changed').length > 2);
 });
 
+test('while something is to be stopped with a word, who does it hears all, and no command is carried out', async (t) => {
+  const { listening, saveSettings, speech, now } = await setUp(t);
+  await saveSettings({ voiceAlwaysListening: true });
+  await settled();
+  const commands = [];
+  listening.onCommand((command) => { commands.push(command); });
+  const heard = [];
+  const end = listening.during((said) => { heard.push(said); });
+  assert.deepEqual([speech.streams.at(-1).mode, now().state.isForStop], ['all', true]);
+  speech.streams.at(-1).tell({ type: 'text', text: 'Stop.', startedAt: 7 });
+  end();
+  assert.deepEqual([heard, commands, speech.streams.at(-1).mode], [[{ text: 'Stop.', startedAt: 7, isCalled: false }], [], 'calls']);
+});
+
 test('the settings are followed as they change', async (t) => {
   const { keys, saveSettings, speech, now, wanted, indicator } = await setUp(t);
   await saveSettings({ voiceShortcut: 'F6' });

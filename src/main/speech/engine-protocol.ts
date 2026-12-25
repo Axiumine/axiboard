@@ -7,8 +7,9 @@ import { isList, isRecord } from '../../common/unknown-values';
 /**
  * dictation: everything that is said is wanted, from a shortcut to its release or from the phone.
  * calls: always listening, and only what begins with the app's name is.
+ * all: always listening while something is to be stopped with a word: each sentence goes on, and none is kept.
  */
-export type StreamMode = 'dictation' | 'calls';
+export type StreamMode = 'dictation' | 'calls' | 'all';
 
 /** `stream` is one microphone, from its opening to its end. */
 export type ToEngine =
@@ -49,7 +50,7 @@ const TO_ENGINE: Shapes = {
   load: { engine: text, detector: text },
   open: {
     stream: number,
-    mode: (value) => value === 'dictation' || value === 'calls',
+    mode: (value) => value === 'dictation' || value === 'calls' || value === 'all',
     language: (value) => value === undefined || text(value),
     vocabulary: (value) => isList(value) && value.every(text),
   },

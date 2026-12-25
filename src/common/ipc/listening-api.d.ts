@@ -15,6 +15,8 @@ export interface ListeningState {
   isWriting: boolean;
   /** The app's name was said alone: what is said next is a command. */
   isCalled: boolean;
+  /** Axiboard is doing something: what is said can pause it or stop it, without the name, and is no command. */
+  isForStop: boolean;
   /** Always listening is on, whoever has the microphone now. */
   isAlwaysOn: boolean;
   /** How loud it is, from 0 to 1, ten times a second at most. */

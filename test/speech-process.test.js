@@ -167,16 +167,18 @@ test('after five minutes without work the process is closed', (t) => {
   assert.equal(children[0].killed, true);
 });
 
-test('always listening, the process stays, and is closed after the listening ends', (t) => {
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const { children, engine, open } = setUp();
-  const { stream } = open(FILES, { ...DICTATION, mode: 'calls' });
-  t.mock.timers.tick(IDLE * 100);
-  assert.equal(children[0].killed, false);
-  engine.drop(stream);
-  t.mock.timers.tick(IDLE);
-  assert.equal(children[0].killed, true);
-});
+for (const mode of ['calls', 'all']) {
+  test(`always listening, the process stays, and is closed after the listening ends (${mode})`, (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout'] });
+    const { children, engine, open } = setUp();
+    const { stream } = open(FILES, { ...DICTATION, mode });
+    t.mock.timers.tick(IDLE * 100);
+    assert.equal(children[0].killed, false);
+    engine.drop(stream);
+    t.mock.timers.tick(IDLE);
+    assert.equal(children[0].killed, true);
+  });
+}
 
 test('stopping waits for the process to be gone, and only for one that uses the file', async () => {
   const { children, engine, open } = setUp();

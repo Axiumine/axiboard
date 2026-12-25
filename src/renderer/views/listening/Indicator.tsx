@@ -12,17 +12,21 @@ const INVITES: Readonly<Record<ListeningMode, string>> = {
   off: '', always: '', command: 'Say what to do', dictation: 'Speak: your words are written', test: 'Say something',
 };
 
-export function wordsOf({ mode, isHearing, isReady, isSpeaking, isWriting, isCalled, problem }: ListeningState): string {
+const OPENING = 'Opening the microphone…';
+
+export function wordsOf({ mode, isHearing, isReady, isSpeaking, isWriting, isCalled, isForStop, problem }: ListeningState): string {
   if (problem !== null) return problem;
+  if (isForStop) return isHearing ? 'Say “stop” or “pause”' : OPENING;
   if (isCalled) return INVITES.command;
   if (mode === 'always') return '';
   if (isWriting) return isReady ? 'Writing…' : 'Loading the engine…';
-  if (!isHearing) return 'Opening the microphone…';
+  if (!isHearing) return OPENING;
   return isSpeaking ? 'Listening…' : INVITES[mode];
 }
 
 /** What a click does, whatever the microphone is open for. */
-function closing({ mode, isAlwaysOn }: ListeningState): string {
+function closing({ mode, isAlwaysOn, isForStop }: ListeningState): string {
+  if (isForStop) return 'Axiboard listens for a word that stops it. Click to turn always listening off.';
   if (mode === 'always') return 'Axiboard listens for its name. Click to turn always listening off.';
   return isAlwaysOn ? 'Click to close the microphone and turn always listening off.' : 'Click to close the microphone.';
 }

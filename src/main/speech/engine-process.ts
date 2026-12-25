@@ -193,7 +193,7 @@ export class EngineProcess {
   private worked(): void {
     clearTimeout(this.idle);
     const { running } = this;
-    if (!running || [...running.streams.values()].some((stream) => stream.mode === 'calls')) return;
+    if (!running || [...running.streams.values()].some((stream) => stream.mode !== 'dictation')) return;
     this.idle = setTimeout(() => { this.leave(running, STOPPED); }, this.deps.idleMs);
   }
 }

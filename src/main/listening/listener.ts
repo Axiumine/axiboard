@@ -8,7 +8,7 @@
 // it and to nothing else: the state, which every page is told, has none.
 import type { ListeningState } from '../../common/ipc/listening-api';
 import { levelOf } from './level';
-import { NameWatch } from './name-watch';
+import { NameWatch, type HeardMeanwhile } from './name-watch';
 import { Take } from './take';
 import type { OpenEngine, TakeHandlers, TakeMode } from './take';
 
@@ -75,6 +75,7 @@ export class Listener {
       isSpeaking: user.isSpeaking,
       isWriting: take?.isClosed ?? false,
       isCalled: watch.isCalled,
+      isForStop: this.isForStop(),
       isAlwaysOn: this.isAlwaysOn,
       level: this.level,
       problem: user.problem ?? this.problem,
@@ -113,6 +114,16 @@ export class Listener {
   setAlways(isOn: boolean): void {
     this.isAlwaysOn = isOn;
     this.update();
+  }
+
+  /** While Axiboard does something that a word must be able to stop: what always listening hears goes to `hear` alone, until the answer is called. */
+  during(hear: (said: HeardMeanwhile) => void): () => void {
+    const end = this.watch.during(hear);
+    this.update();
+    return () => {
+      end();
+      this.update();
+    };
   }
 
   /** Another engine, language or microphone: whoever waits for the name does it with those. */
@@ -169,6 +180,11 @@ export class Listener {
   /** Somebody speaks into the microphone; not one that is still being written. */
   private isTaken(): boolean {
     return this.take !== null && !this.take.isClosed;
+  }
+
+  /** What is heard now can only stop what Axiboard does. */
+  private isForStop(): boolean {
+    return this.isAlwaysOn && !this.isTaken() && this.watch.isForStop;
   }
 
   /** Throws away the command that is being said or written, if there is one. */

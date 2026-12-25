@@ -7,7 +7,7 @@ import type { ListeningNow, ListeningState } from '../../../common/ipc/listening
 import { partly } from '../../../../testing/stand-in';
 import { Indicator } from './Indicator';
 
-const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isAlwaysOn: false, level: 0, problem: null };
+const OFF: ListeningState = { mode: 'off', isHearing: false, isReady: false, isSpeaking: false, isWriting: false, isCalled: false, isForStop: false, isAlwaysOn: false, level: 0, problem: null };
 const nowOf = (state: Partial<ListeningState>): ListeningNow => ({ state: { ...OFF, ...state }, shortcut: { keys: '', isOn: false, problem: null }, hasEngine: true });
 
 /** Until the page listens, or asks. */
@@ -37,6 +37,9 @@ test('it says what the microphone is open for, and what is happening', async () 
     [{ mode: 'dictation', isHearing: true }, 'Speak: your words are written'],
     [{ mode: 'test', isHearing: true }, 'Say something'],
     [{ mode: 'always', isHearing: true, isCalled: true }, 'Say what to do'],
+    [{ mode: 'always', isForStop: true }, 'Opening the microphone…'],
+    [{ mode: 'always', isForStop: true, isHearing: true, isSpeaking: true }, 'Say “stop” or “pause”'],
+    [{ mode: 'always', isForStop: true, isHearing: true, problem: 'A sentence was lost.' }, 'A sentence was lost.'],
     [{ mode: 'always', problem: 'No microphone is connected.' }, 'No microphone is connected.'],
     [{ problem: 'Axiboard heard nothing.' }, 'Axiboard heard nothing.'],
   ] as const) {
@@ -50,6 +53,8 @@ test('while it waits for its name it is only a sign, that says what it is to who
   await show({ mode: 'always', isHearing: true, isSpeaking: true });
   expect(screen.getByRole('status').textContent).toBe('');
   expect(screen.getByRole('button').title).toBe('Axiboard listens for its name. Click to turn always listening off.');
+  await show({ mode: 'always', isForStop: true, isHearing: true });
+  expect(screen.getByRole('button').title).toBe('Axiboard listens for a word that stops it. Click to turn always listening off.');
 });
 
 test('a click closes the microphone, and its mark moves with the voice', async () => {

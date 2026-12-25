@@ -14,6 +14,8 @@ declare global {
   // The development bridge of the window (src/renderer/state/bridge.ts), as far as these tests read it.
   interface Window {
     __ax?: { dev?: { app: Record<string, unknown> } };
+    /** The app's own calls (src/preload), as far as these tests make them. */
+    api: { listTemplates(): Promise<unknown> };
   }
 }
 
@@ -64,6 +66,12 @@ test('opens the global settings and switches their tabs', async ({ axiboard }) =
   await expect(page.locator('#sv-tab-editor')).toHaveAttribute('aria-selected', 'true');
   await expect(page.locator('#sv-pane-editor')).toBeVisible();
   await expect(page.locator('#sv-pane-application')).toBeHidden();
+});
+
+test('the templates of a project come out of the app into the data folder', async ({ axiboard }) => {
+  const { page, dataDir } = axiboard;
+  await page.evaluate(() => window.api.listTemplates());
+  expect(new Set(fs.readdirSync(path.join(dataDir, 'templates')))).toEqual(new Set(['customer', 'feature', 'research']));
 });
 
 test('opens the task manager', async ({ axiboard }) => {

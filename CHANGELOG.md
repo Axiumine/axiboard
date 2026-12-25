@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- The built-in project templates (Customer, Feature, Research) are there again in an installed app: they were not copied to the data folder, so a new project offered none.
+
 ## [1.32.0] - 2026-12-25
 
 ### Added

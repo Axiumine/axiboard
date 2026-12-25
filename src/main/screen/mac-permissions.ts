@@ -3,6 +3,8 @@
 // What macOS itself has to let the program that sees and acts (mac/screen) do,
 // and where the user finds it. Only the user can turn it on.
 
+import type { WhyNotSeen } from './not-seen';
+
 interface Missing {
   /** Has the system tell the user of it, which it does once. */
   ask: { do: 'ask-permission' | 'ask-to-act' };
@@ -20,10 +22,13 @@ const MISSING = new Map<string, Missing>([
 /** Null when it was not done for something else. */
 export const missingFor = (why: string): Missing | null => MISSING.get(why) ?? null;
 
-/** For the user, who sees it in Axiboard. `name`: what the program is called in the settings. */
-export const turnOn = ({ what, place }: Missing, name: string): string =>
-  `macOS does not let Axiboard ${what} yet. Turn on "${name}" in System Settings › Privacy & Security › ${place}, then press Try again.`;
+const yetTo = ({ what }: Missing): string => `macOS does not let Axiboard ${what} yet.`;
+const inSettings = ({ place }: Missing, name: string): string => `"${name}" in System Settings › Privacy & Security › ${place}`;
 
-/** The same for an agent, which tells the user. */
-export const haveTurnedOn = ({ what, place }: Missing, name: string): string =>
-  `macOS does not let Axiboard ${what} yet. The user has to turn on "${name}" in System Settings › Privacy & Security › ${place}. To look again after that, call look_at_screen.`;
+/** For the user, who sees it in Axiboard. `name`: what the program is called in the settings; `next`: what they do after that. */
+export const turnOn = (missing: Missing, name: string, next = 'press Try again'): string => `${yetTo(missing)} Turn on ${inSettings(missing, name)}, then ${next}.`;
+
+/** The same for who looks: an agent, which tells the user, and the user themselves. */
+export const haveTurnedOn = (missing: Missing, name: string): WhyNotSeen => [
+  `${yetTo(missing)} The user has to turn on ${inSettings(missing, name)}. To look again after that, call look_at_screen.`, turnOn(missing, name, 'ask again'),
+];

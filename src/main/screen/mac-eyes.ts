@@ -10,12 +10,12 @@
 
 import type { NativeImage } from 'electron';
 import { isList, isRecord } from '../../common/unknown-values';
-import { refuse } from '../session-control-messages';
 import { windowUnder, type Area, type Point, type Size } from './coordinates';
 import { DEBUGGED } from './debugged';
 import type { Eyes, Picture, SeenDisplay, SeenWindow, Wanted } from './eyes';
 import { haveTurnedOn, missingFor, turnOn } from './mac-permissions';
 import { whyOf, type MacAnswer, type MacCommand, type MacProgram } from './mac-program';
+import { notSeen, type WhyNotSeen } from './not-seen';
 import { ImagePicture } from './picture';
 import { NotUnlocked, newCode } from './unlock';
 
@@ -25,17 +25,28 @@ const UNLOCK_MS = 2 * 60 * 1000;
 export const REST_AFTER_NO_MS = 30 * 1000;
 const UNREAD = 'The windows on the screen could not be read';
 
-/** What the agent is told, by what the program says. */
-const WHY: Partial<Record<string, string>> = {
-  'screen-locked': 'The screen is locked, so nothing was looked at.',
-  'not-allowed': 'The yes of the user has ended, so nothing was looked at. To look again, call look_at_screen.',
-  'private': 'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.',
-  'debugged': DEBUGGED,
-  'often': 'This was asked too often. Wait a minute.',
+/** The same words for an agent and for the user. */
+const toBoth = (why: string): WhyNotSeen => [why, why];
+/** What whoever looks is told, by what the program says. */
+const WHY: Partial<Record<string, WhyNotSeen>> = {
+  'screen-locked': toBoth('The screen is locked, so nothing was looked at.'),
+  'not-allowed': ['The yes of the user has ended, so nothing was looked at. To look again, call look_at_screen.', 'The look had ended, so nothing was looked at. Ask again.'],
+  'private': [
+    'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.',
+    'A password manager is on the screen, so nothing was looked at. Close or hide it first.',
+  ],
+  'debugged': toBoth(DEBUGGED),
+  'often': toBoth('This was asked too often. Wait a minute.'),
 };
-const FAILED = 'Axiboard could not look at the screen.';
-const RESTS = 'The user cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.';
+const FAILED = toBoth('Axiboard could not look at the screen.');
+const RESTS: WhyNotSeen = [
+  'The user cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.',
+  'You cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.',
+];
 const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was looked at.';
+/** To act, it is the user who reads it, in the plan. */
+const lockedMeanwhile = (isToAct: boolean): WhyNotSeen => (isToAct
+  ? toBoth(`${LOCKED_MEANWHILE} To go on, press Try again.`) : [`${LOCKED_MEANWHILE} To look again, call look_at_screen.`, `${LOCKED_MEANWHILE} Ask again.`]);
 
 interface MacEyesDeps {
   program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked' | 'isUnlockedToAct' | 'isDebugged'>;
@@ -69,9 +80,9 @@ export class MacEyes implements Eyes {
   }
 
   unlockCode(isToAct: boolean): string | null {
-    if (this.deps.program.isDebugged) refuse(DEBUGGED);
+    if (this.deps.program.isDebugged) notSeen(toBoth(DEBUGGED));
     if (this.isUnlocked(isToAct)) return null;
-    if (this.refusedAt !== null && this.now() < this.refusedAt + REST_AFTER_NO_MS) refuse(RESTS);
+    if (this.refusedAt !== null && this.now() < this.refusedAt + REST_AFTER_NO_MS) notSeen(RESTS);
     return newCode();
   }
 
@@ -126,7 +137,7 @@ export class MacEyes implements Eyes {
   private async unlock(code: string | null, isToAct: boolean): Promise<void> {
     if (this.isUnlocked(isToAct)) return;
     // Never asked with a code the user did not read before.
-    if (code === null) return refuse(`${LOCKED_MEANWHILE} ${isToAct ? 'To go on, press Try again.' : 'To look again, call look_at_screen.'}`);
+    if (code === null) return notSeen(lockedMeanwhile(isToAct));
     const command: MacCommand = { do: isToAct ? 'unlock-hands' : 'unlock', code };
     if (!await this.missingTo(command)) return;
     // A permission that was given while the program runs counts from its next start.
@@ -134,7 +145,7 @@ export class MacEyes implements Eyes {
     const missing = await this.missingTo(command);
     if (!missing) return;
     await this.ask(missing.ask);
-    refuse((isToAct ? turnOn : haveTurnedOn)(missing, this.deps.name));
+    notSeen(isToAct ? toBoth(turnOn(missing, this.deps.name)) : haveTurnedOn(missing, this.deps.name));
   }
 
   /** Has the user unlock it, once for as long as it runs. What macOS does not let it do yet; null once it is unlocked. */
@@ -164,7 +175,7 @@ export class MacEyes implements Eyes {
   }
 
   private refuse(err: unknown): never {
-    return refuse(WHY[whyOf(err)] ?? FAILED);
+    return notSeen(WHY[whyOf(err)] ?? FAILED);
   }
 
   /** The picture in an answer, when it is whole. */

@@ -11,6 +11,7 @@ const { fakeScreenElectron } = require('../testing/fake-screen-electron');
 const { MacEyes, REST_AFTER_NO_MS } = require(srcPaths.file('src/main/screen/mac-eyes'));
 const { MacProgram } = require(srcPaths.file('src/main/screen/mac-program'));
 const { NotUnlocked } = require(srcPaths.file('src/main/screen/unlock'));
+const { NotSeen } = require(srcPaths.file('src/main/screen/not-seen'));
 const { Refusal } = require(srcPaths.file('src/main/session-control-messages'));
 
 const AREA = { x: 10, y: 20, width: 4, height: 3 };
@@ -184,6 +185,27 @@ test('what the program refuses is told to the agent in words', async () => {
   await assert.rejects(look('not-allowed'), refusal(/yes of the user has ended/));
   await assert.rejects(look('something-new'), refusal(/could not look/));
   await assert.rejects(world({ hello: { why: 'version' } }).eyes.windows(), refusal(/could not look/));
+});
+
+test('each of them has words for the user too, who reads them where Axiboard looked for them', async () => {
+  const forUser = async (/** @type {Promise<unknown>} */ asked) => {
+    const err = await asked.then(() => assert.fail('it was not refused'), (/** @type {unknown} */ reason) => reason);
+    assert.ok(err instanceof NotSeen);
+    assert.doesNotMatch(err.forUser, /look_at_screen|the user/i);
+    return err.forUser;
+  };
+  const open = (/** @type {string} */ why, code = '417') => world({ unlock: { why } }).eyes.open({ kind: 'app', app: 'Safari' }, code, false);
+  const look = (/** @type {string} */ why) => world({ look: { why } }).eyes.lookAt({ id: '7' });
+  assert.match(await forUser(open('often')), /too often\. Wait a minute/);
+  assert.match(await forUser(open('no-permission')), /Turn on "Axiboard Screen" in System Settings › Privacy & Security › Screen & System Audio Recording, then ask again\./);
+  assert.match(await forUser(open('', null)), /locked again meanwhile, so nothing was looked at\. Ask again\./);
+  assert.match(await forUser(look('private')), /A password manager is on the screen.*Close or hide it/);
+  assert.match(await forUser(look('not-allowed')), /The look had ended/);
+  assert.match(await forUser(look('debugged')), /Quit it and open it again/);
+  assert.match(await forUser(look('something-new')), /could not look/);
+  const { eyes } = world({ unlock: { why: 'not-unlocked' } });
+  assert.match(await forUser(eyes.open({ kind: 'screen' }, '417', false)), /^You did not unlock it with Touch ID or the password/);
+  assert.match(await forUser(Promise.resolve().then(() => eyes.unlockCode(false))), /^You cancelled the unlocking of the screen a moment ago\. Wait a minute/);
 });
 
 test('to close is to stop what runs', async () => {

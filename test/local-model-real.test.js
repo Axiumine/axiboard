@@ -80,6 +80,9 @@ function setUp(t) {
       fs.writeFileSync(path.join(top, project, name), text);
     }
   }
+  // As the index of the app: every word, in the title too.
+  const titles = WORLD.sessions.map(([id, , title]) => [id, plain(title)]);
+  world.found = ({ query }) => titles.filter(([, title]) => plain(query).split(' ').every(word => title.includes(word))).map(([id]) => ({ id, inTitle: true, text: '' }));
   const plans = plansOnDisk(PLANS);
   const files = Object.fromEntries(Object.entries(FILES).map(([project, all]) => [project, Object.keys(all)]));
   const app = createToolsApp({ world, plans, files });

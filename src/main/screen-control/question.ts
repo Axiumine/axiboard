@@ -10,6 +10,7 @@ import { quoted, visible } from '../manage/confirm-text';
 import { ANSWER_MS, type Confirmations } from '../manage/confirmations';
 import type { ApprovedStep } from '../manage/plan-proposals';
 import type { StepRisk } from '../manage/step-risk';
+import { macAsks } from '../screen/unlock';
 import { CANCELLED, refuse } from '../session-control-messages';
 import { VOICE_ID, VOICE_NAME } from '../voice/voice-id';
 import { isForAll } from './caution';
@@ -53,7 +54,7 @@ function detailsOf({ step: { step, place }, who, code, asksEach, stops }: ToAllo
   const others = step.apps.length > 1 ? ` The step names ${step.apps.map(quoted).join(', ')}, and no other app is touched.` : ' No other app is touched.';
   const isMarked = step.marks.length > 0;
   return [
-    ...(code === null ? [] : [{ label: 'Then your Mac asks', value: `For Touch ID or your password, with the code ${code}. If it shows another code, or none, cancel it: it is not Axiboard that asks.` }]),
+    ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code) }]),
     { label: `Step ${place}`, value: visible(step.text) },
     ...(isMarked ? [{ label: 'It may', value: `${step.marks.map(mark => MAY[mark]).join(', ')}.` }] : []),
     { label: 'It does', value: `Clicks, scrolls, types and presses keys in this app, on its own.${others}` },

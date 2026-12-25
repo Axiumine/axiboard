@@ -157,7 +157,7 @@ function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella
     plans, sights: sightsOf(world), hands: hasHands ? handsOf(world, knows) : null, who: () => world.who, isOn: () => world.isOn, changed: () => { world.told++; },
     minutes: async () => world.minutes, running: () => { world.running.push(control.key); }, allowed: () => { world.running.push('allowed'); },
     sign: { isSeen: async () => world.isSeen, makeRoom: (places) => { world.room.push(places); } },
-    thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift() ?? DONE; } },
+    thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); asking.sent(question.user); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift() ?? DONE; } },
     allow: (what, signal) => { world.allowed.push(what); return world.say(what, signal); },
     record: (approved, done) => { world.recorded.push([approved.place, done]); },
     clock: { steady: () => world.now, wall: () => world.wall },

@@ -12,6 +12,9 @@ import { Refusal } from '../session-control-messages';
 /** Three digits, new each time. */
 export const newCode = (): string => String(randomInt(1000)).padStart(3, '0');
 
+/** What the user has to know before that question comes, in the one that Axiboard asks first. */
+export const macAsks = (code: string): string => `For Touch ID or your password, with the code ${code}. If it shows another code, or none, cancel it: it is not Axiboard that asks.`;
+
 /** The user cancelled that question, or did not answer it. */
 export class NotUnlocked extends Refusal {
   constructor() {

@@ -65,8 +65,8 @@ class ScreenAccess {
   private readonly watch: LockWatch;
   private readonly lockState: () => Promise<LockState>;
   private readonly stopped = new Set<(isTurnedOff: boolean) => void>();
-  /** Whether something else than a session uses the screen now. */
-  private isUsed: () => boolean = () => false;
+  /** What else than a session uses the screen, each with whether it does now. */
+  private readonly users = new Set<() => boolean>();
   private touched: () => void = () => { /* Nobody has the hands yet. */ };
   private wereOn: readonly string[];
 
@@ -74,10 +74,10 @@ class ScreenAccess {
     this.deps = deps;
     const { platform, electron, sessionTools: { host }, db, log } = deps;
     this.keys = new StopKeys({
-      platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); }, isNeeded: () => this.isInUse() || this.drawings.isShown,
+      platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); }, isNeeded: () => this.isInUse(),
     });
     this.consents = new Consents({ changed: () => { this.follow(); } });
-    this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this.keys });
+    this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this });
     this.mac = this.ofThisMac();
     this.eyes = this.ofThisSystem();
     this.lockState = lockState({ platform, env: deps.env, powerMonitor: electron.powerMonitor, run: deps.run });
@@ -103,6 +103,11 @@ class ScreenAccess {
     this.follow();
   }
 
+  /** The keys that end all of it, by name; null when they could not be held. */
+  get name(): string | null {
+    return this.keys.name;
+  }
+
   /** What there is to stop may be another: the keys are held, and on Linux the lock is looked for, while there is anything. */
   readonly follow = (): void => {
     this.keys.follow();
@@ -120,9 +125,10 @@ class ScreenAccess {
         return () => { this.stopped.delete(listener); };
       },
       holdKeysWhile: (isUsed) => {
-        this.isUsed = isUsed;
+        this.users.add(isUsed);
         return this.follow;
       },
+      sees: this.eyes.sees,
       stopKeys: () => this.keys.name,
       canTellLock: async () => await this.lockState() !== 'unknown',
     };
@@ -154,7 +160,7 @@ class ScreenAccess {
 
   /** Whether there is a yes or a question for one, or something else that uses it. */
   private isInUse(): boolean {
-    return this.consents.isAny || this.isUsed();
+    return this.consents.isAny || this.drawings.isShown || [...this.users].some(isUsed => isUsed());
   }
 
   private forget(sessionId: string): void {
@@ -218,12 +224,14 @@ class ScreenAccess {
 export interface ScreenOfApp {
   /** Whether this session, by the id it has now, may see something of the screen, or asks the user to: no phone writes in it meanwhile. */
   isOpenTo: (sessionId: string) => boolean;
-  looks: Pick<Looks, 'shoot'>;
+  looks: Pick<Looks, 'shoot' | 'drawOn'>;
+  /** What the system lets the app see. */
+  sees: Eyes['sees'];
   /** Null where nothing can move the mouse. `touched`: somebody else is at the mouse or the keyboard. */
   hands: (deps: { touched: () => void }) => Hands | null;
   /** The stop keys, the lock of the screen, the sleep, the user ending the program that sees, or a switch turned off: only that last one is `isTurnedOff`. Answers how to hear of it no longer. */
   onStop: (listener: (isTurnedOff: boolean) => void) => () => void;
-  /** All that keeps a yes safe is there while this says so too. What it answers is called when that may have changed. */
+  /** All that keeps a yes safe is there while this says so, or any other that was given here. What it answers is called when that may have changed. */
   holdKeysWhile: (isUsed: () => boolean) => () => void;
   /** As the user reads them; null when another program has them. */
   stopKeys: () => string | null;

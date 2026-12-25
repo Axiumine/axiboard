@@ -16,6 +16,7 @@ import { WHOLE_SCREEN, type Consents, type Follower } from './consents';
 import type { Wanted } from './eyes';
 import type { Asking, Looker } from './gate';
 import { DRAWN_SECONDS } from './marking';
+import { macAsks } from './unlock';
 
 interface SessionLookersDeps extends Pick<AskUserDeps, 'app' | 'settingsFor'> {
   consents: Consents;
@@ -47,7 +48,7 @@ function questionOf(wanted: Wanted, { cli, stopKeys, minutes, code }: About): As
     title: `Look at ${what} for ${minutes} minutes`,
     where: 'computer',
     details: [
-      ...(code === null ? [] : [{ label: 'Then your Mac asks', value: `For Touch ID or your password, with the code ${code}. If it shows another code, or none, cancel it: it is not Axiboard that asks.` }]),
+      ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code) }]),
       { label: 'It sees', value: SEES[wanted.kind] },
       { label: 'It goes to', value: `The model of ${cli}, as what you paste in the session. It stays in the session's conversation, on this computer too.` },
       ...(wanted.kind === 'picked' ? [] : [{ label: 'It may draw', value: `Marks on the screen, to point at something. Clicks go through them, and they go after ${DRAWN_SECONDS} seconds.` }]),

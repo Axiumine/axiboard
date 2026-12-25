@@ -98,6 +98,36 @@ test('the keys are held, and on Linux the lock is looked for, as long as it says
   assert.equal(app.state.asks, 0);
 });
 
+test('a mark that is there with nobody\'s yes has the keys and the lock looked for too, until it goes', async (t) => {
+  const app = screenApp();
+  const { looks, holdKeysWhile, sees } = app.screen;
+  assert.equal(sees, 'windows');
+  holdKeysWhile(() => false)();
+  const looker = { id: 'voice:where', name: 'Voice', isOn: () => true, allow: async () => {}, mayStill: () => true, takeBack: () => {} };
+  const shot = await looks.shoot(looker, app.state.windowName ?? 'Firefox');
+  assert.equal(app.held.size, 0);
+  const at = { x: shot.window.area.x + 100, y: shot.window.area.y + 100 };
+  await looks.drawOn(looker, { shot, marks: [{ kind: 'pointer', at, text: null }], bare: [at] });
+  assert.equal(app.held.size, 1);
+  app.state.hint = 'yes';
+  t.mock.timers.tick(5000);
+  await settled();
+  assert.equal(app.held.size, 0);
+});
+
+test('two that need the keys hold them until neither does', () => {
+  const app = screenApp();
+  const uses = { hands: true, look: true };
+  const follow = app.screen.holdKeysWhile(() => uses.hands);
+  app.screen.holdKeysWhile(() => uses.look)();
+  uses.hands = false;
+  follow();
+  assert.equal(app.held.size, 1);
+  uses.look = false;
+  follow();
+  assert.equal(app.held.size, 0);
+});
+
 test('either switch that is turned off ends all of it, and no other setting does while one of them is on', () => {
   const app = screenApp();
   let stops = 0;

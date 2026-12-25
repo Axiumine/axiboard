@@ -7,18 +7,19 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { next } = require('../testing/screen-control');
 
-const { cut, frameOf, nextMessage, nextSchema, nextSystem, readNext } = require(srcPaths.file('src/main/screen-control/next-act'));
+const { frameOf } = require(srcPaths.file('src/main/screen/frame'));
+const { cut, nextMessage, nextSchema, nextSystem, readNext } = require(srcPaths.file('src/main/screen-control/next-act'));
 
 const AREA = { x: -900, y: 50, width: 800, height: 600 };
 const part = (width, height) => ({ x: 0, y: 0, width, height });
 const read = (more, isLocal = true) => readNext(next(more), { apps: ['Numbers', 'Notes'], map: frameOf({ part: part(1600, 1200), area: AREA }, isLocal).map });
 const rounded = ({ x, y }) => [Math.round(x), Math.round(y)];
 
-test('the local model gets a picture 1440 wide at most, and gives its places in thousandths, the ends too', () => {
+test('the local model gets every picture 1440 wide, also of a small window, and gives its places in thousandths, the ends too', () => {
   const large = frameOf({ part: part(2880, 1800), area: AREA }, true);
   assert.deepEqual(large.image, { width: 1440, height: 900 });
   assert.match(large.units, /from 0 to 1000 on both axes/);
-  assert.deepEqual(frameOf({ part: part(640, 2), area: AREA }, true).image, { width: 640, height: 2 });
+  assert.deepEqual(frameOf({ part: part(640, 2), area: AREA }, true).image, { width: 1440, height: 5 });
   assert.deepEqual([rounded(read({ x: 0, y: 0 }).act.at), rounded(read({ x: 500, y: 500 }).act.at), rounded(read({ x: 1000, y: 1000 }).act.at)], [[-900, 50], [-500, 350], [-100, 650]]);
   assert.throws(() => read({ x: 1001 }), /outside the image/);
 });

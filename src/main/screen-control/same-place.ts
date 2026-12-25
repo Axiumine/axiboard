@@ -28,21 +28,26 @@ export const scaleOf = ({ picture: { size }, place }: Shot): number => size.widt
 
 const inPicture = ({ picture: { size }, place }: Shot, at: Point): Point => present(new ShotMap(size, present(place, 'the place of a picture')).toImage(at), 'a place in the picture');
 
-/** So much of a picture around a point of the screen, or what there is of it. */
-function partAround(shot: Shot, at: Point, by: Size): Part {
+/** So many pixels of a picture around a point of the screen, or what there is of them. */
+export function partAround(shot: Shot, at: Point, by: Size): Part & { at: Point } {
   const { size } = shot.picture;
   const middle = inPicture(shot, at);
-  const halfOf = (side: number): number => Math.ceil((side / 2) * scaleOf(shot));
-  const [halfX, halfY] = [halfOf(by.width), halfOf(by.height)];
+  const [halfX, halfY] = [Math.ceil(by.width / 2), Math.ceil(by.height / 2)];
   const [x, y] = [Math.max(0, middle.x - halfX), Math.max(0, middle.y - halfY)];
   const part = { x, y, width: Math.min(size.width, middle.x + halfX) - x, height: Math.min(size.height, middle.y + halfY) - y };
   return { part, at: { x: middle.x - x, y: middle.y - y } };
 }
 
+/** The same, as large as that is on the screen, in points. */
+function partOnScreen(shot: Shot, at: Point, { width, height }: Size): Part {
+  const by = scaleOf(shot);
+  return partAround(shot, at, { width: width * by, height: height * by });
+}
+
 /** What the user is shown of an act: each place it goes to, or all of the window. */
 export function shownParts(shot: Shot, act: HandAct): Part[] {
   const places = placesOf(act);
-  return places.length ? places.map(at => partAround(shot, at, places.length > 1 ? HALF : SHOWN)) : [{ part: shot.part, at: null }];
+  return places.length ? places.map(at => partOnScreen(shot, at, places.length > 1 ? HALF : SHOWN)) : [{ part: shot.part, at: null }];
 }
 
 /** Where an act goes in all of the window, as parts of its sides, from 0 to 1. */
@@ -70,7 +75,10 @@ function isAlike(before: Shot, now: Shot, parts: readonly Part[]): boolean {
   return isSame && parts.every(({ part }) => before.picture.encode(part, part).equals(now.picture.encode(part, part)));
 }
 
-export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, placesOf(act).map(at => partAround(before, at, AROUND)));
+/** Whether the window is where it was, and looks as it did around these places. */
+export const isStillAt = (before: Shot, now: Shot, places: readonly Point[]): boolean => isAlike(before, now, places.map(at => partOnScreen(before, at, AROUND)));
+
+export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isStillAt(before, now, placesOf(act));
 
 /** How often what the user was shown is looked for: a cursor that blinks is there every other time. */
 const LOOKS = 8;

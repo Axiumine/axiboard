@@ -12,10 +12,11 @@
 
 import { refuse } from '../session-control-messages';
 import { common, holds, touches } from './areas';
-import { ShotMap, type Area } from './coordinates';
+import { ShotMap, windowUnder, type Area, type Point } from './coordinates';
 import type { SeenWindow } from './eyes';
 import type { Gate, Looker } from './gate';
 import { readMarks, type Mark, type MarkArgs } from './marks';
+import { notSeen, type WhyNotSeen } from './not-seen';
 import { isSameWindow, type Shot, type Shots } from './shots';
 
 /** How long a drawing stays. */
@@ -25,6 +26,8 @@ const LOOK_AGAIN_MS = 200;
 const LOOKS_BEFORE_ALL = 5;
 
 export interface AnnotateArgs { shot: string; marks: readonly MarkArgs[] }
+/** `bare`: places where no other window may be in front of the one in the picture, neither now nor while it is drawn. */
+export interface ToDraw { shot: Shot; marks: readonly Mark[]; bare: readonly Point[] }
 
 export interface Drawing {
   by: string | null;
@@ -55,12 +58,19 @@ interface MarkingDeps {
   inFront: () => Area | null;
 }
 
-const ASKING = 'A question of Axiboard waits for the user, so nothing is drawn now.';
-const OVER_OURS = 'A mark would be over a window of Axiboard, where nothing is ever drawn. Draw elsewhere, or have the user move that window.';
+const ASKING: WhyNotSeen = ['A question of Axiboard waits for the user, so nothing is drawn now.', 'A question of Axiboard waits for you, so nothing was drawn. Answer it first.'];
+const OVER_OURS: WhyNotSeen = [
+  'A mark would be over a window of Axiboard, where nothing is ever drawn. Draw elsewhere, or have the user move that window.',
+  'A window of Axiboard is over that place, or over the foot of the window, and nothing is ever drawn on one. Move it aside first.',
+];
 const NO_PLACE = 'The system does not say where this image is on the screen, so nothing can be drawn on it.';
-const NO_ROOM = 'Too little of it is on the screen to draw on. Have the user bring the window into view, then call look_at_screen again.';
-const MOVED = 'The window moved or was closed. To look again, call look_at_screen.';
-const ENDED = 'The yes of the user has ended, so nothing was drawn. To look again, call look_at_screen.';
+const NO_ROOM: WhyNotSeen = [
+  'Too little of it is on the screen to draw on. Have the user bring the window into view, then call look_at_screen again.',
+  'Too little of the window is on the screen to draw on. Bring it into view first.',
+];
+const MOVED: WhyNotSeen = ['The window moved or was closed. To look again, call look_at_screen.', 'The window moved or was closed, so nothing was drawn.'];
+const ENDED: WhyNotSeen = ['The yes of the user has ended, so nothing was drawn. To look again, call look_at_screen.', 'The look had ended, so nothing was drawn.'];
+const COVERED: WhyNotSeen = ['Another window is over that place, so nothing was drawn.', 'Another window is over that place, so nothing was drawn. Bring the window to the front first.'];
 
 /**
  * Whether something drawn there would be over a window of Axiboard's that the
@@ -79,6 +89,9 @@ function oursOver(windows: readonly SeenWindow[], about: string | null): Area[] 
   return windows.slice(0, front < 0 ? windows.length : front).filter(({ isOurs }) => isOurs).map(({ area }) => area);
 }
 
+/** What is drawn, on which picture, and where that has to be in front. */
+interface Place { shot: Shot; drawn: readonly Area[]; bare: readonly Point[] }
+
 export class Marking {
   private readonly deps: MarkingDeps;
   private watch: NodeJS.Timeout | undefined;
@@ -88,26 +101,25 @@ export class Marking {
   }
 
   async annotate(looker: Looker, { shot: id, marks }: AnnotateArgs, signal: AbortSignal): Promise<{ drawn: number; seconds?: number }> {
-    const { gate, shots, drawings } = this.deps;
+    const { gate, shots } = this.deps;
     await gate.check(looker, signal);
     const shot = shots.find(id, looker.id);
     if (!marks.length) {
       this.clear();
       return { drawn: 0 };
     }
-    if (!looker.mayStill(shot.wanted)) refuse(ENDED);
-    const area = shot.area ?? refuse(NO_PLACE);
-    const drawing = { by: looker.name, near: shot.window?.area ?? area, marks: readMarks(marks, new ShotMap(shot.image, area)) };
-    this.checkQuestions();
-    const drawn = drawings.extentsOf(drawing);
-    if (!drawn.length) refuse(NO_ROOM);
-    const over = await this.checkPlace(shot, drawn);
-    await gate.check(looker, signal);
-    this.checkQuestions();
-    const front = this.deps.inFront();
-    drawings.show({ ...drawing, clearOf: front ? [...over, front] : over });
-    this.lookAfter(shot, drawn);
-    return { drawn: drawing.marks.length, seconds: DRAWN_SECONDS };
+    if (!looker.mayStill(shot.wanted)) notSeen(ENDED);
+    const onScreen = readMarks(marks, new ShotMap(shot.image, shot.area ?? refuse(NO_PLACE)));
+    await this.draw(looker, { shot, marks: onScreen, bare: [] }, signal);
+    return { drawn: onScreen.length, seconds: DRAWN_SECONDS };
+  }
+
+  /** The same on a picture that is not kept here, with marks that are on the screen already. Answers how to take them away: once another drawing took their place, that does nothing. */
+  async drawOn(looker: Looker, toDraw: ToDraw, signal: AbortSignal): Promise<() => void> {
+    await this.deps.gate.check(looker, signal);
+    if (!looker.mayStill(toDraw.shot.wanted)) notSeen(ENDED);
+    const watch = await this.draw(looker, toDraw, signal);
+    return () => { if (this.watch === watch) this.clear(); };
   }
 
   clear(): void {
@@ -115,15 +127,32 @@ export class Marking {
     this.deps.drawings.clear();
   }
 
+  /** Once it is known that whoever draws may. Answers what tells this drawing from another. */
+  private async draw(looker: Looker, { shot, marks, bare }: ToDraw, signal: AbortSignal): Promise<NodeJS.Timeout> {
+    const { gate, drawings } = this.deps;
+    const drawing = { by: looker.name, near: shot.window?.area ?? shot.area ?? refuse(NO_PLACE), marks };
+    this.checkQuestions();
+    const drawn = drawings.extentsOf(drawing);
+    if (!drawn.length) notSeen(NO_ROOM);
+    const place = { shot, drawn, bare };
+    const over = await this.checkPlace(place);
+    await gate.check(looker, signal);
+    this.checkQuestions();
+    const front = this.deps.inFront();
+    drawings.show({ ...drawing, clearOf: front ? [...over, front] : over });
+    return this.lookAfter(place);
+  }
+
   private checkQuestions(): void {
-    if (this.deps.isAsking() || this.deps.gate.isOpening) refuse(ASKING);
+    if (this.deps.isAsking() || this.deps.gate.isOpening) notSeen(ASKING);
   }
 
   /** Refuses what is over Axiboard; the windows of Axiboard that it has to stay clear of. */
-  private async checkPlace({ window }: Shot, drawn: readonly Area[]): Promise<Area[]> {
+  private async checkPlace({ shot: { window }, drawn, bare }: Place): Promise<Area[]> {
     const windows = (await this.deps.gate.windows()).filter(({ id }) => !this.deps.drawings.owns(id));
-    if (window && !windows.some(now => isSameWindow(now, window))) refuse(MOVED);
-    if (this.isUnderFront(drawn) || isOverOurs(drawn, windows, window?.id ?? null)) refuse(OVER_OURS);
+    if (window && !windows.some(now => isSameWindow(now, window))) notSeen(MOVED);
+    if (this.isUnderFront(drawn) || isOverOurs(drawn, windows, window?.id ?? null)) notSeen(OVER_OURS);
+    if (bare.some(at => windowUnder(windows, at)?.id !== window?.id)) notSeen(COVERED);
     return oursOver(windows, window?.id ?? null);
   }
 
@@ -133,16 +162,17 @@ export class Marking {
   }
 
   /** Takes it away when what is under it is another thing, or cannot be known. */
-  private lookAfter(shot: Shot, drawn: readonly Area[]): void {
+  private lookAfter(place: Place): NodeJS.Timeout {
     clearInterval(this.watch);
     let looks = 0;
     const watch = setInterval(() => {
       looks += 1;
       if (looks * LOOK_AGAIN_MS >= DRAWN_SECONDS * 1000) clearInterval(watch);
-      else if (this.deps.isAsking() || this.isUnderFront(drawn)) this.clear();
-      else if (looks % LOOKS_BEFORE_ALL === 0) this.checkPlace(shot, drawn).catch(() => { if (this.watch === watch) this.clear(); });
+      else if (this.deps.isAsking() || this.isUnderFront(place.drawn)) this.clear();
+      else if (looks % LOOKS_BEFORE_ALL === 0) this.checkPlace(place).catch(() => { if (this.watch === watch) this.clear(); });
     }, LOOK_AGAIN_MS);
     watch.unref();
     this.watch = watch;
+    return watch;
   }
 }

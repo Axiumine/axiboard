@@ -12,13 +12,10 @@ import { ACTS, readAct, type ActName, type HandAct, type UseArgs } from '../hand
 import { quoted } from '../manage/confirm-text';
 import type { PlanStep } from '../manage/plan-content';
 import { jsonIn } from '../reasoning/json-answer';
-import { fitted, ShotMap, type Size } from '../screen/coordinates';
-import type { Shot } from '../screen/shots';
+import type { ShotMap } from '../screen/coordinates';
+import type { Frame } from '../screen/frame';
 import { refuse } from '../session-control-messages';
 import { filesMoveBy } from './file-managers';
-
-/** The picture as it is sent, and the units its places are given in. */
-export interface Frame { image: Size; map: ShotMap; units: string }
 
 /** What was done so far, for whoever thinks: it sees one picture at a time, and remembers nothing. */
 export interface Before { what: string; how: string }
@@ -39,28 +36,9 @@ export type Next =
   | { is: 'go-to'; app: string }
   | { is: 'act'; name: ActName; act: HandAct; target: string };
 
-/** What the local model was measured with: the long side of a picture, and places from 0 to 1000 on both axes, whatever its size. */
-const LOCAL_SIDE = 1440;
-const THOUSANDTHS = 1000;
 const LONGEST_TARGET = 80;
 /** The last ones are what matters, and the whole of them would crowd out the picture. */
 const MOST_BEFORE = 12;
-
-function smaller({ width, height }: Size): Size {
-  const by = Math.min(1, LOCAL_SIDE / Math.max(width, height));
-  return { width: Math.max(1, Math.round(width * by)), height: Math.max(1, Math.round(height * by)) };
-}
-
-/** How a shot is shown to the local model, or to one that counts in pixels. */
-export function frameOf({ part, area }: Pick<Shot, 'part' | 'area'>, isLocal: boolean): Frame {
-  const on = area ?? refuse('The system does not say where this window is, so nothing can be done in it.');
-  if (isLocal) {
-    // From 0 to 1000 there are 1001 places.
-    return { image: smaller(part), map: new ShotMap({ width: THOUSANDTHS + 1, height: THOUSANDTHS + 1 }, on), units: 'Places go from 0 to 1000 on both axes, whatever the size of the picture.' };
-  }
-  const image = fitted(part);
-  return { image, map: new ShotMap(image, on), units: `The picture is ${image.width} by ${image.height} pixels, and places are in its pixels, from its top left corner.` };
-}
 
 const MOVES = [...ACTS, 'wait', 'go-to', 'other-app'] as const;
 const text = { type: 'string' };
@@ -116,8 +94,6 @@ export function nextMessage({ goal, step, app, before, frame }: NextAsked): stri
     done.length ? `Done so far:\n${done.join('\n')}` : 'Nothing was done yet.', frame.units,
   ].join('\n\n');
 }
-
-export const againMessage = (message: string, problem: string): string => `${message}\n\nYour last answer could not be used: ${problem} Answer again, with one JSON object that follows the schema.`;
 
 const wordsIn = (value: unknown): string => (typeof value === 'string' ? value : '');
 const numberIn = (value: unknown): number | undefined => (typeof value === 'number' ? value : undefined);

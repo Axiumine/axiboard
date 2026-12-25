@@ -55,9 +55,9 @@ test('without that yes nothing is looked at, nor done', async () => {
 test('Codex and OpenCode take a picture only as a file: such a step never begins, and that is known before the yes', async () => {
   for (const [provider, label] of [['codex', 'Codex'], ['opencode', 'OpenCode']]) {
     const world = controlled({ who: { provider, model: '', effort: '' } });
-    assert.match(world.control.whyNot(), /^\w+ takes a picture only as a file/);
+    assert.match(world.control.whyNot(), /^\w+ can read a picture only from a file/);
     assert.ok(world.control.whyNot().startsWith(label));
-    assert.match(await world.run(), /never written to the disk/);
+    assert.match(await world.run(), /never saves what your screen shows/);
     assert.deepEqual([world.looked, world.asked], [[], []]);
   }
 });

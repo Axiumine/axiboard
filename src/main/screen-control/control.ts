@@ -9,6 +9,7 @@ import { providerLabel, type WorkChoice } from '../../../shared/src/settings-wor
 import type { ControlNow, ControlPause } from '../../common/ipc/screen-control-api';
 import type { Hands } from '../hands/hands';
 import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
+import { whyNoPictures } from '../reasoning/pictures';
 import type { ScreenWork } from '../reasoning/plan-work';
 import { CANCELLED, Refusal, refuse } from '../session-control-messages';
 import { Caution } from './caution';
@@ -27,15 +28,12 @@ export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'paus
   running: () => void;
 }
 
+const CHOOSE = 'For steps that use the screen choose Claude Code or the local model, in Settings › Agents.';
 const OFF = 'Using the mouse and the keyboard is turned off. You can turn it on in Settings › Features › Screen.';
 const NO_HANDS = 'Axiboard cannot use the mouse and the keyboard on this system.';
-const NO_MODEL = 'There is no local model to look at the window. Choose one in Settings › Voice, or let Claude Code do it, in Settings › Agents.';
 const BUSY = 'Another step uses the mouse and the keyboard. Press Try again once it is over.';
 const AGAIN = 'the person had it stop there, and may have done something themselves since: look before anything else';
-const onDisk = (provider: string): string => `${providerLabel(provider)} takes a picture only as a file, and what your screen shows is never written to the disk. For steps that use the screen choose Claude Code or the local model, in Settings › Agents.`;
 const takenBack = (provider: string): string => `You took back the yes to ${providerLabel(provider)}, so it gets no more pictures. Try again asks you anew.`;
-/** Those that take a picture without a file. */
-const TAKE_PICTURES = new Set(['local', 'claude']);
 /** How often the time and the frame are looked at. */
 const WATCH_MS = 500;
 
@@ -61,10 +59,7 @@ export class StepControl implements ScreenWork {
   whyNot(): string {
     const { hands, isOn, who } = this.#deps;
     if (!hands) return NO_HANDS;
-    if (!isOn()) return OFF;
-    const { provider, model } = who();
-    if (provider === 'local' && !model) return NO_MODEL;
-    return TAKE_PICTURES.has(provider) ? '' : onDisk(provider);
+    return isOn() ? whyNoPictures(who(), CHOOSE) : OFF;
   }
 
   async carryOut(step: ApprovedStep, ends: AbortSignal): Promise<string> {

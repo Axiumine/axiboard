@@ -15,6 +15,7 @@
 
 import { CANCELLED, refuse } from '../session-control-messages';
 import type { Eyes, SeenWindow, Wanted } from './eyes';
+import { notSeen, type WhyNotSeen } from './not-seen';
 import { isPasswordManager } from './private-apps';
 import { NotUnlocked } from './unlock';
 
@@ -48,11 +49,17 @@ interface GateDeps {
 /** Cancelled this often in a row, it is not asked again. */
 const MOST_CANCELLED = 2;
 
-const OFF = 'Looking at the screen is turned off. The user can turn it on in Settings › Features.';
+const OFF: WhyNotSeen = ['Looking at the screen is turned off. The user can turn it on in Settings › Features.', 'Looking at the screen was turned off in Settings › Features › Screen.'];
 const LOCKED = 'The screen is locked, so nothing was looked at.';
 const NO_EYES = 'Axiboard cannot look at the screen on this system.';
-const PRIVATE = 'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.';
-const CLOSED = 'The user cancelled the unlocking of the screen twice, so nobody looks at it now. Do not ask again: they can turn it off and on again in Settings › Features › Screen.';
+const PRIVATE: WhyNotSeen = [
+  'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.',
+  'A password manager is on the screen, so nothing was looked at. Close or hide it first.',
+];
+const CLOSED: WhyNotSeen = [
+  'The user cancelled the unlocking of the screen twice, so nobody looks at it now. Do not ask again: they can turn it off and on again in Settings › Features › Screen.',
+  'You cancelled the unlocking of the screen twice, so nobody looks at it now. To be asked again, turn it off and on in Settings › Features › Screen.',
+];
 
 export class Gate {
   private readonly deps: GateDeps;
@@ -88,7 +95,7 @@ export class Gate {
   }
 
   async check(looker: Looker, signal: AbortSignal): Promise<void> {
-    if (!(looker.isOn ? looker.isOn() : this.deps.isOn())) refuse(OFF);
+    if (!(looker.isOn ? looker.isOn() : this.deps.isOn())) notSeen(OFF);
     if (this.deps.eyes.sees === 'nothing') refuse(NO_EYES);
     if (await this.deps.isLocked()) refuse(LOCKED);
     if (signal.aborted) refuse(CANCELLED);
@@ -99,7 +106,7 @@ export class Gate {
     this.opening += 1;
     try {
       while (this.unlocking) await this.turn(looker, signal);
-      if (this.cancelled >= MOST_CANCELLED) refuse(CLOSED);
+      if (this.cancelled >= MOST_CANCELLED) notSeen(CLOSED);
       const code = this.deps.eyes.unlockCode(looker.acts === true);
       const opened = this.ask(looker, wanted, { signal, code });
       if (code !== null) this.unlocking = opened.catch(() => { /* Whoever asked is told. */ }).finally(() => { this.unlocking = null; });
@@ -112,7 +119,7 @@ export class Gate {
   /** The windows on the screen, when no password manager is among them. */
   async windows(): Promise<SeenWindow[]> {
     const windows = await this.deps.eyes.windows();
-    if (windows.some(window => !window.isOurs && (window.isPrivate === true || isPasswordManager(window)))) refuse(PRIVATE);
+    if (windows.some(window => !window.isOurs && (window.isPrivate === true || isPasswordManager(window)))) notSeen(PRIVATE);
     return windows;
   }
 

@@ -57,7 +57,7 @@ export interface ListeningWiringDeps extends FromElectron {
 
 const ALWAYS_IS_OFF: SentNotification = {
   kind: 'agent', title: 'Always listening is off',
-  body: 'Its engine is not ready on this computer. Choose another or download one in Settings › Voice, then turn it on again there.',
+  body: 'Its engine was not ready on this computer. Check the engines in Settings › Voice, then turn it on again there.',
 };
 
 export interface Listening extends Pick<ListeningService, 'onCommand' | 'onChange' | 'openCommand' | 'close' | 'putInSession' | 'bounds'> {

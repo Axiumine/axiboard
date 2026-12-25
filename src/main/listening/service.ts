@@ -7,8 +7,8 @@
 //
 // Always listening never waits for an engine: whatever brings one later, a
 // paired phone too, would open the microphone with nobody at the computer. It
-// is turned off once its engine is known to be missing, and only the user, at
-// the computer, turns it on again.
+// is turned off once its engine is known to be missing, or is there only after
+// it was not, and only the user, at the computer, turns it on again.
 import type { Rectangle } from 'electron';
 import type { DictationRequest, ListeningNow } from '../../common/ipc/listening-api';
 import type { VoiceChoices } from '../../common/voice-choices';
@@ -47,7 +47,7 @@ export interface ListeningServiceDeps extends AccessDeps, Omit<ListeningWindowDe
 }
 
 const NO_ENGINE = 'Download an engine first, in Settings › Voice.';
-const ALWAYS_IS_OFF = 'Always listening is off: its engine is not ready.';
+const ALWAYS_IS_OFF = 'Always listening is off: its engine was not ready.';
 /** The microphone may be open for so long without its sign. */
 const SIGN_EVERY_MS = 500;
 /** What the system says when nobody is in front of the computer any more, and when they are back. */
@@ -64,7 +64,10 @@ export class ListeningService {
   private readonly dictations: Dictations;
   /** Of what no event tells: the sign out of sight and, on Linux, the lock of the screen. */
   private readonly awayWatches: readonly AwayWatch[];
-  private hasEngine = false;
+  /** The engine as it was seen last; null until it is looked for. */
+  private engine: EngineState | null = null;
+  /** The user turned always listening on, or off, and that is not carried out yet. */
+  private isAsked = false;
   private isWanted = false;
   private isGivingUp = false;
   /** Of the settings that are being read: the last one counts. */
@@ -89,6 +92,10 @@ export class ListeningService {
     const away = (why: Away) => (isAway: boolean): void => { this.listener.setAway(why, isAway); };
     const sign = new AwayWatch({ everyMs: SIGN_EVERY_MS, isAway: () => Promise.resolve(this.window.isUnseen()), onChange: away('unseen') });
     this.awayWatches = deps.isLocked ? [sign, new LockWatch({ isLocked: deps.isLocked, onChange: away('locked') })] : [sign];
+  }
+
+  private get hasEngine(): boolean {
+    return this.engine === 'ready';
   }
 
   get now(): ListeningNow {
@@ -137,7 +144,10 @@ export class ListeningService {
 
   /** Before a paired phone changes the engines: always listening that does not hear now will not begin with what the phone brings. */
   async keepClosed(): Promise<void> {
-    if (!this.hasEngine && this.deps.choices().isAlwaysListening) await this.giveUpAlways();
+    if (!this.deps.choices().isAlwaysListening) return;
+    // As the app starts nobody has looked yet.
+    const engine = this.engine ?? await this.deps.speech.engineState();
+    if (engine !== 'ready') await this.giveUpAlways();
   }
 
   putInSession(sessionId: string, text: string): Promise<PutDone> {
@@ -151,6 +161,8 @@ export class ListeningService {
 
   /** The settings of the voice changed (`changed`: their keys), or its engines. */
   async settingsChanged(changed: readonly string[]): Promise<void> {
+    // It changes at the computer alone.
+    if (changed.includes('voiceAlwaysListening')) this.isAsked = true;
     if (changed.includes('voiceMicrophone') && this.isWanted) this.window.want(true, this.deps.choices().microphone);
     await this.settle();
     if (!changed.includes('voiceEngine') && !changed.includes('voiceLanguage')) return;
@@ -198,13 +210,20 @@ export class ListeningService {
     const { turn } = this;
     const engine = await this.deps.speech.engineState();
     if (turn !== this.turn) return;
-    const hasEngine = engine === 'ready';
-    this.hasEngine = hasEngine;
+    const mayBeAlways = this.look(engine);
     const { shortcut, isAlwaysListening } = this.deps.choices();
-    this.shortcut.set(hasEngine ? shortcut : '');
+    this.shortcut.set(this.hasEngine ? shortcut : '');
     if (this.shortcut.state.isOn) this.window.prepare();
-    this.listener.setAlways(hasEngine && isAlwaysListening);
-    if (engine === 'missing' && isAlwaysListening) await this.giveUpAlways();
+    this.listener.setAlways(mayBeAlways && isAlwaysListening);
+    if (isAlwaysListening && !mayBeAlways && engine !== 'unknown') await this.giveUpAlways();
+  }
+
+  /** Takes the engine as it is now, and gives whether always listening may hear with it: not with one that was not there until now, unless the user just asked. */
+  private look(engine: EngineState): boolean {
+    const isLate = this.engine !== null && !this.hasEngine && !this.isAsked;
+    this.engine = engine;
+    this.isAsked = false;
+    return this.hasEngine && !isLate;
   }
 
   /** Once, while the setting is being saved. */

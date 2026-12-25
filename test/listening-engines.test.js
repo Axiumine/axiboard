@@ -64,7 +64,7 @@ test('a phone downloads an engine as the settings do, and the microphone that wa
 test('always listening does not wait for an engine: it is turned off, says so, and no phone opens the microphone', async (t) => {
   const { speech, settings, now, ask, electron, notified } = await setUp(t, { downloaded: ['two'], global: { voiceAlwaysListening: true, voiceEngine: 'one' } });
   assert.deepEqual([settings.global.voiceAlwaysListening, now().state.mode], [false, 'off'], 'the engine in use is not there as the app starts');
-  assert.deepEqual([now().state.problem, notified], ['Always listening is off: its engine is not ready.', [['', 'Always listening is off', true]]]);
+  assert.deepEqual([now().state.problem, notified], ['Always listening is off: its engine was not ready.', [['', 'Always listening is off', true]]]);
   assert.deepEqual(await phoneOf()('delete-speech-engine', 'one'), { error: null });
   await settled();
   assert.deepEqual([settings.global, now().hasEngine], [{ voiceAlwaysListening: false, voiceEngine: 'two' }, true]);
@@ -95,13 +95,56 @@ test('always listening goes on with the engine that takes the place of a deleted
   assert.deepEqual([settings.global, now().state.mode, wanted().isWanted, notified.length], [{ voiceAlwaysListening: false, voiceEngine: '' }, 'off', false, 1]);
 });
 
-test('while no one can tell which engine there is, always listening stays on and hears nothing', async (t) => {
-  const { listening, speech, settings, now, notified } = await setUp(t, { isUnknown: true, global: { voiceAlwaysListening: true } });
+test('while no one can tell which engine there is, always listening stays on and hears nothing; it begins when the user asks for it', async (t) => {
+  const { speech, settings, saveSettings, now, notified } = await setUp(t, { isUnknown: true, global: { voiceAlwaysListening: true } });
   assert.deepEqual([settings.global.voiceAlwaysListening, now().state.mode, now().hasEngine, notified], [true, 'off', false, []]);
   speech.isUnknown = false;
-  listening.enginesChanged();
+  await saveSettings({ voiceAlwaysListening: true });
+  // Another setting that changes meanwhile takes nothing from what the user asked.
+  await saveSettings({ voiceLanguage: 'it' });
+  await settled();
+  assert.deepEqual([now().state.mode, notified], ['always', []]);
+});
+
+const LATER = {
+  'the language, which a phone may change': ({ saveSettings }) => saveSettings({ voiceLanguage: 'it' }),
+  'the model for commands, which a phone may change': ({ saveSettings }) => saveSettings({ voiceModel: 'one' }),
+  'the list of the engines': ({ listening }) => { listening.enginesChanged(); },
+};
+for (const [what, change] of Object.entries(LATER)) {
+  test(`no change but the user's own opens the microphone that did not hear until then: ${what}`, async (t) => {
+    const app = await setUp(t, { isUnknown: true, global: { voiceAlwaysListening: true } });
+    app.speech.isUnknown = false;
+    await change(app);
+    await settled();
+    assert.deepEqual([app.settings.global.voiceAlwaysListening, app.now().state.mode, app.now().hasEngine], [false, 'off', true]);
+    assert.deepEqual([app.speech.streams, app.notified.length], [[], 1]);
+  });
+}
+
+test('always listening that hears goes on when the language changes', async (t) => {
+  const { saveSettings, now, notified } = await setUp(t, { global: { voiceAlwaysListening: true } });
+  await saveSettings({ voiceLanguage: 'it' });
+  await settled();
+  assert.deepEqual([now().state.mode, notified], ['always', []]);
+});
+
+test('a phone that asks as the app starts turns off nothing whose engine is there', async (t) => {
+  const { main, settings, now, notified } = await setUp(t, { isDrawn: false, global: { voiceAlwaysListening: true } });
+  assert.deepEqual(await phoneOf()('use-speech-engine', 'one'), { error: null });
+  assert.deepEqual([settings.global.voiceAlwaysListening, notified], [true, []]);
+  main.webContents.emit('did-finish-load');
   await settled();
   assert.equal(now().state.mode, 'always');
+});
+
+test('a phone that asks as the app starts turns off what has no engine yet', async (t) => {
+  const { main, settings, speech, now, notified } = await setUp(t, { isDrawn: false, downloaded: [], global: { voiceAlwaysListening: true } });
+  await phoneOf()('download-speech-engine', 'one');
+  speech.waiting.get('one').finish();
+  main.webContents.emit('did-finish-load');
+  await settled();
+  assert.deepEqual([settings.global.voiceAlwaysListening, now().state.mode, notified.length], [false, 'off', 1]);
 });
 
 for (const [method, id] of [['download-speech-engine', 'two'], ['use-speech-engine', 'one'], ['delete-speech-engine', 'two']]) {

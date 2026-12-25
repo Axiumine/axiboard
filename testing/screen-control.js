@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// A step of an approved plan that uses a screen that is made up, for the tests
+// of src/main/screen-control: windows to look at, hands that write down what
+// they did, and whoever thinks as a list of answers. Time goes on only when
+// something sleeps, or when a test says so.
+const assert = require('node:assert/strict');
+const srcPaths = require('./paths');
+const { resolve, settled, step } = require('./reasoning');
+const { pictureOf, windowOf } = require('./screen-fakes');
+
+const { StepControl } = require(srcPaths.file('src/main/screen-control/control'));
+const { PlanProposals } = require(srcPaths.file('src/main/manage/plan-proposals'));
+const { planContent } = require(srcPaths.file('src/main/manage/plan-content'));
+const { isNamed } = require(srcPaths.file('src/main/screen/names'));
+const { Refusal } = require(srcPaths.file('session-control-messages'));
+
+const LOCAL = { provider: 'local', model: 'qwen', effort: '' };
+const CLAUDE = { provider: 'claude', model: '', effort: '' };
+
+/** What whoever thinks answers: a click on "Save" in the middle of the window, unless it is said otherwise. */
+const next = (more = {}) => JSON.stringify({ see: 'A sheet.', done: false, found: true, act: 'click', target: 'Save', x: 500, y: 500, toX: 0, toY: 0, by: 0, text: '', keys: '', app: '', ...more });
+const DONE = next({ done: true });
+const typed = next({ act: 'type', target: 'the cell B2', text: '42' });
+
+/** Goes on until it is so, as when it waits for a pause to end. */
+async function until(isSo) {
+  for (let turn = 0; turn < 500 && !isSo(); turn++) await settled();
+  assert.ok(isSo());
+}
+
+/** What is awaited, or the end of it when the signal says so, as whoever thinks ends then. */
+const orAborted = (waited, signal) => (signal ? Promise.race([waited, new Promise((_, fail) => { signal.addEventListener('abort', () => { fail(new Refusal('This call was cancelled.')); }, { once: true }); })]) : waited);
+
+/** `answers`: one for each time it is asked, or a function that gives one; then the step is done. */
+function controlled({ apps = ['Numbers'], text = 'Scrivi il totale nella tabella', does = ['adds'], who = LOCAL, windows = [windowOf({ app: 'Numbers', title: 'Budget' })], answers = [], hands: hasHands = true } = {}) {
+  const world = {
+    now: 1000, wall: 1_700_000_000_000, isOn: true, isSeen: true, who, windows, code: null,
+    asked: [], looked: [], did: [], recorded: [], allowed: [], told: 0, room: [], sleeps: 0, wondered: [], minutes: 15, running: [],
+    /** What the system says is under a point, or has the keyboard. */
+    thing: null,
+    /** What the user answers; what an act comes to; what happens as somebody sleeps, thinks or acts. */
+    say: () => Promise.resolve(), act: () => ({ done: true }), onSleep: () => {}, onThink: () => {}, onAct: () => {},
+    /** What the picture shows: another letter is another picture. */
+    shows: 'a',
+    /** No picture comes any more. */
+    isStuck: false,
+    /** Whoever thinks does not hear that it was cancelled. */
+    isDeaf: false,
+    front: null,
+    /** The hands are gone when they are told to end, and what they were asked fails, as those of Linux and Windows do. */
+    isEnded: null,
+  };
+  const pass = (ms) => { world.now += ms; world.wall += ms; };
+  const plans = new PlanProposals({ changed: () => { control.follow(); } });
+  const targetOf = window => window && { id: window.id, app: window.app, title: window.title, pid: 42, ...(window.isMenu && { isMenu: true }) };
+  const hands = {
+    begin: async (permit) => { world.did.push(['begin', permit]); },
+    end: () => { world.did.push(['end']); world.isEnded?.(new Error('What moves the mouse here has ended')); },
+    stop: () => { world.did.push(['stop']); },
+    under: async at => targetOf(world.front ?? world.windows.find(({ area }) => at.x >= area.x && at.y >= area.y && at.x < area.x + area.width && at.y < area.y + area.height)),
+    front: async () => targetOf(world.front ?? world.windows[0]),
+    whatIs: async (at) => { world.wondered.push(at); return typeof world.thing === 'function' ? world.thing(at) : world.thing; },
+    raise: async (id) => { world.did.push(['raise', id]); if (world.raises !== false) world.front = null; },
+    act: async (act, on) => {
+      world.did.push(['act', act, on]);
+      const isEnded = new Promise((_, fail) => { world.isEnded = fail; });
+      isEnded.catch(() => {});
+      return Promise.race([isEnded, Promise.resolve(world.onAct(act)).then(() => world.act(act))]).finally(() => { world.isEnded = null; });
+    },
+  };
+  const sights = {
+    async shoot(looker, app, signal) {
+      world.looked.push(app);
+      if (world.isStuck) await new Promise(() => {});
+      const window = world.windows.find(each => isNamed(each.app, app));
+      if (!window) throw new Refusal(`No window of "${app}" is on the screen.`);
+      await looker.allow(world.wanted ?? { kind: 'app', app: window.app }, { signal, code: world.code });
+      const picture = pictureOf(1600, 1200);
+      const { shows } = world;
+      const part = { x: 0, y: 0, width: 1600, height: 1200 };
+      return {
+        id: 'shot', sessionId: looker.id, takenAt: 0, place: window.area, area: window.area, part, image: part, window: world.gives === undefined ? window : world.gives, wanted: { kind: 'app', app: window.app },
+        picture: { size: picture.size, encode: (of, size) => Buffer.concat([picture.encode(of, size), Buffer.from(typeof shows === 'function' ? shows(of) : shows)]) },
+      };
+    },
+  };
+  const control = new StepControl({
+    plans, sights, hands: hasHands ? hands : null, who: () => world.who, isOn: () => world.isOn, changed: () => { world.told++; },
+    minutes: async () => world.minutes, running: () => { world.running.push(control.key); }, allowed: () => { world.running.push('allowed'); },
+    sign: { isSeen: async () => world.isSeen, makeRoom: (places) => { world.room.push(places); } },
+    thinker: { ask: async (question, asking) => { world.asked.push({ ...question, asking }); await orAborted(world.onThink(world.asked.length), world.isDeaf ? null : asking.signal); return answers.shift?.() ?? DONE; } },
+    allow: (what, signal) => { world.allowed.push(what); return world.say(what, signal); },
+    record: (approved, done) => { world.recorded.push([approved.place, done]); },
+    clock: { steady: () => world.now, wall: () => world.wall },
+    sleep: async (ms) => { world.sleeps++; pass(ms); await world.onSleep(ms); },
+  });
+  plans.propose(planContent({ goal: 'Il bilancio torna', steps: [step({ text, does, apps }), step()] }, resolve), 'click');
+  const plan = plans.current();
+  plans.inSight(plan, 1, true);
+  plans.approve(plan, 'do-it');
+  const ending = new AbortController();
+  const approved = plans.begin(plan, 'step-1');
+  /** How it ended: '' when the step is done, or why it is not. */
+  const run = () => control.carryOut(approved, ending.signal).catch((err) => {
+    if (err instanceof Refusal) return `refused: ${err.message}`;
+    throw err;
+  });
+  const stop = () => { plans.stop(); ending.abort(); };
+  const acts = () => world.did.filter(([what]) => what === 'act').map(([, act]) => act);
+  return Object.assign(world, { plans, control, run, stop, pass, acts, approved, ending });
+}
+
+/** Runs until it asks about an act, or to its end. */
+async function asksAbout(world) {
+  const ended = world.run();
+  let end = null;
+  void ended.then((why) => { end = why; });
+  await until(() => end !== null || world.control.now()?.why === 'sure');
+  return { ended, end, asks: world.control.now()?.asks ?? null };
+}
+
+module.exports = { asksAbout, CLAUDE, controlled, DONE, LOCAL, next, typed, until };

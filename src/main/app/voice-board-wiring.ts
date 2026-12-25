@@ -46,7 +46,8 @@ export interface VoiceBoardDeps {
   log: { error(...args: unknown[]): void };
 }
 
-export interface VoiceBoardOfApp { board: Board; work: PlanWork; acts: PlanActs; thinkers: Thinkers }
+/** `chosen`: who thinks, as the user chose in the settings. */
+export interface VoiceBoardOfApp { board: Board; work: PlanWork; acts: PlanActs; thinkers: Thinkers; thinker: Thinker; chosen: () => WorkChoice }
 
 /** What a session tells of itself, after which its state may be another. */
 const OF_SESSIONS = new Set(['session-detected', 'session-forked', 'cli-busy-state', 'cli-subagent-state', 'terminal-notification', 'process-exited']);
@@ -87,10 +88,11 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
     const choice = workChoice('workReasoning', fieldsOf(getSettings()));
     return choice.provider === 'local' ? { ...choice, model: localModel() } : choice;
   };
+  const thinker = new Thinker({ local: model, cli: new CliQuestions({ ...reasoning, log }), resolve: sessions.resolve });
   const board = new Board({
-    thinker: new Thinker({ local: model, cli: new CliQuestions({ ...reasoning, log }), resolve: sessions.resolve }), plans, chosen, localModel, isCliEnabled,
+    thinker, plans, chosen, localModel, isCliEnabled,
     steps: {
-      isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key), canUseScreen: () => work.canUseScreen(),
+      isYours: (plan, stepId) => work.isYours(plan, stepId), noteOf: key => work.noteOf(key), whyNoScreen: () => work.whyNoScreen(),
       startedFor: key => sessions.startedFor(key).map(({ sessionId }) => ({ sessionId: live.currentId(sessionId) })), stateOf: id => live.stateOf(id),
     },
     mayGoOut: (by, signal) => consent.mayGoOut(by, signal), isLetOut: by => consent.isLetOut(by),
@@ -104,7 +106,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
     if (board.view()?.thinking?.by.provider === provider) board.cancel();
   };
   const openSession = async (sessionId: string): Promise<boolean> => (await commands.run({ kind: 'session', sessionId })).outcome === 'done';
-  return { board, work, acts: new PlanActs({ board, work, plans, openSession }), thinkers: { allowed: () => consent.allowed(), disallow } };
+  return { board, work, acts: new PlanActs({ board, work, plans, openSession }), thinkers: { allowed: () => consent.allowed(), disallow }, thinker, chosen };
 }
 
 export function registerVoiceBoard(ipcMain: Pick<IpcMainLike, 'handle'>, plans: PlanProposals, { board, acts, thinkers }: VoiceBoardOfApp, isPageInFront: (page: WebContents) => boolean): void {

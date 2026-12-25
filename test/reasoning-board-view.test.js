@@ -14,7 +14,7 @@ const { planContent } = require(srcPaths.file('src/main/manage/plan-content'));
 
 const STEPS = [step({ text: 'Due sessioni', sessions: [{ project: 'p1', prompt: 'a' }, { project: 'p2', prompt: 'b' }] }), step({ text: 'Il disegno', apps: ['Figma'] }), step({ text: 'Guarda', does: ['deletes'] })];
 const contentOf = steps => planContent(planSaid({ steps }), resolve);
-const NOW = { isYours: () => false, noteOf: () => '', canUseScreen: () => false, startedFor: () => [], stateOf: id => `state of ${id}` };
+const NOW = { isYours: () => false, noteOf: () => '', whyNoScreen: () => 'It is turned off.', startedFor: () => [], stateOf: id => `state of ${id}` };
 
 function planIn(mode) {
   const plans = new PlanProposals({ changed() {} });
@@ -37,7 +37,7 @@ test('each step with its marks, its apps and its sessions, and those that starte
 
 test('what the user has to do is said on the step, unless there is something else to say of it', () => {
   const notes = (plan, now = {}) => boardPlan(plan, null, { ...NOW, isYours: () => true, ...now }).steps.map(({ note }) => note);
-  assert.deepEqual(notes(planIn('do-it')), ['', 'Axiboard cannot use the screen yet. Do this one yourself, then press Done.', 'This one is yours. Press Done when it is done.']);
+  assert.deepEqual(notes(planIn('do-it')), ['', 'It is turned off. Do this one yourself, then press Done.', 'This one is yours. Press Done when it is done.']);
   assert.deepEqual(notes(planIn('guide')), ['', '', '']);
   assert.deepEqual(notes(planIn('do-it'), { noteOf: () => 'It did not start.' }), Array(3).fill('It did not start.'));
 });
@@ -64,7 +64,7 @@ test('a drawing that only shows is drawn; anything else is words', () => {
 
 test('an app that Axiboard never uses is said before the yes, with why, and after it the step is the user\'s', () => {
   const plans = new PlanProposals({ changed() {} });
-  const view = () => boardPlan(plans.current(), null, { isYours: () => true, noteOf: () => '', canUseScreen: () => true, startedFor: () => [], stateOf: () => 'idle' }).steps[0];
+  const view = () => boardPlan(plans.current(), null, { isYours: () => true, noteOf: () => '', whyNoScreen: () => '', startedFor: () => [], stateOf: () => 'idle' }).steps[0];
   plans.propose(planContent({ goal: 'x', steps: [step({ text: 'Apri le password', apps: ['1Password', 'Figma'] })] }, resolve), 'voice-or-click');
   assert.deepEqual([view().never, view().note], [[{ app: '1Password', why: 'It keeps passwords.' }], '']);
   plans.inSight(plans.current(), 1, true);

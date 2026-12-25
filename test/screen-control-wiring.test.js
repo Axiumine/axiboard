@@ -1,0 +1,206 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+'use strict';
+// The mouse and the keyboard for a step of the voice's plan, put together with
+// the app (src/main/app/screen-control-wiring.ts): the voice is the real one,
+// and the windows, the hands and the microphone are made up.
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const { EventEmitter } = require('node:events');
+const { appPageEvent } = require('../testing/app-page-event');
+const srcPaths = require('../testing/paths');
+const { step } = require('../testing/reasoning');
+const { DONE, next } = require('../testing/screen-control');
+const { pictureOf, windowOf } = require('../testing/screen-fakes');
+const { createVoiceApp, fakeListening } = require('../testing/voice-app');
+
+const { createScreenControl } = require(srcPaths.file('src/main/app/screen-control-wiring'));
+
+const HEARS = { mode: 'always', isHearing: true, problem: null };
+const turns = async (count = 40) => { for (let turn = 0; turn < count; turn++) await new Promise((go) => { setImmediate(go); }); };
+
+function using(t, { answers = [next()], settings = {}, platform = 'darwin', hasHands = true, canTellLock = true, keys = '⌃⇧⌫' } = {}) {
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout', 'setInterval'], now: 1_000_000 });
+  let now = 0;
+  t.mock.method(performance, 'now', () => now);
+  const saved = { axiboardUsesScreen: true, workReasoningProvider: 'claude', ...settings };
+  const app = createVoiceApp({
+    listening: fakeListening(saved).listening,
+    reasoning: { tmpDir: require('node:os').tmpdir(), run: async () => ({ code: 0, stdout: JSON.stringify({ type: 'result', subtype: 'success', result: answers.shift() ?? DONE }), stderr: '', timedOut: false, cancelled: false }) },
+  });
+  const world = { did: [], windows: [], heard: [], keysFor: [], stopped: null, hear: null, touched: null, listens: null, isUsed: null, isOpen: new Set() };
+  const window = windowOf({ app: 'Numbers' });
+  const frameIn = ({ x, y, width, height }, at) => at.x >= x && at.y >= y && at.x < x + width && at.y < y + height;
+  const under = (at) => {
+    const frame = world.windows.find(({ isGone, bounds }) => !isGone && frameIn(bounds, at));
+    return frame ? { id: '41', app: 'Axiboard', title: '', pid: 1 } : { id: window.id, app: window.app, title: '', pid: 2 };
+  };
+  const hands = {
+    begin: async (permit) => { world.did.push(['begin', permit]); }, end() {}, stop() {}, under: async at => under(at), front: async () => under({ x: 200, y: 100 }), raise: async () => {},
+    act: async (act) => { world.did.push(['act', act]); return { done: true }; },
+  };
+  const picture = pictureOf(1600, 1200);
+  const part = { x: 0, y: 0, width: 1600, height: 1200 };
+  class Win extends EventEmitter {
+    webContents = Object.assign(new EventEmitter(), { send: (...args) => { this.told = args; }, setWindowOpenHandler() {} });
+    constructor() { super(); world.windows.push(this); }
+    static getAllWindows() { return []; }
+    loadFile() { return Promise.resolve(); }
+    setBounds(bounds) { this.bounds = bounds; }
+    isVisible() { return true; }
+    getNativeWindowHandle() { return Buffer.alloc(8); }
+    getMediaSourceId() { return 'window:41:0'; }
+    isDestroyed() { return this.isGone === true; }
+    destroy() { this.isGone = true; }
+  }
+  for (const name of ['setAlwaysOnTop', 'setVisibleOnAllWorkspaces', 'setContentProtection', 'showInactive']) Win.prototype[name] = () => {};
+  const handlers = new Map();
+  const made = createScreenControl({
+    app: new EventEmitter(), BrowserWindow: Win, display: { getCursorScreenPoint: () => ({ x: 0, y: 0 }), getDisplayNearestPoint: () => ({ workArea: { x: 0, y: 0, width: 1600, height: 1000 } }) },
+    appPaths: { page: name => name, preload: () => 'preload.js' }, platform, ipcMain: { handle: (channel, handler) => { handlers.set(channel, handler); } },
+    voice: { ...app.voice, listening: { onChange: (listener) => { world.listens = state => listener({ state }); return () => {}; }, during: (hear) => { world.hear = said => hear({ startedAt: 0, isCalled: false, ...said }); return () => { world.hear = null; }; } } },
+    confirmations: () => app.confirmations, currentId: id => `${id} now`, getSettings: () => saved, log: { error: (...args) => { world.did.push(args); } },
+    screen: {
+      isOpenTo: id => world.isOpen.has(id), canTellLock: async () => canTellLock, stopKeys: () => keys,
+      hands: ({ touched }) => { world.touched = touched; return hasHands ? hands : null; }, onStop: (listener) => { world.stopped = listener; return () => {}; },
+      holdKeysWhile: (isUsed) => { world.isUsed = isUsed; return () => { world.keysFor.push(isUsed()); }; },
+      looks: { shoot: async (looker, name, signal) => {
+        await looker.allow({ kind: 'app', app: name }, { signal, code: null });
+        return { id: 's', sessionId: looker.id, takenAt: 0, place: window.area, area: window.area, part, image: part, window, wanted: { kind: 'app', app: name }, picture };
+      } },
+    },
+  });
+  const { plans, control } = app.voice;
+  /** Time goes on until it is so. The files of a CLI are real, and take as many turns as they need. */
+  const until = async (isSo) => {
+    for (let step = 0; step < 2000 && !isSo(); step++) {
+      now += 20;
+      t.mock.timers.tick(20);
+      await turns(5);
+    }
+    assert.ok(isSo());
+  };
+  const start = async () => {
+    control.propose({ goal: 'x', steps: [step({ text: 'Write the total', apps: ['Numbers'] })] }, control.startConversation());
+    const plan = plans.current();
+    plans.inSight(plan, 1, true);
+    t.mock.timers.tick(1000);
+    plans.inSight(plan, 1, true);
+    plans.approve(plan, 'do-it');
+    await turns();
+  };
+  const question = () => app.confirmations.list()[0];
+  const yes = async () => { app.confirmations.answer(question().id, true); await turns(); };
+  /** The first step, let go on until it thinks. */
+  const allowed = async () => { await start(); await yes(); };
+  t.after(() => { app.confirmations.closeAll(); plans.stop(); });
+  return Object.assign(world, { app, plans, made, saved, handlers, until, start, question, yes, allowed, acts: () => world.did.filter(([what]) => what === 'act').length });
+}
+
+test('a step of the plan is done on the screen, after the user\'s yes, with its frame, its keys and the words that stop it', async (t) => {
+  const world = using(t);
+  await world.start();
+  assert.deepEqual([world.question().title, world.keysFor, world.hear], ['Use "Numbers" for 15 minutes?', [true], null], 'the microphone still hears a yes');
+  assert.equal(world.question().details.at(-1).value, 'Touch the mouse or the keyboard, press ⌃⇧⌫, or click in the frame that shows what it does.');
+  await world.yes();
+  assert.notEqual(world.hear, null);
+  assert.equal(world.windows[0].told[1].app, 'Numbers');
+  await world.until(() => world.plans.current().state === 'done');
+  assert.equal(world.acts(), 1);
+  assert.deepEqual([world.keysFor, world.hear, world.windows[0].isGone, world.isUsed()], [[true, false], null, true, false]);
+  assert.deepEqual(world.app.changes.of('user:voice').filter(({ tool }) => tool === 'screen').map(({ op, targetId }) => [op, targetId]).sort(), [['click', 'Numbers'], ['look', 'Numbers']]);
+});
+
+test('the question says "stop" only when somebody listens, and no key that another program has', async (t) => {
+  const world = using(t, { keys: null });
+  world.listens(HEARS);
+  await world.start();
+  assert.equal(world.question().details.at(-1).value, 'Touch the mouse or the keyboard, say “stop” or “pause”, or click in the frame that shows what it does.');
+});
+
+test('where nobody can tell that the screen was locked, a yes is a short one', async (t) => {
+  const world = using(t, { canTellLock: false });
+  await world.start();
+  assert.equal(world.question().title, 'Use "Numbers" for 3 minutes?');
+});
+
+test('while it goes on a word stops it or pauses it, and going on takes the name', async (t) => {
+  const world = using(t);
+  await world.allowed();
+  const say = (text, isCalled = false) => { world.hear({ text, isCalled }); return world.plans.current().state; };
+  assert.deepEqual([say('che bel tempo'), say('sì'), say('pausa')], ['approved', 'approved', 'paused']);
+  assert.deepEqual([say('riprendi'), say('riprende'), say('go on')], ['paused', 'paused', 'paused']);
+  assert.deepEqual([say('riprendi', true), say('pause'), say('riprende', true), say('aspetta'), say('resume', true)], ['approved', 'paused', 'approved', 'paused', 'approved']);
+  assert.equal(say('stop'), 'stopped');
+  await turns();
+  assert.deepEqual([world.hear, world.acts()], [null, 0]);
+});
+
+test('so do the keys, the lock and the user at the mouse, and "never mind" is a stop', async (t) => {
+  const world = using(t, { answers: ['One', 'Two', 'Three'].map(target => next({ target })) });
+  await world.allowed();
+  world.stopped();
+  assert.deepEqual([world.plans.current().state, world.made.control.now().why], ['paused', 'screen']);
+  world.plans.resume();
+  await world.until(() => world.made.control.now().doing === 'thinking');
+  world.touched();
+  assert.deepEqual([world.plans.current().state, world.made.control.now().why], ['paused', 'user']);
+  world.hear({ text: 'annulla tutto' });
+  await turns();
+  assert.equal(world.plans.current().state, 'stopped');
+  world.touched();
+  world.stopped();
+});
+
+test('the buttons of the frame are its page\'s alone', async (t) => {
+  const world = using(t, { answers: [next({ target: 'Elimina tutto' })] });
+  await world.allowed();
+  const page = { ...appPageEvent(), sender: Object.assign(world.windows[0].webContents, { getType: () => 'window' }) };
+  const ask = (what, event = page) => { world.handlers.get('ask-screen-control')(event, what); return world.plans.current().state; };
+  assert.equal(world.handlers.get('get-screen-control')(page).app, 'Numbers');
+  assert.equal(world.handlers.get('get-screen-control')(appPageEvent()), null);
+  assert.deepEqual([ask('pause', appPageEvent()), ask('pause'), ask('resume')], ['approved', 'paused', 'approved']);
+  await world.until(() => world.made.control.now().why === 'sure');
+  assert.equal(ask('do-it'), 'paused', 'a click this soon was on its way to something else');
+  let asked = 0;
+  await world.until(() => { asked += 1; return asked > 40; });
+  assert.equal(ask('do-it'), 'approved');
+  assert.equal(ask('stop'), 'stopped');
+});
+
+test('the board says before the yes why such a step is the user\'s', async (t) => {
+  for (const [options, why] of [
+    [{ settings: { axiboardUsesScreen: false } }, /turned off/], [{ settings: { workReasoningProvider: 'codex' } }, /^Codex takes a picture only as a file/],
+    [{ settings: { workReasoningProvider: 'local', voiceModel: '' } }, /no local model/], [{ hasHands: false }, /on this system/],
+  ]) {
+    t.mock.timers.reset();
+    t.mock.restoreAll();
+    const world = using(t, options);
+    await world.start();
+    const { whyNoScreen, steps } = world.app.handlers.get('get-voice-board')(appPageEvent()).plan;
+    assert.match(whyNoScreen, why);
+    assert.deepEqual([steps[0].isYours, world.windows], [true, []]);
+    world.plans.stop();
+  }
+});
+
+test('no phone writes in a session that looks at the screen, nor in one of the step that uses it', async (t) => {
+  const world = using(t);
+  world.isOpen.add('looks');
+  t.mock.method(world.app.voice.sessions, 'startedFor', () => [{ sessionId: 's1' }]);
+  const open = () => ['looks', 's1 now', 's1', 'other'].map(id => world.made.isOpenTo(id));
+  assert.deepEqual(open(), [true, false, false, false]);
+  await world.start();
+  if (world.question()) await world.yes();
+  t.mock.method(world.made.control, 'now', () => null);
+  assert.deepEqual(open(), world.isUsed() ? [true, true, false, false] : [true, false, false, false]);
+  assert.ok(world.isUsed());
+});
+
+test('on Windows it asks the system whether the frame is on another desktop', async (t) => {
+  const world = using(t, { platform: 'win32' });
+  await world.allowed();
+  // What answers that is not on this computer: it counts as in sight, as for the sign of the microphone.
+  await world.until(() => world.plans.current().state === 'done');
+  assert.equal(world.acts(), 1);
+});

@@ -638,6 +638,13 @@ contextBridge.exposeInMainWorld('api', {
   voicePlanInSight: (exact, isInSight) => ipcRenderer.invoke('voice-plan-in-sight', exact, isInSight),
   approveVoicePlan: (exact, mode) => ipcRenderer.invoke('approve-voice-plan', exact, mode),
   actOnVoicePlan: (act) => ipcRenderer.invoke('act-on-voice-plan', act),
+  getScreenControl: () => ipcRenderer.invoke('get-screen-control'),
+  onScreenControlChanged: (callback) => {
+    const handler = (_event, now) => callback(now);
+    ipcRenderer.on('screen-control-changed', handler);
+    return () => ipcRenderer.removeListener('screen-control-changed', handler);
+  },
+  askScreenControl: (what) => ipcRenderer.invoke('ask-screen-control', what),
   getVoiceThinkers: () => ipcRenderer.invoke('get-voice-thinkers'),
   onVoiceThinkersChanged: (callback) => {
     const handler = (_event, allowed) => callback(allowed);

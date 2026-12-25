@@ -33,6 +33,7 @@ import type {
   ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
 } from './p3-answers';
 import type { PlanData } from './plan-api';
+import type { ScreenControlApi } from './screen-control-api';
 import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
@@ -138,7 +139,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, InstallationApi, ListeningApi, LocalModelApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi, VoiceApi, VoicePlanApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, InstallationApi, ListeningApi, LocalModelApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, ScreenControlApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi, VoiceApi, VoicePlanApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;

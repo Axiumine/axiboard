@@ -14,7 +14,8 @@ import { neverOf } from './plan-work';
 export interface StepsNow {
   isYours: (plan: PlanView, stepId: string) => boolean;
   noteOf: (key: string) => string;
-  canUseScreen: () => boolean;
+  /** Why the steps that use the screen are the user's; '' when they need not be. */
+  whyNoScreen: () => string;
   /** The sessions of a step that started, by the ids they have now. */
   startedFor: (key: string) => readonly { sessionId: string }[];
   stateOf: (sessionId: string) => string;
@@ -25,21 +26,22 @@ const without = (all: readonly string[], some: readonly string[]): string[] => a
 /** All that the user reads of a step. */
 const saysOf = ({ text, apps, sessions }: PlanStep): string => JSON.stringify([text, apps, sessions.map(({ details }) => details)]);
 
-const noteOn = (plan: PlanView, { apps, sessions }: PlanStep): string => {
-  if (plan.mode === 'do-it' && apps.length) return `${neverOf(apps).length ? 'Axiboard never uses this app' : 'Axiboard cannot use the screen yet'}. Do this one yourself, then press Done.`;
+const noteOn = (plan: PlanView, { apps, sessions }: PlanStep, whyNoScreen: string): string => {
+  if (plan.mode === 'do-it' && apps.length) return `${neverOf(apps).length ? 'Axiboard never uses this app.' : whyNoScreen} Do this one yourself, then press Done.`;
   return plan.mode === 'do-it' && !sessions.length ? 'This one is yours. Press Done when it is done.' : '';
 };
 
 export function boardPlan(plan: PlanView, before: PlanContent | null, now: StepsNow): VoicePlan {
   const { content } = plan;
   const had = before?.steps.map(saysOf);
+  const whyNoScreen = now.whyNoScreen();
   const stepOf = (step: PlanStep, at: number): VoicePlanStep => {
     const { key, state } = present(plan.steps[at], 'the state of a step');
     const isYours = now.isYours(plan, step.id);
     const started = now.startedFor(key);
     return {
       id: step.id, text: step.text, marks: step.marks, apps: step.apps, never: neverOf(step.apps), state, isYours, isNew: had !== undefined && !had.includes(saysOf(step)),
-      note: now.noteOf(key) || (isYours ? noteOn(plan, step) : ''),
+      note: now.noteOf(key) || (isYours ? noteOn(plan, step, whyNoScreen) : ''),
       sessions: step.sessions.map(({ details }, index) => {
         const sessionId = started[index]?.sessionId ?? null;
         return { details, sessionId, state: sessionId && now.stateOf(sessionId) };
@@ -49,7 +51,7 @@ export function boardPlan(plan: PlanView, before: PlanContent | null, now: Steps
   const { id, revision, hash, state, mode, answers, expiresAt } = plan;
   const texts = content.steps.map(({ text }) => text);
   return {
-    id, revision, hash, state, mode, answers, expiresAt, canUseScreen: now.canUseScreen(), goal: content.goal, steps: content.steps.map(stepOf),
+    id, revision, hash, state, mode, answers, expiresAt, whyNoScreen, goal: content.goal, steps: content.steps.map(stepOf),
     risks: content.risks, touches: content.touches, alternatives: content.alternatives, questions: content.questions,
     added: before ? without(sentences(content), sentences(before)) : [], gone: before ? without(before.steps.map(({ text }) => text), texts) : [],
   };

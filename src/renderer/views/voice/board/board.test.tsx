@@ -19,7 +19,7 @@ const CODEX = { provider: 'codex', label: 'Codex', model: 'm', effort: 'high' };
 const EXACT = { id: 'p', revision: 1, hash: 'h1' };
 const step = (id: number, more: Partial<VoicePlanStep> = {}): VoicePlanStep => ({ id: `step-${id}`, text: `Step ${id}`, marks: [], apps: [], never: [], state: 'waiting', isYours: false, isNew: false, note: '', sessions: [], ...more });
 const plan = (more: Partial<VoicePlan> = {}): VoicePlan => ({
-  id: 'p', revision: 1, hash: 'h1', state: 'proposed', mode: null, answers: 'voice-or-click', expiresAt: Date.now() + 30 * 60_000, canUseScreen: false, goal: 'The goal', steps: [step(1), step(2)],
+  id: 'p', revision: 1, hash: 'h1', state: 'proposed', mode: null, answers: 'voice-or-click', expiresAt: Date.now() + 30 * 60_000, whyNoScreen: 'It is turned off.', goal: 'The goal', steps: [step(1), step(2)],
   risks: [], touches: [], alternatives: [], questions: [], added: [], gone: [], ...more,
 });
 const board = (more: Partial<VoiceBoard> = {}): VoiceBoard => ({ request: 'The task', thinking: null, by: LOCAL, sent: [], problem: null, isInOtherLanguage: false, others: [{ provider: 'claude', label: 'Claude Code' }], plan: plan(), explanation: null, ...more });
@@ -201,8 +201,8 @@ test('a long plan is in sight for a yes only once its end was read, and says so 
 
 test('how it is approved: with a click alone when a step may not come back, and not while it is written again', async () => {
   await show(board({ plan: plan({ answers: 'click', steps: [step(1, { apps: ['Figma'] })] }) }));
-  expect(texts('.confirm-note')[0]).toMatch(/^A step may not come back: only a click approves this one\. The steps that use the screen are yours for now/);
-  await tell(board({ plan: plan({ canUseScreen: true, steps: [step(1, { apps: ['Figma'] })] }) }));
+  expect(texts('.confirm-note')[0]).toMatch(/^A step may not come back: only a click approves this one\. The steps that use the screen are yours\. It is turned off\./);
+  await tell(board({ plan: plan({ whyNoScreen: '', steps: [step(1, { apps: ['Figma'] })] }) }));
   expect(texts('.confirm-note')).toEqual(['Say “do it”, “guide me” or “no”, or click. It waits 30 min more.']);
   await tell(board({ thinking: { by: LOCAL, at: 'change', since: Date.now(), asks: false } }));
   await pass(1000);

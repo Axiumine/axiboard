@@ -31,7 +31,7 @@ function How({ plan, unread }: Readonly<{ plan: VoicePlan; unread: boolean }>): 
   return (
     <p className="confirm-note">
       {plan.answers === 'click' ? 'A step may not come back: only a click approves this one.' : 'Say “do it”, “guide me” or “no”, or click.'}
-      {usesScreen(plan) && !plan.canUseScreen ? ' The steps that use the screen are yours for now: Axiboard cannot do them yet.' : ''}
+      {usesScreen(plan) && plan.whyNoScreen ? ` The steps that use the screen are yours. ${plan.whyNoScreen}` : ''}
       <span role="timer">{` It waits ${left} min more.`}</span>
     </p>
   );

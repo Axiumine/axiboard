@@ -19,11 +19,21 @@ export interface PlanWorkDeps {
   plans: PlanProposals;
   sessions: Pick<VoiceSessions, 'startThoseOf'>;
   live: Pick<SessionControl['shared']['live'], 'waitFor'>;
-  /** What uses the screen for a step, when it can: '' once it is done, or why it is not. */
-  screen?: { isReady: () => boolean; carryOut: (step: ApprovedStep, signal: AbortSignal) => Promise<string> };
   /** A step has something new to say of itself. */
   changed: () => void;
   log: { error(...args: unknown[]): void };
+}
+
+/** What uses the screen for a step (screen-control/control.ts). */
+export interface ScreenWork {
+  /** Why it cannot now; '' when it can. */
+  whyNot(): string;
+  /** '' once the step is done, or why it is not. It is not told of a pause, but goes on after one. */
+  carryOut(step: ApprovedStep, signal: AbortSignal): Promise<string>;
+  /** What left the computer for a step, for the user to read; '' for nothing. */
+  whatLeft(key: string): string;
+  /** The plan changed: it was paused, or goes on. */
+  follow(): void;
 }
 
 const HOUR = 3600;
@@ -54,9 +64,15 @@ export class PlanWork {
   #ending = new AbortController();
   /** The step to do now, and since when it is that. */
   #front: { key: string | null; since: number } = { key: null, since: 0 };
+  #screen: ScreenWork | null = null;
 
   constructor(deps: PlanWorkDeps) {
     this.#deps = deps;
+  }
+
+  /** What uses the screen is made after this; null when nothing does any more. */
+  useScreen(screen: ScreenWork | null): void {
+    this.#screen = screen;
   }
 
   /** The plan changed: the step to do now begins, or what followed one that was stopped ends. */
@@ -66,6 +82,7 @@ export class PlanWork {
     this.#noteFront(step?.key ?? null);
     // One that failed begins again when the user says so.
     if (step && !step.isYours && (step.state === 'waiting' || step.state === 'stopped')) this.#begin(plan, step);
+    this.#screen?.follow();
   }
 
   #noteFront(key: string | null): void {
@@ -78,13 +95,13 @@ export class PlanWork {
     return step?.id === stepId && step.isYours;
   }
 
-  /** Whether a step may use the screen here, and not only the user. */
-  canUseScreen(): boolean {
-    return this.#deps.screen?.isReady() ?? false;
+  /** Why the steps that use the screen are the user's; '' when they need not be. */
+  whyNoScreen(): string {
+    return this.#screen?.whyNot() ?? NO_SCREEN;
   }
 
   noteOf(key: string): string {
-    return this.#notes.get(key) ?? '';
+    return [this.#notes.get(key), this.#screen?.whatLeft(key)].filter(Boolean).join(' ');
   }
 
   /** The user did this step of the text they see, or says it is done after all. Not one that is behind already, or whose turn has not come. */
@@ -125,7 +142,7 @@ export class PlanWork {
     // With all of them done it is no longer approved, but done.
     const at = plan.steps.findIndex(({ state }) => state !== 'done');
     const step = present(plan.content.steps[at], 'a step of the plan');
-    return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || (step.apps.length ? !this.canUseScreen() || neverOf(step.apps).length > 0 : !step.sessions.length) };
+    return { ...present(plan.steps[at], 'the state of a step'), isYours: plan.mode === 'guide' || (step.apps.length ? this.whyNoScreen() !== '' || neverOf(step.apps).length > 0 : !step.sessions.length) };
   }
 
   #begin(plan: PlanView, { id, key }: { id: string; key: string }): void {
@@ -154,7 +171,8 @@ export class PlanWork {
       const ended = await Promise.all(started.map(session => this.#untilItEnds(session, signal)));
       if (!ended.every(state => state === 'idle')) return { outcome: 'failed', why: ENDED };
       const why = step.step.apps.length && !signal.aborted ? await this.#onScreen(step, signal) : '';
-      return why ? this.#notDone(step, why) : { outcome: 'done', why };
+      // It waits for the end of a pause by itself: what it says is over is over, also in one.
+      return { outcome: why ? 'failed' : 'done', why };
     } catch (err) {
       return this.#notDone(step, this.#wordsOf(err));
     }
@@ -166,7 +184,7 @@ export class PlanWork {
   }
 
   #onScreen(step: ApprovedStep, signal: AbortSignal): Promise<string> {
-    return this.#deps.screen?.carryOut(step, signal) ?? Promise.resolve(NO_SCREEN);
+    return this.#screen?.carryOut(step, signal) ?? Promise.resolve(NO_SCREEN);
   }
 
   /** How a session ended its work. One that waits for the user has not. */

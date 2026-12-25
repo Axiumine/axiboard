@@ -1,0 +1,108 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The frame that says what Axiboard does with the mouse and the keyboard, and its buttons.
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { beforeEach, expect, test, vi } from 'vitest';
+import type { ControlAsk, ControlNow } from '../../../common/ipc/screen-control-api';
+import { partly } from '../../../../testing/stand-in';
+import { ControlFrame, questionOf, saysOf, timeOf } from './ControlFrame';
+import { installControlFrame } from './island';
+
+const NOW: ControlNow = { app: 'Numbers', place: 2, text: 'Write the total', doing: 'looking', why: null, act: null, asks: null, leftMs: 754_200, sent: null };
+type Listener = (now: ControlNow | null) => void;
+
+const nobody: Listener = () => {};
+const api = { first: vi.fn<() => Promise<ControlNow | null>>(), ask: vi.fn<(what: ControlAsk) => Promise<void>>(() => Promise.resolve()), tell: nobody };
+
+beforeEach(() => {
+  api.first.mockReset().mockResolvedValue(null);
+  api.ask.mockClear();
+  window.api = partly<typeof window.api>({ getScreenControl: api.first, askScreenControl: api.ask, onScreenControlChanged: (listener: Listener) => { api.tell = listener; return () => {}; } });
+});
+
+const afterwards = (run: () => void) => act(async () => { run(); await Promise.resolve(); });
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+
+test('it says the app, the step, what it does and the time that is left', async () => {
+  api.first.mockResolvedValue(NOW);
+  await afterwards(() => { render(<ControlFrame />); });
+  expect(screen.getByText('Axiboard is using Numbers')).toBeTruthy();
+  expect(screen.getByText('Step 2: Write the total')).toBeTruthy();
+  expect(screen.getByText('12:35')).toBeTruthy();
+  expect(screen.getByRole('status').textContent).toBe('Looks at the window.');
+  expect(document.querySelector('.screen-control-sent')).toBeNull();
+  await afterwards(() => { api.tell({ ...NOW, doing: 'acting', act: { name: 'click', target: 'Save' }, sent: { to: 'Claude Code', pictures: 3 } }); });
+  expect(screen.getByRole('status').textContent).toBe('Clicks what it reads as “Save”.');
+  expect(screen.getByText('3 pictures of the window went to Claude Code.')).toBeTruthy();
+  await afterwards(() => { api.tell({ ...NOW, leftMs: null, sent: { to: 'Claude Code', pictures: 1 } }); });
+  expect(screen.getByText('1 picture of the window went to Claude Code.')).toBeTruthy();
+  expect(screen.queryByTitle('Time left')).toBeNull();
+  await afterwards(() => { api.tell({ ...NOW, sent: { to: 'Claude Code', pictures: 0 } }); });
+  expect(document.querySelector('.screen-control-sent')).toBeNull();
+  await afterwards(() => { api.tell(null); });
+  expect(document.querySelector('.screen-control')).toBeNull();
+});
+
+test('each thing it can be at has its words, and a pause says why', () => {
+  const words = (more: Partial<ControlNow>) => saysOf({ ...NOW, ...more });
+  expect([words({ doing: 'asking' }), words({ doing: 'thinking' }), words({ doing: 'waiting' })]).toEqual(['Waits for your answer in Axiboard.', 'Thinks about what comes next.', 'Waits for the mouse and the keyboard to be still.']);
+  expect([words({ doing: 'acting' }), words({ doing: 'acting', act: { name: 'type', target: 'the cell B2' } })]).toEqual(['', 'Types in what it reads as “the cell B2”.']);
+  expect(words({ doing: 'paused' })).toBe('Paused.');
+  expect([words({ doing: 'paused', why: 'user' }), words({ doing: 'paused', why: 'caps' })]).toEqual(['Paused: the mouse or the keyboard was touched.', 'Paused: Caps Lock is on. Turn it off, then resume.']);
+  expect([timeOf(900_000), timeOf(59_001), timeOf(1000), timeOf(0)]).toEqual(['15:00', '1:00', '0:01', '0:00']);
+});
+
+test('the three buttons keep their places, so that reaching for Pause never lands on Resume', async () => {
+  api.first.mockResolvedValue(NOW);
+  await afterwards(() => { render(<ControlFrame />); });
+  const names = () => screen.getAllByRole('button').map(({ textContent }) => textContent);
+  expect(names()).toEqual(['Pause', 'Resume', 'Stop']);
+  expect([button('Pause').disabled, button('Resume').disabled]).toEqual([false, true]);
+  fireEvent.click(button('Pause'));
+  fireEvent.click(button('Resume'));
+  await afterwards(() => { api.tell({ ...NOW, doing: 'paused', why: 'user' }); });
+  expect(screen.getByText('Axiboard has paused in Numbers')).toBeTruthy();
+  expect(names()).toEqual(['Pause', 'Resume', 'Stop']);
+  expect([button('Pause').disabled, button('Resume').disabled]).toEqual([true, false]);
+  fireEvent.click(button('Resume'));
+  fireEvent.click(button('Stop'));
+  expect(api.ask.mock.calls).toEqual([['pause'], ['resume'], ['stop']]);
+});
+
+test('it asks about what may not come back, by the name the system gives it, or says that it only reads one', async () => {
+  api.first.mockResolvedValue({ ...NOW, doing: 'paused', why: 'sure', asks: { name: 'click', target: 'Invia', isCalled: 'Invia', keys: '' } });
+  await afterwards(() => { render(<ControlFrame />); });
+  expect(screen.getByRole('alert').textContent).toBe('About to click “Invia”. Do it?Do it');
+  expect(screen.queryByRole('status')).toBeNull();
+  fireEvent.click(button('Do it'));
+  // Going on is a no to it, and the button says so.
+  fireEvent.click(button('Skip it'));
+  expect(api.ask.mock.calls).toEqual([['do-it'], ['resume']]);
+  expect(questionOf({ name: 'click', target: 'OK', isCalled: 'Elimina tutto', keys: '' })).toBe('About to click “Elimina tutto”, which it reads as “OK”. Do it?');
+  expect(questionOf({ name: 'keys', target: 'Send', isCalled: '', keys: 'enter' })).toBe('About to press enter in what it reads as “Send”. Do it?');
+});
+
+test('before the user\'s yes it does not say that it is using anything', async () => {
+  api.first.mockResolvedValue({ ...NOW, doing: 'asking', act: null, leftMs: null });
+  await afterwards(() => { render(<ControlFrame />); });
+  expect(screen.getByText('Axiboard asks to use Numbers')).toBeTruthy();
+});
+
+test('what it was told while it asked is newer than the answer', async () => {
+  let answer: Listener = nobody;
+  api.first.mockImplementation(() => new Promise((resolve) => { answer = resolve; }));
+  render(<ControlFrame />);
+  await afterwards(() => { api.tell({ ...NOW, app: 'Notes' }); });
+  await afterwards(() => { answer(NOW); });
+  expect(screen.getByText('Axiboard is using Notes')).toBeTruthy();
+});
+
+test('its page draws it where it has a place for it', async () => {
+  api.first.mockResolvedValue(NOW);
+  cleanup();
+  installControlFrame();
+  expect(api.first).not.toHaveBeenCalled();
+  document.body.innerHTML = '<div id="screen-control"></div>';
+  await act(async () => { installControlFrame(); await new Promise((go) => { setTimeout(go, 0); }); });
+  expect(document.querySelector('.screen-control')).not.toBeNull();
+});

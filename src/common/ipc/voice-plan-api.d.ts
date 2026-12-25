@@ -32,8 +32,8 @@ export interface VoicePlan {
   mode: VoicePlanMode | null;
   answers: Answers;
   expiresAt: number;
-  /** The app can do the steps that use the screen: they are the user's otherwise, as those with an app in `never` always are. */
-  canUseScreen: boolean;
+  /** Why the steps that use the screen are the user's, as those with an app in `never` always are; '' when the app can do the others. */
+  whyNoScreen: string;
   goal: string;
   steps: readonly VoicePlanStep[];
   risks: readonly string[];

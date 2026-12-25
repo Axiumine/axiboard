@@ -13,6 +13,7 @@ import { GITLAB_TABLE } from './api-table-gitlab';
 import { LISTENING_TABLE } from './api-table-listening';
 import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
 import { OVERVIEW_TABLE } from './api-table-overview';
+import { SCREEN_CONTROL_TABLE } from './api-table-screen-control';
 import { SESSIONS_TABLE } from './api-table-sessions';
 import { VOICE_TABLE } from './api-table-voice';
 import { VOICE_PLAN_TABLE } from './api-table-voice-plan';
@@ -483,6 +484,7 @@ export const API_TABLE = {
   ...VOICE_TABLE,
   ...VOICE_PLAN_TABLE,
   ...LISTENING_TABLE,
+  ...SCREEN_CONTROL_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

@@ -1,0 +1,166 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The mouse and the keyboard for a step of an approved plan: whether they can
+// be used here, one step at a time, what stops them, and what there is to say
+// of it. A pause of the control is a pause of the plan: it has one state, for
+// the board, for the frame, for what is said and for a paired phone.
+
+import { providerLabel, type WorkChoice } from '../../../shared/src/settings-work';
+import type { ControlNow, ControlPause } from '../../common/ipc/screen-control-api';
+import type { Hands } from '../hands/hands';
+import type { ApprovedStep, PlanProposals } from '../manage/plan-proposals';
+import type { ScreenWork } from '../reasoning/plan-work';
+import { CANCELLED, Refusal, refuse } from '../session-control-messages';
+import { Caution } from './caution';
+import { overAfter } from './limits';
+import { StepRun, type RunDeps } from './step-run';
+
+export interface StepControlDeps extends Omit<RunDeps, 'hands' | 'plans' | 'pause'> {
+  plans: RunDeps['plans'] & Pick<PlanProposals, 'pause' | 'resume'>;
+  /** Null where nothing can move the mouse. */
+  hands: Hands | null;
+  /** Who thinks, as the user chose. */
+  who: () => WorkChoice;
+  /** How long a yes holds here. */
+  minutes: () => Promise<number>;
+  /** One begins or is over. */
+  running: () => void;
+}
+
+const OFF = 'Using the mouse and the keyboard is turned off. You can turn it on in Settings › Features › Screen.';
+const NO_HANDS = 'Axiboard cannot use the mouse and the keyboard on this system.';
+const NO_MODEL = 'There is no local model to look at the window. Choose one in Settings › Voice, or let Claude Code do it, in Settings › Agents.';
+const BUSY = 'Another step uses the mouse and the keyboard. Press Try again once it is over.';
+const AGAIN = 'the person had it stop there, and may have done something themselves since: look before anything else';
+const onDisk = (provider: string): string => `${providerLabel(provider)} takes a picture only as a file, and what your screen shows is never written to the disk. For steps that use the screen choose Claude Code or the local model, in Settings › Agents.`;
+/** Those that take a picture without a file. */
+const TAKE_PICTURES = new Set(['local', 'claude']);
+/** How often the time and the frame are looked at. */
+const WATCH_MS = 500;
+
+/** Ends with the time, or with the user's stop, whatever does not answer meanwhile. */
+const endOf = (ends: AbortSignal, over: AbortSignal, minutes: number): Promise<string> => new Promise((end, fail) => {
+  over.addEventListener('abort', () => { end(overAfter(minutes)); }, { once: true });
+  ends.addEventListener('abort', () => { fail(new Refusal(CANCELLED)); }, { once: true });
+});
+
+export class StepControl implements ScreenWork {
+  readonly #deps: StepControlDeps;
+  #run: StepRun | null = null;
+  #why: ControlPause | null = null;
+  #isLooking = false;
+  /** What the last step has done, for when it is tried again. */
+  #done: { key: string; caution: Caution } | null = null;
+  /** The pictures that left the computer, by the key of their step and by whom they went to. */
+  readonly #left = new Map<string, Map<string, number>>();
+
+  constructor(deps: StepControlDeps) {
+    this.#deps = deps;
+  }
+
+  /** Why a step cannot use the screen now, for the user to know before they say yes; '' when it can. */
+  whyNot(): string {
+    const { hands, isOn, who } = this.#deps;
+    if (!hands) return NO_HANDS;
+    if (!isOn()) return OFF;
+    const { provider, model } = who();
+    if (provider === 'local' && !model) return NO_MODEL;
+    return TAKE_PICTURES.has(provider) ? '' : onDisk(provider);
+  }
+
+  async carryOut(step: ApprovedStep, ends: AbortSignal): Promise<string> {
+    const { hands, who, changed, running } = this.#deps;
+    const minutes = await this.#deps.minutes();
+    if (ends.aborted) refuse(CANCELLED);
+    const why = this.#run ? BUSY : this.whyNot();
+    if (why || !hands) return why;
+    const over = new AbortController();
+    const run = new StepRun({ ...this.#deps, hands, pause: (paused) => { this.pause(paused); } }, { step, who: who(), ends: AbortSignal.any([ends, over.signal]), caution: this.#cautionFor(step.key), minutes });
+    this.#run = run;
+    // It may have been paused meanwhile.
+    this.#why = this.#deps.plans.mayGoOn(step) ? null : 'asked';
+    running();
+    const watch = setInterval(() => { void this.#look(run, over); }, WATCH_MS);
+    try {
+      return await Promise.race([endOf(ends, over.signal, minutes), run.carryOut()]);
+    } finally {
+      clearInterval(watch);
+      run.letGo();
+      this.#run = null;
+      this.#count(run);
+      running();
+      changed();
+    }
+  }
+
+  /** How many pictures left the computer for a step, and to whom: '' for none. */
+  whatLeft(key: string): string {
+    return [...this.#left.get(key) ?? []].map(([to, count]) => `${count} ${count === 1 ? 'picture' : 'pictures'} of the window went to ${to}.`).join(' ');
+  }
+
+  #count({ step: { key }, who: { provider }, pictures }: StepRun): void {
+    if (!pictures) return;
+    const left = this.#left.get(key) ?? new Map<string, number>();
+    const to = providerLabel(provider);
+    this.#left.set(key, left.set(to, (left.get(to) ?? 0) + pictures));
+  }
+
+  /** The plan changed: it was paused, or goes on. */
+  follow(): void {
+    const run = this.#run;
+    if (!run) return;
+    if (this.#deps.plans.mayGoOn(run.step)) this.#why = null;
+    else this.#why ??= 'asked';
+    run.follow();
+    this.#deps.changed();
+  }
+
+  /** Nothing is done until the user says to go on. */
+  pause(why: ControlPause): void {
+    if (!this.#run || this.#why) return;
+    this.#why = why;
+    this.#deps.plans.pause();
+  }
+
+  /** The user's click on what it asks about. */
+  doIt(): void {
+    if (this.#why === 'sure' && this.#run?.sayYes()) this.#deps.plans.resume();
+  }
+
+  /** Somebody is at the mouse or the keyboard. */
+  touched(): void {
+    this.#run?.touched();
+  }
+
+  now(): ControlNow | null {
+    const run = this.#run;
+    if (!run) return null;
+    const { step: { place, step }, app, doing, act, asks, leftMs, pictures, who } = run;
+    return {
+      app, place, text: step.text, doing: this.#why ? 'paused' : doing, why: this.#why, act, asks: this.#why === 'sure' ? asks : null, leftMs,
+      sent: who.provider === 'local' ? null : { to: providerLabel(who.provider), pictures },
+    };
+  }
+
+  /** The key of the step that uses the screen now; null when none does. */
+  get key(): string | null {
+    return this.#run?.step.key ?? null;
+  }
+
+  #cautionFor(key: string): Caution {
+    if (this.#done?.key === key) this.#done.caution.note('a new try', AGAIN);
+    else this.#done = { key, caution: new Caution() };
+    return this.#done.caution;
+  }
+
+  /** The time, and whether the user still sees the frame: as long as the hands are at the mouse, and not in the middle of an act, which they end first. */
+  async #look(run: StepRun, over: AbortController): Promise<void> {
+    if (run.leftMs === 0) over.abort();
+    this.#deps.changed();
+    if (this.#isLooking || !run.isHolding || run.doing === 'acting') return;
+    this.#isLooking = true;
+    const isSeen = await this.#deps.sign.isSeen().catch(() => false);
+    this.#isLooking = false;
+    if (!isSeen && this.#run === run) this.pause('unseen');
+  }
+}

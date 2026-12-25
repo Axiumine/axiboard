@@ -14,7 +14,7 @@ export const KINDS = ['reads', 'adds', 'deletes', 'moves', 'overwrites', 'publis
 export type Kind = typeof KINDS[number];
 export type StepRisk = Lasting | 'unsure';
 
-const LASTING: readonly Lasting[] = ['deletes', 'moves', 'overwrites', 'publishes'];
+export const LASTING: readonly Lasting[] = ['deletes', 'moves', 'overwrites', 'publishes'];
 
 /** What to mark a step with: what was said of it, and what its words say. */
 export function risksOf(said: readonly Kind[], texts: readonly string[]): StepRisk[] {

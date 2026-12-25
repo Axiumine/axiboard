@@ -1,0 +1,119 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
+// The mouse and the keyboard for the steps of the voice's plans, put together
+// with the app: the eyes and the hands of this system (screen-wiring.ts), who
+// thinks, the frame that shows it, and all that pauses it: the user at the
+// mouse, a word, a click, the stop keys, the lock and the sleep.
+
+import { setTimeout as delay } from 'node:timers/promises';
+import { present } from '../../common/present';
+import { fieldsOf } from '../../common/unknown-values';
+import type { IpcMainLike } from '../ipc/handler-types';
+import { registerScreenControl } from '../ipc/screen-control';
+import { cloakReader } from '../listening/cloaked';
+import type { HeardMeanwhile } from '../listening/name-watch';
+import type { Confirmations } from '../manage/confirmations';
+import { SHORT_MINUTES } from '../screen/consents';
+import { StepControl } from '../screen-control/control';
+import { FrameWindow, type FrameWindowDeps } from '../screen-control/frame-window';
+import { CONTROL_MINUTES } from '../screen-control/limits';
+import { allowControl } from '../screen-control/question';
+import { controlIn } from '../voice/vocabulary';
+import { plain } from '../voice/words';
+import type { ScreenOfApp } from './screen-wiring';
+import type { Voice } from './voice-wiring';
+
+export interface ScreenControlDeps extends Pick<FrameWindowDeps, 'app' | 'BrowserWindow' | 'appPaths' | 'platform'> {
+  /** Electron's. */
+  display: FrameWindowDeps['screen'];
+  ipcMain: Pick<IpcMainLike, 'handle'>;
+  screen: ScreenOfApp;
+  voice: Pick<Voice, 'plans' | 'changes' | 'sessions'> & { board: Pick<Voice['board'], 'work' | 'thinker' | 'chosen'>; listening: Pick<Voice['listening'], 'during' | 'onChange'> };
+  confirmations: () => Pick<Confirmations, 'request'>;
+  /** The id that a session has now. */
+  currentId: (sessionId: string) => string;
+  /** The saved settings of the app. */
+  getSettings: () => unknown;
+  log: FrameWindowDeps['log'];
+}
+
+export interface ScreenControlOfApp {
+  control: StepControl;
+  /** Whether a session, by the id it has now, may see something of the screen or is of the step that uses it: no phone writes in it meanwhile. */
+  isOpenTo: (sessionId: string) => boolean;
+}
+
+/** "Riprendi", as an engine writes it now and then. Only after the name, which nobody says by chance. */
+const RESUMES = new Set(['riprende', 'reprende', 'reprendi']);
+
+/** What is said while it uses the screen: anyone's stop and pause count, and to go on takes the name. */
+function decisionIn({ text, isCalled }: HeardMeanwhile): 'stop' | 'pause' | 'resume' | null {
+  const kind = controlIn(text)?.kind;
+  if (kind === 'stop' || kind === 'cancel') return 'stop';
+  if (kind === 'pause') return kind;
+  return isCalled && (kind === 'resume' || RESUMES.has(plain(text))) ? 'resume' : null;
+}
+
+/** What the microphone is open for while the user lets it use the screen: those words, and nothing else. */
+class Ears {
+  readonly #listening: ScreenControlDeps['voice']['listening'];
+  readonly #hear: (said: HeardMeanwhile) => void;
+  #end: (() => void) | null = null;
+  canHear = false;
+
+  constructor(listening: ScreenControlDeps['voice']['listening'], hear: (said: HeardMeanwhile) => void) {
+    this.#listening = listening;
+    this.#hear = hear;
+    listening.onChange(({ state: { mode, isHearing, problem } }) => { this.canHear = mode === 'always' && isHearing && problem === null; });
+  }
+
+  open(): void {
+    this.#end ??= this.#listening.during(this.#hear);
+  }
+
+  close(): void {
+    this.#end?.();
+    this.#end = null;
+  }
+}
+
+export function createScreenControl(deps: ScreenControlDeps): ScreenControlOfApp {
+  const { voice: { plans, changes, sessions, board, listening }, screen, display, platform, ipcMain, confirmations, currentId, getSettings, log } = deps;
+  const hands = screen.hands({ touched: () => { control.touched(); } });
+  const frame = new FrameWindow({
+    ...deps, screen: display, under: at => present(hands, 'the hands').under(at),
+    // eslint-disable-next-line @typescript-eslint/no-require-imports -- a native library only Windows needs, and only once it uses the screen
+    isCloaked: platform === 'win32' ? cloakReader(() => require('koffi') as typeof import('koffi'), log) : () => false,
+  });
+  const decide = { pause: () => { control.pause('asked'); }, resume: () => plans.resume(), stop: () => plans.stop(), 'do-it': () => { control.doIt(); } };
+  const ears = new Ears(listening, (said) => {
+    const decision = decisionIn(said);
+    if (decision) decide[decision]();
+  });
+  const stops = (): string => {
+    const keys = screen.stopKeys();
+    const press = keys ? `, press ${keys}` : '';
+    return `Touch the mouse or the keyboard${press}${ears.canHear ? ', say “stop” or “pause”' : ''}, or click in the frame that shows what it does.`;
+  };
+  const control = new StepControl({
+    plans, sights: screen.looks, hands, sign: frame, thinker: board.thinker, who: board.chosen,
+    allow: (asked, signal) => allowControl(confirmations(), { ...asked, stops: stops() }, signal),
+    isOn: () => fieldsOf(getSettings()).axiboardUsesScreen === true,
+    minutes: async () => (await screen.canTellLock() ? CONTROL_MINUTES : SHORT_MINUTES),
+    record: (step, done) => { changes.onScreen(step, done); },
+    changed: () => { frame.show(control.now()); },
+    allowed: () => { ears.open(); },
+    running: () => {
+      followKeys();
+      if (control.key === null) ears.close();
+    },
+    clock: { steady: () => performance.now(), wall: () => Date.now() },
+    sleep: (ms, signal) => delay(ms, undefined, { signal }),
+  });
+  const followKeys = screen.holdKeysWhile(() => control.key !== null);
+  screen.onStop(() => { control.pause('screen'); });
+  registerScreenControl(ipcMain, { isFrame: page => frame.isPage(page), now: () => control.now(), ask: decide });
+  board.work.useScreen(control);
+  const isOfItsStep = (id: string): boolean => control.key !== null && sessions.startedFor(control.key).some(({ sessionId }) => currentId(sessionId) === id);
+  return { control, isOpenTo: id => screen.isOpenTo(id) || isOfItsStep(id) };
+}

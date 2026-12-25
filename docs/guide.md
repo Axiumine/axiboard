@@ -1200,7 +1200,7 @@ A step of an approved plan that names an app can be done for you: Axiboard looks
 - Only the apps the step names, by their whole name, for 15 minutes; a pause does not stop that time. It is 3 minutes on a Linux that cannot tell Axiboard whether the screen is locked. Another app, or another step, goes back to the board.
 - At most 40 acts, and never the same one more than three times in a row.
 - A step marked as one that may not come back asks for a click as it begins, also in a plan you approved.
-- In a step that is not marked, a button or a key that seems to delete, move, overwrite, send or accept something **waits for your click**: the frame says "About to click “Send”. Do it?", and that yes is for that act alone. A drag always asks. The words it knows are in Italian and in English, and it goes by the name the system gives the button, where there is one, and by what the model reads: **a button with a name it does not know is not recognised**.
+- In a step that is not marked, a button or a key that seems to delete, move, overwrite, send or accept something **waits for your click**: the frame says "About to click “Send”. Do it?". **Do it** is a yes to that act alone, and **Skip it**, or "Axiboard, resume", goes on without it. A drag always asks. The words it knows are in Italian and in English, and it goes by the name the system gives the button, where there is one, and by what the model reads: **a button with a name it does not know is not recognised**.
 - It pastes only what it copied itself right before, in the same app: never what you had copied.
 - A field for a password stops the step, where the system says that it is one.
 

@@ -19,12 +19,12 @@ const withSessions = (...prompts) => step({ sessions: prompts.map(prompt => ({ p
 
 /** A plan in the hands of PlanWork. `end(id, state)` ends the work of a session; `refuses` is thrown by the next start. */
 function working(...steps) {
-  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], isScreenReady: false, hasScreen: true, onScreen: [], screen: '', beforeScreenEnds: () => {}, holdsAfter: 0, release: () => {} };
+  const world = { startedFor: [], waits: new Map(), refuses: null, told: 0, errors: [], whyNoScreen: 'It is turned off.', left: '', followed: 0, onScreen: [], screen: '', beforeScreenEnds: () => {}, holdsAfter: 0, release: () => {} };
   const ofStep = new Map();
   const plans = new PlanProposals({ changed: plan => work.follow(plan) });
-  const screen = { isReady: () => world.isScreenReady, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); world.beforeScreenEnds(); return world.screen; } };
+  const screen = { whyNot: () => world.whyNoScreen, whatLeft: () => world.left, follow: () => { world.followed++; }, carryOut: async (approved, signal) => { world.onScreen.push([approved.step.text, signal.aborted]); world.beforeScreenEnds(); return world.screen; } };
   const work = new PlanWork({
-    plans, get screen() { return world.hasScreen ? screen : undefined; }, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
+    plans, changed: () => { world.told++; }, log: { error: (...args) => world.errors.push(args) },
     sessions: {
       startThoseOf: async (approved) => {
         plans.check(approved);
@@ -50,6 +50,7 @@ function working(...steps) {
       }),
     },
   });
+  work.useScreen(screen);
   const plan = plans.propose(contentOf(...steps), 'click');
   const approve = (mode = 'do-it') => { const now = plans.current(); plans.inSight(now, 1, true); assert.equal(plans.approve(now, mode), 'approved'); return settled(); };
   const states = () => plans.current().steps.map(({ state }) => state);
@@ -155,12 +156,15 @@ test('a step taken out while one is at work: after the new yes it goes on with t
 
 test('where the app can use the screen, such a step is its own: after its sessions, and with why it was not done', async () => {
   const world = working(step({ text: 'disegna', apps: ['Figma'], sessions: [{ project: 'App', prompt: 'a' }] }), step({ text: 'apri', apps: ['Figma'] }));
-  world.isScreenReady = true;
+  world.whyNoScreen = '';
   await world.approve();
-  assert.deepEqual([world.work.canUseScreen(), world.onScreen, world.states()], [true, [], ['running', 'waiting']]);
+  assert.deepEqual([world.work.whyNoScreen(), world.onScreen, world.states()], ['', [], ['running', 'waiting']]);
+  assert.ok(world.followed > 0);
   world.screen = 'The app was closed.';
   await world.end('a', 'idle');
   assert.deepEqual([world.onScreen, world.states(), world.note()], [[['disegna', false]], ['failed', 'waiting'], 'The app was closed.']);
+  world.left = '2 pictures of the window went to Claude Code.';
+  assert.equal(world.note(), 'The app was closed. 2 pictures of the window went to Claude Code.');
   world.screen = '';
   world.work.tryAgain();
   await settled();
@@ -168,9 +172,18 @@ test('where the app can use the screen, such a step is its own: after its sessio
   assert.deepEqual([world.onScreen.length, world.plans.current().state], [3, 'done']);
 });
 
+test('what a step on the screen ends with while the plan is paused stays: its time may be over', async () => {
+  const world = working(step({ text: 'apri', apps: ['Figma'] }));
+  world.whyNoScreen = '';
+  world.screen = 'Its time is over.';
+  world.beforeScreenEnds = () => { world.plans.pause(); };
+  await world.approve();
+  assert.deepEqual([world.states(), world.note(), world.plans.current().state], [['failed'], 'Its time is over.', 'paused']);
+});
+
 test('an app that is never used leaves its step to the user, also where the app can use the screen', async () => {
   const world = working(step({ text: 'apri', apps: ['Figma', 'Terminal'] }));
-  world.isScreenReady = true;
+  world.whyNoScreen = '';
   await world.approve();
   assert.deepEqual([world.onScreen, world.states()], [[], ['waiting']]);
   assert.equal(world.done(), true);
@@ -179,9 +192,9 @@ test('an app that is never used leaves its step to the user, also where the app 
 
 test('where the app can no longer use the screen when the sessions of a step are done, the step fails with why', async () => {
   const world = working(step({ text: 'disegna', apps: ['Figma'], sessions: [{ project: 'App', prompt: 'a' }] }));
-  world.isScreenReady = true;
+  world.whyNoScreen = '';
   await world.approve();
-  world.hasScreen = false;
+  world.work.useScreen(null);
   await world.end('a', 'idle');
   assert.deepEqual([world.states(), world.note()], [['failed'], 'Axiboard cannot use the screen now.']);
 });
@@ -236,13 +249,11 @@ test('paused while its sessions start, a step waits as it is; going on starts on
 
 test('a step on the screen that a pause cuts short waits too, and is not one that failed', async () => {
   const world = working(step({ text: 'apri', apps: ['Figma'] }));
-  world.isScreenReady = true;
-  world.screen = 'It was paused.';
-  world.beforeScreenEnds = () => { world.plans.pause(); };
+  world.whyNoScreen = '';
+  world.beforeScreenEnds = () => { world.plans.pause(); throw new Refusal('This call was cancelled.'); };
   await world.approve();
   assert.deepEqual([world.states(), world.note()], [['stopped'], '']);
   world.beforeScreenEnds = () => {};
-  world.screen = '';
   world.plans.resume();
   await settled();
   assert.equal(world.plans.current().state, 'done');

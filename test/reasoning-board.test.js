@@ -28,7 +28,7 @@ function boardWith({ chosen = LOCAL, enabled = ['claude', 'codex'], mayGoOut = a
   const plans = new PlanProposals({ changed: plan => board.planChanged(plan) });
   const board = new Board({
     thinker: { plan: thinking, ask: thinking }, plans, chosen: () => world.chosen, localModel: () => 'small', isCliEnabled: cli => enabled.includes(cli),
-    steps: { isYours: () => false, noteOf: () => '', canUseScreen: () => false, startedFor: () => [], stateOf: () => 'working' },
+    steps: { isYours: () => false, noteOf: () => '', whyNoScreen: () => 'It is turned off.', startedFor: () => [], stateOf: () => 'working' },
     mayGoOut: async (by, signal) => { world.asked.push([by.label, signal.aborted]); return mayGoOut(signal); }, isLetOut: () => world.isLetOut,
     projects: () => [{ ref: 'p1', name: 'Sito', id: 'site' }], projectInFront: async () => 'site',
     changed: view => world.shown.push(view), now: () => 7, log: { error: (...args) => world.errors.push(args) },

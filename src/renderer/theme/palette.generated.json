@@ -22,7 +22,8 @@
   "genui.css",
   "genui-dialog.css",
   "annotations.css",
-  "listening.css"
+  "listening.css",
+  "screen-control.css"
  ],
  "variables": {
   "--axc-accent": {

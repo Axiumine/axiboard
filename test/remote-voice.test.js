@@ -24,7 +24,7 @@ const phoneOf = (getHandler = () => null) => {
 const LOCAL = { provider: 'local', label: 'Local model', model: 'small:4b', effort: '' };
 const CLAUDE = { provider: 'claude', label: 'Claude Code', model: 'opus', effort: 'high' };
 const step = (change = {}) => ({ id: 's', text: 'Write the tests', marks: [], apps: [], state: 'waiting', isYours: false, isNew: false, note: '', sessions: [], ...change });
-const plan = (change = {}) => ({ id: 'p1', revision: 1, hash: 'h', state: 'approved', mode: 'do-it', answers: 'click', expiresAt: 9, canUseScreen: true, goal: 'Tests for the page', steps: [step()], risks: [], touches: [], alternatives: [], questions: [], added: [], gone: [], ...change });
+const plan = (change = {}) => ({ id: 'p1', revision: 1, hash: 'h', state: 'approved', mode: 'do-it', answers: 'click', expiresAt: 9, whyNoScreen: '', goal: 'Tests for the page', steps: [step()], risks: [], touches: [], alternatives: [], questions: [], added: [], gone: [], ...change });
 const board = (change = {}) => ({ request: '', thinking: null, by: CLAUDE, sent: [], problem: null, isInOtherLanguage: false, others: [], plan: plan(), explanation: null, ...change });
 
 /** The voice as the wiring gives it; `is` is what it is at now. */

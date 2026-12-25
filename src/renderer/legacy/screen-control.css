@@ -1,0 +1,129 @@
+/* The frame that is there while Axiboard has the mouse and the keyboard
+   (screen-control.html): a card in a corner of the screen, as large as its
+   window but for its shadow. */
+
+html,
+.screen-control-window {
+  height: 100%;
+  margin: 0;
+  background: transparent;
+  overflow: hidden;
+}
+
+#screen-control {
+  height: 100%;
+}
+
+.screen-control {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  box-sizing: border-box;
+  height: calc(100% - 8px);
+  margin: 4px;
+  padding: 10px 14px 12px;
+  border: 2px solid var(--axc-border-8088ff);
+  border-radius: 14px;
+  background: var(--axc-plain-1a1a26);
+  color: var(--axc-plain-e0e0f0);
+  box-shadow: 0 1px 4px var(--axc-plain-00000059-3);
+  font-family: var(--ui-font, system-ui, sans-serif);
+  font-size: 13px;
+  line-height: 1.35;
+  user-select: none;
+}
+
+.screen-control[data-doing="paused"] {
+  border-color: var(--axc-border-f08098);
+}
+
+.screen-control header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-weight: 600;
+}
+
+.screen-control-app {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.screen-control-time {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-control > * {
+  flex: none;
+}
+
+.screen-control p {
+  margin: 0;
+}
+
+.screen-control-step,
+.screen-control-sent {
+  overflow: hidden;
+  color: var(--axc-plain-c8c8dc);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* What it does now, in three lines at most: the names of the buttons it uses are of other apps. */
+.screen-control-doing {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* What it asks about, with the yes beside it. */
+.screen-control-asks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.screen-control .screen-control-asks button {
+  flex: none;
+  padding: 5px 14px;
+  border-color: var(--axc-border-8088ff);
+}
+
+.screen-control footer {
+  display: flex;
+  gap: 8px;
+  margin-top: auto;
+}
+
+.screen-control button {
+  flex: 1;
+  padding: 5px 0;
+  border: 1px solid var(--axc-border-ffffff1f);
+  border-radius: 8px;
+  background: var(--axc-plain-ffffff0f);
+  color: inherit;
+  font: inherit;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.screen-control button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.screen-control button:hover:not(:disabled) {
+  background: var(--axc-plain-ffffff1a);
+}
+
+.screen-control .screen-control-stop {
+  border-color: var(--axc-border-f08098);
+  color: var(--axc-plain-f08098);
+}

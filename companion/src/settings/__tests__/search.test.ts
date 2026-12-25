@@ -116,6 +116,7 @@ describe('settingsEntries', () => {
     const shown = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs');
     expect(shown.filter((f) => !found.has(f.key)).map((f) => f.key)).toEqual([]);
     expect(found).toContain('agentsSeeScreen');
+    expect(found).toContain('axiboardUsesScreen');
     expect(ids(all, 'voice').at(-1)).toBe('voice-try');
     expect(found).toContain('harness:claude');
     expect(found).toContain('editorPrefs.minimap');
@@ -203,7 +204,7 @@ describe('searching the phone\'s settings', () => {
   it('gives the title matches first, then the description matches, each once', () => {
     const found = searchSettings(rows, 'terminal');
     expect(found.titles.map((e) => e.id)).toEqual(['terminalEngine']);
-    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile']);
+    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile', 'axiboardUsesScreen']);
   });
 
   it('leaves out the accent color under a theme that has its own', () => {

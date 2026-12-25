@@ -80,9 +80,9 @@ describe('fieldsFor', () => {
     ]);
   });
 
-  it('what only the computer changes is there to be seen: the screen for the sessions, and its microphone', () => {
+  it('what only the computer changes is there to be seen: the screen for the sessions and for Axiboard, and its microphone', () => {
     const readOnly = (['features', 'voice', 'agents'] as const).flatMap((tab) => fieldsFor(tab).flatMap((s) => s.fields.filter(isReadOnly).map((f) => f.key)));
-    expect(readOnly).toEqual(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening']);
+    expect(readOnly).toEqual(['agentsSeeScreen', 'axiboardUsesScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening']);
     const info = { values: { agentsSeeScreen: true, voiceShortcut: 'Ctrl+Shift+Digit5', voiceMicrophone: '' } } as unknown as GlobalSettingsInfo;
     expect(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening'].map((key) => readOnlyText(field(key), info))).toEqual(['On', 'Ctrl+Shift+5', 'The system’s', 'Off']);
     const keys = (text: string) => readOnlyText(field('voiceShortcut'), { values: { voiceShortcut: text } } as unknown as GlobalSettingsInfo);

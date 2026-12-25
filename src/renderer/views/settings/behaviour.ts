@@ -46,7 +46,7 @@ export const CONTROL_IDS: Record<string, string> = {
   overlappingPulls: 'sv-overlapping-pulls',
   warnAgentSetup: 'sv-warn-agent-setup',
   showOpenQuestions: 'sv-show-open-questions',
-  agentsSeeScreen: 'sv-agents-see-screen',
+  agentsSeeScreen: 'sv-agents-see-screen', axiboardUsesScreen: 'sv-axiboard-uses-screen',
   agentSessions: 'sv-agent-sessions',
   agentSessionsMaxChildren: 'sv-agent-sessions-max-children', agentSessionsMaxDepth: 'sv-agent-sessions-max-depth',
   agentSessionsMaxRunning: 'sv-agent-sessions-max-running', agentSessionsQuotaPercent: 'sv-agent-sessions-quota', agentSessionsRead: 'sv-agent-sessions-read', agentSessionsGuard: 'sv-agent-sessions-guard', agentSessionsForbid: 'sv-agent-sessions-forbid',

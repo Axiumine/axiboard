@@ -44,6 +44,7 @@ test('what is only for the computer is not a phone\'s to change, alone or with s
   const { api, calls } = setup();
   const refused = [
     { agentsSeeScreen: true }, { agentsSeeScreen: false }, { visibleSessionCount: 8, agentsSeeScreen: true },
+    { axiboardUsesScreen: true }, { axiboardUsesScreen: false },
     { voiceAlwaysListening: true }, { voiceAlwaysListening: false }, { voiceLanguage: 'it', voiceAlwaysListening: true },
     { voiceShortcut: 'Ctrl+KeyB' }, { voiceShortcut: '' }, { voiceMicrophone: 'USB' },
   ];

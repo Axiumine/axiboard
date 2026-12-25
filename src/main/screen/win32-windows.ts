@@ -59,7 +59,7 @@ class Win32Screen {
       const area = this.areaOf(id);
       if (!area) return [];
       const pid = this.programs.ownerOf(id);
-      return [{ id: String(id), app: this.programs.programOf(pid).app, title: this.programs.titleOf(id), pid, area }];
+      return [{ id: String(id), app: this.programs.programOf(pid).app, title: this.programs.titleOf(id), pid, kind: this.programs.classOf(id), area }];
     });
   }
 

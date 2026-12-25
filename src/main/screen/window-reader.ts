@@ -15,6 +15,10 @@ export interface RawWindow {
   app: string;
   title: string;
   pid: number | null;
+  /** On Windows, its class. */
+  kind?: string;
+  /** On Linux, what its program says it is for. */
+  categories?: readonly string[];
   area: Area;
 }
 

@@ -47,11 +47,11 @@ function fakeWindows(windows) {
   return { koffi: koffiOver(calls), closed };
 }
 
-test('the windows come from the front to the back, with their program, title, process and place', () => {
-  const { koffi, closed } = fakeWindows([NOTEPAD, { title: 'Page', pid: 41, exe: 'C:\\Apps\\Firefox.EXE', rect: { left: 0, top: 0, right: 8, bottom: 6 } }]);
+test('the windows come from the front to the back, with their program, class, title, process and place', () => {
+  const { koffi, closed } = fakeWindows([NOTEPAD, { title: 'Page', kind: 'MozillaWindowClass', pid: 41, exe: 'C:\\Apps\\Firefox.EXE', rect: { left: 0, top: 0, right: 8, bottom: 6 } }]);
   assert.deepEqual(win32Windows(koffi)(), [
-    { id: '1', app: 'notepad', title: 'Notes è', pid: 40, area: { x: -10, y: 5, width: 300, height: 200 } },
-    { id: '2', app: 'Firefox', title: 'Page', pid: 41, area: { x: 0, y: 0, width: 8, height: 6 } },
+    { id: '1', app: 'notepad', title: 'Notes è', pid: 40, kind: 'Window', area: { x: -10, y: 5, width: 300, height: 200 } },
+    { id: '2', app: 'Firefox', title: 'Page', pid: 41, kind: 'MozillaWindowClass', area: { x: 0, y: 0, width: 8, height: 6 } },
   ]);
   assert.deepEqual(closed, [40, 41]);
 });

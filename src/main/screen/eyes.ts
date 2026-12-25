@@ -14,6 +14,10 @@ export interface SeenWindow {
   app: string;
   /** The id of its program, on a Mac: the same in every language. */
   program?: string;
+  /** The class of the window, on Windows. */
+  kind?: string;
+  /** What its program says it is for, on Linux: a terminal says it is one. */
+  categories?: readonly string[];
   title: string;
   /** In points of the screen. */
   area: Area;

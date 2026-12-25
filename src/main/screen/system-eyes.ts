@@ -113,11 +113,12 @@ class WindowEyes extends SystemEyes {
 
   override async windows(): Promise<SeenWindow[]> {
     return (await this.deps.lister.list()).map((raw) => {
-      const { id, app, title, area } = raw;
+      const { id, app, title, kind, categories, area } = raw;
       const { screen } = this.deps.electron;
       const corner = screen.screenToDipPoint({ x: area.x, y: area.y });
       const { scaleFactor } = screen.getDisplayNearestPoint(corner);
-      return { id, app, title, area: { ...corner, width: area.width / scaleFactor, height: area.height / scaleFactor }, isOurs: isOurs(raw) };
+      const tells = { ...(kind === undefined ? {} : { kind }), ...(categories && { categories }) };
+      return { id, app, ...tells, title, area: { ...corner, width: area.width / scaleFactor, height: area.height / scaleFactor }, isOurs: isOurs(raw) };
     });
   }
 

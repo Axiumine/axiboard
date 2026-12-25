@@ -213,8 +213,9 @@ test('an app that is never touched is not looked at either, whatever its window 
   const mixed = guiding({ steps: [step({ apps: ['Terminal', 'Firefox'] })] });
   mixed.approve();
   assert.deepEqual([mixed.shown().apps, mixed.click({ app: 'Terminal' })], [['Firefox'], NOT_NOW]);
-  // Of a program only its id, or the title of its window, may tell.
-  for (const [more, why] of [[{ program: 'com.apple.Terminal' }, /^Axiboard never looks at "Firefox": It can run commands\.$/], [{ title: 'Developer Tools' }, /^Axiboard never looks at/]]) {
+  // Of a program only its id, the title or the class of its window, or what it says it is for may tell.
+  for (const [more, why] of [[{ program: 'com.apple.Terminal' }, /^Axiboard never looks at "Firefox": It can run commands\.$/], [{ title: 'Developer Tools' }, /^Axiboard never looks at/],
+    [{ kind: 'ConsoleWindowClass' }, /It can run commands/], [{ categories: ['System', 'TerminalEmulator'] }, /It can run commands/]]) {
     const world = guiding();
     world.screen.screen.windows = [windowOf(more)];
     world.approve();

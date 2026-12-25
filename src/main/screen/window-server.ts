@@ -16,11 +16,19 @@ interface WindowPort {
   postMessage: (message: FromWindowServer) => void;
 }
 
+/** By the name of a program, what it says it is for. */
+type CategoriesOf = (app: string) => readonly string[];
+
+function x11WithCategories(koffi: NativeCalls, categoriesOf: CategoriesOf): WindowReader {
+  const read = x11Windows(koffi);
+  return () => read().map(window => ({ ...window, categories: categoriesOf(window.app) }));
+}
+
 /** The reader of a system. The system's library is opened at the first question, so that what is wrong with it is an answer. */
-export function readerFor(platform: string, open: () => NativeCalls): WindowReader {
+export function readerFor(platform: string, open: () => NativeCalls, categoriesOf: CategoriesOf): WindowReader {
   let reader: WindowReader | null = null;
   return () => {
-    reader ??= (platform === 'win32' ? win32Windows : x11Windows)(open());
+    reader ??= platform === 'win32' ? win32Windows(open()) : x11WithCategories(open(), categoriesOf);
     return reader();
   };
 }

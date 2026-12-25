@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
 const srcPaths = require('../testing/paths');
+const { fakeX11 } = require('../testing/fake-x11');
 
 const { ANSWER_MS, IDLE_MS, WindowLister } = require(srcPaths.file('src/main/screen/window-lister'));
 const { readerFor, serveWindows } = require(srcPaths.file('src/main/screen/window-server'));
@@ -89,10 +90,17 @@ test('an answer that is not one is not taken for a screen without windows', asyn
 test('each system has its reader, made at the first question', () => {
   const opened = [];
   const koffi = { load: (name) => { opened.push(name); throw new Error('no library'); } };
-  const linux = readerFor('linux', () => koffi);
-  const windows = readerFor('win32', () => koffi);
+  const linux = readerFor('linux', () => koffi, () => []);
+  const windows = readerFor('win32', () => koffi, () => []);
   assert.deepEqual(opened, []);
   assert.throws(linux, /no library/);
   assert.throws(windows, /no library/);
   assert.deepEqual(opened, ['libX11.so.6', 'user32.dll']);
+});
+
+test('on Linux each window says what its program is for in the menus: a terminal that nobody listed is known by it', () => {
+  const window = app => ({ properties: { WM_CLASS: `${app}\0${app}\0`, _NET_WM_NAME: app }, area: FIREFOX.area });
+  const { koffi } = fakeX11({ root: { _NET_CLIENT_LIST_STACKING: [2, 3] }, windows: { 2: window('Gimp'), 3: window('foozle') } });
+  const read = readerFor('linux', () => koffi, app => (app === 'foozle' ? ['System', 'TerminalEmulator'] : []));
+  assert.deepEqual(read().map(({ app, categories }) => [app, categories]), [['foozle', ['System', 'TerminalEmulator']], ['Gimp', []]]);
 });

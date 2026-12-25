@@ -11,7 +11,7 @@
 
 import { isWorkCli, providerLabel, type WorkChoice } from '../../../shared/src/settings-work';
 import type { VoicePlanAct, VoicePlanWhere } from '../../common/ipc/voice-plan-api';
-import { NEVER, whyNever } from '../hands/never';
+import { NEVER, whyNever, type Touched } from '../hands/never';
 import { quoted } from '../manage/confirm-text';
 import { isSame } from '../manage/plan-proposals';
 import { SPOKEN_WAIT_MS } from '../manage/confirmations';
@@ -20,7 +20,7 @@ import { neverOf, type Guided } from '../reasoning/plan-work';
 import { ReasoningProblem } from '../reasoning/problem';
 import type { Thinker } from '../reasoning/thinker';
 import { isStillAt } from '../screen-control/same-place';
-import type { Eyes, SeenWindow, Wanted } from '../screen/eyes';
+import type { Eyes, Wanted } from '../screen/eyes';
 import type { Asking, Looker } from '../screen/gate';
 import type { Looks } from '../screen/looks';
 import { DRAWN_SECONDS } from '../screen/marking';
@@ -88,7 +88,7 @@ function whatLeft({ who, sent }: Look): string {
 }
 
 /** Ends the call for a window that no plan opens to Axiboard, such as a terminal or a password manager. */
-function checkNever(window: Pick<SeenWindow, 'app' | 'title' | 'isOurs' | 'program'>): void {
+function checkNever(window: Touched): void {
   const never = whyNever(window);
   if (never) refuse(`Axiboard never looks at ${quoted(window.app)}: ${NEVER[never]}`);
 }

@@ -39,13 +39,14 @@ function stateText({ state, bytes, totalBytes }: ShownSpeechEngine): string {
 }
 
 /** `isLast`: the one in use, with no other to take its place. */
-interface EngineProps { engine: ShownSpeechEngine; isLast: boolean; use: (id: string) => void }
+interface EngineProps { engine: ShownSpeechEngine; isLast: boolean; isAlwaysListening: boolean; use: (id: string) => void }
 
 /** What can be done with it now; `run` shows why something was not done. */
-function EngineActions({ engine: { id, name, state, isUsed }, isLast, use, run }: Readonly<EngineProps & { run: (work: Promise<{ error: string | null }>) => void }>): React.ReactElement {
+function EngineActions({ engine: { id, name, state, isUsed }, isLast, isAlwaysListening, use, run }: Readonly<EngineProps & { run: (work: Promise<{ error: string | null }>) => void }>): React.ReactElement {
   const { api } = window;
   const remove = (): void => {
-    const without = isLast ? ' Without it there is no dictation, and Always listening turns off.' : '';
+    const always = isAlwaysListening ? ', and Always listening turns off' : '';
+    const without = isLast ? ` Without it there is no dictation${always}.` : '';
     if (state === 'partial' || confirmOnTarget(`Delete ${name} from this computer?\n\nYou can download it again.${without}`)) run(api.deleteSpeechEngine(id));
   };
   if (state === 'waiting' || state === 'downloading' || state === 'checking') {
@@ -60,7 +61,7 @@ function EngineActions({ engine: { id, name, state, isUsed }, isLast, use, run }
   );
 }
 
-function Engine({ engine, isLast, use }: Readonly<EngineProps>): React.ReactElement {
+function Engine({ engine, ...what }: Readonly<EngineProps>): React.ReactElement {
   const { name, state, bytes, totalBytes, error, license, isBest, isUsed } = engine;
   const [refused, setRefused] = React.useState<string | null>(null);
   const run = (work: Promise<{ error: string | null }>): void => {
@@ -85,18 +86,18 @@ function Engine({ engine, isLast, use }: Readonly<EngineProps>): React.ReactElem
         </div>
         {problem ? <div className="settings-notice" role="alert">{problem}</div> : null}
       </div>
-      <div className="voice-engine-actions"><EngineActions engine={engine} isLast={isLast} use={use} run={run} /></div>
+      <div className="voice-engine-actions"><EngineActions engine={engine} {...what} run={run} /></div>
     </div>
   );
 }
 
-export function VoiceEngines({ use }: Readonly<{ use: (id: string) => void }>): React.ReactElement {
+export function VoiceEngines({ use, isAlwaysListening }: Readonly<Pick<EngineProps, 'use' | 'isAlwaysListening'>>): React.ReactElement {
   const list = useEngines();
   const isAlone = list?.engines.filter(({ state }) => state === 'ready').length === 1;
   return (
     <>
       {list?.unavailable ? <div className="settings-notice" role="alert">{list.unavailable}</div> : null}
-      {list?.engines.map(engine => <Engine key={engine.id} engine={engine} isLast={isAlone && engine.isUsed && engine.state === 'ready'} use={use} />)}
+      {list?.engines.map(engine => <Engine key={engine.id} engine={engine} isLast={isAlone && engine.isUsed && engine.state === 'ready'} isAlwaysListening={isAlwaysListening} use={use} />)}
     </>
   );
 }

@@ -169,7 +169,7 @@ export function VoiceSection({ settings, fields }: Readonly<{ settings: SavedSet
     <>
       <div className="settings-section" id="sv-voice-engine">
         <div className="settings-section-title">Engine</div>
-        <VoiceField name="voiceEngine" fields={fields} wide><div className="voice-engines"><VoiceEngines use={(id) => { save('voiceEngine', id); }} /></div></VoiceField>
+        <VoiceField name="voiceEngine" fields={fields} wide><div className="voice-engines"><VoiceEngines isAlwaysListening={part.choices.isAlwaysListening} use={(id) => { save('voiceEngine', id); }} /></div></VoiceField>
         <Language {...part} />
       </div>
       <div className="settings-section" id="sv-voice-microphone">

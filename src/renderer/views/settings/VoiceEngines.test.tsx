@@ -19,11 +19,12 @@ afterEach(() => { vi.restoreAllMocks(); });
 
 const AGAIN = 'Delete Engine a from this computer?\n\nYou can download it again.';
 test.each([
-  ['the last one', 'missing', `${AGAIN} Without it there is no dictation, and Always listening turns off.`],
-  ['one that leaves its place to another', 'ready', AGAIN],
-] as const)('%s', async (_which, other, question) => {
+  ['the last one', 'missing', true, `${AGAIN} Without it there is no dictation, and Always listening turns off.`],
+  ['the last one, with always listening off', 'missing', false, `${AGAIN} Without it there is no dictation.`],
+  ['one that leaves its place to another', 'ready', true, AGAIN],
+] as const)('%s', async (_which, other, isAlwaysListening, question) => {
   voice.engines.engines = [engine('a', { state: 'ready', isUsed: true }), engine('b', { state: other })];
-  await act(async () => { render(<VoiceEngines use={() => {}} />); await Promise.resolve(); });
+  await act(async () => { render(<VoiceEngines use={() => {}} isAlwaysListening={isAlwaysListening} />); await Promise.resolve(); });
   fireEvent.click(within(screen.getByRole('group', { name: 'Engine a' })).getByRole('button', { name: 'Delete' }));
   expect(confirm).toHaveBeenLastCalledWith(question);
   expect(voice.api.deleteSpeechEngine).not.toHaveBeenCalled();

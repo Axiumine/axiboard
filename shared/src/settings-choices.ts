@@ -83,7 +83,7 @@ const FEATURE_FIELDS: readonly FeatureField[] = [
   { key: 'agentsSeeScreen', tab: 'features', section: 'Screen', kind: 'bool', label: 'Let sessions look at the screen',
     help: 'A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. “Show me where”, in a plan of the voice, needs this too, and looks once for each click. On a Mac it takes macOS 14, a permission of the system, and Touch ID or your password once for each start of Axiboard.', default: false, folder: false, where: 'computer' },
   { key: 'axiboardUsesScreen', tab: 'features', section: 'Screen', kind: 'bool', label: 'Let Axiboard use the mouse and the keyboard',
-    help: 'For the steps of a plan you approved in the voice\'s window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 only, and with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.', default: false, folder: false, where: 'computer' },
+    help: 'For the steps of a plan you approved in the voice\'s window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 and on a Mac, and only with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.', default: false, folder: false, where: 'computer' },
 ];
 
 export type { FieldChoice, AccentPreset, FeatureField };

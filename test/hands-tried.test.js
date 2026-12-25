@@ -16,7 +16,7 @@ const NOBODY_TRIED = 'freebsd';
 const on = (execPath) => SYSTEMS.filter(platform => whyNotTried({ platform, execPath }) === '');
 
 test('a version for everyone has them only where they were tried', () => {
-  for (const execPath of ['/opt/Axiboard/axiboard', '/Applications/Axiboard.app/Contents/MacOS/Axiboard', 'Axiboard.exe']) assert.deepEqual(on(execPath), ['linux'], execPath);
+  for (const execPath of ['/opt/Axiboard/axiboard', '/Applications/Axiboard.app/Contents/MacOS/Axiboard', 'Axiboard.exe']) assert.deepEqual(on(execPath), ['linux', 'darwin'], execPath);
 });
 
 test('what a person tries has them everywhere: a test package, and the source', () => {
@@ -31,7 +31,7 @@ test('the switch counts as off where they are not there yet, and the settings sa
   assert.deepEqual(saved.map(settings => isActingOn(settings, tried)), [true, false, false, false]);
   assert.deepEqual(saved.map(settings => isActingOn(settings, everyone)), [false, false, false, false]);
   assert.deepEqual(notHere(tried), {});
-  assert.deepEqual(notHere(everyone), { axiboardUsesScreen: 'For now this works only on Linux with X11, so it stays off on this computer.' });
+  assert.deepEqual(notHere(everyone), { axiboardUsesScreen: 'For now this works only on a Mac and on Linux with X11, so it stays off on this computer.' });
 });
 
 const REAL = ['platform', 'execPath'].map(name => [name, Object.getOwnPropertyDescriptor(process, name)]);

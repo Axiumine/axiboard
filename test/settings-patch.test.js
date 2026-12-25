@@ -263,7 +263,7 @@ test('nobody turns on what is not on this computer yet, and the answer says why;
   const { patcher, store, events } = setup({ global: {} }, { here: { platform: 'freebsd', execPath: 'axiboard' } });
   const refused = await patcher.patch('global', { axiboardUsesScreen: true, visibleSessionCount: 8 });
   assert.equal(refused.ok, false);
-  assert.match(refused.error, /only on Linux with X11/);
+  assert.match(refused.error, /only on a Mac and on Linux with X11/);
   assert.deepEqual([store.global, events], [{}, []]);
   assert.equal((await patcher.patch('global', { axiboardUsesScreen: false })).ok, true);
   const tried = setup({ global: {} }, { here: { platform: 'linux', execPath: 'axiboard' } });

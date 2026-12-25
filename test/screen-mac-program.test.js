@@ -20,7 +20,7 @@ const srcPaths = require('../testing/paths');
 const { buildScreenProgram } = require('../scripts/after-pack-screen');
 
 const skip = process.platform === 'darwin' && process.env.AXIBOARD_TEST_SCREEN === '1' ? false : 'only on a Mac, with AXIBOARD_TEST_SCREEN=1';
-/** Of a test package, which has the mouse and the keyboard, and of a version for everyone, which has none on a Mac yet. */
+/** Of a test package, and of a version for everyone: both have the mouse and the keyboard. */
 const [ID, FOR_EVERYONE] = ['com.axiumine.axiboard.check.test', 'com.axiumine.axiboard.check'];
 let folder = '';
 let program = '';
@@ -126,15 +126,9 @@ test('it moves and types nothing without the permission of macOS and the yes of 
   assert.equal(target.title, undefined);
 });
 
-test('that of a version for everyone has no mouse and no keyboard yet, asks nobody for them, and sees as the other does', { skip }, () => {
-  const { answers } = talk(everyone.app, frames(
-    { id: 1, do: 'hello', version: 1 }, { id: 2, do: 'unlock-hands', code: '417' }, { id: 3, do: 'begin', apps: ['Numbers'], seconds: 60 }, { id: 4, do: 'let-go' },
-    { id: 5, do: 'under', at: { x: 300, y: 300 } }, { id: 6, do: 'unlock', code: '417' }, { id: 7, do: 'windows' }), { to: everyone.program });
-  const by = new Map(answers.map(({ id, ...answer }) => [id, answer]));
-  assert.deepEqual(by.get(1), { ok: true, version: 1, can: ['see'] });
-  for (const id of [2, 3, 4, 5]) assert.deepEqual(by.get(id), { ok: false, why: 'unknown' }, String(id));
-  assert.deepEqual(by.get(6), { ok: false, why: 'no-permission' });
-  assert.ok(by.get(7).windows.length > 0);
+test('that of a version for everyone has them too, and takes the same permission of macOS', { skip }, () => {
+  const { answers } = talk(everyone.app, frames({ id: 1, do: 'hello', version: 1 }, { id: 2, do: 'begin', apps: ['Numbers'], seconds: 60 }), { to: everyone.program });
+  assert.deepEqual(answers, [{ id: 1, ok: true, version: 1, can: ['see', 'act'] }, { id: 2, ok: false, why: 'no-accessibility' }]);
 });
 
 test('the permission of whoever starts it is not its own', { skip }, () => {

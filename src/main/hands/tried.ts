@@ -6,16 +6,16 @@
 // could try them.
 //
 // On a Mac the program that has them keeps the same rule by itself
-// (hasHands, in mac/screen/source/Desk.swift): both change once they were tried there.
+// (hasHands, in mac/screen/source/Desk.swift): both change together.
 
 import * as path from 'node:path';
 import { fieldsOf } from '../../common/unknown-values';
 import { isTestPackage } from '../test-package';
 
 /** One more goes here once it was tried, and in test/hands-tried.test.js. On Linux it takes X11 too (screen-wiring.ts). */
-const TRIED: readonly string[] = ['linux'];
+const TRIED: readonly string[] = ['linux', 'darwin'];
 
-const WHY = 'For now this works only on Linux with X11, so it stays off on this computer.';
+const WHY = 'For now this works only on a Mac and on Linux with X11, so it stays off on this computer.';
 
 /** The computer, and the program that runs: both are of `process`. */
 export interface Here { platform: string; execPath: string }

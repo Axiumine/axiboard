@@ -48,8 +48,12 @@ test('a question that comes before Enter is not answered by it', async () => {
   const { delivery, now, wrote } = setUp();
   const sending = delivery.sendNow('a', 'Go on');
   now.state = { ...READY, attention: true };
-  assert.equal(await sending, 'not-ready');
+  assert.equal(await sending, 'left-there');
   assert.ok(!wrote.some(([, data]) => data === '\r'));
+  now.state = READY;
+  assert.deepEqual([delivery.canSendNow('a'), await delivery.sendNow('a', 'And then')], ['has-draft', 'has-draft'], 'the next one does not join it');
+  delivery.onUserInput('a', '\r');
+  assert.equal(delivery.canSendNow('a'), null);
 });
 
 test('OpenCode gets it through its service, a draft or not, if the service too says that it is idle', async () => {

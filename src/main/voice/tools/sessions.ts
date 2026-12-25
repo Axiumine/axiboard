@@ -43,6 +43,7 @@ const TOOLS = {
 const NOT_SENT: Readonly<Record<Exclude<SentNow, 'sent'>, string>> = {
   'not-ready': 'Not sent: the session is at work, waits for an answer or is not running.',
   'has-draft': 'Not sent: there is a draft in its terminal, which it would join.',
+  'left-there': 'Not sent: the session asked something meanwhile. The message is in its prompt, as a draft.',
   failed: 'It could not be sent.',
 };
 /** What a CLI takes for a command of its own at the start of a line: Claude Code runs what follows a "!". */

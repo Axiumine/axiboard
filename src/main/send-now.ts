@@ -8,13 +8,14 @@
 import { terminalSend } from '../../shared/src/attachment-paste';
 import type { SquadDelivery, SquadDeliveryOptions } from './squad-delivery';
 
-export type SentNow = 'sent' | 'not-ready' | 'has-draft' | 'failed';
+/** 'left-there': it is in the prompt of the session, where it was not sent. */
+export type SentNow = 'sent' | 'not-ready' | 'has-draft' | 'left-there' | 'failed';
 type SendNowOptions = Pick<SquadDeliveryOptions, 'stateOf' | 'write' | 'confirmIdle' | 'sendPrompt' | 'newMessageId'>;
-export interface WithSendNow { sendNow(sessionId: string, text: string): Promise<SentNow>; canSendNow(sessionId: string): Exclude<SentNow, 'sent' | 'failed'> | null }
+export interface WithSendNow { sendNow(sessionId: string, text: string): Promise<SentNow>; canSendNow(sessionId: string): 'not-ready' | 'has-draft' | null }
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => { setTimeout(resolve, ms); });
 
-export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft'>>(delivery: D, { stateOf, write, confirmIdle, sendPrompt, newMessageId }: SendNowOptions): D & WithSendNow {
+export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft' | 'onUserInput'>>(delivery: D, { stateOf, write, confirmIdle, sendPrompt, newMessageId }: SendNowOptions): D & WithSendNow {
   const isApi = (id: string): boolean => stateOf(id)?.channel === 'api';
 
   function canSendNow(id: string): 'not-ready' | 'has-draft' | null {
@@ -37,8 +38,11 @@ export function withSendNow<D extends Pick<SquadDelivery, 'hasDraft'>>(delivery:
     const { writes, enterAfterMs } = terminalSend(text, []);
     for (const data of writes) write(id, data);
     await pause(enterAfterMs);
-    // A question that came in between is not answered with Enter: the text stays there, not sent.
-    if (stateOf(id)?.attention) return 'not-ready';
+    // A question that came in between is not answered with Enter: the text stays there, as a draft that the next message must not join.
+    if (stateOf(id)?.attention) {
+      delivery.onUserInput(id, text);
+      return 'left-there';
+    }
     write(id, '\r');
     return 'sent';
   }

@@ -187,3 +187,19 @@ test('the window opens for a page of the app that asks, and for nobody else', as
   await app.handlers.get('open-voice-window')(appPageEvent());
   assert.deepEqual(made, [['voice', false]]);
 });
+
+test('as the app quits the plan stops, and only then the model lets go of what it saw of the screen, which the app waits for', async (t) => {
+  const { voice } = createVoiceApp();
+  const { control, plans, model, leaving } = voice;
+  control.propose({ goal: 'x', steps: [{ text: 'Look', does: ['adds'] }] }, control.startConversation());
+  const asked = Promise.withResolvers();
+  const did = [];
+  t.mock.method(model, 'forgetPictures', () => { did.push(plans.current().state); return asked.promise; });
+  leaving.begin();
+  assert.equal(did.at(-1), 'withdrawn');
+  leaving.end({ preventDefault: () => { did.push('held'); } }, () => { did.push('closed'); }, () => { did.push('gone'); });
+  assert.equal(did.at(-1), 'held');
+  asked.resolve();
+  await waitFor(() => did.includes('gone'));
+  assert.deepEqual(did.slice(-3), ['held', 'closed', 'gone']);
+});

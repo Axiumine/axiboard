@@ -69,6 +69,8 @@ export class LocalModel {
   #isShort = false;
   /** Whether it was shown a picture since it was loaded. */
   #hasSeen = false;
+  /** The last time it was let go of for what it saw. */
+  #forgetting: Promise<void> | null = null;
 
   constructor(deps: LocalModelDeps) {
     this.#deps = deps;
@@ -116,14 +118,10 @@ export class LocalModel {
     return this.#warming;
   }
 
-  /** What it saw of the screen leaves the memory, and the model with it: nothing less does. Without a picture it stays, for the next command. Never throws. */
-  async forgetPictures(): Promise<void> {
-    if (!this.#hasSeen) return;
-    try {
-      await this.#letGo();
-    } catch (err) {
-      this.#deps.log.error('[voice] the model could not be let go of:', err);
-    }
+  /** What it saw of the screen leaves the memory, and the model with it: nothing less does. Without a picture it stays, for the next command. Null when it never saw one; never rejects. */
+  forgetPictures(): Promise<void> | null {
+    if (this.#hasSeen) this.#forgetting = this.#letGo().catch((err: unknown) => { this.#deps.log.error('[voice] the model could not be let go of:', err); });
+    return this.#forgetting;
   }
 
   /** Another was chosen: the memory of the one before is given back, as there may be no room for both. */

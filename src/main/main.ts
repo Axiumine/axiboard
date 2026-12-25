@@ -2099,7 +2099,7 @@ app.on('before-quit', (event) => {
   runSteps(log, 'quit', [
     // The windows still open come back at the next start.
     ['open windows', freezeOpenWindows],
-    ['phone tunnels', () => remoteTunnels.stop()], ['microphone', () => { voice.listening.dispose(); }], ['dictation', () => voice.speech.dispose()],
+    ['phone tunnels', () => remoteTunnels.stop()], ['microphone', () => { voice.listening.dispose(); }], ['dictation', () => voice.speech.dispose()], ['local model', voice.leaving.begin],
     ['phone server', () => remoteServer.stop()],
     ['session control', () => sessionTools.server.stop()],
     ['installers', () => installerRunner.stopAll()],
@@ -2117,11 +2117,11 @@ app.on('before-quit', (event) => {
 });
 
 // Close SQLite after all windows are closed to avoid "connection is not open" errors
-app.on('will-quit', () => {
+app.on('will-quit', event => voice.leaving.end(event, () => {
   runSteps(log, 'quit', [
     // A language server still there after its shutdown and exit messages goes now.
     ['language servers', () => lspManager.killAll()],
     ['Mercurial watches', vcs.stopWatches],
     ['database', () => { maintenance.beforeClosing(); closeDb(); }],
   ]);
-});
+}, () => app.exit()));

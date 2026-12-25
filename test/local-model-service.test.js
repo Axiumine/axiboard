@@ -159,14 +159,13 @@ test('what it saw of the screen leaves the memory with the model, once; one that
   const { model, ollama, has, asked } = await setUp(t);
   const unloaded = () => ollama.asked('/api/generate').map(({ model: name, keep_alive: kept }) => [name, kept]);
   const look = () => model.answer({ system: 'S', user: 'U', images: ['AAAA'] }, never());
-  await model.forgetPictures();
   await model.warm(BEGINNING);
   await model.answer({ system: 'S', user: 'U' }, never());
-  await model.forgetPictures();
+  assert.equal(model.forgetPictures(), null);
   assert.deepEqual(unloaded(), []);
   await look();
   ollama.loaded = [MODEL];
-  await model.forgetPictures();
+  void model.forgetPictures();
   await model.forgetPictures();
   assert.deepEqual([unloaded(), ollama.loaded], [[[MODEL, 0]], []]);
   const before = asked().length;

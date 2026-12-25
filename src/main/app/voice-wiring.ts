@@ -25,6 +25,7 @@ import { sayable } from '../voice/words';
 import { AppCommands } from './app-commands';
 import type { AppCommandsDeps } from './app-commands';
 import { electronWindowOf } from './confirmation-wiring';
+import { lastRequest, type LastRequest } from './last-request';
 import { createListening, type Listening, type ListeningWiringDeps } from './listening-wiring';
 import type { SessionControlWiring } from './session-control-wiring';
 import { createPlans, createVoiceBoard, registerVoiceBoard, type ReasoningDeps, type VoiceBoardOfApp } from './voice-board-wiring';
@@ -73,6 +74,8 @@ export interface Voice {
   speech: Speech;
   /** The computer's microphone: its shortcut, always listening and the sign that it is open. */
   listening: Listening;
+  /** As the app quits, what the local model saw of the screen leaves the memory. */
+  leaving: LastRequest;
 }
 
 /** Dictation and the microphone, as Settings › Voice has them. */
@@ -86,6 +89,12 @@ function createHearing({ db, net, utilityProcess, ipcMain, log, listening: heari
   const listening = createListening({ ...hearing, ipcMain, speech, log });
   return { speech, listening };
 }
+
+/** The plan stops first: a step that went on would show the model another picture. */
+const letGoAtLast = (plans: PlanProposals, model: LocalModel): LastRequest => lastRequest(() => {
+  plans.stop();
+  return model.forgetPictures();
+});
 
 export function createVoice(deps: VoiceDeps): Voice {
   const { sessionTools: { control: { shared }, host, changeView, delivery }, launcher, log, ipcMain, windowOf = electronWindowOf } = deps;
@@ -131,5 +140,5 @@ export function createVoice(deps: VoiceDeps): Voice {
   // While they speak, the model is read: never before they ask for something.
   listening.onChange(({ state: { mode, isCalled } }) => { if (mode === 'command' || isCalled) void thinking.warm(); });
   offerVoice({ board: board.board, plans, turns: () => immediate.turns(), onListening: watcher => listening.onChange(watcher), addSink });
-  return { commands, control, immediate, model, board, spoken, plans, sessions, changes, speech, listening };
+  return { commands, control, immediate, model, board, spoken, plans, sessions, changes, speech, listening, leaving: letGoAtLast(plans, model) };
 }

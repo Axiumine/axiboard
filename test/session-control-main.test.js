@@ -199,7 +199,7 @@ function loadApp(t, { store = createStore(), makeServer = createMcpHttpServer, f
     // Before it quits
     unsavedClose: { mayQuit(event) { const may = !unkept.length || app.closeAnyway; if (!may) { event.preventDefault(); } return may; } },
     mainWindow: null, appIsQuitting: false, freezeOpenWindows: nothing,
-    remoteTunnels: { stop: nothing }, voice: { speech: { dispose: nothing }, listening: { start: nothing, dispose: nothing } }, remoteServer: { stop() { steps.push('remote access stops'); } },
+    remoteTunnels: { stop: nothing }, voice: { speech: { dispose: nothing }, listening: { start: nothing, dispose: nothing }, leaving: { begin: nothing } }, remoteServer: { stop() { steps.push('remote access stops'); } },
     knowledge: { startWatching: nothing, stopWatching: nothing }, cbmClient: { stop: nothing },
     lspManager: { stopAll: nothing }, shutdownAllMcp: nothing, taskManager: { shutdown: nothing }, installerRunner: { stopAll: nothing },
     startIdeBridge: nothing, reconcileMcpServers: async () => {},

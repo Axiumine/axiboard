@@ -11,6 +11,7 @@ import type { ActivitySource } from './activity-tools';
 import type { UserUndo } from './change-control';
 import type { ScreenSources } from './open-in-app';
 import type { ChangeLog } from './change-log';
+import type { DeviceSends } from './device-tools';
 import type { TextHit, TextQuery } from './session-text-index';
 
 /** What the main window has in front (src/renderer/app/nav/current-place.ts). */
@@ -77,6 +78,8 @@ export interface ManageSources {
   restoreStar: (sessionId: string, place: StarPlace) => void;
   /** The windows, for open_in_axiboard. */
   screen: ScreenSources;
+  /** The user's other devices, and what an agent sends there. */
+  devices: DeviceSends;
 }
 
 /** get-process-usage's answer (main.ts measureProcessUsage). */

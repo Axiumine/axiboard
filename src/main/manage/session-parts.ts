@@ -5,6 +5,7 @@
 // the user. A session of another project is told by its project alone, unless
 // the user lets sessions read every project (read-scope.ts).
 
+import { originOf, originWords, starterIdOf } from '../../../shared/src/session-origin';
 import type { LaunchLimits, LimitSettings } from '../launch-limits';
 import type { Caller, SessionReads } from '../session-control-read';
 import { isOpenProject } from '../session-control-read';
@@ -31,7 +32,9 @@ type Counts = Partial<Record<Count, number>>;
 
 function starterOf(meta: SessionMeta | null | undefined): string {
   if (meta?.scheduleId) return 'a schedule';
-  return meta?.launchedBy ? 'a session' : 'the user';
+  if (starterIdOf(meta?.launchedBy)) return 'a session';
+  const origin = originWords(originOf(meta?.launchedBy));
+  return origin ? `the user, ${origin.how}` : 'the user';
 }
 
 export class SessionParts {

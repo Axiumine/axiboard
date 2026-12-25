@@ -3,7 +3,7 @@
 import { describe, expect, it, jest } from '@jest/globals';
 
 import { ACCENT_DEFAULT } from '@axiboard/shared/settings-model';
-import { KEPT_ON, TEMPLATES_AFTER, choicesFor, commitField, computerHas, fieldText, fieldsFor, harnessesOff, noteAfterSave, parseFieldInput, savedValue, terminalEngineNow, textAfterSave, type SettingsField } from '../model';
+import { KEPT_ON, TEMPLATES_AFTER, choicesFor, commitField, computerHas, fieldText, fieldsFor, harnessesOff, isReadOnly, noteAfterSave, parseFieldInput, readOnlyText, savedValue, terminalEngineNow, textAfterSave, type SettingsField } from '../model';
 import type { GlobalSettingsInfo } from '../types';
 
 const info: GlobalSettingsInfo = {
@@ -36,7 +36,7 @@ const info: GlobalSettingsInfo = {
     agentSessionsRead: 'squad',
     agentSessionsGuard: false,
     agentSessionsForbid: '',
-    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: false },
+    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false },
     languageServers: true,
   },
   options: {
@@ -52,7 +52,7 @@ const info: GlobalSettingsInfo = {
 };
 
 const field = (key: string): SettingsField => {
-  for (const tab of ['application', 'notifications', 'agents', 'editor'] as const) {
+  for (const tab of ['application', 'notifications', 'features', 'agents', 'voice', 'editor'] as const) {
     for (const section of fieldsFor(tab)) {
       const found = section.fields.find((f) => f.key === key);
       if (found) return found;
@@ -63,7 +63,7 @@ const field = (key: string): SettingsField => {
 
 describe('fieldsFor', () => {
   it('Agents: the desktop\'s sections, in order', () => {
-    expect(fieldsFor('agents').map((s) => s.section)).toEqual(['CLI Agents', 'Claude CLI Options', 'Codex CLI Options', 'Session Launch', 'Sessions started by sessions']);
+    expect(fieldsFor('agents').map((s) => s.section)).toEqual(['CLI Agents', 'Who does the work', 'Claude CLI Options', 'Codex CLI Options', 'Session Launch', 'Sessions started by sessions']);
   });
 
   it('Application: the desktop\'s fields, in order', () => {
@@ -78,6 +78,15 @@ describe('fieldsFor', () => {
       ['Notifications', ['Desktop Notifications', 'When a Session Needs You', 'When a Session Finishes', 'When a Working Session Is Quiet For (minutes)', 'When an Agent Notifies You', 'Agent\'s Words in This Computer\'s Alerts', 'Agent\'s Words in the Phones\' Alerts']],
       ['Notification Center', ['Number of Unread Notifications', 'Archive Read Notifications After (days)', 'Delete Archived Notifications After (days)']],
     ]);
+  });
+
+  it('what only the computer changes is there to be seen: the screen for the sessions and for Axiboard, and its microphone', () => {
+    const readOnly = (['features', 'voice', 'agents'] as const).flatMap((tab) => fieldsFor(tab).flatMap((s) => s.fields.filter(isReadOnly).map((f) => f.key)));
+    expect(readOnly).toEqual(['agentsSeeScreen', 'axiboardUsesScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening']);
+    const info = { values: { agentsSeeScreen: true, voiceShortcut: 'Ctrl+Shift+Digit5', voiceMicrophone: '' } } as unknown as GlobalSettingsInfo;
+    expect(['agentsSeeScreen', 'voiceShortcut', 'voiceMicrophone', 'voiceAlwaysListening'].map((key) => readOnlyText(field(key), info))).toEqual(['On', 'Ctrl+Shift+5', 'The system’s', 'Off']);
+    const keys = (text: string) => readOnlyText(field('voiceShortcut'), { values: { voiceShortcut: text } } as unknown as GlobalSettingsInfo);
+    expect(['', 'F6', 'KeyV', 'Ctrl+Space'].map(keys)).toEqual(['Not set', 'F6', 'V', 'Ctrl+Space']);
   });
 
   it('a setting an older computer does not have is told from one it has turned off', () => {
@@ -99,6 +108,7 @@ describe('fieldsFor', () => {
       ['editorPrefs.minimap', 'bool', 'Minimap'],
       ['editorPrefs.stickyScroll', 'bool', 'Sticky Scroll'],
       ['editorPrefs.whitespace', 'bool', 'Show Whitespace'],
+      ['editorPrefs.usageHints', 'bool', 'Usages'],
       ['editorPrefs.vim', 'bool', 'Vim Mode'],
       ['languageServers', 'bool', 'Language Servers'],
     ]);
@@ -163,6 +173,25 @@ describe('sessions started by sessions', () => {
   it('the switch is saved as on or off', () => {
     expect(parseFieldInput(field('agentSessions'), false, info)).toEqual({ ok: true, patch: { agentSessions: false } });
     expect(parseFieldInput(field('agentSessions'), true, info)).toEqual({ ok: true, patch: null });
+  });
+});
+
+describe('who does the work', () => {
+  const chosen = { ...info, values: { ...info.values, workReasoningProvider: 'local', workReasoningModel: '', workReasoningEffort: '', workSessionsProvider: 'codex', workSessionsModel: 'gpt-a', workSessionsEffort: 'high' } } as GlobalSettingsInfo;
+  const keys = fieldsFor('agents').find((s) => s.section === 'Who does the work')?.fields.map((f) => f.key) ?? [];
+
+  it('a provider, a model and an effort for each role, which a computer from before does not show', () => {
+    expect(keys).toEqual(['workReasoningProvider', 'workReasoningModel', 'workReasoningEffort', 'workSessionsProvider', 'workSessionsModel', 'workSessionsEffort']);
+    expect(keys.map((key) => computerHas(field(key), chosen))).toEqual(keys.map(() => true));
+    expect(keys.map((key) => computerHas(field(key), info))).toEqual(keys.map(() => false));
+  });
+
+  it('the provider is a choice, and the names are texts saved trimmed', () => {
+    expect(choicesFor(field('workReasoningProvider'), chosen).map((c) => c.label)).toEqual(['Local model', 'Claude Code', 'Codex', 'OpenCode']);
+    expect(choicesFor(field('workSessionsProvider'), chosen).map((c) => [c.key, c.label])).toEqual([['', 'Folder settings'], ['claude', 'Claude Code'], ['codex', 'Codex'], ['opencode', 'OpenCode']]);
+    expect(parseFieldInput(field('workSessionsProvider'), '', chosen)).toEqual({ ok: true, patch: { workSessionsProvider: '' } });
+    expect(parseFieldInput(field('workReasoningModel'), ' qwen3.5:4b ', chosen)).toEqual({ ok: true, patch: { workReasoningModel: 'qwen3.5:4b' } });
+    expect([fieldText(field('workSessionsModel'), chosen), fieldText(field('workSessionsEffort'), chosen)]).toEqual(['gpt-a', 'high']);
   });
 });
 

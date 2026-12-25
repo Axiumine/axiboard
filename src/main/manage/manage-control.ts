@@ -10,6 +10,7 @@ import { ActivityTools } from './activity-tools';
 import { createChangeControl, type ChangeControlDeps } from './change-control';
 import { createConfirmControl, type ConfirmControlDeps } from './confirm-control';
 import { AppParts, type AppPartsDeps } from './app-parts';
+import { createDeviceTools } from './device-tools';
 import type { ManageSources, ScheduleStore } from './manage-types';
 import { PARTS, type Part } from './manage-tools';
 import { createOpenInApp, type OpenInAppDeps } from './open-in-app';
@@ -71,6 +72,7 @@ export function createManageControl(deps: ManageControlDeps) {
     ...createChangeControl({ ...deps, folderOfSchedule: schedule => deps.projects.resolveScheduleContext(schedule).target.projectPath }),
     ...createConfirmControl(deps),
     open_in_axiboard: createOpenInApp(deps),
+    ...createDeviceTools(deps),
     search_actions: (caller: Caller, args: Parameters<ActivityTools['search']>[1]) => activity.search(caller, args),
     read_activity: (caller: Caller, args: Parameters<ActivityTools['read']>[1]) => activity.read(caller, args),
     read_action: (caller: Caller, args: Parameters<ActivityTools['action']>[1]) => activity.action(caller, args),

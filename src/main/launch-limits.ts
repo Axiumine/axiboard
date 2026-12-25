@@ -4,6 +4,7 @@
 // is below the user's own, how many started ones run at once, and how full the
 // account's usage may be. The limits are settings (Settings › Agents); these are
 // what they are held against. They never hold back a session the user starts.
+import { starterIdOf } from '../../shared/src/session-origin';
 import type { ReadUsage, UsageReading } from './launch-quota';
 
 /** The limits that apply in a folder (effectiveSettings). */
@@ -44,11 +45,12 @@ export class LaunchLimits {
   /** Who started a session, who started that one, and so on, each once even if the links go round in a circle. */
   launchersOf(id: string): string[] {
     const { db } = this.deps;
+    const starterOf = (sessionId: string): string | null => starterIdOf(db.getMeta(sessionId)?.launchedBy);
     const found = new Set([id]);
-    let launcherId = db.getMeta(id)?.launchedBy;
+    let launcherId = starterOf(id);
     while (launcherId && !found.has(launcherId)) {
       found.add(launcherId);
-      launcherId = db.getMeta(launcherId)?.launchedBy;
+      launcherId = starterOf(launcherId);
     }
     found.delete(id);
     return [...found];
@@ -86,7 +88,7 @@ export class LaunchLimits {
   /** How many started sessions run now, whoever asked for them, and why that leaves no room for one more, or null. */
   runningNow(maxRunning: number): { running: number; refusal: string | null } {
     const { db, liveStates } = this.deps;
-    const running = liveStates().filter(session => !session.exited && db.getMeta(session.sessionId)?.launchedBy).length;
+    const running = liveStates().filter(session => !session.exited && starterIdOf(db.getMeta(session.sessionId)?.launchedBy)).length;
     return { running, refusal: running >= maxRunning ? `${running} sessions started by sessions are already running (limit ${maxRunning}).` : null };
   }
 }

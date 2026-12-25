@@ -9,6 +9,8 @@ import os from 'os';
 import path from 'path';
 import { inTurns } from './file-lookup';
 import { isList } from '../common/unknown-values';
+import { notHere, type Here } from './hands/tried';
+import { workPatch } from '../../shared/src/settings-work';
 
 type SettingsObject = Record<string, unknown>;
 type CheckedPatch = { ok: true; patch: SettingsObject } | { ok: false; error: string };
@@ -66,10 +68,12 @@ interface SettingsPatcherDeps {
    * commits between the two would otherwise be lost.
    */
   withTransaction: <T>(fn: () => T) => T;
+  /** The computer and the program that runs; those of this process when it is left out. */
+  here?: Here;
   log?: { error: (...args: unknown[]) => unknown };
 }
 
-type SaveDeps = Pick<SettingsPatcherDeps, 'setSetting' | 'harnessIds' | 'launchableHarnessIds' | 'shellProfileIds' | 'withTransaction'>;
+type SaveDeps = Pick<SettingsPatcherDeps, 'setSetting' | 'harnessIds' | 'launchableHarnessIds' | 'shellProfileIds' | 'withTransaction' | 'here'>;
 
 /**
  * Whether a Projects Folder is a full path here once ~ is expanded (as projects.ts does). The model, which the phones run
@@ -84,18 +88,23 @@ function isFullPathHere(folder: string): boolean {
  * Checks a global patch and, when it holds, saves it over the `stored` settings. The shells, which may be waited for,
  * matter only to a patch that names one.
  */
-async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction }: SaveDeps, stored: () => SettingsObject) {
+async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction, here }: SaveDeps, stored: () => SettingsObject) {
   const shells = isObject(rawPatch) && 'shellProfile' in rawPatch ? await shellProfileIds() : [];
   const checked = SettingsModel.validateGlobalPatch(rawPatch, { harnessIds: harnessIds(), shellProfileIds: shells });
   if (!checked.ok) return checked;
   const folder = checked.patch.projectsRoot;
   if (typeof folder === 'string' && folder && !isFullPathHere(folder)) return { ok: false as const, error: 'Projects Folder must be a full path on this computer, like ~/Code' };
-  const merged = withTransaction(() => {
-    const made = mergeGlobal(stored(), checked.patch, launchableHarnessIds);
+  const whyOff = Object.entries(notHere(here)).find(([name]) => checked.patch[name] === true);
+  if (whyOff) return { ok: false as const, error: whyOff[1] };
+  return withTransaction(() => {
+    const current = stored();
+    // Another provider for a role takes its model and effort away (settings-work.ts).
+    const settled = workPatch(current, checked.patch);
+    if (!settled.ok) return settled;
+    const made = mergeGlobal(current, settled.patch, launchableHarnessIds);
     setSetting('global', made.written);
-    return made;
+    return { ok: true as const, patch: settled.patch, ...made };
   });
-  return { ok: true as const, patch: checked.patch, ...merged };
 }
 
 /**
@@ -108,7 +117,7 @@ async function saveGlobal(rawPatch: unknown, { setSetting, harnessIds, launchabl
  * effect that fails is logged (`log.error`): the value is saved by then, so it
  * is still announced and reported as saved.
  */
-function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableHarnessIds, shellProfileIds, onHarnessesChanged, onLanguageServers, emit, withTransaction, log = console }: SettingsPatcherDeps): { patch: (key: unknown, rawPatch: unknown) => Promise<PatchResult> } {
+function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableHarnessIds, shellProfileIds, onHarnessesChanged, onLanguageServers, emit, withTransaction, here = process, log = console }: SettingsPatcherDeps): { patch: (key: unknown, rawPatch: unknown) => Promise<PatchResult> } {
   const stored = (key: string): SettingsObject => {
     const value = getSetting(key);
     return isObject(value) ? value : {};
@@ -122,7 +131,7 @@ function createSettingsPatcher({ getSetting, setSetting, harnessIds, launchableH
   const inTurn = inTurns();
 
   async function patchGlobal(rawPatch: unknown): Promise<PatchResult> {
-    const saved = await inTurn(() => saveGlobal(rawPatch, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction }, () => stored('global')));
+    const saved = await inTurn(() => saveGlobal(rawPatch, { setSetting, harnessIds, launchableHarnessIds, shellProfileIds, withTransaction, here }, () => stored('global')));
     if (!saved.ok) return saved;
     const { written, before, patch: changes } = saved;
     const after = new Set(namesIn(written.disabledHarnesses));

@@ -5,15 +5,15 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const stepPaths = ['herdr', 'gh', 'glab', 'git-mq', 'licenses'].map((name) => require.resolve(`../scripts/after-pack-${name}`));
+const stepPaths = ['herdr', 'gh', 'glab', 'git-mq', 'speech', 'screen', 'licenses'].map((name) => require.resolve(`../scripts/after-pack-${name}`));
 const hookPath = require.resolve('../scripts/after-pack.js');
 
-test('the hook runs herdr, gh, glab, git-mq, then the licences, each with the same context', async () => {
+test('the hook runs herdr, gh, glab, git-mq, the dictation library, the program that sees a Mac\'s screen, then the licences, each with the same context', async () => {
   const saved = new Map([...stepPaths, hookPath].map((p) => [p, require.cache[p]]));
   const calls = [];
   try {
     for (const [i, p] of stepPaths.entries()) {
-      const name = ['herdr', 'gh', 'glab', 'git-mq', 'licenses'][i];
+      const name = ['herdr', 'gh', 'glab', 'git-mq', 'speech', 'screen', 'licenses'][i];
       require.cache[p] = {
         id: p, filename: p, loaded: true, children: [], paths: [],
         exports: {
@@ -30,7 +30,7 @@ test('the hook runs herdr, gh, glab, git-mq, then the licences, each with the sa
     assert.equal(afterPack.default, afterPack);
     const context = { appOutDir: 'out' };
     await afterPack(context);
-    assert.deepEqual(calls.map(([name, phase]) => `${name}:${phase}`), ['herdr:start', 'herdr:end', 'gh:start', 'gh:end', 'glab:start', 'glab:end', 'git-mq:start', 'git-mq:end', 'licenses:start', 'licenses:end']);
+    assert.deepEqual(calls.map(([name, phase]) => `${name}:${phase}`), ['herdr:start', 'herdr:end', 'gh:start', 'gh:end', 'glab:start', 'glab:end', 'git-mq:start', 'git-mq:end', 'speech:start', 'speech:end', 'screen:start', 'screen:end', 'licenses:start', 'licenses:end']);
     assert.ok(calls.every(([, , seen]) => seen === context));
   } finally {
     for (const [p, entry] of saved) {
@@ -44,7 +44,7 @@ test('a step that fails stops the hook before the next one', async () => {
   const ran = [];
   try {
     for (const [i, p] of stepPaths.entries()) {
-      const name = ['herdr', 'gh', 'glab', 'git-mq', 'licenses'][i];
+      const name = ['herdr', 'gh', 'glab', 'git-mq', 'speech', 'screen', 'licenses'][i];
       require.cache[p] = {
         id: p, filename: p, loaded: true, children: [], paths: [],
         exports: { afterPack: async () => { ran.push(name); if (name === 'gh') throw new Error('no gh'); } },

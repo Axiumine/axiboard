@@ -4,6 +4,7 @@
 // who may call): the projects, the sessions of a squad or of a project, and
 // what was said in one.
 
+import { starterIdOf } from '../../shared/src/session-origin';
 import type { CachedSession, ControlLiveState, Project, ProjectFolder, ProjectSessionRow, SessionMeta, SessionRow, Track } from './session-control-types';
 import { OWN_PROJECT_ONLY, type ScopeRules } from './manage/read-scope';
 import type { SquadStore } from './squad-store';
@@ -137,7 +138,8 @@ export class SessionReads {
 
   private launcherOf({ launchedBy }: SessionRow): string | null {
     const { mayNameLauncher = () => true } = this.deps;
-    return launchedBy && mayNameLauncher(launchedBy) ? launchedBy : null;
+    const id = starterIdOf(launchedBy);
+    return id !== null && mayNameLauncher(id) ? id : null;
   }
 
   private marks(row: SessionRow, project: Project | null | undefined, callerId: string) {

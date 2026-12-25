@@ -258,12 +258,13 @@ test('pre-push runs the static checks and no test, with git\'s refs on the stand
       'ok   check-code-caps.ts (Ns)',
       'ok   secrets (Ns)',
       'ok   check-companion.ts (Ns)',
-      'ok   tests with coverage (Ns)',
+      'ok   tests with coverage (node) (Ns)',
+      'ok   tests with coverage (vitest) (Ns)',
       'ok   check-coverage.ts (Ns)',
       'pre-push: all checks passed in Ns\n',
     ].join('\n'),
   );
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage', 'run --silent typecheck']);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), refs);
   assert.deepEqual(callsOf(root, 'secretlint'), ['--maskSecrets tracked.txt']);
   assert.deepEqual(callsOf(root, 'eslint'), [], 'npm run lint starts it, with its two workers');
@@ -296,11 +297,11 @@ test('only 1 leaves the slow checks out of pre-push, and check runs them whateve
   for (const value of ['', '0', 'false']) {
     const { root } = repository(t);
     const { text } = await hook('pre-push', { root, refs: () => '', env: { AXIBOARD_SKIP_SLOW_CHECKS: value } });
-    assert.ok(text.includes('ok   eslint (Ns)\n') && text.includes('ok   tests with coverage (Ns)\n'), `"${value}": ${text}`);
+    assert.ok(text.includes('ok   eslint (Ns)\n') && text.includes('ok   tests with coverage (vitest) (Ns)\n'), `"${value}": ${text}`);
   }
   const { root } = repository(t);
   const { text } = await hook('check', { root, env: { AXIBOARD_SKIP_SLOW_CHECKS: '1' } });
-  assert.ok(text.includes('ok   eslint (Ns)\n') && text.includes('ok   tests with coverage (Ns)\n') && !text.includes('AXIBOARD_SKIP_SLOW_CHECKS'), text);
+  assert.ok(text.includes('ok   eslint (Ns)\n') && text.includes('ok   tests with coverage (vitest) (Ns)\n') && !text.includes('AXIBOARD_SKIP_SLOW_CHECKS'), text);
   assert.equal(read(root, 'refs.log'), '--all');
 });
 
@@ -308,8 +309,8 @@ test('check runs the static checks, then the tests with coverage and the coverag
   const { root, stubs } = repository(t);
   const { status, text } = await hook('check', { root, refs: () => assert.fail('nothing is pushed') });
   assert.equal(status, 0, text);
-  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   tests with coverage (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
-  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage', 'run --silent typecheck']);
+  assert.ok(text.endsWith('ok   check-companion.ts (Ns)\nok   tests with coverage (node) (Ns)\nok   tests with coverage (vitest) (Ns)\nok   check-coverage.ts (Ns)\ncheck: all checks passed in Ns\n'), text);
+  assert.deepEqual(callsOf(stubs, 'npm').sort(), ['run --silent deps', 'run --silent lint', 'run --silent test:coverage:node', 'run --silent test:coverage:vitest', 'run --silent typecheck']);
   assert.equal(read(root, 'refs.log'), '--all');
 });
 
@@ -332,7 +333,7 @@ test('check does not run the tests when a static check fails', async (t) => {
   assert.ok(text.startsWith('FAIL typecheck (Ns)\nfailed: run --silent typecheck\nok   check-strict-types.ts (Ns)\n'), text);
   assert.ok(text.endsWith('ok   check-companion.ts (Ns)\ncheck: failed. Fix the above, or see docs/quality-gates.md.\n'), text);
   assert.equal(text.includes('tests'), false);
-  assert.equal(callsOf(stubs, 'npm').includes('run --silent test:coverage'), false);
+  assert.equal(callsOf(stubs, 'npm').some(call => call.includes('test:coverage')), false);
 });
 
 test('pre-push reads git\'s refs from the standard input unless it is given them', async (t) => {
@@ -385,8 +386,8 @@ test('the command line, in a repository of its own: the hooks and check pass and
   assert.match(push.stderr, /pre-push: all checks passed in \d+\.\ds\n$/);
   assert.equal(read(dir, 'refs.log'), options.input);
 
-  put(stubs, 'failing', 'run --silent test:coverage\n');
+  put(stubs, 'failing', 'run --silent test:coverage:node\n');
   const failed = cli('hooks.ts', ['check'], options);
   assert.equal(failed.status, 1);
-  assert.match(failed.stderr, /FAIL tests with coverage \(\d+\.\ds\)\nfailed: run --silent test:coverage\ncheck: failed\./);
+  assert.match(failed.stderr, /FAIL tests with coverage \(node\) \(\d+\.\ds\)\nfailed: run --silent test:coverage:node\nok {3}tests with coverage \(vitest\) \(\d+\.\ds\)\ncheck: failed\./);
 });

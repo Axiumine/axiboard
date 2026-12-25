@@ -8,6 +8,7 @@ import { lastUserTime, useTranscript } from '@/components/chat/useTranscript';
 import { useSeconds } from '@/components/session/useSeconds';
 import type { SessionView } from '@/projects/tabs';
 import { elapsedLabel, sessionState } from '@/sessions/model';
+import { typeIn } from '@/sessions/type-in';
 import { onDesktopEvent, request, useConnection } from '@/store/connection';
 
 /**
@@ -62,7 +63,7 @@ export function useSessionData(id: string, onIdChange?: (next: string) => void) 
     }
   }), [sessionId, onIdChange]);
 
-  const send = useCallback((data: string) => { request('terminal-input', [sessionId, data]).catch(() => {}); }, [sessionId]);
+  const send = useCallback((data: string) => { void typeIn(sessionId, data); }, [sessionId]);
 
   /** Resume or fork; the session that runs now, or null when it did not start (already said). */
   const launch = useCallback(async (mode: 'resume' | 'fork'): Promise<string | null> => {

@@ -36,6 +36,16 @@ test('Claude: one line, several lines, the placeholder and a ghost completion le
   assert.equal(T.readTuiPrompt(claudeScreen([faintAfter('❯ add tests for the parser', 20)]), 'claude', { cols: 100 }).text, 'add tests for the');
 });
 
+test('Claude: the cursor it draws on the first letter of a grey text does not make that letter a prompt', () => {
+  // As 2.1.358 draws them where the terminal has the focus: the letter under the cursor is inverse and not faint, nor are the spaces it steps over.
+  const underCursor = (t, at) => R(t, (i, ch) => ({ inverse: i === at, dim: i > at && ch !== ' ' }));
+  const read = row => T.readTuiPrompt(claudeScreen([row]), 'claude', { cols: 100 });
+  for (const grey of ['❯ Try "refactor list.ts"', '❯ run the tests', '❯ A new page, then its tests']) assert.deepEqual(read(underCursor(grey, 2)), { text: '', confident: true, reason: null }, grey);
+  assert.equal(read(underCursor('❯ hi /compact', 10)).text, 'hi /comp', 'nor when the grey text completes what was typed');
+  assert.equal(read(R('❯ h', i => ({ inverse: i === 2 }))).text, 'h', 'the cursor on a letter that was typed');
+  assert.equal(read(R('❯ hello there', i => ({ inverse: i === 2 }))).text, 'hello there');
+});
+
 test('Claude: a session just started draws at the top, empty rows under it', () => {
   const screen = [...claudeScreen([plain('❯\u00a0add a unit test')]), ...Array.from({ length: 25 }, () => plain(''))];
   assert.deepEqual(T.readTuiPrompt(screen, 'claude', { cols: 100 }), { text: 'add a unit test', confident: true, reason: null });
@@ -82,6 +92,13 @@ test('Codex: the composer after the bold ›, up to the footer; the placeholder 
   ]), 'codex', { cols: 100 }).text, 'line one of the prompt\nline two\n\nline four after blank');
   const placeholder = R('› Ask Codex to do anything', (i) => ({ bold: i === 0, dim: i >= 2 }));
   assert.deepEqual(T.readTuiPrompt(codexScreen([placeholder]), 'codex', { cols: 100 }), { text: '', confident: true, reason: null });
+});
+
+test('Codex: in a window of a few rows the footer still has an empty row above it', () => {
+  // 0.180.0, seven rows of 60 columns.
+  const screen = first => [plain('    /work/demo'), plain(''), plain(''), first, plain(''), plain('  none default · /work/demo'), plain('  ← for agents · ? for shortcuts   ⚠ 1 warning · f2 to view')];
+  assert.deepEqual(T.readTuiPrompt(screen(R('› Ask Codex to do anything', i => ({ bold: i === 0, dim: i >= 2 }))), 'codex'), { text: '', confident: true, reason: null });
+  assert.equal(T.readTuiPrompt(screen(bold('› hello there')), 'codex').text, 'hello there');
 });
 
 test('Codex: a menu\'s selected item (bold and inverse ›) is not the composer', () => {

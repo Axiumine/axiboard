@@ -15,8 +15,10 @@ import * as SessionConfig from './session-config';
 import * as AppThemes from './app-themes';
 import { ACCENT_DEFAULT, ACCENT_PRESETS, CODE_FONT_CHOICES, ALERT_FIELDS, FEATURE_FIELDS, SESSION_READ_CHOICES, UI_FONT_CHOICES } from './settings-choices';
 import type { AccentPreset, FieldChoice } from './settings-choices';
+import { VOICE_FIELDS } from './settings-voice';
+import { WORK_FIELDS } from './settings-work';
 
-type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver';
+type TabKey = 'computer' | 'application' | 'notifications' | 'features' | 'agents' | 'editor' | 'knowledge' | 'improver' | 'voice';
 interface Tab { key: TabKey; label: string }
 
 type FieldKind = 'bool' | 'int' | 'text' | 'path' | 'choice' | 'color' | 'harnesses' | 'editorPrefs';
@@ -39,12 +41,14 @@ interface FieldBase {
   expressions?: boolean;
   /** Shown only with this app theme. */
   onlyTheme?: string;
+  /** Changed on the computer only: a phone may not. */
+  where?: 'computer';
 }
 
 /** A 'choice' field names its choices; for shellProfile these are only 'auto': the rest come from the computer. */
 type SettingField = FieldBase & ({ kind: Exclude<FieldKind, 'choice'>; choices?: undefined } | { kind: 'choice'; choices: FieldChoice[] });
 
-type EditorPrefName = 'minimap' | 'stickyScroll' | 'whitespace' | 'vim';
+type EditorPrefName = 'minimap' | 'stickyScroll' | 'whitespace' | 'usageHints' | 'vim';
 type EditorPrefs = Record<EditorPrefName, boolean>;
 
 interface EditorPrefInfo { name: EditorPrefName | 'languageServers'; label: string; help: string; fallback: boolean }
@@ -72,7 +76,7 @@ interface SearchFound<T> { titles: T[]; descriptions: T[] }
 const DESKTOP_TABS: readonly Tab[] = [
   { key: 'application', label: 'Application' },
   { key: 'notifications', label: 'Notifications' }, { key: 'features', label: 'Features' },
-  { key: 'agents', label: 'Agents' },
+  { key: 'agents', label: 'Agents' }, { key: 'voice', label: 'Voice' },
   { key: 'editor', label: 'Editor' },
   { key: 'knowledge', label: 'Node Knowledge' },
   { key: 'improver', label: 'Prompt Improver' },
@@ -91,12 +95,13 @@ const APP_THEME_CHOICES: ThemeChoice[] = [
 // the one of editor-settings.js). The first four are saved together under
 // `editorPrefs`; the language servers are a setting of their own, since the
 // main process keeps that one.
-const PREF_FALLBACKS: Readonly<EditorPrefs> = { minimap: true, stickyScroll: true, whitespace: false, vim: false };
+const PREF_FALLBACKS: Readonly<EditorPrefs> = { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false };
 const LANGUAGE_SERVERS: EditorPrefInfo = { name: 'languageServers', label: 'Language Servers', help: 'Hover, errors, go to definition, rename and suggestions from the language servers installed on this computer, started for the languages found in a project\'s folders (each project\'s Settings) when a file of theirs opens. Off: none starts, in any project, and the running ones stop.', fallback: true };
 const EDITOR_PREFS: readonly EditorPrefInfo[] = [
   { name: 'minimap', label: 'Minimap', help: 'A small view of the whole file at the right of each editor, with the matches of a search and the changes of a diff. Not in narrow editors.', fallback: PREF_FALLBACKS.minimap },
   { name: 'stickyScroll', label: 'Sticky Scroll', help: 'The first lines of the blocks you are scrolling through stay at the top of the editor; a click goes to one.', fallback: PREF_FALLBACKS.stickyScroll },
   { name: 'whitespace', label: 'Show Whitespace', help: 'Draw spaces and tabs, and mark the ones at the end of a line.', fallback: PREF_FALLBACKS.whitespace },
+  { name: 'usageHints', label: 'Usages', help: 'Beside each function, class and type, how many symbols use and implement it, from the project\'s code graph (Node Knowledge); a click lists them.', fallback: PREF_FALLBACKS.usageHints },
   { name: 'vim', label: 'Vim Mode', help: 'Edit with Vim\'s keys and modes. The app\'s keys (find, save, go to line, go to symbol) stay the app\'s.', fallback: PREF_FALLBACKS.vim },
   LANGUAGE_SERVERS,
 ];
@@ -123,6 +128,7 @@ const KNOWLEDGE_SOURCE_LABELS: Readonly<Record<string, string>> = { override: 'f
 const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab (settings-choices.ts)
   { key: 'disabledHarnesses', tab: 'agents', section: 'CLI Agents', kind: 'harnesses', label: 'CLI Agents',
     help: 'Scan for the sessions of an agent, show them, and offer it when starting one', default: [], folder: false },
+  ...WORK_FIELDS, ...VOICE_FIELDS, // who does the work, and the voice (settings-work.ts, settings-voice.ts)
   { key: 'permissionMode', tab: 'agents', section: 'Claude CLI Options', kind: 'choice', label: 'Permission Mode',
     help: 'Permission mode passed to the claude command', default: null, folder: true, choices: SessionConfig.PERMISSION_MODES },
   { key: 'worktree', tab: 'agents', section: 'Claude CLI Options', kind: 'bool', label: 'Worktree',
@@ -205,6 +211,8 @@ const FIELDS: readonly SettingField[] = [...FEATURE_FIELDS, // the Features tab 
     help: LANGUAGE_SERVERS.help, default: true, folder: false },
 ];
 const FIELD_BY_KEY = new Map<string, SettingField>(FIELDS.map((f): [string, SettingField] => [f.key, f]));
+/** The settings only the computer may change: what they allow is about who sits at it. */
+const COMPUTER_ONLY: readonly string[] = FIELDS.filter(({ where }) => where === 'computer').map(({ key }) => key);
 
 const isObject = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 const isList = (value: unknown): value is unknown[] => Array.isArray(value);
@@ -476,22 +484,14 @@ export type {
 
 export {
   DESKTOP_TABS, PHONE_TABS,
-  FIELDS, EDITOR_PREFS,
-  APP_THEME_CHOICES,
-  UI_FONT_CHOICES, SESSION_READ_CHOICES,
-  CODE_FONT_CHOICES,
-  ACCENT_DEFAULT, ACCENT_PRESETS,
-  KNOWLEDGE_CONFIG_FIELDS, KNOWLEDGE_SOURCE_LABELS,
-  validateGlobalPatch,
-  validateFolderPatch,
+  FIELDS, COMPUTER_ONLY, EDITOR_PREFS,
+  APP_THEME_CHOICES, UI_FONT_CHOICES, SESSION_READ_CHOICES, CODE_FONT_CHOICES,
+  ACCENT_DEFAULT, ACCENT_PRESETS, KNOWLEDGE_CONFIG_FIELDS, KNOWLEDGE_SOURCE_LABELS,
+  validateGlobalPatch, validateFolderPatch,
   effectiveGlobalValues,
   isFieldShown,
   migrateTheme,
   changedPatch,
   editorPrefsSync,
-  SEARCH_GROUPS,
-  searchSettings,
-  searchParts,
-  searchWhere,
-  searchStatus,
+  SEARCH_GROUPS, searchSettings, searchParts, searchWhere, searchStatus,
 };

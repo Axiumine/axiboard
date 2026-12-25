@@ -10,9 +10,13 @@
 
 import { FACTORY_TABLE } from './api-table-factory';
 import { GITLAB_TABLE } from './api-table-gitlab';
+import { LISTENING_TABLE } from './api-table-listening';
 import { MERGE_QUEUE_TABLE } from './api-table-merge-queue';
 import { OVERVIEW_TABLE } from './api-table-overview';
+import { SCREEN_CONTROL_TABLE } from './api-table-screen-control';
 import { SESSIONS_TABLE } from './api-table-sessions';
+import { VOICE_TABLE } from './api-table-voice';
+import { VOICE_PLAN_TABLE } from './api-table-voice-plan';
 
 export type IpcKind = 'invoke' | 'send' | 'sendSync' | 'on';
 
@@ -384,6 +388,9 @@ export const API_TABLE = {
   onLanguageServersChanged: { kind: 'on', channel: 'language-servers-changed', args: ['on'] },
   lspApplyEdits: { kind: 'invoke', channel: 'lsp-apply-edits', args: ['fileEdits', 'options'] },
   editorFindDefinition: { kind: 'invoke', channel: 'editor-find-definition', args: ['filePath', 'word'] },
+  editorFindUsages: { kind: 'invoke', channel: 'editor-find-usages', args: ['filePath', 'at'] },
+  editorFindRelatives: { kind: 'invoke', channel: 'editor-find-relatives', args: ['filePath', 'at', 'relation'] },
+  editorUsageCounts: { kind: 'invoke', channel: 'editor-usage-counts', args: ['filePath'] },
   editorFormat: { kind: 'invoke', channel: 'editor-format', args: ['request'] },
   openFileExternally: { kind: 'invoke', channel: 'open-file-externally', args: ['filePath', 'projectRoot'] },
   shareFile: { kind: 'invoke', channel: 'share-file', args: ['filePath'] },
@@ -469,10 +476,18 @@ export const API_TABLE = {
   getProjectData: { kind: 'invoke', channel: 'get-project-data', args: ['projectId', 'day'] },
   deleteOldProjectData: { kind: 'invoke', channel: 'delete-old-project-data', args: ['projectId', 'day', 'parts'] },
   onDatabaseChanged: { kind: 'on', channel: 'database-changed', args: [] },
+  // The check of the installation (src/main/installation/ipc.ts).
+  getInstallationParts: { kind: 'invoke', channel: 'get-installation-parts', args: [] },
+  checkInstallationPart: { kind: 'invoke', channel: 'check-installation-part', args: ['id'] },
+  showLog: { kind: 'invoke', channel: 'show-log', args: [] },
   ...SESSIONS_TABLE,
   ...FACTORY_TABLE,
   ...MERGE_QUEUE_TABLE,
   ...OVERVIEW_TABLE,
+  ...VOICE_TABLE,
+  ...VOICE_PLAN_TABLE,
+  ...LISTENING_TABLE,
+  ...SCREEN_CONTROL_TABLE,
   // The loader maps the `0 && (module.exports = ...)` it adds onto the closing line, which no test can run.
   /* c8 ignore next */
 } as const satisfies Record<string, IpcMember>;

@@ -3,6 +3,7 @@
 // The sessions of a project as the app's lists have them (session-cache.ts, projects.ts), with no more of each than the
 // widgets of the Overview say: the ones on disk, without those of a hidden folder or of a CLI that is turned off, and the
 // ones that have only a terminal so far.
+import { starterIdOf } from '../../../shared/src/session-origin';
 import { createOwnership } from '../activity/ownership';
 import type { DbModule } from '../main-types';
 import { sessionTitle } from '../session-title';
@@ -45,7 +46,7 @@ function leftOut(db: ListedSessionsDeps['db']): (row: { projectPath?: string | n
 
 /** What the user and the app keep of a session, beside what is on disk. */
 const keptOf = (meta: ReturnType<ListedSessionsDeps['db']['getMeta']> | undefined): Omit<ListedRow, 'id' | 'title' | 'at' | 'isOnlyTerminal'> =>
-  ({ trackId: meta?.trackId ?? null, launchedBy: meta?.launchedBy ?? null, squadName: meta?.squadName ?? null, isArchived: !!meta?.archived });
+  ({ trackId: meta?.trackId ?? null, launchedBy: starterIdOf(meta?.launchedBy), squadName: meta?.squadName ?? null, isArchived: !!meta?.archived });
 
 export function createListedSessions({ db, sessions }: ListedSessionsDeps): ListedSessions {
   function ofTerminal({ id, session }: OpenTerminal): ListedRow {

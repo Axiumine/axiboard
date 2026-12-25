@@ -533,6 +533,7 @@ contextBridge.exposeInMainWorld('api', {
   getSessionChanges: (sessionId) => ipcRenderer.invoke('get-session-changes', sessionId),
   getConfirmations: () => ipcRenderer.invoke('get-confirmations'),
   answerConfirmation: (id, yes) => ipcRenderer.invoke('answer-confirmation', id, yes),
+  confirmationInSight: (id, isInSight) => ipcRenderer.invoke('confirmation-in-sight', id, isInSight),
   onConfirmationsChanged: (callback) => {
     ipcRenderer.on('confirmations-changed', (_event, open) => callback(open));
   },
@@ -578,6 +579,9 @@ contextBridge.exposeInMainWorld('api', {
   },
   lspApplyEdits: (fileEdits, options) => ipcRenderer.invoke('lsp-apply-edits', fileEdits, options),
   editorFindDefinition: (filePath, word) => ipcRenderer.invoke('editor-find-definition', filePath, word),
+  editorFindUsages: (filePath, at) => ipcRenderer.invoke('editor-find-usages', filePath, at),
+  editorFindRelatives: (filePath, at, relation) => ipcRenderer.invoke('editor-find-relatives', filePath, at, relation),
+  editorUsageCounts: (filePath) => ipcRenderer.invoke('editor-usage-counts', filePath),
   editorFormat: (request) => ipcRenderer.invoke('editor-format', request),
   openFileExternally: (filePath, projectRoot) => ipcRenderer.invoke('open-file-externally', filePath, projectRoot),
   shareFile: (filePath) => ipcRenderer.invoke('share-file', filePath),
@@ -616,6 +620,88 @@ contextBridge.exposeInMainWorld('api', {
     return () => ipcRenderer.removeListener('place-folder-asked', handler);
   },
   answerPlaceFolder: (id, folder, place) => ipcRenderer.send('answer-place-folder', id, folder, place),
+  onAppCommandAsked: (callback) => {
+    const handler = (_event, id, command) => callback(id, command);
+    ipcRenderer.on('app-command-asked', handler);
+    return () => ipcRenderer.removeListener('app-command-asked', handler);
+  },
+  answerAppCommand: (id, isDone) => ipcRenderer.send('answer-app-command', id, isDone),
+  openVoiceWindow: () => ipcRenderer.invoke('open-voice-window'),
+  getVoiceTurns: () => ipcRenderer.invoke('get-voice-turns'),
+  sayToVoice: (text, startedAt) => ipcRenderer.invoke('say-to-voice', text, startedAt),
+  pickForVoice: (turn, place) => ipcRenderer.invoke('pick-for-voice', turn, place),
+  voiceListInSight: (turn, isInSight) => ipcRenderer.invoke('voice-list-in-sight', turn, isInSight),
+  stopVoiceThinking: () => ipcRenderer.invoke('stop-voice-thinking'),
+  getVoiceBoard: () => ipcRenderer.invoke('get-voice-board'),
+  onVoiceBoardChanged: (callback) => {
+    const handler = (_event, board) => callback(board);
+    ipcRenderer.on('voice-board-changed', handler);
+    return () => ipcRenderer.removeListener('voice-board-changed', handler);
+  },
+  voicePlanInSight: (exact, isInSight) => ipcRenderer.invoke('voice-plan-in-sight', exact, isInSight),
+  approveVoicePlan: (exact, mode) => ipcRenderer.invoke('approve-voice-plan', exact, mode),
+  actOnVoicePlan: (act) => ipcRenderer.invoke('act-on-voice-plan', act),
+  getScreenControl: () => ipcRenderer.invoke('get-screen-control'),
+  onScreenControlChanged: (callback) => {
+    const handler = (_event, now) => callback(now);
+    ipcRenderer.on('screen-control-changed', handler);
+    return () => ipcRenderer.removeListener('screen-control-changed', handler);
+  },
+  askScreenControl: (what) => ipcRenderer.invoke('ask-screen-control', what),
+  getVoiceThinkers: () => ipcRenderer.invoke('get-voice-thinkers'),
+  onVoiceThinkersChanged: (callback) => {
+    const handler = (_event, allowed) => callback(allowed);
+    ipcRenderer.on('voice-thinkers-changed', handler);
+    return () => ipcRenderer.removeListener('voice-thinkers-changed', handler);
+  },
+  disallowVoiceThinker: (provider) => ipcRenderer.invoke('disallow-voice-thinker', provider),
+  getLocalModel: () => ipcRenderer.invoke('get-local-model'),
+  downloadLocalModel: (name) => ipcRenderer.invoke('download-local-model', name),
+  cancelLocalModelDownload: () => ipcRenderer.invoke('cancel-local-model-download'),
+  tryLocalModel: () => ipcRenderer.invoke('try-local-model'),
+  onLocalModelChanged: (callback) => {
+    const handler = (_event, state) => callback(state);
+    ipcRenderer.on('local-model-changed', handler);
+    return () => ipcRenderer.removeListener('local-model-changed', handler);
+  },
+  onVoiceTurnsChanged: (callback) => {
+    const handler = (_event, turns) => callback(turns);
+    ipcRenderer.on('voice-turns-changed', handler);
+    return () => ipcRenderer.removeListener('voice-turns-changed', handler);
+  },
+  getListening: () => ipcRenderer.invoke('get-listening'),
+  onListeningChanged: (callback) => {
+    const handler = (_event, now) => callback(now);
+    ipcRenderer.on('listening-changed', handler);
+    return () => ipcRenderer.removeListener('listening-changed', handler);
+  },
+  openVoiceCommand: () => ipcRenderer.invoke('open-voice-command'),
+  closeMicrophone: () => ipcRenderer.invoke('close-microphone'),
+  openDictation: (request) => ipcRenderer.invoke('open-dictation', request),
+  endDictation: (id) => ipcRenderer.invoke('end-dictation', id),
+  onDictationHeard: (callback) => {
+    const handler = (_event, event) => callback(event);
+    ipcRenderer.on('dictation-heard', handler);
+    return () => ipcRenderer.removeListener('dictation-heard', handler);
+  },
+  getMicrophoneWanted: () => ipcRenderer.invoke('get-microphone-wanted'),
+  onMicrophoneWanted: (callback) => {
+    const handler = (_event, wanted) => callback(wanted);
+    ipcRenderer.on('microphone-wanted', handler);
+    return () => ipcRenderer.removeListener('microphone-wanted', handler);
+  },
+  sendMicrophoneHeard: (samples) => ipcRenderer.send('microphone-heard', samples),
+  sendMicrophoneLost: (why) => ipcRenderer.send('microphone-lost', why),
+  sendMicrophoneDevicesChanged: () => ipcRenderer.send('microphone-devices-changed'),
+  getSpeech: () => ipcRenderer.invoke('get-speech'),
+  onSpeechChanged: (callback) => {
+    const handler = (_event) => callback();
+    ipcRenderer.on('speech-changed', handler);
+    return () => ipcRenderer.removeListener('speech-changed', handler);
+  },
+  downloadSpeechEngine: (id) => ipcRenderer.invoke('download-speech-engine', id),
+  cancelSpeechDownload: (id) => ipcRenderer.invoke('cancel-speech-download', id),
+  deleteSpeechEngine: (id) => ipcRenderer.invoke('delete-speech-engine', id),
   getInstallers: () => ipcRenderer.invoke('get-installers'),
   saveInstaller: (id, fields) => ipcRenderer.invoke('save-installer', id, fields),
   deleteInstaller: (id) => ipcRenderer.invoke('delete-installer', id),
@@ -727,6 +813,9 @@ contextBridge.exposeInMainWorld('api', {
   onExternalAppsChanged: (callback) => {
     ipcRenderer.on('external-apps-changed', () => callback());
   },
+  getInstallationParts: () => ipcRenderer.invoke('get-installation-parts'),
+  checkInstallationPart: (id) => ipcRenderer.invoke('check-installation-part', id),
+  showLog: () => ipcRenderer.invoke('show-log'),
   getDatabaseSpace: () => ipcRenderer.invoke('get-database-space'),
   compactDatabase: () => ipcRenderer.invoke('compact-database'),
   getProjectData: (projectId, day) => ipcRenderer.invoke('get-project-data', projectId, day),

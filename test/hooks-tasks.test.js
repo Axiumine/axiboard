@@ -147,7 +147,7 @@ test('pre-commit asks the real PATH for the optional tools when it is not told',
   assert.equal(shell[1].command, path.join(path.resolve(__dirname, '..'), 'node_modules', '.bin', 'secretlint'));
 });
 
-test('pre-push runs the static checks side by side, then the tests with coverage and the gate, with the tracked files and git\'s refs; check too', async (t) => {
+test('pre-push runs the static checks side by side, then the two suites with coverage side by side and the gate, with the tracked files and git\'s refs; check too', async (t) => {
   isolateGit(t);
   const { checkTasks, prePushTasks } = await load();
   const root = tempDir(t);
@@ -169,7 +169,10 @@ test('pre-push runs the static checks side by side, then the tests with coverage
     { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts'], input: refs },
   ]);
   const gate = [{ name: 'check-coverage.ts', command: NODE, args: [TS, 'scripts/check-coverage.ts'] }];
-  const measured = [{ name: 'tests with coverage', command: 'npm', args: ['run', '--silent', 'test:coverage'] }];
+  const measured = [
+    { name: 'tests with coverage (node)', command: 'npm', args: ['run', '--silent', 'test:coverage:node'] },
+    { name: 'tests with coverage (vitest)', command: 'npm', args: ['run', '--silent', 'test:coverage:vitest'] },
+  ];
   assert.deepEqual(rest, [measured, gate]);
   assert.deepEqual(checkTasks(root), [
     [...statics.slice(0, -1), { name: 'check-companion.ts', command: NODE, args: [TS, 'scripts/check-companion.ts', '--all'] }],

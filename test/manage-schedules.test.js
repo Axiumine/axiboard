@@ -47,6 +47,12 @@ test('create shows the whole task, makes it after a yes and marks its prompt', a
   assert.deepEqual([row(done.changeId).op, row(done.changeId).targetType, row(done.changeId).confirmed], ['create_schedule', 'schedule', true]);
 });
 
+test('who does the work, in the settings, is not for a scheduled task: it is made with the CLI of the caller', async () => {
+  const { use, sent } = appWith({ settings: { workSessionsProvider: 'codex', workSessionsModel: 'gpt-mine', workSessionsEffort: 'ultra' } });
+  assert.equal((await use(create({ model: 'opus' }))).cli, 'claude');
+  assert.deepEqual(sent('create-schedule')[0][1].sessionConfig, { claude: { model: 'opus' } });
+});
+
 test('create goes to the project and track named by name or id, or to a folder', async () => {
   const { use, no, sent } = appWith();
   await use(create({ project: 'shop', cli: 'codex', model: 'gpt-5' }));

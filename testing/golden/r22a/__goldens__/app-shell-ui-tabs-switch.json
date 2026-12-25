@@ -1098,6 +1098,32 @@
           ]
         },
         {
+          "method": "onVoiceThinkersChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getVoiceThinkers",
+          "args": []
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getCodexModels",
+          "args": []
+        },
+        {
+          "method": "onLocalModelChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
           "method": "getExternalApps",
           "args": []
         },
@@ -1112,6 +1138,34 @@
           "args": [
             "[fn]"
           ]
+        },
+        {
+          "method": "onSpeechChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onLocalModelChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onGlobalSettingsChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onListeningChanged",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "getListening",
+          "args": []
         },
         {
           "method": "onInstallersChanged",
@@ -1143,6 +1197,10 @@
         },
         {
           "method": "getPromptImproverSettings",
+          "args": []
+        },
+        {
+          "method": "getInstallationParts",
           "args": []
         },
         {

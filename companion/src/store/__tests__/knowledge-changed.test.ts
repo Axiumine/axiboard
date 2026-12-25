@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { describe, expect, it } from '@jest/globals';
 
-import { activityChangedKey, factoryChangedKey, knowledgeChangedKeys, mergeQueueChangedKey } from '../connection';
+import { activityChangedKey, factoryChangedKey, knowledgeChangedKeys, mergeQueueChangedKey, settingsChangedKeys } from '../connection';
 
 describe('knowledgeChangedKeys', () => {
   it('a project\'s change reads that project\'s Node Knowledge again', () => {
@@ -15,6 +15,13 @@ describe('knowledgeChangedKeys', () => {
       expect(knowledgeChangedKeys({ projectId: null, reason })).toEqual(all);
     }
     expect(knowledgeChangedKeys(undefined)).toEqual(all);
+  });
+});
+
+describe('settingsChangedKeys', () => {
+  it('a setting of the voice, such as the engine in use, also reads the engines, the models and whether one can dictate again', () => {
+    expect(settingsChangedKeys({ settings: {}, changed: ['voiceEngine'] })).toEqual([['global-settings'], ['speech'], ['dictation'], ['local-model']]);
+    for (const change of [{ changed: ['appTheme'] }, { changed: 'voiceEngine' }, undefined]) expect(settingsChangedKeys(change)).toEqual([['global-settings']]);
   });
 });
 

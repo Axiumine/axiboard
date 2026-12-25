@@ -71,6 +71,8 @@ import type { ViewerToolbarApi } from './viewer-toolbar';
 import { alertOnTarget } from '../../ui/overlay-target';
 import { listenOnBothWindows } from '../sidebar/owner-document';
 import { registerKeys } from '../../app/keymap/keymap';
+import { rememberPlace } from './history';
+import type { ViewerHistory, ViewerPlace } from './history';
 import { createZoomWheelListener } from '../../terminal/terminal-zoom';
 import { saveViewerPanel } from './viewer-save';
 import { editorGlobal, requireEditorGlobal } from '../../editor/factories';
@@ -108,17 +110,7 @@ export interface ViewerToolbarOptions {
   close: boolean;
 }
 
-/** A place in a file, 1-based (Go Back and Go Forward keep these). */
-export interface ViewerPlace {
-  filePath: string;
-  line?: number;
-  column?: number;
-}
-
-export interface ViewerHistory {
-  back: ViewerPlace[];
-  forward: ViewerPlace[];
-}
+export type { ViewerHistory, ViewerPlace };
 
 /** What a file's unsaved text did (file-drafts.js): kept ('dirty') or dropped ('clean'). */
 export interface ViewerDraftChange {
@@ -405,7 +397,7 @@ export class ViewerPanel {
     this.container = container;
     this.opts = opts;
     // Where Go to Definition came from, for Go Back and Go Forward: { filePath, line, column }.
-    this._history = opts.history || { back: [], forward: [] };
+    this._history = opts.history || { back: [], forward: [], edits: [] };
 
     // The draft: whether one is kept for the file shown, its text, and the
     // file's text the edits started from.
@@ -774,6 +766,7 @@ export class ViewerPanel {
     return {
       openLocation: (filePath: string, at: { line?: number; column?: number } = {}) => this._openLocation(filePath, at),
       remember: () => this._remember(),
+      edits: this._history.edits,
       back: () => this._step(this._history.back, this._history.forward),
       forward: () => this._step(this._history.forward, this._history.back),
     };
@@ -790,13 +783,7 @@ export class ViewerPanel {
 
   /** Before a jump: here goes on the Back list, and Forward is forgotten. */
   _remember(): void {
-    const here = this._here();
-    if (!here) return;
-    const { back, forward } = this._history;
-    const last = back[back.length - 1];
-    if (!last || last.filePath !== here.filePath || last.line !== here.line) back.push(here);
-    if (back.length > 50) back.shift();
-    forward.length = 0;
+    rememberPlace(this._history, this._here());
   }
 
   _step(from: ViewerPlace[], to: ViewerPlace[]): boolean {

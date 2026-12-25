@@ -8,13 +8,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const ROOT = path.join(__dirname, '..');
-const FOLDERS = ['src', 'shared/src', 'scripts', 'test', 'testing', 'companion', 'agent-guard.js', 'btw-hook.js'];
+const FOLDERS = ['src', 'shared/src', 'scripts', 'test', 'testing', 'companion', 'mac', 'agent-guard.js', 'btw-hook.js'];
 // Frozen copies, generated files and what the build writes are not first-party source.
 const SKIP = [
   /(^|\/)node_modules\//, /^test\/fixtures\//, /^testing\/classic\//, /\.generated\./,
   /^companion\/(ios|android|dist|\.expo|desktop\/out|desktop\/licenses)\//, /^companion\/modules\/[^/]+\/android\/(build|\.cxx)\//,
 ];
-const SOURCE = /\.(ts|tsx|js|mjs|mts|cjs)$|^companion\/.*\.(kt|swift)$/;
+const SOURCE = /\.(ts|tsx|js|mjs|mts|cjs)$|^(companion|mac)\/.*\.(kt|swift)$/;
 // What may come before the header: a #! line, and the environment Jest reads from a file's first comment alone.
 const FIRST = /^#!|^\/\*\* @jest-environment /;
 const SPDX = '// SPDX-License-Identifier: GPL-3.0-only';

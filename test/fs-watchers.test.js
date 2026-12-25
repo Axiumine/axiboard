@@ -263,7 +263,7 @@ test('a file that cannot be watched says why, and is not counted', () => {
   assert.deepEqual(world.watchers, []);
 });
 
-test('with the real fs.watch: a file that is gone for longer than the writes take to settle is followed again once it is back', async () => {
+test('with the real fs.watch: a file that is gone for longer than the writes take to settle is followed again once it is back', async (t) => {
   const fs = require('node:fs');
   const os = require('node:os');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-watch-'));
@@ -283,7 +283,10 @@ test('with the real fs.watch: a file that is gone for longer than the writes tak
     assert.ok(done(), 'it happened in time');
   };
   try {
-    assert.deepEqual({ ...handlers['watch-file'](null, file) }, { ok: true });
+    const watched = { ...handlers['watch-file'](null, file) };
+    // The watches of the system are shared by all the programs of the computer: with none left there is nothing to try.
+    if (/EMFILE|ENOSPC/.test(watched.error ?? '')) { t.skip(watched.error); return; }
+    assert.deepEqual(watched, { ok: true });
     fs.renameSync(file, away);
     await new Promise(resolve => setTimeout(resolve, 400));
     assert.deepEqual(emitted, [], 'a file that is gone is not reported');

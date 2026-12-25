@@ -471,6 +471,7 @@
         "          <div id=\"terminal-header-controls\">",
         "            <span id=\"terminal-header-status\"></span>",
         "            <button id=\"terminal-restart-task-btn\" style=\"display: none\" title=\"Restart task\"></button>",
+        "            <span id=\"dictate-control\"></span>",
         "            <button aria-expanded=\"false\" aria-haspopup=\"dialog\" aria-label=\"Commands\" id=\"command-catalog-btn\" style=\"display: none\" title=\"Commands (⇧⌘K)\" type=\"button\"></button>",
         "            <button aria-haspopup=\"dialog\" aria-label=\"Improve prompt\" id=\"prompt-improver-btn\" style=\"display: none\" title=\"Improve prompt (⇧⌘B)\" type=\"button\"></button>",
         "            <button aria-label=\"Browse project files\" aria-pressed=\"false\" id=\"project-files-btn\" title=\"Browse project files\"></button>",
@@ -567,6 +568,9 @@
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
         "  <div hidden=\"\"></div>",
+        "  <div>",
+        "    <div aria-live=\"polite\" class=\"confirm-stack\"></div>",
+        "  </div>",
         "  <div></div>",
         "  <div hidden=\"\"></div>",
         "  <div class=\"sidebar-tip\" hidden=\"\" role=\"tooltip\"></div>",
@@ -1170,6 +1174,12 @@
         },
         {
           "method": "onPlaceFolderAsked",
+          "args": [
+            "[fn]"
+          ]
+        },
+        {
+          "method": "onAppCommandAsked",
           "args": [
             "[fn]"
           ]

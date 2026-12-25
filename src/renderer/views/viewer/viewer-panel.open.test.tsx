@@ -32,7 +32,7 @@ describe('the editor of a file', () => {
     panel.open('app.js', '/repo/app.js', 'let a;');
     const options = editorOf(panel).options;
     expect([options.doc, options.filename, options.language, options.wrap, options.changeMarks, options.file]).toEqual(['let a;', '/repo/app.js', 'auto', false, true, '/repo/app.js']);
-    expect(Object.keys(unchecked<object>(options.hooks))).toEqual(['openLocation', 'remember', 'back', 'forward']);
+    expect(Object.keys(unchecked<object>(options.hooks))).toEqual(['openLocation', 'remember', 'edits', 'back', 'forward']);
     expect(editorOf(panel).dom.parentElement).toBe(panel.editorEl);
   });
 

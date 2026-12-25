@@ -21,6 +21,9 @@ import type { HandoffApi } from './handoff-answers';
 import type { SessionLaterApi } from './session-later-api';
 import type { SessionPullRequestsApi } from './session-pull-requests-api';
 import type { KnLensInfo, KnResult, KnStatus, KnTraceImport } from './knowledge-api';
+import type { InstallationApi } from './installation-api';
+import type { ListeningApi } from './listening-api';
+import type { LocalModelApi } from './local-model-api';
 import type { MaintenanceApi } from './maintenance-api';
 import type { MergeQueueApi } from './merge-queue-api';
 import type { NotificationsApi } from './notifications-api';
@@ -30,9 +33,12 @@ import type {
   ScheduleCheckAnswer, ScheduleContext, ScheduleLaunch, SquadResult, TranscriptReply,
 } from './p3-answers';
 import type { PlanData } from './plan-api';
+import type { ScreenControlApi } from './screen-control-api';
 import type { SentApi } from './sent-api';
 import type { ShortcutsApi } from './shortcuts-api';
 import type { UntitledApi } from './untitled-api';
+import type { VoiceApi } from './voice-api';
+import type { VoicePlanApi } from './voice-plan-api';
 import type { UpdaterApi } from './updater-api';
 import type { Harness, SidebarCounts } from '../../../shared/src/remote/dto-files';
 import type { AgentFiles, OpenedFiles } from '../../../shared/src/files-sections';
@@ -112,7 +118,13 @@ export type LspOpenAnswer =
   | ({ unavailable: string } & { [K in 'label' | 'message' | 'error' | 'install' | 'command' | 'projectId']?: string | undefined });
 
 /** What the code graph answers to editor-find-definition. */
-export interface DefinitionAnswer { error?: string; message?: string; locations: { file: string; line: number; name?: string; label?: string }[] }
+export interface DefinitionAnswer { error?: string; message?: string; locations: { file: string; line: number; column?: number; name?: string; label?: string }[] }
+
+/** What the code graph answers to editor-find-usages and editor-find-relatives: 1-based lines and columns; `more` when there are others. */
+export interface PlacesAnswer { error?: string; message?: string; more?: boolean; locations?: { file: string; line: number; column: number; name: string; label: string; text: string }[] }
+
+/** What it answers to editor-usage-counts: how many symbols use, and implement, each symbol of the file. */
+export interface UsageCountsAnswer { error?: string; message?: string; symbols?: { name: string; line: number; users: number; implementers: number }[] }
 
 /** A session main runs, as get-session-states describes it. */
 export interface SessionStateAnswer {
@@ -133,7 +145,7 @@ export interface LicenseDocumentsApi {
   onShow(callback: () => void): Unsubscribe;
 }
 
-export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi {
+export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, ConfirmationsApi, ExternalAppsApi, FactoryApi, ForgeApi, HandoffApi, InstallationApi, ListeningApi, LocalModelApi, MaintenanceApi, MergeQueueApi, NotificationsApi, OverviewApi, ScreenControlApi, SentApi, SessionChangesApi, SessionLaterApi, SessionPullRequestsApi, ShortcutsApi, UntitledApi, UpdaterApi, VoiceApi, VoicePlanApi {
   getPlans(): Promise<Plan[] | null | undefined>;
   getGithubStar(): Promise<GithubStar>;
   getSidebarCounts(): Promise<SidebarCounts | null | undefined>;
@@ -346,7 +358,7 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   openCommandsWindow(info?: unknown): Promise<unknown>;
   insertInChat(sessionId?: unknown, text?: unknown, kind?: unknown): Promise<boolean>;
   answerChatInsert(id?: unknown, taken?: unknown): Promise<unknown>;
-  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' }) => void): Unsubscribe;
+  onChatInsertRequest(callback: (request: { id: number; sessionId: string; text: string; kind: 'command' | 'text' | 'said' }) => void): Unsubscribe;
   sendInput(id?: unknown, data?: unknown): void;
   resizeTerminal(id?: unknown, cols?: unknown, rows?: unknown): void;
   closeTerminal(id?: unknown): void;
@@ -395,6 +407,9 @@ export interface WindowApi extends ActivityApi, AgentSetupApi, CommandsApi, Conf
   onLanguageServersChanged(callback: (on: unknown) => void): Unsubscribe;
   lspApplyEdits(fileEdits?: unknown, options?: unknown): Promise<{ error?: string } | null | undefined>;
   editorFindDefinition(filePath?: unknown, word?: unknown): Promise<DefinitionAnswer | null>;
+  editorFindUsages(filePath?: unknown, at?: unknown): Promise<PlacesAnswer | null>;
+  editorFindRelatives(filePath?: unknown, at?: unknown, relation?: unknown): Promise<PlacesAnswer | null>;
+  editorUsageCounts(filePath?: unknown): Promise<UsageCountsAnswer | null>;
   editorFormat(request?: unknown): Promise<{ formatted?: string; unsupported?: boolean; ignored?: boolean; error?: string; message?: string } | null>;
   openFileExternally(filePath?: unknown, projectRoot?: unknown): Promise<{ ok?: boolean; error?: string } | null | undefined>;
   shareFile(filePath?: unknown): Promise<unknown>;

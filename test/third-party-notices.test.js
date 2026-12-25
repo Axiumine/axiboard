@@ -234,7 +234,7 @@ test('every production package of the app has an accepted licence and its text',
   const used = Object.fromEntries(components.map(c => [c.name, c.used]));
   assert.equal(used.jszip, 'MIT');
   assert.equal(used.dompurify, 'Apache-2.0');
-  for (const name of ['isarray', 'lazy-val', 'qrcode-generator', 'crew', 'Colour themes', 'Lucide', 'Boxicons', 'Material Icons']) {
+  for (const name of ['isarray', 'lazy-val', 'qrcode-generator', 'crew', 'Freefall', 'koffi', 'transcribe-cpp', 'Colour themes', 'Lucide', 'Boxicons', 'Material Icons']) {
     assert.ok(used[name], `${name} is not in the notices`);
   }
   assert.ok(components.every(c => c.texts.length && c.texts.every(f => f.text.trim())));

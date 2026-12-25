@@ -20,10 +20,11 @@ import {
 } from './text-commands';
 import { PREFS, readPref, togglePref, editorContext } from './prefs';
 import { goToDefinition, renameSymbol, linkOf } from './lsp-hook';
+import { findUsages, goToImplementation, goToSuper, goToTypeDeclaration } from './navigation';
 import { formatDocument, formatSelection } from './format';
 
 /** The preferences at the foot of the menu, with a tick when on, in this order. */
-const MENU_PREFS = ['minimap', 'stickyScroll', 'whitespace', 'vim'];
+const MENU_PREFS = ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim'];
 
 const isMac = () => typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform);
 
@@ -66,16 +67,26 @@ function prefItems(): MenuItem[] {
   });
 }
 
+/** What is tied to the symbol at the cursor, for a file on disk. */
+function symbolItems(view: EditorView, editable: boolean): MenuItem[] {
+  if (!view.state.facet(editorContext).file) return [];
+  const connection = linkOf(view)?.connection;
+  return [
+    { label: 'Go to Definition', hint: 'F12', run: () => goToDefinition(view) },
+    { label: 'Find Usages', hint: keyHint('⇧F12', 'Shift+F12'), run: () => findUsages(view) },
+    { label: 'Go to Implementation', hint: keyHint('⌘F12', 'Ctrl+F12'), run: () => goToImplementation(view) },
+    connection ? { label: 'Go to Type Declaration', run: () => goToTypeDeclaration(view) } : null,
+    { label: 'Go to What It Implements', run: () => goToSuper(view) },
+    editable && connection?.canRename() ? { label: 'Rename Symbol', hint: 'F2', run: () => renameSymbol(view) } : null,
+  ];
+}
+
 function menuItems(view: EditorView): MenuItem[] {
   const editable = view.state.facet(EditorView.editable) && !view.state.readOnly;
   const hasSelection = view.state.selection.ranges.some(r => !r.empty);
   const run = (command: (view: EditorView) => unknown) => () => { command(view); view.focus(); };
-  const onDisk = !!view.state.facet(editorContext).file;
-  const link = linkOf(view);
-  const canRename = editable && !!(link && link.connection && link.connection.canRename());
   const items: MenuItem[] = [
-    onDisk ? { label: 'Go to Definition', hint: 'F12', run: () => goToDefinition(view) } : null,
-    canRename ? { label: 'Rename Symbol', hint: 'F2', run: () => renameSymbol(view) } : null,
+    ...symbolItems(view, editable),
     { label: 'Go to Symbol…', hint: keyHint('⇧⌘O', 'Ctrl+Shift+O'), run: () => openSymbolPicker(view) },
     { label: 'Go to Line…', hint: 'Ctrl+G', run: () => openGotoLine(view) },
     { sep: true },

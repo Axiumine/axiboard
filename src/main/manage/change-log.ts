@@ -3,12 +3,15 @@
 // What sessions changed in Axiboard with their tools, so that it can be seen
 // and, where it can, undone: who, what, the value before and after, and
 // whether the user said yes to it. Never a prompt, a message or a log. It goes after 90 days.
+// The voice (voice/voice-changes.ts) is one of them, under an id no session has, and what it does on
+// the screen is here too: what kind of thing, in which app, and how it ended, never what was written or seen.
 
 import type Database from 'better-sqlite3';
 
 const KEPT_MS = 90 * 24 * 60 * 60 * 1000;
 
-export type TargetType = 'session' | 'project' | 'track' | 'task' | 'schedule';
+/** 'screen': an app, by its name, which a step of an approved plan used. Such a change is always `confirmed`. */
+export type TargetType = 'session' | 'project' | 'track' | 'task' | 'schedule' | 'screen';
 export type Values = Record<string, unknown>;
 
 export interface NewChange {
@@ -24,7 +27,7 @@ export interface NewChange {
   /** Empty for what there was nothing of before, as an added track. */
   before: Values;
   after: Values;
-  /** Whether the user said yes to it: such a change is not undone. */
+  /** Whether the user said yes to it: such a change is not undone (isFinal in undo-change.ts). */
   confirmed?: boolean;
 }
 

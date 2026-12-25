@@ -43,7 +43,7 @@ import {
 } from './indentation';
 import { prefExtensions, firstPrefExtensions, vimMode } from './prefs';
 import type { EditorContext, EditorHooks } from './prefs';
-import { languageServerSupport } from './lsp-hook';
+import { navigationSupport } from './navigation';
 import { formatKeymap, minimalChange } from './format';
 import { syntaxLint, syntaxLintCompartment } from './syntax-lint';
 import { statusBar } from './status-bar';
@@ -202,7 +202,7 @@ function editorExtensions({
     indentCompartment.of(indentationConfig(detectIndentation(doc))),
     eolField.init(() => detectEol(doc)),
     prefExtensions(context),
-    languageServerSupport(),
+    navigationSupport(),
     // JSON and YAML syntax errors, while no language server gives the file's own.
     syntaxLintCompartment.of(compact ? [] : syntaxLint()),
     findSupport,

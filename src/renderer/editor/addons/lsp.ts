@@ -176,7 +176,7 @@ const clients = new Map<string, ClientEntry>(); // sessionId → { client, sessi
 const workspaces = new WeakMap<LSPClient, AppWorkspace>(); // each client's, as its factory made it
 
 /** The server's capabilities read here: what each holds is only looked at as yes or no. */
-type Capabilities = Partial<Record<'definitionProvider' | 'renameProvider' | 'documentRangeFormattingProvider' | 'documentFormattingProvider', unknown>>;
+type Capabilities = Partial<Record<'definitionProvider' | 'referencesProvider' | 'implementationProvider' | 'typeDefinitionProvider' | 'renameProvider' | 'documentRangeFormattingProvider' | 'documentFormattingProvider', unknown>>;
 const capabilitiesOf = ({ serverCapabilities }: { serverCapabilities: Capabilities | null }): Capabilities | null => serverCapabilities;
 let stopStates: (() => void) | null = null;
 
@@ -233,6 +233,26 @@ function locations(response: LspLocationResponse): LspPlace[] {
     if (!uri || !range) return [];
     return [{ file: uriPath(uri), line: range.start.line, character: range.start.character }];
   });
+}
+
+/** What a server is asked about the symbol at the cursor. */
+type LspRelation = 'definition' | 'references' | 'implementation' | 'typeDefinition';
+
+/** The places `relation` gives for what is at the cursor ([] for none), or null when the server cannot say. */
+async function placesAt(client: LSPClient, view: EditorView, relation: LspRelation): Promise<LspPlace[] | null> {
+  const plugin = LSPPlugin.get(view);
+  if (!plugin || !capabilitiesOf(client)?.[`${relation}Provider`]) return null;
+  client.sync();
+  const params = {
+    textDocument: { uri: plugin.uri },
+    position: plugin.toPosition(view.state.selection.main.head),
+    ...(relation === 'references' ? { context: { includeDeclaration: false } } : {}),
+  };
+  try {
+    return locations(await client.request<unknown, LspLocationResponse>(`textDocument/${relation}`, params));
+  } catch {
+    return null;
+  }
 }
 
 // ── Rename ──────────────────────────────────────────────────────────
@@ -336,16 +356,9 @@ function connect(view: EditorView, session: LspSession, { file, readOnly = false
       if (onState) entry.listeners.delete(onState);
     },
     /** The definitions at the cursor ([] for none), or null when the server cannot say. */
-    async definitionAt(target: EditorView): Promise<LspPlace[] | null> {
-      const plugin = LSPPlugin.get(target);
-      if (!plugin || !capabilitiesOf(entry.client)?.definitionProvider) return null;
-      plugin.client.sync();
-      try {
-        return locations(await plugin.client.request<unknown, LspLocationResponse>('textDocument/definition', { textDocument: { uri: plugin.uri }, position: plugin.toPosition(target.state.selection.main.head) }));
-      } catch {
-        return null;
-      }
-    },
+    definitionAt: (target: EditorView) => placesAt(entry.client, target, 'definition'),
+    /** The usages, implementations or type of what is at the cursor, as definitionAt. */
+    placesAt: (target: EditorView, relation: LspRelation) => placesAt(entry.client, target, relation),
     rename: (target: EditorView) => promptRename(target),
     canRename: () => !!capabilitiesOf(entry.client)?.renameProvider,
     /** The server's formatting of the document or of [from, to]: the edits applied, or false when it cannot. */
@@ -375,4 +388,4 @@ function connect(view: EditorView, session: LspSession, { file, readOnly = false
 type LspConnection = ReturnType<typeof connect>;
 
 export { connect, fileUri, uriPath, locations, editsByUri, AppWorkspace };
-export type { LspSession, LspState, LspPlace, LspConnection };
+export type { LspSession, LspState, LspPlace, LspConnection, LspRelation };

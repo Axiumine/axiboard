@@ -6,6 +6,7 @@
 import type { UndoAnswer } from '../../common/ipc/session-changes-api';
 import { fieldsOf, messageIn } from '../../common/unknown-values';
 import type { Caller } from '../session-control-read';
+import type { PlanTools } from '../session-control-tools';
 import type { Project } from '../session-control-types';
 import type { NewChange } from './change-log';
 import { nameProblem, type ProjectOp } from './change-tools';
@@ -28,6 +29,8 @@ export interface ChangeControlDeps extends Omit<SessionChangesDeps, 'app' | 'rea
   app: SessionChangesDeps['app'] & ProjectChangesDeps['app'] & AskUserDeps['app'] & Pick<ManageSources, 'changes' | 'offerUndo'>;
   /** Where a scheduled task runs, for the question of a reopening. */
   folderOfSchedule: (schedule: ScheduleInfo) => string;
+  /** The projects' plans, for the undo of what the voice changed in one. */
+  plans: PlanTools | undefined;
   /** The id a session has now, whatever it had before. */
   currentId: (id: string) => string;
   refuse: (message: string) => never;
@@ -55,8 +58,8 @@ class ChangeControl {
     this.deps = deps;
     this.sessions = new SessionChanges(deps);
     this.projects = new ProjectChanges(deps);
-    const { app, refuse, scope, byUser } = deps;
-    this.undo = new UndoChange({ app, log: () => app.changes(), sessions: this.sessions, projects: this.projects, refuse, scope, byUser });
+    const { app, plans, refuse, scope, byUser } = deps;
+    this.undo = new UndoChange({ app, log: () => app.changes(), sessions: this.sessions, projects: this.projects, plans, refuse, scope, byUser });
   }
 
   private record(callerId: string, change: MadeChange): number {

@@ -8,4 +8,8 @@ function maybe(value: unknown): unknown {
   return value;
 }
 
+/** The members of T, each one optional and, where an answer lacks it, undefined (exactOptionalPropertyTypes). */
+type Optional<T> = { [K in keyof T]?: T[K] | undefined };
+
 export { maybe };
+export type { Optional };

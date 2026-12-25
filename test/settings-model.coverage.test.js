@@ -15,8 +15,8 @@ const globalError = (patch, c = ctx) => {
 };
 
 test('the catalogs list tabs, themes, fonts, accents and Knowledge fields', () => {
-  assert.deepEqual(M.DESKTOP_TABS.map((t) => t.key), ['application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
-  assert.deepEqual(M.PHONE_TABS.map((t) => t.key), ['computer', 'application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(M.DESKTOP_TABS.map((t) => t.key), ['application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
+  assert.deepEqual(M.PHONE_TABS.map((t) => t.key), ['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
   assert.equal(M.APP_THEME_CHOICES[0].value, AppThemes.DEFAULT_THEME_ID);
   assert.deepEqual(M.UI_FONT_CHOICES.map((c) => c.value), ['default', 'inter', 'vscode']);
   assert.equal(M.CODE_FONT_CHOICES.length, 6);
@@ -24,7 +24,7 @@ test('the catalogs list tabs, themes, fonts, accents and Knowledge fields', () =
   assert.equal(M.ACCENT_PRESETS[0].color, M.ACCENT_DEFAULT);
   assert.equal(M.KNOWLEDGE_CONFIG_FIELDS.length, 10);
   assert.equal(M.KNOWLEDGE_SOURCE_LABELS.settings, 'chosen here');
-  assert.deepEqual(M.EDITOR_PREFS.map((p) => p.name), ['minimap', 'stickyScroll', 'whitespace', 'vim', 'languageServers']);
+  assert.deepEqual(M.EDITOR_PREFS.map((p) => p.name), ['minimap', 'stickyScroll', 'whitespace', 'usageHints', 'vim', 'languageServers']);
   assert.equal(M.FIELDS.some((f) => f.key === 'editorPrefs'), true);
 });
 
@@ -102,7 +102,7 @@ test('effectiveGlobalValues is the saved value, else the app default, else the c
   assert.equal(none.terminalEngine, 'hc');
   assert.equal(none.accentColor, M.ACCENT_DEFAULT);
   assert.equal(none.appTheme, AppThemes.DEFAULT_THEME_ID);
-  assert.deepEqual(none.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, vim: false });
+  assert.deepEqual(none.editorPrefs, { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false });
 
   const stored = { visibleSessionCount: 9, disabledHarnesses: ['codex'], terminalEngine: 'inside', accentColor: '#ABCDEF', uiFont: 'nope', codeFont: 'firaCode', appTheme: 'no-such-theme', editorPrefs: { vim: true, minimap: 'x' } };
   const merged = M.effectiveGlobalValues(stored, { visibleSessionCount: 7, sessionMaxAgeDays: 8, editorPrefs: { minimap: false, whitespace: true } });
@@ -115,7 +115,7 @@ test('effectiveGlobalValues is the saved value, else the app default, else the c
   assert.equal(merged.uiFont, 'default');
   assert.equal(merged.codeFont, 'firaCode');
   assert.equal(merged.appTheme, AppThemes.DEFAULT_THEME_ID);
-  assert.deepEqual(merged.editorPrefs, { minimap: false, stickyScroll: true, whitespace: true, vim: true }, 'saved first, then the app default');
+  assert.deepEqual(merged.editorPrefs, { minimap: false, stickyScroll: true, whitespace: true, usageHints: true, vim: true }, 'saved first, then the app default');
   assert.equal(M.effectiveGlobalValues('x', [1]).visibleSessionCount, 5, 'non-objects are ignored');
 });
 
@@ -156,8 +156,8 @@ test('changedPatch is null when the trimmed value is the saved one', () => {
 
 test('editorPrefsSync migrates the window preferences once, then follows the saved ones', () => {
   const first = M.editorPrefsSync(null, { vim: true, minimap: 'x' });
-  assert.deepEqual(first, { migrate: { minimap: true, stickyScroll: true, whitespace: false, vim: true }, apply: {} });
-  assert.deepEqual(M.editorPrefsSync({}, null).migrate, { minimap: true, stickyScroll: true, whitespace: false, vim: false });
+  assert.deepEqual(first, { migrate: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: true }, apply: {} });
+  assert.deepEqual(M.editorPrefsSync({}, null).migrate, { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false });
   assert.deepEqual(M.editorPrefsSync({ editorPrefs: 'x' }, {}).apply, {});
   const followed = M.editorPrefsSync({ editorPrefs: { vim: true, minimap: false, whitespace: 'x', stickyScroll: true } }, { vim: false, minimap: false, stickyScroll: true });
   assert.deepEqual(followed, { migrate: null, apply: { vim: true } });

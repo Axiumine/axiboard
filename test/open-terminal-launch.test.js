@@ -44,6 +44,20 @@ test('a call from the launcher, which has no event, keeps its launch', () => {
   }
 });
 
+test('where the user started a session from is kept as who started it, and a window cannot say it', () => {
+  const { context, recorded } = load();
+  const start = (id, options, extra = {}) => context.recordLaunchLink(id, { startFresh: true, isPlainTerminal: false, sessionOptions: options, ...extra });
+  assert.deepEqual(context.withoutWindowLaunch({ sender: {} }, { model: 'opus', origin: 'phone' }), { model: 'opus' });
+  start('window', context.withoutWindowLaunch({ sender: {} }, { origin: 'phone' }));
+  start('phone', context.withoutWindowLaunch(null, { origin: 'phone' }));
+  start('voice', { origin: 'voice' });
+  start('child', { origin: 'phone', launch: LAUNCH });
+  start('unknown', { origin: 'watch' });
+  start('terminal', { origin: 'phone' }, { isPlainTerminal: true });
+  assert.deepEqual(recorded, [['phone', { launchedBy: 'user:phone' }], ['voice', { launchedBy: 'user:voice' }], ['child', LAUNCH]]);
+  assert.equal(context.launchedSessionError({ origin: 'phone' }), null, 'it starts as any session of the user');
+});
+
 test('options without a launch, or none at all, come back as they are', () => {
   const { context } = load();
   const options = { model: 'opus' };

@@ -1,6 +1,6 @@
 {
   "name": "axiboard-mobile",
-  "version": "1.29.1",
+  "version": "1.30.0",
   "main": "index.ts",
   "dependencies": {
     "@axiboard/shared": "file:../shared",
@@ -28,6 +28,7 @@
     "@xterm/xterm": "^6.0.0",
     "barcode-detector": "^3.2.6",
     "expo": "~58.0.22",
+    "expo-audio": "~58.0.12",
     "expo-build-properties": "~58.0.12",
     "expo-camera": "~58.0.14",
     "expo-clipboard": "~58.0.4",

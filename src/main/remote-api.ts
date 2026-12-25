@@ -11,6 +11,7 @@
 import { fieldsOf, isList } from '../common/unknown-values';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
+import { phoneWords } from './remote-typing';
 
 // --- Parameter checks ---
 
@@ -124,7 +125,8 @@ allow('mcp-diff-accept-edited', [isId, isId, isString(MAX_PHONE_UPLOAD_BYTES)], 
 allow('get-agent-setup-changes', [isId], { channel: 'get-agent-setup-changes-device' });
 allow('accept-agent-setup', [isId, isString(64)]);
 
-// The questions of sessions (manage/confirmations.ts): a phone answers one as a window does.
+// The questions of sessions (manage/confirmations.ts): a phone answers one as a window does, but those for the computer alone,
+// which it is not told of (ipc/confirmations.ts).
 allow('get-confirmations');
 allow('answer-confirmation', [isId, isBool]);
 
@@ -365,10 +367,21 @@ interface RemoteHandler {
 type Implementation = { local: LocalMethod; fn?: undefined } | { fn: RemoteHandler['fn']; local?: undefined };
 const localImplementation = (local: LocalMethod | undefined): Implementation | null => (local ? { local } : null);
 
-export function createRemoteApi({ getHandler, localMethods = {} }: {
+/** The first of a phone's parameters that is not what the method takes. */
+function wrongParameter(method: string, { params }: MethodSpec, args: unknown[]): string | null {
+  const wrong = params.findIndex((check, i) => {
+    try { return !check(args[i]); } catch { return true; }
+  });
+  return wrong < 0 ? null : `Wrong parameter ${wrong + 1} for ${method}`;
+}
+
+/** `isScreenOpenTo`: the session may see or use the screen of this computer now (remote-typing.ts). */
+export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo = () => false }: {
   getHandler: (channel: string) => RemoteHandler | null | undefined;
   localMethods?: Record<string, LocalMethod | undefined>;
+  isScreenOpenTo?: (sessionId: string) => boolean;
 }) {
+  const heldBack = phoneWords(isScreenOpenTo);
   const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run }
     : spec.local ? localImplementation(localMethods[spec.channel])
     : getHandler(spec.channel));
@@ -386,11 +399,8 @@ export function createRemoteApi({ getHandler, localMethods = {} }: {
     if (!handler) return { error: `Not available on this desktop: ${method}` };
     const args: unknown = params === undefined ? [] : params;
     if (!isList(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
-    for (let i = 0; i < spec.params.length; i++) {
-      let ok = false;
-      try { ok = spec.params[i](args[i]); } catch {}
-      if (!ok) return { error: `Wrong parameter ${i + 1} for ${method}` };
-    }
+    const refused = wrongParameter(method, spec, args) ?? heldBack(method, args);
+    if (refused !== null) return { error: refused };
     try {
       const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args));
       return { result: forPhone(method, result) };

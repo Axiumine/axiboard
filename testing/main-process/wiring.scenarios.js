@@ -40,13 +40,13 @@ const indexerOf = (/** @type {Ctx} */ ctx) => {
 /** @returns {value is () => unknown} a function that takes nothing @param {unknown} value */
 const isGetter = (value) => typeof value === 'function' && value.length === 0;
 
-/** The dependencies a module is wired with: an object's own values (getters read) or what a lazy `() => ({...})` answers. */
+/** The dependencies a module is wired with: an object's own values (getters read) or what a lazy `() => ({...})` answers. What a class made is one dependency, and its fields are its own. */
 function dependencies(/** @type {import('./types').WiredCall} */ call) {
   /** @type {[string, unknown][]} */
   const out = [];
   for (const arg of call.args) {
     const bag = isGetter(arg) ? arg() : arg;
-    if (!bag || typeof bag === 'function' || !h.isRecord(bag) || Array.isArray(bag)) continue;
+    if (!bag || typeof bag === 'function' || !h.isRecord(bag) || Array.isArray(bag) || bag.constructor?.name !== 'Object') continue;
     for (const name of Object.keys(Object.getOwnPropertyDescriptors(bag))) out.push([name, bag[name]]);
   }
   return out;

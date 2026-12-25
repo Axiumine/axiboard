@@ -52,6 +52,18 @@ declare global {
     __ax?: SbBridge;
     api: WindowApi;
   }
+  // What Chromium has and TypeScript's own types do not.
+  /** A piece of a track's sound (WebCodecs' AudioData, as far as this reads it). */
+  interface SoundFrame {
+    numberOfFrames: number;
+    copyTo(into: Float32Array, options: { planeIndex: number; format: string }): void;
+    close(): void;
+  }
+  interface AudioContextOptions {
+    /** Where the sound comes out: nowhere, with 'none'. */
+    sinkId?: string | { type: 'none' };
+  }
+  const MediaStreamTrackProcessor: new (options: { track: MediaStreamTrack }) => { readable: ReadableStream<SoundFrame> };
 }
 
 export {};

@@ -5,6 +5,8 @@
 // dates as strings. Kept by hand, from the phone app's models; the desktop's
 // handlers are to be checked against them when they become TypeScript.
 
+import type { SessionOrigin } from '../session-origin';
+
 /** A session as get-projects returns it. */
 export type Session = {
   sessionId: string;
@@ -32,6 +34,8 @@ export type Session = {
   launchedBy?: string | null;
   /** The name of the app outside Axiboard that started it; none for any other session, and from an older desktop. */
   launchedFrom?: string;
+  /** Where the user started it from, when not from the computer's window; none for any other session, and from an older desktop. */
+  origin?: SessionOrigin;
   /** Its name in the squad of the sessions started by sessions ('lead' for the first one). */
   squadName?: string | null;
 };
@@ -51,6 +55,10 @@ export type Confirmation = {
   client?: string;
   /** The project that app asks about, when there is one; none from an older desktop. */
   projectId?: string;
+  /** How it may be answered on the computer; a phone always answers with a press. None from an older desktop. */
+  answers?: 'voice-or-click' | 'click';
+  /** 'computer' never reaches a phone: the desktop keeps those questions to itself. */
+  where?: 'computer';
 };
 export type ContextUsage = { tokens: number; window: number | null };
 

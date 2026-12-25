@@ -3,8 +3,8 @@
 // What a running session may do to others through Axiboard's tools
 // (session-control-tools.js): start sessions, list and read them, wait for
 // them, stop them, and message its squad and share what each one does and the
-// files it edits. The ids, states and waits of live
-// sessions are in session-control-live.js; the squad's files in
+// files it edits. The starts are in session-starts.ts; the ids, states and
+// waits of live sessions in session-control-live.js; the squad's files in
 // squad-store.js, and the lines that wake a session for a message in
 // squad-delivery.js.
 //
@@ -12,23 +12,18 @@
 // The first one gets its squad, and the name "lead", when its first launch
 // succeeds or when it first writes to its squad (a message, its status, a
 // claim); each session it or the others start gets a name of its own.
-//
-// Agents choose the CLI, the model and the effort of a session they start, and
-// whether it runs in a new worktree, never its permissions: every other option
-// comes from its folder's settings, and its prompt is always sent as text (see
-// startingPrompt, in session-control-worktree.ts).
 
 import { turnOf, COMMAND_TEXT } from './prompt-improver';
-import { carryAnswers, newWorktree, startingPrompt, type CreateWorktree } from './session-control-worktree';
-import type { WorktreeSetup } from './worktree-setup';
-import { LaunchLimits, type LimitSettings } from './launch-limits';
+import type { CreateWorktree } from './session-control-worktree';
+import { CLI_NAMES, SessionStarts, checkedPrompt, launchOptions, type FolderSettings, type Launcher, type StartArgs } from './session-starts';
+import { LaunchLimits } from './launch-limits';
 import { ABSENT_APP, squadNameOf } from './session-control-guards';
-import { ALL, LEAD, OWNER, PARENT, createSquadLinks, type LaunchLink } from './manage/squad-link';
+import { ALL, LEAD, OWNER, PARENT, createSquadLinks } from './manage/squad-link';
 import { ResumeSession } from './manage/resume-session';
 import { createDestination } from './manage/destination';
 import { createManageControl } from './manage/manage-control';
 import type { ManageSources, ScheduleStore } from './manage/manage-types';
-import { CANCELLED, FAILED, NOT_OPEN, Refusal, STOP_NOT_CONFIRMED, TURNED_OFF, refuse } from './session-control-messages';
+import { CANCELLED, FAILED, NOT_OPEN, Refusal, STOP_NOT_CONFIRMED, refuse } from './session-control-messages';
 import { createStopSession, type StopResult } from './manage/stop-session';
 import { ReadScope, isGivenBy, levelOf } from './manage/read-scope';
 import type { FollowedSession } from './session-control-live';
@@ -41,52 +36,21 @@ import { TOOLS, createPlanControl, readArguments } from './session-control-tools
 import { checkUiSource, uiGuide } from './genui-source';
 import * as genUiStore from './genui-store';
 import type { GenUiRecord } from '../common/genui-types';
-import type { CachedSession, Cli, ControlLiveState, Project, ProjectFolder, ProjectSessionRow, SessionMeta, Track } from './session-control-types';
+import type { CachedSession, ControlLiveState, Project, ProjectFolder, ProjectSessionRow, SessionMeta, Track } from './session-control-types';
 import type { SquadMember, SquadStore } from './squad-store';
 import type { SentNotification } from './notification-center-types';
-
-// A legacy page module (UMD, still JavaScript), so a local type of what is used here.
-interface SessionConfig {
-  CLAUDE_EFFORTS: { value: string }[];
-  CODEX_EFFORTS: { value: string }[];
-  resolveOptions(cli: string, defaults: unknown, overrides: unknown): Record<string, unknown>;
-}
-const sessionConfig = require('../../shared/src/session-config') as SessionConfig;
 
 interface SquadMemberRow {
   sessionId: string;
   squadName: string;
 }
 
-/** The settings that apply in a folder (effectiveSettings), as far as they are read here. */
-interface FolderSettings extends LimitSettings {
-  agentSessions?: boolean;
-  agentSessionsRead?: string;
-}
-
 interface Logger {
   error: (...args: unknown[]) => void;
 }
 
-/** The arguments of start_session, checked by readArguments. */
-interface StartArgs {
-  prompt: string;
-  cli?: Cli;
-  model?: string;
-  effort?: string;
-  name?: string;
-  worktree?: string;
-  folder?: string;
-  projectId?: string;
-  project?: string;
-  trackId?: string;
-  track?: string;
-  resume?: string;
-  forkFrom?: string;
-}
-
 /** The result of a call: its value, or the sentence for the agent. */
-/** `text` is for a tool that answers in words the agent reads as they are (show_ui, ui_reference); the others give a `value`, which goes out as JSON. */
+/** `text` is for a tool that answers in words the agent reads as they are (show_ui, ui_reference); the others give a `value`, which goes out as JSON, or as an image when it is an ImageAnswer (tool-image.ts). */
 export type CallOutcome = { ok: true; value: unknown } | { ok: true; text: string } | { ok: false; error: string };
 
 /** Who may call (checkCaller): its current id, or the reason for the agent. */
@@ -95,7 +59,7 @@ export type CallerCheck = { ok: true; callerId: string } | { ok: false; error: s
 /** The dependencies of createSessionControl, as far as they are read here. */
 interface SessionControlDeps {
   usage?: import('./launch-quota').ReadUsage;
-  launcher: { launch(request: Record<string, unknown>, extra: { launch: LaunchLink; setup?: WorktreeSetup }): Promise<{ error?: string; sessionId: string }> };
+  launcher: Launcher;
   db: {
     getMeta(id: string): SessionMeta | null | undefined;
     readonly getCachedSessionInfo: (id: string) => CachedSession | null | undefined;
@@ -138,60 +102,10 @@ interface SessionControlDeps {
   app?: ManageSources;
 }
 
-const DEFAULT_CLI = 'claude';
-export const CLI_NAMES = { claude: 'Claude', codex: 'Codex', opencode: 'OpenCode' };
-
 const TOOLS_OFF = "Axiboard's tools are turned off for this folder.";
 const NOT_IN_SQUAD = 'That session is not in your squad.';
 const NO_TOOLS = "That session does not have Axiboard's tools, so it cannot read messages.";
 const NOT_YOURS_TO_STOP = 'You can only stop sessions you started, or that they started.';
-const refuseIfCancelled = (signal?: AbortSignal): void => { if (signal?.aborted) refuse(CANCELLED); };
-
-const MODEL_NAME = /^[A-Za-z0-9][A-Za-z0-9._:\/@[\]-]{0,199}$/;
-// OpenCode's model is "provider/model", and its effort one of that model's
-// variants, which only its service lists (opencode-tools.js checks them there).
-const PROVIDER_MODEL = /^[^/]+\/.+$/;
-const VARIANT_NAME = /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/;
-
-// Where each CLI's options keep the model and the effort, and its efforts.
-// The empty effort is the form's "Default": an agent leaves the effort out.
-const effortNames = (efforts: { value: string }[]): string[] => efforts.map(effort => effort.value).filter(Boolean);
-const MODEL_OPTIONS: Record<Cli, { model: string; effort: string; efforts: string[] | null }> = {
-  claude: { model: 'model', effort: 'effort', efforts: effortNames(sessionConfig.CLAUDE_EFFORTS) },
-  codex: { model: 'codexModel', effort: 'codexEffort', efforts: effortNames(sessionConfig.CODEX_EFFORTS) },
-  opencode: { model: 'opencodeModel', effort: 'opencodeEffort', efforts: null },
-};
-
-// --- What an agent may choose ---
-
-/** The agent's prompt, checked as it was written. */
-export function checkedPrompt(prompt: string): string {
-  if (!prompt.trim() || prompt.includes('\0')) refuse('"prompt" must not be blank or contain NUL characters.');
-  return prompt;
-}
-
-/** The new session's options: its folder's settings, then the model and the effort the agent chose. */
-export function launchOptions(cli: Cli, settings: FolderSettings, { model, effort }: { model?: string; effort?: string }): Record<string, unknown> {
-  const options = sessionConfig.resolveOptions(cli, settings, {});
-  if (model === undefined && effort === undefined) return options;
-  const keys = MODEL_OPTIONS[cli];
-  if (model !== undefined) {
-    if (!MODEL_NAME.test(model)) refuse('"model" must be a model name: letters, digits and . _ : / @ [ ] -, starting with a letter or a digit.');
-    if (!keys.efforts && !PROVIDER_MODEL.test(model)) refuse(`"model" must be "provider/model" for ${cli}.`);
-    options[keys.model] = model;
-  }
-  if (effort !== undefined) {
-    if (!keys.efforts) {
-      if (!VARIANT_NAME.test(effort)) refuse(`"effort" must be the name of one of the model's variants for ${cli}: letters, digits and . _ -, starting with a letter or a digit.`);
-    } else if (!keys.efforts.includes(effort)) {
-      refuse(`"effort" must be one of ${keys.efforts.join(', ')} for ${cli}.`);
-    }
-    options[keys.effort] = effort;
-  }
-  return options;
-}
-
-// --- Projects and folders ---
 
 /**
  * The control core. Everything it needs from the app:
@@ -248,7 +162,7 @@ export function launchOptions(cli: Cli, settings: FolderSettings, { model, effor
  *                           use the tools now, or { ok: false, error }. A transport must
  *                           ask before every call: of the tools, only start_session
  *                           checks this itself
- *   tools()                 the tools, as an MCP server lists them
+ *   tools()                 the tools, as an MCP server lists them; givesImages: one may answer with an image
  *   onLiveEvent(channel, args)  must get every event of broadcast.js (addSink), from
  *                           the start of the app
  *   squadStory(id)          the story.md of a session's squad, written now: { file },
@@ -291,67 +205,6 @@ export function createSessionControl({
 
   const { projectByFolder, placeOf, hasFolder, destination } = createDestination({ db, projects, liveState, liveStates, refuse });
 
-  // --- start_session ---
-
-  const refuseIf = (why: string | null | undefined): void => { if (why) refuse(why); };
-
-  /**
-   * No other start runs meanwhile (startInTurn), and the only wait before the launch's last check is for the
-   * account's usage: a cancellation is looked for again after it. The worktree and Claude's answers come last.
-   */
-  async function startSession(caller: FollowedSession, args: StartArgs, signal?: AbortSignal) {
-    refuseIfCancelled(signal);
-    const prompt = checkedPrompt(args.prompt);
-    const session = runningSession(caller.id);
-    if (!session) refuse(NOT_OPEN);
-    const callerSettings = settingsFor(session.projectPath);
-    if (!callerSettings.agentSessions) refuse(TURNED_OFF);
-    if ((args.resume ?? args.forkFrom) !== undefined) return resumed.start(caller, args, { prompt, callerFolder: session.projectPath, callerSettings, stillWanted: () => refuseIfCancelled(signal) });
-    refuseIf(limits.refusalFor(caller.id, callerSettings));
-
-    const { project, trackId, folder } = destination(caller.id, session.projectPath, args);
-    const settings = settingsFor(folder);
-    if (!settings.agentSessions) refuse(TURNED_OFF);
-    const cli = args.cli ?? session.runtime ?? DEFAULT_CLI;
-    if (!isCliEnabled(cli)) refuse(`${CLI_NAMES[cli]} is turned off in Axiboard's settings.`);
-    const options = launchOptions(cli, settings, args);
-    const projectId = project?.id ?? null;
-    refuseIf(await limits.quotaRefusal(cli, projectId, callerSettings));
-    refuseIfCancelled(signal);
-
-    const callerSquadId = db.getMeta(caller.id)?.squadId || null;
-    const name = squadLinks.chooseName(args.name, cli, callerSquadId);
-    const link = { launchedBy: caller.id, squadId: callerSquadId || newId(), squadName: name };
-    const made = args.worktree === undefined ? null : await newWorktree(createWorktree, project, { folder, branch: args.worktree, cli }, refuse);
-    // A new folder has no settings of its own, so the global ones would apply: the options stay those of the start folder.
-    // Claude's own Worktree option would make a second worktree inside this one.
-    if (made && cli === 'claude') options.worktree = false;
-    const runsIn = made?.path ?? folder;
-    // Claude Code asks some questions once for a folder and keeps the answer there
-    // (claude-trust.js): the new session gets its caller's, and does not ask again.
-    if (cli === 'claude') await carryAnswers(carryClaudeAnswers, session.projectPath, runsIn, log);
-    const launched = await launcher.launch({
-      mode: 'new', projectPath: runsIn, projectId, trackId, runtime: cli,
-      initialPrompt: startingPrompt(prompt, made?.setup), options,
-    }, { launch: link, ...(made?.setup && { setup: made.setup }) });
-    if (launched.error) refuse(launched.error);
-
-    // Either id may have changed during the launch.
-    const sessionId = live.noteStarted(launched.sessionId);
-    squadLinks.join(caller.id, { sessionId, link, callerWas: link.launchedBy, hadSquad: !!callerSquadId });
-    const started = { sessionId, name, projectId, projectName: project?.name ?? null, folder: runsIn, cli };
-    return made ? { ...started, worktreePath: made.path, ...(made.note && { postCreate: made.note }) } : started;
-  }
-
-  let lastStart: Promise<unknown> = Promise.resolve();
-
-  /** Starts run one at a time, for the whole app: each one's checks must see what the one before it started. */
-  function inTurn<T>(work: () => Promise<T>): Promise<T> {
-    const start = lastStart.then(work);
-    lastStart = start.catch(() => {}); // its own caller gets the error
-    return start;
-  }
-
   // --- The other tools (those that list and read are in session-control-read.ts) ---
 
   const settingsOf = (id: string): FolderSettings => settingsFor(String(reads.rowOf(id).projectPath)); // no folder: the settings of none, as no folder is "null"
@@ -367,6 +220,10 @@ export function createSessionControl({
     launcher, db, projects, reads, live, limits, squadLinks, hasFolder, placeOf, settingsFor, launchOptions, isCliEnabled,
     cliNames: CLI_NAMES, newId, carryClaudeAnswers, log, refuse,
   });
+  const starts = new SessionStarts({
+    launcher, db, live, limits, squadLinks, resumed, runningSession, destination, settingsFor, isCliEnabled, createWorktree, carryClaudeAnswers, newId, log,
+  });
+  const { inTurn } = starts;
   const linkedStart = { launcher, db, live, limits, squadLinks, launchOptions, newId, inTurn, destination, refuse };
   const manage = createManageControl({
     app: app ?? ABSENT_APP, ...linkedStart, projects, plans, reads, scope, projectByFolder, settingsOf, liveState, currentId: live.currentId, liveStates, stateOf: live.stateOf, log, runningSession, settingsFor, isCliEnabled, checkedPrompt,
@@ -528,7 +385,7 @@ export function createSessionControl({
   const run: Record<string, Tool> = {
     list_projects: (_caller, args: Parameters<SessionReads['listProjects']>[0]) => reads.listProjects(args),
     list_sessions: (caller, args: Parameters<SessionReads['listSessions']>[1]) => reads.listSessions(caller, args),
-    start_session: (caller, args: StartArgs, signal) => inTurn(() => startSession(caller, args, signal)),
+    start_session: (caller, args: StartArgs, signal) => starts.start(caller, args, signal),
     read_session: (caller, args: Parameters<SessionReads['readSession']>[1]) => reads.readSession(caller, args),
     wait_for_sessions: waitForSessions,
     stop_session: stopOne,
@@ -566,7 +423,7 @@ export function createSessionControl({
   }
 
   // `shared` is for the apps outside Axiboard (external/): the same sessions, limits and turns, without a session that calls.
-  return { call, checkCaller, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory, shared: { live, limits, inTurn, stop, placeOf, projectByFolder } };
+  return { call, checkCaller, givesImages: true, tools: () => TOOLS, onLiveEvent: live.onEvent, squadStory, shared: { live, limits, inTurn, stop, placeOf, projectByFolder } };
 }
 
 export type SessionControl = ReturnType<typeof createSessionControl>;

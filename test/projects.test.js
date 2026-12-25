@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 const srcPaths = require('../testing/paths');
+const { standInWatch } = require('../testing/stand-in-watch');
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -1398,7 +1399,8 @@ test('a project whose folder was away at startup moves the first time its plan i
   } finally { t.cleanup(); }
 });
 
-test('the plan watcher reads a plan file a session with the old rules writes, and credits its ticks to the running project session', async () => {
+test('the plan watcher reads a plan file a session with the old rules writes, and credits its ticks to the running project session', async (context) => {
+  const system = standInWatch(context);
   const t = setup();
   try {
     const { project } = await projects.createProject({ name: 'Watched' });
@@ -1413,12 +1415,9 @@ test('the plan watcher reads a plan file a session with the old rules writes, an
     projects.initPlanWatch({ activeSessions, send: (channel, ...args) => sent.push([channel, ...args]) });
     try {
       const tracker = path.join(project.root, 'plan-tracker.md');
-      // macOS starts a folder watch a moment after fs.watch returns: write until the watcher has read it.
-      await waitUntil(() => {
-        if (!fs.existsSync(tracker) && projects.readProjectPlan(project.id).plan.phases[0].items[0].done) return true;
-        fs.writeFileSync(tracker, '## Phase 1: A\n- [x] one\n- [ ] two\n');
-        return false;
-      }, { interval: 500 });
+      fs.writeFileSync(tracker, '## Phase 1: A\n- [x] one\n- [ ] two\n');
+      system.fire(project.root, 'plan-tracker.md');
+      await waitUntil(() => !fs.existsSync(tracker) && projects.readProjectPlan(project.id).plan.phases[0].items[0].done);
       const read = projects.readProjectPlan(project.id);
       assert.deepEqual(read.plan.phases[0].items.map(i => [i.text, i.done]), [['one', true], ['two', false]]);
       assert.deepEqual(read.links.map(l => [l.itemText, l.sessionId, l.kind]), [['one', 's-new', 'ticked']], 'newest running session of the project');
@@ -1436,7 +1435,8 @@ test('the plan watcher reads a plan file a session with the old rules writes, an
   } finally { t.cleanup(); }
 });
 
-test('a project says whether its note has text, and the watcher tells the page', async () => {
+test('a project says whether its note has text, and the watcher tells the page', async (context) => {
+  const system = standInWatch(context);
   const t = setup();
   try {
     const sent = [];
@@ -1453,17 +1453,11 @@ test('a project says whether its note has text, and the watcher tells the page',
       }
 
       const lastIs = expected => () => isDeepStrictEqual(sent.at(-1), expected);
-      // macOS starts a folder watch a moment after fs.watch returns, and the writes above come
-      // right after createProject started it: they may go unseen. Write the same text again until
-      // the watcher has told the page once; from then on it is known to see the folder.
-      const lastText = fs.readFileSync(note, 'utf8');
-      await waitUntil(() => {
-        if (lastIs(['project-note-changed', project.id, true])()) return true;
-        fs.writeFileSync(note, lastText);
-        return false;
-      }, { interval: 500 });
+      system.fire(project.root, 'note.md');
+      await waitUntil(lastIs(['project-note-changed', project.id, true]));
       assert.deepEqual(sent.at(-1), ['project-note-changed', project.id, true]);
       fs.rmSync(note);
+      system.fire(project.root, 'note.md');
       await waitUntil(lastIs(['project-note-changed', project.id, false]));
       assert.deepEqual(sent.at(-1), ['project-note-changed', project.id, false]);
       assert.equal(sent.some(([channel]) => channel === 'project-plan-changed'), false, 'the note redraws nothing else');

@@ -20,6 +20,7 @@ import { commandsMain } from '../commands/CommandPalette';
 import { promptSteps } from '../chat/prompt-steps';
 import { sessionCanImprove, sessionHasCommandCatalog } from '../commands/page-calls';
 import { navigateSession, toggleGridView } from '../grid/grid-view';
+import { dictateHere } from '../listening/dictate';
 import { improverMain } from '../prompt-improver/PromptImproverMain';
 import { matchCommands, recentFirst, usedNow } from '../../../../shared/src/palette-match';
 import { isList } from '../../../common/unknown-values';
@@ -52,12 +53,13 @@ const ELSEWHERE: Partial<Record<CommandId, Run>> = {
   'next-prompt': () => { promptSteps.run?.(1); },
   commands: () => { commandsMain()?.toggleCommandPalette(); },
   'improve-prompt': () => { improverMain()?.openPromptImprover({}); },
+  dictate: dictateHere,
 };
 
 /** Commands that do something wherever the user is. */
 const ANYWHERE = new Set<CommandId>([
   'session-overview', 'previous-session', 'next-session', 'back', 'new', 'new-menu', 'new-untitled-file',
-  'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal',
+  'new-claude-session', 'new-codex-session', 'new-opencode-session', 'new-terminal', 'dictate',
 ]);
 
 function inSession(place: Place | null): place is Extract<Place, { kind: 'session' }> {

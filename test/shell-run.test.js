@@ -5,6 +5,9 @@ const srcPaths = require('../testing/paths');
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { EventEmitter } = require('node:events');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 const { runThroughShell } = require(srcPaths.file('shell-run'));
 
@@ -45,3 +48,42 @@ test('`started` hears of the process as soon as there is one, and not of a spawn
   }
   assert.deepEqual(heard, [4242]);
 });
+
+/** What the shell of a run is given. */
+async function argsIn(shell, spec) {
+  const child = fakeChild();
+  let given;
+  const running = runThroughShell({ binary: 'claude', args: ['--version'], launch: { shell }, ...spec }, { spawn: (file, args) => { given = [file, ...args]; return child; }, platform: 'linux' });
+  child.emit('close', 0);
+  await running;
+  return given;
+}
+
+test('a command as typed reaches each shell without quotes round the program, which PowerShell and cmd would not run', async () => {
+  const typed = { typed: 'claude --version' };
+  assert.deepEqual(await argsIn('/bin/zsh', typed), ['/bin/zsh', '-l', '-i', '-c', 'claude --version']);
+  assert.deepEqual(await argsIn('C:\\Program Files\\Git\\bin\\bash.exe', typed), ['C:\\Program Files\\Git\\bin\\bash.exe', '-l', '-i', '-c', 'claude --version']);
+  assert.deepEqual(await argsIn('pwsh.exe', typed), ['pwsh.exe', '-NoLogo', '-Command', 'claude --version']);
+  assert.deepEqual(await argsIn('powershell.exe', typed), ['powershell.exe', '-NoLogo', '-Command', 'claude --version']);
+  assert.deepEqual(await argsIn('cmd.exe', typed), ['cmd.exe', '/C', 'claude --version']);
+  assert.deepEqual(await argsIn('nu', typed), ['nu', '-l', '-c', 'claude --version']);
+  assert.deepEqual(await argsIn('/bin/zsh', {}), ['/bin/zsh', '-l', '-i', '-c', "exec 'claude' '--version'"], 'any other run is as before');
+  assert.deepEqual(await argsIn('cmd.exe', {}), ['cmd.exe', '/C', '"claude" "--version"'], 'and has no exec where a shell knows none');
+  assert.deepEqual(await argsIn('/bin/bash', { ...typed, launch: { shell: '/bin/bash', envFiles: ['/p/a.sh'], accountPrefix: 'export A=1; ' } }), ['/bin/bash', '-l', '-i', '-c', "set -a; . '/p/a.sh'; set +a; export A=1; claude --version"]);
+});
+
+/** A home whose shell knows `claude` only as an alias or as a function. */
+const KNOWN_AS = { alias: 'alias claude="$HOME/own/claude"', function: 'claude() { "$HOME/own/claude" "$@"; }' };
+for (const [shell, file] of [['/bin/zsh', '.zshrc'], ['/bin/bash', '.bash_profile']]) {
+  for (const [kind, line] of Object.entries(KNOWN_AS)) {
+    test(`a command as typed finds ${kind === 'alias' ? 'an alias' : 'a function'} of ${shell}, as a session does`, { skip: !fs.existsSync(shell) }, async (t) => {
+      const home = fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-shell-'));
+      t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+      fs.mkdirSync(path.join(home, 'own'));
+      fs.writeFileSync(path.join(home, 'own', 'claude'), '#!/bin/sh\necho "2.1.4 $1"\n', { mode: 0o755 });
+      fs.writeFileSync(path.join(home, file), `${line}\n`);
+      const { code, stdout } = await runThroughShell({ binary: 'claude', args: [], typed: 'claude --version', cwd: home, env: { HOME: home, PATH: '/usr/bin:/bin' }, launch: { shell }, timeoutMs: 20_000 });
+      assert.deepEqual([code, stdout.trim()], [0, '2.1.4 --version']);
+    });
+  }
+}

@@ -17,28 +17,37 @@ export interface ChatInsertIpc {
   handle(channel: string, listener: (...args: never[]) => unknown): unknown;
 }
 
-export function registerChatInsert(ipcMain: ChatInsertIpc, get: () => ChatInsertDeps): void {
+/** A command, a text on a line of its own, or what was dictated, which follows the draft and leaves the windows as they are. */
+type Kind = 'command' | 'text' | 'said';
+export type AskChat = (sessionId: string, text: string, kind: Kind) => Promise<boolean>;
+
+/** The answer is how the main process itself asks. */
+export function registerChatInsert(ipcMain: ChatInsertIpc, get: () => ChatInsertDeps): AskChat {
   const waiting = new Map<number, (taken: boolean) => void>();
   let last = 0;
 
-  ipcMain.handle('insert-in-chat', async (_event: unknown, sessionId: unknown, text: unknown, kind: unknown) => {
+  const ask: AskChat = async (sessionId, text, kind) => {
     const { mainWindow, bringForward } = get();
-    if (!mainWindow || mainWindow.isDestroyed() || typeof sessionId !== 'string' || typeof text !== 'string') return false;
+    if (!mainWindow || mainWindow.isDestroyed()) return false;
     const id = ++last;
     return new Promise<boolean>((resolve) => {
       const done = (taken: boolean): void => {
         clearTimeout(timer);
         waiting.delete(id);
-        if (taken) bringForward(mainWindow);
+        if (taken && kind !== 'said') bringForward(mainWindow);
         resolve(taken);
       };
       const timer = setTimeout(done, ANSWER_WITHIN_MS, false);
       waiting.set(id, done);
-      mainWindow.webContents.send('chat-insert-request', { id, sessionId, text, kind: kind === 'text' ? 'text' : 'command' });
+      mainWindow.webContents.send('chat-insert-request', { id, sessionId, text, kind });
     });
-  });
+  };
+
+  ipcMain.handle('insert-in-chat', async (_event: unknown, sessionId: unknown, text: unknown, kind: unknown) =>
+    typeof sessionId === 'string' && typeof text === 'string' && ask(sessionId, text, kind === 'text' ? 'text' : 'command'));
 
   ipcMain.handle('chat-insert-done', (_event: unknown, id: unknown, taken: unknown) => {
     if (typeof id === 'number') waiting.get(id)?.(taken === true);
   });
+  return ask;
 }

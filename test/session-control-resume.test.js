@@ -203,6 +203,15 @@ test('a member that no session started is filed under the one that resumes it', 
   assert.deepEqual(app.launches[0].launch, { launchedBy: 'lead', squadId: 'squad', squadName: 'joined' });
 });
 
+test('a member the user started, from the phone or by voice, is a session\'s own once one goes on with it', async () => {
+  for (const origin of ['user:phone', 'user:voice']) {
+    const app = setUp();
+    addSession(app.world, 'phoned', { squadId: 'squad', squadName: 'head', launchedBy: origin, live: null });
+    await app.resume('phoned');
+    assert.deepEqual(app.launches[0].launch, { launchedBy: 'lead', squadId: 'squad', squadName: 'head' }, `${origin}: the limits count it, and it is not the user's any more`);
+  }
+});
+
 test('a row from before the CLI was recorded is Claude\'s, and a session in no project says so', async () => {
   const app = setUp();
   addSession(app.world, 'loose', { project: null, folder: OTHER, live: null });

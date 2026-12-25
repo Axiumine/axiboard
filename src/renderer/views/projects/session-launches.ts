@@ -9,6 +9,7 @@
 // The pure functions are plain exports. currentLaunchIndex (made once for what is drawn at
 // once) and "Squad messages" read the page, so they come from createSessionLaunches over a
 // LaunchesEnv, looked up when used (never when the module loads).
+import { originWords } from '../../../../shared/src/session-origin';
 import { linkOf } from '../../state/handoffs';
 import { cleanDisplayName, escapeAttr, escapeHtml } from '../../ui/utils';
 import type { LaunchChip, LaunchGroup, LaunchIndex, LaunchMenuItem, PSession } from './types';
@@ -57,7 +58,8 @@ const startedChip = (starter: string, session: PSession): string => `↳ ${start
 
 /**
  * What a session's chip says, { text, title }: who launched it (a session, or an
- * app outside Axiboard) and its name in the squad; else the session it continues; else how many it launched; null otherwise.
+ * app outside Axiboard) and its name in the squad; else the session it continues; else how many it launched; else where
+ * the user started it from, when not in the window; null otherwise.
  */
 export function launchChip(session: PSession, index: LaunchIndex): LaunchChip | null {
   const parent = index.parentOf(session.sessionId);
@@ -69,8 +71,9 @@ export function launchChip(session: PSession, index: LaunchIndex): LaunchChip | 
   const previous = linkOf(session.sessionId);
   if (previous) return { text: 'Continued', title: `Continued from ${previous.title}` };
   const count = index.childrenOf(session.sessionId).length;
-  if (!count) return null;
-  return { text: `⇢ ${count}`, title: `Started ${count} session${count === 1 ? '' : 's'}` };
+  if (count) return { text: `⇢ ${count}`, title: `Started ${count} session${count === 1 ? '' : 's'}` };
+  const origin = originWords(session.origin);
+  return origin && { text: `↳ ${origin.name}`, title: `Started ${origin.how}` };
 }
 
 /** The chip of a session row (sidebar, drawer, track card); '' when it has nothing to say. */
@@ -79,16 +82,22 @@ export function launchChipHtml(session: PSession, index: LaunchIndex): string {
   return chip ? `<span class="pane-tag pane-tag--launch" title="${escapeAttr(chip.title)}">${escapeHtml(chip.text)}</span>` : '';
 }
 
+/** The group of the sessions the user started from the phone, or by voice. */
+function originGroup(origin: PSession['origin']): LaunchGroup | null {
+  const words = originWords(origin);
+  return words && { key: `user:${words.name}`, label: `Started ${words.how}` };
+}
+
 /**
  * The group of a session in "Launched by", { key, label }: a launcher that
  * nobody launched is in the group of the sessions it launched; the sessions of
  * a launcher that is in another group have one of their own, and so have those
- * of an app outside Axiboard; the others are together, `last`.
+ * of an app outside Axiboard, and those the user started from the phone or by voice; the others are together, `last`.
  */
 export function launchGroupOf(session: PSession, index: LaunchIndex): LaunchGroup {
   if (session.launchedFrom) return { key: String(session.launchedBy), label: `Started from ${session.launchedFrom}` };
   const head = index.parentOf(session.sessionId) || (index.childrenOf(session.sessionId).length ? session : null);
-  if (!head) return { key: 'none', label: 'Not started by a session', last: true };
+  if (!head) return originGroup(session.origin) ?? { key: 'none', label: 'Not started by a session', last: true };
   const title = launchTitle(head);
   return { key: head.sessionId, label: index.parentOf(head.sessionId) ? `Started by ${title}` : `${title} and the sessions it started` };
 }

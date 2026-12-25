@@ -9,6 +9,7 @@ import type { SetAside } from '../../../common/ipc/session-later-api';
 import { clientName } from '../../external/client-id';
 import type { Change } from '../../manage/change-log';
 import { changeRow, type Names } from '../../manage/change-view';
+import { VOICE_ID, VOICE_NAME } from '../../voice/voice-id';
 import type { ListedRow, ListedSessions } from '../listed-sessions';
 import type { ProjectSessions } from '../project-sessions';
 import type { SourceReader } from '../reading';
@@ -109,7 +110,7 @@ export function changesReader({ changesAbout, names, titleOf }: ChangesDeps): So
       const found = changesAbout(projectId, MOST_ROWS + 1);
       const changes = found.slice(0, MOST_ROWS).map((change) => {
         const { id, at, what, canUndo, undoneAt } = changeRow(names, change);
-        return { id, at, what, canUndo, isUndone: undoneAt !== null, sessionId: change.sessionId, title: titleOf(change.sessionId) };
+        return { id, at, what, canUndo, isUndone: undoneAt !== null, sessionId: change.sessionId, title: change.sessionId === VOICE_ID ? VOICE_NAME : titleOf(change.sessionId) };
       });
       return Promise.resolve({ value: { changes, hasMore: found.length > MOST_ROWS } });
     },

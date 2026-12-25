@@ -7,6 +7,7 @@
 // they run, so it may be declared after these are made.
 
 import type * as PathModule from 'path';
+import { isOrigin, originId } from '../../../shared/src/session-origin';
 import { isClientSession } from '../external/client-id';
 import { continuations } from '../handoff/continuations';
 import { sessionLaunches } from './session-launches';
@@ -17,6 +18,7 @@ import { messageIn } from '../../common/unknown-values';
 /** What open-terminal is given for a session; only what these read. */
 interface LaunchOptions {
   launch?: unknown;
+  origin?: unknown;
   forkFrom?: string | null;
   projectId?: string | null;
   trackId?: string | null;
@@ -64,6 +66,9 @@ function settleLaunches({ activeSessions, hcEngine, getCachedSession, log }: Lau
 
 type Start = Record<'sessionOptions' | 'asked', LaunchOptions | null | undefined> & { engine: LaunchEngine | undefined };
 
+/** What is kept of a session the user started from elsewhere than the window; null for any other. */
+const originLaunch = (origin: unknown): { launchedBy: string } | null => (isOrigin(origin) ? { launchedBy: originId(origin) } : null);
+
 /** A new session was started: what its window asked for it is kept, and what it continues (handoff/continuations.ts). */
 function keepStart(sessionId: string, cached: (sessionId: string) => unknown, { sessionOptions, asked, engine }: Start): void {
   sessionLaunches.remember(sessionId, asked, cached, engine);
@@ -89,15 +94,13 @@ export function optionsToStart(
 export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   /**
    * `launch` in a session's options says which session started it
-   * (session-control.js). Only the session launcher (remote-launch.js) may set
-   * it, and it is the one caller of open-terminal without an event; a window's
-   * call carries one. Drops the window's value from a copy, before anything
-   * reads the options.
+   * (session-control.js), and `origin` where the user did. Only the session
+   * launcher (remote-launch.js) may set them, the one caller of open-terminal without an
+   * event. Drops a window's values from a copy, before anything reads the options.
    */
-  function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | Omit<NonNullable<T>, 'launch'> {
-    if (!event || !sessionOptions || !Object.hasOwn(sessionOptions, 'launch')) return sessionOptions;
-    const { launch: _dropped, ...rest } = sessionOptions;
-    return rest;
+  function withoutWindowLaunch<T extends LaunchOptions | null | undefined>(event: unknown, sessionOptions: T): T | LaunchOptions {
+    if (!event || !sessionOptions || !['launch', 'origin'].some(key => Object.hasOwn(sessionOptions, key))) return sessionOptions;
+    return Object.fromEntries(Object.entries(sessionOptions).filter(([key]) => key !== 'launch' && key !== 'origin'));
   }
 
   /**
@@ -117,8 +120,9 @@ export function createLaunchHelpers(get: () => LaunchHelpersDeps) {
   function recordLaunchLink(sessionId: string, { startFresh, isPlainTerminal, sessionOptions, asked, engine }: { startFresh: boolean; isPlainTerminal: boolean; sessionOptions?: LaunchOptions | null; asked?: LaunchOptions | null; engine?: LaunchEngine }): void {
     const { projects, log, getCachedSession } = get();
     if (startFresh && !isPlainTerminal) keepStart(sessionId, getCachedSession, { sessionOptions, asked, engine });
-    if (isPlainTerminal || !sessionOptions?.launch) return;
-    try { projects.recordSessionLaunch(sessionId, sessionOptions.launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
+    const launch = sessionOptions?.launch ?? originLaunch(sessionOptions?.origin);
+    if (isPlainTerminal || !launch) return;
+    try { projects.recordSessionLaunch(sessionId, launch); } catch (err) { log.error('[session-control] could not record the launch', err); }
   }
 
   /**

@@ -1070,9 +1070,6 @@
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    },
     "@typescript-eslint/unbound-method": {
       "count": 8
     },
@@ -1084,9 +1081,6 @@
     },
     "sonarjs/function-return-type": {
       "count": 2
-    },
-    "sonarjs/no-unused-vars": {
-      "count": 1
     }
   },
   "src/main/app/open-terminal.ts": {
@@ -2287,9 +2281,6 @@
     },
     "complexity": {
       "count": 1
-    },
-    "max-lines-per-function": {
-      "count": 1
     }
   },
   "src/main/ipc/project-files.ts": {
@@ -3281,9 +3272,6 @@
     "complexity": {
       "count": 2
     },
-    "no-empty": {
-      "count": 1
-    },
     "sonarjs/no-alphabetical-sort": {
       "count": 1
     },
@@ -3648,9 +3636,6 @@
     },
     "max-lines-per-function": {
       "count": 1
-    },
-    "sonarjs/no-nested-conditional": {
-      "count": 1
     }
   },
   "src/main/session-control-tools.ts": {
@@ -3668,22 +3653,16 @@
     }
   },
   "src/main/session-control.ts": {
-    "@typescript-eslint/no-require-imports": {
-      "count": 1
-    },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
     },
     "complexity": {
-      "count": 4
+      "count": 2
     },
     "max-lines": {
       "count": 1
     },
     "max-lines-per-function": {
-      "count": 1
-    },
-    "no-useless-escape": {
       "count": 1
     },
     "security/detect-unsafe-regex": {
@@ -4454,9 +4433,6 @@
     "complexity": {
       "count": 1
     },
-    "max-lines-per-function": {
-      "count": 1
-    },
     "sonarjs/no-nested-conditional": {
       "count": 1
     },
@@ -4497,9 +4473,6 @@
   },
   "src/renderer/editor/context-menu.ts": {
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 1
-    },
-    "complexity": {
       "count": 1
     },
     "no-useless-assignment": {
@@ -4626,22 +4599,16 @@
   },
   "src/renderer/editor/lsp-hook.ts": {
     "@typescript-eslint/no-confusing-void-expression": {
-      "count": 4
+      "count": 3
     },
     "@typescript-eslint/no-floating-promises": {
-      "count": 3
+      "count": 2
     },
     "@typescript-eslint/no-unnecessary-condition": {
       "count": 7
     },
     "complexity": {
       "count": 2
-    },
-    "no-empty": {
-      "count": 1
-    },
-    "sonarjs/cognitive-complexity": {
-      "count": 1
     },
     "sonarjs/no-async-constructor": {
       "count": 1
@@ -10330,7 +10297,7 @@
       "count": 3
     },
     "@typescript-eslint/no-unnecessary-condition": {
-      "count": 9
+      "count": 8
     },
     "@typescript-eslint/no-unnecessary-type-assertion": {
       "count": 1
@@ -11798,7 +11765,7 @@
       "count": 1
     },
     "no-unused-vars": {
-      "count": 3
+      "count": 2
     },
     "sonarjs/assertions-in-test-cases": {
       "count": 1
@@ -11816,7 +11783,7 @@
       "count": 4
     },
     "sonarjs/no-unused-vars": {
-      "count": 3
+      "count": 2
     }
   },
   "test/session-transitions.test.js": {

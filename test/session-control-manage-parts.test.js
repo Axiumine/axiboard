@@ -19,6 +19,8 @@ test('without parts it tells who you are and how the projects are', async () => 
 test('me: who started the session, what it may read, and how many it may still start', async () => {
   const world = createWorld();
   addSession(world, 'timed', { scheduleId: 'every-day' });
+  addSession(world, 'remote', { launchedBy: 'user:phone' });
+  addSession(world, 'spoken', { launchedBy: 'user:voice' });
   const app = createManageApp(world);
   const lead = await app.part('me');
   assert.deepEqual([lead.sessionId, lead.projectName, lead.track, lead.startedBy, lead.reads, lead.mayStart, lead.whyNot],
@@ -26,9 +28,13 @@ test('me: who started the session, what it may read, and how many it may still s
   const child = await app.part('me', 'child');
   assert.deepEqual([child.startedBy, child.launchedBy, child.mayStart], ['a session', 'lead', 6]);
   assert.equal((await app.part('me', 'timed')).startedBy, 'a schedule');
+  const remote = await app.part('me', 'remote');
+  assert.deepEqual([remote.startedBy, remote.launchedBy], ['the user, from the phone', null]);
+  assert.equal((await app.part('me', 'spoken')).startedBy, 'the user, by voice');
   world.settings.agentSessionsMaxDepth = 1;
   const deep = await app.part('me', 'child');
   assert.deepEqual([deep.mayStart, deep.whyNot], [0, 'Sessions started this deep cannot start more (limit 1).']);
+  assert.equal((await app.part('me', 'remote')).whyNot, undefined, 'the user\'s own, wherever it was started from');
 });
 
 test('screen: what the user has in front, named only as far as the session may know it', async () => {

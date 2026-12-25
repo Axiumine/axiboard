@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- It draws what is in its own address and loads nothing else. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <title>Axiboard</title>
+  <!-- The app's own colours, whatever the theme: a drawing looks the same every time, so that the user knows it. -->
+  <link rel="stylesheet" href="palette.css">
+  <link rel="stylesheet" href="annotations.css">
+</head>
+<!-- What a session drew on the screen (src/main/screen/drawings.ts), over the other windows: src/renderer/views/screen. -->
+<body>
+  <div id="annotations"></div>
+  <script type="module" src="./islands/annotations.tsx"></script>
+</body>
+</html>

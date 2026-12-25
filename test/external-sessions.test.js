@@ -53,6 +53,14 @@ test('a yes starts the session in the project, as one of the app', async () => {
   assert.deepEqual(launch, { launchedBy: `client:${app.client.id}`, squadId: app.client.id, squadName: 'parser' });
 });
 
+test('who does the work, in the settings, is not for the sessions an app outside starts', async () => {
+  const [before, now] = [make({}, { reply: true }), make({}, { reply: true })];
+  Object.assign(now.world.settings, { workSessionsProvider: 'codex', workSessionsModel: 'gpt-mine', workSessionsEffort: 'ultra' });
+  for (const app of [before, now]) await app.use('start_session', WORK);
+  assert.equal(now.launches[0].what.runtime, 'claude');
+  assert.deepEqual(now.launches[0].what, before.launches[0].what);
+});
+
 test('the question has all of the session: where, with what, and the whole prompt', async () => {
   const app = make({}, { reply: false });
   Object.assign(app.world.settings, { permissionMode: 'acceptEdits', addDirs: '/Users/demo/docs', chrome: true });

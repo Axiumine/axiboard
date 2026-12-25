@@ -35,6 +35,8 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const AUTOMATIC = "kind IN ('attention', 'finished')";
 const TURNED_OFF = 'The user has turned off notifications from agents in Axiboard\'s settings.';
 const TOO_MANY = `The user has ${MAX_UNREAD_SENT} notifications of yours to read. Send no more until they have read some.`;
+/** How a session without a name is called. */
+const NO_NAME = 'A session';
 const WRONG = { error: 'Wrong notification.' };
 
 interface NotificationRow extends Omit<UserNotification, 'diffId' | 'files' | 'setup'> {
@@ -104,7 +106,10 @@ function prepareAll(db: Database.Database) {
     removeDevice: db.prepare<[string]>('DELETE FROM notifications WHERE target = ?'),
     readSession: db.prepare<[number, string]>(`UPDATE notifications SET box = 'read', movedAt = ? WHERE sessionId = ? AND box = 'unread' AND ${AUTOMATIC}`),
     unreadSessions: db.prepare<[], { sessionId: string }>(`SELECT DISTINCT sessionId FROM notifications WHERE box = 'unread' AND ${AUTOMATIC} ORDER BY sessionId`),
-    unreadSent: db.prepare<[string], { id: number }>(`SELECT id FROM notifications WHERE sessionId = ? AND box = 'unread' AND NOT ${AUTOMATIC}`),
+    // What went to more devices is one, and is read once one of them has read it.
+    unreadSent: db.prepare<[string], { id: number }>(`
+      SELECT MIN(id) AS id FROM notifications WHERE sessionId = ? AND NOT ${AUTOMATIC} GROUP BY COALESCE(shareId, id) HAVING SUM(box <> 'unread') = 0
+    `),
     rekey: db.prepare<[string, string]>('UPDATE notifications SET sessionId = ? WHERE sessionId = ?'),
     archiveOld: db.prepare<[number, number]>("UPDATE notifications SET box = 'archived', movedAt = ? WHERE box = 'read' AND movedAt <= ?"),
     deleteOld: db.prepare<[number]>("DELETE FROM notifications WHERE box = 'archived' AND movedAt <= ?"),
@@ -243,8 +248,9 @@ class NotificationStore implements NotificationStoreLike {
     return removed;
   }
 
-  #notificationOf({ diffId, shareId, setup, ...row }: NotificationRow): UserNotification {
-    return { ...row, ...(diffId ? { diffId } : {}), ...(shareId ? { files: this.#files.ofShare(shareId) } : {}), ...(setup ? { setup } : {}) };
+  #notificationOf({ diffId, shareId, setup, sessionId, ...row }: NotificationRow): UserNotification {
+    // What was sent is about no session, also when an agent sent it.
+    return { ...row, sessionId: row.kind === 'sent' ? '' : sessionId, ...(diffId ? { diffId } : {}), ...(shareId ? { files: this.#files.ofShare(shareId) } : {}), ...(setup ? { setup } : {}) };
   }
 }
 
@@ -281,27 +287,34 @@ class NotificationCenter implements NotificationCenterLike {
    * session in front too.
    */
   send(sessionId: string, { kind, title, body, setup }: SentNotification, options: { always?: boolean; evenSeen?: boolean } = {}): { id: number } | { error: string } {
-    const { store, settings, about, isSeen } = this.#deps;
+    const { store, about, isSeen } = this.#deps;
     if (options.always !== true) {
-      if (!settings().notifyAgents) return { error: TURNED_OFF };
-      if (store.unreadSent(sessionId) >= MAX_UNREAD_SENT) return { error: TOO_MANY };
+      const sender = this.sender(sessionId);
+      if ('error' in sender) return sender;
     }
     const at = this.#now();
     const { session: name, project } = about(sessionId);
-    const session = name || 'A session';
+    const session = name || NO_NAME;
     const id = store.add({ sessionId, kind, title, body, session, project, at, ...(setup ? { setup } : {}) });
     this.#tell();
     if (options.evenSeen === true || !isSeen(sessionId)) this.#popUp(id, { sessionId, title, body: body || session, at, setup });
     return { id };
   }
 
-  /** What one device sent: a line for each that gets it. The computer's own pops up here; the others are told by who sends (sent-center.ts). */
-  receive(devices: readonly string[], { title, body, summary, shareId }: ReceivedNotification): Map<string, UserNotification> {
+  sender(sessionId: string): { name: string } | { error: string } {
+    const { store, settings, about } = this.#deps;
+    if (!settings().notifyAgents) return { error: TURNED_OFF };
+    if (store.unreadSent(sessionId) >= MAX_UNREAD_SENT) return { error: TOO_MANY };
+    return { name: about(sessionId).session || NO_NAME };
+  }
+
+  /** What one device sent, or an agent to some: a line for each that gets it. The computer's own pops up here; the others are told by who sends (sent-center.ts). */
+  receive(devices: readonly string[], { title, body, summary, shareId, sessionId = '' }: ReceivedNotification): Map<string, UserNotification> {
     const { store } = this.#deps;
     const at = this.#now();
     const got = new Map<string, UserNotification>();
     for (const target of devices) {
-      const id = store.add({ sessionId: '', kind: 'sent', title, body, session: title, project: null, target, shareId, at });
+      const id = store.add({ sessionId, kind: 'sent', title, body, session: title, project: null, target, shareId, at });
       const stored = store.seenBy(target).get(id);
       if (stored) got.set(target, stored);
     }

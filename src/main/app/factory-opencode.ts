@@ -151,5 +151,5 @@ function createOpenCodeService(deps: OpenCodeServiceDeps) {
   };
 }
 
-export { createOpenCodeService, probeVersion, systemFetch };
+export { createOpenCodeService, findOpenCode, probeVersion, systemFetch };
 export type { OpenCodeServiceDeps };

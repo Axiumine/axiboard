@@ -45,6 +45,17 @@ test('the data folder, then the lock, then main.ts', () => {
   assert.deepEqual(steps, [['setPath', 'userData', path.join(path.sep, 'tmp', 'axiboard-entry', 'electron')], ['lock'], ['main']]);
 });
 
+test('the signal that opens the inspector of Node opens nothing in an installed app, from its first step', () => {
+  assert.equal(setup({ app: { isPackaged: true } }).proc.listenerCount('SIGUSR1'), 1);
+  assert.equal(setup({ app: { isPackaged: true }, argv: ['/opt/axiboard', '--version'] }).proc.listenerCount('SIGUSR1'), 1);
+  const { proc, steps } = setup({ app: { isPackaged: true } });
+  const before = steps.length;
+  proc.emit('SIGUSR1');
+  assert.equal(steps.length, before);
+  // Whoever works on the app may want it.
+  assert.equal(setup().proc.listenerCount('SIGUSR1'), 0);
+});
+
 test('a second launch quits at the lock and loads nothing more', () => {
   process.env.AXIBOARD_DATA_DIR = path.join(path.sep, 'tmp', 'axiboard-entry');
   const { steps } = setup({ lock: false });

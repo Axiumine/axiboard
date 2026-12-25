@@ -17,6 +17,7 @@ import { SessionActions } from '@/components/SessionActions';
 import { TerminalView } from '@/components/TerminalView';
 import { opensSplit } from '@/layout/carousel';
 import { isDuoModel, useHinge } from '@/layout/hinge';
+import { useScreenShown } from '@/layout/shown';
 import { AreaWidth } from '@/layout/size';
 import { parseSessionView } from '@/projects/tabs';
 import { cliLabel, sessionSubtitle, sessionTitle, type Session } from '@/sessions/model';
@@ -55,6 +56,7 @@ export default function SessionScreen() {
   // While this screen is in front: another screen pushed on top, or going
   // back to it, changes what is on screen without unmounting it.
   const touched = useViewing(sessionId, useIsFocused());
+  const onScreen = useScreenShown();
 
   const resume = async () => { if (await data.launch('resume')) showView('terminal'); };
   const fork = async () => {
@@ -83,7 +85,7 @@ export default function SessionScreen() {
               <ChatView sessionId={sessionId} cli={session ? cliLabel(session) : 'Claude'} items={transcript.items} error={transcript.error} state={state} loading={transcript.loading} cwd={session?.projectPath} earlier={transcript.earlier} loadingEarlier={transcript.loadingEarlier} onLoadEarlier={transcript.loadEarlier} findOpen={finding} onFindOpen={setFinding} />
             </View>
             {running ? (
-              <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} />
+              <ChatComposer sessionId={sessionId} session={session} cli={session ? cliLabel(session) : 'Claude'} state={state} working={working} onOpenTerminal={() => {}} visible={onScreen} />
             ) : <View style={styles.chatColumn}><NotRunning data={data} onResume={resume} onFork={fork} /></View>}
             <KeyboardSpacer />
           </View>
@@ -117,7 +119,7 @@ export default function SessionScreen() {
         showTabs={!isTerminal}
         session={session}
       />
-      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} findOpen={finding} onFindOpen={setFinding} />
+      <SessionBody data={data} view={view} onView={showView} terminalOpened={terminalOpened} onResume={resume} onFork={fork} onScreen={onScreen} findOpen={finding} onFindOpen={setFinding} />
       <SessionActions session={actions} onClose={() => setActions(null)} extra={splitOption} />
     </View>
   );

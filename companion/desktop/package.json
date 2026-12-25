@@ -1,7 +1,7 @@
 {
   "name": "axiboard-remote",
   "productName": "Axiboard Remote",
-  "version": "1.29.1",
+  "version": "1.30.0",
   "private": true,
   "description": "Manage Axiboard on another computer, from Windows, macOS or Linux",
   "homepage": "https://github.com/Axiumine/axiboard",
@@ -80,7 +80,7 @@
         }
       ],
       "artifactName": "Axiboard-Remote-${version}-mac-${arch}.${ext}",
-      "entitlements": "build/entitlements.mac.plist",
+      "entitlements": "build/entitlements.mac.app.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
@@ -88,6 +88,7 @@
       "sign": "./scripts/sign-mac.mjs",
       "extendInfo": {
         "NSCameraUsageDescription": "Axiboard Remote uses the camera to scan the pairing code shown on the other computer.",
+        "NSMicrophoneUsageDescription": "Axiboard Remote uses the microphone while you dictate a message: the computer it is connected to writes what you say.",
         "NSLocalNetworkUsageDescription": "Axiboard Remote connects to Axiboard on another computer over your local network."
       },
       "icon": "build/icon-mac.png"

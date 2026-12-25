@@ -12,9 +12,9 @@ function setup({ window = true } = {}) {
   const sent = [];
   const forward = [];
   const mainWindow = window ? { destroyed: false, isDestroyed: () => mainWindow.destroyed, webContents: { send: (...event) => sent.push(event) } } : null;
-  registerChatInsert({ handle: (channel, fn) => handlers.set(channel, fn) }, () => ({ bringForward: (win) => forward.push(win), mainWindow }));
+  const ask = registerChatInsert({ handle: (channel, fn) => handlers.set(channel, fn) }, () => ({ bringForward: (win) => forward.push(win), mainWindow }));
   return {
-    mainWindow, sent, forward,
+    mainWindow, sent, forward, ask,
     insert: (...args) => handlers.get('insert-in-chat')(null, ...args),
     done: (...args) => handlers.get('chat-insert-done')(null, ...args),
   };
@@ -59,4 +59,15 @@ test('without a main window, or a session and a text, there is nothing to ask', 
   h.mainWindow.destroyed = true;
   assert.equal(await h.insert('s1', 'x', 'command'), false);
   assert.deepEqual(h.sent, []);
+});
+
+test('what was dictated is asked from here, and leaves the windows where they are', async () => {
+  const h = setup();
+  const answer = h.ask('s1', 'Correggi il test', 'said');
+  assert.deepEqual(h.sent, [['chat-insert-request', { id: 1, sessionId: 's1', text: 'Correggi il test', kind: 'said' }]]);
+  h.done(1, true);
+  assert.equal(await answer, true);
+  assert.deepEqual(h.forward, []);
+  h.insert('s1', 'Install it', 'said');
+  assert.equal(h.sent[1][1].kind, 'command', 'a page does not dictate');
 });

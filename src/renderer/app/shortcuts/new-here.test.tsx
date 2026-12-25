@@ -55,7 +55,7 @@ afterEach(() => {
 test('in a session: one like it, with what it was started with, where it is', async () => {
   rememberLaunchSpec('s1', { projectPath: '/work/app/web' }, { runtime: 'codex', model: 'gpt-x', permissionMode: 'plan', initialPrompt: 'once' });
   at({ kind: 'session', session: SESSION });
-  newHere();
+  expect(newHere()).toBe(true);
   await settle();
   expect(env.launchNewSession).toHaveBeenCalledWith({ projectPath: '/work/app/web', projectId: 'p1', trackId: 't1' }, { runtime: 'codex', model: 'gpt-x', permissionMode: 'plan' });
 });
@@ -88,27 +88,24 @@ test('on Files, Plan and Todos: a file, a phase, a todo, as their buttons do', (
     newHere();
   }
   expect(callsOf(pressed)).toEqual([['plan-phase-add'], ['plan-todo-add']]);
-  // A plan that can only be read has no button: nothing.
+  // A plan that can only be read has no button: nothing, and it says so.
   byId('plan-phase-add').remove();
   at({ kind: 'project', project: PROJECT, tab: 'plan' });
-  newHere();
+  expect(newHere()).toBe(false);
   at({ kind: 'project', project: PROJECT, tab: 'files' });
-  newHere();
+  expect(newHere()).toBe(true);
   expect(world.newFile).toHaveBeenCalledWith(PROJECT, '/work/app/docs', 'sub', 'file');
   expect(env.launchNewSession).not.toHaveBeenCalled();
 });
 
-test('in the list of projects: a project; anywhere else nothing', () => {
+test('in the list of projects: a project; anywhere else nothing, and each says so', () => {
   at({ kind: 'projects' });
-  newHere();
+  expect(newHere()).toBe(true);
   expect(env.showNewProjectDialog).toHaveBeenCalledTimes(1);
   at(null);
-  newHere();
-  openNewMenu();
-  newTerminal();
-  startCli('codex');
+  expect([newHere(), openNewMenu(), newTerminal(), startCli('codex')]).toEqual([false, false, false, false]);
   at({ kind: 'projects' });
-  openNewMenu();
+  expect(openNewMenu()).toBe(false);
   expect(env.showNewProjectDialog).toHaveBeenCalledTimes(1);
   expect(env.launchNewSession).not.toHaveBeenCalled();
   expect(openContextMenu()).toBeNull();
@@ -116,8 +113,7 @@ test('in the list of projects: a project; anywhere else nothing', () => {
 
 test('a session of a CLI and a terminal start in the project\'s folder, or in the session\'s outside any project', async () => {
   at({ kind: 'session', session: SESSION });
-  startCli('opencode');
-  newTerminal();
+  expect([startCli('opencode'), newTerminal()]).toEqual([true, true]);
   at({ kind: 'session', session: LOOSE });
   startCli('claude');
   newTerminal();
@@ -132,7 +128,7 @@ test('the + menu of the project, under its button, chosen in with the keys', () 
   button.getBoundingClientRect = () => partly<DOMRect>({ left: 100, top: 20, bottom: 40 });
   for (const place of [{ kind: 'project', project: PROJECT, tab: 'git' }, { kind: 'session', session: SESSION }] as Place[]) {
     at(place);
-    openNewMenu();
+    expect(openNewMenu()).toBe(true);
     expect(menu().style.left).toBe('100px');
     expect([...menu().querySelectorAll('.ctx-label')].map(label => label.textContent)).toEqual(expect.arrayContaining(['Claude', 'Codex', 'OpenCode', 'Terminal', 'Build']));
     expect(document.activeElement).toBe(menu().querySelector('.ctx-item'));
@@ -154,7 +150,7 @@ test('with neither button nor header on screen it opens at the top of the page, 
 test('a session in no project has the + menu of its folder', () => {
   at({ kind: 'session', session: LOOSE });
   env.showNewSessionPopover.mockImplementation(() => { document.body.insertAdjacentHTML('beforeend', '<div class="new-session-popover"><button class="popover-option">Claude</button></div>'); });
-  openNewMenu();
+  expect(openNewMenu()).toBe(true);
   expect(env.showNewSessionPopover).toHaveBeenCalledWith({ projectPath: '/elsewhere', projectId: null, trackId: null }, document.getElementById('ws-new'));
   expect(document.activeElement).toHaveTextContent('Claude');
 });

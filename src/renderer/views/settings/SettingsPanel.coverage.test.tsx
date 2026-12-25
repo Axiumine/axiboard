@@ -127,7 +127,7 @@ test('the controller follows the settings and the knowledge changes through the 
   api.onKnowledgeChanged = vi.fn(() => offKnowledge);
   const controller = new SettingsController(body());
   await act(() => controller.openSettingsViewer('global'));
-  expect(api.onGlobalSettingsChanged).toHaveBeenCalledTimes(1);
+  expect(api.onGlobalSettingsChanged).toHaveBeenCalledTimes(3); // the page's, and those of Who does the work and of Voice, which go with the form
   expect(api.onKnowledgeChanged).toHaveBeenCalledTimes(1);
   controller.closeSettingsViewer();
   expect(offSettings).toHaveBeenCalledTimes(1);

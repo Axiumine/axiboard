@@ -11944,6 +11944,28 @@
       "help": "Unanswered agent questions of every project, in the notification center.",
       "default": true,
       "folder": false
+     },
+     {
+      "key": "agentsSeeScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let sessions look at the screen",
+      "help": "A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. “Show me where”, in a plan of the voice, needs this too, and looks once for each click. On a Mac it takes macOS 14, a permission of the system, and Touch ID or your password once for each start of Axiboard.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "axiboardUsesScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let Axiboard use the mouse and the keyboard",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 only, and with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
      }
     ],
     "ALERT_FIELDS": [
@@ -11993,11 +12015,657 @@
    },
    "probes": {}
   },
+  "settings-work": {
+   "keys": [
+    "CLI_EFFORTS",
+    "MODEL_NAME",
+    "PROVIDER_MODEL",
+    "VARIANT_NAME",
+    "WORK_FIELDS",
+    "effortProblem",
+    "isWorkCli",
+    "modelProblem",
+    "providerLabel",
+    "workChoice",
+    "workPatch"
+   ],
+   "values": {
+    "CLI_EFFORTS": {
+     "claude": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+     ],
+     "codex": [
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max",
+      "ultra"
+     ],
+     "opencode": null
+    },
+    "MODEL_NAME": {
+     "$": "re",
+     "v": "/^[A-Za-z0-9][A-Za-z0-9._:/@[\\]-]{0,199}$/",
+     "lastIndex": 0
+    },
+    "PROVIDER_MODEL": {
+     "$": "re",
+     "v": "/^[^/]+\\/.+$/",
+     "lastIndex": 0
+    },
+    "VARIANT_NAME": {
+     "$": "re",
+     "v": "/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/",
+     "lastIndex": 0
+    },
+    "WORK_FIELDS": [
+     {
+      "key": "workReasoningProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Reasoning",
+      "choices": [
+       {
+        "value": "local",
+        "label": "Local model"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Who thinks a task through and writes the plan you approve, with which model and effort. The local model runs on this computer.",
+      "default": "local",
+      "folder": false
+     },
+     {
+      "key": "workReasoningModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: model",
+      "help": "As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b-q4_K_M. Blank: the default one.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workReasoningEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: effort",
+      "help": "As its CLI names it, such as high. Blank: the default one. The local model takes none.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "workSessionsProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Sessions started for you",
+      "choices": [
+       {
+        "value": "",
+        "label": "Folder settings"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Which CLI, model and effort a session gets when your voice or another session starts it without choosing. Folder settings: those of its folder, and the CLI of the session that starts it.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "workSessionsModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: model",
+      "help": "As the CLI chosen above names it. Blank: the one in the folder's settings, or the CLI's own.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workSessionsEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: effort",
+      "help": "As the CLI chosen above names it, such as high. Blank: the default of the model, or the one in the folder's settings when no model is chosen.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     }
+    ],
+    "effortProblem": {
+     "$": "fn",
+     "name": "effortProblem",
+     "length": 1
+    },
+    "isWorkCli": {
+     "$": "fn",
+     "name": "isWorkCli",
+     "length": 1
+    },
+    "modelProblem": {
+     "$": "fn",
+     "name": "modelProblem",
+     "length": 1
+    },
+    "providerLabel": {
+     "$": "fn",
+     "name": "providerLabel",
+     "length": 1
+    },
+    "workChoice": {
+     "$": "fn",
+     "name": "workChoice",
+     "length": 2
+    },
+    "workPatch": {
+     "$": "fn",
+     "name": "workPatch",
+     "length": 2
+    }
+   },
+   "probes": {
+    "effortProblem": [
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'undefined' as it is undefined."
+     },
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'object null' as it is null."
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     }
+    ],
+    "isWorkCli": [
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     },
+     {
+      "ok": false
+     }
+    ],
+    "modelProblem": [
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'undefined' as it is undefined."
+     },
+     {
+      "throws": "TypeError: Cannot destructure property 'provider' of 'object null' as it is null."
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     },
+     {
+      "ok": null
+     }
+    ],
+    "providerLabel": [
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     },
+     {
+      "ok": "undefined"
+     }
+    ],
+    "workChoice": [
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'undefinedProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'nullProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'a/b.tsProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '# Title\n- [ ] one\n- [x] twoProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '0Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '1Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '-1Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '[object Object]Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'a,bProvider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading '[object Object]Provider')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     },
+     {
+      "throws": "TypeError: Cannot read properties of undefined (reading 'some')"
+     }
+    ],
+    "workPatch": [
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "throws": "TypeError: Cannot convert undefined or null to object"
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {
+        "0": "y"
+       }
+      }
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {}
+      }
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {}
+      }
+     },
+     {
+      "ok": {
+       "ok": true,
+       "patch": {}
+      }
+     }
+    ]
+   }
+  },
+  "settings-voice": {
+   "keys": [
+    "VOICE_FIELDS"
+   ],
+   "values": {
+    "VOICE_FIELDS": [
+     {
+      "key": "voiceEngine",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "text",
+      "label": "Engine",
+      "help": "The speech model that writes what you say, on this computer. The sound never leaves it.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceLanguage",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "choice",
+      "label": "Language",
+      "choices": [
+       {
+        "value": "",
+        "label": "Automatic"
+       },
+       {
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "value": "it",
+        "label": "Italian"
+       },
+       {
+        "value": "es",
+        "label": "Spanish"
+       },
+       {
+        "value": "fr",
+        "label": "French"
+       },
+       {
+        "value": "de",
+        "label": "German"
+       },
+       {
+        "value": "pt",
+        "label": "Portuguese"
+       },
+       {
+        "value": "nl",
+        "label": "Dutch"
+       },
+       {
+        "value": "pl",
+        "label": "Polish"
+       },
+       {
+        "value": "sv",
+        "label": "Swedish"
+       },
+       {
+        "value": "da",
+        "label": "Danish"
+       },
+       {
+        "value": "fi",
+        "label": "Finnish"
+       },
+       {
+        "value": "cs",
+        "label": "Czech"
+       },
+       {
+        "value": "ro",
+        "label": "Romanian"
+       },
+       {
+        "value": "hu",
+        "label": "Hungarian"
+       },
+       {
+        "value": "el",
+        "label": "Greek"
+       },
+       {
+        "value": "ru",
+        "label": "Russian"
+       }
+      ],
+      "help": "The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "voiceShortcut",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Speak a command",
+      "help": "From any app. The microphone opens, and closes when you stop speaking.",
+      "default": "Ctrl+Alt+KeyV",
+      "folder": false,
+      "maxLength": 64,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMicrophone",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Microphone",
+      "help": "When it is not connected, the one your system uses.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200,
+      "where": "computer"
+     },
+     {
+      "key": "voiceAlwaysListening",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "bool",
+      "label": "Always listening",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceModel",
+      "tab": "voice",
+      "section": "Commands",
+      "kind": "text",
+      "label": "Model for commands",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.",
+      "default": "qwen3.5:4b-q4_K_M",
+      "folder": false,
+      "maxLength": 200
+     }
+    ]
+   },
+   "probes": {}
+  },
   "settings-model": {
    "keys": [
     "DESKTOP_TABS",
     "PHONE_TABS",
     "FIELDS",
+    "COMPUTER_ONLY",
     "EDITOR_PREFS",
     "APP_THEME_CHOICES",
     "UI_FONT_CHOICES",
@@ -12039,6 +12707,10 @@
       "label": "Agents"
      },
      {
+      "key": "voice",
+      "label": "Voice"
+     },
+     {
       "key": "editor",
       "label": "Editor"
      },
@@ -12071,6 +12743,10 @@
      {
       "key": "agents",
       "label": "Agents"
+     },
+     {
+      "key": "voice",
+      "label": "Voice"
      },
      {
       "key": "editor",
@@ -12247,6 +12923,28 @@
       "folder": false
      },
      {
+      "key": "agentsSeeScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let sessions look at the screen",
+      "help": "A session you started may ask to see a window, and draw on the screen to point at something. You say yes here, for each app and for 10 minutes. “Show me where”, in a plan of the voice, needs this too, and looks once for each click. On a Mac it takes macOS 14, a permission of the system, and Touch ID or your password once for each start of Axiboard.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "axiboardUsesScreen",
+      "tab": "features",
+      "section": "Screen",
+      "kind": "bool",
+      "label": "Let Axiboard use the mouse and the keyboard",
+      "help": "For the steps of a plan you approved in the voice's window: only in the apps the step names, for 15 minutes at most, with a frame on the screen that says what it does. Touch the mouse or the keyboard and it waits. Never in a terminal, a password manager or the settings of the system. For now it works on Linux with X11 only, and with Reasoning set to Claude Code, in Agents: otherwise you do such a step yourself.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
       "key": "disabledHarnesses",
       "tab": "agents",
       "section": "CLI Agents",
@@ -12255,6 +12953,243 @@
       "help": "Scan for the sessions of an agent, show them, and offer it when starting one",
       "default": [],
       "folder": false
+     },
+     {
+      "key": "workReasoningProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Reasoning",
+      "choices": [
+       {
+        "value": "local",
+        "label": "Local model"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Who thinks a task through and writes the plan you approve, with which model and effort. The local model runs on this computer.",
+      "default": "local",
+      "folder": false
+     },
+     {
+      "key": "workReasoningModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: model",
+      "help": "As its CLI names it, or as Ollama does for the local model, such as qwen3.5:4b-q4_K_M. Blank: the default one.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workReasoningEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Reasoning: effort",
+      "help": "As its CLI names it, such as high. Blank: the default one. The local model takes none.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "workSessionsProvider",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "choice",
+      "label": "Sessions started for you",
+      "choices": [
+       {
+        "value": "",
+        "label": "Folder settings"
+       },
+       {
+        "value": "claude",
+        "label": "Claude Code"
+       },
+       {
+        "value": "codex",
+        "label": "Codex"
+       },
+       {
+        "value": "opencode",
+        "label": "OpenCode"
+       }
+      ],
+      "help": "Which CLI, model and effort a session gets when your voice or another session starts it without choosing. Folder settings: those of its folder, and the CLI of the session that starts it.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "workSessionsModel",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: model",
+      "help": "As the CLI chosen above names it. Blank: the one in the folder's settings, or the CLI's own.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200
+     },
+     {
+      "key": "workSessionsEffort",
+      "tab": "agents",
+      "section": "Who does the work",
+      "kind": "text",
+      "label": "Sessions started for you: effort",
+      "help": "As the CLI chosen above names it, such as high. Blank: the default of the model, or the one in the folder's settings when no model is chosen.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceEngine",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "text",
+      "label": "Engine",
+      "help": "The speech model that writes what you say, on this computer. The sound never leaves it.",
+      "default": "",
+      "folder": false,
+      "maxLength": 64
+     },
+     {
+      "key": "voiceLanguage",
+      "tab": "voice",
+      "section": "Engine",
+      "kind": "choice",
+      "label": "Language",
+      "choices": [
+       {
+        "value": "",
+        "label": "Automatic"
+       },
+       {
+        "value": "en",
+        "label": "English"
+       },
+       {
+        "value": "it",
+        "label": "Italian"
+       },
+       {
+        "value": "es",
+        "label": "Spanish"
+       },
+       {
+        "value": "fr",
+        "label": "French"
+       },
+       {
+        "value": "de",
+        "label": "German"
+       },
+       {
+        "value": "pt",
+        "label": "Portuguese"
+       },
+       {
+        "value": "nl",
+        "label": "Dutch"
+       },
+       {
+        "value": "pl",
+        "label": "Polish"
+       },
+       {
+        "value": "sv",
+        "label": "Swedish"
+       },
+       {
+        "value": "da",
+        "label": "Danish"
+       },
+       {
+        "value": "fi",
+        "label": "Finnish"
+       },
+       {
+        "value": "cs",
+        "label": "Czech"
+       },
+       {
+        "value": "ro",
+        "label": "Romanian"
+       },
+       {
+        "value": "hu",
+        "label": "Hungarian"
+       },
+       {
+        "value": "el",
+        "label": "Greek"
+       },
+       {
+        "value": "ru",
+        "label": "Russian"
+       }
+      ],
+      "help": "The language you speak most. Automatic finds it by itself, and suits those who mix two. Some engines always find it by themselves.",
+      "default": "",
+      "folder": false
+     },
+     {
+      "key": "voiceShortcut",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Speak a command",
+      "help": "From any app. The microphone opens, and closes when you stop speaking.",
+      "default": "Ctrl+Alt+KeyV",
+      "folder": false,
+      "maxLength": 64,
+      "where": "computer"
+     },
+     {
+      "key": "voiceMicrophone",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "text",
+      "label": "Microphone",
+      "help": "When it is not connected, the one your system uses.",
+      "default": "",
+      "folder": false,
+      "maxLength": 200,
+      "where": "computer"
+     },
+     {
+      "key": "voiceAlwaysListening",
+      "tab": "voice",
+      "section": "Microphone",
+      "kind": "bool",
+      "label": "Always listening",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.",
+      "default": false,
+      "folder": false,
+      "where": "computer"
+     },
+     {
+      "key": "voiceModel",
+      "tab": "voice",
+      "section": "Commands",
+      "kind": "text",
+      "label": "Model for commands",
+      "help": "The local model that understands what you ask in your own words. It runs in Ollama on this computer, and has to be in the GGUF format: with another one Ollama could keep what you say on the disk. Without one, dictation and the commands said word by word still work.",
+      "default": "qwen3.5:4b-q4_K_M",
+      "folder": false,
+      "maxLength": 200
      },
      {
       "key": "permissionMode",
@@ -12999,6 +13934,7 @@
        "minimap": true,
        "stickyScroll": true,
        "whitespace": false,
+       "usageHints": true,
        "vim": false
       },
       "folder": false
@@ -13013,6 +13949,13 @@
       "default": true,
       "folder": false
      }
+    ],
+    "COMPUTER_ONLY": [
+     "agentsSeeScreen",
+     "axiboardUsesScreen",
+     "voiceShortcut",
+     "voiceMicrophone",
+     "voiceAlwaysListening"
     ],
     "EDITOR_PREFS": [
      {
@@ -13032,6 +13975,12 @@
       "label": "Show Whitespace",
       "help": "Draw spaces and tabs, and mark the ones at the end of a line.",
       "fallback": false
+     },
+     {
+      "name": "usageHints",
+      "label": "Usages",
+      "help": "Beside each function, class and type, how many symbols use and implement it, from the project's code graph (Node Knowledge); a click lists them.",
+      "fallback": true
      },
      {
       "name": "vim",
@@ -13654,7 +14603,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13698,6 +14661,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13721,7 +14685,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13765,6 +14743,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13788,7 +14767,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13832,6 +14825,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13855,7 +14849,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13899,6 +14907,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13922,7 +14931,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -13966,6 +14989,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -13989,7 +15013,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14033,6 +15071,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14056,7 +15095,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14100,6 +15153,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14123,7 +15177,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14167,6 +15235,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14190,7 +15259,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14234,6 +15317,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14257,7 +15341,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14301,6 +15399,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14324,7 +15423,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14368,6 +15481,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14391,7 +15505,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14435,6 +15563,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14458,7 +15587,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14502,6 +15645,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14525,7 +15669,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14569,6 +15727,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14592,7 +15751,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14636,6 +15809,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14659,7 +15833,21 @@
        "overlappingPulls": true,
        "warnAgentSetup": true,
        "showOpenQuestions": true,
+       "agentsSeeScreen": false,
+       "axiboardUsesScreen": false,
        "disabledHarnesses": [],
+       "workReasoningProvider": "local",
+       "workReasoningModel": "",
+       "workReasoningEffort": "",
+       "workSessionsProvider": "",
+       "workSessionsModel": "",
+       "workSessionsEffort": "",
+       "voiceEngine": "",
+       "voiceLanguage": "",
+       "voiceShortcut": "Ctrl+Alt+KeyV",
+       "voiceMicrophone": "",
+       "voiceAlwaysListening": false,
+       "voiceModel": "qwen3.5:4b-q4_K_M",
        "permissionMode": null,
        "worktree": false,
        "worktreeName": "",
@@ -14703,6 +15891,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "languageServers": true
@@ -14866,6 +16055,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14877,6 +16067,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14888,6 +16079,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14899,6 +16091,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14910,6 +16103,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14921,6 +16115,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14932,6 +16127,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14943,6 +16139,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14954,6 +16151,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14965,6 +16163,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14976,6 +16175,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14987,6 +16187,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -14998,6 +16199,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -15009,6 +16211,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -15020,6 +16223,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -15031,6 +16235,7 @@
         "minimap": true,
         "stickyScroll": true,
         "whitespace": false,
+        "usageHints": true,
         "vim": false
        },
        "apply": {}
@@ -39332,6 +40537,32 @@
     ]
    }
   },
+  "settings-work": {
+   "error": null,
+   "globals": {
+    "SettingsWork": [
+     "CLI_EFFORTS",
+     "MODEL_NAME",
+     "PROVIDER_MODEL",
+     "VARIANT_NAME",
+     "WORK_FIELDS",
+     "effortProblem",
+     "isWorkCli",
+     "modelProblem",
+     "providerLabel",
+     "workChoice",
+     "workPatch"
+    ]
+   }
+  },
+  "settings-voice": {
+   "error": null,
+   "globals": {
+    "SettingsVoice": [
+     "VOICE_FIELDS"
+    ]
+   }
+  },
   "settings-model": {
    "error": null,
    "globals": {
@@ -39339,6 +40570,7 @@
      "DESKTOP_TABS",
      "PHONE_TABS",
      "FIELDS",
+     "COMPUTER_ONLY",
      "EDITOR_PREFS",
      "APP_THEME_CHOICES",
      "UI_FONT_CHOICES",

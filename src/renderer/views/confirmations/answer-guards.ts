@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // When Allow is not to be taken yet: just after the questions moved, and while
-// part of what one says has never been in sight.
+// part of what one says has never been in sight. A spoken yes waits for the same
+// in the main process, which is told here while all of a question is in sight.
 
-import { useCallback, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { useGlobalEvent } from '../sidebar/owner-document';
 
@@ -22,8 +23,8 @@ export function useSettled(layout: string): boolean {
   return state.layout === layout && state.settled;
 }
 
-/** Whether a scrolled box, while `shown`, has an end that was never in sight; `look` on every scroll. */
-export function useUnread(box: RefObject<HTMLElement | null>, shown: boolean): { unread: boolean; look: () => void } {
+/** Whether a scrolled box, while `shown`, has an end that was never in sight; `look` on every scroll. `read`: whether its end was in sight. */
+export function useUnread(box: RefObject<HTMLElement | null>, shown: boolean): { unread: boolean; look: () => void; read: RefObject<boolean> } {
   const read = useRef(false);
   const [unread, setUnread] = useState(false);
   const look = useCallback((): void => {
@@ -34,5 +35,50 @@ export function useUnread(box: RefObject<HTMLElement | null>, shown: boolean): {
   }, [box]);
   useLayoutEffect(look, [look, shown]);
   useGlobalEvent('window', 'resize', look);
-  return { unread, look };
+  return { unread, look, read };
+}
+
+/** How often it is looked at whether a question is in sight: the main process forgets it after a second and a half (manage/sight.ts). */
+const LOOK_MS = 250;
+/** Where a card is looked at, as parts of its width and of its height. */
+const POINTS = [0.03, 0.25, 0.5, 0.75, 0.97];
+
+/** Whether nothing is over a card, no dialog and no menu, and none of it is outside the window. */
+function isUncovered(card: HTMLElement): boolean {
+  const { left, top, width, height } = card.getBoundingClientRect();
+  return POINTS.every(across => POINTS.every(down => card.contains(card.ownerDocument.elementFromPoint(left + width * across, top + height * down))));
+}
+
+/**
+ * Says again and again, for as long as it is so, that the user can see all of
+ * what a spoken answer is for; and at once when it no longer is. `read`:
+ * whether its end was in sight. `say` stays the same function for the same
+ * thing; null where nothing said counts.
+ */
+export function useInSight(card: RefObject<HTMLElement | null>, { read, say }: { read: Readonly<RefObject<boolean>>; say: ((isInSight: boolean) => void) | null }): void {
+  useEffect(() => {
+    if (!say) return undefined;
+    let was = false;
+    const tell = (is: boolean): void => {
+      if (is || was) say(is);
+      was = is;
+    };
+    const look = (): void => { tell(read.current && document.visibilityState === 'visible' && !!card.current && isUncovered(card.current)); };
+    look();
+    const timer = setInterval(look, LOOK_MS);
+    return () => {
+      clearInterval(timer);
+      tell(false);
+    };
+  }, [card, read, say]);
+}
+
+/** The milliseconds until `expiresAt`, followed second by second. */
+export function useTimeLeft(expiresAt: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const timer = setInterval(() => { setNow(Date.now()); }, 1000);
+    return () => { clearInterval(timer); };
+  }, []);
+  return Math.max(0, expiresAt - now);
 }

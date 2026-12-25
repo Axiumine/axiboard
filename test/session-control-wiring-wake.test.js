@@ -6,21 +6,22 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 
 const { SessionControlWiring } = require(srcPaths.file('app/session-control-wiring'));
+const { ScreenTools } = require(srcPaths.file('src/main/screen/screen-tools'));
 const { createSquadDelivery, IDLE_DELAY_MS, ENTER_AFTER_MS } = require(srcPaths.file('squad-delivery'));
 const { sessionStates } = require(srcPaths.file('session-states'));
 const { withSetup, postCreatePrefix } = require(srcPaths.file('worktree-setup'));
 
 const LINE = 'axiboard: message 0001 from lead. Run the read_messages tool.';
 
-/** The app's wiring over one Claude session: what is typed into it, and the events it sends. */
-function wiringOf(id) {
+/** The app's wiring over one Claude session: what is typed into it, and the events it sends. `core`: the tools every session has. */
+function wiringOf(id, core = { onLiveEvent() {} }) {
   const typed = [];
   const sinks = [];
   const session = { runtime: 'claude', exited: false, _cliBusy: false, pty: { write: data => typed.push(data) } };
   const nothing = () => {};
   const wiring = new SessionControlWiring({
     make: {
-      createSquadStore: () => ({}), createSquadDelivery, createSessionControl: () => ({ onLiveEvent: nothing }),
+      createSquadStore: () => ({}), createSquadDelivery, createSessionControl: () => core,
       createControlTokens: () => ({}), createMcpHttpServer: () => ({}), createRpcHandler: () => nothing, createOpencodeTools: () => ({}),
     },
     db: { DATA_DIR: '/data' }, log: {}, app: { getVersion: () => '1.0.0' }, getSetting: () => null,
@@ -92,6 +93,19 @@ test('what the merge queue asks about sessions comes from the app, and its tools
   wiring.serveQueue({ isFor: async () => true, call: async () => ({ ok: true, value: 'queued' }) });
   assert.equal((await wiring.control.toolsFor({ callerId: 'a' })).length, 6);
   assert.deepEqual(await wiring.control.call('a', 'land', {}), { ok: true, value: 'queued' });
+});
+
+test('a session is told of the tools of the screen, and sees with them, once the app serves them', async () => {
+  const core = { onLiveEvent() {}, tools: () => [{ name: 'core' }], checkCaller: id => ({ ok: true, callerId: id }), call: async () => ({ ok: false, error: 'No such tool.' }) };
+  const { wiring } = wiringOf('a', core);
+  const names = async callerId => (await wiring.control.toolsFor({ callerId })).map(({ name }) => name);
+  assert.deepEqual(await names('a'), ['core']);
+  assert.deepEqual(await wiring.control.call('a', 'look_at_screen', {}), { ok: false, error: 'No such tool.' });
+  wiring.serveScreen(new ScreenTools({
+    looks: { look: async looker => `seen by ${looker.id}` }, lookers: { mayLook: id => id === 'a', during: (id, look) => look({ id }) }, isOn: () => true, sees: 'windows', log: {},
+  }));
+  assert.deepEqual([await names('a'), await names('b')], [['core', 'look_at_screen', 'annotate_screen'], ['core']]);
+  assert.deepEqual(await wiring.control.call('a', 'look_at_screen', {}), { ok: true, value: 'seen by a' });
 });
 
 test('what a fixer needs comes from the app: the running agents, the folder settings, the CLI of a session', async () => {

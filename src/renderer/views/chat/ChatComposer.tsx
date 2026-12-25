@@ -8,6 +8,7 @@
 // sent while the CLI shows a menu in place of its prompt: Enter would answer it.
 import { useState, useSyncExternalStore } from 'react';
 import { openSessions } from '../../app/shell/state';
+import { DictateButton } from '../listening/DictateButton';
 import { hidesPrompt } from '../prompt-improver/hides-prompt';
 import { AttachButton, AttachmentStrip } from './ChatAttachments';
 import { ComposerField } from './ComposerField';
@@ -77,6 +78,7 @@ export function ChatComposer({ sessionId, cli, running, activity, working, onOpe
       <div className="chat-composer-row">
         {files.on ? <AttachButton disabled={!running} onFiles={files.addFiles} /> : null}
         <ComposerField sessionId={sessionId} cli={cli} running={running} text={text} onSubmit={submit} onPaste={files.onPaste} />
+        {running ? <DictateButton sessionId={sessionId} /> : null}
         <SendButton stop={stop} disabled={!canSend} onStop={interrupt} onSend={submit} />
       </div>
       {files.drop.dragging ? <div className="chat-drop-hint">Drop to attach</div> : null}

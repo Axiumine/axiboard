@@ -21,7 +21,8 @@ jobs:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork || github.event.pull_request.user.login == 'dependabot[bot]'
     # Our private runners. A pull request from a fork runs on a GitHub-hosted
     # runner: code from outside never runs on our machines.
-    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || fromJSON('["self-hosted","Linux","X64"]') }}
+    # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
+    runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

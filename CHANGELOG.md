@@ -7,9 +7,56 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Voice**: speak where you would type. Hold Cmd/Ctrl+Shift+D, or click the microphone of a session, and your words are written there, never sent. A speech model you download in Settings › Voice does it on this computer, and the sound never leaves it. Until you have one, the shortcut only says where to get it.
+- Voice commands, in Italian and in English: press Ctrl+Alt+V in any app (Win+Alt+V on Windows), or type them with Cmd/Ctrl+Shift+Y. "New Codex session in App" is done at once, and "undo" takes the last thing back. **Always listening**, off until you turn it on, waits for "Axiboard": it can open things and stop what is going on, but a yes, a note or a change of a plan needs the keys or a click, as a video could say the name too.
+- Ask for things in your own words, with a local model that runs in Ollama: it reads your sessions, plans and files, and asks before it changes a plan, starts a session or sends a message. Choose and download it in Settings › Voice; it has to be in the GGUF format.
+- Have a task thought through into a plan, by the local model or, after your yes, by Claude Code, Codex or OpenCode. You read each step and approve the plan before anything is done; then Axiboard starts its sessions, step by step.
+- On Linux with X11, Axiboard can do a step of a plan you approved with the mouse and the keyboard, in the apps the step names, once you turn it on in Settings › Features › Screen and set **Reasoning** to Claude Code in Settings › Agents. Touch either and it waits. It never uses a terminal, a password manager or the system's settings.
+- Sessions you started can look at a window and point at something on it, once you turn it on in Settings › Features › Screen: each asks you first, for one program and 10 minutes. On macOS 14 or later, on Windows and on Linux; with Wayland you choose what to share, and nothing is drawn.
+- In a plan you follow yourself with **Guide me**, press **Show me where** in a step, or say it: Axiboard looks once at the window of that step's app and marks the place, and presses nothing. With the local model the mark can be in the wrong place: read what is there before you press it. It needs “Let sessions look at the screen”; it is not there with Wayland, nor when Codex or OpenCode thinks for you.
+- Settings › Agents › **Who does the work**: the provider, the model and the effort that think your tasks through, and those of the sessions another session starts without naming them.
+- Settings › Application › **Installation** says whether what Axiboard works with is in order, such as the CLIs, gh, glab and Ollama, with the command to copy where something is wrong. Axiboard never runs it. A paired phone and Axiboard Remote show the same list.
+- Axiboard Mobile and Axiboard Remote: dictate in a session's chat, for up to two minutes. Your computer writes what you said at the cursor, and nothing is sent by itself. It needs a speech engine on the computer.
+- Axiboard Mobile and Axiboard Remote: Settings › Voice, to download, choose and delete the computer's speech engines and choose the model for commands.
+- Axiboard Mobile and Axiboard Remote show the plan the computer is carrying out, with **Pause** and **Stop**. A plan is approved, changed and resumed only at the computer.
+- A session you started from the phone says so in the lists.
+- Axiboard's questions say how long is left, and whether you can answer by voice or only with a click.
+- The editor finds the usages of a symbol (`Shift+F12`) and its implementations (`Ctrl+F12`, `Cmd+F12` on macOS), and goes to its type and to what it implements from the right-click menu: with the language server, else from the project's code graph (Node Knowledge).
+- The editor shows beside each function, class and type how many symbols use and implement it; a click lists them. **Usages** in Settings › Editor turns it off.
+- The editor goes to the last edit (`Ctrl+Shift+Backspace`), to the next and previous problem (`F8`, `Shift+F8`) and to the next and previous method, and the command palette has these commands too.
+- A project's Files tab: `Ctrl+Tab` switches between the open files, the ones used last first.
+
 ### Changed
 
 - The app for Android and iOS is called Axiboard on the phone and in the stores, no longer Axiboard Mobile.
+- From a phone, a session that may use the screen of the computer can only be stopped: nothing else is typed in it, and the phone says why.
+- Axiboard Mobile: when the computer refuses what you type in a session's terminal, the phone says **Not typed** and why. Until now the key was lost without a word.
+- Go to Definition (now `Ctrl+B` or `Cmd+B` too) on a definition lists its usages, and with `Ctrl` or `Cmd` held the name under the pointer looks like a link.
+
+### Fixed
+
+- A scheduled session whose conversation goes on under another id, as after a fork, stays its schedule's, which no longer starts a second one beside it.
+- A session keeps who started it when its conversation goes on under another id.
+- Prompt Improver: the first letter of a prompt that Claude Code only suggests is no longer read as text you typed.
+- In a project's own window, the commands for its tabs (Project Git, Project Files and the others) switch its tab.
+- Go to Definition through the code graph goes straight to a name written the same way, and no longer asks between names that differ only in upper and lower case.
+
+### Security
+
+- A page that is not one of Axiboard's own, such as the preview of an HTML file, can no longer use the microphone or the camera.
+- A session's question is answered only from one of the app's own pages, or from a paired phone.
+- Axiboard's questions write out more of the characters that are drawn as nothing, so that a command cannot hide part of itself.
+- On macOS and Linux, a signal sent by another program no longer opens Node's inspector in the installed app.
+- On a Mac, the permission to record the screen is asked for by a small program of its own, Axiboard Screen, so that no session gets it. You unlock it with Touch ID or your password.
+
+## [1.30.0] - 2026-12-25
+
+### Added
+
+- Agents can send you a text and files, up to 500 MB each, on the devices you choose: ask a session to put a file on your phone, on a computer with Axiboard Remote or on all of them. Two new tools do it, `list_devices` and `send_to_devices`; Settings › Notifications turns them off with the other notifications from agents.
+- Apps outside Axiboard with **Read, plan and start**, those already connected too, can do the same with the files of the projects they see.
 
 ## [1.29.1] - 2026-12-24
 

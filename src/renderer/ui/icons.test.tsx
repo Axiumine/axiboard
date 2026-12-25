@@ -110,6 +110,12 @@ const ICONS_HASHES: Record<string, string[]> = {
   "35533867e834485b",
   "a69bd76affbf51ff"
  ],
+ "mic": [
+  "8c6d3216097524c6",
+  "b183c90d8dcc0cfd",
+  "c395965d6e3c2f0b",
+  "8c6d3216097524c6"
+ ],
  "sparkle": [
   "387325753f5a948e",
   "76e07570c6824594",
@@ -141,7 +147,7 @@ const ICONS_HASHES: Record<string, string[]> = {
   "7929a900a337a7d6"
  ]
 };
-const ICONS_KEYS: string[] = ["archive", "launchConfig", "markUnread", "markRead", "schedule", "claude", "terminal", "codex", "opencode", "popOut", "popIn", "folderSearch", "folderOpen", "fileOutput", "commands", "sparkle", "pin", "memory", "globe", "gear"];
+const ICONS_KEYS: string[] = ["archive", "launchConfig", "markUnread", "markRead", "schedule", "claude", "terminal", "codex", "opencode", "popOut", "popIn", "folderSearch", "folderOpen", "fileOutput", "commands", "mic", "sparkle", "pin", "memory", "globe", "gear"];
 const sha = (markup: string) => createHash('sha256').update(markup).digest('hex').slice(0, 16);
 
 /** The legacy PICONS' markup (names, then each icon at the default size, 10 and 18), from the R20a golden. */

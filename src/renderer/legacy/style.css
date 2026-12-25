@@ -1762,6 +1762,48 @@ body { display: flex; flex-direction: column; }
   flex-shrink: 0;
 }
 
+/* The microphone of a session (views/listening/DictateButton.tsx): lit while it is open for it. */
+.dictate-btn { display: inline-flex; align-items: center; justify-content: center; }
+.dictate-in-bar {
+  padding: 4px;
+  border: none;
+  border-radius: 5px;
+  background: none;
+  color: var(--axc-plain-7a7a90);
+  line-height: 1;
+  cursor: pointer;
+}
+.dictate-in-bar:hover {
+  color: color-mix(in srgb, var(--accent) 92%, var(--axc-plain-ffffff));
+  background: rgb(from var(--accent) r g b / 0.1);
+}
+.dictate-btn[aria-pressed="true"] { color: var(--axc-onfill-ffffff-on-accent); background: var(--accent); }
+/* A Chat has its own, beside its field. */
+#terminal-area.sessions-chat .dictate-in-bar { display: none; }
+
+/* What was dictated and could not be written where it was meant to go. */
+.dictation-notice {
+  position: fixed;
+  right: 12px;
+  /* Above the field of a Chat. */
+  bottom: 112px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(360px, calc(100vw - 24px));
+  padding: 10px 12px;
+  border: 1px solid rgb(from var(--accent) r g b / 0.3);
+  border-radius: 6px;
+  background: var(--axc-plain-1a1a2e);
+  color: var(--axc-plain-c0c0d0);
+  box-shadow: 0 4px 16px var(--axc-plain-00000066);
+  font-size: 12px;
+  line-height: 1.4;
+}
+.dictation-words { max-height: 160px; overflow-y: auto; overflow-wrap: anywhere; color: var(--axc-plain-e0e0e0); user-select: text; }
+.dictation-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
 #terminal-header-status {
   font-size: 11px;
   display: flex;
@@ -2079,6 +2121,11 @@ button.cm-status-item:disabled { cursor: default; }
 .cm-symbol-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .cm-symbol-container { margin-left: auto; padding-left: 12px; color: var(--axc-plain-6a6a80); font-size: 11px; }
 .cm-symbol-empty { padding: 6px 8px; color: var(--axc-plain-7a7a90); font-size: 12px; }
+/* The usages and implementations of a symbol (editor/place-list.ts): Go to Symbol's list, wider, with each line's text. */
+.cm-place-list { width: min(760px, calc(100% - 24px)); }
+.cm-place-list .cm-symbol-row { padding-left: 8px; }
+.cm-place-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-family: var(--mono-font, 'SF Mono', Menlo, monospace); }
+.cm-place-list .cm-symbol-container { flex-shrink: 0; }
 
 /* ========== SESSION GRID ========== */
 .message-search-bar { top: 44px; max-width: calc(100% - 24px); right: 12px; }
@@ -4224,6 +4271,10 @@ button.cm-status-item:disabled { cursor: default; }
   width: 100%;
 }
 
+/* Settings > Agents > Who does the work (WhoWorksSection.tsx): who, which model and which effort, side by side while they fit. */
+.sv-work { display: flex; flex-wrap: wrap; gap: 10px; }
+.sv-work-part { display: flex; flex: 1 1 150px; flex-direction: column; gap: 3px; min-width: 0; font-size: 11px; color: var(--axc-plain-8a8aa0); }
+
 /* The command guard's rules: one regular expression per line. */
 .settings-input.sv-rules { resize: vertical; font-family: var(--mono-font, 'SF Mono', 'Fira Code', Menlo, monospace); font-size: 12px; line-height: 1.5; }
 
@@ -4257,7 +4308,7 @@ button.cm-status-item:disabled { cursor: default; }
   /* Every tab in sight: on a second row where one is too short (a wider font, a narrow window). */
   flex-wrap: wrap;
   justify-content: space-between;
-  gap: 0 10px;
+  gap: 0 6px;
   margin-top: 8px;
   border-bottom: 1px solid var(--axc-border-ffffff0f);
 }
@@ -4373,6 +4424,20 @@ button.cm-status-item:disabled { cursor: default; }
   color: var(--axc-plain-7a7a90);
   font-size: 12.5px;
 }
+/* Settings > Application > Installation (InstallationSection.tsx): a mark, what the part is and says, and its state in words. */
+.inst-head { flex-wrap: wrap; }
+.inst-head .settings-field-info { flex: 1 1 300px; }
+.inst-row { align-items: flex-start; gap: 12px; }
+.inst-mark { flex: none; margin-top: 1px; color: var(--axc-plain-7a7a90); }
+.inst-row[data-state="ok"] .inst-mark { color: var(--axc-plain-3fb950); }
+.inst-row[data-state="fix"] :is(.inst-mark, .inst-state) { color: var(--axc-plain-f0b060); }
+.inst-row[data-state="waiting"] .inst-mark { opacity: 0.4; }
+.inst-copy { margin-left: 8px; font-size: 12px; color: var(--axc-plain-7a7a90); overflow-wrap: anywhere; }
+.inst-state { font-size: 12px; color: var(--axc-plain-7a7a90); }
+.inst-command { position: relative; display: flex; align-items: flex-start; gap: 8px; margin-top: 8px; }
+.inst-told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.inst-command code { flex: 1; min-width: 0; padding: 6px 10px; border-radius: 6px; background: var(--axc-plain-ffffff0f); color: var(--axc-plain-e0e0f0); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; }
+
 .settings-update-status {
   color: var(--axc-plain-666666);
   font-size: 12.5px;
@@ -4394,7 +4459,7 @@ button.cm-status-item:disabled { cursor: default; }
   border-color: var(--axc-border-ffffff33);
   color: var(--axc-plain-d0d0e8);
 }
-.settings-check-updates-btn:disabled {
+.settings-check-updates-btn:is(:disabled, [aria-disabled="true"]) {
   opacity: 0.6;
   cursor: default;
 }
@@ -4415,6 +4480,29 @@ button.cm-status-item:disabled { cursor: default; }
 .shortcut-keys.none { border-color: transparent; background: none; color: var(--axc-plain-7a7a90); }
 .shortcut-keys.recording { border-color: var(--accent); }
 .shortcut-row .settings-field-note { margin: 4px 0 0; }
+
+/* ========== SETTINGS › VOICE (VoiceSection.tsx) ========== */
+.voice-engines { width: 100%; }
+.voice-engine {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 8px 20px;
+  padding: 12px 0;
+  border-top: 1px solid var(--axc-border-ffffff09);
+}
+.voice-engine-info { flex: 1 1 300px; min-width: 0; }
+.voice-engine-info .settings-notice { margin: 8px 0 0; }
+.voice-engine-info progress { width: 100%; height: 6px; margin-top: 8px; accent-color: var(--accent); }
+.voice-engine-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; font-size: 13px; font-weight: 600; color: var(--axc-plain-e0e0f0); }
+.voice-engine-mark { font-size: 12px; font-weight: 400; color: var(--axc-plain-7a7a90); }
+.voice-engine-mark.used { color: var(--axc-plain-3fb950); }
+.voice-engine-actions { display: flex; gap: 8px; }
+.voice-link { padding: 0; border: none; background: none; color: var(--accent); font: inherit; text-decoration: underline; cursor: pointer; }
+.voice-try { flex-wrap: wrap; }
+.voice-try meter { width: 140px; height: 12px; }
+.voice-try-text { flex: 1 1 100%; font-size: 13px; line-height: 1.45; color: var(--axc-plain-e0e0f0); overflow-wrap: anywhere; user-select: text; }
+.voice-try-text:empty { display: none; }
 
 /* ========== NEW SESSION DIALOG ========== */
 .new-session-overlay {

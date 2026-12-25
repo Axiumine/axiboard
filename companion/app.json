@@ -2,7 +2,7 @@
   "expo": {
     "name": "Axiboard",
     "slug": "axiboard-mobile",
-    "version": "1.29.1",
+    "version": "1.30.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "axiboard",
@@ -101,7 +101,7 @@
         "expo-camera",
         {
           "cameraPermission": "Axiboard uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
-          "microphonePermission": false,
+          "microphonePermission": "Axiboard uses the microphone while you dictate a message: your computer writes what you say.",
           "recordAudioAndroid": false
         }
       ],
@@ -110,7 +110,7 @@
         {
           "photosPermission": "Axiboard lets you attach photos to a session, and send photos and videos to your other devices; they are saved on your computer.",
           "cameraPermission": "Axiboard uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
-          "microphonePermission": false
+          "microphonePermission": "Axiboard uses the microphone while you dictate a message: your computer writes what you say."
         }
       ],
       [
@@ -128,6 +128,14 @@
           "icon": "./assets/images/android-icon-monochrome.png",
           "color": "#8088ff",
           "enableRemoteNotifications": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "Axiboard uses the microphone while you dictate a message: your computer writes what you say.",
+          "enableBackgroundPlayback": false,
+          "enableBackgroundRecording": false
         }
       ],
       "./plugins/with-display-metrics",

@@ -55,7 +55,7 @@ const global: GlobalSettingsInfo = {
     agentSessionsRead: 'squad',
     agentSessionsGuard: false,
     agentSessionsForbid: '',
-    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, vim: false },
+    editorPrefs: { minimap: true, stickyScroll: true, whitespace: false, usageHints: true, vim: false },
     languageServers: true,
     desktopNotifications: true,
     notifyAttention: true,
@@ -69,6 +69,9 @@ const global: GlobalSettingsInfo = {
     notificationsDeleteDays: 0,
     // Every switch of the Features tab, as the catalog has it.
     ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'features').map((field) => [field.key, true])),
+    ...Object.fromEntries(FIELDS.filter((field) => field.tab === 'voice').map((field) => [field.key, field.default])),
+    // Who does the work, as it is before the user chooses.
+    ...Object.fromEntries(FIELDS.filter((field) => field.section === 'Who does the work').map((field) => [field.key, field.default])),
     ...{ ideBasePort: 49746 },
   },
   options: {
@@ -104,15 +107,17 @@ const ids = (sources: SettingsSources, tab: string) => settingsEntries(tabs, sou
 describe('settingsEntries', () => {
   it('lists the rows tab by tab, in the tabs\' order', () => {
     const order = [...new Set(settingsEntries(tabs, all).map((e) => e.tab))];
-    expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'editor', 'knowledge', 'improver']);
+    expect(order).toEqual(['computer', 'application', 'notifications', 'features', 'agents', 'voice', 'editor', 'knowledge', 'improver']);
   });
 
-  it('has a row for every field of the shared catalog', () => {
+  it('has a row for every field of the shared catalog, with those only the computer may change', () => {
     const found = new Set(settingsEntries(tabs, all).map((e) => e.id));
     // The CLIs have a row each, the Editor's preferences one per preference.
-    // The phone has no Features tab yet: its switches are the computer's alone.
-    const missing = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs' && !found.has(f.key));
-    expect(missing).toEqual([]);
+    const shown = FIELDS.filter((f) => f.kind !== 'harnesses' && f.kind !== 'editorPrefs');
+    expect(shown.filter((f) => !found.has(f.key)).map((f) => f.key)).toEqual([]);
+    expect(found).toContain('agentsSeeScreen');
+    expect(found).toContain('axiboardUsesScreen');
+    expect(ids(all, 'voice').at(-1)).toBe('voice-try');
     expect(found).toContain('harness:claude');
     expect(found).toContain('editorPrefs.minimap');
   });
@@ -199,7 +204,7 @@ describe('searching the phone\'s settings', () => {
   it('gives the title matches first, then the description matches, each once', () => {
     const found = searchSettings(rows, 'terminal');
     expect(found.titles.map((e) => e.id)).toEqual(['terminalEngine']);
-    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile']);
+    expect(found.descriptions.map((e) => e.id)).toEqual(['appTheme', 'uiFont', 'codeFont', 'shellProfile', 'axiboardUsesScreen']);
   });
 
   it('leaves out the accent color under a theme that has its own', () => {

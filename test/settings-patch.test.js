@@ -238,3 +238,34 @@ test('a Projects Folder that is not a full path on this computer is refused, and
     assert.equal((await patcher.patch('global', { projectsRoot })).ok, true, projectsRoot);
   }
 });
+
+// --- Who does the work (shared/src/settings-work.ts) ---
+
+test('another provider for a role takes its model and effort away, and the windows are told of all three', async () => {
+  const { patcher, store, events } = setup({ global: { workSessionsProvider: 'codex', workSessionsModel: 'gpt-a', workSessionsEffort: 'high', workReasoningModel: 'qwen3.5:4b' } });
+  const result = await patcher.patch('global', { workSessionsProvider: 'claude' });
+  const settings = { workSessionsProvider: 'claude', workSessionsModel: '', workSessionsEffort: '', workReasoningModel: 'qwen3.5:4b' };
+  assert.deepEqual(result, { ok: true, settings });
+  assert.deepEqual(store.global, settings);
+  assert.deepEqual(events.map(([channel, { changed }]) => [channel, [...changed].sort()]), [['global-settings-changed', ['workSessionsEffort', 'workSessionsModel', 'workSessionsProvider']]]);
+});
+
+test('a model or an effort that its provider cannot have is refused, against what is saved', async () => {
+  const { patcher, writes, events, state } = setup({ global: { workSessionsProvider: 'opencode' } });
+  assert.deepEqual(await patcher.patch('global', { workSessionsModel: 'sonnet' }), { ok: false, error: 'OpenCode names a model as provider/model.' });
+  assert.deepEqual(await patcher.patch('global', { workReasoningEffort: 'high' }), { ok: false, error: 'The local model takes no effort.' });
+  assert.deepEqual([writes, events], [[], []]);
+  assert.deepEqual(state.outside, [], 'read in the transaction');
+  assert.equal((await patcher.patch('global', { workSessionsModel: 'a/sonnet' })).ok, true);
+});
+
+test('nobody turns on what is not on this computer yet, and the answer says why; off is always taken', async () => {
+  const { patcher, store, events } = setup({ global: {} }, { here: { platform: 'freebsd', execPath: 'axiboard' } });
+  const refused = await patcher.patch('global', { axiboardUsesScreen: true, visibleSessionCount: 8 });
+  assert.equal(refused.ok, false);
+  assert.match(refused.error, /only on Linux with X11/);
+  assert.deepEqual([store.global, events], [{}, []]);
+  assert.equal((await patcher.patch('global', { axiboardUsesScreen: false })).ok, true);
+  const tried = setup({ global: {} }, { here: { platform: 'linux', execPath: 'axiboard' } });
+  assert.equal((await tried.patcher.patch('global', { axiboardUsesScreen: true })).settings.axiboardUsesScreen, true);
+});

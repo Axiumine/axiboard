@@ -1,7 +1,7 @@
 {
   "name": "axiboard",
   "productName": "Axiboard",
-  "version": "1.29.1",
+  "version": "1.30.0",
   "private": true,
   "description": "Axiboard: a desktop app for running and managing coding-agent sessions across projects",
   "homepage": "https://github.com/Axiumine/axiboard",
@@ -28,7 +28,9 @@
     "deps": "depcruise src shared/src --config .dependency-cruiser.cjs --ignore-known --output-type err",
     "deps:baseline": "depcruise src shared/src --config .dependency-cruiser.cjs --output-type baseline --output-to .dependency-cruiser-known-violations.json",
     "secrets": "git ls-files -z | xargs -0 secretlint --maskSecrets",
-    "test:coverage": "node scripts/run-v8-coverage.mjs node testing/run-node-tests.mjs && node scripts/dedupe-v8-coverage.mjs && c8 report && vitest run --coverage",
+    "test:coverage": "npm run test:coverage:node && npm run test:coverage:vitest",
+    "test:coverage:node": "node scripts/run-v8-coverage.mjs node testing/run-node-tests.mjs && node scripts/dedupe-v8-coverage.mjs && c8 report",
+    "test:coverage:vitest": "vitest run --coverage",
     "coverage:lcov": "node scripts/merge-lcov.mjs",
     "coverage:check": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-coverage.ts",
     "test:e2e": "playwright test",
@@ -69,11 +71,13 @@
     "electron-updater": "^6.8.11",
     "js-yaml": "5.6.0",
     "jsonc-parser": "^3.3.1",
+    "koffi": "3.5.1",
     "material-icon-theme": "5.41.0",
     "node-pty": "^1.0.0",
     "prettier": "^3.10.3",
     "qrcode-generator": "^2.0.4",
     "smol-toml": "^1.9.1",
+    "transcribe-cpp": "0.6.0",
     "tweetnacl": "^1.0.3",
     "ws": "^8.23.2",
     "zod": "^4.6.7"
@@ -187,11 +191,16 @@
       "!node_modules/prettier/{bin,internal}/**",
       "!node_modules/prettier/{index,doc}.*",
       "!node_modules/prettier/**/*.{mjs,d.ts}",
-      "!node_modules/prettier/plugins/{acorn,angular,flow,glimmer,meriyah}.js"
+      "!node_modules/prettier/plugins/{acorn,angular,flow,glimmer,meriyah}.js",
+      "!node_modules/koffi/{doc,lib,vendor}{,/**}",
+      "!node_modules/koffi/src/**/*.{asm,cc,def,hh,inc,S}",
+      "!node_modules/koffi/{CHANGELOG.md,cnoke.cjs}"
     ],
     "asarUnpack": [
       "node_modules/better-sqlite3/**",
-      "node_modules/node-pty/**"
+      "node_modules/node-pty/**",
+      "node_modules/@koromix/**",
+      "node_modules/@transcribe-cpp/**"
     ],
     "publish": {
       "provider": "github",
@@ -201,6 +210,10 @@
     "afterPack": "scripts/after-pack.js",
     "artifactBuildCompleted": "./scripts/sign-mac.mjs",
     "mac": {
+      "files": [
+        "!node_modules/@transcribe-cpp/!(darwin-${arch}-*){,/**}",
+        "!node_modules/@koromix/!(koffi-darwin-${arch}){,/**}"
+      ],
       "target": [
         {
           "target": "dmg",
@@ -216,13 +229,14 @@
         }
       ],
       "artifactName": "Axiboard-${version}-${arch}.${ext}",
-      "entitlements": "build/entitlements.mac.plist",
+      "entitlements": "build/entitlements.mac.app.plist",
       "entitlementsInherit": "build/entitlements.mac.plist",
       "hardenedRuntime": true,
       "gatekeeperAssess": false,
       "identity": "-",
       "sign": "./scripts/sign-mac.mjs",
       "extendInfo": {
+        "NSMicrophoneUsageDescription": "Axiboard writes what you say, on this Mac, when you open its microphone.",
         "CFBundleDocumentTypes": [
           {
             "CFBundleTypeName": "Markdown document",
@@ -254,6 +268,10 @@
       }
     },
     "win": {
+      "files": [
+        "!node_modules/@transcribe-cpp/!(win32-${arch}-*){,/**}",
+        "!node_modules/@koromix/!(koffi-win32-${arch}){,/**}"
+      ],
       "target": [
         {
           "target": "nsis",
@@ -266,6 +284,10 @@
       "artifactName": "Axiboard-${version}-${arch}.${ext}"
     },
     "linux": {
+      "files": [
+        "!node_modules/@transcribe-cpp/!(linux-${arch}-*){,/**}",
+        "!node_modules/@koromix/!(koffi-linux-${arch}){,/**}"
+      ],
       "target": [
         "AppImage",
         "deb",

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
-// What start_session does around the folder of a new session (session-control.ts): the worktree it asks for, the post-create
+// What start_session does around the folder of a new session (session-starts.ts): the worktree it asks for, the post-create
 // command to run there, Claude Code's answers for the folder, and the prompt.
 
 import type { WorktreeSetup } from './worktree-setup';

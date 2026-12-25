@@ -11,7 +11,7 @@
 import { fieldsOf, isList } from '../common/unknown-values';
 import { arrayOf, fields, forPhone, isBool, isInt, isPath, isPlainObject, isRelative, oneOf, optional, type Check } from './remote-checks';
 import { DEVICE_ANSWER_BYTES } from './remote-limits';
-import { phoneTyping } from './remote-typing';
+import { phoneWords } from './remote-typing';
 
 // --- Parameter checks ---
 
@@ -381,8 +381,7 @@ export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo 
   localMethods?: Record<string, LocalMethod | undefined>;
   isScreenOpenTo?: (sessionId: string) => boolean;
 }) {
-  const typing = phoneTyping(isScreenOpenTo);
-  const notTyped = (method: string, [sessionId, data]: unknown[]): string | null => (method === 'terminal-input' ? typing(String(sessionId), data) : null);
+  const heldBack = phoneWords(isScreenOpenTo);
   const implementation = (spec: MethodSpec): Implementation | null | undefined => (spec.run ? { local: spec.run }
     : spec.local ? localImplementation(localMethods[spec.channel])
     : getHandler(spec.channel));
@@ -400,7 +399,7 @@ export function createRemoteApi({ getHandler, localMethods = {}, isScreenOpenTo 
     if (!handler) return { error: `Not available on this desktop: ${method}` };
     const args: unknown = params === undefined ? [] : params;
     if (!isList(args) || args.length > spec.params.length) return { error: `Wrong parameters for ${method}` };
-    const refused = wrongParameter(method, spec, args) ?? notTyped(method, args);
+    const refused = wrongParameter(method, spec, args) ?? heldBack(method, args);
     if (refused !== null) return { error: refused };
     try {
       const result = handler.local ? await handler.local(client, ...args) : await handler.fn(null, ...withAdded(spec, args));

@@ -456,6 +456,7 @@ test('a phone only stops a session that may use the screen, and asks everything 
   const open = new Set(['s1']);
   const api = createRemoteApi({
     getHandler: (channel) => ({ kind: 'handle', fn: (_event, ...args) => { typed.push([channel, ...args]); return true; } }),
+    localMethods: { 'mcp-diff-accept-edited': (_client, ...args) => { typed.push(['edited', ...args]); } },
     isScreenOpenTo: (id) => open.has(id),
   });
   const refused = await api.call('terminal-input', ['s1', 'yes\r']);
@@ -464,6 +465,7 @@ test('a phone only stops a session that may use the screen, and asks everything 
   assert.deepEqual(typed, []);
   assert.deepEqual(await api.call('terminal-input', ['s1', '\x1b']), { result: true });
   assert.deepEqual(typed.splice(0), [['terminal-input', 's1', '\x1b']]);
+  assert.match((await api.call('mcp-diff-accept-edited', ['s1', 'd1', 'edited'])).error, /Accept or reject it as it is/);
   await api.call('terminal-input', ['s2', 'a']);
   await api.call('stop-session', ['s1']);
   open.clear();

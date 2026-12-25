@@ -9,6 +9,7 @@ import { sizeText } from '../../../common/size-text';
 import { optionalApi } from '../../state/optional-api';
 import { useIpcEvent } from '../../state/useIpcEvent';
 import { listenOnThisWindow } from '../sidebar/owner-document';
+import { StoredFiles } from './StoredFiles';
 
 const BUTTON = 'settings-check-updates-btn';
 const OLLAMA = 'https://ollama.com/download';
@@ -58,7 +59,7 @@ function sizeOf({ name, bytes, isInstalled }: ShownModel, { download }: LocalMod
 
 function Model(props: Readonly<ModelProps>): React.ReactElement {
   const { model, state, chosen } = props;
-  const { name, about, isInstalled } = model;
+  const { name, about, isInstalled, files } = model;
   const { download } = state;
   return (
     <div className="voice-engine" role="group" aria-label={name}>
@@ -70,6 +71,7 @@ function Model(props: Readonly<ModelProps>): React.ReactElement {
         <div className="settings-description">{sizeOf(model, state)}</div>
         {download?.name === name ? <progress {...(download.total > 0 && { max: download.total, value: download.done })} aria-label={`Download of ${name}`} /> : null}
         {about ? <div className="settings-description">{about}</div> : null}
+        <StoredFiles files={files} />
       </div>
       <div className="voice-engine-actions"><ModelActions {...props} /></div>
     </div>

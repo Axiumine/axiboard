@@ -8,8 +8,9 @@
 // Pull Requests view uses when the computer has no gh of its own, the GitLab
 // CLI (after-pack-glab.js), which GitLab's views use when there is no glab, and,
 // on macOS and Linux, git-mq (after-pack-git-mq.js), for the merge queue.
-// after-pack-speech.js checks the dictation library npm brought, and
-// after-pack-screen.js builds the program that sees the screen of a Mac. Then
+// after-pack-speech.js checks the dictation library npm brought,
+// after-pack-core-ml.js builds the program that runs other speech models on a
+// Mac, and after-pack-screen.js the one that sees the screen there. Then
 // after-pack-licenses.js adds the licences of everything in the app to
 // resources/licenses, and checks that none is missing.
 
@@ -24,6 +25,7 @@ const gh = /** @type {AfterPackStep} */ (/** @type {unknown} */ (require('./afte
 const glab = /** @type {AfterPackStep} */ (/** @type {unknown} */ (require('./after-pack-glab')));
 const gitMq = /** @type {AfterPackStep} */ (/** @type {unknown} */ (require('./after-pack-git-mq')));
 const speech = /** @type {AfterPackStep} */ (/** @type {unknown} */ (require('./after-pack-speech')));
+const coreMl = /** @type {AfterPackStep} */ (/** @type {unknown} */ (require('./after-pack-core-ml')));
 const screen = /** @type {AfterPackStep} */ (/** @type {unknown} */ (require('./after-pack-screen')));
 const licenses = /** @type {AfterPackStep} */ (/** @type {unknown} */ (require('./after-pack-licenses')));
 
@@ -34,6 +36,7 @@ async function afterPack(context) {
   await glab.afterPack(context);
   await gitMq.afterPack(context);
   await speech.afterPack(context);
+  await coreMl.afterPack(context);
   await screen.afterPack(context);
   await licenses.afterPack(context);
 }

@@ -43,6 +43,13 @@ function isUsed({ speechAtRest, choices }: VoiceDeps): boolean {
   return isAlwaysListening || engine !== '' || speechAtRest().engines.some(({ state }) => state === 'ready');
 }
 
+/** The models that another app has are there to use, with nothing to download but the voice detector. */
+function ofOthers(engines: readonly Resting[]): InstallationFinding | null {
+  const shared = engines.flatMap(({ name, sharedBy }) => (sharedBy ? [{ name, app: sharedBy.app }] : []));
+  const first = shared.at(0);
+  return first ? { state: 'optional', text: `No engine is chosen yet. ${first.app} has ${shared.map(({ name }) => name).join(', ')} on this computer: use it from there, ${IN_SETTINGS}.` } : null;
+}
+
 /** No engine yet: what one takes, and whether there is room for it. */
 function noEngine(best: Resting | undefined, free: number): InstallationFinding {
   const size = best ? ` ${best.name}, the best for this computer, takes ${sizeText(best.totalBytes)}.` : '';
@@ -72,7 +79,7 @@ function checkDictation(deps: VoiceDeps): InstallationFinding {
   if (inUse?.state === 'ready') return { state: 'ok', text: `${inUse.name} is ready. It takes ${sizeText(inUse.totalBytes)} on the disk.` };
   const download = downloadOf(engines);
   if (download) return download;
-  if (!isUsed(deps)) return noEngine(inUse, deps.freeSpeechBytes());
+  if (!isUsed(deps)) return ofOthers(engines) ?? noEngine(inUse, deps.freeSpeechBytes());
   if (inUse) return { state: 'fix', text: `${inUse.name} is the engine in use, and is not on this computer. Download it ${IN_SETTINGS}, or use another one there.` };
   const ready = engines.filter(({ state }) => state === 'ready').map(({ name }) => name);
   return { state: 'unknown', text: `On this computer: ${ready.join(', ')}. Which engine is used is known once the microphone opens.` };

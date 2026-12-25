@@ -11,6 +11,10 @@ export interface SpeechEngineDto {
   totalBytes: number;
   /** Why the last download stopped. `needed` and `free` are bytes, for a disk without enough room. */
   error: { code: string; message: string; needed: number | null; free: number | null } | null;
+  /** It is another app's, and is used where that app keeps it (an earlier computer does not say so). `toDownload`: what is missing to use it, in bytes. */
+  sharedBy?: { app: string; toDownload: number };
+  /** What else to know before it is used. */
+  note?: string;
   license: { name: string; url: string; credit: string; page: string };
   /** Made for a computer like this one. */
   isBest: boolean;

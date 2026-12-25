@@ -6,6 +6,7 @@
 // the disk: the checks are made in this order, before anything is sent to it,
 // at every request.
 import dns from 'node:dns/promises';
+import path from 'node:path';
 import { fieldsOf, isList } from '../../common/unknown-values';
 import { endpointOf, type Endpoint, type Lookup } from './address';
 import { chat, type ChatAnswer, type ChatRequest } from './chat';
@@ -25,6 +26,12 @@ export interface OllamaDeps {
   lookup?: Lookup;
 }
 
+/** What is kept of a model once it was asked for. */
+interface About { abilities: Abilities; files: string[] }
+
+/** A line of a Modelfile that names a file of the model. */
+const FROM = /^FROM (.+)$/gm;
+
 /** For what Ollama answers at once. */
 const SOON_MS = 5000;
 
@@ -34,8 +41,8 @@ const has = (capabilities: unknown, name: string): boolean => isList(capabilitie
 
 export class Ollama {
   readonly #deps: OllamaDeps;
-  /** What each model can do, by its digest: it is asked once, and again when the model is another. */
-  readonly #abilities = new Map<string, Abilities>();
+  /** What each model can do and is made of, by its digest: it is asked once, and again when the model is another. */
+  readonly #known = new Map<string, About>();
 
   constructor(deps: OllamaDeps) {
     this.#deps = deps;
@@ -57,6 +64,11 @@ export class Ollama {
   /** What a model of this computer can do. One that is not here, or is never asked, ends in a problem. */
   async abilitiesOf(name: string): Promise<Abilities> {
     return (await this.#checked(name)).abilities;
+  }
+
+  /** The files of this computer that a model is made of. */
+  async filesOf(name: string): Promise<string[]> {
+    return (await this.#checked(name)).files;
   }
 
   /** An answer of a model, which must be able to call tools when it is given some. */
@@ -106,19 +118,20 @@ export class Ollama {
   }
 
   /** The address, then the name, then what Ollama has here, and only then a question about the model itself. */
-  async #checked(name: string): Promise<{ endpoint: Endpoint; abilities: Abilities }> {
+  async #checked(name: string): Promise<About & { endpoint: Endpoint }> {
     const endpoint = await this.#endpoint();
     if (isCloudName(name) || !isModelName(name)) return problem('cloud', 'The model runs on a server');
     const model = (await this.#listed(endpoint)).find(listed => isSameModel(listed.name, name)) ?? problem('missing', 'Ollama does not have the model');
     if (isRemote(model.said)) return problem('cloud', 'The model stands for one on a server');
     if (!staysInMemory(model.said)) return problem('on-disk', 'Its format is not GGUF');
-    const known = this.#abilities.get(model.digest);
-    if (known) return { endpoint, abilities: known };
+    const known = this.#known.get(model.digest);
+    if (known) return { endpoint, ...known };
     const shown = await askOnce(endpoint, { path: '/api/show', body: { model: model.name }, signal: AbortSignal.timeout(SOON_MS) });
     if (isRemote(shown)) return problem('cloud', 'The model stands for one on a server');
-    const { capabilities } = shown;
+    const { capabilities, modelfile } = shown;
     const abilities = { callsTools: has(capabilities, 'tools'), sees: has(capabilities, 'vision'), reasons: has(capabilities, 'thinking') };
-    this.#abilities.set(model.digest, abilities);
-    return { endpoint, abilities };
+    const files = [...text(modelfile).matchAll(FROM)].map(([, from = '']) => from.trim()).filter(from => path.isAbsolute(from));
+    this.#known.set(model.digest, { abilities, files });
+    return { endpoint, abilities, files };
   }
 }

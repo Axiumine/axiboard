@@ -180,3 +180,14 @@ test('an engine that goes is told once, however often the list changes before th
   await settled();
   assert.deepEqual([settings.global.voiceAlwaysListening, notified.length], [false, 1]);
 });
+
+test('a model of another app is asked for to be used, and is not this app\'s to delete', async (t) => {
+  const { ask, speech, settings } = await setUp(t, { global: { voiceEngine: 'one' } });
+  speech.shared.add('two');
+  const done = ask('download-speech-engine', 'two');
+  speech.waiting.get('two').finish();
+  assert.deepEqual([await done, settings.global.voiceEngine], [{ error: null }, 'two']);
+  speech.remove = async () => { throw new Error('Another app keeps this model'); };
+  assert.deepEqual(await ask('delete-speech-engine', 'two'), { error: 'Another app keeps this model' });
+  assert.equal(settings.global.voiceEngine, 'two', 'the choice stays');
+});

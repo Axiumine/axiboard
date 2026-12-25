@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- On a Mac, dictation uses the speech models FluidVoice has already, where they are: nothing is copied or downloaded again. Settings › Voice lists Parakeet v3 and Fluid Parakeet Pro, and Qwen3-ASR when FluidVoice has it; press **Use**. The first time, macOS takes up to a minute to get Parakeet ready.
+- Settings › Voice shows every file of a speech engine and of a model of Ollama, with its size, its path and a button that shows it in the Finder or in the file manager.
+
+### Fixed
+
+- Settings › Voice marks the engine you chose as **In use** at once, no longer only when the page is opened again.
+
 ## [1.31.1] - 2026-12-25
 
 Everything listed under 1.31.0, with what the code checks of a release would have stopped put right. The app does the same.

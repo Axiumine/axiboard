@@ -36,6 +36,8 @@ interface PieceCutterDeps {
   onPiece: (piece: Piece) => void;
   /** A voice began, or ended. Not of what is too short to be one. */
   onVoice: (speaking: boolean) => void;
+  /** The longest piece the engine takes, in samples, for one that does not take any. */
+  most?: number;
 }
 
 /** The last audio heard, by its place since the microphone was opened. */
@@ -64,6 +66,9 @@ class Heard {
 
 export class PieceCutter {
   private readonly deps: PieceCutterDeps;
+  /** As LONG and LONGEST, for this engine. */
+  private readonly long: number;
+  private readonly longest: number;
   private readonly heard = new Heard();
   private frames = 0;
   /** The voice that is open: where it began and where it was last heard. */
@@ -73,6 +78,8 @@ export class PieceCutter {
 
   constructor(deps: PieceCutterDeps) {
     this.deps = deps;
+    this.long = deps.most === undefined ? LONG : deps.most / 2;
+    this.longest = deps.most === undefined ? LONGEST : deps.most - BEFORE - AFTER;
   }
 
   async feed(samples: Float32Array): Promise<void> {
@@ -94,7 +101,7 @@ export class PieceCutter {
     if (!this.voice) return;
     const lasted = this.voice.to - this.voice.from;
     const silence = to - this.voice.to;
-    if (silence >= (lasted >= LONG ? SHORT_PAUSE : PAUSE) || lasted >= LONGEST) this.give(this.voice);
+    if (silence >= (lasted >= this.long ? SHORT_PAUSE : PAUSE) || lasted >= this.longest) this.give(this.voice);
   }
 
   private speaks(from: number, to: number): void {
@@ -109,7 +116,7 @@ export class PieceCutter {
     this.deps.onVoice(false);
     const start = Math.max(from - BEFORE, this.given);
     // After a cut without a pause the voice goes on: what follows belongs to the next piece.
-    const end = to - from >= LONGEST ? to : to + AFTER;
+    const end = to - from >= this.longest ? to : to + AFTER;
     this.given = end;
     this.deps.onPiece({ samples: this.heard.slice(start, end), from, to });
   }

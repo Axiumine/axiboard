@@ -101,6 +101,7 @@ class EngineServer {
       const detector = models.detector();
       const cutter = new PieceCutter({
         detector,
+        ...(models.most !== undefined && { most: models.most }),
         onPiece: (piece) => { this.queue(stream, piece, models); },
         onVoice: (speaking) => { this.port.postMessage({ type: 'voice', stream: id, speaking }); },
       });

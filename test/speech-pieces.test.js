@@ -9,10 +9,10 @@ const { audioOf, fakeDetector, FRAME, samplesOf } = require('../testing/speech-f
 const { PieceCutter } = require(srcPaths.file('src/main/speech/pieces'));
 
 /** The pieces cut from `audio`, fed `size` samples at a time, and when a voice was said to begin and end. */
-async function cut(audio, { size = 1600, end = true } = {}) {
+async function cut(audio, { size = 1600, end = true, most } = {}) {
   const pieces = [];
   const voice = [];
-  const cutter = new PieceCutter({ detector: fakeDetector(), onPiece: (piece) => { pieces.push(piece); }, onVoice: (speaking) => { voice.push(speaking); } });
+  const cutter = new PieceCutter({ detector: fakeDetector(), ...(most && { most }), onPiece: (piece) => { pieces.push(piece); }, onVoice: (speaking) => { voice.push(speaking); } });
   for (let at = 0; at < audio.length; at += size) await cutter.feed(audio.slice(at, at + size));
   if (end) cutter.end();
   return { pieces, voice };
@@ -99,4 +99,19 @@ test('the size of what comes from the microphone changes nothing', async () => {
   assert.equal(byFrame.pieces.length, 2);
   assert.deepEqual(shape(bySecond), shape(byFrame));
   assert.deepEqual(shape(odd), shape(byFrame));
+});
+
+test('no piece is longer than what the engine takes, and nothing that was said is lost', async () => {
+  const most = 15 * 16_000;
+  const { pieces } = await cut(audioOf([0, 1000], [1, 40_000], [0, 1000]), { most });
+  assert.ok(pieces.length >= 3, String(pieces.length));
+  for (const { samples } of pieces) assert.ok(samples.length <= most, `${ms(samples.length)} ms`);
+  const voices = pieces.reduce((sum, { samples }) => sum + samples.filter((value) => value === 1).length, 0);
+  near(ms(voices), 40_000, 'the voice in the pieces lasts');
+});
+
+test('an engine that takes less is given a sentence at a shorter pause, sooner', async () => {
+  const audio = audioOf([0, 600], [1, 9000], [0, 350], [2, 800], [0, 1000]);
+  assert.equal((await cut(audio)).pieces.length, 1);
+  assert.equal((await cut(audio, { most: 15 * 16_000 })).pieces.length, 2);
 });

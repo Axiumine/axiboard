@@ -5,6 +5,7 @@
 const srcPaths = require('../testing/paths');
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
 
 const { MODEL, refused, said, startOllama, writeLines } = require('../testing/ollama-fake');
 const { endpointOf } = require(srcPaths.file('src/main/local-model/address'));
@@ -279,4 +280,14 @@ test('a download says how much of all its files has come, and is over when Ollam
   await assert.rejects(app.download(MODEL, { signal: never(), onProgress: () => {} }), hasCode('failed'));
   ollama.instead['/api/pull'] = refused(500, 'pull model manifest: file does not exist');
   await assert.rejects(app.download(MODEL, { signal: never(), onProgress: () => {} }), hasCode('failed'));
+});
+
+test('the files of a model are those its Modelfile names on this computer, asked once with what it can do', async (t) => {
+  const [first, second] = ['sha256-a', 'sha256-b'].map((name) => path.resolve('/models/blobs', name));
+  const modelfile = `# FROM ${MODEL}\n\nFROM ${first}\nFROM ${second} \nFROM another:latest\nTEMPLATE """FROM me"""\n`;
+  const ollama = await startOllama(t, [{ name: MODEL, shown: { modelfile } }]);
+  const app = at(ollama);
+  assert.deepEqual(await app.filesOf(MODEL), [first, second]);
+  await app.abilitiesOf(MODEL);
+  assert.equal(ollama.asked('/api/show').length, 1);
 });

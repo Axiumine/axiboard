@@ -42,7 +42,7 @@ function counted() {
 }
 
 /** An engine that hears `sentences[value]` in a voice of that value. */
-function setUp({ sentences = {}, loads = async () => {}, gpu = async () => true, transcribe = null, detector = fakeDetector } = {}) {
+function setUp({ sentences = {}, loads = async () => {}, gpu = async () => true, transcribe = null, detector = fakeDetector, most } = {}) {
   const sent = [];
   const asked = [];
   let receive = null;
@@ -53,7 +53,7 @@ function setUp({ sentences = {}, loads = async () => {}, gpu = async () => true,
     load: async (files) => {
       await loads(files);
       return {
-        detector,
+        detector, most,
         transcribe: async (samples, request) => { asked.push({ samples, ...request }); return transcribe ? transcribe(samples, request) : sentences[voiceIn(samples)] ?? ''; },
       };
     },
@@ -400,4 +400,14 @@ test('a microphone is told when the models are loaded and it is heard', async ()
   loaded();
   await until(() => told('opened').length > 0);
   assert.deepEqual(told('opened'), [{ type: 'opened', stream: 1 }]);
+});
+
+test('an engine that takes short pieces is given no longer ones', async () => {
+  const { send, say, open, asked, settled } = setUp({ sentences: { 1: 'a lungo' }, most: 5 * 16_000 });
+  send({ type: 'load', ...FILES, program: '/app/axiboard-speech' });
+  open(1);
+  say(1, [0, 600], [1, 12_000], [0, 1000]);
+  await settled();
+  assert.ok(asked.length >= 3, String(asked.length));
+  assert.ok(asked.every(({ samples }) => samples.length <= 5 * 16_000));
 });

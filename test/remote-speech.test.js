@@ -14,13 +14,16 @@ const FULL = { code: 'disk-full', message: 'There is not enough room on the disk
 
 const NOT_DONE = 'The computer could not do it. See why there, in Settings › Voice.';
 
+/** What a phone reads of an engine. */
+const shown = (id, state, error = null) => ({ id, name: id, state, bytes: 0, totalBytes: 7, error, license: { name: 'MIT' }, isBest: false, isUsed: false });
+
 /** The computer: `ready` are the engines it has. A download goes on until the test ends it. */
-function setUp({ ready = [], unavailable = null } = {}) {
+function setUp({ ready = [], unavailable = null, shared = [] } = {}) {
   const have = new Set(ready);
   const downloads = new Map();
   const did = [];
   const engines = {
-    status: async () => ({ unavailable, engines: unavailable ? [] : ['small', 'large'].map((id) => ({ id, state: have.has(id) ? 'ready' : 'missing', error: downloads.get(id)?.error ?? null })) }),
+    status: async () => ({ unavailable, engines: unavailable ? [] : ['small', 'large'].map((id) => ({ ...shown(id, have.has(id) ? 'ready' : 'missing', downloads.get(id)?.error), files: [{ path: `/home/ann/${id}.gguf`, bytes: 7 }], ...(shared.includes(id) && { sharedBy: { app: 'Another app', toDownload: 5 }, note: 'It takes a minute' }) })), detector: { path: '/home/ann/detector.gguf', bytes: 5 } }),
     download: (id) => {
       did.push(['download', id]);
       return new Promise((resolve, reject) => {
@@ -53,7 +56,7 @@ function setUp({ ready = [], unavailable = null } = {}) {
 
 test('a phone reads the engines as the settings of the computer show them', async () => {
   const { call } = setUp({ ready: ['small'] });
-  assert.deepEqual(await call('get-speech'), { unavailable: null, engines: [{ id: 'small', state: 'ready', error: null }, { id: 'large', state: 'missing', error: null }] });
+  assert.deepEqual(await call('get-speech'), { unavailable: null, engines: [shown('small', 'ready'), shown('large', 'missing')] });
 });
 
 test('what the disk and the library say stays in the log of the computer, once, and a phone gets words with no path', async () => {
@@ -128,4 +131,19 @@ test('the microphone that is closed is kept so before a phone deletes an engine 
 
 test('phones hear that the engines changed', () => {
   assert.equal(setUp().api.forwardsEvent('speech-changed'), true);
+});
+
+test('a phone is told that another app has a model, and never where', async () => {
+  const { call } = setUp({ shared: ['large'] });
+  const answer = await call('get-speech');
+  assert.deepEqual(answer.engines[1], { ...shown('large', 'missing'), sharedBy: { app: 'Another app', toDownload: 5 }, note: 'It takes a minute' });
+  assert.doesNotMatch(JSON.stringify(answer), /ann/);
+});
+
+test('a model of another app is used at once, there or not, with what is missing brought first', async () => {
+  for (const ready of [[], ['large']]) {
+    const { call, did } = setUp({ shared: ['large'], ready });
+    assert.deepEqual(await call('use-speech-engine', 'large'), { error: null });
+    assert.deepEqual(did, [['keep closed'], ['download', 'large']], 'who downloads it chooses it (listening-engines.test.js)');
+  }
 });

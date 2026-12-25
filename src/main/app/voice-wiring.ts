@@ -3,6 +3,8 @@
 // The voice, put together with the app: each of its services is made here, so
 // that main.ts has one call for all of them. What a service needs of main.ts is
 // a field of VoiceDeps.
+import fs from 'node:fs';
+import os from 'node:os';
 import type { WebContents } from 'electron';
 import { sayByHand } from '../../common/shortcuts/say-by-hand';
 import { voiceChoices, type VoiceChoices } from '../../common/voice-choices';
@@ -14,6 +16,8 @@ import type { LocalModel } from '../local-model/service';
 import type { PlanProposals } from '../manage/plan-proposals';
 import { listFileNames } from '../quick-open';
 import { offerVoice } from '../remote-voice';
+import { coreMlProgram, preparedModelsOf } from '../speech/core-ml';
+import { otherAppsOf } from '../speech/other-apps';
 import { createSpeech, type Speech, type SpeechDeps } from '../speech/service';
 import { AtOnce } from '../voice/at-once';
 import { Finder } from '../voice/find';
@@ -85,6 +89,8 @@ function createHearing({ db, net, utilityProcess, ipcMain, log, listening: heari
   const choices = (): VoiceChoices => voiceChoices(hearing.getSettings());
   const speech = createSpeech({
     dataDir: db.DATA_DIR, platform: process.platform, arch: process.arch, utilityProcess, fetchImpl: (url, init) => net.fetch(url, init),
+    otherApps: otherAppsOf(process.platform, os.homedir()), coreMlProgram: coreMlProgram({ platform: process.platform, release: os.release(), resourcesPath: process.resourcesPath, exists: fs.existsSync }),
+    preparedModels: preparedModelsOf(os.homedir()),
     projectNames: () => db.listProjects().map(({ name }) => sayable(name)),
     chosenEngine: () => choices().engine || null, language: () => choices().language || null, onChange: () => { listening.enginesChanged(); },
   });

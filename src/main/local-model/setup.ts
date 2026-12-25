@@ -3,7 +3,9 @@
 // Settings › Voice › Commands: what Ollama has, a download of a model that is
 // offered, and a try of the one that is chosen, in which nothing is done.
 
+import fs from 'node:fs';
 import type { LocalModelState, ModelDownload, ModelTry, ShownModel } from '../../common/ipc/local-model-api';
+import type { StoredFile } from '../../common/stored-file';
 import { messageOf } from '../../common/unknown-values';
 import { isOffered, OFFERED } from './catalog';
 import type { ChatAnswer } from './chat';
@@ -12,7 +14,7 @@ import type { InstalledModel, Ollama, Running } from './ollama';
 import { ModelProblem } from './problem';
 
 export interface ModelSetupDeps {
-  ollama: Pick<Ollama, 'running' | 'abilitiesOf' | 'download'>;
+  ollama: Pick<Ollama, 'running' | 'abilitiesOf' | 'filesOf' | 'download'>;
   chosen: () => string;
   /** What the voice's model makes of a command: the tools it would call. */
   understand: (said: string) => Promise<ChatAnswer>;
@@ -27,12 +29,22 @@ const TOOL = 'run_app_command';
 /** A download says where it is many times a second. */
 const EVERY_MS = 250;
 
+type Kept = InstalledModel & { files: StoredFile[] };
+
+/** Those that can be seen: Ollama may run as another user, whose folder is closed. */
+function seen(files: readonly string[]): StoredFile[] {
+  return files.flatMap((path) => {
+    const stat = fs.statSync(path, { throwIfNoEntry: false });
+    return stat ? [{ path, bytes: stat.size }] : [];
+  });
+}
+
 /** Those that are offered first, then what else is on the computer. */
-function shown(installed: readonly InstalledModel[]): ShownModel[] {
-  const has = (name: string): InstalledModel | undefined => installed.find(model => isSameModel(model.name, name));
-  const offered = OFFERED.map(({ name, gigabytes, about }) => ({ name, about, bytes: has(name)?.bytes ?? gigabytes * 1e9, isInstalled: has(name) !== undefined }));
+function shown(installed: readonly Kept[]): ShownModel[] {
+  const has = (name: string): Kept | undefined => installed.find(model => isSameModel(model.name, name));
+  const offered = OFFERED.map(({ name, gigabytes, about }) => ({ name, about, bytes: has(name)?.bytes ?? gigabytes * 1e9, isInstalled: has(name) !== undefined, files: has(name)?.files ?? [] }));
   const others = installed.filter(({ name }) => !OFFERED.some(model => isSameModel(name, model.name)));
-  return [...offered, ...others.map(({ name, bytes }) => ({ name, bytes, about: '', isInstalled: true }))];
+  return [...offered, ...others.map(({ name, bytes, files }) => ({ name, bytes, about: '', isInstalled: true, files }))];
 }
 
 export class ModelSetup {
@@ -58,7 +70,7 @@ export class ModelSetup {
     } catch (err) {
       problem = this.#wordsFor(err);
     }
-    return { isRunning: running !== null, chosen, models: shown(running?.models ?? []), download: this.#progress(), problem: this.#failed ?? problem };
+    return { isRunning: running !== null, chosen, models: shown(await Promise.all((running?.models ?? []).map(this.#kept))), download: this.#progress(), problem: this.#failed ?? problem };
   }
 
   async download(name: string): Promise<void> {
@@ -94,6 +106,15 @@ export class ModelSetup {
       return { ok: false, said: SAID, error: this.#wordsFor(err) };
     }
   }
+
+  /** With where it is, when that can be told: a model that cannot say it is shown all the same. */
+  readonly #kept = async (model: InstalledModel): Promise<Kept> => {
+    try {
+      return { ...model, files: seen(await this.#deps.ollama.filesOf(model.name)) };
+    } catch {
+      return { ...model, files: [] };
+    }
+  };
 
   async #check(chosen: string): Promise<void> {
     const { callsTools } = await this.#deps.ollama.abilitiesOf(chosen);

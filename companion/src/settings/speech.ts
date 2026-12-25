@@ -37,8 +37,17 @@ export const sizeText = (bytes: number): string => (bytes < 1e9 ? `${Math.round(
 /** Whether a download of it is on. */
 export const isComing = ({ state }: SpeechEngineDto): boolean => state === 'waiting' || state === 'downloading' || state === 'checking';
 
+/** Of a model that another app of the computer has: whose it is, and what is missing. */
+function sharedText({ state, totalBytes, note }: SpeechEngineDto, { app, toDownload }: NonNullable<SpeechEngineDto['sharedBy']>): string {
+  if (state !== 'ready' && state !== 'missing') return 'Getting the voice detector, which every engine needs…';
+  const missing = toDownload > 0 ? `Only the voice detector is missing (${sizeText(toDownload)}): it comes when you press Use.` : '';
+  return [`${sizeText(totalBytes)} on the computer, in the folder of ${app}. It is used from there, and nothing is copied.`, missing, note].filter(Boolean).join(' ');
+}
+
 /** Where an engine is, in the computer's words. */
-export function stateText({ state, bytes, totalBytes }: SpeechEngineDto): string {
+export function stateText(engine: SpeechEngineDto): string {
+  const { state, bytes, totalBytes, sharedBy } = engine;
+  if (sharedBy) return sharedText(engine, sharedBy);
   switch (state) {
     case 'waiting': return 'Waiting…';
     case 'downloading': return `${sizeText(bytes)} of ${sizeText(totalBytes)}`;

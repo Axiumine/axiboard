@@ -5,6 +5,7 @@
 // of it. It runs in the source's folder with the source's CLI, with the settings
 // of that folder, and is filed under the caller as any session it starts.
 
+import { starterIdOf } from '../../../shared/src/session-origin';
 import type { Caller } from '../session-control-read';
 import { TURNED_OFF } from '../session-control-messages';
 import { carryAnswers, startingPrompt } from '../session-control-worktree';
@@ -150,11 +151,11 @@ export class ResumeSession<Settings extends { agentSessions?: boolean }> {
     if (why) this.deps.refuse(why);
   }
 
-  /** A member keeps its link; any other session, and a fork, becomes a child of the caller. */
+  /** A member keeps its link, but one that only the user started is the caller's from now on; any other session, and a fork, becomes a child of the caller. */
   private linkFor(callerId: string, { member, cli }: Source, wanted: string | undefined): { link: LaunchLink; hadSquad: boolean } {
     const { db, squadLinks, newId } = this.deps;
     if (member?.squadId) {
-      return { link: { launchedBy: member.launchedBy || callerId, squadId: member.squadId, squadName: String(member.squadName) }, hadSquad: true };
+      return { link: { launchedBy: starterIdOf(member.launchedBy) ?? callerId, squadId: member.squadId, squadName: String(member.squadName) }, hadSquad: true };
     }
     const squadId = db.getMeta(callerId)?.squadId || null;
     const squadName = squadLinks.chooseName(wanted, cli, squadId);

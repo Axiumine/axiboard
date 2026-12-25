@@ -40,8 +40,8 @@ function setUp(t, { now = () => 1000 } = {}) {
 
 /** What happens to a dictation, as the page that asked for it sees it. */
 function page() {
-  const seen = { texts: [], ends: [] };
-  return { seen, onText: (text) => { seen.texts.push(text); }, onEnd: (problem) => { seen.ends.push(problem); } };
+  const seen = { texts: [], cuts: [], ends: [] };
+  return { seen, onText: (text) => { seen.texts.push(text); }, onCut: (why) => { seen.cuts.push(why); }, onEnd: (problem) => { seen.ends.push(problem); } };
 }
 
 test('a command: the microphone opens, closes after the voice, and what was said goes on with the moment it began', async (t) => {
@@ -177,7 +177,7 @@ test('a try shows what is heard, and a click ends it', async (t) => {
   listener.close();
   engine().write('Prova');
   await settled();
-  assert.deepEqual(seen, { texts: ['Prova'], ends: [null] });
+  assert.deepEqual(seen, { texts: ['Prova'], cuts: [], ends: [null] });
 });
 
 test('what stops the engine is told to whoever dictates, and shown', async (t) => {
@@ -336,6 +336,37 @@ test('a locked screen or a computer asleep closes the microphone, and it opens a
   assert.equal(hardware.isOpen, false);
   listener.setAway('locked', false);
   assert.deepEqual([hardware.isOpen, streams.at(-1).mode], [true, 'calls']);
+});
+
+test('a dictation that the lock or the sleep cuts short closes the microphone at once, and still gives its last words, why it ended and its end', async (t) => {
+  for (const [away, why] of [['locked', 'The screen was locked, and the dictation ended.'], ['asleep', 'The computer went to sleep, and the dictation ended.']]) {
+    const { listener, engine, hardware, state } = setUp(t);
+    const { seen, ...handlers } = page();
+    const finish = listener.openDictation(handlers);
+    engine().tell({ type: 'text', text: 'Prima', startedAt: 1 });
+    listener.setAway(away, true);
+    assert.deepEqual([hardware.isOpen, engine().isClosed, engine().isCancelled], [false, true, false]);
+    assert.deepEqual(seen, { texts: ['Prima'], cuts: [why], ends: [] }, 'whoever dictates knows it before the words that come late');
+    engine().tell({ type: 'text', text: 'dopo', startedAt: 2 });
+    engine().write('Prima dopo');
+    await settled();
+    assert.deepEqual(seen, { texts: ['Prima', 'dopo'], cuts: [why], ends: [why] });
+    finish();
+    listener.setAway(away, false);
+    assert.deepEqual([state().mode, hardware.isOpen, seen.ends.length], ['off', false, 1]);
+    t.mock.timers.reset();
+  }
+});
+
+test('a dictation that was over when the screen was locked ends as it would have', async (t) => {
+  const { listener, engine } = setUp(t);
+  const { seen, ...handlers } = page();
+  listener.openDictation(handlers)();
+  listener.setAway('locked', true);
+  engine().tell({ type: 'text', text: 'Fine', startedAt: 1 });
+  engine().write('Fine');
+  await settled();
+  assert.deepEqual(seen, { texts: ['Fine'], cuts: [], ends: [null] });
 });
 
 test('who opens the microphone is there, whatever the system said', (t) => {

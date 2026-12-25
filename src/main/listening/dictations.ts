@@ -9,11 +9,15 @@ import { putInSession } from './in-session';
 import type { InSessionDeps } from './in-session';
 import type { Listener } from './listener';
 
+/** What a page says when what was in it is gone: it closed, it fell, or another one is in its place, itself read again too. */
+type PageGone = 'destroyed' | 'render-process-gone' | 'did-navigate';
+const PAGE_GONE: readonly PageGone[] = ['destroyed', 'render-process-gone', 'did-navigate'];
+
 /** The page of a window, as far as this uses it. */
 export interface DictationPage {
-  isDestroyed(): boolean;
   send(channel: string, event: DictationEvent): void;
-  once(event: 'destroyed', listener: () => void): unknown;
+  on(event: PageGone, listener: () => void): unknown;
+  removeListener(event: PageGone, listener: () => void): unknown;
 }
 
 export interface DictationsDeps {
@@ -33,22 +37,38 @@ export class Dictations {
   start(page: DictationPage, { sessionId, isTest = false }: DictationRequest): number {
     const { listener } = this.deps;
     const id = ++this.last;
-    const tell = (event: DictationEvent): void => { if (!page.isDestroyed()) page.send('dictation-heard', event); };
+    let isGone = false;
+    const tell = (event: DictationEvent): void => { if (!isGone) page.send('dictation-heard', event); };
+    const leave = (): void => {
+      isGone = true;
+      this.finish(page, id);
+    };
+    // The microphone is for whoever opened it: with their page gone it would go on writing in the session.
+    for (const gone of PAGE_GONE) page.on(gone, leave);
+    let cutBy: string | null = null;
     // A session takes its time: the sentences go in one after the other, and the end after them.
     let written = Promise.resolve();
     const handlers = {
+      onCut: (why: string): void => {
+        if (isTest) return; // Its page shows the words, and why, by itself.
+        cutBy = why;
+        tell({ id, type: 'kept', text: '', why });
+      },
       onText: (text: string): void => {
-        if (sessionId === undefined) tell({ id, type: 'text', text });
+        if (cutBy !== null) tell({ id, type: 'kept', text, why: cutBy });
+        else if (sessionId === undefined) tell({ id, type: 'text', text });
         else written = written.then(() => this.put(sessionId, text, (why) => { tell({ id, type: 'kept', text, why }); }));
       },
       onEnd: (problem: string | null): void => {
         this.open.delete(id);
-        void written.then(() => { tell({ id, type: 'end', problem }); });
+        void written.then(() => {
+          tell({ id, type: 'end', problem });
+          for (const gone of PAGE_GONE) page.removeListener(gone, leave);
+        });
       },
     };
     const finish = isTest ? listener.openTest(handlers) : listener.openDictation(handlers);
     this.open.set(id, { page, finish });
-    page.once('destroyed', () => { this.finish(page, id); });
     return id;
   }
 

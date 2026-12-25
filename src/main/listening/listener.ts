@@ -27,6 +27,8 @@ export interface ListenerDeps {
 /** Whoever dictates: the sentences one by one, and the end, with what went wrong. */
 export interface DictationHandlers {
   onText: (text: string) => void;
+  /** It was cut short, for this reason: what comes after was said before, and nobody sees where it goes. */
+  onCut: (why: string) => void;
   onEnd: (problem: string | null) => void;
 }
 
@@ -35,6 +37,10 @@ export type Away = 'locked' | 'asleep';
 
 const BETWEEN_LEVELS_MS = 100;
 const HEARD_NOTHING = 'Axiboard heard nothing.';
+const CUT_SHORT: Readonly<Record<Away, string>> = {
+  locked: 'The screen was locked, and the dictation ended.',
+  asleep: 'The computer went to sleep, and the dictation ended.',
+};
 
 export class Listener {
   private readonly deps: ListenerDeps;
@@ -96,10 +102,7 @@ export class Listener {
 
   /** The user closes the microphone. A command is thrown away; a dictation keeps what was said. */
   close(): void {
-    if (this.take?.mode === 'command') {
-      this.take.cancel();
-      this.take = null;
-    } else this.take?.finish();
+    if (!this.dropCommand()) this.take?.finish();
     this.update();
   }
 
@@ -117,8 +120,7 @@ export class Listener {
   setAway(why: Away, isAway: boolean): void {
     if (isAway) {
       this.away.add(why);
-      this.take?.cancel();
-      this.take = null;
+      if (!this.dropCommand()) this.take?.cut(CUT_SHORT[why]);
     } else this.away.delete(why);
     this.update();
   }
@@ -163,9 +165,17 @@ export class Listener {
     return this.take !== null && !this.take.isClosed;
   }
 
-  private openFor(mode: TakeMode, { onText, onEnd }: DictationHandlers): () => void {
+  /** Throws away the command that is being said or written, if there is one. */
+  private dropCommand(): boolean {
+    if (this.take?.mode !== 'command') return false;
+    this.take.cancel();
+    this.take = null;
+    return true;
+  }
+
+  private openFor(mode: TakeMode, { onText, onCut, onEnd }: DictationHandlers): () => void {
     const take = this.begin(mode, {
-      onText,
+      onText, onCut,
       onEnd: ({ problem }) => {
         this.problem = problem;
         onEnd(problem);
@@ -174,7 +184,7 @@ export class Listener {
     return () => { take.finish(); };
   }
 
-  private begin(mode: TakeMode, { onText, onEnd }: Omit<TakeHandlers, 'onChange'>): Take {
+  private begin(mode: TakeMode, { onEnd, ...others }: Omit<TakeHandlers, 'onChange'>): Take {
     this.take?.finish();
     // Who opens the microphone is there.
     this.away.clear();
@@ -182,7 +192,7 @@ export class Listener {
     // The engine has one voice to hear: the wait for the name begins again after.
     this.watch.stop();
     const take: Take = new Take(mode, this.deps.open, {
-      ...(onText && { onText }),
+      ...others,
       onEnd: (end) => {
         if (this.take === take) this.take = null;
         onEnd(end);

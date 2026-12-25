@@ -13,6 +13,8 @@ export type OpenEngine = (request: { mode: 'dictation' | 'calls'; onEvent: (even
 export interface TakeHandlers {
   /** A sentence, while the rest is still being said. */
   onText?: (text: string) => void;
+  /** Nobody is in front of the computer any more, for this reason: what was said before may still come, then the end. */
+  onCut?: (why: string) => void;
   /** All is written; or why it is not. Not called for one that was thrown away. */
   onEnd: (end: { text: string; startedAt: number; problem: string | null }) => void;
   /** Something of what it shows changed. */
@@ -38,6 +40,7 @@ export class Take {
   private readonly engine: Microphone;
   private startedAt: number | null = null;
   private isOver = false;
+  private cutBy: string | null = null;
   private silence: NodeJS.Timeout | undefined;
   private readonly longest: NodeJS.Timeout;
 
@@ -56,11 +59,19 @@ export class Take {
   finish(): void {
     if (this.isClosed) return;
     this.stopHearing();
-    this.engine.close().then((text) => { this.end(text, null); }, () => { /* told by its `failed` event */ });
+    this.engine.close().then((text) => { this.end(text, this.cutBy); }, () => { /* told by its `failed` event */ });
     this.handlers.onChange();
   }
 
-  /** Throw away what was said. */
+  /** As finish(), when it was not the user who ended it: the end says why. One that is over already ends as it would have. */
+  cut(why: string): void {
+    if (this.isClosed) return;
+    this.cutBy = why;
+    this.handlers.onCut?.(why);
+    this.finish();
+  }
+
+  /** Throw away what was said. Nobody is told: it is for a command, which nobody waits for. */
   cancel(): void {
     this.stopHearing();
     this.isOver = true;

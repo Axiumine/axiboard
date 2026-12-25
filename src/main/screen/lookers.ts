@@ -50,7 +50,7 @@ function questionOf(wanted: Wanted, { cli, stopKeys, minutes, code }: About): As
     details: [
       ...(code === null ? [] : [{ label: 'Then your Mac asks', value: macAsks(code) }]),
       { label: 'It sees', value: SEES[wanted.kind] },
-      { label: 'It goes to', value: `The model of ${cli}, as what you paste in the session. It stays in the session's conversation, on this computer too.` },
+      { label: 'It goes to', value: `The model of ${cli}, as what you paste in the session. It stays in the session's conversation, on this computer too. The session can tell the others of its squad what it saw.` },
       ...(wanted.kind === 'picked' ? [] : [{ label: 'It may draw', value: `Marks on the screen, to point at something. Clicks go through them, and they go after ${DRAWN_SECONDS} seconds.` }]),
       { label: 'To end it', value: stopKeys ? `Press ${stopKeys}, or turn it off in Settings › Features.` : 'Turn it off in Settings › Features.' },
     ],

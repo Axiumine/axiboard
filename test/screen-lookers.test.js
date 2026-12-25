@@ -62,7 +62,7 @@ test('a session of the user\'s asks them, on the computer alone and with a click
   });
   const said = Object.fromEntries(details.map(({ label, value }) => [label, value]));
   assert.match(said['It sees'], /window of this program, each time it asks/);
-  assert.match(said['It goes to'], /The model of Codex/);
+  assert.match(said['It goes to'], /The model of Codex.*The session can tell the others of its squad what it saw\.$/);
   assert.match(said['It may draw'], /30 seconds/);
   assert.match(said['To end it'], /^Press Ctrl\+Shift\+Backspace, or turn it off in Settings › Features\.$/);
   assert.deepEqual(confirmations.forPhones(), []);

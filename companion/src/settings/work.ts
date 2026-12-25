@@ -2,11 +2,12 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 import { useQuery } from '@tanstack/react-query';
 
-import { cliChoices, workOptions, type CliChoices, type WorkOptions } from '@axiboard/shared/cli-choices';
+import { cliChoices, withLocalModels, workOptions, type CliChoices, type WorkOptions } from '@axiboard/shared/cli-choices';
 import { CODEX_EFFORTS } from '@axiboard/shared/session-config';
 import { workChoice, type WorkRole } from '@axiboard/shared/settings-work';
 import { act } from '@/projects/queries';
 import { useCapability, useConnection } from '@/store/connection';
+import { useLocalModels } from './local-model';
 import type { SettingsField } from './model';
 import type { GlobalSettingsInfo } from './types';
 
@@ -21,14 +22,16 @@ const WORK_FIELD = /^(workReasoning|workSessions)(Model|Effort)$/;
 const DEFAULT: WorkName = { key: '', label: 'Default' };
 const effortLabel = (effort: string): string => CODEX_EFFORTS.find(({ value }) => value === effort)?.label ?? effort;
 
-/** The CLIs of the computer with what can be chosen for each. Without Codex's list, its models can still be written. */
+/** The CLIs of the computer, and its local models, with what can be chosen for each. Without a list, a model can still be written. */
 export function useCliChoices(info: GlobalSettingsInfo | undefined): CliChoices[] {
   const online = useConnection((s) => s.status.state === 'online');
   const isKnown = useCapability('get-codex-models');
   const { data } = useQuery({ queryKey: ['codex-models'], queryFn: () => act<CodexModels>('get-codex-models', []), enabled: online && isKnown && !!info, staleTime: 5 * 60_000 });
+  const local = useLocalModels(!!info);
   if (!info) return [];
   const off = info.values.disabledHarnesses;
-  return cliChoices(info.options.harnesses.map(({ id }) => ({ id, enabled: !off.includes(id) })), Array.isArray(data) ? data : []);
+  const clis = cliChoices(info.options.harnesses.map(({ id }) => ({ id, enabled: !off.includes(id) })), Array.isArray(data) ? data : []);
+  return withLocalModels(clis, (local.data?.models ?? []).map(({ name }) => name));
 }
 
 interface WorkPart { role: WorkRole; part: 'Model' | 'Effort'; options: (model?: string) => WorkOptions }

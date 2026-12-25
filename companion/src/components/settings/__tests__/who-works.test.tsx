@@ -40,12 +40,16 @@ const options = { harnesses: ['claude', 'codex', 'opencode'].map((id) => ({ id, 
 
 // What the computer holds; it saves as settings-patch.ts does.
 let held: Values;
+/** The models that Ollama has. */
+let local: string[];
 const sent = () => mockRequest.mock.calls.filter(([method]) => method === 'set-global-settings').map(([, params]) => params?.[0]);
 
 beforeEach(() => {
   held = everything();
   mockRequest.mockReset();
+  local = [];
   mockRequest.mockImplementation((method, params) => {
+    if (method === 'get-local-model') return Promise.resolve({ isRunning: true, problem: null, models: local.map((name) => ({ name, bytes: 1 })) });
     if (method === 'get-codex-models') return Promise.resolve([{ slug: 'gpt-a', efforts: ['low', 'high'], visible: true }, { slug: 'gpt-b', efforts: ['low'], visible: true }]);
     if (method === 'get-global-settings') return Promise.resolve({ values: { ...held }, options });
     const settled = workPatch(held, params?.[0] as Values);
@@ -118,6 +122,15 @@ it('saves a name as it is written, and says why the computer refuses one', async
   await tab.write('Reasoning: effort', 'high');
   expect(tab.texts()).toContain('The local model takes no effort.');
   expect([held.workReasoningEffort, tab.text('Reasoning: effort')]).toEqual(['', '']);
+});
+
+it('the local model is picked among those the computer has, and takes no effort', async () => {
+  local = ['small:4b', 'large:9b'];
+  const tab = await show();
+  await settle();
+  await tab.pick('small:4b');
+  expect([tab.text('Reasoning: model'), sent()]).toEqual(['small:4b', [{ workReasoningModel: 'small:4b' }]]);
+  expect(tab.texts()).not.toContain('High');
 });
 
 it('a model and an effort are picked from the computer\'s lists, and an effort the new model does not take goes', async () => {

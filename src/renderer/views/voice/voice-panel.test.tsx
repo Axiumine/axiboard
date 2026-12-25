@@ -9,7 +9,7 @@ import type { Confirmation } from '../../../common/ipc/confirmations-api';
 import type { ListeningMode, ListeningNow } from '../../../common/ipc/listening-api';
 import type { SessionChangeRow, UndoAnswer } from '../../../common/ipc/session-changes-api';
 import type { VoiceTurn } from '../../../common/ipc/voice-api';
-import type { VoiceBoard } from '../../../common/ipc/voice-plan-api';
+import type { VoiceBoard, VoicePlan } from '../../../common/ipc/voice-plan-api';
 import { must } from '../../../../testing/must';
 
 import { mountIsland, unmountIsland } from '../../app/mount';
@@ -43,7 +43,7 @@ const api = {
   getVoiceTurns: vi.fn(() => Promise.resolve(turns)), onVoiceTurnsChanged: heard.turns.on,
   sayToVoice: vi.fn(() => Promise.resolve()), pickForVoice: vi.fn(() => Promise.resolve()), voiceListInSight: vi.fn(() => Promise.resolve()), stopVoiceThinking: vi.fn(() => Promise.resolve()),
   getSessionChanges: vi.fn(() => Promise.resolve(changes)), onSessionChangesChanged: heard.changes.on, undoSessionChange: vi.fn(() => Promise.resolve(undone)),
-  getConfirmations: () => Promise.resolve(questions), onConfirmationsChanged: heard.questions.on, answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })),
+  getConfirmations: () => Promise.resolve(questions), onConfirmationsChanged: heard.questions.on, answerConfirmation: vi.fn(() => Promise.resolve({ ok: true })), confirmationInSight: vi.fn(() => Promise.resolve()),
   openExternal: vi.fn(() => Promise.resolve()), openFileWindow: vi.fn(() => Promise.resolve(true)),
   onListeningChanged: heard.listening.on, openVoiceCommand: vi.fn(() => Promise.resolve()), closeMicrophone: vi.fn(() => Promise.resolve()),
 };
@@ -152,6 +152,57 @@ test('the main process hears while all of a list is in sight, and when it goes',
   expect(api.voiceListInSight.mock.calls).toEqual([[7, true], [7, true]]);
   await heard.turns.tell([turn(7)]);
   expect(api.voiceListInSight).toHaveBeenLastCalledWith(7, false);
+});
+
+/** A list that is open, and an answer that did not count, which leaves it there. */
+const listed = () => turn(7, { action: '', outcome: 'Press the keys and say its number, or click it.', state: 'asks', card: { title: 'Which one?', isChoice: true, rows: [{ text: 'Go to', name: 'Acme' }, { text: 'Go to', name: 'Borsa' }] } });
+const notCounted = (id: number) => turn(id, { action: 'Not done yet', outcome: `It does not count ${id}.`, state: 'asks' });
+
+test('a list stays whole under an answer that does not count, and one of its lines can still be clicked', async () => {
+  turns = [turn(6), listed()];
+  await open();
+  await heard.turns.tell([turn(6), listed(), notCounted(8)]);
+  expect(texts('.voice-said')).toEqual(['said 8', 'said 7']);
+  expect(texts('.voice-outcome, .voice-card-title')).toEqual(['It does not count 8.', 'Press the keys and say its number, or click it.', 'Which one?']);
+  expect(texts('.voice-earlier li')).toEqual(['said 6Action 6']);
+  await settle(() => { button('Go to Borsa').click(); });
+  expect(api.pickForVoice).toHaveBeenCalledExactlyOnceWith(7, 2);
+  await heard.turns.tell([turn(6), turn(7, { action: '', outcome: 'Nothing was chosen.' }), notCounted(8)]);
+  expect([texts('.voice-said'), all('.voice-lines').length, texts('.voice-earlier li')]).toEqual([['said 8'], 0, ['said 7Nothing was chosen.', 'said 6Action 6']]);
+});
+
+test('a list that was in front of the user is so without a break as answers that do not count come; not once something is over it', async () => {
+  turns = [listed()];
+  await open();
+  document.elementFromPoint = () => document.querySelector('.voice-lines--numbered button');
+  await settle(() => { vi.advanceTimersByTime(500); });
+  const list = document.querySelector('.voice-lines--numbered');
+  for (const next of [[listed(), notCounted(8)], [listed(), notCounted(8), notCounted(9)]]) {
+    await heard.turns.tell(next);
+    await settle(() => { vi.advanceTimersByTime(500); });
+  }
+  expect(document.querySelector('.voice-lines--numbered')).toBe(list);
+  expect(api.voiceListInSight.mock.calls).toEqual(Array.from({ length: 6 }, () => [7, true]));
+  document.elementFromPoint = () => null;
+  await settle(() => { vi.advanceTimersByTime(250); });
+  expect(api.voiceListInSight).toHaveBeenLastCalledWith(7, false);
+});
+
+test('a question and a plan stay in front of the user as well, as something is said that does not count', async () => {
+  const plan: VoicePlan = { id: 'p', revision: 1, hash: 'h', state: 'proposed', mode: null, answers: 'voice-or-click', expiresAt: Date.now() + 60_000, whyNoScreen: '', goal: 'The goal', steps: [], risks: [], touches: [], alternatives: [], questions: [], added: [], gone: [] };
+  questions = [{ id: 'one', sessionId: 'user:voice', from: 'Voice', client: 'Voice', tool: 't', title: 'Question', details: [], askedAt: Date.now(), expiresAt: Date.now() + 60_000, answers: 'voice-or-click' }];
+  board = { request: 'x', thinking: null, by: null, sent: [], problem: null, isInOtherLanguage: false, others: [], plan, explanation: null };
+  turns = [turn(1)];
+  await open();
+  for (const [over, told] of [['.confirm-title', api.confirmationInSight], ['.voice-plan-goal', api.voicePlanInSight]] as const) {
+    document.elementFromPoint = () => document.querySelector(over);
+    await settle(() => { vi.advanceTimersByTime(500); });
+    told.mockClear();
+    await heard.turns.tell([turn(1), notCounted(2)]);
+    await settle(() => { vi.advanceTimersByTime(500); });
+    expect(told.mock.calls.map(args => (args as unknown[]).at(-1)), over).toEqual([true, true]);
+    await heard.turns.tell([turn(1)]);
+  }
 });
 
 test('a name is set apart from the app\'s words; two that read the same have the time they were used last', async () => {

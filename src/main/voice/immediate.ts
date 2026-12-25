@@ -259,6 +259,7 @@ export class Immediate {
     if (!chosen) return;
     this.#deps.spoken.list.offer(0);
     this.#latest = turn;
+    this.#turns.bringLast(turn);
     this.#closeList(`Number ${place} was chosen.`);
     // With the app's name alone nothing is chosen that starts (spoken-control.ts).
     await this.#do(turn, chosen, 'hand');

@@ -13,7 +13,7 @@ import { useBoard } from './board/useBoard';
 import { ChangesByVoice } from './ChangesByVoice';
 import { keepFocus } from './keep-focus';
 import { SayField } from './SayField';
-import { EarlierTurns, TurnView } from './TurnView';
+import { EarlierTurns, OpenList, TurnView } from './TurnView';
 import { VoiceQuestions } from './VoiceQuestions';
 
 const EXAMPLES = {
@@ -49,17 +49,19 @@ export function VoicePanel(): ReactElement {
   const turns = useTurns();
   const board = useBoard();
   const last = turns.at(-1);
+  const listed = turns.find(({ card }) => card?.isChoice);
   const say = (text: string, startedAt = Date.now()): void => { void window.api.sayToVoice(text, startedAt); };
   return (
     <div className="voice-panel" ref={keepFocus}>
       <SayField onSay={say} />
       <VoiceQuestions />
       <TurnView turn={last} />
+      {listed?.card ? <OpenList key={listed.id} of={listed} card={listed.card} isLast={listed === last} /> : null}
       {/* The plan takes all the room there is: what was said before can wait. */}
       {board ? <Board board={board} /> : (
         <>
           {!last || last.state === 'unknown' ? <Examples onSay={say} /> : null}
-          <EarlierTurns turns={turns.slice(0, -1).reverse()} />
+          <EarlierTurns turns={turns.filter(turn => turn !== last && turn !== listed).reverse()} />
           <ChangesByVoice />
         </>
       )}

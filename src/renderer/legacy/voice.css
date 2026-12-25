@@ -27,6 +27,9 @@ body.voice-window { margin: 0; height: 100vh; overflow: hidden; background: var(
 .voice-outcome { margin-top: 2px; }
 .voice-turn--failed .voice-outcome, .voice-refusal { color: var(--axc-plain-f08098); }
 
+/* The list that is open is part of the last thing said, or of the one it is of, whole under it. */
+.voice-open { flex: none; margin-top: -12px; }
+.voice-open--under { margin-top: 0; padding-top: 8px; border-top: 1px solid var(--axc-border-ffffff12); }
 .voice-card-title { margin: 10px 0 4px; color: var(--axc-plain-8a8aa0); }
 /* A name, which a session may have written: never to be taken for the app's own words. */
 .voice-name { padding: 0 4px; border-radius: 4px; background: var(--axc-plain-ffffff0f); font-weight: 400; color: var(--axc-plain-c8c8dc); }

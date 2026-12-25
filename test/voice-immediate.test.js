@@ -201,6 +201,33 @@ test('a number counts only while the list is in front of the user, and for a min
   assert.deepEqual([app.turn().state, app.ran], ['unknown', []]);
 });
 
+test('an answer that does not count leaves the list as it was: it is not to be looked at again, and is kept however many come', async (t) => {
+  clock(t);
+  const app = talkingTo();
+  await app.say('apri il progetto Girasoli', 'name');
+  const list = app.turn();
+  app.read(t);
+  for (let time = 0; time < 6; time++) await app.say('sì', 'name');
+  assert.deepEqual([app.ran, app.turn().state, app.immediate.turns().length], [[], 'asks', 6]);
+  assert.deepEqual(app.immediate.turns()[0], list);
+  await app.say('sì', 'hand');
+  assert.deepEqual([app.ran.length, told(app.turn())], [1, ['sì', 'Go to Girasole', 'Done.', 'done']]);
+  assert.equal(app.immediate.turns().length, 5, 'once it is chosen from, it goes as any other');
+});
+
+test('what comes of a line that is clicked is the last thing there is to see, whatever was said after the list', async (t) => {
+  clock(t);
+  const app = talkingTo();
+  await app.say('vai alla sessione login');
+  const { id } = app.turn();
+  await app.say('la prima', 'hand', 999_000);
+  await app.immediate.pick(id, 7);
+  assert.notEqual(app.turn().id, id, 'a line it has not');
+  await app.immediate.pick(id, 2);
+  assert.deepEqual([app.turn().id, told(app.turn())], [id, ['vai alla sessione login', 'Go to Login test', 'Done.', 'done']]);
+  assert.equal(app.immediate.turns().length, 2);
+});
+
 test('after the computer slept, a list whose minute is over is not chosen from, though its timer is late', async (t) => {
   clock(t);
   const app = talkingTo();

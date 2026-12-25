@@ -6,6 +6,8 @@
 import type { VoiceTurn } from '../../common/ipc/voice-api';
 
 const KEPT = 5;
+/** The last ones, and the one whose list is still open: it is on the screen for as long as something can be chosen from it. */
+const kept = (turns: readonly VoiceTurn[]): VoiceTurn[] => turns.filter(({ card }, at) => at >= turns.length - KEPT || card?.isChoice);
 
 export type Change = Partial<Omit<VoiceTurn, 'id' | 'said'>>;
 
@@ -25,7 +27,7 @@ export class Turns {
 
   begin(said: string): number {
     this.#last += 1;
-    this.#set([...this.#turns, { id: this.#last, said, action: '', name: '', outcome: '', state: 'working' as const, card: null }].slice(-KEPT));
+    this.#set([...this.#turns, { id: this.#last, said, action: '', name: '', outcome: '', state: 'working' as const, card: null }]);
     return this.#last;
   }
 
@@ -34,8 +36,13 @@ export class Turns {
     this.#set(this.#turns.map(turn => (turn.id === id ? { ...turn, ...change } : turn)));
   }
 
-  #set(turns: VoiceTurn[]): void {
-    this.#turns = turns;
-    this.#changed(turns);
+  /** It goes on, whatever was said after it: what comes of it is the last thing there is to see. */
+  bringLast(id: number): void {
+    this.#set([...this.#turns.filter(turn => turn.id !== id), ...this.#turns.filter(turn => turn.id === id)]);
+  }
+
+  #set(turns: readonly VoiceTurn[]): void {
+    this.#turns = kept(turns);
+    this.#changed(this.#turns);
   }
 }

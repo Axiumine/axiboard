@@ -49,19 +49,29 @@ function Row({ row, onPick }: Readonly<{ row: VoiceCardRow; onPick: (() => void)
 /** Nothing of a list is out of its box. */
 const ALL_READ = { current: true };
 
-function Choices({ turn, card }: Readonly<{ turn: number; card: VoiceCard }>): ReactElement {
+/**
+ * The list that is open. It stays under the last thing said for as long as it
+ * is, as an answer that does not count leaves it there to be answered. It is
+ * the same one all along: drawn anew, it would have to be looked at again.
+ */
+export function OpenList({ of, card, isLast }: Readonly<{ of: VoiceTurn; card: VoiceCard; isLast: boolean }>): ReactElement {
+  const { id: turn } = of;
   const list = useRef<HTMLOListElement>(null);
   const say = useCallback((isInSight: boolean) => { void window.api.voiceListInSight(turn, isInSight); }, [turn]);
   useInSight(list, { read: ALL_READ, say });
   return (
-    <ol ref={list} className="voice-lines voice-lines--numbered" aria-label={card.title}>
-      {card.rows.map((row, at) => <Row key={at} row={row} onPick={() => { void window.api.pickForVoice(turn, at + 1); }} />)}
-    </ol>
+    <div className={`voice-open${isLast ? '' : ' voice-open--under'}`}>
+      {isLast ? null : <><p className="voice-said">{of.said}</p><Outcome turn={of} /></>}
+      <ol ref={list} className="voice-lines voice-lines--numbered" aria-label={card.title}>
+        {card.rows.map((row, at) => <Row key={at} row={row} onPick={() => { void window.api.pickForVoice(turn, at + 1); }} />)}
+      </ol>
+    </div>
   );
 }
 
-function Card({ turn, card }: Readonly<{ turn: number; card: VoiceCard }>): ReactElement {
-  if (card.isChoice) return <Choices key={turn} turn={turn} card={card} />;
+/** One that is only read: a list to choose from is an OpenList. */
+function Card({ card }: Readonly<{ card: VoiceCard }>): ReactElement | null {
+  if (card.isChoice) return null;
   return <ul className="voice-lines" aria-label={card.title}>{card.rows.map((row, at) => <Row key={at} row={row} onPick={null} />)}</ul>;
 }
 
@@ -83,7 +93,7 @@ export function TurnView({ turn }: Readonly<{ turn: VoiceTurn | undefined }>): R
       {turn ? <p className="voice-said">{turn.said}</p> : null}
       <div role="status">{turn ? <Outcome turn={turn} /> : null}</div>
       {turn?.isThinking ? <button type="button" className="voice-example" onClick={() => { void window.api.stopVoiceThinking(); }}>Stop</button> : null}
-      {turn?.card ? <Card turn={turn.id} card={turn.card} /> : null}
+      {turn?.card ? <Card card={turn.card} /> : null}
     </section>
   );
 }

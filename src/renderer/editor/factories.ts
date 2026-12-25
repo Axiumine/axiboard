@@ -23,7 +23,7 @@ type EditorGlobalName =
   | 'createCodeEditor' | 'createPlanEditor' | 'createReadOnlyViewer' | 'createEditableViewer'
   | 'createMergeViewer' | 'createUnifiedMergeViewer'
   | 'cmHighlightLines' | 'cmSyntaxCheck'
-  | 'cmOpenSearch' | 'cmOpenGotoLine' | 'cmFindNext' | 'cmOpenSymbolPicker' | 'cmDocumentSymbols' | 'cmFormatDocument' | 'cmRunEditorKeys' | 'cmCreatePreviewFind'
+  | 'cmOpenSearch' | 'cmOpenGotoLine' | 'cmFindNext' | 'cmOpenSymbolPicker' | 'cmDocumentSymbols' | 'cmFormatDocument' | 'cmNavigate' | 'cmRunEditorKeys' | 'cmCreatePreviewFind'
   | 'cmGetText' | 'cmSetText' | 'cmSetChangeBase' | 'cmDetectEol' | 'cmNormalizeEol'
   | 'cmEditorPrefs';
 
@@ -71,6 +71,7 @@ const editor = {
   openSymbolPicker: late('cmOpenSymbolPicker'),
   documentSymbols: late('cmDocumentSymbols'),
   formatDocument: late('cmFormatDocument'),
+  navigate: late('cmNavigate'),
   runEditorKeys: late('cmRunEditorKeys'),
   createPreviewFind: late('cmCreatePreviewFind'),
   getText: late('cmGetText'),

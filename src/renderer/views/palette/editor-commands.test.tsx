@@ -20,6 +20,7 @@ vi.mock('../../editor/factories', () => ({
     formatDocument: () => { h.calls.push('format'); },
     openGotoLine: () => { h.calls.push('line'); },
     openSymbolPicker: () => { h.calls.push('symbol'); },
+    navigate: (_view: unknown, command: string) => { h.calls.push(command); },
   },
 }));
 vi.mock('../files-common/keys', () => ({ filesKeyHint: (mac: string) => mac }));
@@ -51,11 +52,20 @@ test('without a file on screen: a new file or folder, where the explorer would m
 
 test('with a file on screen: Format, Go to line and Go to symbol out of the preview, and the preview where it has one', () => {
   h.editors.set('p1', { panel: panel() });
-  expect(labels()).toEqual(['New file…', 'New folder…', 'Format document ⇧⌥F', 'Go to line… ⌃G', 'Go to symbol… ⇧⌘O', 'Show or hide the preview']);
+  expect(labels()).toEqual(['New file…', 'New folder…', 'Format document ⇧⌥F', 'Go to line… ⌃G', 'Go to symbol… ⇧⌘O',
+    'Go to definition or usages F12', 'Find usages ⇧F12', 'Go to implementation ⌘F12', 'Go to type declaration', 'Go to what it implements', 'Go to the last edit ⇧⌘⌫',
+    'Next problem F8', 'Previous problem ⇧F8', 'Next method ⌘K ⌘↓', 'Previous method ⌘K ⌘↑', 'Show or hide the preview']);
   for (const label of ['Format document', 'Go to line…', 'Go to symbol…', 'Show or hide the preview']) run(label);
   expect(h.calls).toEqual(['format', 'preview false', 'line', 'preview false', 'symbol', 'toggle']);
   h.editors.set('p1', { panel: panel({ toolbar: { previewBtn: { hidden: true } } }) });
   expect(labels()).not.toContain('Show or hide the preview');
   h.editors.set('p1', { panel: panel({ toolbar: {} }) });
   expect(labels()).not.toContain('Show or hide the preview');
+});
+
+test('the places to go to from the cursor run in the editor, out of the preview', () => {
+  h.editors.set('p1', { panel: panel() });
+  run('Find usages');
+  run('Next method');
+  expect(h.calls).toEqual(['preview false', 'usages', 'preview false', 'nextMethod']);
 });

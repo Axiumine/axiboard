@@ -168,6 +168,7 @@
         "changeMarks": true,
         "hooks": [
           "back",
+          "edits",
           "forward",
           "openLocation",
           "remember"

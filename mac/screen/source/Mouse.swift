@@ -16,17 +16,23 @@ import Carbon
     private static let held: [Modifier: CGEventFlags] = [.main: .maskCommand, .shift: .maskShift, .alt: .maskAlternate]
     private static let holding: CGEventFlags = [.maskCommand, .maskShift, .maskAlternate, .maskControl]
 
+    private static let mostDragged = 5
+
     private let windows: () -> [ScreenWindow]
+    private let forget: () -> Void
     private let watcher = Watch()
     private let source: CGEventSource?
     private var runCommands: [Int32: Bool] = [:]
     /// Those that were asked to tell what their windows hold.
     private var told: Set<Int32> = []
+    /// What has the keys, as `front` found it.
+    private var focused: Element?
     /// What one of them needs to have it ready, in seconds.
     private static let telling = 0.3
 
-    init(windows: @escaping () -> [ScreenWindow]) {
-        self.windows = windows
+    /// `forget`: which program each process is.
+    init(windows: @escaping () -> [ScreenWindow], forget: @escaping () -> Void) {
+        (self.windows, self.forget) = (windows, forget)
         source = CGEventSource(stateID: .privateState)
         source?.userData = Watch.mark
         // Without it the system would not hear the user for a moment after each thing done here.
@@ -39,26 +45,51 @@ import Carbon
 
     // --- What is where ---
 
-    func under(_ at: Place) -> ScreenWindow? {
+    func under(_ at: Place) -> ScreenWindow? { under(at, among: windows()) }
+
+    /// Of what is dragged, what is under it: it would fall there.
+    private func under(_ at: Place, among all: [ScreenWindow]) -> ScreenWindow? {
         // AppKit counts from the bottom of the first display.
         let place = NSPoint(x: at.x, y: CGDisplayBounds(CGMainDisplayID()).height - at.y)
-        let number = String(NSWindow.windowNumber(at: place, belowWindowWithWindowNumber: 0))
-        return windows().first { $0.id == number }
+        var number = 0
+        for _ in 0...Self.mostDragged {
+            number = NSWindow.windowNumber(at: place, belowWindowWithWindowNumber: number)
+            guard let window = all.first(where: { $0.id == String(number) }) else { return nil }
+            if !window.isDragged { return window.isPlain ? window : menu(window, at, among: all) }
+        }
+        return nil
     }
 
-    /// What lies over the middle of it and is no window of a program, such as what opens programs, may take the keys first.
+    /// The bar of the menus is a window of the system's, and each menu in it is of the program that has the bar now.
+    private func menu(_ window: ScreenWindow, _ at: Place, among all: [ScreenWindow]) -> ScreenWindow {
+        if window.bundle != nil { return isSystemMenuOpen(window.pid) ? Self.systemMenu(window) : window }
+        guard let item = Element.system.at(at), item.text(kAXRoleAttribute) == kAXMenuBarItemRole, let pid = item.pid, pid == NSWorkspace.shared.menuBarOwningApplication?.processIdentifier,
+              let program = all.first(where: { $0.pid == pid }) else { return window }
+        let own = ScreenWindow(id: window.id, app: program.app, bundle: program.bundle, title: nil, pid: pid, area: window.area, isPlain: false)
+        return Element.program(pid).systemMenu == item ? Self.systemMenu(own) : own
+    }
+
+    /// The first menu of every program is not its own: it restarts the Mac, ends other programs and opens the settings.
+    private func isSystemMenuOpen(_ pid: Int32) -> Bool { Element.program(pid).systemMenu?[kAXSelectedAttribute] as? Bool == true }
+    private static func systemMenu(_ of: ScreenWindow) -> ScreenWindow { ScreenWindow(id: of.id, app: "System Settings", bundle: "com.apple.systempreferences", title: nil, pid: of.pid, area: of.area, isPlain: false) }
+
+    /// What lies over the middle of it and is no window of a program, such as what opens programs, may take the keys first. An open menu has them too.
     func front() -> ScreenWindow? {
-        guard let program = Element.system.other(kAXFocusedApplicationAttribute), let pid = program.pid,
-              let number = program.other(kAXFocusedUIElementAttribute)?.window ?? program.other(kAXFocusedWindowAttribute)?.window,
-              let window = windows().first(where: { $0.id == number && $0.pid == pid }) else { return nil }
-        let over = under(Place(x: window.area.x + window.area.width / 2, y: window.area.y + window.area.height / 2))
+        focused = nil
+        let all = windows()
+        guard let program = Element.system.other(kAXFocusedApplicationAttribute), let pid = program.pid else { return nil }
+        focused = program.other(kAXFocusedUIElementAttribute)
+        guard let number = focused?.window ?? program.other(kAXFocusedWindowAttribute)?.window, let window = all.first(where: { $0.id == number && $0.pid == pid }) else { return nil }
+        if all.contains(where: { $0.pid == pid && !$0.isPlain }), isSystemMenuOpen(pid) { return Self.systemMenu(window) }
+        let over = under(Place(x: window.area.x + window.area.width / 2, y: window.area.y + window.area.height / 2), among: all)
         return over.flatMap { $0.isPlain || $0.pid == pid ? nil : $0 } ?? window
     }
 
+    /// One whose files cannot be read may.
     func canRunCommands(_ window: ScreenWindow) -> Bool {
         if let known = runCommands[window.pid] { return known }
-        let info = NSRunningApplication(processIdentifier: window.pid)?.bundleURL.flatMap(Bundle.init)?.infoDictionary ?? [:]
-        let can = AxiboardScreen.canRunCommands(info)
+        let info = NSRunningApplication(processIdentifier: window.pid)?.bundleURL.flatMap(Bundle.init)?.infoDictionary
+        let can = info.map(AxiboardScreen.canRunCommands) ?? true
         runCommands[window.pid] = can
         return can
     }
@@ -80,16 +111,16 @@ import Carbon
     }
 
     /// A password that is being typed is one, whatever the program says of its field.
-    func thing(at place: Place?) async -> Thing? {
+    func thing(at place: Place?) async -> Found? {
         guard let pid = (place.map(under) ?? front())?.pid else { return nil }
         // One made with Electron says what is in its windows only when it is asked to.
         if told.insert(pid).inserted, Element.program(pid).turnOn("AXManualAccessibility") { try? await Task.sleep(for: .seconds(Self.telling)) }
         // Away from the main thread: a program that is slow to answer holds no stop up.
-        let thing = await Task.detached {
-            let found = place.map { Element.system.at($0) } ?? Element.system.other(kAXFocusedUIElementAttribute)
-            return found.flatMap(Things.thing)
+        let isTyped = place == nil && isSecret
+        return await Task.detached {
+            guard let element = place.map({ Element.system.at($0) }) ?? Element.system.other(kAXFocusedUIElementAttribute), let thing = Things.thing(of: element) else { return nil }
+            return Found(thing: isTyped ? Thing(name: thing.name, role: thing.role, isPassword: true) : thing, window: element.window, pid: element.pid)
         }.value
-        return place == nil && isSecret ? Thing(name: thing?.name ?? "", role: thing?.role ?? "", isPassword: true) : thing
     }
 
     var copies: Int { NSPasteboard.general.changeCount }
@@ -99,6 +130,7 @@ import Carbon
     func watch() -> Bool {
         // A number a program had may be another's by now.
         (runCommands, told) = ([:], [])
+        forget()
         return source != nil && watcher.start()
     }
 
@@ -110,7 +142,7 @@ import Carbon
         return isButtonDown || !CGEventSource.flagsState(.hidSystemState).isDisjoint(with: Self.holding)
     }
 
-    var isSecret: Bool { IsSecureEventInputEnabled() }
+    var isSecret: Bool { IsSecureEventInputEnabled() || focused.map(Things.isForPassword) == true }
     var isComposing: Bool { Keyboard.isComposing }
 
     // --- What it does ---

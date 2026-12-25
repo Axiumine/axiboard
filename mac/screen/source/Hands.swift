@@ -33,7 +33,7 @@ import Foundation
     func touches() -> Int
     /// Somebody holds a button, or a key that changes the others.
     var isHeld: Bool { get }
-    /// A password is being typed, somewhere.
+    /// A password is being typed, somewhere, or `front` found the keys in a field for one.
     var isSecret: Bool { get }
     /// What is typed goes to an input method first, which makes another text of it.
     var isComposing: Bool { get }
@@ -47,11 +47,18 @@ import Foundation
     func code(of key: String, with held: [Modifier]) -> UInt16?
     func key(_ code: UInt16, _ isDown: Bool, with held: [Modifier])
     func letter(_ letter: Character)
-    func thing(at place: Place?) async -> Thing?
+    func thing(at place: Place?) async -> Found?
     /// How often something was copied: never what.
     var copies: Int { get }
     /// Lets go of what a program like this one left down as it died.
     func letGoOfAll()
+}
+
+/// What was read, and where: nil for a window that the system does not tell, as of a menu.
+struct Found {
+    let thing: Thing
+    let window: String?
+    let pid: Int32?
 }
 
 /// What no act passes, however it is asked for.
@@ -104,7 +111,10 @@ struct Limits {
     private var permit: Permit?
     /// Raised by each end: an act that was going on then is over.
     private var ends = 0
-    private var isActing = false
+    /// The last act that was asked for, until it is over, and the count of ends as it was.
+    private var going: (task: Task<Outcome, Never>, ends: Int)?
+    /// Only the first thing that is asked may be to let go of what was left down: it is for a program like this one that died.
+    private var mayLetGo = true
     private var toldAt = -TimeInterval.infinity
     /// What lets go of what is down now, at a place when it is a button.
     private var down: ((Place?) -> Void)?
@@ -125,6 +135,8 @@ struct Limits {
         guard deps.touch.mayAct else { throw Refusal.noAccessibility }
         guard isUnlocked else { throw Refusal.notUnlocked }
         if deps.isAway() { throw Refusal.screenLocked }
+        // One that has ended already only has to come to its end.
+        if let going, going.ends == ends { throw Refusal.failed }
         guard !apps.isEmpty, apps.allSatisfy({ !letters(of: $0).isEmpty }), seconds > 0 else { throw Refusal.unknown }
         let isNever = { (app: String) in self.why(ScreenWindow(id: "", app: app, bundle: nil, title: nil, pid: 0, area: Area(x: 0, y: 0, width: 0, height: 0), isPlain: true)) != nil }
         if apps.contains(where: isNever) { throw Refusal.notAllowed }
@@ -154,7 +166,7 @@ struct Limits {
     func look() {
         guard let permit else { return }
         if deps.now() > permit.until { end() }
-        guard !isActing, deps.touch.touches() > 0, deps.now() >= toldAt + Self.tellEvery else { return }
+        guard going == nil, deps.touch.touches() > 0, deps.now() >= toldAt + Self.tellEvery else { return }
         toldAt = deps.now()
         deps.touched()
     }
@@ -165,8 +177,15 @@ struct Limits {
     func under(_ at: Place) -> ScreenWindow? { deps.touch.under(at) }
     func front() -> ScreenWindow? { deps.touch.front() }
     var copies: Int { deps.touch.copies }
-    /// Without the permission it could do nothing but have the system ask for it.
-    func letGoOfAll() { if mayAct { deps.touch.letGoOfAll() } }
+
+    func letGoOfAll() throws {
+        guard mayLetGo else { throw Refusal.notAllowed }
+        // Without the permission it could do nothing but have the system ask for it.
+        if mayAct { deps.touch.letGoOfAll() }
+    }
+
+    /// Something was asked of the hands.
+    func wereAsked() { mayLetGo = false }
 
     func raise(_ id: String, among windows: [ScreenWindow]) throws {
         guard let window = windows.first(where: { $0.id == id }) else { throw Refusal.gone }
@@ -176,10 +195,11 @@ struct Limits {
 
     /// Of a program it may use, and of no other.
     func thing(at place: Place?) async -> Thing? {
-        guard let window = place.map(deps.touch.under) ?? deps.touch.front(), mayUse(window) else { return nil }
-        let thing = await deps.touch.thing(at: place)
-        // It may have ended meanwhile.
-        return mayUse(window) ? thing : nil
+        let there = { [touch = deps.touch] in place.map(touch.under) ?? touch.front() }
+        guard let window = there(), mayUse(window), let found = await deps.touch.thing(at: place) else { return nil }
+        // Another window may have come there meanwhile, and what was read be of that one.
+        guard let now = there(), now.id == window.id, mayUse(now), found.pid == window.pid, found.window == nil || found.window == window.id else { return nil }
+        return found.thing
     }
 
     private func mayUse(_ window: ScreenWindow) -> Bool {
@@ -195,23 +215,31 @@ struct Limits {
 
     // --- One act ---
 
-    /// Its turn is now, however much later it gets to it: an end that comes in between is for it too.
+    /// Its turn is now, however much later it gets to it: an end that comes in between is for it too. One at a time, but after one that has ended it only waits until that is over.
     func start(_ what: Act, on: On) -> Task<Outcome, Never> {
-        guard !isActing else { return Task { Outcome(done: false, why: .failed, did: 0) } }
-        isActing = true
-        act = (on, 0, deps.now() + Self.mostTime, ends)
-        return Task {
-            defer { isActing = false }
-            do {
-                try await mayStart(what)
-                try await go(what)
-                letGo()
-                return Outcome()
-            } catch {
-                dropBack()
-                let cut = error as? Cut ?? Cut(why: .failed)
-                return Outcome(done: false, why: cut.why, did: act.did, app: cut.app, never: cut.never)
-            }
+        if let going, going.ends == ends { return Task { Outcome(done: false, why: .failed, did: 0) } }
+        let (before, asked, until) = (going?.task, ends, deps.now() + Self.mostTime)
+        let task = Task {
+            _ = await before?.value
+            act = (on, 0, until, asked)
+            let outcome = await perform(what)
+            if going?.ends == asked { going = nil }
+            return outcome
+        }
+        going = (task, asked)
+        return task
+    }
+
+    private func perform(_ what: Act) async -> Outcome {
+        do {
+            try await mayStart(what)
+            try await go(what)
+            letGo()
+            return Outcome()
+        } catch {
+            dropBack()
+            let cut = error as? Cut ?? Cut(why: .failed)
+            return Outcome(done: false, why: cut.why, did: act.did, app: cut.app, never: cut.never)
         }
     }
 
@@ -266,12 +294,12 @@ struct Limits {
         letGo(at: to)
     }
 
-    /// Where the mouse is now nothing may be dropped, whoever took it there: it is let go of where it was taken, or else at the last place that is still that window's. With none, what is dragged is first given up with Escape. The mouse then is again where they have it.
+    /// Where the mouse is now nothing may be dropped, whoever took it there: it is let go of where it was taken, or else at the last place that is still that window's. With none, what is dragged is first given up with Escape, when it is that window that would hear it: in a question of the system it would be an answer. The mouse then is again where they have it.
     private func dropBack() {
         guard down != nil else { return }
         let theirs = deps.touch.pointer
         let back = safe.first { deps.touch.under($0).map(isMeant) == true }
-        if back == nil, safe.count > 1, let escape = deps.touch.code(of: "escape", with: []) {
+        if back == nil, safe.count > 1, deps.touch.front().map(isMeant) == true, !deps.touch.isSecret, !deps.isAway(), let escape = deps.touch.code(of: "escape", with: []) {
             for isDown in [true, false] { deps.touch.key(escape, isDown, with: []) }
         }
         letGo(at: back)
@@ -282,6 +310,9 @@ struct Limits {
         try await move(to: at)
         for _ in 0..<abs(by) {
             try aim(at)
+            // It turns what is under the mouse, whatever place it says.
+            let pointer = deps.touch.pointer
+            guard abs(pointer.x - at.x) <= 1, abs(pointer.y - at.y) <= 1 else { throw Cut(why: .other) }
             deps.touch.turn(down: by > 0, at: at)
             act.did += 1
             try await pause(Wait.down)

@@ -66,19 +66,33 @@ extension Act {
         case .click(_, _, let times): return (1...2).contains(times)
         case .drag: return true
         case .scroll(_, let by): return by != 0 && (-Self.mostNotches...Self.mostNotches).contains(by)
-        case .type(let text): return !text.isEmpty && text.utf16.count <= Self.mostLetters && !text.unicodeScalars.contains(where: Self.isNoLetter)
+        case .type(let text): return !text.isEmpty && text.utf16.count <= Self.mostLetters && isAllSeen(text)
         case .keys(let held, let key): return keys.has(key, with: held)
         }
     }
 
-    /// A line end would press Enter, and what turns the text around shows the user another one than is typed.
-    private static func isNoLetter(_ scalar: Unicode.Scalar) -> Bool {
-        switch scalar.properties.generalCategory {
-        case .control, .lineSeparator, .paragraphSeparator, .surrogate: return true
-        case .format: return scalar.properties.isBidiControl
-        default: return false
+}
+
+/// Whether a text has no line end, which would press Enter, and nothing that nobody sees, such as what turns it around: the user said yes to
+/// what they read. An emoji that is made of several has some of that in it, and only there it may be. `readText` in src/main/hands/keys.ts knows each emoji there is, and takes no more than this.
+func isAllSeen(_ text: String) -> Bool {
+    let letters = Array(flags.reduce(text) { $0.replacingOccurrences(of: $1, with: " ", options: .literal) }.unicodeScalars)
+    let isEmoji = { (at: Int) in letters.indices.contains(at) && letters[at].properties.isEmoji && !letters[at].isASCII }
+    return letters.indices.allSatisfy { at in
+        let properties = letters[at].properties
+        switch letters[at] {
+        // As a picture, and before the frame of a key.
+        case "\u{fe0f}": return isEmoji(at - 1) || (at > 0 && letters[at - 1].properties.isEmoji && at + 1 < letters.count && letters[at + 1] == "\u{20e3}")
+        // Between two that are one.
+        case "\u{200d}": return isEmoji(at + 1) && (isEmoji(at - 1) || (at > 1 && letters[at - 1] == "\u{fe0f}" && isEmoji(at - 2)))
+        default: return !properties.isDefaultIgnorableCodePoint && ![.control, .format, .lineSeparator, .paragraphSeparator, .surrogate].contains(properties.generalCategory)
         }
     }
+}
+
+/// Of England, Scotland and Wales: a black flag, and letters that nobody sees.
+private let flags = ["gbeng", "gbsct", "gbwls"].map { place in
+    String(String.UnicodeScalarView([0x1f3f4] .map { Unicode.Scalar($0)! } + place.unicodeScalars.map { Unicode.Scalar(0xe0000 + $0.value)! } + [Unicode.Scalar(0xe007f)!]))
 }
 
 /// Why an act ended before its end: `Why` in src/main/hands/performer.ts.

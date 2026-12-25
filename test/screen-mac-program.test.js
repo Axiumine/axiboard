@@ -95,12 +95,14 @@ test('it answers the app, for as long as the app is there, and looks at nothing 
 test('it moves and types nothing without the permission of macOS and the yes of the user, and tells whose window is where', { skip }, () => {
   const at = { x: 300, y: 300 };
   const { answers } = talk(app, frames(
-    { id: 1, do: 'hello', version: 1 }, { id: 2, do: 'begin', apps: ['Numbers'], seconds: 60 }, { id: 3, do: 'act', act: { act: 'click', at, button: 'left', times: 1 }, on: { id: '1', app: 'Numbers' } },
+    { id: 1, do: 'hello', version: 1 }, { id: 10, do: 'let-go' }, { id: 2, do: 'begin', apps: ['Numbers'], seconds: 60 }, { id: 3, do: 'act', act: { act: 'click', at, button: 'left', times: 1 }, on: { id: '1', app: 'Numbers' } },
     { id: 4, do: 'what-is', at }, { id: 5, do: 'let-go' }, { id: 6, do: 'copies' }, { id: 7, do: 'front' }, { id: 8, do: 'under', at }, { id: 9, do: 'end' }));
   const by = new Map(answers.map(({ id, ...answer }) => [id, answer]));
   assert.deepEqual(by.get(2), { ok: false, why: 'no-accessibility' });
   assert.deepEqual(by.get(3), { ok: true, act: { done: false, why: 'stopped', did: 0 } });
-  for (const id of [4, 5, 7, 9]) assert.deepEqual(by.get(id), { ok: true }, String(id));
+  for (const id of [4, 7, 9, 10]) assert.deepEqual(by.get(id), { ok: true }, String(id));
+  // Only the first thing that is asked may be that.
+  assert.deepEqual(by.get(5), { ok: false, why: 'not-allowed' });
   assert.equal(typeof by.get(6).copies, 'number');
   const { target } = by.get(8);
   assert.match(target.id, /^\d+$/);

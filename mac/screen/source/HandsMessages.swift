@@ -58,6 +58,7 @@ extension Hands {
     /// What it answers may come later, but it begins here: what is asked next comes after it.
     func answer(_ id: Int, _ ask: HandsAsk, among windows: () -> [ScreenWindow]) -> Task<Answer, Never> {
         var answer = Answer(id: id)
+        defer { wereAsked() }
         do {
             switch ask {
             case .act(let what, let on):
@@ -80,7 +81,7 @@ extension Hands {
             case .front: answer.target = front().map(ToldTarget.init)
             case .raise(let window): try raise(window, among: windows())
             case .copies: answer.copies = copies
-            case .letGo: letGoOfAll()
+            case .letGo: try letGoOfAll()
             }
         } catch { answer = Answer(id: id, why: error as? Refusal ?? .failed) }
         return Task { [answer] in answer }

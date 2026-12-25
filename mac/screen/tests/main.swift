@@ -71,7 +71,7 @@ func window(_ id: String, _ app: String, title: String? = "A page", bundle: Stri
     var shown: [[String]] = []
     lazy var hands = Hands(Hands.Deps(
         touch: touch, limits: limits, commander: 7, isAway: { [unowned self] in sight.isScreenLocked }, now: { [unowned self] in now },
-        pause: { [unowned self] seconds in now += seconds; touch.waits(seconds) }, changed: { [unowned self] in used.append($0) }, touched: { [unowned self] in touched += 1 }))
+        pause: { [unowned self] seconds in now += seconds; touch.waits(seconds); await Task.yield() }, changed: { [unowned self] in used.append($0) }, touched: { [unowned self] in touched += 1 }))
     lazy var desk = Desk(sight: sight, key: key, hands: hands, privateApps: lists, commander: 7, now: { [unowned self] in now }, changed: { [unowned self] in shown.append($0) })
 
     func ask(_ json: String) async -> Answer { await desk.answer(try! command(json)) }

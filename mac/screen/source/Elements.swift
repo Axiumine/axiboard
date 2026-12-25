@@ -11,7 +11,7 @@ import ApplicationServices
 @_silgen_name("_AXUIElementGetWindow")
 private func windowNumber(of element: AXUIElement, _ number: UnsafeMutablePointer<CGWindowID>) -> AXError
 
-struct Element: @unchecked Sendable {
+struct Element: @unchecked Sendable, Equatable {
     /// A program that does not answer holds nobody up for longer, in seconds.
     private static let patience: Float = 0.25
 
@@ -45,6 +45,11 @@ struct Element: @unchecked Sendable {
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 
+    /// The menu with the sign of the Mac, which every program has as its first.
+    var systemMenu: Element? { other(kAXMenuBarAttribute)?.others(kAXChildrenAttribute).first }
+
+    static func == (one: Element, other: Element) -> Bool { CFEqual(one.element, other.element) }
+
     func text(_ name: String) -> String? {
         let text = (self[name] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         return text.isEmpty ? nil : text
@@ -72,6 +77,8 @@ enum Things {
     private static let mostUp = 6
     private static let mostDown = 12
 
+    static func isForPassword(_ element: Element) -> Bool { element.text(kAXSubroleAttribute) == kAXSecureTextFieldSubrole }
+
     static func thing(of found: Element) -> Thing? {
         var (at, up): (Element?, Int) = (found, 0)
         while let element = at, up < mostUp {
@@ -82,8 +89,7 @@ enum Things {
     }
 
     private static func told(_ element: Element, _ role: String) -> Thing {
-        let isPassword = element.text(kAXSubroleAttribute) == kAXSecureTextFieldSubrole
-        return Thing(name: name(of: element, role) ?? "", role: (role.hasPrefix("AX") ? String(role.dropFirst(2)) : role).lowercased(), isPassword: isPassword)
+        Thing(name: name(of: element, role) ?? "", role: (role.hasPrefix("AX") ? String(role.dropFirst(2)) : role).lowercased(), isPassword: isForPassword(element))
     }
 
     /// Never what is written in a field, which is the user's.

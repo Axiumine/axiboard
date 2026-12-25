@@ -98,6 +98,8 @@ struct ScreenWindow: Equatable {
     let area: Area
     /// Not a bar, a menu or a part of the desktop.
     let isPlain: Bool
+    /// What is dragged, which goes along under the mouse.
+    var isDragged = false
 }
 
 /// A window as the app is told of it.

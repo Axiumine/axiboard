@@ -11,6 +11,8 @@ import ScreenCaptureKit
     private static let mostSide = 5120.0
 
     private let commander: Int32
+    /// The ids of the programs, by their process: they are asked for at each thing the hands do.
+    private var bundles: [Int32: String?] = [:]
 
     init(commander: Int32) { self.commander = commander }
 
@@ -24,15 +26,26 @@ import ScreenCaptureKit
 
     func askToRecord() { CGRequestScreenCaptureAccess() }
 
+    /// A process that is gone may have left its number to another.
+    func forgetPrograms() { bundles = [:] }
+
     func windows() -> [ScreenWindow] {
         let all = CGWindowListCopyWindowInfo(.optionOnScreenOnly, kCGNullWindowID) as? [[CFString: Any]] ?? []
         return all.compactMap { about in
             guard let id = about[kCGWindowNumber] as? Int, let pid = about[kCGWindowOwnerPID] as? Int32, about[kCGWindowAlpha] as? Double != 0,
                   let bounds = about[kCGWindowBounds] as? NSDictionary, let place = CGRect(dictionaryRepresentation: bounds) else { return nil }
+            let layer = about[kCGWindowLayer] as? Int
             return ScreenWindow(
-                id: String(id), app: about[kCGWindowOwnerName] as? String ?? "", bundle: NSRunningApplication(processIdentifier: pid)?.bundleIdentifier,
-                title: about[kCGWindowName] as? String, pid: pid, area: Area(place), isPlain: about[kCGWindowLayer] as? Int == 0)
+                id: String(id), app: about[kCGWindowOwnerName] as? String ?? "", bundle: bundle(of: pid), title: about[kCGWindowName] as? String, pid: pid, area: Area(place), isPlain: layer == 0,
+                isDragged: layer == Int(CGWindowLevelForKey(.draggingWindow)))
         }
+    }
+
+    private func bundle(of pid: Int32) -> String? {
+        if let known = bundles[pid] { return known }
+        let bundle = NSRunningApplication(processIdentifier: pid)?.bundleIdentifier
+        bundles[pid] = .some(bundle)
+        return bundle
     }
 
     func look(at window: ScreenWindow) async -> Picture? {

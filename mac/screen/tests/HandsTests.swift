@@ -33,7 +33,7 @@ let mail = part("2", "Mail")
     var isSecret = false
     var isComposing = false
     var codes: [String: UInt16] = ["c": 8, "enter": 36, "escape": 53]
-    var found: Thing? = Thing(name: "Send", role: "button", isPassword: false)
+    var found: Found? = Found(thing: Thing(name: "Send", role: "button", isPassword: false), window: "1", pid: 50)
     var copies = 5
     /// What happens after something was done, and as time goes by.
     var onDo: (String) -> Void = { _ in }
@@ -57,7 +57,7 @@ let mail = part("2", "Mail")
     func code(of key: String, with held: [Modifier]) -> UInt16? { codes[key] }
     func key(_ code: UInt16, _ isDown: Bool, with held: [Modifier]) { did("\((held.map(\.rawValue) + [String(code)]).joined(separator: "+")) \(isDown ? "down" : "up")") }
     func letter(_ letter: Character) { did("\"\(letter)\"") }
-    func thing(at place: Place?) async -> Thing? { did("look"); return found }
+    func thing(at place: Place?) async -> Found? { did("look"); return found }
     func letGoOfAll() { did("let go") }
 }
 
@@ -219,6 +219,7 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         same(await world.act(pressing("enter")), Outcome())
         same(world.touch.log, ["main+8 down", "main+8 up", "36 down", "36 up"])
         same(await world.act(pressing("v", #""main""#)), ended(.failed))
+        for seen in ["👩‍❤️‍💋‍👨", "👍🏽", "1️⃣", "❤️", "🇮🇹", "🏴󠁧󠁢󠁥󠁮󠁧󠁿", "©️ x", "日本語 العربية"] { same(await world.act(typing(seen)), Outcome()) }
     }
 
     await test("what may not be pressed or typed is refused here too, whoever asks") {
@@ -226,6 +227,7 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         await world.begin()
         let acts = [
             pressing("space", #""main""#), pressing("tab", #""main""#), pressing("q", #""main""#), pressing("c"), pressing("c", #""main","main""#), pressing("escape", #""main","alt""#),
+            typing("a\u{200b}b"), typing("a\u{ad}b"), typing("a\u{fe0f}"), typing("1\u{fe0f}"), typing("👩\u{200d}"), typing("\u{200d}👩"), typing("🏴\u{e0067}\u{e0062}\u{e007f}"), typing("a\u{3164}"),
             typing(""), typing(#"a\n"#), typing(#"a\u001b"#), typing(#"a\u202eb"#), typing(#"a\u2028"#), typing(String(repeating: "a", count: 501)),
             #"{"act":"scroll","at":{"x":5,"y":5},"by":0}"#, #"{"act":"scroll","at":{"x":5,"y":5},"by":11}"#, #"{"act":"click","at":{"x":5,"y":5},"button":"left","times":3}"#,
         ]
@@ -303,8 +305,56 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         try world.hands.begin(apps: ["Numbers"], seconds: 60)
         same(await going.value, ended(.stopped))
         let first = world.hands.start(.type("abc"), on: On(id: "1", app: "Numbers"))
+        do {
+            try world.hands.begin(apps: ["Numbers"], seconds: 60)
+            same("begun", "refused")
+        } catch { same(error as? Refusal, .failed) }
         same(await world.act(click), ended(.failed))
         same(await first.value, Outcome())
+    }
+
+    await test("after an end the next act waits until the one before is over, and does not take its place") {
+        let world = World()
+        await world.begin()
+        var next: Task<Outcome, Never>?
+        world.touch.onDo = { what in
+            guard what == "left down 0,0" else { return }
+            world.hands.end()
+            same((try? world.hands.begin(apps: ["Numbers"], seconds: 60)) != nil, true)
+            next = world.hands.start(.type("a"), on: On(id: "1", app: "Numbers"))
+        }
+        same(await world.act(drag), ended(.stopped, 1))
+        same(await next?.value, Outcome())
+        same(world.touch.log, ["to 0,0", "left down 0,0", "left up 0,0", "\"a\""])
+        world.touch.theirs = 1
+        world.hands.look()
+        same(world.touched, 1)
+    }
+
+    await test("an act that waits as it is ended comes to its end before the next one, which is one at a time too") {
+        let world = World()
+        await world.begin()
+        var next: Task<Outcome, Never>?
+        var third: Task<Outcome, Never>?
+        world.touch.waits = { _ in
+            guard next == nil, world.touch.log.last == "left down 0,0" else { return }
+            world.hands.end()
+            try? world.hands.begin(apps: ["Numbers"], seconds: 60)
+            next = world.hands.start(.type("ab"), on: On(id: "1", app: "Numbers"))
+        }
+        // As the one before is over the next has not begun, or has only begun: it is still the one that is going.
+        world.touch.onDo = { if $0 == "\"a\"" { third = world.hands.start(.type("c"), on: On(id: "1", app: "Numbers")) } }
+        same(await world.act(drag), ended(.stopped, 1))
+        same(await next?.value, Outcome())
+        same(await third?.value, ended(.failed))
+        same(world.touch.log, ["to 0,0", "left down 0,0", "left up 0,0", "\"a\"", "\"b\""])
+    }
+
+    await test("the wheel turns what is under the mouse, so the mouse has to be there") {
+        let world = World()
+        await world.begin()
+        world.touch.onDo = { if $0 == "wheel down 5,5" { world.touch.pointer = Place(x: 900, y: 5) } }
+        same(await world.act(#"{"act":"scroll","at":{"x":5,"y":5},"by":3}"#), ended(.other, 1))
     }
 
     await test("what the user holds down is waited for, and then it is theirs") {
@@ -351,6 +401,20 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         }
     }
 
+    await test("Escape is pressed only when that window would hear it") {
+        for spoil in [{ $0.touch.inFront = mail }, { $0.touch.inFront = nil }, { $0.touch.isSecret = true }, { $0.sight.isScreenLocked = true }] as [(World) -> Void] {
+            let world = World()
+            await world.begin()
+            world.touch.onDo = { what in
+                guard what == "drag to 40,0" else { return }
+                world.touch.at = { _ in mail }
+                spoil(world)
+            }
+            same(await world.act(drag)?.done, false)
+            same(Array(world.touch.log.suffix(2)), ["drag to 40,0", "left up 40,0"])
+        }
+    }
+
     await test("a click and a key that are cut short go up too, once") {
         let world = World()
         await world.begin()
@@ -360,13 +424,21 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         same(world.touch.log, ["to 10,20", "left down 10,20", "left up 10,20", "36 down", "36 up"])
     }
 
-    await test("what a program that died left down is let go of without a permit") {
+    await test("what a program that died left down is let go of without a permit, once, and as the first thing") {
         let world = World()
         _ = await world.ask(#"{"id":1,"do":"hello","version":1}"#)
         same(await world.why(#"{"id":2,"do":"let-go"}"#), nil)
-        world.touch.mayAct = false
-        same(await world.why(#"{"id":2,"do":"let-go"}"#), nil)
+        same(await world.why(#"{"id":2,"do":"let-go"}"#), .notAllowed)
         same(world.touch.log, ["let go"])
+        let other = World()
+        _ = await other.ask(#"{"id":1,"do":"hello","version":1}"#)
+        same(await other.why(#"{"id":2,"do":"copies"}"#), nil)
+        same(await other.why(#"{"id":2,"do":"let-go"}"#), .notAllowed)
+        let without = World()
+        without.touch.mayAct = false
+        _ = await without.ask(#"{"id":1,"do":"hello","version":1}"#)
+        same(await without.why(#"{"id":2,"do":"let-go"}"#), nil)
+        same(other.touch.log + without.touch.log, [])
     }
 }
 
@@ -393,10 +465,12 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         let why = { (app: String, bundle: String?) in limits.never.why(part("1", app, bundle: bundle)) }
         for (app, wanted) in [
             ("Terminal", .commands), ("Terminale", .commands), ("iTerm2", .commands), ("Impostazioni di Sistema", .settings), ("Réglages Système", .settings), ("Re\u{301}glages Syste\u{300}me", .settings),
-            ("Accesso Portachiavi", .passwords), ("Passwords", .passwords), ("SecurityAgent", .asks), ("Spotlight", .opens), ("Dock", .opens), ("TeamViewer", .elsewhere), ("", .unknown), ("…", .unknown),
+            ("Accesso Portachiavi", .passwords), ("Passwords", .passwords), ("SecurityAgent", .asks), ("CoreServicesUIAgent", .asks), ("Spotlight", .opens), ("Dock", .opens), ("TeamViewer", .elsewhere), ("", .unknown), ("…", .unknown),
         ] as [(String, WhyNever)] { same(why(app, nil), wanted) }
         same(why("Qualcosa", "com.googlecode.iterm2"), .commands)
         same(why("Qualcosa", "com.apple.dock"), .opens)
+        same(why("App", "com.apple.apps.launcher"), .opens)
+        same(why("Qualcosa", "com.apple.coreservices.uiagent"), .asks)
         for app in ["Numbers", "Mail", "Safari", "Promemoria", "Cinema"] { same(why(app, "com.example.app"), nil) }
     }
 
@@ -417,10 +491,31 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         same(await world.ask(#"{"id":2,"do":"front"}"#).target, ToldTarget(numbers))
         same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, nil)
         await world.begin()
-        same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, world.touch.found)
-        same(await world.ask(#"{"id":2,"do":"what-is"}"#).thing, world.touch.found)
+        // The menu that is over it is told of a window of its own, and what is in it of none.
+        let send = Thing(name: "Send", role: "button", isPassword: false)
+        same(await world.ask(#"{"id":2,"do":"what-is"}"#).thing, send)
+        same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, nil)
+        world.touch.found = Found(thing: send, window: nil, pid: 50)
+        same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, send)
         world.touch.inFront = mail
         same(await world.ask(#"{"id":2,"do":"what-is"}"#).thing, nil)
+        // Another window came there while it was read, or what was read is of another.
+        world.touch.at = { _ in numbers }
+        for spoil in [{ world.touch.at = { _ in mail } }, { world.touch.at = { _ in part("9", "Numbers") } }, { world.hands.end() }] {
+            await world.begin()
+            world.touch.at = { _ in numbers }
+            world.touch.onDo = { if $0 == "look" { spoil() } }
+            same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, nil)
+        }
+        world.touch.onDo = { _ in }
+        await world.begin()
+        world.touch.at = { _ in numbers }
+        for (window, pid) in [("1", 51), ("2", 50)] {
+            world.touch.found = Found(thing: send, window: window, pid: Int32(pid))
+            same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, nil)
+        }
+        world.touch.found = Found(thing: send, window: "1", pid: 50)
+        same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, send)
         world.touch.onDo = { if $0 == "look" { world.hands.end() } }
         same(await world.ask(#"{"id":2,"do":"what-is","at":{"x":1,"y":2}}"#).thing, nil)
         same(await world.ask(#"{"id":2,"do":"copies"}"#).copies, 5)

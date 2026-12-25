@@ -44,13 +44,13 @@
   },
   "asks": {
     "brands": [
-      "securityagent", "localauthentication", "usernotificationcenter", "accessauthwarn", "loginwindow", "polkit", "policykit", "gcrprompter", "pinentry", "askpass", "kwallet", "gksu", "kdesu", "credentialui",
+      "securityagent", "coreservicesuiagent", "localauthentication", "usernotificationcenter", "accessauthwarn", "loginwindow", "polkit", "policykit", "gcrprompter", "pinentry", "askpass", "kwallet", "gksu", "kdesu", "credentialui",
       "logonui", "lockapp", "desktopportal", "screensaver"
     ],
     "words": ["consent", "tccd"]
   },
   "opens": {
-    "brands": ["spotlight", "raycast", "krunner", "ulauncher", "launchbar", "startmenu", "shellexperience", "searchhost", "searchapp", "systemuiserver", "notificationcenter"],
+    "brands": ["spotlight", "appleappslauncher", "raycast", "krunner", "ulauncher", "launchbar", "startmenu", "shellexperience", "searchhost", "searchapp", "systemuiserver", "notificationcenter"],
     "words": ["dock", "alfred", "rofi", "dmenu", "wofi", "albert", "synapse"]
   },
   "elsewhere": {

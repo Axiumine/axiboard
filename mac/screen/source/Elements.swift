@@ -72,10 +72,16 @@ struct Element: @unchecked Sendable, Equatable {
         return text.isEmpty ? nil : text
     }
 
-    func other(_ name: String) -> Element? {
-        guard let value = self[name], CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
+    func other(_ name: String) -> Element? { (try? answered(name)) ?? nil }
+
+    /// Throws when it does not say.
+    func answered(_ name: String) throws -> Element? {
+        guard let value = try told(name), CFGetTypeID(value) == AXUIElementGetTypeID() else { return nil }
         return Element(unsafeDowncast(value, to: AXUIElement.self))
     }
+
+    /// Throws when it does not say.
+    func isOfKind(_ subrole: String) throws -> Bool { try told(kAXSubroleAttribute) as? String == subrole }
 
     func others(_ name: String) -> [Element] { (self[name] as? [AXUIElement] ?? []).map(Element.init) }
 
@@ -96,7 +102,9 @@ enum Things {
     private static let mostUp = 6
     private static let mostDown = 12
 
-    static func isForPassword(_ element: Element) -> Bool { element.text(kAXSubroleAttribute) == kAXSecureTextFieldSubrole }
+    static func isForPassword(_ element: Element) -> Bool { (try? saysItIsForPassword(element)) == true }
+    /// Throws when it does not say.
+    static func saysItIsForPassword(_ element: Element) throws -> Bool { try element.isOfKind(kAXSecureTextFieldSubrole) }
 
     static func thing(of found: Element) -> Thing? {
         var (at, up): (Element?, Int) = (found, 0)

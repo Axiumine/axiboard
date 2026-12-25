@@ -88,7 +88,13 @@ const NOT_IN_IT: Readonly<Record<NonNullable<InFront['whyNot']>, string>> = {
   address: 'not done: of a window with files only the files are used, not what is above or beside them', keys: 'not done: these keys may not be pressed in this app',
 };
 const BEFORE = 'not done: it was stopped before it began';
-const NOT_BEGUN: Readonly<Record<Why, string>> = { user: BEFORE, stopped: BEFORE, never: BEFORE, other: IN_THE_WAY, failed: IN_THE_WAY, caps: 'not done: Caps Lock was on', composing: 'not done: an input method was on' };
+const NOT_BEGUN: Readonly<Record<Why, string>> = {
+  user: BEFORE, stopped: BEFORE, never: BEFORE, other: IN_THE_WAY, failed: IN_THE_WAY, caps: 'not done: Caps Lock was on', composing: 'not done: an input method was on',
+  silent: 'not done: the app did not say what the keys would go to; it may be busy, so try once more',
+};
+/** What ends an act and is no sign of the user. */
+const NOT_THE_USER = { other: true, failed: true, never: true, silent: true } as const;
+const isNotTheUser = (why: Why): why is keyof typeof NOT_THE_USER => Object.hasOwn(NOT_THE_USER, why);
 const LOG_AS: Readonly<Record<ActName, OnScreen['action']>> = { click: 'click', 'double-click': 'click', 'right-click': 'click', drag: 'drag', scroll: 'scroll', type: 'type', keys: 'keys' };
 
 const named = (target: string): string => target && `: ${quoted(cut(target))}`;
@@ -291,7 +297,7 @@ export class StepRun {
 
   #cutShort(done: Exclude<Done, { done: true }>): string | null {
     if (done.why === 'never' && done.never !== 'address') return cameInTheWay(done.app ?? this.#app, done.never);
-    if (done.why === 'other' || done.why === 'failed' || done.why === 'never') return this.#missedTooOften();
+    if (isNotTheUser(done.why)) return this.#missedTooOften();
     // The pause or the stop that ended it otherwise is known already.
     if (done.why !== 'stopped') this.#deps.pause(done.why);
     return null;
@@ -319,7 +325,7 @@ export class StepRun {
   }
 
   #missedTooOften(): string | null {
-    return this.#count.missed() ? `It could not go on in ${quoted(this.#app)}: the window changes too often, or another one is in the way.` : null;
+    return this.#count.missed() ? `It could not go on in ${quoted(this.#app)}: the window changes too often, another one is in the way, or the app does not answer.` : null;
   }
 
   // --- Seeing ---

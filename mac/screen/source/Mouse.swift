@@ -25,8 +25,9 @@ import Carbon
     private var runCommands: [Int32: Bool] = [:]
     /// Those that were asked to tell what their windows hold.
     private var told: Set<Int32> = []
-    /// What has the keys, as `front` found it.
-    private var focused: Element?
+    /// What has the keys, as `front` found it: whether it is a field for a password, and whether it said so.
+    private var isPasswordInFront = false
+    private(set) var isSilent = false
     /// What one of them needs to have it ready, in seconds.
     private static let telling = 0.3
 
@@ -74,12 +75,24 @@ import Carbon
     /// The first menu of every program is not its own: it restarts the Mac, ends other programs and opens the settings.
     private static func systemMenu(_ of: ScreenWindow) -> ScreenWindow { ScreenWindow(id: of.id, app: "System Settings", bundle: "com.apple.systempreferences", title: nil, pid: of.pid, area: of.area, isPlain: false) }
 
+    /// None is an answer; no answer is not.
+    private func keys(of program: Element) -> Element? {
+        do {
+            let focused = try program.answered(kAXFocusedUIElementAttribute)
+            isPasswordInFront = try focused.map(Things.saysItIsForPassword) ?? false
+            return focused
+        } catch {
+            isSilent = true
+            return nil
+        }
+    }
+
     /// What lies over the middle of it and is no window of a program, such as what opens programs, may take the keys first. An open menu has them too.
     func front() -> ScreenWindow? {
-        focused = nil
+        (isPasswordInFront, isSilent) = (false, false)
         let all = windows()
         guard let program = Element.system.other(kAXFocusedApplicationAttribute), let pid = program.pid else { return nil }
-        focused = program.other(kAXFocusedUIElementAttribute)
+        let focused = keys(of: program)
         guard let number = focused?.window ?? program.other(kAXFocusedWindowAttribute)?.window, let window = all.first(where: { $0.id == number && $0.pid == pid }) else { return nil }
         if all.contains(where: { $0.pid == pid && $0.isMenu }), program.maySystemMenuBeOpen { return Self.systemMenu(window) }
         let over = under(Place(x: window.area.x + window.area.width / 2, y: window.area.y + window.area.height / 2), among: all)
@@ -143,7 +156,7 @@ import Carbon
         return isButtonDown || !CGEventSource.flagsState(.hidSystemState).isDisjoint(with: Self.holding)
     }
 
-    var isSecret: Bool { IsSecureEventInputEnabled() || focused.map(Things.isForPassword) == true }
+    var isSecret: Bool { IsSecureEventInputEnabled() || isPasswordInFront }
     var isComposing: Bool { Keyboard.isComposing }
 
     // --- What it does ---

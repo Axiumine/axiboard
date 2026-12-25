@@ -38,6 +38,8 @@ enum Pressed: Equatable { case button(Button), key(UInt16) }
     var isHeld: Bool { get }
     /// A password is being typed, somewhere, or `front` found the keys in a field for one.
     var isSecret: Bool { get }
+    /// What `front` found with the keys does not say what it is: its program is busy, or tells nobody.
+    var isSilent: Bool { get }
     /// What is typed goes to an input method first, which makes another text of it.
     var isComposing: Bool { get }
     /// With a button down it drags.
@@ -333,7 +335,7 @@ struct Limits {
         guard down != nil else { return }
         let theirs = deps.touch.pointer
         let back = safe.first { deps.touch.under($0).map(isMeant) == true }
-        if back == nil, safe.count > 1, deps.touch.front().map(isMeant) == true, !deps.touch.isSecret, !deps.isAway(), let escape = deps.touch.code(of: "escape", with: []) {
+        if back == nil, safe.count > 1, deps.touch.front().map(isMeant) == true, !deps.touch.isSecret, !deps.touch.isSilent, !deps.isAway(), let escape = deps.touch.code(of: "escape", with: []) {
             for isDown in [true, false] { deps.touch.key(escape, isDown, with: []) }
         }
         letGo(at: back)
@@ -425,6 +427,8 @@ struct Limits {
     @discardableResult private func checkKeys() throws -> ScreenWindow {
         let there = try check(deps.touch.front())
         if deps.touch.isSecret { throw Cut(why: .never, app: act.on.app, never: .asks) }
+        // It may be a field for a password.
+        if deps.touch.isSilent { throw Cut(why: .silent, app: act.on.app) }
         return there
     }
 

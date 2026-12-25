@@ -31,6 +31,7 @@ let mail = part("2", "Mail")
     var theirs = 0
     var isHeld = false
     var isSecret = false
+    var isSilent = false
     var isComposing = false
     var codes: [String: UInt16] = ["c": 8, "enter": 36, "escape": 53]
     var found: Found? = Found(thing: Thing(name: "Send", role: "button", isPassword: false), window: "1", pid: 50)
@@ -378,6 +379,25 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
         same(await world.act(pressing("enter")), Outcome())
     }
 
+    await test("nothing is typed or pressed while what has the keys does not say what it is: it may be a field for a password") {
+        let world = World()
+        await world.begin()
+        world.touch.isSilent = true
+        same(await world.act(typing("a")), ended(.silent, app: "Numbers"))
+        same(await world.act(pressing("enter")), ended(.silent, app: "Numbers"))
+        same(world.touch.log, [])
+        same(await world.act(click), Outcome())
+        world.touch.isSilent = false
+        same(await world.act(typing("a")), Outcome())
+    }
+
+    await test("a field for a password is one, whether or not something else is silent") {
+        let world = World()
+        await world.begin()
+        (world.touch.isSilent, world.touch.isSecret) = (true, true)
+        same(await world.act(typing("a")), ended(.never, app: "Numbers", never: .asks))
+    }
+
     await test("a place where a password is written is not clicked, nor dragged from or to, but the wheel turns over it") {
         let password = Found(thing: Thing(name: "Password", role: "textfield", isPassword: true), window: "1", pid: 50)
         for isThere in [{ $0?.x == 0 }, { $0?.x == 140 }] as [(Place?) -> Bool] {
@@ -537,7 +557,7 @@ func pressing(_ key: String, _ held: String = "") -> String { #"{"act":"keys","k
     }
 
     await test("Escape is pressed only when that window would hear it") {
-        for spoil in [{ $0.touch.inFront = mail }, { $0.touch.inFront = nil }, { $0.touch.isSecret = true }, { $0.sight.isScreenLocked = true }] as [(World) -> Void] {
+        for spoil in [{ $0.touch.inFront = mail }, { $0.touch.inFront = nil }, { $0.touch.isSecret = true }, { $0.touch.isSilent = true }, { $0.sight.isScreenLocked = true }] as [(World) -> Void] {
             let world = World()
             await world.begin()
             world.touch.onDo = { what in

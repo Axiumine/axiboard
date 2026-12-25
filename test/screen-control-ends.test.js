@@ -123,3 +123,17 @@ test('tried again at once, it waits to know how far the act came that the stop c
   assert.match(world.asked[1].user, /type "the cell B2": interrupted, and some of it may be done already/);
   tell();
 });
+
+test('an app that does not say what the keys would go to is no pause of the user\'s: it is tried again, and whoever thinks is told', SOON, async () => {
+  const world = controlled({ answers: [typed, typed] });
+  world.act = () => (world.acts().length === 1 ? { done: false, why: 'silent', did: 0 } : { done: true });
+  assert.equal(await world.run(), '');
+  assert.equal(world.acts().length, 2);
+  assert.match(world.asked[1].user, /did not say what the keys would go to; it may be busy, so try once more/);
+});
+
+test('one that never says it ends the step, and the user reads that it does not answer', SOON, async () => {
+  const world = controlled({ answers: Array.from({ length: 20 }, () => typed) });
+  world.act = () => ({ done: false, why: 'silent', did: 0 });
+  assert.match(await world.run(), /or the app does not answer/);
+});

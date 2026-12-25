@@ -17,8 +17,8 @@ import { tryAll } from './try-all';
 /** The window an act is for, and its program by the name the system had for it when the image was taken. */
 export type On = Pick<Target, 'id' | 'app'>;
 
-/** 'user': somebody else is at the mouse or the keyboard. 'other': another window is there now, or a program that was not allowed. 'stopped': so it was told, or the time is over. 'composing': an input method would take the letters. */
-export type Why = 'user' | 'other' | 'never' | 'stopped' | 'caps' | 'composing' | 'failed';
+/** 'user': somebody else is at the mouse or the keyboard. 'other': another window is there now, or a program that was not allowed. 'stopped': so it was told, or the time is over. 'composing': an input method would take the letters. 'silent': the app does not say what has the keys, which may be a field for a password (Mac). */
+export type Why = 'user' | 'other' | 'never' | 'stopped' | 'caps' | 'composing' | 'silent' | 'failed';
 /** `did`: how much of it was done before that, in letters, clicks, notches or keys, a drag being one; null when nobody can say. */
 export type Done = { done: true } | { done: false; why: Why; did: number | null; app?: string; never?: Never };
 

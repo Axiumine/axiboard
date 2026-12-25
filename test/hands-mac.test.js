@@ -78,7 +78,7 @@ test('an act that ended early says why, how far it came and what was in the way,
   const told = async (act) => { answers.act = { act }; return hands.act(CLICK, ON); };
   assert.deepEqual(await told({ done: false, why: 'user', did: 3 }), { done: false, why: 'user', did: 3 });
   assert.deepEqual(await told({ done: false, why: 'never', did: 0, app: 'Terminal', never: 'commands' }), { done: false, why: 'never', did: 0, app: 'Terminal', never: 'commands' });
-  assert.deepEqual(await told({ done: false, why: 'composing', did: 0 }), { done: false, why: 'composing', did: 0 });
+  for (const why of ['composing', 'silent']) assert.deepEqual(await told({ done: false, why, did: 0 }), { done: false, why, did: 0 });
   assert.deepEqual(await told({ done: false, why: 'something-new', did: 'some', app: 4, never: 'toString' }), { done: false, why: 'failed', did: null });
   for (const act of [undefined, { done: 'yes' }]) assert.deepEqual(await told(act), { done: false, why: 'failed', did: null });
 });

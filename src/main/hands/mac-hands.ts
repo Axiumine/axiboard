@@ -30,7 +30,7 @@ const WHY = new Map<string, string>([
   ['not-allowed', 'It is an app that Axiboard never uses, or that you did not let it use.'],
 ]);
 
-const WHYS: Readonly<Record<Why, true>> = { user: true, other: true, never: true, stopped: true, caps: true, composing: true, failed: true };
+const WHYS: Readonly<Record<Why, true>> = { user: true, other: true, never: true, stopped: true, caps: true, composing: true, silent: true, failed: true };
 const isWhy = (value: unknown): value is Why => typeof value === 'string' && Object.hasOwn(WHYS, value);
 const isNever = (value: unknown): value is Never => typeof value === 'string' && Object.hasOwn(NEVER, value);
 

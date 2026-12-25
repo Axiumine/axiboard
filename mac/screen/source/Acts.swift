@@ -99,7 +99,7 @@ private let flags = ["gbeng", "gbsct", "gbwls"].map { place in
 }
 
 /// Why an act ended before its end: `Why` in src/main/hands/performer.ts.
-enum Why: String, Encodable { case user, other, never, stopped, composing, failed }
+enum Why: String, Encodable { case user, other, never, stopped, composing, silent, failed }
 
 struct Outcome: Encodable, Equatable {
     var done = true

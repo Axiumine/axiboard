@@ -10,7 +10,7 @@ import { CANCELLED, refuse } from '../session-control-messages';
 import { ImageAnswer } from '../tool-image';
 import { ShotMap, fitted, wholeOf, type Area, type Point, type Size } from './coordinates';
 import type { Eyes, Picture, SeenWindow, Wanted } from './eyes';
-import { hasName, whyNotYet, windowOfApp, type NotYet } from './front';
+import { hasName, inFront, windowOfApp, type InFront } from './front';
 import { Gate, type Looker } from './gate';
 import { Marking, type AnnotateArgs, type DrawingWindows, type ToDraw } from './marking';
 import { isNameless, lettersOf } from './names';
@@ -82,11 +82,10 @@ export class Looks {
   private readonly marking: Marking;
 
   constructor(deps: LooksDeps) {
-    const { eyes, isOn, isLocked, isAsking, isActing, inFront, drawings } = deps;
     this.deps = deps;
-    this.eyes = eyes;
-    this.gate = new Gate({ eyes, isOn, isLocked });
-    this.marking = new Marking({ gate: this.gate, shots: this.shots, drawings, isAsking, isActing, inFront });
+    this.eyes = deps.eyes;
+    this.gate = new Gate(deps);
+    this.marking = new Marking({ ...deps, gate: this.gate, shots: this.shots });
   }
 
   async look(looker: Looker, args: LookArgs, ending?: AbortSignal): Promise<ImageAnswer> {
@@ -105,11 +104,11 @@ export class Looks {
     if (this.eyes.unlockCode(looker.acts === true) !== null) await this.gate.open(looker, { kind: 'app', app }, signal);
   }
 
-  /** Why the window of this app is not as the user works in it; null when it is. Nothing is looked at for it but which windows there are. */
-  async whyNotYet(looker: Looker, app: string, ending?: AbortSignal): Promise<NotYet | null> {
+  /** The window of this app, once it is as the user works in it. Nothing is looked at for it but which windows there are. */
+  async findInFront(looker: Looker, app: string, ending?: AbortSignal): Promise<InFront> {
     await this.gate.check(looker, this.gate.signalFor(ending));
     const windows = await this.gate.windows();
-    return this.deps.inFront() ? 'behind' : whyNotYet(windows, app, this.deps.isSign);
+    return this.deps.inFront() ? { window: null, why: 'behind' } : inFront(windows, app, this.deps.isSign);
   }
 
   /** The window of this app as it is now, for whoever uses it. The same yes and the same checks as a look, but it is not kept: it is for one act. */

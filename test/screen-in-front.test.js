@@ -20,10 +20,12 @@ const OURS = windowOf({ id: '9', app: 'Axiboard', title: 'Axiboard', isOurs: tru
 const ASIDE = { ...OURS, area: { x: 1000, y: 0, width: 300, height: 300 } };
 
 /** Why Firefox is not looked at yet. @param {SeenWindow[]} windows @param {Partial<ReturnType<typeof lookingWorld>['state']>} [more] */
-function why(windows, more = {}) {
+async function why(windows, more = {}) {
   const { looks, looker, state } = lookingWorld({ windows });
   Object.assign(state, more);
-  return looks.whyNotYet(looker, 'Firefox');
+  const found = await looks.findInFront(looker, 'Firefox');
+  assert.equal(found.window, found.why ? null : windows.find(({ title }) => title === 'News'));
+  return found.why;
 }
 
 test('the first window with a title is the one in front, where nobody says which one the user works in', async () => {
@@ -66,7 +68,7 @@ test('it holds to the limits of a look', async () => {
   const { looks, looker } = lookingWorld();
   const ending = new AbortController();
   ending.abort();
-  await assert.rejects(looks.whyNotYet(looker, 'Firefox', ending.signal), saying(/cancelled/));
+  await assert.rejects(looks.findInFront(looker, 'Firefox', ending.signal), saying(/cancelled/));
 });
 
 test('what sees is unlocked before the app has to be in front, once, and only where the system asks', async () => {
@@ -118,7 +120,7 @@ test('in the app, a window of its own that takes no keyboard is known by its num
   state.onScreen = [{ ...ON_SCREEN, id: '5', app: 'Axiboard', title: 'Axiboard is listening' }, ON_SCREEN];
   const own = (/** @type {boolean} */ isFocusable) => [{ isFocusable: () => isFocusable, getMediaSourceId: () => 'window:5:0' }];
   state.own = own(true);
-  assert.equal(await screen.looks.whyNotYet(looker, 'Firefox'), 'behind');
+  assert.equal((await screen.looks.findInFront(looker, 'Firefox')).why, 'behind');
   state.own = own(false);
-  assert.equal(await screen.looks.whyNotYet(looker, 'Firefox'), null);
+  assert.equal((await screen.looks.findInFront(looker, 'Firefox')).why, null);
 });

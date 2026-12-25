@@ -22,6 +22,12 @@ const ON_ARM = { ...WINDOWS, arch: 'arm64' };
 const engine = (id, state = 'missing', more = {}) => ({ id, name: { qwen: 'Qwen3-ASR 1.7B', parakeet: 'Parakeet Ultra' }[id], state, totalBytes: { qwen: 2_186_271_680, parakeet: 741_604_224 }[id], error: null, ...more });
 const failure = (code, more = {}) => ({ code, message: 'EIO: /Users/ottavia/.axiboard/speech-models', needed: null, free: null, ...more });
 
+/** Which of the two switches of the screen is on: of the sessions that look, and of the mouse and the keyboard. */
+const LOOKS = { looks: true, acts: false };
+const ACTS = { looks: false, acts: true };
+const BOTH = { looks: true, acts: true };
+const NEITHER = { looks: false, acts: false };
+
 /** A Mac with an engine, its microphone, Ollama with the model of the app, and Axiboard Screen; `changes` are what a test makes different. */
 function computerWith({ engines = [engine('qwen', 'ready'), engine('parakeet')], used = 'qwen', choices = {}, ollama = {}, ...changes } = {}) {
   return {
@@ -36,7 +42,7 @@ function computerWith({ engines = [engine('qwen', 'ready'), engine('parakeet')],
       abilitiesOf: async () => ({ callsTools: true, sees: false, reasons: false }),
       ...ollama,
     },
-    screen: { isOn: () => true, isThere: () => true, isForThisMac: () => true, isWhole: async () => true, ...changes.screen },
+    screen: { turnedOn: () => LOOKS, isThere: () => true, isForThisMac: () => true, isWhole: async () => true, ...changes.screen },
     ...Object.fromEntries(Object.entries(changes).filter(([key]) => key !== 'screen')),
   };
 }
@@ -64,7 +70,7 @@ test('what is in order', async () => {
 });
 
 test('who does not use the voice has no problem, whatever is missing', async () => {
-  const unused = { engines: NONE, hasSpeechLibrary: () => false, microphoneAccess: () => 'denied', ollama: { running: async () => null }, screen: { isOn: () => false, isThere: () => false } };
+  const unused = { engines: NONE, hasSpeechLibrary: () => false, microphoneAccess: () => 'denied', ollama: { running: async () => null }, screen: { turnedOn: () => NEITHER, isThere: () => false } };
   for (const id of ['dictation', 'microphone', 'ollama', 'screen']) assert.equal((await check(id, unused)).state, 'optional', id);
   await says('dictation', { engines: NONE }, 'optional', /No engine is downloaded.*Qwen3-ASR 1\.7B.*2\.2 GB/);
   await says('dictation', { engines: NONE, used: null, computer: LINUX }, 'optional', /No engine is downloaded.*Settings › Voice/);
@@ -141,7 +147,24 @@ test('Axiboard Screen: there, whole, and with a permission only macOS and the pr
   await says('screen', { screen: { isWhole: async () => false } }, 'fix', /signature/);
   await says('screen', { screen: { isForThisMac: () => false } }, 'unavailable', /macOS 14/);
   for (const computer of [WINDOWS, LINUX]) await says('screen', { computer }, 'unavailable', /Only a Mac/);
-  await says('screen', { screen: { isOn: () => false, isWhole: () => { throw new Error('it was looked at'); } } }, 'optional', /Turned off/);
+  await says('screen', { screen: { turnedOn: () => NEITHER, isWhole: () => { throw new Error('it was looked at'); } } }, 'optional', /^Turned off: sessions do not look at the screen, and Axiboard does not use the mouse and the keyboard\.$/);
+});
+
+test('Axiboard Screen: one switch is enough for it to count, and only what is on is named', async () => {
+  const textOf = async (turnedOn, more = {}) => (await check('screen', { screen: { turnedOn: () => turnedOn, ...more } })).text;
+  const unknown = permissions => `It is there, and whole. Whether macOS lets it ${permissions} can only be told while it runs.`;
+  assert.equal(await textOf(LOOKS), unknown('record the screen'));
+  for (const turnedOn of [ACTS, BOTH]) {
+    assert.equal((await check('screen', { screen: { turnedOn: () => turnedOn } })).state, 'unknown');
+    assert.equal(await textOf(turnedOn), unknown('record the screen and use the mouse and the keyboard (Accessibility)'), 'it looks at what it acts on');
+  }
+  const missing = { isThere: () => false };
+  assert.match(await textOf(LOOKS, missing), /, so sessions cannot look at the screen\. /);
+  assert.match(await textOf(ACTS, missing), /, so Axiboard cannot use the mouse and the keyboard\. /);
+  assert.match(await textOf(BOTH, missing), /, so sessions cannot look at the screen and Axiboard cannot use the mouse and the keyboard\. /);
+  for (const [changes, state] of [[missing, 'fix'], [{ isWhole: async () => false }, 'fix'], [{ isForThisMac: () => false }, 'unavailable']]) {
+    assert.equal((await check('screen', { screen: { turnedOn: () => ACTS, ...changes } })).state, state);
+  }
 });
 
 test('it is looked for where the app starts it from', { skip: process.platform === 'win32' }, () => {

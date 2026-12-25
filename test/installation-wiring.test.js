@@ -102,7 +102,9 @@ test('of the voice and the screen it takes the settings, the engines, the librar
   assert.equal(made().microphoneAccess(), 'granted');
   assert.ok(made().freeSpeechBytes() > 0);
   assert.equal(typeof made().hasSpeechLibrary(), 'boolean');
-  assert.deepEqual([made().screen.isOn(), made({ agentsSeeScreen: true }).screen.isOn(), made().screen.isThere(), made().screen.isForThisMac()], [false, true, false, false], 'no program is beside Node');
+  const turnedOn = global => made(global).screen.turnedOn();
+  assert.deepEqual([turnedOn(), turnedOn({ agentsSeeScreen: true }), turnedOn({ axiboardUsesScreen: true })], [{ looks: false, acts: false }, { looks: true, acts: false }, { looks: false, acts: true }]);
+  assert.deepEqual([made().screen.isThere(), made().screen.isForThisMac()], [false, false], 'no program is beside Node');
   const asked = [];
   const run = answer => async (...args) => { asked.push(args); return answer(); };
   assert.equal(await made(null, { runProgram: run(() => ({})) }).screen.isWhole(), true);

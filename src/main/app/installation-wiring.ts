@@ -106,7 +106,7 @@ function voiceAndScreen({ getSetting, dataDir, speech, systemPreferences, runPro
     microphoneAccess: () => systemPreferences.getMediaAccessStatus('microphone'),
     ollama: new Ollama({ address: () => process.env.OLLAMA_HOST }),
     screen: {
-      isOn: () => saved().agentsSeeScreen === true,
+      turnedOn: () => ({ looks: saved().agentsSeeScreen === true, acts: saved().axiboardUsesScreen === true }),
       isThere: () => fs.existsSync(screenApp),
       isForThisMac: () => foundProgram() !== null,
       isWhole: () => runProgram('/usr/bin/codesign', ['--verify', '--strict', screenApp], { timeout: SIGNATURE_LIMIT_MS }).then(() => true, () => false),

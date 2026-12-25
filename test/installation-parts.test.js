@@ -52,7 +52,7 @@ function computerWith(changes = {}) {
     choices: () => ({ engine: 'one', isAlwaysListening: false, model: 'qwen3.5:4b', isModelChosen: false }),
     microphoneAccess: () => 'granted',
     ollama: { running: async () => ({ version: '0.31.2', models: [] }), abilitiesOf: async () => ({ callsTools: true }) },
-    screen: { isOn: () => true, isThere: () => true, isForThisMac: () => true, isWhole: async () => true },
+    screen: { turnedOn: () => ({ looks: true, acts: true }), isThere: () => true, isForThisMac: () => true, isWhole: async () => true },
     phoneAccess: () => ({ enabled: true, running: true, port: 47200, paired: 2 }),
     dataDir: os.tmpdir(),
     freeBytesOf: () => 50 * GB,

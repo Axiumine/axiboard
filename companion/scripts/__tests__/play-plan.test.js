@@ -9,7 +9,7 @@ const { spawnSync } = require('node:child_process');
 const { mkdtempSync, rmSync } = require('node:fs');
 const { tmpdir } = require('node:os');
 const { join } = require('node:path');
-const { plan, PACKAGE } = require('../play/plan.cjs');
+const { plan, releasePassed } = require('../play/plan.cjs');
 const { compareVersions, lastReleaseTag, versionOfTag } = require('../play/versions.cjs');
 describe('versions', () => {
   it('takes the first name that is a release tag', () => {
@@ -31,8 +31,28 @@ describe('versions', () => {
     expect(Math.sign(compareVersions(b, a))).toBe(sign === 0 ? 0 : -sign);
   });
 });
-it('asks for the app of app.json', () => {
-  expect(PACKAGE).toBe('com.axiumine.axiboard.mobile');
+const passed = () => Promise.resolve(true);
+
+describe('releasePassed', () => {
+  const env = { GITHUB_API_URL: 'https://api.example.test', GITHUB_REPOSITORY: 'o/r', GH_TOKEN: 't' };
+  const answer = (value) => jest.fn(() => Promise.resolve(value));
+
+  it.each([
+    [0, false],
+    [2, true],
+  ])('with %i runs that passed on the tag: %p', async (count, result) => {
+    const fetchFn = answer({ ok: true, json: () => Promise.resolve({ total_count: count }) });
+    await expect(releasePassed(env, 'v1.2.0', fetchFn)).resolves.toBe(result);
+    const [url, { headers }] = fetchFn.mock.calls[0];
+    expect(url).toBe(
+      'https://api.example.test/repos/o/r/actions/workflows/release.yml/runs?branch=v1.2.0&status=success&per_page=1',
+    );
+    expect(headers.authorization).toBe('Bearer t');
+  });
+
+  it('fails when GitHub does not answer', async () => {
+    await expect(releasePassed(env, 'v1.2.0', answer({ ok: false, status: 403 }))).rejects.toThrow('403');
+  });
 });
 
 describe('plan', () => {
@@ -80,7 +100,7 @@ describe('plan', () => {
   it('releases nothing, and does not ask the store, without a release tag', async () => {
     git('tag', 'something');
     const askStore = store(null);
-    const { outputs } = await plan({ cwd: repo, askStore });
+    const { outputs } = await plan({ cwd: repo, askStore, askRelease: passed });
     expect(outputs).toEqual({ release: 'false' });
     expect(askStore).not.toHaveBeenCalled();
   });
@@ -93,7 +113,7 @@ describe('plan', () => {
     const sha = commit();
     git('tag', '-a', 'v1.2.0', '-m', 'annotated');
     mainIsHere();
-    const { outputs } = await plan({ cwd: repo, askStore: store(version) });
+    const { outputs } = await plan({ cwd: repo, askStore: store(version), askRelease: passed });
     expect(outputs).toEqual({ release, tag: 'v1.2.0', sha, version: '1.2.0' });
   });
   it('takes the highest version, not the newest tag', async () => {
@@ -101,7 +121,7 @@ describe('plan', () => {
     commit();
     git('tag', 'v1.9.0');
     mainIsHere();
-    const { outputs } = await plan({ cwd: repo, askStore: store('1.0.0') });
+    const { outputs } = await plan({ cwd: repo, askStore: store('1.0.0'), askRelease: passed });
     expect(outputs.tag).toBe('v1.10.0');
   });
 
@@ -109,12 +129,23 @@ describe('plan', () => {
     git('tag', 'v1.0.0');
     commit();
     git('tag', 'v1.1.0');
-    const { outputs } = await plan({ cwd: repo, askStore: store(null) });
+    const { outputs } = await plan({ cwd: repo, askStore: store(null), askRelease: passed });
     expect(outputs.tag).toBe('v1.0.0');
   });
+  it('waits for release.yml to pass on the tag, and asks only for a tag that is newer', async () => {
+    git('tag', 'v1.2.0');
+    const askRelease = jest.fn(() => Promise.resolve(false));
+    const waiting = await plan({ cwd: repo, askStore: store('1.1.0'), askRelease });
+    expect(waiting.outputs.release).toBe('false');
+    expect(askRelease).toHaveBeenCalledWith('v1.2.0');
+    askRelease.mockClear();
+    await plan({ cwd: repo, askStore: store('1.2.0'), askRelease });
+    expect(askRelease).not.toHaveBeenCalled();
+  });
+
   it('fails when the store cannot be asked', async () => {
     git('tag', 'v1.0.0');
     const askStore = () => Promise.reject(new Error('403 no permission'));
-    await expect(plan({ cwd: repo, askStore })).rejects.toThrow('403 no permission');
+    await expect(plan({ cwd: repo, askStore, askRelease: passed })).rejects.toThrow('403 no permission');
   });
 });

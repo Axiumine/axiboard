@@ -70,18 +70,21 @@ Both commands are interactive, so the first time EAS asks for what it is missing
 - **Android**: JDK 17 (`brew install openjdk@17`), the Android SDK (`ANDROID_HOME`, from Android Studio) and a [Google Play developer account](https://play.google.com/console/signup).
 - **iOS**: Xcode, CocoaPods and fastlane (`brew install cocoapods fastlane`), and a paid [Apple Developer Program](https://developer.apple.com/programs/) membership. A free Apple ID can sign a build for your own phone (Sideloadly, AltStore) but not for the App Store.
 
-### Every night, to Google Play
+### Every night, to the stores
 
-`../.github/workflows/mobile-play.yml` puts the latest tag on the internal testing track by itself, at 04:00 Europe/Rome. It asks Google Play which version the track has, and does nothing unless that version is older than the tag and the **Release** workflow passed on the tag. It builds an App Bundle with `scripts/build-apk.sh --bundle`, without EAS. It never publishes to a public track, and an upload that is not newer than the store is refused. A night that fails is tried again the next one. To do it at once: `gh workflow run mobile-play.yml`.
+`../.github/workflows/mobile-play.yml` puts the latest tag on the stores by itself, at 04:00 Europe/Rome: on Google Play on the internal testing track, and on App Store Connect in TestFlight. For each store it asks which version is there, and does nothing unless that version is older than the tag and the **Release** workflow passed on the tag. Nothing goes to the public by itself. A night that fails is tried again the next one. To do it at once: `gh workflow run mobile-play.yml`.
 
-The version on the store is read from the name of the release, which the upload sets: a release made by hand needs the version in its name.
+- **Google Play**: an App Bundle, built with `scripts/build-apk.sh --bundle`. The version there is read from the name of the release, which the upload sets: a release made by hand needs the version in its name. An upload that is not newer is refused.
+- **App Store Connect**: built and signed by Expo (`eas build`, the `production` profile of `eas.json`) and submitted with the `nightly` submit profile. The Expo CLI is pinned in `tools/eas-cli`.
 
-Setup, once. Until the variable `GCP_SERVICE_ACCOUNT` exists the workflow is skipped.
+Setup, once:
 
-1. In Play Console, create the app and a list of testers, and upload the first bundle by hand (`npm run build:apk -- 1.2.3 --bundle` makes it). The key of the APK is the upload key; Google signs what testers install with its own.
-2. In Google Cloud, a service account, and a workload identity provider that accepts this repository's `mobile-play.yml` on `main` and lets it act as that account. No key is stored.
+1. In Play Console, create the app and a list of testers, and upload the first bundle by hand: Google takes the first one only there. The run keeps the bundle it built as the artifact `play-bundle`. The key of the APK is the upload key; Google signs what testers install with its own.
+2. In Google Cloud, a service account, and a workload identity provider that accepts this repository's `mobile-play.yml` on `main` and lets it act as that account. No key is stored. Its two names are the repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`; until the second exists, the Google Play part is skipped.
 3. In Play Console, Users and permissions: give the service account the right to release to testing tracks, for this app only.
-4. On GitHub, the repository variables `GCP_WORKLOAD_IDENTITY_PROVIDER` and `GCP_SERVICE_ACCOUNT`.
+4. In App Store Connect, create the app with the bundle id in `app.json`; its number is `ascAppId` in `eas.json`.
+5. Once, on a computer: `npx eas-cli@latest credentials --platform ios`, for the `production` profile. It asks for the Apple ID of the developer account, and Expo makes and keeps the distribution certificate and the provisioning profile.
+6. An access token of the Expo account, as the secret `EXPO_TOKEN` of the `macos-signing` environment. Then the repository variable `APP_STORE_UPLOAD` set to `true`: until then the App Store part is skipped.
 
 ### First time on Google Play
 

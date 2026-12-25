@@ -30,6 +30,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The app for Android and iOS is called Axiboard on the phone and in the stores, no longer Axiboard Mobile.
 - From a phone, a session that may use the screen of the computer can only be stopped: nothing else is typed in it, and the phone says why.
 - Axiboard Mobile: when the computer refuses what you type in a session's terminal, the phone says **Not typed** and why. Until now the key was lost without a word.
 - Go to Definition (now `Ctrl+B` or `Cmd+B` too) on a definition lists its usages, and with `Ctrl` or `Cmd` held the name under the pointer looks like a link.

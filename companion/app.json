@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Axiboard Mobile",
+    "name": "Axiboard",
     "slug": "axiboard-mobile",
     "version": "1.30.0",
     "orientation": "default",
@@ -11,7 +11,7 @@
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.axiumine.axiboard.mobile",
       "infoPlist": {
-        "NSLocalNetworkUsageDescription": "Axiboard Mobile connects to the Axiboard app on your computer over your local network.",
+        "NSLocalNetworkUsageDescription": "Axiboard connects to the Axiboard app on your computer over your local network.",
         "NSAppTransportSecurity": {
           "NSAllowsLocalNetworking": true
         },
@@ -100,17 +100,17 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "Axiboard Mobile uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
-          "microphonePermission": "Axiboard Mobile uses the microphone while you dictate a message: your computer writes what you say.",
+          "cameraPermission": "Axiboard uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
+          "microphonePermission": "Axiboard uses the microphone while you dictate a message: your computer writes what you say.",
           "recordAudioAndroid": false
         }
       ],
       [
         "expo-image-picker",
         {
-          "photosPermission": "Axiboard Mobile lets you attach photos to a session, and send photos and videos to your other devices; they are saved on your computer.",
-          "cameraPermission": "Axiboard Mobile uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
-          "microphonePermission": "Axiboard Mobile uses the microphone while you dictate a message: your computer writes what you say."
+          "photosPermission": "Axiboard lets you attach photos to a session, and send photos and videos to your other devices; they are saved on your computer.",
+          "cameraPermission": "Axiboard uses the camera to scan the pairing code shown on your computer and to take photos you attach to a session.",
+          "microphonePermission": "Axiboard uses the microphone while you dictate a message: your computer writes what you say."
         }
       ],
       [
@@ -133,7 +133,7 @@
       [
         "expo-audio",
         {
-          "microphonePermission": "Axiboard Mobile uses the microphone while you dictate a message: your computer writes what you say.",
+          "microphonePermission": "Axiboard uses the microphone while you dictate a message: your computer writes what you say.",
           "enableBackgroundPlayback": false,
           "enableBackgroundRecording": false
         }
@@ -144,6 +144,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "08444f35-b0b5-4b8a-be35-44492c17c21d"
+      }
+    },
+    "owner": "phoenix-crown-capital"
   }
 }

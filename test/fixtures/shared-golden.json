@@ -12629,7 +12629,7 @@
       "section": "Microphone",
       "kind": "bool",
       "label": "Always listening",
-      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while the screen is locked or the computer sleeps.",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.",
       "default": false,
       "folder": false,
       "where": "computer"
@@ -13153,7 +13153,7 @@
       "section": "Microphone",
       "kind": "bool",
       "label": "Always listening",
-      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while the screen is locked or the computer sleeps.",
+      "help": "Say “Axiboard” and what to do. The microphone stays open while Axiboard runs, and a sign on the screen says so. What does not begin with the name is thrown away at once, and nothing is recorded. It stops while that sign is out of sight, the screen is locked or the computer sleeps.",
       "default": false,
       "folder": false,
       "where": "computer"

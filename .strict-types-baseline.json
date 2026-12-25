@@ -182,8 +182,6 @@
     "src/main/pull-requests.ts::TS2322": 4,
     "src/main/pull-requests.ts::TS2345": 2,
     "src/main/pull-requests.ts::TS2532": 2,
-    "src/main/remote-api.ts::TS2532": 1,
-    "src/main/remote-api.ts::TS2722": 1,
     "src/main/remote-files.ts::TS2322": 1,
     "src/main/remote-git-graph.ts::TS2722": 1,
     "src/main/remote-launch.ts::TS2379": 1,

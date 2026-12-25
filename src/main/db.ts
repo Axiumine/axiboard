@@ -841,7 +841,6 @@ const stmts = {
     INSERT INTO session_meta (sessionId, scheduleId, scheduledAt) VALUES (?, ?, ?)
     ON CONFLICT(sessionId) DO UPDATE SET scheduleId = excluded.scheduleId, scheduledAt = excluded.scheduledAt
   `),
-  scheduleLinkRekey: db.prepare<[string | null, string | null, string]>('UPDATE session_meta SET scheduleId = ?, scheduledAt = ? WHERE sessionId = ?'),
   scheduleLinkClear: db.prepare<[string]>('UPDATE session_meta SET scheduleId = NULL, scheduledAt = NULL WHERE scheduleId = ?'),
   // Session ↔ project assignment lives on session_meta so it survives cache
   // rebuilds. name/starred/archived are left untouched by these statements.
@@ -872,9 +871,9 @@ const stmts = {
     ON CONFLICT(sessionId) DO UPDATE SET launchedBy = excluded.launchedBy, squadId = excluded.squadId,
       squadName = excluded.squadName, controlTokenHash = excluded.controlTokenHash
   `),
-  launchClear: db.prepare<[string]>('UPDATE session_meta SET launchedBy = NULL, squadId = NULL, squadName = NULL, controlTokenHash = NULL WHERE sessionId = ?'),
+  launchClear: db.prepare<[string]>('UPDATE session_meta SET squadId = NULL, squadName = NULL, controlTokenHash = NULL WHERE sessionId = ?'),
   launchChildrenRekey: db.prepare<[string, string]>('UPDATE session_meta SET launchedBy = ? WHERE launchedBy = ?'),
-  launchCount: db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM session_meta WHERE launchedBy = ?'),
+  launchCount: db.prepare<[string], { n: number }>('SELECT COUNT(*) AS n FROM session_meta WHERE launchedBy = ? AND squadId IS NOT NULL'),
   squadMembers: db.prepare<[string], { sessionId: string; squadName: string | null; launchedBy: string | null }>('SELECT sessionId, squadName, launchedBy FROM session_meta WHERE squadId = ? ORDER BY rowid'),
   assignmentClearProject: db.prepare<[string]>('UPDATE session_meta SET projectId = NULL, trackId = NULL WHERE projectId = ?'),
   assignmentClearTrack: db.prepare<[string]>('UPDATE session_meta SET trackId = NULL WHERE trackId = ?'),
@@ -1402,13 +1401,11 @@ function recordScheduleRun(scheduleId: string, sessionId: string, at: string): v
   recordScheduleRunTx(scheduleId, sessionId, at);
 }
 
-// A session whose id changes keeps its schedule link, and the schedule knows it by the new id.
+// A session whose id changes keeps its schedule link, and the schedule knows it by the new id. What it was before a
+// fork keeps the link too, as it keeps who launched it: resumed, it must not pass for one that the user started.
 const rekeyScheduleSessionTx = db.transaction((fromId: string, toId: string) => {
   const row = stmts.get.get(fromId);
-  if (row?.scheduleId) {
-    stmts.scheduleLinkSet.run(toId, row.scheduleId, row.scheduledAt);
-    stmts.scheduleLinkRekey.run(null, null, fromId);
-  }
+  if (row?.scheduleId) stmts.scheduleLinkSet.run(toId, row.scheduleId, row.scheduledAt);
   stmts.scheduleRekeySession.run(toId, fromId);
 });
 

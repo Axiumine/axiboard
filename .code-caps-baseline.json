@@ -67,7 +67,7 @@
     "src/main/claude-local-commands.ts::function::scanClaudeLocal": 56,
     "src/main/command-catalog.ts::function::createCommandCatalog": 66,
     "src/main/command-docs-refresh.ts::function::createDocsRefresher": 113,
-    "src/main/db.ts::file::-": 1533,
+    "src/main/db.ts::file::-": 1530,
     "src/main/db.ts::params::searchByType": 5,
     "src/main/file-drafts.ts::function::createDraftStore": 85,
     "src/main/file-management.ts::params::manageProjectEntry": 5,

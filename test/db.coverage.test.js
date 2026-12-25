@@ -116,13 +116,13 @@ test('the schedules of a project are listed, and a session that starts under a t
     db.rekeyScheduleSession('tmp-1', 'real-1');
     assert.equal(db.getMeta('real-1').scheduleId, 'a');
     assert.equal(db.getMeta('real-1').scheduledAt, '2026-02-01T10:00:00Z');
-    assert.equal(db.getMeta('tmp-1').scheduleId, null);
+    assert.equal(db.getMeta('tmp-1').scheduleId, 'a', 'neither of the two becomes one the user started');
     assert.equal(db.getSchedule('a').lastSessionId, 'real-1', 'the schedule follows the new id');
     db.rekeyScheduleSession('no-schedule', 'other-id');
     assert.equal(db.getMeta('other-id'), null);
     // The same when it forks: it moves with who launched it.
     db.rekeySessionLaunch('real-1', 'fork-1');
-    assert.deepEqual([db.getMeta('fork-1').scheduleId, db.getMeta('fork-1').scheduledAt, db.getMeta('real-1').scheduleId], ['a', '2026-02-01T10:00:00Z', null]);
+    assert.deepEqual([db.getMeta('fork-1').scheduleId, db.getMeta('fork-1').scheduledAt, db.getMeta('real-1').scheduleId], ['a', '2026-02-01T10:00:00Z', 'a']);
     assert.equal(db.getSchedule('a').lastSessionId, 'fork-1');
     db.closeDb();
   `);

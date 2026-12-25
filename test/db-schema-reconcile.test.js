@@ -802,8 +802,8 @@ test('rekeying a launch moves its row and its children', () => {
     assert.equal(db.sessionIdForTokenHash('h'), 'real');
     assert.equal(db.getMeta('c1').launchedBy, 'real');
     const old = db.getMeta('tmp');
-    assert.ok(!old?.launchedBy && !old?.squadId && !old?.squadName && !old?.controlTokenHash, 'the old row keeps no launch data');
-    assert.deepEqual(db.squadMembers('sq').map(m => m.sessionId), ['real']);
+    assert.deepEqual([old.launchedBy, old.squadId, old.squadName, old.controlTokenHash], ['p', null, null, null], 'the old row keeps who started it alone');
+    assert.deepEqual([db.squadMembers('sq').map(m => m.sessionId), db.countLaunchedBy('p')], [['real'], 1]);
   `);
 });
 

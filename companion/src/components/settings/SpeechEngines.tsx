@@ -21,18 +21,21 @@ function askToDownload({ name, totalBytes, bytes, license }: SpeechEngineDto, do
   );
 }
 
-function askToDelete({ name }: SpeechEngineDto, remove: () => void): void {
-  Alert.alert(`Delete ${name} from the computer?`, 'It can be downloaded again.', [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: remove }]);
+/** Said before one goes. `isLast`: Always listening is on, and no other engine is there for it. */
+function askToDelete({ name, state, bytes }: SpeechEngineDto, isLast: boolean, remove: () => void): void {
+  const lost = state === 'partial' ? `The ${sizeText(bytes)} that came are lost, and a download starts from the beginning.` : 'It can be downloaded again.';
+  const off = isLast ? '\n\nAlways listening turns off, and is turned on again only at the computer.' : '';
+  Alert.alert(`Delete ${name} from the computer?`, `${lost}${off}`, [{ text: 'Cancel', style: 'cancel' }, { text: 'Delete', style: 'destructive', onPress: remove }]);
 }
 
+/** `isLast`: Always listening is on, and hears with this one alone. */
+interface EngineProps { engine: SpeechEngineDto; isLast: boolean }
+
 /** What can be done with an engine now. */
-function Actions({ engine, ask }: { engine: SpeechEngineDto; ask: (method: EngineMethod) => void }) {
+function Actions({ engine, isLast, ask }: EngineProps & { ask: (method: EngineMethod) => void }) {
   const { name, state, isUsed } = engine;
   const download = () => askToDownload(engine, () => ask('download-speech-engine'));
-  const remove = () => {
-    if (state === 'partial') ask('delete-speech-engine');
-    else askToDelete(engine, () => ask('delete-speech-engine'));
-  };
+  const remove = () => askToDelete(engine, isLast, () => ask('delete-speech-engine'));
   if (isComing(engine)) return <View style={styles.actions}><FactoryButton label="Cancel" accessibilityLabel={`Cancel the download of ${name}`} onPress={() => ask('cancel-speech-download')} /></View>;
   return (
     <View style={styles.actions}>
@@ -43,7 +46,7 @@ function Actions({ engine, ask }: { engine: SpeechEngineDto; ask: (method: Engin
   );
 }
 
-function Engine({ engine }: { engine: SpeechEngineDto }) {
+function Engine({ engine, isLast }: EngineProps) {
   const { name, state, bytes, totalBytes, license, isBest, isUsed } = engine;
   const [refused, setRefused] = useState<string | null>(null);
   const ask = (method: EngineMethod) => {
@@ -70,7 +73,7 @@ function Engine({ engine }: { engine: SpeechEngineDto }) {
         <Text style={styles.link} accessibilityRole="link" onPress={() => open(license.page)}>About the model</Text>
       </Hint>
       <ErrorText>{stoppedText(engine) ?? refused}</ErrorText>
-      <Actions engine={engine} ask={ask} />
+      <Actions engine={engine} isLast={isLast} ask={ask} />
     </View>
   );
 }
@@ -79,13 +82,12 @@ function Engine({ engine }: { engine: SpeechEngineDto }) {
 export function SpeechEngines({ isListening }: { isListening: boolean }) {
   const { data, error } = useSpeechEngines();
   if (!data) return error ? <ErrorText>{error.message}</ErrorText> : <ActivityIndicator color={colors.accent} style={styles.wait} />;
-  const isWaiting = isListening && !data.engines.some(({ isUsed, state }) => isUsed && state === 'ready');
+  const ready = data.engines.filter(({ state }) => state === 'ready');
+  const isLast = ({ isUsed, state }: SpeechEngineDto) => isListening && isUsed && state === 'ready' && ready.length === 1;
   return (
     <View style={styles.engines}>
       <ErrorText>{data.unavailable}</ErrorText>
-      {/* The computer sees to it (remote-speech.ts): nobody away from it opens its microphone. */}
-      {isWaiting ? <Hint>Always listening waits for an engine there. One that comes from here turns it off: turn it on again at the computer.</Hint> : null}
-      {data.engines.map((engine) => <Engine key={engine.id} engine={engine} />)}
+      {data.engines.map((engine) => <Engine key={engine.id} engine={engine} isLast={isLast(engine)} />)}
     </View>
   );
 }

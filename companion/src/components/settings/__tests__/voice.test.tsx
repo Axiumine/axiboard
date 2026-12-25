@@ -145,6 +145,19 @@ describe('the engines of the computer', () => {
     expect(asked('delete-speech-engine')).toEqual([['parakeet']]);
   });
 
+  it('the last one is deleted by who knows that Always listening goes with it', async () => {
+    const off = /^It can be downloaded again\.\s+Always listening turns off, and is turned on again only at the computer\.$/;
+    const said = async () => { const no = answer('Cancel'); await tab.press('Delete'); return no.mock.lastCall?.[1]; };
+    engines = [engine({ state: 'ready', isUsed: true }), engine({ id: 'other', name: 'Other' })];
+    values = { ...values, voiceAlwaysListening: true };
+    const tab = await show();
+    expect(await said()).toMatch(off);
+    engines = [engines[0]!, engine({ id: 'other', name: 'Other', state: 'ready' })];
+    await act(async () => { await queryClient.invalidateQueries({ queryKey: ['speech'] }); });
+    await settle();
+    expect(await said()).toBe('It can be downloaded again.');
+  });
+
   it('say why one did not come, a full disk in words of its own, and what the computer refuses', async () => {
     engines = [
       engine({ state: 'partial', bytes: 0.1 * GB, error: { code: 'disk-full', message: 'needs 900000000 bytes', needed: 0.9 * GB, free: 0.2 * GB } }),
@@ -155,7 +168,9 @@ describe('the engines of the computer', () => {
     expect(tab.texts()).toContain('The connection was lost');
     engines = [engine({ state: 'partial', bytes: 0.1 * GB })];
     refusal = 'It is being used.';
+    const yes = answer('Delete');
     await tab.press('Delete');
+    expect(yes).toHaveBeenLastCalledWith('Delete Parakeet from the computer?', 'The 100 MB that came are lost, and a download starts from the beginning.', expect.anything());
     expect(asked('delete-speech-engine')).toEqual([['parakeet']]);
     expect(tab.texts()).toContain('It is being used.');
     mockRequest.mockRejectedValueOnce(new Error('Not connected'));
@@ -172,15 +187,13 @@ describe('what opens the microphone of the computer', () => {
     expect(tab.texts()).toEqual(expect.arrayContaining(['Speak a command', 'Ctrl+Alt+V', 'Desk microphone', 'Always listening', 'On']));
     expect(tab.texts().filter((text) => text === 'Changed only on the computer.')).toHaveLength(3);
     expect(await tab.press('On')).toBe(false);
-    expect(tab.all()).toMatch(/turns it off: turn it on again at the computer/);
     expect(asked('set-global-settings')).toEqual([]);
   });
 
-  it('says what an empty one means, and nothing of an engine that waits when it is off', async () => {
+  it('says what an empty one means', async () => {
     values = { ...values, voiceShortcut: '' };
     const tab = await show();
     expect(tab.texts()).toEqual(expect.arrayContaining(['Not set', 'The system’s', 'Off']));
-    expect(tab.all()).not.toMatch(/waits for an engine/);
   });
 });
 
@@ -197,6 +210,9 @@ describe('the model for commands', () => {
     local.isRunning = false;
     const tab = await show();
     expect(tab.all()).toContain('Ollama does not answer on the computer.');
+    local.problem = 'The address of Ollama is not on this computer, so nothing was sent to it.';
+    await tab.press('Look again');
+    expect(tab.all()).toContain('The computer says: The address of Ollama is not on this computer, so nothing was sent to it.');
     local = { isRunning: true, problem: 'This model cannot use tools.', models: [] };
     await tab.press('Look again');
     expect(tab.all()).toContain('The computer says: This model cannot use tools.');

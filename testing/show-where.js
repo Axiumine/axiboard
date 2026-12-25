@@ -10,7 +10,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('./paths');
 const { resolve, settled, step } = require('./reasoning');
 const { lookingWorld } = require('./screen-looks');
-const { pictureOf, windowOf } = require('./screen-fakes');
+const { pictureOf, pictureWith, windowOf } = require('./screen-fakes');
 
 /** @type {typeof import('../src/main/show-where/show-where')} */
 const { ShowWhere } = require(srcPaths.file('src/main/show-where/show-where'));
@@ -38,7 +38,7 @@ const NOT_THERE = JSON.stringify({ see: 'A page.', target: '', found: false, x: 
 /** A picture that shows something else than the one before. */
 const otherPicture = () => {
   const picture = pictureOf(1600, 1200);
-  return { ...picture, encode: (/** @type {Parameters<typeof picture.encode>} */ ...of) => Buffer.concat([picture.encode(...of), Buffer.from('other')]) };
+  return pictureWith(picture.size, (...of) => Buffer.concat([picture.encode(...of), Buffer.from('other')]));
 };
 
 /**

@@ -19,12 +19,20 @@ const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 const windowOf = (of = {}) => ({ id: '7', app: 'Firefox', title: 'News', area: { x: 100, y: 50, width: 800, height: 600 }, isOurs: false, ...of });
 
 /**
+ * A picture with these bytes for each part of it, whether it is sent or compared.
+ * @param {import('../src/main/screen/coordinates').Size} size
+ * @param {Picture['encode']} encode
+ * @returns {Picture}
+ */
+const pictureWith = (size, encode) => ({ size, encode, pixels: part => encode(part, { width: part.width, height: part.height }) });
+
+/**
  * A picture that says what was asked of it in the bytes it gives.
  * @param {number} width
  * @param {number} height
  * @returns {Picture}
  */
-const pictureOf = (width, height) => ({ size: { width, height }, encode: (part, size) => Buffer.concat([PNG, Buffer.from(JSON.stringify({ part, size }))]) });
+const pictureOf = (width, height) => pictureWith({ width, height }, (part, size) => Buffer.concat([PNG, Buffer.from(JSON.stringify({ part, size }))]));
 
 /** What pictureOf was asked for, out of the bytes. @param {Buffer} bytes */
 const askedOf = bytes => /** @type {{ part: object, size: object }} */ (JSON.parse(bytes.subarray(PNG.length).toString()));
@@ -59,4 +67,4 @@ function fakeEyes({ sees = 'windows', windows = [windowOf()] } = {}) {
   return { eyes, screen, looked, opened, codes, acts };
 }
 
-module.exports = { askedOf, fakeEyes, pictureOf, windowOf };
+module.exports = { askedOf, fakeEyes, pictureOf, pictureWith, windowOf };

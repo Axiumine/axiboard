@@ -8,7 +8,7 @@
 const assert = require('node:assert/strict');
 const srcPaths = require('./paths');
 const { resolve, settled, step } = require('./reasoning');
-const { pictureOf, windowOf } = require('./screen-fakes');
+const { pictureOf, pictureWith, windowOf } = require('./screen-fakes');
 
 /** @type {typeof import('../src/main/screen-control/control')} */
 const { StepControl } = require(srcPaths.file('src/main/screen-control/control'));
@@ -138,7 +138,7 @@ function sightsOf(world) {
       const part = { x: 0, y: 0, width: 1600, height: 1200 };
       return {
         id: 'shot', sessionId: looker.id, takenAt: 0, place: window.area, area: window.area, part, image: part, window: world.gives === undefined ? window : world.gives, wanted: { kind: 'app', app: window.app },
-        picture: { size: picture.size, encode: (of, size) => Buffer.concat([picture.encode(world.isBlank ? { ...of, x: 0, y: 0 } : of, size), Buffer.from(typeof shows === 'function' ? shows(of) : shows)]) },
+        picture: pictureWith(picture.size, (of, size) => Buffer.concat([picture.encode(world.isBlank ? { ...of, x: 0, y: 0 } : of, size), Buffer.from(typeof shows === 'function' ? shows(of) : shows)])),
       };
     },
   };

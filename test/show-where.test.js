@@ -7,6 +7,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { settled, step } = require('../testing/reasoning');
 const { CHECKED, CLAUDE, FOUND, NOT_THERE, WRONG, guiding, otherPicture, windowOf } = require('../testing/show-where');
+const { pictureWith } = require('../testing/screen-fakes');
 
 const MARKED = 'It is marked in the window of "Firefox". The mark goes after 30 seconds.';
 const NOT_NOW = 'It cannot be done now: the plan is not as it was.';
@@ -355,8 +356,8 @@ test('what tells that it is a terminal is looked at before its picture is taken'
 
 test('in an empty field the whole window has to be as it was, and a cursor that blinks there is waited for', async () => {
   // Every part of it looks like any other, but for the top of the page.
-  const page = (/** @type {string} */ top, cursor = '') => ({ size: { width: 1600, height: 1200 }, encode: (/** @type {{ x: number, y: number, width: number, height: number }} */ { x, y, width, height }) =>
-    Buffer.from([`${width}x${height}`, y === 0 && height > 1000 ? top : '', x <= 800 && x + width > 800 && y <= 600 && y + height > 600 ? cursor : ''].join('|')) });
+  const page = (/** @type {string} */ top, cursor = '') => pictureWith({ width: 1600, height: 1200 }, ({ x, y, width, height }) =>
+    Buffer.from([`${width}x${height}`, y === 0 && height > 1000 ? top : '', x <= 800 && x + width > 800 && y <= 600 && y + height > 600 ? cursor : ''].join('|')));
   const world = guiding({ answers: [FOUND, CHECKED, FOUND, CHECKED] });
   world.approve();
   const { screen } = world.screen;

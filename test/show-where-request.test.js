@@ -6,6 +6,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 const { step } = require('../testing/reasoning');
+const { pictureWith } = require('../testing/screen-fakes');
 
 const { readWhere, WHERE_SCHEMA, WHERE_SYSTEM, whereMessage } = require(srcPaths.file('src/main/show-where/where-request'));
 const { findPlace } = require(srcPaths.file('src/main/show-where/find-place'));
@@ -39,7 +40,7 @@ test('an answer is a place on the screen, or none; what cannot be used says why'
 test('the second question is about the part around a place, as large as in the picture that was sent, also at an edge', async () => {
   const area = { x: 100, y: 50, width: 1000, height: 700 };
   const encoded = [];
-  const shot = { area, place: area, part: { x: 0, y: 0, width: 2880, height: 2016 }, picture: { size: { width: 2880, height: 2016 }, encode: (part, size) => { encoded.push([part, size]); return Buffer.from('p'); } } };
+  const shot = { area, place: area, part: { x: 0, y: 0, width: 2880, height: 2016 }, picture: pictureWith({ width: 2880, height: 2016 }, (part, size) => { encoded.push([part, size]); return Buffer.from('p'); }) };
   const asking = { who: { provider: 'local', model: 'm', effort: '' }, signal: new AbortController().signal, sent: () => {} };
   const find = async (x, y) => {
     encoded.length = 0;

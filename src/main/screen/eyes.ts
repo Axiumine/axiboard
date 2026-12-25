@@ -34,6 +34,8 @@ export interface Picture {
   readonly size: Size;
   /** A PNG, or a JPEG where that would be too heavy, of a part of it at another size. */
   encode(part: Area, size: Size): Buffer;
+  /** Just what is in a part of it, to be compared with another one: a whole window is encoded forty times as slowly. */
+  pixels(part: Area): Buffer;
 }
 
 /** What is on one display, without Axiboard's windows. */

@@ -6,7 +6,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
-const { windowOf } = require('../testing/screen-fakes');
+const { pictureWith, windowOf } = require('../testing/screen-fakes');
 
 const { placeAsShown } = require(srcPaths.file('src/main/screen-control/same-place'));
 
@@ -14,7 +14,7 @@ const PART = { x: 0, y: 0, width: 800, height: 600 };
 const AT = { x: 500, y: 350 };
 
 /** A window whose picture is what `shows` says of each part. */
-const shotOf = (shows, window = windowOf()) => ({ window, place: window.area, part: PART, picture: { size: { width: 800, height: 600 }, encode: part => Buffer.from(shows(part)) } });
+const shotOf = (shows, window = windowOf()) => ({ window, place: window.area, part: PART, picture: pictureWith({ width: 800, height: 600 }, part => Buffer.from(shows(part))) });
 const text = ({ x, y }) => `${x},${y}`;
 const isAll = ({ width }) => width === PART.width;
 

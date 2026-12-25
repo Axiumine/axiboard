@@ -28,6 +28,10 @@ export class ImagePicture implements Picture {
     const png = image.toPNG();
     return png.length > MAX_IMAGE_BYTES ? image.toJPEG(JPEG_QUALITY) : png;
   }
+
+  pixels(part: Area): Buffer {
+    return this.image.crop(part).toBitmap();
+  }
 }
 
 /** A window over a picture, in its pixels. */

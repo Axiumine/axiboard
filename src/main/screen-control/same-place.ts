@@ -74,7 +74,7 @@ function saysNothing({ picture }: Shot, { part }: Part): boolean {
   const size = { width: Math.max(1, Math.floor(part.width / PIECES)), height: Math.max(1, Math.floor(part.height / PIECES)) };
   const pieces = Array.from({ length: PIECES * PIECES }, (_, index) => {
     const [across, down] = [index % PIECES, Math.floor(index / PIECES)];
-    return picture.encode({ x: part.x + across * size.width, y: part.y + down * size.height, ...size }, size).toString('latin1');
+    return picture.pixels({ x: part.x + across * size.width, y: part.y + down * size.height, ...size }).toString('latin1');
   });
   return new Set(pieces).size < DIFFERENT;
 }
@@ -82,13 +82,11 @@ function saysNothing({ picture }: Shot, { part }: Part): boolean {
 function isAlike(before: Shot, now: Shot, parts: readonly Part[]): boolean {
   const { size } = before.picture;
   const isSame = before.window !== null && now.window !== null && isSameWindow(now.window, before.window) && size.width === now.picture.size.width && size.height === now.picture.size.height;
-  return isSame && parts.every(({ part }) => before.picture.encode(part, part).equals(now.picture.encode(part, part)));
+  return isSame && parts.every(({ part }) => before.picture.pixels(part).equals(now.picture.pixels(part)));
 }
 
 /** Whether the window is where it was, and looks as it did around these places. */
-export const isStillAt = (before: Shot, now: Shot, places: readonly Point[]): boolean => isAlike(before, now, places.map(at => partOnScreen(before, at, AROUND)));
-
-export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isStillAt(before, now, placesOf(act));
+export const isStill = (before: Shot, now: Shot, act: HandAct): boolean => isAlike(before, now, placesOf(act).map(at => partOnScreen(before, at, AROUND)));
 
 /** What the user is shown, and all of the window where a part of that looks like any other place. */
 const telling = (shown: Shot, parts: Part[]): Part[] => (parts.some(part => saysNothing(shown, part)) ? [...parts, { part: shown.part, at: null }] : parts);

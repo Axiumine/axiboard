@@ -77,6 +77,14 @@ test('a picture of a window is of that one, in all its pixels', async () => {
   assert.deepEqual(thumbnail.done, [['crop', { x: 1, y: 2, width: 30, height: 40 }], ['resize', { width: 15, height: 20, quality: 'best' }]]);
 });
 
+test('to be compared, a part of a picture is just its pixels: nothing is resized or encoded', async () => {
+  const thumbnail = fakeImage({ width: 800, height: 600 });
+  const { eyes } = world({ sources: [{ id: 'window:7:0', thumbnail }] });
+  const picture = await eyes.lookAt((await eyes.windows())[0]);
+  assert.equal(picture.pixels({ x: 1, y: 2, width: 30, height: 40 }), thumbnail.toBitmap());
+  assert.deepEqual(thumbnail.done, [['crop', { x: 1, y: 2, width: 30, height: 40 }]]);
+});
+
 test('an image too heavy as a PNG is a JPEG', async () => {
   const heavy = fakeImage({ width: 800, height: 600 }, undefined, MAX_IMAGE_BYTES + 1);
   const { eyes } = world({ sources: [{ id: 'window:7:0', thumbnail: heavy }] });

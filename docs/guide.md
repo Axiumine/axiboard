@@ -804,7 +804,7 @@ A question too many is the price of it. A draft or a message that begins with `/
 
 **The question** is a card as those of the sessions, in the [voice's window](#the-voices-window), for 60 seconds: it says who asks, how long is left and whether you can say your answer. A spoken yes counts when it began at least a second after the whole question was in sight, as **Allow** does, so a yes to something else starts nothing. It is in sight in a window that has the keyboard, or that stays above the others, and not scrolled away or behind another app. A yes said then counts for nothing: the question comes forward, and you say it again. No question of the voice reaches a phone, and an answer to it from one is refused.
 
-**What you can say** is a closed list in Italian and in English, read without a model: yes, no, do it, guide me, done, try again, pause, resume, stop, cancel, take a step out, explain better, undo the last thing, and which one of a list. It counts only when it is all you said: "stop" is a stop, "stop yesterday's test" is a request. "Ok" alone is not a yes. With nothing open, a yes does nothing. With a question and a plan both open, a yes or a no is for neither: you click the one you mean.
+**What you can say** is a closed list in Italian and in English, read without a model: yes, no, do it, guide me, done, show me where, try again, pause, resume, stop, cancel, take a step out, explain better, undo the last thing, and which one of a list. It counts only when it is all you said: "stop" is a stop, "stop yesterday's test" is a request. "Ok" alone is not a yes. With nothing open, a yes does nothing. With a question and a plan both open, a yes or a no is for neither: you click the one you mean.
 
 **A plan** is approved as one exact text: the goal, the steps with the apps they use and the sessions they start, the risks, what it touches, the other ways and the questions. Any change makes a new revision that nobody approved. Taking a step out stops the one that is being done; the plan is not written again under a step that is being done, unless you pause it first. The steps are done in order, out of the copy you approved, and a step uses only the apps written in it. A plan that waits for half an hour is over. Plans are kept in memory only.
 
@@ -854,7 +854,7 @@ You see the same log: the menu of a session that changed something has **Changes
 
 ### Looking at your screen
 
-When you ask a session "what is this window telling me?", it can look, and point at the answer on the screen itself. This is off until you turn it on: Settings › Features › Screen › **Let sessions look at the screen**. Only the computer has that switch: a paired phone neither shows nor changes it.
+When you ask a session "what is this window telling me?", it can look, and point at the answer on the screen itself. This is off until you turn it on: Settings › Features › Screen › **Let sessions look at the screen**. Only the computer has that switch: a paired phone neither shows nor changes it. [Show me where](#show-me-where), in a plan of the voice, needs it too.
 
 `look_at_screen` gives the session an image of the window in front, of the window of a program it names, or, with `wholeScreen`, of the display you are at. `annotate_screen` draws on what such an image showed: up to 8 marks (a circle, a box, an arrow, a pointer, a numbered step, a label), 4 of them with a few words.
 
@@ -1165,7 +1165,7 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 **Who thinks** is the one you chose for Reasoning in [Who does the work](#who-does-the-work). The board always says who it was and with which model.
 
 - **The local model** runs on this computer. It is good for simple tasks: read each step. Beside its plan there is a button for each CLI that is on, to have the task thought through again by it.
-- **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a recording, and no file but the one below. A step that uses the screen sends [more, and asks for it](#axiboard-at-the-mouse-and-the-keyboard). They run with your own login, in an empty folder. The board says how many texts left this computer, and shows each to the letter.
+- **Claude Code, Codex or OpenCode** get the task in your words, the names of your projects and, when you ask for a change or an explanation, the plan: never a recording, and no file but the one below. A step that uses the screen sends [more, and asks for it](#axiboard-at-the-mouse-and-the-keyboard), and so does [Show me where](#show-me-where). They run with your own login, in an empty folder. The board says how many texts left this computer, and shows each to the letter.
 
 **Your yes.** The first time for each CLI, you are asked before anything leaves this computer, and only on this computer. A yes is for that CLI, with any model and any account of it; with OpenCode the company that gets the task is the one of the model, whichever you choose. **Settings › Agents › Who does the work** lists the CLIs you said yes to: **Stop allowing** takes the yes back, ends what that CLI is thinking of, and the next time you are asked again.
 
@@ -1181,6 +1181,7 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 |---|---|
 | "Do it", "fallo tu", or a yes when no step uses the screen | Axiboard starts the sessions, step by step. A step with none is yours: say "done" when it is. Said, it counts for the step that was in front of you as you spoke, and never for one that failed |
 | "Guide me", "guidami" | Every step is yours, one at a time |
+| "Show me where", "fammi vedere dove" | In a plan with "Guide me", Axiboard looks once at the window of the step you are at and [marks the place on it](#show-me-where) |
 | "Take out step 2", "togli il passo 2" | The rest of the plan is to be approved again |
 | "Explain step 2", "spiega meglio il passo 2" | More words, in a part of their own where nothing can be pressed |
 | "Change step 2…", "aggiungi un passo…", or an answer to what it asks | The whole plan is written again and is to be approved again, with what is new marked and what went listed |
@@ -1194,6 +1195,18 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 **A step that uses the screen** says which app. Axiboard does it with the mouse and the keyboard once you turn that on: see [Axiboard at the mouse and the keyboard](#axiboard-at-the-mouse-and-the-keyboard). Otherwise it is yours, and the board says why before you approve. For some apps it always is, such as a password manager or a terminal.
 
 A step fails when one of its sessions does not start, or is closed before it has finished: it says why. **Try again** starts only what did not start or was closed, and **Done**, with a click, goes on when the work is done after all.
+
+### Show me where
+
+In a plan you approved with **Guide me**, the step you are at can be pointed at on the window itself, when it names an app. Press **Show me where** in the step, or say "show me where" or "fammi vedere dove". It needs the switch that lets sessions [look at the screen](#looking-at-your-screen), and not the one for the mouse and the keyboard: it only points, and presses nothing. The step is still yours: say "done" when it is.
+
+**Your click is a yes to one look**, at the window of that app and at nothing else. Beside the button you read who gets the picture. With the local model it stays on this computer. With Claude Code it goes to its model, with all that the window shows, and the step then says how many pictures went: a second one goes only when the first answer cannot be used. Codex and OpenCode can read a picture only from a file, so with them there is no button. On a Mac you may be asked to [unlock Axiboard Screen](#on-a-mac-axiboard-screen) first.
+
+**What you see** is a ring around the place, with the number of the step beside it, for 30 seconds. There are never words of the model in it, or on the board: they may come from the page that was looked at. The rules of [the drawings](#looking-at-your-screen) hold here too: your clicks go through, nothing is drawn over Axiboard, and **Ctrl+Shift+Backspace** (**⌃⇧⌫** on a Mac) ends a look and takes the mark away. It also goes when the screen locks, when the step is done, when the plan stops or pauses, and when another window comes over the place.
+
+**When nothing is drawn**, the step says why: the place is not in what the window shows, or the window moved, changed there or was covered while it was looked at. Axiboard takes a second picture right before it draws, to know that; this one never leaves the computer. The local model is asked twice: where the place is, and then, of the part of the picture around it alone, whether that is what the step names. What it does not recognise there is not marked, so now and then it says no to a place that was right: ask again, or do the step without it. Whoever looks can still be wrong: read what is there before you press it.
+
+It is not there for a password manager, a terminal and the other apps Axiboard never uses, with Wayland, and on a paired phone. Said, it counts for the step that was in front of you as you spoke. It takes a click when the step names more than one app, or after a text of others came into the conversation.
 
 ### Axiboard at the mouse and the keyboard
 

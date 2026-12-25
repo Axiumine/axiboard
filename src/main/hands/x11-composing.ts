@@ -58,6 +58,7 @@ const takesWithIbus = async (ask: Desktop['ask']): Promise<boolean> => !(await a
 
 async function takesWithFcitx(ask: Desktop['ask'], program: string): Promise<boolean> {
   const { text } = await ask(program, []);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored at the start and repeats nothing: its time does not grow with the text
   return !FCITX_IS_OFF.includes(text.trim()) && !FCITX_KEYBOARD.test((await ask(program, ['-n'])).text);
 }
 

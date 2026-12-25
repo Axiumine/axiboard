@@ -798,7 +798,8 @@ A level only goes up, also for a question that is already open, and the model is
 - it does not name the action, or the project, session, CLI or model that the model gives;
 - the model gives no name, and the sentence has a word that may be one: "a note in Bosco" never lands in the project in front of you;
 - what is to be written is not, to the letter and with its signs, a stretch of what you said. After a text of others came into the conversation, a note or a draft is always asked about, and nothing else is done at once right after one;
-- three empty sessions were opened in the last ten minutes.
+- three empty sessions were opened in the last ten minutes;
+- it came after "Axiboard" alone, with [Always listening](#always-listening) on, and it is a note, a draft, or a second empty session in five minutes.
 
 A question too many is the price of it. A draft or a message that begins with `/`, `!`, `#`, `@` or `$` is refused, as a CLI may take it for a command: type it in the session. So is a message to a session that works or waits for you, and to one whose terminal is not seen to have an empty prompt (`hides-prompt.ts`): a text is there already, also one the CLI brought back, a menu is in its place, or the screen could not be read. The grey text a CLI suggests is not a draft. OpenCode gets a message through its service, so what its terminal shows does not count.
 
@@ -1179,7 +1180,7 @@ The model runs in [Ollama](https://ollama.com/download), which you install yours
 
 | Say, or click | What happens |
 |---|---|
-| "Do it", "fallo tu", or a yes when no step uses the screen | Axiboard starts the sessions, step by step. A step with none is yours: say "done" when it is. Said, it counts for the step that was in front of you as you spoke, and never for one that failed |
+| "Do it", "fallo tu", or a yes when no step uses the screen | Axiboard starts the sessions, step by step. A step with none is yours: say "done" when it is. Said, it counts for the step that was in front of you as you spoke, and never for one that failed. Said after "Axiboard" alone, it counts only [when nothing of Axiboard's begins after it](#always-listening) |
 | "Guide me", "guidami" | Every step is yours, one at a time |
 | "Show me where", "fammi vedere dove" | In a plan with "Guide me", Axiboard looks once at the window of the step you are at and [marks the place on it](#show-me-where) |
 | "Take out step 2", "togli il passo 2" | The rest of the plan is to be approved again |
@@ -1286,9 +1287,19 @@ Off until you turn it on in Settings › Voice. The microphone then stays open w
 
 - "yes", "do it", "guide me" and "resume";
 - "try again", "show me where" and "undo the last thing";
-- a choice from a list, unless all it does is open something that is there already.
+- a choice from a list, unless all it does is open something that is there already;
+- "done", when the step after is one that Axiboard does;
+- anything that changes the plan on the board or has it thought through again. A new one can be asked for while the board is empty.
 
-Said after "Axiboard" they do nothing, and the voice's window tells you which keys to press. "No", "stop", "pause", "cancel" and "done" count in any way they are said: what stops must be easy. So does a command that asks you nothing, such as to open a page or an empty session.
+Said after "Axiboard" they do nothing, and the voice's window tells you which keys to press, or that only a click counts.
+
+These count in any way they are said:
+
+- "no", "stop", "pause" and "cancel", as what stops must be easy;
+- what only reads, finds, opens a page or watches a session;
+- an empty session, but one every five minutes: for another, and for a note or a draft in a session, you are asked first.
+
+**With the microphone open, whoever speaks is heard.** When you press the keys, the microphone listens for some seconds, until you stop speaking, and Axiboard cannot tell your voice from another: a "yes" that somebody else or a video says in that time counts as yours. Press them when it is quiet around you, or click.
 
 ### What is kept
 

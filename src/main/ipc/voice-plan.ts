@@ -8,6 +8,7 @@ import type { AllowedThinker, VoicePlanAct } from '../../common/ipc/voice-plan-a
 import type { Exact, PlanProposals } from '../manage/plan-proposals';
 import type { Board } from '../reasoning/board';
 import type { PlanActs } from '../reasoning/plan-acts';
+import type { ShowWhere } from '../show-where/show-where';
 import { isAppPage } from './app-page';
 import type { PageEvent } from './app-page';
 import type { IpcMainLike } from './handler-types';
@@ -26,6 +27,7 @@ export interface VoicePlanCalls {
   board: Pick<Board, 'view'>;
   acts: PlanActs;
   plans: Pick<PlanProposals, 'inSight'>;
+  where: Pick<ShowWhere, 'inSight'>;
   thinkers: Thinkers;
   isPageInFront: (page: WebContents) => boolean;
 }
@@ -67,10 +69,15 @@ export function actIn(value: unknown): VoicePlanAct | null {
   return act === 'open-session' ? { act, sessionId: text } : { act: 'change', wanted: text };
 }
 
-export function registerVoicePlan(ipcMain: Pick<IpcMainLike, 'handle'>, { board, acts, plans, thinkers, isPageInFront }: VoicePlanCalls): void {
+export function registerVoicePlan(ipcMain: Pick<IpcMainLike, 'handle'>, { board, acts, plans, where, thinkers, isPageInFront }: VoicePlanCalls): void {
   ipcMain.handle('get-voice-board', (event: PageEvent | null) => (isAppPage(event) ? board.view() : null));
   ipcMain.handle('voice-plan-in-sight', (event: CallOfPage | null, exact: unknown, isInSight: unknown) => {
-    if (event && isAppPage(event)) plans.inSight(exactIn(exact), event.sender.id, isInSight === true && isPageInFront(event.sender));
+    if (!event || !isAppPage(event)) return;
+    const shows = isInSight === true && isPageInFront(event.sender);
+    const { where: of } = fieldsOf(exact);
+    const { stepId, goesTo } = fieldsOf(of);
+    if (of === undefined) plans.inSight(exactIn(exact), event.sender.id, shows);
+    else where.inSight({ plan: exactIn(exact), stepId: textIn(stepId), goesTo: textIn(goesTo) }, event.sender.id, shows);
   });
   ipcMain.handle('approve-voice-plan', (event: PageEvent | null, exact: unknown, mode: unknown) =>
     (isAppPage(event) && (mode === 'do-it' || mode === 'guide') ? acts.approve(exactIn(exact), mode) : NOT_DONE));

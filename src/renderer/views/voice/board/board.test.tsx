@@ -165,7 +165,7 @@ test('at work: what each session does, with a way to open it, and what is left t
 });
 
 test('"Show me where" is a click on an app of the step to do now, with who gets the picture before it', async () => {
-  const where = { apps: ['Notes'], goesTo: null, whyNot: '', looking: null, note: '' };
+  const where = { apps: ['Notes'], goesTo: null, whyNot: '', looking: null, waits: '', note: '' };
   const guided = (more: Partial<NonNullable<VoicePlanStep['where']>>) => board({ plan: plan({ state: 'approved', mode: 'guide', steps: [step(1, { isYours: true, where: { ...where, ...more } }), step(2)] }) });
   await show(guided({}));
   expect(texts('.voice-step-note')).toEqual(['One picture of its window is looked at by the local model, and stays on this computer. It only marks the place, and presses nothing.', '']);

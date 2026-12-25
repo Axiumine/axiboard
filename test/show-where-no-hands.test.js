@@ -24,7 +24,7 @@ const ONLY_READ = new Set(['src/main/hands/never.ts', 'src/main/hands/never-apps
 const leadsToHands = files => files.filter(file => ACTS.test(file) && !ONLY_READ.has(file));
 
 test('nothing that "show me where" loads leads to the mouse or the keyboard', async () => {
-  for (const file of ['show-where', 'find-place', 'check-request', 'place-marks', 'question', 'where-request']) {
+  for (const file of ['show-where', 'in-front', 'find-place', 'check-request', 'place-marks', 'question', 'where-request']) {
     const loaded = await loadedBy(`src/main/show-where/${file}.ts`);
     assert.ok(loaded.includes(`src/main/show-where/${file}.ts`));
     assert.deepEqual(leadsToHands(loaded), []);

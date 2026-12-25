@@ -235,7 +235,7 @@ class ScreenAccess {
 export interface ScreenOfApp {
   /** Whether this session, by the id it has now, may see something of the screen, or asks the user to: no phone writes in it meanwhile. */
   isOpenTo: (sessionId: string) => boolean;
-  looks: Pick<Looks, 'shoot' | 'drawOn'>;
+  looks: Pick<Looks, 'unlock' | 'findInFront' | 'shoot' | 'firstBare' | 'drawOn'>;
   /** What the system lets the app see. */
   sees: Eyes['sees'];
   /** Null where nothing can move the mouse. `touched`: somebody else is at the mouse or the keyboard. */

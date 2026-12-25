@@ -34,8 +34,10 @@ export interface VoicePlanWhere {
   goesTo: string | null;
   /** Why it cannot be done now; '' when it can. */
   whyNot: string;
-  /** The app that is being looked at. */
+  /** The app that is being looked at, or waited for. */
   looking: string | null;
+  /** What the user has to do for the look to go on; '' for nothing. */
+  waits: string;
   /** What came of the last look. */
   note: string;
 }
@@ -104,8 +106,11 @@ export type VoicePlanAct =
 export interface VoicePlanApi {
   getVoiceBoard(): Promise<VoiceBoard | null>;
   onVoiceBoardChanged: (callback: (board: VoiceBoard | null) => void) => () => void;
-  /** A page says that all of this text of the plan can be read in it, or no longer: only then does a yes count. */
-  voicePlanInSight(exact: Pick<VoicePlan, 'id' | 'revision' | 'hash'>, isInSight: boolean): Promise<void>;
+  /**
+   * A page says that all of this text of the plan can be read in it, or no longer: only then does a yes count. With `where`, that
+   * is only who gets the picture of one step, as it is written there: only then may "show me where" be said.
+   */
+  voicePlanInSight(exact: Pick<VoicePlan, 'id' | 'revision' | 'hash'> & { where?: { stepId: string; goesTo: string } }, isInSight: boolean): Promise<void>;
   /** The user's yes to the text they see, and who does it. The answer says why it did not count, or ''. */
   approveVoicePlan(exact: Pick<VoicePlan, 'id' | 'revision' | 'hash'>, mode: VoicePlanMode): Promise<string>;
   /** Anything else the user does with it. The answer says why it was not done, or ''. */

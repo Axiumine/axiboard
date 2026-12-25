@@ -53,6 +53,8 @@ function guiding({ steps = [step({ text: 'Save the page', apps: ['Firefox'] }), 
     unlocked: /** @type {Parameters<Deps['allow']>[0][]} */ ([]),
     /** What happens as somebody thinks. */
     onThink: /** @type {() => unknown} */ (() => {}),
+    /** What happens each time it waits a moment, and how long it has waited in all. */
+    onSleep: /** @type {() => unknown} */ (() => {}), slept: 0,
     /** What the user answers where the system asks too. */
     say: /** @type {Deps['allow']} */ (() => Promise.resolve()),
   };
@@ -65,6 +67,7 @@ function guiding({ steps = [step({ text: 'Save the page', apps: ['Firefox'] }), 
     allow: (asked, signal) => { world.unlocked.push(asked); return world.say(asked, signal); },
     thinker: { ask: async (question, asking) => { world.asked.push([question, asking]); asking.sent(question.user); await world.onThink(); return answers.shift() ?? NOT_THERE; } },
     record: ({ place }, { app, outcome }) => { world.recorded.push([place, app, outcome]); },
+    clock: { now: () => Date.now() + world.slept, sleep: async (ms, signal) => { world.slept += ms; await world.onSleep(); signal.throwIfAborted(); } },
     changed: () => { world.told += 1; }, log: { error: (...args) => { world.errors.push(args); } },
   });
   if (sees) where.seeWith({ sees, looks: screen.looks, looking: () => { world.keys.push(where.isLooking); } });
@@ -79,9 +82,11 @@ function guiding({ steps = [step({ text: 'Save the page', apps: ['Firefox'] }), 
   const click = (/** @type {Partial<Parameters<typeof where.show>[0]>} */ more = {}) => where.show({ plan: plan(), stepId: 'step-1', app: 'Firefox', goesTo: shown()?.goesTo ?? null, ...more });
   /** The same, until it is over. */
   const look = async (/** @type {Parameters<typeof click>[0]} */ more = {}) => { const why = click(more); await over(); return why || shown()?.note; };
-  const over = async () => { for (let turn = 0; turn < 50 && where.isLooking; turn += 1) await settled(); };
+  const over = async () => { for (let turn = 0; turn < 300 && where.isLooking; turn += 1) await settled(); };
+  /** The page shows who gets the picture of the first step, for so long until now. */
+  const read = (/** @type {number} */ ms, goesTo = 'Claude Code', page = 1) => { const seen = { plan: plan(), stepId: 'step-1', goesTo }; where.inSight(seen, page, true); world.slept += ms; where.inSight(seen, page, true); };
   const done = () => work.stepDone(plan(), plan().content.steps.find((_, at) => plan().steps[at]?.state !== 'done')?.id ?? '');
-  return Object.assign(world, { screen, plans, work, where, plan, approve, shown, click, look, over, done });
+  return Object.assign(world, { screen, plans, work, where, plan, approve, shown, click, look, over, read, done });
 }
 
 module.exports = { CHECKED, CLAUDE, FOUND, LOCAL, NOT_THERE, WRONG, guiding, otherPicture, windowOf };

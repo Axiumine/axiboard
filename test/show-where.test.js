@@ -16,7 +16,7 @@ const area = (x, y, width, height) => ({ x, y, width, height });
 test('a click looks once at the window of the app and marks the place with the number of the step', async () => {
   const world = guiding();
   world.approve();
-  assert.deepEqual(world.shown(), { apps: ['Firefox'], goesTo: null, whyNot: '', looking: null, note: '' });
+  assert.deepEqual(world.shown(), { apps: ['Firefox'], goesTo: null, whyNot: '', looking: null, waits: '', note: '' });
   assert.equal(world.click(), '');
   assert.equal(world.shown().looking, 'Firefox');
   await world.over();
@@ -70,9 +70,10 @@ test('nothing is drawn when the window moved, changed there, closed, or has anot
   const cases = [
     [({ screen }) => { screen.windows = [windowOf({ area: area(120, 50, 800, 600) })]; }, /changed while it was looked at/],
     [({ screen }) => { screen.picture = otherPicture(); }, /changed while it was looked at/],
-    [({ screen }) => { screen.windows = []; }, /^No window of "Firefox" is on the screen: open it first\.$/],
-    [({ screen }) => { screen.windows = [windowOf({ id: '9', app: 'Notes', area: area(400, 300, 200, 200) }), windowOf()]; }, /^Another window is over that place/],
-    [({ screen }) => { screen.windows = [windowOf({ id: '1', app: 'Axiboard', isOurs: true, area: area(400, 300, 200, 200) }), windowOf()]; }, /^A window of Axiboard is over that place/],
+    [({ screen }) => { screen.windows = [windowOf({ title: 'Another page' })]; }, /changed while it was looked at/],
+    [({ screen }) => { screen.windows = []; }, /^The window of "Firefox" did not come to the front in 20 seconds, so nothing was drawn\. Ask again\.$/],
+    [({ screen }) => { screen.windows = [windowOf({ id: '9', app: 'Notes', area: area(400, 300, 200, 200) }), windowOf({ isActive: true })]; }, /^Another window is over that place/],
+    [({ screen }) => { screen.windows = [windowOf({ id: '1', app: 'Axiboard', isOurs: true, area: area(400, 300, 200, 200) }), windowOf({ isActive: true })]; }, /^A window of Axiboard stayed over "Firefox", so nothing was drawn\. Move it aside, then ask again\.$/],
     [({ state }) => { state.isAsking = true; }, /^A question of Axiboard waits for you/],
     [({ state }) => { state.covers = []; }, /^Too little of the window is on the screen/],
     [({ state }) => { state.locked = true; }, /^The screen is locked/],
@@ -141,7 +142,7 @@ test('what ends a look ends it at once, whoever thinks: the step is done, a stop
   const cases = [
     [world => { world.done(); }, undefined],
     [world => { world.where.stop(); }, 'It was stopped, and nothing was drawn. 1 picture of the window went to Claude Code.'],
-    [world => { world.where.disallowed('codex'); world.where.disallowed('claude'); }, 'You took back the yes to Claude Code, so nothing was drawn. 1 picture of the window went to Claude Code.'],
+    [world => { world.where.disallowed('codex'); world.where.disallowed('claude'); }, 'You no longer allow Claude Code, so nothing was drawn. “Show me where” asks you for a new yes. 1 picture of the window went to Claude Code.'],
   ];
   for (const [end, note] of cases) {
     const world = guiding({ who: CLAUDE });
@@ -167,7 +168,7 @@ test('a drawing that comes as the look ends is taken away', async () => {
   world.approve();
   const { looks } = world.screen;
   let taken = 0;
-  world.where.seeWith({ sees: 'windows', looking: () => {}, looks: { shoot: (...args) => looks.shoot(...args), drawOn: async () => { world.where.stop(); return () => { taken += 1; }; } } });
+  world.where.seeWith({ sees: 'windows', looking: () => {}, looks: { shoot: (...args) => looks.shoot(...args), unlock: async () => {}, findInFront: (...args) => looks.findInFront(...args), firstBare: async () => 0, drawOn: async () => { world.where.stop(); return () => { taken += 1; }; } } });
   await world.look();
   assert.deepEqual([taken, world.recorded], [1, [[1, 'Firefox', 'stopped']]]);
 });
@@ -256,7 +257,7 @@ test('eyes that ask for something else than the app, or say of no window, are re
     [async () => { throw new TypeError('no'); }, /^Something went wrong, and nothing was drawn\.$/, 1],
   ]) {
     const world = guiding();
-    world.where.seeWith({ sees: 'windows', looking: () => {}, looks: { shoot, drawOn: async () => () => {} } });
+    world.where.seeWith({ sees: 'windows', looking: () => {}, looks: { shoot, unlock: async () => {}, findInFront: async () => ({ window: windowOf(), why: null }), firstBare: async () => 0, drawOn: async () => () => {} } });
     world.approve();
     assert.match(await world.look(), why);
     assert.equal(world.errors.length, errors);
@@ -285,4 +286,146 @@ test('said, it is for the step that was in front, for its only app, and takes a 
   marked.approve();
   assert.deepEqual([marked.plan().answers, marked.where.showByVoice(Date.now() + 1500).did], ['click', 'looking']);
   await marked.over();
+});
+
+test('nothing is looked at until the window is in front, and the step says what to do meanwhile', async () => {
+  const world = guiding();
+  world.approve();
+  const { screen, state } = world.screen;
+  const own = windowOf({ id: '1', app: 'Axiboard', isOurs: true });
+  screen.windows = [own, windowOf()];
+  state.front = own.area;
+  const said = [];
+  world.onSleep = () => {
+    said.push(world.shown().waits);
+    assert.deepEqual([world.screen.looked, world.asked, world.shown().looking], [[], [], 'Firefox']);
+    if (said.length === 2) { state.front = null; screen.windows = [own, windowOf({ isActive: true })]; }
+    if (said.length === 4) screen.windows = [windowOf(), own];
+  };
+  assert.equal(await world.look(), MARKED);
+  const [bring, move] = ['Bring "Firefox" to the front: Axiboard looks as soon as it is there.', 'A window of Axiboard is over "Firefox". Move it aside: Axiboard looks as soon as it is.'];
+  assert.deepEqual(said, [bring, bring, move, move]);
+  assert.equal(world.shown().waits, '');
+});
+
+test('one that does not come in 20 seconds is not looked at, and a stop ends the wait', async () => {
+  const world = guiding();
+  world.approve();
+  world.screen.screen.windows = [windowOf({ id: '8', app: 'Mail' }), windowOf()];
+  assert.equal(await world.look(), 'The window of "Firefox" did not come to the front in 20 seconds, so nothing was looked at. Ask again.');
+  assert.ok(world.slept >= 20_000 && world.slept < 20_500);
+  assert.deepEqual([world.screen.looked, world.asked, world.recorded], [[], [], [[1, 'Firefox', 'failed']]]);
+  world.onSleep = () => { world.where.stop(); };
+  assert.equal(await world.look(), 'It was stopped, and nothing was drawn.');
+  assert.deepEqual(world.errors, []);
+});
+
+test('a window that went behind as its picture was taken is waited for again, and that picture goes to nobody', async () => {
+  const world = guiding();
+  world.approve();
+  const { screen, eyes, looked } = world.screen;
+  const { lookAt } = eyes;
+  eyes.lookAt = (window) => {
+    if (!looked.length) screen.windows = [windowOf({ id: '8', app: 'Mail' }), windowOf()];
+    return lookAt(window);
+  };
+  world.onSleep = () => { assert.equal(world.asked.length, 0); screen.windows = [windowOf()]; };
+  assert.equal(await world.look(), MARKED);
+  assert.equal(looked.length, 3);
+});
+
+test('once the place is found the window has to be in front again to be marked, and the step says so', async () => {
+  const world = guiding();
+  world.approve();
+  const { screen } = world.screen;
+  const said = [];
+  world.onThink = () => { screen.windows = [windowOf({ id: '8', app: 'Mail' }), windowOf()]; };
+  world.onSleep = () => { said.push(world.shown().waits); screen.windows = [windowOf()]; };
+  assert.equal(await world.look(), MARKED);
+  assert.deepEqual(said, ['The place is found. Bring "Firefox" to the front, and Axiboard marks it.']);
+});
+
+test('what tells that it is a terminal is looked at before its picture is taken', async () => {
+  const world = guiding();
+  world.screen.screen.windows = [windowOf({ kind: 'ConsoleWindowClass' })];
+  world.approve();
+  assert.match(await world.look(), /^Axiboard never looks at "Firefox": It can run commands\.$/);
+  assert.deepEqual(world.screen.looked, []);
+});
+
+test('in an empty field the whole window has to be as it was, and a cursor that blinks there is waited for', async () => {
+  // Every part of it looks like any other, but for the top of the page.
+  const page = (/** @type {string} */ top, cursor = '') => ({ size: { width: 1600, height: 1200 }, encode: (/** @type {{ x: number, y: number, width: number, height: number }} */ { x, y, width, height }) =>
+    Buffer.from([`${width}x${height}`, y === 0 && height > 1000 ? top : '', x <= 800 && x + width > 800 && y <= 600 && y + height > 600 ? cursor : ''].join('|')) });
+  const world = guiding({ answers: [FOUND, CHECKED, FOUND, CHECKED] });
+  world.approve();
+  const { screen } = world.screen;
+  screen.picture = page('Sign in');
+  world.onThink = () => { screen.picture = page('Another page'); };
+  assert.match(await world.look(), /changed while it was looked at/);
+  screen.picture = page('Sign in');
+  let blinks = 0;
+  world.onThink = () => { screen.picture = page('Sign in', 'I'); };
+  world.onSleep = () => { blinks += 1; if (blinks === 3) screen.picture = page('Sign in'); };
+  assert.equal(await world.look(), MARKED);
+  assert.equal(blinks, 3);
+});
+
+test('that it is marked is said for as long as the mark is there', async () => {
+  const world = guiding({ who: CLAUDE, answers: [FOUND, FOUND] });
+  world.approve();
+  assert.match(await world.look(), /^It is marked/);
+  const before = world.told;
+  world.screen.looks.clearMarks();
+  assert.deepEqual([world.shown().note, world.told], ['1 picture of the window went to Claude Code.', before + 1]);
+  await world.look();
+  // The plan that is paused takes it away, and brings no mark back.
+  world.plans.pause();
+  world.plans.resume();
+  assert.equal(world.shown().note, '1 picture of the window went to Claude Code.');
+});
+
+test('the number is on the window too, on the side where nothing is over it, and the place alone where none is', async () => {
+  const [x, y] = [100 + 500.5 * 800 / 1001, 50 + 500.5 * 600 / 1001];
+  const over = (/** @type {ReturnType<typeof area>[]} */ ...areas) => [...areas.map((of, index) => windowOf({ id: `${20 + index}`, app: 'Notes', area: of })), windowOf({ isActive: true })];
+  const numberWith = async (/** @type {ReturnType<typeof over>} */ windows) => {
+    const world = guiding();
+    world.screen.screen.windows = windows;
+    world.approve();
+    assert.equal(await world.look(), MARKED);
+    const [place, number] = drawings(world)[0].marks;
+    assert.deepEqual(place.at, { x, y });
+    return number?.at ?? null;
+  };
+  assert.deepEqual(await numberWith(over(area(x - 60, y - 60, 40, 40))), { x: x + 24, y: y - 24 });
+  assert.deepEqual(await numberWith(over(area(x - 60, y - 60, 120, 45))), { x: x - 24, y: y + 24 });
+  assert.equal(await numberWith(over(area(x - 60, y - 60, 120, 45), area(x - 60, y + 15, 120, 45))), null);
+});
+
+test('said, a picture that leaves the computer takes a click unless who gets it was read before', async () => {
+  const world = guiding({ who: CLAUDE, answers: [FOUND, FOUND, FOUND] });
+  world.approve();
+  const say = (/** @type {number} */ ago = 0) => world.where.showByVoice(Date.now() + world.slept - ago);
+  const CLICK = 'The picture goes to Claude Code. Read that in the step, then click “Show me where”.';
+  world.slept += 5000;
+  assert.deepEqual([say(), world.shown().note], [{ did: 'not-shown', whyNot: CLICK }, CLICK]);
+  world.read(500);
+  assert.equal(say().did, 'not-shown', 'it was not there for long enough');
+  world.read(1000);
+  assert.equal(say(1000).did, 'not-shown', 'it came while that was said');
+  assert.equal(say().did, 'looking');
+  await world.over();
+  assert.match(world.shown().note, /^It is marked/);
+  // The page shows another step, or another one who gets it, or nothing any more.
+  world.where.inSight({ plan: world.plan(), stepId: 'step-1', goesTo: 'Claude Code' }, 1, false);
+  assert.equal(say().did, 'not-shown');
+  world.read(2000, 'Codex');
+  assert.equal(say().did, 'not-shown');
+  world.where.inSight({ plan: world.plan(), stepId: 'step-2', goesTo: 'Claude Code' }, 1, true);
+  world.where.inSight({ plan: { ...world.plan(), hash: 'x' }, stepId: 'step-1', goesTo: 'Claude Code' }, 1, true);
+  world.slept += 1000;
+  assert.equal(say().did, 'not-shown');
+  world.isOn = false;
+  assert.match(say().whyNot, /^To be shown where/);
+  assert.deepEqual([world.screen.looked.length, world.asked.length], [2, 1]);
 });

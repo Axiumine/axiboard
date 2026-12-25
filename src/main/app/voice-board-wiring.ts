@@ -3,6 +3,7 @@
 // The board of the voice, put together with the app: who thinks a task through,
 // the plan it becomes and what carries it out (src/main/reasoning).
 
+import { setTimeout as sleep } from 'node:timers/promises';
 import type { WebContents } from 'electron';
 import type { Answers } from '../../common/ipc/confirmations-api';
 import { fieldsOf } from '../../common/unknown-values';
@@ -107,7 +108,7 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
   const where = new ShowWhere({
     guided: () => work.guided(), who: chosen, thinker, record, changed: () => { board.tell(); }, log,
     mayGoOut: (who, signal) => consent.mayGoOut({ ...who, label: providerLabel(who.provider) }, signal), allow: (asked, signal) => allowLook(confirmations(), asked, signal),
-    isOn: () => fieldsOf(getSettings()).agentsSeeScreen === true,
+    isOn: () => fieldsOf(getSettings()).agentsSeeScreen === true, clock: { now: () => Date.now(), sleep: (ms, signal) => sleep(ms, undefined, { signal }) },
   });
   const board = new Board({
     thinker, plans, answers, chosen, localModel, isCliEnabled,
@@ -131,6 +132,6 @@ export function createVoiceBoard(plans: PlanProposals, deps: VoiceBoardDeps): Vo
   return { board, work, where, acts: new PlanActs({ board, work, where, plans, openSession }), thinkers: { allowed: () => consent.allowed(), disallow }, thinker, chosen, forgetPictures: () => { void model.forgetPictures(); } };
 }
 
-export function registerVoiceBoard(ipcMain: Pick<IpcMainLike, 'handle'>, plans: PlanProposals, { board, acts, thinkers }: VoiceBoardOfApp, isPageInFront: (page: WebContents) => boolean): void {
-  registerVoicePlan(ipcMain, { board, acts, plans, thinkers, isPageInFront });
+export function registerVoiceBoard(ipcMain: Pick<IpcMainLike, 'handle'>, plans: PlanProposals, { board, acts, where, thinkers }: VoiceBoardOfApp, isPageInFront: (page: WebContents) => boolean): void {
+  registerVoicePlan(ipcMain, { board, acts, plans, where, thinkers, isPageInFront });
 }

@@ -3,9 +3,10 @@
 // The steps of a plan: what each one does, what it marks, the sessions it
 // starts with all they start with, and how far it is.
 import type { ReactElement } from 'react';
-import type { VoicePlan, VoicePlanSession, VoicePlanStep, VoicePlanWhere } from '../../../../common/ipc/voice-plan-api';
+import type { VoicePlan, VoicePlanSession, VoicePlanStep } from '../../../../common/ipc/voice-plan-api';
 import { once } from './once';
 import type { Doing } from './useBoard';
+import { Where } from './Where';
 
 /** The app's own words for what may not come back (src/main/manage/step-risk.ts). */
 const MARKS: Readonly<Record<string, string>> = { deletes: 'Deletes', moves: 'Moves', overwrites: 'Overwrites', publishes: 'Sends or publishes', unsure: 'May change things' };
@@ -25,30 +26,6 @@ function Session({ session: { details, sessionId, state }, act }: Readonly<{ ses
         {details.map(({ label, value }, index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}
       </dl>
     </li>
-  );
-}
-
-/** Who gets the picture, to be read before the click that is the yes to it. */
-const whoGets = ({ goesTo }: VoicePlanWhere): string => (goesTo === null
-  ? 'One picture of its window is looked at by the local model, and stays on this computer.'
-  : `One picture of its window, with all it shows, goes to the model of ${goesTo}.`);
-
-/** What the user can be shown on the window of the step's app: one look for each click. */
-function Where({ plan: { id, revision, hash }, stepId, where, act }: Readonly<{ plan: VoicePlan; stepId: string; where: VoicePlanWhere; act: Doing['act'] }>): ReactElement {
-  const { apps, goesTo, whyNot, looking, note } = where;
-  if (whyNot) return <p className="voice-step-note">{whyNot}</p>;
-  return (
-    <>
-      <p className="voice-step-note">{whoGets(where)} It only marks the place, and presses nothing.</p>
-      <div className="voice-buttons">
-        {apps.map(app => (
-          <button key={app} type="button" className="ws-btn ws-btn--sm" disabled={looking !== null} onClick={once(() => { act({ act: 'show-where', plan: { id, revision, hash }, stepId, app, goesTo }); })}>
-            {apps.length === 1 ? 'Show me where' : <>{'Show me where in '}<span className="voice-name">{app}</span></>}
-          </button>
-        ))}
-      </div>
-      <p className="voice-step-note" role="status">{looking === null ? note : <>{'Looking at the window of '}<span className="voice-name">{looking}</span>…</>}</p>
-    </>
   );
 }
 

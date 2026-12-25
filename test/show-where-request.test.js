@@ -9,7 +9,7 @@ const { step } = require('../testing/reasoning');
 
 const { readWhere, WHERE_SCHEMA, WHERE_SYSTEM, whereMessage } = require(srcPaths.file('src/main/show-where/where-request'));
 const { findPlace } = require(srcPaths.file('src/main/show-where/find-place'));
-const { marksAt } = require(srcPaths.file('src/main/show-where/place-marks'));
+const { filledBy, marksAt, sidesOf } = require(srcPaths.file('src/main/show-where/place-marks'));
 const { allowLook } = require(srcPaths.file('src/main/show-where/question'));
 const { ShotMap } = require(srcPaths.file('src/main/screen/coordinates'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
@@ -54,10 +54,13 @@ test('the second question is about the part around a place, as large as in the p
   assert.deepEqual([corner.cut[0].x, corner.cut[0].y, corner.says[0] < 5, corner.says[1] < 10], [0, 0, true, true]);
 });
 
-test('the number is beside the place, on the side where the window has room, and no mark has words', () => {
-  const window = { x: 100, y: 50, width: 800, height: 600 };
-  assert.deepEqual(marksAt({ x: 400, y: 300 }, 3, window), [{ kind: 'pointer', at: { x: 400, y: 300 }, text: null }, { kind: 'step', at: { x: 376, y: 276 }, number: 3, text: null }]);
-  assert.deepEqual(marksAt({ x: 110, y: 60 }, 3, window)[1].at, { x: 134, y: 84 });
+test('the number is beside the place, on one of four sides, and no mark has words', () => {
+  const at = { x: 400, y: 300 };
+  const [first, ...others] = sidesOf(at);
+  assert.deepEqual(others, [{ x: 424, y: 276 }, { x: 376, y: 324 }, { x: 424, y: 324 }]);
+  assert.deepEqual(filledBy(first), [{ x: 376, y: 276 }, { x: 356, y: 256 }, { x: 396, y: 256 }, { x: 356, y: 296 }, { x: 396, y: 296 }]);
+  assert.deepEqual(marksAt(at, first, 3), [{ kind: 'pointer', at, text: null }, { kind: 'step', at: first, number: 3, text: null }]);
+  assert.deepEqual(marksAt(at, undefined, 3), [{ kind: 'pointer', at, text: null }]);
 });
 
 test('before the question of the system the user reads which code it has, and who gets the picture', async () => {

@@ -14,12 +14,13 @@ import type { VoicePlanAct, VoicePlanWhere } from '../../common/ipc/voice-plan-a
 import { NEVER, whyNever, type Touched } from '../hands/never';
 import { quoted } from '../manage/confirm-text';
 import { isSame } from '../manage/plan-proposals';
-import { SPOKEN_WAIT_MS } from '../manage/confirmations';
+import { SPOKEN_WAIT_MS, whyNotHeard } from '../manage/confirmations';
+import { Sight } from '../manage/sight';
 import { whyNoPictures } from '../reasoning/pictures';
 import { neverOf, type Guided } from '../reasoning/plan-work';
 import { ReasoningProblem } from '../reasoning/problem';
 import type { Thinker } from '../reasoning/thinker';
-import { isStillAt } from '../screen-control/same-place';
+import { placeAsShown } from '../screen-control/same-place';
 import type { Eyes, Wanted } from '../screen/eyes';
 import type { Asking, Looker } from '../screen/gate';
 import type { Looks } from '../screen/looks';
@@ -29,11 +30,14 @@ import { CANCELLED, Refusal, refuse } from '../session-control-messages';
 import type { OnScreen } from '../voice/voice-changes';
 import { VOICE_NAME } from '../voice/voice-id';
 import { findPlace } from './find-place';
-import { marksAt } from './place-marks';
+import { InFront, toLook, toMark, type Clock } from './in-front';
+import { filledBy, marksAt, sidesOf } from './place-marks';
 import type { ToUnlock } from './question';
 
+type ShowWhereAct = Extract<VoicePlanAct, { act: 'show-where' }>;
+
 /** What it sees and draws with, once the app has a screen (screen/looks.ts). `looking`: a look begins or is over, so the keys that end it are to be held, or let go. */
-export interface Sights { sees: Eyes['sees']; looks: Pick<Looks, 'shoot' | 'drawOn'>; looking: () => void }
+export interface Sights { sees: Eyes['sees']; looks: Pick<Looks, 'unlock' | 'findInFront' | 'shoot' | 'firstBare' | 'drawOn'>; looking: () => void }
 
 export interface ShowWhereDeps {
   /** The step the user does now, of a plan they are guided through. */
@@ -51,14 +55,18 @@ export interface ShowWhereDeps {
   record: (step: Guided, done: OnScreen) => void;
   /** What there is to say of it is another. */
   changed: () => void;
+  clock: Clock;
   log: { error(...args: unknown[]): void };
 }
+
+/** Where the board says who gets the picture of a step: `goesTo`, as it is written there. */
+export type ReadWhere = Pick<ShowWhereAct, 'plan' | 'stepId'> & { goesTo: string };
 
 /** What became of "show me where", said. */
 export interface SaidWhere { did: 'looking' | 'none' | 'too-soon' | 'not-shown'; whyNot: string }
 
-/** One look: for this step, at this app, by whom the user read. `sent`: how often its picture left the computer. */
-interface Look { step: Guided; app: string; who: WorkChoice; ending: AbortController; sent: number }
+/** One look: for this step, at this app, by whom the user read. `sent`: how often its picture left the computer. `waits`: what the user has to do for it to go on. */
+interface Look { step: Guided; app: string; who: WorkChoice; ending: AbortController; sent: number; waits: string }
 
 const NO_EYES = 'Axiboard cannot look at the screen on this system.';
 const WAYLAND = 'With Wayland a program sees only what you pick each time, and is not told where it is on the screen, so Axiboard cannot point at anything.';
@@ -73,10 +81,11 @@ const NOT_SENT = 'You said no, so nothing was looked at.';
 const STOPPED = 'It was stopped, and nothing was drawn.';
 const WENT_WRONG = 'Something went wrong, and nothing was drawn.';
 const NO_WINDOW = 'The system does not say which window this is, so nothing was drawn.';
+const readFirst = (to: string): string => `The picture goes to ${to}. Read that in the step, then click “Show me where”.`;
 const notFound = (app: string): string => `The place for this step is not in what the window of ${quoted(app)} shows now, and it is never guessed. Bring that part into view, then ask again.`;
 const changedIn = (app: string): string => `The window of ${quoted(app)} changed while it was looked at, so nothing was drawn. Ask again.`;
 const markedIn = (app: string): string => `It is marked in the window of ${quoted(app)}. The mark goes after ${DRAWN_SECONDS} seconds.`;
-const takenBack = (provider: string): string => `You took back the yes to ${providerLabel(provider)}, so nothing was drawn.`;
+const takenBack = (provider: string): string => `You no longer allow ${providerLabel(provider)}, so nothing was drawn. “Show me where” asks you for a new yes.`;
 
 const goesTo = ({ provider }: WorkChoice): string | null => (provider === 'local' ? null : providerLabel(provider));
 
@@ -97,10 +106,12 @@ export class ShowWhere {
   readonly #deps: ShowWhereDeps;
   #sights: Sights | null = null;
   #look: Look | null = null;
-  /** What is drawn now, for which step. */
-  #mark: { key: string; takeAway: () => void } | null = null;
-  /** How the last look ended, for which step. */
+  /** What is drawn now, for which look. */
+  #mark: { look: Look; takeAway: () => void } | null = null;
+  /** What there is to say of the last look, for which step. */
   #ended: { key: string; note: string } | null = null;
+  /** The windows that show who gets the picture, for which step. */
+  #read: { key: string; goesTo: string; sight: Sight } | null = null;
 
   constructor(deps: ShowWhereDeps) {
     this.#deps = deps;
@@ -120,14 +131,23 @@ export class ShowWhere {
     const step = this.#deps.guided();
     const apps = step?.step.id === stepId ? this.#appsOf(step) : [];
     if (!step || !apps.length) return null;
-    return { apps, goesTo: goesTo(this.#deps.who()), whyNot: this.#whyNot(), looking: this.#look?.app ?? null, note: this.#ended?.key === step.key ? this.#ended.note : '' };
+    const { app: looking = null, waits = '' } = this.#look ?? {};
+    return { apps, goesTo: goesTo(this.#deps.who()), whyNot: this.#whyNot(), looking, waits, note: this.#ended?.key === step.key ? this.#ended.note : '' };
   }
 
   /** The user's click: a yes to one look at this app, by the one they read. '' once it looks, or why it does not. */
-  show({ plan, stepId, app, goesTo: read }: Omit<Extract<VoicePlanAct, { act: 'show-where' }>, 'act'>): string {
+  show({ plan, stepId, app, goesTo: read }: Omit<ShowWhereAct, 'act'>): string {
     const step = this.#deps.guided();
     if (step?.step.id !== stepId || !isSame(step.plan, plan)) return NOT_NOW;
     return read === goesTo(this.#deps.who()) ? this.#begin(step, app) : ANOTHER;
+  }
+
+  /** A page shows who gets the picture of a step, with nothing over it, or does not any more (manage/sight.ts). */
+  inSight({ plan, stepId, goesTo: to }: ReadWhere, page: number, isInSight: boolean): void {
+    const step = this.#deps.guided();
+    if (step?.step.id !== stepId || !isSame(step.plan, plan)) return;
+    if (this.#read?.key !== step.key || this.#read.goesTo !== to) this.#read = { key: step.key, goesTo: to, sight: new Sight() };
+    this.#read.sight.tell(page, isInSight, this.#deps.clock.now());
   }
 
   /** The same, said: of the step that was in front as it was said. */
@@ -136,7 +156,7 @@ export class ShowWhere {
     const apps = step ? this.#appsOf(step) : [];
     if (!step || !apps.length) return { did: 'none', whyNot: '' };
     if (spokenAt < step.since + SPOKEN_WAIT_MS) return { did: 'too-soon', whyNot: '' };
-    const whyNot = this.#beginSaid(step, apps);
+    const whyNot = this.#beginSaid(step, apps, spokenAt);
     return { did: whyNot ? 'not-shown' : 'looking', whyNot };
   }
 
@@ -144,7 +164,7 @@ export class ShowWhere {
   follow(): void {
     const key = this.#deps.guided()?.key;
     if (this.#look && this.#look.step.key !== key) this.#end(this.#look, 'stopped', '');
-    if (this.#mark && this.#mark.key !== key) this.#takeAway();
+    if (this.#mark && this.#mark.look.step.key !== key) this.#takeAway();
   }
 
   /** The keys, the lock of the screen, or a switch: nothing that was begun goes on. What is drawn goes with the rest (Looks.stop). */
@@ -170,9 +190,21 @@ export class ShowWhere {
     return this.#deps.isOn() ? whyNoPictures(this.#deps.who(), CHOOSE) : OFF;
   }
 
-  #beginSaid(step: Guided, apps: readonly string[]): string {
+  #beginSaid(step: Guided, apps: readonly string[], spokenAt: number): string {
     if (step.level === 'click') return CLICK_ONLY;
-    return apps.length > 1 ? SEVERAL : this.#begin(step, apps.join(''));
+    if (apps.length > 1) return SEVERAL;
+    const to = goesTo(this.#deps.who());
+    if (to === null || this.#look || this.#whyNot() || this.#wasRead(step, to, spokenAt)) return this.#begin(step, apps.join(''));
+    // What was said is a yes only to what could be read by then: the step says it now, and takes a click.
+    this.#ended = { key: step.key, note: readFirst(to) };
+    this.#deps.changed();
+    return readFirst(to);
+  }
+
+  /** Whether the user could read who gets the picture before they began to say it. */
+  #wasRead({ key }: Guided, to: string, spokenAt: number): boolean {
+    const read = this.#read;
+    return read !== null && read.key === key && read.goesTo === to && whyNotHeard(spokenAt, read.sight, this.#deps.clock.now()) === null;
   }
 
   #begin(step: Guided, app: string): string {
@@ -180,7 +212,7 @@ export class ShowWhere {
     if (why || !this.#sights) return why;
     if (!this.#appsOf(step).includes(app)) return NOT_NOW;
     this.#takeAway();
-    const look: Look = { step, app, who: this.#deps.who(), ending: new AbortController(), sent: 0 };
+    const look: Look = { step, app, who: this.#deps.who(), ending: new AbortController(), sent: 0, waits: '' };
     this.#look = look;
     this.#ended = null;
     void this.#point(look, this.#sights.looks);
@@ -195,11 +227,12 @@ export class ShowWhere {
     try {
       const takeAway = await this.#draw(look, looks);
       if (this.#look === look) {
-        this.#mark = { key: look.step.key, takeAway };
+        this.#mark = { look, takeAway };
         this.#end(look, 'done', markedIn(look.app));
       } else takeAway();
     } catch (err) {
-      this.#end(look, 'failed', this.#wordsOf(err));
+      // What ended it has said why.
+      if (this.#look === look) this.#end(look, 'failed', this.#wordsOf(err));
     }
   }
 
@@ -209,13 +242,26 @@ export class ShowWhere {
     const { goal, step: { text } } = step;
     if (isWorkCli(who.provider) && !await this.#deps.mayGoOut(who, signal)) refuse(NOT_SENT);
     const looker = this.#lookerFor(look);
-    const shot = await looks.shoot(looker, app, signal);
+    await looks.unlock(looker, app, signal);
+    const front = new InFront({ looks, looker, app, signal, clock: this.#deps.clock, check: checkNever, waits: (what) => { this.#waits(look, what); } });
+    const shot = await front.shoot(toLook(app));
     const window = shot.window ?? refuse(NO_WINDOW);
+    // Once more, with its title: a Mac tells it only now.
     checkNever(window);
     const at = await findPlace(shot, { goal, text, app }, this.#deps.thinker, { who, signal, sent: () => { look.sent += 1; } }) ?? refuse(notFound(app));
-    const again = await looks.shoot(looker, app, signal);
-    if (!isStillAt(shot, again, [at])) refuse(changedIn(app));
-    return looks.drawOn(looker, { shot: again, marks: marksAt(at, step.place, window.area), bare: [at] }, signal);
+    const again = await placeAsShown(shot, at, { first: await front.shoot(toMark(app)), again: () => front.again() });
+    if (again?.window?.title !== window.title) return refuse(changedIn(app));
+    const sides = sidesOf(at);
+    const first = await looks.firstBare(window, sides.map(filledBy));
+    const side = sides.find((_, index) => index === first);
+    const bare = [at, ...(side ? filledBy(side) : [])];
+    return looks.drawOn(looker, { shot: again, marks: marksAt(at, side, step.place), bare, gone: () => { this.#gone(look); } }, signal);
+  }
+
+  #waits(look: Look, what: string): void {
+    if (look.waits === what) return;
+    look.waits = what;
+    this.#deps.changed();
   }
 
   /** It only looks: what the user unlocks on a Mac for the mouse and the keyboard is not asked for. */
@@ -236,9 +282,8 @@ export class ShowWhere {
     if (signal.aborted) refuse(CANCELLED);
   }
 
-  /** Once for each look, whatever ends it first. */
+  /** Once for each look: only the one that goes on is ended. */
   #end(look: Look, outcome: OnScreen['outcome'], how: string): void {
-    if (this.#look !== look) return;
     this.#look = null;
     look.ending.abort();
     this.#ended = { key: look.step.key, note: [how, whatLeft(look)].filter(Boolean).join(' ') };
@@ -248,8 +293,18 @@ export class ShowWhere {
   }
 
   #takeAway(): void {
-    this.#mark?.takeAway();
+    const mark = this.#mark;
+    if (!mark) return;
+    this.#gone(mark.look);
+    mark.takeAway();
+  }
+
+  /** The mark is no longer there, whatever took it away: that it is goes too. */
+  #gone(look: Look): void {
+    if (this.#mark?.look !== look) return;
     this.#mark = null;
+    this.#ended = { key: look.step.key, note: whatLeft(look) };
+    this.#deps.changed();
   }
 
   #wordsOf(err: unknown): string {

@@ -75,10 +75,10 @@ test('a look is asked for with the app and with who gets the picture, or it is n
 
 test('only a page of the app is heard, and only one in front of the user shows the plan', async () => {
   const handlers = new Map();
-  const seen = [];
+  const [seen, read] = [[], []];
   const { acts, did } = acting({ approve: 'approved', stop: true });
   registerVoicePlan({ handle: (channel, handler) => { handlers.set(channel, handler); } }, {
-    board: { view: () => 'the board' }, acts, plans: { inSight: (...args) => { seen.push(args); } }, isPageInFront: ({ id }) => id === 1,
+    board: { view: () => 'the board' }, acts, plans: { inSight: (...args) => { seen.push(args); } }, where: { inSight: (...args) => { read.push(args); } }, isPageInFront: ({ id }) => id === 1,
   });
   const page = (id) => { const event = appPageEvent(); return { ...event, sender: { ...event.sender, id } }; };
   const call = (channel, ...args) => handlers.get(channel)(...args);
@@ -88,6 +88,11 @@ test('only a page of the app is heard, and only one in front of the user shows t
   call('voice-plan-in-sight', page(1), null, 'true');
   call('voice-plan-in-sight', null, EXACT, true);
   assert.deepEqual(seen, [[EXACT, 1, true], [EXACT, 2, false], [{ id: 'undefined', revision: NaN, hash: 'undefined' }, 1, false]]);
+  // Of a step, the page says that who gets the picture can be read: that is no plan that was read.
+  const where = { stepId: 'step-1', goesTo: 'Claude Code' };
+  call('voice-plan-in-sight', page(1), { ...EXACT, where }, true);
+  call('voice-plan-in-sight', page(2), { ...EXACT, where: { stepId: 7 } }, true);
+  assert.deepEqual([seen.length, read], [3, [[{ plan: EXACT, ...where }, 1, true], [{ plan: EXACT, stepId: '', goesTo: '' }, 2, false]]]);
   assert.deepEqual([call('approve-voice-plan', null, EXACT, 'do-it'), call('approve-voice-plan', page(1), EXACT, 'yes'), call('act-on-voice-plan', null, { act: 'stop' }), call('act-on-voice-plan', page(1), { act: 'x' })], Array(4).fill('It was not done.'));
   assert.deepEqual(did, []);
   assert.deepEqual([call('approve-voice-plan', page(1), EXACT, 'do-it'), await call('act-on-voice-plan', page(1), { act: 'stop' })], ['', '']);

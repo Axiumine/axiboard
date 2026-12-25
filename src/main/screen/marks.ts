@@ -6,7 +6,8 @@
 //
 // A drawing must never pass for a window, of the system or of anyone. So a mark
 // has no colour, size of its letters or icon to choose; its words are few, on
-// one line, of plain letters; and none asks for a password or a code. Which
+// one line, of plain letters; and none asks for a password or a code, as far as
+// a list of phrases can tell: it helps, and promises nothing. Which
 // marks are Axiboard's is said by how they are drawn (views/screen/).
 
 import { plain } from '../voice/words';
@@ -20,6 +21,8 @@ export const MAX_MARKS = 8;
 /** How many of them may have words. */
 export const MAX_TEXTS = 4;
 export const MAX_TEXT = 60;
+/** All of them together: words are the one part of a drawing that hides what is under it. */
+export const MAX_WORDS = 120;
 export const MAX_STEP = 99;
 
 /** A mark as a session asks for it, in pixels of the image it looked at. */
@@ -54,12 +57,18 @@ const ASKING = 'enter|re enter|reenter|type|give|send|share|tell|provide|paste|i
 const CODES = '(?:verification|security|one time|2fa|login|sms|authentication) codes?|codice (?:di (?:verifica|sicurezza|accesso|conferma|autenticazione)|otp|sms|2fa|monouso)';
 const ASKS_SECRET = new RegExp(`\\b(?:${ASKING})\\b.{0,30}?\\b(?:passwords?|passcodes?|passphrases?|pin|otp|parola d ordine|${CODES})\\b`);
 
+/** Whether they ask for a secret, each alone or any two together, in either order: a phrase may be drawn in pieces. */
+function asksSecret(texts: readonly string[]): boolean {
+  const lines = texts.map(plain);
+  const pairs = lines.flatMap((one, at) => lines.filter((_, other) => other !== at).flatMap(other => [`${one} ${other}`, `${one}${other}`]));
+  return [...lines, ...pairs].some(line => ASKS_SECRET.test(line));
+}
+
 function wordsOf({ kind, text = '' }: MarkArgs): string | null {
   const line = text.replace(/\s+/g, ' ').trim();
   if (!line) return null;
   if (NOT_PLAIN.test(line) || BURIED.test(line)) refuse(`The text of a ${kind} may have letters, digits and punctuation only: no emoji, icons or hidden characters.`);
   if (LOOKALIKE.test(withoutAccents(line))) refuse(`The text of a ${kind} has a word with letters of more than one alphabet.`);
-  if (ASKS_SECRET.test(plain(line))) refuse(`The text of a ${kind} asks for a password or a code. Nothing drawn on the screen may do that.`);
   return line;
 }
 
@@ -115,6 +124,9 @@ class MarkReader {
 export function readMarks(given: readonly MarkArgs[], map: ShotMap): Mark[] {
   const reader = new MarkReader(map);
   const marks = given.map(mark => reader.read(mark));
-  if (marks.filter(({ text }) => text !== null).length > MAX_TEXTS) refuse(`At most ${MAX_TEXTS} of the marks may have "text".`);
+  const texts = marks.flatMap(({ text }) => text ?? []);
+  if (texts.length > MAX_TEXTS) refuse(`At most ${MAX_TEXTS} of the marks may have "text".`);
+  if (texts.join('').length > MAX_WORDS) refuse(`The texts of the marks have more than ${MAX_WORDS} letters together.`);
+  if (asksSecret(texts)) refuse('The texts of the marks ask for a password or a code. Nothing drawn on the screen may do that.');
   return marks;
 }

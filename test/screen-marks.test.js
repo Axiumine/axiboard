@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
 const { ShotMap } = require(srcPaths.file('src/main/screen/coordinates'));
-const { MAX_TEXTS, readMarks } = require(srcPaths.file('src/main/screen/marks'));
+const { MAX_TEXTS, MAX_WORDS, readMarks } = require(srcPaths.file('src/main/screen/marks'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
 // An image of 100 by 100 pixels, of a part of the screen twice as large.
@@ -74,6 +74,14 @@ test('words that ask for a secret are refused, in English and in Italian', () =>
   }
 });
 
+test('a phrase that asks for one is found in pieces too, whatever their order', () => {
+  const labels = (...texts) => texts.map((text, n) => ({ kind: 'label', x: n, y: n, text }));
+  for (const texts of [['Enter your', 'password'], ['password', 'Now', 'type the'], ['Enter your pass', 'word'], ['Inserisci', 'qui', 'la password']]) {
+    assert.throws(() => read(...labels(...texts)), saying(/ask for a password or a code/), texts.join(' | '));
+  }
+  assert.equal(read(...labels('Password field', 'Then open the menu')).length, 2);
+});
+
 test('words that could pass for a sign of the system, or hide something, are refused', () => {
   for (const text of ['\uF8FF Update', '🔒 Locked', '⚠️ Warning', 'a\u202Eb', 'a\u200Bb', 'a\u0000b', 'a\u0301\u0301\u0301\u0301', '\u2800\u2800a']) {
     assert.throws(() => read({ kind: 'label', x: 5, y: 5, text }), saying(/letters, digits and punctuation/));
@@ -86,4 +94,7 @@ test('there are few words on the screen at once', () => {
   const many = Array.from({ length: MAX_TEXTS + 1 }, (_, n) => label(n));
   assert.equal(read(...many.slice(1)).length, MAX_TEXTS);
   assert.throws(() => read(...many), /At most 4 of the marks may have "text"/);
+  const long = [1, 2, 3].map(n => ({ kind: 'label', x: n, y: n, text: 'a'.repeat(MAX_WORDS / 2) }));
+  assert.equal(read(...long.slice(1)).length, 2);
+  assert.throws(() => read(...long), saying(/more than 120 letters together/));
 });

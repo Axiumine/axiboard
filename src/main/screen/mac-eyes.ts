@@ -15,52 +15,64 @@ import { windowUnder, type Area, type Point, type Size } from './coordinates';
 import type { Eyes, Picture, SeenDisplay, SeenWindow, Wanted } from './eyes';
 import { whyOf, type MacAnswer, type MacCommand, type MacProgram } from './mac-program';
 import { ImagePicture } from './picture';
+import { NotUnlocked, newCode } from './unlock';
 
 /** The user looks for their finger, or types a password. */
 const UNLOCK_MS = 2 * 60 * 1000;
+/** After a no there, before the system may ask again. The program has the same rest, and loses it when it ends. */
+export const REST_AFTER_NO_MS = 30 * 1000;
 const UNREAD = 'The windows on the screen could not be read';
 
 /** What the agent is told, by what the program says. */
 const WHY: Partial<Record<string, string>> = {
   'screen-locked': 'The screen is locked, so nothing was looked at.',
-  'not-unlocked': 'The user did not unlock it with Touch ID or the password of the Mac, so nothing was looked at.',
   'not-allowed': 'The yes of the user has ended, so nothing was looked at. To look again, call look_at_screen.',
   'private': 'A password manager is on the screen, so nothing was looked at. The user has to close or hide it first.',
   'often': 'This was asked too often. Wait a minute.',
 };
 const FAILED = 'Axiboard could not look at the screen.';
+const RESTS = 'The user cancelled the unlocking of the screen a moment ago. Wait a minute before you ask again.';
+const LOCKED_MEANWHILE = 'The screen was locked again meanwhile, so nothing was looked at. To look again, call look_at_screen.';
 
 interface MacEyesDeps {
-  program: Pick<MacProgram, 'ask' | 'stop' | 'leave'>;
+  program: Pick<MacProgram, 'ask' | 'stop' | 'leave' | 'isUnlocked'>;
   nativeImage: { createFromBitmap(pixels: Buffer, size: Size): NativeImage };
   /** What the program is called in the settings of macOS. */
   name: string;
+  now?: () => number;
 }
 
 const areText = (...values: unknown[]): boolean => values.every(value => typeof value === 'string');
 const areNumbers = (...values: unknown[]): boolean => values.every(value => typeof value === 'number');
 const isArea = (value: unknown): value is Area => isRecord(value) && areNumbers(value.x, value.y, value.width, value.height);
 
-interface ToldWindow { id: string; app: string; bundle?: string; title?: string; area: Area; isPlain: boolean; isOurs: boolean }
+interface ToldWindow { id: string; app: string; bundle?: string; title?: string; area: Area; isPlain: boolean; isOurs: boolean; isPrivate?: boolean }
 const isTold = (value: unknown): value is ToldWindow => isRecord(value) 
   && areText(value.id, value.app, value.title ?? '', value.bundle ?? '') && isArea(value.area)
-  && typeof value.isPlain === 'boolean' && typeof value.isOurs === 'boolean';
+  && typeof value.isPlain === 'boolean' && typeof value.isOurs === 'boolean' && typeof (value.isPrivate ?? false) === 'boolean';
 
-/** Until the program is unlocked it tells no title: a window has the name of its program, and the bars of the system have none. */
-const seen = ({ id, app, bundle, title, area, isPlain, isOurs }: ToldWindow): SeenWindow => ({
-  id, app, ...(bundle ? { program: bundle } : {}), title: title ?? (isPlain ? app : ''), area, isOurs,
+/** The program tells the titles only of what the user let: any other window has the name of its program, and the bars of the system have none. */
+const seen = ({ id, app, bundle, title, area, isPlain, isOurs, isPrivate }: ToldWindow): SeenWindow => ({
+  id, app, ...(bundle ? { program: bundle } : {}), title: title ?? (isPlain ? app : ''), area, isOurs, ...(isPrivate ? { isPrivate } : {}),
 });
 
 export class MacEyes implements Eyes {
   readonly sees = 'windows';
   private readonly deps: MacEyesDeps;
+  private refusedAt: number | null = null;
 
   constructor(deps: MacEyesDeps) {
     this.deps = deps;
   }
 
-  async open(wanted: Wanted): Promise<void> {
-    await this.unlock();
+  unlockCode(): string | null {
+    if (this.deps.program.isUnlocked) return null;
+    if (this.refusedAt !== null && this.now() < this.refusedAt + REST_AFTER_NO_MS) refuse(RESTS);
+    return newCode();
+  }
+
+  async open(wanted: Wanted, code: string | null): Promise<void> {
+    await this.unlock(code);
     await this.ask(wanted.kind === 'app' ? { do: 'allow', app: wanted.app } : { do: 'allow', display: true });
   }
 
@@ -97,23 +109,33 @@ export class MacEyes implements Eyes {
     return Promise.resolve(null);
   }
 
-  private async unlock(): Promise<void> {
-    if (await this.isUnlocked()) return;
+  private async unlock(code: string | null): Promise<void> {
+    if (this.deps.program.isUnlocked) return;
+    // Never asked with a code the user did not read before.
+    if (code === null) return refuse(LOCKED_MEANWHILE);
+    if (await this.isUnlockedWith(code)) return;
     // A permission that was given while the program runs counts from its next start.
     this.deps.program.leave();
-    if (await this.isUnlocked()) return;
+    if (await this.isUnlockedWith(code)) return;
     await this.ask({ do: 'ask-permission' });
     refuse(`macOS does not let Axiboard look at the screen yet. The user has to turn on "${this.deps.name}" in System Settings › Privacy & Security › Screen & System Audio Recording. To look again after that, call look_at_screen.`);
   }
 
   /** Has the user unlock it, once for as long as it runs; false without the permission of macOS. */
-  private async isUnlocked(): Promise<boolean> {
+  private async isUnlockedWith(code: string): Promise<boolean> {
     try {
-      await this.deps.program.ask({ do: 'unlock' }, UNLOCK_MS);
+      await this.deps.program.ask({ do: 'unlock', code }, UNLOCK_MS);
       return true;
     } catch (err) {
-      return whyOf(err) === 'no-permission' ? false : this.refuse(err);
+      if (whyOf(err) === 'no-permission') return false;
+      if (whyOf(err) !== 'not-unlocked') return this.refuse(err);
+      this.refusedAt = this.now();
+      throw new NotUnlocked();
     }
+  }
+
+  private now(): number {
+    return this.deps.now ? this.deps.now() : performance.now();
   }
 
   private async ask(command: MacCommand): Promise<MacAnswer> {

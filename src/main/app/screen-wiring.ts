@@ -6,13 +6,14 @@
 // sleep of the computer and the switch in the settings.
 
 import type * as Electron from 'electron';
-import { fieldsOf } from '../../common/unknown-values';
+import { fieldsOf, isList } from '../../common/unknown-values';
 import { page, worker } from '../app-paths';
 import type { Sink } from '../broadcast';
+import { LockWatch } from '../listening/lock-watch';
 import type { DbModule } from '../main-types';
-import { Consents } from '../screen/consents';
+import { CONSENT_MINUTES, Consents, SHORT_MINUTES } from '../screen/consents';
 import { Drawings } from '../screen/drawings';
-import { screenLock, type ScreenLockDeps } from '../screen/lock';
+import { canTellLock, screenLock, type ScreenLockDeps } from '../screen/lock';
 import { SessionLookers } from '../screen/lookers';
 import { Looks } from '../screen/looks';
 import { ScreenTools } from '../screen/screen-tools';
@@ -26,7 +27,7 @@ import type { SessionControlWiring } from './session-control-wiring';
 
 export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> {
   electron: Omit<EyesDeps['electron'], 'BrowserWindow'> & {
-    BrowserWindow: EyesDeps['electron']['BrowserWindow'] & (new (options: Electron.BrowserWindowConstructorOptions) => Electron.BrowserWindow);
+    BrowserWindow: EyesDeps['electron']['BrowserWindow'] & { getFocusedWindow(): Electron.BrowserWindow | null } & (new (options: Electron.BrowserWindowConstructorOptions) => Electron.BrowserWindow);
     globalShortcut: Pick<Electron.GlobalShortcut, 'register' | 'unregister'>;
     powerMonitor: ScreenLockDeps['powerMonitor'] & Pick<Electron.PowerMonitor, 'on'>;
     utilityProcess: { fork: (file: string, args: string[], options: { serviceName: string; stdio: 'ignore' }) => ListerChild };
@@ -36,6 +37,8 @@ export interface ScreenDeps extends Pick<EyesDeps, 'platform' | 'arch' | 'env'> 
   addSink: (sink: Sink) => unknown;
   run: ScreenLockDeps['run'];
   log: { error: (...args: unknown[]) => void };
+  /** The plan on the voice's board waits for a yes. */
+  isBoardAsking?: () => boolean;
   /** The program that sees the screen of a Mac; null when the app has none. */
   macProgram?: MacProgramFound | null;
 }
@@ -48,32 +51,45 @@ class ScreenAccess {
   private readonly keys: StopKeys;
   private readonly looks: Looks;
   private readonly eyes: Eyes;
+  private readonly watch: LockWatch;
 
   constructor(deps: ScreenDeps) {
     this.deps = deps;
     const { platform, electron, sessionTools: { host }, db, log } = deps;
     this.keys = new StopKeys({ platform, shortcuts: electron.globalShortcut, pressed: () => { this.stop(); } });
-    this.consents = new Consents({ given: (until) => { this.keys.holdFor(until - Date.now()); } });
+    this.consents = new Consents({ given: (ms) => { this.keys.holdFor(ms); this.watch.follow(platform === 'linux'); } });
     this.drawings = new Drawings({ platform, BrowserWindow: electron.BrowserWindow, screen: electron.screen, page: page('annotations.html'), keys: this.keys });
     this.eyes = this.ofThisSystem();
-    this.looks = new Looks({ eyes: this.eyes, isOn: () => this.isOn(), isLocked: this.lock(), drawings: this.drawings });
-    const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
+    const isLocked = this.lock();
+    this.watch = new LockWatch({ isLocked: () => this.isLockedMeanwhile(isLocked), onChange: () => { /* It ended all of it already. */ } });
+    this.looks = new Looks({
+      eyes: this.eyes, isOn: () => this.isOn(), isLocked, drawings: this.drawings, inFront: () => electron.BrowserWindow.getFocusedWindow()?.getBounds() ?? null,
+      isAsking: () => host.app.confirmations().list().length > 0 || deps.isBoardAsking?.() === true,
+    });
+    const canTell = canTellLock(deps);
+    const minutes = async (): Promise<number> => (await canTell() ? CONSENT_MINUTES : SHORT_MINUTES);
+    const lookers = new SessionLookers({ consents: this.consents, stopKeys: () => this.keys.name, minutes, app: host.app, settingsFor: host.settingsFor, liveState: host.liveState, db });
     this.tools = new ScreenTools({ looks: this.looks, lookers, isOn: () => this.isOn(), sees: this.eyes.sees, log });
   }
 
-  /** Nothing is drawn, nothing that was seen is kept, and nobody may look without a new yes. */
+  /** Nothing is drawn, nothing that was seen is kept, what is going on ends, and nobody may look without a new yes. */
   readonly stop = (): void => {
+    this.looks.stop();
     this.consents.endAll();
     this.eyes.close();
-    this.looks.shots.clear();
-    this.drawings.clear();
     this.keys.release();
   };
 
   hear(channel: string, [first, second]: unknown[]): void {
-    if (channel === 'global-settings-changed' && !this.isOn()) this.stop();
+    if (channel === 'confirmations-changed' && isList(first) && first.length) this.looks.clearMarks();
+    if (channel === 'global-settings-changed' && !this.isOn()) this.turnOff();
     if (channel === 'process-exited') this.forget(String(first));
-    if (channel === 'session-detected') this.rekey(String(first), String(second));
+    if (channel === 'session-detected' || channel === 'session-forked') this.rekey(String(first), String(second));
+  }
+
+  private turnOff(): void {
+    this.stop();
+    this.looks.reopen();
   }
 
   private forget(sessionId: string): void {
@@ -102,7 +118,14 @@ class ScreenAccess {
     return eyesFor({ platform, arch, env, electron, lister, aside: look => this.drawings.aside(look) });
   }
 
-  /** On Linux nobody tells when the screen is locked: it may be found out only here. */
+  /** On Linux nobody tells when the screen is locked, so it is asked for as long as there is a yes, also when no session looks. */
+  private async isLockedMeanwhile(isLocked: () => Promise<boolean>): Promise<boolean> {
+    if (this.consents.isAny) return isLocked();
+    this.watch.follow(false);
+    return false;
+  }
+
+  /** Whether it is locked. Whoever finds out that it is ends all of it. */
   private lock(): () => Promise<boolean> {
     const { platform, env, electron: { powerMonitor }, run } = this.deps;
     const isLocked = screenLock({ platform, env, powerMonitor, run });

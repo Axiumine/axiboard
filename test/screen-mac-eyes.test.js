@@ -8,8 +8,9 @@ const srcPaths = require('../testing/paths');
 const { fakeMacProgram } = require('../testing/fake-mac-program');
 const { fakeScreenElectron } = require('../testing/fake-screen-electron');
 
-const { MacEyes } = require(srcPaths.file('src/main/screen/mac-eyes'));
+const { MacEyes, REST_AFTER_NO_MS } = require(srcPaths.file('src/main/screen/mac-eyes'));
 const { MacProgram } = require(srcPaths.file('src/main/screen/mac-program'));
+const { NotUnlocked } = require(srcPaths.file('src/main/screen/unlock'));
 const { Refusal } = require(srcPaths.file('src/main/session-control-messages'));
 
 const AREA = { x: 10, y: 20, width: 4, height: 3 };
@@ -20,7 +21,8 @@ function world(answers = {}) {
   const mac = fakeMacProgram(({ do: asked }) => answers[asked] ?? {});
   const program = new MacProgram({ start: mac.start, stopped: () => {} });
   const names = () => mac.asked.map(command => command.do);
-  return { answers, mac, names, eyes: new MacEyes({ program, nativeImage, name: 'Axiboard Screen' }) };
+  const clock = { now: 0 };
+  return { answers, mac, names, clock, eyes: new MacEyes({ program, nativeImage, name: 'Axiboard Screen', now: () => clock.now }) };
 }
 const refusal = words => (err) => { assert.ok(err instanceof Refusal); assert.match(err.message, words); return true; };
 
@@ -41,8 +43,13 @@ test('a title that is not told yet is the name of the program, but for the bars 
   assert.deepEqual((await eyes.windows()).map(({ title }) => title), ['Safari', '']);
 });
 
+test('a window that keeps passwords is told as one, without its title', async () => {
+  const { eyes } = world({ windows: { windows: [{ ...SAFARI, title: undefined, isPrivate: true }, { ...SAFARI, isPrivate: false }] } });
+  assert.deepEqual((await eyes.windows()).map(({ title, isPrivate }) => [title, isPrivate]), [['Safari', true], ['News', undefined]]);
+});
+
 test('windows that cannot be read are an error, never an empty screen', async () => {
-  for (const windows of [undefined, 'none', [{ id: 7 }], [{ ...SAFARI, area: null }], [{ ...SAFARI, app: 4 }], [{ ...SAFARI, area: { x: 1 } }]]) {
+  for (const windows of [undefined, 'none', [{ id: 7 }], [{ ...SAFARI, area: null }], [{ ...SAFARI, app: 4 }], [{ ...SAFARI, isPrivate: 'no' }], [{ ...SAFARI, area: { x: 1 } }]]) {
     await assert.rejects(world({ windows: { windows } }).eyes.windows(), /could not be read/);
   }
 });
@@ -67,27 +74,56 @@ test('a picture that is not whole, or has no place, is none', async () => {
   assert.equal(await world({ look: { why: 'gone' } }).eyes.lookAt({ id: '7' }), null);
 });
 
-test('after the yes of the user the program is unlocked, and told what may be looked at', async () => {
+test('after the yes of the user the program is unlocked with the code they read, once, and told what may be looked at', async () => {
   const { eyes, mac } = world();
-  await eyes.open({ kind: 'app', app: 'Safari' });
-  await eyes.open({ kind: 'screen' });
-  assert.deepEqual(mac.asked.slice(1), [{ id: 2, do: 'unlock' }, { id: 3, do: 'allow', app: 'Safari' }, { id: 4, do: 'unlock' }, { id: 5, do: 'allow', display: true }]);
+  const code = eyes.unlockCode();
+  assert.match(code, /^\d{3}$/);
+  await eyes.open({ kind: 'app', app: 'Safari' }, code);
+  assert.equal(eyes.unlockCode(), null);
+  await eyes.open({ kind: 'screen' }, null);
+  assert.deepEqual(mac.asked.slice(1), [{ id: 2, do: 'unlock', code }, { id: 3, do: 'allow', app: 'Safari' }, { id: 4, do: 'allow', display: true }]);
+});
+
+test('each question of the system has a code of its own', () => {
+  const { eyes } = world();
+  assert.ok(new Set(Array.from({ length: 40 }, () => eyes.unlockCode())).size > 20);
+});
+
+test('one that was locked again, or started again, needs another code, and is never unlocked without one', async () => {
+  for (const lock of [child => child.say({ id: 0, ok: true, event: 'stopped' }), child => child.emit('exit', 0)]) {
+    const { eyes, mac, names } = world();
+    await eyes.open({ kind: 'screen' }, '417');
+    lock(mac.started[0]);
+    await assert.rejects(eyes.open({ kind: 'screen' }, null), refusal(/locked again meanwhile/));
+    assert.equal(names().filter(name => name === 'unlock').length, 1);
+    assert.match(eyes.unlockCode(), /^\d{3}$/);
+  }
+});
+
+test('after the user cancelled it the system does not ask again for a while, also when the program started anew', async () => {
+  const { eyes, answers, clock, mac } = world({ unlock: { why: 'not-unlocked' } });
+  await assert.rejects(eyes.open({ kind: 'screen' }, '417'), err => err instanceof NotUnlocked && /did not unlock it with Touch ID or the password/.test(err.message));
+  mac.started[0].emit('exit', 0);
+  clock.now = REST_AFTER_NO_MS - 1;
+  assert.throws(() => eyes.unlockCode(), refusal(/cancelled the unlocking of the screen a moment ago/));
+  clock.now += 1;
+  answers.unlock = {};
+  await eyes.open({ kind: 'screen' }, eyes.unlockCode());
 });
 
 test('without the permission of macOS the program is started again, as it counts from there, then has macOS ask', async () => {
   const { eyes, mac, names } = world({ unlock: { why: 'no-permission' } });
-  await assert.rejects(eyes.open({ kind: 'screen' }), refusal(/"Axiboard Screen" in System Settings › Privacy & Security/));
+  await assert.rejects(eyes.open({ kind: 'screen' }, '417'), refusal(/"Axiboard Screen" in System Settings › Privacy & Security/));
   assert.deepEqual(names(), ['hello', 'unlock', 'hello', 'unlock', 'ask-permission']);
   assert.deepEqual(mac.started.map(({ isKilled }) => isKilled), [true, false]);
   // Given meanwhile, it is there at the start after the next question.
   mac.answer = ({ do: asked }) => (asked === 'unlock' && mac.started.length === 2 ? { why: 'no-permission' } : {});
-  await eyes.open({ kind: 'screen' });
+  await eyes.open({ kind: 'screen' }, '902');
   assert.deepEqual(names().slice(5), ['unlock', 'hello', 'unlock', 'allow']);
 });
 
 test('what the program refuses is told to the agent in words', async () => {
-  const open = why => world({ unlock: { why } }).eyes.open({ kind: 'screen' });
-  await assert.rejects(open('not-unlocked'), refusal(/did not unlock it with Touch ID or the password/));
+  const open = why => world({ unlock: { why } }).eyes.open({ kind: 'screen' }, '417');
   await assert.rejects(open('often'), refusal(/Wait a minute/));
   const look = why => world({ look: { why } }).eyes.lookAt({ id: '7' });
   await assert.rejects(look('private'), refusal(/password manager/));
@@ -101,7 +137,7 @@ test('to close is to stop what runs', async () => {
   const { eyes, names } = world();
   eyes.close();
   assert.deepEqual(names(), []);
-  await eyes.open({ kind: 'screen' });
+  await eyes.open({ kind: 'screen' }, '417');
   eyes.close();
   assert.equal(names().at(-1), 'stop');
 });

@@ -5,29 +5,11 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
-const { askedOf, fakeEyes, pictureOf, windowOf } = require('../testing/screen-fakes');
+const { pictureOf, windowOf } = require('../testing/screen-fakes');
+const { lookingWorld: world, saying } = require('../testing/screen-looks');
 
-const { Looks } = require(srcPaths.file('src/main/screen/looks'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
-const { ImageAnswer } = require(srcPaths.file('tool-image'));
 
-/** A session that looks, and a user who says yes. `asked` has what they were asked. */
-function world({ on = true, locked = false, ...screen } = {}) {
-  const state = { on, locked, asked: [], drawn: [], yes: () => Promise.resolve() };
-  const fake = fakeEyes(screen);
-  const looks = new Looks({
-    eyes: fake.eyes, isOn: () => state.on, isLocked: () => Promise.resolve(state.locked),
-    drawings: { show: (drawing) => { state.drawn.push(drawing); }, clear: () => { state.drawn.push('cleared'); } },
-  });
-  const looker = { id: 's1', name: 'Fix the parser', allow: (what) => { state.asked.push(what); return state.yes(what); } };
-  const look = async (args = {}, who = looker) => {
-    const answer = await looks.look(who, args);
-    assert.ok(answer instanceof ImageAnswer);
-    return { ...JSON.parse(answer.text), bytes: askedOf(answer.bytes) };
-  };
-  return { ...fake, state, looks, looker, look };
-}
-const saying = reason => err => err instanceof Refusal && reason.test(err.message);
 const VAULT = windowOf({ id: '9', app: 'KeePassXC', title: 'Passwords.kdbx' });
 const OURS = windowOf({ id: '1', app: 'Axiboard', title: 'Axiboard', isOurs: true });
 
@@ -109,6 +91,36 @@ test('what changed while the user was asked counts', async () => {
     await assert.rejects(app.look(), saying(reason));
     assert.deepEqual(app.looked, []);
   }
+});
+
+test('a window whose program closed while the user was asked is not the one that took its number', async () => {
+  for (const other of [{ app: 'Notes' }, { program: 'org.other' }]) {
+    const app = world({ windows: [windowOf({ program: 'org.mozilla.firefox' })] });
+    app.state.yes = () => { app.screen.windows = [windowOf({ program: 'org.mozilla.firefox', ...other })]; return Promise.resolve(); };
+    await assert.rejects(app.look(), saying(/closed or hidden before the user answered/));
+    assert.deepEqual(app.looked, []);
+  }
+  const app = world();
+  const { lookAt } = app.eyes;
+  app.eyes.lookAt = (window) => { app.screen.windows = [windowOf({ app: 'Notes' })]; return lookAt(window); };
+  await assert.rejects(app.look(), saying(/moved or was closed/));
+});
+
+test('a window the system does not name is never asked for: a yes would be one to every other', async () => {
+  for (const app of ['', 'ApplicationFrameHost']) {
+    const looking = world({ windows: [windowOf({ app, title: 'Something' })] });
+    await assert.rejects(looking.look(), saying(/does not say which program/));
+    assert.deepEqual(looking.state.asked, []);
+  }
+});
+
+test('once the yes has ended, what was seen is no longer shown or drawn on', async () => {
+  const app = world();
+  const { shot } = await app.look();
+  app.state.hasEnded = true;
+  await assert.rejects(app.look({ shot, x: 0, y: 0, width: 10, height: 10 }), saying(/yes of the user has ended/));
+  await assert.rejects(app.looks.annotate(app.looker, { shot, marks: [{ kind: 'pointer', x: 5, y: 5 }] }), saying(/yes of the user has ended/));
+  assert.deepEqual(app.state.drawn, []);
 });
 
 test('a call that was cancelled looks at nothing', async () => {

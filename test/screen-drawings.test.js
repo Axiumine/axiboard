@@ -7,7 +7,7 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
 const { Drawings } = require(srcPaths.file('src/main/screen/drawings'));
-const { DRAWN_SECONDS } = require(srcPaths.file('src/main/screen/looks'));
+const { DRAWN_SECONDS } = require(srcPaths.file('src/main/screen/marking'));
 const { StopKeys } = require(srcPaths.file('src/main/screen/stop-keys'));
 const { readDrawing } = require(srcPaths.file('src/common/screen-drawing'));
 
@@ -24,6 +24,8 @@ function world({ platform = 'linux', loads = () => Promise.resolve() } = {}) {
     isDestroyed() { return this.isGone; }
 
     destroy() { this.isGone = true; }
+
+    getMediaSourceId() { return `window:${40 + windows.indexOf(this)}:0`; }
 
     loadFile(file, { hash }) { this.file = file; this.hash = hash; return loads(); }
   }
@@ -59,7 +61,7 @@ test('a drawing covers the display it is about, lets clicks through and never ta
   assert.deepEqual(callsOf(window, 'setIgnoreMouseEvents'), [['setIgnoreMouseEvents', true]]);
   assert.equal(callsOf(window, 'showInactive').length, 1);
   assert.equal(window.file, '/out/annotations.html');
-  assert.deepEqual(readDrawing(window.hash), { by: '"Fix the parser"', keys: 'Ctrl+Shift+Backspace', marks: [pointer(120, 60)] });
+  assert.deepEqual(readDrawing(window.hash), { by: '"Fix the parser"', keys: 'Ctrl+Shift+Backspace', about: NEAR, marks: [pointer(120, 60)] });
   assert.deepEqual(held, [DRAWN_SECONDS * 1000]);
   drawings.clear();
 });
@@ -79,6 +81,25 @@ test('on each display a place is from its own corner, whichever kind of mark it 
     { ...marks[3], at: there }, { ...marks[4], at: there }, { ...marks[5], at: there },
   ]);
   drawings.clear();
+});
+
+test('what it covers is told in points of the screen, on each display it is on', () => {
+  const { drawings } = world();
+  const near = { x: -100, y: 0, width: 200, height: 100 };
+  const extents = drawings.extentsOf({ by: 's', near, marks: [pointer(-50, 40)] });
+  const first = extents.find(({ x }) => x < 0);
+  assert.ok(first.x < -61 && first.x + first.width > -39);
+  // Its mark and whose it is, on each of the two.
+  assert.equal(extents.length, 4);
+  assert.deepEqual(drawings.extentsOf({ by: 's', near: { x: 5000, y: 0, width: 10, height: 10 }, marks: [] }), []);
+});
+
+test('its windows are known by the number the system gives them, while they are there', () => {
+  const { drawings } = world();
+  drawings.show({ by: 's', near: NEAR, marks: [pointer(1, 1)] });
+  assert.deepEqual([drawings.owns('40'), drawings.owns('41')], [true, false]);
+  drawings.clear();
+  assert.equal(drawings.owns('40'), false);
 });
 
 test('a new drawing takes the place of the one before, and it goes by itself after its time', (t) => {

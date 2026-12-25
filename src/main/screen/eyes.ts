@@ -19,6 +19,8 @@ export interface SeenWindow {
   area: Area;
   /** One of Axiboard's own. */
   isOurs: boolean;
+  /** It keeps passwords, as what sees says: on a Mac it knows the titles, and does not tell them. */
+  isPrivate?: boolean;
 }
 
 /** An image in memory. */
@@ -43,10 +45,15 @@ export interface Eyes {
    */
   readonly sees: 'windows' | 'user-picks' | 'nothing';
   /**
-   * The user said yes to this. On a Mac the program that sees is told, and has them unlock it the first time: the call
-   * ends when they do not. Elsewhere the app itself sees, and there is nobody to tell.
+   * The code that the system's own question will show, when opening has one to ask: on a Mac, until the user unlocked the
+   * program that sees. Null where nothing more is asked.
    */
-  open(wanted: Wanted): Promise<void>;
+  unlockCode(): string | null;
+  /**
+   * The user said yes to this. On a Mac the program that sees is told, and has them unlock it the first time, with this
+   * code: a NotUnlocked ends the call when they do not. Elsewhere the app itself sees, and there is nobody to tell.
+   */
+  open(wanted: Wanted, code: string | null): Promise<void>;
   /** Every yes has ended. */
   close(): void;
   /** From the front to the back; none where the system does not tell. */

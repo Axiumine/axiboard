@@ -7,8 +7,9 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
 const { MOST_SHOTS, SHOT_MS, Shots } = require(srcPaths.file('src/main/screen/shots'));
-const { CONSENT_MS, Consents, WHOLE_SCREEN } = require(srcPaths.file('src/main/screen/consents'));
+const { CONSENT_MINUTES, Consents, REST_MS, WHOLE_SCREEN } = require(srcPaths.file('src/main/screen/consents'));
 
+const CONSENT_MS = CONSENT_MINUTES * 60 * 1000;
 const about = sessionId => ({ sessionId, picture: { size: { width: 1, height: 1 } }, part: null, image: null, area: null, window: null });
 const refusal = /To look again, call look_at_screen/;
 
@@ -73,10 +74,39 @@ test('a yes is for one session, one app and a while', () => {
   assert.equal(consents.has('s1', 'firefox'), false);
 });
 
-test('a yes says until when it lasts', () => {
+test('a yes says how long it lasts, which may be less, and whether there is any', () => {
   const told = [];
-  new Consents({ given: until => told.push(until), now: () => 5 }).give('s1', 'firefox');
-  assert.deepEqual(told, [5 + CONSENT_MS]);
+  let now = 5;
+  const consents = new Consents({ given: ms => told.push(ms), now: () => now });
+  assert.equal(consents.isAny, false);
+  consents.give('s1', 'firefox');
+  consents.give('s1', 'gimp', 3);
+  assert.deepEqual(told, [CONSENT_MS, 3 * 60 * 1000]);
+  now += 3 * 60 * 1000;
+  assert.deepEqual([consents.has('s1', 'firefox'), consents.has('s1', 'gimp'), consents.isAny], [true, false, true]);
+  consents.takeBack('s1', 'firefox');
+  consents.takeBack('s2', 'firefox');
+  assert.equal(consents.isAny, false);
+});
+
+test('setting the clock of the computer back makes no yes longer', (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 1_000_000 });
+  const consents = new Consents({ given: () => {} });
+  t.mock.method(performance, 'now', () => 0);
+  consents.give('s1', 'firefox');
+  t.mock.timers.setTime(0);
+  performance.now.mock.mockImplementation(() => CONSENT_MS);
+  assert.equal(consents.has('s1', 'firefox'), false);
+});
+
+test('a no is remembered for a while, by the session that got it and under its new id', () => {
+  let now = 0;
+  const consents = new Consents({ given: () => {}, now: () => now });
+  consents.refuse('s1');
+  consents.rekey('s1', 's9');
+  assert.deepEqual([consents.rests('s1'), consents.rests('s9')], [false, true]);
+  now = REST_MS;
+  assert.equal(consents.rests('s9'), false);
 });
 
 test('a yes to the whole screen is one to each app on it', () => {

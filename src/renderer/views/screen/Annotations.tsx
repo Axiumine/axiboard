@@ -3,12 +3,9 @@
 // What a session drew on the screen, over everything the user has open
 // (src/main/screen/drawings.ts). Its look is Axiboard's and the same every
 // time: a drawing cannot be made to look like a window or a message of anyone.
-import type { ShownDrawing } from '../../../common/screen-drawing';
-import type { Point } from '../../../main/screen/coordinates';
+import { tagArea, tagOf, wordsArea, type ShownDrawing } from '../../../common/screen-drawing';
+import type { Area } from '../../../main/screen/coordinates';
 import type { Mark } from '../../../main/screen/marks';
-
-// The widest and the tallest words can be (annotations.css), with a margin.
-const WORDS = { width: 480, height: 40, margin: 8 };
 
 function Shape({ mark }: Readonly<{ mark: Mark }>) {
   switch (mark.kind) {
@@ -31,26 +28,15 @@ function Shape({ mark }: Readonly<{ mark: Mark }>) {
   }
 }
 
-/** Where the words of a mark begin: beside its shape, never on it. */
-function besideOf(mark: Mark): Point {
-  switch (mark.kind) {
-    case 'circle': return { x: mark.at.x, y: mark.at.y + mark.radius.height + 8 };
-    case 'box': return { x: mark.area.x, y: mark.area.y + mark.area.height + 8 };
-    case 'arrow': return { x: mark.from.x, y: mark.from.y + 8 };
-    case 'pointer': return { x: mark.at.x + 16, y: mark.at.y + 8 };
-    case 'step': return { x: mark.at.x + 20, y: mark.at.y - 12 };
-    case 'label': return mark.at;
-  }
+function Words({ mark, about }: Readonly<{ mark: Mark; about: Area }>) {
+  const { x, y, width } = wordsArea(mark, about);
+  return <p className="annotation-text" style={{ left: x, top: y, maxWidth: width }}>{mark.text}</p>;
 }
 
-function Words({ mark }: Readonly<{ mark: Mark }>) {
-  const { x, y } = besideOf(mark);
-  const left = Math.max(WORDS.margin, Math.min(x, window.innerWidth - WORDS.width));
-  const top = Math.max(WORDS.margin, Math.min(y, window.innerHeight - WORDS.height));
-  return <p className="annotation-text" style={{ left, top }}>{mark.text}</p>;
-}
-
-export function Annotations({ drawing: { by, keys, marks } }: Readonly<{ drawing: ShownDrawing }>) {
+export function Annotations({ drawing }: Readonly<{ drawing: ShownDrawing }>) {
+  const { about, marks } = drawing;
+  const tag = tagOf(drawing);
+  const { x, y, width } = tagArea(about, tag);
   // A drawing never changes: another one is another page. So a mark is known by its place in the list.
   const placed = marks.map((mark, place) => ({ mark, id: `mark-${place}` }));
   return (
@@ -61,8 +47,8 @@ export function Annotations({ drawing: { by, keys, marks } }: Readonly<{ drawing
         </defs>
         {placed.map(({ mark, id }) => <Shape key={id} mark={mark} />)}
       </svg>
-      {placed.filter(({ mark }) => mark.text).map(({ mark, id }) => <Words key={id} mark={mark} />)}
-      <p className="annotations-tag">Drawn by Axiboard for {by}{keys && ` · ${keys} takes it away`}</p>
+      {placed.filter(({ mark }) => mark.text).map(({ mark, id }) => <Words key={id} mark={mark} about={about} />)}
+      <p className="annotations-tag" style={{ left: x + width / 2, top: y, maxWidth: width }}>{tag}</p>
     </>
   );
 }

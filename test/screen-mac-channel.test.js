@@ -102,11 +102,61 @@ test('one that does not answer in time is ended', async (t) => {
     await failed;
   }
   // The user takes their time over a password.
-  const slow = program.ask({ do: 'unlock' }, 5 * ANSWER_MS);
+  const slow = program.ask({ do: 'unlock', code: '417' }, 5 * ANSWER_MS);
   await settled();
   t.mock.timers.tick(4 * ANSWER_MS);
   mac.started.at(-1).say({ id: 2, ok: true });
   await slow;
+});
+
+test('while the user unlocks it the others wait their turn, and their time starts after', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));
+  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const unlocked = program.ask({ do: 'unlock', code: '417' }, 5 * ANSWER_MS);
+  await settled();
+  const [other, again] = [program.ask({ do: 'windows' }), program.ask({ do: 'unlock', code: '902' }, 5 * ANSWER_MS)];
+  await settled();
+  t.mock.timers.tick(2 * ANSWER_MS);
+  assert.equal(mac.started[0].isKilled, false);
+  assert.deepEqual(mac.asked.map(command => command.do), ['hello', 'unlock']);
+  assert.equal(program.isUnlocked, false);
+  // A stop does not wait.
+  program.stop();
+  assert.equal(mac.asked.at(-1).do, 'stop');
+  mac.answer = () => ({});
+  mac.started[0].say({ id: 2, ok: true });
+  await Promise.all([unlocked, other, again]);
+  assert.deepEqual(mac.asked.slice(3).map(command => command.do).sort(), ['unlock', 'windows']);
+  assert.equal(program.isUnlocked, true);
+});
+
+test('what waited for one that ends meanwhile fails with it', async () => {
+  const mac = fakeMacProgram(({ do: asked }) => (asked === 'unlock' ? null : {}));
+  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const waiting = [program.ask({ do: 'unlock', code: '417' }), program.ask({ do: 'windows' })].map(asked => assert.rejects(asked, why('failed')));
+  await settled();
+  mac.started[0].emit('exit', 0);
+  await Promise.all(waiting);
+  assert.equal(program.isUnlocked, false);
+});
+
+test('a no, a lock and an end all leave it locked', async () => {
+  const mac = fakeMacProgram();
+  const program = new MacProgram({ start: mac.start, stopped: () => {} });
+  const unlock = () => program.ask({ do: 'unlock', code: '417' });
+  assert.equal(program.isUnlocked, false);
+  mac.answer = ({ do: asked }) => (asked === 'unlock' ? { why: 'not-unlocked' } : {});
+  await assert.rejects(unlock(), why('not-unlocked'));
+  assert.equal(program.isUnlocked, false);
+  mac.answer = () => ({});
+  await unlock();
+  assert.equal(program.isUnlocked, true);
+  mac.started[0].say({ id: 0, ok: true, event: 'stopped' });
+  assert.equal(program.isUnlocked, false);
+  await unlock();
+  program.leave();
+  assert.equal(program.isUnlocked, false);
 });
 
 test('the user ending it, or the lock of the screen, is told to the app', async () => {

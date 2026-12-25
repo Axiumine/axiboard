@@ -48,6 +48,10 @@ abstract class SystemEyes implements Eyes {
     this.deps = deps;
   }
 
+  unlockCode(): null {
+    return null;
+  }
+
   open(): Promise<void> {
     return Promise.resolve();
   }

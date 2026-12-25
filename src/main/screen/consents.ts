@@ -2,16 +2,20 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // What the user let each session look at: an app, or all that is on the screen,
 // for some minutes. It is kept in memory alone, and ends with the session, with
-// the lock of the screen and with the app.
+// the lock of the screen and with the app. The time is that of a clock nobody
+// can set back.
 
 export const CONSENT_MINUTES = 10;
-export const CONSENT_MS = CONSENT_MINUTES * 60 * 1000;
+/** Where nobody would know that the screen is locked (lock.ts). */
+export const SHORT_MINUTES = 3;
+/** After a no, before the same session may ask again. */
+export const REST_MS = 3 * 60 * 1000;
 /** In the place of an app: everything. No program has this name. */
 export const WHOLE_SCREEN = '*';
 
 interface ConsentsDeps {
-  /** There is a new one, until then. */
-  given: (until: number) => void;
+  /** There is a new one, for this long. */
+  given: (ms: number) => void;
   now?: () => number;
 }
 
@@ -19,17 +23,39 @@ export class Consents {
   private readonly deps: ConsentsDeps;
   /** Until when, by app, by session. */
   private readonly given = new Map<string, Map<string, number>>();
+  /** When each session was told no. */
+  private readonly refused = new Map<string, number>();
 
   constructor(deps: ConsentsDeps) {
     this.deps = deps;
   }
 
-  give(sessionId: string, app: string): void {
+  /** Whether there is any that still lasts. */
+  get isAny(): boolean {
+    return [...this.given.values()].some(own => [...own.values()].some(until => this.now() < until));
+  }
+
+  give(sessionId: string, app: string, minutes = CONSENT_MINUTES): void {
     const own = this.given.get(sessionId) ?? new Map<string, number>();
-    const until = this.now() + CONSENT_MS;
-    own.set(app, until);
+    const ms = minutes * 60 * 1000;
+    own.set(app, this.now() + ms);
     this.given.set(sessionId, own);
-    this.deps.given(until);
+    this.deps.given(ms);
+  }
+
+  takeBack(sessionId: string, app: string): void {
+    this.given.get(sessionId)?.delete(app);
+  }
+
+  /** The user said no. */
+  refuse(sessionId: string): void {
+    this.refused.set(sessionId, this.now());
+  }
+
+  /** Whether that was only a moment ago. */
+  rests(sessionId: string): boolean {
+    const at = this.refused.get(sessionId);
+    return at !== undefined && this.now() < at + REST_MS;
   }
 
   has(sessionId: string, app: string): boolean {
@@ -38,6 +64,7 @@ export class Consents {
 
   endThoseOf(sessionId: string): void {
     this.given.delete(sessionId);
+    this.refused.delete(sessionId);
   }
 
   endAll(): void {
@@ -46,10 +73,10 @@ export class Consents {
 
   /** A session changed its id. */
   rekey(from: string, to: string): void {
-    const own = this.given.get(from);
-    if (!own) return;
-    this.given.delete(from);
-    this.given.set(to, own);
+    const [own, refusedAt] = [this.given.get(from), this.refused.get(from)];
+    this.endThoseOf(from);
+    if (own) this.given.set(to, own);
+    if (refusedAt !== undefined) this.refused.set(to, refusedAt);
   }
 
   private lasts(sessionId: string, app: string): boolean {
@@ -58,6 +85,6 @@ export class Consents {
   }
 
   private now(): number {
-    return (this.deps.now ?? Date.now)();
+    return this.deps.now ? this.deps.now() : performance.now();
   }
 }

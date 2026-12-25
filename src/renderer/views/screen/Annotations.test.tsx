@@ -2,17 +2,17 @@
 // Copyright (C) 2026 Vincenzo Favara and Giovanni Manzoni
 // A drawing over the screen: each kind of mark, its words, and whose it is.
 import { cleanup, render } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, describe, expect, test } from 'vitest';
 import { drawingHash } from '../../../common/screen-drawing';
 import type { Mark } from '../../../main/screen/marks';
 import { Annotations } from './Annotations';
 import { installAnnotations } from './island';
 
 const at = { x: 100, y: 60 };
-const draw = (marks: Mark[], keys: string | null = 'Ctrl+Shift+Backspace') => render(<Annotations drawing={{ by: '"Fix the parser"', keys, marks }} />).container;
+const about = { x: 0, y: 0, width: 1600, height: 1000 };
+const draw = (marks: Mark[], keys: string | null = 'Ctrl+Shift+Backspace') => render(<Annotations drawing={{ by: '"Fix the parser"', keys, about, marks }} />).container;
 const attributes = (element: Element | null, ...names: string[]) => names.map(name => element?.getAttribute(name));
 
-beforeEach(() => { Object.assign(window, { innerWidth: 1600, innerHeight: 1000 }); });
 afterEach(cleanup);
 
 describe('a drawing', () => {
@@ -48,15 +48,17 @@ describe('a drawing', () => {
     expect(places).toEqual([['100px', '88px', text], ['100px', '108px', text], ['100px', '68px', text], ['116px', '68px', text], ['120px', '48px', text], ['100px', '60px', text]]);
   });
 
-  test('keeps its words on the display', () => {
+  test('keeps its words in what it is about, and says whose it is at its foot', () => {
     const page = draw([{ kind: 'label', at: { x: 1590, y: 995 }, text: 'Far' }, { kind: 'label', at: { x: -5, y: -9 }, text: 'Near' }]);
-    expect([...page.querySelectorAll<HTMLElement>('.annotation-text')].map(({ style }) => [style.left, style.top])).toEqual([['1120px', '960px'], ['8px', '8px']]);
+    expect([...page.querySelectorAll<HTMLElement>('.annotation-text')].map(({ style }) => [style.left, style.top, style.maxWidth])).toEqual([['1527px', '962px', '65px'], ['8px', '8px', '80px']]);
+    const { left, top } = page.querySelector<HTMLElement>('.annotations-tag')?.style ?? {};
+    expect([left, top]).toEqual(['800px', '958px']);
   });
 });
 
 test('the page draws what its address says', () => {
   document.body.innerHTML = '<div id="annotations"></div>';
-  window.location.hash = drawingHash({ by: '"è · #1"', keys: null, marks: [{ kind: 'label', at, text: 'Qui' }] });
+  window.location.hash = drawingHash({ by: '"è · #1"', keys: null, about, marks: [{ kind: 'label', at, text: 'Qui' }] });
   installAnnotations();
   expect(document.querySelector('.annotations-tag')?.textContent).toBe('Drawn by Axiboard for "è · #1"');
   expect(document.querySelector('.annotation-text')?.textContent).toBe('Qui');

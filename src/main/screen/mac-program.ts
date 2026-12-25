@@ -24,7 +24,8 @@ export const HELLO_MS = 20_000;
 export const ANSWER_MS = 10_000;
 
 export type MacCommand =
-  | { do: 'windows' | 'ask-permission' | 'unlock' | 'look-at-display' | 'stop' }
+  | { do: 'windows' | 'ask-permission' | 'look-at-display' | 'stop' }
+  | { do: 'unlock'; code: string }
   | { do: 'look'; window: string }
   | { do: 'allow'; app: string }
   | { do: 'allow'; display: true };
@@ -70,7 +71,15 @@ export function foundProgram({ execPath, release, exists }: Host = { execPath: p
 }
 
 interface Question { answer: (answer: MacAnswer) => void; fail: (err: NotDone) => void; timer: NodeJS.Timeout }
-interface Running { child: ProgramChild; asked: Map<number, Question>; last: number; greeted: Promise<unknown> }
+interface Running {
+  child: ProgramChild;
+  asked: Map<number, Question>;
+  last: number;
+  greeted: Promise<unknown>;
+  /** The question of the system that is open, or the last there was: what is asked meanwhile waits for its end, and only then has its own time. */
+  unlocking: Promise<unknown>;
+  isUnlocked: boolean;
+}
 interface MacProgramDeps {
   start: () => ProgramChild;
   /** What was unlocked has ended, and not by the app: the user stopped it in the menu bar, or the screen is locked. */
@@ -89,7 +98,14 @@ export class MacProgram {
   async ask(command: MacCommand, within = ANSWER_MS): Promise<MacAnswer> {
     const running = this.running ?? this.start();
     await running.greeted;
+    if (command.do === 'unlock') return this.unlock(running, command, within);
+    await running.unlocking;
     return this.send(running, command, within);
+  }
+
+  /** Whether the user unlocked the one that runs, and nothing locked it since. */
+  get isUnlocked(): boolean {
+    return this.running?.isUnlocked === true;
   }
 
   /** Nothing may be looked at any more, even while it waits for the password. */
@@ -104,8 +120,17 @@ export class MacProgram {
     this.forget(this.running);
   }
 
+  private unlock(running: Running, command: MacCommand, within: number): Promise<MacAnswer> {
+    const unlocked = running.unlocking.then(() => this.send(running, command, within)).then((answer) => {
+      running.isUnlocked = true;
+      return answer;
+    });
+    running.unlocking = unlocked.catch(() => { /* Whoever asked for it is told. */ });
+    return unlocked;
+  }
+
   private start(): Running {
-    const running: Running = { child: this.deps.start(), asked: new Map(), last: 0, greeted: Promise.resolve() };
+    const running: Running = { child: this.deps.start(), asked: new Map(), last: 0, greeted: Promise.resolve(), unlocking: Promise.resolve(), isUnlocked: false };
     this.running = running;
     const { child } = running;
     const reader = new FrameReader();
@@ -124,6 +149,11 @@ export class MacProgram {
     running.last += 1;
     const id = running.last;
     return new Promise((answer, fail) => {
+      // It ended while this waited its turn.
+      if (this.running !== running) {
+        fail(new NotDone('failed'));
+        return;
+      }
       running.asked.set(id, { answer, fail, timer: setTimeout(() => { this.leave(); }, within) });
       running.child.stdin.write(frameFor({ id, ...command }));
     });
@@ -140,7 +170,10 @@ export class MacProgram {
   private hear(running: Running, { head, body }: Frame): void {
     const fields: unknown = JSON.parse(head.toString());
     if (!isRecord(fields)) throw new Error('This is no answer.');
-    if (fields.event === 'stopped') this.deps.stopped();
+    if (fields.event === 'stopped') {
+      running.isUnlocked = false;
+      this.deps.stopped();
+    }
     const id = Number(fields.id);
     const question = running.asked.get(id);
     if (!question) return;

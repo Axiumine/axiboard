@@ -7,26 +7,31 @@ const assert = require('node:assert/strict');
 const srcPaths = require('../testing/paths');
 
 const { SessionLookers } = require(srcPaths.file('src/main/screen/lookers'));
-const { Consents, CONSENT_MS } = require(srcPaths.file('src/main/screen/consents'));
+const { Consents, CONSENT_MINUTES, REST_MS } = require(srcPaths.file('src/main/screen/consents'));
 const { Confirmations } = require(srcPaths.file('src/main/manage/confirmations'));
 const { Refusal } = require(srcPaths.file('session-control-messages'));
 
 const saying = reason => err => err instanceof Refusal && reason.test(err.message);
 const FIREFOX = { kind: 'app', app: 'Firefox' };
+const CONSENT_MS = CONSENT_MINUTES * 60 * 1000;
+
+const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
 /** Sessions, what is known of them, and the questions they ask. */
 function world(meta = {}) {
-  const state = { now: 0, metas: { s1: meta }, live: true, keys: 'Ctrl+Shift+Backspace', info: { aiTitle: 'Fix the parser' } };
+  const state = { now: 0, metas: { s1: meta }, live: true, minutes: CONSENT_MINUTES, keys: 'Ctrl+Shift+Backspace', info: { aiTitle: 'Fix the parser' } };
   const confirmations = new Confirmations({ changed: () => {} });
   const consents = new Consents({ given: () => {}, now: () => state.now });
   const lookers = new SessionLookers({
-    consents, stopKeys: () => state.keys, app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }),
+    consents, stopKeys: () => state.keys, minutes: () => Promise.resolve(state.minutes), app: { confirmations: () => confirmations }, settingsFor: () => ({ agentSessions: true }),
     db: { getMeta: id => state.metas[id], getCachedSessionInfo: () => state.info },
     liveState: () => (state.live ? { sessionId: 's1', type: 'cli', projectPath: '/work/app', runtime: 'codex' } : null),
   });
   /** Allows it with this answer of the user's; resolves the question they were asked, null for none. */
-  const allow = async (wanted, yes = true, id = 's1') => {
-    const allowed = lookers.of(id).allow(wanted);
+  const allow = async (wanted, yes = true, { id = 's1', code = null } = {}) => {
+    const allowed = lookers.of(id).allow(wanted, { signal: new AbortController().signal, code });
+    allowed.catch(() => {});
+    await settled();
     const [question = null] = confirmations.list();
     if (question) confirmations.answer(question.id, yes);
     await allowed;
@@ -69,6 +74,7 @@ test('the question of the whole screen, and of what the user picks, say what is 
   const whole = await allow({ kind: 'screen' });
   assert.equal(whole.title, 'Look at all that is on your screen for 10 minutes');
   assert.match(whole.details[0].value, /Every window on the display you are at, but not Axiboard's/);
+  assert.match(whole.details[0].value, /notifications.*password manager.*extension/s);
   const picked = await world().allow({ kind: 'picked' });
   assert.equal(picked.title, 'Look at what you share from your screen for 10 minutes');
   assert.match(picked.details[0].value, /cannot tell which program it is, or whether a password manager is on it/);
@@ -77,7 +83,8 @@ test('the question of the whole screen, and of what the user picks, say what is 
 
 test('no phone hears that a session waits for such a question, or answers it', async () => {
   const { lookers, confirmations } = world();
-  const allowed = lookers.of('s1').allow(FIREFOX);
+  const allowed = lookers.of('s1').allow(FIREFOX, { signal: new AbortController().signal, code: null });
+  await settled();
   const [{ id }] = confirmations.list();
   assert.equal(confirmations.answerFromPhone(id, true), false);
   confirmations.answer(id, false);
@@ -91,6 +98,7 @@ test('a yes lasts some minutes, for that app, and a no does not count as one', a
   assert.ok(await allow({ kind: 'app', app: 'Gimp' }));
   state.now = CONSENT_MS;
   await assert.rejects(allow(FIREFOX, false), saying(/said no/));
+  state.now += REST_MS;
   assert.ok(await allow(FIREFOX));
 });
 
@@ -107,6 +115,62 @@ test('a session that closed while the user thought about it gets nothing', async
   state.live = false;
   await assert.rejects(allowed, saying(/not open/));
   assert.equal(consents.has('s1', 'Firefox'), false);
+});
+
+test('the question has the code that the Mac will ask with, and is asked again when the Mac asks again', async () => {
+  const { allow } = world();
+  const { details, where } = await allow(FIREFOX, true, { code: '417' });
+  const said = details.find(({ label }) => label === 'Then your Mac asks').value;
+  assert.match(said, /Touch ID or your password, with the code 417/);
+  assert.match(said, /another code, or none, cancel it/);
+  assert.equal(where, 'computer');
+  assert.equal(await allow(FIREFOX), null);
+  assert.ok(await allow(FIREFOX, true, { code: '902' }));
+});
+
+test('after a no the same session does not ask again for some minutes; another may', async () => {
+  const { allow, state } = world();
+  state.metas.s2 = {};
+  await assert.rejects(allow(FIREFOX, false), saying(/said no/));
+  await assert.rejects(allow({ kind: 'screen' }), saying(/said no a moment ago/));
+  assert.ok(await allow(FIREFOX, true, { id: 's2' }));
+  state.now = REST_MS;
+  assert.ok(await allow(FIREFOX));
+});
+
+test('a stop closes the question, and a yes given at that very moment is none', async () => {
+  const { lookers, confirmations, consents } = world();
+  for (const answer of [() => {}, () => { confirmations.answer(confirmations.list()[0].id, true); }]) {
+    const ending = new AbortController();
+    const allowed = lookers.of('s1').allow(FIREFOX, { signal: ending.signal, code: null });
+    await settled();
+    answer();
+    ending.abort();
+    await assert.rejects(allowed, saying(/cancelled/));
+    assert.deepEqual([confirmations.list(), consents.has('s1', 'Firefox')], [[], false]);
+  }
+});
+
+test('a yes may be taken back, and says whether it still lasts', async () => {
+  const { allow, lookers, state } = world();
+  const looker = lookers.of('s1');
+  assert.equal(looker.mayStill(FIREFOX), false);
+  await allow(FIREFOX);
+  assert.deepEqual([looker.mayStill(FIREFOX), looker.mayStill({ kind: 'screen' })], [true, false]);
+  looker.takeBack(FIREFOX);
+  assert.equal(looker.mayStill(FIREFOX), false);
+  await allow({ kind: 'screen' });
+  assert.equal(looker.mayStill(FIREFOX), true);
+  state.now = CONSENT_MS;
+  assert.equal(looker.mayStill(FIREFOX), false);
+});
+
+test('where nobody would know that the screen is locked a yes is shorter, and the question says how long', async () => {
+  const { allow, state } = world();
+  state.minutes = 3;
+  assert.equal((await allow(FIREFOX)).title, 'Look at "Firefox" on your screen for 3 minutes');
+  state.now = 3 * 60 * 1000;
+  assert.ok(await allow(FIREFOX));
 });
 
 test('only a session the user started may look: from the window, the phone or by voice', () => {

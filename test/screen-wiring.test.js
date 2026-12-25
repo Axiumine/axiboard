@@ -16,7 +16,7 @@ const FIREFOX = { id: '7', app: 'Firefox', title: 'News', pid: 1, area: { x: 0, 
 const settled = () => new Promise((resolve) => { setImmediate(resolve); });
 
 function world({ platform = 'linux', macProgram } = {}) {
-  const state = { settings: { agentsSeeScreen: true }, idle: 'active', hint: 'no' };
+  const state = { settings: { agentsSeeScreen: true }, idle: 'active', hint: 'no', isBoardAsking: false, front: null };
   const [windows, held, sinks, forked] = [[], new Map(), [], []];
   class FakeWindow {
     constructor() { this.isGone = false; windows.push(this); }
@@ -25,19 +25,21 @@ function world({ platform = 'linux', macProgram } = {}) {
 
     destroy() { this.isGone = true; }
 
+    getMediaSourceId() { return 'window:99:0'; }
+
     loadFile() { return Promise.resolve(); }
   }
   for (const name of ['setAlwaysOnTop', 'setVisibleOnAllWorkspaces', 'setIgnoreMouseEvents', 'setContentProtection', 'showInactive']) FakeWindow.prototype[name] = () => {};
   const { electron } = fakeScreenElectron({ sources: [{ id: 'window:7:0', thumbnail: fakeImage({ width: 800, height: 600 }) }] });
   const powerMonitor = Object.assign(new EventEmitter(), { getSystemIdleState: () => state.idle });
-  const confirmations = new Confirmations({ changed: () => {} });
+  const confirmations = new Confirmations({ changed: (open) => { for (const sink of sinks) sink('confirmations-changed', [open]); } });
   const db = { getSetting: () => state.settings, getMeta: () => null, getCachedSessionInfo: () => ({ aiTitle: 'Fix the parser' }) };
   let tools;
   createScreen({
-    platform, arch: 'x64', env: { XDG_SESSION_TYPE: 'x11' }, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
-    run: () => Promise.resolve({ stdout: state.hint }), ...(macProgram ? { macProgram } : {}),
+    isBoardAsking: () => state.isBoardAsking, platform, arch: 'x64', env: { XDG_SESSION_TYPE: 'x11' }, db, log: { error: () => {} }, addSink: sink => sinks.push(sink),
+    run: () => { state.asks = (state.asks ?? 0) + 1; return Promise.resolve({ stdout: state.hint }); }, ...(macProgram ? { macProgram } : {}),
     electron: {
-      ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => [] }),
+      ...electron, powerMonitor, BrowserWindow: Object.assign(FakeWindow, { getAllWindows: () => [], getFocusedWindow: () => state.front }),
       globalShortcut: { register: (keys, pressed) => { held.set(keys, pressed); return true; }, unregister: (keys) => { held.delete(keys); } },
       utilityProcess: { fork: (file, args, options) => {
         const child = Object.assign(new EventEmitter(), { kill: () => true });
@@ -73,10 +75,11 @@ function world({ platform = 'linux', macProgram } = {}) {
     return shot;
   };
   const drawnNow = () => windows.filter(({ isGone }) => !isGone).length;
-  return { state, held, forked, powerMonitor, call, tell, draw, drawnNow, tools };
+  return { state, held, forked, powerMonitor, call, tell, draw, drawnNow, tools, confirmations };
 }
 
-test.beforeEach((t) => { t.mock.timers.enable({ apis: ['setTimeout'] }); });
+test.beforeEach((t) => { t.mock.timers.enable({ apis: ['setTimeout', 'setInterval'] }); });
+const QUESTION = { sessionId: 's9', from: '"Other"', tool: 'run_task', title: 'Run it', details: [] };
 
 test('a session looks after a yes, draws, and looks again without another', async () => {
   const app = world();
@@ -153,6 +156,90 @@ test('a session that ends takes its yes and its images with it, and one that cha
   assert.equal((await app.call('look_at_screen', {}, 's2')).asked, 1);
   app.tell('cli-busy-state', 's2', true);
   assert.equal((await app.call('look_at_screen', {}, 's2')).asked, 0);
+});
+
+test('a session that is forked keeps them too', async () => {
+  const app = world();
+  const shot = await app.draw();
+  app.tell('session-forked', 's1', 's2');
+  assert.equal((await app.call('annotate_screen', { shot, marks: [] }, 's2')).ok, true);
+  assert.equal((await app.call('look_at_screen', {}, 's2')).asked, 0);
+});
+
+test('a question that opens, whoever asks it, takes the drawing away at once, and nothing is drawn until it is answered', async (t) => {
+  const app = world();
+  const shot = await app.draw();
+  const { id } = app.confirmations.request(QUESTION);
+  assert.equal(app.drawnNow(), 0);
+  const marks = [{ kind: 'pointer', x: 5, y: 5 }];
+  const drawing = app.tools.call('s1', app.tools.toolsFor({ callerId: 's1' })[1], { shot, marks });
+  assert.match((await drawing).error, /question of Axiboard waits/);
+  app.confirmations.answer(id, false);
+  assert.equal((await app.call('annotate_screen', { shot, marks })).ok, true);
+  // The plan on the board waits for a yes too.
+  app.state.isBoardAsking = true;
+  t.mock.timers.tick(200);
+  assert.equal(app.drawnNow(), 0);
+  assert.match((await app.call('annotate_screen', { shot, marks })).error, /question of Axiboard waits/);
+});
+
+test('a window of Axiboard that gets the keyboard is not under a drawing', async (t) => {
+  const app = world();
+  const shot = await app.draw();
+  app.state.front = { getBounds: () => ({ x: 900, y: 0, width: 200, height: 200 }) };
+  t.mock.timers.tick(200);
+  assert.equal(app.drawnNow(), 1);
+  app.state.front = { getBounds: () => ({ x: 0, y: 0, width: 200, height: 200 }) };
+  t.mock.timers.tick(200);
+  assert.equal(app.drawnNow(), 0);
+  assert.match((await app.call('annotate_screen', { shot, marks: [{ kind: 'pointer', x: 5, y: 5 }] })).error, /over a window of Axiboard/);
+});
+
+test('turned off while the user is asked, the question goes and their yes is not kept', async () => {
+  const app = world();
+  const looking = app.tools.call('s1', app.tools.toolsFor({ callerId: 's1' })[0], {});
+  for (let turn = 0; turn < 20 && !app.confirmations.list().length; turn += 1) await settled();
+  app.state.settings = { agentsSeeScreen: false };
+  app.tell('global-settings-changed', {});
+  assert.deepEqual(app.confirmations.list(), []);
+  assert.match((await looking).error, /cancelled/);
+  app.state.settings = { agentsSeeScreen: true };
+  assert.equal((await app.call('look_at_screen', {})).asked, 1);
+});
+
+test('on Linux a lock that nobody tells of ends it within seconds, also with no session asking', async (t) => {
+  const app = world();
+  const shot = await app.draw();
+  app.state.hint = 'yes';
+  t.mock.timers.tick(5000);
+  await settled();
+  assert.equal(app.drawnNow(), 0);
+  assert.equal(app.held.size, 0);
+  app.state.hint = 'no';
+  await hasEnded(app, shot);
+});
+
+test('it is asked of the system only while there is a yes', async (t) => {
+  const app = world();
+  t.mock.timers.tick(20_000);
+  await settled();
+  assert.equal(app.state.asks ?? 0, 0);
+  await app.draw();
+  app.held.get('Control+Shift+Backspace')();
+  app.state.asks = 0;
+  for (let turn = 0; turn < 4; turn += 1) { t.mock.timers.tick(5000); await settled(); }
+  assert.equal(app.state.asks, 0);
+});
+
+test('where the system could not tell of a lock, a yes is for three minutes', async () => {
+  const app = world();
+  app.state.hint = '';
+  const looking = app.tools.call('s1', app.tools.toolsFor({ callerId: 's1' })[0], {});
+  for (let turn = 0; turn < 20 && !app.confirmations.list().length; turn += 1) await settled();
+  const [{ id, title }] = app.confirmations.list();
+  assert.match(title, /for 3 minutes$/);
+  app.confirmations.answer(id, false);
+  await looking;
 });
 
 test('on a Mac no session is told of it: there are no eyes in the app', () => {

@@ -5,11 +5,11 @@
 // There is one drawing at a time, and it goes by itself after a while.
 
 import type { BrowserWindow, BrowserWindowConstructorOptions, Rectangle, Screen } from 'electron';
-import { drawingHash } from '../../common/screen-drawing';
+import { drawingHash, extentsOf, type ShownDrawing } from '../../common/screen-drawing';
 import { logLoad } from '../app/page-load';
 import { quoted } from '../manage/confirm-text';
 import type { Area, Point } from './coordinates';
-import { DRAWN_SECONDS, type Drawing } from './looks';
+import { DRAWN_SECONDS, common, type Drawing, type DrawingWindows } from './marking';
 import type { Mark } from './marks';
 import type { StopKeys } from './stop-keys';
 
@@ -28,8 +28,6 @@ const LONGEST_NAME = 40;
 const cut = (name: string): string => (name.length > LONGEST_NAME ? `${name.slice(0, LONGEST_NAME)}…` : name);
 const DRAWN_MS = DRAWN_SECONDS * 1000;
 
-const touch = (a: Area, b: Area): boolean => a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
-
 /** A mark in points of a display, from its corner. */
 function onDisplay(mark: Mark, corner: Point): Mark {
   const from = ({ x, y }: Point): Point => ({ x: x - corner.x, y: y - corner.y });
@@ -38,7 +36,7 @@ function onDisplay(mark: Mark, corner: Point): Mark {
   return { ...mark, at: from(mark.at) };
 }
 
-export class Drawings {
+export class Drawings implements DrawingWindows {
   private readonly deps: DrawingsDeps;
   private open: Open[] = [];
   private timer: NodeJS.Timeout | undefined;
@@ -48,14 +46,10 @@ export class Drawings {
   }
 
   /** Draws, in the place of what was drawn before. */
-  show({ by, near, marks }: Drawing): void {
-    const { keys, screen } = this.deps;
+  show(drawing: Drawing): void {
     this.clear();
-    const name = by === null ? 'a session' : quoted(cut(by));
-    const stop = keys.name;
-    this.open = screen.getAllDisplays().filter(({ bounds }) => touch(bounds, near)).map(({ bounds }) => (
-      { bounds, window: this.windowOver(bounds, drawingHash({ by: name, keys: stop, marks: marks.map(mark => onDisplay(mark, bounds)) })) }));
-    keys.holdFor(DRAWN_MS);
+    this.open = this.onDisplays(drawing).map(({ bounds, shown }) => ({ bounds, window: this.windowOver(bounds, drawingHash(shown)) }));
+    this.deps.keys.holdFor(DRAWN_MS);
     this.timer = setTimeout(() => { this.clear(); }, DRAWN_MS);
   }
 
@@ -63,6 +57,14 @@ export class Drawings {
     clearTimeout(this.timer);
     for (const { window } of this.standing()) window.destroy();
     this.open = [];
+  }
+
+  extentsOf(drawing: Drawing): Area[] {
+    return this.onDisplays(drawing).flatMap(({ bounds, shown }) => extentsOf(shown).map(area => ({ ...area, x: area.x + bounds.x, y: area.y + bounds.y })));
+  }
+
+  owns(id: string): boolean {
+    return this.standing().some(({ window }) => window.getMediaSourceId().split(':')[1] === id);
   }
 
   /** Looks while nothing is drawn, for a picture of the screen where no window can be kept out of one. */
@@ -77,6 +79,17 @@ export class Drawings {
         window.setBounds(bounds);
       }
     }
+  }
+
+  /** What is shown on each display the drawing is about. */
+  private onDisplays({ by, near, marks }: Drawing): { bounds: Rectangle; shown: ShownDrawing }[] {
+    const { keys, screen } = this.deps;
+    const name = by === null ? 'a session' : quoted(cut(by));
+    return screen.getAllDisplays().flatMap(({ bounds }) => {
+      const there = common(bounds, near);
+      const about = there && { ...there, x: there.x - bounds.x, y: there.y - bounds.y };
+      return about ? [{ bounds, shown: { by: name, keys: keys.name, about, marks: marks.map(mark => onDisplay(mark, bounds)) } }] : [];
+    });
   }
 
   private standing(): Open[] {

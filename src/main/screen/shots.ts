@@ -7,7 +7,7 @@
 import { randomBytes } from 'node:crypto';
 import { refuse } from '../session-control-messages';
 import type { Area, Size } from './coordinates';
-import type { Picture, SeenWindow } from './eyes';
+import type { Picture, SeenWindow, Wanted } from './eyes';
 
 export const SHOT_MS = 5 * 60 * 1000;
 export const MOST_SHOTS = 3;
@@ -25,9 +25,16 @@ export interface NewShot {
   area: Area | null;
   /** The window it is of; null for a whole display. */
   window: SeenWindow | null;
+  /** What the user said yes to, for it. */
+  wanted: Wanted;
 }
 
 export interface Shot extends NewShot { readonly id: string; readonly takenAt: number }
+
+const isSameArea = (a: Area, b: Area): boolean => a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height;
+/** Whether it is still there as it was: the same window of the same program, in the same place. */
+export const isSameWindow = (now: SeenWindow, then: SeenWindow): boolean =>
+  now.id === then.id && now.app === then.app && now.program === then.program && isSameArea(now.area, then.area);
 
 const GONE = 'This image is gone: one lasts a few minutes. To look again, call look_at_screen.';
 

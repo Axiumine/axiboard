@@ -17,6 +17,8 @@ export interface AskUserDeps {
   runningSession: (id: string) => ControlLiveState | null;
   settingsFor: (folder: string) => { agentSessions?: boolean };
   refuse: (message: string) => never;
+  /** What became of a question, before the call goes on or ends. */
+  answered?: (sessionId: string, outcome: Outcome) => void;
 }
 
 export interface Ask {
@@ -37,12 +39,13 @@ const NOT_DONE: Record<Exclude<Outcome, 'yes'>, string> = {
   closed: 'The question was closed without an answer, so nothing was done.',
 };
 
-export function createAskUser({ app, db, runningSession, settingsFor, refuse }: AskUserDeps): AskUser {
+export function createAskUser({ app, db, runningSession, settingsFor, refuse, answered }: AskUserDeps): AskUser {
   const nameOf = (id: string): string => db.getMeta(id)?.name || db.getCachedSessionInfo(id)?.aiTitle || db.getCachedSessionInfo(id)?.summary || id;
   return async (caller, ask, signal) => {
     const question = { sessionId: caller.id, from: quoted(nameOf(caller.id)), ...ask };
     const asked = app.confirmations().request(question, signal ? { signal } : {}) ?? refuse(ONE_OPEN);
     const outcome = await asked.answer;
+    answered?.(caller.id, outcome);
     if (outcome !== 'yes') refuse(NOT_DONE[outcome]);
     const session = runningSession(caller.id) ?? refuse(NOT_OPEN);
     if (!settingsFor(session.projectPath).agentSessions) refuse(TURNED_OFF);

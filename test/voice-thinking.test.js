@@ -72,12 +72,12 @@ test('what it read, it says in its own words, with where they come from', async 
   const [, , answer, tool] = app.asked[1].messages;
   assert.deepEqual([answer.calls[0].name, tool.role, tool.name], ['list_sessions', 'tool', 'list_sessions']);
   assert.match(tool.content, /"title":"Menu"/);
-  app.answers.push(calls(['search_sessions', { query: 'oak' }]), says(''));
+  app.answers.push(calls(['search_messages', { query: 'oak' }]), says(''));
   assert.equal((await app.say('chi parla di querce?')).turn.outcome, 'Nothing was found.');
 });
 
 test('what the model says of what others wrote is shown with all it read, in the next command too', async (t) => {
-  const app = setUp(t, calls(['list_sessions'], ['search_sessions', { query: 'oak' }]), says('Menu is at work.'), says('I stopped it.'), calls(['list_sessions']), says('Still Menu.'));
+  const app = setUp(t, calls(['list_sessions'], ['search_messages', { query: 'oak' }]), says('Menu is at work.'), says('I stopped it.'), calls(['list_sessions']), says('Still Menu.'));
   const rows = [{ text: 'Read the open sessions' }, { text: 'Search the sessions', name: 'oak' }];
   const seen = await app.say('who works?');
   assert.deepEqual([told(seen)[3], seen.turn.card], ['Menu is at work.', { title: 'It comes from', isChoice: false, rows }]);

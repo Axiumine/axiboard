@@ -45,7 +45,7 @@ test('every tool has a name of its own, and arguments that are checked', (t) => 
   const { control } = setUp(t);
   const tools = control.tools();
   assert.deepEqual(tools.map(({ name }) => name).sort(), [
-    'add_note', 'find', 'improve_draft', 'list_projects', 'list_sessions', 'put_draft', 'read_axiboard', 'read_file', 'read_plan', 'read_session', 'run_app_command', 'search_sessions',
+    'add_note', 'find', 'improve_draft', 'list_projects', 'list_sessions', 'put_draft', 'read_axiboard', 'read_file', 'read_plan', 'read_session', 'run_app_command', 'search_messages',
     'send_to_session', 'show_card', 'start_session', 'stop_session', 'update_plan', 'watch',
   ]);
   assert.ok(tools.every(({ inputSchema }) => inputSchema.additionalProperties === false));
@@ -83,14 +83,14 @@ test('list_projects and list_sessions: the open ones, or those of the project th
   assert.match(await app.refused('list_sessions', { project: 'xyzzy' }), /^Nothing is called "xyzzy"/);
 });
 
-test('read_session gives the last messages, long ones without their middle, and search_sessions what was said', async (t) => {
+test('read_session gives the last messages, long ones without their middle, and search_messages what was said', async (t) => {
   const app = setUp(t);
   app.world.messages.login = [{ role: 'user', text: 'Draw it' }, { role: 'assistant', text: `start ${'x'.repeat(2000)} end` }];
   const read = await app.use('read_session');
   assert.deepEqual([read[0], read[1].text.length < 1300, read[1].text.endsWith(' end')], [{ role: 'user', text: 'Draw it' }, true, true]);
   assert.equal(app.conversation.answersFor('start_session'), 'click');
   app.world.found = () => [{ sessionId: 'trees', snippet: 'an oak', id: 'trees' }];
-  for (const args of [{ query: 'oak' }, { query: 'oak', project: 'Bosco' }]) assert.ok(Array.isArray(await app.use('search_sessions', args)));
+  for (const args of [{ query: 'oak' }, { query: 'oak', project: 'Bosco' }]) assert.ok(Array.isArray(await app.use('search_messages', args)));
   assert.deepEqual(app.steps[0].shown, { action: 'Search the sessions', name: 'oak' });
 });
 
@@ -107,7 +107,7 @@ test('a name that may be of several: the user chooses, and the call is the same 
   // Each tool that takes a name goes on with the one that is chosen.
   app.world.projects.push({ id: 'vela2', name: 'Vela mobile', root: app.top, status: 'active' }, { id: 'vela3', name: 'Vela web', root: app.top, status: 'active' });
   const cases = [
-    ['list_sessions', { project: 'vel' }, 'project'], ['search_sessions', { query: 'oak', project: 'vel' }, 'project'], ['read_file', { file: 'readme', project: 'vel' }, 'project'],
+    ['list_sessions', { project: 'vel' }, 'project'], ['search_messages', { query: 'oak', project: 'vel' }, 'project'], ['read_file', { file: 'readme', project: 'vel' }, 'project'],
     ['read_file', { file: 'pars' }, 'file'], ['find', { query: 'x', project: 'vel' }, 'project'], ['put_draft', { text: 'x', session: 'login' }, 'session'], ['watch', { session: 'login' }, 'session'],
     ['add_note', { text: 'x', project: 'vel' }, 'project'], ['read_plan', { project: 'vel' }, 'project'], ['send_to_session', { text: 'x', session: 'login' }, 'session'], ['start_session', { project: 'vel' }, 'project'],
   ];

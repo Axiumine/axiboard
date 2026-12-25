@@ -86,6 +86,13 @@ function setUp(t) {
   const plans = plansOnDisk(PLANS);
   const files = Object.fromEntries(Object.entries(FILES).map(([project, all]) => [project, Object.keys(all)]));
   const app = createToolsApp({ world, plans, files });
+  // A session that is watched would keep the test waiting for a day.
+  t.after(() => {
+    for (const id of [...world.live.keys()]) {
+      world.live.delete(id);
+      app.core.live.onEvent('process-exited', [id, 0]);
+    }
+  });
   const calls = [];
   const control = {
     tools: app.control.tools, stateOf: (...args) => app.control.stateOf(...args), startConversation: () => app.control.startConversation(),

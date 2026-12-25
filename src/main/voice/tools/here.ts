@@ -40,7 +40,7 @@ const WHICH = SCREEN_NAMES.map(id => `${id} (${SCREENS[id].label})`).join(', ');
 const TOOLS = {
   find: {
     name: 'find',
-    description: 'Find a file, a phase, a todo, a project or a session by its name, even if it is not exact, when the user wants to find it or to go to it. The user sees what is found. It opens and changes nothing. For words said in a conversation use search_sessions.',
+    description: 'Find a file, a phase, a todo, a project or a session by its name, even if it is not exact, when the user wants to find it or to go to it. The user sees what is found. It opens and changes nothing. For words said in a conversation use search_messages.',
     inputSchema: schema({ query: text('The name as the user said it.', { minLength: 1, maxLength: 200 }), kind: choice('Only this kind.', [...KINDS]), project: projectArgument() }, ['query']),
     annotations: READS,
   },

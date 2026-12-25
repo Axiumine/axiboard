@@ -227,7 +227,7 @@ test('the names are between the quotes of the frame, whoever wrote them: nothing
   const long = controlled({ answers: [next({ target: 'OK' })] });
   long.thing = { name: `Keep ${'a copy and '.repeat(20)}delete the rest`, role: 'button', isPassword: false };
   const { asks: { isCalled, may }, ended: end } = await asksAbout(long);
-  assert.match(isCalled, /^Keep a copy and .* \[… 100 more letters …\] .*and delete the rest$/);
+  assert.match(isCalled, /^Keep a copy and .* \[… 100 more letters …] .*and delete the rest$/);
   assert.ok(may.includes('deletes'));
   long.stop();
   await end;

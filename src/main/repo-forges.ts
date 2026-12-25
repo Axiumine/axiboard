@@ -87,6 +87,9 @@ export interface GlabQuestion {
 /** Whether the last word still holds: not when the clock was set back, or it would hold until that time comes again. */
 const isRecent = (isTold: boolean): boolean => Math.abs(Date.now() - heardAt) < (isTold && !word.isSilent ? TRUSTED_MS : OPEN_MS);
 
+/** The new word: the one that is being asked for, or else one asked for now. */
+const nextWord = (): Promise<GlabWord> => asking ?? hearGlab();
+
 /**
  * glab's word, asked again when it is old. Nobody waits for a slow one longer than needed: where the last word has a login
  * for every server asked about it is given at once, and else after `patience`; the new one is for who asks next.
@@ -95,7 +98,7 @@ export async function glabWord({ fresh = false, about = [], patience = PATIENCE_
   if (fresh) return hearGlab(true);
   const isTold = about.every(host => word.hosts.has(host));
   if (isRecent(isTold)) return word;
-  const next = asking ?? hearGlab();
+  const next = nextWord();
   return about.length && isTold ? word : Promise.race([next, lastWordIn(patience)]);
 }
 

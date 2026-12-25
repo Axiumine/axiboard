@@ -16,12 +16,12 @@ const DRAWN = /^(?:```|~~~|[-*_=|:\s]{3,}$)/;
 const COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
 /** The tag of a page, or the ones a CLI puts around what it adds: a name in angle brackets with no space before it. */
 const TAG = /<\/?[a-z][\w-]*(?=[\s/>])[^<>\n]*>/gi;
-const LINK = /!?\[([^[\]\n]*)\]\([^()\n]*\)/g;
+const LINK = /!?\[([^[\]\n]*)]\([^()\n]*\)/g;
 const EMPHASIS = /\*{1,3}([^*\n]+)\*{1,3}|~~([^~\n]+)~~/g;
 const QUOTE = /^[> ]+/;
 const HEADING = /^#{1,6} /;
 const BULLET = /^[-*+] /;
-const TODO_BOX = /^• \[[ xX]\] /;
+const TODO_BOX = /^• \[[ xX]] /;
 /** What is left of a line that had no words. */
 const NO_WORDS: ReadonlySet<string> = new Set(['', '•', '-', '#']);
 

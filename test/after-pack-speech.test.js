@@ -196,7 +196,7 @@ test('an address is asked without downloading it, and has to give the file of th
 });
 
 test('a build for another system keeps that system\'s library: electron-builder\'s ${platform} is the one it runs on', () => {
-  assert.doesNotMatch(JSON.stringify(pkg.build), /\$\{platform\}/);
+  assert.doesNotMatch(JSON.stringify(pkg.build), /\$\{platform}/);
   for (const [system, platform] of [['mac', 'darwin'], ['win', 'win32'], ['linux', 'linux']]) {
     assert.deepEqual(pkg.build[system].files, [`!node_modules/@transcribe-cpp/!(${platform}-\${arch}-*){,/**}`, `!node_modules/@koromix/!(koffi-${platform}-\${arch}){,/**}`]);
   }

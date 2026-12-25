@@ -34,7 +34,10 @@ const SWAPPED = 23;
 const nameOf = vk => ({ 0xa0: 'shift', 0xa2: 'ctrl', 0xa4: 'alt', 0x0d: 'enter', 0x1b: 'escape', 0x26: 'up' })[vk] ?? String.fromCharCode(vk).toLowerCase();
 /** The keys that stand for the left and the right one. @type {Record<number, number[]>} */
 const EITHER = { 0x10: [0xa0, 0xa1], 0x11: [0xa2, 0xa3], 0x12: [0xa4, 0xa5] };
-/** @param {string} text @param {Uint16Array} buffer */
+/**
+ * @param {string} text
+ * @param {Uint16Array} buffer
+ */
 const put = (text, buffer) => { [...text].forEach((letter, at) => { buffer[at] = letter.charCodeAt(0); }); return text.length; };
 const MEDIUM = 0x2000;
 
@@ -97,7 +100,10 @@ function fakeWin32({ windows = {}, programs = {}, threads = {}, front = 0, hasIn
   };
   /** Whether the window in front is one that runs above the others: nothing gets through to it, and Windows does not say so. */
   const isDeaf = () => (world.programs[of(world.front).pid ?? 0]?.level ?? 0) > MEDIUM;
-  /** @param {Point} at @param {FakeWindow} window */
+  /**
+   * @param {Point} at
+   * @param {FakeWindow} window
+   */
   const isIn = ({ x, y }, { at }) => at !== undefined && x >= at.x && x < at.x + at.width && y >= at.y && y < at.y + at.height;
   /** @param {DataView} event */
   const mouse = (event) => {

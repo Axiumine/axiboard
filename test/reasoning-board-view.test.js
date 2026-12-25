@@ -50,7 +50,7 @@ test('what can be shown on a window is on the step to do now, and on no other', 
 
 test('an explanation is asked for in the language of the plan, of all of it or of one step', () => {
   const content = contentOf(STEPS);
-  assert.match(explainMessage({ content, step: null, language: null }), /"sessions":\["a","b"\][\s\S]*Explain the whole plan better\.\n\nWrite in the language of the plan\.$/);
+  assert.match(explainMessage({ content, step: null, language: null }), /"sessions":\["a","b"][\s\S]*Explain the whole plan better\.\n\nWrite in the language of the plan\.$/);
   assert.match(explainMessage({ content, step: 2, language: 'it' }), /Explain step 2 better: "Il disegno"\n\nWrite in Italian\.$/);
   assert.match(explainMessage({ content, step: 9, language: 'it' }), /Explain step 9 better: ""/);
   assert.match(explainSystem(true), /plain words/);

@@ -148,7 +148,7 @@ test('the commands for the data folder, the port and the PATH', () => {
   assert.equal(commands.dataFolderInShell('/Volumes/acme/data', MAC), '"${AXIBOARD_DATA_DIR:?}"');
   assert.equal(commands.dataFolderInShell('D:\\acme', WINDOWS), '"$env:AXIBOARD_DATA_DIR"');
   assert.equal(commands.writableCommand('"d"', LINUX), 'chmod u+rwx "d"');
-  assert.match(commands.writableCommand('"d"', WINDOWS), /^icacls "d" \/grant "\$\{env:USERNAME\}:/);
+  assert.match(commands.writableCommand('"d"', WINDOWS), /^icacls "d" \/grant "\$\{env:USERNAME}:/);
   assert.equal(commands.roomCommand('"d"', MAC), 'du -sh "d"/* | sort -h');
   assert.equal(commands.roomCommand('"d"', WINDOWS), undefined);
   assert.deepEqual([MAC, LINUX, WINDOWS].map(computer => commands.portCommand(47200, computer)), ['lsof -nP -iTCP:47200 -sTCP:LISTEN', "ss -ltnp 'sport = :47200'", 'netstat -ano | findstr :47200']);

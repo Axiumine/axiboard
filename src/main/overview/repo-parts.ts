@@ -112,7 +112,7 @@ async function readPlace<T>(place: Place, { services }: PartsPlan<T>, tools: Rea
   const own = isLocal(service) ? startTimeLimit(LOCAL_MS, lateAfter(LOCAL_MS)) : null;
   const within: TimeLimit['within'] = work => limit.within(() => (own ? own.within(work) : work()));
   try {
-    if (repo.unread) throw new SourceError(repo.unread.message);
+    if (repo.unread) return { ...place, error: inWords(service, new SourceError(repo.unread.message)) };
     const how = present(service && services[service], 'way to read a repository');
     if (isLocal(service)) await within(() => tools.watch(service, repo.path));
     const read = await within(() => how.read(repo, (channel, ...args) => within(() => tools.ask(channel, ...args)), within));

@@ -69,19 +69,23 @@ function whyBroken(err: unknown, signal: AbortSignal): ModelProblem {
   return new ModelProblem('offline', `Ollama does not answer: ${messageOf(err)}`, err);
 }
 
+/** Each line of an answer, or the refusal it is. */
+async function* answered(answer: http.IncomingMessage): AsyncGenerator<Record<string, unknown>> {
+  const { statusCode: status } = answer;
+  for await (const line of linesOf(answer)) {
+    if (!line.trim()) continue;
+    if (status !== 200) throw refusalOf(status, line);
+    const fields = parsed(line);
+    if (typeof fields.error === 'string') throw refusalOf(500, fields.error);
+    yield fields;
+  }
+  if (status !== 200) throw refusalOf(status, '');
+}
+
 /** Each line of the answer, as it comes. Whatever goes wrong is a ModelProblem. */
 export async function* ask(endpoint: Endpoint, asked: Asked): AsyncGenerator<Record<string, unknown>> {
   try {
-    const answer = await connect(endpoint, asked);
-    const { statusCode: status } = answer;
-    for await (const line of linesOf(answer)) {
-      if (!line.trim()) continue;
-      if (status !== 200) throw refusalOf(status, line);
-      const fields = parsed(line);
-      if (typeof fields.error === 'string') throw refusalOf(500, fields.error);
-      yield fields;
-    }
-    if (status !== 200) throw refusalOf(status, '');
+    yield* answered(await connect(endpoint, asked));
   } catch (err) {
     throw whyBroken(err, asked.signal);
   }

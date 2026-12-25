@@ -31,9 +31,8 @@ export function askPerServer<F extends object>(projectId: string, { ask, repos }
   return async (service, repo) => {
     const { host, slug } = onOf(repo);
     const key = `${service} ${host}`;
-    const asked = answers.get(key) ?? askOf(service, repo.path, host);
-    answers.set(key, asked);
-    const answer = await asked;
+    if (!answers.has(key)) answers.set(key, askOf(service, repo.path, host));
+    const answer = await answers.get(key);
     const found = isRecord(answer) && isRecord(answer.repos) ? checked(answer.repos[slug]) : null;
     if (!isRecord(found)) throw new SourceError('The computer could not read it.');
     return found;

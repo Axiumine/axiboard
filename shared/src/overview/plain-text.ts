@@ -9,13 +9,13 @@ const COMMENT = /<!--[\s\S]*?-->/g;
 const FENCE = /^\s*(?:```|~~~)/;
 /** A line that draws and says nothing: a rule, the second row of a table, what underlines a title. */
 const DRAWN = /^[\s|:*_=-]*$/;
-const LINK = /!?\[([^[\]]*)\]\([^()]*\)/g;
+const LINK = /!?\[([^[\]]*)]\([^()]*\)/g;
 const STRONG = /(\*\*|__|~~)(?=\S)(.+?)\1/g;
 /** One star or one line under, around whole words: `snake_case` keeps its own. */
 const SLANTED = /(^|[\s("'])([*_])(?=\S)([^*_]+)\2(?=$|[\s.,;:!?)"'])/g;
 const HEADING = /^ {0,3}(#{1,6})\s/;
 const ITEM = /^\s*(?:[-*+]|\d{1,3}[.)])\s/;
-const BOX = /^\[[ xX]\]\s/;
+const BOX = /^\[[ xX]]\s/;
 /** A cell of a table, or a quote: it goes on with no line before it. */
 const APART = /^[|>]/;
 

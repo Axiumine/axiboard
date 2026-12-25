@@ -90,7 +90,10 @@ function screenApp({ platform = 'linux', arch = 'x64', env = { XDG_SESSION_TYPE:
     }
     return { ...await done, asked };
   };
-  /** @param {string} channel @param {unknown[]} args */
+  /**
+   * @param {string} channel
+   * @param {unknown[]} args
+   */
   const tell = (channel, ...args) => { for (const sink of sinks) sink(channel, args); };
   /** A look and a drawing on it, and what is left of them. */
   const draw = async () => {

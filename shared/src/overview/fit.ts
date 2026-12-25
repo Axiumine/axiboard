@@ -51,10 +51,10 @@ const LOW = 2;
 
 /** How many of these rows fit, from the first, each of them whole. */
 function rowsThatFit(height: number, rowHeights: readonly number[]): number {
-  let left = height;
+  let room = height;
   const cut = rowHeights.findIndex((row) => {
-    left -= row;
-    return left < 0;
+    room -= row;
+    return room < 0;
   });
   return cut < 0 ? rowHeights.length : cut;
 }

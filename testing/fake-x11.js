@@ -20,7 +20,11 @@ const assert = require('node:assert/strict');
 const ROOT = 1;
 const SCREEN = { x: 0, y: 0, width: 1600, height: 1000 };
 
-/** @param {Area} area @param {number} x @param {number} y */
+/**
+ * @param {Area} area
+ * @param {number} x
+ * @param {number} y
+ */
 const holds = (area, x, y) => x >= area.x && y >= area.y && x < area.x + area.width && y < area.y + area.height;
 
 /**

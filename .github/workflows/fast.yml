@@ -22,7 +22,8 @@ jobs:
     # runner: code from outside never runs on our machines.
     # Dependabot pull requests run on the CI runners outside the LAN (label dependabot-ci).
     runs-on: ${{ github.event.pull_request.head.repo.fork && fromJSON('["ubuntu-latest"]') || github.event.pull_request.user.login == 'dependabot[bot]' && 'dependabot-ci' || fromJSON('["self-hosted","Linux","X64"]') }}
-    timeout-minutes: 30
+    # 14 minutes on the home runner, 19 on runner3, over 30 on the slowest VPS runner these labels reach.
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

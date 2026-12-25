@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.31.1] - 2026-12-25
+
+Everything listed under 1.31.0, with what the code checks of a release would have stopped put right. The app does the same.
+
 ## [1.31.0] - 2026-12-25
 
 ### Added

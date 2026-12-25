@@ -8,7 +8,10 @@
 const { fakeX11 } = require('./fake-x11');
 
 /** @typedef {{ x: number, y: number }} Point */
-/** What the caller has room for, filled in. @typedef {number[]} Out */
+/**
+ * What the caller has room for, filled in.
+ * @typedef {number[]} Out
+ */
 /** @typedef {{ kind: number, opcode: number, type: number }} XEvent */
 /** @typedef {[display: string, window: number, root: Out, child: Out, x: Out, y: Out, inX: Out, inY: Out, mask: Out]} PointerArgs */
 /** @typedef {[display: string, to: number, propagate: number, mask: number, bytes: Uint8Array]} SendArgs */

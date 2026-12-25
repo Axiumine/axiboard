@@ -189,7 +189,7 @@ function togetherOf(controls: readonly Control[]): Control | null {
 }
 
 /** A question, a voice that trails off, or one that was cut: whoever said it had not decided. Nor is it sure what a sign that no one says stands for. */
-const IN_DOUBT = /[^\p{L}\p{M}\p{N}\s.,;:!'’"“”«»°\-–—]|\.{2}|(?:[,\-–—]\s*$)/u;
+const IN_DOUBT = [/[^\p{L}\p{M}\p{N}\s.,;:!'’"“”«»°\-–—]|\.{2}/u, /[,\-–—]\s*$/u];
 /** Said with a doubt too, these do no harm. */
 const SAFE: ReadonlySet<Control['kind']> = new Set(['stop', 'pause', 'explain', 'explain-step']);
 
@@ -199,7 +199,8 @@ export function controlIn(said: string): Control | null {
   const controls = phrasesIn(plain(said).split(' ')) ?? [];
   const control = togetherOf(controls);
   // Signs of another width or alphabet as the ones they stand for: "？" is a "?".
-  const isSure = !IN_DOUBT.test(said.normalize('NFKC'));
+  const heard = said.normalize('NFKC');
+  const isSure = !IN_DOUBT.some(sign => sign.test(heard));
   if (control?.kind === 'pause' && isSure && controls.some(({ kind }) => kind === 'no')) return { kind: 'pause', orNo: true };
   return control && (isSure || SAFE.has(control.kind)) ? control : null;
 }

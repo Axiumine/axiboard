@@ -73,9 +73,7 @@ class FakeOllama {
    */
   async #answer(request, response) {
     let text = '';
-    /** @type {AsyncIterable<unknown, unknown, unknown>} */
-    const pieces = request;
-    for await (const piece of pieces) text += String(piece);
+    for await (const piece of /** @type {AsyncIterable<unknown, unknown, unknown>} */ (request)) text += String(piece);
     const path = request.url ?? '';
     /** @type {SentBody} */
     const body = JSON.parse(text || '{"model":"","messages":[]}');

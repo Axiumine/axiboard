@@ -101,7 +101,7 @@ test('nothing is drawn for a place that is off the screen, and whoever drew is t
   const shot = await looks.shoot(looker, 'Firefox');
   const at = { x: 400, y: 300 };
   let gone = 0;
-  const toDraw = { shot, marks: [{ kind: /** @type {const} */ ('pointer'), at, text: null }], bare: [at], gone: () => { gone += 1; } };
+  const toDraw = { shot, marks: [{ kind: /** @type {'pointer'} */ ('pointer'), at, text: null }], bare: [at], gone: () => { gone += 1; } };
   await looks.drawOn(looker, toDraw);
   assert.deepEqual([lastDrawn().by, gone], ['Fix the parser', 0]);
   looks.clearMarks();

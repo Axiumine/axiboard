@@ -11,7 +11,7 @@
 
 import { afterName } from '../speech/wake';
 import type { Finder, Thing } from './find';
-import { CUT } from './grammar';
+import { wasCut } from './grammar';
 import { likeness, type Likeness } from './names';
 import { AROUND, BEFORE, past, phrases, plain, without, type Words } from './words';
 
@@ -205,7 +205,7 @@ function toldBy(readings: readonly Reading[]): Told | null {
 /** What is told to a session, or asked of it; null when the sentence tells nobody anything, or no session is called so. */
 export async function messageIn(sentence: string, finder: Pick<Finder, 'find'>): Promise<Told | null> {
   const told = toldIn(sentence);
-  if (!told || CUT.test(told.text) || past(wordsOf(told.tokens), ANYONE)) return null;
+  if (!told || wasCut(told.text) || past(wordsOf(told.tokens), ANYONE)) return null;
   const inFront = toFront(told);
   if (inFront) return inFront;
   const cuts = told.tokens.slice(0, MAX_NAME_WORDS).map((_, at) => cutAfter(told, at + 1)).reverse();

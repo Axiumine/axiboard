@@ -337,7 +337,7 @@ test('once a plan is over, "Axiboard, help me think" has another one thought of'
 
 test('no terminal opens by voice, whoever asks for it', async () => {
   const { immediate } = createVoiceApp().voice;
-  for (const by of /** @type {const} */ (['name', 'hand'])) {
+  for (const by of /** @type {('name' | 'hand')[]} */ (['name', 'hand'])) {
     await immediate.said('apri un nuovo terminale', Date.now(), by);
     assert.deepEqual([immediate.turns().at(-1)?.state, immediate.turns().at(-1)?.outcome], ['failed', 'The voice does not do this. It starts a terminal.'], by);
   }

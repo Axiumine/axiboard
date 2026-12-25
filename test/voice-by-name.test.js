@@ -37,14 +37,14 @@ const YES = [
 /** Only looked at, to know what a word would do. */
 const LOOKS = new Set(['work.doneBeginsNext']);
 
-/** Something is open, and all that is asked of the app is written down: `asked` has a question, `state` a plan, `lines` a list. */
-function decidingOn({ asked = false, state = '', lines = 0 }) {
+/** Something is open, and all that is asked of the app is written down: `asked` has a question, `state` a plan, `lines` a list; `thinks`: the next one is thought of. */
+function decidingOn({ asked = false, state = '', lines = 0, thinks = false }) {
   const calls = /** @type {string[]} */ ([]);
   const answers = {
     'confirmations.list': () => (asked ? [{ id: 'q', sessionId: 'user:voice', askedAt: 0, answers: 'voice-or-click' }] : []),
-    'confirmations.answerByVoice': () => 'taken', 'plans.current': () => (state ? { state, apps: [], proposedAt: 0, content: { questions: [] } } : null), 'plans.isOpen': () => state !== '',
+    'confirmations.answerByVoice': () => 'taken', 'plans.current': () => (state ? { state, apps: [], proposedAt: 0, content: { questions: [] } } : null), 'plans.isOpen': () => ['proposed', 'approved', 'paused'].includes(state),
     'plans.approveByVoice': () => 'approved', 'plans.removeStepByVoice': () => 'removed', 'work.stepDoneByVoice': () => 'done', 'where.showByVoice': () => ({ did: 'looking', whyNot: '' }),
-    'board.again': () => 'no-plan', 'board.explain': () => 'thinking', 'board.view': () => (state ? { plan: { state } } : null), 'board.isRewriting': () => false,
+    'board.again': () => 'no-plan', 'board.explain': () => 'thinking', 'board.view': () => (state || thinks ? { plan: state ? { state } : null, thinking: thinks ? {} : null } : null), 'board.isRewriting': () => false,
     'board.think': () => 'thinking', 'board.change': () => 'thinking', 'board.thinkWith': () => 'thinking', 'work.doneBeginsNext': () => true,
   };
   const watched = (/** @type {string} */ of) => new Proxy({}, { get: (_, method) => (/** @type {unknown[]} */ ...args) => {
@@ -300,20 +300,47 @@ test('what the model does of a sentence is held to how that sentence was heard',
   assert.deepEqual([app.question(), outcomes.at(-1)], [undefined, 'At the end of its notes: "Buy bread"']);
 });
 
-test('the name alone has a task thought through on an empty board, and touches no plan that is there', async () => {
+test('the name alone has a task thought through where no plan waits or is at work, and touches none that is there', async () => {
   const [TASK, CHANGE, WITH] = PLANNED;
-  const free = decidingOn({});
-  assert.deepEqual([await free.spoken.hear(TASK, 0, 'name'), free.calls.includes('board.think')], [{ did: 'thinking', at: 'plan' }, true]);
-  for (const state of ['proposed', 'approved', 'paused', 'expired', 'done']) {
+  // One that is over takes nobody's place.
+  for (const state of ['', 'done', 'stopped', 'withdrawn', 'expired']) {
     const { spoken, calls } = decidingOn({ state });
-    for (const said of [TASK, WITH]) assert.equal((await spoken.hear(said, 0, 'name'))?.did, 'by-hand', `${state}: ${said}`);
-    assert.deepEqual(calls.filter(call => /think/i.test(call)), [], state);
+    assert.deepEqual([await spoken.hear(TASK, 0, 'name'), calls.includes('board.think')], [{ did: 'thinking', at: 'plan' }, true], state);
+  }
+  for (const open of [{ state: 'proposed' }, { state: 'approved' }, { state: 'paused' }, { thinks: true }, { state: 'done', thinks: true }]) {
+    const { spoken, calls } = decidingOn(open);
+    for (const said of [TASK, WITH]) assert.equal((await spoken.hear(said, 0, 'name'))?.did, 'by-hand', `${JSON.stringify(open)}: ${said}`);
+    assert.deepEqual(calls.filter(call => /think/i.test(call)), [], JSON.stringify(open));
   }
   const { spoken } = decidingOn({ state: 'proposed' });
   for (const said of [CHANGE, 'togli il passo 1']) assert.equal((await spoken.hear(said, 0, 'name'))?.did, 'by-hand', said);
   assert.deepEqual(await spoken.hear('aiutami a ragionare', 0, 'name'), { did: 'no-task' });
   // With no plan there is no step to take out: it is for the model.
   assert.equal(await decidingOn({}).spoken.hear('togli il passo 1', 0, 'name'), null);
+});
+
+test('once a plan is over, "Axiboard, help me think" has another one thought of', async (t) => {
+  const app = speaking(t);
+  const [TASK] = PLANNED;
+  app.propose();
+  assert.deepEqual(await app.say(TASK, 'name'), BY_HAND);
+  await app.say('guidami', 'hand');
+  for (let step = 0; step < PLAN.steps.length; step += 1) {
+    assert.deepEqual(await app.say(TASK, 'name'), BY_HAND);
+    t.mock.timers.tick(5000);
+    await app.say('fatto', 'name');
+  }
+  assert.equal(app.voice.plans.current()?.state, 'done');
+  assert.deepEqual(await app.say(TASK, 'name'), { did: 'thinking', at: 'plan' });
+  assert.equal(app.voice.board.board.cancel(), true);
+});
+
+test('no terminal opens by voice, whoever asks for it', async () => {
+  const { immediate } = createVoiceApp().voice;
+  for (const by of /** @type {const} */ (['name', 'hand'])) {
+    await immediate.said('apri un nuovo terminale', Date.now(), by);
+    assert.deepEqual([immediate.turns().at(-1)?.state, immediate.turns().at(-1)?.outcome], ['failed', 'The voice does not do this. It starts a terminal.'], by);
+  }
 });
 
 test('where the keys would not do either, nobody is told to press them; where they do, the keys are named', async (t) => {

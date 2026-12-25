@@ -280,10 +280,15 @@ export class SpokenControl {
     const { board } = this.#deps;
     if (words.wants === 'which-plan') return { did: 'which-plan' };
     if (words.wants === 'think' && !words.hasTask) return { did: 'no-task' };
-    // The name alone has something thought through where nothing is, and leaves what is on the board as it is.
-    if (by !== 'hand' && (words.wants !== 'think' || board.view() !== null)) return { did: 'by-hand', how: this.#deps.byHand('it') };
+    // The name alone has something new thought through, and leaves a plan that waits or is at work as it is.
+    if (by !== 'hand' && (words.wants !== 'think' || this.#isBoardTaken())) return { did: 'by-hand', how: this.#deps.byHand('it') };
     if (words.wants === 'change') return this.changeBoard(said);
     return this.#began(words.wants === 'think-with' ? board.thinkWith(words.provider) : board.think(said), 'plan');
+  }
+
+  /** Whether another task would take the place of something: a plan that is over, or one nobody could make, has none. */
+  #isBoardTaken(): boolean {
+    return this.#deps.plans.isOpen() || Boolean(this.#deps.board.view()?.thinking);
   }
 
   #began(began: Began, at: 'plan' | 'change'): Heard {

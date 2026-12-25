@@ -39,6 +39,7 @@ async function serveFile(t, bytes) {
     asked.push(req.headers.range ?? null);
     if (behave.status) { res.writeHead(behave.status).end('no'); return; }
     const whole = behave.send ?? bytes;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored digits, asked by the tests alone
     const from = Number(/^bytes=(\d+)-$/.exec(req.headers.range ?? '')?.[1] ?? 0);
     if (from > 0 && !behave.noResume && !behave.wrongRange && from >= whole.length) { res.writeHead(416).end(); return; }
     const start = behave.noResume || behave.wrongRange ? 0 : from;

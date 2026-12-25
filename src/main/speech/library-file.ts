@@ -22,6 +22,7 @@ const PACKED = /app\.asar(?=[\\/])/;
  * From the sources the environment may name another; a packed app opens no library but its own.
  */
 export const nativeIn = (folder: string, platform: string, named?: string): string =>
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- fixed words with nothing repeated
   (named && !PACKED.test(folder) ? named : path.join(folder.replace(PACKED, 'app.asar.unpacked'), NATIVE_NAMES[platform] ?? 'libtranscribe.so'));
 
 /** The library of this kind of computer, or null when the app has none. `resolve` is require's. */

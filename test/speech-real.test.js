@@ -50,6 +50,7 @@ async function dictated(speech, samples, mode = 'dictation') {
 }
 
 const silence = (seconds) => new Int16Array(seconds * RATE);
+// nosemgrep: ajinabraham.njsscan.crypto.crypto_node.node_insecure_random_generator -- a noise to listen to, not a secret
 const hiss = (seconds) => Int16Array.from({ length: seconds * RATE }, () => Math.round((Math.random() - 0.5) * 2000));
 
 test('there is at least one engine to try', { skip: whyNot }, () => { assert.notEqual(engines.length, 0); });

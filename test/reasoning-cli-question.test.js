@@ -13,6 +13,7 @@ const { CliQuestions } = require(srcPaths.file('src/main/reasoning/cli-question'
 const { ReasoningProblem } = require(srcPaths.file('src/main/reasoning/problem'));
 
 const DONE = { code: 0, stdout: '', stderr: '', timedOut: false, cancelled: false };
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a sentence to look for, not a secret
 const SECRET = 'what the user said';
 
 /** `runs`: what each run answers, given its spec. */

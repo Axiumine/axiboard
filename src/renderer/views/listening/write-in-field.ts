@@ -22,6 +22,7 @@ export function takesWords(el: Element): boolean {
   return isEditor(el);
 }
 
+// nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one space at the end, with nothing repeated
 const spaced = (before: string, text: string): string => (before === '' || /\s$/.test(before) ? text : ` ${text}`);
 
 /** What is before the cursor in an editor, as far as its own piece of text says. */

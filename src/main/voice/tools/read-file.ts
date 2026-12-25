@@ -29,6 +29,7 @@ const TOOL: Tool = {
 /** What is read of a file, and what the model gets of it. */
 const READ_BYTES = 32 * 1024;
 const GIVEN = 5000;
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- what the model is told, not a secret
 const SECRET = 'That file may hold secrets: it is not read.';
 /** The variables of a project's sessions (projects.ts), passwords among them. */
 const ENVIRONMENT = new Set(['local.sh', 'local.env.sh']);

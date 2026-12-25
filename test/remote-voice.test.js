@@ -57,6 +57,7 @@ test('a phone sees the goal, how far each step is, who thought of it and how muc
 });
 
 test('nothing of what was said, typed, seen or sent goes to a phone', async () => {
+  // nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_secret -- a word to look for, not a secret
   const SECRET = 'SECRET';
   const screen = step({ text: `Type ${SECRET} in the field`, apps: ['Notes'], state: 'running', note: SECRET, never: [{ app: 'Notes', why: SECRET }], sessions: [{ details: [{ label: 'Task', value: SECRET }], sessionId: SECRET, state: 'working' }] });
   const { call } = setUp({

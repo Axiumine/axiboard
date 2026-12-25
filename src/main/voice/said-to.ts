@@ -51,7 +51,9 @@ function isSaying(words: Words): boolean {
   return words.some((word, at) => {
     const after = words.slice(at + 1);
     if (past(words.slice(at), TO_ME)) return false;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the beginning of a word, with nothing repeated
     if (SAYING.has(word) || ASKING.test(word)) return true;
+    // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- the beginning of a word, with nothing repeated
     return startsWith(after, TO_WHOM) ? WITH_WHOM.has(word) || WRITING.test(word) : WRITING.test(word) && startsWith(after, WHAT);
   });
 }

@@ -76,6 +76,7 @@ const WAIT_MS = 1500;
 const SAME_MS = 150;
 
 const NOT_THERE = 'Another app of the plan is needed, or none has this name.';
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_password -- what the user is told, not a password
 const PASSWORD = 'It came to a field for a password, and Axiboard never touches one. Do that part yourself, then press Try again, or Done if nothing is left.';
 const GONE = 'What moves the mouse and the keyboard has ended in the middle of something, so it stopped. Look at what was done before you press Try again.';
 const MAYBE = 'interrupted, and some of it may be done already: look for it in the picture before anything else, and do not do it twice';

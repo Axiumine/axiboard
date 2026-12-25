@@ -116,6 +116,7 @@ async function afterPack(context, { run = execFileSync, env = process.env, log =
     return;
   }
   const { productFilename: name, id, version } = context.packager.appInfo;
+  // nosemgrep: ajinabraham.njsscan.traversal.resolve_path_traversal.join_resolve_path_traversal -- the build's own output folder, from electron-builder's pack context: no user input
   const contents = path.join(context.appOutDir, `${name}.app`, 'Contents');
   try {
     const program = buildScreenProgram(path.join(contents, 'Helpers'), { name, id, version, resources: path.join(contents, 'Resources') }, run);

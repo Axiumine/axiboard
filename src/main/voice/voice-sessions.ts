@@ -45,6 +45,7 @@ export class NotStarted extends Refusal {
 export interface Started { sessionId: string; projectId: string }
 
 const DEFAULT_CLI = 'claude';
+// nosemgrep: ajinabraham.njsscan.generic.hardcoded_secrets.node_username -- a sentence, not a user's name
 const BY_THE_USER = 'The user does the steps of this plan, and the app only shows them: nothing was started.';
 
 export class VoiceSessions {

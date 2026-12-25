@@ -62,11 +62,14 @@ function appsOf(platform: string): { shared: RegExp; own?: RegExp } {
 
 /** `file` as a terminal runs it, or null when that would tell a folder that is not one of the system's for apps. */
 export function programInShell(file: string, { platform, home }: Computer): string | null {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- one character or the last one, with nothing repeated
   if (NOT_PLAIN.test(file)) return null;
   const rules = platform === 'win32' ? path.win32 : path.posix;
   const { shared, own } = appsOf(platform);
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored patterns whose one repetition stops at the next slash
   const inHome = rules.relative(home, file);
   const isInHome = own?.test(inHome) ?? false;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- anchored patterns whose one repetition stops at the next slash
   if (!isInHome && !shared.test(file)) return null;
   const shown = isInHome ? `$HOME${rules.sep}${inHome}` : file;
   const quoted = `"${shown}"`;
@@ -86,6 +89,7 @@ export function signInCommand(program: 'gh' | 'glab', copy: { path: string; isBu
 /** The app's data folder as a terminal reads it: one of the app's own names in the home, else the variable that set it. */
 export function dataFolderInShell(dataDir: string, { platform, home }: Computer): string {
   const rules = platform === 'win32' ? path.win32 : path.posix;
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored name with nothing repeated
   const name = rules.basename(dataDir);
   const isOwn = rules.dirname(dataDir) === home && /^\.axiboard(-dev|-test)?$/.test(name);
   if (isOwn) return `"$HOME${rules.sep}${name}"`;

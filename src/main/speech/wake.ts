@@ -79,6 +79,7 @@ function firstWords(text: string): { said: string; end: number }[] {
 
 /** Whether these words, joined, may be the name cut before "board"; those cut elsewhere, "A Seaboard", say nothing here. */
 function isCutThere(words: readonly string[], joined: string): boolean {
+  // nosemgrep: ajinabraham.njsscan.dos.regex_dos.regex_dos -- an anchored pattern with nothing repeated, over three words at most
   const last = soundOf(words.slice(-1).join(''));
   return !last.startsWith('b') || BEFORE_BOARD.test(joined.slice(0, -last.length));
 }

@@ -9,7 +9,8 @@
 // The lists are of names: a program they do not have is not known, and the guide
 // says so. They are in a file of their own because the Mac's program
 // (mac/screen) reads them too. In each, 'brands' may be anywhere in a name, and
-// 'words' are the whole name, or the last part of an id.
+// 'words' are the whole name, or the last part of an id. A plan names an app as
+// the user does, so what comes with a system is there in the main languages too.
 
 import { keysOf } from '../../common/unknown-values';
 import { lastPartOf, lettersOf } from '../screen/names';
@@ -37,8 +38,14 @@ const CONSOLES = ['ConsoleWindowClass', 'CASCADIA_HOSTING_WINDOW_CLASS', 'Pseudo
 const WINDOWS_OF_FILES = ['CabinetWClass', 'ExploreWClass'];
 const FOR_DEVELOPERS = /^(devtools|developer tools)\b/i;
 
-const isOne = (name: string, { brands, words }: { brands: readonly string[]; words: readonly string[] }): boolean =>
-  brands.some(brand => lettersOf(name).includes(brand)) || words.includes(lettersOf(name)) || words.includes(lastPartOf(name));
+interface Names { brands: readonly string[]; words: readonly string[] }
+/** Without the accents, which each system writes its own way, and a person may leave out. */
+const bare = (name: string): string => name.normalize('NFKD');
+const inLetters = ({ brands, words }: Names): Names => ({ brands: brands.map(each => lettersOf(bare(each))), words: words.map(each => lettersOf(bare(each))) });
+const LISTS = keysOf(apps).map(why => ({ why, names: inLetters(apps[why]) }));
+
+const isOne = (name: string, { brands, words }: Names): boolean =>
+  brands.some(brand => lettersOf(bare(name)).includes(brand)) || words.includes(lettersOf(bare(name))) || words.includes(lastPartOf(bare(name)));
 
 /** What the class of a window tells, on Windows, that the name of its program does not. */
 function whyByKind(app: string, kind: string): Never | null {
@@ -49,7 +56,7 @@ function whyByKind(app: string, kind: string): Never | null {
 function whyByName({ app, title, program = '' }: Touched): Never | null {
   if (!lettersOf(app) && !lettersOf(program)) return 'unknown';
   if (FOR_DEVELOPERS.test(title)) return 'commands';
-  return keysOf(apps).find(why => isOne(app, apps[why]) || isOne(program, apps[why])) ?? (isPasswordManager({ app, title, program }) ? 'passwords' : null);
+  return LISTS.find(({ names }) => isOne(app, names) || isOne(program, names))?.why ?? (isPasswordManager({ app, title, program }) ? 'passwords' : null);
 }
 
 /** Why no hand may touch this window; null when it may, if the plan says so. */

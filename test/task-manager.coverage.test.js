@@ -274,14 +274,11 @@ test('a folder of .vscode that cannot be watched is said in the log, and the wat
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'task-manager-cov-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   fs.mkdirSync(path.join(root, '.vscode'));
-  const real = fs.watch;
-  t.mock.method(fs, 'watch', (target, listener) => {
-    if (String(target).endsWith('.vscode')) throw new Error('EMFILE: too many open files');
-    return real(target, listener);
-  });
+  const { watches } = standInWatch(t, { refuse: (target) => (target.endsWith('.vscode') ? new Error('EMFILE: too many open files') : null) });
   const { manager, logged } = makeManager([leaf('dev')]);
   manager.listTasks(root);
-  assert.ok(logged.some((line) => line.includes('could not watch') && line.includes('EMFILE')));
+  assert.ok(logged.some((line) => line.includes(`could not watch ${path.join(root, '.vscode')}: EMFILE`)));
+  assert.deepEqual(watches.map(({ target }) => target), [root], 'the project is watched all the same');
   manager.shutdown();
 });
 

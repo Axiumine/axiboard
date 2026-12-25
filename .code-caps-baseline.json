@@ -565,7 +565,7 @@
     "test/project-git-graph-view.test.js::file::-": 2615,
     "test/project-git-view.test.js::file::-": 939,
     "test/project-pull-requests-view.test.js::file::-": 689,
-    "test/projects.test.js::file::-": 2447,
+    "test/projects.test.js::file::-": 2441,
     "test/reconcile-cache.test.js::file::-": 914,
     "test/session-control-live.test.js::file::-": 521,
     "test/session-control-main.test.js::file::-": 1330,

@@ -158,6 +158,14 @@ test('a plan file that changes while the plan is in files makes the page read it
     return sent.some(([channel, id]) => channel === 'project-plan-changed' && id === project.id && env.db.getProject(project.id).planStore === 'files');
   });
   assert.ok(sent.length > 0);
+
+  // A project deleted between the change and its reading: nobody is told.
+  const before = sent.length;
+  env.db.deleteProject(project.id);
+  const asked = t.mock.method(env.db, 'getProject');
+  system.fire(project.root, 'plan.md');
+  await waitUntil(() => asked.mock.callCount() > 0);
+  assert.equal(sent.length, before);
 });
 
 test('a repository that git cannot read has a status that says it is not one, and the log says why; the next read is not asked for again for a while', { skip }, async (t) => {

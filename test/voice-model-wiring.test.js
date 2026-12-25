@@ -18,7 +18,8 @@ const waitFor = async (isSo) => { for (let turn = 0; turn < 400 && !isSo(); turn
 
 /** The app with a model: `chats` is what it answers, in order; `terminals`, what the windows say of theirs. */
 async function talking(t, chats = [], settings = { voiceModel: MODEL }, terminals = {}) {
-  const ollama = await startOllama(t);
+  // Of no size: a model that has no room in the memory of this computer is not read ahead.
+  const ollama = await startOllama(t, [{ name: MODEL, size: 1 }]);
   if (chats.length > 0) ollama.chats = [...chats];
   const world = Object.assign(createWorld({ permissionMode: null }), { place: { view: 'project', projectId: 'app' } });
   const { listening } = fakeListening(settings);

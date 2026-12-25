@@ -53,6 +53,8 @@ beforeEach(async () => {
   clearDraft(SESSION);
   app = fakeAppState();
 });
+// One that is left open looks at its clock every second, and the test's process would stay for it.
+afterEach(() => { cancelDictation(); });
 
 describe('a dictation', () => {
   it('goes to the computer in numbered pieces, and its text into the field, sent to nobody', async () => {

@@ -39,6 +39,8 @@ const isInFront = (window: FakeWindow) => mockComputer.told(window, CHANNEL.focu
 
 beforeEach(() => { dir = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), 'axiboard-remote-'))); });
 afterEach(() => {
+  jest.useRealTimers();
+  mockIsLocked = false;
   Object.defineProperty(process, 'platform', { value: system });
   fs.rmSync(dir, { recursive: true, force: true });
 });
@@ -88,6 +90,8 @@ it('a Mac asks its user for the microphone, and the page has their answer', asyn
 });
 
 it('elsewhere the system has its own say, and the app asks nothing', async () => {
+  // On Linux the lock is looked for as long as a dictation may last: by a real clock, the test's process would stay for it.
+  jest.useFakeTimers();
   const main = await start('linux');
   mockComputer.allowsMicrophone = async () => { throw new Error('there is no such question here'); };
   expect(await asksFor(main, ['audio'])).toBe(true);
@@ -95,19 +99,14 @@ it('elsewhere the system has its own say, and the app asks nothing', async () =>
 
 it('on Linux the lock is found out while a microphone is open, and no window is in front any more', async () => {
   jest.useFakeTimers();
-  try {
-    const main = await start('linux');
-    main.hasFocus = true;
-    await jest.advanceTimersByTimeAsync(60_000);
-    await asksFor(main, ['audio']);
-    mockIsLocked = true;
-    await jest.advanceTimersByTimeAsync(5_000);
-    expect(isInFront(main)).toEqual([false]);
-    mockIsLocked = false;
-    await jest.advanceTimersByTimeAsync(5_000);
-    expect(isInFront(main)).toEqual([false, true]);
-  } finally {
-    mockIsLocked = false;
-    jest.useRealTimers();
-  }
+  const main = await start('linux');
+  main.hasFocus = true;
+  await jest.advanceTimersByTimeAsync(60_000);
+  await asksFor(main, ['audio']);
+  mockIsLocked = true;
+  await jest.advanceTimersByTimeAsync(5_000);
+  expect(isInFront(main)).toEqual([false]);
+  mockIsLocked = false;
+  await jest.advanceTimersByTimeAsync(5_000);
+  expect(isInFront(main)).toEqual([false, true]);
 });
